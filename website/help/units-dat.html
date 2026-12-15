@@ -79,7 +79,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The unit's flingy gives its speed, acceleration, turn radius and sprite.</li>
-<li>Flingies 141-171 and 201-206 turn faster over time: their turn radius grows by 1 at each facing update. See <a href="#flingy-turn-growth" title="A unit whose flingy is in 141-171 or 201-206 turns faster over time:">Flingy turn growth</a>.</li>
+<li>Flingies 141-171 and 201-206 turn faster over time: their turn radius grows by 1 at each facing update. See <a href="#flingy-turn-growth" title="A unit whose flingy is in 141-171 or 201-206 turns faster over time:"><em>Flingy turn growth</em></a>.</li>
 </ul>
 <h3 id="subunit-1">Subunit 1</h3>
 <blockquote><p>Address: 0x6607C0 &middot; EPD: 219415</p><p>Size: u16 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="units-dat.html">units.dat</a> ID. 228 is none.</p></blockquote>
@@ -336,7 +336,7 @@
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 <li>The hits of one attack come from the unit's iscript: each attack opcode fires the weapon once, and fires it twice when the weapon's Damage Factor (weapons.dat) is exactly 2. A Damage Factor above 2 still fires once.</li>
-<li>The damage that the status panel shows on the weapon icon is Damage Amount × Damage Factor, with fixed exceptions (see <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is.">Double-Hit Display</a>). This field is not part of it.</li>
+<li>The damage that the status panel shows on the weapon icon is Damage Amount × Damage Factor, with fixed exceptions (see <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a>). This field is not part of it.</li>
 <li>The stock values match the iscripts: for example, the Firebat has 3 here and its iscript fires 3 flames. The game itself does not use the value.</li>
 </ul>
 <h3 id="air-weapon">Air weapon</h3>
@@ -381,7 +381,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A building that is not complete sees 4 tiles. A unit under Optical Flare sees 2 tiles.</li>
-<li>Some upgrades set the sight to 11 for fixed units. See <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11.">Sight Upgrade</a>.</li>
+<li>Some upgrades set the sight to 11 for fixed units. See <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11."><em>Sight Upgrade</em></a>.</li>
 <li>The Nuclear Missile (14) gives no vision, whatever this value is.</li>
 </ul>
 <h3 id="comp-ai-idle">Comp AI idle</h3>
@@ -471,7 +471,7 @@
 <li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <ul>
-<li>Special values: on a <a href="#rally-building" title="Only these buildings can have a rally point.">Rally Building</a>, 0 acts as 2. A hallucination uses 1 in place of 4 or 5.</li>
+<li>Special values: on a <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a>, 0 acts as 2. A hallucination uses 1 in place of 4 or 5.</li>
 <li>A bad value: 7 to 255 make the game call a function from past the end of its list of 7 click functions. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -536,7 +536,7 @@
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
-<li>Cloakable (0x200) works only for the 8 types that have a cloak technology: 1, 8, 16, 21, 51, 99, 100 and 104 (see <a href="#cloaker" title="The unit can cloak with a fixed tech:">Cloaker</a>). For another type, the cloak command asks for technology 44 (none), and the game refuses it.</li>
+<li>Cloakable (0x200) works only for the 8 types that have a cloak technology: 1, 8, 16, 21, 51, 99, 100 and 104 (see <a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a>). For another type, the cloak command asks for technology 44 (none), and the game refuses it.</li>
 <li>Burrowable (0x100000): the burrow and unburrow commands also need the tech use check of technology 11 Burrowing to pass for the unit.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -545,7 +545,7 @@
 <li>A unit with the Hero flag (0x40) gets a maximum energy of 250. A Carrier type with it gets a full hangar of 8, and a Reaver type a full hangar of 10.</li>
 <li>A unit with the Subunit flag (0x10) gets no minimap dot, and a click on it selects its parent.</li>
 <li>The unit-size flags (Use Medium Overlays 0x2000000, Use Large Overlays 0x4000000) choose the spell overlay: the game adds 0 (no flag), 1 (medium) or 2 (large) to the first image of the overlay. So each overlay needs 3 images in a row. A unit with both flags uses the medium overlay.</li>
-<li>Single Entity (0x800) on a Ghost type (1, 16, 99, 100, 104) can crash the game when the unit dies or is removed. See <a href="#ghost-type" title="The unit can call a nuke.">Ghost Type</a>.</li>
+<li>Single Entity (0x800) on a Ghost type (1, 16, 99, 100, 104) can crash the game when the unit dies or is removed. See <a href="#ghost-type" title="The unit can call a nuke."><em>Ghost Type</em></a>.</li>
 <li>A worker returns its cargo only when its player has a complete 106, 131, 132, 133 or 154. Another unit with the Resource Depot flag (0x1000) does not count for this test.</li>
 </ul>
 <h3 id="unknown-old-movement">Unknown (old movement)</h3>
@@ -617,7 +617,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game reads a Ready sound for units 0 to 107. When another unit that is not a building is complete, the game reads past this list. See <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times.">Voice Sounds</a>.</li>
+<li>The game reads a Ready sound for units 0 to 107. When another unit that is not a building is complete, the game reads past this list. See <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times."><em>Voice Sounds</em></a>.</li>
 </ul>
 <h3 id="what-sound-start">What sound start</h3>
 <blockquote><p>Address: 0x65FFB0 &middot; EPD: 218899</p><p>Size: u16 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p></blockquote>
@@ -651,7 +651,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>Only units 0 to 105 have a value here. A value of 0 means "none". See <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times.">Voice Sounds</a>.</li>
+<li>Only units 0 to 105 have a value here. A value of 0 means "none". See <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times."><em>Voice Sounds</em></a>.</li>
 </ul>
 <h3 id="piss-sound-end">Piss sound end</h3>
 <blockquote><p>Address: 0x661EE8 &middot; EPD: 220897</p><p>Size: u16 x 106 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p></blockquote>
@@ -674,7 +674,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>Only units 0 to 105 have a value here. A value of 0 means "none". The game never plays the same sound twice in a row. See <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times.">Voice Sounds</a>.</li>
+<li>Only units 0 to 105 have a value here. A value of 0 means "none". The game never plays the same sound twice in a row. See <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times."><em>Voice Sounds</em></a>.</li>
 </ul>
 <h3 id="yes-sound-end">Yes sound end</h3>
 <blockquote><p>Address: 0x661440 &middot; EPD: 220215</p><p>Size: u16 x 106 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p></blockquote>
@@ -759,7 +759,7 @@
 <p>The score points given for training the unit, for the purpose of the Score triggers and the post-game scoreboard.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game adds it to the player's score when the unit is made. Morphs do not raise the "units produced" count. See <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up.">Morph Result</a>.</li>
+<li>The game adds it to the player's score when the unit is made. Morphs do not raise the "units produced" count. See <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up."><em>Morph Result</em></a>.</li>
 </ul>
 <h3 id="destroy-score">Destroy score</h3>
 <blockquote><p>Address: 0x663EB8 &middot; EPD: 222933</p><p>Size: u16 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: points.</p></blockquote>
@@ -794,37 +794,37 @@
 </ul>
 <h2 id="hardcoded-behavior-by-unit">Hardcoded behavior by unit</h2>
 <p>The game's code treats the units below differently from the others. No units.dat value can give these behaviors to another unit, or take them away. A link is a behavior that more than one unit has: its full explanation and the list of all its units are under <a href="#behaviors">Behaviors</a>.</p>
-<p>All units also follow these ID rules: units 0 to 105 have the <a href="#unit-id-0-105" title="Units 0 to 105 are the &quot;unit&quot; range of the game.">Unit ID 0-105</a> rules and the Pissed and Yes sounds of the <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times.">Voice Sounds</a>. Units 0 to 107 have a Ready sound. Every unit has What sounds.</p>
+<p>All units also follow these ID rules: units 0 to 105 have the <a href="#unit-id-0-105" title="Units 0 to 105 are the &quot;unit&quot; range of the game."><em>Unit ID 0-105</em></a> rules and the Pissed and Yes sounds of the <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times."><em>Voice Sounds</em></a>. Units 0 to 107 have a Ready sound. Every unit has What sounds.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <h3 id="000-terran-marine">#000 Terran Marine</h3>
-<p><strong>Behaviors:</strong> <a href="#bunker-shooter" title="The unit can attack from inside a Bunker.">Bunker Shooter</a></p>
+<p><strong>Behaviors:</strong> <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a></p>
 <ul>
-<li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> of U-238 Shells (upgrade 16): +1 tile.</li>
-<li>When it changes owner, the new owner gets Stim Packs and the U-238 Shells level of the old owner. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down).">Owner Change Gifts</a>.</li>
+<li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of U-238 Shells (upgrade 16): +1 tile.</li>
+<li>When it changes owner, the new owner gets Stim Packs and the U-238 Shells level of the old owner. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gifts</em></a>.</li>
 <li>The iscript command grdsprol tests whether the ground is walkable with the <a href="#unit-size-left">Unit size</a> fields of this unit. So a change of the Marine's Unit size changes where grdsprol can make a sprite, for all units.</li>
 </ul>
-<p><strong>Computer AI:</strong> <a href="#ai-stim-user" title="The computer AI uses Stim Packs on the unit, when the unit is healthy and has a strong target in range.">AI Stim User</a> &middot; <a href="#ai-bunker-crew" title="The computer AI puts the unit in Bunkers.">AI Bunker Crew</a> &middot; <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health.">AI Always Recruitable</a></p>
+<p><strong>Computer AI:</strong> <a href="#ai-stim-user" title="The computer AI uses Stim Packs on the unit, when the unit is healthy and has a strong target in range."><em>AI Stim User</em></a> &middot; <a href="#ai-bunker-crew" title="The computer AI puts the unit in Bunkers."><em>AI Bunker Crew</em></a> &middot; <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health."><em>AI Always Recruitable</em></a></p>
 <ul>
-<li>A Barracks of the AI trains Marines first. See <a href="#ai-trainer" title="An idle production building of the computer AI trains by fixed rules:">AI Trainer</a>.</li>
+<li>A Barracks of the AI trains Marines first. See <a href="#ai-trainer" title="An idle production building of the computer AI trains by fixed rules:"><em>AI Trainer</em></a>.</li>
 <li>The AI's rush decisions count the enemy's Marines and Bunkers.</li>
 </ul>
 <h3 id="001-terran-ghost">#001 Terran Ghost</h3>
-<p><strong>Behaviors:</strong> <a href="#ghost-type" title="The unit can call a nuke.">Ghost Type</a> &middot; <a href="#bunker-shooter" title="The unit can attack from inside a Bunker.">Bunker Shooter</a></p>
+<p><strong>Behaviors:</strong> <a href="#ghost-type" title="The unit can call a nuke."><em>Ghost Type</em></a> &middot; <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a></p>
 <ul>
-<li><a href="#cloaker" title="The unit can cloak with a fixed tech:">Cloaker</a> with Personnel Cloaking.</li>
-<li><a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11.">Sight Upgrade</a> of Ocular Implants and the <a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Moebius Reactor.</li>
-<li>When it changes owner, the new owner gets Lockdown, Personnel Cloaking, Ocular Implants and Moebius Reactor (the levels of the old owner). See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down).">Owner Change Gifts</a>.</li>
+<li><a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a> with Personnel Cloaking.</li>
+<li><a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11."><em>Sight Upgrade</em></a> of Ocular Implants and the <a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Moebius Reactor.</li>
+<li>When it changes owner, the new owner gets Lockdown, Personnel Cloaking, Ocular Implants and Moebius Reactor (the levels of the old owner). See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gifts</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a>: the AI casts Lockdown and launches nukes only with unit 1.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a>: the AI casts Lockdown and launches nukes only with unit 1.</li>
 <li>The computer AI casts Lockdown at once on a moving 11 Dropship or 69 Shuttle with units in it, and on 72 Carrier and 83 Reaver, also when they do not attack. Another unit is a target only when it attacks a unit that is not an enemy of the AI.</li>
 </ul>
 <h3 id="002-terran-vulture">#002 Terran Vulture</h3>
 <ul>
 <li>A new Vulture gets 3 Spider Mines. <em>An EUD can change the count on each unit after.</em></li>
 <li>Only this unit and Jim Raynor (Vulture, 19) show the Spider Mine count in the status panel.</li>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Ion Thrusters (upgrade 17).</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Ion Thrusters (upgrade 17).</li>
 <li>Only 2 and 19 get the 3 Spider Mines when the game makes them, and only when they are not buildings.</li>
 <li>In StarCraft: Remastered, a map (EUD) can read and change the Spider Mine count only of 2 Vulture and 19 Jim Raynor (Vulture).</li>
 </ul>
@@ -834,24 +834,24 @@
 <li>In the computer AI's threat count, a Vulture adds 100 for each of its Spider Mines.</li>
 </ul>
 <h3 id="003-terran-goliath">#003 Terran Goliath</h3>
-<p><strong>Behaviors:</strong> <a href="#goliath-type" title="The unit's missile trail uses sprite 505 only when its player has Charon Boosters, or in Brood War when the unit has the Hero flag.">Goliath Type</a></p>
+<p><strong>Behaviors:</strong> <a href="#goliath-type" title="The unit's missile trail uses sprite 505 only when its player has Charon Boosters, or in Brood War when the unit has the Hero flag."><em>Goliath Type</em></a></p>
 <ul>
-<li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> of Charon Boosters (upgrade 54): +3 tiles of target acquisition range with any weapon, and +3 tiles (96 pixels) of weapon range for its air weapon (weapon 8) only.</li>
+<li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of Charon Boosters (upgrade 54): +3 tiles of target acquisition range with any weapon, and +3 tiles (96 pixels) of weapon range for its air weapon (weapon 8) only.</li>
 </ul>
 <h3 id="004-goliath-turret">#004 Goliath Turret</h3>
 <ul>
 <li>When the Goliath turns, this turret keeps its facing within 45 degrees (32 of 256) of the facing of the base. Other turrets do not have this limit. <em>Shared only with 18 (Alan Schezar's turret).</em></li>
-<li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> of Charon Boosters (upgrade 54).</li>
+<li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of Charon Boosters (upgrade 54).</li>
 <li>In StarCraft: Remastered, the production tab of the observer and replay view does not show this unit. <em>Shared with 6, 30, 31 and 35.</em></li>
 </ul>
 <h3 id="005-terran-siege-tank-tank-mode">#005 Terran Siege Tank (Tank Mode)</h3>
 <ul>
-<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:">Siege Tank</a>: it can change to Siege Mode (30).</li>
+<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank</em></a>: it can change to Siege Mode (30).</li>
 <li>The game reads its Attack unit order at a fixed index when the tank turret attacks.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>The AI treats Tank Mode and Siege Mode as one unit: see <a href="#ai-tank" title="The computer AI treats 5 and 30 as one unit:">AI Tank</a>.</li>
+<li>The AI treats Tank Mode and Siege Mode as one unit: see <a href="#ai-tank" title="The computer AI treats 5 and 30 as one unit:"><em>AI Tank</em></a>.</li>
 </ul>
 <h3 id="006-tank-turret-tank-mode">#006 Tank Turret (Tank Mode)</h3>
 <ul>
@@ -867,13 +867,13 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is the Terran <a href="#ai-worker" title="The computer AI takes its worker from the player's race:">AI Worker</a>.</li>
+<li>Unit is the Terran <a href="#ai-worker" title="The computer AI takes its worker from the player's race:"><em>AI Worker</em></a>.</li>
 <li>The AI does not ask for a transport for an SCV that repairs a flying unit.</li>
 </ul>
 <h3 id="008-terran-wraith">#008 Terran Wraith</h3>
 <ul>
-<li><a href="#cloaker" title="The unit can cloak with a fixed tech:">Cloaker</a> with Cloaking Field.</li>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Apollo Reactor.</li>
+<li><a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a> with Cloaking Field.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Apollo Reactor.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -882,38 +882,38 @@
 </ul>
 <h3 id="009-terran-science-vessel">#009 Terran Science Vessel</h3>
 <ul>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Titan Reactor.</li>
-<li>When it changes owner, the new owner gets Defensive Matrix, Irradiate, EMP Shockwave and the Titan Reactor level. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down).">Owner Change Gifts</a>.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Titan Reactor.</li>
+<li>When it changes owner, the new owner gets Defensive Matrix, Irradiate, EMP Shockwave and the Titan Reactor level. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gifts</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of EMP Shockwave, Defensive Matrix and Irradiate, and an <a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies.">AI Detector</a>.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of EMP Shockwave, Defensive Matrix and Irradiate, and an <a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies."><em>AI Detector</em></a>.</li>
 <li>In its military moves, the computer AI keeps this unit behind the front line: it does not give it the front-line attack orders. <em>Shared with 45, 46 and 67.</em></li>
 <li>When a computer player with a campaign AI script is not in a fight, its Science Vessel casts Irradiate only on workers, 34 Medic and 42 Overlord.</li>
 </ul>
 <h3 id="010-gui-montag-firebat">#010 Gui Montag (Firebat)</h3>
 <ul>
-<li><a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is.">Double-Hit Display</a> and is a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker.">Bunker Shooter</a>.</li>
+<li><a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a> and is a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a>.</li>
 <li>Its attack in a Bunker shows a flame at 16 facings (sprite 378), not the usual flash. <em>Shared only with 32 Firebat.</em></li>
 </ul>
 <h3 id="011-terran-dropship">#011 Terran Dropship</h3>
-<p><strong>Computer AI:</strong> <a href="#ai-transport" title="The computer AI uses the unit to carry its soldiers.">AI Transport</a></p>
+<p><strong>Computer AI:</strong> <a href="#ai-transport" title="The computer AI uses the unit to carry its soldiers."><em>AI Transport</em></a></p>
 <ul>
 <li>In the computer AI's threat count, a Dropship adds 100 for each unit in it. <em>Shared with 42, 57 and 69.</em></li>
 </ul>
 <h3 id="012-terran-battlecruiser">#012 Terran Battlecruiser</h3>
 <ul>
 <li>With the Hero flag and a custom name, it shows a fixed string instead of a rank. <em>Shared with 28 Norad II and 29 Hyperion.</em></li>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Colossus Reactor.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Colossus Reactor.</li>
 <li>The fixed string is stat_txt.tbl string 571. 27 Arcturus Mengsk does not get it.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of Yamato Gun. The AI's Battlecruiser retreats at 2/3 of its hit points + shields or less (not with a campaign AI script).</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Yamato Gun. The AI's Battlecruiser retreats at 2/3 of its hit points + shields or less (not with a campaign AI script).</li>
 </ul>
 <h3 id="013-spider-mine">#013 Spider Mine</h3>
 <ul>
-<li>Unit is <a href="#not-group-selectable" title="The unit cannot join a group:">Not Group-Selectable</a> and <a href="#mind-control-proof" title="Mind Control cannot target the unit.">Mind-Control-Proof</a>.</li>
+<li>Unit is <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a> and <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a>.</li>
 <li>The Vulture's mine order makes this unit, with the Vulture's Spider Mines tech.</li>
 <li>It never shows a rank. <em>Shared with 15.</em></li>
 <li>A computer-owned burrowed Spider Mine does not unburrow when it gets a new order.</li>
@@ -925,7 +925,7 @@
 </ul>
 <h3 id="014-terran-nuclear-missile">#014 Terran Nuclear Missile</h3>
 <ul>
-<li>Unit is <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box.">Unselectable</a>, <a href="#trigger-proof" title="Trigger actions skip the unit:">Trigger-Proof</a>, <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit.">Cloak-Field-Proof</a> and a <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner.">Stray Unit</a>.</li>
+<li>Unit is <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a>, <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit."><em>Cloak-Field-Proof</em></a> and a <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner."><em>Stray Unit</em></a>.</li>
 <li>It gives no vision, whatever its Sight Range is.</li>
 <li>The Select command does not add it to a selection.</li>
 <li>Its launch uses its own Unit Size (Up and Left) as fixed flight limits: it climbs to its top bound, appears 320 pixels above the target and falls.</li>
@@ -943,36 +943,36 @@
 </ul>
 <h3 id="016-sarah-kerrigan-ghost">#016 Sarah Kerrigan (Ghost)</h3>
 <ul>
-<li><a href="#ghost-type" title="The unit can call a nuke.">Ghost Type</a>, a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker.">Bunker Shooter</a> and a <a href="#cloaker" title="The unit can cloak with a fixed tech:">Cloaker</a> with Personnel Cloaking.</li>
+<li><a href="#ghost-type" title="The unit can call a nuke."><em>Ghost Type</em></a>, a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a> and a <a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a> with Personnel Cloaking.</li>
 </ul>
 <h3 id="017-alan-schezar-goliath">#017 Alan Schezar (Goliath)</h3>
-<p><strong>Behaviors:</strong> <a href="#goliath-type" title="The unit's missile trail uses sprite 505 only when its player has Charon Boosters, or in Brood War when the unit has the Hero flag.">Goliath Type</a></p>
+<p><strong>Behaviors:</strong> <a href="#goliath-type" title="The unit's missile trail uses sprite 505 only when its player has Charon Boosters, or in Brood War when the unit has the Hero flag."><em>Goliath Type</em></a></p>
 <ul>
-<li>In Brood War it has the <a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> with no upgrade: +3 tiles of target acquisition range with any weapon, and +3 tiles (96 pixels) of weapon range for its air weapon (weapon 10) only.</li>
+<li>In Brood War it has the <a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> with no upgrade: +3 tiles of target acquisition range with any weapon, and +3 tiles (96 pixels) of weapon range for its air weapon (weapon 10) only.</li>
 </ul>
 <h3 id="018-alan-schezar-turret">#018 Alan Schezar Turret</h3>
 <ul>
-<li>In Brood War it has the <a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> +3 tiles, with no upgrade.</li>
+<li>In Brood War it has the <a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> +3 tiles, with no upgrade.</li>
 <li>When the Goliath turns, this turret keeps its facing within 45 degrees (32 of 256) of the facing of the base. <em>Shared only with 4.</em></li>
 </ul>
 <h3 id="019-jim-raynor-vulture">#019 Jim Raynor (Vulture)</h3>
 <ul>
 <li>A new unit gets 3 Spider Mines, and the status panel shows the mine count. <em>Shared with 2.</em></li>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Ion Thrusters.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Ion Thrusters.</li>
 </ul>
 <h3 id="020-jim-raynor-marine">#020 Jim Raynor (Marine)</h3>
-<p><strong>Behaviors:</strong> <a href="#bunker-shooter" title="The unit can attack from inside a Bunker.">Bunker Shooter</a></p>
+<p><strong>Behaviors:</strong> <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a></p>
 <h3 id="021-tom-kazansky-wraith">#021 Tom Kazansky (Wraith)</h3>
 <ul>
-<li><a href="#cloaker" title="The unit can cloak with a fixed tech:">Cloaker</a> with Cloaking Field.</li>
+<li><a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a> with Cloaking Field.</li>
 </ul>
 <h3 id="023-edmund-duke-tank-mode">#023 Edmund Duke (Tank Mode)</h3>
 <ul>
-<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:">Siege Tank</a>: it changes to Edmund Duke (Siege Mode, 25).</li>
+<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank</em></a>: it changes to Edmund Duke (Siege Mode, 25).</li>
 </ul>
 <h3 id="025-edmund-duke-siege-mode">#025 Edmund Duke (Siege Mode)</h3>
 <ul>
-<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:">Siege Tank</a>: it changes back to Edmund Duke (Tank Mode, 23).</li>
+<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank</em></a>: it changes back to Edmund Duke (Tank Mode, 23).</li>
 </ul>
 <h3 id="028-norad-ii-battlecruiser-and-029-hyperion-battlecruiser">#028 Norad II (Battlecruiser) and #029 Hyperion (Battlecruiser)</h3>
 <ul>
@@ -980,13 +980,13 @@
 </ul>
 <h3 id="030-terran-siege-tank-siege-mode">#030 Terran Siege Tank (Siege Mode)</h3>
 <ul>
-<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:">Siege Tank</a>: it changes back to Tank Mode (5).</li>
+<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank</em></a>: it changes back to Tank Mode (5).</li>
 <li>When a selection holds a Siege Mode tank, the siege button is off and the move buttons do not work.</li>
 <li>In StarCraft: Remastered, the production tab of the observer and replay view does not show this unit. <em>Shared with 4, 6, 31 and 35.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>See <a href="#ai-tank" title="The computer AI treats 5 and 30 as one unit:">AI Tank</a>. The AI's Siege Mode tank adds 25% to its threat.</li>
+<li>See <a href="#ai-tank" title="The computer AI treats 5 and 30 as one unit:"><em>AI Tank</em></a>. The AI's Siege Mode tank adds 25% to its threat.</li>
 </ul>
 <h3 id="031-tank-turret-siege-mode">#031 Tank Turret (Siege Mode)</h3>
 <ul>
@@ -995,13 +995,13 @@
 </ul>
 <h3 id="032-terran-firebat">#032 Terran Firebat</h3>
 <ul>
-<li><a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is.">Double-Hit Display</a> and is a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker.">Bunker Shooter</a>.</li>
+<li><a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a> and is a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a>.</li>
 <li>Its attack in a Bunker shows a flame at 16 facings (sprite 378), not the usual flash. <em>Shared only with 10.</em></li>
-<li>When it changes owner, the new owner gets Stim Packs. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down).">Owner Change Gifts</a>.</li>
+<li>When it changes owner, the new owner gets Stim Packs. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gifts</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-stim-user" title="The computer AI uses Stim Packs on the unit, when the unit is healthy and has a strong target in range.">AI Stim User</a>, an <a href="#ai-bunker-crew" title="The computer AI puts the unit in Bunkers.">AI Bunker Crew</a> unit, <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health.">AI Always Recruitable</a> and an <a href="#ai-double-threat" title="The computer AI counts the unit as twice as dangerous.">AI Double Threat</a>.</li>
+<li><a href="#ai-stim-user" title="The computer AI uses Stim Packs on the unit, when the unit is healthy and has a strong target in range."><em>AI Stim User</em></a>, an <a href="#ai-bunker-crew" title="The computer AI puts the unit in Bunkers."><em>AI Bunker Crew</em></a> unit, <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health."><em>AI Always Recruitable</em></a> and an <a href="#ai-double-threat" title="The computer AI counts the unit as twice as dangerous."><em>AI Double Threat</em></a>.</li>
 </ul>
 <h3 id="033-scanner-sweep">#033 Scanner Sweep</h3>
 <ul>
@@ -1015,61 +1015,61 @@
 <li>An Attack or Attack Move given to a selection gives a Medic the Heal Move order (177) instead.</li>
 <li>A right-click of a Medic on a unit gives it Heal Move (177), where other units get Follow (49). A right-click on the ground gives Move.</li>
 <li>Its Patrol order and its computer-AI return order also heal nearby units.</li>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Caduceus Reactor.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Caduceus Reactor.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of Restoration and Optical Flare. The AI keeps one Medic for each player as its healer, and moves Medics with their captain.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Restoration and Optical Flare. The AI keeps one Medic for each player as its healer, and moves Medics with their captain.</li>
 <li>In the computer AI's threat count, a Medic adds the base strength of 0 Marine.</li>
 <li>The computer AI's Medic does not flee when it cannot attack. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="035-zerg-larva">#035 Zerg Larva</h3>
 <ul>
-<li><a href="#morph-source" title="The unit can morph into another unit:">Morph Source</a>, <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue.">Queue Locked</a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit.">Mind-Control-Proof</a> and <a href="#recall-proof" title="Recall does not take the unit.">Recall-Proof</a>.</li>
+<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a>, <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue."><em>Queue Locked</em></a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> and <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a>.</li>
 <li>It never blocks moving units, and moving units never block it. It blocks only buildings. <em>Needs a game test.</em></li>
 <li>When it is attacked, it does nothing: it does not flee and does not remember the attacker.</li>
 <li>Consume cannot target it.</li>
-<li>A <a href="#zerg-town-hall" title="The building makes Larvae:">Zerg Town Hall</a> makes only this unit as larva. "Select Larva" picks only this unit.</li>
-<li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:">Starting Unit</a> of a Zerg player (two Larvae).</li>
+<li>A <a href="#zerg-town-hall" title="The building makes Larvae:"><em>Zerg Town Hall</em></a> makes only this unit as larva. "Select Larva" picks only this unit.</li>
+<li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> of a Zerg player (two Larvae).</li>
 <li>In StarCraft: Remastered, the production tab of the observer and replay view does not show this unit. <em>Shared with 4, 6, 30 and 31.</em></li>
 <li>Its kills always count in Units Killed and in the kill score, also without the Men flag (0x08). <em>Shared with 36.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is <a href="#ai-ignored" title="The computer AI gives the unit no threat and never picks it as a target first.">AI Ignored</a>. The AI trains an idle Larva by its own rules: a Hydralisk if allowed, else a Mutalisk.</li>
+<li>Unit is <a href="#ai-ignored" title="The computer AI gives the unit no threat and never picks it as a target first."><em>AI Ignored</em></a>. The AI trains an idle Larva by its own rules: a Hydralisk if allowed, else a Mutalisk.</li>
 <li>The computer AI never sends it on a suicide attack, whatever its AI internal flags are. <em>Shared with 14.</em> An AI Larva wanders by its own idle code.</li>
 </ul>
 <h3 id="036-zerg-egg">#036 Zerg Egg</h3>
 <ul>
-<li><a href="#morph-egg" title="The unit is a unit in the middle of a morph.">Morph Egg</a>, <a href="#not-group-selectable" title="The unit cannot join a group:">Not Group-Selectable</a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit.">Mind-Control-Proof</a> and <a href="#recall-proof" title="Recall does not take the unit.">Recall-Proof</a>.</li>
+<li><a href="#morph-egg" title="The unit is a unit in the middle of a morph."><em>Morph Egg</em></a>, <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> and <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a>.</li>
 <li>When a selected unit morphs into an Egg, it stays in the selection.</li>
 <li>A hatched unit goes to its Hatchery's rally point.</li>
 <li>Its kills always count in Units Killed and in the kill score, also without the Men flag (0x08). <em>Shared with 35.</em></li>
 </ul>
 <h3 id="037-zerg-zergling">#037 Zerg Zergling</h3>
 <ul>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Metabolic Boost. Adrenal Glands (upgrade 28) gives it faster attacks.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Metabolic Boost. Adrenal Glands (upgrade 28) gives it faster attacks.</li>
 <li>A twin birth turns the second Zergling to face direction 144.</li>
 <li>When its ground weapon cooldown is 0, the game sets its order timer to 0 at each frame. So it can start the next attack at once. <em>Shared with 54.</em></li>
 <li>The second unit of any other twin birth (flag 0x400) faces direction 0.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health.">AI Always Recruitable</a>. When a Zergling attacks, the AI's workers fight back.</li>
+<li>Unit is <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health."><em>AI Always Recruitable</em></a>. When a Zergling attacks, the AI's workers fight back.</li>
 </ul>
 <h3 id="038-zerg-hydralisk">#038 Zerg Hydralisk</h3>
 <ul>
-<li><a href="#morph-source" title="The unit can morph into another unit:">Morph Source</a> (into the Lurker, 103) and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue.">Queue Locked</a>.</li>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Muscular Augments and the <a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> of Grooved Spines (+1 tile).</li>
+<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a> (into the Lurker, 103) and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue."><em>Queue Locked</em></a>.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Muscular Augments and the <a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of Grooved Spines (+1 tile).</li>
 <li>A burrowed Hydralisk that gets the morph order unburrows first.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health.">AI Always Recruitable</a>.</li>
+<li>Unit is <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health."><em>AI Always Recruitable</em></a>.</li>
 </ul>
 <h3 id="039-zerg-ultralisk">#039 Zerg Ultralisk</h3>
 <ul>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Anabolic Synthesis.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Anabolic Synthesis.</li>
 <li>In Brood War, Chitinous Plating (upgrade 52) gives it +2 armor. <em>Shared with 48 Torrasque.</em></li>
 </ul>
 <h3 id="040-zerg-broodling">#040 Zerg Broodling</h3>
@@ -1084,61 +1084,61 @@
 <ul>
 <li>Cancelling a Zerg building gives back a Drone (41) with the hit points that the Drone had when it started the building.</li>
 <li>When the player cancels a Zerg building that is not complete, the game takes the Build score of 41 Drone off the player's score and takes 1 off Units Produced.</li>
-<li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:">Starting Unit</a> of a Zerg player.</li>
+<li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> of a Zerg player.</li>
 <li>When it burrows, it turns to direction 13 (of 32). 46 Defiler and 52 Unclean One turn to 11, and all other units to 12.</li>
 <li>The Basic Mutation button shows only when the player can build one of 131, 135, 139, 142, 143 and 149. The Advanced Mutation button shows only when the player can build one of 134, 136, 138, 140 and 141. Both buttons need a Drone that is not burrowed.</li>
 <li>A Drone on order 26 (Drone Build) or 70 ignores a new building placement. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is the Zerg <a href="#ai-worker" title="The computer AI takes its worker from the player's race:">AI Worker</a>. The AI never burrows a Drone.</li>
+<li>Unit is the Zerg <a href="#ai-worker" title="The computer AI takes its worker from the player's race:"><em>AI Worker</em></a>. The AI never burrows a Drone.</li>
 </ul>
 <h3 id="042-zerg-overlord">#042 Zerg Overlord</h3>
 <ul>
 <li>It carries units only when its owner has Ventral Sacs (upgrade 24). Every other unit carries units whenever its Space Provided is above 0.</li>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Pneumatized Carapace and the <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11.">Sight Upgrade</a> of Antennae.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Pneumatized Carapace and the <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11."><em>Sight Upgrade</em></a> of Antennae.</li>
 <li>Its supply panel shows an armor row. <em>Shared only with 57 Yggdrasill.</em></li>
-<li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:">Starting Unit</a> of a Zerg player, placed with the Hatchery's box.</li>
+<li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> of a Zerg player, placed with the Hatchery's box.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies.">AI Detector</a>, an <a href="#ai-transport" title="The computer AI uses the unit to carry its soldiers.">AI Transport</a> and the Zerg <a href="#ai-supply-building" title="The computer AI takes its supply unit from the player's race:">AI Supply Building</a>.</li>
+<li><a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies."><em>AI Detector</em></a>, an <a href="#ai-transport" title="The computer AI uses the unit to carry its soldiers."><em>AI Transport</em></a> and the Zerg <a href="#ai-supply-building" title="The computer AI takes its supply unit from the player's race:"><em>AI Supply Building</em></a>.</li>
 <li>In the computer AI's threat count, an Overlord adds 100 for each unit in it. <em>Shared with 11, 57 and 69.</em></li>
 <li>The town code of the computer AI controls its Overlords with their own routine.</li>
 </ul>
 <h3 id="043-zerg-mutalisk">#043 Zerg Mutalisk</h3>
 <ul>
-<li><a href="#morph-source" title="The unit can morph into another unit:">Morph Source</a> (into the Guardian and the Devourer) and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue.">Queue Locked</a>.</li>
+<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a> (into the Guardian and the Devourer) and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue."><em>Queue Locked</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-double-threat" title="The computer AI counts the unit as twice as dangerous.">AI Double Threat</a> . It retreats at 3/4 of its hit points + shields or less (not with a campaign AI script).</li>
+<li><a href="#ai-double-threat" title="The computer AI counts the unit as twice as dangerous."><em>AI Double Threat</em></a> . It retreats at 3/4 of its hit points + shields or less (not with a campaign AI script).</li>
 </ul>
 <h3 id="044-zerg-guardian">#044 Zerg Guardian</h3>
-<p><strong>Behaviors:</strong> <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up.">Morph Result</a></p>
+<p><strong>Behaviors:</strong> <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up."><em>Morph Result</em></a></p>
 <h3 id="045-zerg-queen">#045 Zerg Queen</h3>
-<p><strong>Behaviors:</strong> <a href="#queen-type" title="The unit can target only a Command Center that it can infest.">Queen Type</a></p>
+<p><strong>Behaviors:</strong> <a href="#queen-type" title="The unit can target only a Command Center that it can infest."><em>Queen Type</em></a></p>
 <ul>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Gamete Meiosis.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Gamete Meiosis.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of Parasite, Spawn Broodlings and Ensnare.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Parasite, Spawn Broodlings and Ensnare.</li>
 <li>In its military moves, the computer AI keeps this unit behind the front line: it does not give it the front-line attack orders. <em>Shared with 9, 46 and 67.</em></li>
 </ul>
 <h3 id="046-zerg-defiler">#046 Zerg Defiler</h3>
 <ul>
 <li>A Defiler may target itself with Dark Swarm. Other units drop a self-target. <em>Shared with 52.</em></li>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Metasynaptic Node.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Metasynaptic Node.</li>
 <li>When it burrows, it turns to direction 11 (of 32). <em>Shared with 52.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of Plague and Dark Swarm.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Plague and Dark Swarm.</li>
 <li>In its military moves, the computer AI keeps this unit behind the front line: it does not give it the front-line attack orders. <em>Shared with 9, 45 and 67.</em></li>
 </ul>
 <h3 id="047-zerg-scourge">#047 Zerg Scourge</h3>
-<p><strong>Behaviors:</strong> <a href="#suicide-unit" title="Hold Position gives the unit the suicide hold order (136).">Suicide Unit</a></p>
+<p><strong>Behaviors:</strong> <a href="#suicide-unit" title="Hold Position gives the unit the suicide hold order (136)."><em>Suicide Unit</em></a></p>
 <ul>
 <li>When it chases a target, it never stops to wait.</li>
 <li>A twin birth turns the second Scourge to face direction 16.</li>
@@ -1149,18 +1149,18 @@
 </ul>
 <h3 id="048-torrasque-ultralisk">#048 Torrasque (Ultralisk)</h3>
 <ul>
-<li>In Brood War it has the <a href="#free-speed" title="The unit always has its speed bonus, with no upgrade.">Free Speed</a> bonus, and +2 armor. <em>Shared with 39 for the armor.</em></li>
+<li>In Brood War it has the <a href="#free-speed" title="The unit always has its speed bonus, with no upgrade."><em>Free Speed</em></a> bonus, and +2 armor. <em>Shared with 39 for the armor.</em></li>
 </ul>
 <h3 id="049-matriarch-queen">#049 Matriarch (Queen)</h3>
-<p><strong>Behaviors:</strong> <a href="#queen-type" title="The unit can target only a Command Center that it can infest.">Queen Type</a></p>
+<p><strong>Behaviors:</strong> <a href="#queen-type" title="The unit can target only a Command Center that it can infest."><em>Queen Type</em></a></p>
 <h3 id="050-zerg-infested-terran">#050 Zerg Infested Terran</h3>
-<p><strong>Behaviors:</strong> <a href="#suicide-unit" title="Hold Position gives the unit the suicide hold order (136).">Suicide Unit</a></p>
+<p><strong>Behaviors:</strong> <a href="#suicide-unit" title="Hold Position gives the unit the suicide hold order (136)."><em>Suicide Unit</em></a></p>
 <ul>
 <li>An attack order on empty ground always works for it.</li>
 </ul>
 <h3 id="051-samir-duran-infested-terran">#051 Samir Duran (Infested Terran)</h3>
 <ul>
-<li><a href="#cloaker" title="The unit can cloak with a fixed tech:">Cloaker</a> with Personnel Cloaking.</li>
+<li><a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a> with Personnel Cloaking.</li>
 </ul>
 <h3 id="052-unclean-one-defiler">#052 Unclean One (Defiler)</h3>
 <ul>
@@ -1168,9 +1168,9 @@
 </ul>
 <h3 id="053-hunter-killer-hydralisk-057-yggdrasill-overlord-077-fenix-zealot-080-mojo-scout-088-artanis-scout">#053 Hunter Killer (Hydralisk), #057 Yggdrasill (Overlord), #077 Fenix (Zealot), #080 Mojo (Scout), #088 Artanis (Scout)</h3>
 <ul>
-<li>Unit has <a href="#free-speed" title="The unit always has its speed bonus, with no upgrade.">Free Speed</a>.</li>
+<li>Unit has <a href="#free-speed" title="The unit always has its speed bonus, with no upgrade."><em>Free Speed</em></a>.</li>
 <li>57 Yggdrasill's supply panel shows an armor row. <em>Shared only with 42.</em></li>
-<li>77 Fenix (Zealot) also has a <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is.">Double-Hit Display</a>.</li>
+<li>77 Fenix (Zealot) also has a <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1188,17 +1188,17 @@
 </ul>
 <h3 id="059-mutalisk-cocoon">#059 Mutalisk Cocoon</h3>
 <ul>
-<li><a href="#morph-egg" title="The unit is a unit in the middle of a morph.">Morph Egg</a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit.">Mind-Control-Proof</a> and <a href="#not-group-selectable" title="The unit cannot join a group:">Not Group-Selectable</a> while it morphs.</li>
+<li><a href="#morph-egg" title="The unit is a unit in the middle of a morph."><em>Morph Egg</em></a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> and <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a> while it morphs.</li>
 <li>A recalled Cocoon gets no idle order when it arrives.</li>
 <li>A cancelled Cocoon becomes a Mutalisk (43) again.</li>
 </ul>
 <h3 id="060-protoss-corsair">#060 Protoss Corsair</h3>
 <ul>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Argus Jewel.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Argus Jewel.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of Disruption Web.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Disruption Web.</li>
 <li>For Disruption Web, the computer AI takes as targets only these buildings: 124 Missile Turret, 125 Bunker (when its first unit fights), 144 Spore Colony and 162 Photon Cannon.</li>
 </ul>
 <h3 id="061-protoss-dark-templar">#061 Protoss Dark Templar</h3>
@@ -1211,16 +1211,16 @@
 <li>One AI script command puts the player's 61 Dark Templar and 74 Dark Templar (Hero) into a military region. 75 Zeratul is not in it.</li>
 </ul>
 <h3 id="063-protoss-dark-archon">#063 Protoss Dark Archon</h3>
-<p><strong>Behaviors:</strong> <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up.">Morph Result</a></p>
+<p><strong>Behaviors:</strong> <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up."><em>Morph Result</em></a></p>
 <ul>
 <li>Merging two Dark Templar always makes this unit, with 50 energy. While it forms, its maximum energy is 50 and it refuses every order.</li>
 <li>When it is mind controlled, its energy becomes 0.</li>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Argus Talisman.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Argus Talisman.</li>
 <li>On order 106, the game refuses its orders, as for 68 Archon. The right-click filter tests only 68 on order 106, not this unit.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of Feedback, Mind Control and Maelstrom.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Feedback, Mind Control and Maelstrom.</li>
 <li>The computer AI casts Mind Control at once on a loaded 11 Dropship or 69 Shuttle, and on the units 5, 9, 12, 30, 34, 39, 42, 45, 46, 62, 63, 67, 71, 72, 83 and 103. It takes another unit only when its mineral cost and its gas cost are both at least those of 61 Dark Templar. It never takes a unit with the Hero flag (0x40).</li>
 <li>The computer AI casts Maelstrom at once on a moving 42 Overlord with units in it. It never takes 35 Larva, 36 Egg, 59 Mutalisk Cocoon or 97 Lurker Egg as a Maelstrom target. The target must be organic.</li>
 </ul>
@@ -1229,49 +1229,49 @@
 <li>The Basic Structure button shows only when the player can build one of 154, 156, 157, 160, 162, 164, 166 and 172. The Advanced Structure button shows only when the player can build one of 155, 159, 163, 165, 167, 169, 170 and 171. A new building in one of these menus does not make the button show.</li>
 </ul>
 <h3 id="065-protoss-zealot">#065 Protoss Zealot</h3>
-<p><strong>Behaviors:</strong> <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is.">Double-Hit Display</a></p>
+<p><strong>Behaviors:</strong> <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a></p>
 <ul>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Leg Enhancements.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Leg Enhancements.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health.">AI Always Recruitable</a> and an <a href="#ai-double-threat" title="The computer AI counts the unit as twice as dangerous.">AI Double Threat</a>.</li>
+<li>Unit is <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health."><em>AI Always Recruitable</em></a> and an <a href="#ai-double-threat" title="The computer AI counts the unit as twice as dangerous."><em>AI Double Threat</em></a>.</li>
 <li>The AI's rush decisions count the enemy's Zealots.</li>
 </ul>
 <h3 id="066-protoss-dragoon">#066 Protoss Dragoon</h3>
 <ul>
-<li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> of Singularity Charge (+2 tiles).</li>
+<li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of Singularity Charge (+2 tiles).</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health.">AI Always Recruitable</a>.</li>
+<li>Unit is <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health."><em>AI Always Recruitable</em></a>.</li>
 </ul>
 <h3 id="067-protoss-high-templar">#067 Protoss High Templar</h3>
 <ul>
 <li>The Summon Archon command pairs only High Templar (67).</li>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Khaydarin Amulet.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Khaydarin Amulet.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of Psionic Storm and Hallucination. The AI makes an Archon by merging two of this unit.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Psionic Storm and Hallucination. The AI makes an Archon by merging two of this unit.</li>
 <li>In its military moves, the computer AI keeps this unit behind the front line: it does not give it the front-line attack orders. <em>Shared with 9, 45 and 46.</em></li>
 </ul>
 <h3 id="068-protoss-archon">#068 Protoss Archon</h3>
-<p><strong>Behaviors:</strong> <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up.">Morph Result</a></p>
+<p><strong>Behaviors:</strong> <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up."><em>Morph Result</em></a></p>
 <ul>
 <li>Merging two High Templar always makes this unit. While it forms, it refuses every order and has no right-click action.</li>
 </ul>
 <h3 id="069-protoss-shuttle">#069 Protoss Shuttle</h3>
 <ul>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Gravitic Drive.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Gravitic Drive.</li>
 </ul>
-<p><strong>Computer AI:</strong> <a href="#ai-transport" title="The computer AI uses the unit to carry its soldiers.">AI Transport</a></p>
+<p><strong>Computer AI:</strong> <a href="#ai-transport" title="The computer AI uses the unit to carry its soldiers."><em>AI Transport</em></a></p>
 <ul>
 <li>In the computer AI's threat count, a Shuttle adds 100 for each unit in it. <em>Shared with 11, 42 and 57.</em></li>
 </ul>
 <h3 id="070-protoss-scout">#070 Protoss Scout</h3>
 <ul>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Gravitic Thrusters and the <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11.">Sight Upgrade</a> of Apial Sensors.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Gravitic Thrusters and the <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11."><em>Sight Upgrade</em></a> of Apial Sensors.</li>
 <li>With a speed bonus, it moves at a fixed speed (1707/256) instead of ×1.5. <em>Shared with 80 and 88.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
@@ -1280,22 +1280,22 @@
 </ul>
 <h3 id="071-protoss-arbiter">#071 Protoss Arbiter</h3>
 <ul>
-<li>Unit makes the cloaking field. See <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit.">Cloak-Field-Proof</a>.</li>
+<li>Unit makes the cloaking field. See <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit."><em>Cloak-Field-Proof</em></a>.</li>
 <li>The game reads the Arbiter's own values at fixed index 71 for the cloaking field order.</li>
-<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250).">Energy Upgrade</a> of Khaydarin Core.</li>
+<li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Khaydarin Core.</li>
 <li>The start order of the unit gives it the <a href="#return-to-idle">Return to idle</a> order of unit 71, whatever the unit is.</li>
 <li>71 Arbiter and 86 Danimoth do not come to help an allied unit that is attacked within 96 pixels. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:">AI Caster</a> of Stasis Field and Recall. A computer-owned Arbiter does not auto-attack.</li>
+<li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Stasis Field and Recall. A computer-owned Arbiter does not auto-attack.</li>
 <li>The AI's Arbiter retreats at 3/4 of its hit points + shields or less (not with a campaign AI script).</li>
 <li>A computer player's 71 Arbiter cannot attack units at all. 86 Danimoth does not have this rule.</li>
 <li>The computer AI's Arbiter recalls only a 72 Carrier, 81 Warbringer, 82 Gantrithor or 83 Reaver of its own player that has a target and 10 shield points or less.</li>
 </ul>
 <h3 id="072-protoss-carrier">#072 Protoss Carrier</h3>
 <ul>
-<li><a href="#hangar-unit" title="The unit has a hangar.">Hangar Unit</a> with Interceptors.</li>
+<li><a href="#hangar-unit" title="The unit has a hangar."><em>Hangar Unit</em></a> with Interceptors.</li>
 <li>Hold Position gives it the Carrier hold order (57).</li>
 <li>It can attack whenever it has an Interceptor, whatever its weapons are.</li>
 </ul>
@@ -1306,7 +1306,7 @@
 <li>A computer player's Carrier (not 82 Gantrithor) retreats when it has 2 Interceptors or fewer, in the hangar and outside together.</li>
 </ul>
 <h3 id="073-protoss-interceptor">#073 Protoss Interceptor</h3>
-<p><strong>Behaviors:</strong> <a href="#fighter" title="The unit is made and launched by a Hangar Unit.">Fighter</a> &middot; <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner.">Stray Unit</a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit.">Mind-Control-Proof</a></p>
+<p><strong>Behaviors:</strong> <a href="#fighter" title="The unit is made and launched by a Hangar Unit."><em>Fighter</em></a> &middot; <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner."><em>Stray Unit</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a></p>
 <ul>
 <li>Splash damage hurts an Interceptor only when it is the bullet's own target. The 1.17 game code: splash damage hurts an Interceptor only in the inner ring, where the damage is full. A ground splash hurts every unit in the inner ring, and an air splash gives the damage of the inner ring to the bullet's target or to one unit there. The middle and outer rings never hurt an Interceptor. <em>Needs a game test.</em></li>
 <li>Hallucination cannot target it.</li>
@@ -1317,7 +1317,7 @@
 </ul>
 <h3 id="081-warbringer-reaver-and-083-protoss-reaver">#081 Warbringer (Reaver) and #083 Protoss Reaver</h3>
 <ul>
-<li><a href="#hangar-unit" title="The unit has a hangar.">Hangar Unit</a> with Scarabs.</li>
+<li><a href="#hangar-unit" title="The unit has a hangar."><em>Hangar Unit</em></a> with Scarabs.</li>
 <li>Hold Position gives it the Reaver hold order (62).</li>
 <li>It cannot target air units.</li>
 <li>83: Unit gets Reaver Capacity (upgrade 36) and Scarab Damage (upgrade 35).</li>
@@ -1330,44 +1330,44 @@
 </ul>
 <h3 id="082-gantrithor-carrier">#082 Gantrithor (Carrier)</h3>
 <ul>
-<li><a href="#hangar-unit" title="The unit has a hangar.">Hangar Unit</a> with Interceptors.</li>
+<li><a href="#hangar-unit" title="The unit has a hangar."><em>Hangar Unit</em></a> with Interceptors.</li>
 <li>It never shows a rank: it shows a fixed string when its Unit map string is 0.</li>
 <li>The fixed string is stat_txt.tbl string 572.</li>
 </ul>
 <h3 id="084-protoss-observer">#084 Protoss Observer</h3>
 <ul>
-<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:">Speed Upgrade</a> of Gravitic Boosters and the <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11.">Sight Upgrade</a> of Sensor Array.</li>
+<li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Gravitic Boosters and the <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11."><em>Sight Upgrade</em></a> of Sensor Array.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies.">AI Detector</a> . A Protoss AI keeps 2 Observers.</li>
+<li><a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies."><em>AI Detector</em></a> . A Protoss AI keeps 2 Observers.</li>
 <li>In the computer AI's threat count, an Observer adds 50.</li>
 <li>A computer player's idle Observer does not get order 163 or 156, as other idle units do. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="085-protoss-scarab">#085 Protoss Scarab</h3>
 <ul>
-<li>Unit is <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box.">Unselectable</a>, a <a href="#fighter" title="The unit is made and launched by a Hangar Unit.">Fighter</a>, a <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner.">Stray Unit</a> and <a href="#mind-control-proof" title="Mind Control cannot target the unit.">Mind-Control-Proof</a>.</li>
+<li>Unit is <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, a <a href="#fighter" title="The unit is made and launched by a Hangar Unit."><em>Fighter</em></a>, a <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner."><em>Stray Unit</em></a> and <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a>.</li>
 <li>The kills of its bullet go to its Reaver.</li>
 <li>A Scarab starts 25 pixels in front of its Reaver, with the Reaver's facing.</li>
 <li>A unit that a Scarab hits reacts against the Reaver, not against the Scarab.</li>
 </ul>
 <h3 id="086-danimoth-arbiter">#086 Danimoth (Arbiter)</h3>
 <ul>
-<li>Unit is <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit.">Cloak-Field-Proof</a>.</li>
+<li>Unit is <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit."><em>Cloak-Field-Proof</em></a>.</li>
 </ul>
 <h3 id="089-090-093-094-095-096-critters">#089, #090, #093, #094, #095, #096 Critters</h3>
-<p><strong>Behaviors:</strong> <a href="#critter" title="The unit is a neutral animal.">Critter</a></p>
+<p><strong>Behaviors:</strong> <a href="#critter" title="The unit is a neutral animal."><em>Critter</em></a></p>
 <ul>
 <li>94 Kakaru walks 160 to 640 pixels when it wanders (other critters walk 32).</li>
 </ul>
 <h3 id="097-lurker-egg">#097 Lurker Egg</h3>
 <ul>
-<li><a href="#morph-egg" title="The unit is a unit in the middle of a morph.">Morph Egg</a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit.">Mind-Control-Proof</a> and <a href="#recall-proof" title="Recall does not take the unit.">Recall-Proof</a>.</li>
+<li><a href="#morph-egg" title="The unit is a unit in the middle of a morph."><em>Morph Egg</em></a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> and <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a>.</li>
 <li>A cancelled Lurker Egg becomes a Hydralisk (38) again.</li>
 </ul>
 <h3 id="099-alexei-stukov-100-samir-duran-104-infested-duran-ghosts">#099 Alexei Stukov, #100 Samir Duran, #104 Infested Duran (Ghosts)</h3>
 <ul>
-<li><a href="#ghost-type" title="The unit can call a nuke.">Ghost Type</a>, a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker.">Bunker Shooter</a> and a <a href="#cloaker" title="The unit can cloak with a fixed tech:">Cloaker</a> with Personnel Cloaking.</li>
+<li><a href="#ghost-type" title="The unit can call a nuke."><em>Ghost Type</em></a>, a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a> and a <a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a> with Personnel Cloaking.</li>
 </ul>
 <h3 id="101-map-revealer">#101 Map Revealer</h3>
 <ul>
@@ -1376,7 +1376,7 @@
 </ul>
 <h3 id="103-zerg-lurker">#103 Zerg Lurker</h3>
 <ul>
-<li><a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up.">Morph Result</a> and has <a href="#free-speed" title="The unit always has its speed bonus, with no upgrade.">Free Speed</a>.</li>
+<li><a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up."><em>Morph Result</em></a> and has <a href="#free-speed" title="The unit always has its speed bonus, with no upgrade."><em>Free Speed</em></a>.</li>
 <li>It has no ground weapon until it burrows, whatever its Ground Weapon is.</li>
 <li>When burrowed, it can still take any order and right-click (always "attack"). Every other burrowed unit can only unburrow.</li>
 <li>When burrowed and attacked, it does not unburrow.</li>
@@ -1391,14 +1391,14 @@
 </ul>
 <h3 id="105-disruption-web">#105 Disruption Web</h3>
 <ul>
-<li><a href="#spell-unit" title="A spell makes the unit for the neutral player, with a life timer:">Spell Unit</a>, <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box.">Unselectable</a>, <a href="#not-group-selectable" title="The unit cannot join a group:">Not Group-Selectable</a> and has <a href="#no-minimap-dot" title="The unit never has a dot on the minimap, for any player.">No Minimap Dot</a>.</li>
+<li><a href="#spell-unit" title="A spell makes the unit for the neutral player, with a life timer:"><em>Spell Unit</em></a>, <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a> and has <a href="#no-minimap-dot" title="The unit never has a dot on the minimap, for any player."><em>No Minimap Dot</em></a>.</li>
 <li>Each frame, ground units inside it cannot attack.</li>
 <li>Only a Disruption Web of player 12 (neutral) stops attacks. A unit 105 of another player has no effect. The web also stops the units in a transport and the subunits (turrets) under it.</li>
 </ul>
 <h3 id="106-terran-command-center">#106 Terran Command Center</h3>
 <ul>
 <li>Only this unit can be infested: a Queen infests it when it has less than half of its hit points.</li>
-<li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:">Starting Unit</a>, a <a href="#rally-building" title="Only these buildings can have a rally point.">Rally Building</a> and takes an add-on.</li>
+<li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a>, a <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a> and takes an add-on.</li>
 <li>When the infestation ends, the Command Center loses its add-on and changes to the owner of the Queen. The change counts as a kill for the owner of the Queen.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
@@ -1415,13 +1415,13 @@
 <li>The AI script command for nukes makes a 14 Nuclear Missile in the first 108 Nuclear Silo of the player that has no nuke.</li>
 </ul>
 <h3 id="110-terran-refinery-149-zerg-extractor-157-protoss-assimilator">#110 Terran Refinery, #149 Zerg Extractor, #157 Protoss Assimilator</h3>
-<p><strong>Behaviors:</strong> <a href="#gas-building" title="Workers can mine gas only from these units.">Gas Building</a></p>
+<p><strong>Behaviors:</strong> <a href="#gas-building" title="Workers can mine gas only from these units."><em>Gas Building</em></a></p>
 <ul>
 <li>110: an SCV builds it on a geyser. 149: a Drone needs a Vespene Geyser within 32 pixels. 157: a Probe builds it from 88 pixels (other buildings: 70).</li>
 <li>A cancelled 149 Extractor makes a new 41 Drone with the hit points of the old Drone. The Extractor becomes a 188 Vespene Geyser again, and the creep under it goes away.</li>
 </ul>
 <h3 id="114-terran-starport-155-protoss-robotics-facility-167-protoss-stargate">#114 Terran Starport, #155 Protoss Robotics Facility, #167 Protoss Stargate</h3>
-<p><strong>Behaviors:</strong> <a href="#launch-bay" title="The building blocks the units that it makes:">Launch Bay</a></p>
+<p><strong>Behaviors:</strong> <a href="#launch-bay" title="The building blocks the units that it makes:"><em>Launch Bay</em></a></p>
 <h3 id="124-terran-missile-turret">#124 Terran Missile Turret</h3>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1451,9 +1451,9 @@
 <li>It is the only Zerg unit that can train units, and the only one whose lift-off clears creep.</li>
 </ul>
 <h3 id="131-zerg-hatchery-132-zerg-lair-133-zerg-hive">#131 Zerg Hatchery, #132 Zerg Lair, #133 Zerg Hive</h3>
-<p><strong>Behaviors:</strong> <a href="#zerg-town-hall" title="The building makes Larvae:">Zerg Town Hall</a> &middot; <a href="#creep-building" title="The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size.">Creep Building</a></p>
+<p><strong>Behaviors:</strong> <a href="#zerg-town-hall" title="The building makes Larvae:"><em>Zerg Town Hall</em></a> &middot; <a href="#creep-building" title="The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size."><em>Creep Building</em></a></p>
 <ul>
-<li>131 is a <a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:">Starting Unit</a> and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue.">Queue Locked</a>; 132 and 133 are <a href="#morph-building" title="The building is made by a morph of another building.">Morph Buildings</a>.</li>
+<li>131 is a <a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue."><em>Queue Locked</em></a>; 132 and 133 are <a href="#morph-building" title="The building is made by a morph of another building."><em>Morph Buildings</em></a>.</li>
 </ul>
 <h3 id="134-zerg-nydus-canal">#134 Zerg Nydus Canal</h3>
 <ul>
@@ -1481,23 +1481,23 @@
 <li>An idle Shield Battery of the computer AI with 50 energy or more recharges near Protoss units of its player that have less than 40% of their shields. The 1.17 game code: the battery goes to a unit of its player that can recharge there, has no attacker, does not attack, and has 40 shield points or less. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="176-177-178-mineral-field-types-001-to-003">#176, #177, #178 Mineral Field (Types #001 to #003)</h3>
-<p><strong>Behaviors:</strong> <a href="#mineral-source" title="Workers can mine the unit for minerals.">Mineral Source</a> &middot; <a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12.">Neutral Resource</a></p>
+<p><strong>Behaviors:</strong> <a href="#mineral-source" title="Workers can mine the unit for minerals."><em>Mineral Source</em></a> &middot; <a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12."><em>Neutral Resource</em></a></p>
 <h3 id="188-vespene-geyser">#188 Vespene Geyser</h3>
 <ul>
-<li><a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12.">Neutral Resource</a> . A <a href="#gas-building" title="Workers can mine gas only from these units.">Gas Building</a> is built on it, and becomes it again when destroyed.</li>
+<li><a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12."><em>Neutral Resource</em></a> . A <a href="#gas-building" title="Workers can mine gas only from these units."><em>Gas Building</em></a> is built on it, and becomes it again when destroyed.</li>
 <li>A worker that right-clicks it gets the "build a refinery first" error.</li>
 <li>It is not known if order 80 (Harvest) can target a Vespene Geyser under the fog of war. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="194-to-199-beacons">#194 to #199 Beacons</h3>
-<p><strong>Behaviors:</strong> <a href="#beacon" title="The unit is a beacon:">Beacon</a></p>
+<p><strong>Behaviors:</strong> <a href="#beacon" title="The unit is a beacon:"><em>Beacon</em></a></p>
 <h3 id="202-dark-swarm">#202 Dark Swarm</h3>
 <ul>
-<li><a href="#spell-unit" title="A spell makes the unit for the neutral player, with a life timer:">Spell Unit</a>, <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box.">Unselectable</a>, <a href="#trigger-proof" title="Trigger actions skip the unit:">Trigger-Proof</a>, <a href="#not-group-selectable" title="The unit cannot join a group:">Not Group-Selectable</a> and has <a href="#no-minimap-dot" title="The unit never has a dot on the minimap, for any player.">No Minimap Dot</a>.</li>
+<li><a href="#spell-unit" title="A spell makes the unit for the neutral player, with a life timer:"><em>Spell Unit</em></a>, <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a>, <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a> and has <a href="#no-minimap-dot" title="The unit never has a dot on the minimap, for any player."><em>No Minimap Dot</em></a>.</li>
 <li>A ground unit inside it that is not a building is hard to hit.</li>
 <li>Ranged attacks always miss a ground unit in a Dark Swarm that is not a building. This works only while player 12 has at least one complete Dark Swarm: when player 12 has none, a Dark Swarm of another player does not protect.</li>
 </ul>
 <h3 id="203-to-213-doodad-units-traps-and-doors">#203 to #213 Doodad units (traps and doors)</h3>
-<p><strong>Behaviors:</strong> <a href="#doodad-unit" title="The unit is a map trap or door.">Doodad Unit</a></p>
+<p><strong>Behaviors:</strong> <a href="#doodad-unit" title="The unit is a map trap or door."><em>Doodad Unit</em></a></p>
 <h3 id="214-start-location">#214 Start Location</h3>
 <ul>
 <li>It makes no unit: the map uses its position as the owner's start location.</li>
@@ -1520,7 +1520,7 @@
 <ul>
 <li>can be trained or queued with a command (a building's queue of a higher ID never shows as "training");</li>
 <li>get their Subunit 1 (turret) made when the game makes them;</li>
-<li>have the Pissed and Yes sounds of the <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times.">Voice Sounds</a> (all units have What sounds).</li>
+<li>have the Pissed and Yes sounds of the <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times."><em>Voice Sounds</em></a> (all units have What sounds).</li>
 </ul>
 <p>The game's build rules make 64 Probe the builder of all 16 Protoss buildings. They let 60 Corsair, 61 Dark Templar, 62 Devourer and 103 Lurker be made only in a Brood War game. <em>Needs a game test.</em></p>
 <p>Applies to: units 0 to 105.</p>
@@ -1552,7 +1552,7 @@
 <p>After a change of owner, the unit gets no idle order from its new owner.</p>
 <p>Applies to: 14 Nuclear Missile, 73 Interceptor, 85 Scarab.</p>
 <h3 id="fighter">Fighter</h3>
-<p>The unit is made and launched by a <a href="#hangar-unit" title="The unit has a hangar.">Hangar Unit</a>. A Shield Battery cannot recharge it. It plays no Ready sound and no portrait when it is made. Give Units and Order skip it. The computer AI's spell searches skip it.</p>
+<p>The unit is made and launched by a <a href="#hangar-unit" title="The unit has a hangar."><em>Hangar Unit</em></a>. A Shield Battery cannot recharge it. It plays no Ready sound and no portrait when it is made. Give Units and Order skip it. The computer AI's spell searches skip it.</p>
 <p>Applies to: 73 Interceptor, 85 Scarab.</p>
 <h3 id="hangar-unit">Hangar Unit</h3>
 <p>The unit has a hangar. The kind of unit in it is fixed: Interceptors (73) for 72 and 82, Scarabs (85) for 81 and 83. The hangar holds 4 (Carrier) or 5 (Reaver); twice that with Carrier Capacity (43) or Reaver Capacity (36), or with the Hero flag. The Build Fighter command, the Set Hangar Count trigger action and the hangar row of the status panel work only for these units. When it dies, its hangar units die. When it changes owner, they change owner too and its build queue is emptied. A hallucination of a Reaver type gets hallucinated Scarabs. Unit counts in triggers add the docked hangar units.</p>
@@ -1719,7 +1719,7 @@
 <p>A Beacon can be placed on an unbuildable or occupied tile when the tile has flag 0x80000000 (CV5 flag 0x8000). <em>Needs a game test.</em></p>
 <p>Applies to: 194-199 (and 204 for some beacon tests).</p>
 <h3 id="doodad-unit">Doodad Unit</h3>
-<p>The unit is a map trap or door. Move Unit skips it. Traps (203, 209-213) are cloaked and hidden. Doors (205-208) always belong to player 12, play their What sounds when they open and close, and are <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box.">Unselectable</a>.</p>
+<p>The unit is a map trap or door. Move Unit skips it. Traps (203, 209-213) are cloaked and hidden. Doors (205-208) always belong to player 12, play their What sounds when they open and close, and are <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>.</p>
 <p>Close Door sets the sprite elevation of the doors 205 to 208 to 1, and Open Door gives them their <a href="#elevation-level">units.dat Elevation level</a> back. The 1.17 game code: the door open order (168) sets the elevation to 1, and the door close order (169) gives the doors their Elevation level back. <em>Needs a game test.</em></p>
 <p>Disable sets the sprite elevation of 203, 209 and the doors 205 to 208 to 1, and Enable gives them their <a href="#elevation-level">units.dat Elevation level</a> back. A floor trap (203, 209) has elevation 0 while it is hidden, and gets its Elevation level back when it attacks.</p>
 <p>The units 203 to 213 leave a fogged copy also without the Building flag. The path finder ignores the doors 205 to 208.</p>

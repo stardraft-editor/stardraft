@@ -70,8 +70,8 @@
 <ul>
 <li>A speed upgrade or Stim Packs double it; Ensnare takes away a quarter. The game keeps only the low 8 bits of the result: for example, 200 doubled is 400, which becomes 144. This is only for the <a href="#movement-control">Movement control</a> 0 and 1.</li>
 <li>Unless the <a href="#movement-control">Movement control</a> is 2, the flingy changes its move direction at half of this value. Its facing turns at the full value.</li>
-<li>The game divides by this value when the flingy must turn within 32 pixels of its next waypoint, with the <a href="#movement-control">Movement control</a> 0 or 1 (or above 2). The value 0 can then crash the game. The flingies with <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius.">Flingy Turn Growth</a> reach 0 after 255. <em>Needs a game test.</em></li>
-<li>Flingies 141 to 171 and 201 to 206 get +1 at each turn. See <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius.">Flingy Turn Growth</a>.</li>
+<li>The game divides by this value when the flingy must turn within 32 pixels of its next waypoint, with the <a href="#movement-control">Movement control</a> 0 or 1 (or above 2). The value 0 can then crash the game. The flingies with <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius."><em>Flingy Turn Growth</em></a> reach 0 after 255. <em>Needs a game test.</em></li>
+<li>Flingies 141 to 171 and 201 to 206 get +1 at each turn. See <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius."><em>Flingy Turn Growth</em></a>.</li>
 </ul>
 <h3 id="movement-control">Movement control</h3>
 <blockquote><p>Address: 0x6C9858 &middot; EPD: 326973</p><p>Size: u8 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: a choice (the form names each one).</p></blockquote>
@@ -105,7 +105,7 @@
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <h3 id="141-to-171-and-201-to-206">#141 to #171 and #201 to #206</h3>
 <ul>
-<li>Flingies have <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius.">Flingy Turn Growth</a>. They are the flingies of bullets and hit effects: 141 Fusion Cutter Hit to 171 Needle Spine Hit, and 201 Optical Flare Grenade to 206 Neutron Flare.</li>
+<li>Flingies have <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius."><em>Flingy Turn Growth</em></a>. They are the flingies of bullets and hit effects: 141 Fusion Cutter Hit to 171 Needle Spine Hit, and 201 Optical Flare Grenade to 206 Neutron Flare.</li>
 </ul>
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every flingy in its list. The game's code names the flingies by ID, so a .dat value cannot add a flingy to the list or remove one.</p>

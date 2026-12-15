@@ -41,8 +41,8 @@
 <ul>
 <li>The game keeps the damage in 1/256 of a point (the value x 256).</li>
 <li>A saved game keeps only the Damage amount and the Damage bonus of weapons.dat. The other weapons.dat fields come from the .dat again when the game is loaded.</li>
-<li>A map's unit settings (the UNIS and UNIx sections) change the Damage amount and the Damage bonus only of a weapon that a unit uses as its ground or air weapon (the weapon of its Subunit 1, when it has one), and only when that unit does not use the default settings. A map cannot change a weapon that no unit uses. See also <a href="#unis-overflow" title="A map in the original StarCraft format keeps its unit settings in the UNIS section, which has damage values for weapons 0 to 99 only.">UNIS Overflow</a>.</li>
-<li>Irradiate and Plague read the value of weapons 34 and 60 for their damage. Feedback does not use it. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>.</li>
+<li>A map's unit settings (the UNIS and UNIx sections) change the Damage amount and the Damage bonus only of a weapon that a unit uses as its ground or air weapon (the weapon of its Subunit 1, when it has one), and only when that unit does not use the default settings. A map cannot change a weapon that no unit uses. See also <a href="#unis-overflow" title="A map in the original StarCraft format keeps its unit settings in the UNIS section, which has damage values for weapons 0 to 99 only."><em>UNIS Overflow</em></a>.</li>
+<li>Irradiate and Plague read the value of weapons 34 and 60 for their damage. Feedback does not use it. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>.</li>
 </ul>
 <h3 id="damage-bonus">Damage bonus</h3>
 <blockquote><p>Address: 0x657678 &middot; EPD: 210117</p><p>Size: u16 x 130 &middot; SC:R: Read &amp; write</p><p>Stores: damage points.</p></blockquote>
@@ -98,10 +98,10 @@
 <tr><td>5</td><td>Nuclear Missile</td><td>Same as Splash (Radial), but deals damage equal to a third of the unit's Hit Points (plus Shield Points if Has Shields is set), down to a minimum of 500.</td><td><strong>Correction:</strong> the damage is 2/3 of the target's maximum hit points (units.dat <a href="units-dat.html#hit-points">Hit points</a>), not a third, plus its maximum shields (only when <a href="units-dat.html#shield-enable">Shield enable</a> is set), and at least 500. It does not use the Damage amount. The game uses the current hit points only when the <a href="units-dat.html#hit-points">units.dat Hit points</a> of the target is 0.</td></tr>
 <tr><td>6</td><td>Parasite</td><td>Marks the unit with parasite.</td><td></td></tr>
 <tr><td>7</td><td>Broodlings</td><td>Instantly kills the target and creates two Broodlings at its position, with a Removal Timer of 1800.</td><td></td></tr>
-<tr><td>8</td><td>EMP Shockwave</td><td>Sets shields and energy to 0 for all vulnerable units around the point of impact, within a rectangular area defined by the weapon's Inner Splash radius.</td><td>The area is always the Inner splash range of weapon 33 EMP Shockwave, whatever weapon hits. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>. A hallucination in the area dies. A unit in Stasis keeps its shields and energy.</td></tr>
-<tr><td>9</td><td>Irradiate</td><td>Irradiates the target for a duration equal to 8 times the cooldown of irradiate +/- 4 ticks, and deals damage equal to irradiate's weapon damage divided by the cooldown of irradiate every 8th tick.</td><td>The value 9 (Irradiate) always uses the time and the damage of weapon 34. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>.</td></tr>
+<tr><td>8</td><td>EMP Shockwave</td><td>Sets shields and energy to 0 for all vulnerable units around the point of impact, within a rectangular area defined by the weapon's Inner Splash radius.</td><td>The area is always the Inner splash range of weapon 33 EMP Shockwave, whatever weapon hits. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>. A hallucination in the area dies. A unit in Stasis keeps its shields and energy.</td></tr>
+<tr><td>9</td><td>Irradiate</td><td>Irradiates the target for a duration equal to 8 times the cooldown of irradiate +/- 4 ticks, and deals damage equal to irradiate's weapon damage divided by the cooldown of irradiate every 8th tick.</td><td>The value 9 (Irradiate) always uses the time and the damage of weapon 34. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>.</td></tr>
 <tr><td>10</td><td>Ensnare</td><td>Slows down all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest).</td><td><strong>Correction:</strong> it lasts 75 steps of 8 frames (600 frames), not 71.</td></tr>
-<tr><td>11</td><td>Plague</td><td>Plagues all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest), and deals damage equal to plague's weapon damage times 256 divided by 71, every 8th tick.</td><td><strong>Correction:</strong> Plague always uses the damage of weapon 60, divided by 76, not 71. It lasts 75 steps of 8 frames (600 frames). Each step deals the Damage amount of weapon 60 x 256 / 76, in 1/256 of a point. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>.</td></tr>
+<tr><td>11</td><td>Plague</td><td>Plagues all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest), and deals damage equal to plague's weapon damage times 256 divided by 71, every 8th tick.</td><td><strong>Correction:</strong> Plague always uses the damage of weapon 60, divided by 76, not 71. It lasts 75 steps of 8 frames (600 frames). Each step deals the Damage amount of weapon 60 x 256 / 76, in 1/256 of a point. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>.</td></tr>
 <tr><td>12</td><td>Stasis Field</td><td>Freezes all vulnerable non-building non-burrowed units within a 96x96 pixels rectangle around the point of impact for 1044 +/- 4 ticks (~43.848s on fastest), and makes them invulnerable for the duration.</td><td></td></tr>
 <tr><td>13</td><td>Dark Swarm</td><td>Creates a Dark Swarm at the point of impact, with a Removal Timer of 900.</td><td></td></tr>
 <tr><td>14</td><td>Consume</td><td>Instantly kills the target and gives +50 energy to the attacker.</td><td></td></tr>
@@ -137,7 +137,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Each Acid Spore on the unit adds 1/8 of the value (at least 3). Then the game halves the result when the unit attacks faster (Stim Packs or the attack speed flag of Adrenal Glands), and adds 1/4 when it attacks slower (Ensnare). Stim Packs and the flag together halve it only once, and a faster attack and Ensnare together cancel. The game keeps the result from 5 to 250 and adds a random -1, 0, +1 or +2.</li>
-<li>The value of weapon 34 is the time of Irradiate for each weapon with the Explosion type 9: Irradiate lasts this value x 8 frames. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>.</li>
+<li>The value of weapon 34 is the time of Irradiate for each weapon with the Explosion type 9: Irradiate lasts this value x 8 frames. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>.</li>
 <li>Weapon 34: the game divides each Irradiate damage by this value, with no check for 0. When the value is 0 from the start of the game, an Irradiate gets a time of 0 and deals no damage, so the game does not divide. When the value becomes 0 while a unit has Irradiate (for example by an EUD write), the next damage divides by 0, and the game stops with an error. <em>Needs a game test.</em></li>
 </ul>
 <h2 id="range-and-splash">Range and splash</h2>
@@ -160,7 +160,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game adds the range upgrades of some units to it. See <a href="#range-bonus-weapon" title="The game adds 3 tiles (96 pixels) to the Maximum range of these weapons, for some units only.">Range Bonus Weapon</a> and the <a href="units-dat.html#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> of units.dat.</li>
+<li>The game adds the range upgrades of some units to it. See <a href="#range-bonus-weapon" title="The game adds 3 tiles (96 pixels) to the Maximum range of these weapons, for some units only."><em>Range Bonus Weapon</em></a> and the <a href="units-dat.html#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of units.dat.</li>
 <li>When a game starts, the game sets the <a href="units-dat.html#target-acquisition-range">Target acquisition range</a> of each unit type to at least this value / 32 (whole tiles: the rest is dropped), for the ground and air weapons of the type. For a unit with a Subunit 1, the game uses only the subunit's weapons and the subunit's Target acquisition range, and writes the result to the base unit. The base unit's own value and weapons are not used.</li>
 <li>The radius of a unit's cloaking field (the Arbiter's) is the Maximum range of the unit's air weapon.</li>
 <li>With the <a href="#weapon-behavior">Weapon behavior</a> 9, the bullet flies to this range + 20 pixels.</li>
@@ -197,7 +197,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The radius of quarter damage in a splash. The game looks for the units of a splash only in a square around the hit, with this distance on each side. For weapon <a href="#109-subterranean-spines">109 Subterranean Spines</a>, the units take damage only inside the Inner splash range, and only inside this square.</li>
-<li>The value of weapon 54 is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever its own weapon is. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>.</li>
+<li>The value of weapon 54 is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever its own weapon is. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>.</li>
 <li>Computer AI: the AI does not read this field. When it looks for a group of targets for Plague or Psionic Storm, it uses a fixed distance of 96 pixels.</li>
 </ul>
 <h3 id="target-flags">Target flags</h3>
@@ -223,7 +223,7 @@
 <ul>
 <li>The game always refuses a target that is invincible.</li>
 <li>The flags of weapon 34 also decide if Irradiate stays on a unit that is moved or loaded: when they do not allow the unit, the Irradiate stops.</li>
-<li>Computer AI: the AI picks the targets of a spell with the flags of the spell's weapon. See <a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a>.</li>
+<li>Computer AI: the AI picks the targets of a spell with the flags of the spell's weapon. See <a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a>.</li>
 </ul>
 <h3 id="attack-angle">Attack angle</h3>
 <blockquote><p>Address: 0x656990 &middot; EPD: 209291</p><p>Size: u8 x 130 &middot; SC:R: Read &amp; write</p><p>Stores: 1/256 of a full turn.</p></blockquote>
@@ -325,40 +325,40 @@
 <p>Frame index within cmdicons.grp for the weapon's icon in the console unit status area.</p>
 <h2 id="hardcoded-behavior-by-weapon">Hardcoded behavior by weapon</h2>
 <p>The game's code treats the weapons below differently from the others. No weapons.dat value can give these behaviors to another weapon, or take them away. A link is a behavior that more than one weapon has: its full explanation and the list of all its weapons are under <a href="#behaviors">Behaviors</a>.</p>
-<p>All weapons also follow these ID rules: weapons 100 to 129 have the <a href="#unis-overflow" title="A map in the original StarCraft format keeps its unit settings in the UNIS section, which has damage values for weapons 0 to 99 only.">UNIS Overflow</a> rule. The value 130 in a unit's weapon field means "no weapon". The computer AI then gives that weapon a strength of 1, or 0 when the unit's other weapon has a higher strength.</p>
+<p>All weapons also follow these ID rules: weapons 100 to 129 have the <a href="#unis-overflow" title="A map in the original StarCraft format keeps its unit settings in the UNIS section, which has damage values for weapons 0 to 99 only."><em>UNIS Overflow</em></a> rule. The value 130 in a unit's weapon field means "no weapon". The computer AI then gives that weapon a strength of 1, or 0 when the unit's other weapon has a higher strength.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <h3 id="006-spider-mines">#006 Spider Mines</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <ul>
-<li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:">Status Panel Weapon</a> of the Spider Mines of a Vulture.</li>
+<li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:"><em>Status Panel Weapon</em></a> of the Spider Mines of a Vulture.</li>
 </ul>
 <h3 id="008-hellfire-missile-pack">#008 Hellfire Missile Pack</h3>
 <ul>
-<li><a href="#range-bonus-weapon" title="The game adds 3 tiles (96 pixels) to the Maximum range of these weapons, for some units only.">Range Bonus Weapon</a>: +3 tiles with Charon Boosters (upgrade 54), for 3 Goliath and 4 Goliath Turret only.</li>
+<li><a href="#range-bonus-weapon" title="The game adds 3 tiles (96 pixels) to the Maximum range of these weapons, for some units only."><em>Range Bonus Weapon</em></a>: +3 tiles with Charon Boosters (upgrade 54), for 3 Goliath and 4 Goliath Turret only.</li>
 </ul>
 <h3 id="010-hellfire-missile-pack-schezar">#010 Hellfire Missile Pack (Schezar)</h3>
 <ul>
-<li><a href="#range-bonus-weapon" title="The game adds 3 tiles (96 pixels) to the Maximum range of these weapons, for some units only.">Range Bonus Weapon</a>: +3 tiles in Brood War, for 17 Alan Schezar and 18 Alan Schezar Turret only. It needs no upgrade.</li>
+<li><a href="#range-bonus-weapon" title="The game adds 3 tiles (96 pixels) to the Maximum range of these weapons, for some units only."><em>Range Bonus Weapon</em></a>: +3 tiles in Brood War, for 17 Alan Schezar and 18 Alan Schezar Turret only. It needs no upgrade.</li>
 </ul>
 <h3 id="032-lockdown">#032 Lockdown</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Lockdown) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast.">AI Recast Check</a>.</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Lockdown) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="033-emp-shockwave">#033 EMP Shockwave</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <ul>
-<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>: its Inner splash range is the area of each EMP Shockwave (Explosion type 8).</li>
+<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: its Inner splash range is the area of each EMP Shockwave (Explosion type 8).</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (EMP Shockwave, against energy and against shields).</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (EMP Shockwave, against energy and against shields).</li>
 </ul>
 <h3 id="034-irradiate">#034 Irradiate</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <ul>
-<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>: its Weapon cooldown is the time of each Irradiate (Explosion type 9), and its damage is the damage of each Irradiate.</li>
+<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: its Weapon cooldown is the time of each Irradiate (Explosion type 9), and its damage is the damage of each Irradiate.</li>
 <li>Irradiate damages the units with the units.dat Organic flag near the irradiated unit (32 pixels), the irradiated unit too, but not buildings, burrowed units, 35 Larva, 36 Egg and 97 Lurker Egg. A burrowed irradiated unit damages only itself. An irradiated unit in a transport damages the organic units in the same transport, at any distance.</li>
 <li>Its hits are silent: the owner of the target does not get the "under attack" alert. The flash on the shields still shows.</li>
 <li>Its Target flags decide if Irradiate stays on a unit that is moved or loaded.</li>
@@ -367,83 +367,83 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Irradiate) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast.">AI Recast Check</a>.</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Irradiate) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="050-venom">#050 Venom</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <h3 id="051-venom-unclean-one">#051 Venom (Unclean One)</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <h3 id="054-suicide-infested-terran">#054 Suicide (Infested Terran)</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <ul>
-<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>: its Outer splash range is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever weapon the unit has.</li>
+<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: its Outer splash range is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever weapon the unit has.</li>
 </ul>
 <h3 id="056-parasite">#056 Parasite</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Parasite) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast.">AI Recast Check</a>.</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Parasite) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="057-spawn-broodlings">#057 Spawn Broodlings</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Spawn Broodlings).</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Spawn Broodlings).</li>
 </ul>
 <h3 id="058-ensnare">#058 Ensnare</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Ensnare) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast.">AI Recast Check</a>.</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Ensnare) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="059-dark-swarm">#059 Dark Swarm</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <h3 id="060-plague">#060 Plague</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <ul>
-<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>: its Damage amount gives the damage of each Plague (Explosion type 11).</li>
+<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: its Damage amount gives the damage of each Plague (Explosion type 11).</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Plague) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast.">AI Recast Check</a>.</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Plague) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 <li>When the AI counts the hit points of the targets for Plague, it counts only hit points. For the other spells, it also counts shields.</li>
 </ul>
 <h3 id="061-consume">#061 Consume</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <h3 id="068-psi-assault">#068 Psi Assault</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <h3 id="069-psi-assault-tassadar">#069 Psi Assault (Tassadar)</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <h3 id="079-pulse-cannon">#079 Pulse Cannon</h3>
 <ul>
-<li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:">Status Panel Weapon</a> of the Interceptors of a Carrier.</li>
+<li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:"><em>Status Panel Weapon</em></a> of the Interceptors of a Carrier.</li>
 </ul>
 <h3 id="082-scarab">#082 Scarab</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <ul>
-<li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:">Status Panel Weapon</a> of the Scarabs of a Reaver.</li>
+<li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:"><em>Status Panel Weapon</em></a> of the Scarabs of a Reaver.</li>
 </ul>
 <h3 id="083-stasis-field">#083 Stasis Field</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Stasis Field).</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Stasis Field).</li>
 </ul>
 <h3 id="084-psi-storm">#084 Psi Storm</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <ul>
 <li>Its splash can damage the attacker. The splash of each other weapon skips the attacker.</li>
 <li>It marks each unit that it hits. A marked unit takes no Psi Storm damage until the next spell update (at most 8 frames later), so two storms on the same place do not add their damage.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Psionic Storm).</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Psionic Storm).</li>
 </ul>
 <h3 id="102-restoration">#102 Restoration</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Restoration, also to remove a Parasite).</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Restoration, also to remove a Parasite).</li>
 </ul>
 <h3 id="103-halo-rockets">#103 Halo Rockets</h3>
 <ul>
@@ -453,20 +453,20 @@
 <li>In StarCraft: Remastered, the limit of this weapon is 80% of the bullet limit: 320 of 400 bullets when the game uses the larger bullet limit.</li>
 </ul>
 <h3 id="105-mind-control">#105 Mind Control</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <h3 id="106-feedback">#106 Feedback</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <ul>
-<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>: Feedback deals damage with its Weapon type. The damage is the target's energy, not the Damage amount.</li>
+<li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: Feedback deals damage with its Weapon type. The damage is the target's energy, not the Damage amount.</li>
 </ul>
 <h3 id="107-optical-flare">#107 Optical Flare</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
-<p><strong>Computer AI:</strong> <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast.">AI Recast Check</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Computer AI:</strong> <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a></p>
 <h3 id="108-maelstrom">#108 Maelstrom</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:">Disruption Web Weapon</a></p>
+<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a> (Maelstrom) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast.">AI Recast Check</a>.</li>
+<li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Maelstrom) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="109-subterranean-spines">#109 Subterranean Spines</h3>
 <ul>
@@ -502,7 +502,7 @@
 <li>8 Hellfire Missile Pack: for 3 Goliath and 4 Goliath Turret, when the player has Charon Boosters (upgrade 54).</li>
 <li>10 Hellfire Missile Pack (Schezar): for 17 Alan Schezar and 18 Alan Schezar Turret, always in Brood War.</li>
 </ul>
-<p>The other range upgrades of the game are by unit: see the <a href="units-dat.html#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:">Range Upgrade</a> of units.dat.</p>
+<p>The other range upgrades of the game are by unit: see the <a href="units-dat.html#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of units.dat.</p>
 <p>Applies to: 8, 10.</p>
 <h3 id="ai-target-weapon">AI Target Weapon</h3>
 <p>The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.</p>

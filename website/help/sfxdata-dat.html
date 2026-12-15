@@ -37,7 +37,7 @@
 <blockquote><p>Address: 0x68C8C0 &middot; EPD: 264535</p><p>Size: u8 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a set of 8 flags.</p></blockquote>
 <p>The sound's Properties flags:</p>
 <ul>
-<li>0x01 Permanently Loaded (the form: Preload): The sound will never be freed from memory. <strong>The game:</strong> The sound stays loaded and does not count in the memory of the sound cache. With sound on, the game loads it at the start of a game when its ID is in the <a href="#preload-range" title="At the start of a game, the game loads these sounds early, but only the sounds with Flags 0x01:">Preload Range</a> of the console race.</li>
+<li>0x01 Permanently Loaded (the form: Preload): The sound will never be freed from memory. <strong>The game:</strong> The sound stays loaded and does not count in the memory of the sound cache. With sound on, the game loads it at the start of a game when its ID is in the <a href="#preload-range" title="At the start of a game, the game loads these sounds early, but only the sounds with Flags 0x01:"><em>Preload Range</em></a> of the console race.</li>
 <li>0x02 Unit Response (the form: Unit Speech): Depending on the sound event, it will not play if either the "Unit Speech", "Unit Acknowledgements", or "Building Sounds" settings are turned off. <strong>The game:</strong> When the sound plays for a unit, only one sound with this flag plays at one time for each unit type.</li>
 <li>0x04 Recently Used (the form: Unused (0x04)): Managed by the game internally. Set when the game demands the sound to be played (is queued to be loaded in memory), and cleared on the first attempt to be freed from memory. The sound will be freed from memory on the next attempt if the flag remains cleared. <strong>The game:</strong> The game sets and clears this bit itself. A value in the .dat is lost or has no effect.</li>
 <li>0x08 Buffer Creation Queued (the form: Unused (0x08)): Managed by the game internally. Set when the sound is queued to be loaded in memory, and cleared when the sound thread has loaded the sound. If this flag is manually set in the DAT file, the sound will never be loaded or played. <strong>The game:</strong> The game sets and clears this bit itself. A value in the .dat is lost or has no effect.</li>
@@ -51,7 +51,7 @@
 <p>Portrait Duration: adjusts the speaking portrait time during transmissions (advisor alerts, building placement error, etc.), which is based on the sound length.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game reads it only for a sound that starts a talking portrait. See <a href="#talking-portrait-sound" title="The sound starts a talking portrait.">Talking Portrait Sound</a>.</li>
+<li>The game reads it only for a sound that starts a talking portrait. See <a href="#talking-portrait-sound" title="The sound starts a talking portrait."><em>Talking Portrait Sound</em></a>.</li>
 <li>The portrait talks for the sound's length in whole seconds (the rest is dropped) + this value in milliseconds.</li>
 </ul>
 <h3 id="minimum-volume">Minimum Volume</h3>
@@ -65,7 +65,7 @@
 </ul>
 <h2 id="hardcoded-behavior-by-sound">Hardcoded behavior by sound</h2>
 <p>The game's code treats the sounds below differently from the others. No sfxdata.dat value can give these behaviors to another sound, or take them away. A link is a behavior that more than one sound has: its full explanation and the list of all its sounds are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>
-<p>All sounds also follow these ID rules: only the IDs 0 to 1143 are sounds. The game loads some sounds early by ID range: see <a href="#preload-range" title="At the start of a game, the game loads these sounds early, but only the sounds with Flags 0x01:">Preload Range</a>. In the lists below, "+ race" means the game adds the race: 0 Zerg, 1 Terran, 2 Protoss (see <a href="#race-sound" title="The game plays the base sound + the race:">Race Sound</a>).</p>
+<p>All sounds also follow these ID rules: only the IDs 0 to 1143 are sounds. The game loads some sounds early by ID range: see <a href="#preload-range" title="At the start of a game, the game loads these sounds early, but only the sounds with Flags 0x01:"><em>Preload Range</em></a>. In the lists below, "+ race" means the game adds the race: 0 Zerg, 1 Terran, 2 Protoss (see <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sound</em></a>).</p>
 <p>Each heading starts with the entry's number: #0034 is entry 34.</p>
 <h3 id="0000-no-sound">#0000 No sound</h3>
 <ul>
@@ -73,62 +73,62 @@
 </ul>
 <h3 id="0001-to-0003-error">#0001 to #0003 (error)</h3>
 <ul>
-<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:">Race Sounds</a>: the error sound (an order or a spell that is not possible), and the sound when the supply is too low.</li>
+<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sounds</em></a>: the error sound (an order or a spell that is not possible), and the sound when the supply is too low.</li>
 </ul>
 <h3 id="0002-misc-buzz-wav-0001">#0002 Misc\Buzz.wav (#0001)</h3>
 <ul>
-<li><a href="#fixed-game-sound" title="The game plays this sound by its ID for an event.">Fixed Game Sound</a>: the map plays it with each map error message.</li>
+<li><a href="#fixed-game-sound" title="The game plays this sound by its ID for an event."><em>Fixed Game Sound</em></a>: the map plays it with each map error message.</li>
 </ul>
 <h3 id="0004-to-0006-building-placement">#0004 to #0006 (building placement)</h3>
 <ul>
-<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:">Race Sounds</a>: a building placement that is accepted.</li>
-<li>Sound 4 is also a <a href="#fixed-game-sound" title="The game plays this sound by its ID for an event.">Fixed Game Sound</a>: the cancel of a Zerg building (a building that a Drone makes, or a building morph) plays it.</li>
+<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sounds</em></a>: a building placement that is accepted.</li>
+<li>Sound 4 is also a <a href="#fixed-game-sound" title="The game plays this sound by its ID for an event."><em>Fixed Game Sound</em></a>: the cancel of a Zerg building (a building that a Drone makes, or a building morph) plays it.</li>
 </ul>
 <h3 id="0015-misc-button-wav">#0015 Misc\Button.wav</h3>
 <ul>
-<li><a href="#fixed-game-sound" title="The game plays this sound by its ID for an event.">Fixed Game Sound</a>: the click of all buttons, and the sound when the player selects a disabled unit that is not a building.</li>
+<li><a href="#fixed-game-sound" title="The game plays this sound by its ID for an event."><em>Fixed Game Sound</em></a>: the click of all buttons, and the sound when the player selects a disabled unit that is not a building.</li>
 </ul>
 <h3 id="0016-to-0023-game-events">#0016 to #0023 (game events)</h3>
 <ul>
-<li>Sounds are <a href="#fixed-game-sound" title="The game plays this sound by its ID for an event.">Fixed Game Sounds</a>: 16 Burrow, 17 Unburrow, 18 a selected burning building, 19 the Nydus Canal (at the entrance and the exit), 20 a gas building whose gas is less than one load (for its owner, with an error message), 21 victory, 22 defeat, 23 a chat message. 21 and 22 play as files, with no volume or priority test.</li>
+<li>Sounds are <a href="#fixed-game-sound" title="The game plays this sound by its ID for an event."><em>Fixed Game Sounds</em></a>: 16 Burrow, 17 Unburrow, 18 a selected burning building, 19 the Nydus Canal (at the entrance and the exit), 20 a gas building whose gas is less than one load (for its owner, with an error message), 21 victory, 22 defeat, 23 a chat message. 21 and 22 play as files, with no volume or priority test.</li>
 <li>When the player selects a damaged, complete Terran or Protoss building, a fire sound replaces its What sound. A Terran building at 33% of its hit points or less plays 403. A Protoss building at 33% or less, and a Terran or Protoss building at 34% to 66%, play 18. A Zerg building keeps its own sound.</li>
 </ul>
 <h3 id="0032-to-0034-rescue">#0032 to #0034 (rescue)</h3>
 <ul>
-<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:">Race Sounds</a> of the console race: a rescued unit, and a flag that is taken or captured.</li>
+<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sounds</em></a> of the console race: a rescued unit, and a flag that is taken or captured.</li>
 </ul>
 <h3 id="0040-to-0045-transports">#0040 to #0045 (transports)</h3>
 <ul>
-<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:">Race Sounds</a> of the transport's race: 40 + race when a unit goes in, 43 + race when it comes out.</li>
+<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sounds</em></a> of the transport's race: 40 + race when a unit goes in, 43 + race when it comes out.</li>
 </ul>
 <h3 id="0084-bullet-tnsfir00-wav-0002">#0084 Bullet\TNsFir00.wav (#0002)</h3>
 <ul>
-<li><a href="#fixed-game-sound" title="The game plays this sound by its ID for an event.">Fixed Game Sound</a>: the nuke launch.</li>
+<li><a href="#fixed-game-sound" title="The game plays this sound by its ID for an event."><em>Fixed Game Sound</em></a>: the nuke launch.</li>
 </ul>
 <h3 id="0114-to-0116-power-down">#0114 to #0116 (power down)</h3>
 <ul>
-<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:">Race Sounds</a>: the player selects a disabled building.</li>
+<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sounds</em></a>: the player selects a disabled building.</li>
 </ul>
 <h3 id="0117-to-0136-advisor">#0117 to #0136 (advisor)</h3>
 <ul>
-<li>117 + race and 120 + race (the two "under attack" alerts; the game selects one by a flag of the attacked unit) are <a href="#race-sound" title="The game plays the base sound + the race:">Race Sounds</a> and <a href="#talking-portrait-sound" title="The sound starts a talking portrait.">Talking Portrait Sounds</a>.</li>
-<li>123 + race (research complete) and 131 + race (upgrade complete) are <a href="#race-sound" title="The game plays the base sound + the race:">Race Sounds</a> and <a href="#talking-portrait-sound" title="The sound starts a talking portrait.">Talking Portrait Sounds</a>.</li>
-<li>127 + race (nuclear launch detected) is a <a href="#race-sound" title="The game plays the base sound + the race:">Race Sound</a> of the console race.</li>
-<li>126 (a Terran building is complete), 130 (a building lifts off, all races), 135 (a Zerg building is complete; a Protoss building shows the portrait with no sound) and 136 (an SCV completes a building) are <a href="#fixed-game-sound" title="The game plays this sound by its ID for an event.">Fixed Game Sounds</a> and <a href="#talking-portrait-sound" title="The sound starts a talking portrait.">Talking Portrait Sounds</a>.</li>
+<li>117 + race and 120 + race (the two "under attack" alerts; the game selects one by a flag of the attacked unit) are <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sounds</em></a> and <a href="#talking-portrait-sound" title="The sound starts a talking portrait."><em>Talking Portrait Sounds</em></a>.</li>
+<li>123 + race (research complete) and 131 + race (upgrade complete) are <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sounds</em></a> and <a href="#talking-portrait-sound" title="The sound starts a talking portrait."><em>Talking Portrait Sounds</em></a>.</li>
+<li>127 + race (nuclear launch detected) is a <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sound</em></a> of the console race.</li>
+<li>126 (a Terran building is complete), 130 (a building lifts off, all races), 135 (a Zerg building is complete; a Protoss building shows the portrait with no sound) and 136 (an SCV completes a building) are <a href="#fixed-game-sound" title="The game plays this sound by its ID for an event."><em>Fixed Game Sounds</em></a> and <a href="#talking-portrait-sound" title="The sound starts a talking portrait."><em>Talking Portrait Sounds</em></a>.</li>
 <li>In StarCraft: Remastered, when a unit's units.dat <a href="units-dat.html#ready-sound">Ready sound</a> is 134, the game plays the nuclear-ready line of the player's announcer pack in its place. In patch 1.17, the game plays sound 134 as it is.</li>
 </ul>
 <h3 id="0138-to-0164-advisor-errors">#0138 to #0164 (advisor errors)</h3>
 <ul>
-<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:">Race Sounds</a>: 138 cannot attack the target, 141 cannot place a building here, 144 cannot land here, 147 not enough minerals, 150 not enough gas, 153 not enough supply, 156 not enough energy, 159 a placement error with a message, 162 a build error with a message (each + race).</li>
-<li>141 to 146 and 159 to 164 are <a href="#talking-portrait-sound" title="The sound starts a talking portrait.">Talking Portrait Sounds</a>.</li>
+<li>Sounds are <a href="#race-sound" title="The game plays the base sound + the race:"><em>Race Sounds</em></a>: 138 cannot attack the target, 141 cannot place a building here, 144 cannot land here, 147 not enough minerals, 150 not enough gas, 153 not enough supply, 156 not enough energy, 159 a placement error with a message, 162 a build error with a message (each + race).</li>
+<li>141 to 146 and 159 to 164 are <a href="#talking-portrait-sound" title="The sound starts a talking portrait."><em>Talking Portrait Sounds</em></a>.</li>
 </ul>
 <h3 id="0165-to-0173-menus">#0165 to #0173 (menus)</h3>
 <ul>
-<li>Sounds are <a href="#menu-sound" title="The menus (the &quot;glue&quot; screens) play the sounds 165 to 173 for their buttons and screens.">Menu Sounds</a>.</li>
+<li>Sounds are <a href="#menu-sound" title="The menus (the &quot;glue&quot; screens) play the sounds 165 to 173 for their buttons and screens."><em>Menu Sounds</em></a>.</li>
 </ul>
 <h3 id="0239-to-1064-unit-and-spell-effects">#0239 to #1064 (unit and spell effects)</h3>
 <ul>
-<li>Sounds are <a href="#fixed-game-sound" title="The game plays this sound by its ID for an event.">Fixed Game Sounds</a>: 239 a Ghost takes the nuke from the silo, 273 cloak, 274 decloak, 278 or 279 Stim Packs (at random, only above 10 hit points), 349 Defensive Matrix, 351 Irradiate hit, 388 Scanner Sweep, 403 a selected burning building, 528 a Probe starts a warp-in, 529 a Protoss building starts to warp in, 550 or 551 Recall cast, 552 or 553 a Recall that moves units, 616 Interceptor launch, 618 Hallucination, 619 a hallucination dies, 921 Parasite hit, 998 Restoration hit, 1019 Optical Flare hit, 1061 Feedback, 1062 Mind Control, 1064 Maelstrom.</li>
+<li>Sounds are <a href="#fixed-game-sound" title="The game plays this sound by its ID for an event."><em>Fixed Game Sounds</em></a>: 239 a Ghost takes the nuke from the silo, 273 cloak, 274 decloak, 278 or 279 Stim Packs (at random, only above 10 hit points), 349 Defensive Matrix, 351 Irradiate hit, 388 Scanner Sweep, 403 a selected burning building, 528 a Probe starts a warp-in, 529 a Protoss building starts to warp in, 550 or 551 Recall cast, 552 or 553 a Recall that moves units, 616 Interceptor launch, 618 Hallucination, 619 a hallucination dies, 921 Parasite hit, 998 Restoration hit, 1019 Optical Flare hit, 1061 Feedback, 1062 Mind Control, 1064 Maelstrom.</li>
 </ul>
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every sound in its list. The game's code names the sounds by ID, so a .dat value cannot add a sound to the list or remove one.</p>

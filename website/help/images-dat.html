@@ -32,7 +32,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>For a selection circle (561 to 570), half the height of the first frame sets the place of the health bar. See <a href="#selection-circle" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image.">Selection Circle</a>.</li>
+<li>For a selection circle (561 to 570), half the height of the first frame sets the place of the health bar. See <a href="#selection-circle" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image."><em>Selection Circle</em></a>.</li>
 </ul>
 <h3 id="gfx-turns">Gfx turns</h3>
 <blockquote><p>Address: 0x66E860 &middot; EPD: 233791</p><p>Size: u8 x 999 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
@@ -166,7 +166,7 @@
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>0 means no damage flames. Another value names the .lo file of the flames: the count of places is 2 x the offsets in the first frame that are not (127, 127), at most 22. See <a href="#damage-flame" title="A completed unit whose main image has a Damage overlay gets flames when its hit points change.">Damage Flame</a>.</li>
+<li>0 means no damage flames. Another value names the .lo file of the flames: the count of places is 2 x the offsets in the first frame that are not (127, 127), at most 22. See <a href="#damage-flame" title="A completed unit whose main image has a Damage overlay gets flames when its hit points change."><em>Damage Flame</em></a>.</li>
 <li>When the file has no usable offset, the game divides by zero and can crash.</li>
 </ul>
 <h3 id="special-overlay">Special overlay</h3>
@@ -176,7 +176,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A turret (<a href="units-dat.html#subunit-1">units.dat Subunit 1</a>) gets its place from entry 0 of the Special overlay of the base unit's main image: when the unit is made, at each frame of the base unit's move update while it is completed, and when its graphics change.</li>
-<li>A carried item or resource is at this offset of the carrier's main image. See <a href="#carried-item" title="A unit carries this image at the Special overlay offset of its main image.">Carried Item</a>.</li>
+<li>A carried item or resource is at this offset of the carrier's main image. See <a href="#carried-item" title="A unit carries this image at the Special overlay offset of its main image."><em>Carried Item</em></a>.</li>
 <li>The geyser smoke (430 to 439) uses the Special overlay of the image that runs the script.</li>
 </ul>
 <h3 id="landing-dust-overlay">Landing dust overlay</h3>
@@ -206,11 +206,11 @@
 </ul>
 <h3 id="210-warp-texture">#210 Warp Texture</h3>
 <ul>
-<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect.">Fixed Effect Image</a>: its GRP is the texture of the warp-in of a Protoss building. Each image with the Draw function 12 draws the frames of image 210's GRP, cut to its own shape. When the warp-in starts, the building's main image runs animation 0 of image script 193, then its own script, with the draw function 12. The game does not make image 210 itself.</li>
+<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect."><em>Fixed Effect Image</em></a>: its GRP is the texture of the warp-in of a Protoss building. Each image with the Draw function 12 draws the frames of image 210's GRP, cut to its own shape. When the warp-in starts, the building's main image runs animation 0 of image script 193, then its own script, with the draw function 12. The game does not make image 210 itself.</li>
 </ul>
 <h3 id="211-warp-anchor-and-344-vespene-geyser">#211 Warp Anchor and #344 Vespene Geyser</h3>
 <ul>
-<li>Images are <a href="#fixed-effect-image" title="The game makes this image by its ID for an effect.">Fixed Effect Images</a>: when a Protoss building starts to warp in, its main image changes to 211, with sound 528. An Assimilator (157) also gets 344 under it.</li>
+<li>Images are <a href="#fixed-effect-image" title="The game makes this image by its ID for an effect."><em>Fixed Effect Images</em></a>: when a Protoss building starts to warp in, its main image changes to 211, with sound 528. An Assimilator (157) also gets 344 under it.</li>
 </ul>
 <h3 id="250-to-254-siege-tank">#250 to #254 (Siege Tank)</h3>
 <ul>
@@ -223,11 +223,11 @@
 </ul>
 <h3 id="345-vespene-geyser2">#345 Vespene Geyser2</h3>
 <ul>
-<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect.">Fixed Effect Image</a>: it goes under a Refinery or an Extractor that starts on a geyser (an Assimilator gets 344). While the Extractor (149) morphs, the game finds image 345 by its ID and removes it, when a quarter of the build time is done.</li>
+<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect."><em>Fixed Effect Image</em></a>: it goes under a Refinery or an Extractor that starts on a geyser (an Assimilator gets 344). While the Extractor (149) morphs, the game finds image 345 by its ID and removes it, when a quarter of the build time is done.</li>
 </ul>
 <h3 id="361-to-390-spell-overlays">#361 to #390 (spell overlays)</h3>
 <ul>
-<li>These are <a href="#size-overlay" title="A spell or status adds an overlay to the unit:">Size Overlays</a>: 361 Lockdown, 365 Stasis Field, 368 Recharge Shields, 371 Defensive Matrix Front, 374 Defensive Matrix Back (under the unit), 377 Defensive Matrix Hit, 380 Irradiate, 384 Ensnare, 388 Plague (each + size).</li>
+<li>These are <a href="#size-overlay" title="A spell or status adds an overlay to the unit:"><em>Size Overlays</em></a>: 361 Lockdown, 365 Stasis Field, 368 Recharge Shields, 371 Defensive Matrix Front, 374 Defensive Matrix Back (under the unit), 377 Defensive Matrix Hit, 380 Irradiate, 384 Ensnare, 388 Plague (each + size).</li>
 <li>When Lockdown ends or Restoration removes it, the game finds the first image 361 to 363 on the unit, then on its turret. That image then plays its Death animation (1).</li>
 <li>When Stasis Field ends, the game finds the first image 365 to 367 on the unit, then on its turret. That image then plays its Death animation (1).</li>
 <li>Defensive Matrix puts the front overlay (371 + size) on the unit's turret when the unit has one, and on the unit when it has none. It puts the back overlay (374 + size) on the unit itself, below its other images.</li>
@@ -236,7 +236,7 @@
 </ul>
 <h3 id="392-to-404-and-958-959-carried-items">#392 to #404 and #958, #959 (carried items)</h3>
 <ul>
-<li>Images are <a href="#carried-item" title="A unit carries this image at the Special overlay offset of its main image.">Carried Items</a>. A power-up unit (215 to 227) uses image unit type + 177 (392 to 404); units 128 and 129 use 958 Uraj and 959 Khalis.</li>
+<li>Images are <a href="#carried-item" title="A unit carries this image at the Special overlay offset of its main image."><em>Carried Items</em></a>. A power-up unit (215 to 227) uses image unit type + 177 (392 to 404); units 128 and 129 use 958 Uraj and 959 Khalis.</li>
 <li>A worker that takes resources gets: 397 Mineral Chunk (from units 176 to 178), 399 Protoss Gas Orb (from 157 Assimilator), 401 Zerg Gas Sac (from 149 Extractor), 403 Terran Gas Tank (from 110 Refinery). With a load of less than 8, it gets the next image (Type2).</li>
 </ul>
 <h3 id="405-to-418-carried-shadows">#405 to #418 (carried shadows)</h3>
@@ -245,11 +245,11 @@
 </ul>
 <h3 id="424-shield-overlay">#424 Shield Overlay</h3>
 <ul>
-<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect.">Fixed Effect Image</a>: the flash of a hit on shields. It goes at the main image's <a href="#shield-overlay">Shield overlay</a> offset: the .lo frame for the unit's direction, the entry for the direction of the hit. The image faces the direction of the hit.</li>
+<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect."><em>Fixed Effect Image</em></a>: the flash of a hit on shields. It goes at the main image's <a href="#shield-overlay">Shield overlay</a> offset: the .lo frame for the unit's direction, the entry for the direction of the hit. The image faces the direction of the hit.</li>
 </ul>
 <h3 id="430-to-439-geyser-smoke">#430 to #439 (geyser smoke)</h3>
 <ul>
-<li>Images are <a href="#fixed-effect-image" title="The game makes this image by its ID for an effect.">Fixed Effect Images</a>: the image script command creategasoverlays makes 430 + n while the geyser has resources, and 435 + n when it is empty. The offset comes from the <a href="#special-overlay">Special overlay</a> of the image that runs the script.</li>
+<li>Images are <a href="#fixed-effect-image" title="The game makes this image by its ID for an effect."><em>Fixed Effect Images</em></a>: the image script command creategasoverlays makes 430 + n while the geyser has resources, and 435 + n when it is empty. The offset comes from the <a href="#special-overlay">Special overlay</a> of the image that runs the script.</li>
 </ul>
 <h3 id="445-cursor-marker">#445 Cursor Marker</h3>
 <ul>
@@ -257,7 +257,7 @@
 </ul>
 <h3 id="450-to-493-flames">#450 to #493 (flames)</h3>
 <ul>
-<li>Images are <a href="#damage-flame" title="A completed unit whose main image has a Damage overlay gets flames when its hit points change.">Damage Flames</a>: 450 to 471 are the small flames, 472 to 493 the large flames.</li>
+<li>Images are <a href="#damage-flame" title="A completed unit whose main image has a Damage overlay gets flames when its hit points change."><em>Damage Flames</em></a>: 450 to 471 are the small flames, 472 to 493 the large flames.</li>
 </ul>
 <h3 id="536-siege-tank-tank-turret-attack-overlay">#536 Siege Tank(Tank) Turret Attack Overlay</h3>
 <ul>
@@ -265,24 +265,24 @@
 </ul>
 <h3 id="539-science-vessel-overlay-part2">#539 Science Vessel Overlay (Part2)</h3>
 <ul>
-<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect.">Fixed Effect Image</a>: Defensive Matrix adds it to the caster, with sound 349.</li>
+<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect."><em>Fixed Effect Image</em></a>: Defensive Matrix adds it to the caster, with sound 349.</li>
 </ul>
 <h3 id="545-hallucination-hit">#545 Hallucination Hit</h3>
 <ul>
-<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect.">Fixed Effect Image</a>: Hallucination adds it to the target, with sound 618.</li>
+<li><a href="#fixed-effect-image" title="The game makes this image by its ID for an effect."><em>Fixed Effect Image</em></a>: Hallucination adds it to the target, with sound 618.</li>
 </ul>
 <h3 id="560-circle-marker1">#560 Circle Marker1</h3>
 <ul>
-<li><a href="#fixed-ui-image" title="The game makes this image by its ID for its interface.">Fixed UI Image</a>: each health bar is image 560 (draw function 11).</li>
+<li><a href="#fixed-ui-image" title="The game makes this image by its ID for its interface."><em>Fixed UI Image</em></a>: each health bar is image 560 (draw function 11).</li>
 </ul>
 <h3 id="561-to-580-selection-circles">#561 to #580 (selection circles)</h3>
 <ul>
-<li>Images are <a href="#selection-circle" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image.">Selection Circles</a>: 561 to 570 for the selection, 571 to 580 (dashed) for the units that a human teammate has selected, in a team game.</li>
+<li>Images are <a href="#selection-circle" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image."><em>Selection Circles</em></a>: 561 to 570 for the selection, 571 to 580 (dashed) for the units that a human teammate has selected, in a team game.</li>
 <li>The game makes the dashed circle (571 + the sprite's Sel.circle image) when a unit flashes as the target of a command. The 1.17 game code: the target flash blinks the normal circle (561 + the value). The dashed circle marks a unit that a human teammate has selected, in a team game. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="581-circle-marker2-and-583-circle-marker3">#581 Circle Marker2 and #583 Circle Marker3</h3>
 <ul>
-<li>Images are <a href="#fixed-ui-image" title="The game makes this image by its ID for its interface.">Fixed UI Images</a>: 581 is a building preview on a free geyser or add-on, 583 the placement mask (draw function 15).</li>
+<li>Images are <a href="#fixed-ui-image" title="The game makes this image by its ID for its interface."><em>Fixed UI Images</em></a>: 581 is a building preview on a free geyser or add-on, 583 the placement mask (draw function 15).</li>
 <li>Image 581 shows the graphic (GRP) of the building's main image, with the image script and the <a href="#draw-function">Draw function</a> of image 581. The game makes it while a player places a gas building (on each free Vespene Geyser) or a building that can join a free add-on (on each such add-on).</li>
 <li>In StarCraft: Remastered, the game draws image 581 at 50% alpha, in the color of the local player.</li>
 <li>The game makes one image 583 for the whole placement mask. Its frame has the size of the units.dat <a href="units-dat.html#staredit-placement-box-width">StarEdit placement box</a> of the building to place.</li>
@@ -293,7 +293,7 @@
 </ul>
 <h3 id="967-to-997-brood-war-spell-overlays">#967 to #997 (Brood War spell overlays)</h3>
 <ul>
-<li>These are <a href="#size-overlay" title="A spell or status adds an overlay to the unit:">Size Overlays</a>: 967 Restoration, 973 Mind Control, 976 Optical Flare, 979 Feedback (on a target that lives), 982 Maelstrom (each + size), and 986 Acid Spores (+ size x 4 + the spore level, which is half the spore count, at most 3).</li>
+<li>These are <a href="#size-overlay" title="A spell or status adds an overlay to the unit:"><em>Size Overlays</em></a>: 967 Restoration, 973 Mind Control, 976 Optical Flare, 979 Feedback (on a target that lives), 982 Maelstrom (each + size), and 986 Acid Spores (+ size x 4 + the spore level, which is half the spore count, at most 3).</li>
 <li>Mind Control kills a hallucination target. It adds the overlay only to a target that is not a hallucination.</li>
 <li>Optical Flare kills a hallucination target. It adds the overlay only to a target that is not a hallucination.</li>
 <li>Feedback has no effect on a hallucination: the order stops at once, so a hallucination gets no overlay.</li>
