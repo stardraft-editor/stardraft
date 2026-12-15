@@ -35,14 +35,14 @@
 <tr><td>4</td><td>Unused1</td><td>Never.</td></tr>
 <tr><td>5</td><td>GndAttkRpt</td><td>Each attack on a ground target.</td></tr>
 <tr><td>6</td><td>AirAttkRpt</td><td>Each attack on an air target.</td></tr>
-<tr><td>7</td><td>CastSpell</td><td>A spell order: the order's orders.dat Animation (7 in the default orders).</td></tr>
+<tr><td>7</td><td>CastSpell</td><td>A spell order: the order's <a href="orders-dat.html#animation">orders.dat Animation</a> (7 in the default orders).</td></tr>
 <tr><td>8</td><td>GndAttkToIdle</td><td>An attack on a ground target stops; construction, repair and harvest stop.</td></tr>
 <tr><td>9</td><td>AirAttkToIdle</td><td>An attack on an air target stops.</td></tr>
 <tr><td>10</td><td>Unused2</td><td>Never.</td></tr>
-<tr><td>11</td><td>Walking</td><td>Movement starts. For a unit with flingy.dat Movement control 2, the path code also runs it, without effect, to measure the unit's speed.</td></tr>
+<tr><td>11</td><td>Walking</td><td>Movement starts. For a unit with <a href="flingy-dat.html#movement-control">flingy.dat Movement control</a> 2, the path code also runs it, without effect, to measure the unit's speed.</td></tr>
 <tr><td>12</td><td>WalkingToIdle</td><td>Movement stops; a spell cast stops.</td></tr>
 <tr><td>13</td><td>SpecialState1</td><td>For example: a building that builds itself, a morph, a nuke launch, a Spider Mine, a trap that shows, an Archon merge, an Interceptor's strafe, a Medic's heal, a bouncing bullet, a building that the map places as lifted.</td></tr>
-<tr><td>14</td><td>SpecialState2</td><td>For example: a canceled build, a trap that hides, a Siege Tank that goes to tank mode, the unit properties at the map's start, a bullet with weapons.dat Weapon behavior 3.</td></tr>
+<tr><td>14</td><td>SpecialState2</td><td>For example: a canceled build, a trap that hides, a Siege Tank that goes to tank mode, the unit properties at the map's start, a bullet with <a href="weapons-dat.html#weapon-behavior">weapons.dat Weapon behavior</a> 3.</td></tr>
 <tr><td>15</td><td>AlmostBuilt</td><td>Construction, repair, mineral harvest, Zerg build.</td></tr>
 <tr><td>16</td><td>Built</td><td>Construction is complete.</td></tr>
 <tr><td>17</td><td>Landing</td><td>A building lands.</td></tr>
@@ -61,11 +61,11 @@
 <p>The header's type gives the number of animations in its list: type 0 and 1: 2; type 2: 4; type 12 and 13: 14; type 14 and 15: 16; type 20 and 21: 22; type 23: 24; type 24: 26; type 26, 27 and 29: 28.</p>
 <ul>
 <li>The game does not compare an animation number with the type's count. It reads the position past the end of the list as if it were part of it. <em>Needs a game test</em> (a crash or a wrong animation is expected).</li>
-<li>So a unit that burrows needs a script with a type of 26 or more, and a building that lifts off needs a type of 20 or more. A bullet with weapons.dat Weapon behavior 3 plays SpecialState2 (14): its image needs a type of 14 or more.</li>
+<li>So a unit that burrows needs a script with a type of 26 or more, and a building that lifts off needs a type of 20 or more. A bullet with <a href="weapons-dat.html#weapon-behavior">weapons.dat Weapon behavior</a> 3 plays SpecialState2 (14): its image needs a type of 14 or more.</li>
 </ul>
 <h3 id="use-full-iscript-and-dropped-requests">Use full iscript and requests that the game drops</h3>
 <ul>
-<li>When images.dat Use full iscript is off, the image plays only Init and Death. The game drops each other request.</li>
+<li>When <a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a> is off, the image plays only Init and Death. The game drops each other request.</li>
 <li>When the main image or an overlay has Use full iscript on, the game sends it every animation of its sprite. If its script has no such animation (position 0), the script runs from the first byte of iscript.bin, which is not a script. <em>Needs a game test</em> (a crash or garbage is expected). Turn Use full iscript off on an overlay that needs no animations, or give it a script with all of them.</li>
 <li>The game drops a request for Death while Death plays, and a request for Walking or IsWorking while that animation plays.</li>
 <li>From <code>nobrkcodestart</code> to <code>nobrkcodeend</code>, the sprite drops each request that is not forced, and the unit takes no new order. Almost all requests of the game are forced. Only WalkingToIdle at the normal end of a move is not.</li>
@@ -76,7 +76,7 @@
 <li>The order code starts an attack: it sets the unit's weapon cooldown, then plays GndAttkRpt or AirAttkRpt. The bullet comes in the frame in which the script gets to <code>attack</code>, <code>attackwith</code>, <code>attkshiftproj</code>, <code>castspell</code> or <code>useweapon</code>.</li>
 <li>The cooldown goes down by 1 in each frame. The next attack can start in the frame in which it is 0. Each new cooldown is the weapon's cooldown with a small random change: -1 to +2. (The 1.17 code reading on the weapons.dat page gives -1, 0 or +1.) <em>Needs a game test.</em></li>
 <li>A Terran Marine's first shot hits 2 frames after its attack starts, and its next shots hit in the frame of the shot. When a map sets its cooldown to 0 in each frame, a Marine still fires only once in 9 frames; with no change, once in 14 to 16 frames.</li>
-<li>Each of the five attack opcodes makes one bullet, and two bullets when the weapon's <a href="weapons-dat.html#damage-factor">Damage factor</a> is exactly 2. <code>attackmelee</code> hits one time with the ground weapon, with no bullet and no second hit, also on an air target. units.dat Max ground hits and Max air hits are not read.</li>
+<li>Each of the five attack opcodes makes one bullet, and two bullets when the weapon's <a href="weapons-dat.html#damage-factor">Damage factor</a> is exactly 2. <code>attackmelee</code> hits one time with the ground weapon, with no bullet and no second hit, also on an air target. <a href="units-dat.html#max-ground-hits">units.dat Max ground hits</a> and Max air hits are not read.</li>
 <li>The default units that hit more than one time in one attack: 58 Valkyrie, 8 Halo Rockets (4 <code>attackwith</code>, Damage factor 2); 32 Firebat and 10 Gui Montag, 3 flame bullets, 24, 52 and 80 pixels in front (how many hit one target depends on its distance; <em>Needs a game test</em>); 65 Zealot and 77 Fenix (Zealot), 2 hits; 3 Goliath and 17 Alan Schezar, 2 missiles against air (Damage factor 2), 1 against ground; 70 Scout, 80 Mojo and 88 Artanis, 2 missiles against air, 1 against ground. All other default units hit one time.</li>
 <li>The status panel's multiplier is fixed: x2 for units 10, 32, 65 and 77, x1 for unit 58, else the Damage factor. It does not change the damage.</li>
 <li><code>gotorepeatattk</code> lets the unit attack again after its cooldown. <code>ignorerest</code>: while the unit has a target, the script waits 10 frames and tests again; when there is no target, the attack ends and the next animation plays (see above).</li>
@@ -88,7 +88,7 @@
 <h2 id="values-that-stop-the-game">Values that stop the game</h2>
 <p>From the 1.17 code. StarCraft: Remastered may check some of these.</p>
 <ul>
-<li>An images.dat Iscript ID that iscript.bin does not have: the game stops with the error "script N does not exist". The default iscript.bin has 398 scripts, with the IDs 0 to 411. These IDs have no script: 1, 35, 85, 110, 132, 150, 194 to 197, 263, 355, 363 and 364. <em>Needs a game test</em> in StarCraft: Remastered.</li>
+<li>An <a href="images-dat.html#iscript-id">images.dat Iscript ID</a> that iscript.bin does not have: the game stops with the error "script N does not exist". The default iscript.bin has 398 scripts, with the IDs 0 to 411. These IDs have no script: 1, 35, 85, 110, 132, 150, 194 to 197, 263, 355, 363 and 364. <em>Needs a game test</em> in StarCraft: Remastered.</li>
 <li>A unit's script in an image with no unit: in a sprite that has no unit (for example an explosion, a remnant, or a sprite that <code>sprol</code> makes), or in a bullet's image after its first <code>wait</code>. These opcodes read the unit with no check and stop the game: <code>move</code>, <code>turnccwise</code>, <code>turncwise</code>, <code>turn1cwise</code>, <code>turnrand</code>, <code>setspawnframe</code>, <code>attack</code>, <code>attackwith</code>, <code>attkshiftproj</code>, <code>useweapon</code>, <code>castspell</code>, <code>attackmelee</code>, <code>trgtrangecondjmp</code>, <code>trgtarccondjmp</code>, <code>curdirectcondjmp</code>, <code>liftoffcondjmp</code>, <code>ignorerest</code>, <code>nobrkcodestart</code>, <code>setfldirect</code>, <code>setflspeed</code>, <code>creategasoverlays</code>.</li>
 <li><code>sigorder</code> or <code>orderdone</code> in a sprite that has no unit and no bullet.</li>
 <li><code>domissiledmg</code> or <code>dogrddamage</code> in an image that is not a bullet's: for example a weapon's script given to a unit's image or to an overlay. An overlay with such a script stops the game when its unit dies (its Death runs).</li>
@@ -109,7 +109,7 @@
 <h2 id="only-for-a-changed-iscript-bin">Only for a changed iscript.bin</h2>
 <p>A map cannot change iscript.bin. These rules matter only for a game with a changed iscript.bin; the default scripts do not break them.</p>
 <ul>
-<li>A loop with no <code>wait</code> freezes the game. A Walking loop whose only pause is <code>waitrand</code>, on a unit with flingy.dat Movement control 2, freezes it too: the path code's measuring run does not stop at <code>waitrand</code>.</li>
+<li>A loop with no <code>wait</code> freezes the game. A Walking loop whose only pause is <code>waitrand</code>, on a unit with <a href="flingy-dat.html#movement-control">flingy.dat Movement control</a> 2, freezes it too: the path code's measuring run does not stop at <code>waitrand</code>.</li>
 <li>These divide by 0 and stop the game: <code>waitrand</code> with the second value one less than the first, <code>playsndrand 0</code>, <code>attackmelee 0</code>, <code>playsndbtwn</code> with the last value one less than the first.</li>
 <li><code>return</code> with no <code>call</code> before it in the same animation: the script runs from the first byte of iscript.bin. A <code>call</code> in a called part overwrites the one return position.</li>
 <li>A jump to the middle of an opcode, or past the end of the file, and an animation with no <code>wait</code>, <code>end</code> or <code>goto</code> at its end (it runs on into the next code): no check.</li>
@@ -160,7 +160,7 @@
 <tr><td>0x26</td><td>attack</td><td></td><td>Fires the air weapon at a flying target, else the ground weapon. Needs a unit.</td></tr>
 <tr><td>0x27</td><td>castspell</td><td></td><td>Fires the weapon of the unit's current order (orders.dat Weapon), only when the spell can still hit the target. Needs a unit.</td></tr>
 <tr><td>0x28</td><td>useweapon</td><td>weapon B</td><td>Makes the weapon's bullet at the order's target position; needs no target unit. Needs a unit.</td></tr>
-<tr><td>0x29</td><td>move</td><td>distance B</td><td>Sets the unit's speed to distance x 256 for this frame (speed upgrades and slows change it). For flingy.dat Movement control 2. Needs a unit.</td></tr>
+<tr><td>0x29</td><td>move</td><td>distance B</td><td>Sets the unit's speed to distance x 256 for this frame (speed upgrades and slows change it). For <a href="flingy-dat.html#movement-control">flingy.dat Movement control</a> 2. Needs a unit.</td></tr>
 <tr><td>0x2A</td><td>gotorepeatattk</td><td></td><td>Ends the attack's lock: the unit can attack again after its cooldown.</td></tr>
 <tr><td>0x2B</td><td>engframe</td><td>frame B</td><td>Sets the frame, and takes the direction and the mirror from the main image.</td></tr>
 <tr><td>0x2C</td><td>engset</td><td>n B</td><td>Sets the frame to the main image's frame + n x the main GRP's frame count.</td></tr>
@@ -168,7 +168,7 @@
 <tr><td>0x2E</td><td>nobrkcodestart</td><td></td><td>Starts a part that orders and unforced animations cannot stop. Needs a unit.</td></tr>
 <tr><td>0x2F</td><td>nobrkcodeend</td><td></td><td>Ends that part. A queued order then stops the animation and runs.</td></tr>
 <tr><td>0x30</td><td>ignorerest</td><td></td><td>While the unit has a target, waits 10 frames and tests again. With no target, ends the attack and plays the next animation. Needs a unit.</td></tr>
-<tr><td>0x31</td><td>attkshiftproj</td><td>distance B</td><td>Writes the distance into weapons.dat Forward offset of the ground weapon (for all units), then fires the ground weapon. Needs a unit.</td></tr>
+<tr><td>0x31</td><td>attkshiftproj</td><td>distance B</td><td>Writes the distance into <a href="weapons-dat.html#forward-offset">weapons.dat Forward offset</a> of the ground weapon (for all units), then fires the ground weapon. Needs a unit.</td></tr>
 <tr><td>0x32</td><td>tmprmgraphicstart</td><td></td><td>Hides the image.</td></tr>
 <tr><td>0x33</td><td>tmprmgraphicend</td><td></td><td>Shows the image.</td></tr>
 <tr><td>0x34</td><td>setfldirect</td><td>direction B</td><td>Sets the unit's direction to direction x 8. Needs a unit.</td></tr>

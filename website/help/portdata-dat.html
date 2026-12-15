@@ -6,6 +6,15 @@
 </ul>
 <p>The <a href="units-dat.html#portrait">Portrait</a> field of units.dat gives a unit its portrait (0 to 109).</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<h2 id="fields-by-address">Fields by address</h2>
+<p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
+<table>
+<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size (bytes)</th><th>Entries</th><th>SC:R support</th></tr>
+<tr><td>0x655C58</td><td>208445</td><td><a href="#portrait-file">Portrait File</a></td><td>4 (u32)</td><td>0 to 219</td><td>A write goes to a separate copy</td></tr>
+<tr><td>0x655E10</td><td>208555</td><td><a href="#smk-change">SMK Change</a></td><td>1 (u8)</td><td>0 to 219</td><td>Not supported</td></tr>
+<tr><td>0x656038</td><td>208693</td><td><a href="#unknown1">Unknown1</a></td><td>1 (u8)</td><td>0 to 219</td><td>Not supported</td></tr>
+</table>
+<h2 id="fields">Fields</h2>
 <h3 id="portrait-file">Portrait File</h3>
 <blockquote><p>Address: 0x655C58 | EPD: 208445</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 220 entries</p><p>Stores: a portdata.tbl string.</p><p>SC:R support: A write goes to a separate copy (see EUD)</p></blockquote>
 <p>Idle Dir and Talking Dir: the portdata.tbl string index for the SMK path and filename, in the MPQ <code>portrait\</code> directory. The filenames should be formatted as to have the same filename suffixed with a number, starting with 0. The portdata.tbl string is to be the filename without the number suffix, onto which the game will be appending a randomly generated number to shuffle between the different portrait animations.</p>
@@ -72,23 +81,23 @@
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <h3 id="017-terran-advisor">#017 Terran Advisor</h3>
 <ul>
-<li><a href="#race-default-portrait">Race Default Portrait</a> (Terran).</li>
+<li><a href="#race-default-portrait" title="The portrait panel starts with the portrait of the player's race, before a unit shows:">Race Default Portrait</a> (Terran).</li>
 </ul>
 <h3 id="038-overmind">#038 Overmind</h3>
 <ul>
-<li><a href="#race-default-portrait">Race Default Portrait</a> (Zerg) and has a <a href="#campaign-portrait-swap">Campaign Portrait Swap</a>: after mission 31, the game shows the portrait of unit 152 (Daggoth).</li>
+<li><a href="#race-default-portrait" title="The portrait panel starts with the portrait of the player's race, before a unit shows:">Race Default Portrait</a> (Zerg) and has a <a href="#campaign-portrait-swap" title="In the campaign, the game replaces the portrait by its ID:">Campaign Portrait Swap</a>: after mission 31, the game shows the portrait of unit 152 (Daggoth).</li>
 </ul>
 <h3 id="060-protoss-advisor">#060 Protoss Advisor</h3>
 <ul>
-<li><a href="#race-default-portrait">Race Default Portrait</a> (Protoss) and has a <a href="#campaign-portrait-swap">Campaign Portrait Swap</a>: from mission 28, the game shows the portrait of unit 78 (Fenix (Dragoon)).</li>
+<li><a href="#race-default-portrait" title="The portrait panel starts with the portrait of the player's race, before a unit shows:">Race Default Portrait</a> (Protoss) and has a <a href="#campaign-portrait-swap" title="In the campaign, the game replaces the portrait by its ID:">Campaign Portrait Swap</a>: from mission 28, the game shows the portrait of unit 78 (Fenix (Dragoon)).</li>
 </ul>
 <h3 id="082-flag-p1">#082 Flag P1</h3>
 <ul>
-<li><a href="#player-flag-portrait">Player Flag Portrait</a>: a unit with this portrait shows the flag of its owner.</li>
+<li><a href="#player-flag-portrait" title="A unit with portrait 82 shows the flag of its owner's slot:">Player Flag Portrait</a>: a unit with this portrait shows the flag of its owner.</li>
 </ul>
 <h3 id="083-to-089-and-106-to-109-flag-p2-to-p12">#083 to #089 and #106 to #109 (Flag P2 to P12)</h3>
 <ul>
-<li>Portraits are <a href="#player-flag-portrait">Player Flag Portraits</a>: the game picks them by the player, not by the unit.</li>
+<li>Portraits are <a href="#player-flag-portrait" title="A unit with portrait 82 shows the flag of its owner's slot:">Player Flag Portraits</a>: the game picks them by the player, not by the unit.</li>
 </ul>
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every portrait in its list. The game's code names the portraits by ID, so a .dat value cannot add a portrait to the list or remove one.</p>
