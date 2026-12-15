@@ -502,6 +502,7 @@ void addFogLayer(render::Scene& s);
 void fogScene(render::Scene& s, float wx, float wy);  // (the Fog of war tool: its brush or box; core/fog_layer.inc)
 void remixScene(render::Scene& s, float wx, float wy);  // (the Remix tools: the brush or the stroke; core/remix_tool.inc)
 void remixRefScene(render::Scene& s);  // (the Remix tools: the reference and the area while it is made, also with no cursor on the map)
+void remixSelectionScene(render::Scene& s);
 void addResourceZones(render::Scene& s);
 void addPsiPower(render::Scene& s);  // (core/psi_power.inc)
 void addUnitHitboxes(render::Scene& s);  // (core/unit_hitboxes.inc)
@@ -1079,6 +1080,7 @@ render::Scene buildScene() {
         if (areaMeasureLineLabel(t.x, t.y, t.text)) gMapTexts.push_back(std::move(t));
     }
     remixRefScene(s);
+    remixSelectionScene(s);
     bool mapResizeOn();  // (Edit > Resize map: a mode of its own, no brush or ghost of a mode's tool)
     if (!app.mouseIn || mapResizeOn()) {  // (on a menu or a panel: the selected sprites and doodads keep their boxes, as the units do)
         if (app.mode == Mode::Sprites) {

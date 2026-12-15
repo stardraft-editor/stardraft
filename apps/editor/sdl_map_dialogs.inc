@@ -9,6 +9,10 @@ bool showMapRevealersDialog(std::vector<uint8_t>& owners) {
     return gRoot && runRevealersDialog(*gRoot, owners);
 }
 
+void showRemixSelection() {
+    if (gRoot) runRemixSelection(*gRoot);
+}
+
 // The prompt (Rename location, a sound's name): OK puts the typed text into `text` and returns true.
 bool prompt(const wchar_t* title, std::wstring& text) {
     if (!gRoot) return false;

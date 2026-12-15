@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -160,6 +161,7 @@ bool remixGenerate(const std::filesystem::path& source, const struct Tileset& ti
 struct RemixProgress {
     std::atomic<int> done{0}, total{0};
     std::atomic<int> attempt{0};  // the try (1 the first; Isometric starts again after a contradiction)
+    std::atomic<int> gallerySeeds{0};  // starting seeds attempted on the current Remix Selection page
 };
 struct RemixFillParams {
     int refX = 0, refY = 0, refW = 0, refH = 0;  // the reference rect, in tiles
@@ -176,6 +178,57 @@ bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::v
 // Reads the pairs of the reference maps of tileset `era` now (they are kept while the program runs), so that the first
 // remixFill does not wait for them (a thread may call it).
 void remixPrepareCorpus(const std::vector<std::filesystem::path>& maps, uint16_t era, const std::atomic<bool>* cancel = nullptr);
+
+struct RemixReference {
+    std::filesystem::path file;
+    int weight = 100;  // 1 to 1000, relative to the other references, independent of map area
+};
+struct RemixSelectionWeights {
+    // 100 is normal influence, 0 removes the preference without relaxing legal tile joins.
+    int outer = 300, inside = 100, pinContact = 400, borderPinContact = 450, pinApron = 150;
+    int patterns = 100, layout = 100, isom = 100;
+    int pinRadius = 2;  // Manhattan distance, in tiles, from a pin
+};
+enum class RemixSearchDirection { Auto, PinsOutward, OutsideIn };
+struct RemixSelectionParams {
+    std::vector<RemixReference> references;  // empty: learn the current map
+    std::filesystem::path corpus;
+    std::vector<uint8_t> pins;     // user pins for scoring, whether or not native fitting is enabled
+    std::vector<uint8_t> fitPins;  // user-pinned tiles, outside the paint mask; empty disables native transition fitting
+    std::vector<uint8_t> mapIsom;  // optional ISOM section from the map, for a soft native guide
+    RemixSelectionWeights weights;
+    RemixSearchDirection direction = RemixSearchDirection::Auto;
+    bool lockFittedPins = true;
+    bool keepLayout = true;  // use the current terrain classes inside the target as a guide
+    int repairs = 12, fixPasses = 5, tries = 8;
+    bool retrySeeds = false;
+};
+struct RemixSelectionResult {
+    std::vector<uint16_t> tiles;
+    uint32_t seed = 0;
+    int tries = 0;
+    int brokenInside = 0, brokenAtEdge = 0;
+    int weakAtEdge = 0, weakInside = 0;  // 2x2 patterns with sparse or no reference evidence
+    int hardCuts = 0;  // direct solid height or water contacts without a transition tile
+    int fittedTiles = 0;  // tiles reserved for native transitions around pins
+    double score = 0;  // lower is better
+};
+// Produces a preview. Cells outside the mask are fixed, including holes in the mask.
+bool remixSelection(const std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const struct Tileset& tileset,
+                    uint32_t seed, const RemixSelectionParams& params, RemixSelectionResult& out, std::string& error,
+                    const std::atomic<bool>* cancel = nullptr, RemixProgress* progress = nullptr);
+struct RemixSelectionGalleryState {
+    uint64_t seedsTried = 0;
+    std::set<std::vector<uint16_t>> seen;
+};
+// Publish distinct previews, trying up to two extra starting seeds per requested preview, capped at 18 extras.
+// Pass the same state and firstSeed across pages to continue the search with the same map, mask and settings.
+// The sketch callback uses the next available gallery slot and full-size terrain with the unresolved cells filled from the original.
+bool remixSelectionGallery(const std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const struct Tileset& tileset,
+                           uint32_t firstSeed, int count, const RemixSelectionParams& params,
+                           const std::function<void(RemixSelectionResult)>& onResult, std::string& error,
+                           const std::atomic<bool>* cancel = nullptr, RemixProgress* progress = nullptr,
+                           const std::function<void(int, std::vector<uint16_t>)>& onSketch = {}, RemixSelectionGalleryState* continuation = nullptr);
 
 // The Isometric terrain way's fill of a part of a map (the Remix brush, TER-115): the ISOM corners of the rects (2 x 1
 // tiles) that `mask` (tiles, width * height) covers get new terrains, by the overlapping model on the corner lattice: the

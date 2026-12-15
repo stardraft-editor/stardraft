@@ -9,10 +9,12 @@
 #include <bit>
 #include <chrono>
 #include <climits>
+#include <tuple>
 #include <cstdlib>
 #include <cmath>
 #include <cwctype>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -171,6 +173,7 @@ std::vector<fs::path> sampleMaps(const fs::path& folder, uint16_t era, int maxMa
     std::vector<fs::path> files;
     std::error_code ec;
     for (fs::recursive_directory_iterator it(folder, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        if (cancel && cancel->load()) return {};
         if (!it->is_regular_file(ec)) continue;
         std::wstring ext = it->path().extension().wstring();
         for (wchar_t& ch : ext) ch = wchar_t(std::towlower(ch));
@@ -1270,6 +1273,17 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
 
 bool remixBanned(const Tileset& ts, uint16_t t) { return (t >> 4) == 0 || (t >> 4) >= ts.groups.size(); }
 
+// Native rendering randomizes cosmetic variants. Use one stable tile ID per
+// group when building search guides and samples, independent of solve order.
+void pickNativeRemixVariants(const Tileset& ts, std::vector<uint16_t>& tiles) {
+    for (auto& tile : tiles) {
+        if (remixBanned(ts, tile)) continue;
+        const auto& variants = ts.groups[tile >> 4].megatiles;
+        const auto first = std::find_if(variants.begin(), variants.end(), [](uint16_t mega) { return mega != 0; });
+        if (first != variants.end()) tile = uint16_t((tile & 0xFFF0) | (first - variants.begin()));
+    }
+}
+
 // A tile's class for the coarse layout: 0 low, 1 middle, 2 high ground (by its walkable minitiles), 3 water (not
 // walkable and blue), 4 other not walkable.
 constexpr int kTileClasses = 5;
@@ -1294,25 +1308,80 @@ uint8_t remixTileClass(const Tileset& ts, uint16_t tile) {
     return k > 0 && b / k > r / k + 8 && b / k > gr / k ? 3 : 4;
 }
 
-// The tile pairs (right and down) of the reference maps of a tileset: (a << 18 | dir << 16 | b), sorted. Maps of
-// another tileset are left out. The last ones kept (reading a tileset's maps takes some 0.4 s). Null tiles left out.
-std::shared_ptr<const std::vector<uint64_t>> remixCorpus(const std::vector<fs::path>& maps, int era, const std::atomic<bool>* cancel) {
-    static std::vector<std::pair<std::wstring, std::shared_ptr<const std::vector<uint64_t>>>> cache;
-    if (maps.empty()) return std::make_shared<std::vector<uint64_t>>();
-    std::wstring key = std::to_wstring(era);
-    for (const fs::path& f : maps) key += L"\n" + f.wstring();
+// A 2x2 window of CV5 groups. Subtile variants share the same terrain shape.
+using RemixPatternCounts = std::unordered_map<uint64_t, uint8_t>;
+constexpr int kPatternSupport = 3;
+
+uint64_t remixPattern(const std::array<uint16_t, 4>& tiles) {
+    uint64_t key = 0;
+    for (uint16_t tile : tiles) {
+        if (!(tile >> 4)) return 0;
+        key = (key << 12) | (tile >> 4);
+    }
+    return key;
+}
+
+void learnRemixPatterns(RemixPatternCounts& counts, int w, int h, const std::vector<uint16_t>& tiles,
+                        const std::vector<uint8_t>* exclude = nullptr, int evidence = 1) {
+    for (int y = 0; y + 1 < h; ++y)
+        for (int x = 0; x + 1 < w; ++x) {
+            const size_t i = size_t(y) * w + x;
+            if (exclude && ((*exclude)[i] || (*exclude)[i + 1] || (*exclude)[i + w] || (*exclude)[i + w + 1])) continue;
+            const auto key = remixPattern({tiles[i], tiles[i + 1], tiles[i + w], tiles[i + w + 1]});
+            if (key) {
+                auto& support = counts[key];
+                support = uint8_t(std::min(kPatternSupport, support + evidence));
+            }
+        }
+}
+
+struct RemixCorpus {
+    std::vector<uint64_t> pairs;
+    RemixPatternCounts patterns;
+};
+
+struct RemixPatternEvidence {
+    RemixPatternCounts samples;
+    const RemixPatternCounts& corpus;
+
+    int penalty(const std::array<uint16_t, 4>& tiles) const {
+        const auto key = remixPattern(tiles);
+        if (!key || (samples.empty() && corpus.empty())) return 0;
+        const auto observed = [key](const RemixPatternCounts& counts) -> int {
+            const auto it = counts.find(key);
+            return it == counts.end() ? 0 : it->second;
+        };
+        // A sample may be in both lists. Avoid counting its evidence twice.
+        return kPatternSupport - std::max(observed(samples), observed(corpus));
+    }
+};
+
+bool remixHardCut(const std::vector<int8_t>& surface, int a, int b) {
+    // Unknown groups and recognized transition tiles can bridge the surfaces.
+    return a >= 0 && b >= 0 && surface[a] >= 0 && surface[b] >= 0 && surface[a] != surface[b];
+}
+
+// Exact directional pairs, plus group patterns when requested by Remix Selection.
+std::shared_ptr<const RemixCorpus> remixCorpus(const std::vector<fs::path>& maps, int era, const std::atomic<bool>* cancel,
+                                               bool patterns = false) {
+    static std::vector<std::pair<std::wstring, std::shared_ptr<const RemixCorpus>>> cache;
+    if (maps.empty()) return std::make_shared<RemixCorpus>();
+    std::wstring key = std::to_wstring(era * 2 + patterns);
+    for (const auto& file : maps) key += L"\n" + file.wstring();
     {
         std::lock_guard<std::mutex> lock(gLock);
         for (const auto& [k, c] : cache)
             if (k == key) return c;
     }
-    std::vector<uint64_t> pairs;
+    auto c = std::make_shared<RemixCorpus>();
+    auto& pairs = c->pairs;
     for (const fs::path& f : maps) {
         if (cancel && cancel->load()) return nullptr;
         TerrainLayer t;
         if (readSample(f, &t) != era) continue;
         const int w = t.width, h = t.height;
         t.tiles.resize(size_t(w) * size_t(h), 0);
+        if (patterns) learnRemixPatterns(c->patterns, w, h, t.tiles);
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) {
                 const uint16_t a = t.tiles[size_t(y) * size_t(w) + size_t(x)];
@@ -1326,7 +1395,6 @@ std::shared_ptr<const std::vector<uint64_t>> remixCorpus(const std::vector<fs::p
     if (cancel && cancel->load()) return nullptr;
     std::sort(pairs.begin(), pairs.end());
     pairs.erase(std::unique(pairs.begin(), pairs.end()), pairs.end());
-    auto c = std::make_shared<const std::vector<uint64_t>>(std::move(pairs));
     std::lock_guard<std::mutex> lock(gLock);
     if (cache.size() >= 8) cache.erase(cache.begin());
     cache.emplace_back(key, c);
@@ -1340,6 +1408,7 @@ struct RemixTileModel {
     std::unordered_map<uint16_t, int> id;
     std::vector<double> count, baseW;  // in the sample; its share (0: not a tile to place)
     std::vector<uint8_t> cls;
+    std::vector<uint32_t> solidTerrain;  // recognized base terrains, for selection remix only
     size_t words = 0;
     std::vector<uint64_t> compat[4];
     std::unordered_map<uint64_t, float> pc;  // (a * 4 + dir) << 20 | b: times b stands in dir of a in the sample
@@ -1355,24 +1424,28 @@ struct RemixTileModel {
         count.assign(key.size(), 0), baseW.assign(key.size(), 0), cls.resize(key.size());
         for (size_t i = 0; i < key.size(); ++i) cls[i] = remixTileClass(ts, key[i]);
     }
-    void allow(int a, int d, int b) {
+    bool forbidden(int a, int b) const {
+        return !solidTerrain.empty() && a >= 0 && b >= 0 && solidTerrain[a] && solidTerrain[b] && solidTerrain[a] != solidTerrain[b];
+    }
+    bool allow(int a, int d, int b) {
+        if (forbidden(a, b)) return false;
         compat[d][size_t(a) * words + size_t(b) / 64] |= uint64_t(1) << (b % 64);
         compat[(d + 2) & 3][size_t(b) * words + size_t(a) / 64] |= uint64_t(1) << (a % 64);
+        return true;
     }
     // The pairs of a map (or a part of one: no pair across its border). `sample`: its counts and pair counts too.
-    void learn(int w, int h, const std::vector<uint16_t>& t, bool sample) {
+    void learn(int w, int h, const std::vector<uint16_t>& t, bool sample, double weight = 1) {
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) {
                 const int a = idOf(t[size_t(y) * size_t(w) + size_t(x)]);
                 if (a < 0) continue;
-                if (sample) count[size_t(a)] += 1;
+                if (sample) count[size_t(a)] += weight;
                 for (int d = 1; d <= 2; ++d) {
                     const int nx = x + kDx[d], ny = y + kDy[d];
                     if (nx >= w || ny >= h) continue;
                     const int b = idOf(t[size_t(ny) * size_t(w) + size_t(nx)]);
-                    if (b < 0) continue;
-                    allow(a, d, b);
-                    if (sample) pc[pk(a, d, b)] += 1, pc[pk(b, (d + 2) & 3, a)] += 1;
+                    if (b < 0 || !allow(a, d, b)) continue;
+                    if (sample) pc[pk(a, d, b)] += float(weight), pc[pk(b, (d + 2) & 3, a)] += float(weight);
                 }
             }
     }
@@ -1473,7 +1546,15 @@ struct RemixTileSolver {
     std::vector<int> cnt, failAt, slot, queue;
     std::vector<std::vector<int>> bucket;  // the open cells by their count
     size_t low = 0;
+    const std::vector<int>* searchDistance = nullptr;
+    std::map<std::pair<int, int>, std::vector<int>> fronts;  // distance, then possible tiles
     const RemixGuide* guide = nullptr;
+    const RemixPatternEvidence* patterns = nullptr;
+    const std::vector<double>* patternInfluence = nullptr;
+    const std::vector<uint16_t>* nativeGroups = nullptr;
+    double layoutInfluence = 1, nativeInfluence = 0;
+    const std::vector<int8_t>* solidSurfaces = nullptr;
+    bool referencePalette = false;  // fixed tiles outside the palette can constrain the fill
     Rng rng;
     int repairs = 0;
     std::vector<std::pair<int, double>> cand;
@@ -1492,19 +1573,26 @@ struct RemixTileSolver {
         const int n = ny * W + nx;
         return asg[size_t(n)] == -2 ? -1 : n;
     }
+    std::pair<int, int> frontKey(int c, int n) const {
+        return {n ? 1 + (*searchDistance)[c] : 0, n};  // contradictions take priority in either direction
+    }
     void unbucket(int c) {
         if (slot[size_t(c)] < 0) return;
-        auto& b = bucket[size_t(cnt[size_t(c)])];
+        const auto key = searchDistance ? frontKey(c, cnt[c]) : std::pair{0, 0};
+        auto& b = searchDistance ? fronts.find(key)->second : bucket[size_t(cnt[c])];
         const int last = b.back();
         b[size_t(slot[size_t(c)])] = last, slot[size_t(last)] = slot[size_t(c)];
         b.pop_back(), slot[size_t(c)] = -1;
+        if (searchDistance && b.empty()) fronts.erase(key);
     }
     void setCount(int c, int n) {
         unbucket(c);
         cnt[size_t(c)] = n;
         if (asg[size_t(c)] != -1) return;
-        slot[size_t(c)] = int(bucket[size_t(n)].size()), bucket[size_t(n)].push_back(c);
-        low = std::min(low, size_t(n));
+        auto& b = searchDistance ? fronts[frontKey(c, n)] : bucket[size_t(n)];
+        slot[size_t(c)] = int(b.size());
+        b.push_back(c);
+        if (!searchDistance) low = std::min(low, size_t(n));
     }
     void count(int c) {
         int n = 0;
@@ -1526,10 +1614,10 @@ struct RemixTileSolver {
     }
     // `gf`: the guide's factor of each class at c (guideFactors), so that exp is not computed for each tile.
     void guideFactors(int c, double* gf) const {
-        for (int k = 0; k < kTileClasses; ++k) gf[k] = guide ? std::exp(kGuide * ((*guide)[size_t(c)][k] - 1.0)) : 1.0;
+        for (int k = 0; k < kTileClasses; ++k) gf[k] = guide ? std::exp(kGuide * layoutInfluence * ((*guide)[size_t(c)][k] - 1.0)) : 1.0;
     }
     double weight(int c, int t, const double* gf) const {
-        double w = 1;  // (the pair counts beside the placed neighbors: they carry the frequency, so not the tile's own share)
+        double w = referencePalette ? M.baseW[size_t(t)] : 1;
         for (int d = 0; d < 4; ++d) {
             const int n = nb(c, d);
             if (n < 0) continue;
@@ -1543,15 +1631,37 @@ struct RemixTileSolver {
         return w;
     }
     int pickCell() {
+        if (searchDistance) {
+            if (fronts.empty()) return -1;
+            const auto& b = fronts.begin()->second;
+            return b[size_t(rng.below(b.size()))];
+        }
         while (low < bucket.size() && bucket[low].empty()) ++low;
         if (low >= bucket.size()) return -1;
         return bucket[low][size_t(rng.below(bucket[low].size()))];
+    }
+    // Favor tiles that complete a supported corner with neighbors already placed.
+    double patternPenalty(int c, uint16_t tile) const {
+        double penalty = 0;
+        for (int y = std::max(0, c / W - 1); y <= std::min(H - 2, c / W); ++y)
+            for (int x = std::max(0, c % W - 1); x <= std::min(W - 2, c % W); ++x) {
+                const int i = y * W + x;
+                std::array<uint16_t, 4> shape{};
+                const int cells[] = {i, i + 1, i + W, i + W + 1};
+                for (int k = 0; k < int(shape.size()); ++k)
+                    if (const int n = cells[k]; n == c) shape[k] = tile;
+                    else if (asg[n] >= 0) shape[k] = M.key[asg[n]];
+                penalty += (*patternInfluence)[i] * patterns->penalty(shape);
+            }
+        return penalty;
     }
     // A tile for c whose open neighbors keep a possible tile (`check`), by weight; -1 none.
     int pickTile(int c, bool check) {
         cand.clear();
         double sum = 0, gf[kTileClasses];
         guideFactors(c, gf);
+        int lastGroup = -1;
+        double patternWeight = 1;
         const uint64_t* dc = D(c);
         for (size_t k = 0; k < words; ++k)
             for (uint64_t b = dc[k]; b; b &= b - 1) {
@@ -1567,7 +1677,17 @@ struct RemixTileSolver {
                     ok = any;
                 }
                 if (!ok) continue;
-                const double w = weight(c, t, gf);
+                if (patterns && (M.key[t] >> 4) != lastGroup) {
+                    lastGroup = M.key[t] >> 4;
+                    patternWeight = 1.0 / (1 + 2 * patternPenalty(c, M.key[t]));
+                }
+                int cuts = 0;
+                if (solidSurfaces && (*solidSurfaces)[t] >= 0)
+                    for (int d = 0; d < 4; ++d)
+                        if (const int n = nb(c, d); n >= 0)
+                            cuts += remixHardCut(*solidSurfaces, t, asg[n]);
+                const bool unlikeNative = nativeGroups && (*nativeGroups)[c] && (M.key[t] >> 4) != (*nativeGroups)[c];
+                const double w = weight(c, t, gf) * patternWeight / ((1 + 4 * cuts) * (1 + 2 * nativeInfluence * unlikeNative));
                 cand.push_back({t, w}), sum += w;
             }
         if (cand.empty()) return -1;
@@ -1636,35 +1756,49 @@ struct RemixTileSolver {
     }
     void deadEnd(int c) {
         const int f = ++failAt[size_t(c)];
-        if (f > giveUp && asg[size_t(c)] == -1 && !fixedCell[size_t(c)]) return force(c);
+        if (f > giveUp && asg[size_t(c)] == -1 && !fixedCell[size_t(c)] && force(c)) return;
         clearArea(c % W, c / W, std::min(1 + f / kGrow, kRMax));
     }
     // A place that fails again and again (the clearing goes round in a loop there): the tile that most of its placed
     // neighbors allow (the most frequent of those), a pair or more not in the rules; its open neighbors are computed again.
-    void force(int c) {
-        int best = 0, bestN = -1;
+    bool force(int c) {
+        int best = referencePalette ? int(std::max_element(M.baseW.begin(), M.baseW.end()) - M.baseW.begin()) : 0;
+        int bestN = -1;
         double bestW = -1, gf[kTileClasses];
         guideFactors(c, gf);
         // (the tiles that a placed neighbor allows: only they can have a neighbor's support; none: every tile)
         std::fill(mask.begin(), mask.end(), 0);
         bool anyNb = false;
+        uint32_t solidNeighbor = 0;
+        bool differentSolidNeighbors = false;
+        std::array<int, 4> neighbors{-1, -1, -1, -1};
         for (int k = 0; k < 4; ++k)
             if (const int o = nb(c, k); o >= 0 && asg[size_t(o)] >= 0) {
-                const uint64_t* cm = &M.compat[(k + 2) & 3][size_t(asg[size_t(o)]) * words];
+                const int tile = asg[size_t(o)];
+                neighbors[k] = tile;
+                const uint64_t* cm = &M.compat[(k + 2) & 3][size_t(tile) * words];
                 for (size_t j = 0; j < words; ++j) mask[j] |= cm[j];
                 anyNb = true;
+                if (!M.solidTerrain.empty())
+                    if (const uint32_t terrain = M.solidTerrain[tile]) {
+                        differentSolidNeighbors |= solidNeighbor && solidNeighbor != terrain;
+                        solidNeighbor = terrain;
+                    }
             }
         for (size_t t = 0; t < M.key.size(); ++t) {
-            if (anyNb && !(mask[t / 64] >> (t % 64) & 1)) continue;
+            if (referencePalette ? M.baseW[t] <= 0 : anyNb && !(mask[t / 64] >> (t % 64) & 1)) continue;
+            if (!M.solidTerrain.empty())
+                if (const uint32_t terrain = M.solidTerrain[t];
+                    terrain && (differentSolidNeighbors || (solidNeighbor && terrain != solidNeighbor))) continue;
             int n = 0;
-            for (int k = 0; k < 4; ++k) {
-                const int o = nb(c, k);
-                if (o >= 0 && asg[size_t(o)] >= 0) n += int(M.compat[(k + 2) & 3][size_t(asg[size_t(o)]) * words + t / 64] >> (t % 64) & 1);
-            }
+            for (int k = 0; k < int(neighbors.size()); ++k)
+                if (const int o = neighbors[k]; o >= 0)
+                    n += int(M.compat[(k + 2) & 3][size_t(o) * words + t / 64] >> (t % 64) & 1);
             // (equal: the guide's class here, then the frequent tile, so the forced tiles keep the canvas's terrain)
             const double w = M.baseW[t] * gf[M.cls[t]];
             if (n > bestN || (n == bestN && w > bestW)) best = int(t), bestN = n, bestW = w;
         }
+        if (bestN < 0 && !M.solidTerrain.empty()) return false;
         // (not kept as fixed: a later clear can take it away, so the pairs round it can be made to fit; kept, a
         // 128 x 128 map had 2000 such pairs in place of 0 to 100)
         unbucket(c);
@@ -1674,6 +1808,7 @@ struct RemixTileSolver {
         cnt[size_t(c)] = 1;
         for (int k = 0; k < 4; ++k)
             if (const int o = nb(c, k); o >= 0 && asg[size_t(o)] == -1) recompute(o);
+        return true;
     }
     std::vector<uint16_t> tiles() const {
         std::vector<uint16_t> t(asg.size(), 0);
@@ -1683,11 +1818,13 @@ struct RemixTileSolver {
     }
     // Fills the open cells (asg -1; fixed cells and off cells set before). 1 every open cell filled, 0 the step limit (a
     // count, not a time: the same seed gives the same tiles; the cells left get a tile that their domain or the vocabulary
-    // gives), -1 cancelled, -2 an open cell can have no tile at all (too few pairs).
+    // gives), -1 cancelled, -2 an open cell can have no tile at all (too few pairs),
+    // -3 the remaining cells cannot be filled without a forbidden solid join.
     int run(const std::atomic<bool>* cancel, const std::function<void(const std::vector<uint16_t>&)>& onSketch) {
         const size_t cells = asg.size();
         dom.assign(cells * words, 0), mask.assign(words, 0), cnt.assign(cells, 0), failAt.assign(cells, 0), slot.assign(cells, -1);
-        bucket.assign(M.key.size() + 1, {}), low = 0;
+        if (searchDistance) fronts.clear();
+        else bucket.assign(M.key.size() + 1, {}), low = 0;
         nbCase.assign(cells, 0);
         for (int c = 0; c < int(cells); ++c)
             for (int d = 0; d < 4; ++d)
@@ -1720,7 +1857,8 @@ struct RemixTileSolver {
             if (asg[size_t(c)] == -1) {
                 if (anyFixed) recompute(c);
                 else std::copy_n(&init[size_t(nbCase[size_t(c)]) * words], words, D(c)), count(c);
-                if (std::all_of(&init[size_t(nbCase[size_t(c)]) * words], &init[size_t(nbCase[size_t(c)] + 1) * words], [](uint64_t v) { return v == 0; }))
+                const uint64_t* allowed = init.data() + size_t(nbCase[size_t(c)]) * words;
+                if (std::all_of(allowed, allowed + words, [](uint64_t v) { return v == 0; }))
                     return -2;
             }
         openN = int(std::count(asg.begin(), asg.end(), -1)), filledN = 0;
@@ -1749,6 +1887,7 @@ struct RemixTileSolver {
                 continue;
             }
             if (const int e = assign(c, t); e >= 0) deadEnd(e);
+            else if (steps == 1 && searchDistance && onSketch) onSketch(tiles()), lastSketch = RemixClock::now();
         }
         if (prog) prog->done.store(progDone + openN, std::memory_order_relaxed);  // (solved, or the limit: each cell left gets a tile now)
         if (result == 1) return 1;
@@ -1760,6 +1899,10 @@ struct RemixTileSolver {
             if (asg[size_t(c)] == -1) {
                 recompute(c);
                 const int t = cnt[size_t(c)] ? pickTile(c, false) : -1;
+                if (t < 0 && !M.solidTerrain.empty()) {
+                    if (!force(c)) return -3;
+                    continue;
+                }
                 unbucket(c), asg[size_t(c)] = t >= 0 ? t : most;
             }
         return 0;
@@ -1802,7 +1945,7 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
     M.learn(S.W, S.H, S.mtxm, true);
     const auto corpus = remixCorpus(P.corpus, S.era, cancel);
     if (!corpus) return error = "cancelled", false;
-    M.learnCorpus(*corpus);
+    M.learnCorpus(corpus->pairs);
     M.finishWeights();
     std::vector<uint8_t> cls(S.mtxm.size());
     for (size_t i = 0; i < S.mtxm.size(); ++i) cls[i] = remixTileClass(ts, S.mtxm[i]);
@@ -1976,7 +2119,7 @@ bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::v
     M.learn(width, height, tiles, false);
     const auto corpus = remixCorpus(params.corpus, ts.era & 7, cancel);
     if (!corpus) return error = "cancelled", false;
-    M.learnCorpus(*corpus);
+    M.learnCorpus(corpus->pairs);
     M.finishWeights();
     for (double& w : M.baseW)
         if (w <= 0) w = 1e-5;
@@ -1999,6 +2142,528 @@ bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::v
             if (mask[i]) tiles[i] = M.key[size_t(sv.asg[size_t(y) * size_t(bw) + size_t(x)])], ++out.filled;
         }
     return true;
+}
+
+namespace {
+
+struct PinTransitions {
+    std::vector<uint16_t> tiles;
+    std::vector<TerrainLayer> samples;
+};
+
+// Rebuild the cliff or shore around a pinned pocket with the game's terrain engine.
+// The learned solver then blends the fixed transition into the rest of the selection.
+PinTransitions fitPinTransitions(const std::vector<uint16_t>& input, int w, int h, const std::vector<uint8_t>& mask,
+                                 const Tileset& ts, const std::vector<uint8_t>& pins, const std::atomic<bool>* cancel) {
+    PinTransitions result;
+    if (pins.size() != mask.size() || std::none_of(pins.begin(), pins.end(), [](uint8_t v) { return v != 0; })) return result;
+    constexpr int margin = 8;
+    const auto terrains = tileGroupTerrains(ts);
+    auto ground = [&](uint16_t tile) -> std::array<uint16_t, 2> {
+        const size_t group = tile >> 4;
+        return group < terrains.size() ? terrains[group] : std::array<uint16_t, 2>{};
+    };
+    result.tiles.resize(input.size(), 0);
+    std::vector<uint8_t> seen(input.size(), 0);
+    for (int first = 0; first < int(input.size()); ++first) {
+        if (cancel && cancel->load()) break;
+        if (!pins[first] || mask[first] || seen[first]) continue;
+        std::vector<int> component{first};
+        seen[first] = 1;
+        int left = w, top = h, right = 0, bottom = 0;
+        for (size_t j = 0; j < component.size(); ++j) {
+            const int x = component[j] % w, y = component[j] / w;
+            left = std::min(left, x), top = std::min(top, y), right = std::max(right, x + 1), bottom = std::max(bottom, y + 1);
+            for (int d = 0; d < 4; ++d) {
+                const int nx = x + kDx[d], ny = y + kDy[d];
+                if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                const int n = ny * w + nx;
+                if (pins[n] && !mask[n] && !seen[n]) seen[n] = 1, component.push_back(n);
+            }
+        }
+        // Most of the nearby solid terrain must agree before it can serve as the outside of a native patch.
+        std::map<uint16_t, int> outside, inside;
+        int solid = 0;
+        for (int y = std::max(0, top - 4); y < std::min(h, bottom + 4); ++y)
+            for (int x = std::max(0, left - 4); x < std::min(w, right + 4); ++x) {
+                const int i = y * w + x;
+                const auto [t, other] = ground(input[i]);
+                if (!pins[i] && t && !other) ++outside[t], ++solid;
+            }
+        const auto most = [](const auto& a, const auto& b) { return a.second < b.second; };
+        if (!solid) continue;
+        const auto [outer, votes] = *std::max_element(outside.begin(), outside.end(), most);
+        if (votes * 3 < solid * 2) continue;
+        for (int i : component) {
+            const auto [t, other] = ground(input[i]);
+            if (t && t != outer && !other) inside[t] += 4;
+            if (t && t != outer && other == outer) ++inside[t];
+            if (other && other != outer && t == outer) ++inside[other];
+        }
+        if (inside.empty()) continue;
+        const uint16_t inner = std::max_element(inside.begin(), inside.end(), most)->first;
+        // A four-tile horizontal and two-row vertical alignment keeps the original ISOM parity.
+        const int ox = std::max(0, (left - margin) / 4 * 4), oy = std::max(0, (top - margin) / 2 * 2);
+        const int pw = (std::min(w, right + margin + 1) - ox) & ~1;
+        const int ph = std::min(h, bottom + margin) - oy;
+        if (pw < 4 || ph < 4) continue;
+        Chk chk;
+        IsomGrid grid;
+        std::string error;
+        if (!grid.create(chk, uint16_t(pw), uint16_t(ph), ts.era, outer, ts, error)) continue;
+        const auto before = readTerrain(chk).tiles;
+        std::vector<CornerValue> corners;
+        for (int i : component) {
+            const auto [t, other] = ground(input[i]);
+            if (t != inner && other != inner) continue;
+            const int rx = (i % w - ox) / 2, ry = i / w - oy;
+            if (rx < 0 || rx >= pw / 2 || ry < 0 || ry >= ph) continue;
+            for (int dy = 0; dy <= 1; ++dy)
+                for (int dx = 0; dx <= 1; ++dx)
+                    if ((rx + dx + ry + dy) & 1) corners.push_back({rx + dx, ry + dy, inner});
+        }
+        if (corners.empty() || !grid.apply(corners) || !grid.store(chk, error)) continue;
+        auto patch = readTerrain(chk);
+        pickNativeRemixVariants(ts, patch.tiles);
+        std::vector<uint8_t> footprint(patch.tiles.size(), 0);
+        auto mapIndex = [&](int x, int y) { return (oy + y) * w + ox + x; };
+        bool clipped = false;
+        int editable = 0;
+        for (int y = 0; y < ph; ++y)
+            for (int x = 0; x < pw; ++x) {
+                const int i = mapIndex(x, y), j = y * pw + x;
+                if ((patch.tiles[j] >> 4) == (before[j] >> 4)) continue;
+                if (x == 0 || y == 0 || x + 1 == pw || y + 1 == ph || (!mask[i] && !pins[i]) || result.tiles[i]) clipped = true;
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx)
+                        if (x + dx >= 0 && x + dx < pw && y + dy >= 0 && y + dy < ph)
+                            footprint[(y + dy) * pw + x + dx] = 1;
+                editable += mask[i] != 0;
+            }
+        if (clipped || !editable) continue;
+        for (int y = 0; y < ph; ++y)
+            for (int x = 0; x < pw; ++x) {
+                const int i = mapIndex(x, y), j = y * pw + x;
+                if (mask[i] && footprint[j] && !result.tiles[i]) result.tiles[i] = patch.tiles[j];
+                else if (pins[i] && (input[i] >> 4) == (patch.tiles[j] >> 4)) patch.tiles[j] = input[i];
+            }
+        result.samples.push_back(std::move(patch));
+    }
+    return result;
+}
+
+std::vector<int> remixSearchDistances(int w, const std::vector<uint8_t>& target,
+                                      const std::vector<uint8_t>& pins, RemixSearchDirection direction) {
+    if (direction == RemixSearchDirection::Auto) return {};
+    const int size = int(target.size());
+    const auto pinned = [&](int c) { return pins.size() == target.size() && pins[c] && !target[c]; };
+    const auto selected = [&](int c) { return target[c] || pinned(c); };
+    const auto adjacent = [&](int c) {
+        return std::array{c >= w ? c - w : -1, c % w + 1 < w ? c + 1 : -1,
+                          c < size - w ? c + w : -1, c % w ? c - 1 : -1};
+    };
+    std::vector<int> distance(size, size), queue;
+    if (direction == RemixSearchDirection::PinsOutward) {
+        for (int c = 0; c < size; ++c)
+            if (pinned(c)) distance[c] = 0, queue.push_back(c);
+    } else {
+        // Only the outside of the selection seeds the front, even when it
+        // encloses protected tiles or pins. Map boundaries are outside too.
+        std::vector<uint8_t> exterior(size, 0);
+        for (int c = 0; c < size; ++c)
+            if (!selected(c) && (c < w || c >= size - w || c % w == 0 || c % w == w - 1))
+                exterior[c] = 1, queue.push_back(c);
+        for (size_t i = 0; i < queue.size(); ++i)
+            for (int n : adjacent(queue[i]))
+                if (n >= 0 && !selected(n) && !exterior[n]) exterior[n] = 1, queue.push_back(n);
+        queue.clear();
+        for (int c = 0; c < size; ++c)
+            if (selected(c)) {
+                const auto neighbors = adjacent(c);
+                if (std::any_of(neighbors.begin(), neighbors.end(), [&](int n) { return n < 0 || exterior[n]; }))
+                    distance[c] = 0, queue.push_back(c);
+            }
+    }
+    if (queue.empty()) return {};  // Auto if there are no anchors
+    for (size_t i = 0; i < queue.size(); ++i) {
+        const int c = queue[i];
+        for (int n : adjacent(c))
+            if (n >= 0 && selected(n) && distance[n] == size) distance[n] = distance[c] + 1, queue.push_back(n);
+    }
+    return distance;
+}
+
+}  // namespace
+
+bool remixSelectionGallery(const std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const Tileset& ts,
+                           uint32_t firstSeed, int count, const RemixSelectionParams& params,
+                           const std::function<void(RemixSelectionResult)>& onResult, std::string& error,
+                           const std::atomic<bool>* cancel, RemixProgress* progress,
+                           const std::function<void(int, std::vector<uint16_t>)>& onSketch, RemixSelectionGalleryState* continuation) {
+    if (count < 1 || !onResult) return error = "Choose at least one remix preview", false;
+    if (width <= 0 || height <= 0 || tiles.size() != size_t(width) * size_t(height) || mask.size() != tiles.size())
+        return error = "The tiles and the mask are not of the map's size", false;
+    int left = width, top = height, right = 0, bottom = 0;
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x)
+            if (mask[size_t(y) * width + x]) {
+                left = std::min(left, x), top = std::min(top, y);
+                right = std::max(right, x + 1), bottom = std::max(bottom, y + 1);
+            }
+    if (left >= right) return error = "The selection has no editable tiles", false;
+    left = std::max(0, left - 1), top = std::max(0, top - 1);
+    right = std::min(width, right + 1), bottom = std::min(height, bottom + 1);
+    const int w = right - left, h = bottom - top;
+    const auto index = [&](int c) { return size_t(top + c / w) * width + left + c % w; };
+
+    const bool trace = std::getenv("STARDRAFT_REMIX_TRACE") != nullptr;
+    const auto started = RemixClock::now();
+    const auto fitted = fitPinTransitions(tiles, width, height, mask, ts, params.fitPins, cancel);
+    if (cancel && cancel->load()) return error = "cancelled", false;
+    TerrainLayer isomLayout;
+    if (!params.mapIsom.empty() && params.weights.isom > 0) {
+        Chk chk;
+        chk.set("DIM ", {uint8_t(width), uint8_t(width >> 8), uint8_t(height), uint8_t(height >> 8)});
+        chk.set("ERA ", {uint8_t(ts.era), 0});
+        chk.set("ISOM", params.mapIsom);
+        chk.set("TILE", Bytes(tiles.size() * 2, 0));
+        chk.set("MTXM", Bytes(tiles.size() * 2, 0));
+        std::string ignored;
+        if (regenerateTiles(chk, std::vector<uint8_t>(size_t(width / 2 + 1) * (height + 1), 1), ts, ignored)) {
+            isomLayout = readTerrain(chk, "TILE");
+            pickNativeRemixVariants(ts, isomLayout.tiles);
+        }
+    }
+    std::vector<TerrainLayer> references;
+    std::vector<uint16_t> keys = tiles;
+    keys.insert(keys.end(), isomLayout.tiles.begin(), isomLayout.tiles.end());
+    for (const auto& patch : fitted.samples) keys.insert(keys.end(), patch.tiles.begin(), patch.tiles.end());
+    for (const RemixReference& ref : params.references) {
+        if (cancel && cancel->load()) return error = "cancelled", false;
+        TerrainLayer layer;
+        if (readSample(ref.file, &layer) != (ts.era & 7)) {
+            const auto name = ref.file.filename().u8string();
+            return error = "Could not read a reference map with the target tileset: " + std::string(name.begin(), name.end()), false;
+        }
+        layer.tiles.resize(size_t(layer.width) * layer.height, 0);
+        keys.insert(keys.end(), layer.tiles.begin(), layer.tiles.end());
+        references.push_back(std::move(layer));
+    }
+    std::sort(keys.begin(), keys.end());
+    keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
+    std::erase_if(keys, [&](uint16_t t) { return remixBanned(ts, t); });
+    RemixTileModel model;
+    model.setKeys(keys, ts);
+    std::vector<int8_t> solidSurfaces(model.key.size(), -1);
+    if (!ts.minitileFlags.empty()) {
+        constexpr unsigned kLastBaseGroup = 35;
+        const auto terrains = tileGroupTerrains(ts);
+        model.solidTerrain.resize(model.key.size());
+        for (size_t t = 0; t < model.key.size(); ++t) {
+            const unsigned group = model.key[t] >> 4;
+            const auto [terrain, transition] = terrains[group];
+            if (transition) continue;
+            if (terrain && model.cls[t] <= 3) solidSurfaces[t] = int8_t(model.cls[t]);
+            if (group > kLastBaseGroup) continue;
+            if (terrain) model.solidTerrain[t] = terrain;
+            // Some tilesets leave base groups without an ISOM type. When a
+            // group has graphics, treat its left/right CV5 pair as one surface.
+            else if (ts.groups[group].megatiles[model.key[t] & 15])
+                model.solidTerrain[t] = 0x10000 + group / 2;
+        }
+    }
+    model.learn(width, height, tiles, references.empty());
+    for (size_t i = 0; i < references.size(); ++i) {
+        const TerrainLayer& ref = references[i];
+        const auto count = std::count_if(ref.tiles.begin(), ref.tiles.end(), [&](uint16_t t) { return model.idOf(t) >= 0; });
+        if (!count) return error = "A reference map has no usable tiles", false;
+        const double weight = 100.0 * std::clamp(params.references[i].weight, 1, 1000) / double(count);
+        model.learn(ref.width, ref.height, ref.tiles, true, weight);
+    }
+    for (const auto& patch : fitted.samples) model.learn(patch.width, patch.height, patch.tiles, true, 0.01);
+    if (!isomLayout.tiles.empty()) {
+        const double strength = std::clamp(params.weights.isom, 0, 600) / 100.0;
+        const double weight = strength * (references.empty() ? 0.1 : 2500.0 / isomLayout.tiles.size());
+        model.learn(width, height, isomLayout.tiles, true, weight);
+    }
+    const auto corpusMaps = params.corpus.empty() ? std::vector<fs::path>{} : sampleMaps(params.corpus, ts.era, INT_MAX, cancel);
+    if (cancel && cancel->load()) return error = "cancelled", false;
+    const auto corpus = remixCorpus(corpusMaps, ts.era & 7, cancel, true);
+    if (!corpus) return error = "cancelled", false;
+    model.learnCorpus(corpus->pairs);
+    RemixPatternEvidence patterns{{}, corpus->patterns};
+    for (const auto& ref : references) {
+        if (cancel && cancel->load()) return error = "cancelled", false;
+        learnRemixPatterns(patterns.samples, ref.width, ref.height, ref.tiles);
+    }
+    if (references.empty() && corpus->patterns.empty())
+        learnRemixPatterns(patterns.samples, width, height, tiles, &mask);
+    for (const auto& patch : fitted.samples)
+        learnRemixPatterns(patterns.samples, patch.width, patch.height, patch.tiles, nullptr, kPatternSupport);
+    if (!isomLayout.tiles.empty()) learnRemixPatterns(patterns.samples, width, height, isomLayout.tiles);
+    model.finishWeights();
+    if (std::none_of(model.baseW.begin(), model.baseW.end(), [](double weight) { return weight > 0; }))
+        return error = "The reference has no usable tiles", false;
+    const auto influence = [](int v) { return std::clamp(v, 0, 600) / 100.0; };
+    const double patternStrength = influence(params.weights.patterns), layoutStrength = influence(params.weights.layout);
+    const double nativeStrength = influence(params.weights.isom);
+    std::vector<int> original(size_t(w) * h), pinDistance(original.size(), w + h + 9);
+    std::vector<uint8_t> target(original.size()), openTarget(original.size()), borderPin(original.size());
+    std::vector<uint16_t> nativeGroups(original.size());
+    const auto& pins = params.pins.empty() ? params.fitPins : params.pins;
+    const auto mapDistance = remixSearchDistances(width, mask, pins, params.direction);
+    std::vector<int> searchDistance;
+    if (!mapDistance.empty()) {
+        searchDistance.resize(original.size());
+        for (int c = 0; c < int(original.size()); ++c) searchDistance[c] = mapDistance[index(c)];
+    }
+    for (int c = 0; c < int(original.size()); ++c) {
+        const size_t i = index(c);
+        const uint16_t pinTile = fitted.tiles.empty() ? 0 : fitted.tiles[i];
+        const uint16_t fixed = params.lockFittedPins ? pinTile : 0;
+        original[c] = model.idOf(fixed ? fixed : tiles[i]);
+        target[c] = mask[i];
+        openTarget[c] = mask[i] && !fixed;
+        if (!mask[i] && pins.size() == tiles.size() && pins[i]) {
+            pinDistance[c] = 0;
+            for (int d = 0; d < 4; ++d) {
+                const int x = int(i % width) + kDx[d], y = int(i / width) + kDy[d];
+                if (x < 0 || y < 0 || x >= width || y >= height ||
+                    (!mask[size_t(y) * width + x] && !pins[size_t(y) * width + x])) borderPin[c] = 1;
+            }
+        }
+        if (pinTile) nativeGroups[c] = pinTile >> 4;
+        else if (!isomLayout.tiles.empty() && mask[i]) nativeGroups[c] = isomLayout.tiles[i] >> 4;
+    }
+    for (int c = 0; c < int(original.size()); ++c) {
+        if (c % w) pinDistance[c] = std::min(pinDistance[c], pinDistance[c - 1] + 1);
+        if (c >= w) pinDistance[c] = std::min(pinDistance[c], pinDistance[c - w] + 1);
+    }
+    for (int c = int(original.size()) - 1; c >= 0; --c) {
+        if (c % w + 1 < w) pinDistance[c] = std::min(pinDistance[c], pinDistance[c + 1] + 1);
+        if (c + w < int(original.size())) pinDistance[c] = std::min(pinDistance[c], pinDistance[c + w] + 1);
+    }
+    const auto zoneInfluence = [&](const auto& cells) {
+        int nearestPin = w + h + 9;
+        bool outer = false;
+        for (int c : cells) {
+            if (borderPin[c]) return influence(params.weights.borderPinContact);
+            nearestPin = std::min(nearestPin, pinDistance[c]);
+            outer |= !target[c] && pinDistance[c] != 0;
+        }
+        if (!nearestPin) return influence(params.weights.pinContact);
+        if (outer) return influence(params.weights.outer);
+        if (nearestPin <= std::clamp(params.weights.pinRadius, 0, 8)) return influence(params.weights.pinApron);
+        return influence(params.weights.inside);
+    };
+    std::vector<double> patternInfluence(original.size(), 0);
+    for (int y = 0; y + 1 < h; ++y)
+        for (int x = 0; x + 1 < w; ++x) {
+            const int c = y * w + x;
+            patternInfluence[c] = patternStrength * zoneInfluence(std::array{c, c + 1, c + w, c + w + 1});
+        }
+    RemixGuide guide(original.size());
+    std::array<double, kTileClasses> wanted{};
+    for (size_t t = 0; t < model.key.size(); ++t) wanted[model.cls[t]] += model.baseW[t];
+    if (params.keepLayout) {
+        for (int c = 0; c < int(original.size()); ++c) {
+            int samples = 0;
+            for (int y = std::max(0, c / w - 2); y <= std::min(h - 1, c / w + 2); ++y)
+                for (int x = std::max(0, c % w - 2); x <= std::min(w - 1, c % w + 2); ++x)
+                    if (const int t = original[y * w + x]; t >= 0) ++guide[c][model.cls[t]], ++samples;
+            if (samples)
+                for (float& share : guide[c]) share /= float(samples);
+        }
+        std::array<double, kTileClasses> before{};
+        int samples = 0;
+        for (size_t c = 0; c < target.size(); ++c)
+            if (target[c] && original[c] >= 0) ++before[model.cls[original[c]]], ++samples;
+        if (samples)
+            for (int k = 0; k < kTileClasses; ++k) wanted[k] = before[k] / samples;
+    }
+
+    if (trace) {
+        const char* dir = searchDistance.empty() ? "auto" :
+                          params.direction == RemixSearchDirection::PinsOutward ? "pins outward" : "outside in";
+        std::fprintf(stderr, "  selection model: %zu references, %zu tiles, %.0f ms, direction %s\n",
+                     references.size(), model.key.size(), remixMs(started), dir);
+    }
+
+    const auto solve = [&](int candidate, uint32_t seed, RemixSelectionResult& out) -> bool {
+        const auto started = RemixClock::now();
+        std::function<void(const std::vector<uint16_t>&)> sketch;
+        if (onSketch) sketch = [&](const std::vector<uint16_t>& current) {
+            std::vector<uint16_t> preview = tiles;
+            for (int c = 0; c < int(current.size()); ++c)
+                if (target[c] && current[c]) preview[index(c)] = current[c];
+            onSketch(candidate, std::move(preview));
+        };
+        const int tries = std::clamp(params.tries, 1, 100), fixes = std::clamp(params.fixPasses, 0, 50);
+        double bestScore = std::numeric_limits<double>::infinity();
+        int totalTries = 0, repairPasses = 0, repairs = 0;
+        for (int retry = 0; retry <= (params.retrySeeds ? 5 : 0); ++retry) {
+            const uint32_t passSeed = seed + uint32_t(retry) * 0x85EBCA6Bu;
+            bool fits = false;
+            for (int attempt = 0; attempt < tries; ++attempt) {
+                ++totalTries;
+                std::vector<int> cells = original;
+                std::vector<uint8_t> open = openTarget;
+                double bestPass = std::numeric_limits<double>::infinity();
+                std::vector<int> bestRepairCells;
+                for (int pass = 0; pass <= fixes; ++pass) {
+                    if (cancel && cancel->load()) return error = "cancelled", false;
+                    RemixTileSolver solver(model, w, h, passSeed + uint32_t(attempt) * 0x9E3779B9u + uint32_t(pass));
+                    solver.referencePalette = true;
+                    if (!searchDistance.empty()) solver.searchDistance = &searchDistance;
+                    solver.guide = params.keepLayout ? &guide : nullptr;
+                    solver.patterns = patternStrength > 0 ? &patterns : nullptr;
+                    solver.patternInfluence = &patternInfluence;
+                    solver.nativeGroups = nativeStrength > 0 ? &nativeGroups : nullptr;
+                    solver.nativeInfluence = nativeStrength;
+                    solver.layoutInfluence = layoutStrength;
+                    solver.solidSurfaces = &solidSurfaces;
+                    solver.giveUp = std::clamp(params.repairs, 1, 1000);
+                    solver.prog = progress;
+                    solver.progAttempt = totalTries;
+                    for (size_t c = 0; c < cells.size(); ++c) solver.asg[c] = open[c] ? -1 : cells[c] < 0 ? -2 : cells[c];
+                    const int code = solver.run(cancel, sketch);
+                    if (code == -2) return error = "The reference maps have too few matching tile pairs to fill this selection", false;
+                    if (code == -3) break;
+                    if (code < 0 || (cancel && cancel->load())) return error = "cancelled", false;
+                    if (pass) ++repairPasses;
+                    repairs += solver.repairs;
+                    int inside = 0, edge = 0, filled = 0, weakEdge = 0, weakInside = 0, cuts = 0, nativeFit = 0;
+                    double loss = 0;
+                    std::array<double, kTileClasses> share{};
+                    std::vector<int> bad;
+                    bool newForbiddenJoin = false;
+                    for (int c = 0; c < int(cells.size()); ++c) {
+                        if (solver.asg[c] < 0) continue;
+                        if (target[c]) {
+                            const int t = solver.asg[c];
+                            ++share[model.cls[t]], ++filled;
+                            if (nativeGroups[c] && nativeGroups[c] != (model.key[t] >> 4)) {
+                                loss += 4 * nativeStrength;
+                                if (openTarget[c] && nativeStrength > 0) bad.push_back(c);
+                            } else if (!fitted.tiles.empty() && fitted.tiles[index(c)]) {
+                                ++nativeFit;
+                            }
+                        }
+                        for (int d = 1; d <= 2; ++d) {
+                            const int n = solver.nb(c, d);
+                            if (n < 0 || !(target[c] || target[n])) continue;
+                            const bool atEdge = !(target[c] && target[n]);
+                            const bool broken = !model.allowed(solver.asg[c], d, solver.asg[n]);
+                            const bool forbidden = model.forbidden(solver.asg[c], solver.asg[n]);
+                            if (forbidden && (model.key[solver.asg[c]] != tiles[index(c)] || model.key[solver.asg[n]] != tiles[index(n)]))
+                                newForbiddenJoin = true;
+                            const bool cut = forbidden || remixHardCut(solidSurfaces, solver.asg[c], solver.asg[n]);
+                            if (!broken && !cut) continue;
+                            if (broken) {
+                                if (atEdge) ++edge;
+                                else ++inside;
+                            }
+                            if (cut) ++cuts;
+                            const double weight = zoneInfluence(std::array{c, n});
+                            loss += weight * (5 * broken + 8 * cut);
+                            // Count fixed-to-fixed seams in the preview, but only reopen cells
+                            // around seams the solver is allowed to change.
+                            if (weight > 0) {
+                                if (openTarget[c]) bad.push_back(c);
+                                if (openTarget[n]) bad.push_back(n);
+                            }
+                        }
+                        if (c % w == w - 1 || c / w == h - 1) continue;
+                        const std::array<int, 4> corners{c, c + 1, c + w, c + w + 1};
+                        const int edited = int(std::count_if(corners.begin(), corners.end(), [&](int n) { return target[n]; }));
+                        if (!edited) continue;
+                        std::array<uint16_t, 4> shape{};
+                        for (size_t k = 0; k < corners.size(); ++k)
+                            if (const int t = solver.asg[corners[k]]; t >= 0) shape[k] = model.key[t];
+                        const int penalty = patterns.penalty(shape);
+                        if (!penalty) continue;
+                        if (edited < int(corners.size())) ++weakEdge;
+                        else ++weakInside;
+                        loss += patternInfluence[c] * penalty;
+                        if (patternInfluence[c] > 0)
+                            for (int n : corners)
+                                if (openTarget[n]) bad.push_back(n);
+                    }
+                    if (newForbiddenJoin) break;
+                    double deviation = 0;
+                    for (int k = 0; k < kTileClasses; ++k) deviation += std::abs(share[k] / std::max(1, filled) - wanted[k]);
+                    const double score = loss + 0.25 * filled * layoutStrength * deviation;
+                    if (score < bestPass) {
+                        cells = std::move(solver.asg);
+                        bestPass = score;
+                        bestRepairCells = std::move(bad);
+                        if (score < bestScore) {
+                            bestScore = score;
+                            out.tiles = tiles;
+                            for (int c = 0; c < int(cells.size()); ++c)
+                                if (target[c]) out.tiles[index(c)] = model.key[cells[c]];
+                            out.seed = passSeed;
+                            out.brokenAtEdge = edge, out.brokenInside = inside;
+                            out.weakAtEdge = weakEdge, out.weakInside = weakInside;
+                            out.hardCuts = cuts;
+                            out.score = score;
+                            out.fittedTiles = nativeFit;
+                        }
+                    } else if (pass >= 3) {
+                        // The repair already reached its largest neighborhood.
+                        break;
+                    }
+                    if (bestRepairCells.empty() || pass == fixes) break;
+                    std::fill(open.begin(), open.end(), 0);
+                    const int radius = std::min(3 * (pass + 1), 9);
+                    std::sort(bestRepairCells.begin(), bestRepairCells.end());
+                    bestRepairCells.erase(std::unique(bestRepairCells.begin(), bestRepairCells.end()), bestRepairCells.end());
+                    for (int c : bestRepairCells)
+                        for (int y = std::max(0, c / w - radius); y <= std::min(h - 1, c / w + radius); ++y)
+                            for (int x = std::max(0, c % w - radius); x <= std::min(w - 1, c % w + radius); ++x)
+                                open[y * w + x] = openTarget[y * w + x];
+                }
+                fits |= std::isfinite(bestPass) && bestRepairCells.empty();
+            }
+            if (fits) break;
+        }
+        out.tries = totalTries;
+        if (trace) std::fprintf(stderr, "  selection seed %u: %d tries, %d fix passes, %d repairs, %d hard cuts, weak patterns %d/%d, %.0f ms\n",
+                                seed, totalTries, repairPasses, repairs, out.hardCuts, out.weakAtEdge, out.weakInside, remixMs(started));
+        if (out.tiles.empty()) return error = "No preview could join these solid terrains. Leave room for transition tiles and include references that contain them.", false;
+        return true;
+    };
+    RemixSelectionGalleryState local;
+    auto& gallery = continuation ? *continuation : local;
+    const bool distinct = continuation || count > 1;
+    const int64_t seedLimit = int64_t(count) + (distinct ? std::min(int64_t(count) * 2, int64_t(18)) : 0);
+    int published = 0;
+    for (int64_t tried = 0; tried < seedLimit && published < count && gallery.seedsTried < (uint64_t{1} << 32); ++tried) {
+        if (cancel && cancel->load()) return error = "cancelled", false;
+        if (progress) {
+            progress->total.store(0, std::memory_order_relaxed);
+            progress->gallerySeeds.store(int(tried + 1), std::memory_order_relaxed);
+        }
+        RemixSelectionResult result;
+        if (!solve(published, firstSeed + uint32_t(gallery.seedsTried++), result)) return false;
+        if (distinct) {
+            std::vector<uint16_t> editedTiles;
+            for (int c = 0; c < int(target.size()); ++c)
+                if (target[c]) editedTiles.push_back(result.tiles[index(c)]);
+            if (!gallery.seen.insert(std::move(editedTiles)).second) continue;
+        }
+        onResult(std::move(result));
+        ++published;
+    }
+    return true;
+}
+
+bool remixSelection(const std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const Tileset& ts,
+                    uint32_t seed, const RemixSelectionParams& params, RemixSelectionResult& out, std::string& error,
+                    const std::atomic<bool>* cancel, RemixProgress* progress) {
+    out = {};
+    return remixSelectionGallery(tiles, width, height, mask, ts, seed, 1, params,
+                                 [&](RemixSelectionResult result) { out = std::move(result); }, error, cancel, progress);
 }
 
 std::vector<uint16_t> remixKnownCorners(const IsomGrid& g, const IsomTerrainTable& tab) {
