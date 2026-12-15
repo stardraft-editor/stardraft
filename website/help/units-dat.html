@@ -106,7 +106,6 @@
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
-<p><strong>Default values:</strong> all default entries have 228.</p>
 <h3 id="infestation">Infestation</h3>
 <blockquote><p>Address: 0x664980 | EPD: 223623</p><p>Size: 2 bytes (u16, 0 to 65,535) x 96 entries (entries 106 to 201)</p><p>Stores: <a href="units-dat.html">units.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Units.dat index for the unit to transform into after being infested.</p>
@@ -147,18 +146,6 @@
 <li>The game turns the value into a facing by multiplying it by 8 (256 facings). Only 0 to 31 give a fixed facing; 32 gives a random one.</li>
 <li>The Siege Tank and its turret use this value as their facing when they change mode. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 124 (47 Zerg Scourge, 59 Mutalisk Cocoon, ...)</li>
-<li>8: 1 (215 Flag)</li>
-<li>10: 2 (37 Zerg Zergling, 54 Devouring One (Zergling))</li>
-<li>12: 10 (5 Terran Siege Tank (Tank Mode), 6 Siege Tank Turret (Tank Mode), ...)</li>
-<li>13: 5 (41 Zerg Drone, 42 Zerg Overlord, ...)</li>
-<li>14: 4 (39 Zerg Ultralisk, 44 Zerg Guardian, ...)</li>
-<li>15: 4 (43 Zerg Mutalisk, 45 Zerg Queen, ...)</li>
-<li>28: 2 (26 Edmund Duke Turret (Siege Mode), 31 Siege Tank Turret (Siege Mode))</li>
-<li>32: 76 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-</ul>
 <h3 id="elevation-level">Elevation level</h3>
 <blockquote><p>Address: 0x663150 | EPD: 222075</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: a number from 0 to 19.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Z-sorting for the unit's sprite, determining which unit appears above or below others. Other criteria come into play for sprites on the same elevation level, which can be described as:</p>
@@ -168,17 +155,6 @@
 <li>A value below 12 makes the unit use ground pathing. A value of 12 or more makes it use air pathing.</li>
 <li>A building that lifts off gets elevation 12; when it lands, it gets 4. A preplaced building that the map sets as lifted starts at 12, whatever this value is.</li>
 <li>A unit that unburrows gets this value back.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 6 (194 Zerg Beacon, 195 Terran Beacon, ...)</li>
-<li>1: 5 (191 Zerg Marker, 192 Terran Marker, ...)</li>
-<li>2: 2 (35 Zerg Larva, 142 Zerg Spawning Pool)</li>
-<li>3: 1 (125 Terran Bunker)</li>
-<li>4: 172 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>16: 15 (9 Terran Science Vessel, 11 Terran Dropship, ...)</li>
-<li>18: 25 (8 Terran Wraith, 14 Nuclear Missile, ...)</li>
-<li>19: 2 (105 Disruption Web, 202 Dark Swarm)</li>
 </ul>
 <h3 id="staredit-placement-box-width">StarEdit placement box width</h3>
 <blockquote><p>Address: 0x662860 | EPD: 221503</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: pixels.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -207,11 +183,6 @@
 <ul>
 <li>The game adds the add-on's own offset to its parent building's position, then divides by 32 for the tile.</li>
 <li>The game does not check the unit ID. A unit outside 106 to 201 with the Addon flag (0x2) reads other units.dat data as its add-on position: a lower ID reads the placement box fields, and a higher ID reads the <a href="#unit-size-left">Unit size</a> fields.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 90 (106 Terran Command Center, 109 Terran Supply Depot, ...)</li>
-<li>2097280: 6 (107 Terran Comsat Station, 108 Terran Nuclear Silo, ...)</li>
 </ul>
 <h3 id="addon-vertical-y-position">Addon vertical (Y) position</h3>
 <blockquote><p>Address: 0x6626E2 | EPD: 221407 (+2 bytes)</p><p>Size: 2 bytes (u16, 0 to 65,535) x 96 entries (entries 106 to 201)</p><p>Stores: pixels.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -277,11 +248,6 @@
 <li>A unit takes shield damage only while it has at least 1 whole shield point.</li>
 <li>A unit with shields has a taller health bar (7 pixels, not 5). <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 181 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>1: 47 (60 Protoss Corsair, 61 Protoss Dark Templar (Unit), ...)</li>
-</ul>
 <h3 id="shield-amount">Shield amount</h3>
 <blockquote><p>Address: 0x660E00 | EPD: 219815</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: shield points.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>How much shields the unit has.</p>
@@ -313,15 +279,6 @@
 <ul>
 <li>Each point of armor (with the armor upgrades) removes 1 point of damage from each hit. The hit point damage is at least 0.5. When shields took part of the hit, the hit point damage can be 0.</li>
 <li>Armor does not apply when the weapon's Weapon Type is 4 (Ignore Armor).</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 99 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>1: 85 (3 Terran Goliath, 5 Terran Siege Tank (Tank Mode), ...)</li>
-<li>2: 10 (44 Zerg Guardian, 51 Infested Kerrigan (Infested Terran), ...)</li>
-<li>3: 20 (10 Gui Montag (Firebat), 12 Terran Battlecruiser, ...)</li>
-<li>4: 11 (21 Tom Kazansky (Wraith), 22 Magellan (Science Vessel), ...)</li>
-<li>10: 3 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
 </ul>
 <h3 id="armor-upgrade">Armor upgrade</h3>
 <blockquote><p>Address: 0x6635D0 | EPD: 222363</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="upgrades-dat.html">upgrades.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -355,13 +312,6 @@
 <li>The value is a row of the damage table: 0 Independent, 1 Small, 2 Medium, 3 Large.</li>
 <li>Spell overlays (Stasis, Mind Control, Feedback, Plague, recharge) are not chosen by this field. They use the unit-size flags in Special ability flags (Use Medium Overlays, Use Large Overlays).</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0 Independent: 58 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
-<li>1 Small: 41 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>2 Medium: 15 (2 Terran Vulture, 19 Jim Raynor (Vulture), ...)</li>
-<li>3 Large: 114 (3 Terran Goliath, 5 Terran Siege Tank (Tank Mode), ...)</li>
-</ul>
 <h2 id="weapons-and-ai">Weapons and AI</h2>
 <h3 id="ground-weapon">Ground weapon</h3>
 <blockquote><p>Address: 0x6636B8 | EPD: 222421</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -389,13 +339,6 @@
 <li>The damage that the status panel shows on the weapon icon is Damage Amount × Damage Factor, with fixed exceptions (see <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is.">Double-Hit Display</a>). This field is not part of it.</li>
 <li>The stock values match the iscripts: for example, the Firebat has 3 here and its iscript fires 3 flames. The game itself does not use the value.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 158 (3 Terran Goliath, 5 Terran Siege Tank (Tank Mode), ...)</li>
-<li>1: 66 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>2: 2 (65 Protoss Zealot, 77 Fenix (Zealot))</li>
-<li>3: 2 (10 Gui Montag (Firebat), 32 Terran Firebat)</li>
-</ul>
 <h3 id="air-weapon">Air weapon</h3>
 <blockquote><p>Address: 0x6616E0 | EPD: 220383</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
@@ -417,12 +360,6 @@
 <ul>
 <li>The game never reads this field. A value has no effect. See Max ground hits.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 190 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
-<li>1: 37 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>4: 1 (58 Terran Valkyrie)</li>
-</ul>
 <h3 id="target-acquisition-range">Target acquisition range</h3>
 <blockquote><p>Address: 0x662DB8 | EPD: 221845</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: tiles.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Radius in tiles (32 pixels) at which an enemy unit will be automatically acquired. If this value is 0, the ground weapon's Max Range in tiles will be used, or that of the air weapon if no ground weapon is specified.</p>
@@ -433,20 +370,6 @@
 <ul>
 <li>At game start, the game raises this value to at least the unit's longest weapon range (in tiles). A lower value has no effect.</li>
 <li>When the unit has a Subunit 1, the game uses the Target acquisition range and the weapon ranges of the subunit. The unit's own value is not used.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 176 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>1: 1 (7 Terran SCV)</li>
-<li>2: 2 (211 Left Wall Flame Trap, 213 Right Wall Flame Trap)</li>
-<li>3: 24 (10 Gui Montag (Firebat), 13 Spider Mine, ...)</li>
-<li>4: 1 (92 Mercenary Gunship (Unused))</li>
-<li>5: 6 (3 Terran Goliath, 17 Alan Schezar (Goliath), ...)</li>
-<li>6: 1 (103 Zerg Lurker)</li>
-<li>7: 2 (62 Zerg Devourer, 63 Protoss Dark Archon)</li>
-<li>8: 10 (5 Terran Siege Tank (Tank Mode), 6 Siege Tank Turret (Tank Mode), ...)</li>
-<li>9: 3 (34 Terran Medic, 60 Protoss Corsair, ...)</li>
-<li>12: 2 (26 Edmund Duke Turret (Siege Mode), 31 Siege Tank Turret (Siege Mode))</li>
 </ul>
 <h3 id="sight-range">Sight range</h3>
 <blockquote><p>Address: 0x663238 | EPD: 222133</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: tiles.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -460,19 +383,6 @@
 <li>A building that is not complete sees 4 tiles. A unit under Optical Flare sees 2 tiles.</li>
 <li>Some upgrades set the sight to 11 for fixed units. See <a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11.">Sight Upgrade</a>.</li>
 <li>The Nuclear Missile (14) gives no vision, whatever this value is.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>1: 5 (205 Left Upper Level Door, 206 Right Upper Level Door, ...)</li>
-<li>3: 4 (13 Spider Mine, 14 Nuclear Missile, ...)</li>
-<li>4: 4 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
-<li>5: 21 (37 Zerg Zergling, 40 Zerg Broodling, ...)</li>
-<li>6: 6 (38 Zerg Hydralisk, 73 Protoss Interceptor, ...)</li>
-<li>7: 33 (0 Terran Marine, 7 Terran SCV, ...)</li>
-<li>8: 63 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
-<li>9: 24 (1 Terran Ghost, 34 Terran Medic, ...)</li>
-<li>10: 53 (5 Terran Siege Tank (Tank Mode), 6 Siege Tank Turret (Tank Mode), ...)</li>
-<li>11: 15 (12 Terran Battlecruiser, 16 Sarah Kerrigan (Ghost), ...)</li>
 </ul>
 <h3 id="comp-ai-idle">Comp AI idle</h3>
 <blockquote><p>Address: 0x662EA0 | EPD: 221903</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -569,16 +479,6 @@
 <li>The game has 7 right-click actions (0 to 6). A burrowed 103 Lurker always uses action 3.</li>
 <li>A burrowed Lurker (103) always uses action 3 (attack only), whatever this value is.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 122 (13 Spider Mine, 33 Scanner Sweep, ...)</li>
-<li>1: 67 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>2: 29 (9 Terran Science Vessel, 11 Terran Dropship, ...)</li>
-<li>3: 6 (25 Edmund Duke (Siege Mode), 30 Terran Siege Tank (Siege Mode), ...)</li>
-<li>4: 2 (41 Zerg Drone, 64 Protoss Probe)</li>
-<li>5: 1 (7 Terran SCV)</li>
-<li>6: 1 (107 Terran Comsat Station)</li>
-</ul>
 <h3 id="ai-internal">AI internal</h3>
 <blockquote><p>Address: 0x660178 | EPD: 219013</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: a set of flags.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>The AI Action Flags.</p>
@@ -589,11 +489,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only the two lowest bits. Bit 1 (value 1): the computer AI does not count the unit in its captain counts. Bit 2 (value 2): a new computer unit joins the first town, not a guard post.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 40 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>3: 188 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
 </ul>
 <h2 id="flags">Flags</h2>
 <h3 id="special-ability-flags">Special ability flags</h3>
@@ -653,40 +548,6 @@
 <li>Single Entity (0x800) on a Ghost type (1, 16, 99, 100, 104) can crash the game when the unit dies or is removed. See <a href="#ghost-type" title="The unit can call a nuke.">Ghost Type</a>.</li>
 <li>A worker returns its cargo only when its player has a complete 106, 131, 132, 133 or 154. Another unit with the Resource Depot flag (0x1000) does not count for this test.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each flag:</p>
-<ul>
-<li>0x1: 95 (106 Terran Command Center, 107 Terran Comsat Station, ...)</li>
-<li>0x2: 7 (107 Terran Comsat Station, 108 Terran Nuclear Silo, ...)</li>
-<li>0x4: 38 (8 Terran Wraith, 9 Terran Science Vessel, ...)</li>
-<li>0x8: 3 (7 Terran SCV, 41 Zerg Drone, ...)</li>
-<li>0x10: 6 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
-<li>0x20: 7 (106 Terran Command Center, 111 Terran Barracks, ...)</li>
-<li>0x40: 37 (10 Gui Montag (Firebat), 16 Sarah Kerrigan (Ghost), ...)</li>
-<li>0x80: 50 (35 Zerg Larva, 37 Zerg Zergling, ...)</li>
-<li>0x100: 6 (9 Terran Science Vessel, 22 Magellan (Science Vessel), ...)</li>
-<li>0x200: 8 (1 Terran Ghost, 8 Terran Wraith, ...)</li>
-<li>0x400: 3 (37 Zerg Zergling, 47 Zerg Scourge, ...)</li>
-<li>0x800: 15 (128 Uraj Crystal, 129 Khalis Crystal, ...)</li>
-<li>0x1000: 6 (106 Terran Command Center, 131 Zerg Hatchery, ...)</li>
-<li>0x2000: 10 (110 Terran Refinery, 145 Unused Zerg Building1, ...)</li>
-<li>0x4000: 5 (64 Protoss Probe, 69 Protoss Shuttle, ...)</li>
-<li>0x8000: 20 (9 Terran Science Vessel, 22 Magellan (Science Vessel), ...)</li>
-<li>0x10000: 76 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x20000: 18 (134 Zerg Nydus Canal, 135 Zerg Hydralisk Den, ...)</li>
-<li>0x80000: 15 (155 Protoss Robotics Facility, 158 Unused Protoss Building1, ...)</li>
-<li>0x100000: 9 (37 Zerg Zergling, 38 Zerg Hydralisk, ...)</li>
-<li>0x200000: 30 (1 Terran Ghost, 8 Terran Wraith, ...)</li>
-<li>0x400000: 4 (61 Protoss Dark Templar (Unit), 74 Protoss Dark Templar (Hero), ...)</li>
-<li>0x800000: 12 (216 Young Chrysalis, 217 Psi Emitter, ...)</li>
-<li>0x1000000: 27 (44 Zerg Guardian, 56 Kukulza (Guardian), ...)</li>
-<li>0x2000000: 28 (5 Terran Siege Tank (Tank Mode), 8 Terran Wraith, ...)</li>
-<li>0x4000000: 108 (12 Terran Battlecruiser, 27 Arcturus Mengsk (Battlecruiser), ...)</li>
-<li>0x8000000: 91 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x10000000: 103 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x20000000: 38 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
-<li>0x40000000: 91 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
-<li>0x80000000: 10 (106 Terran Command Center, 111 Terran Barracks, ...)</li>
-</ul>
 <h3 id="unknown-old-movement">Unknown (old movement)</h3>
 <blockquote><p>Address: 0x660FC8 | EPD: 219929</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: a set of flags.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>The Movement Flags. The form names the flags as the community does.</p>
@@ -695,14 +556,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game only tests for the value 193. With 193, Spider Mines do not target the unit, and a unit born from an egg is placed 7 pixels higher (not a twin birth and not a unit from 59 Mutalisk Cocoon). Every other value does nothing.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 106 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
-<li>64: 3 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
-<li>65: 48 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>193: 9 (2 Terran Vulture, 7 Terran SCV, ...)</li>
-<li>197: 62 (8 Terran Wraith, 9 Terran Science Vessel, ...)</li>
 </ul>
 <h3 id="staredit-group-flags">Staredit group flags</h3>
 <blockquote><p>Address: 0x6637A0 | EPD: 222479</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: a set of flags.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -727,17 +580,6 @@
 <li>The Neutral bit (0x80): in a scenario game, a preplaced unit of a player with a selectable race is not made unless this bit is set.</li>
 <li>In a game that is not Use Map Settings, the game removes each preplaced unit, except the critters (89, 90, 93 to 96) and the resources (176 to 178, 188) of player 12. No flag changes this.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each flag:</p>
-<ul>
-<li>0x1: 58 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
-<li>0x2: 66 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x4: 55 (60 Protoss Corsair, 61 Protoss Dark Templar (Unit), ...)</li>
-<li>0x8: 98 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x10: 81 (106 Terran Command Center, 107 Terran Comsat Station, ...)</li>
-<li>0x20: 12 (106 Terran Command Center, 111 Terran Barracks, ...)</li>
-<li>0x40: 2 (183 Independent Command Center (Unused), 184 Independent Starport (Unused))</li>
-<li>0x80: 47 (89 Rhynadon (Badlands Critter), 90 Bengalaas (Jungle Critter), ...)</li>
-</ul>
 <h3 id="staredit-availability-flags">Staredit availability flags</h3>
 <blockquote><p>Address: 0x661518 | EPD: 220269</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: a set of flags.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>The usage of these flags is mostly related to StarEdit, with only the first two having in-game behavior.</p>
@@ -757,30 +599,12 @@
 <ul>
 <li>The game reads only three bits. Bit 0x1: a unit that is not a building takes part in the game's sprite visibility hash. Bit 0x2: a trigger can create the unit. Bit 0x200 (Brood War only): the game does not make a preplaced unit when the game is not Brood War.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each flag:</p>
-<ul>
-<li>0x1: 159 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x2: 168 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x4: 169 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x8: 87 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x10: 9 (101 Map Revealer, 128 Uraj Crystal, ...)</li>
-<li>0x20: 10 (203 Floor Missile Trap, 205 Left Upper Level Door, ...)</li>
-<li>0x40: 166 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x80: 159 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x100: 165 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>0x200: 21 (34 Terran Medic, 58 Terran Valkyrie, ...)</li>
-</ul>
 <h3 id="broodwar-unit-flag">Broodwar unit flag</h3>
 <blockquote><p>Address: 0x6606D8 | EPD: 219357</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused in the game.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect. The Brood War limit is bit 0x200 of Staredit availability flags.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 207 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>1: 21 (34 Terran Medic, 58 Terran Valkyrie, ...)</li>
 </ul>
 <h2 id="sounds">Sounds</h2>
 <h3 id="ready-sound">Ready sound</h3>
@@ -903,15 +727,6 @@
 <li>The status panel shows (value + 1) / 2: the value is in half-supplies.</li>
 <li>The computer AI divides by the supply of its race's supply building: a value of 0 there can crash the game.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 219 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>2: 3 (131 Zerg Hatchery, 132 Zerg Lair, ...)</li>
-<li>16: 3 (42 Zerg Overlord, 109 Terran Supply Depot, ...)</li>
-<li>18: 1 (154 Protoss Nexus)</li>
-<li>20: 1 (106 Terran Command Center)</li>
-<li>60: 1 (57 Yggdrasill (Overlord))</li>
-</ul>
 <h3 id="supply-required">Supply required</h3>
 <blockquote><p>Address: 0x663CE8 | EPD: 222817</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: half supply. A Marine takes 1 supply: the raw value is 2. A Zergling takes half a supply: the raw value is 1.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>How much the unit uses from the available supply pool.</p>
@@ -924,30 +739,12 @@
 <li>The value is in half-supplies.</li>
 <li>A unit with the Two Units in 1 Egg flag (0x400) uses twice its supply while it is in the egg.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 186 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
-<li>1: 2 (37 Zerg Zergling, 47 Zerg Scourge)</li>
-<li>2: 11 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>4: 19 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
-<li>6: 2 (58 Terran Valkyrie, 70 Protoss Scout)</li>
-<li>8: 5 (39 Zerg Ultralisk, 63 Protoss Dark Archon, ...)</li>
-<li>12: 2 (12 Terran Battlecruiser, 72 Protoss Carrier)</li>
-<li>16: 1 (14 Nuclear Missile)</li>
-</ul>
 <h3 id="space-required">Space required</h3>
 <blockquote><p>Address: 0x664410 | EPD: 223275</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: transport slots.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>How much room the unit takes up when entering a transport (a Marine takes 1, a Siege Tank takes 4).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A building transport (a Bunker) takes only a Terran unit with a Space required of 1 or less.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>1: 19 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>2: 16 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
-<li>4: 12 (5 Terran Siege Tank (Tank Mode), 23 Edmund Duke (Tank Mode), ...)</li>
-<li>255: 181 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
 </ul>
 <h3 id="space-provided">Space provided</h3>
 <blockquote><p>Address: 0x660988 | EPD: 219529</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: transport slots.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -956,12 +753,6 @@
 <ul>
 <li>A transport holds at most 8 units, whatever this value is. <em>Needs a game test.</em></li>
 <li>The Overlord (42) carries units only with Ventral Sacs. See <a href="#042-zerg-overlord">Overlord</a>.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 223 (0 Terran Marine, 1 Terran Ghost, ...)</li>
-<li>4: 1 (125 Terran Bunker)</li>
-<li>8: 4 (11 Terran Dropship, 42 Zerg Overlord, ...)</li>
 </ul>
 <h3 id="build-score">Build score</h3>
 <blockquote><p>Address: 0x663408 | EPD: 222249</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: points.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -994,7 +785,6 @@
 <ul>
 <li>The value 0 means "use the default name".</li>
 </ul>
-<p><strong>Default values:</strong> all default entries have 0.</p>
 <h3 id="unknown1">Unknown1</h3>
 <blockquote><p>Address: 0x660A70 | EPD: 219587</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>The DatReqs Index. Intended to be set internally by the game, and should be left as 65535.</p>
@@ -1002,7 +792,6 @@
 <ul>
 <li>The game uses this value as the start of the unit's entry in its built-in requirement table. When the game reads 65535, it rebuilds the values of all units from that table. A unit that is not in the table then gets 0. The value 0 means no entry: the unit cannot be built. The game uses any other value as it is. Keep the value 65535.</li>
 </ul>
-<p><strong>Default values:</strong> all default entries have 65535.</p>
 <h2 id="hardcoded-behavior-by-unit">Hardcoded behavior by unit</h2>
 <p>The game's code treats the units below differently from the others. No units.dat value can give these behaviors to another unit, or take them away. A link is a behavior that more than one unit has: its full explanation and the list of all its units are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All units also follow these ID rules: units 0 to 105 have the <a href="#unit-id-0-105" title="Units 0 to 105 are the &quot;unit&quot; range of the game.">Unit ID 0-105</a> rules and the Pissed and Yes sounds of the <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times.">Voice Sounds</a>. Units 0 to 107 have a Ready sound. Every unit has What sounds.</p>
