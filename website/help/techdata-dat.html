@@ -53,7 +53,7 @@
 <ul>
 <li>The game uses the value x 256 (energy in 1/256 of a point) in 16 bits. A value above 255 overflows and gives an incorrect cost.</li>
 <li>The AI scripts compare the caster's whole energy with the value.</li>
-<li>Some orders read the cost of a fixed technology, not of their own Energy field: Cast Recall (technology 21) and Cast Scanner Sweep (4). The AI scripts read Disruption Web (25) and Recall (21). See <a href="orders-dat.html#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
+<li>Some orders read the cost of a fixed technology, not of their own Energy field: Cast Recall (technology 21) and Cast Scanner Sweep (4). The AI scripts read Disruption Web (25) and Recall (21). See <a href="orders-dat.html#137-cast-recall-and-139-cast-scanner-sweep" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
 <li>The energy that a cloaked unit loses while it stays cloaked is fixed, not this value. See <a href="#cloak-tech" title="The game picks the cloak technology by the unit type:"><em>Cloak Tech</em></a>.</li>
 <li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 <li>The orders of 6 Defensive Matrix, 20 Hallucination, 27 Mind Control and 29 Feedback also take the Energy required of their own technology by its ID. They do not use the orders.dat <a href="orders-dat.html#energy">Energy</a> field. The game uses that field only for the "not enough energy" message before the order starts.</li>
@@ -143,7 +143,7 @@
 <h3 id="04-scanner-sweep">#04 Scanner Sweep</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 139.</li>
-<li>Cast Scanner Sweep always uses this technology's Energy required. See <a href="orders-dat.html#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
+<li>Cast Scanner Sweep always uses this technology's Energy required. See <a href="orders-dat.html#137-cast-recall-and-139-cast-scanner-sweep" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -240,7 +240,7 @@
 <h3 id="21-recall">#21 Recall</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 137.</li>
-<li>Cast Recall always uses this technology's Energy required, and so does the AI script Recall Location. See <a href="orders-dat.html#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
+<li>Cast Recall always uses this technology's Energy required, and so does the AI script Recall Location. See <a href="orders-dat.html#137-cast-recall-and-139-cast-scanner-sweep" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 71 Arbiter.</li>
 </ul>
 <h3 id="22-stasis-field">#22 Stasis Field</h3>
@@ -389,7 +389,7 @@
 <p>This happens with the trigger action Give Units to Player and with Mind Control, also for the units in a transport, the fighters of a Carrier or a Reaver, an add-on and the worker in a gas building. It does not happen when a rescuable unit joins a player: the new owner gets nothing.</p>
 <p>Applies to: 0 to 32 and 34, except 4 and 26.</p>
 <h3 id="ai-caster">AI Caster</h3>
-<p>The computer player casts each spell only with one unit type and one order: Yamato Gun with 12 Battlecruiser; Plague and Dark Swarm with 46 Defiler; Spawn Broodlings, Ensnare and Parasite with 45 Queen; Stasis Field and Recall with 71 Arbiter; Psionic Storm and Hallucination with 67 High Templar; Lockdown with 1 Ghost; EMP Shockwave, Defensive Matrix and Irradiate with 9 Science Vessel; Disruption Web with 60 Corsair; Restoration and Optical Flare with 34 Medic; Feedback, Mind Control and Maelstrom with 63 Dark Archon. See also the <a href="orders-dat.html#ai-caster" title="The computer player gives each spell order to one unit type only:"><em>AI Caster</em></a> of orders.dat.</p>
+<p>The computer player casts each spell only with one unit type and one order: Yamato Gun with 12 Battlecruiser; Plague and Dark Swarm with 46 Defiler; Spawn Broodlings, Ensnare and Parasite with 45 Queen; Stasis Field and Recall with 71 Arbiter; Psionic Storm and Hallucination with 67 High Templar; Lockdown with 1 Ghost; EMP Shockwave, Defensive Matrix and Irradiate with 9 Science Vessel; Disruption Web with 60 Corsair; Restoration and Optical Flare with 34 Medic; Feedback, Mind Control and Maelstrom with 63 Dark Archon. See also the <a href="orders-dat.html#113-to-186-spell-orders" title="The computer player gives each spell order to one unit type only:"><em>AI Caster</em></a> of orders.dat.</p>
 <p>Applies to: 1, 2, 6, 7, 8, 13, 14, 15, 17, 18, 19, 20, 21, 22, 24, 25, 27, 29, 30, 31.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
