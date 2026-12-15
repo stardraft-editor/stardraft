@@ -58,6 +58,7 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game reads only bit 0. With 0, the image runs only the animations 0 and 1 (Init and Death): the game ignores the other animations.</li>
+<li>With 1, the game does not check that the image script has each animation that the game asks for. For a missing animation, the game runs other script data. With the default iscript.bin, this data makes sprite 0 (<a href="sprites-dat.html#000-ash">2/38 Ash</a>) 124 pixels above the unit. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -74,7 +75,7 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0. An image with 0 is hidden when the unit cloaks, and shown again when it decloaks.</li>
-<li>When a cloaked unit makes a new overlay, the overlay is hidden if its value is 0. If it is not 0 and the overlay's Draw function is 0, the overlay gets the draw function of the main image.</li>
+<li>When a cloaked unit makes a new overlay, the overlay is hidden if its value is 0. If it is not 0 and the overlay's Draw function is 0, the overlay gets the draw function of the main image, but only when that is a cloaking draw function (2 to 7).</li>
 <li>When a unit is cloaked, the image script commands sprul and spruluselo make no sprite if the new sprite's main image has 0.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
@@ -116,9 +117,9 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>Cloaking changes only the draw functions 0 to 7: Cloak acts on 0, 4 and 7; Decloak on 2, 3, 5 and 6; Hide takes 3 from 5 to 7; Show sets 2 to 7 back to 0.</li>
+<li>Cloaking changes only the draw functions 0 to 7. Cloak acts on 0, 4 and 7; Decloak on 2, 3, 5 and 6. When the game hides a cloaked unit from detection, it takes 3 from 5 to 7. When it shows a cloaked unit, it adds 3 to 2 to 4 and changes 0 to 6. For a burrowed unit, the show sets 2 to 7 back to 0.</li>
 <li>Some values have a fixed use in the game: 11 the health bar, 12 the warp flash, 13 the selection circle, 15 the placement mask, 16 hallucination. A sprite that is copied does not copy its images with 11 and 13.</li>
-<li>14 gives the image the player color of the sprite's creator. 17 starts the image at frame 48 with a wait of 2.</li>
+<li>14 gives the image the player color of the sprite's creator. 17 starts a white flash at fade step 48 (not a frame of the GRP), one step each 3 frames up to 63; then the image plays its Death animation (1).</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD), only to a value from 0 to 17. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 18 or more.</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -160,7 +161,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The game reads it only with the <a href="#draw-function">Draw function</a> 9, and only the values 1 to 7 (the 7 light tables). <em>Needs a game test.</em></li>
+<li>The game reads it only with the <a href="#draw-function">Draw function</a> 9, when it makes the image. The values 1 to 7 select the 7 light tables of the tileset. The game does not check the value: 0 and 8 or more give a wrong table address, so the image draws with wrong data or the game crashes. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -198,7 +199,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The field is the string index of a .lo file. The game reads the offsets from the file, with no check for a missing file. The shield hit image (424) is at the offset for the unit's direction.</li>
+<li>The field is the string index of a .lo file. The game reads the offsets from the file, with no check for a missing file. The shield hit image (424) is in the .lo frame for the unit's direction, at the entry for the direction of the hit.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> It is read-only: a map cannot change it.</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -256,7 +257,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>A turret (units.dat Subunit 1) gets its place from entry 0 of the Special overlay of the base unit's main image: when the unit is made, at each turn, and when its graphics change.</li>
+<li>A turret (units.dat Subunit 1) gets its place from entry 0 of the Special overlay of the base unit's main image: when the unit is made, at each frame of the base unit's move update while it is completed, and when its graphics change.</li>
 <li>A carried item or resource is at this offset of the carrier's main image. See <a href="#carried-item">Carried Item</a>.</li>
 <li>The geyser smoke (430 to 439) uses the Special overlay of the image that runs the script.</li>
 </ul>
@@ -317,9 +318,14 @@
 <p>In the lists below, "+ size" means the game adds the unit's size type: 0 small, 1 medium (units.dat flag 0x2000000), 2 large (units.dat flag 0x4000000).</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <hr>
+<h3 id="132-arbiter-engines">#132 Arbiter Engines</h3>
+<ul>
+<li>In StarCraft: Remastered, in the HD graphics mode, when the image's vertical offset is 1 or 2, the game draws it with a vertical offset of 0.</li>
+</ul>
+<hr>
 <h3 id="210-warp-texture">#210 Warp Texture</h3>
 <ul>
-<li><a href="#fixed-effect-image">Fixed Effect Image</a>: the warp-in flash of a Protoss building. It runs animation 0 of image script 193, then its own script, with the draw function 12.</li>
+<li><a href="#fixed-effect-image">Fixed Effect Image</a>: its GRP is the texture of the warp-in of a Protoss building. Each image with the Draw function 12 draws the frames of image 210's GRP, cut to its own shape. When the warp-in starts, the building's main image runs animation 0 of image script 193, then its own script, with the draw function 12. The game does not make image 210 itself.</li>
 </ul>
 <hr>
 <h3 id="211-warp-anchor-and-344-vespene-geyser">#211 Warp Anchor and #344 Vespene Geyser</h3>
@@ -327,14 +333,30 @@
 <li>Images are <a href="#fixed-effect-image">Fixed Effect Images</a>: when a Protoss building starts to warp in, its main image changes to 211, with sound 528. An Assimilator (157) also gets 344 under it.</li>
 </ul>
 <hr>
+<h3 id="250-to-254-siege-tank">#250 to #254 (Siege Tank)</h3>
+<ul>
+<li>In StarCraft: Remastered, in the Cartooned graphics mode, the game moves the drawing of the turrets 251 and 254 and of the bases 250 and 253. Image 254 moves 3 pixels to the left when it is mirrored. The images 250 and 253 move back by the offset of their <a href="#special-overlay">Special overlay</a>.</li>
+</ul>
+<hr>
+<h3 id="304-bunker-and-306-bunker-overlay">#304 Bunker and #306 Bunker Overlay</h3>
+<ul>
+<li>The game draws image 306 at the <a href="#attack-overlay">Attack overlay</a> offset of image 304. It reads image 304 by its ID, whatever main image the Bunker has. The 1.17 game code: a unit that fires from a bunker makes its flash (sprite 377, or 378 for the units 10 and 32) at the Attack overlay offset of the bunker's main image, whatever image that is. No code reads image 304 or image 306 by its ID. <em>Needs a game test.</em></li>
+<li>The game picks the offset by the direction of image 306: the direction divided by 4, mirrored on the left side, in all graphics modes. The 1.17 game code: the offset is one of 8 entries in the current frame of the bunker's main image, picked by the facing of the unit that fires. The x offset is mirrored when the bunker's image is mirrored. <em>Needs a game test.</em></li>
+</ul>
+<hr>
 <h3 id="345-vespene-geyser2">#345 Vespene Geyser2</h3>
 <ul>
-<li><a href="#fixed-effect-image">Fixed Effect Image</a>: it goes under a gas building that replaces a geyser. The Extractor's (149) build script removes it.</li>
+<li><a href="#fixed-effect-image">Fixed Effect Image</a>: it goes under a Refinery or an Extractor that starts on a geyser (an Assimilator gets 344). While the Extractor (149) morphs, the game finds image 345 by its ID and removes it, when a quarter of the build time is done.</li>
 </ul>
 <hr>
 <h3 id="361-to-390-spell-overlays">#361 to #390 (spell overlays)</h3>
 <ul>
 <li>These are <a href="#size-overlay">Size Overlays</a>: 361 Lockdown, 365 Stasis Field, 368 Recharge Shields, 371 Defensive Matrix Front, 374 Defensive Matrix Back (under the unit), 377 Defensive Matrix Hit, 380 Irradiate, 384 Ensnare, 388 Plague (each + size).</li>
+<li>When Lockdown ends or Restoration removes it, the game finds the first image 361 to 363 on the unit, then on its turret. That image then plays its Death animation (1).</li>
+<li>When Stasis Field ends, the game finds the first image 365 to 367 on the unit, then on its turret. That image then plays its Death animation (1).</li>
+<li>Defensive Matrix puts the front overlay (371 + size) on the unit's turret when the unit has one, and on the unit when it has none. It puts the back overlay (374 + size) on the unit itself, below its other images.</li>
+<li>Defensive Matrix shows the hit image (377 + size) only while the matrix has time left, and only on a unit that is not burrowed.</li>
+<li>When the unit burrows, the game removes the Irradiate, Ensnare and Plague overlays at once, with no Death animation. The effects stay. Restoration also removes these overlays. The game looks for each overlay on the unit, then on its turret.</li>
 </ul>
 <hr>
 <h3 id="392-to-404-and-958-959-carried-items">#392 to #404 and #958, #959 (carried items)</h3>
@@ -350,7 +372,7 @@
 <hr>
 <h3 id="424-shield-overlay">#424 Shield Overlay</h3>
 <ul>
-<li><a href="#fixed-effect-image">Fixed Effect Image</a>: the flash of a hit on shields, at the main image's <a href="#shield-overlay">Shield overlay</a> offset for the unit's direction.</li>
+<li><a href="#fixed-effect-image">Fixed Effect Image</a>: the flash of a hit on shields. It goes at the main image's <a href="#shield-overlay">Shield overlay</a> offset: the .lo frame for the unit's direction, the entry for the direction of the hit. The image faces the direction of the hit.</li>
 </ul>
 <hr>
 <h3 id="430-to-439-geyser-smoke">#430 to #439 (geyser smoke)</h3>
@@ -358,9 +380,19 @@
 <li>Images are <a href="#fixed-effect-image">Fixed Effect Images</a>: the image script command creategasoverlays makes 430 + n while the geyser has resources, and 435 + n when it is empty. The offset comes from the <a href="#special-overlay">Special overlay</a> of the image that runs the script.</li>
 </ul>
 <hr>
+<h3 id="445-cursor-marker">#445 Cursor Marker</h3>
+<ul>
+<li>In StarCraft: Remastered, the game always draws this image in the top layer (16), above all units and effects.</li>
+</ul>
+<hr>
 <h3 id="450-to-493-flames">#450 to #493 (flames)</h3>
 <ul>
 <li>Images are <a href="#damage-flame">Damage Flames</a>: 450 to 471 are the small flames, 472 to 493 the large flames.</li>
+</ul>
+<hr>
+<h3 id="536-siege-tank-tank-turret-attack-overlay">#536 Siege Tank(Tank) Turret Attack Overlay</h3>
+<ul>
+<li>In StarCraft: Remastered, in the Cartooned graphics mode, the game ignores the X and Y offset of this image.</li>
 </ul>
 <hr>
 <h3 id="539-science-vessel-overlay-part2">#539 Science Vessel Overlay (Part2)</h3>
@@ -380,35 +412,51 @@
 <hr>
 <h3 id="561-to-580-selection-circles">#561 to #580 (selection circles)</h3>
 <ul>
-<li>Images are <a href="#selection-circle">Selection Circles</a>: 561 to 570 for the selection, 571 to 580 (dashed) for allies.</li>
+<li>Images are <a href="#selection-circle">Selection Circles</a>: 561 to 570 for the selection, 571 to 580 (dashed) for the units that a human teammate has selected, in a team game.</li>
+<li>The game makes the dashed circle (571 + the sprite's Sel.circle image) when a unit flashes as the target of a command. The 1.17 game code: the target flash blinks the normal circle (561 + the value). The dashed circle marks a unit that a human teammate has selected, in a team game. <em>Needs a game test.</em></li>
 </ul>
 <hr>
 <h3 id="581-circle-marker2-and-583-circle-marker3">#581 Circle Marker2 and #583 Circle Marker3</h3>
 <ul>
-<li>Images are <a href="#fixed-ui-image">Fixed UI Images</a>: 581 is the building placement box, 583 each square of the placement mask (draw function 15).</li>
+<li>Images are <a href="#fixed-ui-image">Fixed UI Images</a>: 581 is a building preview on a free geyser or add-on, 583 the placement mask (draw function 15).</li>
+<li>Image 581 shows the graphic (GRP) of the building's main image, with the image script and the <a href="#draw-function">Draw function</a> of image 581. The game makes it while a player places a gas building (on each free Vespene Geyser) or a building that can join a free add-on (on each such add-on).</li>
+<li>In StarCraft: Remastered, the game draws image 581 at 50% alpha, in the color of the local player.</li>
+<li>The game makes one image 583 for the whole placement mask. Its frame has the size of the units.dat <a href="units-dat.html#staredit-placement-box-width">StarEdit placement box</a> of the building to place.</li>
+</ul>
+<hr>
+<h3 id="584-to-587-psi-field">#584 to #587 (psi field)</h3>
+<ul>
+<li>In StarCraft: Remastered, the game draws these images of the psi field with a special shader for the power field, whatever their <a href="#draw-function">Draw function</a> is.</li>
 </ul>
 <hr>
 <h3 id="967-to-997-brood-war-spell-overlays">#967 to #997 (Brood War spell overlays)</h3>
 <ul>
 <li>These are <a href="#size-overlay">Size Overlays</a>: 967 Restoration, 973 Mind Control, 976 Optical Flare, 979 Feedback (on a target that lives), 982 Maelstrom (each + size), and 986 Acid Spores (+ size x 4 + the spore level, which is half the spore count, at most 3).</li>
+<li>Mind Control kills a hallucination target. It adds the overlay only to a target that is not a hallucination.</li>
+<li>Optical Flare kills a hallucination target. It adds the overlay only to a target that is not a hallucination.</li>
+<li>Feedback has no effect on a hallucination: the order stops at once, so a hallucination gets no overlay.</li>
+<li>When Maelstrom ends or Restoration removes it, the game finds the first image 982 to 984 on the unit, then on its turret. That image then plays its Death animation (1).</li>
 </ul>
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every image in its list. The game's code names the images by ID, so a .dat value cannot add an image to the list or remove one.</p>
+<p>In StarCraft: Remastered, in the Cartooned graphics mode, the game changes the direction frame of the images 25, 26, 112, 113, 114, 144, 145, 218, 219, 220, 250, 251, 256, 257, 536, 915 and 916 by fixed rules. So a new graphic in one of these images can face the wrong way in this mode.</p>
 <h3 id="size-overlay">Size Overlay</h3>
 <p>A spell or status adds an overlay to the unit: the base image + the unit's size type (0 small, 1 medium, 2 large, from the units.dat flags 0x2000000 and 0x4000000). When the effect ends, the game finds the overlay by its ID range and removes it. So each effect needs 3 images in this order (Acid Spores needs 12: 4 levels for each size).</p>
 <p>Applies to: 361 to 363 Lockdown, 365 to 367 Stasis Field, 368 to 370 Recharge Shields, 371 to 373 Defensive Matrix Front, 374 to 376 Defensive Matrix Back, 377 to 379 Defensive Matrix Hit, 380 to 382 Irradiate, 384 to 386 Ensnare, 388 to 390 Plague, 967 to 969 Restoration, 973 to 975 Mind Control, 976 to 978 Optical Flare, 979 to 981 Feedback, 982 to 984 Maelstrom, 986 to 997 Acid Spores.</p>
 <h3 id="carried-item">Carried Item</h3>
 <p>A unit carries this image at the <a href="#special-overlay">Special overlay</a> offset of its main image. The game hides, shows and removes a carried item by these ID ranges: an image outside them is not found.</p>
+<p>The game hides the carried image when the unit burrows, and shows it again when the unit unburrows.</p>
 <p>Applies to: 392 to 404, 958, 959 (and the shadows 405 to 418, which the game only removes).</p>
 <h3 id="damage-flame">Damage Flame</h3>
-<p>A unit whose main image has a <a href="#damage-overlay">Damage overlay</a> gets flames when its hit points change. Place n of the .lo file (0 to 21) has the flame 450 + n or the flame 472 + n. When the damage changes, the game changes a flame at a place from one range to the other, or starts a flame at a random free place. The game finds the flames only by these ID ranges.</p>
+<p>A completed unit whose main image has a <a href="#damage-overlay">Damage overlay</a> gets flames when its hit points change. Place n of the .lo file (0 to 21) has the flame 450 + n (small) or the flame 472 + n (large). Damage changes a small flame to large, or starts a small flame at a random free place. Repair changes a large flame to small, or removes a small one. The game counts the places from the first frame of the .lo. The game finds the flames only by these ID ranges.</p>
+<p>In the default data, only buildings have a Damage overlay. Any image in the range 450 to 493 on such a unit can change or go away when its hit points change.</p>
 <p>Applies to: 450 to 471 (small), 472 to 493 (large).</p>
 <h3 id="selection-circle">Selection Circle</h3>
-<p>The circle of a selected sprite is image 561 + the sprite's <a href="sprites-dat.html#sel-circle-image">Sel.circle image</a>; the dashed circle for allies is 571 + the same value. The game finds and removes a circle only by these ID ranges, so a Sel.circle image above 9 makes a circle that the game cannot remove. The health bar's place comes from half the height of the circle's first frame + 8 + the <a href="sprites-dat.html#sel-circle-offset">Sel.circle offset</a>.</p>
+<p>The circle of a selected sprite is image 561 + the sprite's <a href="sprites-dat.html#sel-circle-image">Sel.circle image</a>. The dashed circle, 571 + the same value, marks a unit that a human teammate has selected in a team game. The game finds and removes a circle only by these ID ranges, so with a Sel.circle image above 9 the game does not find the circle when it removes it. The health bar's place comes from half the height of the circle's first frame + 8 + the <a href="sprites-dat.html#sel-circle-offset">Sel.circle offset</a>.</p>
 <p>Applies to: 561 to 570, 571 to 580.</p>
 <h3 id="fixed-ui-image">Fixed UI Image</h3>
 <p>The game makes this image by its ID for its interface. Sprite and image script data cannot select another image for it.</p>
-<p>Applies to: 560 (health bar), 581 (placement box), 583 (placement mask).</p>
+<p>Applies to: 560 (health bar), 581 (building preview on a free geyser or add-on place), 583 (placement mask).</p>
 <h3 id="fixed-effect-image">Fixed Effect Image</h3>
 <p>The game makes this image by its ID for an effect. A change of the image's data changes how the effect looks, but not which image the game makes.</p>
 <p>Applies to: 210, 211, 344, 345, 424, 430 to 439, 539, 545.</p>
