@@ -1,11 +1,11 @@
 <h1 id="values-and-units">Values and units</h1>
 <p>The game keeps each value of its data as a whole number: the raw value. Many raw values count small units, for example frames or 1/256 pixels. The Data form shows the raw value in its box. When the raw value has a unit that is difficult to read, the form shows the converted value after the box (for example "= 15 s (fastest)").</p>
 <h2 id="frames">Frames and time</h2>
-<p>The game calculates in frames. At the game speed Fastest, the game runs approximately 24 frames each second (one frame is 42 ms). The online game always uses Fastest.</p>
+<p>The game calculates in frames. At the game speed Fastest, one frame is 42 ms, so one second is 1000/42 frames (about 23.81). Use this ratio to change frames to time: frames x 42 / 1000 = seconds. Do not use 24: a long time is then wrong by almost 1%. The online game always uses Fastest.</p>
 <ul>
 <li>Raw value: frames.</li>
 <li>Converted value: seconds at Fastest (raw / 24).</li>
-<li>Example: a build time of 360 frames is 15 seconds at Fastest.</li>
+<li>Example: a build time of 360 frames is 15.12 seconds at Fastest (360 x 42 / 1000).</li>
 </ul>
 <h2 id="pixels">Pixels and tiles</h2>
 <p>A tile of the map is 32 by 32 pixels.</p>

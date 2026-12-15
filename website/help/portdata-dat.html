@@ -7,25 +7,26 @@
 <p>The <a href="units-dat.html#portrait">Portrait</a> field of units.dat gives a unit its portrait (0 to 109).</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
 <h3 id="portrait-file">Portrait File</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x655C58 (entries 0 to 219) &middot; StarCraft: Remastered: a write goes to a separate copy (see EUD)</p></blockquote>
 <p>Idle Dir and Talking Dir: the portdata.tbl string index for the SMK path and filename, in the MPQ <code>portrait\</code> directory. The filenames should be formatted as to have the same filename suffixed with a number, starting with 0. The portdata.tbl string is to be the filename without the number suffix, onto which the game will be appending a randomly generated number to shuffle between the different portrait animations.</p>
 <p>The game is restricted to a range of 4 SMKs per idle and talking portrait; SMKs whose filenames are suffixed with numbers above 4 will not appear.</p>
 <ul>
 <li>Raw value: a portdata.tbl string.</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 <li>Valid values: 1 to the last string of portdata.tbl.</li>
 <li>Special values: 0 is no string. The game then makes the file name from a name that does not exist. <em>Needs a game test.</em></li>
 <li>A bad value: a string number past the end of portdata.tbl gives an empty name, so no clip opens and the portrait shows no video.</li>
 <li>A bad value: in patch 1.17, the game loads portdata.dat again for each game. When it makes the console, it turns each string number into a pointer to the name text. A value that a map writes after that is read as an address.</li>
+<li><strong>EUD:</strong> A map's EUD write goes to a separate copy, not to the value that the game uses: the change has no effect. (The EUD whitelist lists the field as writable.) <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads both columns with the portrait ID P (0 to 109): the idle clip is entry P, the talking clip is entry 110 + P. The game does not check the upper limit: the idle clip of a portrait ID of 110 or more reads the talking column, and its talking clip reads data after the table.</li>
 <li>The clip file is "portrait\" + the name + one digit + ".smk". Idle clips use the digits 0 to 3; talking clips use 0 to 2 only. When a file does not open, the game tries the next lower digit, down to 0: so the file with 0 must be there.</li>
 <li>A talking clip is a random one of 0 to 2. When the pick is equal to a stored value, it becomes (pick + 2) mod 3. The stored value is one less than the clip that started last (-1 after clip 0), so the rule does not stop a repeat of the last clip. <em>Needs a game test.</em></li>
 <li>With the portrait option "still", the game uses only clip 0. With "off", no clip opens. Only "animated" picks clips.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map's EUD write goes to a separate copy, not to the value that the game uses: the change has no effect. (The EUD whitelist lists the field as writable.) <em>Needs a game test.</em></p>
 <h3 id="smk-change">SMK Change</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x655E10 (entries 0 to 219) &middot; StarCraft: Remastered: no EUD access (an access gives an error)</p></blockquote>
 <p>The field name comes from EUD Editor 2. The StarCraft DAT page of Darkened Fantasies gives each portrait four values, Idle Change 0 to 3: The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <ul>
 <li>entries 0 to 109 of this field are Idle Change 0 of portraits 0 to 109;</li>
@@ -40,13 +41,11 @@
 </ol>
 <ul>
 <li>Raw value: a number (0 to 255).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The talking clips do not use these values: they are random.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>85: 85 (0 tmarine\TMaFid0, 1 tghost\TGhFid0, ...)</li>
@@ -56,6 +55,7 @@
 <li>100: 22 (58 Ukhad\NCrFid0, 75 NGasTank\NGTFid0, ...)</li>
 </ul>
 <h3 id="unknown1">Unknown1</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x656038 (entries 0 to 219) &middot; StarCraft: Remastered: no EUD access (an access gives an error)</p></blockquote>
 <p>This field has Idle Change 2 and Idle Change 3 (see <a href="#smk-change">SMK Change</a>):</p>
 <ul>
 <li>entries 0 to 109 of this field are Idle Change 2 of portraits 0 to 109;</li>
@@ -64,13 +64,11 @@
 <p>Thus entries 110 to 219 are not values of the talking animations.</p>
 <ul>
 <li>Raw value: a number (0 to 255).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The same as <a href="#smk-change">SMK Change</a>, for idle clips 2 and 3.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 23 (10 tdropshi\TDrFid0, 58 Ukhad\NCrFid0, ...)</li>

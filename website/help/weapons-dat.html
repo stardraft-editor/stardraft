@@ -3,32 +3,30 @@
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h2 id="damage">Damage</h2>
 <h3 id="damage-amount">Damage amount</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x656EB0 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Base damage of the weapon.</p>
 <ul>
 <li>Raw value: damage points.</li>
 <li>The damage of one hit at an upgrade level: damage amount + (damage bonus x upgrade level).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game keeps the damage in 1/256 of a point (the value x 256).</li>
 <li>A saved game keeps only the Damage amount and the Damage bonus of weapons.dat. The other weapons.dat fields come from the .dat again when the game is loaded.</li>
 <li>A map's unit settings (the UNIS and UNIx sections) change the Damage amount and the Damage bonus only of a weapon that a unit uses as its ground or air weapon (the weapon of its Subunit 1, when it has one), and only when that unit does not use the default settings. A map cannot change a weapon that no unit uses. See also <a href="#unis-overflow">UNIS Overflow</a>.</li>
 <li>Irradiate and Plague read the value of weapons 34 and 60 for their damage. Feedback does not use it. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="damage-bonus">Damage bonus</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x657678 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Bonus amount of damage per upgrade level.</p>
 <ul>
 <li>Raw value: damage points.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The damage that each level of the <a href="#damage-upgrade">Damage upgrade</a> adds.</li>
 <li>A saved game keeps it, and a map's unit settings change it, as the <a href="#damage-amount">Damage amount</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 27 (6 Spider Mines, 14 Fusion Cutter (Harvest), ...)</li>
@@ -39,37 +37,36 @@
 <li>25: 1 (82 Scarab)</li>
 </ul>
 <h3 id="damage-upgrade">Damage upgrade</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6571D0 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="upgrades-dat.html">Upgrades.dat</a> index that will increase the weapon's damage.</p>
 <ul>
 <li>Raw value: an <a href="upgrades-dat.html">upgrades.dat</a> entry.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 60 (upgrades.dat entries).</li>
 <li>A bad value: the game does not check the value. As for <a href="units-dat.html#armor-upgrade">units.dat Armor upgrade</a>, 61 or more reads the Brood War upgrade levels of a later player, and past the last player it reads past the table. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The level of this upgrade multiplies the <a href="#damage-bonus">Damage bonus</a>. The game reads it for the damage of a hit and for the status panel.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="damage-factor">Damage factor</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6564E0 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>If set to 2, the weapon will attack twice per use. Any other value only multiplies the displayed damage stat.</p>
 <ul>
 <li>Raw value: a number.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 2 makes 2 bullets for each shot. Any other value (also 0, and 3 or more) makes 1 bullet.</li>
 <li>The status panel shows Damage amount x Damage factor. But it always shows x2 for units 10 Gui Montag, 32 Firebat, 65 Zealot and 77 Fenix (Zealot), and x1 for unit 58 Valkyrie, whatever this value is. This changes only the panel.</li>
 <li>The computer AI uses the value as the count of hits for each shot when it calculates strength.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>1: 122 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
 <li>2: 8 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
 </ul>
 <h3 id="weapon-type">Weapon type</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x657258 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The damage type of the weapon.</p>
 <ul>
 <li>0 None (the form calls it Independent): deals 0% damage to all sizes. All other damage types also deal 0% to None unit size. <strong>The game:</strong> The value 0 shows no flash on the shields when they take damage.</li>
@@ -81,13 +78,11 @@
 </ul>
 <ul>
 <li>Raw value: a choice: independent, explosive, concussive, normal or ignore armor.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value is the column in the damage-for-size table. The values 1, 2 and 3 are different only in that table.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0 Independent: 9 (56 Parasite, 57 Spawn Broodlings, ...)</li>
@@ -97,6 +92,7 @@
 <li>4 Ignore Armor: 5 (34 Irradiate, 84 Psi Storm, ...)</li>
 </ul>
 <h3 id="explosion-type">Explosion type</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6566F8 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Defines how the weapon affects the target on hit.</p>
 <table>
 <tr><th>Value</th><th>Name</th><th>What it does</th><th>The game</th></tr>
@@ -131,81 +127,75 @@
 </ul>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
 <li>The bullet's image script must run <code>domissiledmg</code> or <code>dogrddamage</code>: the hit action of the Explosion type runs only then.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game has a hit action only for the values 0 to 18, 21, 22 and 24. A bullet with the value 25 or more stops the game with an error.</li>
 <li>Weapon 109 (Subterranean Spines) with the value 2, 3 or 5 uses a splash of its own. See <a href="#109-subterranean-spines">109 Subterranean Spines</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="weapon-cooldown">Weapon cooldown</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x656FB8 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>How many logical frames before the weapon can be used again.</p>
 <ul>
 <li>Raw value: frames.</li>
 <li>The form shows: seconds at Fastest (raw / 24).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Each Acid Spore on the unit adds 1/8 of the value (at least 3). Then the game halves the result when the unit attacks faster (Stim Packs or the attack speed flag of Adrenal Glands), and adds 1/4 when it attacks slower (Ensnare). Stim Packs and the flag together halve it only once, and a faster attack and Ensnare together cancel. The game keeps the result from 5 to 250 and adds a random -1, 0, +1 or +2.</li>
 <li>The value of weapon 34 is the time of Irradiate for each weapon with the Explosion type 9: Irradiate lasts this value x 8 frames. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</li>
 <li>Weapon 34: the game divides each Irradiate damage by this value, with no check for 0. When the value is 0 from the start of the game, an Irradiate gets a time of 0 and deals no damage, so the game does not divide. When the value becomes 0 while a unit has Irradiate (for example by an EUD write), the next damage divides by 0, and the game stops with an error. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="range-and-splash">Range and splash</h2>
 <h3 id="minimum-range">Minimum range</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x656A18 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Minimum range, in pixels, at which the weapon may be used (the Siege Tank in siege mode has one).</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>The form shows: tiles (raw / 32).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 0 means no minimum range. A target nearer than the value is out of range.</li>
 <li>The computer AI and the search for targets use it too.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 128 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
 <li>64: 2 (27 Arclite Shock Cannon (Normal), 28 Arclite Shock Cannon (Edmund Duke))</li>
 </ul>
 <h3 id="maximum-range">Maximum range</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x657470 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Maximum range, in pixels, at which the weapon may be used.</p>
 <ul>
 <li>Raw value: pixels. A Marine's weapon has 128 (4 tiles).</li>
 <li>The form shows: tiles (raw / 32).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game adds the range upgrades of some units to it. See <a href="#range-bonus-weapon">Range Bonus Weapon</a> and the <a href="units-dat.html#range-upgrade">Range Upgrade</a> of units.dat.</li>
 <li>When a game starts, the game sets the <a href="units-dat.html#target-acquisition-range">Target acquisition range</a> of each unit type to at least this value / 32 (whole tiles: the rest is dropped), for the ground and air weapons of the type. For a unit with a Subunit 1, the game uses only the subunit's weapons and the subunit's Target acquisition range, and writes the result to the base unit. The base unit's own value and weapons are not used.</li>
 <li>The radius of a unit's cloaking field (the Arbiter's) is the Maximum range of the unit's air weapon.</li>
 <li>With the <a href="#weapon-behavior">Weapon behavior</a> 9, the bullet flies to this range + 20 pixels.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="inner-splash-range">Inner splash range</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x656888 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Radii in pixels where weapons of "splash" type will deal decreasing amount of damage to units found within. Inner Splash deals 100% damage, Middle Splash (the form calls it Medium splash range) deals 50% damage, and Outer Splash deals 25% damage.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>The explosion type EMP Shockwave also uses this field. It sets the size of the rectangle that loses shields and energy.</li>
 <li>The form shows: tiles (raw / 32).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The radius of full damage in a splash.</li>
 <li>The Explosion type 8 (EMP Shockwave) always uses the value of weapon 33, whatever weapon fires it.</li>
 <li>A Scarab explodes when it is nearer to its target than half the Inner splash range of its ground weapon.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 112 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
@@ -220,17 +210,16 @@
 <li>128: 1 (31 Nuclear Missile)</li>
 </ul>
 <h3 id="medium-splash-range">Medium splash range</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6570C8 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Radii in pixels where weapons of "splash" type will deal decreasing amount of damage to units found within. Inner Splash deals 100% damage, Middle Splash (the form calls it Medium splash range) deals 50% damage, and Outer Splash deals 25% damage.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>The form shows: tiles (raw / 32).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The radius of half damage in a splash. Weapon 109 (Subterranean Spines) does not use it with its splash.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 112 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
@@ -245,19 +234,18 @@
 <li>192: 1 (31 Nuclear Missile)</li>
 </ul>
 <h3 id="outer-splash-range">Outer splash range</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x657780 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Radii in pixels where weapons of "splash" type will deal decreasing amount of damage to units found within. Inner Splash deals 100% damage, Middle Splash (the form calls it Medium splash range) deals 50% damage, and Outer Splash deals 25% damage.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>The form shows: tiles (raw / 32).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The radius of quarter damage in a splash. The game looks for the units of a splash only in a square around the hit, with this distance on each side. For weapon <a href="#109-subterranean-spines">109 Subterranean Spines</a>, the units take damage only inside the Inner splash range, and only inside this square.</li>
 <li>The value of weapon 54 is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever its own weapon is. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</li>
 <li>Computer AI: the AI does not read this field. When it looks for a group of targets for Plague or Psionic Storm, it uses a fixed distance of 96 pixels.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 112 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
@@ -272,6 +260,7 @@
 <li>256: 1 (31 Nuclear Missile)</li>
 </ul>
 <h3 id="target-flags">Target flags</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x657998 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Defines what the weapon can be used on.</p>
 <table>
 <tr><th>Flag</th><th>Name</th><th>Meaning</th><th>The game</th></tr>
@@ -287,17 +276,15 @@
 </table>
 <ul>
 <li>Raw value: a set of flags.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Valid values: the 9 bits 0x001 to 0x100. The game tests no higher bit, so such a bit has no effect. No bit makes the game crash.</li>
 <li>Special values: without Air (0x001) and Ground (0x002), the weapon cannot target any unit.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game always refuses a target that is invincible.</li>
 <li>The flags of weapon 34 also decide if Irradiate stays on a unit that is moved or loaded: when they do not allow the unit, the Irradiate stops.</li>
 <li>Computer AI: the AI picks the targets of a spell with the flags of the spell's weapon. See <a href="#ai-target-weapon">AI Target Weapon</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each flag:</p>
 <ul>
 <li>0x1: 74 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
@@ -311,17 +298,16 @@
 <li>0x100: 1 (61 Consume)</li>
 </ul>
 <h3 id="attack-angle">Attack angle</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x656990 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Widest angle from which a weapon may be used, where 0 is directly in front, and 128+ is all-around.</p>
 <ul>
 <li>Raw value: 1/256 of a full turn.</li>
 <li>The form shows: degrees (raw x 360 / 256).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A unit cannot fire when the difference between its facing and the direction to the target is more than this value.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 1 (109 Subterranean Spines)</li>
@@ -333,10 +319,10 @@
 </ul>
 <h2 id="the-missile">The missile</h2>
 <h3 id="graphics">Graphics</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x656CA8 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="flingy-dat.html">Flingy.dat</a> index for the bullet's flingy property.</p>
 <ul>
 <li>Raw value: a flingy.dat entry.</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 <li>Valid values: 1 to 208 (flingy.dat entries).</li>
 <li>A bad value: the patch 1.17 game does not check the value when it makes the bullet. It cuts the value to 16 bits, and 209 or more reads past the ends of the flingy.dat tables. <em>Needs a game test.</em></li>
 </ul>
@@ -344,12 +330,12 @@
 <ul>
 <li>The flingy's sprite must have a bullet image: the image's script must run <code>domissiledmg</code> or <code>dogrddamage</code>, else the bullet deals no damage.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 0 means "no bullet": the image script commands <code>attack</code>, <code>attackwith</code>, <code>castspell</code> and <code>useweapon</code> make nothing. The command <code>attackmelee</code> still deals the damage. When a unit's ground weapon has 0, the unit aims ahead of a moving target when it chases it, as the unit 47 Scourge does.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="weapon-behavior">Weapon behavior</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x656670 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Defines how the weapon behaves when used.</p>
 <table>
 <tr><th>Value</th><th>Name</th><th>What it does</th><th>The game</th></tr>
@@ -366,15 +352,13 @@
 </table>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Only the values 0 to 9 have an effect. Another value makes no bullet.</li>
 <li>With the values other than 2 and 4, the bullet starts at the attacker, moved by the <a href="#forward-offset">Forward offset</a> and the <a href="#upward-offset">Upward offset</a>. The image script command <code>useweapon</code> always makes the bullet at the target place, with no offset and no target check.</li>
 <li>Computer AI: the AI casts Dark Swarm on an enemy that attacks a ground unit (with no subunit) of the AI or of an ally, when that unit's ground weapon has the value 5. The ground weapon of the enemy (or of its turret) must have the value 0, 1, 2, 4 or 7 (not 3, 5 or 6). The enemy must also have no chance to miss that unit (for example, the enemy is not on lower ground than that unit).</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0 Fly & don't follow: 23 (4 Fragmentation Grenade (Normal), 5 Fragmentation Grenade (Jim Raynor-Vulture), ...)</li>
@@ -389,17 +373,16 @@
 <li>9 Go to max range: 1 (109 Subterranean Spines)</li>
 </ul>
 <h3 id="remove-after">Remove after</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x657040 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Lifetime of the bullet in logical frames, until which it will explode if it hasn't hit its target (the source calls it Removal Timer).</p>
 <ul>
 <li>Raw value: frames.</li>
 <li>The form shows: seconds at Fastest (raw / 24).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>When the time ends, the bullet stops its flight and runs its hit (image script animation 1, Death) at its place, as when it reaches its target. A bullet that leaves the map ends at once. With the <a href="#weapon-behavior">Weapon behavior</a> 3, the bullet deals its damage each 7 frames while the time counts down. The behaviors 2, 4, 5, 6 and 7 do not use the time.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>30: 7 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
@@ -407,34 +390,32 @@
 <li>255: 118 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
 </ul>
 <h3 id="launch-spin">Launch spin</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x657888 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Angle at which the bullet will be created, where 128 is equal to 180 degrees (the missiles of the Wraith and the Valkyrie turn out to the sides).</p>
 <ul>
 <li>Raw value: 1/256 of a full turn.</li>
 <li>The form shows: degrees (raw x 360 / 256).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 0 gives no turn. Another value turns the new bullet by this amount, to the left or to the right. When the same attacker made the last turned bullet, the side changes; else the game picks the side at random.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 122 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
 <li>64: 8 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
 </ul>
 <h3 id="forward-offset">Forward offset</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x657910 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Distance ahead of the unit, in pixels, at which the bullet will be created.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game uses it only when the <a href="#weapon-behavior">Weapon behavior</a> is not 2 or 4.</li>
 <li>The image script command attkshiftproj writes this field of the unit's ground weapon each time it runs. So a weapon that such a script uses loses its .dat value.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 90 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
@@ -446,47 +427,43 @@
 <li>75: 6 (19 ATS Laser Battery (Normal), 20 ATA Laser Battery (Normal), ...)</li>
 </ul>
 <h3 id="upward-offset">Upward offset</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x656C20 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Distance above/below the unit, in pixels, at which the bullet will be created (the source calls it Vertical Offset).</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game uses it only when the <a href="#weapon-behavior">Weapon behavior</a> is not 2 or 4.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 127 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
 <li>20: 3 (29 Longbolt Missiles, 80 STS Photon Cannon, ...)</li>
 </ul>
 <h3 id="unused">Unused</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6573E8 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Unused. References a <a href="techdata-dat.html">techdata.dat</a> index (the source calls it Tech).</p>
 <ul>
 <li>Raw value: a number.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="names-and-messages">Names and messages</h2>
 <h3 id="label">Label</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6572E0 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Stat_txt.tbl string index for the weapon name in the console unit status area.</p>
 <ul>
 <li>Raw value: a stat_txt.tbl string.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="target-error-message">Target error message</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x656568 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Stat_txt.tbl string index for the error message shown when used on an invalid target.</p>
 <ul>
 <li>Raw value: a stat_txt.tbl string.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>879: 125 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
@@ -496,12 +473,11 @@
 <li>1328: 2 (108 Maelstrom, 109 Subterranean Spines)</li>
 </ul>
 <h3 id="icon">Icon</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x656780 (entries 0 to 129) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Frame index within cmdicons.grp for the weapon's icon in the console unit status area.</p>
 <ul>
 <li>Raw value: an icon (cmdicons.grp frame).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="hardcoded-behavior-by-weapon">Hardcoded behavior by weapon</h2>
 <p>The game's code treats the weapons below differently from the others. No weapons.dat value can give these behaviors to another weapon, or take them away. A link is a behavior that more than one weapon has: its full explanation and the list of all its weapons are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All weapons also follow these ID rules: weapons 100 to 129 have the <a href="#unis-overflow">UNIS Overflow</a> rule. The value 130 in a unit's weapon field means "no weapon". The computer AI then gives that weapon a strength of 1, or 0 when the unit's other weapon has a higher strength.</p>

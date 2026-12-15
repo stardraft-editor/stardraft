@@ -3,29 +3,29 @@
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h2 id="graphics-and-parts">Graphics and parts</h2>
 <h3 id="graphics">Graphics</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6644F8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write, with limits (see EUD)</p></blockquote>
 <p><a href="flingy-dat.html">Flingy.dat</a> index for the unit's flingy property.</p>
 <ul>
 <li>Raw value: a flingy.dat entry.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 208 (flingy.dat entries).</li>
 <li>A new value: the game reads the value when it makes a unit.</li>
 <li>A bad value: the patch 1.17 game does not check the value. 209 to 255 read past the ends of the flingy.dat tables. <em>Needs a game test.</em></li>
+<li><strong>EUD:</strong> Only to a value from 0 to 208. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 209 or more.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
 <li>The flingy's sprite must suit a unit: a sprite from 130 to 516 (see <a href="flingy-dat.html#sprite">flingy.dat Sprite</a>).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The unit's flingy gives its speed, acceleration, turn radius and sprite.</li>
 <li>Flingies 141-171 and 201-206 turn faster over time: their turn radius grows by 1 at each facing update. See <a href="#flingy-turn-growth">Flingy turn growth</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD), only to a value from 0 to 208. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 209 or more.</p>
 <h3 id="subunit-1">Subunit 1</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6607C0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Units.dat index for the unit to be used as a turret.</p>
 <ul>
 <li>Raw value: a units.dat entry. 228 is none.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Valid values: 0 to 227 (units.dat entries). The game makes a subunit only for a unit of type 0 to 105: for a unit of type 106 to 227, it ignores this value.</li>
 <li>A bad value: when the game cannot make the subunit, it destroys the base unit, so no unit is made.</li>
 <li>A bad value: 229 to 65535 makes a unit of a type that does not exist. <em>Needs a game test.</em></li>
@@ -34,31 +34,29 @@
 <ul>
 <li>The base unit's main image needs an <a href="images-dat.html#special-overlay">images.dat Special overlay</a>: the game puts the subunit at the overlay's offset for the current frame. With no overlay file, the game reads the offsets from a file that it did not load.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 228 means "none". Any other value makes a second unit (the turret) when the game makes the unit.</li>
 <li>When a unit has a Subunit 1, the game uses the subunit's weapons for range, attack angle, target acquisition range and the computer AI's strength.</li>
 <li>A map's UNIS section (weapon damage settings) changes the weapons of the Subunit 1, not the unit's own weapons.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="subunit-2">Subunit 2</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x660C38 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Unused. No unit of the game uses it.</p>
 <ul>
 <li>Raw value: a units.dat entry. 228 is none.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> all default entries have 228.</p>
 <h3 id="infestation">Infestation</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x664980 (entries 106 to 201) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Units.dat index for the unit to transform into after being infested.</p>
 <p>This field only has 96 entries, pertaining to unit IDs 106-201.</p>
 <ul>
 <li>Raw value: a units.dat entry.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 106 to 201 only. The other units have no value for this field.</li>
 <li>A bad value: the game does not check the value: the Command Center becomes that unit type. A value of 228 or more is not a unit type. <em>Needs a game test.</em></li>
 </ul>
@@ -66,16 +64,15 @@
 <ul>
 <li>When a Queen infests the building, the game adds the new type's <a href="#construction-animation">Construction animation</a> as an overlay, sets the hit points to the new type's maximum, and gives the button set of the new type. If the building is a rally building, the game sets its rally target to the building itself.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads it only when a Queen infests a Command Center.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="construction-animation">Construction animation</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x6610B0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="images-dat.html">Images.dat</a> index for the image used for the generic construction graphic for Zerg and Terran structures being built, the Zerg birth animation, and the overlay created after infestation.</p>
 <ul>
 <li>Raw value: an images.dat entry.</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 <li>Valid values: 0 to 998 (images.dat entries).</li>
 <li>Special values: when a Queen infests a Command Center, the game adds the new type's value as an overlay with no test for 0, so 0 adds image 0.</li>
 <li>A bad value: the game does not check the value. 999 or more reads past the images.dat tables. <em>Needs a game test.</em></li>
@@ -84,24 +81,22 @@
 <ul>
 <li>For a Zerg unit that is not a building, the image's script needs animation 13 (SpecialState1). When the morph in an egg or a cocoon ends and the new type has a value other than 0, the game shows this image, plays animation 13 and gives order 41 Zerg Birth.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 0 means "none": the unit then uses its own sprite while it is built.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-direction">Unit direction</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6605F0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The visual direction the unit will be facing when created, and the direction the siege tank base and turret will face before switching mode.</p>
 <p>A valid range of 0 to 31 for a specific direction, and 32 for a random direction. 0-16 are the angles matching the GRP frameset angles (clockwise turntable), and 17-31 are the mirrored angles of angles 1-15. Values above 32 will wrap around, but only 32 will give a random direction.</p>
 <ul>
 <li>Raw value: one of 32 directions (0 is up; the numbers go clockwise). 32 is a random direction.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game turns the value into a facing by multiplying it by 8 (256 facings). Only 0 to 31 give a fixed facing; 32 gives a random one.</li>
 <li>The Siege Tank and its turret use this value as their facing when they change mode. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 124 (47 Zerg Scourge, 59 Mutalisk Cocoon, ...)</li>
@@ -115,19 +110,18 @@
 <li>32: 76 (0 Terran Marine, 1 Terran Ghost, ...)</li>
 </ul>
 <h3 id="elevation-level">Elevation level</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x663150 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Z-sorting for the unit's sprite, determining which unit appears above or below others. Other criteria come into play for sprites on the same elevation level, which can be described as:</p>
 <pre><code>(Sprite Index) | (isSubunit &lt;&lt; 13) | ((Elevation &lt;= 4 ? (Sprite PosY) : 0) &lt;&lt; 14) | (Elevation &lt;&lt; 27)</code></pre>
 <ul>
 <li>Raw value: a number from 0 to 19.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A value below 12 makes the unit use ground pathing. A value of 12 or more makes it use air pathing.</li>
 <li>A building that lifts off gets elevation 12; when it lands, it gets 4. A preplaced building that the map sets as lifted starts at 12, whatever this value is.</li>
 <li>A unit that unburrows gets this value back.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 6 (194 Zerg Beacon, 195 Terran Beacon, ...)</li>
@@ -140,163 +134,152 @@
 <li>19: 2 (105 Disruption Web, 202 Dark Swarm)</li>
 </ul>
 <h3 id="staredit-placement-box-width">StarEdit placement box width</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x662860 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Width of a rectangle centered on the unit, used mostly for building placement.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game counts the width in whole tiles of 32 pixels and drops the rest. For example, a width of 40 pixels (1 tile and 8 pixels) gives a building footprint of 1 tile: the extra 8 pixels have no effect on it.</li>
 <li>The game uses it for building placement, creep, the minimap dot (cut to 0-255) and to choose between two units under a click (the smaller box wins). <em>Needs a game test.</em></li>
 <li>A placement box wider than 6 tiles or taller than 8 tiles overflows the placement preview and can corrupt memory. Keep boxes at 6 x 8 tiles or less. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="staredit-placement-box-height">StarEdit placement box height</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x662862 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Height of a rectangle centered on the unit, used mostly for building placement.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game divides the height by 32 and drops the rest, as for the width.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="addon-horizontal-x-position">Addon horizontal (X) position</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6626E0 (entries 106 to 201) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>X position of the unit as an add-on, in pixels, relative to the upper-left corner of the building it connects to.</p>
 <p>This field only has 96 entries, pertaining to unit IDs 106-201.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 106 to 201 only. The other units have no value for this field.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game adds the add-on's own offset to its parent building's position, then divides by 32 for the tile.</li>
 <li>The game does not check the unit ID. A unit outside 106 to 201 with the Addon flag (0x2) reads other units.dat data as its add-on position: a lower ID reads the placement box fields, and a higher ID reads the <a href="#unit-size-left">Unit size</a> fields.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 90 (106 Terran Command Center, 109 Terran Supply Depot, ...)</li>
 <li>2097280: 6 (107 Terran Comsat Station, 108 Terran Nuclear Silo, ...)</li>
 </ul>
 <h3 id="addon-vertical-y-position">Addon vertical (Y) position</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6626E2 (entries 106 to 201) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Y position of the unit as an add-on, in pixels, relative to the upper-left corner of the building it connects to.</p>
 <p>This field only has 96 entries, pertaining to unit IDs 106-201.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 106 to 201 only. The other units have no value for this field.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Same rules as the X position.</li>
 <li>As for <a href="#addon-horizontal-x-position">Addon horizontal (X) position</a>, a unit outside 106 to 201 with the Addon flag (0x2) reads other units.dat data.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size-left">Unit size left</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6617C8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Distance in pixels of the left rectangle edge around the unit, shaping its collision box (the four Unit size fields are the Unit Dimensions). While the collision box may be asymmetrical, it does not change the position of the unit's center point.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads all four sides as signed 16-bit values: a value above 32767 counts as negative.</li>
 <li>The four sides are the unit's collision box. The game uses them for movement, pathing, clicks and selection, and to keep the unit inside the map.</li>
 <li>The Nuclear Missile (14) uses its own box as fixed limits for its flight. See <a href="#014-terran-nuclear-missile">Nuclear Missile</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size-up">Unit size up</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6617CA (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Distance in pixels of the top rectangle edge around the unit, shaping its collision box.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>See Unit size left.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size-right">Unit size right</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6617CC (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Distance in pixels of the right rectangle edge around the unit, shaping its collision box. Units inherently have a size of 1x1, so consider 1 pixel to be added to the right and bottom lengths.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>See Unit size left.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size-down">Unit size down</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6617CE (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Distance in pixels of the bottom rectangle edge around the unit, shaping its collision box. Units inherently have a size of 1x1, so consider 1 pixel to be added to the right and bottom lengths.</p>
 <ul>
 <li>Raw value: pixels.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>See Unit size left.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="portrait">Portrait</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x662F88 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="portdata-dat.html">Portdata.dat</a> index for the unit's portrait. A value of 65535 is defined as having no portrait.</p>
 <ul>
 <li>Raw value: a portdata.dat entry. 65535 is no portrait.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>A new value: in StarCraft: Remastered, the portrait of a selected unit changes at once. Its name, rank and buttons change only when the player selects the unit again.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 65535 means "no portrait": the panel hides it.</li>
 <li>The game has only 110 portraits (0 to 109). A value of 110 or more reads data past the portrait tables. <em>Needs a game test.</em></li>
 <li>In the campaign, portrait 38 is replaced by the portrait of unit 152 (Daggoth) after mission 31, and portrait 60 by the portrait of unit 78 (Fenix, Dragoon) from mission 28. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="health-and-armor">Health and armor</h2>
 <h3 id="shield-enable">Shield enable</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6647B0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>If set, the unit will use shield points (the source calls it Has Shields).</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Any value other than 0 turns shields on.</li>
 <li>A unit takes shield damage only while it has at least 1 whole shield point.</li>
 <li>A unit with shields has a taller health bar (7 pixels, not 5). <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 181 (0 Terran Marine, 1 Terran Ghost, ...)</li>
 <li>1: 47 (60 Protoss Corsair, 61 Protoss Dark Templar (Unit), ...)</li>
 </ul>
 <h3 id="shield-amount">Shield amount</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x660E00 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>How much shields the unit has.</p>
 <ul>
 <li>Raw value: shield points.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game uses it only when Shield enable is on.</li>
 <li>Shields regenerate 7/256 of a point each frame.</li>
 <li>A Shield Battery restores at most 1280/256 shields (5 points) each frame, for 640/256 energy (2.5 points): 512/256 shields for each 256/256 energy. When less is missing, it uses less energy.</li>
 <li>The status panel shows the shield and life numbers only when both maximums are 9999 or less and the unit is not invincible.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="hit-points">Hit points</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x662350 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>How much health the unit has. 256 is equal to 1 full point.</p>
 <ul>
 <li>Raw value: 1/256 hit points. A Marine has 40 hit points: the raw value is 10240.</li>
 <li>The form shows: hit points (raw / 256).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads it as a signed 32-bit value in 1/256 points: the raw value 256 is 1 hit point. The form shows whole hit points.</li>
 <li>When it is 0, the game uses the unit's current hit points as its maximum.</li>
@@ -304,19 +287,17 @@
 <li>A unit is on fire (small flames) from 34% to 66% of its life, and burning (large flames) at 33% or less. A burning Terran building loses life over time. <em>Needs a game test.</em></li>
 <li>Stim Packs cost 10 hit points and need more than 10.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="armor">Armor</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x65FEC8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Base armor level. Damage taken by the unit is reduced by armor points. In the event that armor exceeds the damage received, units cannot take less than half a point of damage.</p>
 <ul>
 <li>Raw value: armor points.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Each point of armor (with the armor upgrades) removes 1 point of damage from each hit. The hit point damage is at least 0.5. When shields took part of the hit, the hit point damage can be 0.</li>
 <li>Armor does not apply when the weapon's Weapon Type is 4 (Ignore Armor).</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 99 (0 Terran Marine, 1 Terran Ghost, ...)</li>
@@ -327,21 +308,21 @@
 <li>10: 3 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
 </ul>
 <h3 id="armor-upgrade">Armor upgrade</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6635D0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="upgrades-dat.html">Upgrades.dat</a> index that will increase the unit's armor.</p>
 <ul>
 <li>Raw value: an upgrades.dat entry.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 60 (upgrades.dat entries).</li>
 <li>Special values: with 60, the armor bonus still uses the player's level of upgrade 60.</li>
 <li>A bad value: the game does not check the value. Each player has the levels of the 46 original upgrades in one table and of the 15 Brood War upgrades in a second table. A value of 61 or more reads the Brood War levels of a later player (61 for player 1 reads upgrade 46 of player 2). Past the last player, it reads past the table. <em>Needs a game test.</em></li>
 <li>A bad value: for 61 or more, the status panel reads the icon and the name past the end of the upgrades.dat tables. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 60 means "no upgrade": the status panel then hides the armor icon. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size">Unit size</h3>
+<blockquote><p>address 0x662180 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Modifies the amount of damage taken by certain weapon types.</p>
 <table>
 <tr><th>Value</th><th>Size</th><th>Damage taken</th><th>The game</th></tr>
@@ -359,7 +340,7 @@
 <ul>
 <li>Raw value: 0 (independent), 1 (small), 2 (medium) or 3 (large).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value is a row of the damage table: 0 Independent, 1 Small, 2 Medium, 3 Large.</li>
 <li>Spell overlays (Stasis, Mind Control, Feedback, Plague, recharge) are not chosen by this field. They use the unit-size flags in Special ability flags (Use Medium Overlays, Use Large Overlays).</li>
@@ -373,10 +354,10 @@
 </ul>
 <h2 id="weapons-and-ai">Weapons and AI</h2>
 <h3 id="ground-weapon">Ground weapon</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6636B8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="weapons-dat.html">Weapons.dat</a> index for the ground attack.</p>
 <ul>
 <li>Raw value: a weapons.dat entry. 130 is none.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 129 (weapons.dat entries).</li>
 <li>A new value: a unit that exists uses it from its next attack.</li>
 <li>A bad value: 131 to 255 fail every target test. The other code tests only for 130, so the range, cooldown and bullet code read past the ends of the weapons.dat tables. <em>Needs a game test.</em></li>
@@ -385,27 +366,25 @@
 <ul>
 <li>The unit's main image script needs GndAttkInit (animation 2) and GndAttkRpt (animation 5), and <a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a> 1. The game only starts these animations: the script's attack command makes the bullet.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 130 means "no weapon".</li>
 <li>The Lurker (103) has no ground weapon until it burrows, whatever this value is. See <a href="#103-zerg-lurker">Lurker</a>.</li>
 <li>When the air weapon is the same as the ground weapon, the status panel shows only one weapon. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="max-ground-hits">Max ground hits</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6645E0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Used only by StarEdit. The console shows it as the number of hits of the ground weapon (for example "x2"); the hits that an attack really does come from the unit's animation script.</p>
 <ul>
 <li>Raw value: hits.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 <li>The hits of one attack come from the unit's iscript: each attack opcode fires the weapon once, and fires it twice when the weapon's Damage Factor (weapons.dat) is exactly 2. A Damage Factor above 2 still fires once.</li>
 <li>The damage that the status panel shows on the weapon icon is Damage Amount × Damage Factor, with fixed exceptions (see <a href="#double-hit-display">Double-Hit Display</a>). This field is not part of it.</li>
 <li>The stock values match the iscripts: for example, the Firebat has 3 here and its iscript fires 3 flames. The game itself does not use the value.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 158 (3 Terran Goliath, 5 Terran Siege Tank (Tank Mode), ...)</li>
@@ -414,10 +393,10 @@
 <li>3: 2 (10 Gui Montag (Firebat), 32 Terran Firebat)</li>
 </ul>
 <h3 id="air-weapon">Air weapon</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6616E0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="weapons-dat.html">Weapons.dat</a> index for the air attack.</p>
 <ul>
 <li>Raw value: a weapons.dat entry. 130 is none.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 129 (weapons.dat entries).</li>
 <li>A new value: the game reads the value again at each attack check and each shot.</li>
 <li>A bad value: as for <a href="#ground-weapon">Ground weapon</a>, 131 to 255 fail every target test, and the range, cooldown and bullet code read past the ends of the weapons.dat tables. <em>Needs a game test.</em></li>
@@ -426,22 +405,20 @@
 <ul>
 <li>The unit's main image script needs AirAttkInit (animation 3) and AirAttkRpt (animation 6), and <a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a> 1. The game only starts these animations: the script's attack command makes the bullet.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 130 means "no weapon".</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="max-air-hits">Max air hits</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x65FC18 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Used only by StarEdit. The console shows it as the number of hits of the air weapon.</p>
 <ul>
 <li>Raw value: hits.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect. See Max ground hits.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 190 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
@@ -449,18 +426,17 @@
 <li>4: 1 (58 Terran Valkyrie)</li>
 </ul>
 <h3 id="target-acquisition-range">Target acquisition range</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x662DB8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Radius in tiles (32 pixels) at which an enemy unit will be automatically acquired. If this value is 0, the ground weapon's Max Range in tiles will be used, or that of the air weapon if no ground weapon is specified.</p>
 <ul>
 <li>Raw value: tiles.</li>
 <li>The form shows: pixels (raw x 32).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>At game start, the game raises this value to at least the unit's longest weapon range (in tiles). A lower value has no effect.</li>
 <li>When the unit has a Subunit 1, the game uses the Target acquisition range and the weapon ranges of the subunit. The unit's own value is not used.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 176 (0 Terran Marine, 1 Terran Ghost, ...)</li>
@@ -476,20 +452,19 @@
 <li>12: 2 (26 Edmund Duke Turret (Siege Mode), 31 Siege Tank Turret (Siege Mode))</li>
 </ul>
 <h3 id="sight-range">Sight range</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x663238 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Radius in tiles (32 pixels) that the fog will be revealed around the unit.</p>
 <p>Values above 11 will crash the game unless more sight ranges have been modded in.</p>
 <ul>
 <li>Raw value: tiles.</li>
 <li>The form shows: pixels (raw x 32).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A building that is not complete sees 4 tiles. A unit under Optical Flare sees 2 tiles.</li>
 <li>Some upgrades set the sight to 11 for fixed units. See <a href="#sight-upgrade">Sight Upgrade</a>.</li>
 <li>The Nuclear Missile (14) gives no vision, whatever this value is.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>1: 5 (205 Left Upper Level Door, 206 Right Upper Level Door, ...)</li>
@@ -504,10 +479,10 @@
 <li>11: 15 (12 Terran Battlecruiser, 16 Sarah Kerrigan (Ghost), ...)</li>
 </ul>
 <h3 id="comp-ai-idle">Comp AI idle</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x662EA0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is initially created or changes ownership, if owned by a Computer player (the source calls it Computer Idle Order).</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <em>Needs a game test.</em></li>
 <li>A bad value: an order that plays an animation that the unit's main image script does not have can give a unit that the game does not draw, or a crash.</li>
@@ -518,16 +493,15 @@
 <li>A unit with <a href="#special-ability-flags">Special ability flags</a> Single entity (0x800) gets <a href="#human-ai-idle">Human AI idle</a> when the game makes it, also for a computer.</li>
 <li>When a unit changes owner, the game gives it the idle order of the new owner's slot type. It skips a Single entity unit, 73 Protoss Interceptor, 85 Protoss Scarab, 14 Terran Nuclear Missile and a unit that is not complete.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The order that a unit of a computer player gets when it is complete.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="human-ai-idle">Human AI idle</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x662268 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is initially created or changes ownership, if the unit is (generally) owned by a Human player (the source calls it Human Idle Order).</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <em>Needs a game test.</em></li>
 <li>A bad value: an order that plays an animation that the unit's main image script does not have can give a unit that the game does not draw, or a crash.</li>
@@ -537,30 +511,28 @@
 <li>The game gives this order to a unit of each slot type other than computer, rescuable and neutral. A unit with Single entity (0x800) always gets it when the game makes it.</li>
 <li>When the game makes a building, the building's first order is this value. Another unit has order 23 Nothing until it is complete.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The order that a unit of a human player gets when it is complete.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="return-to-idle">Return to idle</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x664898 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is made to become idle.</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game gives this order after most finished actions: a build, a morph, an interrupted order, a lift-off. A worker gets it after it places a building.</li>
 <li>A unit with a turret copies this order, Attack unit and Attack move to the turret from the turret's own values. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="attack-unit">Attack unit</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x663320 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when using Attack on a unit.</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>Special values: a spell order makes the unit use the cast and range rules of the spell, not the weapon cooldown.</li>
 <li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <em>Needs a game test.</em></li>
@@ -569,25 +541,24 @@
 <ul>
 <li>A fog target order with <a href="orders-dat.html#obscured-order">orders.dat Obscured order</a> 8 also gives this order.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The order that the game gives to attack a target: a right-click, an automatic attack, and the computer AI.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="attack-move">Attack move</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x663A50 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when using Attack on the ground.</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>A bad value: the game does not check an order when it gives it. With 189 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game gives this order when the player uses Attack on the ground. A unit with a turret also copies it to the turret, from the turret's own value.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="right-click-action">Right-click action</h3>
+<blockquote><p>address 0x662098 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <table>
 <tr><th>Value</th><th>Right-click action</th></tr>
 <tr><td>0</td><td>No Commands/Auto Attack</td></tr>
@@ -608,7 +579,7 @@
 <li>Special values: on a <a href="#rally-building">Rally Building</a>, 0 acts as 2. A hallucination uses 1 in place of 4 or 5.</li>
 <li>A bad value: 7 to 255 make the game call a function from past the end of its list of 7 click functions. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game has 7 right-click actions (0 to 6). A burrowed 103 Lurker always uses action 3.</li>
 <li>A burrowed Lurker (103) always uses action 3 (attack only), whatever this value is.</li>
@@ -624,18 +595,17 @@
 <li>6: 1 (107 Terran Comsat Station)</li>
 </ul>
 <h3 id="ai-internal">AI internal</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x660178 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The AI Action Flags.</p>
 <ul>
 <li>Raw value: a set of flags.</li>
 <li>0x01: Unit will not be included in Strategic Suicide Mission.</li>
 <li>0x02: Unit will not be assigned as a guard by Computer players.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only the two lowest bits. Bit 1 (value 1): the computer AI does not count the unit in its captain counts. Bit 2 (value 2): a new computer unit joins the first town, not a guard post.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 40 (0 Terran Marine, 1 Terran Ghost, ...)</li>
@@ -643,6 +613,7 @@
 </ul>
 <h2 id="flags">Flags</h2>
 <h3 id="special-ability-flags">Special ability flags</h3>
+<blockquote><p>address 0x664080 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The general attributes of the unit (the source calls them Base Properties), some of which have too many effects for an exhaustive list here.</p>
 <p>The flags (where the form uses another name, it is in parentheses):</p>
 <ul>
@@ -690,7 +661,7 @@
 <li>Cloakable (0x200) works only for the 8 types that have a cloak technology: 1, 8, 16, 21, 51, 99, 100 and 104 (see <a href="#cloaker">Cloaker</a>). For another type, the cloak command asks for technology 44 (none), and the game refuses it.</li>
 <li>Burrowable (0x100000): the burrow and unburrow commands also need the tech use check of technology 11 Burrowing to pass for the unit.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Each flag is a fixed rule in the game code, read in many places (about 350).</li>
 <li>A unit with the Hero flag (0x40) gets a maximum energy of 250. A Carrier type with it gets a full hangar of 8, and a Reaver type a full hangar of 10.</li>
@@ -734,18 +705,17 @@
 <li>0x80000000: 10 (106 Terran Command Center, 111 Terran Barracks, ...)</li>
 </ul>
 <h3 id="unknown-old-movement">Unknown (old movement)</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x660FC8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The Movement Flags. The form names the flags as the community does.</p>
 <p>Relatively unused. It is set to 64 (0x40) for sunken colony, 65 (0x41) for ground units, 193 (0xC1) for ground hovering units, 197 (0xC5) for air units and powerups, and 0 for non-flying buildings and anything else.</p>
 <p>However the only significance it has in the game is whether it is equal to 193 (0xC1) or not; if it is, the unit cannot be targeted by spider mines and the unit will be moved by 7 pixels upwards when birthing from a Zerg egg. The flag 0x80 (Mine-safe) alone does nothing.</p>
 <ul>
 <li>Raw value: a set of flags.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game only tests for the value 193. With 193, Spider Mines do not target the unit, and a unit born from an egg is placed 7 pixels higher (not a twin birth and not a unit from 59 Mutalisk Cocoon). Every other value does nothing.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 106 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
@@ -755,8 +725,9 @@
 <li>197: 62 (8 Terran Wraith, 9 Terran Science Vessel, ...)</li>
 </ul>
 <h3 id="staredit-group-flags">Staredit group flags</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6637A0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The Group Flags. The race flags determine which supply type the unit will use and some race-specific text, among some other things. The other flags generally are for the purpose of triggers.</p>
-<p><strong>Correction:</strong> 0x80 Neutral: the bit does not keep preplaced units in a game that is not Use Map Settings (see Hardcoded in the game).</p>
+<p><strong>Correction:</strong> 0x80 Neutral: the bit does not keep preplaced units in a game that is not Use Map Settings (see Hardcoded).</p>
 <ul>
 <li>Raw value: a set of flags.</li>
 <li>0x01 Zerg: Allows units to enter Nydus Canals, and buildings to be placed on creep.</li>
@@ -767,18 +738,16 @@
 <li>0x20 Factory.</li>
 <li>0x40 Independent: Unused.</li>
 <li>0x80 Neutral: Preplaced units will not be removed in non-UMS game modes.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Special values: with more than one race bit, the parts of the game do not agree. The race test of a unit takes Zerg, then Protoss, then Terran. The supply count and the race count by type take Zerg, then Terran, then Protoss. The game does not crash.</li>
 <li>Special values: with no race bit, the race is 4 (none), and the supply limit for the unit is 0.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The race bits (Zerg, Terran, Protoss) are the unit's race in the game. The race decides which supply the unit uses and gives, the load and unload sounds, Nydus travel (Zerg only), repair and Bunker entry (Terran only), the add-on link (Terran only) and the burning sounds.</li>
 <li>The Men, Building and Factory bits decide how trigger conditions and actions count the unit ("Men", "Buildings", "Factories").</li>
 <li>The Neutral bit (0x80): in a scenario game, a preplaced unit of a player with a selectable race is not made unless this bit is set.</li>
 <li>In a game that is not Use Map Settings, the game removes each preplaced unit, except the critters (89, 90, 93 to 96) and the resources (176 to 178, 188) of player 12. No flag changes this.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each flag:</p>
 <ul>
 <li>0x1: 58 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
@@ -791,6 +760,7 @@
 <li>0x80: 47 (89 Rhynadon (Badlands Critter), 90 Bengalaas (Jungle Critter), ...)</li>
 </ul>
 <h3 id="staredit-availability-flags">Staredit availability flags</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x661518 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The usage of these flags is mostly related to StarEdit, with only the first two having in-game behavior.</p>
 <ul>
 <li>Raw value: a set of flags.</li>
@@ -804,13 +774,11 @@
 <li>0x0080 Unit&amp;Hero Settings.</li>
 <li>0x0100 Location Triggers.</li>
 <li>0x0200 BroodWar Only.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only three bits. Bit 0x1: a unit that is not a building takes part in the game's sprite visibility hash. Bit 0x2: a trigger can create the unit. Bit 0x200 (Brood War only): the game does not make a preplaced unit when the game is not Brood War.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each flag:</p>
 <ul>
 <li>0x1: 159 (0 Terran Marine, 1 Terran Ghost, ...)</li>
@@ -825,16 +793,15 @@
 <li>0x200: 21 (34 Terran Medic, 58 Terran Valkyrie, ...)</li>
 </ul>
 <h3 id="broodwar-unit-flag">Broodwar unit flag</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6606D8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Unused in the game.</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect. The Brood War limit is bit 0x200 of Staredit availability flags.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 207 (0 Terran Marine, 1 Terran Ghost, ...)</li>
@@ -842,152 +809,141 @@
 </ul>
 <h2 id="sounds">Sounds</h2>
 <h3 id="ready-sound">Ready sound</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x661FC0 (entries 0 to 105) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p><a href="sfxdata-dat.html">Sfxdata.dat</a> index for the sound played when the unit finishes training. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
 <li>Valid values: 1 to 1143 (sfxdata.dat entries).</li>
 <li>Special values: 0 is no sound: the game plays nothing for the sound 0.</li>
 <li>A bad value: for 1144 or more, the game reads the minimum volume, the flags and the sound cache data past the ends of their tables (1144 rows) before it refuses the sound. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads a Ready sound for units 0 to 107. When another unit that is not a building is complete, the game reads past this list. See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="what-sound-start">What sound start</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x65FFB0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is selected.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>. The sound plays only for the player who selected the unit.</li>
 <li>Special values: 0 gives no sound: the game plays nothing for the sound 0, so Start = End = 0 gives no sound.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game picks a random sound from Start to End. When the range has more than one sound, it never picks the same sound twice in a row.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="what-sound-end">What sound end</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x662BF0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is selected.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Valid values: a sfxdata.dat entry not below <a href="#what-sound-start">What sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
 <li>A bad value: End = Start - 1 makes the random pick divide by 0 (End - Start + 1), so the game crashes when a player selects the unit. A lower End makes the pick take a sound from Start upward.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>See <a href="#what-sound-start">What sound start</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="piss-sound-start">Piss sound start</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x663B38 (entries 0 to 105) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is being excessively selected (the source calls it Annoyed Start). Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
 <li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>.</li>
 <li>Special values: with 0, the unit plays only What sounds.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Only units 0 to 105 have a value here. A value of 0 means "none". See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="piss-sound-end">Piss sound end</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x661EE8 (entries 0 to 105) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is being excessively selected (the source calls it Annoyed End). Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
 <li>Valid values: a sfxdata.dat entry not below <a href="#piss-sound-start">Piss sound start</a>.</li>
 <li>A bad value: an End below Start never plays a Piss sound: the click count test always fails, so the game resets the count and plays a What sound. The game does not crash.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>See Piss sound start.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="yes-sound-start">Yes sound start</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x663C10 (entries 0 to 105) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is ordered. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
 <li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>. No sound plays when the player's voice setting is off.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Only units 0 to 105 have a value here. A value of 0 means "none". The game never plays the same sound twice in a row. See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="yes-sound-end">Yes sound end</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x661440 (entries 0 to 105) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is ordered. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
-<li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
 <li>Valid values: a sfxdata.dat entry not below <a href="#yes-sound-start">Yes sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
 <li>A bad value: End = Start - 1 makes the random pick divide by 0, so the game crashes when the player gives the unit an order.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>See Yes sound start.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="costs-and-score">Costs and score</h2>
 <h3 id="mineral-cost">Mineral cost</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x663888 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Mineral cost to be trained/constructed.</p>
 <ul>
 <li>Raw value: minerals.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A building that is cancelled while it is built gives back 3/4 of its cost. A cancelled egg gives back the full cost of the unit in its queue. Another cancelled unit gives back the full cost.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="vespene-cost">Vespene cost</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x65FD00 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Vespene cost to be trained/constructed.</p>
 <ul>
 <li>Raw value: vespene gas.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Same rules as Mineral cost.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="build-time">Build time</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x660428 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Training/construction time in logical frames. 1 is equal to 42 milliseconds at fastest game speed.</p>
 <p>A value of 0 will crash the game.</p>
 <ul>
 <li>Raw value: frames.</li>
 <li>The form shows: seconds at Fastest (raw / 24).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A build time of 0 can crash the game: the build progress divides by it. (A few places treat 0 as 1.)</li>
 <li>A Zerg morph uses the build time of the new unit.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="supply-provided">Supply provided</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x6646C8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>How much supply the unit adds to the total supply pool.</p>
 <p>A value of 1 is equal to half a supply point in-game (e.g. Zerglings and Scourge), whereas 2 is one full supply point. Meaning even numbers are integral supply points, and odd numbers are so-and-a-half points.</p>
 <ul>
 <li>Raw value: half supply. A Supply Depot gives 8 supply: the raw value is 16.</li>
 <li>The form shows: supply (raw / 2).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The status panel shows (value + 1) / 2: the value is in half-supplies.</li>
 <li>The computer AI divides by the supply of its race's supply building: a value of 0 there can crash the game.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 219 (0 Terran Marine, 1 Terran Ghost, ...)</li>
@@ -998,19 +954,18 @@
 <li>60: 1 (57 Yggdrasill (Overlord))</li>
 </ul>
 <h3 id="supply-required">Supply required</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x663CE8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>How much the unit uses from the available supply pool.</p>
 <p>A value of 1 is equal to half a supply point in-game (e.g. Zerglings and Scourge), whereas 2 is one full supply point. Meaning even numbers are integral supply points, and odd numbers are so-and-a-half points.</p>
 <ul>
 <li>Raw value: half supply. A Marine takes 1 supply: the raw value is 2. A Zergling takes half a supply: the raw value is 1.</li>
 <li>The form shows: supply (raw / 2).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value is in half-supplies.</li>
 <li>A unit with the Two Units in 1 Egg flag (0x400) uses twice its supply while it is in the egg.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 186 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
@@ -1023,16 +978,15 @@
 <li>16: 1 (14 Nuclear Missile)</li>
 </ul>
 <h3 id="space-required">Space required</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x664410 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>How much room the unit takes up when entering a transport (a Marine takes 1, a Siege Tank takes 4).</p>
 <ul>
 <li>Raw value: transport slots.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A building transport (a Bunker) takes only a Terran unit with a Space required of 1 or less.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>1: 19 (0 Terran Marine, 1 Terran Ghost, ...)</li>
@@ -1041,17 +995,16 @@
 <li>255: 181 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
 </ul>
 <h3 id="space-provided">Space provided</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x660988 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>How much room the unit has to carry other units (a Dropship has 8).</p>
 <ul>
 <li>Raw value: transport slots.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A transport holds at most 8 units, whatever this value is. <em>Needs a game test.</em></li>
 <li>The Overlord (42) carries units only with Ventral Sacs. See <a href="#042-zerg-overlord">Overlord</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 223 (0 Terran Marine, 1 Terran Ghost, ...)</li>
@@ -1059,64 +1012,59 @@
 <li>8: 4 (11 Terran Dropship, 42 Zerg Overlord, ...)</li>
 </ul>
 <h3 id="build-score">Build score</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x663408 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The score points given for training the unit, for the purpose of the Score triggers and the post-game scoreboard.</p>
 <ul>
 <li>Raw value: points.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game adds it to the player's score when the unit is made. Morphs do not raise the "units produced" count. See <a href="#morph-result">Morph Result</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="destroy-score">Destroy score</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x663EB8 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The score points given for killing the unit, for the purpose of the Score triggers and the post-game scoreboard.</p>
 <ul>
 <li>Raw value: points.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game adds it to the kill score of the killer when the killer is another active player (1 to 8). The dead unit must count as Men or as a Building, or be 35 Larva or 36 Egg.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="strings">Strings</h2>
 <h3 id="rank-sublabel">Rank/sublabel</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x663DD0 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The unit with the highest rank will have its portrait and unit responses used when multiple units are selected.</p>
 <p>Also the string index within stat_txt.tbl to be displayed under the unit name if the unit is Terran.</p>
 <ul>
 <li>Raw value: a rank number (0 is none). The game reads the title from stat_txt.tbl.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Only Terran units show a rank. The game adds the unit's kills to this value (it wraps at 256).</li>
 <li>The unit with the highest rank in a selection speaks for the selection.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-map-string">Unit map string</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x660260 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Intended to be set internally by the game, and should be left as 0. If not, the unit name will use the specified string index from the map, provided it contains at least that many strings.</p>
 <ul>
 <li>Raw value: a string number.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 0 means "use the default name".</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> all default entries have 0.</p>
 <h3 id="unknown1">Unknown1</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x660A70 (entries 0 to 227) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The DatReqs Index. Intended to be set internally by the game, and should be left as 65535.</p>
 <ul>
 <li>Raw value: a number.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game uses this value as the start of the unit's entry in its built-in requirement table. When the game reads 65535, it rebuilds the values of all units from that table. A unit that is not in the table then gets 0. The value 0 means no entry: the unit cannot be built. The game uses any other value as it is. Keep the value 65535.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> all default entries have 65535.</p>
 <h2 id="hardcoded-behavior-by-unit">Hardcoded behavior by unit</h2>
 <p>The game's code treats the units below differently from the others. No units.dat value can give these behaviors to another unit, or take them away. A link is a behavior that more than one unit has: its full explanation and the list of all its units are under <a href="#behaviors">Behaviors</a>.</p>

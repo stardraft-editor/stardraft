@@ -2,17 +2,16 @@
 <p>upgrades.dat has one entry for each upgrade (61 entries), for example Terran Infantry Weapons. An upgrade can have more than one level. The cost and the time of a level are the base value plus the factor for each level after the first: level n costs base + factor x (n - 1). For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="mineral-cost-base">Mineral cost base</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x655740 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The initial mineral cost (Ore Cost).</p>
 <ul>
 <li>Raw value: minerals.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The cost is Mineral cost base + Mineral cost factor x the current level, cut to 16 bits (0 to 65,535).</li>
 <li>A cancel gives back all of it, but only to a unit with the building flag. When the unit is given to another player during the upgrade, the old owner gets back all of it (also only with the building flag). When the unit is destroyed during the upgrade, the player gets back 3/4.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 8 (45 Unknown Upgrade45, 46 Unknown Upgrade46, ...)</li>
@@ -21,16 +20,15 @@
 <li>200: 10 (15 Protoss Plasma Shields, 18 Burst Lasers (Unused), ...)</li>
 </ul>
 <h3 id="mineral-cost-factor">Mineral cost factor</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6559C0 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>By how much the mineral cost will increase per level (Ore Cost Factor).</p>
 <ul>
 <li>Raw value: minerals.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The cost is <a href="#mineral-cost-base">Mineral cost base</a> + Mineral cost factor x the current level, cut to 16 bits.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 45 (16 U-238 Shells, 17 Ion Thrusters, ...)</li>
@@ -39,16 +37,15 @@
 <li>100: 1 (15 Protoss Plasma Shields)</li>
 </ul>
 <h3 id="vespene-cost-base">Vespene cost base</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x655840 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>The initial vespene cost (Gas Cost).</p>
 <ul>
 <li>Raw value: vespene gas.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The cost is Vespene cost base + Vespene cost factor x the current level, cut to 16 bits. The game gives it back as the <a href="#mineral-cost-base">Mineral cost base</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 8 (45 Unknown Upgrade45, 46 Unknown Upgrade46, ...)</li>
@@ -57,16 +54,15 @@
 <li>200: 10 (15 Protoss Plasma Shields, 18 Burst Lasers (Unused), ...)</li>
 </ul>
 <h3 id="vespene-cost-factor">Vespene cost factor</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6557C0 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>By how much the vespene cost will increase per level (Gas Cost Factor).</p>
 <ul>
 <li>Raw value: vespene gas.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The cost is <a href="#vespene-cost-base">Vespene cost base</a> + Vespene cost factor x the current level, cut to 16 bits.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 45 (16 U-238 Shells, 17 Ion Thrusters, ...)</li>
@@ -75,18 +71,17 @@
 <li>100: 1 (15 Protoss Plasma Shields)</li>
 </ul>
 <h3 id="research-time-base">Research time base</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x655B80 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Research time in logical frames. 1 is equal to 42 milliseconds at fastest game speed.</p>
 <ul>
 <li>Raw value: frames.</li>
 <li>The form shows: seconds at Fastest (raw / 24).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The time is Research time base + Research time factor x the current level, cut to 16 bits. The upgrade counts down from it.</li>
 <li>The status panel divides by this total to show the progress. A total of 0 divides by zero. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 8 (45 Unknown Upgrade45, 46 Unknown Upgrade46, ...)</li>
@@ -97,36 +92,34 @@
 <li>4000: 16 (0 Terran Infantry Armor, 1 Terran Vehicle Plating, ...)</li>
 </ul>
 <h3 id="research-time-factor">Research time factor</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x655940 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>By how long the time cost will increase per level.</p>
 <ul>
 <li>Raw value: frames.</li>
 <li>The form shows: seconds at Fastest (raw / 24).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The time is <a href="#research-time-base">Research time base</a> + Research time factor x the current level, cut to 16 bits.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 45 (16 U-238 Shells, 17 Ion Thrusters, ...)</li>
 <li>480: 16 (0 Terran Infantry Armor, 1 Terran Vehicle Plating, ...)</li>
 </ul>
 <h3 id="max-repeats">Max. repeats</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x655700 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>How many times the upgrade can be researched. The map's settings (Upgrades) can set a smaller maximum for each player.</p>
 <ul>
 <li>Raw value: levels.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>At the start of a game, the game copies the value to the maximum level of each player. A map can change each player's maximum level (the UPGS and UPGR sections); the game then uses the player's value, not this field. Only two things still read this field: the "level" line of the button tooltip, and the cheat that adds one level to each upgrade, which stops at this value, not at the player's maximum. A level is one byte (0 to 255).</li>
 <li>The tooltip of an upgrade button shows a "level" line only when the value is more than 1. The text of a disabled upgrade button is its disabled string + the player's current level, so a button with more levels needs strings that follow each other in stat_txt.tbl.</li>
 <li>The cheat "something for nothing" adds one level to each upgrade, up to this value, but skips upgrade 60.</li>
 <li>An upgrade's rule list can have one section for each level. The game uses the section of level 2 when the player has level 1, the section of level 3 when the player has level 2, and the first section for level 1 and for each level from 4 up. So with Max. repeats above 3, the levels from 4 up have the rules of level 1.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 11 (18 Burst Lasers (Unused), 45 Unknown Upgrade45, ...)</li>
@@ -134,40 +127,37 @@
 <li>3: 16 (0 Terran Infantry Armor, 1 Terran Vehicle Plating, ...)</li>
 </ul>
 <h3 id="icon">Icon</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x655AC0 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Frame index within cmdicons.grp for the command card button.</p>
 <ul>
 <li>Raw value: an icon (a frame of cmdicons.grp).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The status panel shows it for the armor upgrade of the selected unit (its units.dat <a href="units-dat.html#armor-upgrade">Armor upgrade</a>) and for the upgrade in progress. The command buttons do not read it.</li>
 <li>The shields row of the status panel uses a fixed icon (frame 310) and upgrade 15. See <a href="#15-protoss-plasma-shields">15 Protoss Plasma Shields</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="label">Label</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x655A40 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Stat_txt.tbl string index for the command card tooltip.</p>
 <ul>
 <li>Raw value: a stat_txt.tbl string.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The name in the tooltip of the status panel, and in the text of the upgrade in progress.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="race">Race</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x655BFC (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Used only by StarEdit.</p>
 <ul>
 <li>Raw value: a choice: Zerg, Terran, Protoss or neutral.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 3.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0 Zerg: 16 (3 Zerg Carapace, 4 Zerg Flyer Caparace, ...)</li>
@@ -176,33 +166,31 @@
 <li>3: 10 (45 Unknown Upgrade45, 46 Unknown Upgrade46, ...)</li>
 </ul>
 <h3 id="broodwar-flag">Broodwar flag</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x655B3C (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Unused in the game (BroodWar).</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. The Brood War upgrades are the IDs 46 to 60: see <a href="#brood-war-upgrade">Brood War Upgrade</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 46 (0 Terran Infantry Armor, 1 Terran Vehicle Plating, ...)</li>
 <li>1: 15 (46 Unknown Upgrade46, 47 Argus Jewel (Corsair +50), ...)</li>
 </ul>
 <h3 id="unknown6">Unknown6</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x6558C0 (entries 0 to 60) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>DatReqs Index: intended to be set internally by the game, and should be left as 65535.</p>
 <ul>
 <li>Raw value: a number.</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game writes this field itself: it is the start of the upgrade's rule list (the requirements). 65535 makes the game find the start the first time that it checks the upgrade. 0 means no rules: then the upgrade cannot be started.</li>
 <li>The game has no rule list for the upgrades 18, 45, 46, 48, 50 and 55 to 59. So it always refuses their research, whatever their upgrades.dat data. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> all default entries have 65535.</p>
 <h2 id="hardcoded-behavior-by-upgrade">Hardcoded behavior by upgrade</h2>
 <p>The game's code treats the upgrades below differently from the others. No upgrades.dat value can give these behaviors to another upgrade, or take them away. A link is a behavior that more than one upgrade has: its full explanation and the list of all its upgrades are under <a href="#behaviors">Behaviors</a>.</p>

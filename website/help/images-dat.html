@@ -2,89 +2,85 @@
 <p>images.dat has one entry for each image (999 entries). An image is a graphic with its animation. A sprite (<a href="sprites-dat.html#image-file">sprites.dat</a>) has one image first and can add more (for example a shadow or an attack's flash).</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1) (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</p>
 <h3 id="grp-file">GRP file</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x668AA0 (entries 0 to 998) &middot; StarCraft: Remastered: read only (a write has no effect)</p></blockquote>
 <p>Images.tbl string index defining the GRP path and filename for the image's graphic, in the MPQ unit\ directory.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
 <li>Raw value: an images.tbl string.</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 <li>Valid values: 1 to the last string of images.tbl. The game loads each file one time, when the program starts. Images with the same value share one loaded file.</li>
 <li>Special values: 0 is no file: the image has no frames. In patch 1.17, the game then reads the frame count of the lowest image with 0 from a file that it did not load, so a crash at start-up is likely. <em>Needs a game test.</em></li>
 <li>A bad value: a string number past the end of images.tbl gives an empty name (the file <code>unit\</code>).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>For a selection circle (561 to 570), half the height of the first frame sets the place of the health bar. See <a href="#selection-circle">Selection Circle</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is read-only: a map cannot change it.</p>
 <h3 id="gfx-turns">Gfx turns</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x66E860 (entries 0 to 998) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Darkened Fantasies name: Graphic Turns.</p>
 <p>If set, the image's frame index will vary between 0-16 depending on the direction the image is facing, as decided by the parent entity's facing angle or some other means. The image will also be mirrored when facing to the left.</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only bit 0 (0 or 1).</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 840 (2 Scourge Birth, 3 Scourge Death, ...)</li>
 <li>1: 159 (0 Scourge, 1 Scourge Shadow, ...)</li>
 </ul>
 <h3 id="clickable">Clickable</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x66C150 (entries 0 to 998) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Allows the image to trigger mouse interaction if it is part of a selectable entity, when the mouse cursor is within the visible boundary of the image's current GRP frame.</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only bit 0 (0 or 1). It is the click test of the sprite.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 821 (1 Scourge Shadow, 3 Scourge Death, ...)</li>
 <li>1: 178 (0 Scourge, 2 Scourge Birth, ...)</li>
 </ul>
 <h3 id="use-full-iscript">Use full iscript</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x66D4D8 (entries 0 to 998) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>If not set, the image is restricted to playing the Init and Death animation only. The main use case for this is for image overlays that should not follow the main graphic's animations.</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only bit 0. With 0, the image runs only the animations 0 and 1 (Init and Death): the game ignores the other animations.</li>
 <li>With 1, the game does not check that the image script has each animation that the game asks for. For a missing animation, the game runs other script data. With the default iscript.bin, this data makes sprite 0 (<a href="sprites-dat.html#000-ash">2/38 Ash</a>) 124 pixels above the unit. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 749 (1 Scourge Shadow, 3 Scourge Death, ...)</li>
 <li>1: 250 (0 Scourge, 2 Scourge Birth, ...)</li>
 </ul>
 <h3 id="draw-if-cloaked">Draw if cloaked</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x667718 (entries 0 to 998) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>If set, the image will have the cloaking animation and remapping applied to it, when the image's entity is made to cloak. Otherwise, the image will simply disappear.</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0. An image with 0 is hidden when the unit cloaks, and shown again when it decloaks.</li>
 <li>When a cloaked unit makes a new overlay, the overlay is hidden if its value is 0. If it is not 0 and the overlay's Draw function is 0, the overlay gets the draw function of the main image, but only when that is a cloaking draw function (2 to 7).</li>
 <li>When a unit is cloaked, the image script commands sprul and spruluselo make no sprite if the new sprite's main image has 0.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 149 (1 Scourge Shadow, 6 Broodling Shadow, ...)</li>
 <li>1: 850 (0 Scourge, 2 Scourge Birth, ...)</li>
 </ul>
 <h3 id="draw-function">Draw function</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x669E28 (entries 0 to 998) &middot; StarCraft: Remastered: read and write, with limits (see EUD)</p></blockquote>
 <p>How the image's graphic is drawn on screen.</p>
 <table>
 <tr><th>Value</th><th>Draw function</th><th>Description</th><th>The game</th></tr>
@@ -109,17 +105,16 @@
 </table>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: 0 to 17 (18 functions). The game reads the value only when it makes an image.</li>
 <li>Special values: 11 uses the image's color data as its unit, and an image that the game makes from images.dat has 0 there. In StarCraft: Remastered, the game crashes when it makes a unit with such an image.</li>
 <li>Special values: 17 moves the flash from step 48 to step 63, one step each 3 frames. Then the image plays its Death animation (1). In StarCraft: Remastered, the game crashes when a unit with such an image stays for about 2 seconds or more.</li>
 <li>A bad value: in patch 1.17, 18 or more makes the game take its update and draw functions from past the end of its two lists of 18 functions, so it calls a wrong address. <em>Needs a game test.</em></li>
+<li><strong>EUD:</strong> Only to a value from 0 to 17. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 18 or more.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Cloaking changes only the draw functions 0 to 7. Cloak acts on 0, 4 and 7; Decloak on 2, 3, 5 and 6. When the game hides a cloaked unit from detection, it takes 3 from 5 to 7. When it shows a cloaked unit, it adds 3 to 2 to 4 and changes 0 to 6. For a burrowed unit, the show sets 2 to 7 back to 0.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD), only to a value from 0 to 17. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 18 or more.</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 546 (0 Scourge, 2 Scourge Birth, ...)</li>
@@ -134,6 +129,7 @@
 <li>17: 26 (115 Carrier Warp Flash, 121 Shuttle Warp Flash, ...)</li>
 </ul>
 <h3 id="remapping">Remapping</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x669A40 (entries 0 to 998) &middot; StarCraft: Remastered: read and write</p></blockquote>
 <p>Darkened Fantasies name: Color Shift.</p>
 <p>The color look-up table used when <a href="#draw-function">Draw function</a> is set to Use Remapping.</p>
 <table>
@@ -149,7 +145,6 @@
 </table>
 <ul>
 <li>Raw value: a choice. The form names the values 0 to 5.</li>
-<li>Type: u8 (0 to 255).</li>
 <li>Valid values: each of 1 to 7 is a light table of the tileset, the file <code>Tileset\&lt;tileset&gt;\&lt;name&gt;.pcx</code>.</li>
 <li>A bad value: when the game saves or loads a game, it reads light table (value - 1) with no range check, so 0 reads the 4 bytes before the list (patch 1.17). <em>Needs a game test.</em></li>
 </ul>
@@ -157,11 +152,10 @@
 <ul>
 <li><a href="#draw-function">Draw function</a> 9. In StarCraft: Remastered, Draw function 9 draws as Draw function 0, so this value changes no color.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads it only with the <a href="#draw-function">Draw function</a> 9, when it makes the image. The values 1 to 7 select the 7 light tables of the tileset. The game does not check the value: 8 or more give a wrong table address, so the image draws with wrong data or the game crashes. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 854 (0 Scourge, 1 Scourge Shadow, ...)</li>
@@ -172,34 +166,33 @@
 <li>5: 1 (581 Circle Marker2)</li>
 </ul>
 <h3 id="iscript-id">Iscript ID</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x66EC48 (entries 0 to 998) &middot; StarCraft: Remastered: read and write, with limits (see EUD)</p></blockquote>
 <p>Iscript ID within iscript.bin.</p>
 <ul>
 <li>Raw value: an iscript entry.</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 <li>A bad value: an ID that iscript.bin does not have stops the game with the error "script N does not exist" when the game makes an image with it.</li>
+<li><strong>EUD:</strong> Only to a value from 0 to 410. The game ignores a larger value.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
 <li>The script must have each animation that the game asks for. The game does not check an animation number against the script's header type (2 to 28 animations): for a missing animation, it reads other bytes as the start position, and 0 starts the script at the first byte of iscript.bin. The result can be wrong behavior or a crash. See <a href="iscript-bin.html#header-types">Header types</a>.</li>
 <li>Animations other than 0 (Init) and 1 (Death) play only when <a href="#use-full-iscript">Use full iscript</a> is 1.</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A unit whose flingy has the Movement control 2 gets its top speed from the Walking animation (11) of its main image: the game runs it 32 times and takes the average. See flingy.dat <a href="flingy-dat.html#movement-control">Movement control</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD), only to a value from 0 to 410. The game ignores a larger value.</p>
 <h3 id="shield-overlay">Shield overlay</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x66C538 (entries 0 to 998) &middot; StarCraft: Remastered: read only (a write has no effect)</p></blockquote>
 <p>Images.tbl string index defining the LO filename for the positioning of the shield hit overlay. Normally 0 for None, 2 for Medium, 133 for Small, and 184 for Large.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
 <li>Raw value: a file (an images.tbl string).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The field is the string index of a .lo file. The game reads the offsets from the file, with no check for a missing file. The shield hit image (424) is in the .lo frame for the unit's direction, at the entry for the direction of the hit.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is read-only: a map cannot change it.</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 416 (110 Zerg Building Rubble (Small), 111 Zerg Building Rubble (Large), ...)</li>
@@ -208,17 +201,16 @@
 <li>184: 2 (179 Nexus, 180 Nexus Warp Flash)</li>
 </ul>
 <h3 id="attack-overlay">Attack overlay</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x66B1B0 (entries 0 to 998) &middot; StarCraft: Remastered: read only (a write has no effect)</p></blockquote>
 <p>Used for the Bunker attack overlay, and the iscript imgoluselo, imguluselo and sproluselo opcodes for various attack or casting effects.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
 <li>Raw value: a file (an images.tbl string).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The field is the string index of a .lo file. A unit that fires from a bunker makes its flash at the Attack overlay offset of the bunker's main image (8 directions).</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is read-only: a map cannot change it.</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 986 (0 Scourge, 1 Scourge Shadow, ...)</li>
@@ -234,44 +226,41 @@
 <li>874: 1 (926 Dark Archon Being)</li>
 </ul>
 <h3 id="damage-overlay">Damage overlay</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x66A210 (entries 0 to 998) &middot; StarCraft: Remastered: read only (a write has no effect)</p></blockquote>
 <p>Used for the flames and blood on damaged buildings.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
 <li>Raw value: a file (an images.tbl string).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>0 means no damage flames. Another value names the .lo file of the flames: the count of places is 2 x the offsets in the first frame that are not (127, 127), at most 22. See <a href="#damage-flame">Damage Flame</a>.</li>
 <li>When the file has no usable offset, the game divides by zero and can crash.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is read-only: a map cannot change it.</p>
 <h3 id="special-overlay">Special overlay</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x667B00 (entries 0 to 998) &middot; StarCraft: Remastered: read only (a write has no effect)</p></blockquote>
 <p>Used for the position of carried resources/powerups on workers, the iscript creategasoverlays opcode, as well as the imgoluselo, imguluselo and sproluselo opcodes for subunit placement.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
 <li>Raw value: a file (an images.tbl string).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A turret (units.dat Subunit 1) gets its place from entry 0 of the Special overlay of the base unit's main image: when the unit is made, at each frame of the base unit's move update while it is completed, and when its graphics change.</li>
 <li>A carried item or resource is at this offset of the carrier's main image. See <a href="#carried-item">Carried Item</a>.</li>
 <li>The geyser smoke (430 to 439) uses the Special overlay of the image that runs the script.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is read-only: a map cannot change it.</p>
 <h3 id="landing-dust-overlay">Landing dust overlay</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x666778 (entries 0 to 998) &middot; StarCraft: Remastered: read only (a write has no effect)</p></blockquote>
 <p>Used for the landing and liftoff smoke puffs.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
 <li>Raw value: a file (an images.tbl string).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests the value for 0: a building that lands makes dust only when its main image has a value that is not 0. The dust is sprites.dat 323 to 331: see the <a href="sprites-dat.html#323-to-331-building-dust">building dust</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is read-only: a map cannot change it.</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 987 (0 Scourge, 1 Scourge Shadow, ...)</li>
@@ -287,18 +276,17 @@
 <li>357: 1 (322 Engineering Bay)</li>
 </ul>
 <h3 id="lift-off-overlay">Lift-off overlay</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x66D8C0 (entries 0 to 998) &middot; StarCraft: Remastered: read only (a write has no effect)</p></blockquote>
 <p>Darkened Fantasies name: Liftoff Dust Overlay. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <p>Used for the landing and liftoff smoke puffs.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
 <li>Raw value: a file (an images.tbl string).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests the value for 0: a building that lifts off makes dust only when its main image has a value that is not 0. The dust is sprites.dat 323 to 331: see the <a href="sprites-dat.html#323-to-331-building-dust">building dust</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is read-only: a map cannot change it.</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 989 (0 Scourge, 1 Scourge Shadow, ...)</li>

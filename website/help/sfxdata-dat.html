@@ -2,32 +2,31 @@
 <p>sfxdata.dat has one entry for each sound (1144 entries), for example a unit's answer when you select it. Other .dat files use these entries: for example, the sounds of a unit in <a href="units-dat.html#ready-sound">units.dat</a>.</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="sound-file">Sound File</h3>
+<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x68DAA0 (entries 0 to 1143) &middot; StarCraft: Remastered: no EUD access (an access gives an error)</p></blockquote>
 <p>Sfxdata.tbl string index for the WAV path and filename, in the MPQ <code>sound\</code> directory. The value 0 gives the sound no file.</p>
 <p>The game loads a sound when it plays the sound for the first time. A sound with the Preload flag (see <a href="#flags">Flags</a>) loads before the map's code starts. Thus a change to the file of such a sound has no effect.</p>
 <ul>
 <li>Raw value: a sfxdata.tbl string (1 is the first string; 0: no file).</li>
-<li>Type: u32 (0 to 4,294,967,295).</li>
 <li>Valid values: 1 to the last string of sfxdata.tbl.</li>
 <li>A bad value: a string number past the end of sfxdata.tbl gives an empty name. The file <code>sound\</code> does not open, and the game plays nothing.</li>
 <li>A bad value: when the program starts, the game turns each string number other than 0 into a pointer to the name text. In StarCraft: Remastered, the field holds this pointer. In patch 1.17, a value that a map writes after the start is read as an address.</li>
+<li><strong>EUD:</strong> The field holds a pointer to the text in sfxdata.tbl. The sources do not agree whether a map can change it: one says that the game does not support EUD access to it; one says that a new value works for a sound that the game has not loaded yet. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>An empty name plays nothing. The file is "sound\" + the name.</li>
 <li>Entry 15 is the click sound of all buttons: the game loads it one time, and plays it with no priority or minimum volume test.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> The field holds a pointer to the text in sfxdata.tbl. The sources do not agree whether a map can change it: one says that the game does not support EUD access to it; one says that a new value works for a sound that the game has not loaded yet. <em>Needs a game test.</em></p>
 <h3 id="priority">Priority</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x68D628 (entries 0 to 1143) &middot; StarCraft: Remastered: no EUD access (an access gives an error)</p></blockquote>
 <p>When all sound channels are full, sounds with a higher priority value will not be preempted by those with a lower value.</p>
 <ul>
 <li>Raw value: a number (0 to 255).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A new sound takes one of 8 free places. When no place is free, it stops the playing sound with the lowest priority, if that priority is lower than its own.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 12 (0 None, 35 terran\SCV\EDrRep00.wav, ...)</li>
@@ -36,6 +35,7 @@
 <li>3: 1 (23 Misc\Transmission.wav)</li>
 </ul>
 <h3 id="flags">Flags</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x68C8C0 (entries 0 to 1143) &middot; StarCraft: Remastered: no EUD access (an access gives an error)</p></blockquote>
 <p>The sound's Properties flags:</p>
 <ul>
 <li>0x01 Permanently Loaded (the form: Preload): The sound will never be freed from memory. <strong>The game:</strong> The sound stays loaded and does not count in the memory of the sound cache. With sound on, the game loads it at the start of a game when its ID is in the <a href="#preload-range">Preload Range</a> of the console race.</li>
@@ -49,9 +49,7 @@
 <p>Our names "Unused (0x04)" and "Unused (0x08)" are not fully correct: the game uses these flags, but only for its own work. Do not set them. A set 0x08 flag makes the sound silent.</p>
 <ul>
 <li>Raw value: a set of 8 flags.</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 223 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
@@ -62,17 +60,16 @@
 <li>48: 18 (147 Zerg\Advisor\ZAdErr00.WAV, 148 Terran\Advisor\tAdErr00.WAV, ...)</li>
 </ul>
 <h3 id="length-adjust">Length Adjust</h3>
+<blockquote><p>u16 (0 to 65,535) &middot; address 0x68CD38 (entries 0 to 1143) &middot; StarCraft: Remastered: no EUD access (an access gives an error)</p></blockquote>
 <p>Portrait Duration: adjusts the speaking portrait time during transmissions (advisor alerts, building placement error, etc.), which is based on the sound length.</p>
 <ul>
 <li>Raw value: a signed 16-bit number (-32768 to 32767).</li>
-<li>Type: u16 (0 to 65,535).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads it only for a sound that starts a talking portrait. See <a href="#talking-portrait-sound">Talking Portrait Sound</a>.</li>
 <li>The portrait talks for the sound's length in whole seconds (the rest is dropped) + this value in milliseconds.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 1142 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
@@ -80,18 +77,17 @@
 <li>2: 1 (6 Misc\PBldgPlc.wav)</li>
 </ul>
 <h3 id="minimum-volume">Minimum Volume</h3>
+<blockquote><p>u8 (0 to 255) &middot; address 0x68C448 (entries 0 to 1143) &middot; StarCraft: Remastered: no EUD access (an access gives an error)</p></blockquote>
 <p>Defines the minimum volume percentage the sound will be played at when heard from a distance.</p>
 <p>Volume strength is 99 - (99 * dist / 512), with dist being the sum distance from both nearest X and Y screen borders when the sound origin is out of view (otherwise 0). The "Mute Unit Speech" trigger action divides the result by 5. If the final volume strength is 10 or lower, the sound will not play.</p>
 <ul>
 <li>Raw value: a percentage, an unsigned 8-bit number (0 to 255).</li>
-<li>Type: u8 (0 to 255).</li>
 </ul>
-<p><strong>Hardcoded in the game:</strong></p>
+<p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads it as unsigned (0 to 255), not signed.</li>
 <li>The volume is the largest of the requested volume, this value and the distance volume (99 on the screen). The sound plays only when the volume is more than 10.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 1132 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
