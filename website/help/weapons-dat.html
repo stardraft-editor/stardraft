@@ -52,15 +52,6 @@
 <li>The damage that each level of the <a href="#damage-upgrade">Damage upgrade</a> adds.</li>
 <li>A saved game keeps it, and a map's unit settings change it, as the <a href="#damage-amount">Damage amount</a>.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 27 (6 Spider Mines, 14 Fusion Cutter (Harvest), ...)</li>
-<li>1: 76 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>2: 11 (4 Fragmentation Grenade (Normal), 5 Fragmentation Grenade (Jim Raynor-Vulture), ...)</li>
-<li>3: 13 (11 Arclite Cannon (Normal), 12 Arclite Cannon (Edmund Duke), ...)</li>
-<li>5: 2 (27 Arclite Shock Cannon (Normal), 28 Arclite Shock Cannon (Edmund Duke))</li>
-<li>25: 1 (82 Scarab)</li>
-</ul>
 <h3 id="damage-upgrade">Damage upgrade</h3>
 <blockquote><p>Address: 0x6571D0 | EPD: 209819</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: <a href="upgrades-dat.html">upgrades.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
@@ -79,11 +70,6 @@
 <li>The status panel shows Damage amount x Damage factor. But it always shows x2 for units 10 Gui Montag, 32 Firebat, 65 Zealot and 77 Fenix (Zealot), and x1 for unit 58 Valkyrie, whatever this value is. This changes only the panel.</li>
 <li>The computer AI uses the value as the count of hits for each shot when it calculates strength.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>1: 122 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>2: 8 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
-</ul>
 <h3 id="weapon-type">Weapon type</h3>
 <blockquote><p>Address: 0x657258 | EPD: 209853</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: a choice: independent, explosive, concussive, normal or ignore armor.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>The damage type of the weapon.</p>
@@ -98,14 +84,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value is the column in the damage-for-size table. The values 1, 2 and 3 are different only in that table.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0 Independent: 9 (56 Parasite, 57 Spawn Broodlings, ...)</li>
-<li>1 Explosive: 33 (6 Spider Mines, 8 Hellfire Missile Pack (Normal), ...)</li>
-<li>2 Concussive: 14 (2 C-10 Concussion Rifle (Normal), 3 C-10 Concussion Rifle (Sarah Kerrigan), ...)</li>
-<li>3 Normal: 69 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>4 Ignore Armor: 5 (34 Irradiate, 84 Psi Storm, ...)</li>
 </ul>
 <h3 id="explosion-type">Explosion type</h3>
 <blockquote><p>Address: 0x6566F8 | EPD: 209125</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: a choice (the form names each one).</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -174,11 +152,6 @@
 <li>The value 0 means no minimum range. A target nearer than the value is out of range.</li>
 <li>The computer AI and the search for targets use it too.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 128 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>64: 2 (27 Arclite Shock Cannon (Normal), 28 Arclite Shock Cannon (Edmund Duke))</li>
-</ul>
 <h3 id="maximum-range">Maximum range</h3>
 <blockquote><p>Address: 0x657470 | EPD: 209987</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 130 entries</p><p>Stores: pixels. A Marine's weapon has 128 (4 tiles).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Maximum range, in pixels, at which the weapon may be used.</p>
@@ -205,19 +178,6 @@
 <li>The Explosion type 8 (EMP Shockwave) always uses the value of weapon 33, whatever weapon fires it.</li>
 <li>A Scarab explodes when it is nearer to its target than half the Inner splash range of its ground weapon.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 112 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>3: 2 (70 Psionic Shockwave (Normal), 71 Psionic Shockwave (Tassadar/Zeratul Archon))</li>
-<li>5: 2 (100 Neutron Flare, 103 Halo Rockets)</li>
-<li>10: 4 (27 Arclite Shock Cannon (Normal), 28 Arclite Shock Cannon (Edmund Duke), ...)</li>
-<li>15: 3 (25 Flame Thrower (Normal), 26 Flame Thrower (Gui Montag), ...)</li>
-<li>20: 3 (54 Suicide (Infested Terran), 82 Scarab, ...)</li>
-<li>48: 1 (84 Psi Storm)</li>
-<li>50: 1 (6 Spider Mines)</li>
-<li>64: 1 (33 EMP Shockwave)</li>
-<li>128: 1 (31 Nuclear Missile)</li>
-</ul>
 <h3 id="medium-splash-range">Medium splash range</h3>
 <blockquote><p>Address: 0x6570C8 | EPD: 209753</p><p>Size: 2 bytes (u16, 0 to 65,535) x 130 entries</p><p>Stores: pixels.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Radii in pixels where weapons of "splash" type will deal decreasing amount of damage to units found within. Inner Splash deals 100% damage, Middle Splash (the form calls it Medium splash range) deals 50% damage, and Outer Splash deals 25% damage.</p>
@@ -227,19 +187,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The radius of half damage in a splash. Weapon 109 (Subterranean Spines) does not use it with its splash.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 112 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>15: 2 (70 Psionic Shockwave (Normal), 71 Psionic Shockwave (Tassadar/Zeratul Archon))</li>
-<li>20: 6 (25 Flame Thrower (Normal), 26 Flame Thrower (Gui Montag), ...)</li>
-<li>25: 2 (27 Arclite Shock Cannon (Normal), 28 Arclite Shock Cannon (Edmund Duke))</li>
-<li>40: 2 (54 Suicide (Infested Terran), 82 Scarab)</li>
-<li>48: 1 (84 Psi Storm)</li>
-<li>50: 2 (100 Neutron Flare, 103 Halo Rockets)</li>
-<li>64: 1 (33 EMP Shockwave)</li>
-<li>75: 1 (6 Spider Mines)</li>
-<li>192: 1 (31 Nuclear Missile)</li>
 </ul>
 <h3 id="outer-splash-range">Outer splash range</h3>
 <blockquote><p>Address: 0x657780 | EPD: 210183</p><p>Size: 2 bytes (u16, 0 to 65,535) x 130 entries</p><p>Stores: pixels.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -252,19 +199,6 @@
 <li>The radius of quarter damage in a splash. The game looks for the units of a splash only in a square around the hit, with this distance on each side. For weapon <a href="#109-subterranean-spines">109 Subterranean Spines</a>, the units take damage only inside the Inner splash range, and only inside this square.</li>
 <li>The value of weapon 54 is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever its own weapon is. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell.">Fixed Spell Weapon</a>.</li>
 <li>Computer AI: the AI does not read this field. When it looks for a group of targets for Plague or Psionic Storm, it uses a fixed distance of 96 pixels.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 112 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>20: 1 (109 Subterranean Spines)</li>
-<li>25: 3 (25 Flame Thrower (Normal), 26 Flame Thrower (Gui Montag), ...)</li>
-<li>30: 4 (50 Venom (Unused-Defiler), 51 Venom (Unused-Defiler Hero), ...)</li>
-<li>40: 2 (27 Arclite Shock Cannon (Normal), 28 Arclite Shock Cannon (Edmund Duke))</li>
-<li>48: 1 (84 Psi Storm)</li>
-<li>60: 2 (54 Suicide (Infested Terran), 82 Scarab)</li>
-<li>64: 1 (33 EMP Shockwave)</li>
-<li>100: 3 (6 Spider Mines, 100 Neutron Flare, ...)</li>
-<li>256: 1 (31 Nuclear Missile)</li>
 </ul>
 <h3 id="target-flags">Target flags</h3>
 <blockquote><p>Address: 0x657998 | EPD: 210317</p><p>Size: 2 bytes (u16, 0 to 65,535) x 130 entries</p><p>Stores: a set of flags.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -291,18 +225,6 @@
 <li>The flags of weapon 34 also decide if Irradiate stays on a unit that is moved or loaded: when they do not allow the unit, the Irradiate stops.</li>
 <li>Computer AI: the AI picks the targets of a spell with the flags of the spell's weapon. See <a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.">AI Target Weapon</a>.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each flag:</p>
-<ul>
-<li>0x1: 74 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>0x2: 105 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>0x4: 1 (32 Lockdown)</li>
-<li>0x8: 1 (61 Consume)</li>
-<li>0x10: 6 (6 Spider Mines, 32 Lockdown, ...)</li>
-<li>0x20: 1 (57 Spawn Broodlings)</li>
-<li>0x40: 10 (33 EMP Shockwave, 34 Irradiate, ...)</li>
-<li>0x80: 1 (57 Spawn Broodlings)</li>
-<li>0x100: 1 (61 Consume)</li>
-</ul>
 <h3 id="attack-angle">Attack angle</h3>
 <blockquote><p>Address: 0x656990 | EPD: 209291</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: 1/256 of a full turn.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Widest angle from which a weapon may be used, where 0 is directly in front, and 128+ is all-around.</p>
@@ -312,15 +234,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A unit cannot fire when the difference between its facing and the direction to the target is more than this value.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 1 (109 Subterranean Spines)</li>
-<li>16: 105 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>32: 9 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
-<li>64: 3 (4 Fragmentation Grenade (Normal), 5 Fragmentation Grenade (Jim Raynor-Vulture), ...)</li>
-<li>96: 1 (94 Dual Photon Blasters (Unused))</li>
-<li>128: 11 (6 Spider Mines, 52 Seeker Spores, ...)</li>
 </ul>
 <h2 id="the-missile">The missile</h2>
 <h3 id="graphics">Graphics</h3>
@@ -358,19 +271,6 @@
 <li>With the values other than 2 and 4, the bullet starts at the attacker, moved by the <a href="#forward-offset">Forward offset</a> and the <a href="#upward-offset">Upward offset</a>. The image script command <code>useweapon</code> always makes the bullet at the target place, with no offset and no target check.</li>
 <li>Computer AI: the AI casts Dark Swarm on an enemy that attacks a ground unit (with no subunit) of the AI or of an ally, when that unit's ground weapon has the value 5. The ground weapon of the enemy (or of its turret) must have the value 0, 1, 2, 4 or 7 (not 3, 5 or 6). The enemy must also have no chance to miss that unit (for example, the enemy is not on lower ground than that unit).</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0 Fly & don't follow: 23 (4 Fragmentation Grenade (Normal), 5 Fragmentation Grenade (Jim Raynor-Vulture), ...)</li>
-<li>1 Fly & follow: 23 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
-<li>2 Appear on target unit: 54 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>3 Persist on target site: 1 (84 Psi Storm)</li>
-<li>4 Appear on target site: 1 (60 Plague)</li>
-<li>5 Appear on attacker: 23 (6 Spider Mines, 14 Fusion Cutter (Harvest), ...)</li>
-<li>6 Attack & Self-Destruct: 1 (55 Suicide (Scourge))</li>
-<li>7 Bounce: 2 (48 Glave Wurm (Normal), 49 Glave Wurm (Kukulza-Mutalisk))</li>
-<li>8 Attack 3x3 Area: 1 (103 Halo Rockets)</li>
-<li>9 Go to max range: 1 (109 Subterranean Spines)</li>
-</ul>
 <h3 id="remove-after">Remove after</h3>
 <blockquote><p>Address: 0x657040 | EPD: 209719</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: frames.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Lifetime of the bullet in logical frames, until which it will explode if it hasn't hit its target (the source calls it Removal Timer).</p>
@@ -380,12 +280,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>When the time ends, the bullet stops its flight and runs its hit (image script animation 1, Death) at its place, as when it reaches its target. A bullet that leaves the map ends at once. With the <a href="#weapon-behavior">Weapon behavior</a> 3, the bullet deals its damage each 7 frames while the time counts down. The behaviors 2, 4, 5, 6 and 7 do not use the time.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>30: 7 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
-<li>60: 5 (48 Glave Wurm (Normal), 49 Glave Wurm (Kukulza-Mutalisk), ...)</li>
-<li>255: 118 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
 </ul>
 <h3 id="launch-spin">Launch spin</h3>
 <blockquote><p>Address: 0x657888 | EPD: 210249</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: 1/256 of a full turn.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -397,11 +291,6 @@
 <ul>
 <li>The value 0 gives no turn. Another value turns the new bullet by this amount, to the left or to the right. When the same attacker made the last turned bullet, the side changes; else the game picks the side at random.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 122 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>64: 8 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
-</ul>
 <h3 id="forward-offset">Forward offset</h3>
 <blockquote><p>Address: 0x657910 | EPD: 210283</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: pixels.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Distance ahead of the unit, in pixels, at which the bullet will be created.</p>
@@ -410,27 +299,12 @@
 <li>The game uses it only when the <a href="#weapon-behavior">Weapon behavior</a> is not 2 or 4.</li>
 <li>The image script command attkshiftproj writes this field of the unit's ground weapon each time it runs. So a weapon that such a script uses loses its .dat value.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 90 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>5: 12 (8 Hellfire Missile Pack (Normal), 10 Hellfire Missile Pack (Alan Schezar), ...)</li>
-<li>10: 3 (14 Fusion Cutter (Harvest), 29 Longbolt Missiles, ...)</li>
-<li>20: 12 (4 Fragmentation Grenade (Normal), 5 Fragmentation Grenade (Jim Raynor-Vulture), ...)</li>
-<li>25: 4 (32 Lockdown, 33 EMP Shockwave, ...)</li>
-<li>45: 3 (16 Burst Lasers (Normal), 18 Burst Lasers (Tom Kazansky), ...)</li>
-<li>75: 6 (19 ATS Laser Battery (Normal), 20 ATA Laser Battery (Normal), ...)</li>
-</ul>
 <h3 id="upward-offset">Upward offset</h3>
 <blockquote><p>Address: 0x656C20 | EPD: 209455</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: pixels.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Distance above/below the unit, in pixels, at which the bullet will be created (the source calls it Vertical Offset).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game uses it only when the <a href="#weapon-behavior">Weapon behavior</a> is not 2 or 4.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 127 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>20: 3 (29 Longbolt Missiles, 80 STS Photon Cannon, ...)</li>
 </ul>
 <h3 id="unused">Unused</h3>
 <blockquote><p>Address: 0x6573E8 | EPD: 209953</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -446,14 +320,6 @@
 <h3 id="target-error-message">Target error message</h3>
 <blockquote><p>Address: 0x656568 | EPD: 209025</p><p>Size: 2 bytes (u16, 0 to 65,535) x 130 entries</p><p>Stores: a stat_txt.tbl string.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Stat_txt.tbl string index for the error message shown when used on an invalid target.</p>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>879: 125 (0 Gauss Rifle (Normal), 1 Gauss Rifle (Jim Raynor-Marine), ...)</li>
-<li>881: 1 (32 Lockdown)</li>
-<li>885: 1 (56 Parasite)</li>
-<li>886: 1 (57 Spawn Broodlings)</li>
-<li>1328: 2 (108 Maelstrom, 109 Subterranean Spines)</li>
-</ul>
 <h3 id="icon">Icon</h3>
 <blockquote><p>Address: 0x656780 | EPD: 209159</p><p>Size: 2 bytes (u16, 0 to 65,535) x 130 entries</p><p>Stores: an icon (cmdicons.grp frame).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Frame index within cmdicons.grp for the weapon's icon in the console unit status area.</p>

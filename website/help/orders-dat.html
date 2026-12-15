@@ -42,11 +42,6 @@
 <li>Not 0: the order is an attack on its target. The game checks the target with the target flags of the <a href="#targeting">Targeting</a> weapon. When the target becomes an ally, the unit drops it. When the computer AI picks a target for the unit, it counts the order's target as one candidate. The AI's harass list skips the unit.</li>
 <li>0: the game checks the target with the technology of the <a href="#energy">Energy</a> field.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 162 (0 Die, 1 Stop, ...)</li>
-<li>1: 27 (5 Guard (Bunker), 8 Attack, ...)</li>
-</ul>
 <h3 id="can-be-interrupted">Can be interrupted</h3>
 <blockquote><p>Address: 0x665040 | EPD: 224055</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>If set, the order can be removed from the shift-key queue by another order.</p>
@@ -55,11 +50,6 @@
 <li>The game tests only 0 or not 0.</li>
 <li>0: when the order starts, the unit cannot be interrupted. It stays on the order, and a new order starts only when the next order is 0 (Die).</li>
 <li>Not 0: a new order can remove this order from the end of the queue.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 36 (0 Die, 15 Building Is Being Infested, ...)</li>
-<li>1: 153 (1 Stop, 2 Guard (Normal), ...)</li>
 </ul>
 <h3 id="can-be-queued">Can be queued</h3>
 <blockquote><p>Address: 0x665700 | EPD: 224487</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -70,11 +60,6 @@
 <li>When the unit's current order is 2, 3, 23, 93, 152 or 175, the command replaces that order and is not queued, whatever this value is. See <a href="#queue-replace" title="When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever Can be queued is.">Queue Replace</a>.</li>
 <li>A player's queued (Shift) command is refused when the unit already has 8 queued orders. The same limit applies when the computer AI puts an order in front of a unit's queue. Orders that the game gives itself have no such limit. See <a href="#highlight">Highlight</a>.</li>
 <li>When 90% of the game's order places are in use, the game also refuses a player's queued (Shift) command.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 135 (0 Die, 4 Guard (Subunit), ...)</li>
-<li>1: 54 (1 Stop, 2 Guard (Normal), ...)</li>
 </ul>
 <h3 id="targeting">Targeting</h3>
 <blockquote><p>Address: 0x665880 | EPD: 224583</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -136,11 +121,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game plays it only when a click spell starts. See <a href="#click-spell-order" title="The order casts a spell on a target.">Click Spell Order</a>. Other orders ignore it.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>7: 19 (113 Use Ability (Yamato Gun), 114 Use Ability  On Obscured (Yamato Gun), ...)</li>
-<li>28: 170 (0 Die, 1 Stop, ...)</li>
+<li>In the default orders.dat, the 19 spell orders have 7 (CastSpell) and all other orders have 28, a number past the last animation. The game reads the field only for spell orders, so 28 has no effect there.</li>
 </ul>
 <h3 id="highlight">Highlight</h3>
 <blockquote><p>Address: 0x664EC0 | EPD: 223959</p><p>Size: 2 bytes (u16, 0 to 65,535) x 189 entries</p><p>Stores: an icon (cmdicons.grp frame). 65535 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -179,22 +160,12 @@
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 179 (0 Die, 1 Stop, ...)</li>
-<li>1: 10 (37 Build Add-On, 38 Train (Normal), ...)</li>
-</ul>
 <h3 id="unknown3">Unknown3</h3>
 <blockquote><p>Address: 0x665A00 | EPD: 224679</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 3 (4 Guard (Subunit), 22 Attack (Subunit), ...)</li>
-<li>1: 186 (0 Die, 1 Stop, ...)</li>
 </ul>
 <h3 id="unknown4">Unknown4</h3>
 <blockquote><p>Address: 0x664A40 | EPD: 223671</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -205,22 +176,12 @@
 <li>The game tests only 0 or not 0. Not 0: the unit's turret (Subunit 1) gets the same order.</li>
 <li>When the order is the unit's own idle, Attack unit or Attack move order (units.dat), the turret always gets the matching order of its own unit type, whatever this value is.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 118 (0 Die, 6 Ignore (Normal), ...)</li>
-<li>1: 71 (1 Stop, 2 Guard (Normal), ...)</li>
-</ul>
 <h3 id="unknown5">Unknown5</h3>
 <blockquote><p>Address: 0x6657C0 | EPD: 224535</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 175 (0 Die, 6 Ignore (Normal), ...)</li>
-<li>1: 14 (1 Stop, 2 Guard (Normal), ...)</li>
 </ul>
 <h3 id="unknown7">Unknown7</h3>
 <blockquote><p>Address: 0x665100 | EPD: 224103</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -230,11 +191,6 @@
 <ul>
 <li>The game tests only 0 or not 0, and only for the first queued order. 0 sets the movement flag 0x20 for the move to the target; another value clears it.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 31 (1 Stop, 2 Guard (Normal), ...)</li>
-<li>1: 158 (0 Die, 4 Guard (Subunit), ...)</li>
-</ul>
 <h3 id="unknown9">Unknown9</h3>
 <blockquote><p>Address: 0x6651C0 | EPD: 224151</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Disabling Keeps Target.</p>
@@ -242,11 +198,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0. With 0, a unit that becomes disabled (Lockdown, Stasis Field, Maelstrom) loses its order target. With another value, it keeps the target.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 178 (0 Die, 1 Stop, ...)</li>
-<li>1: 11 (33 Is Building (SCV), 34 Repair Unit (SCV), ...)</li>
 </ul>
 <h3 id="unknown10">Unknown10</h3>
 <blockquote><p>Address: 0x6654C0 | EPD: 224343</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -256,11 +207,6 @@
 <ul>
 <li>The game reads it only when it calculates the target point of a command for the selected units. When the value is not 0 and a selected unit has bit 1 of its pathing flags, the game corrects the target point with the units' pathing. A right click always does this correction, whatever the value. <em>Needs a game test</em> for the exact effect.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 27 (12 Attack Ground (Unused), 40 Rally to Ground Tile, ...)</li>
-<li>1: 162 (0 Die, 1 Stop, ...)</li>
-</ul>
 <h3 id="unknown11">Unknown11</h3>
 <blockquote><p>Address: 0x664C80 | EPD: 223815</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Fleeable.</p>
@@ -269,22 +215,12 @@
 <ul>
 <li>The game tests only 0 or not 0. A unit that is attacked flees (Move, order 6) only when its order has a value that is not 0.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 176 (0 Die, 1 Stop, ...)</li>
-<li>1: 13 (2 Guard (Normal), 3 Guard (Player), ...)</li>
-</ul>
 <h3 id="unknown12">Unknown12</h3>
 <blockquote><p>Address: 0x664BC0 | EPD: 223767</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 107 (0 Die, 1 Stop, ...)</li>
-<li>1: 82 (6 Ignore (Normal), 7 Stop (Reaver), ...)</li>
 </ul>
 <h3 id="unknown17">Unknown17</h3>
 <blockquote><p>Address: 0x665580 | EPD: 224391</p><p>Size: 2 bytes (u16, 0 to 65,535) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -294,7 +230,6 @@
 <ul>
 <li>The game writes this field itself: it is the start of the order's requirements. 65535 makes the game find the start the first time that it checks the order. 0 means no requirements.</li>
 </ul>
-<p><strong>Default values:</strong> all default entries have 65535.</p>
 <h2 id="hardcoded-behavior-by-order">Hardcoded behavior by order</h2>
 <p>The game's code treats the orders below differently from the others. No orders.dat value can give these behaviors to another order, or take them away. A link is a behavior that more than one order has: its full explanation and the list of all its orders are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All orders also follow these ID rules: each order runs at a fixed speed, as an <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled).">Every-Frame Order</a> or a <a href="#9-frame-order" title="The order's code runs once every 9 frames.">9-Frame Order</a>. The game gives many orders by their ID in fixed cases (for example, after a building lands or when a worker returns cargo): a change of an orders.dat entry does not change which order the game gives. The value 189 (past the last order) means "no order" in the game's order tables.</p>

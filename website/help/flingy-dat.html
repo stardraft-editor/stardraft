@@ -73,18 +73,6 @@
 <li>The game divides by this value when the flingy must turn within 32 pixels of its next waypoint, with the <a href="#movement-control">Movement control</a> 0 or 1 (or above 2). The value 0 can then crash the game. The flingies with <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius.">Flingy Turn Growth</a> reach 0 after 255. <em>Needs a game test.</em></li>
 <li>Flingies 141 to 171 and 201 to 206 get +1 at each turn. See <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius.">Flingy Turn Growth</a>.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 115 (3 Guardian Cocoon, 6 Egg, ...)</li>
-<li>13: 9 (82 Siege Tank (Tank) Base, 83 Siege Tank (Tank) Turret, ...)</li>
-<li>14: 1 (199 Kakaru (Twilight))</li>
-<li>17: 2 (75 Goliath Base, 76 Goliath Turret)</li>
-<li>20: 12 (7 Guardian, 10 Larva, ...)</li>
-<li>27: 19 (1 Broodling, 4 Defiler, ...)</li>
-<li>30: 4 (43 Scout, 185 Devourer, ...)</li>
-<li>40: 36 (0 Scourge, 2 Infested Terran, ...)</li>
-<li>127: 11 (89 Spider Mine, 109 Nuclear Missile, ...)</li>
-</ul>
 <h3 id="movement-control">Movement control</h3>
 <blockquote><p>Address: 0x6C9858 | EPD: 326973</p><p>Size: 1 byte (u8, 0 to 255) x 209 entries</p><p>Stores: a choice (the form names each one).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Defines whether the entity will use Flingy physics or Iscript animation for movement. Iscript movement is achieved with the move opcode, which advances the entity by a specified amount of pixels. Flingy movement calculates the entity's velocity each frame based on the Top Speed, Acceleration, and Halt Distance.</p>
@@ -105,27 +93,12 @@
 <ul>
 <li>Only 0, 1 and 2 have code.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0 Accelerate / decelerate: 31 (0 Scourge, 5 Drone, ...)</li>
-<li>1 Accelerate / instant stop: 30 (17 Infested Command Center, 45 High Templar, ...)</li>
-<li>2 Iscript-controlled: 148 (1 Broodling, 2 Infested Terran, ...)</li>
-</ul>
 <h3 id="unused">Unused</h3>
 <blockquote><p>Address: 0x6CA240 | EPD: 327607</p><p>Size: 1 byte (u8, 0 to 255) x 209 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 15 (141 Fusion Cutter Hit, 142 Gauss Rifle Hit, ...)</li>
-<li>20: 2 (38 Archon Energy, 187 Dark Archon Energy)</li>
-<li>24: 5 (42 Probe, 43 Scout, ...)</li>
-<li>30: 14 (0 Scourge, 5 Drone, ...)</li>
-<li>60: 1 (41 Interceptor)</li>
-<li>127: 172 (1 Broodling, 2 Infested Terran, ...)</li>
 </ul>
 <h2 id="hardcoded-behavior-by-flingy">Hardcoded behavior by flingy</h2>
 <p>The game's code treats the flingies below differently from the others. No flingy.dat value can give these behaviors to another flingy, or take them away. A link is a behavior that more than one flingy has: its full explanation and the list of all its flingies are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>

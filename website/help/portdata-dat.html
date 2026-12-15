@@ -50,14 +50,6 @@
 <ul>
 <li>The talking clips do not use these values: they are random.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>85: 85 (0 tmarine\TMaFid0, 1 tghost\TGhFid0, ...)</li>
-<li>87: 1 (7 tSCV\TSCFid0)</li>
-<li>89: 1 (9 tvessel\TVeFid0)</li>
-<li>90: 1 (10 tdropshi\TDrFid0)</li>
-<li>100: 22 (58 Ukhad\NCrFid0, 75 NGasTank\NGTFid0, ...)</li>
-</ul>
 <h3 id="unknown1">Unknown1</h3>
 <blockquote><p>Address: 0x656038 | EPD: 208693</p><p>Size: 1 byte (u8, 0 to 255) x 220 entries</p><p>Stores: a number (0 to 255).</p><p>SC:R support: Not supported (an EUD access gives an error)</p></blockquote>
 <p>This field has Idle Change 2 and Idle Change 3 (see <a href="#smk-change">SMK Change</a>):</p>
@@ -69,11 +61,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The same as <a href="#smk-change">SMK Change</a>, for idle clips 2 and 3.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 23 (10 tdropshi\TDrFid0, 58 Ukhad\NCrFid0, ...)</li>
-<li>5: 87 (0 tmarine\TMaFid0, 1 tghost\TGhFid0, ...)</li>
 </ul>
 <h2 id="hardcoded-behavior-by-portrait">Hardcoded behavior by portrait</h2>
 <p>The game's code treats the portraits below differently from the others. No portdata.dat value can give these behaviors to another portrait, or take them away. A link is a behavior that more than one portrait has: its full explanation and the list of all its portraits are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>

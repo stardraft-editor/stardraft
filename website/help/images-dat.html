@@ -42,22 +42,12 @@
 <ul>
 <li>The game reads only bit 0 (0 or 1).</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 840 (2 Scourge Birth, 3 Scourge Death, ...)</li>
-<li>1: 159 (0 Scourge, 1 Scourge Shadow, ...)</li>
-</ul>
 <h3 id="clickable">Clickable</h3>
 <blockquote><p>Address: 0x66C150 | EPD: 231291</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Allows the image to trigger mouse interaction if it is part of a selectable entity, when the mouse cursor is within the visible boundary of the image's current GRP frame.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only bit 0 (0 or 1). It is the click test of the sprite.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 821 (1 Scourge Shadow, 3 Scourge Death, ...)</li>
-<li>1: 178 (0 Scourge, 2 Scourge Birth, ...)</li>
 </ul>
 <h3 id="use-full-iscript">Use full iscript</h3>
 <blockquote><p>Address: 0x66D4D8 | EPD: 232541</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
@@ -67,11 +57,6 @@
 <li>The game reads only bit 0. With 0, the image runs only the animations 0 and 1 (Init and Death): the game ignores the other animations.</li>
 <li>With 1, the game does not check that the image script has each animation that the game asks for. For a missing animation, the game runs other script data. With the default iscript.bin, this data makes sprite 0 (<a href="sprites-dat.html#000-ash">2/38 Ash</a>) 124 pixels above the unit. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 749 (1 Scourge Shadow, 3 Scourge Death, ...)</li>
-<li>1: 250 (0 Scourge, 2 Scourge Birth, ...)</li>
-</ul>
 <h3 id="draw-if-cloaked">Draw if cloaked</h3>
 <blockquote><p>Address: 0x667718 | EPD: 226541</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>If set, the image will have the cloaking animation and remapping applied to it, when the image's entity is made to cloak. Otherwise, the image will simply disappear.</p>
@@ -80,11 +65,6 @@
 <li>The game tests only 0 or not 0. An image with 0 is hidden when the unit cloaks, and shown again when it decloaks.</li>
 <li>When a cloaked unit makes a new overlay, the overlay is hidden if its value is 0. If it is not 0 and the overlay's Draw function is 0, the overlay gets the draw function of the main image, but only when that is a cloaking draw function (2 to 7).</li>
 <li>When a unit is cloaked, the image script commands sprul and spruluselo make no sprite if the new sprite's main image has 0.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 149 (1 Scourge Shadow, 6 Broodling Shadow, ...)</li>
-<li>1: 850 (0 Scourge, 2 Scourge Birth, ...)</li>
 </ul>
 <h3 id="draw-function">Draw function</h3>
 <blockquote><p>Address: 0x669E28 | EPD: 229041</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: a choice (the form names each one).</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
@@ -121,19 +101,6 @@
 <ul>
 <li>Cloaking changes only the draw functions 0 to 7. Cloak acts on 0, 4 and 7; Decloak on 2, 3, 5 and 6. When the game hides a cloaked unit from detection, it takes 3 from 5 to 7. When it shows a cloaked unit, it adds 3 to 2 to 4 and changes 0 to 6. For a burrowed unit, the show sets 2 to 7 back to 0.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 546 (0 Scourge, 2 Scourge Birth, ...)</li>
-<li>1: 28 (368 Recharge Shields (Small), 369 Recharge Shields (Medium), ...)</li>
-<li>8: 1 (555 EMP Shockwave Hit (Part1))</li>
-<li>9: 145 (10 Infested Terran Explosion, 114 Carrier Engines, ...)</li>
-<li>10: 230 (1 Scourge Shadow, 6 Broodling Shadow, ...)</li>
-<li>11: 1 (560 Circle Marker1)</li>
-<li>13: 20 (561 Selection Circle (22pixels), 562 Selection Circle (32pixels), ...)</li>
-<li>14: 1 (392 Flag)</li>
-<li>15: 1 (583 Circle Marker3)</li>
-<li>17: 26 (115 Carrier Warp Flash, 121 Shuttle Warp Flash, ...)</li>
-</ul>
 <h3 id="remapping">Remapping</h3>
 <blockquote><p>Address: 0x669A40 | EPD: 228791</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: a choice. The form names the values 0 to 5.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Color Shift.</p>
@@ -161,15 +128,6 @@
 <ul>
 <li>The game reads it only with the <a href="#draw-function">Draw function</a> 9, when it makes the image. The values 1 to 7 select the 7 light tables of the tileset. The game does not check the value: 8 or more give a wrong table address, so the image draws with wrong data or the game crashes. <em>Needs a game test.</em></li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 854 (0 Scourge, 1 Scourge Shadow, ...)</li>
-<li>1: 66 (220 Battlecruiser Engines, 225 Dropship Engines, ...)</li>
-<li>2: 13 (10 Infested Terran Explosion, 380 Irradiate (Small), ...)</li>
-<li>3: 50 (114 Carrier Engines, 120 Shuttle Engines, ...)</li>
-<li>4: 15 (213 Explosion1 (Small), 214 Explosion1 (Medium), ...)</li>
-<li>5: 1 (581 Circle Marker2)</li>
-</ul>
 <h3 id="iscript-id">Iscript ID</h3>
 <blockquote><p>Address: 0x66EC48 | EPD: 234041</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: an iscript entry.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
 <p>Iscript ID within iscript.bin.</p>
@@ -194,13 +152,6 @@
 <ul>
 <li>The field is the string index of a .lo file. The game reads the offsets from the file, with no check for a missing file. The shield hit image (424) is in the .lo frame for the unit's direction, at the entry for the direction of the hit.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 416 (110 Zerg Building Rubble (Small), 111 Zerg Building Rubble (Large), ...)</li>
-<li>2: 571 (0 Scourge, 1 Scourge Shadow, ...)</li>
-<li>133: 10 (116 Interceptor, 122 Dragoon, ...)</li>
-<li>184: 2 (179 Nexus, 180 Nexus Warp Flash)</li>
-</ul>
 <h3 id="attack-overlay">Attack overlay</h3>
 <blockquote><p>Address: 0x66B1B0 | EPD: 230291</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
 <p>Used for the Bunker attack overlay, and the iscript imgoluselo, imguluselo and sproluselo opcodes for various attack or casting effects.</p>
@@ -208,20 +159,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The field is the string index of a .lo file. A unit that fires from a bunker makes its flash at the Attack overlay offset of the bunker's main image (8 directions).</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 986 (0 Scourge, 1 Scourge Shadow, ...)</li>
-<li>15: 1 (13 Defiler)</li>
-<li>19: 1 (17 Drone)</li>
-<li>28: 2 (25 Guardian, 915 Devourer)</li>
-<li>31: 2 (29 Hydralisk, 921 Lurker)</li>
-<li>41: 1 (38 Mutalisk)</li>
-<li>146: 1 (135 Archon Being)</li>
-<li>223: 1 (218 Battlecruiser)</li>
-<li>328: 1 (304 Bunker)</li>
-<li>709: 2 (740 Wall Flame Trap, 741 Wall Flame Trap2)</li>
-<li>874: 1 (926 Dark Archon Being)</li>
 </ul>
 <h3 id="damage-overlay">Damage overlay</h3>
 <blockquote><p>Address: 0x66A210 | EPD: 229291</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
@@ -250,20 +187,6 @@
 <ul>
 <li>The game tests the value for 0: a building that lands makes dust only when its main image has a value that is not 0. The dust is sprites.dat 323 to 331: see the <a href="sprites-dat.html#323-to-331-building-dust">building dust</a>.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 987 (0 Scourge, 1 Scourge Shadow, ...)</li>
-<li>4: 1 (2 Scourge Birth)</li>
-<li>57: 1 (56 Zergling Birth)</li>
-<li>67: 2 (63 Infested Command Center, 275 Command Center)</li>
-<li>229: 2 (223 Dropship, 939 Valkyrie)</li>
-<li>268: 1 (260 Science Vessel (Base))</li>
-<li>278: 1 (266 Barracks)</li>
-<li>303: 1 (285 Factory)</li>
-<li>338: 1 (309 Science Facility)</li>
-<li>351: 1 (319 Starport)</li>
-<li>357: 1 (322 Engineering Bay)</li>
-</ul>
 <h3 id="lift-off-overlay">Lift-off overlay</h3>
 <blockquote><p>Address: 0x66D8C0 | EPD: 232791</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
 <p>Darkened Fantasies name: Liftoff Dust Overlay. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
@@ -272,18 +195,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests the value for 0: a building that lifts off makes dust only when its main image has a value that is not 0. The dust is sprites.dat 323 to 331: see the <a href="sprites-dat.html#323-to-331-building-dust">building dust</a>.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 989 (0 Scourge, 1 Scourge Shadow, ...)</li>
-<li>68: 2 (63 Infested Command Center, 275 Command Center)</li>
-<li>230: 2 (223 Dropship, 939 Valkyrie)</li>
-<li>269: 1 (260 Science Vessel (Base))</li>
-<li>279: 1 (266 Barracks)</li>
-<li>304: 1 (285 Factory)</li>
-<li>339: 1 (309 Science Facility)</li>
-<li>352: 1 (319 Starport)</li>
-<li>358: 1 (322 Engineering Bay)</li>
 </ul>
 <h2 id="hardcoded-behavior-by-image">Hardcoded behavior by image</h2>
 <p>The game's code treats the images below differently from the others. No images.dat value can give these behaviors to another image, or take them away. A link is a behavior that more than one image has: its full explanation and the list of all its images are under <a href="#behaviors">Behaviors</a>.</p>

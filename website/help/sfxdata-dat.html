@@ -33,13 +33,6 @@
 <ul>
 <li>A new sound takes one of 8 free places. When no place is free, it stops the playing sound with the lowest priority, if that priority is lower than its own.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 12 (0 None, 35 terran\SCV\EDrRep00.wav, ...)</li>
-<li>1: 986 (1 Zerg\Drone\ZDrErr00.WAV, 2 Misc\Buzz.wav, ...)</li>
-<li>2: 145 (4 Misc\ZBldgPlc.wav, 5 Misc\TBldgPlc.wav, ...)</li>
-<li>3: 1 (23 Misc\Transmission.wav)</li>
-</ul>
 <h3 id="flags">Flags</h3>
 <blockquote><p>Address: 0x68C8C0 | EPD: 264535</p><p>Size: 1 byte (u8, 0 to 255) x 1144 entries</p><p>Stores: a set of 8 flags.</p><p>SC:R support: Not supported (an EUD access gives an error)</p></blockquote>
 <p>The sound's Properties flags:</p>
@@ -53,15 +46,6 @@
 <li>0x40 and 0x80 (the form: Unused (0x40), Unused (0x80)): the game does not use these flags.</li>
 </ul>
 <p>Our names "Unused (0x04)" and "Unused (0x08)" are not fully correct: the game uses these flags, but only for its own work. Do not set them. A set 0x08 flag makes the sound silent.</p>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 223 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
-<li>1: 13 (4 Misc\ZBldgPlc.wav, 5 Misc\TBldgPlc.wav, ...)</li>
-<li>16: 9 (35 terran\SCV\EDrRep00.wav, 36 terran\SCV\EDrRep01.wav, ...)</li>
-<li>32: 38 (24 Misc\Door\Door1Opn.wav, 25 Misc\Door\Door1Cls.wav, ...)</li>
-<li>34: 843 (46 Misc\CRITTERS\JCrWht00.wav, 47 Misc\CRITTERS\JCrWht01.wav, ...)</li>
-<li>48: 18 (147 Zerg\Advisor\ZAdErr00.WAV, 148 Terran\Advisor\tAdErr00.WAV, ...)</li>
-</ul>
 <h3 id="length-adjust">Length Adjust</h3>
 <blockquote><p>Address: 0x68CD38 | EPD: 264821</p><p>Size: 2 bytes (u16, 0 to 65,535) x 1144 entries</p><p>Stores: a signed 16-bit number (-32768 to 32767).</p><p>SC:R support: Not supported (an EUD access gives an error)</p></blockquote>
 <p>Portrait Duration: adjusts the speaking portrait time during transmissions (advisor alerts, building placement error, etc.), which is based on the sound length.</p>
@@ -69,12 +53,6 @@
 <ul>
 <li>The game reads it only for a sound that starts a talking portrait. See <a href="#talking-portrait-sound" title="The sound starts a talking portrait.">Talking Portrait Sound</a>.</li>
 <li>The portrait talks for the sound's length in whole seconds (the rest is dropped) + this value in milliseconds.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 1142 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
-<li>1: 1 (5 Misc\TBldgPlc.wav)</li>
-<li>2: 1 (6 Misc\PBldgPlc.wav)</li>
 </ul>
 <h3 id="minimum-volume">Minimum Volume</h3>
 <blockquote><p>Address: 0x68C448 | EPD: 264249</p><p>Size: 1 byte (u8, 0 to 255) x 1144 entries</p><p>Stores: a percentage, an unsigned 8-bit number (0 to 255).</p><p>SC:R support: Not supported (an EUD access gives an error)</p></blockquote>
@@ -84,16 +62,6 @@
 <ul>
 <li>The game reads it as unsigned (0 to 255), not signed.</li>
 <li>The volume is the largest of the requested volume, this value and the distance volume (99 on the screen). The sound plays only when the volume is more than 10.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 1132 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
-<li>10: 5 (10 Misc\Explo1.wav, 11 Misc\Explo2.wav, ...)</li>
-<li>20: 2 (9 Misc\ExploSm.wav, 84 Bullet\TNsFir00.wav)</li>
-<li>30: 1 (8 Misc\ExploMed.wav)</li>
-<li>40: 1 (7 Misc\ExploLrg.wav)</li>
-<li>50: 2 (85 Bullet\TNsHit00.wav, 388 Terran\bldg\tcsSca00.WAV)</li>
-<li>100: 1 (20 Misc\OutOfGas.wav)</li>
 </ul>
 <h2 id="hardcoded-behavior-by-sound">Hardcoded behavior by sound</h2>
 <p>The game's code treats the sounds below differently from the others. No sfxdata.dat value can give these behaviors to another sound, or take them away. A link is a behavior that more than one sound has: its full explanation and the list of all its sounds are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>

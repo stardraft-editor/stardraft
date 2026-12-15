@@ -45,11 +45,6 @@
 <ul>
 <li>The game reads it only when it makes the sprite. Only 0 or not 0 matters. With 0, the sprite starts hidden: no player sees it.</li>
 </ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 3 (237 Scanner Sweep, 370 White Circle, ...)</li>
-<li>1: 514 (0 2/38 Ash, 1 2/39 Ash, ...)</li>
-</ul>
 <h3 id="sel-circle-image">Sel.circle image</h3>
 <blockquote><p>Address: 0x665AC0 | EPD: 224727</p><p>Size: 1 byte (u8, 0 to 255) x 387 entries (entries 130 to 516)</p><p>Stores: a selection circle (the form shows its images.dat entry). The images.dat entry is 561 + the raw value. Use a value from 0 to 9.</p><p>SC:R support: Read only</p></blockquote>
 <p><a href="images-dat.html">Images.dat</a> index for the selection circle image. This value is an offset from index 561, and the recommended range is between 0 and 9. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
@@ -61,19 +56,6 @@
 <li>The game adds the value to 561 to get the images.dat entry of the circle. Use 0 to 9: with another value, the game does not find the circle when it removes it.</li>
 <li>The height of the circle image also sets the place of the health bar.</li>
 <li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range" title="Only these sprites have a Health bar, a Sel.circle image and a Sel.circle offset.">Unit Sprite Range</a>.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 263 (130 Scourge, 131 Scourge Death, ...)</li>
-<li>1: 15 (137 Guardian Cocoon, 140 Drone, ...)</li>
-<li>2: 18 (138 Defiler, 151 Mutalisk, ...)</li>
-<li>3: 11 (144 Guardian, 182 Zerg Building Spawn (Small), ...)</li>
-<li>4: 9 (157 Ultralisk, 164 Mature Chrysalis, ...)</li>
-<li>5: 21 (170 Sunken Colony, 171 Greater Spire, ...)</li>
-<li>6: 14 (161 Cerebrate, 163 Spawning Pool, ...)</li>
-<li>7: 11 (172 Defiler Mound, 184 Zerg Building Spawn (Large), ...)</li>
-<li>8: 23 (162 Infested Command Center, 167 Hatchery, ...)</li>
-<li>9: 2 (220 Protoss Temple, 497 Xel'Naga Temple)</li>
 </ul>
 <h3 id="sel-circle-offset">Sel.circle offset</h3>
 <blockquote><p>Address: 0x665FD8 | EPD: 225053</p><p>Size: 1 byte (u8, 0 to 255) x 387 entries (entries 130 to 516)</p><p>Stores: pixels, signed (a negative value moves the circle and the bar up).</p><p>SC:R support: Read only</p></blockquote>
@@ -92,11 +74,6 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
-</ul>
-<p><strong>Default values:</strong> the number of default entries that have each value:</p>
-<ul>
-<li>0: 352 (0 2/38 Ash, 1 2/39 Ash, ...)</li>
-<li>1: 165 (130 Scourge, 131 Scourge Death, ...)</li>
 </ul>
 <h2 id="hardcoded-behavior-by-sprite">Hardcoded behavior by sprite</h2>
 <p>The game's code treats the sprites below differently from the others. No sprites.dat value can give these behaviors to another sprite, or take them away. A link is a behavior that more than one sprite has: its full explanation and the list of all its sprites are under <a href="#behaviors">Behaviors</a>.</p>
