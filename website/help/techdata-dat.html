@@ -2,11 +2,8 @@
 <p>techdata.dat has one entry for each technology (44 entries): the spells and abilities, for example Stim Packs or Psionic Storm. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="mineral-cost">Mineral cost</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x656248 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x656248 | EPD: 208825</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: minerals.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>The mineral cost (Ore Cost).</p>
-<ul>
-<li>Raw value: minerals.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A cancel gives back all of it. When the building is given to another player during the research, the old owner gets back all of it. When the building is destroyed during the research, the player gets back 3/4 (rounded down).</li>
@@ -21,11 +18,8 @@
 <li>200: 18 (1 Lockdown, 2 EMP Shockwave, ...)</li>
 </ul>
 <h3 id="vespene-cost">Vespene cost</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x6561F0 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x6561F0 | EPD: 208803</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: vespene gas.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>The vespene cost (Gas Cost).</p>
-<ul>
-<li>Raw value: vespene gas.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A cancel gives back all of it. A building given to another player during the research gives all of it back to the old owner; a destroyed building gives back 3/4.</li>
@@ -39,10 +33,9 @@
 <li>200: 18 (1 Lockdown, 2 EMP Shockwave, ...)</li>
 </ul>
 <h3 id="research-time">Research time</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x6563D8 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x6563D8 | EPD: 208925</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: frames.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Research time in logical frames. 1 is equal to 42 milliseconds at fastest game speed.</p>
 <ul>
-<li>Raw value: frames.</li>
 <li>The form shows: seconds at Fastest (raw x 42 / 1000).</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -52,11 +45,8 @@
 <li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 </ul>
 <h3 id="energy-required">Energy required</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x656380 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x656380 | EPD: 208903</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: energy points.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Energy cost for casting the spell, if used as a unit ability.</p>
-<ul>
-<li>Raw value: energy points.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game uses the value x 256 (energy in 1/256 of a point) in 16 bits. A value above 255 overflows and gives an incorrect cost.</li>
@@ -78,30 +68,23 @@
 <li>150: 5 (8 Yamato Gun, 13 Spawn Broodlings, ...)</li>
 </ul>
 <h3 id="icon">Icon</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x656430 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x656430 | EPD: 208947</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: an icon (a frame of cmdicons.grp).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Frame index within cmdicons.grp for the command card button.</p>
-<ul>
-<li>Raw value: an icon (a frame of cmdicons.grp).</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The status panel shows it while the technology is researched. The command buttons do not read it.</li>
 </ul>
 <h3 id="label">Label</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x6562A0 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x6562A0 | EPD: 208847</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: a stat_txt.tbl string.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>String index within stat_txt.tbl for the command card tooltip.</p>
-<ul>
-<li>Raw value: a stat_txt.tbl string.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The name of the technology in the tooltip of the status panel.</li>
 </ul>
 <h3 id="race">Race</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x656488 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x656488 | EPD: 208969</p><p>Size: 1 byte (u8, 0 to 255) x 44 entries</p><p>Stores: a choice: Zerg, Terran, Protoss or neutral.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Used only by StarEdit.</p>
 <ul>
-<li>Raw value: a choice: Zerg, Terran, Protoss or neutral.</li>
 <li>Valid values: 0 Zerg, 1 Terran, 2 Protoss, 3 All.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -116,11 +99,8 @@
 <li>3: 11 (26 Unknown Tech26, 33 Unknown Tech33, ...)</li>
 </ul>
 <h3 id="brood-war-flag">Brood War flag</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x6564B4 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x6564B4 | EPD: 208980</p><p>Size: 1 byte (u8, 0 to 255) x 44 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused in the game (BroodWar).</p>
-<ul>
-<li>Raw value: 0 (no) or 1 (yes).</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. The Brood War technologies are the IDs 24 to 43: see <a href="#brood-war-tech">Brood War Tech</a>.</li>
@@ -131,7 +111,7 @@
 <li>1: 20 (24 Restoration, 25 Disruption Web, ...)</li>
 </ul>
 <h3 id="unknown-4">Unknown 4</h3>
-<blockquote><p>u32 (0 to 4,294,967,295) &middot; address 0x656198 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x656198 | EPD: 208781</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 44 entries</p><p>Stores: a number (4 bytes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>These bytes are two arrays of 16-bit values, one value for each technology:</p>
 <ul>
 <li>DatReqs Index;</li>
@@ -139,9 +119,6 @@
 </ul>
 <p>Intended to be set internally by the game, and should be left as 65535.</p>
 <p>This field shows the bytes in groups of 4, so one value of this field does not agree with one technology: it holds the 16-bit values of two technologies.</p>
-<ul>
-<li>Raw value: a number (4 bytes).</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game writes these words itself: each one is the start of a technology's rule list (research and use). 65535 makes the game find the start the first time that it checks the technology. 0 means no rules.</li>
@@ -150,11 +127,8 @@
 </ul>
 <p><strong>Default values:</strong> all default entries have 65535.</p>
 <h3 id="unused">Unused</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x656350 (entries 0 to 43) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x656350 | EPD: 208891</p><p>Size: 1 byte (u8, 0 to 255) x 44 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Researched: unused in the game.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>

@@ -2,10 +2,9 @@
 <p>sprites.dat has one entry for each sprite (517 entries). A sprite is a thing that the game draws on the map: a unit, a missile, an effect or a doodad. A <a href="flingy-dat.html#sprite">flingy.dat</a> entry gives a unit its sprite.</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="image-file">Image file</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x666160 (entries 0 to 516) &middot; StarCraft: Remastered: read and write, with limits (see EUD)</p></blockquote>
+<blockquote><p>Address: 0x666160 | EPD: 225151</p><p>Size: 2 bytes (u16, 0 to 65,535) x 517 entries</p><p>Stores: an images.dat entry.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
 <p><a href="images-dat.html">Images.dat</a> index for the sprite's main graphic.</p>
 <ul>
-<li>Raw value: an images.dat entry.</li>
 <li>A bad value: the patch 1.17 game does not check the value. 999 or more reads past the end of the images.dat tables. <em>Needs a game test.</em></li>
 <li><strong>EUD:</strong> Only to a value from 0 to 998. The game keeps 2 entries in one 4-byte value, and it ignores a write of that value when one of the 2 entries is 999 or more.</li>
 </ul>
@@ -19,10 +18,9 @@
 <li>When a unit is cloaked, the image script commands sprul and spruluselo make no sprite if the new sprite's main image has Draw if cloaked 0. The other sprite commands do not check this.</li>
 </ul>
 <h3 id="health-bar">Health bar</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665E50 (entries 130 to 516) &middot; StarCraft: Remastered: read only</p></blockquote>
+<blockquote><p>Address: 0x665E50 | EPD: 224955</p><p>Size: 1 byte (u8, 0 to 255) x 387 entries (entries 130 to 516)</p><p>Stores: pixels.</p><p>SC:R support: Read only</p></blockquote>
 <p>Length of the health bar in pixels. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
-<li>Raw value: pixels.</li>
 <li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -31,11 +29,8 @@
 <li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range">Unit Sprite Range</a>.</li>
 </ul>
 <h3 id="is-visible">Is visible</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665C48 (entries 0 to 516) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665C48 | EPD: 224825</p><p>Size: 1 byte (u8, 0 to 255) x 517 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>If not set, the sprite will start off as invisible until something unhides it, such as training/construction completion. Due to frequent hardcoding with sprite showing and hiding, this setting tends to have little to no effect, with very few exceptions like buildings being constructed and unit transformations (e.g. Siege Tank).</p>
-<ul>
-<li>Raw value: 0 (no) or 1 (yes).</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads it only when it makes the sprite. Only 0 or not 0 matters. With 0, the sprite starts hidden: no player sees it.</li>
@@ -46,10 +41,9 @@
 <li>1: 514 (0 2/38 Ash, 1 2/39 Ash, ...)</li>
 </ul>
 <h3 id="sel-circle-image">Sel.circle image</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665AC0 (entries 130 to 516) &middot; StarCraft: Remastered: read only</p></blockquote>
+<blockquote><p>Address: 0x665AC0 | EPD: 224727</p><p>Size: 1 byte (u8, 0 to 255) x 387 entries (entries 130 to 516)</p><p>Stores: a selection circle (the form shows its images.dat entry). The images.dat entry is 561 + the raw value. Use a value from 0 to 9.</p><p>SC:R support: Read only</p></blockquote>
 <p><a href="images-dat.html">Images.dat</a> index for the selection circle image. This value is an offset from index 561, and the recommended range is between 0 and 9. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
-<li>Raw value: a selection circle (the form shows its images.dat entry). The images.dat entry is 561 + the raw value. Use a value from 0 to 9.</li>
 <li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -72,10 +66,9 @@
 <li>9: 2 (220 Protoss Temple, 497 Xel'Naga Temple)</li>
 </ul>
 <h3 id="sel-circle-offset">Sel.circle offset</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665FD8 (entries 130 to 516) &middot; StarCraft: Remastered: read only</p></blockquote>
+<blockquote><p>Address: 0x665FD8 | EPD: 225053</p><p>Size: 1 byte (u8, 0 to 255) x 387 entries (entries 130 to 516)</p><p>Stores: pixels, signed (a negative value moves the circle and the bar up).</p><p>SC:R support: Read only</p></blockquote>
 <p>Vertical position of the selection circle and health bar relative to the sprite's center (the source calls it Y Position). StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
-<li>Raw value: pixels, signed (a negative value moves the circle and the bar up).</li>
 <li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -84,11 +77,8 @@
 <li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range">Unit Sprite Range</a>.</li>
 </ul>
 <h3 id="unknown2">Unknown2</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x666570 (entries 0 to 516) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x666570 | EPD: 225411</p><p>Size: 1 byte (u8, 0 to 255) x 517 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>

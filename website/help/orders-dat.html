@@ -2,21 +2,15 @@
 <p>orders.dat has one entry for each order (189 entries). An order is what a unit does now: move, attack, gather, build, cast a spell, and more. A unit's idle and attack orders are in <a href="units-dat.html#comp-ai-idle">units.dat</a>.</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1) (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</p>
 <h3 id="label">Label</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x665280 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665280 | EPD: 224199</p><p>Size: 2 bytes (u16, 0 to 65,535) x 189 entries</p><p>Stores: a stat_txt.tbl string.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused. References a stat_txt.tbl string index for the order name.</p>
-<ul>
-<li>Raw value: a stat_txt.tbl string.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
 <h3 id="use-weapon-targeting">Use weapon targeting</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x664B00 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x664B00 | EPD: 223719</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>The order will abide by the targeting rules set for the specified weapon ID by the <a href="#targeting">Targeting</a> field.</p>
-<ul>
-<li>Raw value: 0 (no) or 1 (yes).</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0.</li>
@@ -29,11 +23,8 @@
 <li>1: 27 (5 Guard (Bunker), 8 Attack, ...)</li>
 </ul>
 <h3 id="can-be-interrupted">Can be interrupted</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665040 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665040 | EPD: 224055</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>If set, the order can be removed from the shift-key queue by another order.</p>
-<ul>
-<li>Raw value: 0 (no) or 1 (yes).</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0.</li>
@@ -46,11 +37,8 @@
 <li>1: 153 (1 Stop, 2 Guard (Normal), ...)</li>
 </ul>
 <h3 id="can-be-queued">Can be queued</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665700 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665700 | EPD: 224487</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>If set, the order can be added to the shift-key queue.</p>
-<ul>
-<li>Raw value: 0 (no) or 1 (yes).</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0. A Shift command is queued only when the value is not 0.</li>
@@ -64,11 +52,10 @@
 <li>1: 54 (1 Stop, 2 Guard (Normal), ...)</li>
 </ul>
 <h3 id="targeting">Targeting</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665880 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665880 | EPD: 224583</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a <a href="weapons-dat.html">weapons.dat</a> entry. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Weapon.</p>
 <p><a href="weapons-dat.html">Weapons.dat</a> index for various purposes related to the weapon's properties, with targeting orders.</p>
 <ul>
-<li>Raw value: a <a href="weapons-dat.html">weapons.dat</a> entry. 130 is none.</li>
 <li>Valid values: 0 to 129 (weapons.dat entries).</li>
 <li>Special values: 130 is no weapon. For an order with <a href="#use-weapon-targeting">Use weapon targeting</a> set, 130 makes the click check use the own weapons of each selected unit. When no unit can act, the game shows the error but sends the order all the same.</li>
 <li>A bad value: 130 or more fails the target test. So a click spell with Use weapon targeting set always stops with an error, and the image script command <code>castspell</code> does nothing. The range test does not check the value: 130 or more reads past the end of the weapons.dat range data.</li>
@@ -80,10 +67,9 @@
 <li>Computer AI: just before a computer unit casts, the game checks the target by this weapon's ID, not by the order's ID. See the <a href="weapons-dat.html#ai-recast-check">AI Recast Check</a> of weapons.dat. The check for Irradiate is in each case of that list: the AI does not cast these spells on an irradiated target. An earlier AI check, while the unit goes to the target, tests the order IDs 115, 120, 122, 143, 144, 146 and 147.</li>
 </ul>
 <h3 id="energy">Energy</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x664E00 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x664E00 | EPD: 223911</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a <a href="techdata-dat.html">techdata.dat</a> entry. 44 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="techdata-dat.html">Techdata.dat</a> index to determine the energy cost to perform the order.</p>
 <ul>
-<li>Raw value: a <a href="techdata-dat.html">techdata.dat</a> entry. 44 is none.</li>
 <li>Valid values: 0 to 43 (techdata.dat entries).</li>
 <li>A bad value: when the player gives the order, a value from 45 to 255 goes to the tech use check. The check refuses it (error 0x11), so no selected unit takes the order. <em>Needs a game test.</em></li>
 </ul>
@@ -95,7 +81,7 @@
 <li>Computer AI: the AI's spell checks use a fixed technology for each spell for the requirements, but they take the energy cost from this field of the order.</li>
 </ul>
 <h3 id="animation">Animation</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x664D40 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x664D40 | EPD: 223863</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a choice (the form names each one).</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Iscript animation that will be played when performing the order. Effective only for the following spellcasting abilities:</p>
 <table>
 <tr><th>Order</th><th>Name</th></tr>
@@ -117,7 +103,6 @@
 <tr><td>186</td><td>Maelstrom</td></tr>
 </table>
 <ul>
-<li>Raw value: a choice (the form names each one).</li>
 <li>Valid values: the animation numbers of the image script, 0 to 27. Each script header type has 2 to 28 of them.</li>
 <li>A bad value: the game does not check the value against the caster's script. For an animation that the script does not have, the game reads a wrong start position (see <a href="images-dat.html#iscript-id">images.dat Iscript ID</a>), and a crash can occur.</li>
 </ul>
@@ -135,17 +120,14 @@
 <li>28: 170 (0 Die, 1 Stop, ...)</li>
 </ul>
 <h3 id="highlight">Highlight</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x664EC0 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x664EC0 | EPD: 223959</p><p>Size: 2 bytes (u16, 0 to 65,535) x 189 entries</p><p>Stores: an icon (cmdicons.grp frame). 65535 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Frame index within cmdicons.grp that will appear highlighted while performing the order.</p>
-<ul>
-<li>Raw value: an icon (cmdicons.grp frame). 65535 is none.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value -1 (65535) means none. An order with -1 does not count in the limit of 8 queued orders of a unit.</li>
 </ul>
 <h3 id="obscured-order">Obscured order</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665400 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665400 | EPD: 224295</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: an orders.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Obscured.</p>
 <p>When targeting a fog sprite, this is the orders.dat index for the order to be performed once the target becomes revealed. Effective only for the following orders:</p>
 <table>
@@ -159,7 +141,6 @@
 <tr><td>114</td><td>Cast Yamato Gun Obscured</td></tr>
 </table>
 <ul>
-<li>Raw value: an orders.dat entry.</li>
 <li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>Special values: 189 is no order. When the player clicks a unit under the fog of war with an order whose value is 189, the game drops the unit type of the fog image (it uses 228, none) before it checks the target.</li>
 <li>A bad value: the game does not check the value: the unit gets it as its next order when the fog target becomes a unit. With 190 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <em>Needs a game test.</em></li>
@@ -170,11 +151,8 @@
 <li>The value 8 (Attack) gives the unit its own Attack unit order of units.dat, and its turret gets its own Attack unit order too.</li>
 </ul>
 <h3 id="unknown2">Unknown2</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665940 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665940 | EPD: 224631</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
@@ -185,11 +163,8 @@
 <li>1: 10 (37 Build Add-On, 38 Train (Normal), ...)</li>
 </ul>
 <h3 id="unknown3">Unknown3</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665A00 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665A00 | EPD: 224679</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
@@ -200,12 +175,9 @@
 <li>1: 186 (0 Die, 1 Stop, ...)</li>
 </ul>
 <h3 id="unknown4">Unknown4</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x664A40 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x664A40 | EPD: 223671</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Subunit Inheritance.</p>
 <p>If set, when the base unit performs this order, the subunit also will.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0. Not 0: the unit's turret (Subunit 1) gets the same order.</li>
@@ -217,11 +189,8 @@
 <li>1: 71 (1 Stop, 2 Guard (Normal), ...)</li>
 </ul>
 <h3 id="unknown5">Unknown5</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x6657C0 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x6657C0 | EPD: 224535</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
@@ -232,12 +201,9 @@
 <li>1: 14 (1 Stop, 2 Guard (Normal), ...)</li>
 </ul>
 <h3 id="unknown7">Unknown7</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x665100 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665100 | EPD: 224103</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Can Be Lifted.</p>
 <p>Specific to orders that target a unit. If set, the "Lifted" (0x20) CUnit movement flag will be cleared.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0, and only for the first queued order. 0 sets the movement flag 0x20 for the move to the target; another value clears it.</li>
@@ -248,12 +214,9 @@
 <li>1: 158 (0 Die, 4 Guard (Subunit), ...)</li>
 </ul>
 <h3 id="unknown9">Unknown9</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x6651C0 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x6651C0 | EPD: 224151</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Disabling Keeps Target.</p>
 <p>When the unit becomes frozen by Lockdown, Stasis, or Maelstrom, the targeted unit will not be lost.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0. With 0, a unit that becomes disabled (Lockdown, Stasis Field, Maelstrom) loses its order target. With another value, it keeps the target.</li>
@@ -264,12 +227,9 @@
 <li>1: 11 (33 Is Building (SCV), 34 Repair Unit (SCV), ...)</li>
 </ul>
 <h3 id="unknown10">Unknown10</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x6654C0 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x6654C0 | EPD: 224343</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Can Be Obstructed.</p>
 <p>Specific to orders that target a unit via mouse click. If set, the attacker will move towards the target if it becomes obscured by the fog of war until it is back in sight and weapon range.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads it only when it calculates the target point of a command for the selected units. When the value is not 0 and a selected unit has bit 1 of its pathing flags, the game corrects the target point with the units' pathing. A right click always does this correction, whatever the value. <em>Needs a game test</em> for the exact effect.</li>
@@ -280,12 +240,9 @@
 <li>1: 162 (0 Die, 1 Stop, ...)</li>
 </ul>
 <h3 id="unknown11">Unknown11</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x664C80 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x664C80 | EPD: 223815</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Fleeable.</p>
 <p>If set, the unit will flee from an attacker it cannot retaliate against. Applies only to units that have the "Reacts" (0x20000) CUnit status flag set, which are not under Dark Swarm, and are not computer guard units that are not at their post.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0. A unit that is attacked flees (Move, order 6) only when its order has a value that is not 0.</li>
@@ -296,11 +253,8 @@
 <li>1: 13 (2 Guard (Normal), 3 Guard (Player), ...)</li>
 </ul>
 <h3 id="unknown12">Unknown12</h3>
-<blockquote><p>u8 (0 to 255) &middot; address 0x664BC0 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x664BC0 | EPD: 223767</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
@@ -311,12 +265,9 @@
 <li>1: 82 (6 Ignore (Normal), 7 Stop (Reaver), ...)</li>
 </ul>
 <h3 id="unknown17">Unknown17</h3>
-<blockquote><p>u16 (0 to 65,535) &middot; address 0x665580 (entries 0 to 188) &middot; StarCraft: Remastered: read and write</p></blockquote>
+<blockquote><p>Address: 0x665580 | EPD: 224391</p><p>Size: 2 bytes (u16, 0 to 65,535) x 189 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: DatReqs Index. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <p>Intended to be set internally by the game, and should be left as 65535.</p>
-<ul>
-<li>Raw value: a number.</li>
-</ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game writes this field itself: it is the start of the order's requirements. 65535 makes the game find the start the first time that it checks the order. 0 means no requirements.</li>
