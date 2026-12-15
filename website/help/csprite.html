@@ -1,6 +1,7 @@
 <h1 id="sprites-in-memory-csprite">Sprites in memory (CSprite)</h1>
 <p>A sprite (CSprite) has one or more images (<a href="cimage.html">CImage</a>). A thingy, a flingy, a bullet or a unit has a sprite.</p>
 <p>Each CSprite has 36 bytes (0x24). The table is at <code>0x629D98</code> and has 2500 entries. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
+<p>In StarCraft: Remastered (patch 1.23), the SC:R UMS reference gives each entry 36 bytes for maps but 40 bytes in the game's own memory: the three pointers from offset 0x014 on are 4 bytes later there, and a part of the table is dummy space (not the game's data). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <table>
 <tr><th>Address</th><th>Name in the source</th></tr>
 <tr><td><code>0x629D98</code></td><td>Sprite Table [2500]</td></tr>
@@ -64,6 +65,7 @@
 <p>Offset 0x020, type CImage*, name <code>images_tail</code>.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
+<li>SC:R UMS reference, for StarCraft: Remastered 1.23.10: <a href="https://eudtrg.github.io/scr-ums-reference/">https://eudtrg.github.io/scr-ums-reference/</a>: the notes for StarCraft: Remastered (marked Unconfirmed), in StarDraft's own words.</li>
 <li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
 <li>The groups of the fields, the headings and the introduction: StarDraft.</li>
 </ul>

@@ -1,6 +1,7 @@
 <h1 id="queued-orders-in-memory-corder">Queued orders in memory (COrder)</h1>
 <p>A queued order (COrder) is an order that waits in a unit's order queue. The order that a unit does now is in the unit (<a href="cunit.html">CUnit</a>), not in a COrder.</p>
 <p>Each COrder has 20 bytes (0x14). The table is at <code>0x6416A0</code> and has 2000 entries. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
+<p>In StarCraft: Remastered (patch 1.23), the SC:R UMS reference says that this table is only dummy space: the game's own queued orders are not at this address, so a map that reads or writes it does not reach them. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <table>
 <tr><th>Address</th><th>Name in the source</th></tr>
 <tr><td><code>0x6416A0</code></td><td>Order Table [2000]</td></tr>
@@ -39,6 +40,7 @@
 </table>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
+<li>SC:R UMS reference, for StarCraft: Remastered 1.23.10: <a href="https://eudtrg.github.io/scr-ums-reference/">https://eudtrg.github.io/scr-ums-reference/</a>: the notes for StarCraft: Remastered (marked Unconfirmed), in StarDraft's own words.</li>
 <li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
 <li>The groups of the fields, the headings and the introduction: StarDraft.</li>
 </ul>
