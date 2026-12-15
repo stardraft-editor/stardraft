@@ -91,11 +91,11 @@
 <tr><td>17</td><td>Warp Flash</td><td>Painted using the white gradient from the ofire.pcx color look-up table, making it appear as the fading-out white flash seen on Protoss buildings that finish constructing.</td><td>It starts a white flash at fade step 48 (not a frame of the GRP), one step each 3 frames up to 63; then the image plays its Death animation (1).</td></tr>
 </table>
 <ul>
-<li>Valid values: 0 to 17 (18 functions). The game reads the value only when it makes an image.</li>
+<li>Values: 0 to 17 (18 functions). The game reads the value only when it makes an image.</li>
 <li>Special values: 11 uses the image's color data as its unit, and an image that the game makes from images.dat has 0 there. In StarCraft: Remastered, the game crashes when it makes a unit with such an image.</li>
 <li>Special values: 17 moves the flash from step 48 to step 63, one step each 3 frames. Then the image plays its Death animation (1). In StarCraft: Remastered, the game crashes when a unit with such an image stays for about 2 seconds or more.</li>
 <li>A bad value: StarCraft: Remastered ignores a write of 18 or more (see EUD). In patch 1.17, which has no such check, 18 or more makes the game call a wrong address.</li>
-<li><strong>EUD:</strong> Only to a value from 0 to 17. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 18 or more.</li>
+<li><strong>EUD:</strong> Only to a value from 0 to 17. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 18 or more. The old values then stay: nothing else changes.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -130,7 +130,7 @@
 <tr><td>7</td><td>green.pcx</td><td></td></tr>
 </table>
 <ul>
-<li>Valid values: each of 1 to 7 is a light table of the tileset, the file <code>Tileset\&lt;tileset&gt;\&lt;name&gt;.pcx</code>.</li>
+<li>Values: each of 1 to 7 is a light table of the tileset, the file <code>Tileset\&lt;tileset&gt;\&lt;name&gt;.pcx</code>.</li>
 <li>A bad value: when the game saves or loads a game, it reads light table (value - 1) with no range check, so 0 reads the 4 bytes before the list (patch 1.17). <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>

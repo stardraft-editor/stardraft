@@ -4,8 +4,7 @@
 <h3 id="image-file">Image file</h3>
 <blockquote><p>Address: 0x666160 | EPD: 225151</p><p>Size: 2 bytes (u16, 0 to 65,535) x 517 entries</p><p>Stores: <a href="images-dat.html">images.dat</a> ID.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
 <ul>
-<li>A bad value: StarCraft: Remastered ignores a write of 999 or more (see EUD), so the game never reads past the images.dat tables.</li>
-<li><strong>EUD:</strong> Only to a value from 0 to 998. The game keeps 2 entries in one 4-byte value, and it ignores a write of that value when one of the 2 entries is 999 or more.</li>
+<li><strong>EUD:</strong> Only to a value from 0 to 998. The game keeps 2 entries in one 4-byte value, and it ignores a write of that value when one of the 2 entries is 999 or more. The old values then stay: nothing else changes.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>

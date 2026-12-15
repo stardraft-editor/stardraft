@@ -5,9 +5,8 @@
 <h3 id="graphics">Graphics</h3>
 <blockquote><p>Address: 0x6644F8 | EPD: 223333</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="flingy-dat.html">flingy.dat</a> ID.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
 <ul>
-<li>A new value: the game reads the value when it makes a unit.</li>
-<li>A bad value: StarCraft: Remastered ignores a write of 209 or more (see EUD), so the game never reads past the flingy.dat tables.</li>
-<li><strong>EUD:</strong> Only to a value from 0 to 208. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 209 or more.</li>
+<li>Changes: only new units use a changed value. Existing units are unaffected.</li>
+<li><strong>EUD:</strong> Only to a value from 0 to 208. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 209 or more. The old values then stay: nothing else changes.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -196,7 +195,7 @@
 <blockquote><p>Address: 0x662F88 | EPD: 221961</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: <a href="portdata-dat.html">portdata.dat</a> ID. 65535 is no portrait.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="portdata-dat.html">Portdata.dat</a> index for the unit's portrait. A value of 65535 is defined as having no portrait.</p>
 <ul>
-<li>A new value: in StarCraft: Remastered, the portrait of a selected unit changes at once. Its name, rank and buttons change only when the player selects the unit again.</li>
+<li>Changes: in StarCraft: Remastered, the portrait of a selected unit changes at once. Its name, rank and buttons change when the player selects the unit again.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -303,7 +302,7 @@
 <h3 id="ground-weapon">Ground weapon</h3>
 <blockquote><p>Address: 0x6636B8 | EPD: 222421</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>A new value: a unit that exists uses it from its next attack.</li>
+<li>Changes: existing units use a changed value from their next attack.</li>
 <li>A bad value: 131 to 255 fail every target test. The other code tests only for 130, so the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>
@@ -336,7 +335,7 @@
 <h3 id="air-weapon">Air weapon</h3>
 <blockquote><p>Address: 0x6616E0 | EPD: 220383</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>A new value: the game reads the value again at each attack check and each shot.</li>
+<li>Changes: apply at once, from the next attack check or shot.</li>
 <li>A bad value: as for <a href="#ground-weapon">Ground weapon</a>, 131 to 255 fail every target test, and the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>
@@ -574,7 +573,7 @@
 <li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <ul>
-<li>Valid values: any set of the 32 bits. No bit makes the game crash. In patch 1.17, no code tests the bits 0x40000 and 0x800000.</li>
+<li>Values: any set of the 32 bits. No bit makes the game crash. In patch 1.17, no code tests the bits 0x40000 and 0x800000.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -747,7 +746,7 @@
 <blockquote><p>Address: 0x662BF0 | EPD: 221731</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is selected.</p>
 <ul>
-<li>Valid values: a sfxdata.dat entry not below <a href="#what-sound-start">What sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
+<li>Values: a sfxdata.dat entry not below <a href="#what-sound-start">What sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
 <li>A bad value: End = Start - 1 makes the random pick divide by 0 (End - Start + 1), so the game crashes when a player selects the unit. A lower End makes the pick take a sound from Start upward.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -771,7 +770,7 @@
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is being excessively selected (the source calls it Annoyed End). Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>Valid values: a sfxdata.dat entry not below <a href="#piss-sound-start">Piss sound start</a>.</li>
+<li>Values: a sfxdata.dat entry not below <a href="#piss-sound-start">Piss sound start</a>.</li>
 <li>A bad value: an End below Start never plays a Piss sound: the click count test always fails, so the game resets the count and plays a What sound. The game does not crash.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -794,7 +793,7 @@
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is ordered. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>Valid values: a sfxdata.dat entry not below <a href="#yes-sound-start">Yes sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
+<li>Values: a sfxdata.dat entry not below <a href="#yes-sound-start">Yes sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
 <li>A bad value: End = Start - 1 makes the random pick divide by 0, so the game crashes when the player gives the unit an order.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
