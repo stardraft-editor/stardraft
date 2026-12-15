@@ -425,7 +425,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game gives this order after most finished actions: a build, a morph, an interrupted order, a lift-off. A worker gets it after it places a building.</li>
+<li>The game gives this order when an order ends and no order is in the queue: for example after a build, a morph, an interrupted order or a lift-off. A unit that the computer AI controls gets 156 Script (Computer) at that time. A worker gets this order after it places a building.</li>
 <li>A unit with a turret copies this order, Attack unit and Attack move to the turret from the turret's own values. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="attack-unit">Attack unit</h3>
@@ -451,7 +451,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game gives this order when the player uses Attack on the ground. A unit with a turret also copies it to the turret, from the turret's own value.</li>
+<li>The game gives this order when the player uses Attack on the ground. A unit with a turret also copies it to the turret, from the turret's own value. When the value is 23 Nothing 2 (Normal), the unit ignores the Attack command. 34 Terran Medic does not use this value: Attack gives it 177 Heal Move.</li>
 </ul>
 <h3 id="right-click-action">Right-click action</h3>
 <blockquote><p>Address: 0x662098 &middot; EPD: 221005</p><p>SC:R: Read &amp; write</p><p>Stores: a choice (the form names each one).</p></blockquote>
@@ -575,7 +575,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The race bits (Zerg, Terran, Protoss) are the unit's race in the game. The race decides which supply the unit uses and gives, the load and unload sounds, Nydus travel (Zerg only), repair and Bunker entry (Terran only), the add-on link (Terran only) and the burning sounds.</li>
+<li>The race bits (Zerg, Terran, Protoss) are the unit's race in the game. The race decides which supply the unit uses and gives, and the race's sounds and messages (for example the load, unload, placement and burning sounds). Terran only: a worker can repair the unit (it must also be Mechanical); a unit with Space Required 1 or less can enter a Bunker; a worker can continue an unfinished building; a building gets the add-on link; a building that burns loses hit points. Zerg only: Nydus travel; a building spreads creep; the unit cannot train units (130 Infested Command Center can). Protoss only: a unit recharges its shields at a Shield Battery.</li>
 <li>The Men, Building and Factory bits decide how trigger conditions and actions count the unit ("Men", "Buildings", "Factories").</li>
 <li>The Neutral bit (0x80): in a scenario game, a preplaced unit of a player with a selectable race is not made unless this bit is set.</li>
 <li>In a game that is not Use Map Settings, the game removes each preplaced unit, except the critters (89, 90, 93 to 96) and the resources (176 to 178, 188) of player 12. No flag changes this.</li>
@@ -776,7 +776,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Only Terran units show a rank. The game adds the unit's kills to this value (it wraps at 256).</li>
-<li>The unit with the highest rank in a selection speaks for the selection.</li>
+<li>The unit with the highest rank in a selection speaks for the selection. The game adds the unit's own rank bonus to this value. A disabled unit (for example under Lockdown, Stasis or Maelstrom) counts below an enabled unit. On a tie, the first unit wins. The same rule picks the unit that the status panel shows.</li>
 </ul>
 <h3 id="unit-map-string">Unit map string</h3>
 <blockquote><p>Address: 0x660260 &middot; EPD: 219071</p><p>Size: u16 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: a string number.</p></blockquote>
@@ -847,7 +847,7 @@
 <h3 id="005-terran-siege-tank-tank-mode">#005 Terran Siege Tank (Tank Mode)</h3>
 <ul>
 <li><a href="#siege-tank-type" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank Type</em></a>: it can change to Siege Mode (30).</li>
-<li>The game reads its Attack unit order at a fixed index when the tank turret attacks.</li>
+<li>When the computer AI gives a new target to a Siege Mode tank (30) and the target is out of range, and no other enemy is in range, the tank changes to Tank Mode. Then it gets the Attack unit order of this entry (5), at a fixed index.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -981,7 +981,7 @@
 <h3 id="030-terran-siege-tank-siege-mode">#030 Terran Siege Tank (Siege Mode)</h3>
 <ul>
 <li><a href="#siege-tank-type" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank Type</em></a>: it changes back to Tank Mode (5).</li>
-<li>When a selection holds a Siege Mode tank, the siege button is off and the move buttons do not work.</li>
+<li>When the selection holds a Siege Mode tank (30 or 25 Edmund Duke (Siege Mode)), the game hides the Siege Mode button and the tank move buttons.</li>
 <li>In StarCraft: Remastered, the production tab of the observer and replay view does not show this unit. <em>Shared with 4, 6, 31 and 35.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
@@ -990,7 +990,7 @@
 </ul>
 <h3 id="031-tank-turret-siege-mode">#031 Tank Turret (Siege Mode)</h3>
 <ul>
-<li>The game reads its Attack unit order and range at fixed indexes in the siege code.</li>
+<li>The computer AI's Siege Tank uses this entry at fixed indexes. When the turret of a computer-AI tank in Tank Mode has a target that only Siege Mode can reach, the game compares the ranges of this entry's ground weapon and 6 Tank Turret (Tank Mode)'s ground weapon. Then the tank changes to Siege Mode and this turret gets this entry's Attack unit order. The player must have 5 Tank Siege Mode.</li>
 <li>In StarCraft: Remastered, the production tab of the observer and replay view does not show this unit. <em>Shared with 4, 6, 30 and 35.</em></li>
 </ul>
 <h3 id="032-terran-firebat">#032 Terran Firebat</h3>
@@ -1140,7 +1140,7 @@
 <h3 id="047-zerg-scourge">#047 Zerg Scourge</h3>
 <p><strong>Behaviors:</strong> <a href="#suicide-unit" title="Hold Position gives the unit the suicide hold order (136)."><em>Suicide Unit</em></a></p>
 <ul>
-<li>When it chases a target, it never stops to wait.</li>
+<li>When it chases a target, it does not stop when the target comes into weapon range: it keeps moving to the target. It moves to a point ahead of a moving target.</li>
 <li>A twin birth turns the second Scourge to face direction 16.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
@@ -1340,7 +1340,7 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li><a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies."><em>AI Detector</em></a> . A Protoss AI keeps 2 Observers.</li>
+<li><a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies."><em>AI Detector</em></a> . A Protoss AI asks for Observers until it has 2. The AI script command that turns off transports also stops this.</li>
 <li>In the computer AI's threat count, an Observer adds 50.</li>
 <li>A computer player's idle Observer does not get order 163 or 156, as other idle units do. <em>Needs a game test.</em></li>
 </ul>

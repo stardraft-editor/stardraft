@@ -271,7 +271,7 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>The AI uses Move to flee and to reposition its units, and to send a unit to the nearest enemy (Heal Move for a Medic).</li>
+<li>The AI uses Move to flee, and to send a unit to a region where it must defend a worker or a building (a Medic gets 177 Heal Move instead). A unit that cannot attack gets Move to the nearest enemy unit; a unit that can attack gets its attack order.</li>
 </ul>
 <h3 id="008-attack">#008 Attack</h3>
 <ul>
@@ -423,7 +423,7 @@
 <h3 id="066-recharge-shields-unit">#066 Recharge Shields (Unit)</h3>
 <ul>
 <li>A Shield Battery keeps its target only while the target runs this order.</li>
-<li>A unit on order 66 or 96 cannot recharge shields at a battery.</li>
+<li>A unit that the computer AI controls cannot recharge shields at a battery while it is on order 66 or 96, or while the first order in its queue is 66. A unit of a human player has no such limit.</li>
 </ul>
 <h3 id="067-recharge-shields-global">#067 Recharge Shields (Global)</h3>
 <ul>
@@ -451,7 +451,7 @@
 <p><strong>Behaviors:</strong> <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a></p>
 <h3 id="075-research-tech-and-076-research-upgrade">#075 Research Tech and #076 Research Upgrade</h3>
 <ul>
-<li>The Research and Upgrade commands give these orders. A unit on them counts as a research or an upgrade that is under way.</li>
+<li>The Research and Upgrade commands give these orders; the computer AI gives them too. The computer AI counts a unit on them as a research or an upgrade that is under way.</li>
 <li>In StarCraft: Remastered, when a map (EUD) puts a finished building on order 76 with an upgrade, without a normal start of the upgrade, the game crashes when the upgrade time ends. In patch 1.17, such an order ends at once and changes no upgrade level. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="078-is-spawning-larva">#078 Is Spawning Larva</h3>
@@ -635,7 +635,7 @@
 </ul>
 <h3 id="172-enable-doodad-and-173-disable-doodad">#172 Enable Doodad and #173 Disable Doodad</h3>
 <ul>
-<li>These two orders are the only way the game switches a doodad or a trap.</li>
+<li>The Set Doodad State trigger action switches a doodad or a trap with these two orders. A doodad that the map marks as disabled starts disabled with no order.</li>
 </ul>
 <h3 id="174-warp-in-unused">#174 Warp In (Unused)</h3>
 <ul>
@@ -657,7 +657,7 @@
 </ul>
 <h3 id="178-hold-position-heal">#178 Hold Position&amp;Heal</h3>
 <ul>
-<li><a href="#hold-position-order" title="The Hold Position command gives each unit a fixed order by its unit type:"><em>Hold Position Order</em></a> (the Medic). Heal Move and this order queue Return To Idle After Heal (179).</li>
+<li><a href="#hold-position-order" title="The Hold Position command gives each unit a fixed order by its unit type:"><em>Hold Position Order</em></a> (the Medic). When it starts to heal, it queues Return To Idle After Heal (179), as 176 Cast Heal does. 177 Heal Move does not queue 179: when it finds a target, it changes to 176 Cast Heal and queues 177 again.</li>
 </ul>
 <h3 id="187-junk-yard-dog">#187 Junk Yard Dog</h3>
 <ul>
