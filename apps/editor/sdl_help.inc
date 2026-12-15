@@ -218,8 +218,15 @@ bool sdlHelpCheck(const std::string& what, std::string& out) {
     int row = -1;
     for (int i = 0; i < v.rows(); ++i)
         if (v.rowTopic(i) == "weapons-dat") row = i;
+    // (the side bar scrolled so that the row shows 200 px from its top, as a row that a click reaches: it must stay there)
+    if (row >= 0) v.setListScroll(v.listScroll() + v.rowY(row) - 200);
+    const int rowBefore = row >= 0 ? v.rowY(row) : 0;
     v.clickRow(row);
-    out += "helplinks: a click on the row of weapons-dat shows " + v.page() + (v.page() == "weapons-dat" ? " (yes)" : " (WRONG)") + "\n";
+    int rowAfter = -1;
+    for (int i = 0; i < v.rows(); ++i)
+        if (v.rowTopic(i) == "weapons-dat") rowAfter = v.rowY(i);
+    out += "helplinks: a click on the row of weapons-dat shows " + v.page() + ", its row at " + std::to_string(rowBefore) + " then " +
+           std::to_string(rowAfter) + " px" + (v.page() == "weapons-dat" && rowAfter == rowBefore ? " (yes)" : " (WRONG)") + "\n";
     v.setSearch(L"cooldown");
     const std::string first = v.rows() > 0 ? v.rowTopic(0) : "";
     v.clickRow(0);

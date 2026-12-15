@@ -265,6 +265,13 @@ private:
     }
     // The list: the pages with the shown page's headings, or the search's places.
     void fill() {
+        // The list keeps its place: the new page's row stays where it was on the screen (a link to another page, or a
+        // click on a page's row, does not move the side bar back to its top), when the list had the pages before.
+        int keepY = INT_MIN;
+        if (!listWasSearch_ && search_.text().empty())
+            for (size_t i = 0; i < rows_.size(); ++i)
+                if (rows_[i].section < 0 && stardraft::helpPages()[size_t(rows_[i].page)].name == page_ && int(i) < list_.count())
+                    keepY = list_.rowRect(int(i)).top;
         hits_ = stardraft::helpSearch(narrow(search_.text()));
         if (page_ != filledPage_) {  // another page: its groups are closed, but the ones that hold the place shown
             filledPage_ = page_;
@@ -279,6 +286,11 @@ private:
         list_.setRowHeight(searching() ? 46 : 30);
         list_.setCount(searching() ? int(hits_.size()) : int(rows_.size()));
         list_.setScrollTop(0);
+        listWasSearch_ = searching();
+        if (!searching() && keepY != INT_MIN)
+            for (size_t i = 0; i < rows_.size(); ++i)
+                if (rows_[i].section < 0 && stardraft::helpPages()[size_t(rows_[i].page)].name == page_)
+                    list_.setScrollTop(list_.rowRect(int(i)).top - keepY);
         if (!searching()) selectPageRow();
         invalidate();
     }
@@ -296,8 +308,28 @@ private:
     // The rows again after a group opened or closed: the list keeps its place, and the row of the place shown is selected.
     void remakeRows() {
         if (searching()) return;
+        // The row that holds the eye stays where it is on the screen: the selected row when it shows, else the top row.
+        // (Groups that open or close above it would move it.)
+        std::string keepTopic;
+        int keepY = 0;
+        {
+            int k = list_.isSelected(list_.cursor()) ? list_.cursor() : -1;
+            if (k >= 0) {
+                const draw::Rect r = list_.rowRect(k);
+                if (r.bottom <= 0 || r.top >= list_.height()) k = -1;
+            }
+            if (k < 0) k = list_.rowAt({2, 2});
+            if (k >= 0 && k < int(rows_.size())) keepTopic = rowTopic(k), keepY = list_.rowRect(k).top;
+        }
+        const int top = list_.scrollTop();
         makeRows();
         list_.setCount(int(rows_.size()));
+        list_.setScrollTop(top);
+        for (size_t i = 0; i < rows_.size() && !keepTopic.empty(); ++i)
+            if (rowTopic(int(i)) == keepTopic) {
+                list_.setScrollTop(list_.scrollTop() + list_.rowRect(int(i)).top - keepY);
+                break;
+            }
         int r = -1;
         for (size_t i = 0; i < rows_.size(); ++i)
             if (rows_[i].section == current_ && stardraft::helpPages()[size_t(rows_[i].page)].name == page_) r = int(i);
@@ -387,6 +419,10 @@ public:
     }
     bool rowIsGroup(int i) const { return rowSection(i) && isGroup(rows_[size_t(i)].section); }
     bool rowIsOpen(int i) const { return rowSection(i) && isOpen(rows_[size_t(i)].section); }
+    // (tests) Row i's top in the list's coordinates (where it shows), and the list's scroll.
+    int rowY(int i) const { return list_.rowRect(i).top; }
+    void setListScroll(int px) { list_.setScrollTop(px); }
+    int listScroll() const { return list_.scrollTop(); }
 private:
     // The row of the place shown (its heading's row), else the page's row.
     int placeRow() const {
@@ -512,6 +548,7 @@ private:
     std::set<int> userOpen_;      // the groups (heading indexes) that the reader opened
     std::set<int> autoOpen_;      // the groups that opened because they hold the heading in view
     int current_ = -1;            // the heading in view (-1: the page's top)
+    bool listWasSearch_ = false;  // the list had the search's places (not the pages) at the last fill
     bool pendingAnchor_ = false;  // the page's place is to be shown once the page is laid out
     bool inWorkspace_ = false;
     // The side bar's list: a press on a group's arrow opens or closes the group (onPress), it does not pick the row.

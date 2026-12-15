@@ -541,14 +541,39 @@ SEARCH_JS = """
     }
     var a = id ? nav.querySelector('ul.toc a[href="#' + id + '"]') : null;
     if (a === on) return;
+    // The side bar stays still: the link that was marked keeps its place on the screen while groups open and close
+    // above it; then the side bar moves only as far as the new mark needs to be in view.
+    var keep = on && on.offsetParent ? on : null, y = keep ? keep.getBoundingClientRect().top : 0;
     if (on) on.classList.remove("on");
     on = a;
     follow(a);
+    if (keep && keep.offsetParent) nav.scrollTop += keep.getBoundingClientRect().top - y;
     if (!a) return;
     a.classList.add("on");
     var r = a.getBoundingClientRect(), n = nav.getBoundingClientRect();
-    if (r.top < n.top + 40 || r.bottom > n.bottom - 20) nav.scrollTop += r.top - n.top - nav.clientHeight / 3;
+    if (r.top < n.top + 8) nav.scrollTop -= n.top + 8 - r.top;
+    else if (r.bottom > n.bottom - 8) nav.scrollTop += r.bottom - (n.bottom - 8);
   }
+  // A link to another page loads it: the side bar keeps its place. A click in the side bar keeps the row of the new
+  // page where the clicked link was; another link keeps the side bar's scroll.
+  try {
+    var saved = JSON.parse(sessionStorage.getItem("helpNav") || "null");
+    sessionStorage.removeItem("helpNav");
+    if (saved) {
+      var here = nav.querySelector("a.here");
+      if (saved.y !== null && here) nav.scrollTop += here.getBoundingClientRect().top - nav.getBoundingClientRect().top - saved.y;
+      else nav.scrollTop = saved.top;
+    }
+  } catch (e) {}
+  document.addEventListener("click", function (e) {
+    var l = e.target.closest ? e.target.closest("a[href]") : null;
+    if (!l || l.getAttribute("href").charAt(0) == "#" || !/\\.html(#|$)/.test(l.getAttribute("href"))) return;
+    var inNav = nav.contains(l);
+    try {
+      sessionStorage.setItem("helpNav", JSON.stringify({top: nav.scrollTop,
+        y: inNav ? l.getBoundingClientRect().top - nav.getBoundingClientRect().top : null}));
+    } catch (e2) {}
+  });
   window.addEventListener("scroll", mark, {passive: true});
   mark();
 })();
