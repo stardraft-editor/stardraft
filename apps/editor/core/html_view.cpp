@@ -534,7 +534,10 @@ draw::Cursor HtmlView::cursor(draw::Point p) { return linkAt(p) >= 0 ? draw::Cur
 
 std::wstring HtmlView::tip(draw::Point p) {
     const int i = linkAt(p);
-    return i >= 0 ? wide(links_[size_t(i)].url) : std::wstring();
+    if (i < 0) return {};
+    // A link's title when it has one (a help page's keyword link: a short explanation), else its address.
+    const Link& l = links_[size_t(i)];
+    return wide(l.title.empty() ? l.url : l.title);
 }
 
 int HtmlView::linkAt(draw::Point p) const {
@@ -566,7 +569,7 @@ std::vector<Link> HtmlView::findLinks() const {
         const litehtml::position p = placement(a);
         if (p.width <= 0 || p.height <= 0) continue;  // (not shown: GitHub's heading anchors)
         const char* href = a->get_attr("href", "");
-        out.push_back({m.rect(p), href[0] == '#' ? std::string(href) : resolveUrl(m.base, href)});
+        out.push_back({m.rect(p), href[0] == '#' ? std::string(href) : resolveUrl(m.base, href), a->get_attr("title", "")});
     }
     return out;
 }
