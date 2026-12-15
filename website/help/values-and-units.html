@@ -4,7 +4,7 @@
 <p>The game calculates in frames. At the game speed Fastest, one frame is 42 ms, so one second is 1000/42 frames (about 23.81). Use this ratio to change frames to time: frames x 42 / 1000 = seconds. Do not use 24: a long time is then wrong by almost 1%. The online game always uses Fastest.</p>
 <ul>
 <li>Raw value: frames.</li>
-<li>Converted value: seconds at Fastest (raw / 24).</li>
+<li>Converted value: seconds at Fastest (raw x 42 / 1000).</li>
 <li>Example: a build time of 360 frames is 15.12 seconds at Fastest (360 x 42 / 1000).</li>
 </ul>
 <h2 id="pixels">Pixels and tiles</h2>
@@ -24,7 +24,7 @@
 <p>Some values have more precision than a whole number. The game keeps them in 1/256 parts.</p>
 <ul>
 <li>Hit points: raw in 1/256 hit points. A Marine has 40 hit points: the raw value is 10240.</li>
-<li>Speed: raw in 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame, or 96 pixels each second at Fastest.</li>
+<li>Speed: raw in 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame, or about 95.24 pixels each second at Fastest (4 x 1000 / 42).</li>
 <li>Acceleration: raw in 1/256 pixels per frame, each frame.</li>
 <li>Halt distance: raw in 1/256 pixels.</li>
 </ul>

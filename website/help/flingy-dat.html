@@ -23,7 +23,7 @@
 <p>Speed at which acceleration will cease (the source calls it Top Speed). A top speed of 256 is equal to 1 pixel per logical step, which is also equal to a movement of 1 in Iscript.</p>
 <ul>
 <li>Raw value: 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame.</li>
-<li>The form shows: pixels each second at Fastest (raw x 24 / 256).</li>
+<li>The form shows: pixels each second at Fastest (raw / 256 x 1000 / 42).</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -35,7 +35,7 @@
 <p>Amount by which speed is incremented per logical step until Top Speed is reached. It is also the amount by which speed is decremented when decelerating until speed is 0. If the destination has been reached before the entity has fully decelerated, the unit will stop instantly.</p>
 <ul>
 <li>Raw value: 1/256 pixels per frame, each frame.</li>
-<li>The form shows: pixels each second, each second, at Fastest (raw x 24 x 24 / 256).</li>
+<li>The form shows: pixels each second, each second, at Fastest (raw / 256 x 1000 / 42 x 1000 / 42).</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -58,7 +58,7 @@
 <p>Maximum amount of angles the entity can turn per logical step (the source calls it Turn Rate). 256 angles make up 360 degrees, and a turn rate of at least 127 will provide instantaneous 180-degree turns.</p>
 <ul>
 <li>Raw value: 1/256 of a full turn each frame.</li>
-<li>The form shows: degrees each second at Fastest (raw x 360 / 256 x 24).</li>
+<li>The form shows: degrees each second at Fastest (raw x 360 / 256 x 1000 / 42).</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
