@@ -22,7 +22,7 @@
 </table>
 <h2 id="fields">Fields</h2>
 <h3 id="grp-file">GRP file</h3>
-<blockquote><p>Address: 0x668AA0 | EPD: 227791</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: an images.tbl string.</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
+<blockquote><p>Address: 0x668AA0 &middot; EPD: 227791 &middot; Size: u32 x 999 &middot; SC:R: Read only (a write has no effect)</p><p>Stores: an images.tbl string.</p></blockquote>
 <p>Images.tbl string index defining the GRP path and filename for the image's graphic, in the MPQ unit\ directory.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
@@ -35,7 +35,7 @@
 <li>For a selection circle (561 to 570), half the height of the first frame sets the place of the health bar. See <a href="#selection-circle" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image.">Selection Circle</a>.</li>
 </ul>
 <h3 id="gfx-turns">Gfx turns</h3>
-<blockquote><p>Address: 0x66E860 | EPD: 233791</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x66E860 &middot; EPD: 233791 &middot; Size: u8 x 999 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
 <p>Darkened Fantasies name: Graphic Turns.</p>
 <p>If set, the image's frame index will vary between 0-16 depending on the direction the image is facing, as decided by the parent entity's facing angle or some other means. The image will also be mirrored when facing to the left.</p>
 <p><strong>Hardcoded:</strong></p>
@@ -43,14 +43,14 @@
 <li>The game reads only bit 0 (0 or 1).</li>
 </ul>
 <h3 id="clickable">Clickable</h3>
-<blockquote><p>Address: 0x66C150 | EPD: 231291</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x66C150 &middot; EPD: 231291 &middot; Size: u8 x 999 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
 <p>Allows the image to trigger mouse interaction if it is part of a selectable entity, when the mouse cursor is within the visible boundary of the image's current GRP frame.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only bit 0 (0 or 1). It is the click test of the sprite.</li>
 </ul>
 <h3 id="use-full-iscript">Use full iscript</h3>
-<blockquote><p>Address: 0x66D4D8 | EPD: 232541</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x66D4D8 &middot; EPD: 232541 &middot; Size: u8 x 999 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
 <p>If not set, the image is restricted to playing the Init and Death animation only. The main use case for this is for image overlays that should not follow the main graphic's animations.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -58,7 +58,7 @@
 <li>With 1, the game does not check that the image script has each animation that the game asks for. For a missing animation, the game runs other script data. With the default iscript.bin, this data makes sprite 0 (<a href="sprites-dat.html#000-ash">2/38 Ash</a>) 124 pixels above the unit. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="draw-if-cloaked">Draw if cloaked</h3>
-<blockquote><p>Address: 0x667718 | EPD: 226541</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x667718 &middot; EPD: 226541 &middot; Size: u8 x 999 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
 <p>If set, the image will have the cloaking animation and remapping applied to it, when the image's entity is made to cloak. Otherwise, the image will simply disappear.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -67,7 +67,7 @@
 <li>When a unit is cloaked, the image script commands sprul and spruluselo make no sprite if the new sprite's main image has 0.</li>
 </ul>
 <h3 id="draw-function">Draw function</h3>
-<blockquote><p>Address: 0x669E28 | EPD: 229041</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: a choice (the form names each one).</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
+<blockquote><p>Address: 0x669E28 &middot; EPD: 229041 &middot; Size: u8 x 999 &middot; SC:R: Limited read &amp; write (see EUD)</p><p>Stores: a choice (the form names each one).</p></blockquote>
 <p>How the image's graphic is drawn on screen.</p>
 <table>
 <tr><th>Value</th><th>Draw function</th><th>Description</th><th>The game</th></tr>
@@ -102,7 +102,7 @@
 <li>Cloaking changes only the draw functions 0 to 7. Cloak acts on 0, 4 and 7; Decloak on 2, 3, 5 and 6. When the game hides a cloaked unit from detection, it takes 3 from 5 to 7. When it shows a cloaked unit, it adds 3 to 2 to 4 and changes 0 to 6. For a burrowed unit, the show sets 2 to 7 back to 0.</li>
 </ul>
 <h3 id="remapping">Remapping</h3>
-<blockquote><p>Address: 0x669A40 | EPD: 228791</p><p>Size: 1 byte (u8, 0 to 255) x 999 entries</p><p>Stores: a choice. The form names the values 0 to 5.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x669A40 &middot; EPD: 228791 &middot; Size: u8 x 999 &middot; SC:R: Read &amp; write</p><p>Stores: a choice. The form names the values 0 to 5.</p></blockquote>
 <p>Darkened Fantasies name: Color Shift.</p>
 <p>The color look-up table used when <a href="#draw-function">Draw function</a> is set to Use Remapping.</p>
 <table>
@@ -129,7 +129,7 @@
 <li>The game reads it only with the <a href="#draw-function">Draw function</a> 9, when it makes the image. The values 1 to 7 select the 7 light tables of the tileset. The game does not check the value: 8 or more give a wrong table address, so the image draws with wrong data or the game crashes. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="iscript-id">Iscript ID</h3>
-<blockquote><p>Address: 0x66EC48 | EPD: 234041</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: an iscript entry.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
+<blockquote><p>Address: 0x66EC48 &middot; EPD: 234041 &middot; Size: u32 x 999 &middot; SC:R: Limited read &amp; write (see EUD)</p><p>Stores: an iscript entry.</p></blockquote>
 <p>Iscript ID within iscript.bin.</p>
 <ul>
 <li>A bad value: StarCraft: Remastered ignores a write of 411 or more (see EUD). An ID below 411 that iscript.bin does not have stops the game with the error "script N does not exist" when the game makes an image with it.</li>
@@ -145,7 +145,7 @@
 <li>A unit whose flingy has the Movement control 2 gets its top speed from the Walking animation (11) of its main image: the game runs it 32 times and takes the average. See flingy.dat <a href="flingy-dat.html#movement-control">Movement control</a>.</li>
 </ul>
 <h3 id="shield-overlay">Shield overlay</h3>
-<blockquote><p>Address: 0x66C538 | EPD: 231541</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
+<blockquote><p>Address: 0x66C538 &middot; EPD: 231541 &middot; Size: u32 x 999 &middot; SC:R: Read only (a write has no effect)</p><p>Stores: a file (an images.tbl string).</p></blockquote>
 <p>Images.tbl string index defining the LO filename for the positioning of the shield hit overlay. Normally 0 for None, 2 for Medium, 133 for Small, and 184 for Large.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <p><strong>Hardcoded:</strong></p>
@@ -153,7 +153,7 @@
 <li>The field is the string index of a .lo file. The game reads the offsets from the file, with no check for a missing file. The shield hit image (424) is in the .lo frame for the unit's direction, at the entry for the direction of the hit.</li>
 </ul>
 <h3 id="attack-overlay">Attack overlay</h3>
-<blockquote><p>Address: 0x66B1B0 | EPD: 230291</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
+<blockquote><p>Address: 0x66B1B0 &middot; EPD: 230291 &middot; Size: u32 x 999 &middot; SC:R: Read only (a write has no effect)</p><p>Stores: a file (an images.tbl string).</p></blockquote>
 <p>Used for the Bunker attack overlay, and the iscript imgoluselo, imguluselo and sproluselo opcodes for various attack or casting effects.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <p><strong>Hardcoded:</strong></p>
@@ -161,7 +161,7 @@
 <li>The field is the string index of a .lo file. A unit that fires from a bunker makes its flash at the Attack overlay offset of the bunker's main image (8 directions).</li>
 </ul>
 <h3 id="damage-overlay">Damage overlay</h3>
-<blockquote><p>Address: 0x66A210 | EPD: 229291</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
+<blockquote><p>Address: 0x66A210 &middot; EPD: 229291 &middot; Size: u32 x 999 &middot; SC:R: Read only (a write has no effect)</p><p>Stores: a file (an images.tbl string).</p></blockquote>
 <p>Used for the flames and blood on damaged buildings.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <p><strong>Hardcoded:</strong></p>
@@ -170,7 +170,7 @@
 <li>When the file has no usable offset, the game divides by zero and can crash.</li>
 </ul>
 <h3 id="special-overlay">Special overlay</h3>
-<blockquote><p>Address: 0x667B00 | EPD: 226791</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
+<blockquote><p>Address: 0x667B00 &middot; EPD: 226791 &middot; Size: u32 x 999 &middot; SC:R: Read only (a write has no effect)</p><p>Stores: a file (an images.tbl string).</p></blockquote>
 <p>Used for the position of carried resources/powerups on workers, the iscript creategasoverlays opcode, as well as the imgoluselo, imguluselo and sproluselo opcodes for subunit placement.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <p><strong>Hardcoded:</strong></p>
@@ -180,7 +180,7 @@
 <li>The geyser smoke (430 to 439) uses the Special overlay of the image that runs the script.</li>
 </ul>
 <h3 id="landing-dust-overlay">Landing dust overlay</h3>
-<blockquote><p>Address: 0x666778 | EPD: 225541</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
+<blockquote><p>Address: 0x666778 &middot; EPD: 225541 &middot; Size: u32 x 999 &middot; SC:R: Read only (a write has no effect)</p><p>Stores: a file (an images.tbl string).</p></blockquote>
 <p>Used for the landing and liftoff smoke puffs.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <p><strong>Hardcoded:</strong></p>
@@ -188,7 +188,7 @@
 <li>The game tests the value for 0: a building that lands makes dust only when its main image has a value that is not 0. The dust is sprites.dat 323 to 331: see the <a href="sprites-dat.html#323-to-331-building-dust">building dust</a>.</li>
 </ul>
 <h3 id="lift-off-overlay">Lift-off overlay</h3>
-<blockquote><p>Address: 0x66D8C0 | EPD: 232791</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: a file (an images.tbl string).</p><p>SC:R support: Read only (a write has no effect)</p></blockquote>
+<blockquote><p>Address: 0x66D8C0 &middot; EPD: 232791 &middot; Size: u32 x 999 &middot; SC:R: Read only (a write has no effect)</p><p>Stores: a file (an images.tbl string).</p></blockquote>
 <p>Darkened Fantasies name: Liftoff Dust Overlay. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <p>Used for the landing and liftoff smoke puffs.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>

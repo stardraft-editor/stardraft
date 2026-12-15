@@ -15,7 +15,7 @@
 </table>
 <h2 id="fields">Fields</h2>
 <h3 id="sprite">Sprite</h3>
-<blockquote><p>Address: 0x6CA318 | EPD: 327661</p><p>Size: 2 bytes (u16, 0 to 65,535) x 209 entries</p><p>Stores: <a href="sprites-dat.html">sprites.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6CA318 &middot; EPD: 327661 &middot; Size: u16 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="sprites-dat.html">sprites.dat</a> ID.</p></blockquote>
 <ul>
 <li>A bad value: the patch 1.17 game does not check the value. 517 or more reads past the end of the sprites.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
@@ -29,7 +29,7 @@
 <li>The image script command uflunstable makes a flingy of any ID, with no check. The new flingy has a random direction.</li>
 </ul>
 <h3 id="speed">Speed</h3>
-<blockquote><p>Address: 0x6C9EF8 | EPD: 327397</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 209 entries</p><p>Stores: 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6C9EF8 &middot; EPD: 327397 &middot; Size: u32 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame.</p></blockquote>
 <p>Speed at which acceleration will cease (the source calls it Top Speed). A top speed of 256 is equal to 1 pixel per logical step, which is also equal to a movement of 1 in Iscript.</p>
 <ul>
 <li>The form shows: pixels each second at Fastest (raw / 256 x 1000 / 42).</li>
@@ -40,7 +40,7 @@
 <li>With the <a href="#movement-control">Movement control</a> 2, a unit's top speed does not come from this field, but from its Walking animation (see Movement control). When the script of the main image has no Walking animation (11), the unit keeps this Speed.</li>
 </ul>
 <h3 id="acceleration">Acceleration</h3>
-<blockquote><p>Address: 0x6C9C78 | EPD: 327237</p><p>Size: 2 bytes (u16, 0 to 65,535) x 209 entries</p><p>Stores: 1/256 pixels per frame, each frame.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6C9C78 &middot; EPD: 327237 &middot; Size: u16 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: 1/256 pixels per frame, each frame.</p></blockquote>
 <p>Amount by which speed is incremented per logical step until Top Speed is reached. It is also the amount by which speed is decremented when decelerating until speed is 0. If the destination has been reached before the entity has fully decelerated, the unit will stop instantly.</p>
 <ul>
 <li>The form shows: pixels each second, each second, at Fastest (raw / 256 x 1000 / 42 x 1000 / 42).</li>
@@ -51,7 +51,7 @@
 <li>With Acceleration 0, the game divides by zero when it calculates the stopping distance, and it crashes. This occurs only with the <a href="#movement-control">Movement control</a> 0, while the flingy has a target speed above 0 that is not its <a href="#speed">flingy.dat Speed</a>, or an acceleration that is not its flingy.dat value (for example with a speed upgrade, Stim Packs or Ensnare). With the flingy.dat values, the game uses the <a href="#halt-distance">Halt distance</a> and does not divide. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="halt-distance">Halt distance</h3>
-<blockquote><p>Address: 0x6C9930 | EPD: 327027</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 209 entries</p><p>Stores: 1/256 pixels.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6C9930 &middot; EPD: 327027 &middot; Size: u32 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: 1/256 pixels.</p></blockquote>
 <p>Distance at which the entity will begin decelerating when moving at top speed. A value of 256 is equal to a distance of 1 pixel. The value used by most units in the stock game is Top Speed <em> Top Speed / (Acceleration </em> 2), rounded to the nearest integer. This is the formula the game uses to calculate the halt distance when the unit is not moving at top speed.</p>
 <ul>
 <li>The form shows: pixels (raw / 256).</li>
@@ -61,7 +61,7 @@
 <li>The game uses it only with the <a href="#movement-control">Movement control</a> 0, and only while the flingy's target speed and acceleration are its flingy.dat values (no upgrade, Stim Packs or Ensnare). Else, with the Movement control 0, the game calculates target speed x target speed / (2 x acceleration) and ignores this field. With the other Movement control values, the stopping distance is 0.</li>
 </ul>
 <h3 id="turn-radius">Turn radius</h3>
-<blockquote><p>Address: 0x6C9E20 | EPD: 327343</p><p>Size: 1 byte (u8, 0 to 255) x 209 entries</p><p>Stores: 1/256 of a full turn each frame.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6C9E20 &middot; EPD: 327343 &middot; Size: u8 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: 1/256 of a full turn each frame.</p></blockquote>
 <p>Maximum amount of angles the entity can turn per logical step (the source calls it Turn Rate). 256 angles make up 360 degrees, and a turn rate of at least 127 will provide instantaneous 180-degree turns.</p>
 <ul>
 <li>The form shows: degrees each second at Fastest (raw x 360 / 256 x 1000 / 42).</li>
@@ -74,7 +74,7 @@
 <li>Flingies 141 to 171 and 201 to 206 get +1 at each turn. See <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius.">Flingy Turn Growth</a>.</li>
 </ul>
 <h3 id="movement-control">Movement control</h3>
-<blockquote><p>Address: 0x6C9858 | EPD: 326973</p><p>Size: 1 byte (u8, 0 to 255) x 209 entries</p><p>Stores: a choice (the form names each one).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6C9858 &middot; EPD: 326973 &middot; Size: u8 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: a choice (the form names each one).</p></blockquote>
 <p>Defines whether the entity will use Flingy physics or Iscript animation for movement. Iscript movement is achieved with the move opcode, which advances the entity by a specified amount of pixels. Flingy movement calculates the entity's velocity each frame based on the Top Speed, Acceleration, and Halt Distance.</p>
 <ul>
 <li>0 Flingy control (the form calls it flingy.dat control) <strong>The game:</strong> The flingy accelerates and brakes by its flingy.dat values (with the <a href="#halt-distance">Halt distance</a>). The game sets the top speed, the acceleration and the turn radius again for upgrades, Stim Packs and Ensnare.</li>
@@ -94,7 +94,7 @@
 <li>Only 0, 1 and 2 have code.</li>
 </ul>
 <h3 id="unused">Unused</h3>
-<blockquote><p>Address: 0x6CA240 | EPD: 327607</p><p>Size: 1 byte (u8, 0 to 255) x 209 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6CA240 &middot; EPD: 327607 &middot; Size: u8 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
 <p>Unused.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>

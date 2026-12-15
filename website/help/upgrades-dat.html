@@ -20,7 +20,7 @@
 </table>
 <h2 id="fields">Fields</h2>
 <h3 id="mineral-cost-base">Mineral cost base</h3>
-<blockquote><p>Address: 0x655740 | EPD: 208119</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: minerals.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655740 &middot; EPD: 208119 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: minerals.</p></blockquote>
 <p>The initial mineral cost (Ore Cost).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -28,28 +28,28 @@
 <li>A cancel gives back all of it, but only to a unit with the building flag. When the unit is given to another player during the upgrade, the old owner gets back all of it (also only with the building flag). When the unit is destroyed during the upgrade, the player gets back 3/4.</li>
 </ul>
 <h3 id="mineral-cost-factor">Mineral cost factor</h3>
-<blockquote><p>Address: 0x6559C0 | EPD: 208279</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: minerals.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6559C0 &middot; EPD: 208279 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: minerals.</p></blockquote>
 <p>By how much the mineral cost will increase per level (Ore Cost Factor).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The cost is <a href="#mineral-cost-base">Mineral cost base</a> + Mineral cost factor x the current level, cut to 16 bits.</li>
 </ul>
 <h3 id="vespene-cost-base">Vespene cost base</h3>
-<blockquote><p>Address: 0x655840 | EPD: 208183</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: vespene gas.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655840 &middot; EPD: 208183 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: vespene gas.</p></blockquote>
 <p>The initial vespene cost (Gas Cost).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The cost is Vespene cost base + Vespene cost factor x the current level, cut to 16 bits. The game gives it back as the <a href="#mineral-cost-base">Mineral cost base</a>.</li>
 </ul>
 <h3 id="vespene-cost-factor">Vespene cost factor</h3>
-<blockquote><p>Address: 0x6557C0 | EPD: 208151</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: vespene gas.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6557C0 &middot; EPD: 208151 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: vespene gas.</p></blockquote>
 <p>By how much the vespene cost will increase per level (Gas Cost Factor).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The cost is <a href="#vespene-cost-base">Vespene cost base</a> + Vespene cost factor x the current level, cut to 16 bits.</li>
 </ul>
 <h3 id="research-time-base">Research time base</h3>
-<blockquote><p>Address: 0x655B80 | EPD: 208391</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: frames.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655B80 &middot; EPD: 208391 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: frames.</p></blockquote>
 <p>Research time in logical frames. 1 is equal to 42 milliseconds at fastest game speed.</p>
 <ul>
 <li>The form shows: seconds at Fastest (raw x 42 / 1000).</li>
@@ -60,7 +60,7 @@
 <li>The status panel divides by this total to show the progress. A total of 0 divides by zero. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="research-time-factor">Research time factor</h3>
-<blockquote><p>Address: 0x655940 | EPD: 208247</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: frames.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655940 &middot; EPD: 208247 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: frames.</p></blockquote>
 <p>By how long the time cost will increase per level.</p>
 <ul>
 <li>The form shows: seconds at Fastest (raw x 42 / 1000).</li>
@@ -70,7 +70,7 @@
 <li>The time is <a href="#research-time-base">Research time base</a> + Research time factor x the current level, cut to 16 bits.</li>
 </ul>
 <h3 id="max-repeats">Max. repeats</h3>
-<blockquote><p>Address: 0x655700 | EPD: 208103</p><p>Size: 1 byte (u8, 0 to 255) x 61 entries</p><p>Stores: levels.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655700 &middot; EPD: 208103 &middot; Size: u8 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: levels.</p></blockquote>
 <p>How many times the upgrade can be researched. The map's settings (Upgrades) can set a smaller maximum for each player.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -80,7 +80,7 @@
 <li>An upgrade's rule list can have one section for each level. The game uses the section of level 2 when the player has level 1, the section of level 3 when the player has level 2, and the first section for level 1 and for each level from 4 up. So with Max. repeats above 3, the levels from 4 up have the rules of level 1.</li>
 </ul>
 <h3 id="icon">Icon</h3>
-<blockquote><p>Address: 0x655AC0 | EPD: 208343</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: an icon (a frame of cmdicons.grp).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655AC0 &middot; EPD: 208343 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: an icon (a frame of cmdicons.grp).</p></blockquote>
 <p>Frame index within cmdicons.grp for the command card button.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -88,14 +88,14 @@
 <li>The shields row of the status panel uses a fixed icon (frame 310) and upgrade 15. See <a href="#15-protoss-plasma-shields">15 Protoss Plasma Shields</a>.</li>
 </ul>
 <h3 id="label">Label</h3>
-<blockquote><p>Address: 0x655A40 | EPD: 208311</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: a stat_txt.tbl string.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655A40 &middot; EPD: 208311 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: a stat_txt.tbl string.</p></blockquote>
 <p>Stat_txt.tbl string index for the command card tooltip.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The name in the tooltip of the status panel, and in the text of the upgrade in progress.</li>
 </ul>
 <h3 id="race">Race</h3>
-<blockquote><p>Address: 0x655BFC | EPD: 208422</p><p>Size: 1 byte (u8, 0 to 255) x 61 entries</p><p>Stores: a choice: Zerg, Terran, Protoss or neutral.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655BFC &middot; EPD: 208422 &middot; Size: u8 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: a choice: Zerg, Terran, Protoss or neutral.</p></blockquote>
 <p>Used only by StarEdit.</p>
 <ul>
 <li>Values: 0 to 3.</li>
@@ -105,14 +105,14 @@
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
 <h3 id="broodwar-flag">Broodwar flag</h3>
-<blockquote><p>Address: 0x655B3C | EPD: 208374</p><p>Size: 1 byte (u8, 0 to 255) x 61 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x655B3C &middot; EPD: 208374 &middot; Size: u8 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
 <p>Unused in the game (BroodWar).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. The Brood War upgrades are the IDs 46 to 60: see <a href="#brood-war-upgrade" title="The game keeps each player's upgrade levels in two tables:">Brood War Upgrade</a>.</li>
 </ul>
 <h3 id="unknown6">Unknown6</h3>
-<blockquote><p>Address: 0x6558C0 | EPD: 208215</p><p>Size: 2 bytes (u16, 0 to 65,535) x 61 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6558C0 &middot; EPD: 208215 &middot; Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
 <p>DatReqs Index: intended to be set internally by the game, and should be left as 65535.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>

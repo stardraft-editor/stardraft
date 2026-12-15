@@ -18,7 +18,7 @@
 </table>
 <h2 id="fields">Fields</h2>
 <h3 id="mineral-cost">Mineral cost</h3>
-<blockquote><p>Address: 0x656248 | EPD: 208825</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: minerals.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x656248 &middot; EPD: 208825 &middot; Size: u16 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: minerals.</p></blockquote>
 <p>The mineral cost (Ore Cost).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -27,7 +27,7 @@
 <li>A saved game keeps only these four fields of techdata.dat. The other fields come from the .dat again when the game is loaded.</li>
 </ul>
 <h3 id="vespene-cost">Vespene cost</h3>
-<blockquote><p>Address: 0x6561F0 | EPD: 208803</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: vespene gas.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6561F0 &middot; EPD: 208803 &middot; Size: u16 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: vespene gas.</p></blockquote>
 <p>The vespene cost (Gas Cost).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -35,7 +35,7 @@
 <li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 </ul>
 <h3 id="research-time">Research time</h3>
-<blockquote><p>Address: 0x6563D8 | EPD: 208925</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: frames.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6563D8 &middot; EPD: 208925 &middot; Size: u16 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: frames.</p></blockquote>
 <p>Research time in logical frames. 1 is equal to 42 milliseconds at fastest game speed.</p>
 <ul>
 <li>The form shows: seconds at Fastest (raw x 42 / 1000).</li>
@@ -47,7 +47,7 @@
 <li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 </ul>
 <h3 id="energy-required">Energy required</h3>
-<blockquote><p>Address: 0x656380 | EPD: 208903</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: energy points.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x656380 &middot; EPD: 208903 &middot; Size: u16 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: energy points.</p></blockquote>
 <p>Energy cost for casting the spell, if used as a unit ability.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -59,21 +59,21 @@
 <li>The orders of 6 Defensive Matrix, 20 Hallucination, 27 Mind Control and 29 Feedback also take the Energy required of their own technology by its ID. They do not use the orders.dat <a href="orders-dat.html#energy">Energy</a> field. The game uses that field only for the "not enough energy" message before the order starts.</li>
 </ul>
 <h3 id="icon">Icon</h3>
-<blockquote><p>Address: 0x656430 | EPD: 208947</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: an icon (a frame of cmdicons.grp).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x656430 &middot; EPD: 208947 &middot; Size: u16 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: an icon (a frame of cmdicons.grp).</p></blockquote>
 <p>Frame index within cmdicons.grp for the command card button.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The status panel shows it while the technology is researched. The command buttons do not read it.</li>
 </ul>
 <h3 id="label">Label</h3>
-<blockquote><p>Address: 0x6562A0 | EPD: 208847</p><p>Size: 2 bytes (u16, 0 to 65,535) x 44 entries</p><p>Stores: a stat_txt.tbl string.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6562A0 &middot; EPD: 208847 &middot; Size: u16 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: a stat_txt.tbl string.</p></blockquote>
 <p>String index within stat_txt.tbl for the command card tooltip.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The name of the technology in the tooltip of the status panel.</li>
 </ul>
 <h3 id="race">Race</h3>
-<blockquote><p>Address: 0x656488 | EPD: 208969</p><p>Size: 1 byte (u8, 0 to 255) x 44 entries</p><p>Stores: a choice: Zerg, Terran, Protoss or neutral.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x656488 &middot; EPD: 208969 &middot; Size: u8 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: a choice: Zerg, Terran, Protoss or neutral.</p></blockquote>
 <p>Used only by StarEdit.</p>
 <ul>
 <li>Values: 0 Zerg, 1 Terran, 2 Protoss, 3 All.</li>
@@ -83,14 +83,14 @@
 <li>The game never reads this field. The tooltip uses the race of the unit.</li>
 </ul>
 <h3 id="brood-war-flag">Brood War flag</h3>
-<blockquote><p>Address: 0x6564B4 | EPD: 208980</p><p>Size: 1 byte (u8, 0 to 255) x 44 entries</p><p>Stores: 0 (no) or 1 (yes).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6564B4 &middot; EPD: 208980 &middot; Size: u8 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
 <p>Unused in the game (BroodWar).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game never reads this field. The Brood War technologies are the IDs 24 to 43: see <a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:">Brood War Tech</a>.</li>
 </ul>
 <h3 id="unknown-4">Unknown 4</h3>
-<blockquote><p>Address: 0x656198 | EPD: 208781</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 44 entries</p><p>Stores: a number (4 bytes).</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x656198 &middot; EPD: 208781 &middot; Size: u32 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: a number (4 bytes).</p></blockquote>
 <p>These bytes are two arrays of 16-bit values, one value for each technology:</p>
 <ul>
 <li>DatReqs Index;</li>
@@ -105,7 +105,7 @@
 <li>A unit with the units.dat hero flag can use most technologies with no research. This is not true for 24 Restoration, 27 Mind Control, 30 Optical Flare, 31 Maelstrom and 32 Lurker Aspect: a hero needs their research too. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="unused">Unused</h3>
-<blockquote><p>Address: 0x656350 | EPD: 208891</p><p>Size: 1 byte (u8, 0 to 255) x 44 entries</p><p>Stores: a number.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x656350 &middot; EPD: 208891 &middot; Size: u8 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
 <p>Researched: unused in the game.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
