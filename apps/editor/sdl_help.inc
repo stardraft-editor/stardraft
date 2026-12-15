@@ -144,6 +144,92 @@ std::string sdlHelpContextTopic() {
     return "";
 }
 
+// The right-click menus' help item ("Help on <section>", sdlAddFeedbackItem): the help section of what was clicked.
+// First the field of the Data form (as F1); then a section of the editor's pages whose heading is the name that the
+// menu's Report feedback gives (`on`: "Minimap", "Unit list"); else the section of the workspace, and in the Map
+// workspace of the mode and its tool ("Ramp" with the Ramp tool). "" when none. `title`: the section's heading.
+std::string sdlHelpTopicOn(const std::wstring& on, std::wstring& title) {
+    const auto& pages = stardraft::helpPages();
+    if (pages.empty()) return "";
+    auto lower = [](std::string s) {
+        for (char& c : s) c = char(std::tolower((unsigned char)c));
+        return s;
+    };
+    auto headingOf = [&](const std::string& topic) {
+        const stardraft::HelpTopic t = stardraft::helpSplitTopic(topic);
+        const stardraft::HelpPage* p = stardraft::helpPage(t.page);
+        if (!p) return std::string();
+        if (!t.anchor.empty())
+            for (const stardraft::HelpSection& s : p->sections)
+                if (s.id == t.anchor) return s.title;
+        return p->title;
+    };
+    auto done = [&](const std::string& topic) {
+        title = widen(headingOf(topic));
+        return title.empty() ? std::string() : topic;
+    };
+    if (gWorkspace == Workspace::Data && curTable())
+        if (std::string t = sdlHelpContextTopic(); !t.empty() && t.find('#') != std::string::npos) return done(t);
+    // the clicked thing's name, as a heading of the editor's pages
+    static const char* const kEditorPages[] = {"map-view", "terrain", "map-objects", "map-settings", "map-checks", "files",
+                                               "eud-projects", "program-options", "symmetry-copies", "terrain-mirror",
+                                               "learned-terrain", "area-measurement"};
+    std::string name = lower(narrow(on));
+    if (name.rfind("the ", 0) == 0) name = name.substr(4);
+    std::vector<std::string> names{name};  // (and the name without a last word such as "list": "Unit list" is a heading)
+    for (const std::string cut : {" panel", " card", " window", " tab", " tool", " pane"})
+        if (name.size() > cut.size() + 2 && name.compare(name.size() - cut.size(), cut.size(), cut) == 0) names.push_back(name.substr(0, name.size() - cut.size()));
+    for (const std::string& n : names)
+        for (const char* page : kEditorPages)
+            if (const stardraft::HelpPage* p = n.empty() ? nullptr : stardraft::helpPage(page))
+                for (const stardraft::HelpSection& s : p->sections)
+                    if ((s.level == 2 || s.level == 3) && lower(s.title) == n) return done(std::string(page) + "#" + s.id);
+    // the workspace, the mode and the tool
+    const bool project = activeProject() != nullptr;
+    switch (gWorkspace) {
+    case Workspace::Map:
+        if (!gState.ed || !gState.ed->isOpen()) return done("getting-started");
+        switch (gState.mode) {
+        case Mode::Terrain: {
+            const int t = currentTool();
+            if (t == TBrush) return done("terrain#brush");
+            if (t == TSpray) return done("terrain#spray");
+            if (t == TFill || t == TReplace) return done("terrain#fill");
+            if (t == TJumble) return done("terrain#jumble");
+            if (t == TErase) return done("terrain#erase");
+            if (t == TSelect || t == TWand || t == TLasso) return done("terrain#select-lasso-and-magic-wand");
+            if (t == TMoveSel) return done("terrain#move");
+            if (t == TBridge) return done("terrain#bridge");
+            if (t == TRamp) return done("terrain#ramp");
+            if (t == TFog || t == TFogErase) return done("terrain#fog-of-war-tools");
+            if (t == TRemix) return done("remix-brush");
+            if (t == TMeasure || t == TMeasureRect || t == TMeasurePoly || t == TMeasureLine) return done("area-measurement");
+            if (t >= TLine && t <= TDiamondFill) return done("terrain#shape-tools");
+            return done("terrain");
+        }
+        case Mode::Units: return done("map-objects#units");
+        case Mode::Doodads: return done("map-objects#doodads");
+        case Mode::Sprites: return done("map-objects#sprites");
+        case Mode::Locations: return done("map-objects#locations");
+        case Mode::Layers: return done("map-objects#map-layers");
+        }
+        return "";
+    case Workspace::Data: return done(project ? "eud-projects#data-workspace" : "map-settings#map-data");
+    case Workspace::ClassicSettings: return done("map-settings#map-data");
+    case Workspace::Triggers: return done(project ? "eud-triggers" : "classic-triggers");
+    case Workspace::ClassicTriggers: return done("classic-triggers");
+    case Workspace::Briefing: return done("map-settings#briefing");
+    case Workspace::Assets:
+    case Workspace::Files: return done("files#assets");
+    case Workspace::Project: return done("eud-projects#the-project-page");
+    case Workspace::AiScripts: return done("ai-scripts");
+    case Workspace::Properties: return done("map-settings#map-properties");
+    case Workspace::Players: return done("map-settings#players-and-forces");
+    case Workspace::Help: return done("program-options#the-help-window");
+    }
+    return "";
+}
+
 bool sdlHelpRuns(int id) { return id == ID_HELP_DOCS || id == ID_HELP_CONTEXT || id == ID_HELP_CREDITS; }
 bool sdlHelpCommand(int id) {
     if (id == ID_HELP_DOCS) return sdlShowHelp(""), true;

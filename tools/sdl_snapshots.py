@@ -5742,6 +5742,9 @@ CHECKS.update({
     "map-solid-brush": check_solid_brush, "map-solid-size3": check_solid_size3, "map-solid-mirror": check_solid_mirror,
     "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),
     "help-index": check_help_page("index", "", "StarDraft 2 help"),
+    # A right-click menu: "Help on <section>" just before "Report feedback on ...", in its group.
+    "dialog-options-rclick": lambda o: None if re.search(r"^menu: Help on Program options\r?\nmenu: Report feedback on Program options", o, re.M)
+    else "the menu has no Help on Program options just before Report feedback",
     "help-page": check_help_page("units-dat", "hit-points", "Units (units.dat)"),
     "help-light": check_help_page("getting-started", "", "Getting started"),
     "help-search": check_help_search, "help-links": check_help_links,
