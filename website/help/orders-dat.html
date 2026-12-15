@@ -52,13 +52,12 @@
 <li>1: 54 (1 Stop, 2 Guard (Normal), ...)</li>
 </ul>
 <h3 id="targeting">Targeting</h3>
-<blockquote><p>Address: 0x665880 | EPD: 224583</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a <a href="weapons-dat.html">weapons.dat</a> entry. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x665880 | EPD: 224583</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Weapon.</p>
 <p><a href="weapons-dat.html">Weapons.dat</a> index for various purposes related to the weapon's properties, with targeting orders.</p>
 <ul>
-<li>Valid values: 0 to 129 (weapons.dat entries).</li>
 <li>Special values: 130 is no weapon. For an order with <a href="#use-weapon-targeting">Use weapon targeting</a> set, 130 makes the click check use the own weapons of each selected unit. When no unit can act, the game shows the error but sends the order all the same.</li>
-<li>A bad value: 130 or more fails the target test. So a click spell with Use weapon targeting set always stops with an error, and the image script command <code>castspell</code> does nothing. The range test does not check the value: 130 or more reads past the end of the weapons.dat range data.</li>
+<li>A bad value: 130 or more fails the target test. So a click spell with Use weapon targeting set always stops with an error, and the image script command <code>castspell</code> does nothing. The range test does not check the value: 130 or more reads past the end of the weapons.dat range data. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -67,10 +66,9 @@
 <li>Computer AI: just before a computer unit casts, the game checks the target by this weapon's ID, not by the order's ID. See the <a href="weapons-dat.html#ai-recast-check">AI Recast Check</a> of weapons.dat. The check for Irradiate is in each case of that list: the AI does not cast these spells on an irradiated target. An earlier AI check, while the unit goes to the target, tests the order IDs 115, 120, 122, 143, 144, 146 and 147.</li>
 </ul>
 <h3 id="energy">Energy</h3>
-<blockquote><p>Address: 0x664E00 | EPD: 223911</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: a <a href="techdata-dat.html">techdata.dat</a> entry. 44 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x664E00 | EPD: 223911</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: <a href="techdata-dat.html">techdata.dat</a> ID. 44 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="techdata-dat.html">Techdata.dat</a> index to determine the energy cost to perform the order.</p>
 <ul>
-<li>Valid values: 0 to 43 (techdata.dat entries).</li>
 <li>A bad value: when the player gives the order, a value from 45 to 255 goes to the tech use check. The check refuses it (error 0x11), so no selected unit takes the order. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -127,7 +125,7 @@
 <li>The value -1 (65535) means none. An order with -1 does not count in the limit of 8 queued orders of a unit.</li>
 </ul>
 <h3 id="obscured-order">Obscured order</h3>
-<blockquote><p>Address: 0x665400 | EPD: 224295</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: an orders.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x665400 | EPD: 224295</p><p>Size: 1 byte (u8, 0 to 255) x 189 entries</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Darkened Fantasies name: Obscured.</p>
 <p>When targeting a fog sprite, this is the orders.dat index for the order to be performed once the target becomes revealed. Effective only for the following orders:</p>
 <table>
@@ -141,7 +139,6 @@
 <tr><td>114</td><td>Cast Yamato Gun Obscured</td></tr>
 </table>
 <ul>
-<li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>Special values: 189 is no order. When the player clicks a unit under the fog of war with an order whose value is 189, the game drops the unit type of the fog image (it uses 228, none) before it checks the target.</li>
 <li>A bad value: the game does not check the value: the unit gets it as its next order when the fog target becomes a unit. With 190 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <em>Needs a game test.</em></li>
 </ul>

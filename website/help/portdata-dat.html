@@ -11,9 +11,8 @@
 <p>Idle Dir and Talking Dir: the portdata.tbl string index for the SMK path and filename, in the MPQ <code>portrait\</code> directory. The filenames should be formatted as to have the same filename suffixed with a number, starting with 0. The portdata.tbl string is to be the filename without the number suffix, onto which the game will be appending a randomly generated number to shuffle between the different portrait animations.</p>
 <p>The game is restricted to a range of 4 SMKs per idle and talking portrait; SMKs whose filenames are suffixed with numbers above 4 will not appear.</p>
 <ul>
-<li>Valid values: 1 to the last string of portdata.tbl.</li>
 <li>Special values: 0 is no string. The game then makes the file name from a name that does not exist. <em>Needs a game test.</em></li>
-<li>A bad value: a string number past the end of portdata.tbl gives an empty name, so no clip opens and the portrait shows no video.</li>
+<li>A bad value: a string number past the end of portdata.tbl gives an empty name, so no clip opens and the portrait shows no video. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value.</li>
 <li>A bad value: in patch 1.17, the game loads portdata.dat again for each game. When it makes the console, it turns each string number into a pointer to the name text. A value that a map writes after that is read as an address.</li>
 <li><strong>EUD:</strong> A map's EUD write goes to a separate copy, not to the value that the game uses: the change has no effect. (The EUD whitelist lists the field as writable.) <em>Needs a game test.</em></li>
 </ul>

@@ -2,11 +2,9 @@
 <p>flingy.dat has one entry for each kind of movement (209 entries). A unit uses an entry through its graphics field in <a href="units-dat.html#graphics">units.dat</a>, and a weapon's missile through its graphics field in <a href="weapons-dat.html#graphics">weapons.dat</a>. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="sprite">Sprite</h3>
-<blockquote><p>Address: 0x6CA318 | EPD: 327661</p><p>Size: 2 bytes (u16, 0 to 65,535) x 209 entries</p><p>Stores: a sprites.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
-<p><a href="sprites-dat.html">Sprites.dat</a> index for the entity's sprite.</p>
+<blockquote><p>Address: 0x6CA318 | EPD: 327661</p><p>Size: 2 bytes (u16, 0 to 65,535) x 209 entries</p><p>Stores: <a href="sprites-dat.html">sprites.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>Valid values: 0 to 516 (the 517 sprites.dat entries).</li>
-<li>A bad value: the patch 1.17 game does not check the value. 517 or more reads past the end of the sprites.dat tables. <em>Needs a game test.</em></li>
+<li>A bad value: the patch 1.17 game does not check the value. 517 or more reads past the end of the sprites.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>

@@ -386,6 +386,7 @@ std::string HtmlView::themeCss() {
            "pre { background-color: " + block + "; border: 1px solid " + border + "; border-radius: 4px; padding: 10px 12px; white-space: pre; overflow: hidden; line-height: 1.4; }\n"
            "pre code, pre tt { background-color: transparent; padding: 0; border-radius: 0; }\n"
            "blockquote { color: " + dim + "; border-left: 3px solid " + border + "; padding: 0 12px; margin-left: 0; margin-right: 0; }\n"
+           "blockquote p { margin: 0; }\n"
            "table { border-collapse: collapse; } th, td { border: 1px solid " + border + "; padding: 5px 10px; }\n"
            "th { font-weight: bold; background-color: " + head + "; }\n"
            "hr { border: 0; border-top: 1px solid " + border + "; height: 0; margin: 16px 0; }\n"

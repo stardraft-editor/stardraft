@@ -3,12 +3,10 @@
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h2 id="graphics-and-parts">Graphics and parts</h2>
 <h3 id="graphics">Graphics</h3>
-<blockquote><p>Address: 0x6644F8 | EPD: 223333</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: a flingy.dat entry.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
-<p><a href="flingy-dat.html">Flingy.dat</a> index for the unit's flingy property.</p>
+<blockquote><p>Address: 0x6644F8 | EPD: 223333</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="flingy-dat.html">flingy.dat</a> ID.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
 <ul>
-<li>Valid values: 0 to 208 (flingy.dat entries).</li>
 <li>A new value: the game reads the value when it makes a unit.</li>
-<li>A bad value: the patch 1.17 game does not check the value. 209 to 255 read past the ends of the flingy.dat tables. <em>Needs a game test.</em></li>
+<li>A bad value: StarCraft: Remastered ignores a write of 209 or more (see EUD), so the game never reads past the flingy.dat tables.</li>
 <li><strong>EUD:</strong> Only to a value from 0 to 208. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 209 or more.</li>
 </ul>
 <p><strong>Needs:</strong></p>
@@ -21,10 +19,10 @@
 <li>Flingies 141-171 and 201-206 turn faster over time: their turn radius grows by 1 at each facing update. See <a href="#flingy-turn-growth">Flingy turn growth</a>.</li>
 </ul>
 <h3 id="subunit-1">Subunit 1</h3>
-<blockquote><p>Address: 0x6607C0 | EPD: 219415</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: a units.dat entry. 228 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6607C0 | EPD: 219415</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: <a href="units-dat.html">units.dat</a> ID. 228 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Units.dat index for the unit to be used as a turret.</p>
 <ul>
-<li>Valid values: 0 to 227 (units.dat entries). The game makes a subunit only for a unit of type 0 to 105: for a unit of type 106 to 227, it ignores this value.</li>
+<li>The game makes a subunit only for a unit of type 0 to 105: for a unit of type 106 to 227, it ignores this value.</li>
 <li>A bad value: when the game cannot make the subunit, it destroys the base unit, so no unit is made.</li>
 <li>A bad value: 229 to 65535 makes a unit of a type that does not exist. <em>Needs a game test.</em></li>
 </ul>
@@ -39,7 +37,7 @@
 <li>A map's UNIS section (weapon damage settings) changes the weapons of the Subunit 1, not the unit's own weapons.</li>
 </ul>
 <h3 id="subunit-2">Subunit 2</h3>
-<blockquote><p>Address: 0x660C38 | EPD: 219701</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: a units.dat entry. 228 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x660C38 | EPD: 219701</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: <a href="units-dat.html">units.dat</a> ID. 228 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Unused. No unit of the game uses it.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -47,7 +45,7 @@
 </ul>
 <p><strong>Default values:</strong> all default entries have 228.</p>
 <h3 id="infestation">Infestation</h3>
-<blockquote><p>Address: 0x664980 | EPD: 223623</p><p>Size: 2 bytes (u16, 0 to 65,535) x 96 entries (entries 106 to 201)</p><p>Stores: a units.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x664980 | EPD: 223623</p><p>Size: 2 bytes (u16, 0 to 65,535) x 96 entries (entries 106 to 201)</p><p>Stores: <a href="units-dat.html">units.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Units.dat index for the unit to transform into after being infested.</p>
 <p>This field only has 96 entries, pertaining to unit IDs 106-201.</p>
 <ul>
@@ -63,10 +61,9 @@
 <li>The game reads it only when a Queen infests a Command Center.</li>
 </ul>
 <h3 id="construction-animation">Construction animation</h3>
-<blockquote><p>Address: 0x6610B0 | EPD: 219987</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 228 entries</p><p>Stores: an images.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x6610B0 | EPD: 219987</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 228 entries</p><p>Stores: <a href="images-dat.html">images.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="images-dat.html">Images.dat</a> index for the image used for the generic construction graphic for Zerg and Terran structures being built, the Zerg birth animation, and the overlay created after infestation.</p>
 <ul>
-<li>Valid values: 0 to 998 (images.dat entries).</li>
 <li>Special values: when a Queen infests a Command Center, the game adds the new type's value as an overlay with no test for 0, so 0 adds image 0.</li>
 <li>A bad value: the game does not check the value. 999 or more reads past the images.dat tables. <em>Needs a game test.</em></li>
 </ul>
@@ -196,7 +193,7 @@
 <li>See Unit size left.</li>
 </ul>
 <h3 id="portrait">Portrait</h3>
-<blockquote><p>Address: 0x662F88 | EPD: 221961</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: a portdata.dat entry. 65535 is no portrait.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x662F88 | EPD: 221961</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: <a href="portdata-dat.html">portdata.dat</a> ID. 65535 is no portrait.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="portdata-dat.html">Portdata.dat</a> index for the unit's portrait. A value of 65535 is defined as having no portrait.</p>
 <ul>
 <li>A new value: in StarCraft: Remastered, the portrait of a selected unit changes at once. Its name, rank and buttons change only when the player selects the unit again.</li>
@@ -264,13 +261,11 @@
 <li>10: 3 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
 </ul>
 <h3 id="armor-upgrade">Armor upgrade</h3>
-<blockquote><p>Address: 0x6635D0 | EPD: 222363</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: an upgrades.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
-<p><a href="upgrades-dat.html">Upgrades.dat</a> index that will increase the unit's armor.</p>
+<blockquote><p>Address: 0x6635D0 | EPD: 222363</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="upgrades-dat.html">upgrades.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>Valid values: 0 to 60 (upgrades.dat entries).</li>
 <li>Special values: with 60, the armor bonus still uses the player's level of upgrade 60.</li>
 <li>A bad value: the game does not check the value. Each player has the levels of the 46 original upgrades in one table and of the 15 Brood War upgrades in a second table. A value of 61 or more reads the Brood War levels of a later player (61 for player 1 reads upgrade 46 of player 2). Past the last player, it reads past the table. <em>Needs a game test.</em></li>
-<li>A bad value: for 61 or more, the status panel reads the icon and the name past the end of the upgrades.dat tables. <em>Needs a game test.</em></li>
+<li>A bad value: for 61 or more, the status panel reads the icon and the name past the end of the upgrades.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -306,12 +301,10 @@
 </ul>
 <h2 id="weapons-and-ai">Weapons and AI</h2>
 <h3 id="ground-weapon">Ground weapon</h3>
-<blockquote><p>Address: 0x6636B8 | EPD: 222421</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: a weapons.dat entry. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
-<p><a href="weapons-dat.html">Weapons.dat</a> index for the ground attack.</p>
+<blockquote><p>Address: 0x6636B8 | EPD: 222421</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>Valid values: 0 to 129 (weapons.dat entries).</li>
 <li>A new value: a unit that exists uses it from its next attack.</li>
-<li>A bad value: 131 to 255 fail every target test. The other code tests only for 130, so the range, cooldown and bullet code read past the ends of the weapons.dat tables. <em>Needs a game test.</em></li>
+<li>A bad value: 131 to 255 fail every target test. The other code tests only for 130, so the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -341,12 +334,10 @@
 <li>3: 2 (10 Gui Montag (Firebat), 32 Terran Firebat)</li>
 </ul>
 <h3 id="air-weapon">Air weapon</h3>
-<blockquote><p>Address: 0x6616E0 | EPD: 220383</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: a weapons.dat entry. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
-<p><a href="weapons-dat.html">Weapons.dat</a> index for the air attack.</p>
+<blockquote><p>Address: 0x6616E0 | EPD: 220383</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>Valid values: 0 to 129 (weapons.dat entries).</li>
 <li>A new value: the game reads the value again at each attack check and each shot.</li>
-<li>A bad value: as for <a href="#ground-weapon">Ground weapon</a>, 131 to 255 fail every target test, and the range, cooldown and bullet code read past the ends of the weapons.dat tables. <em>Needs a game test.</em></li>
+<li>A bad value: as for <a href="#ground-weapon">Ground weapon</a>, 131 to 255 fail every target test, and the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -421,10 +412,9 @@
 <li>11: 15 (12 Terran Battlecruiser, 16 Sarah Kerrigan (Ghost), ...)</li>
 </ul>
 <h3 id="comp-ai-idle">Comp AI idle</h3>
-<blockquote><p>Address: 0x662EA0 | EPD: 221903</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: an orders.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x662EA0 | EPD: 221903</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is initially created or changes ownership, if owned by a Computer player (the source calls it Computer Idle Order).</p>
 <ul>
-<li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <em>Needs a game test.</em></li>
 <li>A bad value: an order that plays an animation that the unit's main image script does not have can give a unit that the game does not draw, or a crash.</li>
 </ul>
@@ -439,10 +429,9 @@
 <li>The order that a unit of a computer player gets when it is complete.</li>
 </ul>
 <h3 id="human-ai-idle">Human AI idle</h3>
-<blockquote><p>Address: 0x662268 | EPD: 221121</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: an orders.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x662268 | EPD: 221121</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is initially created or changes ownership, if the unit is (generally) owned by a Human player (the source calls it Human Idle Order).</p>
 <ul>
-<li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <em>Needs a game test.</em></li>
 <li>A bad value: an order that plays an animation that the unit's main image script does not have can give a unit that the game does not draw, or a crash.</li>
 </ul>
@@ -456,10 +445,9 @@
 <li>The order that a unit of a human player gets when it is complete.</li>
 </ul>
 <h3 id="return-to-idle">Return to idle</h3>
-<blockquote><p>Address: 0x664898 | EPD: 223565</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: an orders.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x664898 | EPD: 223565</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is made to become idle.</p>
 <ul>
-<li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -468,10 +456,9 @@
 <li>A unit with a turret copies this order, Attack unit and Attack move to the turret from the turret's own values. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="attack-unit">Attack unit</h3>
-<blockquote><p>Address: 0x663320 | EPD: 222191</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: an orders.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x663320 | EPD: 222191</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when using Attack on a unit.</p>
 <ul>
-<li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>Special values: a spell order makes the unit use the cast and range rules of the spell, not the weapon cooldown.</li>
 <li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <em>Needs a game test.</em></li>
 </ul>
@@ -484,10 +471,9 @@
 <li>The order that the game gives to attack a target: a right-click, an automatic attack, and the computer AI.</li>
 </ul>
 <h3 id="attack-move">Attack move</h3>
-<blockquote><p>Address: 0x663A50 | EPD: 222651</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: an orders.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x663A50 | EPD: 222651</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when using Attack on the ground.</p>
 <ul>
-<li>Valid values: 0 to 188 (orders.dat entries).</li>
 <li>A bad value: the game does not check an order when it gives it. With 189 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -513,7 +499,7 @@
 </ul>
 <ul>
 <li>Special values: on a <a href="#rally-building">Rally Building</a>, 0 acts as 2. A hallucination uses 1 in place of 4 or 5.</li>
-<li>A bad value: 7 to 255 make the game call a function from past the end of its list of 7 click functions. <em>Needs a game test.</em></li>
+<li>A bad value: 7 to 255 make the game call a function from past the end of its list of 7 click functions. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -735,23 +721,22 @@
 </ul>
 <h2 id="sounds">Sounds</h2>
 <h3 id="ready-sound">Ready sound</h3>
-<blockquote><p>Address: 0x661FC0 | EPD: 220951</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: a sfxdata.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x661FC0 | EPD: 220951</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="sfxdata-dat.html">Sfxdata.dat</a> index for the sound played when the unit finishes training. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>Valid values: 1 to 1143 (sfxdata.dat entries).</li>
 <li>Special values: 0 is no sound: the game plays nothing for the sound 0.</li>
-<li>A bad value: for 1144 or more, the game reads the minimum volume, the flags and the sound cache data past the ends of their tables (1144 rows) before it refuses the sound. <em>Needs a game test.</em></li>
+<li>A bad value: for 1144 or more, the game reads the minimum volume, the flags and the sound cache data past the ends of their tables (1144 rows) before it refuses the sound. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads a Ready sound for units 0 to 107. When another unit that is not a building is complete, the game reads past this list. See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
 <h3 id="what-sound-start">What sound start</h3>
-<blockquote><p>Address: 0x65FFB0 | EPD: 218899</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: a sfxdata.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x65FFB0 | EPD: 218899</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is selected.</p>
 <ul>
-<li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>. The sound plays only for the player who selected the unit.</li>
+<li>For 1144 or more, see <a href="#ready-sound">Ready sound</a>. The sound plays only for the player who selected the unit.</li>
 <li>Special values: 0 gives no sound: the game plays nothing for the sound 0, so Start = End = 0 gives no sound.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -759,7 +744,7 @@
 <li>The game picks a random sound from Start to End. When the range has more than one sound, it never picks the same sound twice in a row.</li>
 </ul>
 <h3 id="what-sound-end">What sound end</h3>
-<blockquote><p>Address: 0x662BF0 | EPD: 221731</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: a sfxdata.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x662BF0 | EPD: 221731</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is selected.</p>
 <ul>
 <li>Valid values: a sfxdata.dat entry not below <a href="#what-sound-start">What sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
@@ -770,11 +755,11 @@
 <li>See <a href="#what-sound-start">What sound start</a>.</li>
 </ul>
 <h3 id="piss-sound-start">Piss sound start</h3>
-<blockquote><p>Address: 0x663B38 | EPD: 222709</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: a sfxdata.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x663B38 | EPD: 222709</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is being excessively selected (the source calls it Annoyed Start). Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>.</li>
+<li>For 1144 or more, see <a href="#ready-sound">Ready sound</a>.</li>
 <li>Special values: with 0, the unit plays only What sounds.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -782,7 +767,7 @@
 <li>Only units 0 to 105 have a value here. A value of 0 means "none". See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
 <h3 id="piss-sound-end">Piss sound end</h3>
-<blockquote><p>Address: 0x661EE8 | EPD: 220897</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: a sfxdata.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x661EE8 | EPD: 220897</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is being excessively selected (the source calls it Annoyed End). Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
@@ -794,18 +779,18 @@
 <li>See Piss sound start.</li>
 </ul>
 <h3 id="yes-sound-start">Yes sound start</h3>
-<blockquote><p>Address: 0x663C10 | EPD: 222763</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: a sfxdata.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x663C10 | EPD: 222763</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is ordered. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>. No sound plays when the player's voice setting is off.</li>
+<li>For 1144 or more, see <a href="#ready-sound">Ready sound</a>. No sound plays when the player's voice setting is off.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>Only units 0 to 105 have a value here. A value of 0 means "none". The game never plays the same sound twice in a row. See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
 <h3 id="yes-sound-end">Yes sound end</h3>
-<blockquote><p>Address: 0x661440 | EPD: 220215</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: a sfxdata.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
+<blockquote><p>Address: 0x661440 | EPD: 220215</p><p>Size: 2 bytes (u16, 0 to 65,535) x 106 entries</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is ordered. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>

@@ -449,6 +449,7 @@ pre code { padding: 0; background: none; }
 table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
 th, td { border: 1px solid var(--line); padding: 6px 12px; text-align: left; vertical-align: top; }
 blockquote { margin: 12px 0; padding: 0 14px; color: var(--dim); border-left: 4px solid var(--line); }
+blockquote p { margin: 0; }
 footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
 @media (max-width: 760px) {
   .layout { display: block; }

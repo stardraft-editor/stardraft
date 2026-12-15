@@ -6,9 +6,9 @@
 <p>Images.tbl string index defining the GRP path and filename for the image's graphic, in the MPQ unit\ directory.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
-<li>Valid values: 1 to the last string of images.tbl. The game loads each file one time, when the program starts. Images with the same value share one loaded file.</li>
+<li>The game loads each file one time, when the program starts. Images with the same value share one loaded file.</li>
 <li>Special values: 0 is no file: the image has no frames. In patch 1.17, the game then reads the frame count of the lowest image with 0 from a file that it did not load, so a crash at start-up is likely. <em>Needs a game test.</em></li>
-<li>A bad value: a string number past the end of images.tbl gives an empty name (the file <code>unit\</code>).</li>
+<li>A bad value: a string number past the end of images.tbl gives an empty name (the file <code>unit\</code>). Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -94,7 +94,7 @@
 <li>Valid values: 0 to 17 (18 functions). The game reads the value only when it makes an image.</li>
 <li>Special values: 11 uses the image's color data as its unit, and an image that the game makes from images.dat has 0 there. In StarCraft: Remastered, the game crashes when it makes a unit with such an image.</li>
 <li>Special values: 17 moves the flash from step 48 to step 63, one step each 3 frames. Then the image plays its Death animation (1). In StarCraft: Remastered, the game crashes when a unit with such an image stays for about 2 seconds or more.</li>
-<li>A bad value: in patch 1.17, 18 or more makes the game take its update and draw functions from past the end of its two lists of 18 functions, so it calls a wrong address. <em>Needs a game test.</em></li>
+<li>A bad value: StarCraft: Remastered ignores a write of 18 or more (see EUD). In patch 1.17, which has no such check, 18 or more makes the game call a wrong address.</li>
 <li><strong>EUD:</strong> Only to a value from 0 to 17. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 18 or more.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -154,7 +154,7 @@
 <blockquote><p>Address: 0x66EC48 | EPD: 234041</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 999 entries</p><p>Stores: an iscript entry.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
 <p>Iscript ID within iscript.bin.</p>
 <ul>
-<li>A bad value: an ID that iscript.bin does not have stops the game with the error "script N does not exist" when the game makes an image with it.</li>
+<li>A bad value: StarCraft: Remastered ignores a write of 411 or more (see EUD). An ID below 411 that iscript.bin does not have stops the game with the error "script N does not exist" when the game makes an image with it.</li>
 <li><strong>EUD:</strong> Only to a value from 0 to 410. The game ignores a larger value.</li>
 </ul>
 <p><strong>Needs:</strong></p>

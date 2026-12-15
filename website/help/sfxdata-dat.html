@@ -6,8 +6,7 @@
 <p>Sfxdata.tbl string index for the WAV path and filename, in the MPQ <code>sound\</code> directory. The value 0 gives the sound no file.</p>
 <p>The game loads a sound when it plays the sound for the first time. A sound with the Preload flag (see <a href="#flags">Flags</a>) loads before the map's code starts. Thus a change to the file of such a sound has no effect.</p>
 <ul>
-<li>Valid values: 1 to the last string of sfxdata.tbl.</li>
-<li>A bad value: a string number past the end of sfxdata.tbl gives an empty name. The file <code>sound\</code> does not open, and the game plays nothing.</li>
+<li>A bad value: a string number past the end of sfxdata.tbl gives an empty name. The file <code>sound\</code> does not open, and the game plays nothing. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value.</li>
 <li>A bad value: when the program starts, the game turns each string number other than 0 into a pointer to the name text. In StarCraft: Remastered, the field holds this pointer. In patch 1.17, a value that a map writes after the start is read as an address.</li>
 <li><strong>EUD:</strong> The field holds a pointer to the text in sfxdata.tbl. The sources do not agree whether a map can change it: one says that the game does not support EUD access to it; one says that a new value works for a sound that the game has not loaded yet. <em>Needs a game test.</em></li>
 </ul>

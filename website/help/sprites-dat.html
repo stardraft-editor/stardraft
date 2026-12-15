@@ -2,10 +2,9 @@
 <p>sprites.dat has one entry for each sprite (517 entries). A sprite is a thing that the game draws on the map: a unit, a missile, an effect or a doodad. A <a href="flingy-dat.html#sprite">flingy.dat</a> entry gives a unit its sprite.</p>
 <p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="image-file">Image file</h3>
-<blockquote><p>Address: 0x666160 | EPD: 225151</p><p>Size: 2 bytes (u16, 0 to 65,535) x 517 entries</p><p>Stores: an images.dat entry.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
-<p><a href="images-dat.html">Images.dat</a> index for the sprite's main graphic.</p>
+<blockquote><p>Address: 0x666160 | EPD: 225151</p><p>Size: 2 bytes (u16, 0 to 65,535) x 517 entries</p><p>Stores: <a href="images-dat.html">images.dat</a> ID.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
 <ul>
-<li>A bad value: the patch 1.17 game does not check the value. 999 or more reads past the end of the images.dat tables. <em>Needs a game test.</em></li>
+<li>A bad value: StarCraft: Remastered ignores a write of 999 or more (see EUD), so the game never reads past the images.dat tables.</li>
 <li><strong>EUD:</strong> Only to a value from 0 to 998. The game keeps 2 entries in one 4-byte value, and it ignores a write of that value when one of the 2 entries is 999 or more.</li>
 </ul>
 <p><strong>Needs:</strong></p>

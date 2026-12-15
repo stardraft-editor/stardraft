@@ -33,10 +33,8 @@
 <li>25: 1 (82 Scarab)</li>
 </ul>
 <h3 id="damage-upgrade">Damage upgrade</h3>
-<blockquote><p>Address: 0x6571D0 | EPD: 209819</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: an <a href="upgrades-dat.html">upgrades.dat</a> entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
-<p><a href="upgrades-dat.html">Upgrades.dat</a> index that will increase the weapon's damage.</p>
+<blockquote><p>Address: 0x6571D0 | EPD: 209819</p><p>Size: 1 byte (u8, 0 to 255) x 130 entries</p><p>Stores: <a href="upgrades-dat.html">upgrades.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>Valid values: 0 to 60 (upgrades.dat entries).</li>
 <li>A bad value: the game does not check the value. As for <a href="units-dat.html#armor-upgrade">units.dat Armor upgrade</a>, 61 or more reads the Brood War upgrade levels of a later player, and past the last player it reads past the table. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -297,11 +295,9 @@
 </ul>
 <h2 id="the-missile">The missile</h2>
 <h3 id="graphics">Graphics</h3>
-<blockquote><p>Address: 0x656CA8 | EPD: 209489</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 130 entries</p><p>Stores: a flingy.dat entry.</p><p>SC:R support: Read &amp; write</p></blockquote>
-<p><a href="flingy-dat.html">Flingy.dat</a> index for the bullet's flingy property.</p>
+<blockquote><p>Address: 0x656CA8 | EPD: 209489</p><p>Size: 4 bytes (u32, 0 to 4,294,967,295) x 130 entries</p><p>Stores: <a href="flingy-dat.html">flingy.dat</a> ID.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>Valid values: 1 to 208 (flingy.dat entries).</li>
-<li>A bad value: the patch 1.17 game does not check the value when it makes the bullet. It cuts the value to 16 bits, and 209 or more reads past the ends of the flingy.dat tables. <em>Needs a game test.</em></li>
+<li>A bad value: the patch 1.17 game does not check the value when it makes the bullet. It cuts the value to 16 bits, and 209 or more reads past the ends of the flingy.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
