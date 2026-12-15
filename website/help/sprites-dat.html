@@ -1,6 +1,6 @@
 <h1 id="sprites-sprites-dat">Sprites (sprites.dat)</h1>
 <p>sprites.dat has one entry for each sprite (517 entries). A sprite is a thing that the game draws on the map: a unit, a missile, an effect or a doodad. A <a href="flingy-dat.html#sprite">flingy.dat</a> entry gives a unit its sprite.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
@@ -81,7 +81,7 @@
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <h3 id="000-ash">#000 Ash</h3>
 <ul>
-<li>When an image with images.dat <a href="images-dat.html#use-full-iscript">Use full iscript</a> 1 gets an animation that its image script does not have, the game does not check this and runs other script data. With the default iscript.bin, this data makes this sprite (2/38 Ash) 124 pixels above the unit. So a change of this sprite changes what appears. <em>Needs a game test.</em></li>
+<li>When an image with images.dat <a href="images-dat.html#use-full-iscript">Use full iscript</a> 1 gets an animation that its image script does not have, the game does not check this and runs other script data. With the default iscript.bin, this data makes this sprite (2/38 Ash) 124 pixels above the unit. So a change of this sprite changes what appears. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="140-drone-194-probe-and-239-scv">#140 Drone, #194 Probe and #239 SCV</h3>
 <ul>
@@ -182,7 +182,7 @@
 <h3 id="resource-sprite">Resource Sprite</h3>
 <p>Under the fog of war, the game treats the remembered sprite as a resource unit: it uses that unit's placement size when it checks a new resource depot or refinery. The sprites 275, 279, 280 and 281 also get the resource color on the minimap; other remembered sprites get the player color.</p>
 <p>Under the fog of war, the game does not let a player place a resource depot (units.dat <a href="units-dat.html#special-ability-flags">Special ability flags</a> 0x1000) within 3 tiles of the placement size of such a remembered sprite.</p>
-<p>Under the fog of war, the minimap always shows the sprites 275, 279, 280 and 281: the game does not do its fog check for them. The 1.17 game code: in a game, the minimap shows each remembered sprite with no fog check, not only these 4. In a replay, it shows a remembered sprite, also one of these 4, only when the game finds no unexplored tile in the area of its placement size. For these 4, only the color is different. <em>Needs a game test.</em></p>
+<p>Under the fog of war, the minimap shows each remembered sprite with no fog check in a game, not only the sprites 275, 279, 280 and 281. In a replay, it shows a remembered sprite, also one of these 4, only when the game finds no unexplored tile in the area of its placement size. For these 4, only the color is different. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 178, 204, 263 and 275 (as unit 188 Vespene Geyser); 279, 280, 281 (as units 176, 177, 178).</p>
 <h3 id="burrow-sprite">Burrow Sprite</h3>
 <p>A unit that burrows changes to this sprite. It gets the sprite of its flingy back when it unburrows.</p>

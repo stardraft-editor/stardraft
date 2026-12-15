@@ -1,6 +1,6 @@
 <h1 id="movement-flingy-dat">Movement (flingy.dat)</h1>
 <p>flingy.dat has one entry for each kind of movement (209 entries). A unit uses an entry through its graphics field in <a href="units-dat.html#graphics">units.dat</a>, and a weapon's missile through its graphics field in <a href="weapons-dat.html#graphics">weapons.dat</a>. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
@@ -17,7 +17,7 @@
 <h3 id="sprite">Sprite</h3>
 <blockquote><p>Address: 0x6CA318 &middot; EPD: 327661</p><p>Size: u16 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="sprites-dat.html">sprites.dat</a> ID.</p></blockquote>
 <ul>
-<li>A bad value: the patch 1.17 game does not check the value. 517 or more reads past the end of the sprites.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
+<li>A bad value: the patch 1.17 game does not check the value. 517 or more reads past the end of the sprites.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -48,7 +48,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A speed upgrade or Stim Packs double it; Ensnare takes away a quarter.</li>
-<li>With Acceleration 0, the game divides by zero when it calculates the stopping distance, and it crashes. This occurs only with the <a href="#movement-control">Movement control</a> 0, while the flingy has a target speed above 0 that is not its <a href="#speed">flingy.dat Speed</a>, or an acceleration that is not its flingy.dat value (for example with a speed upgrade, Stim Packs or Ensnare). With the flingy.dat values, the game uses the <a href="#halt-distance">Halt distance</a> and does not divide. <em>Needs a game test.</em></li>
+<li>With Acceleration 0, the game divides by zero when it calculates the stopping distance, and it crashes. This occurs only with the <a href="#movement-control">Movement control</a> 0, while the flingy has a target speed above 0 that is not its <a href="#speed">flingy.dat Speed</a>, or an acceleration that is not its flingy.dat value (for example with a speed upgrade, Stim Packs or Ensnare). With the flingy.dat values, the game uses the <a href="#halt-distance">Halt distance</a> and does not divide. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="halt-distance">Halt distance</h3>
 <blockquote><p>Address: 0x6C9930 &middot; EPD: 327027</p><p>Size: u32 x 209 &middot; SC:R: Read &amp; write</p><p>Stores: 1/256 pixels.</p></blockquote>
@@ -70,7 +70,7 @@
 <ul>
 <li>A speed upgrade or Stim Packs double it; Ensnare takes away a quarter. The game keeps only the low 8 bits of the result: for example, 200 doubled is 400, which becomes 144. This is only for the <a href="#movement-control">Movement control</a> 0 and 1.</li>
 <li>Unless the <a href="#movement-control">Movement control</a> is 2, the flingy changes its move direction at half of this value. Its facing turns at the full value.</li>
-<li>The game divides by this value when the flingy must turn within 32 pixels of its next waypoint, with the <a href="#movement-control">Movement control</a> 0 or 1 (or above 2). The value 0 can then crash the game. The flingies with <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius."><em>Flingy Turn Growth</em></a> reach 0 after 255. <em>Needs a game test.</em></li>
+<li>The game divides by this value when the flingy must turn within 32 pixels of its next waypoint, with the <a href="#movement-control">Movement control</a> 0 or 1 (or above 2). The value 0 can then crash the game. The flingies with <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius."><em>Flingy Turn Growth</em></a> reach 0 after 255. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>Flingies 141 to 171 and 201 to 206 get +1 at each turn. See <a href="#flingy-turn-growth" title="At each turn update, the game adds 1 to the flingy's turn radius."><em>Flingy Turn Growth</em></a>.</li>
 </ul>
 <h3 id="movement-control">Movement control</h3>

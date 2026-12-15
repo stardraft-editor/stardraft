@@ -1,6 +1,6 @@
 <h1 id="weapons-weapons-dat">Weapons (weapons.dat)</h1>
 <p>weapons.dat has one entry for each weapon (130 entries). A unit uses a weapon through its ground weapon and air weapon fields in <a href="units-dat.html#ground-weapon">units.dat</a>; spells and some orders use weapons too. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
@@ -55,7 +55,7 @@
 <h3 id="damage-upgrade">Damage upgrade</h3>
 <blockquote><p>Address: 0x6571D0 &middot; EPD: 209819</p><p>Size: u8 x 130 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="upgrades-dat.html">upgrades.dat</a> ID.</p></blockquote>
 <ul>
-<li>A bad value: the game does not check the value. As for <a href="units-dat.html#armor-upgrade">units.dat Armor upgrade</a>, 61 or more reads the Brood War upgrade levels of a later player, and past the last player it reads past the table. <em>Needs a game test.</em></li>
+<li>A bad value: the game does not check the value. As for <a href="units-dat.html#armor-upgrade">units.dat Armor upgrade</a>, 61 or more reads the Brood War upgrade levels of a later player, and past the last player it reads past the table. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -125,7 +125,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game has a hit action only for the values 0 to 18, 21, 22 and 24. A bullet with the value 25 or more stops the game with an error.</li>
+<li>The game has a hit action only for the values 0 to 18, 21, 22 and 24. A bullet with the value 25 or more stops the game with an error. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>Weapon 109 (Subterranean Spines) with the value 2, 3 or 5 uses a splash of its own. See <a href="#109-subterranean-spines">109 Subterranean Spines</a>.</li>
 </ul>
 <h3 id="weapon-cooldown">Weapon cooldown</h3>
@@ -138,7 +138,7 @@
 <ul>
 <li>Each Acid Spore on the unit adds 1/8 of the value (at least 3). Then the game halves the result when the unit attacks faster (Stim Packs or the attack speed flag of Adrenal Glands), and adds 1/4 when it attacks slower (Ensnare). Stim Packs and the flag together halve it only once, and a faster attack and Ensnare together cancel. The game keeps the result from 5 to 250 and adds a random -1, 0, +1 or +2.</li>
 <li>The value of weapon 34 is the time of Irradiate for each weapon with the Explosion type 9: Irradiate lasts this value x 8 frames. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>.</li>
-<li>Weapon 34: the game divides each Irradiate damage by this value, with no check for 0. When the value is 0 from the start of the game, an Irradiate gets a time of 0 and deals no damage, so the game does not divide. When the value becomes 0 while a unit has Irradiate (for example by an EUD write), the next damage divides by 0, and the game stops with an error. <em>Needs a game test.</em></li>
+<li>Weapon 34: the game divides each Irradiate damage by this value, with no check for 0. When the value is 0 from the start of the game, an Irradiate gets a time of 0 and deals no damage, so the game does not divide. When the value becomes 0 while a unit has Irradiate (for example by an EUD write), the next damage divides by 0, and the game stops with an error. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h2 id="range-and-splash">Range and splash</h2>
 <h3 id="minimum-range">Minimum range</h3>
@@ -239,7 +239,7 @@
 <h3 id="graphics">Graphics</h3>
 <blockquote><p>Address: 0x656CA8 &middot; EPD: 209489</p><p>Size: u32 x 130 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="flingy-dat.html">flingy.dat</a> ID.</p></blockquote>
 <ul>
-<li>A bad value: the patch 1.17 game does not check the value when it makes the bullet. It cuts the value to 16 bits, and 209 or more reads past the ends of the flingy.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
+<li>A bad value: the patch 1.17 game does not check the value when it makes the bullet. It cuts the value to 16 bits, and 209 or more reads past the ends of the flingy.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -363,7 +363,7 @@
 <li>Its hits are silent: the owner of the target does not get the "under attack" alert. The flash on the shields still shows.</li>
 <li>Its Target flags decide if Irradiate stays on a unit that is moved or loaded.</li>
 <li>Its hits also do not show a hidden attacker to the owner of the target for a short time. A hit of a hallucination with this weapon is silent too.</li>
-<li>Its hits do not make the target or the computer AI attack back. The 1.17 game code: the target and the computer AI still react to its hits. <em>Needs a game test.</em></li>
+<li>Its hits still make the target and the computer AI react. Weapon 34 turns off only the "under attack" alert and the short reveal of a hidden attacker. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>

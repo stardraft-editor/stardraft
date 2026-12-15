@@ -1,6 +1,6 @@
 <h1 id="upgrades-upgrades-dat">Upgrades (upgrades.dat)</h1>
 <p>upgrades.dat has one entry for each upgrade (61 entries), for example Terran Infantry Weapons. An upgrade can have more than one level. The cost and the time of a level are the base value plus the factor for each level after the first: level n costs base + factor x (n - 1). For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
@@ -57,7 +57,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The time is Research time base + Research time factor x the current level, cut to 16 bits. The upgrade counts down from it.</li>
-<li>The status panel divides by this total to show the progress. A total of 0 divides by zero. <em>Needs a game test.</em></li>
+<li>The status panel divides by this total to show the progress. A total of 0 divides by zero. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="research-time-factor">Research time factor</h3>
 <blockquote><p>Address: 0x655940 &middot; EPD: 208247</p><p>Size: u16 x 61 &middot; SC:R: Read &amp; write</p><p>Stores: frames.</p></blockquote>
@@ -117,7 +117,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game writes this field itself: it is the start of the upgrade's rule list (the requirements). 65535 makes the game find the start the first time that it checks the upgrade. 0 means no rules: then the upgrade cannot be started.</li>
-<li>The game has no rule list for the upgrades 18, 45, 46, 48, 50 and 55 to 59. So it always refuses their research, whatever their upgrades.dat data. <em>Needs a game test.</em></li>
+<li>The game has no rule list for the upgrades 18, 45, 46, 48, 50 and 55 to 59. So it always refuses their research, whatever their upgrades.dat data. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h2 id="hardcoded-behavior-by-upgrade">Hardcoded behavior by upgrade</h2>
 <p>The game's code treats the upgrades below differently from the others. No upgrades.dat value can give these behaviors to another upgrade, or take them away. A link is a behavior that more than one upgrade has: its full explanation and the list of all its upgrades are under <a href="#behaviors">Behaviors</a>.</p>
@@ -282,14 +282,14 @@
 <h3 id="60-no-upgrade-of-the-game">#60 (no upgrade of the game)</h3>
 <ul>
 <li><a href="#brood-war-upgrade" title="The game keeps each player's upgrade levels in two tables:"><em>Brood War Upgrade</em></a> . The cheat "something for nothing" skips it.</li>
-<li>The game's rules always refuse the research of this upgrade. In the default data, 135 units use upgrade 60 as their units.dat <a href="units-dat.html#armor-upgrade">Armor upgrade</a>, and 42 weapons use it as their weapons.dat <a href="weapons-dat.html#damage-upgrade">Damage upgrade</a>. So when a map raises a player's level of upgrade 60 (EUD), all these units and weapons get the bonus. <em>Needs a game test.</em></li>
+<li>The game's rules always refuse the research of this upgrade. In the default data, 135 units use upgrade 60 as their units.dat <a href="units-dat.html#armor-upgrade">Armor upgrade</a>, and 42 weapons use it as their weapons.dat <a href="weapons-dat.html#damage-upgrade">Damage upgrade</a>. So when a map raises a player's level of upgrade 60 (EUD), all these units and weapons get the bonus. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every upgrade in its list. The game's code names the upgrades and their units by ID, so a .dat value cannot add an upgrade or a unit to the list, or remove one.</p>
 <h3 id="brood-war-upgrade">Brood War Upgrade</h3>
 <p>The game keeps each player's upgrade levels in two tables: IDs 0 to 45 in one, IDs 46 to 60 in the other. A map's upgrade sections (UPGS and UPGR) have 46 upgrades; their Brood War forms have all 61. The game ignores a change of the level of a Brood War upgrade outside a Brood War game.</p>
 <p>Outside a Brood War game, the game ignores a change of the current level of these upgrades, but it keeps a change of their maximum level.</p>
-<p>Outside a Brood War game, the game refuses the research of the upgrades 47, 49, 51, 52, 53 and 54: their rule lists have a Brood War check. <em>Needs a game test.</em></p>
+<p>Outside a Brood War game, the game refuses the research of the upgrades 47, 49, 51, 52, 53 and 54: their rule lists have a Brood War check. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 46 to 60.</p>
 <h3 id="speed-upgrade">Speed Upgrade</h3>
 <p>With a level above 0, the unit gets the speed flag. With the flingy.dat <a href="flingy-dat.html#movement-control">Movement control</a> 0 or 1, the flag makes the top speed x1.5, and at least 853 (3.33 pixels each frame); 70 Scout, 80 Mojo and 88 Artanis get 1707 (6.67 pixels each frame) instead. The flag doubles the acceleration and the turn radius. Stim Packs give the same bonus, and the two together do not add. With the Movement control 2, the game doubles the speed of each run of the Walking animation. Only the units in the list get it, whatever their units.dat data. The game gives the flag when the unit is made, when it changes owner, and to all units of the player when the upgrade is done.</p>

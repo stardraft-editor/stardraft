@@ -1,6 +1,6 @@
 <h1 id="units-units-dat">Units (units.dat)</h1>
 <p>units.dat has one entry for each unit type (228 entries: 0 is the Terran Marine). Each field below tells what it does in the game, its raw value, and the value that the Data form shows after the box. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
@@ -87,7 +87,7 @@
 <ul>
 <li>The game makes a subunit only for a unit of type 0 to 105: for a unit of type 106 to 227, it ignores this value.</li>
 <li>A bad value: when the game cannot make the subunit, it destroys the base unit, so no unit is made.</li>
-<li>A bad value: 229 to 65535 makes a unit of a type that does not exist. <em>Needs a game test.</em></li>
+<li>A bad value: 229 to 65535 makes a unit of a type that does not exist. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -112,7 +112,7 @@
 <p>This field only has 96 entries, pertaining to unit IDs 106-201.</p>
 <ul>
 <li>Entries: 106 to 201 only. The other units have no value for this field.</li>
-<li>A bad value: the game does not check the value: the Command Center becomes that unit type. A value of 228 or more is not a unit type. <em>Needs a game test.</em></li>
+<li>A bad value: the game does not check the value: the Command Center becomes that unit type. A value of 228 or more is not a unit type. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -127,7 +127,7 @@
 <p><a href="images-dat.html">Images.dat</a> index for the image used for the generic construction graphic for Zerg and Terran structures being built, the Zerg birth animation, and the overlay created after infestation.</p>
 <ul>
 <li>Special values: when a Queen infests a Command Center, the game adds the new type's value as an overlay with no test for 0, so 0 adds image 0.</li>
-<li>A bad value: the game does not check the value. 999 or more reads past the images.dat tables. <em>Needs a game test.</em></li>
+<li>A bad value: the game does not check the value. 999 or more reads past the images.dat tables. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -144,7 +144,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game turns the value into a facing by multiplying it by 8 (256 facings). Only 0 to 31 give a fixed facing; 32 gives a random one.</li>
-<li>The Siege Tank and its turret use this value as their facing when they change mode. <em>Needs a game test.</em></li>
+<li>The Siege Tank and its turret use this value as their facing when they change mode. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="elevation-level">Elevation level</h3>
 <blockquote><p>Address: 0x663150 &middot; EPD: 222075</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: a number from 0 to 19.</p></blockquote>
@@ -162,8 +162,8 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game counts the width in whole tiles of 32 pixels and drops the rest. For example, a width of 40 pixels (1 tile and 8 pixels) gives a building footprint of 1 tile: the extra 8 pixels have no effect on it.</li>
-<li>The game uses it for building placement, creep, the minimap dot (cut to 0-255) and to choose between two units under a click (the smaller box wins). <em>Needs a game test.</em></li>
-<li>A placement box wider than 6 tiles or taller than 8 tiles overflows the placement preview and can corrupt memory. Keep boxes at 6 x 8 tiles or less. <em>Needs a game test.</em></li>
+<li>The game uses it for building placement, creep, the minimap dot (cut to 0-255) and to choose between two units under a click (the smaller box wins). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>A placement box wider than 6 tiles or taller than 8 tiles overflows the placement preview and can corrupt memory. Keep boxes at 6 x 8 tiles or less. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="staredit-placement-box-height">StarEdit placement box height</h3>
 <blockquote><p>Address: 0x662862 &middot; EPD: 221503 +2</p><p>Size: u16 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: pixels.</p></blockquote>
@@ -235,8 +235,8 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The value 65535 means "no portrait": the panel hides it.</li>
-<li>The game has only 110 portraits (0 to 109). A value of 110 or more reads data past the portrait tables. <em>Needs a game test.</em></li>
-<li>In the campaign, portrait 38 is replaced by the portrait of unit 152 (Daggoth) after mission 31, and portrait 60 by the portrait of unit 78 (Fenix, Dragoon) from mission 28. <em>Needs a game test.</em></li>
+<li>The game has only 110 portraits (0 to 109). A value of 110 or more reads data past the portrait tables. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>In the campaign, portrait 38 is replaced by the portrait of unit 152 (Daggoth) after mission 31, and portrait 60 by the portrait of unit 78 (Fenix, Dragoon) from mission 28. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h2 id="health-and-armor">Health and armor</h2>
 <h3 id="shield-enable">Shield enable</h3>
@@ -246,7 +246,7 @@
 <ul>
 <li>Any value other than 0 turns shields on.</li>
 <li>A unit takes shield damage only while it has at least 1 whole shield point.</li>
-<li>A unit with shields has a taller health bar (7 pixels, not 5). <em>Needs a game test.</em></li>
+<li>A unit with shields has a taller health bar (7 pixels, not 5). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="shield-amount">Shield amount</h3>
 <blockquote><p>Address: 0x660E00 &middot; EPD: 219815</p><p>Size: u16 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: shield points.</p></blockquote>
@@ -269,7 +269,7 @@
 <li>The game reads it as a signed 32-bit value in 1/256 points: the raw value 256 is 1 hit point. The form shows whole hit points.</li>
 <li>When it is 0, the game uses the unit's current hit points as its maximum.</li>
 <li>The status panel shows the life numbers only when the maximum hit points and the maximum shields are 9999 or less and the unit is not invincible.</li>
-<li>A unit is on fire (small flames) from 34% to 66% of its life, and burning (large flames) at 33% or less. A burning Terran building loses life over time. <em>Needs a game test.</em></li>
+<li>A unit is on fire (small flames) from 34% to 66% of its life, and burning (large flames) at 33% or less. A burning Terran building loses life over time. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>Stim Packs cost 10 hit points and need more than 10.</li>
 </ul>
 <h3 id="armor">Armor</h3>
@@ -284,12 +284,12 @@
 <blockquote><p>Address: 0x6635D0 &middot; EPD: 222363</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="upgrades-dat.html">upgrades.dat</a> ID.</p></blockquote>
 <ul>
 <li>Special values: with 60, the armor bonus still uses the player's level of upgrade 60.</li>
-<li>A bad value: the game does not check the value. Each player has the levels of the 46 original upgrades in one table and of the 15 Brood War upgrades in a second table. A value of 61 or more reads the Brood War levels of a later player (61 for player 1 reads upgrade 46 of player 2). Past the last player, it reads past the table. <em>Needs a game test.</em></li>
-<li>A bad value: for 61 or more, the status panel reads the icon and the name past the end of the upgrades.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
+<li>A bad value: the game does not check the value. Each player has the levels of the 46 original upgrades in one table and of the 15 Brood War upgrades in a second table. A value of 61 or more reads the Brood War levels of a later player (61 for player 1 reads upgrade 46 of player 2). Past the last player, it reads past the table. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>A bad value: for 61 or more, the status panel reads the icon and the name past the end of the upgrades.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The value 60 means "no upgrade": the status panel then hides the armor icon. <em>Needs a game test.</em></li>
+<li>The value 60 means "no upgrade": the status panel then hides the armor icon. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="unit-size">Unit size</h3>
 <blockquote><p>Address: 0x662180 &middot; EPD: 221063</p><p>SC:R: Read &amp; write</p><p>Stores: 0 (independent), 1 (small), 2 (medium) or 3 (large).</p></blockquote>
@@ -317,7 +317,7 @@
 <blockquote><p>Address: 0x6636B8 &middot; EPD: 222421</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p></blockquote>
 <ul>
 <li>Existing units use a changed value from their next attack.</li>
-<li>A bad value: 131 to 255 fail every target test. The other code tests only for 130, so the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
+<li>A bad value: 131 to 255 fail every target test. The other code tests only for 130, so the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -327,7 +327,7 @@
 <ul>
 <li>The value 130 means "no weapon".</li>
 <li>The Lurker (103) has no ground weapon until it burrows, whatever this value is. See <a href="#103-zerg-lurker">Lurker</a>.</li>
-<li>When the air weapon is the same as the ground weapon, the status panel shows only one weapon. <em>Needs a game test.</em></li>
+<li>When the air weapon is the same as the ground weapon, the status panel shows only one weapon. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="max-ground-hits">Max ground hits</h3>
 <blockquote><p>Address: 0x6645E0 &middot; EPD: 223391</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: hits.</p></blockquote>
@@ -343,7 +343,7 @@
 <blockquote><p>Address: 0x6616E0 &middot; EPD: 220383</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p></blockquote>
 <ul>
 <li>A change applies at once, from the next attack check or shot.</li>
-<li>A bad value: as for <a href="#ground-weapon">Ground weapon</a>, 131 to 255 fail every target test, and the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
+<li>A bad value: as for <a href="#ground-weapon">Ground weapon</a>, 131 to 255 fail every target test, and the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -388,7 +388,7 @@
 <blockquote><p>Address: 0x662EA0 &middot; EPD: 221903</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is initially created or changes ownership, if owned by a Computer player (the source calls it Computer Idle Order).</p>
 <ul>
-<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <em>Needs a game test.</em></li>
+<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>A bad value: an order that plays an animation that the unit's main image script does not have can give a unit that the game does not draw, or a crash.</li>
 </ul>
 <p><strong>Needs:</strong></p>
@@ -405,7 +405,7 @@
 <blockquote><p>Address: 0x662268 &middot; EPD: 221121</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is initially created or changes ownership, if the unit is (generally) owned by a Human player (the source calls it Human Idle Order).</p>
 <ul>
-<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <em>Needs a game test.</em></li>
+<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>A bad value: an order that plays an animation that the unit's main image script does not have can give a unit that the game does not draw, or a crash.</li>
 </ul>
 <p><strong>Needs:</strong></p>
@@ -421,19 +421,19 @@
 <blockquote><p>Address: 0x664898 &middot; EPD: 223565</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is made to become idle.</p>
 <ul>
-<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <em>Needs a game test.</em></li>
+<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game gives this order when an order ends and no order is in the queue: for example after a build, a morph, an interrupted order or a lift-off. A unit that the computer AI controls gets 156 Script (Computer) at that time. A worker gets this order after it places a building.</li>
-<li>A unit with a turret copies this order, Attack unit and Attack move to the turret from the turret's own values. <em>Needs a game test.</em></li>
+<li>A unit with a turret copies this order, Attack unit and Attack move to the turret from the turret's own values. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="attack-unit">Attack unit</h3>
 <blockquote><p>Address: 0x663320 &middot; EPD: 222191</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when using Attack on a unit.</p>
 <ul>
 <li>Special values: a spell order makes the unit use the cast and range rules of the spell, not the weapon cooldown.</li>
-<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <em>Needs a game test.</em></li>
+<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -447,7 +447,7 @@
 <blockquote><p>Address: 0x663A50 &middot; EPD: 222651</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p></blockquote>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when using Attack on the ground.</p>
 <ul>
-<li>A bad value: the game does not check an order when it gives it. With 189 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <em>Needs a game test.</em></li>
+<li>A bad value: the game does not check an order when it gives it. With 189 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -472,7 +472,7 @@
 </ul>
 <ul>
 <li>Special values: on a <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a>, 0 acts as 2. A hallucination uses 1 in place of 4 or 5.</li>
-<li>A bad value: 7 to 255 make the game call a function from past the end of its list of 7 click functions. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
+<li>A bad value: 7 to 255 make the game call a function from past the end of its list of 7 click functions. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -613,7 +613,7 @@
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
 <li>Special values: 0 is no sound: the game plays nothing for the sound 0.</li>
-<li>A bad value: for 1144 or more, the game reads the minimum volume, the flags and the sound cache data past the ends of their tables (1144 rows) before it refuses the sound. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
+<li>A bad value: for 1144 or more, the game reads the minimum volume, the flags and the sound cache data past the ends of their tables (1144 rows) before it refuses the sound. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -751,7 +751,7 @@
 <p>How much room the unit has to carry other units (a Dropship has 8).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>A transport holds at most 8 units, whatever this value is. <em>Needs a game test.</em></li>
+<li>A transport holds at most 8 units, whatever this value is. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>The Overlord (42) carries units only with Ventral Sacs. See <a href="#042-zerg-overlord">Overlord</a>.</li>
 </ul>
 <h3 id="build-score">Build score</h3>
@@ -1018,12 +1018,12 @@
 <ul>
 <li><a href="#ai-caster" title="The computer AI casts each spell only with fixed units:"><em>AI Caster</em></a> of Restoration and Optical Flare. The AI keeps one Medic for each player as its healer, and moves Medics with their captain.</li>
 <li>In the computer AI's threat count, a Medic adds the base strength of 0 Marine.</li>
-<li>The computer AI's Medic does not flee when it cannot attack. <em>Needs a game test.</em></li>
+<li>The computer AI's Medic does not flee when it cannot attack. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="035-zerg-larva">#035 Zerg Larva</h3>
 <p><strong>Behaviors:</strong> <a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a> &middot; <a href="#cannot-cancel" title="The player cannot cancel the unit's build or morph from its queue."><em>Cannot Cancel</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> &middot; <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a></p>
 <ul>
-<li>It never blocks moving units, and moving units never block it. It blocks only buildings. <em>Needs a game test.</em></li>
+<li>It never blocks moving units, and moving units never block it. It blocks only buildings. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>When it is attacked, it does nothing: it does not flee and does not remember the attacker.</li>
 <li>Consume cannot target it.</li>
 <li>A <a href="#zerg-town-hall" title="The building makes Larvae:"><em>Zerg Town Hall</em></a> makes only this unit as larva. "Select Larva" picks only this unit.</li>
@@ -1072,7 +1072,7 @@
 <li>Spawn Broodlings makes two of this unit.</li>
 <li>Set Hit Points resets its time to live when it is 0 or above the maximum.</li>
 <li>The spell places each Broodling with the <a href="#unit-size-left">Unit size</a> fields of unit 40. A Broodling that the map places also gets the time to live of 1800 frames.</li>
-<li>The time bar is purple, and the bar over the unit is 6 pixels taller. A hallucination shows the same time bar. <em>Needs a game test.</em></li>
+<li>The time bar is purple, and the bar over the unit is 6 pixels taller. A hallucination shows the same time bar. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="041-zerg-drone">#041 Zerg Drone</h3>
 <ul>
@@ -1081,7 +1081,7 @@
 <li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> of a Zerg player.</li>
 <li>When it burrows, it turns to direction 13 (of 32). 46 Defiler and 52 Unclean One turn to 11, and all other units to 12.</li>
 <li>The Basic Mutation button shows only when the player can build one of 131, 135, 139, 142, 143 and 149. The Advanced Mutation button shows only when the player can build one of 134, 136, 138, 140 and 141. Both buttons need a Drone that is not burrowed.</li>
-<li>A Drone on order 26 (Drone Build) or 70 ignores a new building placement. <em>Needs a game test.</em></li>
+<li>A Drone on order 26 (Drone Build) or 70 ignores a new building placement. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1274,7 +1274,7 @@
 <li>The game reads the Arbiter's own values at fixed index 71 for the cloaking field order.</li>
 <li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Khaydarin Core.</li>
 <li>The start order of the unit gives it the <a href="#return-to-idle">Return to idle</a> order of unit 71, whatever the unit is.</li>
-<li>71 Arbiter and 86 Danimoth do not come to help an allied unit that is attacked within 96 pixels. <em>Needs a game test.</em></li>
+<li>71 Arbiter and 86 Danimoth do not come to help an allied unit that is attacked within 96 pixels. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1298,9 +1298,9 @@
 <h3 id="073-protoss-interceptor">#073 Protoss Interceptor</h3>
 <p><strong>Behaviors:</strong> <a href="#hangar-unit" title="A Hangar Unit has a hangar of fighters."><em>Hangar Unit</em></a> &middot; <a href="#owner-change" title="Some units have fixed rules for a change of owner:"><em>Owner Change</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a></p>
 <ul>
-<li>Splash damage hurts an Interceptor only when it is the bullet's own target. The 1.17 game code: splash damage hurts an Interceptor only in the inner ring, where the damage is full. A ground splash hurts every unit in the inner ring, and an air splash gives the damage of the inner ring to the bullet's target or to one unit there. The middle and outer rings never hurt an Interceptor. <em>Needs a game test.</em></li>
+<li>Splash damage hurts an Interceptor only in the inner ring, where the damage is full. A ground splash hurts every unit in the inner ring, and an air splash gives the damage of the inner ring to the bullet's target or to one unit there. The middle and outer rings never hurt an Interceptor. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>Hallucination cannot target it.</li>
-<li>When an Interceptor hits a unit, the unit and the computer AI react against its Carrier, not against the Interceptor. The 1.17 game code: each unit that takes an Interceptor as its target by itself (auto-attack, a reaction to an attack, the computer AI) attacks the Interceptor's Carrier instead. A player's own Attack order is not changed. <em>Needs a game test.</em></li>
+<li>Each unit that takes an Interceptor as its target by itself (auto-attack, a reaction to an attack, the computer AI) attacks the Interceptor's Carrier instead. A player's own Attack order is not changed. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>The kills of an Interceptor also count for its Carrier.</li>
 <li>When a returning Interceptor comes within 60 pixels of its Carrier, it goes 2 elevation levels below the Carrier. Interceptors do not push other air units away, and other air units do not push them.</li>
 <li>An Interceptor with less than half of the hit points of unit 73 does not launch: it stays in the hangar, and the hangar repairs it.</li>
@@ -1332,7 +1332,7 @@
 <ul>
 <li><a href="#ai-detector" title="The computer AI calls the unit to detect cloaked enemies."><em>AI Detector</em></a> . A Protoss AI asks for Observers until it has 2. The AI script command that turns off transports also stops this.</li>
 <li>In the computer AI's threat count, an Observer adds 50.</li>
-<li>A computer player's idle Observer does not get order 163 or 156, as other idle units do. <em>Needs a game test.</em></li>
+<li>A computer player's idle Observer does not get order 163 or 156, as other idle units do. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="085-protoss-scarab">#085 Protoss Scarab</h3>
 <p><strong>Behaviors:</strong> <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a> &middot; <a href="#hangar-unit" title="A Hangar Unit has a hangar of fighters."><em>Hangar Unit</em></a> &middot; <a href="#owner-change" title="Some units have fixed rules for a change of owner:"><em>Owner Change</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a></p>
@@ -1428,7 +1428,7 @@
 <li>The computer AI counts the strength of a Bunker as the number of units in it x the strength of 0 Marine, whatever units are in it.</li>
 <li>The computer AI asks for soldiers (0 Marine, or 32 Firebat when it can use them) for each of its complete Bunkers with free space.</li>
 <li>The AI script commands 17 and 18 work with the Bunkers of a region (unit 125 by its ID).</li>
-<li>When the computer AI avoids defenses, it does not target 124 Missile Turret, 125 Bunker, 144 Spore Colony and 162 Photon Cannon. <em>Needs a game test.</em></li>
+<li>When the computer AI avoids defenses, it does not target 124 Missile Turret, 125 Bunker, 144 Spore Colony and 162 Photon Cannon. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="128-129-powerups">#128, #129 Powerups</h3>
 <ul>
@@ -1453,7 +1453,7 @@
 <h3 id="156-protoss-pylon">#156 Protoss Pylon</h3>
 <ul>
 <li>It is the only power source: the psi field, its picture and the loss of power on death all follow unit 156.</li>
-<li>Only a complete Pylon gives power. When the player selects a Pylon with the Invincible flag (0x20000000), the game does not show its psi field. <em>Needs a game test.</em></li>
+<li>Only a complete Pylon gives power. When the player selects a Pylon with the Invincible flag (0x20000000), the game does not show its psi field. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="160-protoss-gateway-167-protoss-stargate">#160 Protoss Gateway, #167 Protoss Stargate</h3>
 <ul>
@@ -1466,7 +1466,7 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>An idle Shield Battery of the computer AI with 50 energy or more recharges near Protoss units of its player that have less than 40% of their shields. The 1.17 game code: the battery goes to a unit of its player that can recharge there, has no attacker, does not attack, and has 40 shield points or less. <em>Needs a game test.</em></li>
+<li>An idle Shield Battery of the computer AI with 50 energy or more goes to a unit of its player that can recharge there, has no attacker, does not attack, and has 40 shield points or less. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="176-177-178-mineral-field-types-001-to-003">#176, #177, #178 Mineral Field (Types #001 to #003)</h3>
 <p><strong>Behaviors:</strong> <a href="#mineral-source" title="Workers can mine the unit for minerals."><em>Mineral Source</em></a> &middot; <a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12."><em>Neutral Resource</em></a></p>
@@ -1474,7 +1474,7 @@
 <ul>
 <li><a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12."><em>Neutral Resource</em></a> . A <a href="#gas-building" title="Workers can mine gas only from these units."><em>Gas Building</em></a> is built on it, and becomes it again when destroyed.</li>
 <li>A worker that right-clicks it gets the "build a refinery first" error.</li>
-<li>It is not known if order 80 (Harvest) can target a Vespene Geyser under the fog of war. <em>Needs a game test.</em></li>
+<li>It is not known if order 80 (Harvest) can target a Vespene Geyser under the fog of war. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="194-to-199-beacons">#194 to #199 Beacons</h3>
 <p><strong>Behaviors:</strong> <a href="#beacon" title="The unit is a beacon:"><em>Beacon</em></a></p>
@@ -1494,7 +1494,7 @@
 <ul>
 <li>It is the capture-the-flag item. A unit that carries it gives vision to all players. Its portrait (82) shows the owner's color.</li>
 <li>A dropped Flag goes back to its start after 337 frames.</li>
-<li>In a Bring condition, a carried Flag counts for the Flag's own owner, not for the owner of the carrier. <em>Needs a game test.</em></li>
+<li>In a Bring condition, a carried Flag counts for the Flag's own owner, not for the owner of the carrier. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="215-to-227-powerups">#215 to #227 Powerups</h3>
 <ul>
@@ -1510,7 +1510,7 @@
 <li>get their Subunit 1 (turret) made when the game makes them;</li>
 <li>have the Pissed and Yes sounds of the <a href="#voice-sounds" title="Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times."><em>Voice Sounds</em></a> (all units have What sounds).</li>
 </ul>
-<p>The game's build rules make 64 Probe the builder of all 16 Protoss buildings. They let 60 Corsair, 61 Dark Templar, 62 Devourer and 103 Lurker be made only in a Brood War game. <em>Needs a game test.</em></p>
+<p>The game's build rules make 64 Probe the builder of all 16 Protoss buildings. They let 60 Corsair, 61 Dark Templar, 62 Devourer and 103 Lurker be made only in a Brood War game. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: units 0 to 105.</p>
 <h3 id="voice-sounds">Voice Sounds</h3>
 <p>Only units 0 to 105 can play Yes (acknowledge) and Pissed sounds; a higher unit uses its What sound when it is clicked many times. The game reads a Ready sound for units 0 to 107, but units.dat has Ready sound values only for 0 to 105, so 106 and 107 read other data. Units 73 and 85 never play a Ready sound.</p>
@@ -1542,8 +1542,8 @@
 <p>A Reaver type can attack only a ground target that it can reach, and only while it has a Scarab in its hangar.</p>
 <p>At launch, an Interceptor gets the <a href="#attack-unit">units.dat Attack unit</a> order of 73 and full shields, and its Carrier waits 7 frames before the next launch. A Scarab launches only when no other Scarab of its Reaver is out and the Reaver is not under Disruption Web. It gets the Attack unit order of 85, and the Reaver waits 60 frames.</p>
 <p>When a Carrier type dies, each Interceptor outside the hangar gets a time to live of a random 15 to 45 frames, when that is shorter than its own. Scarabs do not get this. Lockdown, Stasis Field and Maelstrom make a Carrier type call back all its Interceptors.</p>
-<p>In StarCraft: Remastered, when a map (EUD) writes a hangar count that is larger than the real number of Interceptors or Scarabs, the game can crash when the unit dies or is removed. <em>Needs a game test.</em></p>
-<p>The game's order rules allow the orders 50, 52, 53, 54, 56 and 57 only for 72 and 82, the orders 7, 58, 59, 60, 61 and 62 only for 81 and 83, the orders 51 and 55 for 72, 81, 82 and 83, and the orders 64 and 65 only for 73 and 85. <em>Needs a game test.</em></p>
+<p>In StarCraft: Remastered, when a map (EUD) writes a hangar count that is larger than the real number of Interceptors or Scarabs, the game can crash when the unit dies or is removed. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
+<p>The game's order rules allow the orders 50, 52, 53, 54, 56 and 57 only for 72 and 82, the orders 7, 58, 59, 60, 61 and 62 only for 81 and 83, the orders 51 and 55 for 72, 81, 82 and 83, and the orders 64 and 65 only for 73 and 85. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>In StarCraft: Remastered, a map (EUD) can read and write the hangar data (the links and the counts of Interceptors or Scarabs) only of 72, 81, 82 and 83. For 73 and 85, the same memory holds the links to the parent and to the next fighter.</p>
 <p>Applies to: 72 Carrier, 81 Warbringer, 82 Gantrithor, 83 Reaver (Hangar Units); 73 Interceptor, 85 Scarab (fighters).</p>
 <h3 id="ghost-type">Ghost Type</h3>
@@ -1650,9 +1650,9 @@
 <p>Applies to: 44 Guardian, 62 Devourer, 63 Dark Archon, 68 Archon, 103 Lurker.</p>
 <h3 id="morph-building">Morph Building</h3>
 <p>The building is made by a morph of another building. It does not raise the "buildings constructed" score, and while it morphs it uses the build time, cancel and life gain of the new building.</p>
-<p>The new building does not add to the structures score. The 1.17 game code: the game adds the Build score of the new building to the structures score. Only Buildings Constructed does not go up. <em>Needs a game test.</em></p>
+<p>The game adds the Build score of the new building to the structures score. Only Buildings Constructed does not go up. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>A cancelled morph gives back the old building: it does not die.</p>
-<p>When the computer AI counts its Zerg buildings, it adds the higher forms: a count of 131 adds 132 and 133, a count of 132 adds 133, a count of 141 adds 137, and a count of 143 adds 144 and 146. <em>Needs a game test.</em></p>
+<p>When the computer AI counts its Zerg buildings, it adds the higher forms: a count of 131 adds 132 and 133, a count of 132 adds 133, a count of 141 adds 137, and a count of 143 adds 144 and 146. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 132 Lair, 133 Hive, 137 Greater Spire, 144 Spore Colony, 146 Sunken Colony.</p>
 <h3 id="cannot-cancel">Cannot Cancel</h3>
 <p>The player cannot cancel the unit's build or morph from its queue.</p>
@@ -1669,7 +1669,7 @@
 <p>Applies to: 131 Hatchery, 132 Lair, 133 Hive.</p>
 <h3 id="creep-building">Creep Building</h3>
 <p>The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size. When the game makes a 131 Hatchery or a 143 Creep Colony, it spreads creep at once only for a unit that a trigger makes or that the map places.</p>
-<p>131 Hatchery and 143 Creep Colony spread creep only when they are complete. 132, 133, 144 and 146 spread creep also while they morph. The game always uses the creep size of 133 Hive. <em>Needs a game test.</em></p>
+<p>131 Hatchery and 143 Creep Colony spread creep only when they are complete. 132, 133, 144 and 146 spread creep also while they morph. The game always uses the creep size of 133 Hive. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 131 Hatchery, 132 Lair, 133 Hive, 143 Creep Colony, 144 Spore Colony, 146 Sunken Colony.</p>
 <h3 id="rally-building">Rally Building</h3>
 <p>Only these buildings can have a rally point.</p>
@@ -1682,14 +1682,14 @@
 <p>Workers can mine gas only from these units. A destroyed one turns back into a Vespene Geyser (188) for the neutral player, with its gas amount. Give Units also gives the worker inside it. Each race builds its own: Terran 110, Zerg 149, Protoss 157.</p>
 <p>A new gas building starts at 1/10 of its hit points. When it dies, the new Vespene Geyser has full hit points.</p>
 <p>A complete gas building that a trigger makes starts with 5000 gas.</p>
-<p>The status panel shows the minerals or gas that are left only for 176 to 178, 188, and a complete 110, 149 or 157. <em>Needs a game test.</em></p>
+<p>The status panel shows the minerals or gas that are left only for 176 to 178, 188, and a complete 110, 149 or 157. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 110 Refinery, 149 Extractor, 157 Assimilator.</p>
 <h3 id="mineral-source">Mineral Source</h3>
 <p>Workers can mine the unit for minerals. Its picture changes with the amount left (at 750, 500 and 250), and it is removed when it is empty.</p>
 <p>Applies to: 176, 177, 178 Mineral Field (Types 1-3).</p>
 <h3 id="neutral-resource">Neutral Resource</h3>
 <p>Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12. A trigger gives a new one 1500 minerals or 5000 gas.</p>
-<p>Create Unit also makes these units for player 12. On the minimap, the copies of players 9 to 12 show in the resource color (cyan). They show through the fog of war at the map start, and their selection sounds play also for player 12. <em>Needs a game test.</em></p>
+<p>Create Unit also makes these units for player 12. On the minimap, the copies of players 9 to 12 show in the resource color (cyan). They show through the fog of war at the map start, and their selection sounds play also for player 12. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 176, 177, 178 Mineral Field (Types 1-3), 188 Vespene Geyser.</p>
 <h3 id="spawns-beside">Spawns Beside</h3>
 <p>The building blocks the units that it makes: a new unit of the list appears beside the building, not on it.</p>
@@ -1702,16 +1702,16 @@
 <p>Applies to: 89, 90, 93, 94, 95, 96.</p>
 <h3 id="beacon">Beacon</h3>
 <p>The unit is a beacon: it cannot be a right-click target, never blocks paths, and the computer AI never attacks it. In capture the flag, the game makes beacon 197 + race (Zerg 0, Terran 1, Protoss 2) at each start location.</p>
-<p>A Beacon can be placed on an unbuildable or occupied tile when the tile has flag 0x80000000 (CV5 flag 0x8000). <em>Needs a game test.</em></p>
+<p>A Beacon can be placed on an unbuildable or occupied tile when the tile has flag 0x80000000 (CV5 flag 0x8000). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 194-199 (and 204 for some beacon tests).</p>
 <h3 id="doodad-unit">Doodad Unit</h3>
 <p>The unit is a map trap or door. Move Unit skips it. Traps (203, 209-213) are cloaked and hidden. Doors (205-208) always belong to player 12, play their What sounds when they open and close, and are <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>.</p>
-<p>Close Door sets the sprite elevation of the doors 205 to 208 to 1, and Open Door gives them their <a href="#elevation-level">units.dat Elevation level</a> back. The 1.17 game code: the door open order (168) sets the elevation to 1, and the door close order (169) gives the doors their Elevation level back. <em>Needs a game test.</em></p>
+<p>The door open order (168) sets the sprite elevation of the doors 205 to 208 to 1, and the door close order (169) gives them their <a href="#elevation-level">units.dat Elevation level</a> back. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Disable sets the sprite elevation of 203, 209 and the doors 205 to 208 to 1, and Enable gives them their <a href="#elevation-level">units.dat Elevation level</a> back. A floor trap (203, 209) has elevation 0 while it is hidden, and gets its Elevation level back when it attacks.</p>
 <p>The units 203 to 213 leave a fogged copy also without the Building flag. The path finder ignores the doors 205 to 208.</p>
 <p>Applies to: 203-213.</p>
 <h3 id="flingy-turn-growth">Flingy Turn Growth</h3>
-<p>A unit whose flingy is in 141-171 or 201-206 turns faster over time: its turn radius grows by 1 at each facing update. <em>Needs a game test.</em></p>
+<p>A unit whose flingy is in 141-171 or 201-206 turns faster over time: its turn radius grows by 1 at each facing update. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: flingies 141-171, 201-206 (the units that use them).</p>
 <h3 id="ai-stim-user">AI Stim User</h3>
 <p>The computer AI uses Stim Packs on the unit, when the unit is healthy and has a strong target in range.</p>
@@ -1750,16 +1750,16 @@
 <h3 id="ai-town-hall">AI Town Hall</h3>
 <p>The computer AI takes its town hall and gas building from the player's race: 106, 131, 154 and 110, 149, 157.</p>
 <p>When the computer AI cannot place an add-on, it places the parent building in its place: 106 for 107 and 108, 114 for 115, 116 for 117 and 118, 113 for 120. An AI 156 Pylon looks for an unpowered building and goes near it. 125 Bunker and 143 Creep Colony use their own placement rule.</p>
-<p>The computer AI does not count a bare 188 Vespene Geyser as a town building, and it does not send workers to it. The AI links 110, 149, 157 and 188 to the gas places of a town. <em>Needs a game test.</em></p>
-<p>The computer AI's town code also takes 132 and 133 as main halls. It leaves 124, 125, 143, 144, 146, 156 and 162 out of the defense priority of a region, and it places 109, 124, 125, 131, 143 and 162 by special rules. <em>Needs a game test.</em></p>
-<p>The computer AI keeps 1 free tile around 111, 125 and 143, and 2 free tiles around 113, 124, 155, 160 and 162. It places 124, 125 and 162 apart from buildings of the same type, and 143, 144 and 146 apart from all three colony types. An AI Pylon uses the psi test of 162 Photon Cannon to keep its psi field apart from other psi fields. <em>Needs a game test.</em></p>
+<p>The computer AI does not count a bare 188 Vespene Geyser as a town building, and it does not send workers to it. The AI links 110, 149, 157 and 188 to the gas places of a town. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
+<p>The computer AI's town code also takes 132 and 133 as main halls. It leaves 124, 125, 143, 144, 146, 156 and 162 out of the defense priority of a region, and it places 109, 124, 125, 131, 143 and 162 by special rules. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
+<p>The computer AI keeps 1 free tile around 111, 125 and 143, and 2 free tiles around 113, 124, 155, 160 and 162. It places 124, 125 and 162 apart from buildings of the same type, and 143, 144 and 146 apart from all three colony types. An AI Pylon uses the psi test of 162 Photon Cannon to keep its psi field apart from other psi fields. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 106, 110, 131, 149, 154, 157.</p>
 <h3 id="ai-transport">AI Transport</h3>
 <p>The computer AI uses the unit to carry its soldiers. A Terran AI needs a Control Tower first; a Zerg AI needs Ventral Sacs.</p>
 <p>Applies to: 11 Dropship, 42 Overlord, 69 Shuttle.</p>
 <h3 id="ai-detector">AI Detector</h3>
 <p>The computer AI calls the unit to detect cloaked enemies.</p>
-<p>Against a cloaked or burrowed 103 Lurker, the computer AI also uses 45 Queen. The 1.17 game code: a near 45 Queen of the AI with energy casts Ensnare at the attacker, but not when the attacker is a 103 Lurker. <em>Needs a game test.</em></p>
+<p>A near 45 Queen of the computer AI with energy casts Ensnare at an attacker, but not when the attacker is a 103 Lurker. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>When a unit of the computer AI is attacked, a complete 107 Comsat Station of the AI with energy scans the attacker (order 139). It does this when the attacked unit can attack and is not a worker, or when it is a 125 Bunker with units in it.</p>
 <p>Applies to: 9 Science Vessel, 42 Overlord, 84 Observer.</p>
 <h3 id="ai-tank-pair">AI Tank Pair</h3>

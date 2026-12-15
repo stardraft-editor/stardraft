@@ -1,6 +1,6 @@
 <h1 id="technologies-techdata-dat">Technologies (techdata.dat)</h1>
 <p>techdata.dat has one entry for each technology (44 entries): the spells and abilities, for example Stim Packs or Psionic Storm. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
@@ -43,7 +43,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The research counts down from this value, 1 at each frame.</li>
-<li>The status panel shows the progress as (time - remaining) x 100 / time. With the value 0, this divides by zero while the technology is researched. <em>Needs a game test.</em></li>
+<li>The status panel shows the progress as (time - remaining) x 100 / time. With the value 0, this divides by zero while the technology is researched. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 </ul>
 <h3 id="energy-required">Energy required</h3>
@@ -101,8 +101,8 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game writes these words itself: each one is the start of a technology's rule list (research and use). 65535 makes the game find the start the first time that it checks the technology. 0 means no rules.</li>
-<li>The game's rule lists let a unit use 9 technologies with no research: 4 Scanner Sweep, 6 Defensive Matrix, 12 Infestation, 14 Dark Swarm, 18 Parasite, 23 Archon Warp, 28 Dark Archon Meld, 29 Feedback and 34 Healing. A player can research 18 and 29, but a unit can use them without the research. <em>Needs a game test.</em></li>
-<li>A unit with the units.dat hero flag can use most technologies with no research. This is not true for 24 Restoration, 27 Mind Control, 30 Optical Flare, 31 Maelstrom and 32 Lurker Aspect: a hero needs their research too. <em>Needs a game test.</em></li>
+<li>The game's rule lists let a unit use 9 technologies with no research: 4 Scanner Sweep, 6 Defensive Matrix, 12 Infestation, 14 Dark Swarm, 18 Parasite, 23 Archon Warp, 28 Dark Archon Meld, 29 Feedback and 34 Healing. A player can research 18 and 29, but a unit can use them without the research. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>A unit with the units.dat hero flag can use most technologies with no research. This is not true for 24 Restoration, 27 Mind Control, 30 Optical Flare, 31 Maelstrom and 32 Lurker Aspect: a hero needs their research too. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="unused">Unused</h3>
 <blockquote><p>Address: 0x656350 &middot; EPD: 208891</p><p>Size: u8 x 44 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
@@ -159,7 +159,7 @@
 <li><a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 141.</li>
 <li>The matrix lasts a fixed 168 x 8 frames (1,344 frames) and absorbs a fixed 250 hit points, not values from the data.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 9 Science Vessel.</li>
-<li>While a Defensive Matrix lasts, the game does the target check again and again, and the matrix ends when the unit fails it. The 1.17 game code: the game does the check again only when the unit changes (a new unit type, a new construction image, the end of a burrow, or a copy of the status effects). The matrix ends when the unit then fails it: a building, a unit in a Stasis Field or an invincible unit. <em>Needs a game test.</em></li>
+<li>While a Defensive Matrix lasts, the game does the target check again only when the unit changes (a new unit type, a new construction image, the end of a burrow, or a copy of the status effects). The matrix ends when the unit then fails it: a building, a unit in a Stasis Field or an invincible unit. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="07-irradiate">#07 Irradiate</h3>
 <ul>
@@ -203,20 +203,20 @@
 <ul>
 <li>Technologies have an <a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a>. Their <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell buttons</em></a> give orders 119 and 144.</li>
 <li>Technologies are <a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 46 Defiler.</li>
-<li>A burrowed unit of a human player cannot use these technologies. A burrowed unit of a computer player can use them. <em>Needs a game test.</em></li>
+<li>A burrowed unit of a human player cannot use these technologies. A burrowed unit of a computer player can use them. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="16-consume">#16 Consume</h3>
 <ul>
 <li>Its target check needs a unit of the caster's player that is Zerg, not a building and not a Larva (35). Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 145.</li>
 <li>The caster gets a fixed 50 energy (not from a hallucination), up to its maximum energy.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 46 Defiler.</li>
-<li>A burrowed unit of a human player cannot use this technology. A burrowed unit of a computer player can use it. <em>Needs a game test.</em></li>
+<li>A burrowed unit of a human player cannot use this technology. A burrowed unit of a computer player can use it. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="17-ensnare">#17 Ensnare</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 146.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 45 Queen.</li>
-<li>A burrowed unit of a human player cannot use this technology. A burrowed unit of a computer player can use it. <em>Needs a game test.</em></li>
+<li>A burrowed unit of a human player cannot use this technology. A burrowed unit of a computer player can use it. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -268,7 +268,7 @@
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> . Its target check refuses an own unit, a building, and units 13, 35, 36, 59, 73, 85 and 97. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 182.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 63 Dark Archon.</li>
-<li>Its target check refuses a friendly unit. The 1.17 game code: the check refuses only a unit of the caster's own player, so a unit of an allied player is a correct target. <em>Needs a game test.</em></li>
+<li>Its target check refuses only a unit of the caster's own player, so a unit of an allied player is a correct target. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>Its target check also refuses a unit in a Stasis Field and an invincible unit.</li>
 </ul>
 <h3 id="28-dark-archon-meld">#28 Dark Archon Meld</h3>
@@ -305,13 +305,13 @@
 <h3 id="26-33-and-35-to-43-no-technology-of-the-game">#26, #33 and #35 to #43 (no technology of the game)</h3>
 <ul>
 <li>These IDs are <a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Techs</em></a> and <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Weapon Target Techs</em></a>. No unit, button or command of the game uses them.</li>
-<li>The game has no rules for these IDs. So it always refuses their research and their use, whatever their techdata.dat data. <em>Needs a game test.</em></li>
+<li>The game has no rules for these IDs. So it always refuses their research and their use, whatever their techdata.dat data. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every technology in its list. The game's code names the technologies by ID, so a .dat value cannot add a technology to the list or remove one.</p>
 <h3 id="brood-war-tech">Brood War Tech</h3>
 <p>The game keeps each player's technologies in two tables: IDs 0 to 23 in one, IDs 24 to 43 in the other. A Brood War technology is kept as researched only in a Brood War game.</p>
-<p>Outside a Brood War game, the game refuses the research of 24, 25, 27, 29, 30, 31 and 32. It also refuses the use of 28 Dark Archon Meld and 32 Lurker Aspect. 34 Healing has no such check. <em>Needs a game test.</em></p>
+<p>Outside a Brood War game, the game refuses the research of 24, 25, 27, 29, 30, 31 and 32. It also refuses the use of 28 Dark Archon Meld and 32 Lurker Aspect. 34 Healing has no such check. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Outside a Brood War game, the game ignores a change of the researched state of 24 to 43, but it keeps a change of their availability. The research and use checks refuse an ID of 44 or more. Other reads do not check the upper limit: an ID of 44 or more reads the entry of the next player, or data after the table for player 12.</p>
 <p>Applies to: 24 to 43.</p>
 <h3 id="any-target-tech">Any Target Tech</h3>

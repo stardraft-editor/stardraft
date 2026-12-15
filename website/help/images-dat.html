@@ -27,7 +27,7 @@
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
 <li>The game loads each file one time, when the program starts. Images with the same value share one loaded file.</li>
-<li>Special values: 0 is no file: the image has no frames. In patch 1.17, the game then reads the frame count of the lowest image with 0 from a file that it did not load, so a crash at start-up is likely. <em>Needs a game test.</em></li>
+<li>Special values: 0 is no file: the image has no frames. In patch 1.17, the game then reads the frame count of the lowest image with 0 from a file that it did not load, so a crash at start-up is likely. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>A bad value: a string number past the end of images.tbl gives an empty name (the file <code>unit\</code>). Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -55,7 +55,7 @@
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads only bit 0. With 0, the image runs only the animations 0 and 1 (Init and Death): the game ignores the other animations.</li>
-<li>With 1, the game does not check that the image script has each animation that the game asks for. For a missing animation, the game runs other script data. With the default iscript.bin, this data makes sprite 0 (<a href="sprites-dat.html#000-ash">2/38 Ash</a>) 124 pixels above the unit. <em>Needs a game test.</em></li>
+<li>With 1, the game does not check that the image script has each animation that the game asks for. For a missing animation, the game runs other script data. With the default iscript.bin, this data makes sprite 0 (<a href="sprites-dat.html#000-ash">2/38 Ash</a>) 124 pixels above the unit. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="draw-if-cloaked">Draw if cloaked</h3>
 <blockquote><p>Address: 0x667718 &middot; EPD: 226541</p><p>Size: u8 x 999 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
@@ -107,7 +107,7 @@
 <p>The color look-up table used when <a href="#draw-function">Draw function</a> is set to Use Remapping.</p>
 <table>
 <tr><th>Value</th><th>Color table</th><th>The game</th></tr>
-<tr><td>0</td><td>none (crash)</td><td>The game does not check the value: 0 gives a wrong table address, so the image draws with wrong data or the game crashes. <em>Needs a game test.</em></td></tr>
+<tr><td>0</td><td>none (crash)</td><td>The game does not check the value: 0 gives a wrong table address, so the image draws with wrong data or the game crashes. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</td></tr>
 <tr><td>1</td><td>ofire.pcx</td><td></td></tr>
 <tr><td>2</td><td>gfire.pcx</td><td></td></tr>
 <tr><td>3</td><td>bfire.pcx</td><td></td></tr>
@@ -118,7 +118,7 @@
 </table>
 <ul>
 <li>Each value from 1 to 7 picks a light table of the tileset (the file <code>Tileset\&lt;tileset&gt;\&lt;name&gt;.pcx</code>).</li>
-<li>A bad value: when the game saves or loads a game, it reads light table (value - 1) with no range check, so 0 reads the 4 bytes before the list (patch 1.17). <em>Needs a game test.</em></li>
+<li>A bad value: when the game saves or loads a game, it reads light table (value - 1) with no range check, so 0 reads the 4 bytes before the list (patch 1.17). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -126,7 +126,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game reads it only with the <a href="#draw-function">Draw function</a> 9, when it makes the image. The values 1 to 7 select the 7 light tables of the tileset. The game does not check the value: 8 or more give a wrong table address, so the image draws with wrong data or the game crashes. <em>Needs a game test.</em></li>
+<li>The game reads it only with the <a href="#draw-function">Draw function</a> 9, when it makes the image. The values 1 to 7 select the 7 light tables of the tileset. The game does not check the value: 8 or more give a wrong table address, so the image draws with wrong data or the game crashes. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="iscript-id">Iscript ID</h3>
 <blockquote><p>Address: 0x66EC48 &middot; EPD: 234041</p><p>Size: u32 x 999 &middot; SC:R: Limited read &amp; write (see EUD)</p><p>Stores: an iscript entry.</p></blockquote>
@@ -189,7 +189,7 @@
 </ul>
 <h3 id="lift-off-overlay">Lift-off overlay</h3>
 <blockquote><p>Address: 0x66D8C0 &middot; EPD: 232791</p><p>Size: u32 x 999 &middot; SC:R: Read only (a write has no effect)</p><p>Stores: a file (an images.tbl string).</p></blockquote>
-<p>Darkened Fantasies name: Liftoff Dust Overlay. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
+<p>Darkened Fantasies name: Liftoff Dust Overlay. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
 <p>Used for the landing and liftoff smoke puffs.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <p><strong>Hardcoded:</strong></p>
@@ -218,8 +218,8 @@
 </ul>
 <h3 id="304-bunker-and-306-bunker-overlay">#304 Bunker and #306 Bunker Overlay</h3>
 <ul>
-<li>The game draws image 306 at the <a href="#attack-overlay">Attack overlay</a> offset of image 304. It reads image 304 by its ID, whatever main image the Bunker has. The 1.17 game code: a unit that fires from a bunker makes its flash (sprite 377, or 378 for the units 10 and 32) at the Attack overlay offset of the bunker's main image, whatever image that is. No code reads image 304 or image 306 by its ID. <em>Needs a game test.</em></li>
-<li>The game picks the offset by the direction of image 306: the direction divided by 4, mirrored on the left side, in all graphics modes. The 1.17 game code: the offset is one of 8 entries in the current frame of the bunker's main image, picked by the facing of the unit that fires. The x offset is mirrored when the bunker's image is mirrored. <em>Needs a game test.</em></li>
+<li>A unit that fires from a bunker makes its flash (sprite 377, or 378 for the units 10 and 32) at the <a href="#attack-overlay">Attack overlay</a> offset of the bunker's main image, whatever image that is. No code reads image 304 or image 306 by its ID. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>The offset is one of 8 entries in the current frame of the bunker's main image, picked by the facing of the unit that fires. The x offset is mirrored when the bunker's image is mirrored. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="345-vespene-geyser2">#345 Vespene Geyser2</h3>
 <ul>
@@ -278,7 +278,7 @@
 <h3 id="561-to-580-selection-circles">#561 to #580 (selection circles)</h3>
 <ul>
 <li>Images are <a href="#selection-circle" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image."><em>Selection Circles</em></a>: 561 to 570 for the selection, 571 to 580 (dashed) for the units that a human teammate has selected, in a team game.</li>
-<li>The game makes the dashed circle (571 + the sprite's Sel.circle image) when a unit flashes as the target of a command. The 1.17 game code: the target flash blinks the normal circle (561 + the value). The dashed circle marks a unit that a human teammate has selected, in a team game. <em>Needs a game test.</em></li>
+<li>When a unit flashes as the target of a command, the game blinks its normal circle (561 + the value). The dashed circle (571 + the value) marks a unit that a human teammate has selected, in a team game. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="581-circle-marker2-and-583-circle-marker3">#581 Circle Marker2 and #583 Circle Marker3</h3>
 <ul>

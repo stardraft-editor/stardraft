@@ -79,7 +79,7 @@
 <blockquote><p>Address: 0x664E00 &middot; EPD: 223911</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="techdata-dat.html">techdata.dat</a> ID. 44 is none.</p></blockquote>
 <p><a href="techdata-dat.html">Techdata.dat</a> index to determine the energy cost to perform the order.</p>
 <ul>
-<li>A bad value: when the player gives the order, a value from 45 to 255 goes to the tech use check. The check refuses it (error 0x11), so no selected unit takes the order. <em>Needs a game test.</em></li>
+<li>A bad value: when the player gives the order, a value from 45 to 255 goes to the tech use check. The check refuses it (error 0x11), so no selected unit takes the order. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -146,7 +146,7 @@
 </table>
 <ul>
 <li>Special values: 189 is no order. When the player clicks a unit under the fog of war with an order whose value is 189, the game drops the unit type of the fog image (it uses 228, none) before it checks the target.</li>
-<li>A bad value: the game does not check the value: the unit gets it as its next order when the fog target becomes a unit. With 190 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <em>Needs a game test.</em></li>
+<li>A bad value: the game does not check the value: the unit gets it as its next order when the fog target becomes a unit. With 190 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -205,7 +205,7 @@
 <p>Specific to orders that target a unit via mouse click. If set, the attacker will move towards the target if it becomes obscured by the fog of war until it is back in sight and weapon range.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game reads it only when it calculates the target point of a command for the selected units. When the value is not 0 and a selected unit has bit 1 of its pathing flags, the game corrects the target point with the units' pathing. A right click always does this correction, whatever the value. <em>Needs a game test</em> for the exact effect.</li>
+<li>The game reads it only when it calculates the target point of a command for the selected units. When the value is not 0 and a selected unit has bit 1 of its pathing flags, the game corrects the target point with the units' pathing. A right click always does this correction, whatever the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>: the exact effect.</li>
 </ul>
 <h3 id="unknown11">Unknown11</h3>
 <blockquote><p>Address: 0x664C80 &middot; EPD: 223815</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
@@ -224,7 +224,7 @@
 </ul>
 <h3 id="unknown17">Unknown17</h3>
 <blockquote><p>Address: 0x665580 &middot; EPD: 224391</p><p>Size: u16 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
-<p>Darkened Fantasies name: DatReqs Index. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
+<p>Darkened Fantasies name: DatReqs Index. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
 <p>Intended to be set internally by the game, and should be left as 65535.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -267,7 +267,7 @@
 <ul>
 <li>When the Trigger action Order gives Move, Patrol or Attack Move to a burrowed unit, the unit unburrows first, and the order has no requirement check. The unburrow works only from order 116 or 117, or for a Lurker.</li>
 <li>After a building lands, a first queued Move or Follow makes it lift off again (order 72).</li>
-<li>The game gives Move when an attack is not possible: a Carrier or Reaver whose target it cannot attack, Stay In Range (21) on a target that it cannot attack, and an Infested Terran whose target it cannot attack. <em>Needs a game test.</em></li>
+<li>The game gives Move when an attack is not possible: a Carrier or Reaver whose target it cannot attack, Stay In Range (21) on a target that it cannot attack, and an Infested Terran whose target it cannot attack. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -295,7 +295,7 @@
 </ul>
 <h3 id="017-power-up-unused">#017 Power-Up (Unused)</h3>
 <ul>
-<li>It is the order of a power-up (unit 215, the flag) that is on its drop spot. A flag on this order gives vision to all 8 players. <em>Needs a game test.</em></li>
+<li>It is the order of a power-up (unit 215, the flag) that is on its drop spot. A flag on this order gives vision to all 8 players. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>Order <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
 </ul>
 <h3 id="019-attack-building">#019 Attack (Building)</h3>
@@ -326,7 +326,7 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>A computer's worker on this order counts as busy, and its build cost counts as reserved. <em>Needs a game test.</em></li>
+<li>A computer's worker on this order counts as busy, and its build cost counts as reserved. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="027-cast-infest">#027 Cast Infest</h3>
 <ul>
@@ -344,8 +344,8 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>The AI builds only with these worker types: SCV (7) gets 30, Drone (41) gets 25, Probe (64) gets 31. <em>Needs a game test.</em></li>
-<li>A computer's worker on order 30 or 31 has its build cost counted as reserved. <em>Needs a game test.</em></li>
+<li>The AI builds only with these worker types: SCV (7) gets 30, Drone (41) gets 25, Probe (64) gets 31. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>A computer's worker on order 30 or 31 has its build cost counted as reserved. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="033-is-building-scv">#033 Is Building (SCV)</h3>
 <ul>
@@ -452,7 +452,7 @@
 <h3 id="075-research-tech-and-076-research-upgrade">#075 Research Tech and #076 Research Upgrade</h3>
 <ul>
 <li>The Research and Upgrade commands give these orders; the computer AI gives them too. The computer AI counts a unit on them as a research or an upgrade that is under way.</li>
-<li>In StarCraft: Remastered, when a map (EUD) puts a finished building on order 76 with an upgrade, without a normal start of the upgrade, the game crashes when the upgrade time ends. In patch 1.17, such an order ends at once and changes no upgrade level. <em>Needs a game test.</em></li>
+<li>In StarCraft: Remastered, when a map (EUD) puts a finished building on order 76 with an upgrade, without a normal start of the upgrade, the game crashes when the upgrade time ends. In patch 1.17, such an order ends at once and changes no upgrade level. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="078-is-spawning-larva">#078 Is Spawning Larva</h3>
 <p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a></p>
@@ -461,7 +461,7 @@
 <li>Orders 79, 81, 82, 83, 85, 86, 87, 88 and 89 are <a href="#harvest-order" title="The game treats these orders as &quot;a harvest order is queued&quot;."><em>Harvest Orders</em></a>.</li>
 <li>Orders 80 to 83 and 85 to 89 are <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>No Target Commands</em></a>. Enter/Exit Gas Mine (83) <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>. Move to Harvest Obscured (80) is a <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a>: its click check accepts only a resource or a refinery of the unit's race.</li>
 <li>Move to Harvest (79) has a <a href="#right-click-check" title="When a player gives this order with a right click on a unit, the game checks the target."><em>Right-Click Check</em></a>.</li>
-<li>A worker that carries minerals gets Return Minerals (90); one that carries gas gets Return Gas (84). <em>Needs a game test.</em></li>
+<li>A worker that carries minerals gets Return Minerals (90); one that carries gas gets Return Gas (84). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>The click check of 80 accepts only a Mineral Field (176 to 178) or the gas building of the worker's race: 149 Extractor, 110 Refinery or 157 Assimilator. It refuses a Vespene Geyser (188).</li>
 <li>When a worker on order 82 or 86 that waits for its turn is no longer disabled, or when a place at the resource opens, the game removes its queued order 89 and the worker starts to harvest again.</li>
 </ul>
@@ -478,7 +478,7 @@
 <h3 id="094-load-unit-mobile-transport">#094 Load Unit (Mobile Transport)</h3>
 <ul>
 <li><a href="#right-click-check" title="When a player gives this order with a right click on a unit, the game checks the target."><em>Right-Click Check</em></a>: the target must be an own transport with space.</li>
-<li>A transport on order 94 or 111 is busy: units do not pick it to board. <em>Needs a game test.</em></li>
+<li>A transport on order 94 or 111 is busy: units do not pick it to board. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="096-load-unit-unknown">#096 Load Unit (Unknown)</h3>
 <ul>
@@ -486,7 +486,7 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>A computer unit on this order does not ask for a transport again. <em>Needs a game test.</em></li>
+<li>A computer unit on this order does not ask for a transport again. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="097-idle-power-up">#097 Idle (Power-Up)</h3>
 <ul>
@@ -567,7 +567,7 @@
 <p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a></p>
 <h3 id="133-right-click-action">#133 Right Click Action</h3>
 <ul>
-<li>A right click with no target gives it. <em>Needs a game test.</em></li>
+<li>A right click with no target gives it. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="137-cast-recall-and-139-cast-scanner-sweep">#137 Cast Recall and #139 Cast Scanner Sweep</h3>
 <ul>
@@ -613,7 +613,7 @@
 </ul>
 <h3 id="163-return-to-base-computer">#163 Return To Base (Computer)</h3>
 <ul>
-<li>A computer's guard post unit that is away from its post goes back with this order. <em>Needs a game test.</em></li>
+<li>A computer's guard post unit that is away from its post goes back with this order. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -735,7 +735,7 @@
 <p>Applies to: 57, 62, 107, 108, 136, 178.</p>
 <h3 id="carrier-and-reaver-order">Carrier and Reaver Order</h3>
 <p>The game picks these orders by the unit type, not by orders.dat. The Reaver (83) and Warbringer (81) get the Reaver orders (61, 62); all other units get the Carrier orders (56, 57). A unit on hold position (57, 62) keeps its hold order when it attacks.</p>
-<p>The game also picks 50 (Carrier) or 58 (Reaver) by the unit type, and a unit on 55 keeps 55. <em>Needs a game test.</em></p>
+<p>The game also picks 50 (Carrier) or 58 (Reaver) by the unit type, and a unit on 55 keeps 55. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 50, 55, 56, 57, 58, 61, 62.</p>
 <h3 id="harvest-order">Harvest Order</h3>
 <p>The game treats these orders as "a harvest order is queued". Each harvest order also puts Reset Collision (Harvester&amp;Mine) (151) in front of the queue, so workers can pass through each other.</p>
