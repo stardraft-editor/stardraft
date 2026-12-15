@@ -1,0 +1,27 @@
+<h1 id="map-checks-and-tests">Map checks and tests</h1>
+<p>The Tools menu has checks that find problems in the map before you play it, and simulations that let you see how the map plays. None of them changes the map unless you apply a fix.</p>
+<h2 id="check-map">Check map</h2>
+<p>Tools &gt; Check map tells you if StarCraft can start the map. When it cannot, a message lists the problems: for example too few players, no human player, or a player that has units but no start location. When there is no problem, the status bar says "StarCraft can start this map". The Players part of Map properties shows the same list (see <a href="map-settings.html#what-the-game-needs-to-start">Map properties and data</a>).</p>
+<h2 id="check-pathing">Check pathing</h2>
+<p>Tools &gt; Check pathing finds the nooks and crannies of the ground: small pockets and gaps where ground units can stop or go the wrong way. The game's pathing regions are the base of the check.</p>
+<ul>
+<li>The problems show in a list, each with its place and a fix. Pick a problem to see its place on the map; the status bar tells the fix.</li>
+<li>For a pocket of one tile, "Apply the fix" changes that tile so that units cannot walk there. It is one undo step.</li>
+<li>After a change of the terrain, the check runs again.</li>
+</ul>
+<p>The Pathing overlays show the regions, the connected areas and the places where large units can get stuck (see <a href="map-view.html#pathing">The map view</a>).</p>
+<h2 id="measure">Measure</h2>
+<p>Tools &gt; Measure terrain area and the ruler of the tool strip (Measure line) measure the terrain. See <a href="area-measurement.html">Measure terrain area</a>.</p>
+<h2 id="simulation">Simulation (experimental)</h2>
+<p>Tools &gt; Simulation runs a game of the open map (with the changes that you did not save) on the map view. The units move, mine and fight at the game's speed (Fastest) times the speed of the bar. The bar at the top of the map tells what runs.</p>
+<ul>
+<li>Simulate melee mining (Ctrl+Alt+M): the workers of the bases mine. The Mining simulation card selects the bases and shows the result for each base.</li>
+<li>Simulate rush distance (Ctrl+Alt+R): units go between the start locations, and the map shows their routes and times.</li>
+<li>Simulate combat (Ctrl+Alt+C): the selected units fight.</li>
+<li>Play or pause, Restart, Skip to end, Slower, Faster, Simulation settings and Close simulation control the simulation. Cancel (or Esc) stops it, and the map shows again. At the end, the bar shows the result; Report shows the whole report.</li>
+</ul>
+<p>The simulation is a model of the game, not the game. Its results can be different from a real game.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The StarDraft 2 developers wrote this page in their own words, from the program's menus and its pathing rules (docs/spec/map-objects.md).</li>
+</ul>

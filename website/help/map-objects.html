@@ -1,0 +1,118 @@
+<h1 id="units-doodads-sprites-and-locations">Units, doodads, sprites and locations</h1>
+<p>Units, Doodads, Sprites, Locations and Map layers are modes of the Map workspace. Select the mode in the mode bar, select an item in its palette, then click on the map. This page tells what each mode does and which options change it. For the view, the palettes and the pickers, see <a href="map-view.html">The map view</a>.</p>
+<h2 id="units">Units</h2>
+<p>Units mode (Ctrl+U) places and edits the units of the map: the players' units and buildings, resources, critters, start locations and map revealers.</p>
+<h3 id="place-units">Place units</h3>
+<ul>
+<li>Select a unit in the palette and a player (the number keys: 1 to 0 are Players 1 to 10, - and = are Players 11 and 12). Click on the map to place the unit. A drag places more units along the way, as one undo step.</li>
+<li>A new unit has 100 % hit points, shields and energy. A mineral field or a geyser gets 1500 or 5000 resources (by its size).</li>
+<li>The tools are Place or select, Spray, Replace, Fill and Erase.</li>
+<li>A Terran add-on that you place near a building of the same player goes on the building's add-on place and is linked to it.</li>
+<li>With symmetry on, the program also places the unit at each symmetric place.</li>
+</ul>
+<h3 id="placement-rules">Placement rules</h3>
+<p>The program places a unit only where the game lets it be. When a click places nothing, the status bar tells why: out of the map, unwalkable ground, unbuildable ground, on a building, near resources, on a unit, or the unit limit.</p>
+<ul>
+<li>A ground unit needs walkable ground. A building needs buildable ground. Air units do not need either.</li>
+<li>Air units and ground units do not block each other. Two buildings never overlap.</li>
+<li>Town halls, start locations and resources keep 3 tiles between them.</li>
+<li>The map's unit limit is set in Program options (at first 3400 for a classic map and 1700 for an EUD project; 0 is no limit).</li>
+</ul>
+<h3 id="unit-options">Options &gt; Units</h3>
+<ul>
+<li>Snap units to grid: a unit goes to the grid of View &gt; Grid.</li>
+<li>Snap buildings to tiles: a building goes to the tile grid.</li>
+<li>Place only where valid, Move to nearest valid place, Place anywhere: what a click on a bad place does. Move to nearest valid place moves the unit to the nearest good place (at most 10 tiles away). Place anywhere does no check, and terrain edits do not remove units.</li>
+<li>Allow stacking: units can be on top of each other. Only the rule that two buildings do not overlap stays.</li>
+<li>Enforce resource distance: the 3-tile rule between town halls and resources.</li>
+<li>Random unit direction: each new unit faces a random direction.</li>
+<li>Return dragged units to valid place: a unit that you drag to a bad place goes to the nearest good place.</li>
+<li>Allow extra start locations: a player can have more than one start location. Without it, a new start location of a player moves the old one.</li>
+</ul>
+<h3 id="select-and-move-units">Select and move units</h3>
+<ul>
+<li>Click a unit to select it. Shift adds a unit; Ctrl adds or removes one. A drag on empty ground selects the units in the box.</li>
+<li>Units on top of each other are a stack. A click selects the top one; click again to select the next one. Alt+click opens the list of the stack.</li>
+<li>Drag the selected units to move them, or use the arrow keys: 1 pixel, 8 pixels with Shift, 16 pixels with Ctrl. A building's add-on moves with it.</li>
+<li>Options &gt; Drag to move objects: with it off, a press selects but a drag does not move.</li>
+<li>With units selected, a number key gives them to that player. Resources and critters stay neutral.</li>
+</ul>
+<h3 id="unit-properties">Unit properties</h3>
+<p>Double click a unit, or press Enter, to edit its owner, hit points, shields, energy, resources, hangar, position and its state (cloaked, burrowed, in transit, hallucinated, invincible). A field is available only when the unit's type has it. With two or more units selected, only the values that you change go to all of them.</p>
+<h3 id="replace-and-link">Replace and link</h3>
+<ul>
+<li>The Replace tool, or Replace with in the right-click menu, changes the type of units. The serial number, hit points, shields, energy, state and resources stay when the new type can have them.</li>
+<li>Link selected units (in Unit properties, with two units selected) joins a Terran add-on to its building, or two Nydus Canals. Go to the linked unit shows the other unit of a link.</li>
+<li>Randomize mineral fields (right-click menu, with mineral fields selected) gives each one a random type of the three mineral field types. Their place and resources stay.</li>
+</ul>
+<h3 id="unit-list">Unit list</h3>
+<p>View &gt; Unit list shows the map's units in the order of the map file, with a search by type and owner. Drag rows to change the order; it is one undo step. Start locations have no number, because the game does not make a unit for them.</p>
+<h3 id="map-revealers">Map revealers</h3>
+<p>Tools &gt; Place map revealers puts one Map Revealer for each player that you select (Player 1 to 8) at the middle of each square of 8 tiles. Tools &gt; Remove all map revealers removes them all. Each is one undo step. View &gt; Map content &gt; Map revealers shows or hides them.</p>
+<h2 id="copy-paste-and-delete">Copy, paste and delete</h2>
+<ul>
+<li>Ctrl+C copies the selection. Ctrl+V puts the copy at the mouse; click to paste it, click again to paste again. Right click or Esc stops.</li>
+<li>Before you paste, R and Shift+R turn the copy, M and Shift+M mirror it, and the number keys give the units to a player.</li>
+<li>Ctrl+X cuts. Ctrl+D (Duplicate) copies and pastes at once. Del deletes the selection of the mode.</li>
+<li>Ctrl+A selects all the items of the mode. Select same type (right-click menu) selects every item of that type, or of that type and player.</li>
+<li>You can paste into another open map. Types that the other map does not have are left out.</li>
+</ul>
+<h2 id="arrange">Arrange</h2>
+<p>Edit &gt; Arrange (also in the right-click menu) moves the selected units: Align left, center, right, top, middle or bottom; Equal spaces across or down (3 units or more); Arrange in row, column, grid or circle. Units that do not fit stay in their places. Edit &gt; Snap selection to grid moves the selection to the grid.</p>
+<h2 id="doodads">Doodads</h2>
+<p>Doodads mode (Ctrl+G) places doodads: trees, rocks, buildings of the tileset and other decorations made of tiles. Many doodads also have a sprite.</p>
+<ul>
+<li>The tools are Place, Spray, Fill and Erase. Select two or more doodads in the palette (Ctrl or Shift) to place one of them at random each time.</li>
+<li>A doodad goes on the tile grid. The program places it only where the terrain under it is the terrain that the doodad needs, and where it does not overlap another doodad.</li>
+<li>Options &gt; Doodads: Place only where valid, Move to nearest valid place (within 8 tiles), or Place anywhere (no terrain check; the map edge and the overlap check stay).</li>
+<li>Options &gt; Doodads &gt; Keep doodads when painting keeps doodads when you paint terrain on them, where the new terrain still fits them.</li>
+<li>The arrow keys move the selected doodads by 1 tile (Shift: 4 tiles).</li>
+<li>Delete removes a doodad: the terrain under it shows again. Convert to terrain (right-click menu) keeps its tiles as terrain and removes the doodad; its sprite stays as a sprite.</li>
+<li>You cannot turn or mirror a doodad.</li>
+<li>Tools &gt; Decorate terrain places many doodads at once (see <a href="terrain.html#decorate-terrain">Terrain</a>).</li>
+</ul>
+<h2 id="sprites">Sprites</h2>
+<p>Sprites mode (Ctrl+R) places sprites: pictures with no unit, from sprites.dat, or a unit's picture with no unit.</p>
+<ul>
+<li>The tools are Place, Spray and Erase. Options &gt; Snap sprites to grid puts them on the grid.</li>
+<li>Properties (right-click menu) edits the owner (the player color), the X and Y position and Disabled.</li>
+<li>The arrow keys move the selected sprites by 1 pixel (Shift: 8 pixels).</li>
+<li>View &gt; Animate sprites plays their animations on the map.</li>
+<li>The sprite of a doodad belongs to the doodad. You cannot select it in Sprites mode.</li>
+</ul>
+<h2 id="locations">Locations</h2>
+<p>Locations mode (Ctrl+L) makes and edits locations: the rectangles that triggers use.</p>
+<h3 id="make-a-location">Make a location</h3>
+<ul>
+<li>Drag on empty ground. The new location gets the first free slot and the name "Location &lt;n&gt;". A new map has 255 slots (a classic map, 64).</li>
+<li>Options &gt; Snap locations to grid puts the edges on the grid.</li>
+<li>Ctrl or Shift while you drag makes an inverted location. It shows red and holds only air units.</li>
+<li>Location 64, Anywhere, always covers the whole map. It is not in the list.</li>
+</ul>
+<h3 id="edit-locations">Edit locations</h3>
+<ul>
+<li>A click selects the smallest location at that place. Ctrl or Shift adds or removes a location; Alt and a drag selects by a box. Selected locations move, copy and delete together.</li>
+<li>Drag an edge or a corner to change the size.</li>
+<li>Edit &gt; Rename location (F2) changes the name. Options &gt; Wrap location names shows long names on more lines.</li>
+<li>A pasted location gets the old name with " copy" and a number.</li>
+</ul>
+<h3 id="location-menu">The location's menu</h3>
+<p>A right click on a location has: Properties (Enter: the name, the edges and the elevations), Rename (F2), Delete, Copy edges (left, top, right and bottom in pixels), Find in triggers (with the number of triggers that use the location), and the six elevations that the location holds (with All elevations). When locations are one over another, Select location here lists them.</p>
+<h2 id="map-layers">Map layers</h2>
+<p>Map layers mode shows the layers of the map. A layer holds a part of the terrain and the objects, as a layer in a drawing program does. The map that StarCraft reads is always all the layers flattened together. Mode &gt; Layer has the layer commands.</p>
+<ul>
+<li>New layer, Duplicate linked, Merge down (into the layer under it), Move up, Move down, Select layer above or below, Select all layers.</li>
+<li>Hide or show, and Lock or unlock. A locked layer does not change; a linked duplicate is always locked.</li>
+<li>The tools of the other modes change the active layer.</li>
+<li>A layer has no size: its terrain and objects can be outside the map. They stay in the layer and are not in the map that the game reads. Use the Move layer tool to move a layer.</li>
+<li>A layer's opacity changes only the view.</li>
+<li>The Background layer cannot be renamed, moved or deleted.</li>
+<li>The map file keeps the layers in its own StarDraft data. File &gt; Export map flattens them.</li>
+<li>Each change of the layers is one undo step.</li>
+</ul>
+<h2 id="right-click-menu">The right-click menu</h2>
+<p>A right click on the map with the Select tool opens a menu for the mode: Cut, Copy, Copy position, Paste, Duplicate, Delete, Replace with, Snap to grid, Arrange, Select all, Select same type, Select unit here (on a stack), Select more (Units in the view, All units of a player, Invert selection), Select (no placing), Give to player, Unit vision and ranges, Find in triggers and Properties. Each item shows only in the modes and on the things where it works.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The StarDraft 2 developers wrote this page in their own words, from the program's menus and its map object rules (docs/spec/map-objects.md).</li>
+</ul>
