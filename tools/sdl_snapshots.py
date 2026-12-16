@@ -288,6 +288,14 @@ CASES += [
     ("map-help-tools", ["--mode", "terrain", "--rclick", "1443,155"], "map"),
     ("map-help-terrain-tools", ["--mode", "terrain", "--rclick", "184,427"], "map"),
     ("map-help-map", ["--mode", "units", "--rclick", "800,400"], "map"),
+    # (more parts, at the places that tools/help_rclick sweep found: a panel tab, the Symmetry and Brushes fields,
+    # the brush size, the top bar's Overlays; and Report feedback's own name of the Players page)
+    ("map-help-panel-tab", ["--mode", "terrain", "--rclick", "170,390:99"], "map"),  # (:99: no item; this menu waits for a pick)
+    ("map-help-symmetry", ["--mode", "terrain", "--rclick", "70,510"], "map"),
+    ("map-help-brushes", ["--mode", "terrain", "--rclick", "130,510"], "map"),
+    ("map-help-brush-size", ["--mode", "terrain", "--rclick", "150,490"], "map"),
+    ("map-help-overlays", ["--rclick", "430,80"], "map"),
+    ("map-help-players-page", ["--workspace", "players", "--rclick", "800,500"], "map"),
     # The Triggers code pane's menu (Copy all, Select all), and Report feedback in a dialog (Program options, a block's
     # help page): a right click that no view takes there.
     ("project-rclick-code", ["--workspace", "triggers", "--trig", "1:0", "--trigcode", "--rclick", "1300,700"], "project"),
@@ -5763,11 +5771,15 @@ CHECKS.update({
     "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),
     "help-index": check_help_page("index", "", "StarDraft 2 help"),
     # A right-click menu: "Help on <section>" just before "Report feedback on ...", in its group.
-    "dialog-options-rclick": lambda o: None if re.search(r"^menu: Help on Program options\r?\nmenu: Report feedback on Program options", o, re.M)
-    else "the menu has no Help on Program options just before Report feedback",
+    "dialog-options-rclick": check_help_on("General"),
     "map-help-palette": check_help_on("Isometric"), "map-help-units-palette": check_help_on("Place units"),
-    "map-help-minimap": check_help_on("Minimap"), "map-help-tools": check_help_on("Place units"),
-    "map-help-terrain-tools": check_help_on("Rectangle"), "map-help-map": check_help_on("Units"),
+    "map-help-minimap": check_help_on("Minimap"), "map-help-tools": check_help_on("Rectangle"),
+    "map-help-terrain-tools": check_help_on("Rectangle"), "map-help-map": check_help_on("The right-click menu"),
+    "map-help-panel-tab": check_help_on("Doodads"), "map-help-symmetry": check_help_on("Symmetry copies"),
+    "map-help-brushes": check_help_on("Symmetry copies"), "map-help-brush-size": check_help_on("Brush shape and size"),
+    "map-help-overlays": check_help_on("Display (overlays)"),
+    "map-help-players-page": lambda o: None if re.search(r"^menu: Help on Players and forces\r?\nmenu: Report feedback on the Players page", o, re.M)
+    else "the Players page's menu has no Help on Players and forces and Report feedback on the Players page",
     "help-page": check_help_page("units-dat", "hit-points", "Units (units.dat)"),
     "help-light": check_help_page("getting-started", "", "Getting started"),
     "help-search": check_help_search, "help-links": check_help_links,

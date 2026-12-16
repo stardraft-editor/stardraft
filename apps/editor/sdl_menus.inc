@@ -685,6 +685,8 @@ void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstri
     draw::View* target = in ? in : gRoot;
     if (!target || std::sscanf(spec.c_str(), "%d,%d:%d", &x, &y, &n) < 2) return void(std::fprintf(stderr, "--rclick %s: not x,y[:n]\n", spec.c_str()));
     kit::Menu::setTestHook(sdlMenuShot);  // (every kit menu: a text field's too)
+    static const bool echo = std::getenv("STARDRAFT_RCLICK_ECHO") != nullptr;  // (tools/help_rclick_sweep.py: which click)
+    if (echo) std::printf("rclick %d,%d\n", x, y);
     target->attach(gHost);  // the views are in the host while the click runs: a menu that opens shows in the picture
     draw::Router router(*target);
     draw::MouseEvent e;
