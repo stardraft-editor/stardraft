@@ -349,21 +349,24 @@ bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
 // owner: the root view of the window the menu opens in (the feedback dialog opens over it); null: the main window.
 std::string sdlHelpTopicOn(const std::wstring& on, std::wstring& title);  // (sdl_help.inc)
 void sdlShowHelp(const std::string& topic);
-void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& on, draw::View* owner = nullptr) {
-    // "Help on <section>" first, in the same group (not when the menu has a help item of its own: a Data field's)
-    bool hasHelp = false;
+// "Help on <section>" at `at` of `items` (the group of Report feedback): not when the menu has a help item of its own
+// (a Data field's), nor when no help topic is found. True: it went in.
+bool sdlInsertHelpItem(std::vector<kit::MenuItem>& items, const std::wstring& on, size_t at) {
     for (const kit::MenuItem& it : items)
-        if (it.label.rfind(L"Help for ", 0) == 0 || it.label.rfind(shellTr(L"Help for "), 0) == 0) hasHelp = true;
+        if (it.label.rfind(L"Help for ", 0) == 0 || it.label.rfind(shellTr(L"Help for "), 0) == 0) return false;
     std::wstring title;
-    const std::string topic = hasHelp ? std::string() : sdlHelpTopicOn(on, title);
+    const std::string topic = sdlHelpTopicOn(on, title);
+    if (topic.empty()) return false;
+    kit::MenuItem help;
+    help.label = shellTr(L"Help on ") + title;
+    help.icon = int(UiIcon::Help);
+    help.run = [topic] { sdlShowHelp(topic); };
+    items.insert(items.begin() + std::ptrdiff_t(std::min(at, items.size())), std::move(help));
+    return true;
+}
+void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& on, draw::View* owner = nullptr) {
     if (!items.empty()) items.push_back(kit::MenuItem{}), items.back().separator = true;
-    if (!topic.empty()) {
-        kit::MenuItem help;
-        help.label = shellTr(L"Help on ") + title;
-        help.icon = int(UiIcon::Help);
-        help.run = [topic] { sdlShowHelp(topic); };
-        items.push_back(std::move(help));
-    }
+    sdlInsertHelpItem(items, on, items.size());  // ("Help on <section>" first, in the same group)
     kit::MenuItem fb;
     fb.label = shellTr(L"Report feedback on ") + on + L"\x2026";
     fb.icon = int(kFeedbackIcon);

@@ -883,6 +883,7 @@
 <li>Unit is the Terran <a href="#ai-worker" title="The computer AI takes its worker from the player's race:"><em>AI Worker</em></a>.</li>
 <li>The AI does not ask for a transport for an SCV that repairs a flying unit.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a></p>
 <h3 id="008-terran-wraith">#008 Terran Wraith</h3>
 <ul>
 <li><a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a> with Cloaking Field.</li>
@@ -1048,7 +1049,7 @@
 <li>It never blocks moving units, and moving units never block it. It blocks only buildings. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>When it is attacked, it does nothing: it does not flee and does not remember the attacker.</li>
 <li>Consume cannot target it.</li>
-<li>A <a href="#zerg-town-hall" title="The building makes Larvae:"><em>Zerg Town Hall</em></a> makes only this unit as larva. "Select Larva" picks only this unit.</li>
+<li>A Zerg Town Hall makes only this unit as larva. "Select Larva" picks only this unit.</li>
 <li><a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> of a Zerg player (two Larvae).</li>
 <li>In StarCraft: Remastered, the production tab of the observer and replay view does not show this unit. <em>Shared with 4, 6, 30 and 31.</em></li>
 <li>Its kills always count in Units Killed and in the kill score, also without the Men flag (0x08). <em>Shared with 36.</em></li>
@@ -1058,8 +1059,12 @@
 <li>Unit is <a href="#ai-ignored" title="The computer AI gives the unit no threat and never picks it as a target first."><em>AI Ignored</em></a>. The AI trains an idle Larva by its own rules: a Hydralisk if allowed, else a Mutalisk.</li>
 <li>The computer AI never sends it on a suicide attack, whatever its AI internal flags are. <em>Shared with 14.</em> An AI Larva wanders by its own idle code.</li>
 </ul>
+<ul>
+<li><strong>Zerg Town Hall:</strong> The building makes Larvae: at most 3 within 256 pixels, one every 342 frames (a timer of 37 that counts down once every 9 frames), and keeps spreading creep. Only it has the "select larva" button and the larva rally button. Workers can return resources to a Lair or a Hive that is not complete.</li>
+<li>Applies to: 131 Hatchery, 132 Lair, 133 Hive.</li>
+</ul>
 <h3 id="036-zerg-egg">#036 Zerg Egg</h3>
-<p><strong>Behaviors:</strong> <a href="#morph-egg" title="The unit is a unit in the middle of a morph."><em>Morph Egg</em></a> &middot; <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> &middot; <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#morph-egg" title="The unit is a unit in the middle of a morph."><em>Morph Egg</em></a> &middot; <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> &middot; <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a> &middot; <a href="#ai-ignored" title="The computer AI gives the unit no threat and never picks it as a target first."><em>AI Ignored</em></a></p>
 <ul>
 <li>When a selected unit morphs into an Egg, it stays in the selection.</li>
 <li>A hatched unit goes to its Hatchery's rally point.</li>
@@ -1201,6 +1206,7 @@
 <li>It always has its speed bonus and fast attacks, with no upgrade.</li>
 <li>When its ground weapon cooldown is 0, the game sets its order timer to 0 at each frame. So it can start the next attack at once. <em>Shared with 37.</em></li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#free-speed" title="The unit always has its speed bonus, with no upgrade."><em>Free Speed</em></a></p>
 <h3 id="058-terran-valkyrie">#058 Terran Valkyrie</h3>
 <ul>
 <li>The status panel always shows its damage ×1, whatever the weapon's Damage Factor is. This is display only.</li>
@@ -1212,6 +1218,7 @@
 <li>A recalled Cocoon gets no idle order when it arrives.</li>
 <li>A cancelled Cocoon becomes a Mutalisk (43) again.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-ignored" title="The computer AI gives the unit no threat and never picks it as a target first."><em>AI Ignored</em></a></p>
 <h3 id="060-protoss-corsair">#060 Protoss Corsair</h3>
 <ul>
 <li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Argus Jewel.</li>
@@ -1230,6 +1237,8 @@
 <li>The AI makes a Dark Archon by merging two of this unit (only type 61, not the heroes).</li>
 <li>One AI script command puts the player's 61 Dark Templar and 74 Dark Templar (Hero) into a military region. 75 Zeratul is not in it.</li>
 </ul>
+<h3 id="062-zerg-devourer">#062 Zerg Devourer</h3>
+<p><strong>Behaviors:</strong> <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up."><em>Morph Result</em></a></p>
 <h3 id="063-protoss-dark-archon">#063 Protoss Dark Archon</h3>
 <p><strong>Behaviors:</strong> <a href="#morph-result" title="When the unit is made by a morph or a merge, the &quot;units produced&quot; score does not go up."><em>Morph Result</em></a></p>
 <ul>
@@ -1248,6 +1257,7 @@
 <ul>
 <li>The Basic Structure button shows only when the player can build one of 154, 156, 157, 160, 162, 164, 166 and 172. The Advanced Structure button shows only when the player can build one of 155, 159, 163, 165, 167, 169, 170 and 171. A new building in one of these menus does not make the button show.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> &middot; <a href="#ai-worker" title="The computer AI takes its worker from the player's race:"><em>AI Worker</em></a></p>
 <h3 id="065-protoss-zealot">#065 Protoss Zealot</h3>
 <p><strong>Behaviors:</strong> <a href="#x2-damage-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>x2 Damage Display</em></a></p>
 <ul>
@@ -1322,7 +1332,7 @@
 <li>A computer player's Carrier (not 82 Gantrithor) retreats when it has 2 Interceptors or fewer, in the hangar and outside together.</li>
 </ul>
 <h3 id="073-protoss-interceptor">#073 Protoss Interceptor</h3>
-<p><strong>Behaviors:</strong> <a href="#hangar-unit" title="A Hangar Unit has a hangar of fighters."><em>Hangar Unit</em></a> &middot; <a href="#owner-change" title="Some units have fixed rules for a change of owner:"><em>Owner Change</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#hangar-unit" title="A Hangar Unit has a hangar of fighters."><em>Hangar Unit</em></a> &middot; <a href="#owner-change" title="Some units have fixed rules for a change of owner:"><em>Owner Change</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> &middot; <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a></p>
 <ul>
 <li>Splash damage hurts an Interceptor only in the inner ring, where the damage is full. A ground splash hurts every unit in the inner ring, and an air splash gives the damage of the inner ring to the bullet's target or to one unit there. The middle and outer rings never hurt an Interceptor. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>Hallucination cannot target it.</li>
@@ -1361,7 +1371,7 @@
 <li>A computer player's idle Observer does not get order 163 or 156, as other idle units do. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="085-protoss-scarab">#085 Protoss Scarab</h3>
-<p><strong>Behaviors:</strong> <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a> &middot; <a href="#hangar-unit" title="A Hangar Unit has a hangar of fighters."><em>Hangar Unit</em></a> &middot; <a href="#owner-change" title="Some units have fixed rules for a change of owner:"><em>Owner Change</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a> &middot; <a href="#hangar-unit" title="A Hangar Unit has a hangar of fighters."><em>Hangar Unit</em></a> &middot; <a href="#owner-change" title="Some units have fixed rules for a change of owner:"><em>Owner Change</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> &middot; <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a></p>
 <ul>
 <li>The kills of its bullet go to its Reaver.</li>
 <li>A Scarab starts 25 pixels in front of its Reaver, with the Reaver's facing.</li>
@@ -1370,12 +1380,15 @@
 <h3 id="086-danimoth-arbiter">#086 Danimoth (Arbiter)</h3>
 <p><strong>Behaviors:</strong> <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit."><em>Cloak-Field-Proof</em></a></p>
 <h3 id="089-090-093-094-095-096-critters">#089, #090, #093, #094, #095, #096 Critters</h3>
-<p><strong>Behaviors:</strong> <a href="#critter" title="The unit is a neutral animal."><em>Critter</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a></p>
 <ul>
 <li>94 Kakaru walks 160 to 640 pixels when it wanders (other critters walk 32).</li>
 </ul>
+<ul>
+<li><strong>Critter:</strong> The unit is a neutral animal. Units do not auto-attack it. Its selection plays its sound. The computer AI gives it a low threat.</li>
+</ul>
 <h3 id="097-lurker-egg">#097 Lurker Egg</h3>
-<p><strong>Behaviors:</strong> <a href="#morph-egg" title="The unit is a unit in the middle of a morph."><em>Morph Egg</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> &middot; <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#morph-egg" title="The unit is a unit in the middle of a morph."><em>Morph Egg</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> &middot; <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a> &middot; <a href="#ai-ignored" title="The computer AI gives the unit no threat and never picks it as a target first."><em>AI Ignored</em></a></p>
 <ul>
 <li>A cancelled Lurker Egg becomes a Hydralisk (38) again.</li>
 </ul>
@@ -1422,6 +1435,7 @@
 <ul>
 <li>When the computer AI places buildings, it keeps the add-on place free at the right side only of 106 Command Center, 113 Factory, 114 Starport and 116 Science Facility.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-town-hall" title="The computer AI takes its town hall and gas building from the player's race:"><em>AI Town Hall</em></a></p>
 <h3 id="108-terran-nuclear-silo">#108 Terran Nuclear Silo</h3>
 <ul>
 <li>It has its own status panel: the nuke progress, or a nuke count of 0 or 1.</li>
@@ -1431,14 +1445,24 @@
 <ul>
 <li>The AI script command for nukes makes a 14 Nuclear Missile in the first 108 Nuclear Silo of the player that has no nuke.</li>
 </ul>
+<h3 id="109-terran-supply-depot">#109 Terran Supply Depot</h3>
+<p><strong>Behaviors:</strong> <a href="#ai-supply-building" title="The computer AI takes its supply unit from the player's race:"><em>AI Supply Building</em></a></p>
 <h3 id="110-terran-refinery-149-zerg-extractor-157-protoss-assimilator">#110 Terran Refinery, #149 Zerg Extractor, #157 Protoss Assimilator</h3>
-<p><strong>Behaviors:</strong> <a href="#gas-building" title="Workers can mine gas only from these units."><em>Gas Building</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#gas-building" title="Workers can mine gas only from these units."><em>Gas Building</em></a> &middot; <a href="#ai-town-hall" title="The computer AI takes its town hall and gas building from the player's race:"><em>AI Town Hall</em></a></p>
 <ul>
 <li>110: an SCV builds it on a geyser. 149: a Drone needs a Vespene Geyser within 32 pixels. 157: a Probe builds it from 88 pixels (other buildings: 70).</li>
 <li>A cancelled 149 Extractor makes a new 41 Drone with the hit points of the old Drone. The Extractor becomes a 188 Vespene Geyser again, and the creep under it goes away.</li>
 </ul>
+<h3 id="111-terran-barracks">#111 Terran Barracks</h3>
+<p><strong>Behaviors:</strong> <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a></p>
+<h3 id="113-terran-factory">#113 Terran Factory</h3>
+<p><strong>Behaviors:</strong> <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a></p>
 <h3 id="114-terran-starport-155-protoss-robotics-facility-167-protoss-stargate">#114 Terran Starport, #155 Protoss Robotics Facility, #167 Protoss Stargate</h3>
-<p><strong>Behaviors:</strong> <a href="#spawns-beside" title="The building blocks the units that it makes:"><em>Spawns Beside</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a></p>
+<ul>
+<li><strong>Spawns Beside:</strong> The building blocks the units that it makes: a new unit of the list appears beside the building, not on it.</li>
+<li>Applies to: 114 Starport (8, 9, 11, 12, 58), 155 Robotics Facility (69, 84), 167 Stargate (60, 70, 71, 72).</li>
+</ul>
 <h3 id="124-terran-missile-turret">#124 Terran Missile Turret</h3>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1467,10 +1491,15 @@
 <ul>
 <li>It is the only Zerg unit that can train units, and the only one whose lift-off clears creep.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a></p>
 <h3 id="131-zerg-hatchery-132-zerg-lair-133-zerg-hive">#131 Zerg Hatchery, #132 Zerg Lair, #133 Zerg Hive</h3>
-<p><strong>Behaviors:</strong> <a href="#zerg-town-hall" title="The building makes Larvae:"><em>Zerg Town Hall</em></a> &middot; <a href="#creep-building" title="The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size."><em>Creep Building</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#creep-building" title="The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size."><em>Creep Building</em></a> &middot; <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a> &middot; <a href="#ai-town-hall" title="The computer AI takes its town hall and gas building from the player's race:"><em>AI Town Hall</em></a></p>
 <ul>
 <li>131 is a <a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> and <a href="#cannot-cancel" title="The player cannot cancel the unit's build or morph from its queue."><em>Cannot Cancel</em></a>; 132 and 133 are <a href="#morph-building" title="The building is made by a morph of another building."><em>Morph Buildings</em></a>.</li>
+</ul>
+<ul>
+<li><strong>Zerg Town Hall:</strong> The building makes Larvae: at most 3 within 256 pixels, one every 342 frames (a timer of 37 that counts down once every 9 frames), and keeps spreading creep. Only it has the "select larva" button and the larva rally button. Workers can return resources to a Lair or a Hive that is not complete.</li>
+<li>Applies to: 131 Hatchery, 132 Lair, 133 Hive.</li>
 </ul>
 <h3 id="134-zerg-nydus-canal">#134 Zerg Nydus Canal</h3>
 <ul>
@@ -1479,14 +1508,32 @@
 <li>Its exit is placed with its own placement box.</li>
 <li>The exit starts at 1/10 of its hit points and costs nothing. Its place test is the test of a Zerg building, so it must be on creep. A Nydus Canal that is linked and not complete cannot be cancelled.</li>
 </ul>
+<h3 id="137-zerg-greater-spire">#137 Zerg Greater Spire</h3>
+<p><strong>Behaviors:</strong> <a href="#morph-building" title="The building is made by a morph of another building."><em>Morph Building</em></a></p>
+<h3 id="141-zerg-spire">#141 Zerg Spire</h3>
+<p><strong>Behaviors:</strong> <a href="#cannot-cancel" title="The player cannot cancel the unit's build or morph from its queue."><em>Cannot Cancel</em></a></p>
+<h3 id="143-zerg-creep-colony">#143 Zerg Creep Colony</h3>
+<p><strong>Behaviors:</strong> <a href="#cannot-cancel" title="The player cannot cancel the unit's build or morph from its queue."><em>Cannot Cancel</em></a> &middot; <a href="#creep-building" title="The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size."><em>Creep Building</em></a></p>
+<h3 id="144-zerg-spore-colony">#144 Zerg Spore Colony</h3>
+<p><strong>Behaviors:</strong> <a href="#morph-building" title="The building is made by a morph of another building."><em>Morph Building</em></a> &middot; <a href="#creep-building" title="The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size."><em>Creep Building</em></a></p>
+<h3 id="146-zerg-sunken-colony">#146 Zerg Sunken Colony</h3>
+<p><strong>Behaviors:</strong> <a href="#morph-building" title="The building is made by a morph of another building."><em>Morph Building</em></a> &middot; <a href="#creep-building" title="The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size."><em>Creep Building</em></a></p>
+<h3 id="154-protoss-nexus">#154 Protoss Nexus</h3>
+<p><strong>Behaviors:</strong> <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a> &middot; <a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> &middot; <a href="#ai-town-hall" title="The computer AI takes its town hall and gas building from the player's race:"><em>AI Town Hall</em></a></p>
 <h3 id="156-protoss-pylon">#156 Protoss Pylon</h3>
 <ul>
 <li>It is the only power source: the psi field, its picture and the loss of power on death all follow unit 156.</li>
 <li>Only a complete Pylon gives power. When the player selects a Pylon with the Invincible flag (0x20000000), the game does not show its psi field. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-supply-building" title="The computer AI takes its supply unit from the player's race:"><em>AI Supply Building</em></a></p>
 <h3 id="160-protoss-gateway-167-protoss-stargate">#160 Protoss Gateway, #167 Protoss Stargate</h3>
 <ul>
 <li>The training panel shows "Warping": stat_txt.tbl string 773 (771 + the race number 2), in place of string 776 (774 + 2).</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#rally-building" title="Only these buildings can have a rally point."><em>Rally Building</em></a></p>
+<ul>
+<li><strong>Spawns Beside:</strong> The building blocks the units that it makes: a new unit of the list appears beside the building, not on it.</li>
+<li>Applies to: 114 Starport (8, 9, 11, 12, 58), 155 Robotics Facility (69, 84), 167 Stargate (60, 70, 71, 72).</li>
 </ul>
 <h3 id="172-protoss-shield-battery">#172 Protoss Shield Battery</h3>
 <ul>
@@ -1498,15 +1545,23 @@
 <li>An idle Shield Battery of the computer AI with 50 energy or more goes to a unit of its player that can recharge there, has no attacker, does not attack, and has 40 shield points or less. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="176-177-178-mineral-field-types-001-to-003">#176, #177, #178 Mineral Field (Types #001 to #003)</h3>
-<p><strong>Behaviors:</strong> <a href="#mineral-source" title="Workers can mine the unit for minerals."><em>Mineral Source</em></a> &middot; <a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12."><em>Neutral Resource</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12."><em>Neutral Resource</em></a> &middot; <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a></p>
+<ul>
+<li><strong>Mineral Source:</strong> Workers can mine the unit for minerals. Its picture changes with the amount left (at 750, 500 and 250), and it is removed when it is empty.</li>
+<li>Applies to: 176, 177, 178 Mineral Field (Types 1-3).</li>
+</ul>
 <h3 id="188-vespene-geyser">#188 Vespene Geyser</h3>
 <ul>
 <li><a href="#neutral-resource" title="Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12."><em>Neutral Resource</em></a> . A <a href="#gas-building" title="Workers can mine gas only from these units."><em>Gas Building</em></a> is built on it, and becomes it again when destroyed.</li>
 <li>A worker that right-clicks it gets the "build a refinery first" error.</li>
 <li>It is not known if order 80 (Harvest) can target a Vespene Geyser under the fog of war. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a></p>
 <h3 id="194-to-199-beacons">#194 to #199 Beacons</h3>
-<p><strong>Behaviors:</strong> <a href="#beacon" title="The unit is a beacon:"><em>Beacon</em></a></p>
+<ul>
+<li><strong>Beacon:</strong> The unit is a beacon: it cannot be a right-click target, never blocks paths, and the computer AI never attacks it. In capture the flag, the game makes beacon 197 + race (Zerg 0, Terran 1, Protoss 2) at each start location.</li>
+<li>A Beacon can be placed on an unbuildable or occupied tile when the tile has flag 0x80000000 (CV5 flag 0x8000). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
 <h3 id="202-dark-swarm">#202 Dark Swarm</h3>
 <ul>
 <li>Spell Unit, <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a>, <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a> and has <a href="#no-minimap-dot" title="The unit never has a dot on the minimap, for any player."><em>No Minimap Dot</em></a>.</li>
@@ -1517,7 +1572,13 @@
 <li><strong>Spell Unit:</strong> A spell makes the unit for the neutral player, with a life timer: 105 Disruption Web (360 frames), 202 Dark Swarm (900 frames). It never blocks a build cell.</li>
 </ul>
 <h3 id="203-to-213-doodad-units-traps-and-doors">#203 to #213 Doodad units (traps and doors)</h3>
-<p><strong>Behaviors:</strong> <a href="#doodad-unit" title="The unit is a map trap or door."><em>Doodad Unit</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a> &middot; <a href="#not-group-selectable" title="The unit cannot join a group:"><em>Not Group-Selectable</em></a> &middot; <a href="#no-minimap-dot" title="The unit never has a dot on the minimap, for any player."><em>No Minimap Dot</em></a> &middot; <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a></p>
+<ul>
+<li><strong>Doodad Unit:</strong> The unit is a map trap or door. Move Unit skips it. Traps (203, 209-213) are cloaked and hidden. Doors (205-208) always belong to player 12, play their What sounds when they open and close, and are <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>.</li>
+<li>The door open order (168) sets the sprite elevation of the doors 205 to 208 to 1, and the door close order (169) gives them their <a href="#elevation-level">units.dat Elevation level</a> back. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>Disable sets the sprite elevation of 203, 209 and the doors 205 to 208 to 1, and Enable gives them their <a href="#elevation-level">units.dat Elevation level</a> back. A floor trap (203, 209) has elevation 0 while it is hidden, and gets its Elevation level back when it attacks.</li>
+<li>The units 203 to 213 leave a fogged copy also without the Building flag. The path finder ignores the doors 205 to 208.</li>
+</ul>
 <h3 id="214-start-location">#214 Start Location</h3>
 <ul>
 <li>It makes no unit: the map uses its position as the owner's start location.</li>
@@ -1690,9 +1751,6 @@
 <p>Recall does not take the unit.</p>
 <p>The computer AI also does not cast Irradiate on these units. 59 Mutalisk Cocoon is not in these lists: Recall can take it.</p>
 <p>Applies to: 35 Larva, 36 Egg, 97 Lurker Egg.</p>
-<h3 id="zerg-town-hall">Zerg Town Hall</h3>
-<p>The building makes Larvae: at most 3 within 256 pixels, one every 342 frames (a timer of 37 that counts down once every 9 frames), and keeps spreading creep. Only it has the "select larva" button and the larva rally button. Workers can return resources to a Lair or a Hive that is not complete.</p>
-<p>Applies to: 131 Hatchery, 132 Lair, 133 Hive.</p>
 <h3 id="creep-building">Creep Building</h3>
 <p>The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size. When the game makes a 131 Hatchery or a 143 Creep Colony, it spreads creep at once only for a unit that a trigger makes or that the map places.</p>
 <p>131 Hatchery and 143 Creep Colony spread creep only when they are complete. 132, 133, 144 and 146 spread creep also while they morph. The game always uses the creep size of 133 Hive. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
@@ -1710,29 +1768,10 @@
 <p>A complete gas building that a trigger makes starts with 5000 gas.</p>
 <p>The status panel shows the minerals or gas that are left only for 176 to 178, 188, and a complete 110, 149 or 157. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 110 Refinery, 149 Extractor, 157 Assimilator.</p>
-<h3 id="mineral-source">Mineral Source</h3>
-<p>Workers can mine the unit for minerals. Its picture changes with the amount left (at 750, 500 and 250), and it is removed when it is empty.</p>
-<p>Applies to: 176, 177, 178 Mineral Field (Types 1-3).</p>
 <h3 id="neutral-resource">Neutral Resource</h3>
 <p>Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12. A trigger gives a new one 1500 minerals or 5000 gas.</p>
 <p>Create Unit also makes these units for player 12. On the minimap, the copies of players 9 to 12 show in the resource color (cyan). They show through the fog of war at the map start, and their selection sounds play also for player 12. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: 176, 177, 178 Mineral Field (Types 1-3), 188 Vespene Geyser.</p>
-<h3 id="spawns-beside">Spawns Beside</h3>
-<p>The building blocks the units that it makes: a new unit of the list appears beside the building, not on it.</p>
-<p>Applies to: 114 Starport (8, 9, 11, 12, 58), 155 Robotics Facility (69, 84), 167 Stargate (60, 70, 71, 72).</p>
-<h3 id="critter">Critter</h3>
-<p>The unit is a neutral animal. Units do not auto-attack it. Its selection plays its sound. The computer AI gives it a low threat.</p>
-<p>Applies to: 89, 90, 93, 94, 95, 96.</p>
-<h3 id="beacon">Beacon</h3>
-<p>The unit is a beacon: it cannot be a right-click target, never blocks paths, and the computer AI never attacks it. In capture the flag, the game makes beacon 197 + race (Zerg 0, Terran 1, Protoss 2) at each start location.</p>
-<p>A Beacon can be placed on an unbuildable or occupied tile when the tile has flag 0x80000000 (CV5 flag 0x8000). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
-<p>Applies to: 194-199 (and 204 for some beacon tests).</p>
-<h3 id="doodad-unit">Doodad Unit</h3>
-<p>The unit is a map trap or door. Move Unit skips it. Traps (203, 209-213) are cloaked and hidden. Doors (205-208) always belong to player 12, play their What sounds when they open and close, and are <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>.</p>
-<p>The door open order (168) sets the sprite elevation of the doors 205 to 208 to 1, and the door close order (169) gives them their <a href="#elevation-level">units.dat Elevation level</a> back. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
-<p>Disable sets the sprite elevation of 203, 209 and the doors 205 to 208 to 1, and Enable gives them their <a href="#elevation-level">units.dat Elevation level</a> back. A floor trap (203, 209) has elevation 0 while it is hidden, and gets its Elevation level back when it attacks.</p>
-<p>The units 203 to 213 leave a fogged copy also without the Building flag. The path finder ignores the doors 205 to 208.</p>
-<p>Applies to: 203-213.</p>
 <h3 id="flingy-turn-growth">Flingy Turn Growth</h3>
 <p>A unit whose flingy is in 141-171 or 201-206 turns faster over time: its turn radius grows by 1 at each facing update. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <p>Applies to: flingies 141-171, 201-206 (the units that use them).</p>

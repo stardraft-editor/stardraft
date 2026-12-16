@@ -32,6 +32,33 @@
 <li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
 <li><code>[n]</code> after a type: n values of that type, one after the other.</li>
 </ul>
+<h2 id="fields-by-offset">Fields by offset</h2>
+<p>The fields in the order of their offsets. SC:R access: what a map (EUD) can do with the field in StarCraft: Remastered, from the SC:R UMS reference (patch 1.23). In StarCraft: Remastered, a map cannot use the fields of this table: each one is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
+<table>
+<tr><th>Offset</th><th>Field</th><th>Type</th><th>SC:R access</th></tr>
+<tr><td><code>0x000</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CImage*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x004</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CImage*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x008</code></td><td><a href="#image-id">Image ID</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00A</code></td><td><a href="#palette-type">Palette type</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00B</code></td><td><a href="#direction">Direction</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00C</code></td><td><a href="#flags">Flags</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00E</code></td><td><a href="#offset">Offset</a></td><td>Point8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x010</code></td><td><a href="#iscript-header">Iscript header</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x012</code></td><td><a href="#iscript-offset">Iscript offset</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x014</code></td><td><a href="#iscript-return">Iscript return</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x016</code></td><td><a href="#iscript-animation">Iscript animation</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x017</code></td><td><a href="#iscript-wait">Iscript wait</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x018</code></td><td><a href="#frame-set">Frame set</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x01A</code></td><td><a href="#frame-index">Frame index</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x01C</code></td><td><a href="#map-position">Map position</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x020</code></td><td><a href="#screen-position">Screen position</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x024</code></td><td><a href="#grp-dimensions">GRP dimensions</a></td><td>Box16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x02C</code></td><td><a href="#grp-offset">GRP offset</a></td><td>void*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x030</code></td><td><a href="#draw-function">Draw function</a></td><td>u32</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x034</code></td><td><a href="#render-function">Render function</a></td><td>void*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x038</code></td><td><a href="#update-function">Update function</a></td><td>void*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x03C</code></td><td><a href="#parent-sprite">Parent sprite</a></td><td>CSprite*</td><td>Not used (a separate value: see the note)</td></tr>
+</table>
 <h2 id="links">Links</h2>
 <h3 id="previous-and-next">Previous and next</h3>
 <p>Offsets 0x000 and 0x004, type CImage*, names <code>previous</code> and <code>next</code>.</p>

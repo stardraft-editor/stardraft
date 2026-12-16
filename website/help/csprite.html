@@ -18,6 +18,27 @@
 <li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
 <li><code>[n]</code> after a type: n values of that type, one after the other.</li>
 </ul>
+<h2 id="fields-by-offset">Fields by offset</h2>
+<p>The fields in the order of their offsets. SC:R access: what a map (EUD) can do with the field in StarCraft: Remastered, from the SC:R UMS reference (patch 1.23).</p>
+<table>
+<tr><th>Offset</th><th>Field</th><th>Type</th><th>SC:R access</th></tr>
+<tr><td><code>0x000</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CSprite*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x004</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CSprite*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x008</code></td><td><a href="#sprite-id">Sprite ID</a></td><td>u16</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x00A</code></td><td><a href="#player-id">Player ID</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x00B</code></td><td><a href="#selection-index">Selection index</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x00C</code></td><td><a href="#visibility-flags">Visibility flags</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00D</code></td><td><a href="#elevation">Elevation</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00E</code></td><td><a href="#flags">Flags</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00F</code></td><td><a href="#selection-timer">Selection timer</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x010</code></td><td><a href="#index">Index</a></td><td>u16</td><td>Read only (a write can crash the game)</td></tr>
+<tr><td><code>0x012</code></td><td><a href="#width">Width</a></td><td>u8</td><td>Read only (a write can crash the game)</td></tr>
+<tr><td><code>0x013</code></td><td><a href="#height">Height</a></td><td>u8</td><td>Read only (a write can crash the game)</td></tr>
+<tr><td><code>0x014</code></td><td><a href="#position">Position</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x018</code></td><td><a href="#primary-image">Primary image</a></td><td>CImage*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x01C</code></td><td><a href="#images-head">Images head</a></td><td>CImage*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x020</code></td><td><a href="#images-tail">Images tail</a></td><td>CImage*</td><td>Not used (a separate value: see the note)</td></tr>
+</table>
 <h2 id="links">Links</h2>
 <h3 id="previous-and-next">Previous and next</h3>
 <p>Offsets 0x000 and 0x004, type CSprite*, names <code>previous</code> and <code>next</code>.</p>
@@ -32,10 +53,13 @@
 <p>Offset 0x00B, type u8, name <code>selection_index</code>.</p>
 <h3 id="visibility-flags">Visibility flags</h3>
 <p>Offset 0x00C, type u8, name <code>visibility_flags</code>.</p>
+<p>In StarCraft: Remastered, this field is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
 <h3 id="elevation">Elevation</h3>
 <p>Offset 0x00D, type u8, name <code>elevation</code>.</p>
+<p>In StarCraft: Remastered, this field is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
 <h3 id="flags">Flags</h3>
 <p>Offset 0x00E, type u8, name <code>flags</code>.</p>
+<p>In StarCraft: Remastered, this field is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
 <table>
 <tr><th>Flag</th><th>Name</th></tr>
 <tr><td><code>0x01</code></td><td>DrawSelCircle</td></tr>
@@ -48,21 +72,29 @@
 </table>
 <h3 id="selection-timer">Selection timer</h3>
 <p>Offset 0x00F, type u8, name <code>selection_timer</code>.</p>
+<p>In StarCraft: Remastered, this field is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
 <h3 id="index">Index</h3>
 <p>Offset 0x010, type u16, name <code>index</code>.</p>
+<p>In StarCraft: Remastered, a map can only read this field. A write can crash the game or break the value.</p>
 <h3 id="width">Width</h3>
 <p>Offset 0x012, type u8, name <code>width</code>.</p>
+<p>In StarCraft: Remastered, a map can only read this field. A write can crash the game or break the value.</p>
 <h3 id="height">Height</h3>
 <p>Offset 0x013, type u8, name <code>height</code>.</p>
+<p>In StarCraft: Remastered, a map can only read this field. A write can crash the game or break the value.</p>
 <h2 id="position-and-images">Position and images</h2>
 <h3 id="position">Position</h3>
 <p>Offset 0x014, type Point16, name <code>position</code>.</p>
+<p>In StarCraft: Remastered, this field is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
 <h3 id="primary-image">Primary image</h3>
 <p>Offset 0x018, type CImage*, name <code>primary_image</code>.</p>
+<p>In StarCraft: Remastered, this field is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
 <h3 id="images-head">Images head</h3>
 <p>Offset 0x01C, type CImage*, name <code>images_head</code>.</p>
+<p>In StarCraft: Remastered, this field is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
 <h3 id="images-tail">Images tail</h3>
 <p>Offset 0x020, type CImage*, name <code>images_tail</code>.</p>
+<p>In StarCraft: Remastered, this field is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
 <li>SC:R UMS reference, for StarCraft: Remastered 1.23.10: <a href="https://eudtrg.github.io/scr-ums-reference/">https://eudtrg.github.io/scr-ums-reference/</a>: the notes for StarCraft: Remastered (marked Unconfirmed), in StarDraft's own words.</li>

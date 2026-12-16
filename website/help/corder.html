@@ -19,6 +19,17 @@
 <li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
 <li><code>[n]</code> after a type: n values of that type, one after the other.</li>
 </ul>
+<h2 id="fields-by-offset">Fields by offset</h2>
+<p>The fields in the order of their offsets. SC:R access: what a map (EUD) can do with the field in StarCraft: Remastered, from the SC:R UMS reference (patch 1.23). In StarCraft: Remastered, a map cannot use the fields of this table: each one is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
+<table>
+<tr><th>Offset</th><th>Field</th><th>Type</th><th>SC:R access</th></tr>
+<tr><td><code>0x000</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>COrder*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x004</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>COrder*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x008</code></td><td><a href="#order-id">Order ID</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00A</code></td><td><a href="#unit-id">Unit ID</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00C</code></td><td><a href="#position">Position</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x010</code></td><td><a href="#target">Target</a></td><td>u32</td><td>Not used (a separate value: see the note)</td></tr>
+</table>
 <h2 id="links">Links</h2>
 <h3 id="previous-and-next">Previous and next</h3>
 <p>Offsets 0x000 and 0x004, type COrder*, names <code>previous</code> and <code>next</code>.</p>

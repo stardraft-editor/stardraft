@@ -53,7 +53,7 @@
 <ul>
 <li>The game uses the value x 256 (energy in 1/256 of a point) in 16 bits. A value above 255 overflows and gives an incorrect cost.</li>
 <li>The AI scripts compare the caster's whole energy with the value.</li>
-<li>Some orders read the cost of a fixed technology, not of their own Energy field: Cast Recall (technology 21) and Cast Scanner Sweep (4). The AI scripts read Disruption Web (25) and Recall (21). See <a href="orders-dat.html#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
+<li>Some orders read the cost of a fixed technology, not of their own Energy field: Cast Recall (technology 21) and Cast Scanner Sweep (4). The AI scripts read Disruption Web (25) and Recall (21). See <a href="orders-dat.html#137-cast-recall-and-139-cast-scanner-sweep" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
 <li>The energy that a cloaked unit loses while it stays cloaked is fixed, not this value. See <a href="#cloak-tech" title="The game picks the cloak technology by the unit type:"><em>Cloak Tech</em></a>.</li>
 <li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 <li>The orders of 6 Defensive Matrix, 20 Hallucination, 27 Mind Control and 29 Feedback also take the Energy required of their own technology by its ID. They do not use the orders.dat <a href="orders-dat.html#energy">Energy</a> field. The game uses that field only for the "not enough energy" message before the order starts.</li>
@@ -124,16 +124,19 @@
 <ul>
 <li>The AI uses Stim Packs only with this technology.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="01-lockdown">#01 Lockdown</h3>
 <ul>
 <li><a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 115.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 1 Ghost.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="02-emp-shockwave">#02 EMP Shockwave</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 122.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 9 Science Vessel.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="03-spider-mines">#03 Spider Mines</h3>
 <ul>
 <li>Its target check passes only on a place where at least one of the map's tile flags 0x10000 and 0x400000 is set.</li>
@@ -143,7 +146,7 @@
 <h3 id="04-scanner-sweep">#04 Scanner Sweep</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 139.</li>
-<li>Cast Scanner Sweep always uses this technology's Energy required. See <a href="orders-dat.html#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
+<li>Cast Scanner Sweep always uses this technology's Energy required. See <a href="orders-dat.html#137-cast-recall-and-139-cast-scanner-sweep" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -154,6 +157,7 @@
 <li><a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (Siege and Unsiege) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 5 Siege Tank (Tank Mode) and 30 Siege Tank (Siege Mode).</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="06-defensive-matrix">#06 Defensive Matrix</h3>
 <ul>
 <li><a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 141.</li>
@@ -161,26 +165,31 @@
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 9 Science Vessel.</li>
 <li>While a Defensive Matrix lasts, the game does the target check again only when the unit changes (a new unit type, a new construction image, the end of a burrow, or a copy of the status effects). The matrix ends when the unit then fails it: a building, a unit in a Stasis Field or an invincible unit. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="07-irradiate">#07 Irradiate</h3>
 <ul>
 <li><a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 143.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 9 Science Vessel.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="08-yamato-gun">#08 Yamato Gun</h3>
 <ul>
 <li><a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 113 (114 on a unit under the fog of war).</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 12 Battlecruiser.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="09-cloaking-field">#09 Cloaking Field</h3>
 <ul>
 <li><a href="#cloak-tech" title="The game picks the cloak technology by the unit type:"><em>Cloak Tech</em></a> (8 Wraith, 21 Tom Kazansky) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 8 Wraith.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="10-personnel-cloaking">#10 Personnel Cloaking</h3>
 <ul>
 <li><a href="#cloak-tech" title="The game picks the cloak technology by the unit type:"><em>Cloak Tech</em></a> (1, 16, 51, 99, 100, 104) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 1 Ghost.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="11-burrowing">#11 Burrowing</h3>
 <ul>
 <li><a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (Burrow and Unburrow) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>. Only units with the units.dat Burrowable flag can burrow.</li>
@@ -188,6 +197,7 @@
 <li>A map's "burrowed" unit property works only when this technology is allowed.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 37 Zergling, 38 Hydralisk, 41 Drone, 46 Defiler and 50 Infested Terran.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="12-infestation">#12 Infestation</h3>
 <ul>
 <li>Its target check needs a unit that can be infested. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 27 on a unit (6 or 28 in other cases).</li>
@@ -199,12 +209,14 @@
 <li><a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 121.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 45 Queen.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="14-dark-swarm-and-15-plague">#14 Dark Swarm and #15 Plague</h3>
 <ul>
 <li>Technologies have an <a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a>. Their <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell buttons</em></a> give orders 119 and 144.</li>
 <li>Technologies are <a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 46 Defiler.</li>
 <li>A burrowed unit of a human player cannot use these technologies. A burrowed unit of a computer player can use them. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="16-consume">#16 Consume</h3>
 <ul>
 <li>Its target check needs a unit of the caster's player that is Zerg, not a building and not a Larva (35). Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 145.</li>
@@ -222,48 +234,57 @@
 <ul>
 <li>The AI sends a Queen to help only when this technology is allowed.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="18-parasite">#18 Parasite</h3>
 <ul>
 <li><a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 120.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 45 Queen.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="19-psionic-storm">#19 Psionic Storm</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 142.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 67 High Templar.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="20-hallucination">#20 Hallucination</h3>
 <ul>
 <li>Its target check refuses 73 Interceptor and buildings. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 148.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 67 High Templar.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="21-recall">#21 Recall</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 137.</li>
-<li>Cast Recall always uses this technology's Energy required, and so does the AI script Recall Location. See <a href="orders-dat.html#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
+<li>Cast Recall always uses this technology's Energy required, and so does the AI script Recall Location. See <a href="orders-dat.html#137-cast-recall-and-139-cast-scanner-sweep" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 71 Arbiter.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="22-stasis-field">#22 Stasis Field</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 147.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 71 Arbiter.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="23-archon-warp">#23 Archon Warp</h3>
 <ul>
 <li><a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (Summon Archon, only High Templar 67) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>. The command tests it on the first selected unit only.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 67 High Templar.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="24-restoration">#24 Restoration</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> and has a <a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a>. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 180.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 34 Medic.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="25-disruption-web">#25 Disruption Web</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> and has an <a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a>. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 181.</li>
 <li>The AI script Disruption Web always uses this technology's Energy required.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 60 Corsair.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="27-mind-control">#27 Mind Control</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> . Its target check refuses an own unit, a building, and units 13, 35, 36, 59, 73, 85 and 97. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 182.</li>
@@ -271,42 +292,50 @@
 <li>Its target check refuses only a unit of the caster's own player, so a unit of an allied player is a correct target. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>Its target check also refuses a unit in a Stasis Field and an invincible unit.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="28-dark-archon-meld">#28 Dark Archon Meld</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a>, a <a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (Summon Dark Archon, only Dark Templar 61) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 61 Dark Templar.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="29-feedback">#29 Feedback</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> . Its target check needs a unit with energy that is not a building. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 184.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 63 Dark Archon.</li>
 <li>The target must have the units.dat Spellcaster flag (0x200000, a <a href="units-dat.html#special-ability-flags">Special ability flag</a>), and it must not be a hallucination. The check also refuses a unit in a Stasis Field and an invincible unit.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="30-optical-flare">#30 Optical Flare</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> and has a <a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a>. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 185.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 34 Medic.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="31-maelstrom">#31 Maelstrom</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> and has an <a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a>. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 186.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 63 Dark Archon.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player casts each spell only with one unit type and one order:"><em>AI Caster</em></a></p>
 <h3 id="32-lurker-aspect">#32 Lurker Aspect</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a>, a <a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>. A Hydralisk (38) can morph to the Lurker (103) only with this technology. The game calculates the ID as the Hydralisk's unit ID - 6.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 38 Hydralisk and 103 Lurker.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="34-healing">#34 Healing</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a>, a <a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>. A Medic heals only when this technology is allowed.</li>
 <li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 34 Medic.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h3 id="26-33-and-35-to-43-no-technology-of-the-game">#26, #33 and #35 to #43 (no technology of the game)</h3>
 <ul>
 <li>These IDs are <a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Techs</em></a> and <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Weapon Target Techs</em></a>. No unit, button or command of the game uses them.</li>
 <li>The game has no rules for these IDs. So it always refuses their research and their use, whatever their techdata.dat data. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
+<p><strong>Behaviors:</strong> <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>Spell Button Order</em></a></p>
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every technology in its list. The game's code names the technologies by ID, so a .dat value cannot add a technology to the list or remove one.</p>
 <h3 id="brood-war-tech">Brood War Tech</h3>

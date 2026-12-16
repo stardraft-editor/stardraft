@@ -32,7 +32,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>For a selection circle (561 to 570), half the height of the first frame sets the place of the health bar. See <a href="#selection-circle" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image."><em>Selection Circle</em></a>.</li>
+<li>For a selection circle (561 to 570), half the height of the first frame sets the place of the health bar. See <a href="#561-to-580-selection-circles" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image."><em>Selection Circle</em></a>.</li>
 </ul>
 <h3 id="gfx-turns">Gfx turns</h3>
 <blockquote><p>Address: 0x66E860 &middot; EPD: 233791</p><p>Size: u8 x 999 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
@@ -273,19 +273,28 @@
 </ul>
 <h3 id="560-circle-marker1">#560 Circle Marker1</h3>
 <ul>
-<li><a href="#fixed-ui-image" title="The game makes this image by its ID for its interface."><em>Fixed UI Image</em></a>: each health bar is image 560 (draw function 11).</li>
+<li>Fixed UI Image: each health bar is image 560 (draw function 11).</li>
+</ul>
+<ul>
+<li><strong>Fixed UI Image:</strong> The game makes this image by its ID for its interface. Sprite and image script data cannot select another image for it.</li>
 </ul>
 <h3 id="561-to-580-selection-circles">#561 to #580 (selection circles)</h3>
 <ul>
-<li>Images are <a href="#selection-circle" title="The circle of a selected sprite is image 561 + the sprite's Sel.circle image."><em>Selection Circles</em></a>: 561 to 570 for the selection, 571 to 580 (dashed) for the units that a human teammate has selected, in a team game.</li>
+<li>Images are Selection Circles: 561 to 570 for the selection, 571 to 580 (dashed) for the units that a human teammate has selected, in a team game.</li>
 <li>When a unit flashes as the target of a command, the game blinks its normal circle (561 + the value). The dashed circle (571 + the value) marks a unit that a human teammate has selected, in a team game. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<ul>
+<li><strong>Selection Circle:</strong> The circle of a selected sprite is image 561 + the sprite's <a href="sprites-dat.html#sel-circle-image">Sel.circle image</a>. The dashed circle, 571 + the same value, marks a unit that a human teammate has selected in a team game. The game finds and removes a circle only by these ID ranges, so with a Sel.circle image above 9 the game does not find the circle when it removes it. The health bar's place comes from half the height of the circle's first frame + 8 + the <a href="sprites-dat.html#sel-circle-offset">Sel.circle offset</a>.</li>
 </ul>
 <h3 id="581-circle-marker2-and-583-circle-marker3">#581 Circle Marker2 and #583 Circle Marker3</h3>
 <ul>
-<li>Images are <a href="#fixed-ui-image" title="The game makes this image by its ID for its interface."><em>Fixed UI Images</em></a>: 581 is a building preview on a free geyser or add-on, 583 the placement mask (draw function 15).</li>
+<li>Images are Fixed UI Images: 581 is a building preview on a free geyser or add-on, 583 the placement mask (draw function 15).</li>
 <li>Image 581 shows the graphic (GRP) of the building's main image, with the image script and the <a href="#draw-function">Draw function</a> of image 581. The game makes it while a player places a gas building (on each free Vespene Geyser) or a building that can join a free add-on (on each such add-on).</li>
 <li>In StarCraft: Remastered, the game draws image 581 at 50% alpha, in the color of the local player.</li>
 <li>The game makes one image 583 for the whole placement mask. Its frame has the size of the units.dat <a href="units-dat.html#staredit-placement-box-width">StarEdit placement box</a> of the building to place.</li>
+</ul>
+<ul>
+<li><strong>Fixed UI Image:</strong> The game makes this image by its ID for its interface. Sprite and image script data cannot select another image for it.</li>
 </ul>
 <h3 id="584-to-587-psi-field">#584 to #587 (psi field)</h3>
 <ul>
@@ -313,12 +322,6 @@
 <p>A completed unit whose main image has a <a href="#damage-overlay">Damage overlay</a> gets flames when its hit points change. Place n of the .lo file (0 to 21) has the flame 450 + n (small) or the flame 472 + n (large). Damage changes a small flame to large, or starts a small flame at a random free place. Repair changes a large flame to small, or removes a small one. The game counts the places from the first frame of the .lo. The game finds the flames only by these ID ranges.</p>
 <p>In the default data, only buildings have a Damage overlay. Any image in the range 450 to 493 on such a unit can change or go away when its hit points change.</p>
 <p>Applies to: 450 to 471 (small), 472 to 493 (large).</p>
-<h3 id="selection-circle">Selection Circle</h3>
-<p>The circle of a selected sprite is image 561 + the sprite's <a href="sprites-dat.html#sel-circle-image">Sel.circle image</a>. The dashed circle, 571 + the same value, marks a unit that a human teammate has selected in a team game. The game finds and removes a circle only by these ID ranges, so with a Sel.circle image above 9 the game does not find the circle when it removes it. The health bar's place comes from half the height of the circle's first frame + 8 + the <a href="sprites-dat.html#sel-circle-offset">Sel.circle offset</a>.</p>
-<p>Applies to: 561 to 570, 571 to 580.</p>
-<h3 id="fixed-ui-image">Fixed UI Image</h3>
-<p>The game makes this image by its ID for its interface. Sprite and image script data cannot select another image for it.</p>
-<p>Applies to: 560 (health bar), 581 (building preview on a free geyser or add-on place), 583 (placement mask).</p>
 <h3 id="fixed-effect-image">Fixed Effect Image</h3>
 <p>The game makes this image by its ID for an effect. A change of the image's data changes how the effect looks, but not which image the game makes.</p>
 <p>Applies to: 210, 211, 344, 345, 424, 430 to 439, 539, 545.</p>

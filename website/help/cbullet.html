@@ -22,6 +22,45 @@
 <li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
 <li><code>[n]</code> after a type: n values of that type, one after the other.</li>
 </ul>
+<h2 id="fields-by-offset">Fields by offset</h2>
+<p>The fields in the order of their offsets. SC:R access: what a map (EUD) can do with the field in StarCraft: Remastered, from the SC:R UMS reference (patch 1.23). In StarCraft: Remastered, a map cannot use the fields of this table: each one is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
+<table>
+<tr><th>Offset</th><th>Field</th><th>Type</th><th>SC:R access</th></tr>
+<tr><td><code>0x000</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CBullet*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x004</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CBullet*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00C</code></td><td><a href="#sprite">Sprite</a></td><td>CSprite*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x010</code></td><td><a href="#move-target">Move target</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x014</code></td><td><a href="#move-target-unit">Move target unit</a></td><td>CUnit*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x018</code></td><td><a href="#next-waypoint">Next waypoint</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x01C</code></td><td><a href="#next-target-waypoint">Next target waypoint</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x020</code></td><td><a href="#movement-flags">Movement flags</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x021</code></td><td><a href="#current-direction-1">Current direction 1</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x022</code></td><td><a href="#turn-rate">Turn rate</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x023</code></td><td><a href="#velocity-direction-1">Velocity direction 1</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x024</code></td><td><a href="#flingy-id">Flingy ID</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x027</code></td><td><a href="#movement-type">Movement type</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x028</code></td><td><a href="#current-position">Current position</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x02A</code></td><td><a href="#halt-position">Halt position</a></td><td>Point32</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x034</code></td><td><a href="#top-speed">Top speed</a></td><td>u32</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x038</code></td><td><a href="#current-speed-1">Current speed 1</a></td><td>u32</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x03C</code></td><td><a href="#current-speed-2">Current speed 2</a></td><td>u32</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x040</code></td><td><a href="#move-speed">Move speed</a></td><td>Point32</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x048</code></td><td><a href="#acceleration">Acceleration</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x04A</code></td><td><a href="#current-direction-2">Current direction 2</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x04B</code></td><td><a href="#velocity-direction-2">Velocity direction 2</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x04C</code></td><td><a href="#player-id">Player ID</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x04D</code></td><td><a href="#behavior-type">Behavior type</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x04F</code></td><td><a href="#main-order-signal">Main order signal</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x058</code></td><td><a href="#order-target">Order target</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x05C</code></td><td><a href="#order-target-unit">Order target unit</a></td><td>CUnit*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x060</code></td><td><a href="#weapon-id">Weapon ID</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x061</code></td><td><a href="#removal-timer">Removal timer</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x062</code></td><td><a href="#hit-flags">Hit flags</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x063</code></td><td><a href="#remaining-bounces">Remaining bounces</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x064</code></td><td><a href="#source-unit">Source unit</a></td><td>CUnit*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x068</code></td><td><a href="#next-bounce-unit">Next bounce unit</a></td><td>CUnit*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x06C</code></td><td><a href="#cyclic-missile-index">Cyclic missile index</a></td><td>u32</td><td>Not used (a separate value: see the note)</td></tr>
+</table>
 <h2 id="links-and-sprite">Links and sprite</h2>
 <h3 id="previous-and-next">Previous and next</h3>
 <p>Offsets 0x000 and 0x004, type CBullet*, names <code>previous</code> and <code>next</code>.</p>
