@@ -278,6 +278,16 @@ CASES += [
     # says the slices, the hot one and whether letting go paints with it.
     ("map-pie", ["--pie"], "map"),
     ("map-rclick-search", ["--mode", "units", "--rclick", "1420,280"], "map"),
+    # Help on <section> in a right click's menu: the section of what was clicked, not of the tool in use (a terrain of
+    # the palette: the tool kind's section; the minimap; the tool strip's button; on the map: the mode's section).
+    # (The panels: the side bar on the left under the minimap, the mode in use; a Units panel on the right. The menu
+    # shows the clicked panel's section, not the section of the tool in use.)
+    ("map-help-palette", ["--mode", "terrain", "--rclick", "200,693"], "map"),
+    ("map-help-units-palette", ["--mode", "terrain", "--rclick", "1500,400"], "map"),
+    ("map-help-minimap", ["--rclick", "200,200"], "map"),
+    ("map-help-tools", ["--mode", "terrain", "--rclick", "1443,155"], "map"),
+    ("map-help-terrain-tools", ["--mode", "terrain", "--rclick", "184,427"], "map"),
+    ("map-help-map", ["--mode", "units", "--rclick", "800,400"], "map"),
     # The Triggers code pane's menu (Copy all, Select all), and Report feedback in a dialog (Program options, a block's
     # help page): a right click that no view takes there.
     ("project-rclick-code", ["--workspace", "triggers", "--trig", "1:0", "--trigcode", "--rclick", "1300,700"], "project"),
@@ -289,6 +299,16 @@ CASES += [
     # The Doodads palette's menu (on the left) on a doodad of a project: Pin to top first (the menu's items go to the output).
     ("project-palette-pin", ["--mode", "doodads", "--rclick", "200,600"], "project"),
 ]
+# A right click's menu has "Help on <title>" just before its Report feedback item.
+def check_help_on(title):
+    def check(o):
+        if re.search(r"^menu: Help on %s\r?\nmenu: Report feedback on " % re.escape(title), o, re.M):
+            return None
+        got = re.findall(r"^menu: (Help on .*)$", o, re.M)
+        return "the menu has no Help on %s just before Report feedback (it has: %s)" % (title, ", ".join(got) or "none")
+    return check
+
+
 # The Map data page's unit Rename: the game text pop-out.
 CASES += [("map-textpop-unitname", ["--workspace", "classic", "--textpop", "unitname"], "map")]
 # The Map data page's list, as the Data workspace's (GitHub #146): the Changed filter, pins, and an entry's menu (Copy
@@ -5745,6 +5765,9 @@ CHECKS.update({
     # A right-click menu: "Help on <section>" just before "Report feedback on ...", in its group.
     "dialog-options-rclick": lambda o: None if re.search(r"^menu: Help on Program options\r?\nmenu: Report feedback on Program options", o, re.M)
     else "the menu has no Help on Program options just before Report feedback",
+    "map-help-palette": check_help_on("Isometric"), "map-help-units-palette": check_help_on("Place units"),
+    "map-help-minimap": check_help_on("Minimap"), "map-help-tools": check_help_on("Place units"),
+    "map-help-terrain-tools": check_help_on("Rectangle"), "map-help-map": check_help_on("Units"),
     "help-page": check_help_page("units-dat", "hit-points", "Units (units.dat)"),
     "help-light": check_help_page("getting-started", "", "Getting started"),
     "help-search": check_help_search, "help-links": check_help_links,

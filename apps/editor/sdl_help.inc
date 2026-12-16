@@ -144,11 +144,13 @@ std::string sdlHelpContextTopic() {
     return "";
 }
 
-// The right-click menus' help item ("Help on <section>", sdlAddFeedbackItem): the help section of what was clicked.
-// First the field of the Data form (as F1); then a section of the editor's pages whose heading is the name that the
-// menu's Report feedback gives (`on`: "Minimap", "Unit list"); else the section of the workspace, and in the Map
-// workspace of the mode and its tool ("Ramp" with the Ramp tool). "" when none. `title`: the section's heading.
-std::string sdlHelpTopicOn(const std::wstring& on, std::wstring& title) {
+// The right-click menus' help item ("Help on <section>", sdlAddFeedbackItem): the help section of what was clicked,
+// not of what has the focus. The views at `at` of `from`, the deepest first, as Report feedback names them
+// (sdlFeedbackOn), and then their parents: for each, the editor's section whose heading is its name ("Minimap",
+// "Brush (B): ..." is Brush), else the section of its kind of view (a terrain of the palette: the tool kind's section,
+// Isometric or Rectangle; the Tiles list: Tile). On the map itself: the mode and its tool ("Ramp" with the Ramp tool).
+// Else the workspace's section. "" when none. `title`: the section's heading. (from null: only `on`'s name.)
+std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring& on, std::wstring& title) {
     const auto& pages = stardraft::helpPages();
     if (pages.empty()) return "";
     auto lower = [](std::string s) {
@@ -168,27 +170,120 @@ std::string sdlHelpTopicOn(const std::wstring& on, std::wstring& title) {
         title = widen(headingOf(topic));
         return title.empty() ? std::string() : topic;
     };
-    if (gWorkspace == Workspace::Data && curTable())
-        if (std::string t = sdlHelpContextTopic(); !t.empty() && t.find('#') != std::string::npos) return done(t);
-    // the clicked thing's name, as a heading of the editor's pages
-    static const char* const kEditorPages[] = {"map-view", "terrain", "map-objects", "map-settings", "map-checks", "files",
-                                               "eud-projects", "program-options", "symmetry-copies", "terrain-mirror",
-                                               "learned-terrain", "area-measurement"};
-    std::string name = lower(narrow(on));
-    if (name.rfind("the ", 0) == 0) name = name.substr(4);
-    std::vector<std::string> names{name};  // (and the name without a last word such as "list": "Unit list" is a heading)
-    for (const std::string cut : {" panel", " card", " window", " tab", " tool", " pane"})
-        if (name.size() > cut.size() + 2 && name.compare(name.size() - cut.size(), cut.size(), cut) == 0) names.push_back(name.substr(0, name.size() - cut.size()));
-    for (const std::string& n : names)
-        for (const char* page : kEditorPages)
-            if (const stardraft::HelpPage* p = n.empty() ? nullptr : stardraft::helpPage(page))
-                for (const stardraft::HelpSection& s : p->sections)
-                    if ((s.level == 2 || s.level == 3) && lower(s.title) == n) return done(std::string(page) + "#" + s.id);
-    // the workspace, the mode and the tool
+    // The mode of the clicked panel (a palette panel or its tool strip shows its own mode, not always the map's), and
+    // its state (its Isometric, Rectangle, Tile or Custom; null: the map's).
+    Mode mode = gState.mode;
+    const PanelState* panel = nullptr;
+    if (from) {
+        draw::Point local;
+        for (draw::View* v = from->viewAt(at, local); v; v = v->parent()) {
+            if (auto* pv = dynamic_cast<PalettePanelView*>(v)) { mode = pv->mode, panel = &pv->state(); break; }
+            if (auto* ts = dynamic_cast<ToolStripView*>(v); ts && ts->state) { mode = ts->state->mode, panel = ts->state; break; }
+            if (auto* fv = dynamic_cast<FloatPaletteView*>(v); fv && fv->toolsMode) { mode = *fv->toolsMode, panel = fv->toolsState; break; }
+            if (auto* g = dynamic_cast<PaletteGridView*>(v)) { mode = g->mode; break; }
+        }
+        if (panel && panel == gActivePanel) panel = nullptr, mode = gState.mode;  // (the active panel's: AppState has it)
+    }
+    // a name as a heading of the editor's pages (the Terrain page only in Terrain mode: Units mode's Spray is not
+    // Terrain's)
+    const bool terrainMode = gWorkspace == Workspace::Map && mode == Mode::Terrain;
+    std::vector<const char*> order;
+    for (const char* p : {"terrain", "map-objects", "map-view", "map-settings", "map-checks", "files", "eud-projects", "program-options",
+                          "symmetry-copies", "terrain-mirror", "learned-terrain", "area-measurement"})
+        if (terrainMode || std::strcmp(p, "terrain") != 0) order.push_back(p);
+    auto byName = [&](const std::wstring& raw) -> std::string {
+        std::string name = lower(narrow(raw));
+        if (size_t c = name.find(": "); c != std::string::npos) name.resize(c);  // ("Brush (B): paint ...": its name)
+        for (size_t a; (a = name.find('(')) != std::string::npos;) {  // (the key and the notes in parentheses)
+            const size_t b = name.find(')', a);
+            name.erase(a, b == std::string::npos ? std::string::npos : b - a + 1);
+        }
+        while (!name.empty() && (name.back() == ' ' || name.back() == '.' || name.back() == '\x85')) name.pop_back();
+        while (!name.empty() && name.front() == ' ') name.erase(0, 1);
+        for (const char* art : {"the ", "a "})
+            if (name.rfind(art, 0) == 0) name = name.substr(std::strlen(art));
+        if (name.empty()) return "";
+        // (names that are not a heading: the tool strip's Symmetry options button)
+        static const std::pair<const char*, const char*> kAlias[] = {{"symmetry options", "symmetry-copies"}};
+        for (const auto& [n, topic] : kAlias)
+            if (name == n) return topic;
+        std::vector<std::string> names{name};  // (and the name without a last word such as "panel": "Unit list panel")
+        for (const std::string cut : {" panel", " card", " window", " tab", " tool", " pane", " button", " list"})
+            if (name.size() > cut.size() + 2 && name.compare(name.size() - cut.size(), cut.size(), cut) == 0) names.push_back(name.substr(0, name.size() - cut.size()));
+        for (const std::string& n : names)
+            for (const char* page : order)
+                if (const stardraft::HelpPage* p = stardraft::helpPage(page))
+                    for (const stardraft::HelpSection& s : p->sections)
+                        if ((s.level == 2 || s.level == 3) && lower(s.title) == n) return std::string(page) + "#" + s.id;
+        return "";
+    };
+    // the mode's own list (the palette): what its entries are for
+    auto paletteTopic = [&]() -> std::string {
+        switch (mode) {
+        case Mode::Terrain: {
+            static const char* const kinds[] = {"terrain#isometric", "terrain#tile", "terrain#custom-terrain", "terrain#rectangle"};
+            const int k = !panel ? terrainKind() : !panel->terrainRect ? 0 : panel->tiles && panel->tiles->solid ? 3 : panel->tiles && panel->tiles->stamps ? 2 : 1;
+            return k >= 0 && k < 4 ? kinds[k] : "terrain";
+        }
+        case Mode::Units: return "map-objects#place-units";
+        case Mode::Doodads: return "map-objects#doodads";
+        case Mode::Sprites: return "map-objects#sprites";
+        case Mode::Locations: return "map-objects#locations";
+        case Mode::Layers: return "map-objects#map-layers";
+        }
+        return "";
+    };
+    // a kind of view of the editor: its section
+    auto byKind = [&](draw::View* v) -> std::string {
+        auto is = [v](auto* type) { return dynamic_cast<std::remove_pointer_t<decltype(type)>*>(v) != nullptr; };
+        if (is((PaletteGridView*)nullptr) || is((PalettePanelView*)nullptr) || is((FloatPaletteView*)nullptr) || is((ToolStripView*)nullptr))
+            return paletteTopic();  // (the tool strip: a button that is not a heading, Units mode's Spray: the mode's)
+        if (is((TilesGridView*)nullptr) || is((TilesPanelView*)nullptr))
+            return gTiles && gTiles->stamps ? "terrain#custom-terrain" : gTiles && gTiles->solid ? "terrain#rectangle" : "terrain#tile";
+        if (is((StampsListView*)nullptr)) return "terrain#custom-terrain";
+        if (is((VariationsView*)nullptr)) return "terrain#tile-variations";
+        if (is((LayersPanelView*)nullptr)) return "map-objects#map-layers";
+        if (is((MirrorToggles*)nullptr) || is((MirrorPopoutView*)nullptr) || is((SymmetryOptionsPanel*)nullptr) || is((SymmetryTerrainGrid*)nullptr))
+            return "symmetry-copies";
+        if (is((MapPagesView*)nullptr)) return "files#tabs";
+        if (is((QuickPickView*)nullptr)) return "map-view#quick-picker";
+        if (is((PickPieView*)nullptr) || is((PieView*)nullptr)) return "map-view#pie-palette";
+        if (is((UnitPropsView*)nullptr)) return "map-objects#unit-properties";
+        if (is((LocationPropsView*)nullptr)) return "map-objects#edit-locations";
+        if (is((LocationListPanel*)nullptr)) return "map-objects#locations";
+        if (is((MinimapView*)nullptr)) return "map-view#minimap";
+        if (is((LogPaneView*)nullptr)) return "map-view#log";
+        if (is((OverlaysPanel*)nullptr)) return "map-view#display";
+        if (is((AreaMeasureBar*)nullptr)) return "area-measurement";
+        if (is((SimMiningPanelView*)nullptr) || is((SimRushPanelView*)nullptr)) return "map-checks#simulation";
+        if (is((FilesPage*)nullptr)) return "files";
+        if (is((OptionsView*)nullptr)) return "program-options#program-options";
+        if (is((ShortcutsView*)nullptr)) return "keyboard-shortcuts";
+        if (is((MapStringsView*)nullptr)) return "map-settings#strings";
+        if (is((BriefingPageView*)nullptr)) return "map-settings#briefing";
+        if (is((MapPropsView*)nullptr)) return "map-settings#map-properties";
+        return "";
+    };
+    bool onMap = false;
+    if (from) {
+        onMap = gRoot && from == &gRoot->map;
+        draw::Point local;
+        draw::View* deep = from->viewAt(at, local);
+        for (draw::View* v = deep ? deep : from; v; v = v->parent()) {
+            if (gRoot && v == &gRoot->map) break;  // (the map: its mode and tool, below)
+            const draw::Point o = v->origin(), f = from->origin();
+            if (std::string t = byName(v->feedbackName({at.x + f.x - o.x, at.y + f.y - o.y})); !t.empty()) return done(t);
+            if (std::string t = byKind(v); !t.empty()) return done(t);
+        }
+    } else if (std::string t = byName(on); !t.empty()) {
+        return done(t);
+    }
+    // the workspace, and on the map the mode and the tool
     const bool project = activeProject() != nullptr;
     switch (gWorkspace) {
     case Workspace::Map:
         if (!gState.ed || !gState.ed->isOpen()) return done("getting-started");
+        if (!onMap) return done("map-view");
         switch (gState.mode) {
         case Mode::Terrain: {
             const int t = currentTool();

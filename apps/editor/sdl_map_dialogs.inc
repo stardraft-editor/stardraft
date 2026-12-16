@@ -259,7 +259,7 @@ void mapRightClickSdl(draw::View& map, draw::Point at) {
         // (Help on <the tool>: just before the menu's own Report feedback, in its group)
         for (size_t i = 0; i < model.size() && i < items.size(); ++i)  // (mapMenuKit: one kit item for each model item)
             if (model[i].id == ID_MAPMENU_FEEDBACKSEL) {
-                sdlInsertHelpItem(items, sdlFeedbackOn(map, at, L"the map"), i);
+                sdlInsertHelpItem(items, sdlFeedbackOn(map, at, L"the map"), i, &map, at);
                 break;
             }
         ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own, as sdlPopupMenu)
