@@ -71,7 +71,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game reads it for the range test, the cooldown and the checks of a <a href="#113-to-186-spell-orders" title="The order casts a spell on a target."><em>Targeted Spell Order</em></a>, for the image script command castspell, and for the check of a clicked target.</li>
+<li>The game reads it for the range test, the cooldown and the checks of a <a href="#targeted-spell-order" title="The order casts a spell on a target."><em>Targeted Spell Order</em></a>, for the image script command castspell, and for the check of a clicked target.</li>
 <li>After a click spell, the unit waits for the weapon's <a href="weapons-dat.html#weapon-cooldown">Weapon cooldown</a> + a random -1 to +2 before it can cast again.</li>
 <li>Computer AI: just before a computer unit casts, the game checks the target by this weapon's ID, not by the order's ID. See the <a href="weapons-dat.html#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a> of weapons.dat. The check for Irradiate is in each case of that list: the AI does not cast these spells on an irradiated target. An earlier AI check, while the unit goes to the target, tests the order IDs 115, 120, 122, 143, 144, 146 and 147.</li>
 </ul>
@@ -85,7 +85,7 @@
 <ul>
 <li>The value is a techdata.dat entry: the order costs that technology's energy. The value 44 means no technology: the game then checks the order's own requirements.</li>
 <li>A value above 44 gives a cost of 0. The player cannot give such an order: the technology check refuses it. While the order runs, the game skips the target check by technology.</li>
-<li>Orders 137 (Cast Recall) and 139 (Cast Scanner Sweep) do not read it. See <a href="#137-cast-recall-and-139-cast-scanner-sweep" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
+<li>Orders 137 (Cast Recall) and 139 (Cast Scanner Sweep) do not read it. See <a href="#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
 <li>Computer AI: the AI's spell checks use a fixed technology for each spell for the requirements, but they take the energy cost from this field of the order.</li>
 </ul>
 <h3 id="animation">Animation</h3>
@@ -120,7 +120,7 @@
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
-<li>The game plays it only when a click spell starts. See <a href="#113-to-186-spell-orders" title="The order casts a spell on a target."><em>Targeted Spell Order</em></a>. Other orders ignore it.</li>
+<li>The game plays it only when a click spell starts. See <a href="#targeted-spell-order" title="The order casts a spell on a target."><em>Targeted Spell Order</em></a>. Other orders ignore it.</li>
 <li>In the default orders.dat, the 19 spell orders have 7 (CastSpell) and all other orders have 28, a number past the last animation. The game reads the field only for spell orders, so 28 has no effect there.</li>
 </ul>
 <h3 id="highlight">Highlight</h3>
@@ -411,13 +411,9 @@
 </ul>
 <h3 id="050-to-062-carrier-and-reaver-orders">#050 to #062 (Carrier and Reaver orders)</h3>
 <ul>
-<li>Orders 50, 55, 56, 57, 58, 61 and 62 are Carrier and Reaver Orders. 57 and 62 are also <a href="#hold-position-order" title="The Hold Position command gives each unit a fixed order by its unit type:"><em>Hold Orders</em></a>.</li>
+<li>Orders 50, 55, 56, 57, 58, 61 and 62 are <a href="#carrier-and-reaver-order" title="The game picks these orders by the unit type, not by orders.dat."><em>Carrier and Reaver Orders</em></a>. 57 and 62 are also <a href="#hold-position-order" title="The Hold Position command gives each unit a fixed order by its unit type:"><em>Hold Orders</em></a>.</li>
 <li>54 Attack Obscured (Carrier) and 60 Attack Obscured (Reaver) are <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Fog Target Orders</em></a>.</li>
 <li>The Carrier's Stop command gives Stop (Carrier) (52); the Reaver's gives Reaver Stop (7).</li>
-</ul>
-<ul>
-<li><strong>Carrier and Reaver Order:</strong> The game picks these orders by the unit type, not by orders.dat. The Reaver (83) and Warbringer (81) get the Reaver orders (61, 62); all other units get the Carrier orders (56, 57). A unit on hold position (57, 62) keeps its hold order when it attacks.</li>
-<li>The game also picks 50 (Carrier) or 58 (Reaver) by the unit type, and a unit on 55 keeps 55. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
 <h3 id="063-train-fighter">#063 Train Fighter</h3>
 <ul>
@@ -462,16 +458,12 @@
 <p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a></p>
 <h3 id="079-to-090-worker-orders">#079 to #090 (worker orders)</h3>
 <ul>
-<li>Orders 79, 81, 82, 83, 85, 86, 87, 88 and 89 are Harvest Orders.</li>
+<li>Orders 79, 81, 82, 83, 85, 86, 87, 88 and 89 are <a href="#harvest-order" title="The game treats these orders as &quot;a harvest order is queued&quot;."><em>Harvest Orders</em></a>.</li>
 <li>Orders 80 to 83 and 85 to 89 are <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>No Target Commands</em></a>. Enter/Exit Gas Mine (83) <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>. Move to Harvest Obscured (80) is a <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a>: its click check accepts only a resource or a refinery of the unit's race.</li>
 <li>Move to Harvest (79) has a <a href="#right-click-check" title="When a player gives this order with a right click on a unit, the game checks the target."><em>Right-Click Check</em></a>.</li>
 <li>A worker that carries minerals gets Return Minerals (90); one that carries gas gets Return Gas (84). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>The click check of 80 accepts only a Mineral Field (176 to 178) or the gas building of the worker's race: 149 Extractor, 110 Refinery or 157 Assimilator. It refuses a Vespene Geyser (188).</li>
 <li>When a worker on order 82 or 86 that waits for its turn is no longer disabled, or when a place at the resource opens, the game removes its queued order 89 and the worker starts to harvest again.</li>
-</ul>
-<ul>
-<li><strong>Harvest Order:</strong> The game treats these orders as "a harvest order is queued". Each harvest order also puts Reset Collision (Harvester&amp;Mine) (151) in front of the queue, so workers can pass through each other.</li>
-<li>A worker on order 82 (it waits to enter a gas building) still blocks other workers. Only a worker on Return Gas (84) can pass through it.</li>
 </ul>
 <h3 id="092-move-enter-transport">#092 Move/Enter Transport</h3>
 <ul>
@@ -518,11 +510,8 @@
 </ul>
 <h3 id="106-completing-archon-summon">#106 Completing Archon Summon</h3>
 <ul>
-<li>Forming Order and has an <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a> (Archon 68 and Dark Archon 63).</li>
+<li><a href="#forming-order" title="A unit on this order counts as not finished:"><em>Forming Order</em></a> and has an <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a> (Archon 68 and Dark Archon 63).</li>
 <li>The status panel of the Archon shows the merge bar only while the unit runs this order (for the local player or in a replay).</li>
-</ul>
-<ul>
-<li><strong>Forming Order:</strong> A unit on this order counts as not finished: it is not taken for a harass attack, and the computer AI does not move it or react when it is attacked.</li>
 </ul>
 <h3 id="107-hold-position">#107 Hold Position</h3>
 <ul>
@@ -546,22 +535,16 @@
 </ul>
 <h3 id="113-to-186-spell-orders">#113 to #186 (spell orders)</h3>
 <ul>
-<li>113, 115, 119, 120, 121, 122, 142, 143, 144, 145, 146, 147, 180, 181, 185 and 186 are Targeted Spell Orders.</li>
+<li>113, 115, 119, 120, 121, 122, 142, 143, 144, 145, 146, 147, 180, 181, 185 and 186 are <a href="#targeted-spell-order" title="The order casts a spell on a target."><em>Targeted Spell Orders</em></a>.</li>
 <li>114 Cast Yamato Gun Obscured is a <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a>.</li>
 <li>A Defiler (46) or Unclean One (52) can target itself with Cast Dark Swarm (119).</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>The AI gives each spell order only to a fixed unit type. See AI Caster.</li>
-<li>113, 115, 119, 121, 122, 142, 143, 144, 146 and 147 are AI Spell Orders.</li>
-<li>115, 120, 122, 143, 144, 146 and 147 have the AI Recast Check.</li>
+<li>The AI gives each spell order only to a fixed unit type. See <a href="#ai-caster" title="The computer player gives each spell order to one unit type only:"><em>AI Caster</em></a>.</li>
+<li>113, 115, 119, 121, 122, 142, 143, 144, 146 and 147 are <a href="#ai-no-react-order" title="A computer unit that runs one of these orders does not react when it is attacked."><em>AI Spell Orders</em></a>.</li>
+<li>115, 120, 122, 143, 144, 146 and 147 have the <a href="#ai-recast-check" title="A computer unit stops the spell when the target is missing or already has the effect:"><em>AI Recast Check</em></a>.</li>
 <li>The Dark Archon's AI adds the energy of orders 182 and 186 to decide if it can cast Maelstrom.</li>
-</ul>
-<ul>
-<li><strong>Targeted Spell Order:</strong> The order casts a spell on a target. Only these orders use the <a href="#animation">Animation</a> field (played on the caster when the spell starts), and they use the <a href="#targeting">Targeting</a> weapon for the range and the cooldown.</li>
-<li><strong>AI No-React Order:</strong> A computer unit that runs one of these orders does not react when it is attacked.</li>
-<li><strong>AI Caster:</strong> The computer player gives each spell order to one unit type only: 113 Battlecruiser (12); 119 and 144 Defiler (46); 120, 121 and 146 Queen (45); 137 and 147 Arbiter (71); 142 and 148 High Templar (67); 115 and 126 Ghost (1); 122, 141 and 143 Science Vessel (9); 181 Corsair (60); 180 and 185 Medic (34); 182, 184 and 186 Dark Archon (63). Another unit with the same spell is not used by the AI.</li>
-<li><strong>AI Recast Check:</strong> A computer unit stops the spell when the target is missing or already has the effect: 143 irradiated, 144 plagued, 146 ensnared, 120 parasited, 115 and 147 disabled. Cast EMP Shockwave (122) stops when the target has less than 100 energy and less than 100 shields. See also the <a href="weapons-dat.html#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a> of weapons.dat.</li>
 </ul>
 <h3 id="116-burrow-117-idle-burrowed-and-118-unburrow">#116 Burrow, #117 Idle (Burrowed) and #118 Unburrow</h3>
 <ul>
@@ -576,15 +559,9 @@
 </ul>
 <h3 id="123-to-129-nuke-orders">#123 to #129 (nuke orders)</h3>
 <ul>
-<li>Orders are in the Nuke Order Range.</li>
+<li>Orders are in the <a href="#nuke-order-range" title="The game tests these orders as one range (123 to 129)."><em>Nuke Order Range</em></a>.</li>
 <li>Nuke Launch (125) has an <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a>, and it <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
 <li>Nuke Track (Ghost) (129) is a <a href="#disabled-proof-order" title="The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad)."><em>Disabled-Proof Order</em></a> and has an <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a>.</li>
-</ul>
-<ul>
-<li><strong>Nuke Order Range:</strong> The game tests these orders as one range (123 to 129).</li>
-<li>A cloaked unit does not decloak by itself (computer players) while it runs one of them.</li>
-<li>The computer AI gives a Ghost (1) on one of them a threat of 1000.</li>
-<li>The AI's Spawn Broodlings takes a weak target only when it runs one of them.</li>
 </ul>
 <h3 id="131-cloaking-field">#131 Cloaking Field</h3>
 <p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a></p>
@@ -594,21 +571,13 @@
 </ul>
 <h3 id="137-cast-recall-and-139-cast-scanner-sweep">#137 Cast Recall and #139 Cast Scanner Sweep</h3>
 <ul>
-<li>Orders have a Fixed Tech Cost.</li>
-</ul>
-<ul>
-<li><strong>Fixed Tech Cost:</strong> The order does not read its <a href="#energy">Energy</a> field: its energy cost always comes from a fixed technology.</li>
-<li>137 Cast Recall: technology 21 (Recall).</li>
-<li>139 Cast Scanner Sweep: technology 4 (Scanner Sweep).</li>
+<li>Orders have a <a href="#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
 </ul>
 <h3 id="149-kill-hallucination-on-spell">#149 Kill Hallucination on Spell</h3>
 <p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a> &middot; <a href="#disabled-proof-order" title="The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad)."><em>Disabled-Proof Order</em></a></p>
 <h3 id="150-reset-collision-002-units">#150 Reset Collision (#002 Units)</h3>
 <ul>
-<li>Forming Order and it <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
-</ul>
-<ul>
-<li><strong>Forming Order:</strong> A unit on this order counts as not finished: it is not taken for a harass attack, and the computer AI does not move it or react when it is attacked.</li>
+<li><a href="#forming-order" title="A unit on this order counts as not finished:"><em>Forming Order</em></a> and it <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
 </ul>
 <h3 id="151-reset-collision-harvester-mine">#151 Reset Collision (Harvester&amp;Mine)</h3>
 <ul>
@@ -733,6 +702,9 @@
 <p>A click on a unit under the fog of war (a fog sprite) gives one of these orders. Only these orders change to the order of the <a href="#obscured-order">Obscured order</a> field: when the fog of war goes away, the order looks for its target within 96 pixels, and the unit then gets the order of that field. The value 8 gives the unit's own Attack unit order of units.dat.</p>
 <p>The click checks of 35 and 80 test the target. The click check of each other order in this list accepts any target.</p>
 <p>Applies to: 9 Attack Obscured, 28 Cast Infest Obscured, 35 Repair Unit Obscured (SCV), 54 Attack Obscured (Carrier), 60 Attack Obscured (Reaver), 80 Move to Harvest Obscured, 114 Cast Yamato Gun Obscured.</p>
+<h3 id="targeted-spell-order">Targeted Spell Order</h3>
+<p>The order casts a spell on a target. Only these orders use the <a href="#animation">Animation</a> field (played on the caster when the spell starts), and they use the <a href="#targeting">Targeting</a> weapon for the range and the cooldown.</p>
+<p>Applies to: 113, 115, 119, 120, 121, 122, 142, 143, 144, 145, 146, 147, 180, 181, 185, 186.</p>
 <h3 id="placement-order">Placement Order</h3>
 <p>A building placement is accepted only for these orders.</p>
 <ul>
@@ -761,9 +733,27 @@
 <h3 id="hold-position-order">Hold Position Order</h3>
 <p>The Hold Position command gives each unit a fixed order by its unit type: Carrier (72) and Gantrithor (82) get 57; Reaver (83) and Warbringer (81) get 62; Queen (45) and Matriarch (49) get 108; Scourge (47) and Infested Terran (50) get 136; Medic (34) gets 178; all other units get 107.</p>
 <p>Applies to: 57, 62, 107, 108, 136, 178.</p>
+<h3 id="carrier-and-reaver-order">Carrier and Reaver Order</h3>
+<p>The game picks these orders by the unit type, not by orders.dat. The Reaver (83) and Warbringer (81) get the Reaver orders (61, 62); all other units get the Carrier orders (56, 57). A unit on hold position (57, 62) keeps its hold order when it attacks.</p>
+<p>The game also picks 50 (Carrier) or 58 (Reaver) by the unit type, and a unit on 55 keeps 55. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
+<p>Applies to: 50, 55, 56, 57, 58, 61, 62.</p>
+<h3 id="harvest-order">Harvest Order</h3>
+<p>The game treats these orders as "a harvest order is queued". Each harvest order also puts Reset Collision (Harvester&amp;Mine) (151) in front of the queue, so workers can pass through each other.</p>
+<p>A worker on order 82 (it waits to enter a gas building) still blocks other workers. Only a worker on Return Gas (84) can pass through it.</p>
+<p>Applies to: 79, 81, 82, 83, 85, 86, 87, 88, 89.</p>
+<h3 id="forming-order">Forming Order</h3>
+<p>A unit on this order counts as not finished: it is not taken for a harass attack, and the computer AI does not move it or react when it is attacked.</p>
+<p>Applies to: 106 Completing Archon Summon, 150 Reset Collision (2 Units).</p>
 <h3 id="trigger-order">Trigger Order</h3>
 <p>The Trigger action Order can give only these orders: its value 0 gives Move (6), 1 gives Patrol (152), 2 gives Attack Move (14). Another value gives 23. A map cannot give another order with this action. After Move or Attack Move from this action, a computer's guard post unit gets the destination as its new post.</p>
 <p>Applies to: 6 Move, 14 Attack Move, 152 Patrol.</p>
+<h3 id="fixed-tech-cost">Fixed Tech Cost</h3>
+<p>The order does not read its <a href="#energy">Energy</a> field: its energy cost always comes from a fixed technology.</p>
+<ul>
+<li>137 Cast Recall: technology 21 (Recall).</li>
+<li>139 Cast Scanner Sweep: technology 4 (Scanner Sweep).</li>
+</ul>
+<p>Applies to: 137, 139.</p>
 <h3 id="right-click-check">Right-Click Check</h3>
 <p>When a player gives this order with a right click on a unit, the game checks the target. A right click on the ground passes for 79 and 177. For every other order, the check accepts any target.</p>
 <ul>
@@ -773,9 +763,26 @@
 <li>177 Heal Move: the technology Healing (34), and a hurt unit with the units.dat Organic flag, on the ground and not a building.</li>
 </ul>
 <p>Applies to: 34, 79, 94, 177.</p>
+<h3 id="nuke-order-range">Nuke Order Range</h3>
+<p>The game tests these orders as one range (123 to 129).</p>
+<ul>
+<li>A cloaked unit does not decloak by itself (computer players) while it runs one of them.</li>
+<li>The computer AI gives a Ghost (1) on one of them a threat of 1000.</li>
+<li>The AI's Spawn Broodlings takes a weak target only when it runs one of them.</li>
+</ul>
+<p>Applies to: 123 to 129.</p>
 <h3 id="ai-idle-order">AI Idle Order</h3>
 <p>For the computer AI, a unit is idle only on these orders: only then the AI can burrow or siege it, or use it as a caster for an AI script.</p>
 <p>Applies to: 2 Guard, 156 Script (Computer), 160 Guard Post (casters only).</p>
+<h3 id="ai-no-react-order">AI No-React Order</h3>
+<p>A computer unit that runs one of these orders does not react when it is attacked.</p>
+<p>Applies to: 113, 115, 119, 121, 122, 142, 143, 144, 146, 147.</p>
+<h3 id="ai-caster">AI Caster</h3>
+<p>The computer player gives each spell order to one unit type only: 113 Battlecruiser (12); 119 and 144 Defiler (46); 120, 121 and 146 Queen (45); 137 and 147 Arbiter (71); 142 and 148 High Templar (67); 115 and 126 Ghost (1); 122, 141 and 143 Science Vessel (9); 181 Corsair (60); 180 and 185 Medic (34); 182, 184 and 186 Dark Archon (63). Another unit with the same spell is not used by the AI.</p>
+<p>Applies to: 113, 115, 119, 120, 121, 122, 126, 137, 141, 142, 143, 144, 146, 147, 148, 180, 181, 182, 184, 185, 186.</p>
+<h3 id="ai-recast-check">AI Recast Check</h3>
+<p>A computer unit stops the spell when the target is missing or already has the effect: 143 irradiated, 144 plagued, 146 ensnared, 120 parasited, 115 and 147 disabled. Cast EMP Shockwave (122) stops when the target has less than 100 energy and less than 100 shields. See also the <a href="weapons-dat.html#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a> of weapons.dat.</p>
+<p>Applies to: 115, 120, 122, 143, 144, 146, 147.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
 <li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
