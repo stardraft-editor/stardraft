@@ -363,8 +363,8 @@ int triggerErrorLine(const std::string& logLine);
 std::string triggerVariableCode(const std::string& name);
 // How many items an array has: its size, or the value of the constant that gives it. Per player: 8.
 int triggerListSize(const TriggerVariable& v, const std::map<std::string, const TriggerNode*>& variables);
-// The [chatEvent] section for generated code: "__addr__ : sd_chat", then "text : number" for each chat command
-// (none: the code has no chat commands).
+// The [chatEvent] section for generated code: "__addr__ : sd_chat", then the plugin's options that the code asks for
+// (none: the code has no chat blocks).
 std::vector<std::string> triggerChatLines(const std::string& code);
 
 // --- Map objects in values (Find in triggers from the map, TRG-139) ---------------------------------------------

@@ -3697,6 +3697,8 @@ The number, or the minimum when it is smaller, or the maximum when it is larger.
 What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	第一个数除以第二个数后剩下的部分：7 除以 3 的余数是 1。
 a player types "-help" in the chat: show the help text.	玩家在聊天中输入“-help”：显示帮助文本。
 a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	玩家输入以“-give ”开头的聊天行。使用“添加资源”和“聊天行中“-give ”之后的数”，聊天命令可给予矿物。
+a player types a chat line that ends with "please": give the help only to a player who asks nicely.	玩家输入以“please”结尾的聊天行：只帮助礼貌请求的玩家。
+a player types a chat line: the player is there, so start the count of the idle time again.	玩家输入一行聊天：玩家在场，因此重新开始计算空闲时间。
 a player types a chat line with "gg" in it: show "Good game!".	玩家输入包含“gg”的聊天行：显示“Good game!”。
 change game text 1 to "Rifleman" in every language: the marine has a different name in this map.	将游戏文本 1 在每种语言中改为“Rifleman”：此地图中陆战队员有不同的名称。
 epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): write a condition in epScript that no block has.	epScript: Deaths(P1, AtLeast, 1, "Terran Marine")：用 epScript 写一个任何块都没有的条件。

@@ -157,6 +157,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("Index", "which item", TriggerPicker::Number, {},
         "Which item: counted from 0. A number, a variable or constant, the loop's counter, or the current player (Player 1 is 0).");
     add("UnitProperties", "unit properties", TriggerPicker::Code, {}, "Hit points, shields, energy and states (such as invincible) of created units.");
+    add("ChatNumber", "which number", TriggerPicker::Choice, {{"1", "first"}, {"2", "second"}, {"3", "third"}, {"4", "fourth"}, {"5", "fifth"}});
     add("YesNo", "yes or no", TriggerPicker::Choice, {{"1", "yes"}, {"0", "no"}});
     add("Locale", "language", TriggerPicker::Choice,
         {{"\"enUS\"", "English"}, {"\"frFR\"", "French"}, {"\"itIT\"", "Italian"}, {"\"deDE\"", "German"}, {"\"esES\"", "Spanish (Spain)"},
@@ -1571,9 +1572,10 @@ struct Gen {
     bool atMapStart = false;  // the trigger is in On map start (it runs one time: a timer there never goes on)
     int localDepth = 0;   // inside Run local block, or an action only this computer sees (text, sound)
     std::set<uint32_t> pickedUnits;
-    std::map<std::string, int> chats;  // chat commands (euddraft's chatEvent plugin): the text, and the number it sets
-    std::map<std::string, int> chatPatterns;  // chatEvent's patterns (^start.*middle.*end$), and the number each sets (R51)
-    std::map<std::string, int> chatNumbers;   // the texts that a number is read after, and each one's msqc_ChatNum<n>
+    // The chat blocks: how a line is compared (0 the whole line, 1 its start, 2 its end, 3 anywhere, 4 any line) with a
+    // text, and the texts that a number is read after (and which number). Each one's number: msqc_Chat<n>, msqc_ChatNum<n>.
+    std::map<std::pair<int, std::string>, int> chatTests;
+    std::map<std::pair<std::string, std::string>, int> chatNumbers;
     bool music = false;                        // Play music: the music's player in afterTriggerExec
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
     bool dotImages = false;                    // Draw dot image: generated/sddots.eps
@@ -1625,6 +1627,17 @@ struct Gen {
         for (size_t i = 0; i < map.unitNames.size(); ++i)
             if (map.unitNames[i] == name) return int(i);
         return -1;
+    }
+
+    // The text of a chat block, in small letters (the line is too: sd_chatLine).
+    std::string chatText(const TriggerCall& c, const TriggerDef& d) {
+        std::string text = raw(c, d, "text");
+        if (text.size() >= 2 && text.front() == '"' && text.back() == '"') text = text.substr(1, text.size() - 2);
+        if (text.empty()) issue(TriggerIssue::Level::Error, &c, d.param("text"), "Type the chat text");
+        else if (text.size() > 78) issue(TriggerIssue::Level::Error, &c, d.param("text"), "A chat text has at most 78 letters");
+        for (char& ch : text)
+            if (ch >= 'A' && ch <= 'Z') ch = char(ch - 'A' + 'a');
+        return text;
     }
 
     // A player as a number: P1 -> 0, the current player -> getcurpl().
@@ -1698,12 +1711,10 @@ struct Gen {
             helpers.insert("ldir");
             return std::string(id == "val.dirx" ? "sd_ldirX(" : "sd_ldirY(") + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ")";
         }
-        if (id == "val.chatnumber") {  // the digits after the text in a player's chat line: each computer reads its own player's line, MSQC sends the number
-            std::string text = raw(c, *d, "text");
-            if (text.size() >= 2 && text.front() == '"' && text.back() == '"') text = text.substr(1, text.size() - 2);
-            if (text.empty()) issue(TriggerIssue::Level::Error, &c, d->param("text"), "Type the chat text");
-            helpers.insert("chatnum");
-            const int k = chatNumbers.insert({text, int(chatNumbers.size()) + 1}).first->second;
+        if (id == "val.chatnumber") {  // a number after the text in a player's chat line: each computer reads its own player's line, MSQC sends the number
+            helpers.insert("chat");
+            const std::string text = chatText(c, *d), which = raw(c, *d, "which");
+            const int k = chatNumbers.insert({{text, which.empty() ? "1" : which}, int(chatNumbers.size()) + 1}).first->second;
             return "msqc_ChatNumNow" + std::to_string(k) + "[" + player8(c, *d) + "]";
         }
         if (id == "val.tileat" || id == "val.tileatxy" || id == "val.tileatunit") {  // the map's tiles, a copy made at Build (roadmap R58)
@@ -2261,30 +2272,14 @@ struct Gen {
             return "(" + same + u + ".order == 0 && " + u + ".lastAttackingPlayer == " + arg(c, *d, "player") + ")";
         }
         if (d->id == "cond.listitem") return "(" + listItem(c, *d) + " " + arg(c, *d, "cmp") + " " + arg(c, *d, "value") + ")";
-        if (d->id == "cond.chatstarts" || d->id == "cond.chatcontains") {  // chatEvent's patterns (roadmap R51)
-            std::string text = raw(c, *d, "text");
-            if (text.size() >= 2 && text.front() == '"' && text.back() == '"') text = text.substr(1, text.size() - 2);
-            const auto bad = text.find_first_of(":;=[]");
-            if (text.empty()) issue(TriggerIssue::Level::Error, &c, d->param("text"), "Type the chat text");
-            else if (bad != std::string::npos)
-                issue(TriggerIssue::Level::Error, &c, d->param("text"), std::string("A chat text cannot have \"") + text[bad] + "\" in it");
-            else if (text.size() > 74) issue(TriggerIssue::Level::Error, &c, d->param("text"), "A chat text has at most 74 letters here");
-            const std::string pattern = d->id == "cond.chatstarts" ? "^" + text + ".*.*$" : "^.*" + text + ".*$";
-            auto it = chatPatterns.find(pattern);
-            if (it == chatPatterns.end()) it = chatPatterns.insert({pattern, int(chatPatterns.size()) + 1}).first;
-            return "(msqc_ChatPat[" + player8(c, *d) + "] == " + std::to_string(it->second) + ")";
-        }
-        if (d->id == "cond.chat") {  // euddraft's chatEvent: a chat line that is the text sets sd_chat to its number on its player's computer, MSQC sends it
-            std::string text = raw(c, *d, "text");
-            if (text.size() >= 2 && text.front() == '"' && text.back() == '"') text = text.substr(1, text.size() - 2);
-            const auto bad = text.find_first_of(":;=[]");
-            if (text.empty()) issue(TriggerIssue::Level::Error, &c, d->param("text"), "Type the chat text");
-            else if (bad != std::string::npos)
-                issue(TriggerIssue::Level::Error, &c, d->param("text"), std::string("A chat text cannot have \"") + text[bad] + "\" in it");
-            else if (text.size() > 78) issue(TriggerIssue::Level::Error, &c, d->param("text"), "A chat text has at most 78 letters");
-            auto it = chats.find(text);
-            if (it == chats.end()) it = chats.insert({text, int(chats.size()) + 2}).first;  // the plugin wants 2 and up
-            return "(msqc_Chat[" + player8(c, *d) + "] == " + std::to_string(it->second) + ")";
+        {  // the chat conditions: each computer compares its own player's line with the texts, MSQC sends which ones fit
+            static const std::map<std::string, int> how = {{"cond.chat", 0}, {"cond.chatstarts", 1}, {"cond.chatends", 2}, {"cond.chatcontains", 3}, {"cond.chatany", 4}};
+            if (const auto h = how.find(d->id); h != how.end()) {
+                helpers.insert("chat");
+                const std::string text = h->second == 4 ? std::string() : chatText(c, *d);
+                const int k = chatTests.insert({{h->second, text}, int(chatTests.size()) + 1}).first->second;
+                return "(msqc_Chat" + std::to_string(k) + "[" + player8(c, *d) + "] >= 1)";
+            }
         }
         if (d->id == "cond.trains") return unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ".check_buildq(" + arg(c, *d, "type") + ")";
         if (d->id == "cond.upgrade")
@@ -3381,14 +3376,24 @@ std::string TriggerSet::helperLibrary() {
                "}\n";
     out += "function sd_min(a, b) {\n    if (a < b) return a;\n    return b;\n}\n";
     out += "function sd_locAddr(loc) {  // a location's address: its left, top, right and bottom, 4 bytes each\n    return 0x58DC60 + 20 * (loc - 1);\n}\n";
-    // The number after a word in the last chat line (roadmap R51): the line at `p` (`n` bytes, from chatEvent), the word at
-    // `w` (`wl` bytes). The first place of the word, then the spaces, then the digits. -1: the line does not have the
-    // word. At most 1048575: what MSQC can send on the smallest map (20 bits, on 64 x 64).
-    out += "function sd_chatNumber(p, n, w, wl) {\n    if (p == 0 || n < wl) return -1;\n    for (var i = 0; i + wl <= n; i++) {\n        var k = 0;\n"
-           "        while (k < wl) {\n            if (bread(p + i + k) != bread(w + k)) break;\n            k++;\n        }\n"
-           "        if (k == wl) {\n            var q = p + i + wl;\n            while (q < p + n && bread(q) == 32) q++;\n            var v = 0;\n"
-           "            while (q < p + n) {\n                const ch = bread(q);\n                if (ch < 48 || ch > 57) break;\n"
-           "                v = v * 10 + ch - 48;\n                if (v > 1048575) v = 1048575;\n                q++;\n            }\n            return v;\n        }\n    }\n    return -1;\n}\n";
+    // The chat blocks (roadmap R51). sd_chatLine: a copy of the chat line at `p` (`n` bytes, from chatEvent) to `to`, A to Z
+    // as small letters; its length. sd_chatHas: the line at `p` has the text at `w` (`wl` bytes): 0 it is the text, 1 it
+    // starts with it, 2 it ends with it, 3 it has it anywhere. sd_chatNumber: after the first place of the text, number
+    // `which` (1 the first) of the numbers that start there or after a space; 0 when there is none, -1 when the line does
+    // not have the text. At most 1048575: what MSQC can send on the smallest map (20 bits, on 64 x 64).
+    out += "function sd_chatLine(p, n, to) {\n    if (n > 78) n = 78;\n    for (var i = 0; i < n; i++) {\n        var ch = bread(p + i);\n"
+           "        if (ch >= 65 && ch <= 90) ch += 32;\n        bwrite(to + i, ch);\n    }\n    return n;\n}\n"
+           "function sd_chatFind(p, n, w, wl, how) {  // the place of the text in the line, -1: none\n    if (n < wl) return -1;\n    var i = 0;\n    var last = n - wl;\n"
+           "    if (how == 0 && last != 0) return -1;\n    if (how == 1) last = 0;\n    if (how == 2) i = last;\n"
+           "    while (i <= last) {\n        var k = 0;\n        while (k < wl) {\n            if (bread(p + i + k) != bread(w + k)) break;\n            k++;\n        }\n"
+           "        if (k == wl) return i;\n        i++;\n    }\n    return -1;\n}\n"
+           "function sd_chatHas(p, n, w, wl, how) {\n    if (sd_chatFind(p, n, w, wl, how) == -1) return 0;\n    return 1;\n}\n"
+           "function sd_chatNumber(p, n, w, wl, which) {\n    const at = sd_chatFind(p, n, w, wl, 3);\n    if (at == -1) return -1;\n"
+           "    var q = at + wl;\n    var start = 1;  // a number can start here\n    var left = which;\n"
+           "    while (q < n) {\n        var ch = bread(p + q);\n        if (start == 1 && ch >= 48 && ch <= 57) {\n            var v = 0;\n"
+           "            while (ch >= 48 && ch <= 57) {\n                v = v * 10 + ch - 48;\n                if (v > 1048575) v = 1048575;\n                q++;\n"
+           "                ch = 0;\n                if (q < n) ch = bread(p + q);\n            }\n            left--;\n            if (left == 0) return v;\n            start = 0;\n"
+           "        } else {\n            start = 0;\n            if (ch == 32) start = 1;\n            q++;\n        }\n    }\n    return 0;\n}\n";
     // The tile at a point (roadmap R58): the map's tile values (MTXM: group x 16 + subtile, 2 bytes each, row by row)
     // and the map's width and height in tiles (DIM). A point outside the map takes the nearest edge (a negative one,
     // an unsigned value of 2^31 or more, the left or top edge).
@@ -3829,7 +3834,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"scroll", "sd_scrollLock"},
             {"camera", "sd_camPan sd_camShake"},
             {"tile", "sd_tileAt sd_tileAtLoc"},
-            {"chatnum", "sd_chatNumber"},
+            {"chat", "sd_chatLine sd_chatHas sd_chatNumber"},
             {"refresh", "sd_refreshButtons"},
             {"clearmsg", "sd_clearMessages sd_clearMessagesAll"},
             {"locmid", "sd_locX sd_locY"},
@@ -3865,43 +3870,45 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (const std::string inputs = msqcDeclarations(stripMarks(functions + calls[1] + calls[2])); !inputs.empty())
         out += "// Keyboard and mouse (sent to every player by euddraft's MSQC plugin; msqc_Here: this computer only)\n" + inputs + "\n";
     if (!pickedDecls.empty() || !g.globals.empty()) out += "// Units picked on the map, timers\n" + pickedDecls + g.globals + "\n";
-    // The chat blocks. chatEvent finds only the lines of this computer's own player (each computer has other values), so
-    // what it finds is kept for a cycle and MSQC sends it to every computer: msqc_Chat and the others, per player.
+    // The chat blocks. euddraft's chatEvent plugin gives the place of a new chat line of this computer's own player (each
+    // computer has other values). This computer compares the line with the texts; what it finds is kept for a cycle, and MSQC
+    // sends it to every computer: msqc_Chat<n> and msqc_ChatNum<n>, per player.
     std::string chatCycle;
-    if (!g.chats.empty() || !g.chatPatterns.empty() || !g.chatNumbers.empty()) {  // Build writes the [chatEvent] section from these lines
+    if (!g.chatTests.empty() || !g.chatNumbers.empty()) {  // Build writes the [chatEvent] section from the chatEventOpt lines
         auto known = [&](const std::string& decl, const std::string& name) {  // a variable that the plugins find by its name
             out += decl + ";\nconst _ns_" + name + " = EUDRegisterObjectToNamespace(\"" + name + "\", " + name + ");\n";
         };
         auto local = [&](const std::string& name) { known("var " + name + " = 0", name); };
         auto perPlayer = [&](const std::string& name) { known("const " + name + " = EUDArray(8)", name); };  // (EUDArray: msqc.cpp)
-        out += "// Chat (euddraft's chatEvent plugin finds the lines of this computer's player; its MSQC plugin sends them to every player)\n";
-        local("sd_chat");
-        for (const auto& [text, n] : g.chats) out += "// chatEvent " + std::to_string(n) + " " + text + "\n";
-        if (!g.chats.empty()) {
-            local("msqc_chatSent"), perPlayer("msqc_Chat");
-            chatCycle += "    msqc_chatSent = sd_chat;\n";
+        auto word = [&](const std::string& name, const std::string& text) { out += "const " + name + " = Db(u2utf8(" + quote(text) + "));\n"; };
+        out += "// Chat (euddraft's chatEvent plugin finds the lines of this computer's player; its MSQC plugin sends what they are to every player)\n";
+        local("sd_chat"), local("sd_chatptr"), local("sd_chatlen");
+        out += "// chatEventOpt __ptrAddr__ sd_chatptr\n// chatEventOpt __lenAddr__ sd_chatlen\nconst sd_chatBuf = Db(80);\n";
+        std::string reset, find, keep;
+        for (const auto& [test, n] : g.chatTests) {
+            const std::string k = std::to_string(n), sent = "msqc_chatSent" + k;
+            local(sent), perPlayer("msqc_Chat" + k);
+            reset += "    " + sent + " = 0;\n";
+            if (test.first == 4) {
+                find += "        " + sent + " = 1;\n";
+                continue;
+            }
+            word("sd_chatText" + k, test.second);
+            find += "        " + sent + " = sd_chatHas(sd_chatBuf, n, sd_chatText" + k + ", " + std::to_string(test.second.size()) + ", " + std::to_string(test.first) + ");\n";
         }
-        if (!g.chatPatterns.empty()) {  // (roadmap R51) the patterns: sd_chatpat in the cycle of a matching line
-            local("sd_chatpat");
-            out += "// chatEventOpt __patternAddr__ sd_chatpat\n";
-            for (const auto& [pattern, n] : g.chatPatterns) out += "// chatEvent " + std::to_string(n) + " " + pattern + "\n";
-            local("msqc_chatPatSent"), perPlayer("msqc_ChatPat");
-            chatCycle += "    msqc_chatPatSent = sd_chatpat;\n";
-        }
-        if (!g.chatNumbers.empty()) {  // the chat line itself: its address and length
-            local("sd_chatptr"), local("sd_chatlen");
-            out += "// chatEventOpt __ptrAddr__ sd_chatptr\n// chatEventOpt __lenAddr__ sd_chatlen\n";
-        }
-        for (const auto& [text, n] : g.chatNumbers) {  // the number after a text: sent when the line has the text; each player's last one is kept
+        for (const auto& [number, n] : g.chatNumbers) {  // sent when the line has the text; each player's last one is kept
             const std::string k = std::to_string(n), sent = "msqc_chatNumSent" + k, send = "msqc_chatNumSend" + k, got = "msqc_ChatNum" + k;
-            out += "const sd_chatWord" + k + " = Db(u2utf8(" + quote(text) + "));\n";
+            word("sd_chatWord" + k, number.first);
             local(sent), local(send), perPlayer(got);
-            out += "const msqc_ChatNumNow" + k + " = PVariable();\n";
-            chatCycle += "    " + send + " = 0;\n    const chatNum" + k + " = sd_chatNumber(sd_chatptr, sd_chatlen, sd_chatWord" + k + ", " + std::to_string(text.size()) +
-                         ");\n    if (chatNum" + k + " != -1) {\n        " + sent + " = chatNum" + k + ";\n        " + send + " = 1;\n    }\n" +
-                         "    for (var p = 0; p < 8; p++) {\n        if (" + got + "[p] != -1) msqc_ChatNumNow" + k + "[p] = " + got + "[p];\n    }\n";
+            out += "const msqc_ChatNumNow" + k + " = EUDArray(8);\n";
+            reset += "    " + send + " = 0;\n";
+            find += "        " + sent + " = sd_chatNumber(sd_chatBuf, n, sd_chatWord" + k + ", " + std::to_string(number.first.size()) + ", " + number.second + ");\n        if (" +
+                    sent + " != -1) " + send + " = 1;\n";
+            keep += "        if (" + got + "[p] != -1) msqc_ChatNumNow" + k + "[p] = " + got + "[p];\n";
         }
         out += "\n";
+        chatCycle = reset + "    if (sd_chatptr != 0) {  // a new chat line of this computer's player\n        const n = sd_chatLine(sd_chatptr, sd_chatlen, sd_chatBuf);\n" + find + "    }\n";
+        if (!keep.empty()) chatCycle += "    for (var p = 0; p < 8; p++) {  // what each computer sent\n" + keep + "    }\n";
     }
     if (!g.helpers.empty()) {
         if (g.helpers.count("index")) {  // the debug build: where each checked index is, and whether its message was shown
@@ -3941,11 +3948,6 @@ std::vector<std::string> triggerChatLines(const std::string& code) {
             out.push_back(line.substr(16, sp - 16) + " : " + line.substr(sp + 1));
             continue;
         }
-        if (line.rfind("// chatEvent ", 0) != 0) continue;
-        const size_t sp = line.find(' ', 13);
-        if (sp == std::string::npos) continue;
-        if (out.empty()) out.push_back("__addr__ : sd_chat");
-        out.push_back(line.substr(sp + 1) + " : " + line.substr(13, sp - 13));
     }
     return out;
 }

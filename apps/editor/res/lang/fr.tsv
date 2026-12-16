@@ -3697,6 +3697,8 @@ The number, or the minimum when it is smaller, or the maximum when it is larger.
 What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	Ce qui reste quand le premier nombre est divisé par le second : 7 divisé par 3 donne le reste 1.
 a player types "-help" in the chat: show the help text.	un joueur tape "-help" dans le chat : afficher le texte d'aide.
 a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	un joueur tape une ligne de chat qui commence par "-give ". Avec Add resources et The number in the chat line after "-give ", une commande de chat donne des minéraux.
+a player types a chat line that ends with "please": give the help only to a player who asks nicely.	un joueur tape une ligne de chat qui se termine par "please" : n'aider que le joueur qui demande poliment.
+a player types a chat line: the player is there, so start the count of the idle time again.	un joueur tape une ligne de chat : le joueur est présent, donc recommencer le compte du temps d'inactivité.
 a player types a chat line with "gg" in it: show "Good game!".	un joueur tape une ligne de chat contenant "gg" : afficher "Good game!".
 change game text 1 to "Rifleman" in every language: the marine has a different name in this map.	changer le texte de jeu 1 en "Rifleman" dans chaque langue : le marine a un autre nom dans cette carte.
 epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): write a condition in epScript that no block has.	epScript: Deaths(P1, AtLeast, 1, "Terran Marine") : écrire en epScript une condition qu'aucun bloc n'a.

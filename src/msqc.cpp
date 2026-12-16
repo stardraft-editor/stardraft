@@ -177,10 +177,10 @@ std::vector<std::string> msqcLinesFor(const std::string& code) {
         out.push_back(u.kind + "(" + name + ")" + (key ? "; NotTyping" : "") + " : msqc_" + u.kind + "_" + u.token + ", 1");
     }
     if (usesMouse(code)) out.push_back("msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY");
-    // The chat blocks: what this computer's player typed in the last cycle (the number of the text that it is, 2 and up;
-    // of the pattern, 1 and up; the number after a text), to each player's place. A cycle with nothing new gives -1.
-    if (code.find("var msqc_chatSent") != std::string::npos) out.push_back("msqc_chatSent.AtLeast(2); val, msqc_chatSent : msqc_Chat");
-    if (code.find("var msqc_chatPatSent") != std::string::npos) out.push_back("msqc_chatPatSent.AtLeast(1); val, msqc_chatPatSent : msqc_ChatPat");
+    // The chat blocks: which texts the line that this computer's player typed in the last cycle fits, and the numbers after
+    // a text (a cycle with nothing new gives -1), to each player's place.
+    for (int k = 1; code.find("var msqc_chatSent" + std::to_string(k) + " ") != std::string::npos; ++k)
+        out.push_back("msqc_chatSent" + std::to_string(k) + ".Exactly(1) : msqc_Chat" + std::to_string(k) + ", 1");
     for (int k = 1; code.find("var msqc_chatNumSent" + std::to_string(k) + " ") != std::string::npos; ++k) {
         const std::string n = std::to_string(k);
         out.push_back("msqc_chatNumSend" + n + ".Exactly(1); val, msqc_chatNumSent" + n + " : msqc_ChatNum" + n);

@@ -477,11 +477,19 @@
     "player": "The player who types in the chat. The current player is the default.",
     "text": "The start of the chat line to wait for. A line that starts with this text makes the condition true. Add a trailing space when a value follows, as in -give followed by a space."
   },
+  "cond.chatends": {
+    "player": "The player who types in the chat. The current player is the default.",
+    "text": "The end of the chat line to wait for."
+  },
+  "cond.chatany": {
+    "player": "The player who types in the chat. The current player is the default."
+  },
   "cond.chatcontains": {
     "player": "The player who types in the chat. The current player is the default.",
     "text": "The text to find anywhere in the chat line. Short texts are also found inside longer words."
   },
   "val.chatnumber": {
+    "which": "Which number to read, from the first to the fifth. Only a number at the start of a word counts.",
     "player": "The player whose number is read. The current player is the default.",
     "text": "The text before the number in the chat line, such as -give followed by a space."
   },
