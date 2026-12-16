@@ -69,8 +69,15 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
         for (const auto& l : pr.sectionLines("MSQC"))
             if (!msqcGeneratedLine(l)) lines.push_back(l);
         for (const auto& l : msqcLinesFor(code)) lines.push_back(l);
-        const auto chat = triggerChatLines(code);
-        if (lines == pr.sectionLines("MSQC") && chat == pr.sectionLines("chatEvent")) return true;
+        // The [chatEvent] section is the triggers' when its address is sd_chat. One written by hand, or
+        // from an imported project, stays; the plugin has one address for all its lines, so the two cannot be together.
+        auto chat = triggerChatLines(code);
+        const auto hadChat = pr.sectionLines("chatEvent");
+        const bool ownChat = !hadChat.empty() && std::find(hadChat.begin(), hadChat.end(), "__addr__ : sd_chat") == hadChat.end();
+        if (ownChat && !chat.empty())
+            return err = "Build stopped: the project has its own [chatEvent] lines, and the triggers have chat blocks. Only one of them can read the chat. Remove the lines or the blocks, then build again.", false;
+        if (ownChat) chat = hadChat;
+        if (lines == pr.sectionLines("MSQC") && chat == hadChat) return true;
         pr.setSectionLines("MSQC", lines);
         pr.setSectionLines("chatEvent", chat);
         return pr.save(err);

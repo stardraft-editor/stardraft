@@ -411,7 +411,8 @@
     "player": "The player to compare the current player with. Player 1 is less than Player 2."
   },
   "cond.chat": {
-    "text": "The exact chat text to wait for. The condition is true in the cycle after a line with exactly this text shows on this computer. Lines sent only to allies or to one player are not seen by every computer."
+    "player": "The player who types in the chat. The current player is the default.",
+    "text": "The exact chat text to wait for. A line to allies or to one player counts too."
   },
   "cond.trains": {
     "unit": "The unit that trains or builds. It comes from a unit loop, a unit selected on the map, or a unit variable.",
@@ -473,13 +474,16 @@
     "player": "The player who attacked the unit last. Pick a player, or the current player."
   },
   "cond.chatstarts": {
+    "player": "The player who types in the chat. The current player is the default.",
     "text": "The start of the chat line to wait for. A line that starts with this text makes the condition true. Add a trailing space when a value follows, as in -give followed by a space."
   },
   "cond.chatcontains": {
+    "player": "The player who types in the chat. The current player is the default.",
     "text": "The text to find anywhere in the chat line. Short texts are also found inside longer words."
   },
   "val.chatnumber": {
-    "text": "The text before the number in the chat line, such as -give followed by a space. The value is the whole number after it, or 0 when there is none."
+    "player": "The player whose number is read. The current player is the default.",
+    "text": "The text before the number in the chat line, such as -give followed by a space."
   },
   "val.tileat": {
     "part": "What to read: the tile number, or the tile group that the tile belongs to.",

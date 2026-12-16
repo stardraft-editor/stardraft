@@ -114,6 +114,8 @@ int msqcVirtualKey(const std::string& name) {
     return -1;
 }
 
+// What the plugin fills is an EUDArray(8), not a PVariable: the plugin knows a PVariable by the type of Player 1's own
+// list, which is no list when Player 1 is not a human ("name 'msqc_...' is not defined": the build stops).
 std::string msqcDeclarations(const std::string& code) {
     const auto used = usedInputs(code);
     const auto here = usedHere(code);
@@ -143,7 +145,7 @@ std::string msqcDeclarations(const std::string& code) {
         // Each player's own mouse on the map (screen place + mouse place), and whether it moved since the last cycle;
         // MSQC sends it when it moved (as x, y), and the place each player had last is kept.
         o += "var msqc_localMouseX = 0;\nvar msqc_localMouseY = 0;\nvar msqc_moved = 0;\n"
-             "const msqc_MouseX = PVariable();\nconst msqc_MouseY = PVariable();\n"
+             "const msqc_MouseX = EUDArray(8);\nconst msqc_MouseY = EUDArray(8);\n"
              "const msqc_MouseXNow = PVariable();\nconst msqc_MouseYNow = PVariable();\n";
         for (const char* n : {"msqc_localMouseX", "msqc_localMouseY", "msqc_moved", "msqc_MouseX", "msqc_MouseY"})
             o += std::string("const _ns_") + n + " = EUDRegisterObjectToNamespace(\"" + n + "\", " + n + ");\n";
@@ -159,7 +161,7 @@ std::string msqcDeclarations(const std::string& code) {
     }
     for (const auto& u : used) {
         const std::string v = "msqc_" + u.kind + "_" + u.token;
-        o += "const " + v + " = PVariable();\nconst _ns_" + v + " = EUDRegisterObjectToNamespace(\"" + v + "\", " + v + ");\n";
+        o += "const " + v + " = EUDArray(8);\nconst _ns_" + v + " = EUDRegisterObjectToNamespace(\"" + v + "\", " + v + ");\n";
     }
     o += "function msqc_player(p) {  // CurrentPlayer as the player it is\n    if (p == 13) return getcurpl();\n    return p;\n}\n";
     return o;
@@ -175,6 +177,14 @@ std::vector<std::string> msqcLinesFor(const std::string& code) {
         out.push_back(u.kind + "(" + name + ")" + (key ? "; NotTyping" : "") + " : msqc_" + u.kind + "_" + u.token + ", 1");
     }
     if (usesMouse(code)) out.push_back("msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY");
+    // The chat blocks: what this computer's player typed in the last cycle (the number of the text that it is, 2 and up;
+    // of the pattern, 1 and up; the number after a text), to each player's place. A cycle with nothing new gives -1.
+    if (code.find("var msqc_chatSent") != std::string::npos) out.push_back("msqc_chatSent.AtLeast(2); val, msqc_chatSent : msqc_Chat");
+    if (code.find("var msqc_chatPatSent") != std::string::npos) out.push_back("msqc_chatPatSent.AtLeast(1); val, msqc_chatPatSent : msqc_ChatPat");
+    for (int k = 1; code.find("var msqc_chatNumSent" + std::to_string(k) + " ") != std::string::npos; ++k) {
+        const std::string n = std::to_string(k);
+        out.push_back("msqc_chatNumSend" + n + ".Exactly(1); val, msqc_chatNumSent" + n + " : msqc_ChatNum" + n);
+    }
     for (int k = 1; code.find("var msqc_share" + std::to_string(k) + "_local") != std::string::npos; ++k) {
         const std::string s = "msqc_share" + std::to_string(k);
         out.push_back(s + "_send.Exactly(1); xy, " + s + "_local : " + s + "_recv");

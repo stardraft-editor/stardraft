@@ -636,32 +636,35 @@
 <p><strong>Example:</strong> In Run local block: this computer's player holds the right mouse button down: show the range circle on this screen only.</p>
 <p><strong>Watch out:</strong> It is true only on that player's computer. Use it only for what that player sees or hears, for example in Run local block.</p>
 <h3 id="cond-chatstarts">Chat line starts with</h3>
-<p><em>A player types a chat line that starts with <em>[text]</em></em></p>
-<p>True in the trigger cycle after a chat line that starts with the text shows on this computer. An example is a command with a value after it. The build sets up euddraft's chatEvent plugin for it.</p>
+<p><em><em>[player]</em> types a chat line that starts with <em>[text]</em></em></p>
+<p>True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. The build sets up euddraft's chatEvent and MSQC plugins for it: the player's computer finds the line, and sends it to every player, so all players see the same.</p>
 <p><strong>Values</strong></p>
 <ul>
+<li><strong>[player]</strong> (player, default: the current player): The player who types in the chat. The current player is the default.</li>
 <li><strong>[text]</strong> (text): The start of the chat line to wait for. A line that starts with this text makes the condition true. Add a trailing space when a value follows, as in -give followed by a space.</li>
 </ul>
 <p><strong>Example:</strong> a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.</p>
-<p><strong>Watch out:</strong> The plugin reads the chat that this computer shows: a line sent only to allies, or to one player, is not seen by every computer. It does not tell who typed it.</p>
+<p><strong>Watch out:</strong> One line makes only one chat condition text true: a Chat command that is the whole line first, then one Chat line starts with or Chat line contains. What a player types reaches the triggers a few frames later.</p>
 <h3 id="cond-chatcontains">Chat line contains</h3>
-<p><em>A player types a chat line with <em>[text]</em> in it</em></p>
-<p>True in the trigger cycle after a chat line that has the text anywhere in it shows on this computer. The build sets up euddraft's chatEvent plugin for it.</p>
+<p><em><em>[player]</em> types a chat line with <em>[text]</em> in it</em></p>
+<p>True in the trigger cycle after the player types a chat line that has the text anywhere in it. The build sets up euddraft's chatEvent and MSQC plugins for it: the player's computer finds the line, and sends it to every player, so all players see the same.</p>
 <p><strong>Values</strong></p>
 <ul>
+<li><strong>[player]</strong> (player, default: the current player): The player who types in the chat. The current player is the default.</li>
 <li><strong>[text]</strong> (text): The text to find anywhere in the chat line. Short texts are also found inside longer words.</li>
 </ul>
 <p><strong>Example:</strong> a player types a chat line with "gg" in it: show "Good game!".</p>
-<p><strong>Watch out:</strong> The plugin reads the chat that this computer shows: a line sent only to allies, or to one player, is not seen by every computer. Short texts are found inside longer words too.</p>
+<p><strong>Watch out:</strong> Short texts are found inside longer words too. One line makes only one chat condition text true: a Chat command that is the whole line first, then one Chat line starts with or Chat line contains. What a player types reaches the triggers a few frames later.</p>
 <h3 id="cond-chat">Chat command</h3>
-<p><em>A player types <em>[text]</em> in the chat</em></p>
-<p>True in the trigger cycle after a chat line with exactly this text shows on this computer. The build sets up euddraft's chatEvent plugin for it.</p>
+<p><em><em>[player]</em> types <em>[text]</em> in the chat</em></p>
+<p>True in the trigger cycle after the player types a chat line with exactly this text. The build sets up euddraft's chatEvent and MSQC plugins for it: the player's computer finds the line, and sends it to every player, so all players see the same.</p>
 <p><strong>Values</strong></p>
 <ul>
-<li><strong>[text]</strong> (text): The exact chat text to wait for. The condition is true in the cycle after a line with exactly this text shows on this computer. Lines sent only to allies or to one player are not seen by every computer.</li>
+<li><strong>[player]</strong> (player, default: the current player): The player who types in the chat. The current player is the default.</li>
+<li><strong>[text]</strong> (text): The exact chat text to wait for. A line to allies or to one player counts too.</li>
 </ul>
 <p><strong>Example:</strong> a player types "-help" in the chat: show the help text.</p>
-<p><strong>Watch out:</strong> The plugin reads the chat that this computer shows: a line sent only to allies, or to one player, is not seen by every computer. It does not tell who typed it.</p>
+<p><strong>Watch out:</strong> One line makes only one chat condition text true: a Chat command that is the whole line first, then one Chat line starts with or Chat line contains. What a player types reaches the triggers a few frames later.</p>
 <h3 id="cond-memory">Memory value</h3>
 <p><em>Memory at <em>[addr]</em> is <em>[cmp]</em> <em>[n]</em></em></p>
 <p><strong>Advanced.</strong> Compares a 4-byte value in StarCraft's memory.</p>
@@ -2724,14 +2727,15 @@
 </ul>
 <p><strong>Example:</strong> Set y to y + the y offset of 64 pixels in direction dir: put a location 2 tiles in front of the hero.</p>
 <h3 id="val-chatnumber">The number in the chat line</h3>
-<p><em>The number in the chat line after <em>[text]</em></em></p>
-<p>The whole number that follows the text in the last chat line this computer showed (spaces between them are skipped). 0 when the line does not have the text, or no digits follow it.</p>
+<p><em>The number in <em>[player]</em>'s chat line after <em>[text]</em></em></p>
+<p>The whole number that the player last typed in the chat after the text (spaces between them are skipped). 0 when no digits follow the text, or before the player types it. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.</p>
 <p><strong>Values</strong></p>
 <ul>
-<li><strong>[text]</strong> (text): The text before the number in the chat line, such as -give followed by a space. The value is the whole number after it, or 0 when there is none.</li>
+<li><strong>[player]</strong> (player, default: the current player): The player whose number is read. The current player is the default.</li>
+<li><strong>[text]</strong> (text): The text before the number in the chat line, such as -give followed by a space.</li>
 </ul>
 <p><strong>Example:</strong> Set gold to the number in the chat line after "-give ": the value of a chat command.</p>
-<p><strong>Watch out:</strong> Use it in the trigger cycle of Chat line starts with: the next chat line replaces the last one.</p>
+<p><strong>Watch out:</strong> The number is 0 to 1,048,575: a larger one becomes 1,048,575. It stays until the player types a line with the text again, so use it with Chat line starts with and the same text.</p>
 <h3 id="val-mousex">Mouse X</h3>
 <p><em><em>[player]</em>'s mouse x on the map</em></p>
 <p>Where the player's mouse is on the map, in pixels: left to right. The build adds euddraft's MSQC plugin to the map. The plugin sends the place to every player when the mouse moves. Before the player moves the mouse, the value is 0.</p>

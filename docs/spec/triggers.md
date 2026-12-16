@@ -262,8 +262,18 @@ Users:
   with a text that always has more letters than the variable's maximum length (its words, and 1 for each number) are
   errors. The generator cannot know the length of a text that is put together in the game: such a text can still
   write past the buffer.
-- TRG-74: Chat commands go into the code as `// chatEvent` lines. Build writes the `[chatEvent]` section from them,
-  and writes the `[MSQC]` lines for the keys and buttons that the triggers read. Lines written by hand stay.
+- TRG-74: Chat texts go into the code as `// chatEvent` lines. Build writes the `[chatEvent]` section from them,
+  and writes the `[MSQC]` lines for the keys, buttons and chat that the triggers read. `[MSQC]` lines written by hand
+  stay. A `[chatEvent]` section whose `__addr__` is not `sd_chat` (written by hand, or from an import) stays; Build
+  stops when the triggers have chat blocks too.
+- TRG-171: The chat blocks are per player and synced. The chatEvent plugin finds only the lines of the computer's own
+  player, so its variables (`sd_chat`, `sd_chatpat`, `sd_chatptr`, `sd_chatlen`) differ on each computer and no trigger
+  reads them. `afterTriggerExec` copies what it found, MSQC sends it in the next cycle (`val`), and the triggers read
+  `msqc_Chat`, `msqc_ChatPat` and `msqc_ChatNumNow<n>` (per player). All of them go one cycle later, so a condition and
+  its number come in the same cycle, in any order of the plugins. A number is 0 to 1048575 (20 bits: what MSQC sends on
+  a 64 x 64 map). The players are 1 to 8.
+- TRG-172: The variables that MSQC fills are `EUDArray(8)`. With a `PVariable` the plugin stops the build on a map whose
+  Player 1 is not a human.
 - TRG-75: A music track or dot image block imports `sdmusic` or `sddots`, which Build makes from the Assets workspace.
 - TRG-76: A project's AI scripts (`aiscripts.json`) are known to the generator. Run AI script with a four-letter id
   gives the id as a number, and it is an error when the project has no script with that id. (Uncommitted work: see

@@ -19,7 +19,7 @@ const std::vector<MsqcKey>& msqcKeyList();
 int msqcVirtualKey(const std::string& name);
 
 // The inputs trigger code reads: variables named msqc_<KeyDown|KeyUp|KeyPress|MouseDown|MouseUp|MousePress>_<token>.
-// Their declarations (a PVariable each, known to the plugin by its name, and the helper that turns CurrentPlayer
+// Their declarations (an EUDArray(8) each, known to the plugin by its name, and the helper that turns CurrentPlayer
 // into the player), and the [MSQC] lines that fill them (a key does not count while its player types in the chat).
 std::string msqcDeclarations(const std::string& code);
 std::vector<std::string> msqcLinesFor(const std::string& code);

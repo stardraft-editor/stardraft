@@ -411,7 +411,7 @@ int main(int argc, char** argv) {
         ifLocale.lists[1] = {block("act.showtext", {"Annyeong", "chat", "current"})};
         local.lists[0].push_back(ifLocale);
         TriggerCall ifChat = make("act.if");
-        ifChat.lists[0] = {block("cond.chat", {"-help"}), block("cond.pname", {"P1", "\"Commander\""})};
+        ifChat.lists[0] = {block("cond.chat", {"P2", "-help"}), block("cond.pname", {"P1", "\"Commander\""})};
         ifChat.lists[1] = {block("act.showtext", {"Type -go to start", "chat", "all"})};
         TriggerCall newUnits = make("act.foreachnewunit");
                 newUnits.lists[0] = {block("act.groupadd", {"the unit", "zerglings"}), block("act.unitvital", {"1", "the unit", "0", "20"}),
@@ -452,11 +452,11 @@ int main(int argc, char** argv) {
             // chat parsing and the music (roadmap R51)
             TriggerCall setC = block("act.setvar", {"SetTo", "0", "gold"});
             TriggerCall cn = make("val.chatnumber");
-            cn.args = {"\"-give \""};
+            cn.args = {"1", "\"-give \""};
             setC.argBlocks.resize(setC.args.size());
             setC.argBlocks[1] = {cn};
             TriggerCall chatIf = make("act.if");
-            chatIf.lists[0] = {block("cond.chatstarts", {"\"-give \""}), block("cond.chatcontains", {"\"gg\""})};
+            chatIf.lists[0] = {block("cond.chatstarts", {"getcurpl()", "\"-give \""}), block("cond.chatcontains", {"P1", "\"gg\""})};
             chatIf.lists[1] = {setC, block("act.musicplay", {"music\\theme.wav", "95", "all"}), block("act.musicstop", {})};
             trains.lists[1].push_back(chatIf);
         }
@@ -1651,7 +1651,7 @@ int main(int argc, char** argv) {
     {
         std::vector<TriggerIssue> is;
         const std::string code = set.generate({}, is);
-        check(code.find("msqc_KeyDown_Q[msqc_player(CurrentPlayer)] >= 1") != std::string::npos && code.find("const msqc_KeyDown_Q = PVariable();") != std::string::npos &&
+        check(code.find("msqc_KeyDown_Q[msqc_player(CurrentPlayer)] >= 1") != std::string::npos && code.find("const msqc_KeyDown_Q = EUDArray(8);") != std::string::npos &&
                   code.find("EUDRegisterObjectToNamespace(\"msqc_MousePress_L\", msqc_MousePress_L)") != std::string::npos,
               "keys and mouse buttons: per-player variables the plugin knows by name");
         const auto lines = msqcLinesFor(code);
@@ -1659,15 +1659,23 @@ int main(int argc, char** argv) {
                                                 "KeyUp(SPACE); NotTyping : msqc_KeyUp_SPACE, 1", "MouseDown(R) : msqc_MouseDown_R, 1",
                                                 "MousePress(L) : msqc_MousePress_L, 1", "MouseUp(M) : msqc_MouseUp_M, 1",
                                                 "msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY",
+                                                "msqc_chatSent.AtLeast(2); val, msqc_chatSent : msqc_Chat",
+                                                "msqc_chatPatSent.AtLeast(1); val, msqc_chatPatSent : msqc_ChatPat",
+                                                "msqc_chatNumSend1.Exactly(1); val, msqc_chatNumSent1 : msqc_ChatNum1",
                                                 "msqc_share1_send.Exactly(1); xy, msqc_share1_local : msqc_share1_recv"},
               "and their [MSQC] lines (keys do not count while typing; the mouse's place when it moves)");
         const auto chatLines = triggerChatLines(code);
         auto hasLine = [&](const char* l) { return std::find(chatLines.begin(), chatLines.end(), l) != chatLines.end(); };
-        check(chatLines.size() >= 2 && chatLines[0] == "__addr__ : sd_chat" && hasLine("-help : 2") && code.find("(sd_chat == 2)") != std::string::npos,
-              "chat commands: the [chatEvent] lines, and the number each sets");
+        check(chatLines.size() >= 2 && chatLines[0] == "__addr__ : sd_chat" && hasLine("-help : 2") && code.find("msqc_Chat[1] == 2)") != std::string::npos,
+              "chat commands: the [chatEvent] lines, and the number each gives its player on every computer");
         check(hasLine("__patternAddr__ : sd_chatpat") && hasLine("^-give .*.*$ : 1") && hasLine("^.*gg.*$ : 2") && hasLine("__ptrAddr__ : sd_chatptr") &&
-                  hasLine("__lenAddr__ : sd_chatlen") && code.find("(sd_chatpat == 1)") != std::string::npos,
+                  hasLine("__lenAddr__ : sd_chatlen") && code.find("msqc_ChatPat[getcurpl()] == 1)") != std::string::npos &&
+                  code.find("msqc_ChatNumNow1[1]") != std::string::npos,
               "chat parsing (roadmap R51): the patterns of Chat line starts with and contains, and the line's address and length");
+        // No desync: what the plugin finds is this computer's own, so it is only sent (no other code reads it).
+        check(code.find("msqc_chatSent = sd_chat;") != std::string::npos && code.find("sd_chat ==") == std::string::npos &&
+                  code.find("sd_chatpat ==") == std::string::npos && code.find("msqc_chatSent = sd_chat;") > code.find("function afterTriggerExec()"),
+              "chat: each computer sends its own player's line, and the triggers read what every computer has");
         check(code.find("msqc_keepMouse();") != std::string::npos && code.find("function beforeTriggerExec()") != std::string::npos,
               "the mouse's place: measured before MSQC sends, kept per player");
         check(msqcGeneratedLine(lines[0]) && !msqcGeneratedLine("KeyDown(A) : v_mine, 1"), "lines StarDraft writes are told from lines written by hand");
@@ -1869,6 +1877,37 @@ H1: 00
                 if (!ok) std::printf("%s\n", dlog.c_str());
                 check(ok && debugEps.find("sd_idx(") != std::string::npos, "euddraft builds the debug build (indexes checked)");
             }
+            // Each chat block alone (the plugins' sections then have only its lines), and two texts with numbers.
+            for (const char* which : {"cond.chat", "cond.chatstarts", "val.chatnumber"}) {
+                TriggerSet cs;
+                TriggerNode t = TriggerSet::newTrigger("Chat");
+                const bool number = std::string(which) == "val.chatnumber";
+                for (const char* text : {"-one ", "-two "}) {
+                    TriggerCall act = block("act.setresources", {"Add", "50", "Ore", "P1"});
+                    if (number) {
+                        TriggerCall n = make(which);
+                        n.args = {"0", text};
+                        const int at = TriggerDef::find("act.setresources")->param("n");
+                        check(at >= 0, "Set resources has an amount");
+                        if (at < 0) continue;
+                        act.argBlocks.resize(act.args.size()), act.argBlocks[size_t(at)] = {n};
+                        t.actions.push_back(act);
+                    } else {
+                        TriggerCall when = make("act.if");
+                        when.lists[0] = {block(which, {"P1", text})}, when.lists[1] = {act};
+                        t.actions.push_back(when);
+                    }
+                }
+                cs.roots[2].children.push_back(t);
+                std::vector<TriggerIssue> ci;
+                std::string clog;
+                const std::string ceps = cs.generate(real, ci);
+                for (const auto& i : ci)
+                    if (i.level == TriggerIssue::Level::Error) std::printf("      error: %s\n", i.message.c_str());
+                const bool ok = buildWith(ceps, clog);
+                if (!ok) std::printf("%s\n%s\n", ceps.c_str(), clog.c_str());
+                check(ok, std::string("euddraft builds ") + which + " alone");
+            }
             {  // every template, in one set
                 TriggerSet ts;
                 for (const auto& tp : triggerTemplates()) ts.roots[size_t(tp.category)].children.push_back(tp.node);
@@ -1880,6 +1919,31 @@ H1: 00
                 const bool ok = te == 0 && buildWith(teps, tlog);
                 if (!ok) std::printf("%s\n", tlog.c_str());
                 check(ok, "euddraft builds the templates");
+            }
+            {  // Player 1 is a computer: the inputs, the shared values and the chat build too (MSQC knows a PVariable only when Player 1 is human)
+                Editor other(data);
+                std::string oe, olog;
+                EudProject op;
+                bool ok = other.open(argv[3], oe);
+                auto first = other.player(0);
+                auto second = other.player(1);
+                first.controller = Editor::Controller::Computer, second.controller = Editor::Controller::Human;
+                other.setPlayer(0, first), other.setPlayer(1, second);
+                const fs::path map = dir / "computer1.scx";
+                fs::remove_all(dir / "proj1");
+                ok = ok && other.save(map, oe) && EudProject::create(dir, "proj1", map, op, oe);
+                check(ok, "a map whose Player 1 is a computer " + oe);
+                if (ok) {
+                    fs::create_directories(op.folder() / "generated");
+                    std::ofstream(op.folder() / "generated" / "triggers.eps", std::ios::binary) << eps;
+                    std::ofstream(op.folder() / "generated" / "sdlib.eps", std::ios::binary) << TriggerSet::helperLibrary();
+                    op.addScript("generated/triggers.eps");
+                    op.setSectionLines("MSQC", msqcLinesFor(eps));
+                    op.setSectionLines("chatEvent", triggerChatLines(eps));
+                    ok = op.save(oe) && op.compile({}, [&](const std::string& line) { olog += line + "\n"; }).ok;
+                    if (!ok) std::printf("%s\n", olog.c_str());
+                    check(ok, "euddraft builds keys, shared values and chat on it");
+                }
             }
             {  // a mistake that only euddraft finds: its error line selects the block
                 TriggerSet bs = built;
