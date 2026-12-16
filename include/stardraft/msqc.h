@@ -29,5 +29,9 @@ std::vector<std::string> msqcLinesFor(const std::string& code);
 // (beforeTriggerExec), msqc_keepMouse() keep it, and the lines send it when it moves.
 // Whether an [MSQC] line is one StarDraft writes (it fills an msqc_ variable).
 bool msqcGeneratedLine(const std::string& line);
+// The [MSQC] section of a build (TRG-174): the lines of `had` that StarDraft did not write, then those the code needs.
+// With neither, none. QCDebug is off unless `had` has a QCDebug (or QCSafety) line of its own: the plugin has it on by
+// default, and then shows "[QCDebug] Respawning QC Units..." to the players as the game starts.
+std::vector<std::string> msqcSection(const std::vector<std::string>& had, const std::string& code);
 
 }  // namespace stardraft

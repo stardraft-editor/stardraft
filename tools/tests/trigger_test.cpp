@@ -1667,6 +1667,17 @@ int main(int argc, char** argv) {
                                                 "msqc_chatNumSend1.Exactly(1); val, msqc_chatNumSent1 : msqc_ChatNum1",
                                                 "msqc_share1_send.Exactly(1); xy, msqc_share1_local : msqc_share1_recv"},
               "and their [MSQC] lines (keys do not count while typing; the mouse's place when it moves)");
+        {  // the section: QCDebug off by default, and a line written by hand wins
+            using L = std::vector<std::string>;
+            const std::string key = "msqc_KeyDown_Q[0]";
+            const L gen = msqcLinesFor(key);
+            check(gen.size() == 1 && msqcSection({}, key) == L{"QCDebug : false", gen[0]}, "[MSQC]: QCDebug is off");
+            check(msqcSection(msqcSection({}, key), key) == msqcSection({}, key) && msqcSection(msqcSection({}, key), "").empty(),
+                  "[MSQC]: the same in the next build, and gone with the last input");
+            check(msqcSection({"QCDebug: true"}, key) == L{"QCDebug: true", gen[0]} && msqcSection({"QCSafety = 1"}, key) == L{"QCSafety = 1", gen[0]},
+                  "[MSQC]: a QCDebug line written by hand stays");
+            check(msqcSection({"E : Map Revealer, 1"}, "") == L{"QCDebug : false", "E : Map Revealer, 1"}, "[MSQC]: off for lines written by hand too");
+        }
         const auto chatLines = triggerChatLines(code);
         auto hasLine = [&](const char* l) { return std::find(chatLines.begin(), chatLines.end(), l) != chatLines.end(); };
         check(chatLines == std::vector<std::string>{"__addr__ : sd_chat", "__ptrAddr__ : sd_chatptr", "__lenAddr__ : sd_chatlen"},

@@ -197,4 +197,21 @@ bool msqcGeneratedLine(const std::string& line) {
     return colon != std::string::npos && line.find("msqc_", colon) != std::string::npos;
 }
 
+std::vector<std::string> msqcSection(const std::vector<std::string>& had, const std::string& code) {
+    static const std::string debugOff = "QCDebug : false";
+    std::vector<std::string> out;
+    bool ownDebug = false;
+    for (const auto& l : had) {
+        if (msqcGeneratedLine(l) || l == debugOff) continue;
+        std::string key = l.substr(0, l.find_first_of(":="));
+        key.erase(0, key.find_first_not_of(" \t"));
+        key.erase(key.find_last_not_of(" \t") + 1);
+        ownDebug |= key == "QCDebug" || key == "QCSafety";
+        out.push_back(l);
+    }
+    for (const auto& l : msqcLinesFor(code)) out.push_back(l);
+    if (!out.empty() && !ownDebug) out.insert(out.begin(), debugOff);
+    return out;
+}
+
 }  // namespace stardraft

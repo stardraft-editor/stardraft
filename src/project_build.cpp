@@ -63,12 +63,9 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
         for (const auto& c : n.children) walk(c);
     };
     for (const auto& r : set.roots) walk(r);
-    // The [MSQC] section: the lines for the keys and buttons the triggers read; lines written by hand stay.
+    // The [MSQC] section: the lines for the keys, buttons and chat the triggers read; lines written by hand stay.
     auto setInputs = [&](const std::string& code) {
-        std::vector<std::string> lines;
-        for (const auto& l : pr.sectionLines("MSQC"))
-            if (!msqcGeneratedLine(l)) lines.push_back(l);
-        for (const auto& l : msqcLinesFor(code)) lines.push_back(l);
+        const std::vector<std::string> lines = msqcSection(pr.sectionLines("MSQC"), code);
         // The [chatEvent] section is the triggers' when its address is sd_chat. One written by hand, or
         // from an imported project, stays; the plugin has one address for all its lines, so the two cannot be together.
         auto chat = triggerChatLines(code);

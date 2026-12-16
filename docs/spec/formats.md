@@ -322,7 +322,8 @@ FMT-79: Remastered portraits are WebM (VP8 or VP9) at 10 frames a second, decode
 is separate from decoding it, so that decoding can run on another thread.
 
 FMT-80: MSQC keys are the names of euddraft's `KeyCodeDict` (Windows virtual-key codes). An `[MSQC]` line that
-StarDraft generates is a line whose result part has an `msqc_` variable (`msqcGeneratedLine`).
+StarDraft generates is a line whose result part has an `msqc_` variable (`msqcGeneratedLine`),
+or the line `QCDebug : false` (TRG-174).
 
 FMT-81: PNG files are written with stb_image_write. The PNG of a map image is written a band at a time.
 

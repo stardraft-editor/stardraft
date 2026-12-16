@@ -275,6 +275,10 @@ Users:
 - TRG-173: A chat line can make more than one chat condition true (the whole line, its start, its end, anywhere, any
   line). A to Z and a to z are the same. A number counts when it starts right after the text or after a space; a block
   reads the first to the fifth. The game shows chat lines only in multiplayer, so the blocks do nothing in single player.
+- TRG-174: A `[MSQC]` section has `QCDebug : false`, unless it has a `QCDebug` or `QCSafety` line written by hand. The
+  plugin's default is on: it then shows "[QCDebug] Respawning QC Units..." to the players as the game starts. Off also
+  means that the plugin does not make its hidden units again if they are lost. Remove unit for all players does not
+  remove them.
 - TRG-172: The variables that MSQC fills are `EUDArray(8)`. With a `PVariable` the plugin stops the build on a map whose
   Player 1 is not a human.
 - TRG-75: A music track or dot image block imports `sdmusic` or `sddots`, which Build makes from the Assets workspace.
