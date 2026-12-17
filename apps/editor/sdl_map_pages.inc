@@ -1036,6 +1036,9 @@ void sdlMapPageApply() {
 
 // The copy again from the map, and the views again (Revert, Reset, a change from outside).
 void sdlMapPageReload() {
+    // (not while a pop-out or dialog waits: its loop runs the page's timers, and a reload frees the views that wait for
+    // it; the reload timer reloads after it closes, as the copy's revision is still behind the map's)
+    if (gHost && gHost->modalOpen()) return;
     MapPageCopies* all = sdlOpenCopies();
     if (!all || gSdlPage.kind < 0) return;
     // (the same page again: it stays where it was scrolled to, as after an edit of its establishing shot)
@@ -1054,6 +1057,9 @@ void sdlMapPageReload() {
 void sdlReloadIfStale() {
     MapPageCopies* all = sdlOpenCopies();
     if (!all || gSdlPage.ed != gState.ed.get() || gSdlPage.typing) return;
+    // (not while a pop-out or dialog of the page waits: its loop runs this timer, and a reload frees the views that
+    // wait for it; the next tick after it closes reloads)
+    if (gHost && gHost->modalOpen()) return;
     if (sdlStringsShown()) return;  // (the Strings tab reads the map itself; the other tabs read it again when they show)
     SdlCopy& c = *all->kinds[gSdlPage.kind];
     if (gSdlPage.kind == kSdlProps && gSdlPage.props && gState.ed->filesRead()) {  // (the notes follow the map also while the page keeps a change of the size)
