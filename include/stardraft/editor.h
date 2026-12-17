@@ -112,6 +112,27 @@ constexpr int kMaxTurns = 64;
 constexpr size_t kMaxSymmetricPlaces = 1024;  // (64 brushes, each anchor: 8 brushes and 32 anchors paint 256 places)
 const char* symmetryName(Symmetry s);
 
+// Decorate's placement (roadmap R37). The edges are the borders between walkable and unwalkable tiles of the terrain
+// before Decorate (a tile is walkable when 8 or more of its 16 minitiles are, VF4 0x1).
+enum class DecorateWhere : uint8_t {
+    Anywhere,
+    NearEdges,      // a doodad's tiles are at most edgeTiles from an edge; the place nearest to one wins
+    AwayFromEdges,  // every tile of the doodad is walkable and at least edgeTiles from an edge; the farthest place wins
+    Unwalkable,     // every tile of the doodad is on unwalkable tiles
+};
+const char* decorateWhereName(DecorateWhere w);  // "anywhere", "near-edges", "away-from-edges", "unwalkable"
+bool decorateWhereFromName(const std::string& name, DecorateWhere& w);
+struct DecorateOptions {
+    int spacingTiles = 6;  // one doodad at most in each square of this many tiles
+    uint32_t seed = 1;
+    DecorateWhere where = DecorateWhere::Anywhere;
+    int edgeTiles = 2;       // NearEdges: at most this far from an edge; AwayFromEdges: at least this far
+    int clearStarts = 0;     // tiles kept clear round each start location (beyond its own 4 x 3 tiles)
+    int clearResources = 0;  // tiles kept clear round each resource (minerals and geysers)
+    int tries = 4;           // doodads tried in each square
+    int samples = 8;         // places tried in each square when `where` is not Anywhere (the best one that fits wins)
+};
+
 class Editor {
 public:
     explicit Editor(const GameData& data);
@@ -648,6 +669,8 @@ public:
     // step; returns how many.
     // `tries`: doodads tried in each cell (more: fewer cells without one, where few doodads fit the tiles).
     int decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid = {}, int tries = 4);
+    // The same with Decorate's options (DecorateOptions: the placement, the places kept clear).
+    int decorate(const std::vector<uint16_t>& ids, Rect area, const DecorateOptions& options, const std::vector<Rect>& avoid = {});
     // Map Revealers (Discord feedback #125; unit kMapRevealerUnit): one for each player in `owners` (0 to 7) at the middle
     // of each square of `spacingTiles` tiles over the whole map (the squares' centers, clamped to the map). A place where
     // that player has a revealer already is skipped. Revealers have no placement rules: they go where the grid puts them

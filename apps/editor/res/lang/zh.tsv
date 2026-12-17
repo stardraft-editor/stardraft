@@ -4552,3 +4552,28 @@ can crash the game or break the unit	可能使游戏崩溃或使单位失效
 Si&ght height (per tile)	视野高度（按图块）(&G)
 Sight height	视野高度
 Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	地形属性：每个图块的视野高度：低地（蓝色）、中地（黄色）、高地（红色）、阻挡视野（品红色）
+Placement	放置
+Blocks view	阻挡视野
+Provides cover	提供掩护
+Overlay	覆盖层
+Overlay is a unit	覆盖层是单位
+Largest size	最大尺寸
+Where	位置
+Edge distance	边缘距离
+Spacing	间距
+Clear round starts	起始位置周围留空
+Clear round resources	资源周围留空
+Any	任意
+Walkable	可通行
+Partly walkable	部分可通行
+Not walkable	不可通行
+Blocks walking (partly or not walkable)	阻挡通行（部分或不可通行）
+Never	从不
+No limit	无限制
+Near the edges of walkable ground	靠近可通行地面的边缘
+Away from the edges	远离边缘
+Only on unwalkable ground	仅在不可通行地面上
+Same seed each time	每次使用相同种子
+ doodads pass the filter	 个装饰物通过筛选
+Decorate	装饰
+No doodad passes the Decorate filters (Tools > Decorate terrain > Options)	没有装饰物通过装饰筛选（工具 > 装饰地形 > 选项）

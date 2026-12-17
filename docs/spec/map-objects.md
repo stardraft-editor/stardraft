@@ -148,7 +148,7 @@ except that layers are flattened into the sections.
 - OBJ-50: A click places one doodad; a drag keeps placing as one undo step. With several doodads picked in the palette
   (Ctrl or Shift), each placed one is a random pick of them. Symmetric copies go where they fit.
 - OBJ-51: Spray and Decorate put a doodad only where its tiles fit, its own terrain is under it, and it overlaps no
-  doodad. Decorate puts at most one in each square of the chosen spacing. It is one undo step.
+  doodad. Decorate puts at most one in each square of the chosen spacing (OBJ-105: its options). It is one undo step.
 - OBJ-52: A doodad is picked by the tile under the pixel, and only where the doodad has a tile.
 - OBJ-53: Delete removes a doodad's entry and overlay sprite; its tiles give way to the terrain under it (TILE).
   Convert to terrain keeps the tiles as placed tiles and removes the entries; the overlay sprites stay as sprites.
@@ -285,6 +285,15 @@ except that layers are flattened into the sections.
 - OBJ-104: The doodads pinned to the top of the Doodads palette are in the map's data (FMT-93). A pin, an unpin and a move
   of a pin are each one undo step ("Change the pinned doodads"), and a save keeps them. A `.chk` map and a protected map
   have no pins.
+- OBJ-105: Tools > Decorate terrain > Options sets Decorate's doodad filter and placement, and the quick items (A few,
+  Some, Many) use them with their own spacing. The filter takes a doodad by the flags of its own tiles: walking (all,
+  part or none of its minitiles walkable), buildable (no tile group unbuildable), blocks view, provides cover, an
+  overlay, an overlay unit, and a largest size. Each flag is Any, Only or Never. The placement is Anywhere, near the
+  edges of walkable ground (at most the edge distance), away from them (all tiles walkable, at least the edge
+  distance), or only on unwalkable ground; the edges are those of the terrain before Decorate (a tile is walkable with
+  8 or more walkable minitiles). The start locations and the resources keep the chosen tiles clear. The seed is new
+  each time, or the same one. The options are in the settings (Decorate/...). Decorate is off while no doodad passes
+  the filter. Anywhere places the same doodads as Decorate before the options (the same seed).
 
 ## Invariants
 

@@ -107,6 +107,29 @@
 </ul>
 <h2 class="sub" id="decorate-terrain">Decorate terrain</h2>
 <p>Tools &gt; Decorate terrain puts doodads where they fit their tiles and their terrain: A few doodads, Some doodads or Many doodads (one in each square of 9, 6 or 3 tiles). It works in the terrain selection, or on the whole map when nothing is selected. In Doodads mode, it uses the doodads that you selected with Ctrl+click in the palette; else it uses all the tileset's doodads that need their own tiles. It is one undo step.</p>
+<h3 id="decorate-options">Decorate options</h3>
+<p>Tools &gt; Decorate terrain &gt; Options (Ctrl+Shift+K, 4) opens the options. Decorate saves them and decorates with them. A few, Some and Many use the same options, with their own spacing. The program keeps the options for the next time. Reset sets the default options again.</p>
+<p>The Doodads column filters the doodads by the flags of their own tiles. Each flag is Any (the flag does not matter), Only (the doodad must have it) or Never (the doodad must not have it). The line under the columns tells how many doodads pass the filter. Decorate is off while no doodad passes.</p>
+<table>
+<tr><th>Option</th><th>What it does</th></tr>
+<tr><td>Walking</td><td>Walkable: units can walk on all the doodad's tiles. Partly walkable: on some of them. Not walkable: on none. Blocks walking: partly walkable or not walkable.</td></tr>
+<tr><td>Buildable</td><td>Buildings can go on all the doodad's tiles.</td></tr>
+<tr><td>Blocks view</td><td>A part of the doodad blocks the line of sight.</td></tr>
+<tr><td>Provides cover</td><td>A tile of the doodad provides cover: units on it are harder to hit.</td></tr>
+<tr><td>Overlay</td><td>The doodad has an overlay (a sprite or a unit on its tiles, as a tree top).</td></tr>
+<tr><td>Overlay is a unit</td><td>The overlay is a unit (the doors and traps of Installation).</td></tr>
+<tr><td>Largest size</td><td>The doodads larger than this size do not go on the map.</td></tr>
+</table>
+<p>The Placement column tells where the doodads go:</p>
+<table>
+<tr><th>Option</th><th>What it does</th></tr>
+<tr><td>Where</td><td>Anywhere. Near the edges of walkable ground: a tile of the doodad is at most the edge distance from an edge, and the place nearest to an edge wins. Away from the edges: all the doodad's tiles are walkable and at least the edge distance from an edge, and the place farthest from an edge wins. Only on unwalkable ground: all the doodad's tiles are on unwalkable tiles.</td></tr>
+<tr><td>Edge distance</td><td>The distance in tiles for Near and Away. An edge is the border between walkable and unwalkable tiles before Decorate. A tile is walkable when units can walk on half of it or more.</td></tr>
+<tr><td>Spacing</td><td>At most one doodad in each square of this many tiles.</td></tr>
+<tr><td>Clear round starts</td><td>No doodad in this many tiles round each start location.</td></tr>
+<tr><td>Clear round resources</td><td>No doodad in this many tiles round each mineral field and geyser.</td></tr>
+<tr><td>Same seed each time</td><td>Decorate makes the same choices each time on the same map. Off: new choices each time.</td></tr>
+</table>
 
 <h2 id="units">Units</h2>
 <p>Units mode (Ctrl+U) places and edits the units of the map: the players' units and buildings, resources, critters, start locations and map revealers.</p>

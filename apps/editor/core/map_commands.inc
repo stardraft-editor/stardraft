@@ -56,24 +56,104 @@ bool editedGraphicsOn();  // View > Edited graphics (core/map_scene.inc)
 void editedGraphicsToggle();
 const std::vector<int>& paletteChosen();
 
-// Edit > Decorate terrain (roadmap R37): doodads in the terrain selection (else the whole map), one in each
-// square of `spacing` tiles where one fits its tiles and its terrain (Editor::doodadScatterFits). The doodads: those
-// chosen in the Doodads palette (Ctrl+click there), else all of the tileset's that need tile groups. One undo step.
-void decorateTerrain(int spacing) {
+// Tools > Decorate terrain's options (Options...: core/views_decorate_dialog.inc): the doodad filter and the placement.
+// Kept in the settings ("Decorate/..."); the quick items (A few, Some, Many) use them too, with their own spacing.
+struct DecorateSettings {
+    DoodadFilter filter;
+    DecorateOptions options;
+    bool fixedSeed = false;  // the same seed (options.seed) each time, else a new one
+};
+DecorateSettings& decorateSettings() {
+    static DecorateSettings s;
+    static bool loaded = false;
+    if (loaded) return s;
+    loaded = true;
+    int v = 0;
+    auto want = [&](const wchar_t* name, TraitWant& w) {
+        if (prefs::number(name, v, 0, 2)) w = TraitWant(v);
+    };
+    if (prefs::number(L"Decorate/Walk", v, 1, 7)) s.filter.walk = uint8_t(v);
+    want(L"Decorate/Buildable", s.filter.buildable);
+    want(L"Decorate/BlocksView", s.filter.blocksView);
+    want(L"Decorate/Cover", s.filter.cover);
+    want(L"Decorate/Overlay", s.filter.overlay);
+    want(L"Decorate/OverlayUnit", s.filter.overlayUnit);
+    if (prefs::number(L"Decorate/MaxSize", v, 0, 16)) s.filter.maxWidth = s.filter.maxHeight = v;
+    if (prefs::number(L"Decorate/Where", v, 0, 3)) s.options.where = DecorateWhere(v);
+    if (prefs::number(L"Decorate/EdgeTiles", v, 1, 6)) s.options.edgeTiles = v;
+    if (prefs::number(L"Decorate/Spacing", v, 2, 12)) s.options.spacingTiles = v;
+    if (prefs::number(L"Decorate/ClearStarts", v, 0, 8)) s.options.clearStarts = v;
+    if (prefs::number(L"Decorate/ClearResources", v, 0, 8)) s.options.clearResources = v;
+    int64_t seed = 0;
+    if (prefs::number(L"Decorate/Seed", seed)) s.options.seed = uint32_t(seed);
+    prefs::flag(L"Decorate/FixedSeed", s.fixedSeed);
+    return s;
+}
+void decorateSettingsSave(const DecorateSettings& s) {
+    decorateSettings() = s;
+    prefs::setNumber(L"Decorate/Walk", s.filter.walk);
+    prefs::setNumber(L"Decorate/Buildable", int(s.filter.buildable));
+    prefs::setNumber(L"Decorate/BlocksView", int(s.filter.blocksView));
+    prefs::setNumber(L"Decorate/Cover", int(s.filter.cover));
+    prefs::setNumber(L"Decorate/Overlay", int(s.filter.overlay));
+    prefs::setNumber(L"Decorate/OverlayUnit", int(s.filter.overlayUnit));
+    prefs::setNumber(L"Decorate/MaxSize", s.filter.maxWidth);
+    prefs::setNumber(L"Decorate/Where", int(s.options.where));
+    prefs::setNumber(L"Decorate/EdgeTiles", s.options.edgeTiles);
+    prefs::setNumber(L"Decorate/Spacing", s.options.spacingTiles);
+    prefs::setNumber(L"Decorate/ClearStarts", s.options.clearStarts);
+    prefs::setNumber(L"Decorate/ClearResources", s.options.clearResources);
+    prefs::setNumber(L"Decorate/Seed", int64_t(s.options.seed));
+    prefs::setNumber(L"Decorate/FixedSeed", s.fixedSeed ? 1 : 0);
+}
+// The doodads that Decorate picks from before its filter: those chosen in the Doodads palette (Ctrl+click there), else
+// all of the tileset's that need tile groups.
+std::vector<uint16_t> decorateBaseDoodads() {
     AppState& app = shellState();
-    if (!app.ed || !app.ed->isOpen()) return;
-    Editor& ed = *app.ed;
     std::vector<uint16_t> ids;
+    if (!app.ed || !app.ed->isOpen()) return ids;
     if (app.mode == Mode::Doodads)
         for (int v : paletteChosen())
             if (v >= 0) ids.push_back(uint16_t(v));
     if (ids.empty())
-        for (const DoodadType& t : ed.doodadTypes().all())
+        for (const DoodadType& t : app.ed->doodadTypes().all())
             if (t.inPalette && t.needsTiles()) ids.push_back(t.id);
+    return ids;
+}
+
+// Edit > Decorate terrain (roadmap R37): doodads in the terrain selection (else the whole map), one in each
+// square of `spacing` tiles (0: the options' spacing) where one fits its tiles and its terrain
+// (Editor::doodadScatterFits). The doodads: decorateBaseDoodads that pass the options' filter; the options' placement.
+// One undo step.
+void decorateTerrain(int spacing) {
+    AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen()) return;
+    Editor& ed = *app.ed;
+    const DecorateSettings& s = decorateSettings();
+    const std::vector<uint16_t> base = decorateBaseDoodads();
+    const std::vector<uint16_t> ids = filterDoodads(ed.doodadTypes(), ed.tileset(), base, s.filter);
+    if (ids.empty()) {
+        setMessage(tr(L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)"));
+        return;
+    }
+    DecorateOptions o = s.options;
+    if (spacing > 0) o.spacingTiles = spacing;
+    if (!s.fixedSeed) o.seed = uint32_t(std::chrono::steady_clock::now().time_since_epoch().count());
     const Rect area = app.hasTerrainSel ? app.terrainSel.normalized() : Rect{0, 0, ed.width() * 32, ed.height() * 32};
-    const int n = ed.decorate(ids, area, spacing, uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const int n = ed.decorate(ids, area, o);
     app.dirty = true;
     setMessage(n ? L"Placed " + std::to_wstring(n) + L" doodads where they fit the terrain" : std::wstring(tr(L"No doodad fits the terrain there")));
+}
+// Tools > Decorate terrain > Options: the options' dialog (the host: showDecorateDialog, sdl_map_dialogs.inc); its
+// Decorate button saves them and decorates with them.
+bool showDecorateDialog(DecorateSettings& s);
+void decorateOptionsCommand() {
+    AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen()) return;
+    DecorateSettings s = decorateSettings();
+    if (!showDecorateDialog(s)) return;
+    decorateSettingsSave(s);
+    decorateTerrain(0);
 }
 // View > Layers > Map revealers (Discord feedback #125): the Map Revealer units are drawn and picked, or not (they stay in
 // the map). The editor's picking follows it (Editor::setMapRevealersHidden).
@@ -503,6 +583,7 @@ void registerMapCommands() {
             const int spacing = levels[k].spacing;
             addCommand(ID_DECORATE + k, levels[k].id, levels[k].label, "Edit/Decorate", [spacing] { decorateTerrain(spacing); });
         }
+        addCommand(ID_DECORATE_OPTIONS, "edit.decorate.options", L"&Options\x2026", "Edit/DecorateOptions", [] { decorateOptionsCommand(); });
     }
     addCommand(ID_REVEAL_PLACE, "edit.revealers.place", L"Place &map revealers\x2026", "Edit/Tools", [] { placeMapRevealersCommand(); });
 #ifdef STARDRAFT_SIMULATION  // (experimental: sdl_simulation.inc)

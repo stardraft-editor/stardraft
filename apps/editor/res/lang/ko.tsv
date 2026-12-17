@@ -3174,8 +3174,8 @@ Clear the terrain mas&k	지형 마스크 지우기(&K)
 Do not &ask again	다시 묻지 않기(&A)
 A save does not ask about missing start locations. To ask again: Program options > Saving maps.	저장할 때 없는 시작 위치를 묻지 않습니다. 다시 묻게 하려면: 프로그램 옵션 > 맵 저장.
 D&rag to move objects	끌어서 개체 이동(&R)
-A drag moves units, doodads, sprites and locations	끌면 유닛, 두대드, 스프라이트, 로케이션이 이동합니다
-A drag does not move units, doodads, sprites or locations	끌어도 유닛, 두대드, 스프라이트, 로케이션이 이동하지 않습니다
+A drag moves units, doodads, sprites and locations	끌면 유닛, 장식물, 스프라이트, 로케이션이 이동합니다
+A drag does not move units, doodads, sprites or locations	끌어도 유닛, 장식물, 스프라이트, 로케이션이 이동하지 않습니다
 A drag does not move objects. To move them: Options > Drag to move objects.	끌어도 개체가 이동하지 않습니다. 이동하려면: 옵션 > 끌어서 개체 이동.
 Painting terrain	지형 칠하기
 Detailed tiles	세부 타일
@@ -3219,7 +3219,7 @@ More	더 보기
 Hide advanced values	고급 값 숨기기
 Show advanced values	고급 값 보기
 Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	세부 타일: 칠할 때 세부 타일을 놓는 빈도, 0~100%. 스타크래프트: 5%.
-Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	유닛, 두대드, 스프라이트는 맵에 남습니다: 레이어의 지형만 맵 밖으로 나갑니다
+Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	유닛, 장식물, 스프라이트는 맵에 남습니다: 레이어의 지형만 맵 밖으로 나갑니다
 &Hide what is outside of the map	맵 밖에 있는 것 숨기기(&H)
 Layer settings	레이어 설정
 Layers: what is outside of the map is hidden	레이어: 맵 밖에 있는 것이 숨겨졌습니다
@@ -3228,13 +3228,13 @@ Map layers	맵 레이어
 &Map layers	맵 레이어(&M)
 Move layer	레이어 이동
 Search terrains	지형 검색
-Search doodads	두대드 검색
+Search doodads	장식물 검색
 Search locations	로케이션 검색
 Search sprites	스프라이트 검색
 Search layers	레이어 검색
 Search tiles	타일 검색
 Search custom terrain	사용자 지형 검색
-Search tiles by their group number, terrain or doodad	그룹 번호, 지형, 두대드로 타일 검색
+Search tiles by their group number, terrain or doodad	그룹 번호, 지형, 장식물로 타일 검색
 StarDraft Discord server	StarDraft 디스코드 서버
 Only	만
 Edit unit type in Data	데이터에서 유닛 유형 편집
@@ -3415,7 +3415,7 @@ Nothing more to search	더 검색할 것이 없음
 %.0f MB	%.0f MB
 Copy as te&xt	텍스트로 복사(&X)
 Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.	선택한 지형을 텍스트로 복사했습니다. 지형 모드에서 Ctrl+V를 누르면 브러시가 됩니다.
-A doodad is on this tile. Doodad tiles have no variations.	이 타일에 두대드가 있습니다. 두대드 타일에는 변형이 없습니다.
+A doodad is on this tile. Doodad tiles have no variations.	이 타일에 장식물이 있습니다. 장식물 타일에는 변형이 없습니다.
 This tile has no such variation	이 타일에는 그런 변형이 없습니다
 The tile uses variation %d of %d already	타일이 이미 변형 %d/%d을(를) 사용합니다
 Variation %d of %d on the tile (Ctrl+Z undoes it)	타일에 변형 %d/%d 적용 (Ctrl+Z로 취소)
@@ -4141,11 +4141,11 @@ Lakes: about 5% of the map	호수: 맵의 약 5%
 Water along the map's edge: about 12% of the map	맵 가장자리의 물: 맵의 약 12%
 Few	적게
 Many	많이
-No doodads	두대드 없음
-About 0.5 doodads for each 100 tiles	100타일당 두대드 약 0.5개
-About 1 doodad for each 100 tiles, as most ladder maps	100타일당 두대드 약 1개, 대부분의 래더 맵과 같음
-About 2 doodads for each 100 tiles	100타일당 두대드 약 2개
-Doodads go on the map that Create makes, not on the preview	두대드는 만들기로 생성되는 맵에만 놓이며 미리 보기에는 없습니다
+No doodads	장식물 없음
+About 0.5 doodads for each 100 tiles	100타일당 장식물 약 0.5개
+About 1 doodad for each 100 tiles, as most ladder maps	100타일당 장식물 약 1개, 대부분의 래더 맵과 같음
+About 2 doodads for each 100 tiles	100타일당 장식물 약 2개
+Doodads go on the map that Create makes, not on the preview	장식물은 만들기로 생성되는 맵에만 놓이며 미리 보기에는 없습니다
 Generate again	다시 생성
 Forward	앞으로
 Copy the seed code: the seed and the pins	시드 코드 복사: 시드와 고정 항목
@@ -4177,7 +4177,7 @@ Terrain mix	지형 비율
 Rest	나머지
 The ground, the high ground and the water	지면, 고지대, 물
 Close page	페이지 닫기
-Make this map in a tab of its own, with its doodads	두대드를 포함해 이 맵을 새 탭에 만듭니다
+Make this map in a tab of its own, with its doodads	장식물을 포함해 이 맵을 새 탭에 만듭니다
 Rush	러시
 Natural	앞마당
 bases	기지
@@ -4580,3 +4580,28 @@ can crash the game or break the unit	게임이 강제 종료되거나 유닛이 
 Si&ght height (per tile)	시야 높이(타일 단위)(&G)
 Sight height	시야 높이
 Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	지형 속성: 타일별 시야 높이: 낮은 지형(파랑), 중간 지형(노랑), 높은 지형(빨강), 시야 차단(자홍)
+Placement	배치
+Blocks view	시야 차단
+Provides cover	엄폐 제공
+Overlay	오버레이
+Overlay is a unit	오버레이가 유닛
+Largest size	최대 크기
+Where	위치
+Edge distance	가장자리 거리
+Spacing	간격
+Clear round starts	시작 위치 주변 비우기
+Clear round resources	자원 주변 비우기
+Any	모두
+Walkable	이동 가능
+Partly walkable	일부 이동 가능
+Not walkable	이동 불가
+Blocks walking (partly or not walkable)	이동 차단 (일부 또는 이동 불가)
+Never	제외
+No limit	제한 없음
+Near the edges of walkable ground	이동 가능 지형 가장자리 근처
+Away from the edges	가장자리에서 멀리
+Only on unwalkable ground	이동 불가 지형에만
+Same seed each time	매번 같은 시드
+ doodads pass the filter	개의 장식물이 필터를 통과
+Decorate	꾸미기
+No doodad passes the Decorate filters (Tools > Decorate terrain > Options)	꾸미기 필터를 통과하는 장식물이 없음 (도구 > 지형 꾸미기 > 옵션)

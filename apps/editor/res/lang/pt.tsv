@@ -4552,3 +4552,28 @@ can crash the game or break the unit	pode travar o jogo ou quebrar a unidade
 Si&ght height (per tile)	Altura de &visão (por bloco)
 Sight height	Altura de visão
 Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Propriedades do terreno: altura de visão de cada bloco: baixo (azul), médio (amarelo), alto (vermelho), bloqueia a visão (magenta)
+Placement	Posicionamento
+Blocks view	Bloqueia a visão
+Provides cover	Dá cobertura
+Overlay	Sobreposição
+Overlay is a unit	A sobreposição é uma unidade
+Largest size	Tamanho máximo
+Where	Onde
+Edge distance	Distância da borda
+Spacing	Espaçamento
+Clear round starts	Livre ao redor de inícios
+Clear round resources	Livre ao redor de recursos
+Any	Qualquer
+Walkable	Andável
+Partly walkable	Parcialmente andável
+Not walkable	Não andável
+Blocks walking (partly or not walkable)	Bloqueia a passagem (parcial ou não andável)
+Never	Nunca
+No limit	Sem limite
+Near the edges of walkable ground	Perto das bordas do chão andável
+Away from the edges	Longe das bordas
+Only on unwalkable ground	Só em chão não andável
+Same seed each time	Mesma semente sempre
+ doodads pass the filter	 adornos passam no filtro
+Decorate	Decorar
+No doodad passes the Decorate filters (Tools > Decorate terrain > Options)	Nenhum adorno passa nos filtros de Decorar (Ferramentas > Decorar terreno > Opções)

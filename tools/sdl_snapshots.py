@@ -397,6 +397,10 @@ CASES += [
     # Tools > Place map revealers (the players' dialog, as it is shown), then the revealers placed for All players
     # (they show on the map), then View > Layers > Map revealers: the layer is hidden and the revealers are not drawn.
     ("map-dialog-revealers", ["--dialog", "revealers"], "map"),
+    # Tools > Decorate terrain > Options (the default options: every doodad passes the filter), then the dialog run
+    # from its command: Enter presses Decorate, and the doodads show on the map.
+    ("map-dialog-decorate", ["--dialog", "decorate"], "map"),
+    ("map-decorate-options", ["--script", "{script:decorateOptions}"], "map"),
     ("map-revealers-place", ["--script", "{script:revealers}"], "map"),
     ("map-terrain-brush-sizes", ["--script", "{script:brushsizes}"], "map"),
     # Terrain is edited on the map only: off the map a Terrain tool's cursor is No, and a press there changes nothing
@@ -1746,6 +1750,9 @@ key Ctrl+Z
     # The Units list in index order: the first unit (row 0, selected) dragged to the place before row 4 (dialog pixels).
     "unitsdrag": """command view.unitsList
 drag 100,88-100,150
+""",
+    "decorateOptions": """command edit.decorate.options
+key Enter
 """,
     "revealersHidden": """command edit.revealers.place
 key Enter
@@ -5362,6 +5369,8 @@ def check_terrain_off_map(output):
 CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fog from" in o and "Fog of war: Player 3. Added fog to" in o
           else "Erase fog and Paint fog did not remove and add fog for Player 3",
           "map-revealers-place": lambda o: None if "command edit.revealers.place: ran (yes)" in o else "the place command did not run",
+          "map-decorate-options": lambda o: None if re.search(r"Placed [1-9]\d* doodads where they fit the terrain", o)
+          else "Decorate from its options placed no doodads",
           "map-creep": lambda o: ("no creep tiles under the Hatchery" if not re.search(r"creep: a Hatchery placed .*; (\d+) creep tiles.* \(yes\)", o)
                                   else None if re.search(r"creep: [1-9]\d* edge sprites in the scene, \d+ tiles with an edge.* \(yes\)", o)
                                   else "the creep edges are not one on each tile next to creep"),

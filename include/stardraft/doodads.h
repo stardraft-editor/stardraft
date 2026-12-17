@@ -73,6 +73,32 @@ private:
     static constexpr uint32_t kNone = ~0u;
 };
 
+// The flags of a doodad's own tiles (the cells where it has a megatile), for Decorate's filters (roadmap R37).
+struct DoodadTraits {
+    // Walking: every minitile of its tiles is walkable (VF4 0x1), some are, or none is.
+    enum Walk : uint8_t { WalkAll = 1, WalkPart = 2, WalkNone = 4 };
+    uint8_t walk = WalkAll;
+    bool buildable = false;   // no tile group of it has the unbuildable flag (CV5 0x80)
+    bool blocksView = false;  // a minitile blocks the line of sight (VF4 0x8)
+    bool cover = false;       // a tile group of it provides cover (CV5 0x10)
+    bool overlay = false;     // it has an overlay (a sprite or a unit)
+    bool overlayUnit = false; // its overlay is a unit (Installation: the doors and the traps)
+};
+DoodadTraits doodadTraits(const DoodadType& type, const Tileset& tileset);
+
+// Decorate's doodad filter. A flag's choice: Any (the flag does not matter), Only (the doodad has it), Never (it does not).
+enum class TraitWant : uint8_t { Any, Only, Never };
+struct DoodadFilter {
+    uint8_t walk = DoodadTraits::WalkAll | DoodadTraits::WalkPart | DoodadTraits::WalkNone;  // the Walk kinds that pass
+    TraitWant buildable = TraitWant::Any, blocksView = TraitWant::Any, cover = TraitWant::Any;
+    TraitWant overlay = TraitWant::Any, overlayUnit = TraitWant::Any;
+    int maxWidth = 0, maxHeight = 0;  // tiles; 0: no limit
+};
+bool doodadPasses(const DoodadType& type, const DoodadTraits& traits, const DoodadFilter& filter);
+// The doodads of `from` that pass `filter` (the order of `from`).
+std::vector<uint16_t> filterDoodads(const DoodadTypes& types, const Tileset& tileset, const std::vector<uint16_t>& from,
+                                    const DoodadFilter& filter);
+
 // DD2 entry (8 bytes).
 struct Doodad {
     uint16_t id = 0, x = 0, y = 0;  // center, pixels

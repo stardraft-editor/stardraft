@@ -4552,3 +4552,28 @@ can crash the game or break the unit	kann das Spiel abstürzen lassen oder die E
 Si&ght height (per tile)	&Sichthöhe (pro Feld)
 Sight height	Sichthöhe
 Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Geländeeigenschaften: Sichthöhe jedes Felds: niedrig (blau), mittel (gelb), hoch (rot), blockiert Sicht (magenta)
+Placement	Platzierung
+Blocks view	Blockiert Sicht
+Provides cover	Bietet Deckung
+Overlay	Overlay
+Overlay is a unit	Overlay ist eine Einheit
+Largest size	Größte Größe
+Where	Wo
+Edge distance	Randabstand
+Spacing	Abstand
+Clear round starts	Frei um Startpunkte
+Clear round resources	Frei um Ressourcen
+Any	Beliebig
+Walkable	Begehbar
+Partly walkable	Teilweise begehbar
+Not walkable	Nicht begehbar
+Blocks walking (partly or not walkable)	Blockiert Laufen (teilweise oder nicht begehbar)
+Never	Nie
+No limit	Keine Grenze
+Near the edges of walkable ground	Nahe den Rändern begehbaren Bodens
+Away from the edges	Fern von den Rändern
+Only on unwalkable ground	Nur auf nicht begehbarem Boden
+Same seed each time	Jedes Mal derselbe Seed
+ doodads pass the filter	 Doodads passen den Filter
+Decorate	Dekorieren
+No doodad passes the Decorate filters (Tools > Decorate terrain > Options)	Kein Doodad passt die Dekorieren-Filter (Werkzeuge > Gelände dekorieren > Optionen)

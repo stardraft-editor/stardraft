@@ -58,6 +58,58 @@ std::vector<uint16_t> decorateDoodads(const Editor& ed) {
     return ids;
 }
 
+// Decorate's doodad filter (the GUI's Tools > Decorate terrain > Options): `filter` {walk: a list of "all", "part" and
+// "none" (the walkable minitiles of the doodad's tiles); buildable, blocks_view, cover, overlay, overlay_unit: "any",
+// "only" or "never"; max_size: tiles (0: no limit)}.
+DoodadFilter decorateFilter(const Json& op) {
+    DoodadFilter f;
+    const Json* j = op.get("filter");
+    if (!j) return f;
+    if (j->type != Json::Type::Object) fail("\"filter\" must be an object");
+    if (const Json* w = j->get("walk")) {
+        if (w->type != Json::Type::Array) fail("\"filter.walk\" must be a list of \"all\", \"part\" and \"none\"");
+        f.walk = 0;
+        for (const Json& v : w->items) {
+            const std::string s = lower(v.type == Json::Type::String ? v.s : std::string());
+            if (s == "all") f.walk |= DoodadTraits::WalkAll;
+            else if (s == "part") f.walk |= DoodadTraits::WalkPart;
+            else if (s == "none") f.walk |= DoodadTraits::WalkNone;
+            else fail("\"filter.walk\": each item is \"all\", \"part\" or \"none\"");
+        }
+    }
+    auto want = [&](const char* k, TraitWant& t) {
+        const std::string s = lower(j->str(k, "any"));
+        if (s == "any") t = TraitWant::Any;
+        else if (s == "only") t = TraitWant::Only;
+        else if (s == "never") t = TraitWant::Never;
+        else fail(std::string("\"filter.") + k + "\" must be any, only or never");
+    };
+    want("buildable", f.buildable), want("blocks_view", f.blocksView), want("cover", f.cover);
+    want("overlay", f.overlay), want("overlay_unit", f.overlayUnit);
+    const double size = num(*j, "max_size", 0);
+    if (!(size >= 0 && size <= 64)) fail("\"filter.max_size\" must be 0-64 tiles");
+    f.maxWidth = f.maxHeight = int(size);
+    return f;
+}
+
+// Decorate's placement: `where` (anywhere, near-edges, away-from-edges, unwalkable), `edge_tiles` (1-16, default 2),
+// `clear_starts` and `clear_resources` (tiles kept clear round each start location and resource, 0-16).
+DecorateOptions decorateOptions(const Json& op, int spacing, uint32_t seed) {
+    DecorateOptions o;
+    o.spacingTiles = spacing, o.seed = seed;
+    if (op.get("where") && !decorateWhereFromName(lower(op.str("where", "")), o.where))
+        fail("\"where\" must be anywhere, near-edges, away-from-edges or unwalkable");
+    auto tiles = [&](const char* k, int lo, int def) {
+        const double v = num(op, k, def);
+        if (!(v >= lo && v <= 16)) fail(std::string("\"") + k + "\" must be " + std::to_string(lo) + "-16 tiles");
+        return int(v);
+    };
+    o.edgeTiles = tiles("edge_tiles", 1, 2);
+    o.clearStarts = tiles("clear_starts", 0, 0);
+    o.clearResources = tiles("clear_resources", 0, 0);
+    return o;
+}
+
 // A text field: it must be given and be text. (An empty text is a value only when it is written as "".)
 std::string textOf(const Json& op, const char* k) {
     const Json& v = need(op, k);
@@ -479,10 +531,13 @@ std::optional<Json> applyMoreOp(Editor& ed, const std::string& name, const Json&
     }
     if (name == "decorate") {
         // Doodads where they fit the terrain, over the area (default: the map), with the given doodads (default: the palette's).
-        const std::vector<uint16_t> ids = op.get("doodads") ? doodadIds(ed, op, "doodads") : decorateDoodads(ed);
+        // `filter` and `where` (decorateFilter, decorateOptions): the GUI's options.
+        const std::vector<uint16_t> all = op.get("doodads") ? doodadIds(ed, op, "doodads") : decorateDoodads(ed);
+        const std::vector<uint16_t> ids = filterDoodads(ed.doodadTypes(), ed.tileset(), all, decorateFilter(op));
+        if (ids.empty()) fail("no doodad passes \"filter\"");
         const Rect a = op.get("area") ? area(op, "area").normalized() : Rect{0, 0, ed.width() * 32, ed.height() * 32};
-        const int n = ed.decorate(ids, a, decorateSpacing(op), uint32_t(num(op, "seed", 1)), decorateAvoid(ed, op));
-        return r.add("placed", n).add("units_removed", ed.takeUnitsRemovedByTerrain()).add("doodads_removed", ed.takeDoodadsRemovedByTerrain());
+        const int n = ed.decorate(ids, a, decorateOptions(op, decorateSpacing(op), uint32_t(num(op, "seed", 1))), decorateAvoid(ed, op));
+        return r.add("placed", n).add("doodads", int(ids.size())).add("units_removed", ed.takeUnitsRemovedByTerrain()).add("doodads_removed", ed.takeDoodadsRemovedByTerrain());
     }
     if (name == "spray_units") {
         const std::vector<uint16_t> types = idList(ed, op, "types");

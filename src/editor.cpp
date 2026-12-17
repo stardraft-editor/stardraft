@@ -4685,7 +4685,29 @@ bool Editor::copyTerrain(const Chk& from, std::string& error) {
     return true;
 }
 
+const char* decorateWhereName(DecorateWhere w) {
+    switch (w) {
+        case DecorateWhere::NearEdges: return "near-edges";
+        case DecorateWhere::AwayFromEdges: return "away-from-edges";
+        case DecorateWhere::Unwalkable: return "unwalkable";
+        default: return "anywhere";
+    }
+}
+bool decorateWhereFromName(const std::string& name, DecorateWhere& w) {
+    for (DecorateWhere v : {DecorateWhere::Anywhere, DecorateWhere::NearEdges, DecorateWhere::AwayFromEdges, DecorateWhere::Unwalkable})
+        if (name == decorateWhereName(v)) return w = v, true;
+    return false;
+}
+
 int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid, int tryCount) {
+    DecorateOptions o;
+    o.spacingTiles = spacingTiles, o.seed = seed, o.tries = tryCount;
+    return decorate(ids, area, o, avoid);
+}
+
+int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, const DecorateOptions& opt, const std::vector<Rect>& avoid) {
+    const int spacingTiles = opt.spacingTiles, tryCount = opt.tries;
+    const uint32_t seed = opt.seed;
     if (ids.empty() || spacingTiles < 1) return 0;
     area.left = std::max(0, area.left), area.top = std::max(0, area.top);
     area.right = std::min(int(width_) * 32, area.right), area.bottom = std::min(int(height_) * 32, area.bottom);
@@ -4709,7 +4731,10 @@ int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTil
         return false;
     };
     for (const Unit& u : units_) {
-        const int hx = u.type == 214 ? 64 : 32, hy = u.type == 214 ? 48 : 32;
+        // (the options' clear tiles: round each start location, round each resource)
+        const bool resource = u.type < types_.size() && types_[u.type].editorGroup == "Resources";
+        const int extra = 32 * std::max(0, u.type == 214 ? opt.clearStarts : resource ? opt.clearResources : 0);
+        const int hx = (u.type == 214 ? 64 : 32) + extra, hy = (u.type == 214 ? 48 : 32) + extra;
         mark(blocked, (u.x - hx) / 32, (u.y - hy) / 32, (u.x + hx + 31) / 32, (u.y + hy + 31) / 32);
     }
     for (const Rect& r : avoid) mark(blocked, r.left / 32, r.top / 32, (r.right + 31) / 32, (r.bottom + 31) / 32);
@@ -4725,27 +4750,101 @@ int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTil
     for (const Doodad& d : doodads_) markDoodad(d);
     const auto terrains = tileGroupTerrains(tileset_);
     const TerrainLayer under = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");  // (placeDoodad does not change TILE)
-    // A cell of the area at a time: a random place in it, and up to four doodads tried there; one that fits its tiles
-    // (dddata.bin) and overlaps no doodad stays.
+    // The placement (DecorateWhere): each tile's walkability (MTXM before Decorate) and its distance in tiles (8 ways)
+    // to the nearest edge tile (a tile with a 4-way neighbor of the other walkability).
+    const DecorateWhere where = opt.where;
+    std::vector<uint8_t> walk;
+    std::vector<int> edgeDist;
+    if (where != DecorateWhere::Anywhere) {
+        const TerrainLayer mtxm = readTerrain(chk_, "MTXM");
+        walk.assign(size_t(w) * h, 0);
+        for (int i = 0; i < w * h && size_t(i) < mtxm.tiles.size(); ++i) {
+            const int m = tileset_.megatileFor(mtxm.tiles[size_t(i)]);
+            int n = 0;
+            if (m >= 0 && size_t(m) < tileset_.minitileFlags.size())
+                for (uint16_t f : tileset_.minitileFlags[size_t(m)]) n += (f & Tileset::kWalkable) ? 1 : 0;
+            walk[size_t(i)] = n >= 8 ? 1 : 0;
+        }
+        edgeDist.assign(size_t(w) * h, INT_MAX);
+        std::vector<int> queue;
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                const uint8_t v = walk[size_t(y) * w + x];
+                const bool edge = (x > 0 && walk[size_t(y) * w + x - 1] != v) || (x + 1 < w && walk[size_t(y) * w + x + 1] != v) ||
+                                  (y > 0 && walk[size_t(y - 1) * w + x] != v) || (y + 1 < h && walk[size_t(y + 1) * w + x] != v);
+                if (edge) edgeDist[size_t(y) * w + x] = 0, queue.push_back(y * w + x);
+            }
+        for (size_t q = 0; q < queue.size(); ++q) {
+            const int x = queue[q] % w, y = queue[q] / w, d = edgeDist[size_t(queue[q])] + 1;
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const int nx = x + dx, ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h || edgeDist[size_t(ny) * w + nx] <= d) continue;
+                    edgeDist[size_t(ny) * w + nx] = d;
+                    queue.push_back(ny * w + nx);
+                }
+        }
+    }
+    const int edgeTiles = std::max(0, opt.edgeTiles);
+    // A place's score for the placement (lower is better), or -1 when the placement refuses it: tiles [tx, tx + tw) x
+    // [ty, ty + th).
+    auto score = [&](int tx, int ty, int tw, int th) -> int {
+        if (where == DecorateWhere::Anywhere) return 0;
+        int lo = INT_MAX, allWalk = 1, anyWalk = 0;
+        for (int y = std::max(0, ty); y < std::min(h, ty + th); ++y)
+            for (int x = std::max(0, tx); x < std::min(w, tx + tw); ++x) {
+                const size_t k = size_t(y) * w + x;
+                lo = std::min(lo, edgeDist[k]);
+                allWalk &= walk[k], anyWalk |= walk[k];
+            }
+        if (lo == INT_MAX) lo = 1 << 20;  // (no edge on the map: every place is far from one)
+        switch (where) {
+            case DecorateWhere::NearEdges: return lo <= edgeTiles ? lo : -1;
+            case DecorateWhere::AwayFromEdges: return allWalk && lo >= edgeTiles ? (1 << 21) - lo : -1;
+            case DecorateWhere::Unwalkable: return anyWalk ? -1 : 0;
+            default: return 0;
+        }
+    };
+    const int samples = where == DecorateWhere::Anywhere ? 1 : std::max(1, opt.samples);
+    // A cell of the area at a time: random places in it (one; `samples` with a placement), and up to `tries` doodads
+    // tried there; for each doodad, the places in the order of their score (DecorateWhere): the first one that fits its
+    // tiles (dddata.bin) and overlaps no doodad stays.
+    std::vector<std::pair<int, int>> spots;
+    std::vector<std::pair<int, std::pair<int, int>>> ranked;  // {score, tile origin}
     for (int cy = area.top; cy < area.bottom; cy += cell)
         for (int cx = area.left; cx < area.right; cx += cell) {
-            const int x = cx + int(rng() % uint32_t(std::max(1, std::min(cell, area.right - cx))));
-            const int y = cy + int(rng() % uint32_t(std::max(1, std::min(cell, area.bottom - cy))));
-            for (int tries = 0; tries < std::max(1, tryCount); ++tries) {
+            spots.clear();
+            for (int s = 0; s < samples; ++s) {
+                const int x = cx + int(rng() % uint32_t(std::max(1, std::min(cell, area.right - cx))));
+                const int y = cy + int(rng() % uint32_t(std::max(1, std::min(cell, area.bottom - cy))));
+                spots.push_back({x, y});
+            }
+            bool done = false;
+            for (int tries = 0; !done && tries < std::max(1, tryCount); ++tries) {
                 const DoodadType* t = doodadTypes_.find(ids[rng() % ids.size()]);
                 if (!t) continue;
-                int tx, ty;
-                doodadOrigin(*t, x, y, tx, ty);
-                if (any(blocked, tx, ty, tx + t->width, ty + t->height)) continue;
-                if (!doodadFits(chk_, *t, tx, ty, true) || !doodadScatterFits(*t, tx, ty, terrains, under)) continue;
-                if (any(busy, tx, ty, tx + t->width, ty + t->height) && doodadOverlaps(*t, tx, ty)) continue;
-                if (stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, 0, true)) {
-                    Doodad d;  // (as placeDoodad wrote it: the map is read again once, at the end)
-                    d.id = t->id, d.x = uint16_t(tx * 32 + t->width * 16), d.y = uint16_t(ty * 32 + t->height * 16), d.owner = 0;
-                    doodads_.push_back(d);
-                    markDoodad(d);
-                    ++placed;
-                    break;
+                ranked.clear();
+                for (const auto& [x, y] : spots) {
+                    int tx, ty;
+                    doodadOrigin(*t, x, y, tx, ty);
+                    if (any(blocked, tx, ty, tx + t->width, ty + t->height)) continue;
+                    const int sc = score(tx, ty, t->width, t->height);
+                    if (sc >= 0) ranked.push_back({sc, {tx, ty}});
+                }
+                std::stable_sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+                for (const auto& place : ranked) {
+                    const auto [tx, ty] = place.second;
+                    if (!doodadFits(chk_, *t, tx, ty, true) || !doodadScatterFits(*t, tx, ty, terrains, under)) continue;
+                    if (any(busy, tx, ty, tx + t->width, ty + t->height) && doodadOverlaps(*t, tx, ty)) continue;
+                    if (stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, 0, true)) {
+                        Doodad d;  // (as placeDoodad wrote it: the map is read again once, at the end)
+                        d.id = t->id, d.x = uint16_t(tx * 32 + t->width * 16), d.y = uint16_t(ty * 32 + t->height * 16), d.owner = 0;
+                        doodads_.push_back(d);
+                        markDoodad(d);
+                        ++placed;
+                        done = true;
+                        break;
+                    }
                 }
             }
         }

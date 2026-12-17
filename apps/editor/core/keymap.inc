@@ -198,6 +198,7 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"view.data.entry", kAll, {"Ctrl+K, L"}}, {"view.triggers.codePane", kAll, {"Ctrl+K, X"}},
     {"tools.checkMap", kAll, {"Ctrl+Shift+K, C"}}, {"scen.checkPathing", kAll, {"Ctrl+Shift+K, H"}},
     {"edit.decorate.few", kAll, {"Ctrl+Shift+K, 1"}}, {"edit.decorate.some", kAll, {"Ctrl+Shift+K, 2"}}, {"edit.decorate.many", kAll, {"Ctrl+Shift+K, 3"}},
+    {"edit.decorate.options", kAll, {"Ctrl+Shift+K, 4"}},
     {"edit.revealers.place", kAll, {"Ctrl+Shift+K, R"}}, {"edit.revealers.removeAll", kAll, {"Ctrl+Shift+K, E"}},
     {"edit.cmbw.repairIsom", kAll, {"Ctrl+Shift+K, Y"}}, {"scen.cmbw.checkComments", kAll, {"Ctrl+Shift+K, K"}},
     {"options.units.snap", kAll, {"Ctrl+J, 1"}}, {"options.units.snapBuildings", kAll, {"Ctrl+J, B"}}, {"options.units.placeFits", kAll, {"Ctrl+J, F"}},

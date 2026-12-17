@@ -163,6 +163,8 @@ MenuModel buildMenuModel() {
         tools.push_back(menuSeparator());
         MenuModel decorate;
         menuCommands(decorate, "Edit/Decorate");
+        decorate.push_back(menuSeparator());
+        menuCommand(decorate, "edit.decorate.options");
         tools.push_back(menuPopup(L"&Decorate terrain", decorate));
         tools.push_back(menuSeparator());  // the map revealers (Discord feedback #125)
         menuCommand(tools, "edit.revealers.place");

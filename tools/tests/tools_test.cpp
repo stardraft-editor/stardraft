@@ -2,8 +2,10 @@
 //
 // usage: tools_test <install dir> <badlands map (.scm/.scx)> <scratch dir>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <set>
 
@@ -296,6 +298,130 @@ int main(int argc, char** argv) {
         }
         check(mirrored, "2.4 4-way symmetric placement creates 4 mirrored units");
     }
+    // Decorate's options (roadmap R37: Tools > Decorate terrain > Options): the doodad filter by the flags of their tiles,
+    // the placement by the edges of walkable ground, the tiles kept clear round a start location.
+    {
+        auto lake = [&](Editor& e) {
+            e.newMap(64, 64, 0, Dirt, err);
+            e.paintBrush(1024, 1024, Water, Brush{Brush::Circle, 6});
+            e.paintBrush(1024, 1024, HighDirt, Brush{Brush::Circle, 2});
+        };
+        Editor ed(data);
+        lake(ed);
+        std::vector<uint16_t> all;
+        for (const DoodadType& t : ed.doodadTypes().all())
+            if (t.inPalette && t.needsTiles()) all.push_back(t.id);
+        DoodadFilter f;
+        size_t parts = 0;
+        bool walkRight = true;
+        for (uint8_t w : {uint8_t(DoodadTraits::WalkAll), uint8_t(DoodadTraits::WalkPart), uint8_t(DoodadTraits::WalkNone)}) {
+            f.walk = w;
+            const std::vector<uint16_t> ids = filterDoodads(ed.doodadTypes(), ed.tileset(), all, f);
+            parts += ids.size();
+            for (uint16_t id : ids) walkRight &= doodadTraits(*ed.doodadTypes().find(id), ed.tileset()).walk == w;
+        }
+        std::printf("      %zu doodads of the palette with tiles; walk filter parts sum to %zu\n", all.size(), parts);
+        check(!all.empty() && parts == all.size() && walkRight, "decorate filter: the walk kinds split the doodads");
+        f = DoodadFilter{};
+        f.buildable = TraitWant::Only;
+        const size_t buildable = filterDoodads(ed.doodadTypes(), ed.tileset(), all, f).size();
+        f.buildable = TraitWant::Never;
+        const size_t unbuildable = filterDoodads(ed.doodadTypes(), ed.tileset(), all, f).size();
+        f = DoodadFilter{};
+        f.maxWidth = f.maxHeight = 2;
+        bool small = true;
+        for (uint16_t id : filterDoodads(ed.doodadTypes(), ed.tileset(), all, f)) small &= ed.doodadTypes().find(id)->width <= 2 && ed.doodadTypes().find(id)->height <= 2;
+        std::printf("      buildable %zu, unbuildable %zu\n", buildable, unbuildable);
+        check(buildable + unbuildable == all.size() && small, "decorate filter: Only and Never split the doodads; the size limit holds");
+
+        // The old call (map_gen's) and the options' Anywhere give the same doodads.
+        Editor a(data), b(data);
+        lake(a), lake(b);
+        DecorateOptions o;
+        o.spacingTiles = 4, o.seed = 7;
+        const int na = a.decorate(all, Rect{0, 0, 2048, 2048}, 4, 7), nb = b.decorate(all, Rect{0, 0, 2048, 2048}, o);
+        bool same = na == nb && a.doodads().size() == b.doodads().size();
+        for (size_t i = 0; same && i < a.doodads().size(); ++i) same = a.doodads()[i].id == b.doodads()[i].id && a.doodads()[i].x == b.doodads()[i].x && a.doodads()[i].y == b.doodads()[i].y;
+        check(na > 0 && same, "decorate: Anywhere places as the call without options");
+
+        // Each tile's walkability before Decorate (8 or more walkable minitiles) and its distance to an edge tile.
+        auto edgeDistances = [](const Editor& e, std::vector<uint8_t>& walk) {
+            const int w = e.width(), h = e.height();
+            walk.assign(size_t(w) * h, 0);
+            for (int i = 0; i < w * h; ++i) {
+                const int m = e.tileset().megatileFor(e.terrain().tiles[size_t(i)]);
+                int n = 0;
+                if (m >= 0 && size_t(m) < e.tileset().minitileFlags.size())
+                    for (uint16_t fl : e.tileset().minitileFlags[size_t(m)]) n += fl & Tileset::kWalkable ? 1 : 0;
+                walk[size_t(i)] = n >= 8;
+            }
+            std::vector<std::pair<int, int>> edges;
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) {
+                    const uint8_t v = walk[size_t(y) * w + x];
+                    if ((x > 0 && walk[size_t(y) * w + x - 1] != v) || (x + 1 < w && walk[size_t(y) * w + x + 1] != v) ||
+                        (y > 0 && walk[size_t(y - 1) * w + x] != v) || (y + 1 < h && walk[size_t(y + 1) * w + x] != v))
+                        edges.push_back({x, y});
+                }
+            std::vector<int> d(size_t(w) * h, 1 << 20);
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x)
+                    for (const auto& [ex, ey] : edges) d[size_t(y) * w + x] = std::min(d[size_t(y) * w + x], std::max(std::abs(ex - x), std::abs(ey - y)));
+            return d;
+        };
+        // The doodads that Decorate added (from `from` on): each one's nearest edge, and whether all its tiles are walkable / unwalkable.
+        auto placedOk = [&](Editor& e, DecorateWhere where, int tiles, const std::vector<uint8_t>& walk, const std::vector<int>& d, size_t from) {
+            bool ok = true;
+            for (size_t i = from; i < e.doodads().size(); ++i) {
+                const DoodadType* t = e.doodadTypes().find(e.doodads()[i].id);
+                const auto [tx, ty] = doodadTileOrigin(e.doodads()[i], t->width, t->height);
+                int lo = 1 << 20;
+                bool allWalk = true, anyWalk = false;
+                for (int y = ty; y < ty + t->height; ++y)
+                    for (int x = tx; x < tx + t->width; ++x) {
+                        lo = std::min(lo, d[size_t(y) * e.width() + x]);
+                        allWalk &= walk[size_t(y) * e.width() + x] != 0, anyWalk |= walk[size_t(y) * e.width() + x] != 0;
+                    }
+                if (where == DecorateWhere::NearEdges) ok &= lo <= tiles;
+                if (where == DecorateWhere::AwayFromEdges) ok &= allWalk && lo >= tiles;
+                if (where == DecorateWhere::Unwalkable) ok &= !anyWalk;
+            }
+            return ok;
+        };
+        for (DecorateWhere where : {DecorateWhere::NearEdges, DecorateWhere::AwayFromEdges, DecorateWhere::Unwalkable}) {
+            Editor e(data);
+            lake(e);
+            std::vector<uint8_t> walk;
+            const std::vector<int> d = edgeDistances(e, walk);
+            DecorateOptions p;
+            p.spacingTiles = 3, p.seed = 11, p.where = where, p.edgeTiles = where == DecorateWhere::AwayFromEdges ? 4 : 1;
+            const size_t before = e.doodads().size();
+            const int n = e.decorate(all, Rect{0, 0, 2048, 2048}, p);
+            std::printf("      %s: %d doodads\n", decorateWhereName(where), n);
+            const std::string what = std::string("decorate ") + decorateWhereName(where) + ": every doodad obeys the placement";
+            check((where == DecorateWhere::Unwalkable || n > 0) && placedOk(e, where, p.edgeTiles, walk, d, before), what.c_str());
+        }
+
+        // A start location with 5 tiles kept clear: no doodad within 64 + 160 px (x) and 48 + 160 px (y) of it.
+        {
+            Editor e(data);
+            e.newMap(64, 64, 0, Dirt, err);
+            e.placeUnit(*e.unitTypes().findByName("Start Location"), 0, 1024, 1024, false);
+            DecorateOptions p;
+            p.spacingTiles = 2, p.seed = 3, p.clearStarts = 5;
+            const int n = e.decorate(all, Rect{0, 0, 2048, 2048}, p);
+            bool clear = !e.units().empty() && e.units()[0].type == 214;
+            const int sx = clear ? e.units()[0].x : 0, sy = clear ? e.units()[0].y : 0;  // (the place may snap to the grid)
+            for (const Doodad& dd : e.doodads()) {
+                const DoodadType* t = e.doodadTypes().find(dd.id);
+                const int l = dd.x - t->width * 16, r = dd.x + t->width * 16, top = dd.y - t->height * 16, bot = dd.y + t->height * 16;
+                clear &= r <= sx - 224 || l >= sx + 224 || bot <= sy - 208 || top >= sy + 208;
+            }
+            std::printf("      start location at %d, %d: %d doodads round it\n", sx, sy, n);
+            check(n > 0 && clear, "decorate: the tiles round a start location stay clear");
+        }
+    }
+
     fs::path out = fs::path(argv[3]) / "tools_test.scx";
     check(ed.save(out, err), "save after all tools");
     std::printf("\n%d failures\n", failures);

@@ -9,6 +9,15 @@ bool showMapRevealersDialog(std::vector<uint8_t>& owners) {
     return gRoot && runRevealersDialog(*gRoot, owners);
 }
 
+// Tools > Decorate terrain > Options: the options' dialog over the window (core/views_decorate_dialog.inc). True with
+// the options in `s`.
+bool showDecorateDialog(DecorateSettings& s) {
+    if (!gRoot) return false;
+    AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen()) return runDecorateDialog(*gRoot, s, nullptr, nullptr, {});
+    return runDecorateDialog(*gRoot, s, &app.ed->doodadTypes(), &app.ed->tileset(), decorateBaseDoodads());
+}
+
 // The prompt (Rename location, a sound's name): OK puts the typed text into `text` and returns true.
 bool prompt(const wchar_t* title, std::wstring& text) {
     if (!gRoot) return false;
@@ -398,6 +407,7 @@ struct MapDialogShot {
     std::unique_ptr<MapImageView> image;  // mapimage: File > Export map image (core/map_image.inc)
     std::unique_ptr<MapImageProgressView> progress;  // mapimage-progress: its progress window, at part 3 of 16
     std::unique_ptr<RevealersView> revealers;        // revealers: Tools > Place map revealers
+    std::unique_ptr<DecorateView> decorate;          // decorate: Tools > Decorate terrain > Options (the default options)
     std::unique_ptr<RecolorView> recolor;            // recolor[:<line>[|stop]]: Tools > Cosmonarchy > Recolor preview (that line's values, a stop chosen)
     std::unique_ptr<ResizeView> resize;              // resize: Map properties > Crop or extend (the map's size, no offset)
     stardraft::kit::Dialog dlg;
@@ -480,6 +490,11 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
     if (name == "revealers") {
         s.revealers = std::make_unique<RevealersView>();
         s.size = revealersDialogSetup(s.dlg, *s.revealers), s.view = &s.dlg;
+        return true;
+    }
+    if (name == "decorate") {
+        s.decorate = std::make_unique<DecorateView>(DecorateSettings{}, &ed.doodadTypes(), &ed.tileset(), decorateBaseDoodads());
+        s.size = decorateDialogSetup(s.dlg, *s.decorate), s.view = &s.dlg;
         return true;
     }
     if (name == "recolor" || name.rfind("recolor:", 0) == 0) {

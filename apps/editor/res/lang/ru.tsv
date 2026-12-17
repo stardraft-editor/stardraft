@@ -4552,3 +4552,28 @@ can crash the game or break the unit	может вызвать сбой игры
 Si&ght height (per tile)	Высота &обзора (по тайлам)
 Sight height	Высота обзора
 Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Свойства местности: высота обзора каждого тайла: низина (синий), средний уровень (жёлтый), возвышенность (красный), закрывает обзор (пурпурный)
+Placement	Размещение
+Blocks view	Закрывает обзор
+Provides cover	Даёт укрытие
+Overlay	Наложение
+Overlay is a unit	Наложение — юнит
+Largest size	Наибольший размер
+Where	Где
+Edge distance	Расстояние до края
+Spacing	Шаг
+Clear round starts	Свободно у стартов
+Clear round resources	Свободно у ресурсов
+Any	Любые
+Walkable	Проходимые
+Partly walkable	Частично проходимые
+Not walkable	Непроходимые
+Blocks walking (partly or not walkable)	Мешают проходу (частично или непроходимые)
+Never	Никогда
+No limit	Без ограничения
+Near the edges of walkable ground	У краёв проходимой земли
+Away from the edges	Вдали от краёв
+Only on unwalkable ground	Только на непроходимой земле
+Same seed each time	Одно и то же зерно каждый раз
+ doodads pass the filter	 декораций проходят фильтр
+Decorate	Украсить
+No doodad passes the Decorate filters (Tools > Decorate terrain > Options)	Ни одна декорация не проходит фильтры (Инструменты > Украсить местность > Параметры)
