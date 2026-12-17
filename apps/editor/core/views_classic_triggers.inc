@@ -194,11 +194,12 @@ inline std::vector<CtMenuItem> ctEntryMenuItems(const CtEntryMenuState& s) {
 // The list's model (the Triggers page on both systems): a trigger's line, its search text and the rows a search shows.
 // `n` gives the names of the map (the page passes its own; the same text on Windows and SDL).
 
-// A trigger's line in the list: its conditions, then (dim) its actions (`actions`: the actions' line).
-inline std::wstring ctTriggerLineOf(const ClassicTrigger& t, bool actions, const ClassicNames& n) {
+// A trigger's line in the list: its conditions, then (dim) its actions (`actions`: the actions' line). It stops after
+// `limit` characters (the list shows only the start); the search takes the whole trigger.
+inline std::wstring ctTriggerLineOf(const ClassicTrigger& t, bool actions, const ClassicNames& n, size_t limit = 300) {
     std::string s;
     const int count = actions ? t.actionCount() : t.conditionCount();
-    for (int i = 0; i < count && s.size() < 300; ++i) {
+    for (int i = 0; i < count && s.size() < limit; ++i) {
         if (actions) {
             const ClassicAction& a = t.actions[size_t(i)];
             const std::vector<const ClassicBatch*> scope = ctScopeOf(t, i);
@@ -266,7 +267,7 @@ inline std::wstring ctCrigReadable(const ClassicCrig& c) {
 }
 
 inline std::wstring ctSearchTextOf(const ClassicTrigger& t, const ClassicNames& n) {
-    std::wstring s = ctTriggerLineOf(t, false, n) + L" " + ctTriggerLineOf(t, true, n);
+    std::wstring s = ctTriggerLineOf(t, false, n, SIZE_MAX) + L" " + ctTriggerLineOf(t, true, n, SIZE_MAX);
     for (int i = 0; i < t.conditionCount(); ++i)  // (a command row: its sentence too, beside its line)
         if (t.conditions[size_t(i)].crig) s += L" " + ctCrigReadable(*t.conditions[size_t(i)].crig.p);
     for (int i = 0; i < t.actionCount(); ++i)

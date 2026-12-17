@@ -71,8 +71,8 @@ Users:
   delete, copy) works on the checked triggers, else on the selected one, in the map's order.
 - TRG-21: The player filter shows the triggers that run for one group: players 1-8, all players, or forces 1-4. A new
   trigger made under a filter runs for that group.
-- TRG-22: Trigger search matches every word of the query against the trigger's sentences (units, locations and switch
-  names too) and its players, with no case.
+- TRG-22: Trigger search matches every word of the query against all the trigger's sentences (units, locations and switch
+  names too), also those past the start that the list's line shows, and its players, with no case.
 - TRG-23: A condition list holds 16 entries and an action list 64 (more with mod command rows). Add refuses when the
   list is full.
 - TRG-24: A change on the page is put into the map with Apply as one undo step (`Editor::setClassicTriggers`). Values
