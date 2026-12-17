@@ -188,7 +188,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     // Spray is not Terrain's)
     const bool terrainMode = gWorkspace == Workspace::Map && mode == Mode::Terrain;
     std::vector<const char*> order;
-    for (const char* p : {"map-objects", "map-view", "map-settings", "map-data", "briefing", "assets", "map-checks", "files", "eud-projects",
+    for (const char* p : {"map-objects", "map-view", "overlays", "map-settings", "map-data", "briefing", "assets", "map-checks", "files", "eud-projects",
                           "program-options", "symmetry-copies", "terrain-mirror", "learned-terrain", "area-measurement"})
         order.push_back(p);
     // then the other pages (the .dat pages only in the Data workspace: a field's name there; not the index: its
@@ -220,7 +220,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
             {"undo", "map-view#undo-and-redo", true},
             {"redo", "map-view#undo-and-redo", true},
             {"quick search", "map-view#quick-picker", false},
-            {"overlays", "map-view#display", true},
+            {"overlays", "overlays", true},
             {"invite people", "files#collaborative-editing", false},
             {"join a collaborative", "files#collaborative-editing", false},
             {"report feedback", "program-options#help-menu", false},
@@ -365,7 +365,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         if (is((LocationListPanel*)nullptr)) return "map-objects#locations";
         if (is((MinimapView*)nullptr)) return "map-view#minimap";
         if (is((LogPaneView*)nullptr)) return "map-view#log";
-        if (is((OverlaysPanel*)nullptr)) return "map-view#display";
+        if (is((OverlaysPanel*)nullptr)) return "overlays#display-options";
         if (is((AreaMeasureBar*)nullptr)) return "area-measurement";
         if (is((SimMiningPanelView*)nullptr) || is((SimRushPanelView*)nullptr)) return "map-checks#simulation";
         if (is((FilesPage*)nullptr)) return "assets";
