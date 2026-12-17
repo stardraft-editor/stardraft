@@ -1,6 +1,7 @@
 <h1 id="images-in-memory-cimage">Images in memory (CImage)</h1>
 <p>An image (CImage) is one graphic of a sprite (<a href="csprite.html">CSprite</a>), from a GRP file, with its animation script (Iscript).</p>
 <p>Each CImage has 64 bytes (0x40). The table is at <code>0x52F568</code> and has 5000 entries. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
+<p>In StarCraft: Remastered (patch 1.23), the SC:R UMS reference says that this table is only dummy space: the game's own images are not at this address, so a map that reads or writes it does not reach them. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <table>
 <tr><th>Address</th><th>Name in the source</th></tr>
 <tr><td><code>0x52F568</code></td><td>Image Table [5000]</td></tr>
@@ -31,6 +32,33 @@
 <li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
 <li><code>[n]</code> after a type: n values of that type, one after the other.</li>
 </ul>
+<h2 id="fields-by-offset">Fields by offset</h2>
+<p>The fields in the order of their offsets. SC:R access: what a map (EUD) can do with the field in StarCraft: Remastered, from the SC:R UMS reference (patch 1.23). In StarCraft: Remastered, a map cannot use the fields of this table: each one is a separate value that starts at 0. The game does not read it, and a write does not change the game.</p>
+<table>
+<tr><th>Offset</th><th>Field</th><th>Type</th><th>SC:R access</th></tr>
+<tr><td><code>0x000</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CImage*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x004</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CImage*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x008</code></td><td><a href="#image-id">Image ID</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00A</code></td><td><a href="#palette-type">Palette type</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00B</code></td><td><a href="#direction">Direction</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00C</code></td><td><a href="#flags">Flags</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x00E</code></td><td><a href="#offset">Offset</a></td><td>Point8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x010</code></td><td><a href="#iscript-header">Iscript header</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x012</code></td><td><a href="#iscript-offset">Iscript offset</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x014</code></td><td><a href="#iscript-return">Iscript return</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x016</code></td><td><a href="#iscript-animation">Iscript animation</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x017</code></td><td><a href="#iscript-wait">Iscript wait</a></td><td>u8</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x018</code></td><td><a href="#frame-set">Frame set</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x01A</code></td><td><a href="#frame-index">Frame index</a></td><td>u16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x01C</code></td><td><a href="#map-position">Map position</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x020</code></td><td><a href="#screen-position">Screen position</a></td><td>Point16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x024</code></td><td><a href="#grp-dimensions">GRP dimensions</a></td><td>Box16</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x02C</code></td><td><a href="#grp-offset">GRP offset</a></td><td>void*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x030</code></td><td><a href="#draw-function">Draw function</a></td><td>u32</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x034</code></td><td><a href="#render-function">Render function</a></td><td>void*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x038</code></td><td><a href="#update-function">Update function</a></td><td>void*</td><td>Not used (a separate value: see the note)</td></tr>
+<tr><td><code>0x03C</code></td><td><a href="#parent-sprite">Parent sprite</a></td><td>CSprite*</td><td>Not used (a separate value: see the note)</td></tr>
+</table>
 <h2 id="links">Links</h2>
 <h3 id="previous-and-next">Previous and next</h3>
 <p>Offsets 0x000 and 0x004, type CImage*, names <code>previous</code> and <code>next</code>.</p>
@@ -93,6 +121,7 @@
 <p>Offset 0x038, type void*, name <code>update_function</code>.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
+<li>SC:R UMS reference, for StarCraft: Remastered 1.23.10: <a href="https://eudtrg.github.io/scr-ums-reference/">https://eudtrg.github.io/scr-ums-reference/</a>: the notes for StarCraft: Remastered (marked Unconfirmed), in StarDraft's own words.</li>
 <li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
 <li>The groups of the fields, the headings and the introduction: StarDraft.</li>
 </ul>

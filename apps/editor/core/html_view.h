@@ -41,10 +41,12 @@ struct Hooks {
 };
 Hooks& hooks();
 
-// A link of the laid-out page: its box (the view's pixels) and its full URL.
+// A link of the laid-out page: its box (the view's pixels), its full URL, and its title attribute (UTF-8; "" when it has
+// none): the view shows it as the link's tooltip.
 struct Link {
     draw::Rect box;
     std::string url;
+    std::string title;
 };
 
 class HtmlView : public draw::View {

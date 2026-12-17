@@ -1,0 +1,65 @@
+<h1 id="program-options-and-help">Program options</h1>
+<p>Options &gt; Program options opens the window with the program's own settings. They are not in the map: they stay on your computer. A change applies at once; the window has no OK or Cancel. The Options menu itself has the settings of placing and snapping (see <a href="map-objects.html#unit-options">Map tools</a>).</p>
+<h2 id="program-options">Program options</h2>
+<p>The tabs are a list at the left of the window. Ctrl+Tab and Ctrl+Shift+Tab go to the next and the previous tab. Close, Esc or Enter closes the window.</p>
+<h3 id="general">General</h3>
+<ul>
+<li>Start: Open last project on start, and Open last session's tabs on start.</li>
+<li>Maps: make StarDraft the program that opens .scm and .scx files.</li>
+<li>Language: the language of the program. The change applies after a restart; the program asks to restart now. The volume of the program's sounds is here too.</li>
+<li>Middle button hold: what the middle mouse button does on the map (Drag map or Pan map; see <a href="map-view.html#move-the-map">Map view</a>).</li>
+<li>Updates: Look for updates, Daily alpha builds, and Check now.</li>
+<li>Crash reports: after a crash, Ask, Send an anonymous report (with the last lines of the log, no maps), or Do not send.</li>
+<li>Reset: removes all your settings (not the recent lists) and starts the program again. Your maps and projects stay.</li>
+</ul>
+<h3 id="appearance">Appearance</h3>
+<ul>
+<li>Theme: Dark or Light (and Automatic on some systems). Accent color: the color of selections and active parts.</li>
+<li>Unit icons: how the lists show units.</li>
+<li>Immersive mode: sounds and effects when you edit. It is locked until you unlock it.</li>
+<li>Status bar: Show key hints.</li>
+<li>Graphics: the graphics driver (Windows).</li>
+<li>Diagnostics: Show system diagnostics (frames a second and memory in the status bar).</li>
+</ul>
+<h3 id="keyboard-shortcuts-tab">Keyboard shortcuts</h3>
+<p>Change the keys of each command. The Keyboard shortcuts help page shows your changed keys at its top. See <a href="keyboard-shortcuts.html">Keyboard shortcuts</a>.</p>
+<h3 id="map-tab">Map</h3>
+<ul>
+<li>Zoom and pan: Smooth zoom and Smooth pan.</li>
+<li>Unit names: how the program names a unit that the map gives a name of its own.</li>
+<li>Map unit limit: where placing, spraying and pasting units stops. One number for classic maps (3400 at first) and one for EUD projects (1700 at first). 0 is no limit.</li>
+<li>Ask about missing start locations, and Allow extra start locations.</li>
+</ul>
+<h3 id="overlays-tab">Overlays</h3>
+<p>The colors of the overlays (see <a href="overlays.html">Map view</a>).</p>
+<h3 id="plugins">Plugins</h3>
+<p>Mods that the program knows, for example Cosmonarchy BW: whether it is found, its folder, and its settings (Terrain rules override, Ramp and bridge mappings).</p>
+<h3 id="cosmonarchy-bw">Cosmonarchy BW</h3>
+<p>When the Cosmonarchy BW mod is installed, File &gt; New &gt; Cosmonarchy map makes a map with the mod's units, and Tools &gt; Cosmonarchy has the mod's tools:</p>
+<ul>
+<li>Repair ISOM makes the map's isometric data again from its tiles, as one undo step. The tiles stay.</li>
+<li>Check CRIG commands lists the command lines in the triggers' comments that the game skips (a name with one wrong letter), and the values that the Classic triggers page marks. Before a save, the program asks about the lines that the game skips.</li>
+<li>Mod terrain mapper edits the mod's isometric terrain rules (.isom files). Plugins &gt; Terrain rules override uses such a file in place of the built-in rules.</li>
+<li>Recolor preview shows the color of a recolor command on the map while its window is open.</li>
+<li>Ramp and bridge mapper edits the mod's ramps and bridges. Public builds do not have it yet.</li>
+</ul>
+<p>Map properties of a Cosmonarchy map also has the editor of its establishing shot. A Cosmonarchy map cannot become an EUD project.</p>
+<h3 id="collaboration">Collaboration</h3>
+<p>The settings of collaborative editing: your display name and the server (see <a href="files.html#collaborative-editing">Files, saving and sharing</a>).</p>
+<h3 id="folders">Folders</h3>
+<p>The working folder (where new projects go) and the StarCraft folder. The program uses a new StarCraft folder after a restart.</p>
+<h2 id="help-menu">The Help menu</h2>
+<ul>
+<li>Documentation opens this help. F1 opens the help of what has the focus; in the Data workspace, the help of the field.</li>
+<li>A right click on almost any part of the program has Help on that part, just above Report feedback. It opens the help at the section of the thing that you clicked, not of the thing that has the focus. A thing that has no section of its own opens the section of the panel or list that holds it: a terrain in the palette opens the section of the tool kind (Isometric or Rectangle), a unit in a Units panel opens Place units. On the map itself, Help on opens the section of the map's right-click menu for the mode. A part that has no section, and no panel or list with a section, opens the section of the workspace.</li>
+<li>Report feedback sends your text to the developers. A right click on almost any part of the program also has Report feedback on that part. Feedback that cannot go now waits and goes at the next start. The feedback window lists what you sent.</li>
+<li>Report issue on GitHub, Join Discord and StarDraft 2 on GitHub open those pages in the browser.</li>
+<li>Release notes shows what changed in each version. Check for updates looks for a newer version.</li>
+<li>Credits and About StarDraft 2 show the version, the thanks and the licenses.</li>
+</ul>
+<h2 id="the-help-window">The help window</h2>
+<p>The side bar of the help has a search box, the list of the pages and the headings of the page that shows. The pages are in groups: one for each item of the program's side bar (Map, Data, Triggers and the others), with Start here first and Reference last. A heading with headings under it has an arrow that shows or hides them. Back and Forward (Alt+Left, Alt+Right) go through the pages that you saw. Send feedback about this page tells the developers what is not correct or not clear. Open in browser shows the page on the web.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The StarDraft 2 developers wrote this page in their own words, from the program's options window and its rules (docs/spec/shell.md, docs/spec/services.md).</li>
+</ul>

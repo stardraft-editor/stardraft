@@ -347,8 +347,29 @@ bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
 
 // "Report feedback on <on>..." at the end of a context menu, as every Windows context menu ends (popupMenu).
 // owner: the root view of the window the menu opens in (the feedback dialog opens over it); null: the main window.
-void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& on, draw::View* owner = nullptr) {
+std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring& on, std::wstring& title);  // (sdl_help.inc)
+void sdlShowHelp(const std::string& topic);
+// "Help on <section>" at `at` of `items` (the group of Report feedback): the section of what is at `pt` of `from` (the
+// right click; null: of the name `on`). Not when the menu has a help item of its own (a Data field's), nor when no
+// help topic is found. True: it went in.
+bool sdlInsertHelpItem(std::vector<kit::MenuItem>& items, const std::wstring& on, size_t at, draw::View* from = nullptr, draw::Point pt = {}) {
+    for (const kit::MenuItem& it : items)
+        if (it.label.rfind(L"Help for ", 0) == 0 || it.label.rfind(shellTr(L"Help for "), 0) == 0) return false;
+    std::wstring title;
+    const std::string topic = sdlHelpTopicAt(from, pt, on, title);
+    if (topic.empty()) return false;
+    kit::MenuItem help;
+    help.label = shellTr(L"Help on ") + title;
+    help.icon = int(UiIcon::Help);
+    help.run = [topic] { sdlShowHelp(topic); };
+    items.insert(items.begin() + std::ptrdiff_t(std::min(at, items.size())), std::move(help));
+    return true;
+}
+// from, pt: the right click (Help on: what is there); null: the name `on`.
+void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& on, draw::View* owner = nullptr, draw::View* from = nullptr,
+                        draw::Point pt = {}) {
     if (!items.empty()) items.push_back(kit::MenuItem{}), items.back().separator = true;
+    sdlInsertHelpItem(items, on, items.size(), from, pt);  // ("Help on <section>" first, in the same group)
     kit::MenuItem fb;
     fb.label = shellTr(L"Report feedback on ") + on + L"\x2026";
     fb.icon = int(kFeedbackIcon);
@@ -360,7 +381,7 @@ void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& o
 bool sdlPopupMenu(draw::View& from, draw::Point at, std::vector<kit::MenuItem> items, const std::wstring& on, kit::MenuOptions opts) {
     draw::View* owner = &from;  // the window's root: the feedback dialog opens over that window (a dialog, a pop-out)
     while (owner->parent()) owner = owner->parent();
-    sdlAddFeedbackItem(items, on, owner);
+    sdlAddFeedbackItem(items, on, owner, &from, at);
     ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
     kit_sdl::ImguiCanvas measure(list, nullptr);
     return kit::Menu::popup(from, at, items, kit::Menu::measure(items, &measure), std::move(opts));
@@ -664,6 +685,8 @@ void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstri
     draw::View* target = in ? in : gRoot;
     if (!target || std::sscanf(spec.c_str(), "%d,%d:%d", &x, &y, &n) < 2) return void(std::fprintf(stderr, "--rclick %s: not x,y[:n]\n", spec.c_str()));
     kit::Menu::setTestHook(sdlMenuShot);  // (every kit menu: a text field's too)
+    static const bool echo = std::getenv("STARDRAFT_RCLICK_ECHO") != nullptr;  // (tools/help_rclick_sweep.py: which click)
+    if (echo) std::printf("rclick %d,%d\n", x, y);
     target->attach(gHost);  // the views are in the host while the click runs: a menu that opens shows in the picture
     draw::Router router(*target);
     draw::MouseEvent e;

@@ -1,0 +1,200 @@
+<h1 id="requirements-button-sets-and-status-panels">Requirements and buttons</h1>
+<p>This page tells how the game decides which buttons a unit shows and which commands it allows, and how it draws the status panel and the wireframes of the selected units. In StarCraft: Remastered, a map can change the requirement scripts and the button sets with EUD, and some parts of the status panels and wireframes: the EUD addresses are in the first list.</p>
+<h2 id="what-a-map-can-change">What a map can change</h2>
+<ul>
+<li>The 5 requirement scripts: EUD address 0x514178 (units, 1090 bytes), 0x514CF8 (orders, 1316 bytes), 0x514908 (research, 318 bytes), 0x514A48 (tech use, 688 bytes) and 0x5145C0 (upgrades, 838 bytes). A map can read and write all 5.</li>
+<li>The button sets: EUD address 0x5187E8, 250 sets of 12 bytes. A change of the button count or of the link takes effect at once. The game accepts a new button list only when each function of its buttons is 0 or one of 127 allowed functions.</li>
+<li>The button lists: EUD address 0x515BE8, 98 lists of buttons of 20 bytes.</li>
+<li>The button set of a unit: offset 0x94 of the unit (see <a href="cunit.html">CUnit</a>).</li>
+<li>The status panel table: EUD address 0x5193A0, 228 rows of 12 bytes. Offset 0x00 of a row is the unit type. A change of the two functions (offsets 0x04 and 0x08) takes effect only for 0 or one of 18 allowed functions. The 64-bit StarCraft: Remastered ignores this table.</li>
+<li>The wireframe graphics: EUD address 0x68C204 (Wirefram.grp), 0x68C1FC (GrpWire.grp) and 0x68C1F4 (TranWire.grp). Only a valid GRP takes effect.</li>
+<li>The wireframe random byte of a unit: offset 0xE1 of the unit (see <a href="cunit.html">CUnit</a>).</li>
+</ul>
+<h2 id="requirements">Requirements</h2>
+<p>A refusal gives an error number: the number is in parentheses after each rule below.</p>
+<h3 id="the-scripts">The scripts</h3>
+<ul>
+<li>The game has 5 requirement scripts: units, orders, research, tech use and upgrades.</li>
+<li>The unit script has its own reader. The other 4 scripts share one reader, and that reader knows a different set of opcodes.</li>
+<li>Each item of a script is a 2-byte value.</li>
+<li>Each record starts with the ID of the unit, order, tech or upgrade. Then come groups of items. Each group must pass.</li>
+<li>0xFF01 between two items puts them in one group. The group passes when one of its items passes.</li>
+<li>The value 0xFFFF ends the record.</li>
+</ul>
+<h3 id="the-start-index">The start index</h3>
+<ul>
+<li>Each unit, order, tech and upgrade keeps the start index of its record in a .dat field: <a href="units-dat.html#unknown1">units.dat Unknown1</a>, <a href="orders-dat.html#unknown17">orders.dat Unknown17</a>, <a href="techdata-dat.html#unknown-4">techdata.dat Unknown 4</a> and <a href="upgrades-dat.html#unknown6">upgrades.dat Unknown6</a>.</li>
+<li>The game finds the start of each record the first time that it checks an entry whose start index is 65535.</li>
+<li>It then writes the start index of each record that it finds, and changes each other 65535 to 0. Another value of an entry with no record stays.</li>
+<li>So the first check overwrites the start index of each entry that has a record, also a value that a map wrote before it.</li>
+<li>The game always refuses an entry whose start index is 0 (error 0x17).</li>
+<li>In the upgrade script, the game skips a record whose ID is 61 or more.</li>
+</ul>
+<h3 id="checks-before-the-script">Checks before the script</h3>
+<ul>
+<li>Unit: the game refuses the unit when the type ID is 228 or more (0x10); the builder belongs to another player (1); the builder is not complete (0x14); the builder is disabled (0x0A); the map's unit settings do not make the unit available to the player (2); the 5th queue slot of the builder already holds a unit 0 to 105 (3); the builder is a hallucination (0x16).</li>
+<li>Order: the game refuses the order when the order ID is 189 or more (0x0F); the unit belongs to another player (1); the unit is not complete (0x14), except for the rally orders 39 and 40; the unit is disabled (0x0A); the unit is burrowed and the order is not 118 Unburrow (0x0B), except for a 103 Zerg Lurker; the unit is a 7 Terran SCV that builds (order 33) and the order is not 1 Stop (8); a <a href="units-dat.html#ghost-type" title="The unit can call a nuke.">Ghost Type</a> unit is on order 129 (8); a 68 Protoss Archon or a 63 Protoss Dark Archon is on order 106 Completing Archon Summon (8).</li>
+<li>Research: the tech must be available in the map's tech settings (2), not in research now (0x0C), and not researched (0x0D).</li>
+<li>Tech use: the unit must not be a hallucination (0x16), and the tech must be available in the map's tech settings (2). So a unit cannot use a tech that the map makes not available, also when the tech is researched.</li>
+<li>Upgrade: the level must be below the maximum level of the map's settings (0x0E), and the upgrade must not be in progress (0x0C).</li>
+</ul>
+<h3 id="unit-script-opcodes">Unit script opcodes</h3>
+<ul>
+<li><code>0xFF02 X</code>: the builder must be type X. More 0xFF02 items in one group give more builder types.</li>
+<li><code>0xFF03 X</code>: the player must have a unit of type X, finished or not.</li>
+<li><code>0xFF04 X</code>: the add-on of the builder must be type X.</li>
+<li><code>0xFF05</code>: the builder must be a landed building (error 7).</li>
+<li><code>0xFF07</code>: the builder must be idle: it builds, researches and upgrades nothing.</li>
+<li><code>0xFF08</code>: the builder must not build an add-on, and must not be a Protoss building that warps in.</li>
+<li><code>0xFF09</code>: the builder must not research now.</li>
+<li><code>0xFF0A</code>: the builder must not upgrade now.</li>
+<li><code>0xFF0B</code>: the builder must not be a 7 Terran SCV that builds (order 33). Such an SCV fails with error 5.</li>
+<li><code>0xFF0C</code>: the builder must have no add-on.</li>
+<li><code>0xFF0E</code>: the hangar must not be full. Carrier types count the units in the hangar, in the queue and in construction. Reaver types count the hangar and construction.</li>
+<li><code>0xFF10</code>: the builder (a silo) must have no nuke.</li>
+<li><code>0xFF11</code>: the builder must not be burrowed.</li>
+<li><code>0xFF26</code>: the builder must be burrowed.</li>
+<li><code>0xFF24</code>: Brood War only (error 0x1A).</li>
+<li><code>0xFF25 T</code>: tech T must be researched. Else the button is hidden (error 9).</li>
+<li><code>0xFF22</code>: always hidden (error 0x15).</li>
+<li><code>0xFF23</code>: always refused (error 0x17).</li>
+<li>Each other value is a unit type: the player must have a finished unit of that type.</li>
+</ul>
+<h3 id="opcodes-of-the-other-4-scripts">Opcodes of the other 4 scripts</h3>
+<ul>
+<li>The reader of the order, research, tech use and upgrade scripts knows 0xFF02, 0xFF03, 0xFF05, 0xFF07, 0xFF08, 0xFF09, 0xFF0A, 0xFF11, 0xFF22, 0xFF23, 0xFF24 and 0xFF26, as in the unit script.</li>
+<li>One difference: here 0xFF11 passes for a burrowed unit of a computer player.</li>
+<li><code>0xFF06</code>: the unit must be a lifted building.</li>
+<li><code>0xFF0D</code>: the unit must have no linked unit.</li>
+<li><code>0xFF0F</code>: the tech or upgrade of this record must be researched.</li>
+<li><code>0xFF12</code>: the unit must not be a landed building.</li>
+<li><code>0xFF13</code>: the unit must be a landed building.</li>
+<li><code>0xFF14</code>: the unit must be able to move.</li>
+<li><code>0xFF15</code>: the unit must be able to attack.</li>
+<li><code>0xFF16</code>: the unit must have the Worker flag (0x8) of <a href="units-dat.html#special-ability-flags">units.dat Special ability flags</a>.</li>
+<li><code>0xFF17</code>: the unit must have the Flying building flag (0x20).</li>
+<li><code>0xFF18</code>: the unit must be a transport.</li>
+<li><code>0xFF19</code>: the unit must have the Single entity flag (0x800).</li>
+<li><code>0xFF1A</code>: the unit must have the Subunit flag (0x10).</li>
+<li><code>0xFF1B</code>: the unit must have a spider mine.</li>
+<li><code>0xFF1C</code>: the unit must have the Hero flag (0x40).</li>
+<li><code>0xFF1D</code>: the unit must have a <a href="units-dat.html#right-click-action">Right-click action</a> other than 0.</li>
+<li><code>0xFF1E</code>: a hallucination may use the command.</li>
+<li><code>0xFF1F</code>, <code>0xFF20</code> and <code>0xFF21</code>: the upgrade level blocks (see <a href="#upgrade-levels">Upgrade levels</a>).</li>
+<li>0xFF04, 0xFF0B, 0xFF0C, 0xFF0E, 0xFF10 and 0xFF25 are not opcodes for this reader. It counts them as unit types, and so it reads past the unit count table.</li>
+</ul>
+<h3 id="groups-hidden-and-gray-buttons">Groups, hidden and gray buttons</h3>
+<ul>
+<li>A check gives 1 (pass), 0 (refused: the button is gray) or -1 (the button is hidden).</li>
+<li>When no item of a group passes, the button is hidden (error 8). Exception: the group has an 0xFF02 type of which the player has a finished unit.</li>
+<li>When no 0xFF02 item names the type of the unit, the game refuses the unit (error 0x19). The unit reader then hides the button; the common reader makes it gray.</li>
+<li>The common reader refuses a hallucination (0x16), unless the record has 0xFF1E.</li>
+</ul>
+<h3 id="upgrade-levels">Upgrade levels</h3>
+<ul>
+<li>In an upgrade record, 0xFF1F reads the player's level of the upgrade. Level 1 jumps to the 0xFF20 block, level 2 jumps to the 0xFF21 block, and each other level uses the 0xFF1F block.</li>
+<li>The default upgrade script has 51 upgrade blocks and 32 marker blocks (0xFF20 and 0xFF21).</li>
+</ul>
+<h3 id="the-base-building-of-an-add-on">The base building of an add-on</h3>
+<ul>
+<li>The first item of an add-on's unit record (0xFF02 X) names its base building X. With no 0xFF02 first, the add-on has no base (228).</li>
+<li>The game uses X to attach a preplaced add-on to a preplaced building at the start of the map, to let a building take a neutral add-on (player 12), and to show where neutral add-ons can attach.</li>
+</ul>
+<h3 id="single-player-cheats">Single-player cheats</h3>
+<ul>
+<li>Cheat bit 0x1000 makes each "tech researched" item pass.</li>
+<li>Cheat bit 0x2000 makes 0xFF04 pass, and adds 1 to each unit-type item of the unit script.</li>
+</ul>
+<h2 id="button-sets">Button sets</h2>
+<h3 id="the-button-set-table">The button set table</h3>
+<ul>
+<li>The game has 250 button sets of 12 bytes: the button count, the address of the button list, and a link to another set.</li>
+<li>Sets 0 to 227 belong to the unit types. Sets 228 to 249 are fixed sets of the game. Set 228 has no buttons.</li>
+<li>Each unit keeps the number of its own set. The command card shows the set of the selected unit.</li>
+</ul>
+<h3 id="the-set-of-a-new-unit">The set of a new unit</h3>
+<ul>
+<li>When the game makes a unit, the unit gets set 232 (Rally and Cancel) if it is a <a href="units-dat.html#106-terran-command-center" title="Only these buildings can have a rally point.">Rally Building</a>, else set 231 (Cancel).</li>
+<li>When the unit is finished, it gets the set whose number is its unit type.</li>
+<li>When the game replaces a unit with another type in place, the unit gets the set of its new type if it is complete, else set 228.</li>
+<li>When the unit that a building rallies to dies, the rally point becomes the position of the dead unit.</li>
+</ul>
+<h3 id="sets-that-the-game-gives">Sets that the game gives</h3>
+<ul>
+<li>228 (no buttons): when Lockdown, Stasis Field or Maelstrom starts on a unit, the game stops the unit and gives it set 228.</li>
+<li>228 also goes to a unit during an Archon or Dark Archon merge, and to a Nydus Canal exit in construction.</li>
+<li>A flag beacon, after game time 600, gives itself set 228, makes a 215 Flag for its owner and takes order 154. When it moves to a new place, it gives itself set 228 and takes order 153.</li>
+<li>231 (Cancel): to a refinery that a worker starts on a geyser.</li>
+<li>233 (Cancel), or 234 (Rally and Cancel) for a Rally Building: to a building that a Drone starts.</li>
+<li>236 (Larva, Rally and Cancel): to a Zerg building that morphs, for example a Lair.</li>
+<li>237 (Cancel): to a Ghost that guides a nuke.</li>
+<li>244 (Common combat): to a new hallucination.</li>
+<li>Infestation gives the set of the new type. A Zerg egg or cocoon gets the set of the egg type.</li>
+</ul>
+<h3 id="disabled-units">Disabled units</h3>
+<ul>
+<li>While a unit is disabled (status flag 0x400: Lockdown, Stasis Field or Maelstrom), the game keeps the old set number when it gives a new one. Exception: the new set is 228, or the unit is a building.</li>
+<li>When Lockdown, Stasis Field or Maelstrom ends, the unit gets the set of its type again. This occurs only when status flag 0x400 is clear and no other of these 3 effects stays on the unit.</li>
+</ul>
+<h3 id="special-cards">Special cards</h3>
+<ul>
+<li>The game shows a fixed set in place of the unit's set: 229 (Cancel) while the player picks a target, and 230 (Cancel) while the player places a building.</li>
+<li>In a replay, the card is 248 (Replay, with a Play button) while the replay is paused, and 249 (Replay, with a Pause button) while it plays.</li>
+</ul>
+<h3 id="many-selected-units">Many selected units</h3>
+<ul>
+<li>With more than one unit selected (not in a replay), the game compares the sets of the units. When all sets are the same, the card shows that set.</li>
+<li>When a set links to another set (the link field), the game uses the linked set.</li>
+<li>Else the game uses 244 (Common combat). Then it uses 245 (Common gathering) if all units have the Worker flag (0x8), 246 (Common cloak) if all have Cloakable (0x200), and 247 (Common, the Zergling list) if one has Burrowable (0x100000) and all are Zerg units on the ground.</li>
+<li>The game tests 245, 246 and 247 only when the sets of the selected units are not the same. The Zerg test uses <a href="units-dat.html#staredit-group-flags">units.dat Staredit group flags</a>.</li>
+</ul>
+<h3 id="the-tech-button-action">The tech button action</h3>
+<ul>
+<li>A button with the tech action gives a fixed order for each tech. The list is at <a href="techdata-dat.html#spell-button-order" title="A spell button gives a fixed order for each technology.">techdata.dat Spell Button Order</a>.</li>
+</ul>
+<h2 id="status-panels">Status panels</h2>
+<h3 id="the-status-panel-table">The status panel table</h3>
+<ul>
+<li>For one selected unit, the game draws the status panel through the row of the unit's type in a table of 228 rows of 12 bytes: the type, a change test and a draw function.</li>
+<li>The game draws the panel again when the change test finds that a shown value changed.</li>
+<li>For more than one selected unit, the game uses the panel of many units, not this table.</li>
+<li>No units.dat field picks the row.</li>
+</ul>
+<h3 id="the-panel-of-each-type">The panel of each type</h3>
+<ul>
+<li>Unit panel (life, shields, energy, stats, kills): 0 to 3, 5 to 10, 12, 15 to 17, 19 to 32, 34, 35, 37 to 41, 43 to 56, 58, 60 to 62, 64 to 67, 70, 71, 73 to 80, 84, 86 to 90, 93 to 96, 98 to 100, 102 to 104.</li>
+<li>Building panel: 106 to 118, 120 to 124, 126, 127, 130 to 152, 154 to 157, 159 to 190, 194 to 202, 214.</li>
+<li>Name only: 4, 14, 18, 33, 91, 92, 105, 191 to 193, 204 to 208.</li>
+<li>Power-up panel (life and stats): 13, 128, 129, 203, 209 to 213, 215 to 227.</li>
+<li>Transport panel: 11, 69, 125.</li>
+<li>Overlord panel: 42, 57.</li>
+<li>Egg panel: 36, 59, 97.</li>
+<li>Archon panel: 63, 68.</li>
+<li>Carrier panel: 72, 81 to 83.</li>
+<li>85, 101, 119 and 153 use the change test of the unit panel with the name-only drawing. 158 uses the change test of the building panel with the name-only drawing.</li>
+</ul>
+<h3 id="fixed-rules-of-the-panels">Fixed rules of the panels</h3>
+<ul>
+<li>Except for the merge bar on order 106, the Archon panel acts as the unit panel.</li>
+<li>The egg panel draws again at each frame for the local player.</li>
+<li>The Carrier panel draws again at each frame while the unit has a unit 0 to 105 in its first queue slot.</li>
+<li>An Overlord type of the local player that carries units shows the transport panel.</li>
+<li>The power-up panel draws again only when the life changes.</li>
+<li>The kill line is hidden for 47 Zerg Scourge, 50 Zerg Infested Terran, a hallucination of the local player, and a unit that cannot attack and has no kills.</li>
+<li>The cancel button of the status panel kills a 36 Zerg Egg, a 59 Mutalisk Cocoon or a 97 Lurker Egg. For each other type, it cancels an add-on.</li>
+<li>The tooltip of a 14 Terran Nuclear Missile icon in the status panel is a fixed text. For the fixed weapons of the other icons, see <a href="weapons-dat.html#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:">weapons.dat Status Panel Weapon</a>.</li>
+</ul>
+<h2 id="wireframes">Wireframes</h2>
+<ul>
+<li>The colors of a wireframe come from the life of the unit.</li>
+<li>Each wireframe (single unit, group and transport) gets 4 colors from a scale of 10 life levels (9 x life / maximum life), and 4 colors from a scale of 6 levels (5 x life / maximum life).</li>
+<li>If the maximum life is 0, the game uses the current life as the maximum.</li>
+<li>The shield color shows only when the type has shields (<a href="units-dat.html#shield-enable">units.dat Shield enable</a>) and a <a href="units-dat.html#shield-amount">Shield amount</a> above 0. It has 8 levels (7 x shields / maximum shields).</li>
+<li>A random byte of each unit (offset 0xE1) sets the order in which the 4 damage areas of the wireframe change color.</li>
+<li>The frame of the wireframe is the unit type.</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The patch 1.17 game code.</li>
+<li>SC:R UMS reference, for StarCraft: Remastered 1.23.10: <a href="https://eudtrg.github.io/scr-ums-reference/">https://eudtrg.github.io/scr-ums-reference/</a>. The text of this page is in StarDraft's own words.</li>
+</ul>

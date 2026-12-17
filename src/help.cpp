@@ -54,7 +54,7 @@ std::vector<HelpPage>& currentPages() {
             p.name = d.name, p.title = d.title, p.html = joined(d.html);
             for (int k = 0; k < d.sectionCount; ++k) {
                 const help_data::Section& s = d.sections[k];
-                p.sections.push_back({s.id, s.title, joined(s.text), s.level});
+                p.sections.push_back({s.id, s.title, joined(s.text), s.level, s.depth});
             }
             out.push_back(std::move(p));
         }
@@ -81,7 +81,10 @@ bool helpPagesFromJson(const std::string& text, std::vector<HelpPage>& out) {
         page.name = j.str("name"), page.title = j.str("title"), page.html = j.str("html");
         if (page.name.empty() || page.title.empty() || page.html.empty()) return false;
         if (const Json* ss = j.get("sections"); ss && ss->type == Json::Type::Array)
-            for (const Json& s : ss->items) page.sections.push_back({s.str("id"), s.str("title"), s.str("text"), s.integer("level", 0)});
+            for (const Json& s : ss->items) {
+                const int level = int(s.integer("level", 0));
+                page.sections.push_back({s.str("id"), s.str("title"), s.str("text"), level, int(s.integer("depth", level))});
+            }
         pages.push_back(std::move(page));
     }
     if (pages.front().name != "index") return false;
@@ -100,6 +103,48 @@ const HelpPage* helpPage(const std::string& name) {
     for (const HelpPage& p : helpPages())
         if (p.name == name) return &p;
     return nullptr;
+}
+
+std::vector<HelpGroup> helpGroups() {
+    std::vector<HelpGroup> out;
+    const HelpPage* index = helpPage("index");
+    if (!index) return out;
+    std::vector<std::string> heads;  // the index's <h2> headings, in order (their text as the sections have it)
+    for (const HelpSection& s : index->sections)
+        if (s.level == 2) heads.push_back(s.title);
+    const std::string& h = index->html;
+    std::vector<std::string> seen, members;
+    std::string title;
+    size_t head = 0;
+    const auto close = [&] {
+        if (title.empty() || members.empty()) return;
+        const HelpPage* only = members.size() == 1 ? helpPage(members[0]) : nullptr;
+        if (only && only->title == title) return;
+        out.push_back({title, members[0]});
+    };
+    for (size_t at = 0; at < h.size();) {
+        const size_t h2 = h.find("<h2", at), href = h.find("href=\"", at);
+        if (h2 == std::string::npos && href == std::string::npos) break;
+        if (h2 < href) {
+            close();
+            title = head < heads.size() ? heads[head] : "";
+            ++head;
+            members.clear();
+            at = h2 + 3;
+            continue;
+        }
+        const size_t start = href + 6, end = h.find('"', start);
+        if (end == std::string::npos) break;
+        std::string link = h.substr(start, end - start);
+        at = end;
+        if (link.size() <= 5 || link.compare(link.size() - 5, 5, ".html") != 0) continue;
+        link.resize(link.size() - 5);
+        if (link == "index" || !helpPage(link) || std::find(seen.begin(), seen.end(), link) != seen.end()) continue;
+        seen.push_back(link);
+        members.push_back(link);
+    }
+    close();
+    return out;
 }
 
 std::string helpOnlineUrl(const std::string& page, const std::string& anchor) {

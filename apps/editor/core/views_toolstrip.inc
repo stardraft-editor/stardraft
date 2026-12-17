@@ -633,6 +633,12 @@ public:
     // Its panel's tools (panel_state.inc), whichever panel is active; a press on it makes the panel active first. Empty:
     // the active panel's.
     PanelState* state = nullptr;
+    // The number box at `p` (its value and its step buttons: a StripNumber), else -1 (Help on, sdl_help.inc).
+    int numberAt(draw::Point p) const {
+        for (const auto& [r, which] : numbers_)
+            if (r.contains(p)) return which;
+        return -1;
+    }
 
     ToolStripView() {
         field_.onStep = [this](int dir) {

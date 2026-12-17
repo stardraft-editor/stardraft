@@ -1,0 +1,194 @@
+<h1 id="animation-scripts-iscript-bin">Animations (iscript.bin)</h1>
+<p>Each image of the game runs an animation script from iscript.bin. The script sets the frames, makes overlays and other sprites, plays sounds, moves some units, and fires the weapons. This page tells how the scripts run, which animation the game plays and when, and which .dat values make a script stop the game or break a unit.</p>
+<p>The facts are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
+<h2 id="what-a-map-can-change">What a map can change</h2>
+<p>In StarCraft: Remastered, a map cannot change iscript.bin, and EUD cannot reach its scripts. A map's EUD writes to the script fields of an image in memory (its header, its script position, its return position, its animation and its wait counter) do not reach the game's real fields. So the scripts are always the game's own. A map can change only which script an image uses and which animations the game asks for:</p>
+<ul>
+<li><a href="images-dat.html#iscript-id">images.dat Iscript ID</a>: the script of an image. The game reads it only when it makes an image or resets it: an image that exists keeps its script. In StarCraft: Remastered, an EUD write takes effect only for a value from 0 to 410; the game ignores a larger value.</li>
+<li><a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a>: off, the image plays only Init and Death. The game reads it when it makes an image.</li>
+<li><a href="orders-dat.html#animation">orders.dat Animation</a>: the animation that a spell order plays on all images of the caster. Other orders do not read it.</li>
+<li><a href="weapons-dat.html#weapon-behavior">weapons.dat Weapon behavior</a>: the first animation of a bullet. <a href="weapons-dat.html#explosion-type">weapons.dat Explosion type</a>: what the bullet's damage opcode does.</li>
+<li><a href="flingy-dat.html#movement-control">flingy.dat Movement control</a> 2: the Walking animation moves the unit.</li>
+</ul>
+<p>The rules below tell what happens when an image uses a script that was not made for it, or when a .dat value asks for an animation that a script does not have.</p>
+<h2 id="how-a-script-runs">How a script runs</h2>
+<ul>
+<li>Each image has its own script position and its own wait counter.</li>
+<li>One time in each frame, the game runs the script of each image of each sprite. If the wait counter is not 0, the game subtracts 1 and goes to the next image. Else the script runs one opcode after the other, in the same frame, until <code>wait</code>, <code>waitrand</code>, <code>end</code> or a waiting <code>ignorerest</code> stops it. There is no limit on the number of opcodes in one frame.</li>
+<li><code>wait n</code>: the script continues n frames later (<code>wait 1</code>: in the next frame). <code>wait 0</code> waits 256 frames.</li>
+<li>A unit's script runs after the unit's order code of the same frame.</li>
+<li>When the game plays an animation on a sprite, each image of the sprite (the main image and each overlay) goes to the start of that animation with a wait counter of 0, and runs at once. An animation that an order asks for runs two times in that frame: at the request, and at the end of the frame.</li>
+<li>A new image or sprite that a script makes (<code>imgol</code>, <code>sprol</code> and the others) runs its own script at once, to its first <code>wait</code>. Its unit opcodes then act on the unit whose update runs. For a bullet, that is the attacker: the default Lasers and Corrosive Acid bullets use this to look at the attacker's target before their first <code>wait</code>.</li>
+<li>After its first <code>wait</code>, a bullet's script runs with no unit. A unit opcode there stops the game (see <a href="#values-that-stop-the-game">Values that stop the game</a>).</li>
+<li>There is one return position for <code>call</code>. A <code>call</code> inside a called part overwrites it.</li>
+<li>The game does not check jump targets or animation numbers.</li>
+</ul>
+<h2 id="animations">Animations</h2>
+<p>A script's header has a type and a list of animation positions, one for each animation number. A position of 0 means that the script has no such animation.</p>
+<h3 id="when-the-game-plays-each-animation">When the game plays each animation</h3>
+<table>
+<tr><th>#</th><th>Animation</th><th>The game plays it when</th></tr>
+<tr><td>0</td><td>Init</td><td>An image is made.</td></tr>
+<tr><td>1</td><td>Death</td><td>A unit dies, a bullet hits (most bullets do their damage in Death), a flingy ends, an overlay is removed. Death plays also when Use full iscript is off.</td></tr>
+<tr><td>2</td><td>GndAttkInit</td><td>The first attack on a ground target (a request for 5 becomes 2 unless 2 or 5 plays now). Also the first animation of most bullets.</td></tr>
+<tr><td>3</td><td>AirAttkInit</td><td>The first attack on an air target (a request for 6 becomes 3 unless 3 or 6 plays now).</td></tr>
+<tr><td>4</td><td>Unused1</td><td>Never.</td></tr>
+<tr><td>5</td><td>GndAttkRpt</td><td>Each attack on a ground target.</td></tr>
+<tr><td>6</td><td>AirAttkRpt</td><td>Each attack on an air target.</td></tr>
+<tr><td>7</td><td>CastSpell</td><td>A spell order: the order's <a href="orders-dat.html#animation">orders.dat Animation</a> (7 in the default orders).</td></tr>
+<tr><td>8</td><td>GndAttkToIdle</td><td>An attack on a ground target stops; construction, repair and harvest stop.</td></tr>
+<tr><td>9</td><td>AirAttkToIdle</td><td>An attack on an air target stops.</td></tr>
+<tr><td>10</td><td>Unused2</td><td>Never.</td></tr>
+<tr><td>11</td><td>Walking</td><td>Movement starts. For a unit with <a href="flingy-dat.html#movement-control">flingy.dat Movement control</a> 2, the path code also runs it, without effect, to measure the unit's speed.</td></tr>
+<tr><td>12</td><td>WalkingToIdle</td><td>Movement stops; a spell cast stops.</td></tr>
+<tr><td>13</td><td>SpecialState1</td><td>For example: a building that builds itself, a morph, a nuke launch, a Spider Mine, a trap that shows, an Archon merge, an Interceptor's strafe, a Medic's heal, a bouncing bullet, a building that the map places as lifted.</td></tr>
+<tr><td>14</td><td>SpecialState2</td><td>For example: a canceled build, a trap that hides, a Siege Tank that goes to tank mode, the unit properties at the map's start, a bullet with <a href="weapons-dat.html#weapon-behavior">weapons.dat Weapon behavior</a> 3.</td></tr>
+<tr><td>15</td><td>AlmostBuilt</td><td>Construction, repair, mineral harvest, Zerg build.</td></tr>
+<tr><td>16</td><td>Built</td><td>Construction is complete.</td></tr>
+<tr><td>17</td><td>Landing</td><td>A building lands.</td></tr>
+<tr><td>18</td><td>LiftOff</td><td>A building lifts off; an add-on is detached.</td></tr>
+<tr><td>19</td><td>IsWorking</td><td>Training, research or an upgrade starts; a Shield Battery recharges; a Protoss building gets power.</td></tr>
+<tr><td>20</td><td>WorkingToIdle</td><td>Training ends; research or an upgrade is canceled; a unit is given to another player; an infestation.</td></tr>
+<tr><td>21</td><td>WarpIn</td><td>A Protoss building warps in; a nuke launches.</td></tr>
+<tr><td>22</td><td>Unused3</td><td>Never.</td></tr>
+<tr><td>23</td><td>StarEditInit</td><td>Never (in the game).</td></tr>
+<tr><td>24</td><td>Disable</td><td>A doodad is disabled; a Protoss building loses power.</td></tr>
+<tr><td>25</td><td>Burrow</td><td>A unit burrows; a Spider Mine goes into the ground.</td></tr>
+<tr><td>26</td><td>UnBurrow</td><td>A unit unburrows; a Spider Mine comes out.</td></tr>
+<tr><td>27</td><td>Enable</td><td>A doodad is enabled; a Protoss building gets power.</td></tr>
+</table>
+<h3 id="header-types">Header types</h3>
+<p>The header's type gives the number of animations in its list: type 0 and 1: 2; type 2: 4; type 12 and 13: 14; type 14 and 15: 16; type 20 and 21: 22; type 23: 24; type 24: 26; type 26, 27 and 29: 28.</p>
+<ul>
+<li>The game does not compare an animation number with the type's count. It reads the position past the end of the list as if it were part of it. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> (a crash or a wrong animation is expected).</li>
+<li>So a unit that burrows needs a script with a type of 26 or more, and a building that lifts off needs a type of 20 or more. A bullet with <a href="weapons-dat.html#weapon-behavior">weapons.dat Weapon behavior</a> 3 plays SpecialState2 (14): its image needs a type of 14 or more.</li>
+</ul>
+<h3 id="use-full-iscript-and-dropped-requests">Use full iscript and requests that the game drops</h3>
+<ul>
+<li>When <a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a> is off, the image plays only Init and Death. The game drops each other request.</li>
+<li>When the main image or an overlay has Use full iscript on, the game sends it every animation of its sprite. If its script has no such animation (position 0), the script runs from the first byte of iscript.bin, which is not a script. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> (a crash or garbage is expected). Turn Use full iscript off on an overlay that needs no animations, or give it a script with all of them.</li>
+<li>The game drops a request for Death while Death plays, and a request for Walking or IsWorking while that animation plays.</li>
+<li>From <code>nobrkcodestart</code> to <code>nobrkcodeend</code>, the sprite drops each request that is not forced, and the unit takes no new order. Almost all requests of the game are forced. Only WalkingToIdle at the normal end of a move is not.</li>
+<li>When an attack or a spell stops, the game picks the next animation from the one that plays: 2 or 5 gives 8, 3 or 6 gives 9, 7 gives 12. 15 gives 8 only for the sprites 239 (SCV), 140 (Drone) and 194 (Probe); 13 gives 12 only for sprite 489 (Medic). Another animation does not change.</li>
+</ul>
+<h2 id="attacks">Attacks</h2>
+<ul>
+<li>The order code starts an attack: it sets the unit's weapon cooldown, then plays GndAttkRpt or AirAttkRpt. The bullet comes in the frame in which the script gets to <code>attack</code>, <code>attackwith</code>, <code>attkshiftproj</code>, <code>castspell</code> or <code>useweapon</code>.</li>
+<li>The cooldown goes down by 1 in each frame. The next attack can start in the frame in which it is 0. Each new cooldown is the weapon's cooldown with a small random change: -1 to +2.</li>
+<li>A Terran Marine's first shot hits 2 frames after its attack starts, and its next shots hit in the frame of the shot. When a map sets its cooldown to 0 in each frame, a Marine still fires only once in 9 frames; with no change, once in 14 to 16 frames.</li>
+<li>Each of the five attack opcodes makes one bullet, and two bullets when the weapon's <a href="weapons-dat.html#damage-factor">Damage factor</a> is exactly 2. <code>attackmelee</code> hits one time with the ground weapon, with no bullet and no second hit, also on an air target. <a href="units-dat.html#max-ground-hits">units.dat Max ground hits</a> and Max air hits are not read.</li>
+<li>The default units that hit more than one time in one attack: 58 Valkyrie, 8 Halo Rockets (4 <code>attackwith</code>, Damage factor 2); 32 Firebat and 10 Gui Montag, 3 flame bullets, 24, 52 and 80 pixels in front (how many hit one target depends on its distance; <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>); 65 Zealot and 77 Fenix (Zealot), 2 hits; 3 Goliath and 17 Alan Schezar, 2 missiles against air (Damage factor 2), 1 against ground; 70 Scout, 80 Mojo and 88 Artanis, 2 missiles against air, 1 against ground. All other default units hit one time.</li>
+<li>The status panel's multiplier is fixed: x2 for units 10, 32, 65 and 77, x1 for unit 58, else the Damage factor. It does not change the damage.</li>
+<li><code>gotorepeatattk</code> lets the unit attack again after its cooldown. <code>ignorerest</code>: while the unit has a target, the script waits 10 frames and tests again; when there is no target, the attack ends and the next animation plays (see above).</li>
+<li>An overlay can fire. The game plays each animation on all images of the sprite, and the attack opcodes act on the unit, not on the image. The default 124 Missile Turret and 68 Archon fire from their overlay. If the main image and an overlay both have an attack opcode in one animation, the unit attacks two times. 63 Dark Archon: both its images have <code>castspell</code>. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>: does one spell make two bullets?</li>
+<li>The order code, not the script, starts the attack of 13 Spider Mine, 50 Infested Terran, 85 Scarab and the Nuclear Missile (their attack opcode is in SpecialState1). 184 Independent Starport has no attack animations: it never fires.</li>
+<li><code>attkshiftproj</code> writes weapons.dat <a href="weapons-dat.html#forward-offset">Forward offset</a> of the unit's ground weapon. The change stays, for every unit that has that weapon. The default Firebat scripts use it. An unburrowed 103 Lurker writes past the end of weapons.dat.</li>
+<li><code>castspell</code> or <code>useweapon</code> in an animation that repeats makes one bullet in each loop. The default SCV and Probe make their build sparks this way (weapons 14 and 63).</li>
+</ul>
+<h2 id="values-that-stop-the-game">Values that stop the game</h2>
+<p>From the 1.17 code. StarCraft: Remastered may check some of these.</p>
+<ul>
+<li>An <a href="images-dat.html#iscript-id">images.dat Iscript ID</a> that iscript.bin does not have: the game stops with the error "script N does not exist". The default iscript.bin has 398 scripts, with the IDs 0 to 411. These IDs have no script: 1, 35, 85, 110, 132, 150, 194 to 197, 263, 355, 363 and 364. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> in StarCraft: Remastered.</li>
+<li>A unit's script in an image with no unit: in a sprite that has no unit (for example an explosion, a remnant, or a sprite that <code>sprol</code> makes), or in a bullet's image after its first <code>wait</code>. These opcodes read the unit with no check and stop the game: <code>move</code>, <code>turnccwise</code>, <code>turncwise</code>, <code>turn1cwise</code>, <code>turnrand</code>, <code>setspawnframe</code>, <code>attack</code>, <code>attackwith</code>, <code>attkshiftproj</code>, <code>useweapon</code>, <code>castspell</code>, <code>attackmelee</code>, <code>trgtrangecondjmp</code>, <code>trgtarccondjmp</code>, <code>curdirectcondjmp</code>, <code>liftoffcondjmp</code>, <code>ignorerest</code>, <code>nobrkcodestart</code>, <code>setfldirect</code>, <code>setflspeed</code>, <code>creategasoverlays</code>.</li>
+<li><code>sigorder</code> or <code>orderdone</code> in a sprite that has no unit and no bullet.</li>
+<li><code>domissiledmg</code> or <code>dogrddamage</code> in an image that is not a bullet's: for example a weapon's script given to a unit's image or to an overlay. An overlay with such a script stops the game when its unit dies (its Death runs).</li>
+<li><code>engframe</code> or <code>engset</code> in an image of a sprite that has no main image.</li>
+<li><code>imgolorig</code>, <code>switchul</code>, <code>imgoluselo</code>, <code>imguluselo</code>, <code>sproluselo</code> or <code>creategasoverlays</code> in an image whose images.dat overlay field of that kind (<a href="images-dat.html#attack-overlay">Attack</a>, Damage, <a href="images-dat.html#special-overlay">Special</a>, Landing dust, Lift-off dust) is 0.</li>
+<li>An animation that the header does not have, on an image with Use full iscript on, and an animation past the header type's count. See <a href="#header-types">Header types</a>. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>A bullet whose weapon has an <a href="weapons-dat.html#explosion-type">Explosion type</a> that the game does not know.</li>
+</ul>
+<h2 id="values-that-break-a-unit-or-a-sprite">Values that break a unit or a sprite</h2>
+<ul>
+<li>A unit's main image that gets to <code>end</code> (for example a script whose Init or Walking ends): the image goes, but the unit keeps its sprite, which the game can then use again for another object. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> (a later crash is expected).</li>
+<li>A script whose Death never gets to <code>end</code>: the dead unit's sprite stays, and the dead unit keeps one of the 1700 unit places.</li>
+<li><code>nobrkcodestart</code> with no <code>nobrkcodeend</code> after it: the unit takes no new order and looks stuck.</li>
+<li>An attack animation with no <code>gotorepeatattk</code>: from the code, the unit should not attack again until an order or the loss of its target stops the animation. But the default Firebat script has none and attacks again. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<h2 id="object-limits">Object limits</h2>
+<p>The game has fixed places for its objects: 1700 units, 2500 sprites, 5000 images, 100 bullets and 2000 queued orders (the same in StarCraft: Remastered), and 500 sprites with no unit (1.17). When the places of a kind are full, an opcode that makes one makes nothing, with no error. The game makes no 103 Halo Rockets bullet when 80 or more bullets exist. A sprite whose point is off the map is not made.</p>
+<h2 id="only-for-a-changed-iscript-bin">Only for a changed iscript.bin</h2>
+<p>A map cannot change iscript.bin. These rules matter only for a game with a changed iscript.bin; the default scripts do not break them.</p>
+<ul>
+<li>A loop with no <code>wait</code> freezes the game. A Walking loop whose only pause is <code>waitrand</code>, on a unit with <a href="flingy-dat.html#movement-control">flingy.dat Movement control</a> 2, freezes it too: the path code's measuring run does not stop at <code>waitrand</code>.</li>
+<li>These divide by 0 and stop the game: <code>waitrand</code> with the second value one less than the first, <code>playsndrand 0</code>, <code>attackmelee 0</code>, <code>playsndbtwn</code> with the last value one less than the first.</li>
+<li><code>return</code> with no <code>call</code> before it in the same animation: the script runs from the first byte of iscript.bin. A <code>call</code> in a called part overwrites the one return position.</li>
+<li>A jump to the middle of an opcode, or past the end of the file, and an animation with no <code>wait</code>, <code>end</code> or <code>goto</code> at its end (it runs on into the next code): no check.</li>
+<li>The bytes 0x0C, 0x3E and 0x43 are not opcodes: the game skips them as one byte each.</li>
+<li>IDs past the ends of the tables: an image of 999 or more, a sprite of 517 or more, a frame past the GRP's frames, <code>useweapon</code> 131 to 255, <code>setspawnframe</code> above 31, a sound past sfxdata.dat. The game reads past its tables. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<h2 id="opcodes">Opcodes</h2>
+<p>Argument sizes: B = 1 byte, W = 2 bytes, L = a position in iscript.bin (2 bytes). "Needs a unit": the opcode stops the game in an image with no unit (see <a href="#values-that-stop-the-game">Values that stop the game</a>).</p>
+<table>
+<tr><th>#</th><th>Opcode</th><th>Arguments</th><th>What it does</th></tr>
+<tr><td>0x00</td><td>playfram</td><td>frame W</td><td>Sets the frame. With turning graphics, the frame shown is this frame + the direction. The game does not check the GRP's frame count.</td></tr>
+<tr><td>0x01</td><td>playframtile</td><td>frame W</td><td>Sets the frame to frame + the tileset's number, only when that frame is in the GRP.</td></tr>
+<tr><td>0x02</td><td>sethorpos</td><td>x B</td><td>Sets the image's x offset.</td></tr>
+<tr><td>0x03</td><td>setvertpos</td><td>y B</td><td>Sets the image's y offset. Not while the unit is cloaked.</td></tr>
+<tr><td>0x04</td><td>setpos</td><td>x B, y B</td><td>Sets both offsets.</td></tr>
+<tr><td>0x05</td><td>wait</td><td>frames B</td><td>Stops the script for that many frames (0: 256).</td></tr>
+<tr><td>0x06</td><td>waitrand</td><td>min B, max B</td><td>Stops the script for a random count from min to max.</td></tr>
+<tr><td>0x07</td><td>goto</td><td>L</td><td>Jumps.</td></tr>
+<tr><td>0x08</td><td>imgol</td><td>image W, x B, y B</td><td>Makes an image above this one in the same sprite, at this image's offset + (x, y).</td></tr>
+<tr><td>0x09</td><td>imgul</td><td>image W, x B, y B</td><td>The same, below this image.</td></tr>
+<tr><td>0x0A</td><td>imgolorig</td><td>image W</td><td>Makes an image above, at the main image's Special overlay position, for each frame.</td></tr>
+<tr><td>0x0B</td><td>switchul</td><td>image W</td><td>The same, below.</td></tr>
+<tr><td>0x0D</td><td>imgoluselo</td><td>image W, kind B, entry B</td><td>Makes an image above, at an entry of this image's overlay file of that kind (0 Attack, 1 Damage, 2 Special, 3 Landing dust, 4 Lift-off dust).</td></tr>
+<tr><td>0x0E</td><td>imguluselo</td><td>image W, kind B, entry B</td><td>The same, below.</td></tr>
+<tr><td>0x0F</td><td>sprol</td><td>sprite W, x B, y B</td><td>Makes a sprite one elevation higher. In a bullet of a Goliath-type attacker (3 or 17) with Charon Boosters (upgrade 54), or of a hero Goliath in Brood War, it makes sprite 505 (Halo Rockets Trail).</td></tr>
+<tr><td>0x10</td><td>highsprol</td><td>sprite W, x B, y B</td><td>Makes a sprite one elevation lower. Not in the default scripts.</td></tr>
+<tr><td>0x11</td><td>lowsprul</td><td>sprite W, x B, y B</td><td>Makes a sprite at elevation 1.</td></tr>
+<tr><td>0x12</td><td>uflunstable</td><td>flingy W</td><td>Makes a flingy (not a unit) that moves 256 pixels in a random direction. Not in the default scripts.</td></tr>
+<tr><td>0x13</td><td>spruluselo</td><td>sprite W, x B, y B</td><td>Makes a sprite with this image's direction, not while the unit is cloaked (when the sprite cannot show cloaked). Its place: at the overlay position, and one elevation lower when the direction is above 7. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</td></tr>
+<tr><td>0x14</td><td>sprul</td><td>sprite W, x B, y B</td><td>Makes a sprite one elevation lower, with this image's direction, not while the unit is cloaked (when the sprite cannot show cloaked).</td></tr>
+<tr><td>0x15</td><td>sproluselo</td><td>sprite W, kind B</td><td>Makes a sprite one elevation higher, at entry 0 of this image's overlay file of that kind, with this image's direction.</td></tr>
+<tr><td>0x16</td><td>end</td><td></td><td>Removes this image. The sprite goes when its last image goes.</td></tr>
+<tr><td>0x17</td><td>setflipstate</td><td>flip B</td><td>Mirrors the image when bit 0 is set.</td></tr>
+<tr><td>0x18</td><td>playsnd</td><td>sound W</td><td>Plays a sound (an sfxdata.dat entry) at the sprite. The sound is local: the game does not synchronize it between the players.</td></tr>
+<tr><td>0x19</td><td>playsndrand</td><td>count B, sounds W</td><td>Plays one of the sounds, at random.</td></tr>
+<tr><td>0x1A</td><td>playsndbtwn</td><td>first W, last W</td><td>Plays one sound from first to last, at random.</td></tr>
+<tr><td>0x1B</td><td>domissiledmg</td><td></td><td>The bullet does its damage, by its weapon's Explosion type. Only in a bullet's image.</td></tr>
+<tr><td>0x1C</td><td>attackmelee</td><td>count B, sounds W</td><td>Hits the target with the ground weapon at once (no bullet), then plays one of the sounds. Needs a unit.</td></tr>
+<tr><td>0x1D</td><td>followmaingraphic</td><td></td><td>Copies the main image's frame, direction and mirror one time.</td></tr>
+<tr><td>0x1E</td><td>randcondjmp</td><td>chance B, L</td><td>Jumps when a random number from 0 to 255 is not more than chance.</td></tr>
+<tr><td>0x1F</td><td>turnccwise</td><td>n B</td><td>Turns the unit counterclockwise by n x 8 direction steps. Needs a unit.</td></tr>
+<tr><td>0x20</td><td>turncwise</td><td>n B</td><td>Turns the unit clockwise by n x 8. Needs a unit.</td></tr>
+<tr><td>0x21</td><td>turn1cwise</td><td></td><td>Turns clockwise by 8, only when the unit has no target. Needs a unit.</td></tr>
+<tr><td>0x22</td><td>turnrand</td><td>n B</td><td>Turns by n x 8: counterclockwise one time in 4, else clockwise. Needs a unit.</td></tr>
+<tr><td>0x23</td><td>setspawnframe</td><td>direction B</td><td>Sets the unit's move target 16 pixels away in direction x 8. Needs a unit.</td></tr>
+<tr><td>0x24</td><td>sigorder</td><td>flags B</td><td>Sets these bits in the order signal of the unit or bullet. Orders wait for them.</td></tr>
+<tr><td>0x25</td><td>attackwith</td><td>weapon B</td><td>Fires the ground weapon when the value is 1, else the air weapon. Nothing when there is no target. Needs a unit.</td></tr>
+<tr><td>0x26</td><td>attack</td><td></td><td>Fires the air weapon at a flying target, else the ground weapon. Needs a unit.</td></tr>
+<tr><td>0x27</td><td>castspell</td><td></td><td>Fires the weapon of the unit's current order (orders.dat Weapon), only when the spell can still hit the target. Needs a unit.</td></tr>
+<tr><td>0x28</td><td>useweapon</td><td>weapon B</td><td>Makes the weapon's bullet at the order's target position; needs no target unit. Needs a unit.</td></tr>
+<tr><td>0x29</td><td>move</td><td>distance B</td><td>Sets the unit's speed to distance x 256 for this frame (speed upgrades and slows change it). For <a href="flingy-dat.html#movement-control">flingy.dat Movement control</a> 2. Needs a unit.</td></tr>
+<tr><td>0x2A</td><td>gotorepeatattk</td><td></td><td>Ends the attack's lock: the unit can attack again after its cooldown.</td></tr>
+<tr><td>0x2B</td><td>engframe</td><td>frame B</td><td>Sets the frame, and takes the direction and the mirror from the main image.</td></tr>
+<tr><td>0x2C</td><td>engset</td><td>n B</td><td>Sets the frame to the main image's frame + n x the main GRP's frame count.</td></tr>
+<tr><td>0x2D</td><td>__2d</td><td></td><td>Hides the black X target marker.</td></tr>
+<tr><td>0x2E</td><td>nobrkcodestart</td><td></td><td>Starts a part that orders and unforced animations cannot stop. Needs a unit.</td></tr>
+<tr><td>0x2F</td><td>nobrkcodeend</td><td></td><td>Ends that part. A queued order then stops the animation and runs.</td></tr>
+<tr><td>0x30</td><td>ignorerest</td><td></td><td>While the unit has a target, waits 10 frames and tests again. With no target, ends the attack and plays the next animation. Needs a unit.</td></tr>
+<tr><td>0x31</td><td>attkshiftproj</td><td>distance B</td><td>Writes the distance into <a href="weapons-dat.html#forward-offset">weapons.dat Forward offset</a> of the ground weapon (for all units), then fires the ground weapon. Needs a unit.</td></tr>
+<tr><td>0x32</td><td>tmprmgraphicstart</td><td></td><td>Hides the image.</td></tr>
+<tr><td>0x33</td><td>tmprmgraphicend</td><td></td><td>Shows the image.</td></tr>
+<tr><td>0x34</td><td>setfldirect</td><td>direction B</td><td>Sets the unit's direction to direction x 8. Needs a unit.</td></tr>
+<tr><td>0x35</td><td>call</td><td>L</td><td>Keeps the next position as the one return position, and jumps.</td></tr>
+<tr><td>0x36</td><td>return</td><td></td><td>Jumps to the kept position.</td></tr>
+<tr><td>0x37</td><td>setflspeed</td><td>speed W</td><td>Sets the unit's top speed. Needs a unit.</td></tr>
+<tr><td>0x38</td><td>creategasoverlays</td><td>n B</td><td>Makes image 430 + n (435 + n when the geyser has no gas) at Special overlay entry n. Needs a unit.</td></tr>
+<tr><td>0x39</td><td>pwrupcondjmp</td><td>L</td><td>Jumps when this image is not the sprite's main image.</td></tr>
+<tr><td>0x3A</td><td>trgtrangecondjmp</td><td>distance W, L</td><td>Jumps when the unit's target is not farther than the distance. Needs a unit.</td></tr>
+<tr><td>0x3B</td><td>trgtarccondjmp</td><td>angle W, spread W, L</td><td>Jumps when the direction to the target is within the spread of the angle (256 is a full turn). Needs a unit.</td></tr>
+<tr><td>0x3C</td><td>curdirectcondjmp</td><td>angle W, spread W, L</td><td>Jumps when the unit's direction is within the spread of the angle. Needs a unit.</td></tr>
+<tr><td>0x3D</td><td>imgulnextid</td><td>x B, y B</td><td>Makes the image whose number is this image's + 1, below, at this image's offset + (x, y).</td></tr>
+<tr><td>0x3F</td><td>liftoffcondjmp</td><td>L</td><td>Jumps when the unit flies. Needs a unit.</td></tr>
+<tr><td>0x40</td><td>warpoverlay</td><td>frame W</td><td>Sets the frame of the warp-in texture.</td></tr>
+<tr><td>0x41</td><td>orderdone</td><td>flags B</td><td>Clears these bits in the order signal of the unit or bullet.</td></tr>
+<tr><td>0x42</td><td>grdsprol</td><td>sprite W, x B, y B</td><td>As sprol, only when the point is in the map and a ground unit could stand there. The test uses the size of unit 0 (Terran Marine) in units.dat, for every unit.</td></tr>
+<tr><td>0x44</td><td>dogrddamage</td><td></td><td>As domissiledmg.</td></tr>
+</table>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The patch 1.17 game code.</li>
+<li>SC:R UMS reference, for StarCraft: Remastered 1.23.10: <a href="https://eudtrg.github.io/scr-ums-reference/">https://eudtrg.github.io/scr-ums-reference/</a>. The text of this page is in StarDraft's own words.</li>
+</ul>

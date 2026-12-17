@@ -35,7 +35,8 @@
 <h2 id="workspaces-and-pages">Workspaces and pages</h2>
 <table>
 <tr><th>Key</th><th>What it does</th></tr>
-<tr><td>Ctrl+1 to Ctrl+9</td><td>The side bar's items in their order: Map, Data, Triggers, Briefing, Assets, Properties (a project: then Project), and last Help. View &gt; Workspaces lists them with their keys</td></tr>
+<tr><td>Ctrl+1 to Ctrl+9</td><td>The side bar's items in their order: Map, Data, Triggers, Classic (a project whose map has classic triggers), Briefing, Assets, Properties, Project (a project), AI Scripts (a project), and last Help. An item that the tab does not have is left out, so the numbers can change. View &gt; Workspaces lists them with their keys</td></tr>
+<tr><td>Ctrl+Shift+D, Ctrl+Shift+T, Ctrl+Shift+B, Ctrl+Shift+A, Ctrl+Shift+Enter</td><td>The tab's Data, Triggers, Briefing, Assets and Map properties (the page or the workspace)</td></tr>
 <tr><td>Ctrl+M</td><td>Show or hide the Log (not on macOS: there Cmd+M is Window &gt; Minimize)</td></tr>
 <tr><td>F1</td><td>Help on what has the keyboard: a Data field's page, a trigger check's part, else the contents</td></tr>
 </table>
@@ -52,6 +53,9 @@
 <tr><td>V, B, A, F</td><td>The mode's tools: Select, Brush (place), Spray and Fill</td></tr>
 <tr><td>I, O, P</td><td>Terrain mode's tools: Line, Contour and Polygon</td></tr>
 <tr><td>X</td><td>Terrain mode's Jumble tool (Isometric): mix the terrains in the brush</td></tr>
+<tr><td>H, J</td><td>Terrain mode's Bridge and Ramp tools (only when the tileset has bridge and ramp pieces)</td></tr>
+<tr><td>Shift+F</td><td>Terrain mode's Paint fog tool</td></tr>
+<tr><td>Ctrl+Shift+M</td><td>Create mirrored version of the terrain selection</td></tr>
 <tr><td>E</td><td>The Erase tool (every mode): the brush makes terrain Dirt, or deletes the units, doodads, sprites or locations under it</td></tr>
 <tr><td>Shift</td><td>Line and Polygon: lock the angle to horizontal, vertical, 45 degrees or the isometric diagonal (2:1)</td></tr>
 <tr><td>Esc</td><td>Polygon: stop the polygon (no change to the map)</td></tr>
@@ -70,9 +74,12 @@
 <tr><td>W</td><td>Terrain mode's Magic wand: a click selects what is reachable from there. Isometric: that terrain, with its edges and cliffs. Rectangle, Tile and Custom: the connected tiles of that terrain. Shift+click adds, Ctrl+click removes</td></tr>
 <tr><td>1 to 9, 0, and the two keys after 0</td><td>Player 1 to 12 for what you place (in Terrain mode, the palette's terrain). The keys go by their place on the keyboard, so they work on all layouts</td></tr>
 <tr><td>G</td><td>Show or hide the grid</td></tr>
-<tr><td>Ctrl++ and Ctrl+-, or + and - on the number pad</td><td>Zoom in and out</td></tr>
+<tr><td>Ctrl++ (or Ctrl+=) and Ctrl+-, or + and - on the number pad</td><td>Zoom in and out</td></tr>
 <tr><td>Ctrl+0</td><td>Actual size</td></tr>
 <tr><td>Ctrl+H</td><td>Fit the map in the window</td></tr>
+<tr><td>F11</td><td>Map only: the map in the whole window, with no menus or panels (F11 again, or Esc, goes back)</td></tr>
+<tr><td>Ctrl+Shift+R</td><td>Edit &gt; Resize map</td></tr>
+<tr><td>Ctrl+Alt+M, Ctrl+Alt+R, Ctrl+Alt+C</td><td>Simulate melee mining, Simulate rush distance, Simulate combat (Tools)</td></tr>
 <tr><td>Ctrl+Shift+G</td><td>In-game view: the part of the map that the game shows at one time (a zoom sets it off)</td></tr>
 <tr><td>Arrows</td><td>Move the selected units by one pixel, else scroll the map</td></tr>
 <tr><td>Shift+arrows</td><td>Move the selected units by 8 pixels, or by a grid cell when units snap</td></tr>
@@ -163,8 +170,6 @@
 <tr><td>Alt+Left, Alt+Right</td><td>Help: back and forward</td></tr>
 <tr><td>Ctrl+F</td><td>Help: the search</td></tr>
 </table>
-<h2 id="sources-and-credits">Sources and credits</h2>
-<p>The keys are those of the program's menus and its key table (apps/editor/core/map_edit_commands.inc and apps/editor/core/map_commands.inc). Written for StarDraft 2.</p>
 <h2 id="two-key-shortcuts">Two-key shortcuts</h2>
 <p>Each menu command that has no key of its own has two keys: press the first key, then the second key. After the first key, the status bar shows that StarDraft 2 waits for the second key. Esc cancels. The menus show these keys too, for example "Ctrl+K, G". The second key is always one letter or digit, with no Shift. (Tools &gt; Cosmonarchy: only in Cosmonarchy BW mode.)</p>
 <h3 id="ctrl-k-the-view-menu">Ctrl+K: the View menu</h3>
@@ -272,3 +277,5 @@
 <tr><td>Ctrl+Shift+K, U</td><td>Help &gt; Check for updates</td></tr>
 <tr><td>Ctrl+Shift+K, A</td><td>Help &gt; About StarDraft 2</td></tr>
 </table>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>The keys are those of the program's menus and its key table (apps/editor/core/map_edit_commands.inc and apps/editor/core/map_commands.inc). Written for StarDraft 2.</p>

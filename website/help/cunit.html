@@ -37,6 +37,166 @@
 <li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
 <li><code>[n]</code> after a type: n values of that type, one after the other.</li>
 </ul>
+<h2 id="fields-by-offset">Fields by offset</h2>
+<p>The fields in the order of their offsets. SC:R access: what a map (EUD) can do with the field in StarCraft: Remastered, from the SC:R UMS reference (patch 1.23).</p>
+<table>
+<tr><th>Offset</th><th>Field</th><th>Type</th><th>SC:R access</th></tr>
+<tr><td><code>0x000</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x004</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x008</code></td><td><a href="#hit-points">Hit points</a></td><td>s32</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x00C</code></td><td><a href="#sprite">Sprite</a></td><td>CSprite*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x010</code></td><td><a href="#move-target">Move target</a></td><td>Point16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x014</code></td><td><a href="#move-target-unit">Move target unit</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x018</code></td><td><a href="#next-waypoint">Next waypoint</a></td><td>Point16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x01C</code></td><td><a href="#next-target-waypoint">Next target waypoint</a></td><td>Point16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x020</code></td><td><a href="#movement-flags">Movement flags</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x021</code></td><td><a href="#current-direction-1">Current direction 1</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x022</code></td><td><a href="#turn-rate">Turn rate</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x023</code></td><td><a href="#velocity-direction-1">Velocity direction 1</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x024</code></td><td><a href="#flingy-id">Flingy ID</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x027</code></td><td><a href="#movement-type">Movement type</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x028</code></td><td><a href="#current-position">Current position</a></td><td>Point16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x02A</code></td><td><a href="#halt-position">Halt position</a></td><td>Point32</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x034</code></td><td><a href="#top-speed">Top speed</a></td><td>u32</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x038</code></td><td><a href="#current-speed-1">Current speed 1</a></td><td>u32</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x03C</code></td><td><a href="#current-speed-2">Current speed 2</a></td><td>u32</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x040</code></td><td><a href="#move-speed">Move speed</a></td><td>Point32</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x048</code></td><td><a href="#acceleration">Acceleration</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x04A</code></td><td><a href="#current-direction-2">Current direction 2</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x04B</code></td><td><a href="#velocity-direction-2">Velocity direction 2</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x04C</code></td><td><a href="#player-id">Player ID</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x04D</code></td><td><a href="#main-order-id">Main order ID</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x04E</code></td><td><a href="#main-order-state">Main order state</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x04F</code></td><td><a href="#main-order-signal">Main order signal</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x050</code></td><td><a href="#main-order-unit-id">Main order unit ID</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x054</code></td><td><a href="#main-order-timer">Main order timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x055</code></td><td><a href="#ground-cooldown">Ground cooldown</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x056</code></td><td><a href="#air-cooldown">Air cooldown</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x057</code></td><td><a href="#spell-cooldown">Spell cooldown</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x058</code></td><td><a href="#order-target">Order target</a></td><td>Point16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x05C</code></td><td><a href="#order-target-unit">Order target unit</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x060</code></td><td><a href="#shields">Shields</a></td><td>s32</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x064</code></td><td><a href="#unit-id">Unit ID</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x068</code></td><td><a href="#player-list-previous-and-next">Player list (previous and next)</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x06C</code></td><td><a href="#player-list-previous-and-next">Player list (previous and next)</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x070</code></td><td><a href="#subunit">Subunit</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x074</code></td><td><a href="#order-queue-head">Order queue head</a></td><td>COrder*</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x078</code></td><td><a href="#order-queue-tail">Order queue tail</a></td><td>COrder*</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x07C</code></td><td><a href="#auto-target-unit">Auto target unit</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x080</code></td><td><a href="#connected-unit">Connected unit</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x084</code></td><td><a href="#order-queue-count">Order queue count</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x085</code></td><td><a href="#order-queue-timer">Order queue timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x087</code></td><td><a href="#attack-notify-timer">Attack notify timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x088</code></td><td><a href="#displayed-unit-id">Displayed unit ID</a></td><td>u16</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x08A</code></td><td><a href="#last-event-timer">Last event timer</a></td><td>u8</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x08B</code></td><td><a href="#last-event-color">Last event color</a></td><td>u8</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x08E</code></td><td><a href="#rank-increase">Rank increase</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x08F</code></td><td><a href="#kill-count">Kill count</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x090</code></td><td><a href="#last-attacking-player">Last attacking player</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x091</code></td><td><a href="#secondary-order-timer">Secondary order timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x092</code></td><td><a href="#ai-action-flag">AI action flag</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x093</code></td><td><a href="#user-action-flags">User action flags</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x094</code></td><td><a href="#button-set">Button set</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x096</code></td><td><a href="#is-cloaked">Is cloaked</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x097</code></td><td><a href="#movement-state">Movement state</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x098</code></td><td><a href="#build-queue">Build queue</a></td><td>u16[5]</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0A2</code></td><td><a href="#energy">Energy</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0A4</code></td><td><a href="#build-queue-slot">Build queue slot</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0A5</code></td><td><a href="#uniqueness-id">Uniqueness ID</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0A6</code></td><td><a href="#secondary-order-id">Secondary order ID</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0A7</code></td><td><a href="#damage-overlay-state">Damage overlay state</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0A8</code></td><td><a href="#hit-point-gain">Hit point gain</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0AA</code></td><td><a href="#shield-gain">Shield gain</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0AC</code></td><td><a href="#remaining-build-time">Remaining build time</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0AE</code></td><td><a href="#previous-hit-points">Previous hit points</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0B0</code></td><td><a href="#loaded-unit-index">Loaded unit index</a></td><td>u16[8]</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x0C0</code></td><td><a href="#building-addon">Building: addon</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C0</code></td><td><a href="#carrier-reaver-hangar-children-in-and-out">Carrier/Reaver: hangar children (in and out)</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C0</code></td><td><a href="#interceptor-parent">Interceptor: parent</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C0</code></td><td><a href="#vulture-spider-mines">Vulture: spider mines</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C0</code></td><td><a href="#worker-powerup">Worker: powerup</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C4</code></td><td><a href="#building-addon-unit-id">Building: addon unit ID</a></td><td>u16</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C4</code></td><td><a href="#carrier-reaver-hangar-children-in-and-out">Carrier/Reaver: hangar children (in and out)</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C4</code></td><td><a href="#interceptor-hangar-list-previous-and-next">Interceptor: hangar list (previous and next)</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C4</code></td><td><a href="#worker-target-resource-position">Worker: target resource position</a></td><td>Point16</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C6</code></td><td><a href="#building-upgrade-research-time">Building: upgrade research time</a></td><td>u16</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C8</code></td><td><a href="#building-tech-id">Building: tech ID</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C8</code></td><td><a href="#carrier-reaver-hangar-counts-in-and-out">Carrier/Reaver: hangar counts (in and out)</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C8</code></td><td><a href="#interceptor-hangar-list-previous-and-next">Interceptor: hangar list (previous and next)</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C8</code></td><td><a href="#worker-target-resource-unit">Worker: target resource unit</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C9</code></td><td><a href="#building-upgrade-id">Building: upgrade ID</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0C9</code></td><td><a href="#carrier-reaver-hangar-counts-in-and-out">Carrier/Reaver: hangar counts (in and out)</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0CA</code></td><td><a href="#building-larva-spawn-timer">Building: larva spawn timer</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0CB</code></td><td><a href="#building-landing-timer">Building: landing timer</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0CC</code></td><td><a href="#building-creep-timer">Building: creep timer</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0CC</code></td><td><a href="#interceptor-is-outside-hangar">Interceptor: is outside hangar</a></td><td>bool</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0CC</code></td><td><a href="#worker-repair-timer">Worker: repair timer</a></td><td>u16</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0CD</code></td><td><a href="#building-upgrade-level">Building: upgrade level</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0CE</code></td><td><a href="#worker-is-carrying">Worker: is carrying</a></td><td>bool</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0CF</code></td><td><a href="#worker-resource-carry-amount">Worker: resource carry amount</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D0</code></td><td><a href="#ghost-nuke-dot">Ghost: nuke dot</a></td><td>CThingy*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D0</code></td><td><a href="#hatchery-larva-spawn-bias">Hatchery: larva spawn bias</a></td><td>Box16</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D0</code></td><td><a href="#mineral-field-vespene-geyser-resource-amount">Mineral Field/Vespene Geyser: resource amount</a></td><td>u16</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D0</code></td><td><a href="#nuclear-silo-nuclear-missile">Nuclear Silo: nuclear missile</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D0</code></td><td><a href="#nydus-canal-nydus-exit">Nydus Canal: nydus exit</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D0</code></td><td><a href="#powerup-origin-position">Powerup: origin position</a></td><td>Point16</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D0</code></td><td><a href="#pylon-pylon-aura">Pylon: pylon aura</a></td><td>CSprite*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D0</code></td><td><a href="#worker-harvest-target">Worker: harvest target</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D2</code></td><td><a href="#mineral-field-vespene-geyser-iscript-animation">Mineral Field/Vespene Geyser: iscript animation</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D3</code></td><td><a href="#mineral-field-vespene-geyser-is-mining">Mineral Field/Vespene Geyser: is mining</a></td><td>bool</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D4</code></td><td><a href="#mineral-field-vespene-geyser-next-gatherer">Mineral Field/Vespene Geyser: next gatherer</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D4</code></td><td><a href="#nuclear-silo-is-ready">Nuclear Silo: is ready</a></td><td>bool</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D4</code></td><td><a href="#powerup-carrier-unit">Powerup: carrier unit</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D4</code></td><td><a href="#worker-harvest-list-previous-and-next">Worker: harvest list (previous and next)</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D8</code></td><td><a href="#mineral-field-vespene-geyser-resource-group">Mineral Field/Vespene Geyser: resource group</a></td><td>u8</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D8</code></td><td><a href="#worker-harvest-list-previous-and-next">Worker: harvest list (previous and next)</a></td><td>CUnit*</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0D9</code></td><td><a href="#mineral-field-vespene-geyser-belongs-to-ai">Mineral Field/Vespene Geyser: belongs to AI</a></td><td>bool</td><td>Read; limited write (a value out of range is ignored)</td></tr>
+<tr><td><code>0x0DC</code></td><td><a href="#status-flags">Status flags</a></td><td>u32</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0E0</code></td><td><a href="#resource-type">Resource type</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0E1</code></td><td><a href="#wireframe-randomizer">Wireframe randomizer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0E2</code></td><td><a href="#secondary-order-state">Secondary order state</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0E3</code></td><td><a href="#recent-order-timer">Recent order timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0E4</code></td><td><a href="#detection-status">Detection status</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0E8</code></td><td><a href="#secondary-order-position">Secondary order position</a></td><td>Point16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0EC</code></td><td><a href="#current-build-unit">Current build unit</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0F0</code></td><td><a href="#cloaked-list-previous-and-next">Cloaked list (previous and next)</a></td><td>CUnit*</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x0F4</code></td><td><a href="#cloaked-list-previous-and-next">Cloaked list (previous and next)</a></td><td>CUnit*</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x0F8</code></td><td><a href="#pylon-pylon-list-previous-and-next">Pylon: pylon list (previous and next)</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0F8</code></td><td><a href="#rally-position">Rally: position</a></td><td>Point16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0FC</code></td><td><a href="#pylon-pylon-list-previous-and-next">Pylon: pylon list (previous and next)</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x0FC</code></td><td><a href="#rally-target">Rally: target</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x100</code></td><td><a href="#path">Path</a></td><td>Path*</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x104</code></td><td><a href="#collision-interval">Collision interval</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x105</code></td><td><a href="#pathing-flags">Pathing flags</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x107</code></td><td><a href="#is-healing">Is healing</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x108</code></td><td><a href="#contour-bounds">Contour bounds</a></td><td>Box16</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x110</code></td><td><a href="#removal-timer">Removal timer</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x112</code></td><td><a href="#defensive-matrix-hit-points">Defensive Matrix hit points</a></td><td>u16</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x114</code></td><td><a href="#defensive-matrix-timer">Defensive Matrix timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x115</code></td><td><a href="#stim-timer">Stim timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x116</code></td><td><a href="#ensnare-timer">Ensnare timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x117</code></td><td><a href="#lockdown-timer">Lockdown timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x118</code></td><td><a href="#irradiate-timer">Irradiate timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x119</code></td><td><a href="#stasis-timer">Stasis timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x11A</code></td><td><a href="#plague-timer">Plague timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x11B</code></td><td><a href="#storm-timer">Storm timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x11C</code></td><td><a href="#irradiated-by-unit">Irradiated by unit</a></td><td>CUnit*</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x120</code></td><td><a href="#irradiated-by-player">Irradiated by player</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x121</code></td><td><a href="#parasite-flags">Parasite flags</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x122</code></td><td><a href="#cycle-counter">Cycle counter</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x123</code></td><td><a href="#is-blind">Is blind</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x124</code></td><td><a href="#maelstrom-timer">Maelstrom timer</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x126</code></td><td><a href="#acid-spores-count">Acid spores count</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x127</code></td><td><a href="#acid-spores-timers">Acid spores timers</a></td><td>u8[9]</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x130</code></td><td><a href="#attack-offset-index">Attack offset index</a></td><td>u16</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x134</code></td><td><a href="#unit-ai">Unit AI</a></td><td>UnitAi*</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x138</code></td><td><a href="#air-strength">Air strength</a></td><td>u16</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x13A</code></td><td><a href="#ground-strength">Ground strength</a></td><td>u16</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x13C</code></td><td><a href="#unit-sorting">Unit sorting</a></td><td>Box32</td><td>Not supported (an EUD access gives an error)</td></tr>
+<tr><td><code>0x14C</code></td><td><a href="#repulse-unknown">Repulse (unknown)</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x14D</code></td><td><a href="#repulse-angle">Repulse angle</a></td><td>u8</td><td>Read &amp; write</td></tr>
+<tr><td><code>0x14E</code></td><td><a href="#drift">Drift</a></td><td>Point8</td><td>Read &amp; write</td></tr>
+</table>
 <h2 id="lists-and-links">Lists and links</h2>
 <h3 id="previous-and-next">Previous and next</h3>
 <p>Offsets 0x000 and 0x004, type CUnit*, names <code>previous</code> and <code>next</code>.</p>
@@ -462,6 +622,7 @@
 </table>
 <h3 id="detection-status">Detection status</h3>
 <p>Offset 0x0E4, type u8, name <code>detection_status</code>.</p>
+<p>The SC:R UMS reference (patch 1.23) names offset 0x0E4 Visibility Status, with 4 bytes, not 1. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
 <h3 id="is-healing">Is healing</h3>
 <p>Offset 0x107, type u8, name <code>is_healing</code>.</p>
 <h3 id="removal-timer">Removal timer</h3>
@@ -624,6 +785,7 @@
 </table>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
+<li>SC:R UMS reference, for StarCraft: Remastered 1.23.10: <a href="https://eudtrg.github.io/scr-ums-reference/">https://eudtrg.github.io/scr-ums-reference/</a>: the notes for StarCraft: Remastered (marked Unconfirmed), in StarDraft's own words.</li>
 <li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
 <li>The groups of the fields, the headings and the introduction: StarDraft.</li>
 </ul>

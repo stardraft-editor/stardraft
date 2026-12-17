@@ -1,52 +1,86 @@
 <h1 id="stardraft-2-help">StarDraft 2 help</h1>
 <p>StarDraft 2 is a map editor for StarCraft: Remastered. These pages tell how to use it and what the game's data does. The same pages are in the program (Help &gt; Documentation, or F1) and on the web.</p>
+<p>The pages have a group for each item of the program's side bar (Map, Data, Triggers and the others). Start here has the first pages to read. Reference has the game's memory. In the program, right-click a part of the window, then click <strong>Help on</strong> to open the section about that part.</p>
 <h2 id="start-here">Start here</h2>
+<p>Read these pages first.</p>
 <ul>
 <li><a href="getting-started.html">Getting started</a>: open a map, edit it, and save it.</li>
-<li><a href="symmetry-copies.html">Symmetry copies</a>: choose copies and terrain for symmetric editing.</li>
-<li><a href="values-and-units.html">Values and units</a>: frames, pixels, tiles and the other units of the game's data.</li>
-<li><a href="terrain-mirror.html">Create a mirrored terrain version</a>: reflect selected tile artwork into the paste clipboard.</li>
-<li><a href="learned-terrain.html">Generated terrain</a>: generate terrain from random shapes, from the tile patterns of maps, or from an image.</li>
-<li><a href="remix-brush.html">Remix brush</a>: paint new terrain that looks like the terrain of the same map.</li>
-<li><a href="area-measurement.html">Measure terrain area</a>: the size of a part of the map, in tiles, with no change to the map.</li>
+<li><a href="map-view.html">Map view</a>: the workspaces, the modes, moving and zooming, the palettes, undo, and what the map shows.</li>
+<li><a href="files.html">Files, saving and sharing</a>: make, open, save and export maps, and collaborative editing.</li>
+<li><a href="program-options.html">Program options</a>: the options window, the Help menu and the help window.</li>
 <li><a href="keyboard-shortcuts.html">Keyboard shortcuts</a>: the keys of the menus, the map, the trigger editors and the lists.</li>
 </ul>
-<h2 id="triggers">Triggers</h2>
+<h2 id="map">Map</h2>
+<p>The Map item of the side bar: the Map workspace with its modes Terrain, Units, Doodads, Sprites, Locations and Map layers, and the tools that make and check the map.</p>
 <ul>
-<li><a href="classic-triggers.html">Classic triggers</a>: each condition and action of a classic map, its values, uses and an example.</li>
-<li><a href="eud-triggers.html">EUD triggers</a>: each block of the Triggers workspace of an EUD project, its values and an example.</li>
-<li><a href="trigger-checks.html">Trigger checks</a>: what each mark in the Triggers workspace means, and what the checks do not find.</li>
-<li><a href="dynamic-triggers.html">Dynamic triggers</a>: triggers, functions, variables, If and While as blocks for a classic map (LangUMS).</li>
-<li><a href="ai-scripts.html">AI scripts</a>: your own AI scripts for the computer players of an EUD project.</li>
+<li><a href="map-objects.html">Map tools</a>: each mode of the Map workspace and its tools, on one page. General has the tools that work in more than one mode.</li>
+<li><a href="overlays.html">Overlays</a>: each overlay of View &gt; Display and what it shows on the map: walkable and buildable ground, height, pathing, unit ranges, town areas, fog of war and more.</li>
+<li><a href="symmetry-copies.html">Symmetry</a>: choose copies and terrain for symmetric editing.</li>
+<li><a href="terrain-mirror.html">Mirror terrain</a>: reflect selected tile artwork into the paste clipboard.</li>
+<li><a href="remix-brush.html">Remix brush</a>: paint new terrain that looks like the terrain of the same map.</li>
+<li><a href="learned-terrain.html">Generate terrain</a>: generate a new map's terrain from random shapes, from the tile patterns of maps, or from an image.</li>
+<li><a href="map-checks.html">Map checks</a>: Check map, Check pathing and the simulations.</li>
+<li><a href="area-measurement.html">Measure terrain</a>: the size of a part of the map, in tiles, with no change to the map.</li>
 </ul>
-<h2 id="the-game-s-data-dat-files">The game's data (.dat files)</h2>
-<p>The Data workspace of an EUD project changes the game's .dat files for your map. Each page tells what each field does in the game, how the game keeps its value (the raw value), and the value in a unit that is easier to read.</p>
+<h2 id="data">Data</h2>
+<p>The Data item of the side bar. In an EUD project it opens the Data workspace, which changes the game's .dat files for your map: read Values and units first. In a classic map it opens the Map data page.</p>
 <ul>
+<li><a href="values-and-units.html">Values and units</a>: frames, pixels, tiles and the other units of the game's data.</li>
 <li><a href="units-dat.html">Units (units.dat)</a>: hit points, weapons, costs, sounds and more for each unit.</li>
 <li><a href="weapons-dat.html">Weapons (weapons.dat)</a>: damage, range, cooldown and splash.</li>
+<li><a href="upgrades-dat.html">Upgrades (upgrades.dat)</a>: costs and research time of each level.</li>
+<li><a href="techdata-dat.html">Technologies (techdata.dat)</a>: costs, research time and energy.</li>
 <li><a href="flingy-dat.html">Movement (flingy.dat)</a>: speed, acceleration and turn speed.</li>
 <li><a href="sprites-dat.html">Sprites (sprites.dat)</a>: the image of a sprite and its selection circle.</li>
 <li><a href="images-dat.html">Images (images.dat)</a>: graphics, animation scripts and overlays.</li>
-<li><a href="upgrades-dat.html">Upgrades (upgrades.dat)</a>: costs and research time of each level.</li>
-<li><a href="techdata-dat.html">Technologies (techdata.dat)</a>: costs, research time and energy.</li>
-<li><a href="orders-dat.html">Orders (orders.dat)</a>: what each order does and how it targets.</li>
 <li><a href="sfxdata-dat.html">Sounds (sfxdata.dat)</a>: the file, priority, flags and volume of each sound.</li>
 <li><a href="portdata-dat.html">Portraits (portdata.dat)</a>: the animation files of each portrait and how the game selects them.</li>
+<li><a href="orders-dat.html">Orders (orders.dat)</a>: what each order does and how it targets.</li>
+<li><a href="requirements-and-button-sets.html">Requirements and buttons</a>: the requirement scripts, the buttons of each unit, the status panel and the wireframes, and what a map can change in them.</li>
+<li><a href="iscript-bin.html">Animations (iscript.bin)</a>: how the scripts of the images run, when the game plays each animation, and the values that stop the game.</li>
+<li><a href="map-data.html">Map data (classic maps)</a>: the map's own settings for units, upgrades and technologies in a classic map.</li>
 </ul>
-<h2 id="game-memory">Game memory</h2>
-<p>While the game runs, it keeps its units, bullets, sprites, images and queued orders in tables in memory. Each page tells the place, the type and the meaning of each field of an entry (game version 1.16.1).</p>
+<h2 id="triggers">Triggers</h2>
+<p>The Triggers and Classic items of the side bar. Triggers make things happen while the map plays: text, units, victory and defeat.</p>
+<ul>
+<li><a href="classic-triggers.html">Classic triggers</a>: how triggers run, and each condition and action of a classic map, its values, uses and an example.</li>
+<li><a href="dynamic-triggers.html">Dynamic triggers</a>: triggers, functions, variables, If and While as blocks for a classic map (LangUMS).</li>
+<li><a href="eud-triggers.html">EUD triggers</a>: each block of the Triggers workspace of an EUD project, its values and an example.</li>
+<li><a href="trigger-checks.html">Trigger checks</a>: what each mark in the Triggers workspace means, and what the checks do not find.</li>
+<li><a href="trigger-behavior.html">Trigger rules</a>: when the game checks the triggers, how it counts units and players, and what each condition and action does with its values.</li>
+</ul>
+<h2 id="briefing">Briefing</h2>
+<ul>
+<li><a href="briefing.html">Briefing</a>: the mission briefing that a player sees before the game starts.</li>
+</ul>
+<h2 id="assets">Assets</h2>
+<ul>
+<li><a href="assets.html">Assets</a>: the sounds and the other files in the map.</li>
+</ul>
+<h2 id="properties">Properties</h2>
+<ul>
+<li><a href="map-settings.html">Map properties</a>: the title, size and tileset, players and forces, and strings.</li>
+</ul>
+<h2 id="project">Project</h2>
+<p>An EUD project changes the game itself when the map plays: its data, its triggers and its AI. Read it when a classic map cannot do what you want.</p>
+<ul>
+<li><a href="eud-projects.html">EUD project</a>: the Project page, Build, music and dot images.</li>
+</ul>
+<h2 id="ai-scripts">AI Scripts</h2>
+<ul>
+<li><a href="ai-scripts.html">AI scripts</a>: your own AI scripts for the computer players of an EUD project.</li>
+</ul>
+<h2 id="reference">Reference</h2>
+<p>While the game runs, it keeps its units, bullets, sprites, images and queued orders in tables in memory. Each memory page tells the place, the type and the meaning of each field of an entry (game version 1.16.1).</p>
 <ul>
 <li><a href="cunit.html">Units in memory (CUnit)</a>: hit points, orders, movement, status flags and the fields of each unit kind.</li>
+<li><a href="corder.html">Queued orders in memory (COrder)</a>: the orders that wait in a unit's order queue.</li>
 <li><a href="cbullet.html">Bullets in memory (CBullet)</a>: the weapon, the owner, the target and the movement of a missile.</li>
 <li><a href="cflingy.html">Flingies in memory (CFlingy)</a>: the movement fields that bullets and units start with.</li>
 <li><a href="cthingy.html">Thingies in memory (CThingy)</a>: sprites with no movement, for example doodads and fog sprites.</li>
 <li><a href="csprite.html">Sprites in memory (CSprite)</a>: the position, the flags and the images of a sprite.</li>
 <li><a href="cimage.html">Images in memory (CImage)</a>: the graphic, the animation script and the drawing of an image.</li>
-<li><a href="corder.html">Queued orders in memory (COrder)</a>: the orders that wait in a unit's order queue.</li>
+<li><a href="credits.html">Credits</a>: the people and the communities whose work these pages draw on, and the sources.</li>
 </ul>
 <h2 id="feedback">Feedback</h2>
 <p>Each page has "Send feedback about this page". Tell us when a page is not correct or not clear.</p>
-<h2 id="credits">Credits</h2>
-<ul>
-<li><a href="credits.html">Credits</a>: the people and the communities whose work these pages draw on, and the sources.</li>
-</ul>

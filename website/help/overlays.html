@@ -1,0 +1,52 @@
+<h1 id="overlays">Overlays</h1>
+<p>An overlay is a view over the map. It colors or marks the places that have a property, so that you can see what the game will do there: where units walk, where buildings go, what a unit sees, where a town hall cannot go. An overlay does not change the map and does not make an undo step. View &gt; Display lists the overlays. Ctrl+K and a second key turns one on or off (see <a href="keyboard-shortcuts.html#two-key-shortcuts">Keyboard shortcuts</a>). Program options &gt; Overlays changes their colors; the colors below are the colors at first.</p>
+<h2 id="display-options">Display options</h2>
+<p>View &gt; Display &gt; Display options (Ctrl+K, Z, or the eye in the tool bar) opens a card with every overlay, the grid and the map content, each with an eye. Put the mouse on a row to see its overlay; click to keep it on. While an overlay is on, the eye in the tool bar has a dot. This helps when the map looks wrong, for example dark under the fog of war.</p>
+<p>The card has the overlays in groups by what they answer: Ground, Building, Movement, Map and Tiles. This page has the same groups.</p>
+<h2 id="ground-views">Ground</h2>
+<p>The ground views color the tiles (32 pixels) or the minitiles (8 pixels) that have a property of the tileset. Only one ground view, building view or tile view shows at a time.</p>
+<h3 id="walkable-ground">Walkable ground</h3>
+<p>Walkable ground (Ctrl+K, W) makes the minitiles that ground units cannot walk on dark (black). Use it to find gaps in walls, and ground that looks walkable but is not.</p>
+<h3 id="ground-height">Ground height</h3>
+<p>Ground height (Ctrl+K, H) colors low ground blue, middle ground yellow and high ground red. Units on lower ground do not see up, and their attacks up can miss.</p>
+<h3 id="sight-blocking-ground">Sight-blocking ground</h3>
+<p>Sight-blocking ground (Ctrl+K, B) colors the minitiles that block the line of sight (magenta).</p>
+<h3 id="cover-ground">Cover ground</h3>
+<p>Cover ground colors the tiles that give cover (cyan): units on them are harder to hit.</p>
+<h2 id="building">Building</h2>
+<h3 id="buildable-ground">Buildable ground</h3>
+<p>Buildable ground (Ctrl+K, G) colors the tiles where buildings can go green and the other tiles red.</p>
+<h3 id="creep-ground">Creep ground</h3>
+<p>Creep ground colors the tiles that can carry Zerg creep (purple). To see the creep that the game puts at the start, use View &gt; Map content &gt; Creep (see <a href="map-objects.html#creep">Creep</a>).</p>
+<h2 id="movement">Movement</h2>
+<h3 id="pathing">Pathing</h3>
+<ul>
+<li>Regions shows the game's pathing regions. Connected areas colors each area that a ground unit can walk through as one color.</li>
+<li>Pathing problems marks the places where a large ground unit can stop or loop because its collision box does not fit. By default it shows the high-risk places only and checks the Zerg Ultralisk's box. The overlay's row on the Display options card changes the unit size and shows the low-risk places. It is a model, not a test in the game.</li>
+</ul>
+<p>In Regions, the lines between two regions are green where ground units go across, and red where the regions touch but there is no way across. Pathing problems marks the high-risk places red and the low-risk places orange. The keys are Ctrl+K, P (Regions), Ctrl+K, A (Connected areas) and Ctrl+Shift+L, V (Pathing problems). To find and fix the problems, see <a href="map-checks.html#check-pathing">Check pathing</a>.</p>
+<h3 id="unit-vision-and-ranges">Unit vision and ranges</h3>
+<p>In Units mode, this shows the ranges of the selected units, each in its color: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green) and psi field (purple). All ranges (Ctrl+K, R) shows all of them; each range can also show alone (Ctrl+K and V, Q, Y, J, D or I).</p>
+<h3 id="psi-power-and-collision-boxes">Psi power and unit collision boxes</h3>
+<ul>
+<li>Psi power draws a dashed ellipse round each building that needs power: light blue when a Pylon of the same player powers it, red when no Pylon powers it.</li>
+<li>Unit collision boxes draws the units.dat box of each unit (white): the space that the unit takes for movement and placement.</li>
+</ul>
+<h2 id="map">Map</h2>
+<h3 id="town-areas">Town areas</h3>
+<p>Town areas (Ctrl+K, T) shows the game's resource areas (the places where a computer player makes its towns), each in its own color: its resources, with a line to each, and the buildable ground near its town hall with the count of its tiles. The buildable ground is the tiles that join the town hall's tiles, that no building or resource covers, and that are at most 12 tiles from the town hall.</p>
+<h3 id="fog-of-war">Fog of war</h3>
+<p>Fog of war (Ctrl+F) shows what the players see when the game starts: the map's fog and the sight of their units. Its row on the Display options card selects All players or one player (with the shared vision of the player's force). To change the fog, use the Paint fog and Erase fog tools of Terrain mode (see <a href="map-objects.html#fog-of-war-tools">Fog of war tools</a>).</p>
+<h3 id="resource-distance">Resource distance</h3>
+<p>Invalid resource depot and Invalid resource node show the areas where the game does not let you build a town hall (red) or put a resource (orange): 3 tiles round each resource, and 3 tiles round each town hall and start location.</p>
+<h2 id="tiles">Tiles</h2>
+<h3 id="doodad-tiles">Doodad tiles</h3>
+<p>Doodad tiles colors the tiles that belong to a doodad (yellow), placed with a doodad or alone.</p>
+<h3 id="not-isometric-terrain">Not isometric terrain</h3>
+<p>Isometric terrain (Ctrl+K, F; on the card: Not isometric terrain) colors the tiles that the isometric terrain does not give (orange): the tiles placed as they are by the Rectangle, Tile and Custom tools. A brush stroke near them can change them (see <a href="map-objects.html#tool-kinds">Tool kinds</a>).</p>
+<h2 id="turn-off-all-overlays">Turn off all overlays</h2>
+<p>View &gt; Display &gt; Turn off all overlays (Ctrl+K, O) turns off every overlay. It does not change the grid or the map content.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The StarDraft 2 developers wrote this page in their own words, from the program's View &gt; Display menu and the Display options card.</li>
+</ul>

@@ -280,6 +280,26 @@ CASES += [
     # says the slices, the hot one and whether letting go paints with it.
     ("map-pie", ["--pie"], "map"),
     ("map-rclick-search", ["--mode", "units", "--rclick", "1420,280"], "map"),
+    # Help on <section> in a right click's menu: the section of what was clicked, not of the tool in use (a terrain of
+    # the palette: the tool kind's section; the minimap; the tool strip's button; on the map: the mode's section).
+    # (The panels: the side bar on the left under the minimap, the mode in use; a Units panel on the right. The menu
+    # shows the clicked panel's section, not the section of the tool in use.)
+    ("map-help-palette", ["--mode", "terrain", "--rclick", "200,693"], "map"),
+    ("map-help-units-palette", ["--mode", "terrain", "--rclick", "1500,400"], "map"),
+    ("map-help-minimap", ["--rclick", "200,200"], "map"),
+    ("map-help-tools", ["--mode", "terrain", "--rclick", "1443,155"], "map"),
+    ("map-help-terrain-tools", ["--mode", "terrain", "--rclick", "184,427"], "map"),
+    ("map-help-map", ["--mode", "units", "--rclick", "800,400"], "map"),
+    # (more parts, at the places that tools/help_rclick sweep found: a panel tab, the Symmetry and Brushes fields,
+    # the brush size, the top bar's Overlays; and Report feedback's own name of the Players page)
+    ("map-help-panel-tab", ["--mode", "terrain", "--rclick", "170,390:99"], "map"),  # (:99: no item; this menu waits for a pick)
+    ("map-help-symmetry", ["--mode", "terrain", "--rclick", "70,510"], "map"),
+    ("map-help-brushes", ["--mode", "terrain", "--rclick", "130,510"], "map"),
+    ("map-help-brush-size", ["--mode", "terrain", "--rclick", "150,490"], "map"),
+    ("map-help-overlays", ["--rclick", "430,80"], "map"),
+    ("map-help-players-page", ["--workspace", "players", "--rclick", "800,500"], "map"),
+    # The tabs of the Triggers page (Classic triggers | Dynamic triggers): the page's help, not the window's file tabs.
+    ("map-help-triggers-tabs", ["--workspace", "classictriggers", "--rclick", "120,127"], "map"),
     # The Triggers code pane's menu (Copy all, Select all), and Report feedback in a dialog (Program options, a block's
     # help page): a right click that no view takes there.
     ("project-rclick-code", ["--workspace", "triggers", "--trig", "1:0", "--trigcode", "--rclick", "1300,700"], "project"),
@@ -291,6 +311,16 @@ CASES += [
     # The Doodads palette's menu (on the left) on a doodad of a project: Pin to top first (the menu's items go to the output).
     ("project-palette-pin", ["--mode", "doodads", "--rclick", "200,600"], "project"),
 ]
+# A right click's menu has "Help on <title>" just before its Report feedback item.
+def check_help_on(title):
+    def check(o):
+        if re.search(r"^menu: Help on %s\r?\nmenu: Report feedback on " % re.escape(title), o, re.M):
+            return None
+        got = re.findall(r"^menu: (Help on .*)$", o, re.M)
+        return "the menu has no Help on %s just before Report feedback (it has: %s)" % (title, ", ".join(got) or "none")
+    return check
+
+
 # The Map data page's unit Rename: the game text pop-out.
 CASES += [("map-textpop-unitname", ["--workspace", "classic", "--textpop", "unitname"], "map")]
 # The Map data page's list, as the Data workspace's (GitHub #146): the Changed filter, pins, and an entry's menu (Copy
@@ -5537,10 +5567,18 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "project-form-1600-scale2": check_data_form("one column")}
 
 
-HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "learned-terrain", "remix-brush",
-              "area-measurement", "keyboard-shortcuts", "classic-triggers", "eud-triggers", "trigger-checks", "dynamic-triggers", "ai-scripts", "units-dat", "weapons-dat",
-              "flingy-dat", "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat",
-              "portdata-dat", "cunit", "cbullet", "cflingy", "cthingy", "csprite", "cimage", "corder", "credits"]  # (website/help/index.html's order)
+HELP_PAGES = ["index", "getting-started", "map-view", "files", "program-options", "keyboard-shortcuts", "map-objects", "overlays",
+              "symmetry-copies", "terrain-mirror", "remix-brush", "learned-terrain", "map-checks", "area-measurement",
+              "values-and-units", "units-dat", "weapons-dat", "upgrades-dat", "techdata-dat", "flingy-dat", "sprites-dat",
+              "images-dat", "sfxdata-dat", "portdata-dat", "orders-dat", "requirements-and-button-sets", "iscript-bin", "map-data",
+              "classic-triggers", "dynamic-triggers", "eud-triggers", "trigger-checks", "trigger-behavior", "briefing", "assets",
+              "map-settings", "eud-projects", "ai-scripts", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage",
+              "credits"]  # (website/help/index.html's order)
+# The index's groups: each group's heading, as a row of its own (no topic) before its first page. (A group of one page
+# with the group's name has no heading row: Briefing, Assets.)
+HELP_GROUPS = [("Start here", "getting-started"), ("Map", "map-objects"), ("Data", "values-and-units"),
+               ("Triggers", "classic-triggers"), ("Properties", "map-settings"), ("Project", "eud-projects"),
+               ("AI Scripts", "ai-scripts"), ("Reference", "cunit")]
 
 
 def help_lines(output):
@@ -5556,7 +5594,7 @@ def help_lines(output):
     h["height"], h["online"] = (int(m.group(2)), m.group(3)) if m else (0, "")
     m = re.search(r"^help: list of (\d+) rows \((search|pages)\), selected (-?\d+)\s*$", output, re.M)
     h["rows"], h["list"], h["selected"] = (int(m.group(1)), m.group(2), int(m.group(3))) if m else (0, "", -1)
-    h["row"] = re.findall(r'^help: row \d+ "(.*?)" (\S+)\s*$', output, re.M)
+    h["row"] = re.findall(r'^help: row \d+ "(.*?)" ?(\S*)\s*$', output, re.M)  # (a group's heading: no topic)
     m = re.search(r'^help: buttons (.*?); feedback names "(.*?)"\s*$', output, re.M)
     h["buttons"], h["feedback"] = (m.group(1), m.group(2)) if m else ("", "")
     m = re.search(r"^help: (\d+) links to help pages, (\d+) to other places\s*$", output, re.M)
@@ -5588,10 +5626,25 @@ def check_help_page(page, place, title, opened=None, rows="pages"):
         if h["list"] != rows:
             return f"the list has the {h['list']}, not the {rows}"
         if rows == "pages":
-            if [t for _, t in h["row"]] != HELP_PAGES:
-                return f"the list's pages are {[t for _, t in h['row']]}"
-            if h["row"][0][0] != "Contents" or h["selected"] != HELP_PAGES.index(page):
-                return f"the first row is \"{h['row'][0][0]}\", the row {h['selected']} is selected (not {HELP_PAGES.index(page)})"
+            # The pages' rows, and under the shown page's row its headings (h2 and h3), as on the web.
+            pages = [t for _, t in h["row"] if t and "#" not in t]
+            if pages != HELP_PAGES:
+                return f"the list's pages are {pages}"
+            groups = [(h["row"][k][0], h["row"][k + 1][1]) for k in range(len(h["row"]) - 1) if not h["row"][k][1]]
+            if groups != HELP_GROUPS:
+                return f"the list's groups are {groups}"
+            topics = [t for _, t in h["row"]]
+            at = topics.index(page)
+            heads = []
+            for t in topics[at + 1:]:
+                if not t.startswith(page + "#"):
+                    break
+                heads.append(t)
+            if len(topics) != len(HELP_PAGES) + len(HELP_GROUPS) + len(heads) or (page != "index" and not heads):
+                return f"the list has {len(topics) - len(HELP_PAGES) - len(HELP_GROUPS)} heading rows, {len(heads)} under {page}"
+            want = topics.index(page + "#" + place) if place and page + "#" + place in topics else at
+            if h["row"][0][0] != "Contents" or h["selected"] != want:
+                return f"the first row is \"{h['row'][0][0]}\", the row {h['selected']} is selected (not {want})"
         if "Send feedback about this page" not in h["buttons"] or "Open in browser" not in h["buttons"]:
             return f"the buttons are {h['buttons']}"
         if h["feedback"] != "Help page: " + title:
@@ -5613,9 +5666,9 @@ def check_help_search(output):
 
 
 def check_help_links(output):
-    """None when --check helplinks has its five lines, each (yes)."""
+    """None when --check helplinks has its six lines, each (yes)."""
     lines = [x for x in output.splitlines() if x.startswith("helplinks: ")]
-    if len(lines) != 5 or not all(x.rstrip().endswith("(yes)") for x in lines):
+    if len(lines) != 6 or not all(x.rstrip().endswith("(yes)") for x in lines):
         return f"--check helplinks: {lines}"
     return None
 
@@ -5731,6 +5784,18 @@ CHECKS.update({
     "map-solid-brush": check_solid_brush, "map-solid-size3": check_solid_size3, "map-solid-mirror": check_solid_mirror,
     "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),
     "help-index": check_help_page("index", "", "StarDraft 2 help"),
+    # A right-click menu: "Help on <section>" just before "Report feedback on ...", in its group.
+    "dialog-options-rclick": check_help_on("General"),
+    "map-help-palette": check_help_on("Isometric"), "map-help-units-palette": check_help_on("Place units"),
+    "map-help-minimap": check_help_on("Minimap"), "map-help-tools": check_help_on("Rectangle"),
+    "map-help-terrain-tools": check_help_on("Rectangle"), "map-help-map": check_help_on("The right-click menu"),
+    "map-help-panel-tab": check_help_on("Doodads"), "map-help-symmetry": check_help_on("Symmetry"),
+    "map-help-brushes": check_help_on("Symmetry"), "map-help-brush-size": check_help_on("Brush shape and size"),
+    "map-help-overlays": check_help_on("Overlays"),
+    "map-help-triggers-tabs": lambda o: None if re.search(r"^menu: Help on Classic triggers\r?$", o, re.M)
+    else "the Triggers page's tabs have no Help on Classic triggers",
+    "map-help-players-page": lambda o: None if re.search(r"^menu: Help on Players and forces\r?\nmenu: Report feedback on the Players page", o, re.M)
+    else "the Players page's menu has no Help on Players and forces and Report feedback on the Players page",
     "help-page": check_help_page("units-dat", "hit-points", "Units (units.dat)"),
     "help-light": check_help_page("getting-started", "", "Getting started"),
     "help-search": check_help_search, "help-links": check_help_links,

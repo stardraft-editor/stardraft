@@ -1194,6 +1194,7 @@ constexpr UiText kRows[] = {
     {L"Feedback is anonymous. Do not include sensitive or private information. Ctrl+Enter sends it.", L"\u53CD\u9988\u662F\u533F\u540D\u7684\u3002\u8BF7\u52FF\u5305\u542B\u654F\u611F\u6216\u79C1\u4EBA\u4FE1\u606F\u3002\u6309 Ctrl+Enter \u53D1\u9001\u3002"},
     {L"Send", L"\u53D1\u9001"},
     {L"Sending the feedback\u2026", L"\u6B63\u5728\u53D1\u9001\u53CD\u9988\u2026"},
+    {L"Help on ", L"\u5E2E\u52A9\uFF1A"},
     {L"Report feedback on ", L"\u63D0\u4EA4\u53CD\u9988: "},
     {L"%zu B", L"%zu B"},
     {L"%.0f KB", L"%.0f KB"},

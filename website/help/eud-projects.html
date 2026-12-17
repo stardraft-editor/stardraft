@@ -1,0 +1,79 @@
+<h1 id="eud-projects">EUD project</h1>
+<p>An EUD project is a folder that holds a map and the work that changes the game when the map plays: the .dat changes, the triggers, the scripts, the music, the dot images and the AI scripts. Build makes one map file from all of them with euddraft. A classic map has none of this; see <a href="getting-started.html#eud-projects">Getting started</a> for the difference.</p>
+<h2 id="make-or-open-a-project">Make or open a project</h2>
+<h3 id="new-eud-project">New EUD project</h3>
+<p>File &gt; New &gt; EUD project (or File &gt; Project &gt; New EUD project) opens the New page for a project. Give the project a name (no \ / : * ? " &lt; &gt; |), a location and an output file. The folder must not exist, or must be empty. Create makes the folder with the map, a first script (scripts/main.eps) and the project file (project.stardraft).</p>
+<h3 id="convert-map-to-project">Convert map to project</h3>
+<p>File &gt; Project &gt; Convert map to project makes a project from the open map. The map must be a Brood War map, and it cannot be a protected map or a map of a mod. Its classic triggers, settings and briefing stay in the project's map. When the map has its own unit, weapon, upgrade or technology values, the program asks: Move values puts them into the project's .dat values, and Keep them in the map leaves them in the map.</p>
+<h3 id="open-project">Open project</h3>
+<p>File &gt; Project &gt; Open project opens a project folder, its project.stardraft file or a .eds file. A map whose folder has a project that names the map opens as that project.</p>
+<h3 id="import-an-eud-project">Import an EUD project (experimental)</h3>
+<p>File &gt; Import &gt; EUD project makes a new StarDraft project from a project of another EUD tool (.e3s, .e2s, .e2p, .eds or .edd). The steps are Project, Map, Parts and Summary. For each part (the .dat values, texts, button sets, requirements, scripts, plugins and the others), the import shows how it comes over, and you can leave a part out. The import does not change the old project. At the end, it lists what came in and what did not, with the reason.</p>
+<h2 id="the-project-page">The Project page</h2>
+<p>The Project item of the side bar opens the Project page (also File &gt; Project &gt; Project settings).</p>
+<h3 id="output-file">Output file</h3>
+<p>The map file that Build writes. The program adds .scx when the name has no extension.</p>
+<h3 id="scripts">Scripts</h3>
+<ul>
+<li>The page lists the project's scripts (.eps and .py) in build order: the first one runs first. Move a script up or down to change the order.</li>
+<li>File &gt; Project &gt; Add script makes a new script, or adds a script that exists. A script can be linked from any folder. The program never writes to a linked script, and removing the link leaves the file on the disk.</li>
+<li>A row shows when its file changed after the last build. A script whose file is missing has a mark, and Build stops and names it.</li>
+<li>The code that the program makes (from the triggers, the .dat changes and the other parts) is in the generated folder. You cannot move or remove it on this page.</li>
+</ul>
+<h3 id="build-options">Build options</h3>
+<ul>
+<li>EUD Turbo (on in a new project).</li>
+<li>More units and sprites.</li>
+<li>Air units do not push apart.</li>
+<li>New graphics for preplaced units: the units that the map places at the start get the graphics of your .dat changes (see <a href="#new-graphics-for-preplaced-units">below</a>).</li>
+<li>Debug build: the triggers' code checks the list numbers that the game works out. A number out of range shows a message.</li>
+<li>Trace build: euddraft records each script line, so that epTrace can make a report (Windows only).</li>
+<li>Freeze protection (on in a new project; not on macOS).</li>
+<li>Background music, and a file to load into memory when the map starts.</li>
+</ul>
+<h2 id="build">Build</h2>
+<p>File &gt; Project &gt; Build (Ctrl+B, or Build in the top bar) makes the output map. The steps are: the music and dot images, the triggers' code, the .dat changes and the other tables, the AI scripts, the code for preplaced units, the project's map, then euddraft.</p>
+<ul>
+<li>The first step that fails stops the build and is named. A trigger with an error stops the build; the Log lists each problem.</li>
+<li>When StarCraft would not start the map, the program asks first: Build or Do not build.</li>
+<li>The build runs while you work. Its output goes into the Log (View &gt; Log). An error in a script selects that script on the Project page; an error in the triggers' code selects its block in the Triggers workspace.</li>
+<li>The program uses its own copy of euddraft. The first build downloads the newest release when there is no copy.</li>
+<li>A protected map is not built.</li>
+</ul>
+<h3 id="new-graphics-for-preplaced-units">New graphics for preplaced units</h3>
+<p>The game makes the map's units before the .dat changes run, so these units keep the old graphics. With the option on, Build takes these units out of the map that euddraft gets, and code makes them again at the start with your graphics, on their places and with their values. Some units stay with the old graphics: a unit in a transport, linked units (an add-on, a Nydus Canal), a unit type above 227, a unit on the map's edge, or when the map has no free unit property. Build counts each case in the Log. The project's own map does not change.</p>
+<h3 id="debug-mode">Debug mode and epTrace</h3>
+<p>Debug mode, beside Build in the top bar, turns Debug build and Trace build on or off together. With Trace build, epTrace (Windows only, with administrator rights) reads the game while the map plays. When its window closes, the Log and the Project page show the script lines that took the most time. A click on a line goes to its trigger block or script.</p>
+<h2 id="project-files">Project files</h2>
+<ul>
+<li>File &gt; Project &gt; Open project folder shows the project's folder.</li>
+<li>project.stardraft holds the project's settings. Build writes the .eds file from it, so do not change the .eds by hand: Build writes over it.</li>
+<li>The .dat changes are in the dat folder, the triggers in triggers.json, the music and dot images in media.json, and the AI scripts in aiscripts.json.</li>
+</ul>
+<h2 id="data-workspace">Data workspace</h2>
+<p>The Data item of the side bar opens the Data workspace: the game's .dat files and tables that the project changes. Its tabs are Units, Weapons, Flingy, Sprites, Images, Upgrades, Tech data, Orders, SFX data, Port data, Strings and Buttons. The help has a page for each .dat file (see <a href="units-dat.html">Units (units.dat)</a> and the others in the list).</p>
+<ul>
+<li>The entry list at the left has a search box and the Changed filter. A green dot marks an entry that differs from the game.</li>
+<li>The form shows the fields of the selected entry. A changed value is green. A gray field is one that a map cannot change.</li>
+<li>The right-click menu of an entry has Copy values, Paste values, Paste everything (units), Reset to the game's values, and Pin to top.</li>
+<li>Ctrl+E shows the Table view: the .dat file (or Strings) as a table, with a row for each entry and a column for each value. A flag field is one wide column: its value in hex, then a check box for each flag. Select entries in the list (Ctrl+click, Shift+click) to show only them. Select cells as in a spreadsheet, then type a value: it goes into each selected cell (type +10 or *1.5 to change each number by that step). The box at the top filters the columns by name, and Changed shows only the changed columns. Import CSV and Export CSV read and write the table as a CSV file: the "id" column gives the entries, and the first row gives the columns.</li>
+<li>The References panel at the right lists what uses the entry.</li>
+<li>F1, or the help icon of a field, opens the field's help.</li>
+<li>Each change is saved to the project at once, and is one undo step.</li>
+</ul>
+<h2 id="edited-graphics">Edited graphics</h2>
+<p>View &gt; Edited graphics shows the map's units with the graphics of the project's .dat changes. A unit that keeps the old graphics in the game (see <a href="#new-graphics-for-preplaced-units">New graphics for preplaced units</a>) has an "old graphics" mark at the top right of its box, at a zoom of 50 % or more. Placement and the size checks still use the game's units.dat.</p>
+<h2 id="music-and-dot-images">Music and dot images</h2>
+<p>The Assets workspace of a project also has the music tracks and the dot images. File &gt; Project &gt; Add music and Add dot images add them too.</p>
+<ul>
+<li>Music: OGG, WAV and MP3 files. The program copies each file into the project's music folder. Build cuts each track into parts and makes the code that plays it. Each player's computer plays the track of its own player.</li>
+<li>Dot images: PNG, BMP, GIF and JPEG pictures of fewer than 1000 pixels. Each dot of the picture is drawn with a unit in one of 21 colors.</li>
+<li>The triggers use them by their names. A rename changes the name in the blocks too.</li>
+</ul>
+<h2 id="triggers-and-ai-scripts">Triggers and AI scripts</h2>
+<p>A project's triggers are in the Triggers workspace; see <a href="eud-triggers.html">EUD triggers</a>. Its AI scripts are in the AI Scripts workspace; see <a href="ai-scripts.html">AI scripts</a>.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The StarDraft 2 developers wrote this page in their own words, from the program's Project page and its rules (docs/spec/projects.md, docs/spec/data-editor.md, docs/spec/assets.md).</li>
+<li>euddraft, the EUD map compiler that Build runs: <a href="https://github.com/armoha/euddraft">https://github.com/armoha/euddraft</a>.</li>
+</ul>

@@ -1,0 +1,90 @@
+<h1 id="the-map-view">Map view</h1>
+<p>The Map workspace shows the map that you edit. This page tells how to move around the map, how to change what the map shows, and how to pick things to place. The tools of each mode are on one page: <a href="map-objects.html">Map tools</a>.</p>
+<h2 id="workspaces">Workspaces</h2>
+<p>The side bar at the left of the window has one item for each workspace and map page. Ctrl+1 to Ctrl+9 open the first nine items, and View &gt; Workspaces lists them. An item shows only when the open tab has it.</p>
+<table>
+<tr><th>Item</th><th>What it opens</th><th>Help</th></tr>
+<tr><td>Map</td><td>The Map workspace: the map and its modes Terrain, Units, Doodads, Sprites, Locations and Map layers, each with its tools.</td><td><a href="map-objects.html">Map tools</a></td></tr>
+<tr><td>Data</td><td>A classic map: the Map data page (the map's unit, upgrade and technology settings). An EUD project: the Data workspace (the .dat files).</td><td><a href="map-data.html">Map data (classic maps)</a>, <a href="index.html#data">the .dat pages</a></td></tr>
+<tr><td>Triggers</td><td>A classic map: the classic triggers. An EUD project: the Triggers workspace.</td><td><a href="classic-triggers.html">Classic triggers</a>, <a href="eud-triggers.html">EUD triggers</a></td></tr>
+<tr><td>Classic</td><td>An EUD project whose map has classic triggers: those triggers.</td><td><a href="classic-triggers.html">Classic triggers</a></td></tr>
+<tr><td>Briefing</td><td>The Briefing workspace: the mission briefing.</td><td><a href="briefing.html">Briefing</a></td></tr>
+<tr><td>Assets</td><td>The Assets workspace: the map's sounds and other files, and an EUD project's music and dot images.</td><td><a href="assets.html">Assets</a></td></tr>
+<tr><td>Properties</td><td>The Map properties page: the title, size and tileset, players and forces.</td><td><a href="map-settings.html">Map properties</a></td></tr>
+<tr><td>Project</td><td>An EUD project: the Project page.</td><td><a href="eud-projects.html">EUD project</a></td></tr>
+<tr><td>AI Scripts</td><td>An EUD project: the map's own AI scripts.</td><td><a href="ai-scripts.html">AI scripts</a></td></tr>
+<tr><td>Help</td><td>This help (also F1). Its pages have a group for each item of this side bar.</td><td><a href="index.html">StarDraft 2 help</a></td></tr>
+</table>
+<h2 id="modes-and-tools">Modes and tools</h2>
+<p>The map has six modes. The mode bar over the map shows them in this order: Terrain, Units, Doodads, Sprites, Locations and Map layers. Mode in the menu bar lists them too. Each mode has its own tools in the tool strip, and its own palette (the list of things to place).</p>
+<ul>
+<li>Ctrl+T, Ctrl+U, Ctrl+G, Ctrl+R and Ctrl+L select Terrain, Units, Doodads, Sprites and Locations mode.</li>
+<li>V, B, A and F select the tools Select, Brush (Place), Spray and Fill. E selects Erase in every mode.</li>
+<li>The number keys 1 to 0 select Players 1 to 10, and - and = select Players 11 and 12. In Terrain mode, these keys select a terrain of the palette.</li>
+<li>When a kind of object is hidden (View &gt; Map content), a click in its mode does not change the map. The status bar tells you why.</li>
+</ul>
+<h2 id="palettes-and-pickers">Palettes and pickers</h2>
+<h3 id="palettes">Palettes</h3>
+<p>The palette of each mode is in the side bar of the map, or in a window of its own (View &gt; Floating palettes). Type in its search box to find an item.</p>
+<h3 id="quick-picker">Quick picker</h3>
+<p>View &gt; Quick picker (Q) opens a search list of the mode's items: units, terrains, doodads, sprites or locations. Type a part of the name, then press Enter.</p>
+<h3 id="pie-palette">Pie palette</h3>
+<p>In Units, Doodads and Sprites mode, and in Terrain mode, hold Space on the map. A ring of items opens at the mouse. Move the mouse over an item and release Space to pick it. Release in the middle to pick nothing.</p>
+<h3 id="find-command">Find command</h3>
+<p>View &gt; Find command (Ctrl+P) lists every menu item with its menu and its keys. Type a part of the name, then press Enter to run it.</p>
+<h3 id="unit-list">Unit list</h3>
+<p>View &gt; Unit list shows the list of the map's units in the side bar of Units mode. Click a unit to go to it on the map.</p>
+<h3 id="log">Log</h3>
+<p>View &gt; Log shows the program's messages, for example the output of a project's Build and its errors.</p>
+<h2 id="mouse-and-keys">Mouse and keys</h2>
+<h3 id="use-a-tool">Use a tool</h3>
+<p>The left mouse button uses the tool. A stroke (one press of the button, while you paint, spray, place or paste) is one undo step. While you place, paste or paint, a right click stops it and selects the Select tool again. With the Select tool, a right click opens the map's menu.</p>
+<h3 id="move-the-map">Move the map</h3>
+<ul>
+<li>Hold the middle mouse button and move the mouse. Program options &gt; Middle button hold sets what the middle button does: the map follows the mouse (Drag map), or the map moves toward the mouse, faster when the mouse is farther from where you pressed (Pan map).</li>
+<li>On a trackpad, move two fingers.</li>
+<li>When nothing is selected, the arrow keys move the map.</li>
+</ul>
+<h3 id="pipette">Pipette</h3>
+<p>Alt+click on the map makes the item under the mouse your pick: the terrain or tile, the kind of unit and its player, the doodad or the sprite. In Locations mode, it makes a copy of the location to paste. On two or more units, it opens a list of the units at that place.</p>
+<h3 id="esc">Esc</h3>
+<p>Esc works in steps. It stops a stroke or a shape first. Then it selects the Select tool with nothing picked. With the Select tool, it clears the selection.</p>
+<h3 id="copy-position">Copy position</h3>
+<p>The map's menu (right click with the Select tool) has Copy position. It copies the map point under the mouse in pixels as "x, y". On a unit, it copies the unit's place. With two or more units, doodads or sprites selected, it copies the place of each, one on each line.</p>
+<h2 id="undo-and-redo">Undo and redo</h2>
+<p>Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last change in the workspace that shows. The map, Data, Triggers and AI scripts each have their own undo steps. A stroke of the mouse is one step. A new change removes the steps that you can redo. The status bar names the step, for example "Undo: Add 3 units".</p>
+<h3 id="undo-history">Undo history</h3>
+<p>Edit &gt; Undo history (Ctrl+Shift+H) lists the map's steps, newest first. The current place has a check mark. Pick a step to undo or redo all the steps to it at once.</p>
+<h2 id="zoom-and-camera">Zoom and camera</h2>
+<h3 id="zoom">Zoom</h3>
+<ul>
+<li>The mouse wheel zooms at the mouse. The map point under the mouse stays under it.</li>
+<li>Ctrl++ and Ctrl+- zoom in and out around the middle of the view. On a trackpad, pinch.</li>
+<li>Fit map (Ctrl+H) shows the whole map. Actual size (Ctrl+0) shows the map at 100 %.</li>
+<li>Smooth zoom and Smooth pan (Program options) make the zoom and the jumps glide. Without them, the view changes at once.</li>
+</ul>
+<h3 id="overview">Overview</h3>
+<p>Hold Ctrl+Space to see the whole map with an outline at the mouse. Release the keys: the view goes to that place, at the zoom from before. In a mode where Space is not a palette, Space alone does the same.</p>
+<h3 id="in-game-view">In-game view (experimental)</h3>
+<p>View &gt; In-game view (Ctrl+Shift+G) zooms to the area that the game shows on the screen at one time: 640 by 480 pixels with SD graphics, 853 by 480 pixels with HD graphics. A different zoom stops it.</p>
+<h3 id="map-only">Map only</h3>
+<p>View &gt; Map only (F11) shows the map in the whole window, with no menus or panels. F11 again, or Esc when it has nothing else to stop, shows them again.</p>
+<h2 id="minimap">Minimap</h2>
+<p>The minimap shows the whole map, with the units as dots in the colors of their players and the view as a box. Click on it to move the view there; drag on it to move the view at once. View &gt; Minimap shows or hides it. In a shared session, Alt+click on the minimap shows a ping to the other people.</p>
+<h2 id="grid">Grid</h2>
+<p>View &gt; Grid &gt; Show grid (G) shows lines over the map. The cell is 32 by 32 pixels (one tile) at first. View &gt; Grid has fixed sizes and Custom (a width and a height of 1 to 8192 pixels, and an offset). The grid only shows; the snap options are in the Options menu.</p>
+<h2 id="map-content">Map content</h2>
+<p>View &gt; Map content shows or hides each kind of thing on the map: Terrain, Doodads, Sprites, Units, Start locations, Map revealers, Creep, Protected terrain and Locations. A hidden kind is not drawn and you cannot select it. Hidden things stay in the map. Locations show in every mode when Locations is on; when it is off, they show only in Locations mode.</p>
+<h2 id="display">Display (overlays)</h2>
+<p>An overlay is a view over the map: View &gt; Display lists them, and Display options (Ctrl+K, Z, or the eye in the tool bar) shows them all on one card. Each overlay and what it shows is on the <a href="overlays.html">Overlays</a> page.</p>
+<h2 id="graphics">Graphics</h2>
+<ul>
+<li>View &gt; Graphics selects the pictures of the map: High definition (2x, the default), High definition (4x), Standard definition or Carbot (cartooned). These need the game's files.</li>
+<li>Stars in space draws the game's stars over space tiles (on by default).</li>
+<li>Animate units plays the units' idle animations. Animate sprites plays the animations of the map's sprites.</li>
+<li>Edited graphics shows only in an EUD project. It shows the units with the project's .dat changes (image, subunit, direction, draw function, remapping, script, selection circle). It does not change where you can place a unit: placement uses the game's units.dat. See <a href="eud-projects.html#edited-graphics">EUD project</a>.</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The StarDraft 2 developers wrote this page in their own words, from the program's menus and its map view rules (docs/spec/map-view.md, docs/spec/map-objects.md).</li>
+</ul>

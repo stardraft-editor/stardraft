@@ -404,7 +404,8 @@ void SdlCtPageHost::entriesLaid() {
 void SdlCtPageHost::menu(const draw::View& from, draw::Point at, const std::vector<CtMenuItem>& items, std::function<void(int)> run) {
     std::vector<stardraft::kit::MenuItem> kitItems = sdlTrigMenuItems(items, run);
     // Report feedback at the end, as the Windows menus (sdl_menus.inc); the width is at least the page's menu width.
-    sdlAddFeedbackItem(kitItems, sdlFeedbackOn(const_cast<draw::View&>(from), at, L"the Classic triggers page"));
+    sdlAddFeedbackItem(kitItems, sdlFeedbackOn(const_cast<draw::View&>(from), at, L"the Classic triggers page"), nullptr,
+                       const_cast<draw::View*>(&from), at);
     ImDrawList list(ImGui::GetDrawListSharedData());
     kit_sdl::ImguiCanvas measure(list, nullptr);
     stardraft::kit::MenuLayout layout = stardraft::kit::Menu::measure(kitItems, &measure);

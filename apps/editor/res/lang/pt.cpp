@@ -1265,6 +1265,7 @@ constexpr UiText kRows[] = {
     {L"Feedback is anonymous. Do not include sensitive or private information. Ctrl+Enter sends it.", L"O feedback \u00E9 an\u00F4nimo. N\u00E3o inclua informa\u00E7\u00F5es sens\u00EDveis ou privadas. Ctrl+Enter o envia."},
     {L"Send", L"Enviar"},
     {L"Sending the feedback\u2026", L"Enviando o feedback\u2026"},
+    {L"Help on ", L"Ajuda sobre "},
     {L"Report feedback on ", L"Enviar feedback sobre"},
     {L"%zu B", L"%zu B"},
     {L"%.0f KB", L"%.0f KB"},

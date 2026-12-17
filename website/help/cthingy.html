@@ -22,6 +22,15 @@
 <li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
 <li><code>[n]</code> after a type: n values of that type, one after the other.</li>
 </ul>
+<h2 id="fields-by-offset">Fields by offset</h2>
+<p>The fields in the order of their offsets. SC:R access: what a map (EUD) can do with the field in StarCraft: Remastered, from the SC:R UMS reference (patch 1.23). The SC:R UMS reference has no table for this kind of entry, and the StarCraft: Remastered EUD list of addresses that a map can use does not have this table's addresses. Thus a map probably cannot use these fields in StarCraft: Remastered. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</p>
+<table>
+<tr><th>Offset</th><th>Field</th><th>Type</th><th>SC:R access</th></tr>
+<tr><td><code>0x000</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CThingy*</td><td>Not in the reference</td></tr>
+<tr><td><code>0x004</code></td><td><a href="#previous-and-next">Previous and next</a></td><td>CThingy*</td><td>Not in the reference</td></tr>
+<tr><td><code>0x008</code></td><td><a href="#unit-id">Unit ID</a></td><td>u32</td><td>Not in the reference</td></tr>
+<tr><td><code>0x00C</code></td><td><a href="#sprite">Sprite</a></td><td>CSprite*</td><td>Not in the reference</td></tr>
+</table>
 <h2 id="fields">Fields</h2>
 <h3 id="previous-and-next">Previous and next</h3>
 <p>Offsets 0x000 and 0x004, type CThingy*, names <code>previous</code> and <code>next</code>.</p>
