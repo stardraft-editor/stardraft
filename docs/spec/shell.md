@@ -46,8 +46,8 @@ edge are splitters that the user drags.
 SHL-7: The minimap is as high as the map's shape asks, at most half of the column. A dragged height is from 40 px to
 three quarters of the column. The minimap letterboxes the map.
 
-SHL-8: The closed Log is a 24 px bar. The open Log has the height that the user dragged (80 to 1200 px, 96-dpi); the
-workspace keeps at least 200 px.
+SHL-8: The closed Log is a 24 px bar. The open Log has the height that the user dragged (up to 1200 px, 96-dpi); the
+workspace keeps at least 200 px. A drag that leaves less than 12 px of lines closes the Log.
 
 SHL-9: The widths of the sides, the minimap, the Log, the dock sides and the tab order are kept in the settings file
 (`Layout/...`, `apps/editor/core/dock_prefs.inc`) and read at the start.
@@ -482,8 +482,9 @@ one before is not added again, but an error always is. The Log opens by itself o
 bar. At 400 000 characters the newest half stays. A fact for reports (the graphics driver and video card at the start)
 goes only into the open Log, not onto its bar.
 
-SHL-119: A click on the Log's bar opens or closes the Log. View > Log is Ctrl+M (not on macOS). The top edge of the open
-Log changes its height.
+SHL-119: A click on the Log's bar opens or closes the Log. View > Log is Ctrl+M (not on macOS). A drag on the Log's bar
+changes its height, also when the Log is closed. A click, View > Log and an error open the Log to its height from before
+it closed, but at least 4 lines.
 
 ### Message boxes, floating cards and keyboard
 
