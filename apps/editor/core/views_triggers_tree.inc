@@ -70,20 +70,29 @@ public:
         add(field_, {});
     }
 
-    // Rebuilds the rows from `set` (every node open, as the native tree had them) and selects `select`.
+    // Rebuilds the rows from `set` and selects `select` (its folders open). A folder the user closed stays closed (by its
+    // category and the names of its folders: a renamed or moved folder is open again); the others are open.
     void rebuild(const TriggerSet& set, const std::vector<TriggerIssue>& issues, const std::vector<int>& select) {
         endRename(false);
+        std::function<void(const stardraft::kit::TreeNode&)> keep = [&](const stardraft::kit::TreeNode& k) {
+            if (k.folder && !k.children.empty() && size_t(k.data) < info_.size()) {
+                if (k.expanded) closed_.erase(info_[size_t(k.data)].key);
+                else closed_.insert(info_[size_t(k.data)].key);
+            }
+            for (const auto& ch : k.children) keep(*ch);
+        };
+        for (const auto& ch : root().children) keep(*ch);
         root().children.clear();
         paths_.clear(), info_.clear();
         stardraft::kit::TreeNode* selNode = nullptr;
-        std::function<void(stardraft::kit::TreeNode&, const TriggerNode&, std::vector<int>)> addNode =
-            [&](stardraft::kit::TreeNode& parent, const TriggerNode& n, std::vector<int> path) {
+        std::function<void(stardraft::kit::TreeNode&, const TriggerNode&, std::vector<int>, const std::string&)> addNode =
+            [&](stardraft::kit::TreeNode& parent, const TriggerNode& n, std::vector<int> path, const std::string& key) {
                 static const UiIcon glyphs[4] = {UiIcon::Log, UiIcon::Folder, UiIcon::Triggers, UiIcon::Tag};
                 stardraft::kit::TreeNode& t = parent.addChild(trigTreeLabel(n, issues), int(glyphs[int(n.kind) & 3]), paths_.size());
-                t.expanded = true;
+                t.expanded = !closed_.count(key);
                 t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder;
                 Info inf;
-                inf.kind = n.kind;
+                inf.kind = n.kind, inf.key = key;
                 if (path.size() == 1) {  // a category: how many triggers it has
                     std::function<int(const TriggerNode&)> count = [&](const TriggerNode& k) {
                         int c = k.kind == TriggerNode::Kind::Trigger;
@@ -97,10 +106,10 @@ public:
                 for (size_t i = 0; i < n.children.size(); ++i) {
                     std::vector<int> child = path;
                     child.push_back(int(i));
-                    addNode(t, n.children[i], child);
+                    addNode(t, n.children[i], child, key + '\x1f' + n.children[i].name);
                 }
             };
-        for (size_t i = 0; i < set.roots.size(); ++i) addNode(root(), set.roots[i], {int(i)});
+        for (size_t i = 0; i < set.roots.size(); ++i) addNode(root(), set.roots[i], {int(i)}, std::to_string(i));
         refresh();
         selectNode(selNode);
     }
@@ -177,6 +186,7 @@ private:
     struct Info {
         TriggerNode::Kind kind = TriggerNode::Kind::Trigger;
         int count = 0;
+        std::string key;  // (its category and folder names: closed_)
     };
 
 public:  // (also the Dynamic triggers list, sdl_dynamic_triggers.inc)
@@ -280,6 +290,7 @@ private:
     TrigTreeHost& host_;
     std::vector<std::vector<int>> paths_;  // a node's data -> its path
     std::vector<Info> info_;               // a node's data -> its kind and (categories) number of triggers
+    std::set<std::string> closed_;         // the folders the user closed, by their keys (Info::key)
     stardraft::kit::TextField field_;      // the label being renamed
     std::vector<int> renaming_;            // the node being renamed (empty: none)
     struct IconCache {
