@@ -4549,3 +4549,6 @@ Hallucination	Галлюцинация
  is not set: it can crash the game or break the unit	 не задано: значение может вызвать сбой игры или сломать юнита
 can crash the game or break the unit	может вызвать сбой игры или сломать юнита
  are not set: they can crash the game or break the unit	 не заданы: значения могут вызвать сбой игры или сломать юнита
+Si&ght height (per tile)	Высота &обзора (по тайлам)
+Sight height	Высота обзора
+Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Свойства местности: высота обзора каждого тайла: низина (синий), средний уровень (жёлтый), возвышенность (красный), закрывает обзор (пурпурный)

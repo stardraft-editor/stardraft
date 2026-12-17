@@ -213,7 +213,7 @@ MenuModel buildMenuModel() {
         MenuModel overlays;
         menuCommand(overlays, "view.overlays.window");
         overlays.push_back(menuSeparator());
-        for (const char* id : {"view.flags.walkable", "view.flags.height", "view.flags.blocksview", "view.flags.cover"}) menuCommand(overlays, id);
+        for (const char* id : {"view.flags.walkable", "view.flags.height", "view.flags.sightHeight", "view.flags.blocksview", "view.flags.cover"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());
         for (const char* id : {"view.flags.buildable", "view.flags.creep"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());

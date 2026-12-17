@@ -4577,3 +4577,6 @@ Hallucination	환상
  is not set: it can crash the game or break the unit	은(는) 설정되지 않았습니다: 게임이 강제 종료되거나 유닛이 망가질 수 있습니다
 can crash the game or break the unit	게임이 강제 종료되거나 유닛이 망가질 수 있습니다
  are not set: they can crash the game or break the unit	개는 설정되지 않았습니다: 게임이 강제 종료되거나 유닛이 망가질 수 있습니다
+Si&ght height (per tile)	시야 높이(타일 단위)(&G)
+Sight height	시야 높이
+Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	지형 속성: 타일별 시야 높이: 낮은 지형(파랑), 중간 지형(노랑), 높은 지형(빨강), 시야 차단(자홍)

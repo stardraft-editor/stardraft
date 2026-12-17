@@ -4574,6 +4574,9 @@ constexpr UiText kRows[] = {
     {L" is not set: it can crash the game or break the unit", L"\uC740(\uB294) \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4: \uAC8C\uC784\uC774 \uAC15\uC81C \uC885\uB8CC\uB418\uAC70\uB098 \uC720\uB2DB\uC774 \uB9DD\uAC00\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
     {L"can crash the game or break the unit", L"\uAC8C\uC784\uC774 \uAC15\uC81C \uC885\uB8CC\uB418\uAC70\uB098 \uC720\uB2DB\uC774 \uB9DD\uAC00\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
     {L" are not set: they can crash the game or break the unit", L"\uAC1C\uB294 \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4: \uAC8C\uC784\uC774 \uAC15\uC81C \uC885\uB8CC\uB418\uAC70\uB098 \uC720\uB2DB\uC774 \uB9DD\uAC00\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
+    {L"Si&ght height (per tile)", L"\uC2DC\uC57C \uB192\uC774(\uD0C0\uC77C \uB2E8\uC704)(&G)"},
+    {L"Sight height", L"\uC2DC\uC57C \uB192\uC774"},
+    {L"Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)", L"\uC9C0\uD615 \uC18D\uC131: \uD0C0\uC77C\uBCC4 \uC2DC\uC57C \uB192\uC774: \uB0AE\uC740 \uC9C0\uD615(\uD30C\uB791), \uC911\uAC04 \uC9C0\uD615(\uB178\uB791), \uB192\uC740 \uC9C0\uD615(\uBE68\uAC15), \uC2DC\uC57C \uCC28\uB2E8(\uC790\uD64D)"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -171,6 +171,7 @@ enum : int {
     ID_OPT_ANIMATESPRITES = 1605,  // View > Animate sprites (core/map_scene.inc)
     ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
+    ID_TERRAIN_FLAGS_SIGHT = 1608,  // View > Display > Sight height: the tiles' heights for vision (core/terrain_flags_layer.inc)
 };
 // View > Grid: the sizes of the map grid (GitHub feedback #87), then Custom (width, height and offsets).
 struct GridPreset {

@@ -4546,6 +4546,9 @@ constexpr UiText kRows[] = {
     {L" is not set: it can crash the game or break the unit", L" wird nicht gesetzt: Der Wert kann das Spiel abst\u00FCrzen lassen oder die Einheit besch\u00E4digen"},
     {L"can crash the game or break the unit", L"kann das Spiel abst\u00FCrzen lassen oder die Einheit besch\u00E4digen"},
     {L" are not set: they can crash the game or break the unit", L" werden nicht gesetzt: Die Werte k\u00F6nnen das Spiel abst\u00FCrzen lassen oder die Einheit besch\u00E4digen"},
+    {L"Si&ght height (per tile)", L"&Sichth\u00F6he (pro Feld)"},
+    {L"Sight height", L"Sichth\u00F6he"},
+    {L"Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)", L"Gel\u00E4ndeeigenschaften: Sichth\u00F6he jedes Felds: niedrig (blau), mittel (gelb), hoch (rot), blockiert Sicht (magenta)"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

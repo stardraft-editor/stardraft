@@ -4549,3 +4549,6 @@ Hallucination	Alucinación
  is not set: it can crash the game or break the unit	 no se aplica: puede bloquear el juego o estropear la unidad
 can crash the game or break the unit	puede bloquear el juego o estropear la unidad
  are not set: they can crash the game or break the unit	 no se aplican: pueden bloquear el juego o estropear la unidad
+Si&ght height (per tile)	Altura de &visión (por tile)
+Sight height	Altura de visión
+Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Propiedades del terreno: altura de visión de cada tile: bajo (azul), medio (amarillo), alto (rojo), bloquea la vista (magenta)

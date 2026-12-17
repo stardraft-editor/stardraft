@@ -391,6 +391,7 @@ CASES += [
     ("map-view-fog", ["--mode", "units", "--command", "view.fog"], "map"),
     ("map-terrain-flags-walkable", ["--command", "view.flags.walkable"], "map"),
     ("map-terrain-flags-height", ["--command", "view.flags.height"], "map"),
+    ("map-terrain-flags-sightHeight", ["--command", "view.flags.sightHeight"], "map"),
     ("map-terrain-flags-blocksview", ["--command", "view.flags.blocksview", "--key", "+", "--key", "+"], "map"),
     ("map-terrain-flags-buildable", ["--command", "view.flags.buildable"], "map"),
     # Tools > Place map revealers (the players' dialog, as it is shown), then the revealers placed for All players
@@ -5370,7 +5371,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-units-list-pick": lambda o: None if "units=57" in o and re.findall(r"units=(\d+)", o)[-1] == "58"
           else "the picked unit was not deleted, or Ctrl+Z did not give it back (units 57, then 58 expected)",
           "map-view-fog": lambda o: None if "command view.fog: ran (yes)" in o and "Fog of war: " in o else "the fog did not show",
-          **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "blocksview", "buildable")},
+          **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "sightHeight", "blocksview", "buildable")},
           "map-pathing-layer": lambda o: check_pathing_layer(o, False), "map-pathing-areas": lambda o: check_pathing_layer(o, True),
           "map-pathing-check": check_pathing_check, "map-pathing-fix": check_pathing_fix,
           "map-pathing-problems": check_pathing_problems, "map-pathing-problems-select": check_pathing_select,

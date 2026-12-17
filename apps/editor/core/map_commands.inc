@@ -457,6 +457,8 @@ void registerMapCommands() {
                    [] { return terrainFlagsView() == TerrainFlagsView(7); });
         addCommand(ID_TERRAIN_FLAGS_DOODADS, "view.flags.doodads", L"&Doodad tiles", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(8)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(8); });
+        addCommand(ID_TERRAIN_FLAGS_SIGHT, "view.flags.sightHeight", L"Si&ght height (per tile)", "View/Terrain flags",
+                   [] { terrainFlagsSet(TerrainFlagsView(9)); }, [] { return terrainFlagsView() == TerrainFlagsView(9); });
     }
     // View > Display > Display options: all the overlays in a window that stays open (sdl_overlays_panel.inc).
     addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Displa&y options", "View/Overlays window", [] { toggleOverlaysWindow(); },

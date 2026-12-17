@@ -4549,3 +4549,6 @@ Hallucination	幻象
  is not set: it can crash the game or break the unit	 未设置：该值可能使游戏崩溃或使单位失效
 can crash the game or break the unit	可能使游戏崩溃或使单位失效
  are not set: they can crash the game or break the unit	 个值未设置：它们可能使游戏崩溃或使单位失效
+Si&ght height (per tile)	视野高度（按图块）(&G)
+Sight height	视野高度
+Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	地形属性：每个图块的视野高度：低地（蓝色）、中地（黄色）、高地（红色）、阻挡视野（品红色）

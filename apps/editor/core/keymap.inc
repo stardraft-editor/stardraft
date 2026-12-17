@@ -182,6 +182,7 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"view.grid.custom", kAll, {"Ctrl+K, 6"}},
     {"view.townAreas", kAll, {"Ctrl+K, T"}}, {"view.pathing.regions", kAll, {"Ctrl+K, P"}}, {"view.pathing.areas", kAll, {"Ctrl+K, A"}},
     {"view.pathing.problems", kAll, {"Ctrl+Shift+L, V"}}, {"view.flags.walkable", kAll, {"Ctrl+K, W"}}, {"view.flags.height", kAll, {"Ctrl+K, H"}},
+    {"view.flags.sightHeight", kAll, {"Ctrl+Shift+L, H"}},
     {"view.flags.blocksview", kAll, {"Ctrl+K, B"}}, {"view.flags.buildable", kAll, {"Ctrl+K, G"}}, {"view.flags.isom", kAll, {"Ctrl+K, F"}},
     {"view.overlays.window", kAll, {"Ctrl+K, Z"}}, {"view.ranges", kAll, {"Ctrl+K, R"}}, {"view.ranges.sight", kAll, {"Ctrl+K, V"}},
     {"view.ranges.acquisition", kAll, {"Ctrl+K, Q"}}, {"view.ranges.ground", kAll, {"Ctrl+K, Y"}}, {"view.ranges.air", kAll, {"Ctrl+K, J"}},

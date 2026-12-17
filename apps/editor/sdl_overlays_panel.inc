@@ -129,6 +129,7 @@ std::vector<OverlayGroup> overlayGroups() {
           cmd(L"Locations", "view.locations")}},
         {L"Ground",
          {cmd(L"Walkable", "view.flags.walkable", {kOcUnwalkable}), cmd(L"Height", "view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
+          cmd(L"Sight height", "view.flags.sightHeight", {kOcLow, kOcMiddle, kOcHigh, kOcBlocksView}),
           cmd(L"Blocks vision", "view.flags.blocksview", {kOcBlocksView}), cmd(L"Provides cover", "view.flags.cover", {kOcCover})}},
         {L"Building", {cmd(L"Buildable", "view.flags.buildable", {kOcBuildable, kOcUnbuildable}), cmd(L"Creep", "view.flags.creep", {kOcCreep})}},
         {L"Movement",

@@ -4549,3 +4549,6 @@ Hallucination	Halluzination
  is not set: it can crash the game or break the unit	 wird nicht gesetzt: Der Wert kann das Spiel abstürzen lassen oder die Einheit beschädigen
 can crash the game or break the unit	kann das Spiel abstürzen lassen oder die Einheit beschädigen
  are not set: they can crash the game or break the unit	 werden nicht gesetzt: Die Werte können das Spiel abstürzen lassen oder die Einheit beschädigen
+Si&ght height (per tile)	&Sichthöhe (pro Feld)
+Sight height	Sichthöhe
+Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Geländeeigenschaften: Sichthöhe jedes Felds: niedrig (blau), mittel (gelb), hoch (rot), blockiert Sicht (magenta)
