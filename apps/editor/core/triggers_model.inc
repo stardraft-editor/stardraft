@@ -106,7 +106,7 @@ void trigRefreshTree(std::vector<int> select) {
 // A tab with this project closed: the Triggers workspace drops what it holds of it, so a project opened later at the
 // same address loads its own triggers.json.
 void trigForgetProject(const EudProject* pr) {
-    if (pr && gTE.project == pr) gTE.project = nullptr, gTE.set = TriggerSet(), gTE.sel.clear(), trigHistoryReset();
+    if (pr && gTE.project == pr) gTE.project = nullptr, gTE.set = TriggerSet(), gTE.sel.clear(), trigHistoryReset(), gTrigTree.forgetClosed();
 }
 
 // The active project's triggers.json, read when the project is not the one loaded (a file that did not load is read

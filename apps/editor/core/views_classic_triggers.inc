@@ -295,17 +295,44 @@ inline std::vector<std::wstring> ctSearchWords(std::wstring q) {
     return words;
 }
 
+// The search texts of the triggers, kept while the search is typed (ctSearchTextOf reads every sentence of a trigger).
+// A trigger's text is made again when the trigger changes; all of them when the map's strings change.
+struct CtSearchCache {
+    uint64_t strings = 0;                // the strings' fingerprint (ctStringsPrint)
+    std::vector<ClassicTrigger> trig;    // the triggers the texts are of
+    std::vector<std::wstring> text;
+};
+
+inline uint64_t ctStringsPrint(const StringTable& st) {
+    uint64_t h = 1469598103934665603ull;
+    for (uint32_t id = 1; id <= uint32_t(st.size()); ++id) {
+        for (unsigned char ch : st.get(id)) h = (h ^ ch) * 1099511628211ull;
+        h = (h ^ 0xFF) * 1099511628211ull;
+    }
+    return h;
+}
+
 // The rows of the list: the indices of the triggers that run for `filter` (-1: every player) and have every word of
-// the query, in the map's order.
+// the query, in the map's order. `cache`: the search texts kept from the last search (or null).
 inline std::vector<int> ctShownTriggers(const std::vector<ClassicTrigger>& triggers, int filter, const std::wstring& query,
-                                        const ClassicNames& n) {
+                                        const ClassicNames& n, CtSearchCache* cache = nullptr) {
     const std::vector<std::wstring> words = ctSearchWords(query);
     std::vector<int> shown;
     for (int i = 0; i < int(triggers.size()); ++i) {
         const ClassicTrigger& t = triggers[size_t(i)];
         if (filter >= 0 && !t.runsFor(filter)) continue;
         if (!words.empty()) {
-            const std::wstring hay = ctSearchTextOf(t, n);
+            std::wstring made;
+            const std::wstring* text = &made;
+            if (cache) {
+                if (cache->trig.size() != triggers.size()) cache->trig.resize(triggers.size()), cache->text.assign(triggers.size(), std::wstring());
+                if (cache->text[size_t(i)].empty() || !(cache->trig[size_t(i)] == t))
+                    cache->trig[size_t(i)] = t, cache->text[size_t(i)] = ctSearchTextOf(t, n) + L" ";  // (never empty once made)
+                text = &cache->text[size_t(i)];
+            } else {
+                made = ctSearchTextOf(t, n);
+            }
+            const std::wstring& hay = *text;
             if (!std::all_of(words.begin(), words.end(), [&](const std::wstring& w) { return hay.find(w) != std::wstring::npos; })) continue;
         }
         shown.push_back(i);
@@ -356,6 +383,7 @@ struct CtModel {
     std::set<int> collapsed;                // the action rows of collapsed blocks (by row; cleared when the trigger changes)
     std::set<uint32_t> folded;              // the folded headings (by their comment's string: it stays when triggers move)
     std::set<int> markedEntries;            // the conditions (or actions: `kind`) chosen with Ctrl or Shift click (roadmap R23)
+    CtSearchCache search;                   // the triggers' search texts (ctShownTriggers)
     int markedOf = -1, entryAnchor = -1;    // the trigger they belong to (other: none), the row a Shift click reaches from
     int markedKind = 0;                     // their kind (conditions 0, actions 1); cleared when the triggers change
     int hold = 0;                           // > 0: the changes of a batch (a paste of several triggers) go into the map once, at the end
@@ -394,7 +422,10 @@ inline void ctModelLoad(CtModel& m, Editor& ed) {
 // The list's rows: the triggers that run for the player shown and have every word of the query, in the map's order.
 inline void ctModelFill(CtModel& m, CtModelHost& h) {
     m.markedEntries.clear();  // (the rows' numbers change with the triggers: a move, a delete, an undo)
-    m.shown = ctShownTriggers(m.trig.triggers, m.filter, m.query, h.names());
+    if (!m.query.empty()) {  // (the strings changed: every text is made again)
+        if (const uint64_t print = ctStringsPrint(m.strings); print != m.search.strings) m.search = CtSearchCache{}, m.search.strings = print;
+    }
+    m.shown = ctShownTriggers(m.trig.triggers, m.filter, m.query, h.names(), &m.search);
     if (m.query.empty() && m.filter < 0 && !m.folded.empty()) {  // the triggers under a folded heading (a search shows them all)
         std::vector<int> kept;
         bool hide = false;

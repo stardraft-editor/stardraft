@@ -114,6 +114,9 @@ public:
         selectNode(selNode);
     }
 
+    // Another project: the folders it has are open (closed_ has the last project's).
+    void forgetClosed() { closed_.clear(); }
+
     // The selected node's label again (its issues changed).
     void relabelSelected(const std::wstring& label) {
         if (stardraft::kit::TreeNode* n = selected()) n->label = label, invalidate();

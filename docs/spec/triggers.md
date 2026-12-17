@@ -105,6 +105,8 @@ Users:
 
 - TRG-34: The trigger set has three fixed categories in this order: Definitions, On map start, On every trigger
   cycle. They hold folders, triggers and (in Definitions) variables. A category cannot be moved, renamed or deleted.
+- TRG-175: A category or folder of the tree that the user closed stays closed when the tree changes (an item added,
+  deleted, moved or changed), until the user opens it; the selected item's folders open. Another project's tree is open.
 - TRG-35: A new trigger has the condition Always and no actions.
 - TRG-36: Every block comes from the block library (`TriggerDef`). A block has an id, a category, a title, a sentence
   with named slots, typed parameters, effects, a tier, a cost, a code template, the eudplib calls it needs, and its
