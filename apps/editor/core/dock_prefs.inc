@@ -106,7 +106,7 @@ void loadDock() {
     number(L"Volume", gDock.volume, 0, 100);
     get(L"ScriptPreview", gDock.scriptPreview);
     get(L"RecentList", gDock.recentList);
-    number(L"LogHeight", gDock.logH, 80, 1200);
+    number(L"LogHeight", gDock.logH, 36, 1200);  // (the bar and 12 pixels of lines: views_log.inc's kLogMinH)
     number(L"GridWidth", gDock.gridW, 1, 8192), number(L"GridHeight", gDock.gridH, 1, 8192);
     number(L"GridX", gDock.gridX, 0, 8191), number(L"GridY", gDock.gridY, 0, 8191);
     number(L"TriggerZoom", gDock.triggerZoom, 70, 200);
