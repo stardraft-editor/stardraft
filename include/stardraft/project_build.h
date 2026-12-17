@@ -50,7 +50,7 @@ struct BuildReport {
     TriggerSet triggerSet;                      // the triggers the code is made from (triggerLines point into its nodes: keep the report where it is)
     std::vector<TriggerCodeLine> triggerLines;  // the generated code's lines and their blocks (the trigger code map)
     bool triggersFromFile = false;              // the triggers were read from triggers.json
-    std::vector<std::string> datNotes;          // .dat changes that the build leaves out (they stop the map)
+    std::vector<std::string> datNotes;          // .dat changes that the build leaves out (they stop the map), and bad values
     bool remakeOn = false;                      // the project makes preplaced units' new graphics
     RemakeCounts remake;
     int freeProperties = 0;                     // the free unit properties the remake plan used

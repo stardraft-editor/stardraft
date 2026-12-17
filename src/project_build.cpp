@@ -244,7 +244,7 @@ bool writeDatEdits(EudProject& pr, const GameData& data, const BuildOpen& open, 
         } else if (!t->saveEdits(pr.datFile(t->schema().name), err)) {
             return false;
         }
-        for (std::string& m : t->unappliedEdits()) report.datNotes.push_back(std::move(m));
+        for (std::string& m : t->editNotes()) report.datNotes.push_back(std::move(m));
         list.push_back(t);
     }
     return pr.writeGenerated(list, err) && writeExtrasEdits(pr, data, open, err);

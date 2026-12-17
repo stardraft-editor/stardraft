@@ -108,7 +108,7 @@ inline void setLive(DataPicturesHost& host, const std::string& dat, const std::s
     DatTable* t = datTable(datTabOf(dat));
     const DatField* f = datFieldNamed(dat, name);
     if (!t || !f || !f->covers(e)) return;
-    t->set(*f, e, uint32_t(std::clamp<long long>(v, 0, f->maxValue())));
+    dataApplyValue(*t, *f, e, uint32_t(std::clamp<long long>(v, 0, f->maxValue())));
     host.pictureRepaint();
 }
 inline bool hotAny(DataPicturesHost& host, std::initializer_list<const char*> fields) {

@@ -319,6 +319,7 @@ void applyDataOp(DataEdits& d, const Json& op) {
                     if (lower(f->valueNames[k]) == lower(value.s)) v = uint32_t(k), found = true;
                 if (!found) fail("\"" + f->name + "\" has no value \"" + value.s + "\"");
             }
+            if (t.badValue(*f, entry, v)) fail("\"" + f->name + "\" " + std::to_string(v) + " can crash the game or break the unit: set another value");
             t.set(*f, entry, v);
         }
         d.changedTables.insert(t.schema().name);

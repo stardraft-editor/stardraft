@@ -1,5 +1,6 @@
 #include "stardraft/dat_edit.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -95,6 +96,10 @@ const DatSchema* DatSchema::find(const std::string& name) {
         if (s.name == name) return &s;
     return nullptr;
 }
+
+// The Iscript IDs of the game's iscript.bin: 0 to kLastIscript without these.
+static constexpr uint32_t kLastIscript = 411;
+static constexpr uint32_t kNoIscript[] = {1, 35, 85, 110, 132, 150, 194, 195, 196, 197, 263, 355, 363, 364};
 
 uint32_t DatTable::read(const Bytes& b, const DatField& f, int entry) {
     if (!f.covers(entry)) return 0;
@@ -221,20 +226,35 @@ std::string DatTable::editsScript() const {
     return o.str();
 }
 
-std::vector<std::string> DatTable::unappliedEdits() const {
+bool DatSchema::badValue(const DatField& f, uint32_t v) const {
+    if (name == "weapons" && f.name == "Explosion Type") return v == 19 || v == 20 || v == 23 || v > 24;
+    if (name == "units" && f.name == "Sight Range") return v > 11;
+    if ((name == "units" && f.name == "Graphics") || (name == "flingy" && f.name == "Sprite") || (name == "sprites" && f.name == "Image File")) {
+        const DatSchema* target = find(f.ref);
+        return target && v >= uint32_t(target->entries);
+    }
+    if (name == "images" && f.name == "Iscript ID") return v > kLastIscript || std::binary_search(std::begin(kNoIscript), std::end(kNoIscript), v);
+    return false;
+}
+
+std::vector<std::string> DatTable::editNotes() const {
     std::vector<std::string> out;
     for (const auto& f : schema_->fields) {
-        if (!stopsMap(f)) continue;
+        const bool stops = stopsMap(f);
         int n = 0;
         std::string entries;
         for (int e = f.first; e <= f.last; ++e) {
-            if (!changed(f, e)) continue;
+            if (!changed(f, e) || (!stops && !badValue(f, e, value(f, e)))) continue;
             if (++n <= 5) entries += (n > 1 ? ", " : "") + std::to_string(e);
         }
         if (!n) continue;
         if (n > 5) entries += " and " + std::to_string(n - 5) + " more";
-        out.push_back(schema_->name + ".dat " + f.name + ": the changes are not in the map (entry " + entries +
-                      "). A change to this value stops the map in StarCraft: Remastered.");
+        const std::string where = schema_->name + ".dat " + f.name;
+        if (stops)
+            out.push_back(where + ": the changes are not in the map (entry " + entries +
+                          "). A change to this value stops the map in StarCraft: Remastered.");
+        else
+            out.push_back(where + ": the value can crash the game or break the unit (entry " + entries + "). Set another value.");
     }
     return out;
 }

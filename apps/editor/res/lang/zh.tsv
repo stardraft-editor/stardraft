@@ -4545,3 +4545,6 @@ States	状态
 Default values	默认值
 Hangar units	机库单位
 Hallucination	幻象
+ is not set: it can crash the game or break the unit	 未设置：该值可能使游戏崩溃或使单位失效
+can crash the game or break the unit	可能使游戏崩溃或使单位失效
+ are not set: they can crash the game or break the unit	 个值未设置：它们可能使游戏崩溃或使单位失效

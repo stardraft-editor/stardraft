@@ -197,9 +197,9 @@ bool dataCanPasteAll(int u) { return dataCanPasteEntry() && gDatClip.dat == "uni
 void dataPasteAll(int u) {
     DatTable* t = curTable();
     if (!t || !dataCanPasteAll(u)) return;
-    int n = 0, skipped = 0;
+    int n = 0, skipped = 0, bad = 0;
     for (const auto& [fi, v] : gDatClip.values) {
-        if (fi >= 0 && fi < int(t->schema().fields.size()) && t->schema().fields[size_t(fi)].covers(u)) t->set(t->schema().fields[size_t(fi)], u, v), ++n;
+        if (fi >= 0 && fi < int(t->schema().fields.size()) && t->schema().fields[size_t(fi)].covers(u)) ++(dataApplyValue(*t, t->schema().fields[size_t(fi)], u, v) ? n : bad);
         else ++skipped;
     }
     extrasPasteUnit(u);
@@ -208,21 +208,21 @@ void dataPasteAll(int u) {
     if (saved)
         setMessage(tr(L"Pasted everything of ") + entryName("units", gDatClip.entry) + tr(L" onto ") + entryName("units", u) + L": " + std::to_wstring(n) +
                    tr(L" values, the display and the button set") +
-                   (skipped ? L" (" + std::to_wstring(skipped) + tr(L" values that this unit does not have: not pasted)") : L""));
+                   (skipped ? L" (" + std::to_wstring(skipped) + tr(L" values that this unit does not have: not pasted)") : L"") + dataBadValuesText(bad));
 }
 
 void dataPasteEntry(int u) {
     DatTable* t = curTable();
     if (!t || !dataCanPasteEntry()) return;
-    int n = 0;
+    int n = 0, bad = 0;
     for (const auto& [fi, v] : gDatClip.values) {
         if (fi < 0 || fi >= int(t->schema().fields.size())) continue;
         const DatField& f = t->schema().fields[size_t(fi)];
-        if (f.covers(u) && datFieldReadOnly(t->schema().name, f).empty()) t->set(f, u, v), ++n;
+        if (f.covers(u) && datFieldReadOnly(t->schema().name, f).empty()) ++(dataApplyValue(*t, f, u, v) ? n : bad);
     }
     const bool saved = dataSaved();
     dataPanesChanged();
-    if (saved) setMessage(L"Pasted " + entryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + entryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)");
+    if (saved) setMessage(L"Pasted " + entryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + entryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)" + dataBadValuesText(bad));
 }
 
 void dataResetEntry(int u) {
@@ -330,7 +330,7 @@ void dataFieldMenuPick(const DatField& f, int pick) {
         gDatClip.field = f.index, gDatClip.fieldDat = t->schema().name, gDatClip.fieldValue = t->value(f, u);
         setMessage(L"Copied " + datLabel(f.name, false) + L": " + fieldValueText(f, gDatClip.fieldValue));
     } else if (pick == 2) {
-        t->set(f, u, gDatClip.fieldValue);
+        if (!dataApplyValue(*t, f, u, gDatClip.fieldValue)) return setMessage(dataBadValueText(f, gDatClip.fieldValue));
         if (dataSaved()) setMessage(L"Pasted " + datLabel(f.name, false));
     } else if (pick == 3) {
         t->reset(f, u);

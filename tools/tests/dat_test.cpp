@@ -220,11 +220,11 @@ int main(int argc, char** argv) {
         check(pCode.find(w1) != std::string::npos && pCode.find(w2) != std::string::npos && pCode.find("0x6560A") == std::string::npos && port.writtenCount() == 2,
               "portdata edits: idle and talking portraits written at their own arrays, SMK Change left out");
         for (int e = 1; e <= 7; ++e) sfx.set(*soundFile, e, sfx.stock(*soundFile, e) + 1);
-        const auto pNotes = port.unappliedEdits(), sNotes = sfx.unappliedEdits();
+        const auto pNotes = port.editNotes(), sNotes = sfx.editNotes();
         for (const auto& m : sNotes) std::printf("      %s\n", m.c_str());
         check(sfx.changedCount() == 7 && sfx.writtenCount() == 0 && sfx.editsScript().find("SetMemory") == std::string::npos, "sound edits: no writes");
         check(pNotes.size() == 1 && pNotes[0].find("SMK Change") != std::string::npos && pNotes[0].find("entry 115)") != std::string::npos && sNotes.size() == 1 &&
-                  sNotes[0].find("entry 1, 2, 3, 4, 5 and 2 more)") != std::string::npos && units.unappliedEdits().empty(),
+                  sNotes[0].find("entry 1, 2, 3, 4, 5 and 2 more)") != std::string::npos && units.editNotes().empty(),
               "a note per field that Build leaves out, with its entries");
     }
 
@@ -455,6 +455,36 @@ int main(int argc, char** argv) {
         DatTable spr, img, fl, un;
         spr.load(data, ss, err), img.load(data, is, err), fl.load(data, fs_, err), un.load(data, us, err);
         UnitSprites game, edited;
+        // The values that crash the game (DatSchema::badValue): the game's own values are never bad, and the Iscript IDs
+        // are those of iscript.bin.
+        int bad = 0;
+        std::string at;
+        for (const DatSchema& sc : DatSchema::all()) {
+            DatTable s;
+            if (!s.load(data, sc, err)) continue;
+            for (const DatField& f : sc.fields)
+                for (int e = f.first; e <= f.last; ++e)
+                    if (sc.badValue(f, s.stock(f, e)) && s.badValue(f, e, s.stock(f, e))) ++bad, at = sc.name + " " + f.name + " " + std::to_string(e) + " = " + std::to_string(s.stock(f, e));
+        }
+        check(bad == 0, "no value of the game is a bad one on its own entry (" + std::to_string(bad) + " " + at + ")");
+        DatTable w;
+        check(w.load(data, *DatSchema::find("weapons"), err), "weapons.dat loads again");
+        const DatField& ex = *w.field("Explosion Type");
+        check(w.badValue(ex, 0, 19) && w.badValue(ex, 0, 25) && !w.badValue(ex, 0, 24) && !w.badValue(ex, 106, w.stock(ex, 106)), "Explosion Type 19 is bad, 24 is not, and Feedback keeps its own");
+        w.set(ex, 0, 19);
+        const auto notes = w.editNotes();
+        check(notes.size() == 1 && notes[0].find("weapons.dat Explosion Type: the value can crash the game") == 0 && w.writtenCount() == 1, "a bad value: in the map, with a note");
+        UnitSprites stockSprites;
+        const DatSchema& im = *DatSchema::find("images");
+        const DatField* script = nullptr;
+        for (const DatField& f : im.fields)
+            if (f.name == "Iscript ID") script = &f;
+        const bool loaded = stockSprites.load(data, err);
+        const auto ids = stockSprites.scriptIds();
+        std::string wrong;
+        for (uint32_t v = 0; v < 600 && script; ++v)
+            if (im.badValue(*script, v) == (std::find(ids.begin(), ids.end(), v) != ids.end())) wrong += " " + std::to_string(v);
+        check(loaded && script && !ids.empty() && wrong.empty(), "Iscript IDs: those of iscript.bin (wrong:" + wrong + ")");
         check(game.load(data, err) && edited.load(data, err), "the game's graphics load twice");
         int gImg = -1, gOff = 0;
         game.selectionCircle(0, gImg, gOff);

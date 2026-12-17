@@ -4542,6 +4542,9 @@ constexpr UiText kRows[] = {
     {L"Default values", L"\u9ED8\u8BA4\u503C"},
     {L"Hangar units", L"\u673A\u5E93\u5355\u4F4D"},
     {L"Hallucination", L"\u5E7B\u8C61"},
+    {L" is not set: it can crash the game or break the unit", L" \u672A\u8BBE\u7F6E\uFF1A\u8BE5\u503C\u53EF\u80FD\u4F7F\u6E38\u620F\u5D29\u6E83\u6216\u4F7F\u5355\u4F4D\u5931\u6548"},
+    {L"can crash the game or break the unit", L"\u53EF\u80FD\u4F7F\u6E38\u620F\u5D29\u6E83\u6216\u4F7F\u5355\u4F4D\u5931\u6548"},
+    {L" are not set: they can crash the game or break the unit", L" \u4E2A\u503C\u672A\u8BBE\u7F6E\uFF1A\u5B83\u4EEC\u53EF\u80FD\u4F7F\u6E38\u620F\u5D29\u6E83\u6216\u4F7F\u5355\u4F4D\u5931\u6548"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

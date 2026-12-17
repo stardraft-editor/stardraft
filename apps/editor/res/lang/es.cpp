@@ -4542,6 +4542,9 @@ constexpr UiText kRows[] = {
     {L"Default values", L"Valores predeterminados"},
     {L"Hangar units", L"Unidades del hangar"},
     {L"Hallucination", L"Alucinaci\u00F3n"},
+    {L" is not set: it can crash the game or break the unit", L" no se aplica: puede bloquear el juego o estropear la unidad"},
+    {L"can crash the game or break the unit", L"puede bloquear el juego o estropear la unidad"},
+    {L" are not set: they can crash the game or break the unit", L" no se aplican: pueden bloquear el juego o estropear la unidad"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

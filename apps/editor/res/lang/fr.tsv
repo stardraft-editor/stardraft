@@ -4544,3 +4544,6 @@ States	États
 Default values	Valeurs par défaut
 Hangar units	Unités du hangar
 Hallucination	Hallucination
+ is not set: it can crash the game or break the unit	 n'est pas appliqué : cette valeur peut faire planter le jeu ou casser l'unité
+can crash the game or break the unit	peut faire planter le jeu ou casser l'unité
+ are not set: they can crash the game or break the unit	 ne sont pas appliqués : ces valeurs peuvent faire planter le jeu ou casser l'unité

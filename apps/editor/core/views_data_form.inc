@@ -141,6 +141,10 @@ struct DataFormPart {
     draw::Rect r;
 };
 
+// core/data_model.inc
+std::wstring dataBadValueText(const DatField& f, uint32_t v);
+std::wstring dataBadValuesText(int n);
+
 class DataFormViewHost {
 public:
     virtual ~DataFormViewHost() = default;
@@ -190,7 +194,7 @@ public:
     virtual void commitEdit() = 0;                                  // the number entry's value goes in
     virtual void beginEdit(int field, draw::Rect box) = 0;          // the number entry on a value box
     virtual void dropdown(const DatField& f, draw::Rect box) = 0;   // a dropdown's list, under its box
-    virtual std::vector<ListPickItem> dropdownItems(const DatField& f) = 0;
+    virtual std::vector<ListPickItem> dropdownItems(const DatField& f, uint32_t current) = 0;
     virtual void valueSet() = 0;                                    // after a value's change: the program saves it (an undo step) and repaints
     virtual void paintNow() = 0;                                    // the form's paint now (its click areas follow the last paint)
     virtual void goTo(const std::string& dat, int entry) = 0;       // a reference: open that entry
@@ -215,8 +219,9 @@ public:
     }
     // A field's value on the open entry (kept inside what the field can hold), saved with its undo step.
     void setValue(const DatField& f, uint32_t v) {
-        if (DatTable* t = host_.editTable()) dataApplyValue(*t, f, host_.entry(), v);
-        else return;
+        DatTable* t = host_.editTable();
+        if (!t) return;
+        if (!dataApplyValue(*t, f, host_.entry(), v)) return host_.status(dataBadValueText(f, v));
         host_.valueSet();
     }
     // Tab (delta 1) and Shift+Tab (-1) in the number entry on `field`'s value box: its value goes in, and the entry goes
@@ -620,7 +625,7 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
             const DatTable* t = host_.table();
             if (!f || !t) break;
             draw::noteWheelStepped();
-            const std::vector<ListPickItem> items = host_.dropdownItems(*f);
+            const std::vector<ListPickItem> items = host_.dropdownItems(*f, t->value(*f, host_.entry()));
             const std::string cur = std::to_string(t->value(*f, host_.entry()));
             int i = -1;
             for (size_t k = 0; k < items.size(); ++k)

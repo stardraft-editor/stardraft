@@ -87,7 +87,7 @@ at its start.
 - DAT-27: A dropdown shows the entry's picture, its name and its number. A reference list ends with "None" (the value
   equal to the entry count) when the field can hold that value. Choices come from the field's value names. Iscript ID
   lists the scripts of iscript.bin by name. Rank/Sublabel lists the game's titles ("Private" to "Admiral"). Icon and
-  Highlight list the command icons.
+  Highlight list the command icons. Graphics of units.dat, Sprite and Image File have no "None" (DAT-113).
 - DAT-28: The mouse wheel over a dropdown steps through its values, but not while the form scrolls (SHL-142).
 - DAT-29: An open button beside a reference jumps to the entry that it points to. An SFX reference also has a play
   button.
@@ -137,6 +137,13 @@ at its start.
 - DAT-45: Typing "+10", "-10", "*1.5" or "/2" changes each selected number by that step. The result is rounded and
   kept from 0 to the field's maximum.
 - DAT-46: A cell for a field that the entry does not use, or a read-only field, cannot change.
+- DAT-113: A value that crashes the game, or with which the game cannot make the unit, is not set, and the status says
+  why. The lists show it only when the entry has it now, a paste and a CSV import leave it out, and the CLI
+  refuses it (`DatSchema::badValue`,
+  tried in the game test tool): Explosion Type 19, 20, 23 and above 24; Sight Range above 11; an Iscript ID that iscript.bin
+  does not have; a Graphics of units.dat, a Sprite or an Image File past the end of its table. An entry's own game value
+  is permitted (Mind Control, Feedback). A project that has such a value (from an older version or an import) keeps it
+  in the map, and Build's notes name the field and the entries.
 - DAT-47: Delete puts the game's value back into the selected cells, also into a read-only field. Ctrl+D copies
   the top cell down.
 - DAT-48: Copy gives tab-separated text, as spreadsheets do. The menu can also copy with a row of column names, or as

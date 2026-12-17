@@ -62,6 +62,10 @@ struct DatSchema {
     // StarCraft: Remastered does not give a map this memory: a read or a write stops the map with the EUD error (measured
     // in 1.23.10.13515: all of sfxdata.dat, and portdata.dat but Portrait File).
     bool stopsMap(const DatField& f) const { return name == "sfxdata" || (name == "portdata" && f.name != "Portrait File"); }
+    // A value that crashes the game when it is used, or with which the game cannot make the unit (tried in the game test tool):
+    // Explosion Type 19, 20, 23 and above 24, Sight Range above 11, an Iscript ID that iscript.bin does not have, and a
+    // Graphics (units.dat), Sprite (flingy.dat) or Image File past the end of its table.
+    bool badValue(const DatField& f, uint32_t v) const;
     // nullptr if unknown.
     static const DatSchema* find(const std::string& name);
     static const std::vector<DatSchema>& all();
@@ -104,8 +108,10 @@ public:
     // stop a map (stopsMap).
     std::string editsScript() const;
     int writtenCount() const;  // the changed values that editsScript writes
-    // One message per field with changed values that editsScript leaves out.
-    std::vector<std::string> unappliedEdits() const;
+    // Build's notes: one message per field with changed values that editsScript leaves out, or with a bad value.
+    std::vector<std::string> editNotes() const;
+    // A bad value (DatSchema::badValue) that is not the game's own for the entry: the editor and the CLI do not set it.
+    bool badValue(const DatField& f, int entry, uint32_t v) const { return schema_->badValue(f, v) && v != stock(f, entry); }
     bool stopsMap(const DatField& f) const { return schema_->stopsMap(f); }
 
     const DatField* field(const std::string& name) const;

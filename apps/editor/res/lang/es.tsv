@@ -4545,3 +4545,6 @@ States	Estados
 Default values	Valores predeterminados
 Hangar units	Unidades del hangar
 Hallucination	Alucinación
+ is not set: it can crash the game or break the unit	 no se aplica: puede bloquear el juego o estropear la unidad
+can crash the game or break the unit	puede bloquear el juego o estropear la unidad
+ are not set: they can crash the game or break the unit	 no se aplican: pueden bloquear el juego o estropear la unidad

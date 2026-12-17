@@ -32,7 +32,7 @@ public:
     }
     draw::Image refIcon(const std::string&, uint32_t) override { return {}; }
     std::wstring note(const DatField&, uint32_t) override { return L""; }
-    std::vector<ListPickItem> dropdownItems(const DatField&) override { return {}; }
+    std::vector<ListPickItem> dropdownItems(const DatField&, uint32_t) override { return {}; }
     bool choose(const DatField&, uint32_t, draw::Rect, uint32_t&, const std::wstring&) override { return false; }
     void saved(const std::wstring& what) override {
         setMessage(what);

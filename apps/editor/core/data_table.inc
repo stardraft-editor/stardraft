@@ -273,7 +273,7 @@ bool dataReadYesNo(const std::wstring& text, bool& yes) {
 }
 
 // The result of a text put into a cell.
-enum class DataCellSet { Changed, Same, NotValue, Locked, Empty };
+enum class DataCellSet { Changed, Same, NotValue, Locked, Empty, Crash };  // (Crash: a value that dataApplyValue does not set)
 
 // Puts `text` into a cell (typed, pasted or read from a CSV file). A number (decimal, or hex with 0x; hit points with
 // decimals); a dropdown's number or the name of one of its values; a check box's 1, 0, yes or no; a unit's name.
@@ -328,7 +328,7 @@ DataCellSet dataCellSet(DatTable& t, const DataTableColumn& col, int e, const st
         // A dropdown: the name of one of its values ("Terran Marine", without the "   #0" the list adds).
         bool found = false;
         const std::wstring want = dataLower(text);
-        for (const ListPickItem& it : dataDropdownItems(f)) {
+        for (const ListPickItem& it : dataAllDropdownItems(f)) {  // (dataApplyValue refuses the bad ones)
             std::wstring label = it.label;
             if (const size_t hash = label.rfind(L"   #"); hash != std::wstring::npos) label.resize(hash);
             if (dataLower(label) == want) {
@@ -339,7 +339,7 @@ DataCellSet dataCellSet(DatTable& t, const DataTableColumn& col, int e, const st
         if (!found) return DataCellSet::NotValue;
     }
     if (v == old) return DataCellSet::Same;
-    dataApplyValue(t, f, e, v);
+    if (!dataApplyValue(t, f, e, v)) return DataCellSet::Crash;
     return t.value(f, e) == old ? DataCellSet::Same : DataCellSet::Changed;
 }
 
@@ -366,7 +366,7 @@ DataCellSet dataCellStep(DatTable& t, const DataTableColumn& col, int e, wchar_t
     const double next = op == L'+' ? now + n : op == L'-' ? now - n : op == L'*' ? now * n : now / n;
     const uint32_t v = stardraft::datRawFromShown(next, k, f.maxValue());
     if (v == old) return DataCellSet::Same;
-    dataApplyValue(t, f, e, v);
+    if (!dataApplyValue(t, f, e, v)) return DataCellSet::Crash;
     return t.value(f, e) == old ? DataCellSet::Same : DataCellSet::Changed;
 }
 
@@ -657,11 +657,11 @@ DataImportResult dataTableImport(DatTable& t, const DataGrid& grid) {
             if (dataTrim(row[k]) == dataTrim(before[k])) continue;
             const DataCellSet s = dataCellSet(t, col, int(id), row[k]);
             if (s == DataCellSet::Changed) ++res.changed, any = true;
-            else if (s == DataCellSet::NotValue || s == DataCellSet::Locked) {
-                ++(s == DataCellSet::NotValue ? res.notValues : res.locked);
+            else if (s == DataCellSet::NotValue || s == DataCellSet::Crash || s == DataCellSet::Locked) {
+                ++(s == DataCellSet::Locked ? res.locked : res.notValues);
                 if (res.firstProblem.empty())
                     res.firstProblem = dataColumnTitle(sch, col) + L" of " + std::to_wstring(id) + L": \x201C" + dataTrim(row[k]) + L"\x201D " +
-                                       (s == DataCellSet::NotValue ? L"is not a value of this column" : L"cannot change (" + dataCellLocked(t, col, int(id)) + L")");
+                                       (s == DataCellSet::NotValue ? std::wstring(L"is not a value of this column") : s == DataCellSet::Crash ? tr(L"can crash the game or break the unit") : L"cannot change (" + dataCellLocked(t, col, int(id)) + L")");
             }
         }
         res.entries += any;

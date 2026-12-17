@@ -4573,3 +4573,6 @@ States	상태
 Default values	기본값
 Hangar units	격납고 유닛
 Hallucination	환상
+ is not set: it can crash the game or break the unit	은(는) 설정되지 않았습니다: 게임이 강제 종료되거나 유닛이 망가질 수 있습니다
+can crash the game or break the unit	게임이 강제 종료되거나 유닛이 망가질 수 있습니다
+ are not set: they can crash the game or break the unit	개는 설정되지 않았습니다: 게임이 강제 종료되거나 유닛이 망가질 수 있습니다

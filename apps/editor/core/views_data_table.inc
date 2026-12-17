@@ -20,7 +20,7 @@ public:
     virtual draw::Image icon(int e) = 0;               // an entry's picture (empty: none)
     virtual draw::Image refIcon(const std::string& dat, uint32_t v) = 0;
     virtual std::wstring note(const DatField& f, uint32_t v) = 0;  // the name of a dropdown's value
-    virtual std::vector<ListPickItem> dropdownItems(const DatField& f) = 0;
+    virtual std::vector<ListPickItem> dropdownItems(const DatField& f, uint32_t current) = 0;
     // A dropdown's list under `box` (the view's coordinates) at the value `current`, its search holding `search`: true
     // with the picked value.
     virtual bool choose(const DatField& f, uint32_t current, draw::Rect box, uint32_t& out, const std::wstring& search = L"") = 0;
@@ -212,7 +212,7 @@ private:
     enum class CopyAs { Values, Headers, Csv };
     std::wstring copyText(CopyAs as = CopyAs::Values);
     void copy(CopyAs as);
-    void report(const std::wstring& verb, int changed, int bad, int locked);
+    void report(const std::wstring& verb, int changed, int bad, int locked, int crash = 0);
     void paintCell(draw::Canvas& c, const DatTable& t, const DataTableColumn& col, int e, draw::Rect r, bool hot);
     void paintFoot(draw::Canvas& c, const DatTable& t);
 
@@ -985,10 +985,11 @@ inline void DataTableView::commitEdit(bool down) {
     invalidate();
 }
 
-inline void DataTableView::report(const std::wstring& verb, int changed, int bad, int locked) {
+inline void DataTableView::report(const std::wstring& verb, int changed, int bad, int locked, int crash) {
     std::wstring s = changed ? verb + L" " + std::to_wstring(changed) + (changed == 1 ? L" value" : L" values") : L"No value changed";
     if (bad) s += L"; " + std::to_wstring(bad) + (bad == 1 ? L" is not a value of its column" : L" are not values of their columns");
     if (locked) s += L"; " + std::to_wstring(locked) + L" cannot change";
+    s += dataBadValuesText(crash);
     if (changed) host_.saved(s);
     else host_.status(s);
 }
@@ -1000,15 +1001,15 @@ inline void DataTableView::setSelected(const std::wstring& text) {
     wchar_t op = 0;
     double n = 0;
     const bool step = dataReadStep(text, op, n);
-    int changed = 0, bad = 0, locked = 0;
+    int changed = 0, bad = 0, locked = 0, crash = 0;
     for (const auto& [r, c] : sel_.cells()) {
         const DataTableColumn& col = cols_[size_t(c)];
         if (step && col.kind == DataCellKind::Name) continue;
         const DataCellSet s = step && col.kind != DataCellKind::Name ? dataCellStep(*t, col, rows_[size_t(r)], op, n)
                                                                       : dataCellSet(*t, col, rows_[size_t(r)], text);
-        changed += s == DataCellSet::Changed, bad += s == DataCellSet::NotValue, locked += s == DataCellSet::Locked;
+        changed += s == DataCellSet::Changed, bad += s == DataCellSet::NotValue, crash += s == DataCellSet::Crash, locked += s == DataCellSet::Locked;
     }
-    report(step ? L"Changed" : L"Set", changed, bad, locked);
+    report(step ? L"Changed" : L"Set", changed, bad, locked, crash);
     invalidate();
 }
 
@@ -1089,16 +1090,16 @@ inline void DataTableView::resetSelected() {
 inline void DataTableView::fillDown() {
     DatTable* t = host_.table();
     if (!t) return;
-    int changed = 0, bad = 0, locked = 0;
+    int changed = 0, bad = 0, locked = 0, crash = 0;
     for (const auto& g : sel_.ranges)
         for (int c = g.left(); c <= g.right(); ++c) {
             const std::wstring top = dataCellData(*t, cols_[size_t(c)], rows_[size_t(g.top())]);
             for (int r = g.top() + 1; r <= g.bottom(); ++r) {
                 const DataCellSet s = dataCellSet(*t, cols_[size_t(c)], rows_[size_t(r)], top);
-                changed += s == DataCellSet::Changed, bad += s == DataCellSet::NotValue, locked += s == DataCellSet::Locked;
+                changed += s == DataCellSet::Changed, bad += s == DataCellSet::NotValue, crash += s == DataCellSet::Crash, locked += s == DataCellSet::Locked;
             }
         }
-    report(L"Filled down", changed, bad, locked);
+    report(L"Filled down", changed, bad, locked, crash);
     invalidate();
 }
 
@@ -1211,7 +1212,7 @@ inline void DataTableView::paste(const std::wstring& text) {
         std::vector<int> colOf;
         for (const std::wstring& name : grid[0]) colOf.push_back(dataColumnNamed(sch, all, name));
         const int top = sel_.bounds().top();
-        int changed = 0, bad = 0, locked = 0;
+        int changed = 0, bad = 0, locked = 0, crash = 0;
         for (size_t i = 1; i < grid.size() && top + int(i) - 1 < int(rows_.size()); ++i)
             for (size_t j = 0; j < grid[i].size() && j < colOf.size(); ++j) {
                 if (colOf[j] < 0) continue;
@@ -1219,23 +1220,23 @@ inline void DataTableView::paste(const std::wstring& text) {
                 const int e = rows_[size_t(top) + i - 1];
                 if (col.kind == DataCellKind::Name && !dataNameString(sch.name, e)) continue;  // (a name from the game's list: not a value)
                 const DataCellSet s = dataCellSet(*t, col, e, grid[i][j]);
-                changed += s == DataCellSet::Changed, bad += s == DataCellSet::NotValue, locked += s == DataCellSet::Locked;
+                changed += s == DataCellSet::Changed, bad += s == DataCellSet::NotValue, crash += s == DataCellSet::Crash, locked += s == DataCellSet::Locked;
             }
-        report(L"Pasted", changed, bad, locked);
+        report(L"Pasted", changed, bad, locked, crash);
         invalidate();
         return;
     }
     if (grid.size() == 1 && grid[0].size() == 1) return setSelected(grid[0][0]);  // one value: into every selected cell
     // A block: from the selection's top left cell, as far as the table goes.
     const DataCellRange b = sel_.bounds();
-    int changed = 0, bad = 0, locked = 0;
+    int changed = 0, bad = 0, locked = 0, crash = 0;
     for (size_t i = 0; i < grid.size() && b.r0 + int(i) < int(rows_.size()); ++i)
         for (size_t j = 0; j < grid[i].size() && b.c0 + int(j) < int(cols_.size()); ++j) {
             const DataCellSet s = dataCellSet(*t, cols_[size_t(b.c0) + j], rows_[size_t(b.r0) + i], grid[i][j]);
-            changed += s == DataCellSet::Changed, bad += s == DataCellSet::NotValue, locked += s == DataCellSet::Locked;
+            changed += s == DataCellSet::Changed, bad += s == DataCellSet::NotValue, crash += s == DataCellSet::Crash, locked += s == DataCellSet::Locked;
         }
     sel_.ranges = {{b.r0, b.c0, std::min(int(rows_.size()) - 1, b.r0 + int(grid.size()) - 1), std::min(int(cols_.size()) - 1, b.c0 + int(grid[0].size()) - 1)}};
-    report(L"Pasted", changed, bad, locked);
+    report(L"Pasted", changed, bad, locked, crash);
     invalidate();
 }
 

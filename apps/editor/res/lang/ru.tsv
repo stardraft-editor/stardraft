@@ -4545,3 +4545,6 @@ States	Состояния
 Default values	Значения по умолчанию
 Hangar units	Юниты в ангаре
 Hallucination	Галлюцинация
+ is not set: it can crash the game or break the unit	 не задано: значение может вызвать сбой игры или сломать юнита
+can crash the game or break the unit	может вызвать сбой игры или сломать юнита
+ are not set: they can crash the game or break the unit	 не заданы: значения могут вызвать сбой игры или сломать юнита

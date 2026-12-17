@@ -4570,6 +4570,9 @@ constexpr UiText kRows[] = {
     {L"Default values", L"\uAE30\uBCF8\uAC12"},
     {L"Hangar units", L"\uACA9\uB0A9\uACE0 \uC720\uB2DB"},
     {L"Hallucination", L"\uD658\uC0C1"},
+    {L" is not set: it can crash the game or break the unit", L"\uC740(\uB294) \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4: \uAC8C\uC784\uC774 \uAC15\uC81C \uC885\uB8CC\uB418\uAC70\uB098 \uC720\uB2DB\uC774 \uB9DD\uAC00\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
+    {L"can crash the game or break the unit", L"\uAC8C\uC784\uC774 \uAC15\uC81C \uC885\uB8CC\uB418\uAC70\uB098 \uC720\uB2DB\uC774 \uB9DD\uAC00\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
+    {L" are not set: they can crash the game or break the unit", L"\uAC1C\uB294 \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4: \uAC8C\uC784\uC774 \uAC15\uC81C \uC885\uB8CC\uB418\uAC70\uB098 \uC720\uB2DB\uC774 \uB9DD\uAC00\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }
