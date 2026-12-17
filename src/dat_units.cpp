@@ -9,7 +9,7 @@ namespace stardraft {
 
 namespace {
 
-constexpr double kFastest = 24.0;  // frames each second at Fastest
+constexpr double kFastest = 1000.0 / 42;  // frames each second at Fastest: one frame is 42 ms (about 23.81 frames)
 
 struct UnitRow {
     const char* dat;

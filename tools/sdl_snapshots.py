@@ -5739,10 +5739,10 @@ CHECKS.update({
     "data-triggers-not": lambda o: None if "1 conditions: cond.not(){cond.always()}" in o else "NOT did not put the condition in a Not block",
     "data-help-f1": check_help_page("units-dat", "sight-range", "Units (units.dat)", opened=1),
     "data-help-icon": check_help_page("units-dat", "hit-points", "Units (units.dat)", opened=1),
-    "data-form-units-converted": check_converted({"Hit Points": (10240, "stored as 10240 (1/256 hit points)"), "Build Time": (360, "= 15 s (fastest)"),
+    "data-form-units-converted": check_converted({"Hit Points": (10240, "stored as 10240 (1/256 hit points)"), "Build Time": (360, "= 15.12 s (fastest)"),
                                                   "Sight Range": (7, "= 224 pixels"), "Supply Required": (2, "= 1 supply")}),
-    "data-form-flingy-converted": check_converted({"Speed": (1707, "= 160.031 pixels/s (fastest)"), "Halt Distance": (13616, "= 53.188 pixels"),
-                                                   "Turn Radius": (40, "= 1350 degrees/s (fastest)")}),
+    "data-form-flingy-converted": check_converted({"Speed": (1707, "= 158.761 pixels/s (fastest)"), "Halt Distance": (13616, "= 53.188 pixels"),
+                                                   "Turn Radius": (40, "= 1339.286 degrees/s (fastest)")}),
 })
 
 # GitHub's answer for the newest release ({release}; /releases/latest, shortened): a release with a download for each
