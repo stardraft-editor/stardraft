@@ -333,6 +333,7 @@ except that layers are flattened into the sections.
 - Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `views_revealers_dialog.inc`,
   `map_edit.inc`.
 - Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor.cpp` (placeDoodad, moveDoodads, pruneDoodads).
+- Decorate's options (OBJ-105): `apps/editor/core/views_decorate_dialog.inc`.
 - Sprites: `include/stardraft/sprites.h`, `src/sprites.cpp`, `apps/editor/core/views_sprite_props.inc`.
 - Locations: `include/stardraft/locations.h`, `src/locations.cpp`, `src/editor.cpp` (createLocation, editLocation),
   `apps/editor/core/views_location_props.inc`.
