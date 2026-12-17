@@ -184,13 +184,13 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         }
         if (panel && panel == gActivePanel) panel = nullptr, mode = gState.mode;  // (the active panel's: AppState has it)
     }
-    // a name as a heading of the editor's pages (the Terrain page only in Terrain mode: Units mode's Spray is not
-    // Terrain's)
+    // a name as a heading of the editor's pages (the Map tools page's Terrain part only in Terrain mode: Units mode's
+    // Spray is not Terrain's)
     const bool terrainMode = gWorkspace == Workspace::Map && mode == Mode::Terrain;
     std::vector<const char*> order;
-    for (const char* p : {"terrain", "map-objects", "map-view", "map-settings", "map-checks", "files", "eud-projects", "program-options",
-                          "symmetry-copies", "terrain-mirror", "learned-terrain", "area-measurement"})
-        if (terrainMode || std::strcmp(p, "terrain") != 0) order.push_back(p);
+    for (const char* p : {"map-objects", "map-view", "map-settings", "map-data", "briefing", "assets", "map-checks", "files", "eud-projects",
+                          "program-options", "symmetry-copies", "terrain-mirror", "learned-terrain", "area-measurement"})
+        order.push_back(p);
     // then the other pages (the .dat pages only in the Data workspace: a field's name there; not the index: its
     // headings name groups of pages, not parts of the program)
     for (const auto& pg : pages) {
@@ -202,9 +202,9 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     // Names of the program's parts that are not a heading (a start of the name, as Report feedback gives it): their
     // section. Before the headings: the top bar's Overlays is the Display section, not the Overlays tab of the options.
     const bool project = activeProject() != nullptr;
-    const std::string copyTopic = mode == Mode::Terrain ? "terrain#copy-and-paste" : "map-objects#copy-paste-and-delete";
-    const std::string dataTopic = project ? "eud-projects#data-workspace" : "map-settings#map-data";
-    const std::string brushTopic = mode == Mode::Terrain ? "terrain#brush-shape-and-size" : "";
+    const std::string copyTopic = mode == Mode::Terrain ? "map-objects#copy-and-paste" : "map-objects#copy-paste-and-delete";
+    const std::string dataTopic = project ? "eud-projects#data-workspace" : "map-data";
+    const std::string brushTopic = mode == Mode::Terrain ? "map-objects#brush-shape-and-size" : "";
     auto byRule = [&](const std::string& name) -> std::string {
         const struct {
             const char* start;
@@ -227,14 +227,14 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
             {"tell the developers", "program-options#help-menu", false},
             {"map workspace", "map-view#workspaces", false},
             {"data", dataTopic, true},
-            {"map data page", "map-settings#map-data", false},
-            {"briefing workspace", "map-settings#briefing", false},
-            {"assets workspace", "files#assets", false},
+            {"map data page", "map-data", false},
+            {"briefing workspace", "briefing", false},
+            {"assets workspace", "assets", false},
             {"players page", "map-settings#players-and-forces", false},
             {"properties page", "map-settings#map-properties", false},
             {"help page", "program-options#the-help-window", false},
             {"help pages", "program-options#the-help-window", false},
-            {"terrain panel", "terrain", true},
+            {"terrain panel", "map-objects#terrain", true},
             {"units panel", "map-objects#units", true},
             {"doodads panel", "map-objects#doodads", true},
             {"sprites panel", "map-objects#sprites", true},
@@ -245,8 +245,8 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
             {"sort", "map-view#palettes", true},
             {"symmetry", "symmetry-copies", false},
             {"brush shape", brushTopic, false},
-            {"show advanced values", mode == Mode::Terrain ? "terrain#brush-tools" : "", false},
-            {"hide advanced values", mode == Mode::Terrain ? "terrain#brush-tools" : "", false},
+            {"show advanced values", mode == Mode::Terrain ? "map-objects#brush-tools" : "", false},
+            {"hide advanced values", mode == Mode::Terrain ? "map-objects#brush-tools" : "", false},
             {"brush size", brushTopic, false},
             {"the height is the same", brushTopic, false},
             {"height is the same", brushTopic, false},
@@ -258,11 +258,11 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
             {"select a sprite", "map-objects#sprites", false},
             {"place the selected sprites", "map-objects#sprites", false},
             {"select, move and resize locations", "map-objects#edit-locations", false},
-            {"form", "map-settings#map-data-tabs", true},
-            {"table", "map-settings#map-data-table", true},
-            {"all the files of the map", "files#all-files", false},
-            {"wav or ogg files", "files#sounds", false},
-            {"play", "files#sounds", true},
+            {"form", "map-data#map-data-tabs", true},
+            {"table", "map-data#map-data-table", true},
+            {"all the files of the map", "assets#all-files", false},
+            {"wav or ogg files", "assets#sounds", false},
+            {"play", "assets#sounds", true},
             {"the map's tileset", "map-settings#tileset", false},
             {"map's tileset", "map-settings#tileset", false},
             {"change the size", "map-settings#resize-map", false},
@@ -296,11 +296,19 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         std::vector<std::string> names{name};  // (and the name without a last word such as "panel": "Unit list panel")
         for (const std::string cut : {" panel", " card", " window", " tab", " tool", " pane", " button", " list"})
             if (name.size() > cut.size() + 2 && name.compare(name.size() - cut.size(), cut.size(), cut) == 0) names.push_back(name.substr(0, name.size() - cut.size()));
-        for (const std::string& n : names)
-            for (const char* page : order)
-                if (const stardraft::HelpPage* p = stardraft::helpPage(page))
-                    for (const stardraft::HelpSection& s : p->sections)
-                        if ((s.level == 2 || s.level == 3) && lower(s.title) == n) return std::string(page) + "#" + s.id;
+        // (pass 1 leaves out the Map tools page's Terrain part, from its Terrain heading to the next workspace, outside
+        // Terrain mode; pass 2 takes it, last, as when Terrain was a page of its own)
+        for (int pass = terrainMode ? 1 : 0; pass < 2; ++pass)
+            for (const std::string& n : names)
+                for (const char* page : order)
+                    if (const stardraft::HelpPage* p = stardraft::helpPage(page)) {
+                        bool terrainPart = false;
+                        for (const stardraft::HelpSection& s : p->sections) {
+                            if (s.level == 2 && s.depth == 2) terrainPart = std::strcmp(page, "map-objects") == 0 && s.id == "terrain";
+                            if ((s.level == 2 || s.level == 3) && lower(s.title) == n && (pass == 1 || !terrainPart))
+                                return std::string(page) + "#" + s.id;
+                        }
+                    }
         for (const std::string& n : names)  // (a page's title: the mode bar's Terrain)
             for (const char* page : order)
                 if (const stardraft::HelpPage* p = stardraft::helpPage(page); p && lower(p->title) == n) return std::string(page);
@@ -310,9 +318,9 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     auto paletteTopic = [&]() -> std::string {
         switch (mode) {
         case Mode::Terrain: {
-            static const char* const kinds[] = {"terrain#isometric", "terrain#tile", "terrain#custom-terrain", "terrain#rectangle"};
+            static const char* const kinds[] = {"map-objects#isometric", "map-objects#tile", "map-objects#custom-terrain", "map-objects#rectangle"};
             const int k = !panel ? terrainKind() : !panel->terrainRect ? 0 : panel->tiles && panel->tiles->solid ? 3 : panel->tiles && panel->tiles->stamps ? 2 : 1;
-            return k >= 0 && k < 4 ? kinds[k] : "terrain";
+            return k >= 0 && k < 4 ? kinds[k] : "map-objects#terrain";
         }
         case Mode::Units: return "map-objects#place-units";
         case Mode::Doodads: return "map-objects#doodads";
@@ -328,9 +336,9 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         case kNumSize:
         case kNumHeight:
         case kNumShape: return brushTopic.empty() ? paletteTopic() : brushTopic;
-        case kNumDensity: return mode == Mode::Terrain ? "terrain#spray" : paletteTopic();
+        case kNumDensity: return mode == Mode::Terrain ? "map-objects#spray" : paletteTopic();
         case kNumTurns: return "symmetry-copies";
-        case kNumMix: return "terrain#fill";
+        case kNumMix: return "map-objects#fill";
         case kNumDetail: return "remix-brush";
         }
         return "";
@@ -341,9 +349,9 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         if (is((PaletteGridView*)nullptr) || is((PalettePanelView*)nullptr) || is((FloatPaletteView*)nullptr) || is((ToolStripView*)nullptr))
             return paletteTopic();  // (the tool strip: a button that is not a heading, Units mode's Spray: the mode's)
         if (is((TilesGridView*)nullptr) || is((TilesPanelView*)nullptr))
-            return gTiles && gTiles->stamps ? "terrain#custom-terrain" : gTiles && gTiles->solid ? "terrain#rectangle" : "terrain#tile";
-        if (is((StampsListView*)nullptr)) return "terrain#custom-terrain";
-        if (is((VariationsView*)nullptr)) return "terrain#tile-variations";
+            return gTiles && gTiles->stamps ? "map-objects#custom-terrain" : gTiles && gTiles->solid ? "map-objects#rectangle" : "map-objects#tile";
+        if (is((StampsListView*)nullptr)) return "map-objects#custom-terrain";
+        if (is((VariationsView*)nullptr)) return "map-objects#tile-variations";
         if (is((LayersPanelView*)nullptr)) return "map-objects#map-layers";
         if (is((MirrorToggles*)nullptr) || is((MirrorPopoutView*)nullptr) || is((SymmetryOptionsPanel*)nullptr) || is((SymmetryTerrainGrid*)nullptr))
             return "symmetry-copies";
@@ -360,7 +368,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         if (is((OverlaysPanel*)nullptr)) return "map-view#display";
         if (is((AreaMeasureBar*)nullptr)) return "area-measurement";
         if (is((SimMiningPanelView*)nullptr) || is((SimRushPanelView*)nullptr)) return "map-checks#simulation";
-        if (is((FilesPage*)nullptr)) return "files#assets";
+        if (is((FilesPage*)nullptr)) return "assets";
         if (auto* ov = dynamic_cast<OptionsView*>(v)) {  // (its open tab's section: General, Appearance...)
             if (const int t = ov->tab(); t >= 0 && t < optionsview::kTabCount)
                 if (const stardraft::HelpPage* p = stardraft::helpPage("program-options"))
@@ -370,7 +378,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         }
         if (is((ShortcutsView*)nullptr)) return "keyboard-shortcuts";
         if (is((MapStringsView*)nullptr)) return "map-settings#strings";
-        if (is((BriefingPageView*)nullptr)) return "map-settings#briefing";
+        if (is((BriefingPageView*)nullptr)) return "briefing";
         if (is((MapPropsView*)nullptr)) return "map-settings#map-properties";
         return "";
     };
@@ -400,18 +408,18 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         if (!onMap) return done("map-view");
         // the map itself: its right-click menu, the mode's (the menu that this is)
         switch (gState.mode) {
-        case Mode::Terrain: return done("terrain#right-click-menu");
+        case Mode::Terrain: return done("map-objects#terrain-right-click-menu");
         case Mode::Locations: return done("map-objects#location-menu");
         case Mode::Layers: return done("map-objects#map-layers");
         default: return done("map-objects#right-click-menu");
         }
-    case Workspace::Data: return done(project ? "eud-projects#data-workspace" : "map-settings#map-data");
-    case Workspace::ClassicSettings: return done("map-settings#map-data");
+    case Workspace::Data: return done(project ? "eud-projects#data-workspace" : "map-data");
+    case Workspace::ClassicSettings: return done("map-data");
     case Workspace::Triggers: return done(project ? "eud-triggers" : "classic-triggers");
     case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");
-    case Workspace::Briefing: return done("map-settings#briefing");
+    case Workspace::Briefing: return done("briefing");
     case Workspace::Assets:
-    case Workspace::Files: return done("files#assets");
+    case Workspace::Files: return done("assets");
     case Workspace::Project: return done("eud-projects#the-project-page");
     case Workspace::AiScripts: return done("ai-scripts");
     case Workspace::Properties: return done("map-settings#map-properties");

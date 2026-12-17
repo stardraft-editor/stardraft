@@ -1,4 +1,4 @@
-<h1 id="map-properties-and-data">Map properties and data</h1>
+<h1 id="map-properties-and-data">Map properties</h1>
 <p>These pages of a map hold the settings that are not on the map view: the title, size and tileset, the players and forces, the unit, upgrade and technology settings of a classic map, and the map's strings. The side bar opens them (see <a href="map-view.html#workspaces">Workspaces</a>).</p>
 <h2 id="map-properties">Map properties</h2>
 <p>The Properties item of the side bar opens the Map properties page.</p>
@@ -34,19 +34,6 @@
 <h3 id="what-the-game-needs-to-start">What the game needs to start</h3>
 <p>The page lists what StarCraft needs to start the map: two players or more, a human player, a start location for each player that has units, and two start locations or more. When you save a map that does not have the start locations, the program asks: Place them, Save anyway or Cancel. Place them puts the missing start locations near each player's units, as one undo step.</p>
 <p>When you save, a Computer player with no units and no start location becomes Inactive in the map file.</p>
-<h2 id="map-data">Map data (classic maps)</h2>
-<p>In a classic map, the Data item of the side bar opens the Map data page: the map's own settings for units, upgrades and technologies, as StarEdit's unit, upgrade and technology settings. (An EUD project has the Data workspace in its place: see <a href="eud-projects.html#data-workspace">EUD projects</a>.)</p>
-<h3 id="map-data-tabs">Units, Upgrades and Technologies</h3>
-<ul>
-<li>Units: the name, hit points, shields, armor, build time, costs, the weapon damage and bonus, and for each player (1 to 8) whether the player can build the unit.</li>
-<li>Upgrades: the costs and times (first level and each next level), and for each player the start level and the maximum level.</li>
-<li>Technologies: the costs, the time and the energy, and for each player whether the technology is available and researched.</li>
-<li>An entry with no change uses the game's values. The Changed filter shows only the changed entries.</li>
-</ul>
-<h3 id="map-data-list">The list</h3>
-<p>Each tab has a list of its entries with a search field. The list's menu copies and pastes the values of an entry (Ctrl+C, Ctrl+V), resets an entry to the game's values, and pins an entry at the top of the list. A copy goes also to the Data workspace of an EUD project, and back.</p>
-<h3 id="map-data-table">Table view</h3>
-<p>Form | Table (Ctrl+E) shows all the entries in a table, with the tabs Units, Weapons, Upgrades and Technologies. Weapons is only in the Table view: its columns are the damage and the bonus that the map holds for each weapon. The game uses the map's weapon values only for the units with their own settings, so a change to a weapon gives its own settings to a unit that uses it. The column names are the same as in the Data workspace, so you can copy rows between a classic map and an EUD project.</p>
 <h2 id="strings">Strings</h2>
 <p>Data &gt; Strings of a classic map lists the map's text strings with their number, their text and how many times the map uses them. Search and the filters (all, used, unused, same text) make the list shorter.</p>
 <ul>
@@ -55,8 +42,7 @@
 <li>The References panel lists the uses of the selected string. Click one to open it.</li>
 <li>Each change is one undo step.</li>
 </ul>
-<h2 id="briefing">Briefing</h2>
-<p>The Briefing item of the side bar opens the mission briefing: the text, portraits and sounds that a player sees before the game starts. Its actions are like trigger actions; see <a href="classic-triggers.html">Classic triggers</a>.</p>
+<p>The briefing and the classic map data have their own pages: <a href="briefing.html">Briefing</a> and <a href="map-data.html">Map data (classic maps)</a>.</p>
 <h2 id="apply-and-revert">Apply and Revert</h2>
 <p>A page that has Apply and Revert shows a dot while it has changes that are not in the map. Apply puts them in the map as one undo step; Revert removes them. A page with no Apply puts each change in the map at once.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>

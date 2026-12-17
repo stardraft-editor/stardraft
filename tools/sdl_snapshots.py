@@ -5565,18 +5565,18 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "project-form-1600-scale2": check_data_form("one column")}
 
 
-HELP_PAGES = ["index", "getting-started", "map-view", "files", "terrain", "map-objects", "map-settings", "symmetry-copies",
-              "terrain-mirror", "remix-brush", "learned-terrain", "map-checks", "area-measurement", "program-options",
-              "keyboard-shortcuts", "classic-triggers", "dynamic-triggers", "eud-projects", "eud-triggers", "trigger-checks",
-              "ai-scripts", "values-and-units", "units-dat", "weapons-dat", "upgrades-dat", "techdata-dat", "flingy-dat",
-              "sprites-dat", "images-dat", "sfxdata-dat", "portdata-dat", "orders-dat", "requirements-and-button-sets",
-              "trigger-behavior", "iscript-bin", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage", "credits"]  # (website/help/index.html's order)
-# The index's groups: each group's heading, as a row of its own (no topic) before its first page.
-HELP_GROUPS = [("Start here", "getting-started"), ("Edit the map", "terrain"), ("More map tools", "symmetry-copies"),
-               ("Check the map", "map-checks"), ("Set up the program", "program-options"),
-               ("Triggers of a classic map", "classic-triggers"), ("EUD projects", "eud-projects"),
-               ("The game's data (.dat files)", "values-and-units"), ("Game rules", "requirements-and-button-sets"),
-               ("Game memory", "cunit")]
+HELP_PAGES = ["index", "getting-started", "map-view", "files", "program-options", "keyboard-shortcuts", "map-objects",
+              "symmetry-copies", "terrain-mirror", "remix-brush", "learned-terrain", "map-checks", "area-measurement",
+              "values-and-units", "units-dat", "weapons-dat", "upgrades-dat", "techdata-dat", "flingy-dat", "sprites-dat",
+              "images-dat", "sfxdata-dat", "portdata-dat", "orders-dat", "requirements-and-button-sets", "iscript-bin", "map-data",
+              "classic-triggers", "dynamic-triggers", "eud-triggers", "trigger-checks", "trigger-behavior", "briefing", "assets",
+              "map-settings", "eud-projects", "ai-scripts", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage",
+              "credits"]  # (website/help/index.html's order)
+# The index's groups: each group's heading, as a row of its own (no topic) before its first page. (A group of one page
+# with the group's name has no heading row: Briefing, Assets.)
+HELP_GROUPS = [("Start here", "getting-started"), ("Map", "map-objects"), ("Data", "values-and-units"),
+               ("Triggers", "classic-triggers"), ("Properties", "map-settings"), ("Project", "eud-projects"),
+               ("AI Scripts", "ai-scripts"), ("Reference", "cunit")]
 
 
 def help_lines(output):
@@ -5787,8 +5787,8 @@ CHECKS.update({
     "map-help-palette": check_help_on("Isometric"), "map-help-units-palette": check_help_on("Place units"),
     "map-help-minimap": check_help_on("Minimap"), "map-help-tools": check_help_on("Rectangle"),
     "map-help-terrain-tools": check_help_on("Rectangle"), "map-help-map": check_help_on("The right-click menu"),
-    "map-help-panel-tab": check_help_on("Doodads"), "map-help-symmetry": check_help_on("Symmetry copies"),
-    "map-help-brushes": check_help_on("Symmetry copies"), "map-help-brush-size": check_help_on("Brush shape and size"),
+    "map-help-panel-tab": check_help_on("Doodads"), "map-help-symmetry": check_help_on("Symmetry"),
+    "map-help-brushes": check_help_on("Symmetry"), "map-help-brush-size": check_help_on("Brush shape and size"),
     "map-help-overlays": check_help_on("Display (overlays)"),
     "map-help-triggers-tabs": lambda o: None if re.search(r"^menu: Help on Classic triggers\r?$", o, re.M)
     else "the Triggers page's tabs have no Help on Classic triggers",

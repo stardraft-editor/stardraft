@@ -1,7 +1,7 @@
 <h1 id="files-saving-and-sharing">Files, saving and sharing</h1>
-<p>The File menu opens, makes, saves and exports maps and projects. This page tells what each command does. For the first steps, see <a href="getting-started.html">Getting started</a>. For EUD projects, see <a href="eud-projects.html">EUD projects</a>.</p>
+<p>The File menu opens, makes, saves and exports maps and projects. This page tells what each command does. For the first steps, see <a href="getting-started.html">Getting started</a>. For EUD projects, see <a href="eud-projects.html">EUD project</a>.</p>
 <h2 id="new">New</h2>
-<p>File &gt; New shows the start page with a card for each kind of map: Classic map, EUD project (and Cosmonarchy map when that mod is installed). A card opens the New page. At its left, Start from selects how to make the map: Blank, Noise, Image, Remix or Copy a map. At its right are the settings: the tileset, the size, the players, the format and the settings of the source. The preview in the middle changes with each setting. Create makes the map in a new tab. See <a href="learned-terrain.html">Generated terrain</a> for Noise, Image and Remix.</p>
+<p>File &gt; New shows the start page with a card for each kind of map: Classic map, EUD project (and Cosmonarchy map when that mod is installed). A card opens the New page. At its left, Start from selects how to make the map: Blank, Noise, Image, Remix or Copy a map. At its right are the settings: the tileset, the size, the players, the format and the settings of the source. The preview in the middle changes with each setting. Create makes the map in a new tab. See <a href="learned-terrain.html">Generate terrain</a> for Noise, Image and Remix.</p>
 <p>Without the game's files, the cards are gray. A banner at the top of the start page asks for the StarCraft folder.</p>
 <h2 id="open">Open</h2>
 <ul>
@@ -15,7 +15,7 @@
 <li>File &gt; Save (Ctrl+S) writes the map to its file. File &gt; Save as writes it to a new file; the file type that you select (StarCraft: Remastered maps or StarCraft 1.16.1 maps) becomes the map's format.</li>
 <li>A save for StarCraft 1.16.1 stops when the map's text needs more than 65535 bytes, because that game reads no more. Make the texts shorter, or save for StarCraft: Remastered.</li>
 <li>The map file also keeps StarDraft's own data, which the game does not read: the layers, the notes, the protected terrain and the pinned doodads. Other editors and the game see the map without the layers.</li>
-<li>Before a save, the program can ask about missing start locations (see <a href="map-settings.html#what-the-game-needs-to-start">Map properties and data</a>).</li>
+<li>Before a save, the program can ask about missing start locations (see <a href="map-settings.html#what-the-game-needs-to-start">Map properties</a>).</li>
 </ul>
 <h2 id="close-and-exit">Close and exit</h2>
 <p>File &gt; Close (Ctrl+W) closes the active tab, and Close all (Ctrl+Shift+W) closes all tabs. File &gt; Exit ends the program. The program asks about each tab that has changes; Cancel in any question stops the exit.</p>
@@ -36,25 +36,9 @@
 <h2 id="import">Import</h2>
 <ul>
 <li>File &gt; Import &gt; Map from SCMSCX downloads a map from scmscx.com to your Downloads folder and opens it. It never writes over a file: a name that is taken gets a number, for example "name (2).scx".</li>
-<li>File &gt; Import &gt; EUD project (experimental) makes a StarDraft project from a project of another EUD tool. See <a href="eud-projects.html#import-an-eud-project">EUD projects</a>.</li>
+<li>File &gt; Import &gt; EUD project (experimental) makes a StarDraft project from a project of another EUD tool. See <a href="eud-projects.html#import-an-eud-project">EUD project</a>.</li>
 </ul>
-<h2 id="assets">Assets: sounds and files</h2>
-<p>The Assets item of the side bar opens the Assets workspace. Its tabs are Sounds and All files. An EUD project also has its music and dot images here (see <a href="eud-projects.html#music-and-dot-images">EUD projects</a>).</p>
-<h3 id="sounds">Sounds</h3>
-<ul>
-<li>Map sounds lists the sound files in the map (WAV and OGG), then the game's sounds that the map names. A name that neither the map nor the game has shows Missing.</li>
-<li>Import sounds puts WAV or OGG files into the map. Rename gives a sound a new name; the briefings that play it get the new name too. The cross at the end of a row removes the sound.</li>
-<li>Game sounds lists the sounds of the game. Add (at the row's end) adds a game sound to the map by its name: the game plays its own file, so the map does not get bigger.</li>
-<li>Play, a double click or Space plays a sound; do it again to stop it.</li>
-<li>The References panel lists the briefings that use the selected sound.</li>
-</ul>
-<h3 id="all-files">All files</h3>
-<ul>
-<li>The tab lists every file in the map file, with its kind, its size and Keep in export.</li>
-<li>Add files puts files into the map. Extract saves a file to your computer. Replace gives a file new data. Rename and the cross work as for sounds.</li>
-<li>Keep in export sets whether File &gt; Export map keeps the file. StarDraft's own files (the layers, the notes, the map data, the export list) are not kept, and you cannot rename, replace or remove them here.</li>
-<li>You can also drop files on the window while the Assets workspace shows.</li>
-</ul>
+<p>The sounds and the other files in the map are on the <a href="assets.html">Assets</a> page.</p>
 <h2 id="collaborative-editing">Collaborative editing (experimental)</h2>
 <p>Two or more people can edit one map at the same time over the network. One program hosts the map; the others join it with a link.</p>
 <ul>
