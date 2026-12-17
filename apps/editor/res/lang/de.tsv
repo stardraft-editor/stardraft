@@ -398,7 +398,7 @@ Changed the location "	Ort geändert: "
 Could not change the location: 	Ort konnte nicht geändert werden:
 Location properties	Orteigenschaften
 Read-only. A change to this value has no effect in StarCraft: Remastered.	Schreibgeschützt. Eine Änderung dieses Werts hat in StarCraft: Remastered keine Wirkung.
-Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	Für diesen Sound schreibgeschützt. Das Spiel lädt Sounds mit der Markierung Preload, bevor der Code der Karte läuft; eine Änderung der Datei hat daher keine Wirkung.
+Read-only. A change to this value stops the map in StarCraft: Remastered.	Schreibgeschützt. Eine Änderung dieses Werts stoppt die Karte in StarCraft: Remastered.
 Read-only. The address of this value in the game memory is not known.	Schreibgeschützt. Die Adresse dieses Werts im Spielspeicher ist nicht bekannt.
 1 tile: 32 x 32 px	1 Feld: 32 x 32 px
 Drag to move the addon	Ziehen, um den Anbau zu verschieben

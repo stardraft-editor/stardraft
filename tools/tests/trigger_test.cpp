@@ -1309,6 +1309,10 @@ int main(int argc, char** argv) {
              TriggerIssue::Level::Warning},
             {"a memory write outside the known tables", [&](TriggerNode& t) { t.actions = {block("act.setmemory", {"SetTo", "1", "0x12345678"})}; },
              "outside the known tables", TriggerIssue::Level::Warning},
+            {"a write to the sounds of the game", [&](TriggerNode& t) { t.actions = {block("act.setmemory", {"SetTo", "1", "0x68C8C0"})}; },
+             "of sfxdata.dat. A read or a write there stops the map", TriggerIssue::Level::Warning},
+            {"a read of the sounds of the game", [&](TriggerNode& t) { t.conditions = {block("cond.memory", {"0x68DAA0", "Exactly", "0"})}; },
+             "of sfxdata.dat. A read or a write there stops the map", TriggerIssue::Level::Warning},
             {"what changes the game in Run local block",
              [&](TriggerNode& t) {
                  TriggerCall l = make("act.local");

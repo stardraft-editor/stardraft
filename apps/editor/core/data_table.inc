@@ -229,7 +229,7 @@ std::wstring dataCellLocked(const DatTable& t, const DataTableColumn& col, int e
     const DatField* f = dataSchemaField(t.schema(), col.field);
     if (!f || !f->covers(e)) return L"This entry does not use this value.";
     if (dataIsMapTable(dat)) return gDataMapCellLocked ? gDataMapCellLocked(dat, f->index, e) : L"";  // (a map's settings: not the game's memory)
-    return datFieldReadOnly(dat, *f, e);
+    return datFieldReadOnly(dat, *f);
 }
 
 // A cell's value as data: what the clipboard and a CSV file get, and what a typed text is compared with. A number in
@@ -377,9 +377,11 @@ bool dataColumnChanged(const DatTable& t, const DataTableColumn& col) {
     return false;
 }
 
-// Puts the game's value back into a cell (Delete). The caller saves the change.
+// Puts the game's value back into a cell (Delete). The caller saves the change. A read-only field of a .dat too: an older
+// project can have a change there.
 DataCellSet dataCellReset(DatTable& t, const DataTableColumn& col, int e) {
-    if (!dataCellLocked(t, col, e).empty()) return DataCellSet::Locked;
+    const DatField* field = col.kind == DataCellKind::Name || dataIsMapTable(t.schema().name) ? nullptr : dataSchemaField(t.schema(), col.field);
+    if (!(field && field->covers(e)) && !dataCellLocked(t, col, e).empty()) return DataCellSet::Locked;
     if (col.kind == DataCellKind::Name) {
         const int sid = dataNameString(t.schema().name, e);
         if (!dataExtras().strings.changed(sid - 1)) return DataCellSet::Same;

@@ -312,7 +312,7 @@ Users:
 - TRG-87: A block that acts for the current player (effect `cp`) outside For each player gives a warning.
 - TRG-88: A blocking block (Wait, Transmission) gives a warning that it holds up the other triggers of the player.
 - TRG-89: A block that reads or writes memory gives an Info. The check does not know if Remastered permits the
-  address.
+  address. A typed address in the .dat data that stops a map (DAT-95) gives a warning with the field's name.
 - TRG-90: For each unit whose actions cost more than 20 gives a "Slow" warning. Kill, remove or give units in a For each unit loop,
   and a unit that changes owner in a loop over one player's units, give a warning.
 - TRG-91: A trigger costs `TriggerSet::cost` triggers each run (a loop multiplies what it holds). Above `kHeavy`

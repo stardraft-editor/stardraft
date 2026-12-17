@@ -380,7 +380,7 @@ Inverted on both	两个方向都反转
 Changed the location "	已更改位置 "
 Could not change the location: 	无法更改位置: 
 Location properties	位置属性
-Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	此声音为只读。游戏会在地图代码运行前加载带有 Preload 标志的声音，因此更改文件不起作用。
+Read-only. A change to this value stops the map in StarCraft: Remastered.	只读。更改此值会使地图在 StarCraft: Remastered 中停止运行。
 Read-only. The address of this value in the game memory is not known.	只读。此值在游戏内存中的地址未知。
 1 tile: 32 x 32 px	1 瓦片: 32 x 32 像素
 Drag to move the addon	拖动以移动附加组件

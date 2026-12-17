@@ -232,6 +232,8 @@ CASES += [
     # The game text pop-out (its colors, Preview and Raw) of the Data form's Rename and of a button's tooltip.
     ("project-textpop-rename", ["--workspace", "data", "--data", "units:0", "--textpop", "rename"], "project"),
     ("project-textpop-tooltip", ["--workspace", "data", "--data", "buttons:0", "--textpop", "tooltip"], "project"),
+    # The read-only fields of a sound: typing and pasting leave them, Delete puts an old change back (DAT-36, DAT-47).
+    ("project-data-locked", ["--workspace", "data", "--data", "sfxdata:5", "--check", "datalocked"], "project"),
     # A pick box's open button (go to the value's entry): the requirements' values of Stim Packs (the form's end).
     ("project-data-open", ["--workspace", "data", "--data", "techdata:0:99999"], "project"),
     # The image player with Play on (--check imageplayer:<animation>:<ticks>: what the stage draws in each tick). The

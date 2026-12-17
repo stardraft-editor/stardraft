@@ -302,6 +302,8 @@ void applyDataOp(DataEdits& d, const Json& op) {
         if (entry < 0 || entry >= t.schema().entries || !f->covers(entry)) fail("\"" + f->name + "\" has no entry " + std::to_string(entry));
         if (name == "reset_field") {
             t.reset(*f, entry);
+        } else if (t.stopsMap(*f)) {
+            fail("\"" + f->name + "\" of " + t.schema().name + " is read-only: a change to it stops the map in StarCraft: Remastered");
         } else {
             uint32_t v = 0;
             const Json& value = need(op, "value");

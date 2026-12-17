@@ -47,7 +47,8 @@
 <p>Some blocks read or write the game's memory at an address (EUD). StarCraft: Remastered permits only some addresses. A write to an address that it does not permit can stop the map.</p>
 <ul>
 <li>Example: "Set memory" at an address that StarDraft does not know. The check gives a note: test it in the game.</li>
-<li>It does not find: whether the game permits the address. Only a test in the game shows it.</li>
+<li>Example: "Set memory" at 0x68C8C0, which is in the game's sound table (sfxdata.dat). The check gives a warning: it stops the map.</li>
+<li>It does not find: whether the game permits each other address. Only a test in the game shows it.</li>
 </ul>
 <h2 id="speed">Speed</h2>
 <p>Each block costs time in each trigger cycle. A trigger that costs much makes the game slow for all the players. For each unit runs its actions for each unit (up to 1,700) each time.</p>

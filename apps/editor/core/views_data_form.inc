@@ -70,16 +70,18 @@ void paintDataBool(draw::Canvas& c, const DataFieldRow& fr, uint32_t v, bool ro,
 }
 
 // A flag field's grid under its value, on the Canvas: each flag's check box and name (green when it differs from the
-// game, lit when the mouse is over it). Each flag's click area goes to `hit(area, bit)`. Returns the grid's height.
-int paintDataFlags(draw::Canvas& c, const DatField& f, const DatTable& t, int u, uint32_t v, int x0, int labelW, int y, int colW,
+// game, lit when the mouse is over it, faint and with no click area when read only). Each flag's click area goes to
+// `hit(area, bit)`. Returns the grid's height.
+int paintDataFlags(draw::Canvas& c, const DatField& f, const DatTable& t, int u, uint32_t v, bool ro, int x0, int labelW, int y, int colW,
                    const DataFormScale& s, const std::function<bool(draw::Rect)>& hot, const std::function<void(draw::Rect, int)>& hit) {
     const int cols = dataFlagCols(colW, labelW, s);
     for (size_t b = 0; b < f.flags.size(); ++b) {
         const DataFlagCell fc = dataFlagCell(x0, labelW, y, cols, b, s);
         const bool set = (v >> b) & 1, bmod = ((t.stock(f, u) >> b) & 1) != set;
-        kitpaint::drawCheckMark(c, fc.check, set, hot(fc.cell), true);
-        c.text(fc.text, widen(f.flags[b]), bmod ? kGood : set || hot(fc.cell) ? kText : kDim, draw::kMiddle | draw::kEllipsis);
-        hit(fc.cell, int(b));
+        const bool lit = !ro && hot(fc.cell);
+        kitpaint::drawCheckMark(c, fc.check, set, lit, !ro);
+        c.text(fc.text, widen(f.flags[b]), ro ? kFaint : bmod ? kGood : set || lit ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+        if (!ro) hit(fc.cell, int(b));
     }
     return dataFlagGridHeight(f.flags.size(), cols, s);
 }
@@ -392,7 +394,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     labelText.right = hi.left - scale(4);
                 }
                 c.text(labelText, datLabel(f.name), !has || ro ? kFaint : mod ? kGood : kDim, draw::kMiddle | draw::kEllipsis);
-                if (!ro) hits_.push_back({fr.label, f.index, -3});
+                hits_.push_back({fr.label, f.index, -3});  // (read only too: the right-click menu has Copy and Reset)
                 // A yes/no value: a checkbox (click: 0 or 1).
                 if (has && fieldIsBool(dat, f)) {
                     notOnMap(f, mod, y);
@@ -453,9 +455,12 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 }
                 y += rowH;
                 // Flags: a grid of checkboxes under the value.
-                if (has && !f.flags.empty())
-                    y += paintDataFlags(c, f, t, u, v, x0, labelW, y, colW, s, hotRect,
+                if (has && !f.flags.empty()) {
+                    const int gridTop = y;
+                    y += paintDataFlags(c, f, t, u, v, ro, x0, labelW, y, colW, s, hotRect,
                                         [this, &f](draw::Rect cell, int b) { hits_.push_back({cell, f.index, b}); });
+                    if (ro) host_.area({x0, gridTop, colRight, y}, nullptr, readOnlyWhy, draw::Cursor::No);
+                }
             }
             if (y > fieldsTop) parts_.push_back({"fields " + std::to_string(si), {x0, fieldsTop, colRight, y}});
             if (twoCol) y = std::max(y, widgetsBottom);

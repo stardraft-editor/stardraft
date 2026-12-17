@@ -322,17 +322,16 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
 }
 
 // A field a map cannot change, and why ("" when it can). From the offset table of the EUD book
-// (armoha.github.io/eud-book/offset_table.html): the fields marked "Read Only" there; Sound File of a sound the game
-// loads before the map's code runs (Preload); and fields with no address in memory.
-std::wstring datFieldReadOnly(const std::string& dat, const DatField& f, int entry) {
+// (armoha.github.io/eud-book/offset_table.html): the fields marked "Read Only" there; the fields
+// that stop the map (DatTable::stopsMap); and fields with no address in memory.
+std::wstring datFieldReadOnly(const std::string& dat, const DatField& f) {
     static const std::set<std::pair<std::string, std::string>> readOnly = {
         {"sprites", "Health Bar"},     {"sprites", "Sel.Circle Image"}, {"sprites", "Sel.Circle Offset"}, {"images", "GRP File"},
         {"images", "Shield Overlay"},  {"images", "Attack Overlay"},    {"images", "Damage Overlay"},    {"images", "Special Overlay"},
         {"images", "Landing Dust Overlay"}, {"images", "Lift-Off Overlay"}};
     if (readOnly.count({dat, f.name})) return L"Read-only. A change to this value has no effect in StarCraft: Remastered.";
-    if (const DatTable* t = datTable(datTabOf(dat)); t && t->pointerField(f) && t->soundPreloaded(entry))
-        return L"Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a "
-               L"change to the file has no effect.";
+    if (const DatTable* t = datTable(datTabOf(dat)); t && t->stopsMap(f))
+        return L"Read-only. A change to this value stops the map in StarCraft: Remastered.";
     if (!f.memory) return L"Read-only. The address of this value in the game memory is not known.";
     return L"";
 }

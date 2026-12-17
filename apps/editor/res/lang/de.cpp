@@ -402,7 +402,7 @@ constexpr UiText kRows[] = {
     {L"Could not change the location: ", L"Ort konnte nicht ge\u00E4ndert werden:"},
     {L"Location properties", L"Orteigenschaften"},
     {L"Read-only. A change to this value has no effect in StarCraft: Remastered.", L"Schreibgesch\u00FCtzt. Eine \u00C4nderung dieses Werts hat in StarCraft: Remastered keine Wirkung."},
-    {L"Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.", L"F\u00FCr diesen Sound schreibgesch\u00FCtzt. Das Spiel l\u00E4dt Sounds mit der Markierung Preload, bevor der Code der Karte l\u00E4uft; eine \u00C4nderung der Datei hat daher keine Wirkung."},
+    {L"Read-only. A change to this value stops the map in StarCraft: Remastered.", L"Schreibgesch\u00FCtzt. Eine \u00C4nderung dieses Werts stoppt die Karte in StarCraft: Remastered."},
     {L"Read-only. The address of this value in the game memory is not known.", L"Schreibgesch\u00FCtzt. Die Adresse dieses Werts im Spielspeicher ist nicht bekannt."},
     {L"1 tile: 32 x 32 px", L"1 Feld: 32 x 32 px"},
     {L"Drag to move the addon", L"Ziehen, um den Anbau zu verschieben"},

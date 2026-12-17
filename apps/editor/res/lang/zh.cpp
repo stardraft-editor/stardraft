@@ -384,7 +384,7 @@ constexpr UiText kRows[] = {
     {L"Changed the location \"", L"\u5DF2\u66F4\u6539\u4F4D\u7F6E \""},
     {L"Could not change the location: ", L"\u65E0\u6CD5\u66F4\u6539\u4F4D\u7F6E: "},
     {L"Location properties", L"\u4F4D\u7F6E\u5C5E\u6027"},
-    {L"Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.", L"\u6B64\u58F0\u97F3\u4E3A\u53EA\u8BFB\u3002\u6E38\u620F\u4F1A\u5728\u5730\u56FE\u4EE3\u7801\u8FD0\u884C\u524D\u52A0\u8F7D\u5E26\u6709 Preload \u6807\u5FD7\u7684\u58F0\u97F3\uFF0C\u56E0\u6B64\u66F4\u6539\u6587\u4EF6\u4E0D\u8D77\u4F5C\u7528\u3002"},
+    {L"Read-only. A change to this value stops the map in StarCraft: Remastered.", L"\u53EA\u8BFB\u3002\u66F4\u6539\u6B64\u503C\u4F1A\u4F7F\u5730\u56FE\u5728 StarCraft: Remastered \u4E2D\u505C\u6B62\u8FD0\u884C\u3002"},
     {L"Read-only. The address of this value in the game memory is not known.", L"\u53EA\u8BFB\u3002\u6B64\u503C\u5728\u6E38\u620F\u5185\u5B58\u4E2D\u7684\u5730\u5740\u672A\u77E5\u3002"},
     {L"1 tile: 32 x 32 px", L"1 \u74E6\u7247: 32 x 32 \u50CF\u7D20"},
     {L"Drag to move the addon", L"\u62D6\u52A8\u4EE5\u79FB\u52A8\u9644\u52A0\u7EC4\u4EF6"},

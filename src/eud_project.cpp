@@ -343,7 +343,7 @@ bool EudProject::writeGenerated(const std::vector<const DatTable*>& tables, std:
         const std::string section = "generated/" + t->schema().name + ".eps";
         const fs::path file = folder() / section;
         auto it = std::find_if(sections_.begin(), sections_.end(), [&](const Section& s) { return s.name == section; });
-        if (t->changedCount() == 0) {
+        if (t->writtenCount() == 0) {
             fs::remove(file, ec);
             if (it != sections_.end()) sections_.erase(it), changedEds = true;
             continue;

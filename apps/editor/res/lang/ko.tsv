@@ -398,7 +398,7 @@ Changed the location "	로케이션을 변경했습니다: "
 Could not change the location: 	로케이션을 변경할 수 없습니다: 
 Location properties	로케이션 속성
 Read-only. A change to this value has no effect in StarCraft: Remastered.	읽기 전용입니다. 이 값을 바꿔도 StarCraft: Remastered에는 효과가 없습니다.
-Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	이 사운드는 읽기 전용입니다. 게임은 맵의 코드가 실행되기 전에 Preload 플래그가 있는 사운드를 불러오므로, 파일을 변경해도 효과가 없습니다.
+Read-only. A change to this value stops the map in StarCraft: Remastered.	읽기 전용입니다. 이 값을 바꾸면 StarCraft: Remastered에서 맵이 멈춥니다.
 Read-only. The address of this value in the game memory is not known.	읽기 전용입니다. 게임 메모리에서 이 값의 주소를 알 수 없습니다.
 1 tile: 32 x 32 px	1 타일: 32 x 32 px
 Drag to move the addon	끌어서 애드온을 이동합니다

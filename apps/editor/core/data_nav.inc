@@ -215,8 +215,11 @@ void dataPasteEntry(int u) {
     DatTable* t = curTable();
     if (!t || !dataCanPasteEntry()) return;
     int n = 0;
-    for (const auto& [fi, v] : gDatClip.values)
-        if (fi >= 0 && fi < int(t->schema().fields.size()) && t->schema().fields[size_t(fi)].covers(u)) t->set(t->schema().fields[size_t(fi)], u, v), ++n;
+    for (const auto& [fi, v] : gDatClip.values) {
+        if (fi < 0 || fi >= int(t->schema().fields.size())) continue;
+        const DatField& f = t->schema().fields[size_t(fi)];
+        if (f.covers(u) && datFieldReadOnly(t->schema().name, f).empty()) t->set(f, u, v), ++n;
+    }
     const bool saved = dataSaved();
     dataPanesChanged();
     if (saved) setMessage(L"Pasted " + entryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + entryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)");
@@ -298,7 +301,7 @@ MenuModel dataFieldMenuModel(const DatField& f) {
     const DatTable* t = curTable();
     if (!t) return m;
     const int u = dataState().entry;
-    const bool canPaste = gDatClip.field == f.index && gDatClip.fieldDat == t->schema().name && f.covers(u);
+    const bool canPaste = gDatClip.field == f.index && gDatClip.fieldDat == t->schema().name && f.covers(u) && datFieldReadOnly(t->schema().name, f).empty();
     auto item = [&m](int id, const std::wstring& label, bool enabled) {
         MenuItem it;
         it.id = id, it.label = label, it.grayed = !enabled;

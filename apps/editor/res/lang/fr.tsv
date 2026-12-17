@@ -398,7 +398,7 @@ Changed the location "	Emplacement modifié "
 Could not change the location: 	Impossible de modifier l'emplacement: 
 Location properties	Propriétés de l'emplacement
 Read-only. A change to this value has no effect in StarCraft: Remastered.	Lecture seule. Une modification de cette valeur n'a aucun effet dans StarCraft: Remastered.
-Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	Lecture seule pour ce son. Le jeu charge les sons ayant l'indicateur Preload avant l'exécution du code de la carte; une modification du fichier n'a donc aucun effet.
+Read-only. A change to this value stops the map in StarCraft: Remastered.	Lecture seule. Une modification de cette valeur arrête la carte dans StarCraft: Remastered.
 Read-only. The address of this value in the game memory is not known.	Lecture seule. L'adresse de cette valeur dans la mémoire du jeu n'est pas connue.
 1 tile: 32 x 32 px	1 tuile: 32 x 32 px
 Drag to move the addon	Faites glisser pour déplacer l'extension

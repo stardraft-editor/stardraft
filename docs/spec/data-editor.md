@@ -105,8 +105,9 @@ at its start.
 - DAT-35: A value that differs from the game has a green label and a green value. A changed entry shows
   "changed · Reset" under its title. Reset puts the whole entry back.
 - DAT-36: A field that a map cannot change is read-only: it is gray, a click does nothing, and its tooltip says why.
-  These are: the fields marked read-only in the EUD book (the `readOnly` set in `core/data_model.inc`), the Sound File
-  of a sound that has the Preload flag, and a field with no known address in the game's memory.
+  These are: the fields marked read-only in the EUD book (the `readOnly` set in `core/data_model.inc`), the fields that
+  stop the map (DAT-95), and a field with no known address in the game's memory. Its right-click menu has Copy and
+  Reset, not Paste. Pasting a whole entry leaves such fields as they are.
 - DAT-37: Right-click on a field opens Copy, Paste and Reset to game value. Paste works for the same field of the
   same .dat.
 - DAT-38: The row under the mouse shows a help icon at the label's end. A click on it, and F1, open the field's help
@@ -136,7 +137,8 @@ at its start.
 - DAT-45: Typing "+10", "-10", "*1.5" or "/2" changes each selected number by that step. The result is rounded and
   kept from 0 to the field's maximum.
 - DAT-46: A cell for a field that the entry does not use, or a read-only field, cannot change.
-- DAT-47: Delete puts the game's value back into the selected cells. Ctrl+D copies the top cell down.
+- DAT-47: Delete puts the game's value back into the selected cells, also into a read-only field. Ctrl+D copies
+  the top cell down.
 - DAT-48: Copy gives tab-separated text, as spreadsheets do. The menu can also copy with a row of column names, or as
   CSV. A paste whose first row names columns puts each column into the column it names.
 - DAT-49: Export CSV writes a UTF-8 file with a byte order mark. Import CSV finds the separator (tab, semicolon or
@@ -278,10 +280,10 @@ at its start.
   address, so the same edits give the same code.
 - DAT-93: The addresses are of StarCraft 1.16.1. euddraft maps them onto Remastered.
 - DAT-94: The code is for every computer, never a local block. A .dat edit is data that all players must share.
-- DAT-95: sfxdata.dat Sound File is a pointer in the game. A changed file name is written as a pointer to a copy of the
-  name in the map (or to the name of sound 0 for 0). A sound with the Preload flag keeps its file: the game loads it
-  before the map's code runs. A change that Build leaves out (Preload, or a file past the end of sfxdata.tbl) shows in
-  Build's notes.
+- DAT-95: StarCraft: Remastered stops a map that reads or writes all fields of sfxdata.dat, or SMK Change and Unknown1
+  of portdata.dat (measured in 1.23.10.13515). These fields are read-only, in the CLI too. A project that has changes to
+  them (from an older version or an import) builds without them, and Build's notes name the fields and the entries.
+  Reset takes the changes out.
 - DAT-96: The requirements are written as the whole block one time at map start, and every entry's offset every frame
   (`beforeTriggerExec`). Writing only the changed words, with the offsets one time, made a map that stopped the game
   when a unit was selected (feedback #239).
@@ -341,8 +343,8 @@ at its start.
   once stops the game. EUD Editor 3 does the same.
 - **The requirement lists and the button sets are built into the program** (DAT-65, DAT-70). The game keeps them in its
   code and memory, not in a file that StarDraft can read. Gave up: reading them from a mod.
-- **A Preload sound keeps its file** (DAT-95). The game loads the sound before the map's code runs. A change has no
-  effect, so the form shows it as read-only.
+- **The sounds are read-only** (DAT-95). One changed value in sfxdata.dat stops the whole map. Build leaves old changes
+  out and says so, and does not stop, because the rest of the project is good.
 - **Rules from game data** (TRD-6). Names of entries, icons, wireframes and portraits come from the game's files and
   tables, not from lists written for each case, except where the game's data does not hold them (entry names in
   `src/data/dat_names.inc`).
@@ -361,7 +363,7 @@ at its start.
 
 ## Code map
 
-- Library: `include/stardraft/dat_edit.h`, `src/dat_edit.cpp` (schema, table, masked writes, sfxdata pointer),
+- Library: `include/stardraft/dat_edit.h`, `src/dat_edit.cpp` (schema, table, masked writes, fields that stop a map),
   `src/data/dat_schema.inc` and `src/data/dat_names.inc` (generated), `include/stardraft/dat_extras.h`,
   `src/dat_extras.cpp` (strings, requirements, button sets, unit looks), `include/stardraft/dat_units.h`,
   `src/dat_units.cpp` (converted values, hit point scale), `include/stardraft/portraits.h`, `src/portraits.cpp`,
@@ -386,7 +388,7 @@ Other files of this area:
 
 - `tools/tests/dat_test.cpp`: every .dat loads; the Marine's values; masked and full-dword writes; save, load and remove of
   edits; strings, requirements, buttons and unit display (code, save, read back); ranks; wireframes; portdata and sfxdata
-  memory runs; Sound File pointers and Preload; project build with euddraft; the edited selection circle and Unit
+  memory runs; the fields that stop a map (no code, a note); project build with euddraft; the edited selection circle and Unit
   Direction.
 - `tools/tests/dat_preview_test.cpp`: the fields that the map view shows and does not show (DAT-109).
 - `tools/tests/help_test.cpp`: the pages, their links, the topic of each .dat field, the converted units.

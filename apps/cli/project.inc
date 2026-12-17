@@ -164,6 +164,7 @@ static Json cmdProjectBuild(Session& s) {
         for (const std::string& m : report.triggerErrors) detail += "; " + m;
         fail("the build stopped before euddraft (" + detail + ")");
     }
+    for (const std::string& m : report.datNotes) warnings.items.push_back(jstr(m));
     Json log = jarr();
     const euddraft::BuildResult r = stardraft::compileBuild(pr, [&](const std::string& line) { log.items.push_back(jstr(line)); });
     Json errors = jarr();

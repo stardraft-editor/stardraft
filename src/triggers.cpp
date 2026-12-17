@@ -2172,7 +2172,18 @@ struct Gen {
         if (d.has("blocking"))
             issue(TriggerIssue::Level::Warning, &c, -1,
                   d.title + ": the other triggers of the player stop until it is complete" + (d.id == "act.wait" ? std::string() : ". Show text and Talking portrait do not stop them"));
-        if (d.has("memory")) issue(TriggerIssue::Level::Info, &c, -1, "Reads or writes game memory at an address. Remastered permits only some addresses");
+        if (d.has("memory")) {
+            issue(TriggerIssue::Level::Info, &c, -1, "Reads or writes game memory at an address. Remastered permits only some addresses");
+            const std::string a = d.param("addr") < 0 ? std::string() : raw(c, d, "addr");
+            char* end = nullptr;
+            const unsigned long long addr = a.empty() ? 0 : std::strtoull(a.c_str(), &end, 0);
+            if (end && *end == 0)
+                if (const std::string what = stopsMapMemory(uint32_t(addr)); !what.empty()) {
+                    char m[200];
+                    std::snprintf(m, sizeof m, "0x%06llX is %s. A read or a write there stops the map in StarCraft: Remastered", addr, what.c_str());
+                    issue(TriggerIssue::Level::Warning, &c, d.param("addr"), m);
+                }
+        }
         if (d.has("differs") && !localDepth)
             issue(TriggerIssue::Level::Warning, &c, -1,
                   d.title + " is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs");
@@ -3139,6 +3150,18 @@ struct Gen {
                       "The deaths of " + name + " also go up when a " + name + " dies in the game. To keep a number, use a variable");
             }
         }
+    }
+
+    // The .dat field whose memory stops a map (DatSchema::stopsMap) at an address ("" if none). An access takes the
+    // whole dword.
+    static std::string stopsMapMemory(uint32_t a) {
+        for (const DatSchema& s : DatSchema::all())
+            for (const DatField& f : s.fields) {
+                if (!s.stopsMap(f)) continue;
+                for (const auto& [lo, hi] : f.memoryRanges())
+                    if (a >= (lo & ~3u) && a < ((hi + 3) & ~3u)) return f.name + " of " + s.name + ".dat";
+            }
+        return "";
     }
 
     // Whether a memory address is in a table StarDraft knows: the .dat data, and the game's main tables.

@@ -380,7 +380,7 @@ Inverted on both	Инвертировано по обеим осям
 Changed the location "	Изменено местоположение "
 Could not change the location: 	Не удалось изменить местоположение: 
 Location properties	Свойства местоположения
-Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	Этот звук только для чтения. Игра загружает звуки с флагом Preload до запуска кода карты, поэтому изменение файла не действует.
+Read-only. A change to this value stops the map in StarCraft: Remastered.	Только чтение. Изменение этого значения останавливает карту в StarCraft: Remastered.
 Read-only. The address of this value in the game memory is not known.	Только для чтения. Адрес этого значения в памяти игры неизвестен.
 1 tile: 32 x 32 px	1 тайл: 32 x 32 пикс.
 Drag to move the addon	Перетащите, чтобы переместить аддон

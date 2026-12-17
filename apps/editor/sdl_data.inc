@@ -656,7 +656,7 @@ public:
     }
     void openString(int sid) override { sdlDataGoTo("strings", sid); }
     std::wstring fieldNote(const DatField& f, uint32_t v) override { return ::fieldNote(f, v); }
-    std::wstring readOnlyWhy(const DatField& f) override { return datFieldReadOnly(dat(), f, gSdlDataState.entry); }
+    std::wstring readOnlyWhy(const DatField& f) override { return datFieldReadOnly(dat(), f); }
     draw::Image refIcon(const std::string& d, uint32_t v) override { return sdlDataImage(dataRefPicture(d, v)); }
     int widgets(draw::Canvas& c, int section, int x, int y, int w) override {  // (the window paints each frame while they move: the image plays on)
         if (dat() == "images") imagePlayerTick();
@@ -1070,7 +1070,37 @@ void sdlTextPopShot(const std::string& which) {
 
 // --check imageplayer:<anim>:<ticks> (after --data images:<n>): the image player's run of that animation, a line for
 // each tick with what the stage draws (core/data_pictures.inc: imagePlayerRunText). False: not this check.
+// --check datalocked (--data sounds:<entry>): the read-only fields (DAT-36, DAT-47, DAT-95): a typed value, a pasted value
+// and a pasted entry leave them, Delete puts an old change back. The project's values are as before at the end.
+std::string sdlDataLockedCheck() {
+    DatTable* t = curTable();
+    if (!t || t->schema().name != "sfxdata") return "locked fields: no sfxdata.dat entry (WRONG)\n";
+    std::string out;
+    const auto say = [&out](const char* what, bool ok) { out += std::string("locked fields: ") + what + (ok ? " ok\n" : " (WRONG)\n"); };
+    const Bytes before = t->bytes();
+    const DatClipboard clip = gDatClip;
+    const int e = dataState().entry;
+    const DatField& f = *t->field("Priority");
+    DataTableColumn col;
+    col.field = f.index;
+    t->reset(f, e);
+    say("a cell does not change", dataCellSet(*t, col, e, L"7") == DataCellSet::Locked && !t->changed(f, e));
+    gDatClip.dat = "sfxdata", gDatClip.entry = e, gDatClip.values = {{f.index, 7}};
+    gDatClip.fieldDat = "sfxdata", gDatClip.field = f.index, gDatClip.fieldValue = 7;
+    dataPasteEntry(e);
+    say("a pasted entry does not change it", !t->changed(f, e));
+    const MenuModel menu = dataFieldMenuModel(f);
+    say("the menu has no Paste", std::any_of(menu.begin(), menu.end(), [](const MenuItem& i) { return i.id == 2 && i.grayed; }));
+    t->set(f, e, 7);
+    say("Delete resets an old change", dataCellReset(*t, col, e) == DataCellSet::Changed && !t->changed(f, e));
+    gDatClip = clip;
+    t->setBytes(before);
+    dataSaved();
+    return out;
+}
+
 bool sdlDataCheck(const std::string& what, std::string& out) {
+    if (what == "datalocked") return out = sdlDataLockedCheck(), true;
     if (what == "classictable") return out = classicTableColumnsCheck(), true;  // (core/classic_table.inc: Map data's columns, Discord feedback #348)
     if (what.rfind("imageplayer:", 0) != 0) return false;
     const int anim = std::atoi(what.c_str() + 12);
