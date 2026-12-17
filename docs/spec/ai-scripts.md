@@ -211,7 +211,7 @@ the workspace is only for a project.
 - `src/project_build.cpp` (`writeAiScripts`): Build's step; `src/triggers.cpp` (the `AIScript` picker).
 - `apps/editor/core/views_ai_scripts.inc`: the workspace's model and view.
 - `apps/editor/sdl_ai_scripts.inc`: the SDL host and the `--aiscripts` demo.
-- `docs/help/ai-scripts.md`: the help page.
+- `website/help/ai-scripts.html`: the help page.
 
 ## Tests
 
