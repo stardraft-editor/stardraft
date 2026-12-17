@@ -496,6 +496,11 @@ CASES += [
     ("map-symmetry-strip", ["--size", "1400x900", "--mode", "terrain", "--key", "Alt+1"], "map"),
     # Its menu with two brushes: the rotation first (Isometric or Tile, around the cell or the pointer), then the copies.
     ("map-symmetry-menu", ["--size", "1400x900", "--mode", "terrain", "--key", "Alt+1", "--click", "159,516", "--click", "186,521"], "map"),
+    # Its menu with 64 brushes (127 copies) in a small window: the menu is as high as the window, only the copies' list
+    # is shorter, with a scroll bar; the rotation above it and the choices for all copies under it show (kit_test
+    # menu_list_scrolls_in_a_short_menu scrolls it).
+    ("map-symmetry-menu-many", ["--size", "1000x600", "--mode", "terrain", "--key", "Alt+1", "--click", "127,481", "--type", "64", "--key", "Enter",
+                                "--click", "185,481"], "map"),
     ("cmbw-start-card", ["--cmbwstart", "--size", "1400x900"], "cmbw"),
     # The mod installed: File > New has Cosmonarchy map first.
     ("cmbw-file-menu", ["--cmbwstart", "--size", "1400x900", "--click", "18,14"], "cmbw"),

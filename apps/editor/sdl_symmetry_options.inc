@@ -463,6 +463,12 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
         if (!items.empty()) shellPopupMenuAt(from, at, std::move(items), L"the symmetry options", {});
         return;
     }
+    // The copies are a list of their own: in a menu taller than the window (many brushes), only the list is shorter,
+    // and it scrolls; the rotation above it and the choices for all copies under it stay in view.
+    kit::MenuOptions opts;
+    const draw::View* window = &from;
+    while (window->parent()) window = window->parent();
+    opts.listFirst = int(items.size()), opts.listCount = int(copies.size()) - 1, opts.maxHeight = window->height();
     for (size_t i = 1; i < copies.size(); ++i) {
         const std::string key = copies[i].key();
         const auto at = choiceOf(key);
@@ -522,7 +528,7 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
     more.label = tr(L"More symmetry options…"), more.checked = gSymmetryOptionsVisible;
     more.run = [] { toggleSymmetryOptions(); };
     items.push_back(std::move(more));
-    shellPopupMenuAt(from, at, std::move(items), L"the symmetry options", {});
+    shellPopupMenuAt(from, at, std::move(items), L"the symmetry options", std::move(opts));
 }
 bool symmetryOptionsCheck(const std::string& name,std::string& out){return name=="symmetry-options"&&SymmetryOptionsPanel::check(out);}
 bool symmetrySourceProfilesCheck(const std::string& name,std::string& out) {
