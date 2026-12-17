@@ -296,6 +296,8 @@ CASES += [
     ("map-help-brush-size", ["--mode", "terrain", "--rclick", "150,490"], "map"),
     ("map-help-overlays", ["--rclick", "430,80"], "map"),
     ("map-help-players-page", ["--workspace", "players", "--rclick", "800,500"], "map"),
+    # The tabs of the Triggers page (Classic triggers | Dynamic triggers): the page's help, not the window's file tabs.
+    ("map-help-triggers-tabs", ["--workspace", "classictriggers", "--rclick", "120,127"], "map"),
     # The Triggers code pane's menu (Copy all, Select all), and Report feedback in a dialog (Program options, a block's
     # help page): a right click that no view takes there.
     ("project-rclick-code", ["--workspace", "triggers", "--trig", "1:0", "--trigcode", "--rclick", "1300,700"], "project"),
@@ -5788,6 +5790,8 @@ CHECKS.update({
     "map-help-panel-tab": check_help_on("Doodads"), "map-help-symmetry": check_help_on("Symmetry copies"),
     "map-help-brushes": check_help_on("Symmetry copies"), "map-help-brush-size": check_help_on("Brush shape and size"),
     "map-help-overlays": check_help_on("Display (overlays)"),
+    "map-help-triggers-tabs": lambda o: None if re.search(r"^menu: Help on Classic triggers\r?$", o, re.M)
+    else "the Triggers page's tabs have no Help on Classic triggers",
     "map-help-players-page": lambda o: None if re.search(r"^menu: Help on Players and forces\r?\nmenu: Report feedback on the Players page", o, re.M)
     else "the Players page's menu has no Help on Players and forces and Report feedback on the Players page",
     "help-page": check_help_page("units-dat", "hit-points", "Units (units.dat)"),

@@ -347,7 +347,9 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         if (is((LayersPanelView*)nullptr)) return "map-objects#map-layers";
         if (is((MirrorToggles*)nullptr) || is((MirrorPopoutView*)nullptr) || is((SymmetryOptionsPanel*)nullptr) || is((SymmetryTerrainGrid*)nullptr))
             return "symmetry-copies";
-        if (is((MapPagesView*)nullptr)) return "files#tabs";
+        // A map page's frame (its title and its tabs: Classic triggers | Dynamic triggers, Units | Upgrades...): the
+        // page's section, not the window's tabs of the open maps (files#tabs). The Triggers page: its shown tab's page.
+        if (is((MapPagesView*)nullptr)) return gWorkspace == Workspace::ClassicTriggers ? (sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers") : "";
         if (is((QuickPickView*)nullptr)) return "map-view#quick-picker";
         if (is((PickPieView*)nullptr) || is((PieView*)nullptr)) return "map-view#pie-palette";
         if (is((UnitPropsView*)nullptr)) return "map-objects#unit-properties";
@@ -406,7 +408,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     case Workspace::Data: return done(project ? "eud-projects#data-workspace" : "map-settings#map-data");
     case Workspace::ClassicSettings: return done("map-settings#map-data");
     case Workspace::Triggers: return done(project ? "eud-triggers" : "classic-triggers");
-    case Workspace::ClassicTriggers: return done("classic-triggers");
+    case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");
     case Workspace::Briefing: return done("map-settings#briefing");
     case Workspace::Assets:
     case Workspace::Files: return done("files#assets");
