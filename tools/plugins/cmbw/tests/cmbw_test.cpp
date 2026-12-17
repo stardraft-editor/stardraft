@@ -44,6 +44,37 @@ int main(int argc, char** argv) {
         Tileset t;
         CHECK(t.load(data, 0, err) && !t.modTerrains.empty(), "the mod author's terrain rules give the Badlands its mod terrains");
     }
+    {  // A terrain with another tileset's template (Desert's Asphalt (Dirt)) beside Tar (Dirt): the Tar's shore keeps its tiles.
+        // Each rect with a Tar corner has the tiles of the same corners with no Asphalt near; and Asphalt painted beside, the
+        // rects of only Dirt have Dirt's tiles.
+        Editor shore(data), both(data);
+        CHECK(shore.newMap(64, 64, 5, 1, err) && both.newMap(64, 64, 5, 1, err), "new Desert maps for the shore check");
+        uint16_t asphalt = 0;
+        for (const auto& m : both.tileset().modTerrains)
+            if (m.name == "Asphalt (Dirt)" && m.foreign()) asphalt = m.id;
+        CHECK(asphalt != 0, "the rules have Desert's Asphalt (Dirt), from another tileset's template");
+        const int solid = solidTileGroup(both.tileset(), 1);
+        int rects = 0, flat = 0, wrong = 0;
+        for (int gap = 4; gap <= 9 && asphalt; ++gap) {
+            for (Editor* e : {&shore, &both}) e->paintBrush(1024, 1024, 1, Brush{Brush::Diamond, 64.0f}), e->paintBrush(800, 1024, 3, Brush{Brush::Diamond, 3.0f});
+            both.paintBrush(800 + gap * 64, 1024, asphalt, Brush{Brush::Diamond, 3.0f});
+            const IsomGrid& g = both.isomGrid();
+            const TerrainLayer t = readTerrain(both.chk(), "TILE"), t0 = readTerrain(shore.chk(), "TILE");
+            for (int ry = 0; ry < 64; ++ry)
+                for (int rx = 0; rx < 32; ++rx) {
+                    const int par = (rx + ry) & 1, ay = par ? ry + 1 : ry, by = par ? ry : ry + 1;
+                    int tar = 0, dirt = 0, all = 0;
+                    for (const auto& [x, y] : std::initializer_list<std::pair<int, int>>{{rx - 1, ay}, {rx, ay - 1}, {rx, ay + 1}, {rx + 1, ay}, {rx, by}, {rx + 1, by - 1}, {rx + 1, by + 1}, {rx + 2, by}})
+                        if (const uint16_t c = g.terrainAt(x, y)) ++all, tar += c == 3, dirt += c == 1;
+                    const int group = t.tiles[size_t(ry) * 64 + size_t(rx) * 2] >> 4;
+                    const bool isDirt = group == solid || group == solid + 1;
+                    if (tar && tar + dirt < all) ++rects, flat += isDirt && (t0.tiles[size_t(ry) * 64 + size_t(rx) * 2] >> 4) != group;
+                    if (dirt == all) wrong += !isDirt;
+                }
+        }
+        std::printf("      %d shore rects beside Asphalt, %d flat, %d Dirt rects with other tiles\n", rects, flat, wrong);
+        CHECK(rects > 0 && !flat && !wrong, "Asphalt (Dirt) beside a Tar shore: the shore stays, Dirt is Dirt");
+    }
     {  // The recolor CRIG (src/mods/cmbw_recolor.cpp): its line both ways and the plugin's math (no map needed).
         cmbw::RecolorValue v;
         CHECK(cmbw::parseRecolorLine("recolor (1 0.8 0.8 1 0.5 ) +2s", v) && v.seconds == 2 &&

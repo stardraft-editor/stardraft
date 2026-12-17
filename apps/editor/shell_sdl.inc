@@ -788,9 +788,9 @@ std::filesystem::path shellDocumentsFolder() {
     const fs::path home = homeFolder();
     return !home.empty() ? home / "Documents" : std::filesystem::path();
 }
-bool shellPromptText(const std::wstring& title, std::wstring& text) {
+bool shellPromptText(const std::wstring& title, std::wstring& text, stardraft::draw::View* owner) {
     TextPromptView* shown = nullptr;
-    return gRoot && runTextPrompt(*gRoot, title, text, true, shown);
+    return gRoot && runTextPrompt(owner && owner->host() ? *owner : *gRoot, title, text, true, shown);
 }
 bool shellAskNumbers(const std::wstring& title, std::vector<NumberAsk>& asks) { return gRoot && runNumberPrompt(*gRoot, title, asks); }
 // The value pop-out (core/views_value_pop.inc) 2 px under the field, in the main window; "A text of the game..." lists

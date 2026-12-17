@@ -546,6 +546,12 @@ public:
         if (onGround) onGround(v);
     }
     void setSummary(std::wstring s) { summary_ = std::move(s), invalidate(); }
+    const std::wstring& summary() const { return summary_; }
+    bool pickTest(const ArchetypeThumb& a) {  // (a snapshot's: that template picked)
+        for (size_t k = 0; k < all_.size(); ++k)
+            if (all_[k].era == a.era && all_[k].ground == a.ground && all_[k].terrain == a.terrain) return pick(int(k)), true;
+        return false;
+    }
     void setGroundTest(int v) {  // (a snapshot's: the border picked as by hand)
         ground_.setValue(v), groundSet_ = true;
         if (onGround) onGround(v);
@@ -1257,7 +1263,7 @@ private:
         if (i != sel_) selectValue(i);
         const std::wstring was = widen(rules().terrains[size_t(i)].t.name);
         std::wstring name = was;
-        if (!shellPromptText(L"Terrain name", name)) return;
+        if (!shellPromptText(L"Terrain name", name, this)) return;
         name.erase(0, name.find_first_not_of(L' ')), name.erase(name.find_last_not_of(L' ') + 1);  // (no spaces around it)
         if (name.empty() || name == was) return;
         if (!remember()) return;
@@ -3703,6 +3709,115 @@ public:
                 return status_;
             }
         return L"no rect with game tiles";
+    }
+
+    // The snapshot's <terrain>!dupon=<border>[=<offset>]: Duplicate with offset of the selected terrain on that bordering
+    // terrain (its name as the Border list has it), as the window makes it, and what its canvas shows (canvasText).
+    std::string duplicateTest(const std::wstring& border, int d) {
+        for (size_t k = 0; k < groundIds_.size() && k < ground_.items().size(); ++k)
+            if (ground_.items()[k].label == border) {
+                createDuplicate(sel_, groundIds_[k], d, L"Copy (" + border + L")");
+                return canvasText() + "\n" + mapText();
+            }
+        return "no border " + narrow(border);
+    }
+    // The snapshot's <era>/newon=<tileset>:<template terrain>:<its ground>:<border>: the terrain that the New terrain page
+    // makes from that template on that border, and its canvas.
+    std::string newOnTest(int tileset, const std::wstring& terrain, const std::wstring& under, const std::wstring& border) {
+        const IsomTerrainTable* tt = IsomTerrainTable::forEra(uint16_t(tileset));
+        showNewPage();
+        for (const auto& a : isomrules::templatesOf(tileset)) {
+            if (!tt || widen(tt->terrainName(a.terrain)) != terrain || widen(tt->terrainName(a.ground)) != under) continue;
+            if (!newPage_.pickTest(a)) return "the page does not have it";
+            for (size_t k = 0; k < groundIds_.size() && k < ground_.items().size(); ++k)
+                if (ground_.items()[k].label == border) newPage_.setGroundTest(int(k)), pageRecheck();
+            const std::string summary = narrow(newPage_.summary());
+            pageCreate();
+            return summary + "\n" + narrow(status_) + "\n" + canvasText();
+        }
+        return "no template " + narrow(terrain) + " on " + narrow(under);
+    }
+    // The canvas's shape painted on a map with the rules as they are: the rects whose tiles are no variant of the rect that
+    // the canvas has there (the map brush and the canvas must agree).
+    std::string mapText() {
+        const auto* t = terrain();
+        std::string err;
+        const GameData* data = t ? cmbwGameData(err) : nullptr;
+        if (!data) return "no terrain";
+        uint16_t root = t->t.ground;
+        for (int n = 0; n < 16 && root >= stardraft::Tileset::kModTerrainIds; ++n)
+            if (const int r = indexOfId(root); r >= 0) root = rules().terrains[size_t(r)].t.ground;
+            else break;
+        constexpr int W = 40, H = 54, cx = W * 16, cy = 15 * 32;  // (as build)
+        Editor ed(*data);
+        if (!ed.newMap(W, H, era(), root, err)) return err;
+        std::vector<isomrules::ModTerrain> all;
+        for (const auto& x : rules().terrains) all.push_back(x.t);
+        ed.useModTerrains(all);
+        std::srand(1);
+        ed.paintBrush(cx, cy, root, Brush{Brush::Diamond, 64.0f});
+        ed.paintBrush(cx, cy, t->t.ground, Brush{Brush::Diamond, 56.0f});
+        std::vector<std::pair<int, int>> shape = shapeOf(family_);
+        const auto thin = thinShowcase();
+        shape.insert(shape.end(), thin.begin(), thin.end());
+        for (const auto& sp : shape) {
+            const auto [x, y] = spotAt(sp);
+            ed.paintBrush(cx + x, cy + y, t->t.id, spotBrush(sp.first));
+        }
+        const stardraft::TerrainLayer l = stardraft::readTerrain(ed.chk(), "TILE");
+        auto groupsOf = [&](uint16_t a, uint16_t b) {  // (the rects that the rules have the pair for)
+            std::string g;
+            for (const auto& q : t->t.pieces)
+                if (q[1] == a && q[2] == b) g += " " + std::to_string(q[0]);
+            return g.empty() ? std::string(" none") : g;
+        };
+        int n = 0, wrong = 0;
+        std::string list;
+        for (const Place& p : places_) {
+            if (p.piece < 0 || p.piece >= int(t->t.pieces.size())) continue;
+            const uint16_t g = t->t.pieces[size_t(p.piece)][0], a = l.tiles[size_t(p.ty) * W + p.tx], b = l.tiles[size_t(p.ty) * W + p.tx + 1];
+            ++n;
+            if (std::none_of(t->t.pieces.begin(), t->t.pieces.end(), [&](const auto& q) { return q[0] == g && q[1] == a && q[2] == b; }))
+                if (++wrong <= 12) list += " (" + std::to_string(p.tx) + "," + std::to_string(p.ty) + " rect " + std::to_string(g) + ": " + std::to_string(a) + " " + std::to_string(b) + ", of" + groupsOf(a, b) + ")";
+        }
+        return "map: " + t->t.name + ": " + std::to_string(n) + " rects, " + std::to_string(wrong) + " not of their rect" + list;
+    }
+    std::string canvasesText() {  // (canvasText and mapText of each terrain of the rules)
+        std::string s;
+        for (size_t i = 0; i < rules().terrains.size(); ++i)
+            if (!rules().terrains[i].t.variantOf) selectValue(int(i)), s += canvasText() + "\n" + mapText() + "\n";
+        return s;
+    }
+    // The canvas's tiles that are not the terrain's: how many are the Border's inside, and how many are others, with the
+    // game terrains that they are of (a canvas with others shows ground that is no part of the terrain).
+    std::string canvasText() {
+        const auto* t = terrain();
+        if (!t) return "no terrain";
+        std::set<uint16_t> mine, ground;
+        for (const auto& p : t->t.pieces) mine.insert(p[1]), mine.insert(p[2]);
+        if (const int g = t->t.ground < stardraft::Tileset::kModTerrainIds ? stardraft::solidTileGroup(tileset_, t->t.ground) : -1; g >= 0)
+            for (int v = g * 16; v < g * 16 + 32; ++v) ground.insert(uint16_t(v));
+        for (const auto& o : rules().terrains)
+            if (o.t.id == t->t.ground)
+                for (const auto& p : o.t.pieces) ground.insert(p[1]), ground.insert(p[2]);
+        const IsomTerrainTable* game = IsomTerrainTable::forEra(uint16_t(era()));
+        std::map<uint16_t, std::string> names;
+        for (const auto& [g, a, b] : tileset_.groupTerrains)
+            if (game) names[uint16_t(g)] = std::string(game->terrainName(a)) + (b ? std::string("/") + game->terrainName(b) : std::string());
+        int own = 0, in = 0, null = 0;
+        std::map<std::string, int> others;
+        for (uint16_t v : ids_) {
+            if (v == kNullId || v <= 1) ++null;
+            else if (mine.count(v)) ++own;
+            else if (ground.count(v)) ++in;
+            else ++others[std::to_string(v >> 4) + " " + names[uint16_t(v >> 4)]];
+        }
+        const auto [tg, tt] = stardraft::terrainrules::templateOf(tileset_, t->t);
+        if (t->t.foreign()) game = IsomTerrainTable::forEra(uint16_t(t->t.templateEra & 7));
+        std::string s = "canvas: " + t->t.name + (t->t.foreign() ? ", foreign" : "") + ", template " + (game ? std::string(game->terrainName(tt)) + " on " + game->terrainName(tg) : "") + ": " +
+                        std::to_string(own) + " own, " + std::to_string(in) + " border, " + std::to_string(null) + " null, others:";
+        for (const auto& [n, k] : others) s += " [" + n + "] x" + std::to_string(k);
+        return s + (others.empty() ? " none" : "");
     }
 
 private:

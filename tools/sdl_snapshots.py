@@ -486,6 +486,12 @@ CASES += [
     # Tools > Cosmonarchy > Mod terrain mapper: a new terrain of archetype 1 on Badlands, and the mod author's terrain rules
     # (the program's, as a file): each opens with its terrain and its canvas (CHECKS: the "isom rules:" line).
     ("cmbw-terrain-mapper-new", ["--cmbw", "--dialog", "terrainmapper:0/+1", "--size", "1500x900"], "cmbw"),
+    # Duplicate with offset on a border whose ground is not the template's (Asphalt (Dirt) on High Dirt, Compound on Lava), and a
+    # new terrain with a stand-in (Badlands Asphalt on Ice World's Dirt): no other ground's tiles in the canvas, and the map brush
+    # puts the rects that the canvas shows (CHECKS: the "canvas:" and "map:" lines).
+    ("cmbw-terrain-mapper-copy", ["--cmbw", "--dialog", "terrainmapper:5/Asphalt (Dirt)!dupon=High Dirt@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-copy-mod", ["--cmbw", "--dialog", "terrainmapper:5/Compound (Dirt)!dupon=Lava (Dirt)@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-stand-in", ["--cmbw", "--dialog", "terrainmapper:6/newon=0:Asphalt:Dirt:Dirt@{mapperfile}", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-file", ["--cmbw", "--dialog", "terrainmapper:0@{mapperfile}", "--size", "1500x900"], "cmbw"),
     # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
     ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
@@ -5461,6 +5467,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "check-dock": check_dock, "map-check-desktop": check_desktop, "check-bundle": check_bundle,
           "map-check-preview": check_preview, "map-check-spotlight": check_spotlight,
           "cmbw-terrain-mapper-new": lambda o: None if re.search(r"^isom rules: Test, ", o, re.M) else "the mapper did not open the new terrain",
+          "cmbw-terrain-mapper-copy": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
+          "cmbw-terrain-mapper-copy-mod": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
+          "cmbw-terrain-mapper-stand-in": lambda o: None if re.search(r"^canvas: .* others: none", o, re.M) else "the canvas shows the stand-in's tiles",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
           "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
           "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,

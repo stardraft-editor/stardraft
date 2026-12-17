@@ -1254,13 +1254,17 @@ int main(int argc, char** argv) {
                         matchLast = widen(name.substr(b + 1));
                     name.clear();
                 }
+                std::string newOn;  // (<era>/newon=<tileset>:<template terrain>:<its ground>:<border>: New terrain makes it; its canvas's tiles printed)
+                if (name.rfind("newon=", 0) == 0) newOn = name.substr(6), name.clear();
                 if (name.rfind("new", 0) == 0) {
                     pageArch = 0;
                     if (const size_t c = name.find(':', 4); name.size() > 4) pageArch = std::atoi(name.c_str() + 4), pageEra = c != std::string::npos ? std::atoi(name.c_str() + c + 1) : -1;
                     name.clear();
                 }
                 int dupStep = -1;  // (<name>!dup<step>: the Duplicate with offset wizard for it, at that step (0 to 2))
-                if (const size_t d = name.find("!dup"); d != std::string::npos) dupStep = std::atoi(name.c_str() + d + 4), name.resize(d);
+                if (const size_t d = name.find("!dup"); d != std::string::npos && name.compare(d, 7, "!dupon=") != 0 && d != std::string::npos) dupStep = std::atoi(name.c_str() + d + 4), name.resize(d);
+                std::string dupOn;  // (<name>!dupon=<border>[=<offset>]: a copy of it on that border, its canvas's tiles printed)
+                if (const size_t d = name.find("!dupon="); d != std::string::npos) dupOn = name.substr(d + 7), name.resize(d), dupStep = -1;
                 gTerrainMapperView.showFirst(era, name);
                 gTerrainMapperView.open();
                 if (newArch && !gTerrainMapperView.newTerrainTest(newArch)) std::printf("no game border of archetype %d\n", newArch);
@@ -1284,6 +1288,26 @@ int main(int argc, char** argv) {
                 else if (pageArch > 0 && !gTerrainMapperView.newPageTest(pageArch, pageEra, dialogArg.find('!') != std::string::npos)) std::printf("no border of archetype %d in tileset %d\n", pageArch, pageEra);
                 else if (pageArch > 0 && dialogArg.size() > 2 && dialogArg.compare(dialogArg.size() - 2, 2, "!m") == 0)  // (...!m: then Match by offset from the first rect)
                     std::printf("match: %s\n", narrow(gTerrainMapperView.matchTest()).c_str());
+                if (name == "canvases") std::printf("%s", gTerrainMapperView.canvasesText().c_str());  // (<era>/canvases: each terrain's canvas and map)
+                if (!newOn.empty()) {
+                    std::vector<std::string> f{""};
+                    for (char c : newOn)
+                        if (c == ':') f.emplace_back();
+                        else f.back() += c;
+                    f.resize(4);
+                    std::printf("%s\n", gTerrainMapperView.newOnTest(std::atoi(f[0].c_str()), widen(f[1]), widen(f[2]), widen(f[3])).c_str());
+                }
+                if (!dupOn.empty())  // (several: border;border, each a copy of the terrain)
+                    for (size_t at = 0; at < dupOn.size();) {
+                        const size_t end = std::min(dupOn.find(';', at), dupOn.size());
+                        const std::string one = dupOn.substr(at, end - at);
+                        const size_t eq = one.find('=');
+                        if (gTerrainMapperView.selectByName(name)) {
+                            std::printf("%s\n%s\n", gTerrainMapperView.canvasText().c_str(), gTerrainMapperView.mapText().c_str());
+                            std::printf("%s\n", gTerrainMapperView.duplicateTest(widen(one.substr(0, eq)), eq == std::string::npos ? 0 : std::atoi(one.c_str() + eq + 1)).c_str());
+                        }
+                        at = end + 1;
+                    }
                 gTerrainMapperView.useDefaultLayout();
                 std::printf("%s", gTerrainMapperView.sideText().c_str());
                 std::printf("%s\n", gTerrainMapperView.state().c_str());

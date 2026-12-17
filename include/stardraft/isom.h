@@ -286,6 +286,9 @@ private:
     // terrain core of that tileset makes for the template there (on a map of that tileset around them, the terrain as the
     // template's terrain, all else as its ground). The map's own pass has put the stand-in's tiles there before.
     void putForeign(Chk& chk, const std::vector<uint8_t>& rects) const;
+    // The inside tiles of a ground (a game terrain, or a mod terrain by its fill, also one whose template is another
+    // tileset's) for a rect of that parity: a random one by h. False: it has none.
+    bool groundTiles(uint16_t ground, int parity, uint32_t h, uint16_t& l, uint16_t& r) const;
     bool foreignTag(uint16_t tag) const { return tag && tag <= foreign_.size() && foreign_[tag - 1u]; }
     // The copy of the map the terrain core works on: the game's tiles in place of the mod's pieces in the rects of a mod's
     // terrain (DIM, ERA, TILE, MTXM).

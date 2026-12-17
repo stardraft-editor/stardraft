@@ -154,6 +154,12 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   the Border's level), the rects pair with the picked border's by their shapes: the variants, the Template tiles, Rectangle match and Match by
   offset show the picked border's tiles. A template of another tileset with no border of its shapes here gets a stand-in on the Border
   itself when the Border is a game terrain with borders on it, so that the canvas puts no other ground between the Border and the terrain.
+- MOD-72: The rects beside a terrain show the Border's own inside tiles, on the canvas and on a map. The template's ground and the
+  stand-in's walls do not show there. This is also true when the Border is a terrain of the rules, when the template is another
+  tileset's, and when the Border is at another level than the template's ground (Duplicate with offset: Asphalt (Dirt) on High Dirt).
+- MOD-74: A rect takes a piece that the rules have for that rect, on a map as on the mapper's canvas. Only a rect with no piece of its own
+  takes another piece of the terrain, the one whose edges meet the tiles around it.
+- MOD-73: A question of the mapper (Rename) opens over the mapper's window, and the mapper has the focus after it.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
 - MOD-66: Tools > Cosmonarchy > Repair ISOM makes the map's ISOM again from its tiles. It is one undo step, and the tiles stay.
@@ -216,7 +222,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `tools/plugins/cmbw/tests/cmbw_test.cpp` (`cmbw_test <install> <Cosmonarchy map> <scratch dir> [Remastered install]`): the mod author's rules give terrains,
   recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
-  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-file`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
+  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`.
 - The probes in `tools/plugins/cmbw/probes/` are research tools, not tests, except those that `docs/dev/cmbw-update.md` names for a mod update.
 

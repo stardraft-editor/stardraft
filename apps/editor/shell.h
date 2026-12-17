@@ -219,7 +219,7 @@ struct ShellFilePick {
 };
 std::filesystem::path shellPickFile(const ShellFilePick& pick);
 // A line of text typed in a small dialog with OK and Cancel (`text` holds what the field shows first). False: Cancel.
-bool shellPromptText(const std::wstring& title, std::wstring& text);
+bool shellPromptText(const std::wstring& title, std::wstring& text, stardraft::draw::View* owner = nullptr);  // (owner: a view of the window it opens over, which has the focus again after it; null: the main window)
 // The number form (core/views_number_prompt.inc): each number a row with its name, field, unit and range. OK: the values
 // in `asks`, true; Cancel: false.
 struct NumberAsk {
