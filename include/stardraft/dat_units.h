@@ -4,7 +4,7 @@
 // unit that a user reads more easily (seconds at Fastest, pixels per second, pixels). The Data form shows the converted
 // value next to the raw value; the help pages (website/help/*-dat.html) say the same for each field.
 //
-// Fastest: the game's fastest speed runs 24 frames each second (a frame is 42 ms).
+// Fastest: at the game's fastest speed a frame is 42 ms, so a second is 1000/42 frames (about 23.81; not 24).
 
 #include <cstdint>
 #include <string>
