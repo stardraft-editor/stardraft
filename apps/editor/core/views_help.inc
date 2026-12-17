@@ -64,7 +64,7 @@ public:
         list_.paintRow = [this](draw::Canvas& c, int i, draw::Rect r, stardraft::kit::RowState s) { paintRow(c, i, r, s); };
         list_.onSelect = [this] { pick(list_.cursor()); };
         list_.onActivate = [this](int i) { pick(i); };
-        list_.onPress = [this](int i, int x) { return !searching() && pressRow(i, x); };
+        list_.onPress = [this](int i, int x) { return rowIsGroupTitle(i) || (!searching() && pressRow(i, x)); };  // (a group's heading is not picked)
         back_ = stardraft::kit::IconButton(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Back)), stardraft::kit::IconStyle::Boxed,
                                            L"Back: the page before (Alt+Left)", [this] { back(); });
         forward_ = stardraft::kit::IconButton(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Forward)), stardraft::kit::IconStyle::Boxed,
@@ -172,15 +172,20 @@ public:
         if (s) return widen(s->title);
         const auto& pages = stardraft::helpPages();
         if (i == 0 && !pages.empty()) return L"Contents";  // (the index)
-        return i >= 0 && i < int(rows_.size()) ? widen(pages[size_t(rows_[size_t(i)].page)].title) : L"";
+        if (i < 0 || i >= int(rows_.size())) return L"";
+        if (rows_[size_t(i)].page < 0) return widen(groupTitle(rows_[size_t(i)].group));
+        return widen(pages[size_t(rows_[size_t(i)].page)].title);
     }
     std::string rowTopic(int i) const {
         if (searching()) return i >= 0 && i < int(hits_.size()) ? hits_[size_t(i)].page + (hits_[size_t(i)].anchor.empty() ? "" : "#" + hits_[size_t(i)].anchor) : "";
         if (i < 0 || i >= int(rows_.size())) return "";
-        const std::string& name = stardraft::helpPages()[size_t(rows_[size_t(i)].page)].name;
+        if (rows_[size_t(i)].page < 0) return "";  // (a group's heading)
+        const std::string& name = rowPage(size_t(i));
         const stardraft::HelpSection* s = rowSection(i);
         return s ? name + "#" + s->id : name;
     }
+    // Row `i` is the heading of a group of pages (the index's groups: "Start here", "Edit the map"...), not a page.
+    bool rowIsGroupTitle(int i) const { return !searching() && i >= 0 && i < int(rows_.size()) && rows_[size_t(i)].page < 0; }
     // The heading of row `i` when it is a heading's row (not a page's), else null.
     const stardraft::HelpSection* rowSection(int i) const {
         if (searching() || i < 0 || i >= int(rows_.size()) || rows_[size_t(i)].section < 0) return nullptr;
@@ -270,7 +275,7 @@ private:
         int keepY = INT_MIN;
         if (!listWasSearch_ && search_.text().empty())
             for (size_t i = 0; i < rows_.size(); ++i)
-                if (rows_[i].section < 0 && stardraft::helpPages()[size_t(rows_[i].page)].name == page_ && int(i) < list_.count())
+                if (rows_[i].section < 0 && rowPage(i) == page_ && int(i) < list_.count())
                     keepY = list_.rowRect(int(i)).top;
         hits_ = stardraft::helpSearch(narrow(search_.text()));
         if (page_ != filledPage_) {  // another page: its groups are closed, but the ones that hold the place shown
@@ -289,7 +294,7 @@ private:
         listWasSearch_ = searching();
         if (!searching() && keepY != INT_MIN)
             for (size_t i = 0; i < rows_.size(); ++i)
-                if (rows_[i].section < 0 && stardraft::helpPages()[size_t(rows_[i].page)].name == page_)
+                if (rows_[i].section < 0 && rowPage(i) == page_)
                     list_.setScrollTop(list_.rowRect(int(i)).top - keepY);
         if (!searching()) selectPageRow();
         invalidate();
@@ -298,7 +303,10 @@ private:
     void makeRows() {
         rows_.clear();
         const auto& pages = stardraft::helpPages();
+        groups_ = stardraft::helpGroups();
         for (size_t i = 0; i < pages.size(); ++i) {
+            for (size_t g = 0; g < groups_.size(); ++g)
+                if (groups_[g].firstPage == pages[i].name) rows_.push_back({-1, -1, int(g)});
             rows_.push_back({int(i), -1});
             if (pages[i].name != page_) continue;
             for (size_t k = 0; k < pages[i].sections.size(); ++k)
@@ -332,7 +340,7 @@ private:
             }
         int r = -1;
         for (size_t i = 0; i < rows_.size(); ++i)
-            if (rows_[i].section == current_ && stardraft::helpPages()[size_t(rows_[i].page)].name == page_) r = int(i);
+            if (rows_[i].section == current_ && rowPage(i) == page_) r = int(i);
         if (r < 0) r = placeRow();
         if (r >= 0) list_.selectOnly(r);
         invalidate();
@@ -428,7 +436,7 @@ private:
     int placeRow() const {
         int pageRow = -1;
         for (size_t i = 0; i < rows_.size(); ++i) {
-            if (stardraft::helpPages()[size_t(rows_[i].page)].name != page_) continue;
+            if (rowPage(i) != page_) continue;
             if (rows_[i].section < 0) pageRow = int(i);
             else if (!anchor_.empty() && rowSection(int(i))->id == anchor_) return int(i);
         }
@@ -457,7 +465,7 @@ private:
         if (cur != current_ && setCurrent(cur)) remakeRows();
         int r = -1;
         for (size_t i = 0; i < rows_.size(); ++i) {
-            if (stardraft::helpPages()[size_t(rows_[i].page)].name != page_) continue;
+            if (rowPage(i) != page_) continue;
             if (rows_[i].section < 0) r = r < 0 ? int(i) : r;
             else if (rows_[i].section == cur) r = int(i);
         }
@@ -468,8 +476,14 @@ private:
         if (!t.empty()) show(t);
     }
     void paintRow(draw::Canvas& c, int i, draw::Rect r, stardraft::kit::RowState s) {
-        kitpaint::drawListRow(c, r, s.selected, s.hot);
         const int x = r.left + scale(12), right = r.right - scale(8);
+        if (rowIsGroupTitle(i)) {  // a group's heading: dim, upper case, with no row behind it
+            std::wstring t = rowTitle(i);
+            for (wchar_t& ch : t) ch = wchar_t(towupper(ch));
+            c.text({x - scale(4), r.top + scale(8), right, r.bottom}, t, kDim, draw::kMiddle | draw::kEllipsis);
+            return;
+        }
+        kitpaint::drawListRow(c, r, s.selected, s.hot);
         if (searching() && i < int(hits_.size())) {
             const stardraft::HelpHit& hit = hits_[size_t(i)];
             const int mid = (r.top + r.bottom) / 2;
@@ -540,8 +554,16 @@ private:
     std::vector<stardraft::HelpHit> hits_;
     struct Row {
         int page, section;  // the page's index in helpPages(); its heading's index in its sections, -1: the page's row
+        int group = -1;     // page -1: the row of a group's heading (its index in groups_)
     };
     std::vector<Row> rows_;       // the rows when there is no search
+    std::vector<stardraft::HelpGroup> groups_;  // the index's groups (at the last makeRows)
+    // The name of row i's page ("\x01" for a group's heading: no page has that name).
+    const std::string& rowPage(size_t i) const {
+        static const std::string none = "\x01";
+        return rows_[i].page < 0 ? none : stardraft::helpPages()[size_t(rows_[i].page)].name;
+    }
+    std::string groupTitle(int g) const { return g >= 0 && g < int(groups_.size()) ? groups_[size_t(g)].title : ""; }
     std::vector<int> headingY_;   // each heading's place in the laid-out page (by its index in the page's sections; -1: none)
     int headingYWidth_ = -1;      // the page width that headingY_ is for
     std::string filledPage_;      // the page whose groups userOpen_ and autoOpen_ are

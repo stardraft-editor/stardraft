@@ -1,13 +1,5 @@
 <h1 id="files-saving-and-sharing">Files, saving and sharing</h1>
 <p>The File menu opens, makes, saves and exports maps and projects. This page tells what each command does. For the first steps, see <a href="getting-started.html">Getting started</a>. For EUD projects, see <a href="eud-projects.html">EUD projects</a>.</p>
-<h2 id="tabs">Tabs</h2>
-<ul>
-<li>Each open map or project is a tab with its own undo steps, view and selection. A tab with changes that are not saved shows a dot in place of its x.</li>
-<li>The + after the last tab opens the start page. The x, or the middle mouse button, closes a tab. Drag a tab to move it.</li>
-<li>Ctrl+Tab and Ctrl+Shift+Tab go to the next and the previous tab.</li>
-<li>A map or project that is open already does not open a second time: its tab shows.</li>
-<li>When you close a tab that has changes, the program asks: Save, Do not save or Cancel.</li>
-</ul>
 <h2 id="new">New</h2>
 <p>File &gt; New shows the start page with a card for each kind of map: Classic map, EUD project (and Cosmonarchy map when that mod is installed). A card opens the New page. At its left, Start from selects how to make the map: Blank, Noise, Image, Remix or Copy a map. At its right are the settings: the tileset, the size, the players, the format and the settings of the source. The preview in the middle changes with each setting. Create makes the map in a new tab. See <a href="learned-terrain.html">Generated terrain</a> for Noise, Image and Remix.</p>
 <p>Without the game's files, the cards are gray. A banner at the top of the start page asks for the StarCraft folder.</p>
@@ -18,8 +10,6 @@
 <li>File &gt; Recent maps and Recent projects list the files that you opened before. The start page has one list of both, with Open, Show in folder and Remove from list in the right-click menu of a row.</li>
 <li>A map that StarCraft protects opens as view only: you cannot save, export or copy from it.</li>
 </ul>
-<h2 id="reopen-as">Reopen as</h2>
-<p>File &gt; Reopen as opens the map again for another game: StarCraft: Remastered map, StarCraft 1.16.1 map, or Cosmonarchy map when that mod is installed. The program asks to save first, opens the file in a new tab and closes the old tab. The format changes only the saved file's version and how it keeps its text. The terrain and other data that only Remastered reads stay, so a map saved for 1.16.1 can show wrong in that game.</p>
 <h2 id="save">Save</h2>
 <ul>
 <li>File &gt; Save (Ctrl+S) writes the map to its file. File &gt; Save as writes it to a new file; the file type that you select (StarCraft: Remastered maps or StarCraft 1.16.1 maps) becomes the map's format.</li>
@@ -27,6 +17,18 @@
 <li>The map file also keeps StarDraft's own data, which the game does not read: the layers, the notes, the protected terrain and the pinned doodads. Other editors and the game see the map without the layers.</li>
 <li>Before a save, the program can ask about missing start locations (see <a href="map-settings.html#what-the-game-needs-to-start">Map properties and data</a>).</li>
 </ul>
+<h2 id="close-and-exit">Close and exit</h2>
+<p>File &gt; Close (Ctrl+W) closes the active tab, and Close all (Ctrl+Shift+W) closes all tabs. File &gt; Exit ends the program. The program asks about each tab that has changes; Cancel in any question stops the exit.</p>
+<h2 id="tabs">Tabs</h2>
+<ul>
+<li>Each open map or project is a tab with its own undo steps, view and selection. A tab with changes that are not saved shows a dot in place of its x.</li>
+<li>The + after the last tab opens the start page. The x, or the middle mouse button, closes a tab. Drag a tab to move it.</li>
+<li>Ctrl+Tab and Ctrl+Shift+Tab go to the next and the previous tab.</li>
+<li>A map or project that is open already does not open a second time: its tab shows.</li>
+<li>When you close a tab that has changes, the program asks: Save, Do not save or Cancel.</li>
+</ul>
+<h2 id="reopen-as">Reopen as</h2>
+<p>File &gt; Reopen as opens the map again for another game: StarCraft: Remastered map, StarCraft 1.16.1 map, or Cosmonarchy map when that mod is installed. The program asks to save first, opens the file in a new tab and closes the old tab. The format changes only the saved file's version and how it keeps its text. The terrain and other data that only Remastered reads stay, so a map saved for 1.16.1 can show wrong in that game.</p>
 <h2 id="export-map">Export map</h2>
 <p>File &gt; Export map writes a copy of the map for players: the layers flattened, with no StarDraft layer files. The files that you set not to export stay out.</p>
 <h2 id="export-map-image">Export map image</h2>
@@ -65,8 +67,6 @@
 <li>View &gt; Collaborators on minimap and Collaborators' changes show where the others are and what they change. Alt+click on the minimap shows a ping to them.</li>
 <li>The messages go through a relay server that cannot read them.</li>
 </ul>
-<h2 id="close-and-exit">Close and exit</h2>
-<p>File &gt; Close (Ctrl+W) closes the active tab, and Close all (Ctrl+Shift+W) closes all tabs. File &gt; Exit ends the program. The program asks about each tab that has changes; Cancel in any question stops the exit.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
 <li>The StarDraft 2 developers wrote this page in their own words, from the program's File menu and its rules (docs/spec/shell.md, docs/spec/formats.md, docs/spec/services.md).</li>

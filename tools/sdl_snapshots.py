@@ -5563,11 +5563,18 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "project-form-1600-scale2": check_data_form("one column")}
 
 
-HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "learned-terrain", "remix-brush",
-              "area-measurement", "keyboard-shortcuts", "map-view", "terrain", "map-objects", "map-settings", "map-checks",
-              "files", "eud-projects", "program-options", "classic-triggers", "eud-triggers", "trigger-checks", "dynamic-triggers", "ai-scripts", "units-dat", "weapons-dat",
-              "flingy-dat", "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat",
-              "portdata-dat", "iscript-bin", "requirements-and-button-sets", "trigger-behavior", "cunit", "cbullet", "cflingy", "cthingy", "csprite", "cimage", "corder", "credits"]  # (website/help/index.html's order)
+HELP_PAGES = ["index", "getting-started", "map-view", "files", "terrain", "map-objects", "map-settings", "symmetry-copies",
+              "terrain-mirror", "remix-brush", "learned-terrain", "map-checks", "area-measurement", "program-options",
+              "keyboard-shortcuts", "classic-triggers", "dynamic-triggers", "eud-projects", "eud-triggers", "trigger-checks",
+              "ai-scripts", "values-and-units", "units-dat", "weapons-dat", "upgrades-dat", "techdata-dat", "flingy-dat",
+              "sprites-dat", "images-dat", "sfxdata-dat", "portdata-dat", "orders-dat", "requirements-and-button-sets",
+              "trigger-behavior", "iscript-bin", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage", "credits"]  # (website/help/index.html's order)
+# The index's groups: each group's heading, as a row of its own (no topic) before its first page.
+HELP_GROUPS = [("Start here", "getting-started"), ("Edit the map", "terrain"), ("More map tools", "symmetry-copies"),
+               ("Check the map", "map-checks"), ("Set up the program", "program-options"),
+               ("Triggers of a classic map", "classic-triggers"), ("EUD projects", "eud-projects"),
+               ("The game's data (.dat files)", "values-and-units"), ("Game rules", "requirements-and-button-sets"),
+               ("Game memory", "cunit")]
 
 
 def help_lines(output):
@@ -5583,7 +5590,7 @@ def help_lines(output):
     h["height"], h["online"] = (int(m.group(2)), m.group(3)) if m else (0, "")
     m = re.search(r"^help: list of (\d+) rows \((search|pages)\), selected (-?\d+)\s*$", output, re.M)
     h["rows"], h["list"], h["selected"] = (int(m.group(1)), m.group(2), int(m.group(3))) if m else (0, "", -1)
-    h["row"] = re.findall(r'^help: row \d+ "(.*?)" (\S+)\s*$', output, re.M)
+    h["row"] = re.findall(r'^help: row \d+ "(.*?)" ?(\S*)\s*$', output, re.M)  # (a group's heading: no topic)
     m = re.search(r'^help: buttons (.*?); feedback names "(.*?)"\s*$', output, re.M)
     h["buttons"], h["feedback"] = (m.group(1), m.group(2)) if m else ("", "")
     m = re.search(r"^help: (\d+) links to help pages, (\d+) to other places\s*$", output, re.M)
@@ -5616,9 +5623,12 @@ def check_help_page(page, place, title, opened=None, rows="pages"):
             return f"the list has the {h['list']}, not the {rows}"
         if rows == "pages":
             # The pages' rows, and under the shown page's row its headings (h2 and h3), as on the web.
-            pages = [t for _, t in h["row"] if "#" not in t]
+            pages = [t for _, t in h["row"] if t and "#" not in t]
             if pages != HELP_PAGES:
                 return f"the list's pages are {pages}"
+            groups = [(h["row"][k][0], h["row"][k + 1][1]) for k in range(len(h["row"]) - 1) if not h["row"][k][1]]
+            if groups != HELP_GROUPS:
+                return f"the list's groups are {groups}"
             topics = [t for _, t in h["row"]]
             at = topics.index(page)
             heads = []
@@ -5626,8 +5636,8 @@ def check_help_page(page, place, title, opened=None, rows="pages"):
                 if not t.startswith(page + "#"):
                     break
                 heads.append(t)
-            if len(topics) != len(HELP_PAGES) + len(heads) or (page != "index" and not heads):
-                return f"the list has {len(topics) - len(HELP_PAGES)} heading rows, {len(heads)} under {page}"
+            if len(topics) != len(HELP_PAGES) + len(HELP_GROUPS) + len(heads) or (page != "index" and not heads):
+                return f"the list has {len(topics) - len(HELP_PAGES) - len(HELP_GROUPS)} heading rows, {len(heads)} under {page}"
             want = topics.index(page + "#" + place) if place and page + "#" + place in topics else at
             if h["row"][0][0] != "Contents" or h["selected"] != want:
                 return f"the first row is \"{h['row'][0][0]}\", the row {h['selected']} is selected (not {want})"

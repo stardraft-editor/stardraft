@@ -455,6 +455,8 @@ nav ul.toc .tw::before { content: "\\25B8"; }
 nav ul.toc li.open > .tw::before { content: "\\25BE"; }
 nav ul.toc .tw:hover { background: var(--line); color: var(--text); }
 h2, h3 { scroll-margin-top: 12px; }
+nav li.group { margin: 14px 0 4px; padding: 0 8px; color: var(--dim); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+nav li.group:first-child { margin-top: 0; }
 nav li .in { display: block; padding: 0 8px 4px; color: var(--dim); font-size: 13px; }
 main { flex: 1; min-width: 0; max-width: 900px; padding: 24px 40px 60px; }
 h1 { font-size: 32px; margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
@@ -632,6 +634,27 @@ def toc_tree(sections):
     return "".join(out)
 
 
+def index_groups(pages):
+    """The index's groups: {the first page of each group: the group's heading}. A group is an <h2> of the index and the
+    pages that it links to up to the next <h2>. A group of one page with the same name as its heading has no heading."""
+    body = pages["index"].html
+    groups, seen, title, members = {}, set(), None, []
+
+    def close():
+        if title and members and not (len(members) == 1 and pages[members[0]].title == title):
+            groups[members[0]] = title
+
+    for m in re.finditer(r'<h2[^>]*>(.*?)</h2>|href="([A-Za-z0-9_-]+)\.html', body, re.S):
+        if m.group(1) is not None:
+            close()
+            title, members = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip(), []
+        elif m.group(2) in pages and m.group(2) != "index" and m.group(2) not in seen:
+            seen.add(m.group(2))
+            members.append(m.group(2))
+    close()
+    return groups
+
+
 def write_site(pages, order, folder):
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "style.css"), "w", encoding="utf-8", newline="\n") as fh:
@@ -656,7 +679,9 @@ def write_site(pages, order, folder):
         # first; the script opens the one that has the heading in view).
         toc = toc_tree([s for s in p.sections if s[2] in (2, 3)])
         toc = '<ul class="toc">%s</ul>' % toc if toc else ""
-        nav = "".join('<li><a href="%s.html"%s>%s</a>%s</li>' % (n, ' class="here"' if n == name else "", html.escape(pages[n].title),
+        groups = index_groups(pages)
+        nav = "".join(('<li class="group">%s</li>' % html.escape(groups[n], quote=False) if n in groups else "") +
+                      '<li><a href="%s.html"%s>%s</a>%s</li>' % (n, ' class="here"' if n == name else "", html.escape(pages[n].title),
                                                                toc if n == name else "")
                       for n in order if n != "index")
         if name == "index" and toc:

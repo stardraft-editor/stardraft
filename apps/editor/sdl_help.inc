@@ -191,8 +191,10 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     for (const char* p : {"terrain", "map-objects", "map-view", "map-settings", "map-checks", "files", "eud-projects", "program-options",
                           "symmetry-copies", "terrain-mirror", "learned-terrain", "area-measurement"})
         if (terrainMode || std::strcmp(p, "terrain") != 0) order.push_back(p);
-    // then the other pages (the .dat pages only in the Data workspace: a field's name there)
+    // then the other pages (the .dat pages only in the Data workspace: a field's name there; not the index: its
+    // headings name groups of pages, not parts of the program)
     for (const auto& pg : pages) {
+        if (pg.name == "index") continue;
         const bool dat = pg.name.size() > 4 && pg.name.compare(pg.name.size() - 4, 4, "-dat") == 0;
         if ((!dat || gWorkspace == Workspace::Data) && std::find_if(order.begin(), order.end(), [&](const char* o) { return pg.name == o; }) == order.end())
             order.push_back(pg.name.c_str());

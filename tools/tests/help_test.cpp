@@ -37,6 +37,26 @@ int main() {
     for (const char* name : {"getting-started", "values-and-units", "units-dat", "weapons-dat", "flingy-dat", "sprites-dat", "images-dat", "upgrades-dat",
                              "techdata-dat", "orders-dat"})
         check(helpPage(name) != nullptr, std::string("the page ") + name + " is there");
+    // The index's groups: the side bar's headings, in the pages' order (Getting started first, the memory pages last).
+    {
+        const std::vector<HelpGroup> groups = helpGroups();
+        check(!groups.empty() && groups.front().title == "Start here" && groups.front().firstPage == "getting-started",
+              "the first group is Start here, from Getting started (" + std::to_string(groups.size()) + " groups)");
+        bool memory = false, credits = false;
+        for (const HelpGroup& g : groups) {
+            memory = memory || (g.title == "Game memory" && g.firstPage == "cunit");
+            credits = credits || g.firstPage == "credits";
+        }
+        check(memory, "a group Game memory starts at CUnit");
+        check(!credits, "Credits (one page with the group's name) has no group heading");
+        size_t at = 0;
+        for (const HelpGroup& g : groups) {
+            size_t k = at;
+            while (k < pages.size() && pages[k].name != g.firstPage) ++k;
+            check(k < pages.size(), "the group " + g.title + " starts at a page after the group before it (" + g.firstPage + ")");
+            at = k;
+        }
+    }
     for (const HelpPage& p : pages) {
         check(!p.title.empty() && p.html.find("<h1") != std::string::npos, p.name + ": a title and an <h1>");
         if (p.name != "index") check(sectionHas(p, "sources-and-credits"), p.name + ": a Sources and credits section");

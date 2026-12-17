@@ -39,6 +39,13 @@ const std::vector<HelpPage>& helpPages();
 bool helpPagesFromJson(const std::string& text, std::vector<HelpPage>& out);
 bool helpLoadPages(const std::string& text);
 const HelpPage* helpPage(const std::string& name);
+// The index's groups, in its order: each group's heading (an <h2> of the index) and the first page that it links to.
+// A group's pages are the pages that the index links to from its heading up to the next one (a page counts at its first
+// link). A group of one page whose title is the heading has no entry (the page's own row says it).
+struct HelpGroup {
+    std::string title, firstPage;
+};
+std::vector<HelpGroup> helpGroups();
 // The page's online address (with "#anchor" when it is not "").
 std::string helpOnlineUrl(const std::string& page, const std::string& anchor = "");
 

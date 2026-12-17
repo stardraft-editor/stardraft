@@ -105,6 +105,48 @@ const HelpPage* helpPage(const std::string& name) {
     return nullptr;
 }
 
+std::vector<HelpGroup> helpGroups() {
+    std::vector<HelpGroup> out;
+    const HelpPage* index = helpPage("index");
+    if (!index) return out;
+    std::vector<std::string> heads;  // the index's <h2> headings, in order (their text as the sections have it)
+    for (const HelpSection& s : index->sections)
+        if (s.level == 2) heads.push_back(s.title);
+    const std::string& h = index->html;
+    std::vector<std::string> seen, members;
+    std::string title;
+    size_t head = 0;
+    const auto close = [&] {
+        if (title.empty() || members.empty()) return;
+        const HelpPage* only = members.size() == 1 ? helpPage(members[0]) : nullptr;
+        if (only && only->title == title) return;
+        out.push_back({title, members[0]});
+    };
+    for (size_t at = 0; at < h.size();) {
+        const size_t h2 = h.find("<h2", at), href = h.find("href=\"", at);
+        if (h2 == std::string::npos && href == std::string::npos) break;
+        if (h2 < href) {
+            close();
+            title = head < heads.size() ? heads[head] : "";
+            ++head;
+            members.clear();
+            at = h2 + 3;
+            continue;
+        }
+        const size_t start = href + 6, end = h.find('"', start);
+        if (end == std::string::npos) break;
+        std::string link = h.substr(start, end - start);
+        at = end;
+        if (link.size() <= 5 || link.compare(link.size() - 5, 5, ".html") != 0) continue;
+        link.resize(link.size() - 5);
+        if (link == "index" || !helpPage(link) || std::find(seen.begin(), seen.end(), link) != seen.end()) continue;
+        seen.push_back(link);
+        members.push_back(link);
+    }
+    close();
+    return out;
+}
+
 std::string helpOnlineUrl(const std::string& page, const std::string& anchor) {
     return std::string(kHelpOnline) + page + ".html" + (anchor.empty() ? "" : "#" + anchor);
 }
