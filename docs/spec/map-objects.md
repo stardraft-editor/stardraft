@@ -285,7 +285,7 @@ except that layers are flattened into the sections.
 - OBJ-104: The doodads pinned to the top of the Doodads palette are in the map's data (FMT-93). A pin, an unpin and a move
   of a pin are each one undo step ("Change the pinned doodads"), and a save keeps them. A `.chk` map and a protected map
   have no pins.
-- OBJ-105: Tools > Decorate terrain > Options sets Decorate's doodad filter and placement, and the quick items (A few,
+- OBJ-105: The Decorate card (OBJ-106) sets Decorate's doodad filter and placement, and the quick items (A few,
   Some, Many) use them with their own spacing. The filter takes a doodad by the flags of its own tiles: walking (all,
   part or none of its minitiles walkable), buildable (no tile group unbuildable), blocks view, provides cover, an
   overlay, an overlay unit, and a largest size. Each flag is Any, Only or Never. The placement is Anywhere, near the
@@ -294,6 +294,15 @@ except that layers are flattened into the sections.
   8 or more walkable minitiles). The start locations and the resources keep the chosen tiles clear. The seed is new
   each time, or the same one. The options are in the settings (Decorate/...). Decorate is off while no doodad passes
   the filter. Anywhere places the same doodads as Decorate before the options (the same seed).
+- OBJ-106: Tools > Decorate terrain > Options and the map's menu (Terrain: Decorate selection or Decorate map;
+  Doodads: Decorate map) open the Decorate card, a floating card over the map. Its numbers (largest size, edge distance,
+  spacing, the clear tiles) are sliders. Its list has the doodads that pass the filter, each with a check box; Decorate
+  uses only the checked ones (All that pass checks or unchecks them all; the list is for the map's tileset, kept until
+  the program ends). The area is the terrain selection, else the whole map, and follows the selection while the card
+  is open. While Preview is on (kept in the settings), the doodads are on the map: after each change the last preview
+  is taken back (undo) and Decorate runs again with the same seed (New layout: another seed). Decorate keeps the
+  preview as one undo step and closes the card; Enter is Decorate. The close button and Esc take the preview back. A
+  change of the map from elsewhere leaves the preview as it is. The options are saved when the card closes.
 
 ## Invariants
 
@@ -333,7 +342,7 @@ except that layers are flattened into the sections.
 - Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `views_revealers_dialog.inc`,
   `map_edit.inc`.
 - Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor.cpp` (placeDoodad, moveDoodads, pruneDoodads).
-- Decorate's options (OBJ-105): `apps/editor/core/views_decorate_dialog.inc`.
+- Decorate's card (OBJ-105, OBJ-106): `apps/editor/core/views_decorate.inc`, `apps/editor/sdl_decorate_card.inc`.
 - Sprites: `include/stardraft/sprites.h`, `src/sprites.cpp`, `apps/editor/core/views_sprite_props.inc`.
 - Locations: `include/stardraft/locations.h`, `src/locations.cpp`, `src/editor.cpp` (createLocation, editLocation),
   `apps/editor/core/views_location_props.inc`.
@@ -370,7 +379,8 @@ Other files of this area:
   `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-overlay-toggles`, `map-pathing-layer`,
   `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-pathing-problems`, `map-pathing-problems-select`,
   `map-pathing-problems-card`, `map-view-towns`, `map-protect-terrain`,
-  `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102).
+  `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102), `map-dialog-decorate`, `map-decorate-options`,
+  `map-decorate-card`, `map-decorate-cancel` (OBJ-105, OBJ-106).
 
 ## Open questions
 

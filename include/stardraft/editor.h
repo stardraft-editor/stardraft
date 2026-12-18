@@ -1136,6 +1136,9 @@ public:
     // `steps`: that many steps at once (the undo history's jump), with one reload of the map at the end; the map is
     // then as after the same number of single undos (redos). More steps than there are: all of them.
     void undo(size_t steps = 1);
+    // Takes the last step back as if it had not been made: no redo step for it, and the redo steps from before it
+    // come back (a preview that was never kept: the Decorate card's). Only right after that step's own pushUndo.
+    void undoWithoutRedo();
     void redo(size_t steps = 1);
     // The name of an undo step, found from the map before and after it: what changed ("Add %d units", "Change the
     // terrain (%d tiles)"); `count` is the number for the text's %d (-1: the text has no %d). k = 0 is the step that

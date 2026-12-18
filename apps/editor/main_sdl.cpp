@@ -207,6 +207,7 @@ bool gKeysFromOpener = false;
 #include "sdl_floating_card.inc"  // (the panels over the map: Overlays, Symmetry options, Mining simulation, Measure)
 #include "sdl_symmetry_options.inc"
 #include "sdl_overlays_panel.inc"  // (View > Display > Display options)
+#include "sdl_decorate_card.inc"  // (Tools > Decorate terrain > Options, the map's menu: Decorate...)
 #include "sdl_simulation.inc"  // Tools > Simulate mining and combat: a live game run by StarDraft's simulation (experimental)
 #include "sdl_area_measure.inc"  // Terrain's Measure tools: the Measure card and the check
 #include "sdl_map_pick.inc"  // Select on the map: the card over the map while a trigger value is selected (core/map_pick.inc)

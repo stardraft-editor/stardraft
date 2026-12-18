@@ -4581,6 +4581,18 @@ constexpr UiText kRows[] = {
     {L"Attach", L"Anexar"},
     {L"Draw on the screenshot", L"Desenhar na captura"},
     {L"Could not take the screenshot", L"N\u00E3o foi poss\u00EDvel fazer a captura"},
+    {L"All that pass (%d)", L"Todos que passam (%d)"},
+    {L"%d used", L"%d usados"},
+    {L"New layout", L"Nova disposi\u00E7\u00E3o"},
+    {L"No doodad passes the filter", L"Nenhum doodad passa no filtro"},
+    {L"%d doodads in the selection", L"%d doodads na sele\u00E7\u00E3o"},
+    {L"%d doodads on the map", L"%d doodads no mapa"},
+    {L"Check a doodad to use", L"Marque um doodad para usar"},
+    {L"Decorate fills the selection", L"Decorar preenche a sele\u00E7\u00E3o"},
+    {L"Decorate fills the map", L"Decorar preenche o mapa"},
+    {L"Decorat&e selection\u2026", L"D&ecorar sele\u00E7\u00E3o\u2026"},
+    {L"Decorat&e map\u2026", L"D&ecorar mapa\u2026"},
+    {L"Decorate &map\u2026", L"Decorar &mapa\u2026"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

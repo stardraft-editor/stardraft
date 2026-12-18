@@ -4609,6 +4609,18 @@ constexpr UiText kRows[] = {
     {L"Attach", L"\uCCA8\uBD80"},
     {L"Draw on the screenshot", L"\uC2A4\uD06C\uB9B0\uC0F7\uC5D0 \uADF8\uB9AC\uAE30"},
     {L"Could not take the screenshot", L"\uC2A4\uD06C\uB9B0\uC0F7\uC744 \uCC0D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"All that pass (%d)", L"\uD1B5\uACFC\uD55C \uBAA8\uB4E0 \uC7A5\uC2DD\uBB3C (%d)"},
+    {L"%d used", L"%d\uAC1C \uC0AC\uC6A9"},
+    {L"New layout", L"\uC0C8 \uBC30\uCE58"},
+    {L"No doodad passes the filter", L"\uD544\uD130\uB97C \uD1B5\uACFC\uD55C \uC7A5\uC2DD\uBB3C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"%d doodads in the selection", L"\uC120\uD0DD \uC601\uC5ED\uC5D0 \uC7A5\uC2DD\uBB3C %d\uAC1C"},
+    {L"%d doodads on the map", L"\uB9F5\uC5D0 \uC7A5\uC2DD\uBB3C %d\uAC1C"},
+    {L"Check a doodad to use", L"\uC0AC\uC6A9\uD560 \uC7A5\uC2DD\uBB3C\uC744 \uC120\uD0DD\uD558\uC138\uC694"},
+    {L"Decorate fills the selection", L"\uC7A5\uC2DD\uD558\uAE30\uAC00 \uC120\uD0DD \uC601\uC5ED\uC744 \uCC44\uC6C1\uB2C8\uB2E4"},
+    {L"Decorate fills the map", L"\uC7A5\uC2DD\uD558\uAE30\uAC00 \uB9F5\uC744 \uCC44\uC6C1\uB2C8\uB2E4"},
+    {L"Decorat&e selection\u2026", L"\uC120\uD0DD \uC601\uC5ED \uC7A5\uC2DD(&E)\u2026"},
+    {L"Decorat&e map\u2026", L"\uB9F5 \uC7A5\uC2DD(&E)\u2026"},
+    {L"Decorate &map\u2026", L"\uB9F5 \uC7A5\uC2DD(&M)\u2026"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

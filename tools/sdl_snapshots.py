@@ -68,6 +68,10 @@ CASES += [
     # Scale 2 (a Retina display of macOS, or 200 % on Windows): the small text (the rail's labels, captions, table
     # headers) is two thirds of the UI text, as at scale 1.
     ("start-scale2", ["--scale", "2", "--size", "3200x2000"], ""),
+    # The recent maps as a grid of up to 4 rows ({recentgrid:<rows>}: a settings file with 12 of the game's maps as the
+    # recent maps and that many rows; 1: one row that pages sideways).
+    ("start-recent-grid", ["--settings", "{recentgrid:4}"], "data"),
+    ("start-recent-row", ["--settings", "{recentgrid:1}"], "data"),
     # A trackpad's scroll as macOS gives it (--wheel ...:precise:mac: in tenths of points, on any system): the start page
     # moves by its exact distance (3 tenths of 10 points: 30 px), not by notches; the momentum after the fingers lift
     # comes as more such events.
@@ -409,6 +413,9 @@ CASES += [
     # from its command: Enter presses Decorate, and the doodads show on the map.
     ("map-dialog-decorate", ["--dialog", "decorate"], "map"),
     ("map-decorate-options", ["--script", "{script:decorateOptions}"], "map"),
+    # The Decorate card over the map with its preview (OBJ-106); Esc takes the preview back.
+    ("map-decorate-card", ["--script", "{script:decorateCard}"], "map"),
+    ("map-decorate-cancel", ["--script", "{script:decorateCancel}"], "map"),
     ("map-revealers-place", ["--script", "{script:revealers}"], "map"),
     ("map-terrain-brush-sizes", ["--script", "{script:brushsizes}"], "map"),
     # Terrain is edited on the map only: off the map a Terrain tool's cursor is No, and a press there changes nothing
@@ -1613,6 +1620,22 @@ def check_isom_rules_new(output):
     return None if "New terrain Primary (Asphalt): template Structure (Asphalt), every rect NULL" in output else "New terrain did not make Primary (Asphalt) from the template"
 
 
+def check_decorate_cancel(output):
+    """The Decorate card: its preview placed doodads, and Esc took them back (the map has as many as when it opened)."""
+    opened = re.search(r"decorate: opened \(map has (\d+) doodads\)", output)
+    preview = re.search(r"decorate: preview ([1-9]\d*) \(map has (\d+) doodads\)", output)
+    closed = re.search(r"decorate: closed \(map has (\d+) doodads, (\d+) redo steps\)", output)
+    if not (opened and preview and closed):
+        return "no open, preview or close line"
+    if int(preview.group(2)) <= int(opened.group(1)):
+        return "the preview placed nothing"
+    if closed.group(1) != opened.group(1):
+        return f"Esc left {int(closed.group(1)) - int(opened.group(1))} doodads on the map"
+    if closed.group(2) != "0":
+        return "Esc left the preview as a redo step"
+    return None
+
+
 def check_screenshot_dialog(output):
     """The screenshot dialog after three strokes, Undo and Ctrl+Z: one stroke stays (about 1300 red pixels: a line of about
     220 pixels, 6 wide), and Undo is on."""
@@ -1783,7 +1806,18 @@ key Ctrl+Z
 drag 100,88-100,150
 """,
     "decorateOptions": """command edit.decorate.options
+wait 0
 key Enter
+""",
+    "decorateCard": """command edit.decorate.options
+wait 0
+wait 0
+""",
+    "decorateCancel": """command edit.decorate.options
+wait 0
+wait 0
+key Esc
+wait 0
 """,
     "revealersHidden": """command edit.revealers.place
 key Enter
@@ -5400,6 +5434,8 @@ def check_terrain_off_map(output):
 CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fog from" in o and "Fog of war: Player 3. Added fog to" in o
           else "Erase fog and Paint fog did not remove and add fog for Player 3",
           "map-revealers-place": lambda o: None if "command edit.revealers.place: ran (yes)" in o else "the place command did not run",
+          "map-decorate-card": lambda o: None if re.search(r"decorate: preview [1-9]\d* \(map has", o) else "no preview on the map",
+          "map-decorate-cancel": check_decorate_cancel,
           "map-decorate-options": lambda o: None if re.search(r"Placed [1-9]\d* doodads where they fit the terrain", o)
           else "Decorate from its options placed no doodads",
           "map-creep": lambda o: ("no creep tiles under the Hatchery" if not re.search(r"creep: a Hatchery placed .*; (\d+) creep tiles.* \(yes\)", o)
@@ -6763,6 +6799,12 @@ def main():
             path = os.path.join(a.out, f"leftwidth-{m.group(1)}-settings.json")
             write_once(path, write_text(path, json.dumps({"Layout/LeftWidth": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
+        def recentgrid(m):  # {recentgrid:<rows>}: 12 of the maps folder's maps as the recent maps, as cards in that many rows
+            path = os.path.join(a.out, f"recentgrid-{m.group(1)}-settings.json")
+            found = sorted(os.path.join(maps, f) for f in os.listdir(maps) if f.lower().endswith((".scm", ".scx")))[:12] if os.path.isdir(maps) else []
+            write_once(path, write_text(path, json.dumps({"RecentMaps": found, "Layout/RecentList": 0, "Layout/RecentRows": int(m.group(1))})))
+            return path.replace("{", "{{").replace("}", "}}")
+        args = [re.sub(r"\{recentgrid:(\d+)\}", recentgrid, x) for x in args]
         args = [re.sub(r"\{leftwidth:(\d+)\}", leftwidth, re.sub(r"\{script:(\w+)\}", script, x)).format(**paths) for x in args]
         # The mining controls write preferences. Never let a snapshot change the user's settings.
         if name.startswith("map-sim") and "--settings" not in args:

@@ -4581,6 +4581,18 @@ constexpr UiText kRows[] = {
     {L"Attach", L"\u9644\u52A0"},
     {L"Draw on the screenshot", L"\u5728\u622A\u56FE\u4E0A\u7ED8\u5236"},
     {L"Could not take the screenshot", L"\u65E0\u6CD5\u622A\u56FE"},
+    {L"All that pass (%d)", L"\u6240\u6709\u7B26\u5408\u7684 (%d)"},
+    {L"%d used", L"\u4F7F\u7528 %d \u4E2A"},
+    {L"New layout", L"\u65B0\u5E03\u5C40"},
+    {L"No doodad passes the filter", L"\u6CA1\u6709\u88C5\u9970\u7269\u901A\u8FC7\u7B5B\u9009"},
+    {L"%d doodads in the selection", L"\u9009\u533A\u4E2D\u6709 %d \u4E2A\u88C5\u9970\u7269"},
+    {L"%d doodads on the map", L"\u5730\u56FE\u4E0A\u6709 %d \u4E2A\u88C5\u9970\u7269"},
+    {L"Check a doodad to use", L"\u8BF7\u52FE\u9009\u8981\u4F7F\u7528\u7684\u88C5\u9970\u7269"},
+    {L"Decorate fills the selection", L"\u88C5\u9970\u5C06\u586B\u5145\u9009\u533A"},
+    {L"Decorate fills the map", L"\u88C5\u9970\u5C06\u586B\u5145\u6574\u4E2A\u5730\u56FE"},
+    {L"Decorat&e selection\u2026", L"\u88C5\u9970\u9009\u533A(&E)\u2026"},
+    {L"Decorat&e map\u2026", L"\u88C5\u9970\u5730\u56FE(&E)\u2026"},
+    {L"Decorate &map\u2026", L"\u88C5\u9970\u5730\u56FE(&M)\u2026"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

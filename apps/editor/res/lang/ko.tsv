@@ -4612,3 +4612,15 @@ Whole screen	전체 화면
 Attach	첨부
 Draw on the screenshot	스크린샷에 그리기
 Could not take the screenshot	스크린샷을 찍을 수 없습니다
+All that pass (%d)	통과한 모든 장식물 (%d)
+%d used	%d개 사용
+New layout	새 배치
+No doodad passes the filter	필터를 통과한 장식물이 없습니다
+%d doodads in the selection	선택 영역에 장식물 %d개
+%d doodads on the map	맵에 장식물 %d개
+Check a doodad to use	사용할 장식물을 선택하세요
+Decorate fills the selection	장식하기가 선택 영역을 채웁니다
+Decorate fills the map	장식하기가 맵을 채웁니다
+Decorat&e selection…	선택 영역 장식(&E)…
+Decorat&e map…	맵 장식(&E)…
+Decorate &map…	맵 장식(&M)…

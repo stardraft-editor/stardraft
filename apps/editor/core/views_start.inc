@@ -268,25 +268,36 @@ public:
             y += rowH;
         }
         const int galleryW = std::max(scale(140), std::min(cw, avail));
-        // List or Grid: the two buttons at the right of the heading (gDock.recentList, kept in the settings).
-        const int toggleB = rowH - scale(4), toggleW = items.empty() ? 0 : 2 * toggleB + scale(12);
+        // List, Row or Grid: the three buttons at the right of the heading (gDock.recentList and gDock.recentRows, kept
+        // in the settings). Row: one row of cards that pages sideways; Grid: up to 4 rows of them.
+        const int toggleB = rowH - scale(4), toggleW = items.empty() ? 0 : 3 * toggleB + scale(16);
         if (!items.empty()) {
             void saveDock();  // (dock_prefs.inc)
-            for (int k = 0; k < 2; ++k) {
-                const bool list = k == 0, on = gDock.recentList == list;
-                const int right = x1 + galleryW - (list ? toggleB + scale(4) : 0);
+            for (int k = 0; k < 3; ++k) {
+                const bool list = k == 0;
+                const int rows = k == 2 ? 4 : 1;
+                const bool on = list ? gDock.recentList : !gDock.recentList && (gDock.recentRows > 1) == (rows > 1);
+                const int right = x1 + galleryW - (2 - k) * (toggleB + scale(4));
                 const Rect button{right - toggleB, hdrTop, right, hdrBottom};
                 if (on || hot(button)) c.roundBox(button, on ? kCtlHot : kCtl, on ? kBorderHot : kBorder, float(scale(4)));
                 const int is = scale(16), cx = (button.left + button.right) / 2, cy = (button.top + button.bottom) / 2;
-                c.icon({cx - is / 2, cy - is / 2, cx + is / 2, cy + is / 2}, int(list ? UiIcon::AlignLeft : UiIcon::Grid), on ? kText : kDim, is);
-                surface_.add({button, nullptr, [this, list] {
-                                  if (gDock.recentList == list) return;
+                if (k == 1) {  // (one row of cards: three small boxes side by side)
+                    const int bw = scale(4), gap = scale(2), total = 3 * bw + 2 * gap, top = cy - scale(3);
+                    for (int b = 0; b < 3; ++b) {
+                        const int bx = cx - total / 2 + b * (bw + gap);
+                        c.fill({bx, top, bx + bw, top + scale(6)}, on ? kText : kDim);
+                    }
+                } else
+                    c.icon({cx - is / 2, cy - is / 2, cx + is / 2, cy + is / 2}, int(list ? UiIcon::AlignLeft : UiIcon::Grid), on ? kText : kDim, is);
+                surface_.add({button, nullptr, [this, list, rows] {
+                                  if (gDock.recentList == list && (list || gDock.recentRows == rows)) return;
                                   gDock.recentList = list, recentOffset_ = 0;
+                                  if (!list) gDock.recentRows = rows;
                                   saveDock();
                                   scrollTo(0);  // (the page's height changes: from its top again)
                                   invalidate();
                               },
-                              list ? L"List" : L"Grid", Cursor::Hand});
+                              list ? L"List" : rows > 1 ? L"Grid" : L"Row", Cursor::Hand});
             }
         }
         if (gDock.recentList) {
@@ -328,23 +339,26 @@ public:
             const int thumbW = (galleryW - (columns - 1) * galleryGap) / columns;
             // (the picture square, as wide as the card: most maps are square)
             const int imageH = thumbW - scale(8), tileH = imageH + scale(84);
-            recentVisible_ = columns;
+            const int page = columns * std::clamp(gDock.recentRows, 1, 4);  // (the cards that show at once)
+            recentColumns_ = columns;
+            recentVisible_ = page;
             recentTotal_ = int(items.size());
             if (recentFocus_ >= recentTotal_) recentFocus_ = -1;
-            recentOffset_ = std::clamp(recentOffset_, 0, std::max(0, recentTotal_ - columns));
+            recentOffset_ = page > columns ? std::clamp(recentOffset_ / page * page, 0, std::max(0, (recentTotal_ - 1) / page * page))  // (the grid: whole pages)
+                                           : std::clamp(recentOffset_, 0, std::max(0, recentTotal_ - page));  // (the grid pages a whole page at a time)
             recentActions_.clear(), recentCards_.clear();
             for (const auto& it : items) recentActions_.push_back([this, project = it.project, i = it.index] {
                 if (onOpenRecent) onOpenRecent(project, i);
             });
-            if (recentTotal_ > columns) {
+            if (recentTotal_ > page) {
                 const Rect prev{x1 + galleryW - toggleW - scale(64), hdrTop, x1 + galleryW - toggleW - scale(34), hdrBottom};
                 const Rect next{x1 + galleryW - toggleW - scale(30), hdrTop, x1 + galleryW - toggleW, hdrBottom};
                 c.text({prev.left - scale(120), prev.top, prev.left - scale(8), prev.bottom},
-                       std::to_wstring(recentOffset_ + 1) + L"\x2013" + std::to_wstring(std::min(recentOffset_ + columns, recentTotal_)) +
+                       std::to_wstring(recentOffset_ + 1) + L"\x2013" + std::to_wstring(std::min(recentOffset_ + page, recentTotal_)) +
                        L" / " + std::to_wstring(recentTotal_), kDim, kMiddle | kRight);
                 for (int direction : {-1, 1}) {
                     const Rect button = direction < 0 ? prev : next;
-                    const bool enabled = direction < 0 ? recentOffset_ > 0 : recentOffset_ + columns < recentTotal_;
+                    const bool enabled = direction < 0 ? recentOffset_ > 0 : recentOffset_ + page < recentTotal_;
                     c.roundBox(button, hot(button) && enabled ? kCtlHot : kCtl, kBorder, float(scale(4)));
                     c.text(button, direction < 0 ? L"\x2039" : L"\x203A", enabled ? kText : kFaint, kMiddle | kCenter);
                     if (enabled) surface_.add({button, nullptr, [this, direction] { shiftRecent(direction * recentVisible_); },
@@ -352,12 +366,15 @@ public:
                 }
             }
             y += scale(10);
-            recentBounds_ = {x1, y, x1 + galleryW, y + tileH};
+            const int shown = std::min(page, recentTotal_ - recentOffset_), lines = std::max(1, (shown + columns - 1) / columns);
+            const int gridH = lines * tileH + (lines - 1) * galleryGap;
+            recentBounds_ = {x1, y, x1 + galleryW, y + gridH};
             size_t row = 0;
-            for (int slot = 0; slot < columns && recentOffset_ + slot < recentTotal_; ++slot) {
+            for (int slot = 0; slot < page && recentOffset_ + slot < recentTotal_; ++slot) {
                 const int position = recentOffset_ + slot;
                 const Recent& it = items[size_t(position)];
-                const Rect r{x1 + slot * (thumbW + galleryGap), y, x1 + slot * (thumbW + galleryGap) + thumbW, y + tileH};
+                const int col = slot % columns, top = y + slot / columns * (tileH + galleryGap);
+                const Rect r{x1 + col * (thumbW + galleryGap), top, x1 + col * (thumbW + galleryGap) + thumbW, top + tileH};
                 const bool over = hot(r), focused = recentFocus_ == position && hasFocus();
                 c.roundBox(r, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder, float(scale(6)));
                 surface_.add({r, nullptr, recentActions_[size_t(position)], fs::path(it.path).make_preferred().wstring(), Cursor::Hand});
@@ -394,7 +411,7 @@ public:
                        it.date.empty() ? kWarn : kDim, kMiddle | kEllipsis);
             }
             for (size_t k = row; k < removes_.size(); ++k) removes_[k]->setVisible(false);
-            if (!items.empty()) y += tileH;
+            if (!items.empty()) y += gridH;
         }
 
         // Open: a project or a map that is not in the list.
@@ -504,6 +521,13 @@ public:
             }
             focus(); invalidate(); return true;
         }
+        // The grid of several rows: Down and Up move a row of cards (Up from the top row leaves the cards).
+        if (!gDock.recentList && recentVisible_ > recentColumns_ && recentFocus_ >= 0 && (e.key == draw::Key::Down || e.key == draw::Key::Up)) {
+            const int to = recentFocus_ + (e.key == draw::Key::Up ? -recentColumns_ : recentColumns_);
+            if (to < recentOffset_ && e.key == draw::Key::Up) recentFocus_ = -1;
+            else if (to < recentTotal_) recentFocus_ = to, recentOffset_ = recentFocus_ / recentVisible_ * recentVisible_;
+            invalidate(); return true;
+        }
         if (e.key == draw::Key::Down && recentTotal_) {
             recentFocus_ = recentOffset_;
             focus(); invalidate(); return true;
@@ -512,8 +536,9 @@ public:
             if (e.key == draw::Key::Up || e.key == draw::Key::Escape || e.key == draw::Key::Tab) { recentFocus_ = -1; invalidate(); }
             else if (e.key == draw::Key::Left || e.key == draw::Key::Right) {
                 recentFocus_ = std::clamp(recentFocus_ + (e.key == draw::Key::Left ? -1 : 1), 0, recentTotal_ - 1);
-                if (recentFocus_ < recentOffset_) recentOffset_ = recentFocus_;
-                if (recentFocus_ >= recentOffset_ + recentVisible_) recentOffset_ = recentFocus_ - recentVisible_ + 1;
+                if (recentVisible_ > recentColumns_) recentOffset_ = recentFocus_ / recentVisible_ * recentVisible_;  // (the grid: its page)
+                else if (recentFocus_ < recentOffset_) recentOffset_ = recentFocus_;
+                else if (recentFocus_ >= recentOffset_ + recentVisible_) recentOffset_ = recentFocus_ - recentVisible_ + 1;
                 invalidate(); return true;
             } else if (e.key == draw::Key::Enter || e.key == draw::Key::Space) {
                 if (size_t(recentFocus_) < recentActions_.size()) recentActions_[size_t(recentFocus_)]();
@@ -634,10 +659,14 @@ private:
     };
     std::vector<RecentCard> recentCards_;  // (the cards shown: their right-click menu)
     void shiftRecent(int delta) {
-        recentOffset_ = std::clamp(recentOffset_ + delta, 0, std::max(0, recentTotal_ - recentVisible_));
+        // (the grid of several rows: up to its last page's start; one row: up to the last cards)
+        const int last = recentVisible_ > recentColumns_ ? std::max(0, (recentTotal_ - 1) / recentVisible_ * recentVisible_)
+                                                         : std::max(0, recentTotal_ - recentVisible_);
+        recentOffset_ = std::clamp(recentOffset_ + delta, 0, last);
         recentFocus_ = -1;
         invalidate();
     }
+    int recentColumns_ = 1;  // the cards in a row at the last paint
     int card_ = 0;
     // The cards the keys reach: Cosmonarchy map (first, when it shows), then the two projects.
     int firstCard() const { return modReady ? 3 : 0; }

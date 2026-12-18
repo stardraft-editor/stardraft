@@ -106,6 +106,7 @@ void loadDock() {
     number(L"Volume", gDock.volume, 0, 100);
     get(L"ScriptPreview", gDock.scriptPreview);
     get(L"RecentList", gDock.recentList);
+    number(L"RecentRows", gDock.recentRows, 1, 4);
     number(L"LogHeight", gDock.logH, 36, 1200);  // (the bar and 12 pixels of lines: views_log.inc's kLogMinH)
     number(L"GridWidth", gDock.gridW, 1, 8192), number(L"GridHeight", gDock.gridH, 1, 8192);
     number(L"GridX", gDock.gridX, 0, 8191), number(L"GridY", gDock.gridY, 0, 8191);
@@ -141,6 +142,7 @@ void saveDock() {
     put(L"TriggerCodeWidth", gDock.triggerCodeW);
     put(L"ScriptPreview", gDock.scriptPreview);
     put(L"RecentList", gDock.recentList);
+    put(L"RecentRows", gDock.recentRows);
     put(L"TriggerZoom", gDock.triggerZoom);
     put(L"UnitWinX", gDock.unitWinX), put(L"UnitWinY", gDock.unitWinY), put(L"UnitWinW", gDock.unitWinW), put(L"UnitWinH", gDock.unitWinH);
     for (int m = 0; m < kModeCount; ++m) floatPaletteSave(prefs::store(), Mode(m), gFloatPal[m]);

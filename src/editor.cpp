@@ -1058,6 +1058,14 @@ void Editor::undo(size_t steps) {
     modified_ = state_ != savedState_;
 }
 
+void Editor::undoWithoutRedo() {
+    if (undo_.empty() || inStroke_) return;
+    std::deque<Snapshot> keep = std::move(lastRedo_);  // (the redo steps that the step's pushUndo put aside)
+    lastRedo_.clear();
+    undo(1);
+    redo_ = std::move(keep);
+}
+
 void Editor::undoOne() {
     lastRedo_.clear();
     redo_.push_back(snapshot(chk_, redo_));

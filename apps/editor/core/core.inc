@@ -130,7 +130,7 @@
 #include "views_location_props.inc"
 #include "views_symmetry_copies.inc"
 #include "views_revealers_dialog.inc"  // Tools > Place map revealers: the players' dialog (Discord feedback #125)
-#include "views_decorate_dialog.inc"   // Tools > Decorate terrain > Options: the doodad filter and the placement (roadmap R37)
+#include "views_decorate.inc"   // the Decorate card's content: the doodad filter, the doodads, the placement (roadmap R37)
 #include "views_text_prompt.inc"
 #include "views_number_prompt.inc"  // the number form: numbers with their ranges and units, OK and Cancel (shellAskNumbers)
 #include "views_map_menu.inc"

@@ -4584,3 +4584,15 @@ Whole screen	整个屏幕
 Attach	附加
 Draw on the screenshot	在截图上绘制
 Could not take the screenshot	无法截图
+All that pass (%d)	所有符合的 (%d)
+%d used	使用 %d 个
+New layout	新布局
+No doodad passes the filter	没有装饰物通过筛选
+%d doodads in the selection	选区中有 %d 个装饰物
+%d doodads on the map	地图上有 %d 个装饰物
+Check a doodad to use	请勾选要使用的装饰物
+Decorate fills the selection	装饰将填充选区
+Decorate fills the map	装饰将填充整个地图
+Decorat&e selection…	装饰选区(&E)…
+Decorat&e map…	装饰地图(&E)…
+Decorate &map…	装饰地图(&M)…

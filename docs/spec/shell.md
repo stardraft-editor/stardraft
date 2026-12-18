@@ -279,8 +279,10 @@ SHL-67: "Recent" is one list of the recent projects and maps, sorted by the file
 is not there shows "Not found" in the warning color and sorts last. The dates are read when the lists change and at most
 each 5 s.
 
-SHL-68: The list has two views, List and Grid, with the choice kept in the settings. The grid shows a picture of each map
-(made on a worker thread, kept on disk) or its icon. A row's tooltip gives its path.
+SHL-68: The list has three views, List, Row and Grid, with the choice kept in the settings. Row and Grid show a card with a
+picture of each map (made on a worker thread, kept on disk) or its icon. Row is one row of cards that pages sideways (the
+arrows, Left and Right); Grid is up to 4 rows of them and pages a whole page at a time (Up and Down move a row of
+cards). A row's tooltip gives its path.
 
 SHL-69: A click on a recent row opens it. Its right-click menu has Open, Show in folder and Remove from list. A remove
 button shows on the row under the mouse, and always on a row that is not found.
@@ -671,7 +673,8 @@ Other files of this area:
   `platform_test` (the self-update parts), `tools/ui_text_lint.py`, `tools/ui_lang_gen.py` (CI checks that its output is
   committed), `tools/help_build.py`.
 - Snapshot cases (`tools/sdl_snapshots.py`): `start`, `start-noinstall`, `start-noinstall-nodata`,
-  `start-noinstall-pick`, `start-noinstall-keys`, `start-scale2`, `start-trackpad-scroll`, `start-menubar`,
+  `start-noinstall-pick`, `start-noinstall-keys`, `start-scale2`, `start-recent-grid`, `start-recent-row`,
+  `start-trackpad-scroll`, `start-menubar`,
   `cmbw-start-card`, `map-start-over-map`, `newpage-classic`, `newpage-eud`, `newpage-create`, `newpage-noback`,
   `project-newpage-esc`, `project-newpage-locked`, `dialog-options`, `dialog-options-light`,
   `dialog-options-tab-<name>`, `map-options-cycle`, `map-options-ctrltab`, `dialog-about`, `dialog-tip`,

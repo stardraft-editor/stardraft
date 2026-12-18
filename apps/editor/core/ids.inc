@@ -113,7 +113,7 @@ enum : int {
     ID_VIEW_MAPONLY = 1185,  // View > Map only: the map in the whole window, nothing else (Esc ends it: sdl_main_view.inc)
     ID_LAYER = 990,         // + View > Map content: 0 terrain, 1 doodads, 2 sprites, 3 units, 4 pathing; 5, 6 pathing shows the regions, the connected areas
     ID_DECORATE = 1040,  // + Edit > Decorate terrain: 0 a few, 1 some, 2 many doodads (roadmap R37)
-    ID_DECORATE_OPTIONS = 1043,  // Tools > Decorate terrain > Options (core/views_decorate_dialog.inc)
+    ID_DECORATE_OPTIONS = 1043,  // Tools > Decorate terrain > Options: the Decorate card (sdl_decorate_card.inc)
     ID_LAYER_CREEP = 989,  // View > Map content > Creep (the start creep of the map's Zerg buildings: core/creep_layer.inc)
     ID_LAYER_PROTECTED = 1048,  // View > Map content > Protected terrain (the tiles no terrain edit changes: core/protected_layer.inc)
     ID_LAYER_REVEALERS = 988,  // View > Map content > Map revealers (the map's Map Revealer units: drawn and picked, or not)
@@ -208,6 +208,7 @@ struct Dock {
     int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
     bool scriptPreview = false;                        // the Project page's preview of the selected script is shown
     bool recentList = false;                           // the Start page lists the recent maps and projects as rows (else a grid of cards)
+    int recentRows = 1;                                // the cards' rows: 1, one row that pages sideways; 4, a full grid of up to 4 rows
     int triggerZoom = 100;                             // the trigger pane's size, percent (Ctrl+mouse wheel)
     int unitWinX = 0, unitWinY = 0, unitWinW = 0, unitWinH = 0;  // the Unit properties window: its place (screen points) and size (pixels); W 0: none kept
     int volume = 100;                                  // every sound StarDraft plays, percent (Program options, an SFX entry)
