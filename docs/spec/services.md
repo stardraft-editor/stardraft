@@ -199,15 +199,17 @@ last stroke. Attach puts the picture with its strokes in the feedback dialog, an
 shows a small copy of it (a click draws on it again), Take again and Remove.
 
 SVC-111: Send writes the picture as a PNG with the feedback file's name next to it, made smaller until it is at most 3 MB.
-Before the issue is made, the PNG goes to `https://shots.stardraft.app` with the issues token. The answer's address goes in
-the feedback file's text as `![Screenshot](<address>)` above the `---` line, and the PNG is deleted. A picture that could
+Before the issue is made, the PNG goes to `https://shots.stardraft.app` with the issues token. The picture's name (the last part of the
+answer's address, without `.png`) goes in the feedback file's text as `Screenshot: <name>` above the `---` line, and the PNG is deleted. A picture that could
 not go now (no answer, a server error, too many uploads) keeps the feedback waiting (SVC-44), and it goes at the next start.
 A picture that the host refuses (another 4xx answer) is deleted, and the feedback goes without it. The PNG is written on
 the thread that sends, and a thread that sends a feedback file is the only one that sends it.
 
 SVC-112: The screenshot host (`tools/feedback-shots`) takes only a PNG (its signature) of at most 3 MB with a token whose
 SHA-256 is its secret `TOKEN_SHA256`. It does not keep the token. Each picture gets a name of 128 random bits, is served as
-`image/png` with a cache time of one year, and is deleted after 30 days (the bucket's lifecycle rule; the screenshot dialog says so, with that anyone with the link can see it). All the pictures together stay under 8 GB: each hour
+`image/png` only to a request with the read key (whose SHA-256 is its secret `READ_SHA256`; without it the answer is 404,
+as for a name that does not exist), with no cache, and is deleted after 30 days (the bucket's lifecycle rule). The
+screenshot dialog says that only the StarDraft team can see the picture and that it is deleted after 30 days. All the pictures together stay under 8 GB: each hour
 the oldest are deleted while they are more. It has no list of the
 pictures. The program sends the issues token only to `api.github.com` and `shots.stardraft.app` (`httpTokenHost`).
 

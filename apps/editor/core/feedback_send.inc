@@ -150,7 +150,10 @@ bool sendFeedbackClaimed(const std::filesystem::path& file) {
         const ShotUpload up = feedbackUploadShot(png, url);
         if (up == ShotUpload::Later) return false;
         if (up == ShotUpload::Uploaded) {
-            const std::string line = "![Screenshot](" + url + ")\n\n";
+            // (only the picture's name: the team opens it with the read key, SVC-112; nobody else can see it)
+            std::string name = url.substr(url.rfind('/') + 1);
+            if (name.size() > 4 && name.compare(name.size() - 4, 4, ".png") == 0) name.resize(name.size() - 4);
+            const std::string line = "Screenshot: " + name + "\n\n";
             const size_t info = body.rfind("\n---\nOn: ");
             if (info == std::string::npos) body += "\n" + line;
             else body.insert(info + 1, line);

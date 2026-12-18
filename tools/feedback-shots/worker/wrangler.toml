@@ -25,6 +25,8 @@ simple = { limit = 10, period = 60 }
 
 # The secret TOKEN_SHA256 (not in this file): the SHA-256 of the issues token, as 64 lowercase hex digits.
 #   npx wrangler secret put TOKEN_SHA256
+# The secret READ_SHA256: the SHA-256 of the read key (only the team has the key; a picture is served only with it).
+#   npx wrangler secret put READ_SHA256
 
 [observability]
 enabled = false  # (no request logs: no addresses or picture names are kept)

@@ -145,8 +145,8 @@ public:
         if (shownW_ != box_.width() || shownH_ != box_.height()) rebuild();
         c.bitmap(shown_, {0, 0, shown_.width(), shown_.height()}, box_, true);
         c.frame({box_.left - 1, box_.top - 1, box_.right + 1, box_.bottom + 1}, kBorder);
-        // (the upload's terms: the picture is public by its link and the host deletes it after 30 days, SVC-112)
-        c.text({0, height() - noteH(), width(), height()}, tr(L"Anyone with the link can see the picture. It is deleted after 30 days."), kDim, draw::kMiddle | draw::kEllipsis);
+        // (the upload's terms: only the team can open the picture and the host deletes it after 30 days, SVC-112)
+        c.text({0, height() - noteH(), width(), height()}, tr(L"Only the StarDraft team can see the picture. It is deleted after 30 days."), kDim, draw::kMiddle | draw::kEllipsis);
     }
     static int noteH() { return scale(26); }  // (the line under the picture)
     bool mouse(const draw::MouseEvent& e) override {

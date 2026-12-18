@@ -1,5 +1,6 @@
 // The screenshots of Report feedback (README.md). POST / with a PNG and the issues token stores it under a random
-// name and answers {"url": "https://shots.stardraft.app/<name>.png"}; GET /<name>.png serves it. There is no list.
+// name and answers {"url": "https://shots.stardraft.app/<name>.png"}; GET /<name>.png serves it, only with the read key
+// (canRead). There is no list.
 // The worker keeps no token: it compares the SHA-256 of the request's token with the secret TOKEN_SHA256.
 
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -49,14 +50,23 @@ async function upload(request, env, url) {
   return Response.json({ url: `https://${url.host}/${name}.png` }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
 
+// Who may see a picture: only a request with the read key (its SHA-256 is the secret READ_SHA256). The issue has only
+// the picture's name; without the key the answer is the same as for a name that does not exist.
+async function canRead(request, env) {
+  const m = /^Bearer (\S+)$/.exec(request.headers.get("Authorization") || "");
+  const want = (env.READ_SHA256 || "").trim().toLowerCase();
+  return !!m && want.length === 64 && sameText(await sha256Hex(m[1]), want);
+}
+
 async function serve(request, env, name) {
+  if (!(await canRead(request, env))) return text(404, "Not found");
   const object = await env.SHOTS.get(name + ".png");
   if (!object) return text(404, "Not found");
   return new Response(request.method === "HEAD" ? null : object.body, {
     headers: {
       "Content-Type": "image/png",
       "Content-Length": String(object.size),
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'",
     },

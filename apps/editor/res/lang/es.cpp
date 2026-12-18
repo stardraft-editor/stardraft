@@ -4576,7 +4576,7 @@ constexpr UiText kRows[] = {
     {L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)", L"Ning\u00FAn decorado pasa los filtros de Decorar (Herramientas > Decorar terreno > Opciones)"},
     {L"Add screenshot", L"A\u00F1adir captura"},
     {L"Take again", L"Capturar de nuevo"},
-    {L"Anyone with the link can see the picture. It is deleted after 30 days.", L"Cualquiera con el enlace puede ver la imagen. Se elimina a los 30 d\u00EDas."},
+    {L"Only the StarDraft team can see the picture. It is deleted after 30 days.", L"Solo el equipo de StarDraft puede ver la imagen. Se elimina a los 30 d\u00EDas."},
     {L"Whole screen", L"Pantalla completa"},
     {L"Attach", L"Adjuntar"},
     {L"Draw on the screenshot", L"Dibujar en la captura"},
