@@ -247,6 +247,9 @@ Quick search | Overlays. Each has a tooltip with its key. An icon is gray when i
 
 SHL-58: The modes' control (Terrain, Units, Doodads, Sprites, Locations) is in the top bar only in the Map workspace.
 The turn and mirror buttons show after it only while something is on the cursor to place, and when there is room.
+It is as wide as the room before the bar's right end (Invite, Update, Report feedback) and Build: each mode with its
+name, else each mode as its icon only, else one button with the mode in use and an arrow that opens a menu of the modes.
+Invite does not show where it would cover that button (File > Collaborative editing has it).
 
 SHL-59: In a project, Build (icon and name) follows the modes after a divider. While a build runs it says "Building" and
 is gray.

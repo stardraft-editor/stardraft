@@ -1429,6 +1429,12 @@ void tilesSync() {
     floatPalettesTiles();
 }
 
+// The modes' control in its place again (the top bar found another room for it: core/views_topbar.inc).
+void topBarModesPlace() {
+    if (!topBarModesShown()) return;
+    const RECT r = gRoot->modeBarRect();
+    gRoot->modes.setFrame({int(r.left), int(r.top), int(r.right), int(r.bottom)});
+}
 // The modes' control shows in the top tool bar (Build goes after it then: core/views_topbar.inc).
 bool topBarModesShown() { return gRoot && gRoot->modes.shown(); }
 // Tab between the top bar's parts and the modes in it (core/views_topbar.inc, core/views_modebar.inc).

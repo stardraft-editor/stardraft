@@ -137,6 +137,8 @@ CASES += [("map-ws-" + w, ["--workspace", w], "map") for w in WORKSPACES]
 CASES += [("map-mode-" + m, ["--mode", m], "map") for m in MODES]
 CASES += [
     ("map-terrain-rect", ["--rect"], "map"),
+    # A narrow window at 300 %: the modes are one button; a click opens the menu of the modes under it (SHL-58).
+    ("map-topbar-narrow", ["--scale", "3", "--size", "2000x1100", "--click", "1480,234"], "map"),
     # The terrain brush with a top and bottom mirror (the mirror row's second button; feedback #134): two strokes, each
     # with its copy, and the mirror's axis across the map.
     # Several locations (feedback #135): two made by a drag, both picked (a click, then Shift+click) and moved together by
@@ -5136,12 +5138,12 @@ def check_stack_menu(output):
 
 
 def check_players_askosi(output):
-    """In a Cosmonarchy map the race list is the game's races 0-7, then Askosi; up to the top (Zerg, whatever race the
+    """In a Cosmonarchy map the race list is the game's races 0-7, then Askosi and Bloodsummon; up to the top (Zerg, whatever race the
     map gives player 1), eight steps down and Enter make player 1 Askosi (69)."""
     m = re.search(r"^players: races=([\d,]+) list=(.*)$", output, re.M)
     if not m:
         return "no players line"
-    if m.group(2).strip() != "Zerg,Terran,Protoss,Independent,Neutral,User select,Random,Inactive,Askosi":
+    if m.group(2).strip() != "Zerg,Terran,Protoss,Independent,Neutral,User select,Random,Inactive,Askosi,Bloodsummon":
         return f"the race list is {m.group(2)}"
     if m.group(1).split(",")[0] != "69":
         return f"player 1's race is {m.group(1).split(',')[0]}, not Askosi (69)"

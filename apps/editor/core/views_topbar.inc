@@ -44,12 +44,28 @@ int topBarIconsWidth() {
     const int b = scale(32), gap = scale(2), group = scale(14);
     return scale(8) + int(std::size(kTopItems)) * (b + gap) + 5 * group;
 }
+// The bar's right end at its last paint (the bar's coordinates): where Invite, Update and Report feedback start, and
+// the width of Build and Debug mode (a project), which go after the modes. 0: not painted yet.
+int gTopBarRightEnd = 0, gTopBarBuildW = 0;
+// The narrowest a mode's segment gets with its icon only; narrower, the modes are one button with a menu.
+inline int topBarModeMinW() { return scale(44); }
 // Where the modes' control is in the bar (the bar's coordinates): after the icons; Build goes after it,
-// past a divider.
+// past a divider. As wide as the room left before the right end: a segment of each mode at most 112 px (their
+// names), then only their icons, then one button for the mode in use that opens a menu of the modes.
 RECT topBarModesRect() {
-    const int bw = scale(112), bh = scale(stardraft::kit::kButtonH), by = (topBarHeight() - bh) / 2;
+    const int bh = scale(stardraft::kit::kButtonH), by = (topBarHeight() - bh) / 2;
     const int bx = topBarIconsWidth() + scale(10);
-    return {bx, by, bx + kModeCount * bw, by + bh};
+    int width = kModeCount * scale(112);
+    if (gTopBarRightEnd > 0) {
+        const int room = gTopBarRightEnd - bx - gTopBarBuildW - scale(16);
+        if (room < width) width = room >= kModeCount * topBarModeMinW() ? room : std::max(scale(64), std::min(room, scale(160)));
+    }
+    return {bx, by, bx + width, by + bh};
+}
+// The modes are one button with a menu (no room for a segment each).
+bool topBarModesCollapsed() {
+    const RECT r = topBarModesRect();
+    return r.right - r.left < kModeCount * topBarModeMinW();
 }
 
 // The bar as a view: its click areas (the icons, Build, Debug, Report feedback) are its surface's hits, which its mouse,
@@ -101,7 +117,8 @@ struct TopBarView final : stardraft::draw::View {
             if (releases::available()) used += scale(8) + scale(50) + c.measure(topBarUpdateLabel());
             if (activeProject()) used += scale(30) + scale(48) + c.measure(gBuilding ? L"Building" : L"Build") + scale(6) + int(topBarModesRect().bottom - topBarModesRect().top);
             c.setFont(of);
-            return w - used;
+            // (and not past the modes' room: Invite too)
+            return gTopBarRightEnd > 0 ? std::min(w - used, gTopBarRightEnd - gTopBarBuildW - scale(16)) : w - used;
         }();
         const int turnsWidth = scale(10) + 4 * (int(topBarModesRect().bottom - topBarModesRect().top) + scale(3));
         if (topBarModesShown() && cursorTurnable(appState()) != 0 && afterModes + turnsWidth <= turnsRoom) {
@@ -131,6 +148,7 @@ struct TopBarView final : stardraft::draw::View {
         }
         // The right end: Build (a project; its icon and name), then Report feedback in the corner.
         int usedRight = (topBarModesShown() ? afterModes : topBarIconsWidth()) + scale(8);  // (the session's circles stay right of it)
+        int buildW = 0;  // Build and Debug mode with their gaps (the modes leave room for them)
         if (activeProject()) {
             const std::wstring text = gBuilding ? L"Building" : L"Build";
             const Font of2 = c.setFont(ui);
@@ -155,6 +173,7 @@ struct TopBarView final : stardraft::draw::View {
             const int side = int(bb.bottom - bb.top);
             const RECT dr{bb.right + scale(6), bb.top, bb.right + scale(6) + side, bb.bottom};
             usedRight = int(dr.right) + scale(8);
+            buildW = int(dr.right) - divX + scale(10);
             // A toggle button: on, selected (the accent fill and line); off, a plain button.
             const bool dhot = surface.hot(dr);
             kitpaint::drawBox(c, dr, on ? kSel : dhot ? kCtlHot : kCtl, on ? kAccentLine : dhot ? kBorderHot : kBorder);
@@ -180,6 +199,7 @@ struct TopBarView final : stardraft::draw::View {
         const std::wstring fbText = L"Report feedback";
         const int fbw = b + c.measure(fbText) + scale(12);
         const RECT fb{rx - fbw, y, rx, y + b};
+        int rightEnd = int(fb.left);  // where the right end's parts start (the modes end before it)
         const bool fhot = surface.hot(fb);
         if (fhot) kitpaint::drawBox(c, fb, kCtlHot, draw::kNone);
         c.icon({fb.left + scale(4), y, fb.left + scale(4) + b - scale(8), y + b}, int(UiIcon::Feedback), fhot ? kFeedback : kDim, scale(16));  // quiet; its color under the mouse
@@ -203,6 +223,7 @@ struct TopBarView final : stardraft::draw::View {
             c.setFont(ofu);
             surface.add({ub, nullptr, [] { command(ID_UPDATE_NOTES); }, topBarUpdateTip(*up), draw::Cursor::Hand});
             updateRc = ub;
+            rightEnd = int(ub.left);
             std::swap(surface.hits[surface.hits.size() - 2], surface.hits.back());  // (Tab: Update, then Report feedback)
         }
         // Invite (File > Collaborative editing): before Update and Report feedback. In a session: its state, green while
@@ -213,7 +234,16 @@ struct TopBarView final : stardraft::draw::View {
         bool live = false;
         const size_t collabAt = surface.hits.size();
         const std::wstring state = kCollab ? collabStatusText(live) : std::wstring();
-        if ((collabUi() || !state.empty()) && (!kCollab || collabShownHere())) {
+        // (Not where it would cover the modes at their narrowest: File > Collaborative editing has it too.)
+        const bool inviteFits = [&] {
+            const std::wstring label = state.empty() ? std::wstring(tr(L"Invite")) : live ? state : std::wstring(tr(L"Session"));
+            const Font of = c.setFont(ui);
+            const int iw = scale(10) + scale(16) + scale(8) + c.measure(label) + scale(12);
+            c.setFont(of);
+            const int ir = (updateRc.right > updateRc.left ? updateRc.left : fb.left) - scale(8);
+            return !topBarModesShown() || ir - iw >= topBarIconsWidth() + scale(10) + scale(64) + buildW + scale(16) || !state.empty();
+        }();
+        if ((collabUi() || !state.empty()) && (!kCollab || collabShownHere()) && inviteFits) {
             std::vector<CollabAvatar> collabAvatars();
             void collabFollowToggle(uint32_t id);
             const std::wstring label = state.empty() ? std::wstring(tr(L"Invite")) : live ? state : std::wstring(tr(L"Session"));
@@ -222,6 +252,7 @@ struct TopBarView final : stardraft::draw::View {
             const int iw = scale(10) + scale(16) + scale(8) + c.measure(label) + scale(12);
             const int ir = (updateRc.right > updateRc.left ? updateRc.left : fb.left) - scale(8);
             const RECT ib{ir - iw, iy, ir, iy + bh};
+            rightEnd = int(ib.left);
             const bool on = commandEnabled(ID_COLLAB_SHARE), ihot = on && surface.hot(ib);
             kitpaint::drawBox(c, ib, live ? kGoodFill : ihot ? kCtlHot : kCtl, live ? kGoodLine : kBorder);
             c.icon({ib.left + scale(10), ib.top, ib.left + scale(10) + scale(16), ib.bottom}, int(UiIcon::Units), live ? kGood : on ? kText : kFaint, scale(16));
@@ -271,6 +302,12 @@ struct TopBarView final : stardraft::draw::View {
             std::rotate(surface.hits.begin() + std::ptrdiff_t(rightAt), surface.hits.begin() + std::ptrdiff_t(collabAt), surface.hits.end());
         c.fill({0, h - 1, w, h}, kBorder);  // the line under the bar
         surface.paintFocus(c, *this);
+        // The modes fit in the room between the icons and the right end: lay them out again when it changed.
+        if (rightEnd != gTopBarRightEnd || buildW != gTopBarBuildW) {
+            gTopBarRightEnd = rightEnd, gTopBarBuildW = buildW;
+            void topBarModesPlace();
+            topBarModesPlace();  // (its frame only, now: the modes' view paints after the bar, in its new place)
+        }
     }
     bool mouse(const stardraft::draw::MouseEvent& e) override {
         // The bar has the focus while the part runs (a press); the release gives it to the map view.
