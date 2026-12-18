@@ -360,6 +360,66 @@ struct Download {
     std::chrono::steady_clock::time_point posted{};  // (its thread: the last progress it posted)
 };
 
+// A map's download (the import window's and the start page's search box's): on the calling thread (a worker's), into
+// `folder` as `name` (never over a file). `known`: the map's information when the caller has it. `progress` runs on
+// this thread at most each 100 ms; `finish` once, with the map's path or an error.
+inline void fetchMap(const std::shared_ptr<Download>& job, const Row& row, const std::optional<Info>& known, const fs::path& folder,
+                     const std::wstring& name, const std::function<void(fs::path, std::wstring)>& finish, const std::function<void()>& progress) {
+        Info info;
+        if (known) {
+            info = *known;
+        } else {
+            const Reply r = get(site() + "/api/uiv2/map_info/" + row.id, "application/json");
+            if (job->cancel) return finish({}, tr(L"Download canceled."));
+            if (!r.ok) return finish({}, errorText(r.status));
+            if (!parseInfo(r.body, info)) return finish({}, tr(L"scmscx.com sent an answer that StarDraft cannot read."));
+            if (info.mpqSize > 0) job->total = uint64_t(info.mpqSize);
+        }
+        if (info.mpqHash.empty()) return finish({}, tr(L"scmscx.com does not have this map file ready. Try again later."));
+        std::error_code ec;
+        fs::create_directories(folder, ec);
+        if (!fs::is_directory(folder, ec)) return finish({}, tr(L"Cannot write the map into ") + folder.wstring());
+        // The part that comes goes into the temporary folder (a download that the end of the program stops leaves
+        // nothing in Downloads), then to its place.
+        const fs::path temp = fs::temp_directory_path(ec);
+        const fs::path part = freePath(ec ? folder : temp, L"stardraft-scmscx-" + std::to_wstring(std::random_device{}()) + L".part");
+        stardraft::platform::HttpRequest q;
+        q.url = site() + "/api/maps/" + urlPart(info.mpqHash);
+        q.accept = "application/octet-stream", q.userAgent = userAgent(), q.keepAlive = true;
+        const uint64_t expected = uint64_t(info.mpqSize);
+        q.progress = [job, expected, &progress](uint64_t done, uint64_t total) {
+            job->done = done;
+            job->total = total > 0 ? total : expected;
+            const auto now = std::chrono::steady_clock::now();
+            if (now - job->posted > std::chrono::milliseconds(100)) {
+                job->posted = now;
+                if (progress) progress();
+            }
+            return !job->cancel;
+        };
+        const stardraft::platform::HttpReply r = stardraft::platform::httpRequest(q, nullptr, &part);
+        auto drop = [&part] {
+            std::error_code e2;
+            fs::remove(part, e2);
+        };
+        if (job->cancel) return drop(), finish({}, tr(L"Download canceled."));
+        if (r.status != 200 || !r.complete) {
+            drop();
+            return finish({}, r.status == 200 || r.status == 0 ? (r.status == 0 ? errorText(0) : tr(L"The download stopped before the end. Try again."))
+                                                               : errorText(r.status));
+        }
+        if (!looksLikeMap(part)) return drop(), finish({}, tr(L"The file from scmscx.com is not a StarCraft map."));
+        const fs::path target = freePath(folder, name);
+        fs::rename(part, target, ec);
+        if (ec) {  // (another drive: a copy; never over a file)
+            ec.clear();
+            fs::copy_file(part, target, fs::copy_options::none, ec);
+            drop();
+            if (ec) return finish({}, tr(L"Cannot write the map into ") + folder.wstring());
+        }
+        finish(target, {});
+}
+
 }  // namespace scmscx
 
 class ScmscxView;
@@ -418,6 +478,13 @@ public:
             search();
         }
         invalidate();
+    }
+
+    // The start page's All results (SHL-146): the window searches these words at once (not the newest maps first).
+    void openWithQuery(const std::wstring& q) {
+        field_.setText(q);
+        searchedOnce_ = true;
+        search();
     }
 
     // Tests: the text typed in the search box (its change, as a key's), the state.
@@ -708,62 +775,12 @@ private:
         const fs::path folder = scmscx::downloadsFolder();
         const std::wstring name = scmscx::safeFileName(row);
         std::thread([job, row, known, folder, name] {
-            auto finish = [job](fs::path path, std::wstring error) {
-                shellPost([job, path = std::move(path), error = std::move(error)] { scmscxView().gotDownload(job, path, error); });
-            };
-            scmscx::Info info;
-            if (known) {
-                info = *known;
-            } else {
-                const scmscx::Reply r = scmscx::get(scmscx::site() + "/api/uiv2/map_info/" + row.id, "application/json");
-                if (job->cancel) return finish({}, tr(L"Download canceled."));
-                if (!r.ok) return finish({}, scmscx::errorText(r.status));
-                if (!scmscx::parseInfo(r.body, info)) return finish({}, tr(L"scmscx.com sent an answer that StarDraft cannot read."));
-                if (info.mpqSize > 0) job->total = uint64_t(info.mpqSize);
-            }
-            if (info.mpqHash.empty()) return finish({}, tr(L"scmscx.com does not have this map file ready. Try again later."));
-            std::error_code ec;
-            fs::create_directories(folder, ec);
-            if (!fs::is_directory(folder, ec)) return finish({}, tr(L"Cannot write the map into ") + folder.wstring());
-            // The part that comes goes into the temporary folder (a download that the end of the program stops leaves
-            // nothing in Downloads), then to its place.
-            const fs::path temp = fs::temp_directory_path(ec);
-            const fs::path part = scmscx::freePath(ec ? folder : temp, L"stardraft-scmscx-" + std::to_wstring(std::random_device{}()) + L".part");
-            stardraft::platform::HttpRequest q;
-            q.url = scmscx::site() + "/api/maps/" + scmscx::urlPart(info.mpqHash);
-            q.accept = "application/octet-stream", q.userAgent = scmscx::userAgent(), q.keepAlive = true;
-            const uint64_t expected = uint64_t(info.mpqSize);
-            q.progress = [job, expected](uint64_t done, uint64_t total) {
-                job->done = done;
-                job->total = total > 0 ? total : expected;
-                const auto now = std::chrono::steady_clock::now();
-                if (now - job->posted > std::chrono::milliseconds(100)) {
-                    job->posted = now;
-                    shellPost([job] { scmscxView().gotProgress(job); });
-                }
-                return !job->cancel;
-            };
-            const stardraft::platform::HttpReply r = stardraft::platform::httpRequest(q, nullptr, &part);
-            auto drop = [&part] {
-                std::error_code e2;
-                fs::remove(part, e2);
-            };
-            if (job->cancel) return drop(), finish({}, tr(L"Download canceled."));
-            if (r.status != 200 || !r.complete) {
-                drop();
-                return finish({}, r.status == 200 || r.status == 0 ? (r.status == 0 ? scmscx::errorText(0) : tr(L"The download stopped before the end. Try again."))
-                                                                   : scmscx::errorText(r.status));
-            }
-            if (!scmscx::looksLikeMap(part)) return drop(), finish({}, tr(L"The file from scmscx.com is not a StarCraft map."));
-            const fs::path target = scmscx::freePath(folder, name);
-            fs::rename(part, target, ec);
-            if (ec) {  // (another drive: a copy; never over a file)
-                ec.clear();
-                fs::copy_file(part, target, fs::copy_options::none, ec);
-                drop();
-                if (ec) return finish({}, tr(L"Cannot write the map into ") + folder.wstring());
-            }
-            finish(target, {});
+            scmscx::fetchMap(
+                job, row, known, folder, name,
+                [job](fs::path path, std::wstring error) {
+                    shellPost([job, path = std::move(path), error = std::move(error)] { scmscxView().gotDownload(job, path, error); });
+                },
+                [job] { shellPost([job] { scmscxView().gotProgress(job); }); });
         }).detach();
     }
 public:
@@ -952,4 +969,214 @@ draw::View* scmscxShot(const std::string& spec, int width, int height) {
         std::printf("scmscx: status: %s\n", narrow(v.status()).c_str());
     }
     return &v;
+}
+
+// The start page's search box (SHL-146, core/views_start.inc): a key searches scmscx.com 250 ms after the last one (a
+// search this session has the answer to shows at once); the first 8 maps show under the box. A pick downloads the map
+// into the Downloads folder (as the import window does) and opens it; All results opens the import window, searched.
+namespace scmscx {
+constexpr size_t kStartRows = 8;
+struct StartSearch {
+    unsigned serial = 0;
+    int timer = -1;
+    std::vector<Row> rows;  // the rows that show
+    std::unordered_map<std::string, Page> pages;  // the session's answers, by address
+    std::shared_ptr<Download> dl;
+    std::wstring dlName;
+    bool searching = false;
+    // The minimaps, by the map's id: 1 asked, 2 here, 3 failed (asked once in the session).
+    struct Minimap {
+        int state = 0;
+        draw::Bitmap bmp;
+    };
+    std::unordered_map<std::string, Minimap> minimaps;
+};
+inline StartSearch& startSearch() {
+    static StartSearch& s = *new StartSearch;  // (never freed: posted work may come after the end of main)
+    return s;
+}
+}  // namespace scmscx
+
+// The minimap of a suggested map: null while it comes (asked on a thread of its own, once in the session; when it
+// comes, the suggestions show again).
+void scmscxStartShowAgain();
+const draw::Bitmap* scmscxStartMinimap(const std::string& id) {
+    scmscx::StartSearch::Minimap& m = scmscx::startSearch().minimaps[id];
+    if (m.state == 2) return &m.bmp;
+    if (m.state != 0) return nullptr;
+    m.state = 1;
+    std::thread([id] {
+        const scmscx::Reply r = scmscx::get(scmscx::site() + "/api/uiv2/minimap/" + id, "image/png");
+        int w = 0, h = 0;
+        std::vector<uint8_t> rgba;
+        const bool ok = r.ok && shellDecodeImage(std::vector<uint8_t>(r.body.begin(), r.body.end()), w, h, rgba) && w > 0 && h > 0;
+        shellPost([id, ok, w, h, rgba = std::move(rgba)] {
+            scmscx::StartSearch::Minimap& m2 = scmscx::startSearch().minimaps[id];
+            m2.state = ok ? 2 : 3;
+            if (ok) {
+                m2.bmp.resize(w, h);
+                std::memcpy(m2.bmp.pixels(), rgba.data(), size_t(w) * size_t(h) * 4);
+                m2.bmp.opaque = true;
+                m2.bmp.changed();
+            }
+            scmscxStartShowAgain();
+        });
+    }).detach();
+    return nullptr;
+}
+
+void scmscxStartShow(const scmscx::Page& page, const std::wstring& extra = {}, bool bad = false) {
+    scmscx::StartSearch& ss = scmscx::startSearch();
+    ss.rows.assign(page.rows.begin(), page.rows.begin() + std::min(page.rows.size(), scmscx::kStartRows));
+    std::vector<StartMapSuggestion> out;
+    for (const scmscx::Row& r : ss.rows) out.push_back({r.scenario, r.file, scmscxStartMinimap(r.id)});
+    std::wstring status = extra;
+    if (status.empty() && !page.ok) status = scmscx::errorText(page.status), bad = true;
+    else if (status.empty() && ss.rows.empty()) status = tr(L"No maps match the search.");
+    gStartView.showMapSuggestions(std::move(out), status, bad, ss.dl != nullptr);
+}
+// A minimap came: the rows that show get it (the status line stays).
+void scmscxStartShowAgain() {
+    std::vector<StartMapSuggestion> rows = gStartView.mapSuggest().rows;
+    const scmscx::StartSearch& ss = scmscx::startSearch();
+    for (size_t i = 0; i < rows.size() && i < ss.rows.size(); ++i)
+        if (const auto it = ss.minimaps.find(ss.rows[i].id); it != ss.minimaps.end() && it->second.state == 2) rows[i].minimap = &it->second.bmp;
+    const StartSuggest& sg = gStartView.mapSuggest();
+    gStartView.showMapSuggestions(std::move(rows), sg.status, sg.statusBad, sg.busy);
+}
+
+void scmscxStartQuery(const std::wstring& words) {
+    scmscx::StartSearch& ss = scmscx::startSearch();
+    if (ss.timer >= 0 && gHost) gHost->cancelTimer(ss.timer);
+    ss.timer = -1;
+    ++ss.serial;
+    if (ss.dl) ss.dl->cancel = true, ss.dl = nullptr;  // (new words: the download stops, and its map does not open)
+    if (words.empty()) {
+        ss.searching = false;
+        return gStartView.closeMapSuggestions();
+    }
+    const std::string url = scmscx::searchUrl(narrow(words), 0);
+    if (const auto hit = ss.pages.find(url); hit != ss.pages.end()) {
+        ss.searching = false;
+        return scmscxStartShow(hit->second);
+    }
+    ss.searching = true;
+    ss.rows.clear();  // (no rows of the words before: Enter now is All results, never an old map)
+    gStartView.showMapSuggestions({}, tr(L"Searching\x2026"), false, false);
+    const unsigned serial = ss.serial;
+    auto run = [url, serial] {
+        std::thread([url, serial] {
+            scmscx::Page page = scmscx::parsePage(scmscx::get(url, "application/json"));
+            shellPost([url, serial, page = std::move(page)]() mutable {
+                scmscx::StartSearch& s2 = scmscx::startSearch();
+                if (page.ok) s2.pages[url] = page;
+                if (serial != s2.serial || s2.dl) return;
+                s2.searching = false;
+                scmscxStartShow(page);
+            });
+        }).detach();
+    };
+    ss.timer = gHost ? gHost->timer(scmscx::kDebounceMs, [run] {
+        scmscx::startSearch().timer = -1;
+        run();
+    })
+                     : -1;
+    if (ss.timer < 0) run();
+}
+
+void scmscxStartPick(int i, const std::wstring& words) {
+    scmscx::StartSearch& ss = scmscx::startSearch();
+    if (i < 0 || size_t(i) >= ss.rows.size()) {  // All results: the import window, searched for the words
+        scmscxView().openWithQuery(words);
+        return showScmscxSdl();
+    }
+    if (ss.dl) return;
+    const scmscx::Row row = ss.rows[size_t(i)];
+    auto job = std::make_shared<scmscx::Download>();
+    ss.dl = job, ss.dlName = row.file.empty() ? row.scenario : row.file;
+    const std::wstring line = tr(L"Downloading ") + ss.dlName + L"\x2026";
+    scmscx::Page shown;
+    shown.ok = true, shown.rows = ss.rows;
+    scmscxStartShow(shown, line);
+    const fs::path folder = scmscx::downloadsFolder();
+    const std::wstring name = scmscx::safeFileName(row);
+    std::thread([job, row, folder, name] {
+        scmscx::fetchMap(
+            job, row, std::nullopt, folder, name,
+            [job](fs::path path, std::wstring error) {
+                shellPost([job, path = std::move(path), error = std::move(error)] {
+                    scmscx::StartSearch& s2 = scmscx::startSearch();
+                    if (s2.dl != job || job->cancel) return;  // (stopped: Esc, a click on the page, new words)
+                    s2.dl = nullptr;
+                    if (scmscx::gVerbose) std::printf("start search: %s\n", path.empty() ? narrow(error).c_str() : ("downloaded " + narrow(path.filename().wstring())).c_str());
+                    if (path.empty()) {
+                        scmscx::Page p;
+                        p.ok = true, p.rows = s2.rows;
+                        return scmscxStartShow(p, error, true);
+                    }
+                    gStartView.clearMapSearch();
+                    openAny(path);
+                });
+            },
+            [job] {
+                shellPost([job] {
+                    scmscx::StartSearch& s2 = scmscx::startSearch();
+                    if (s2.dl != job) return;
+                    const uint64_t total = job->total, done = job->done;
+                    std::wstring line = tr(L"Downloading ") + s2.dlName + L"\x2026";
+                    if (total > 0) line += L" " + std::to_wstring(int(done * 100 / total)) + L"%";
+                    scmscx::Page p;
+                    p.ok = true, p.rows = s2.rows;
+                    scmscxStartShow(p, line);
+                });
+            });
+    }).detach();
+}
+
+// The start page's callbacks for the search box (initStartPage, sdl_start.inc).
+void scmscxStartInit() {
+    gStartView.onSearchMaps = [](const std::wstring& w) { scmscxStartQuery(w); };
+    gStartView.onPickMap = [](int i, const std::wstring& w) { scmscxStartPick(i, w); };
+    gStartView.onSuggestionsClosed = [] {
+        scmscx::StartSearch& ss = scmscx::startSearch();
+        if (ss.dl) ss.dl->cancel = true, ss.dl = nullptr;
+    };
+}
+
+// --check startsearch:<words>[|<row>] (main_sdl.cpp): the start page's box gets the words (as typed), the suggestions
+// come (the output says how many), then (with a row) that map downloads into STARDRAFT_SCMSCX_DOWNLOADS and opens. The
+// snapshot shows the pop-out.
+bool scmscxStartCheck(const std::string& c, std::string& out) {
+    if (c.rfind("startsearch:", 0) != 0) return false;
+    scmscx::gVerbose = true;
+    std::string words = c.substr(12);
+    int row = -1;
+    if (const size_t bar = words.find('|'); bar != std::string::npos) row = std::atoi(words.c_str() + bar + 1), words = words.substr(0, bar);
+    auto pump = [](auto done, int ms) {
+        const auto t0 = std::chrono::steady_clock::now();
+        while (!done() && scmscx::msSince(t0) < ms) {
+            if (gHost) gHost->snapshotTimers(5);
+            runPosted();
+        }
+        return done();
+    };
+    gStartView.typeMapQueryForTest(widen(words));
+    const bool came = pump([] { return !scmscx::startSearch().searching && scmscx::startSearch().timer < 0; }, 30000);
+    pump([] {  // (the minimaps of the rows: in the picture)
+        for (const scmscx::Row& r : scmscx::startSearch().rows)
+            if (const auto it = scmscx::startSearch().minimaps.find(r.id); it == scmscx::startSearch().minimaps.end() || it->second.state < 2) return false;
+        return true;
+    }, 20000);
+    const StartSuggest& sg = gStartView.mapSuggest();
+    char buf[400];
+    std::snprintf(buf, sizeof buf, "start search \"%s\": %zu suggestions%s, pop-out %s, status \"%s\"\n", words.c_str(), sg.rows.size(), came ? "" : " (no answer: WRONG)",
+                  sg.visible() ? "shown" : "hidden", narrow(sg.status).c_str());
+    out = buf;
+    if (row >= 0 && size_t(row) < sg.rows.size()) {
+        gStartView.pickMapForTest(row);
+        pump([] { return scmscx::startSearch().dl == nullptr; }, 120000);
+        const AppState& app = shellState();
+        out += app.ed && app.ed->isOpen() ? "start search: the map opened\n" : "start search: the map did not open (WRONG)\n";
+    }
+    return true;
 }

@@ -837,6 +837,20 @@ std::vector<std::pair<int, int>> IsomGrid::floodCorners(int px, int py) const {
     return out;
 }
 
+std::vector<std::pair<int, int>> IsomGrid::cornersOfTerrain(uint16_t t) const {
+    std::vector<std::pair<int, int>> out;
+    for (int y = -1; y <= rectRows_ + 1; ++y)
+        for (int x = -1; x <= rectCols_ + 1; ++x)
+            if (isCorner(x, y) && corner(x, y) == t) out.push_back({x, y});
+    return out;
+}
+
+uint16_t IsomGrid::terrainAtPixel(int px, int py) const {
+    int sx, sy;
+    cornerAtPixel(px, py, sx, sy);
+    return isCorner(sx, sy) ? corner(sx, sy) : 0;
+}
+
 std::vector<std::pair<int, int>> IsomGrid::cornersInRect(int left, int top, int right, int bottom) const {
     std::vector<std::pair<int, int>> out;
     for (int y = std::max(-1, top / 32 - 1); y <= std::min(rectRows_ + 1, bottom / 32 + 1); ++y)

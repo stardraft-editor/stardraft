@@ -53,6 +53,97 @@ public:
     bool focusable() const override { return false; }
 };
 
+// The start page's search box for scmscx.com (SHL-146): Up, Down, Enter and Esc go to its suggestions first.
+class StartSearchField final : public stardraft::kit::TextField {
+public:
+    std::function<bool(const draw::KeyEvent&)> keyFirst;
+    bool key(const draw::KeyEvent& e) override { return (e.down && keyFirst && keyFirst(e)) || stardraft::kit::TextField::key(e); }
+    // The search icon in the room at the right (setTrailing).
+    void paint(draw::Canvas& c) override {
+        stardraft::kit::TextField::paint(c);
+        const int is = scale(16), x = width() - scale(8) - is, y = (height() - is) / 2;
+        c.icon({x, y, x + is, y + is}, int(UiIcon::Search), stardraft::kit::theme().dim, is);
+    }
+};
+
+// A map that the search box suggests: its scenario name, its file name, its minimap (null while it comes).
+struct StartMapSuggestion {
+    std::wstring name, file;
+    const draw::Bitmap* minimap = nullptr;
+};
+
+// The suggestions under the search box (a pop-out over the page, SHL-146): a status line (Searching, Downloading, an
+// error) when there is one, the maps, and "All results" last. A click on a row picks it.
+class StartSuggest final : public draw::View {
+public:
+    std::vector<StartMapSuggestion> rows;
+    std::wstring status;
+    bool statusBad = false, busy = false;  // busy: a download runs (the rows are off)
+    int hot = -1;                         // the row under the mouse or the keys; rows.size(): All results
+    std::function<void(int)> onPick;      // a row; rows.size(): All results
+
+    int count() const { return rows.empty() ? 0 : int(rows.size()) + 1; }
+    int preferredHeight() const { return scale(8) + (status.empty() ? 0 : scale(32)) + int(rows.size()) * rowH() + (rows.empty() ? 0 : scale(32)); }
+    int rowH() const { return scale(52); }
+    draw::Rect rowRect(int i) const {
+        const int top = scale(4) + (status.empty() ? 0 : scale(32));
+        if (i < int(rows.size())) return {scale(4), top + i * rowH(), width() - scale(4), top + (i + 1) * rowH()};
+        const int y = top + int(rows.size()) * rowH();
+        return {scale(4), y, width() - scale(4), y + scale(32)};
+    }
+    int rowAt(draw::Point pt) const {
+        for (int i = 0; i < count(); ++i)
+            if (rowRect(i).contains(pt)) return i;
+        return -1;
+    }
+    void paint(draw::Canvas& c) override {
+        const stardraft::kit::Theme& th = stardraft::kit::theme();
+        c.roundBox({0, 0, width(), height()}, th.bg, th.borderHot, float(scale(6)));
+        if (!status.empty())
+            c.text({scale(14), scale(4), width() - scale(14), scale(36)}, status, statusBad ? th.warn : th.dim, draw::kMiddle | draw::kEllipsis);
+        for (int i = 0; i < count(); ++i) {
+            const draw::Rect r = rowRect(i);
+            if (i == hot && !busy) c.roundBox(r, th.sel, th.sel, float(scale(4)));
+            const draw::Color fg = busy ? th.faint : th.text;
+            if (i < int(rows.size())) {
+                const StartMapSuggestion& m = rows[size_t(i)];
+                // The minimap: a square at the left (the map's own shape inside it).
+                const int side = r.height() - scale(8);
+                const draw::Rect box{r.left + scale(6), r.top + scale(4), r.left + scale(6) + side, r.top + scale(4) + side};
+                if (m.minimap && m.minimap->width() > 0 && m.minimap->height() > 0) {
+                    const int bw = m.minimap->width(), bh = m.minimap->height();
+                    const double k = std::min(double(side) / bw, double(side) / bh);
+                    const int dw = std::max(1, int(bw * k)), dh = std::max(1, int(bh * k));
+                    const draw::Rect dst{box.left + (side - dw) / 2, box.top + (side - dh) / 2, box.left + (side - dw) / 2 + dw, box.top + (side - dh) / 2 + dh};
+                    c.bitmap(*const_cast<draw::Bitmap*>(m.minimap), {0, 0, bw, bh}, dst, true);
+                } else {
+                    c.fill(box, th.panel);
+                    c.icon({box.left + (side - scale(16)) / 2, box.top + (side - scale(16)) / 2, box.left + (side + scale(16)) / 2, box.top + (side + scale(16)) / 2},
+                           int(UiIcon::Map), th.faint, scale(16));
+                }
+                c.frame(box, th.border);
+                const int tx = box.right + scale(10), mid = (r.top + r.bottom) / 2;
+                c.text({tx, mid - scale(19), r.right - scale(10), mid}, m.name.empty() ? m.file : m.name, fg, draw::kMiddle | draw::kEllipsis);
+                c.text({tx, mid, r.right - scale(10), mid + scale(19)}, m.file, busy ? th.faint : th.dim, draw::kMiddle | draw::kEllipsis);
+            } else {
+                c.icon({r.left + scale(10), r.top + scale(8), r.left + scale(26), r.top + scale(24)}, int(UiIcon::Search), busy ? th.faint : th.accent, scale(16));
+                c.text({r.left + scale(34), r.top, r.right - scale(10), r.bottom}, tr(L"All results\x2026"), busy ? th.faint : th.accent, draw::kMiddle | draw::kEllipsis);
+            }
+        }
+    }
+    bool mouse(const draw::MouseEvent& e) override {
+        const int at = rowAt(e.pt);
+        if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) {
+            const int h = e.kind == draw::MouseKind::Leave ? -1 : at;
+            if (h != hot) hot = h, invalidate();
+        } else if (e.kind == draw::MouseKind::Up && e.button == 0 && at >= 0 && !busy && onPick) {
+            onPick(at);
+        }
+        return true;
+    }
+    draw::Cursor cursor(draw::Point pt) override { return rowAt(pt) >= 0 && !busy ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+};
+
 class StartView final : public draw::View {
 public:
     StartView()
@@ -78,7 +169,62 @@ public:
         browse_.setTip(L"Select StarCraft folder");
         browse_.setVisible(false);
         add(browse_, {0, 0, 0, 0});
+        // The scmscx.com search box (SHL-146): a key asks the host for maps (onSearchMaps); its suggestions show under it.
+        search_.setPlaceholder(tr(L"Search SCMSCX map archive"));
+        search_.setTrailing(scale(30));  // (the search icon)
+        search_.setMaxLength(200);
+        search_.onChange = [this] {
+            if (onSearchMaps) onSearchMaps(mapQuery());
+        };
+        search_.onEscape = [this] { closeMapSuggestions(); };
+        search_.keyFirst = [this](const draw::KeyEvent& e) { return searchKey(e); };
+        add(search_, {0, 0, 0, 0});
+        suggest_.setVisible(false);
+        suggest_.onPick = [this](int i) { pickMap(i); };
+        add(suggest_, {0, 0, 0, 0});
     }
+
+    // The scmscx.com search (SHL-146), the host's part (sdl_scmscx.inc): onSearchMaps gets the words at each change
+    // ("" : none, the suggestions close); onPickMap gets a suggestion's row, or -1 for All results (the import window,
+    // searched for the words).
+    std::function<void(const std::wstring&)> onSearchMaps;
+    std::function<void(int, const std::wstring&)> onPickMap;
+    // The words in the search box, without the spaces at the ends.
+    std::wstring mapQuery() const {
+        std::wstring q = search_.text();
+        while (!q.empty() && std::iswspace(q.back())) q.pop_back();
+        while (!q.empty() && std::iswspace(q.front())) q.erase(q.begin());
+        return q;
+    }
+    // The host's answer: the maps to suggest, and the status line (empty: none).
+    void showMapSuggestions(std::vector<StartMapSuggestion> rows, std::wstring status, bool bad, bool busy) {
+        suggest_.rows = std::move(rows), suggest_.status = std::move(status), suggest_.statusBad = bad, suggest_.busy = busy;
+        if (suggest_.hot >= suggest_.count()) suggest_.hot = -1;
+        if (!busy && suggest_.hot < 0 && !suggest_.rows.empty()) suggest_.hot = 0;
+        suggest_.setVisible(!mapQuery().empty() && (suggest_.count() > 0 || !suggest_.status.empty()));
+        invalidate();
+    }
+    std::function<void()> onSuggestionsClosed;  // (the host: a download that runs stops)
+    void closeMapSuggestions() {
+        if (suggest_.busy && onSuggestionsClosed) onSuggestionsClosed();
+        if (!suggest_.visible()) return;
+        suggest_.setVisible(false), suggest_.hot = -1;
+        invalidate();
+    }
+    // A map was opened from the suggestions: the box is empty again.
+    void clearMapSearch() {
+        search_.setText(L"");
+        suggest_.rows.clear(), suggest_.status.clear(), suggest_.busy = false;
+        closeMapSuggestions();
+    }
+    // The self-tests: the words typed in the box (a key's change), the pop-out.
+    void typeMapQueryForTest(const std::wstring& t) {
+        search_.focus();
+        search_.setText(t);
+        if (onSearchMaps) onSearchMaps(mapQuery());
+    }
+    const StartSuggest& mapSuggest() const { return suggest_; }
+    void pickMapForTest(int i) { pickMap(i); }
 
     // What the page does. onCard: 0 a classic project, 1 an EUD project. onOpenRecent / onRemoveRecent: project (else a
     // map) and its index in the recent list. dateOf: the date a file was last saved ("" when it is not there).
@@ -271,6 +417,13 @@ public:
         // List, Row or Grid: the three buttons at the right of the heading (gDock.recentList and gDock.recentRows, kept
         // in the settings). Row: one row of cards that pages sideways; Grid: up to 4 rows of them.
         const int toggleB = rowH - scale(4), toggleW = items.empty() ? 0 : 3 * toggleB + scale(16);
+        {  // the scmscx.com search box: at the heading's right, left of the view buttons; its pop-out under it (SHL-146)
+            // (at the left, after the heading's word: the right has the view buttons and Row's paging arrows)
+            const int sLeft = x1 + c.measure(tr(L"Recent")) + scale(24);
+            const int sw = std::max(scale(200), std::min(scale(420), x1 + galleryW - toggleW - scale(200) - sLeft));  // (the box and its pop-out: one width)
+            search_.setFrame({sLeft, hdrTop, sLeft + sw, hdrBottom});
+            suggest_.setFrame({sLeft, hdrBottom + scale(4), sLeft + sw, hdrBottom + scale(4) + suggest_.preferredHeight()});
+        }
         if (!items.empty()) {
             void saveDock();  // (dock_prefs.inc)
             for (int k = 0; k < 3; ++k) {
@@ -491,6 +644,9 @@ public:
             }
             scrollBy(-int(draw::wheelDistance(e, float(scale(32) * 3))));
             return true;
+        case draw::MouseKind::Down:
+            closeMapSuggestions();  // (a click on the page, not on the search box or its pop-out)
+            return surface_.mouse(*this, e);
         case draw::MouseKind::DoubleClick: return true;  // (a card or a row opens once; a quick press on another part is a new press: sameItem)
         case draw::MouseKind::Up:
             if (e.button == 1)  // a right-click on a recent map or project: its menu (Open, Show in folder, Remove from the list)
@@ -599,6 +755,34 @@ private:
     }
     void scrollBy(int d) { scrollTo(scroll_ + d); }
 
+    // The search box's keys first (SHL-146): Down and Up move in the suggestions, Enter picks the one marked (none:
+    // All results), Esc closes them.
+    bool searchKey(const draw::KeyEvent& e) {
+        const bool open = suggest_.visible() && !suggest_.busy;
+        const int n = suggest_.count();
+        if (e.key == draw::Key::Down || e.key == draw::Key::Up) {
+            if (!open || n == 0) return e.key == draw::Key::Down && !mapQuery().empty() && onSearchMaps ? (onSearchMaps(mapQuery()), true) : false;
+            suggest_.hot = e.key == draw::Key::Down ? (suggest_.hot + 1) % n : (suggest_.hot <= 0 ? n - 1 : suggest_.hot - 1);
+            suggest_.invalidate();
+            return true;
+        }
+        if (e.key == draw::Key::Enter) {
+            if (mapQuery().empty()) return true;
+            pickMap(open && suggest_.hot >= 0 ? suggest_.hot : int(suggest_.rows.size()));
+            return true;
+        }
+        if (e.key == draw::Key::Escape && suggest_.visible()) return closeMapSuggestions(), true;
+        return false;
+    }
+    void pickMap(int i) {
+        if (suggest_.busy || !onPickMap) return;
+        const bool all = i < 0 || i >= int(suggest_.rows.size());
+        if (all) closeMapSuggestions();
+        onPickMap(all ? -1 : i, mapQuery());
+    }
+    StartSearchField search_;
+    StartSuggest suggest_;
+
     // The remove button of row `k` (made when the list is longer than before).
     StartRemove& removeAt(size_t k) {
         while (removes_.size() <= k) {
@@ -609,6 +793,7 @@ private:
             rm->setTip(L"Remove from list");
             removes_.push_back(std::move(rm));
             add(*removes_.back(), {0, 0, 0, 0});
+            toFront(suggest_);  // (the search's pop-out stays over the rows' buttons)
         }
         return *removes_[k];
     }

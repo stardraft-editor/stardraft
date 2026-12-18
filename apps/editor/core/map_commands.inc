@@ -588,18 +588,17 @@ void registerMapCommands() {
         shellMenusChanged();
         shellState().dirty = true;
     });
-    {  // Select ground (the map's menu in Terrain; TER-125): every tile of a ground level (selectGroundLevel, views_map_menu.inc)
-        int selectGroundLevel(int level);
-        void setMode(Mode m);
+    {  // Select terrain (the map's menu in Terrain; TER-125): every tile of a kind (selectTerrainKind, views_map_menu.inc)
+        int selectTerrainKind(int kind, int sameX, int sameY);
         static const struct {
             const char* id;
             const wchar_t* label;
-        } levels[] = {{"select.ground.low", L"&Low ground"}, {"select.ground.middle", L"&Middle ground"}, {"select.ground.high", L"&High ground"},
-                      {"select.ground.unwalkable", L"&Unwalkable ground"}};
-        for (int k = 0; k < 4; ++k) addCommand(ID_SELECT_GROUND + k, levels[k].id, levels[k].label, "Edit/Select ground", [k] {
-            if (shellState().mode != Mode::Terrain) setMode(Mode::Terrain);
-            selectGroundLevel(k);
-        });
+        } kinds[] = {{"select.terrain.low", L"&Low ground"},          {"select.terrain.middle", L"&Middle ground"},
+                     {"select.terrain.high", L"&High ground"},        {"select.terrain.unwalkable", L"&Unwalkable"},
+                     {"select.terrain.buildable", L"&Buildable"},     {"select.terrain.unbuildable", L"U&nbuildable"},
+                     {"select.terrain.blocksVision", L"Blocks &vision"}, {"select.terrain.cover", L"Provides &cover"}};
+        for (int k = 0; k < 8; ++k)
+            addCommand(ID_SELECT_TERRAIN + k, kinds[k].id, kinds[k].label, "Edit/Select terrain", [k] { selectTerrainKind(k, -1, -1); });
     }
     {  // Edit > Decorate terrain (roadmap R37): doodads where they fit (Editor::decorate)
         const struct {

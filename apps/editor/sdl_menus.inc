@@ -335,12 +335,20 @@ void showFeedbackSdl(const std::wstring& on, draw::View* owner);
 // <label>"). With gMenuShotPick n >= 0, item n runs and the menu does not open; with -1, the menu opens and the
 // snapshot shows it (the host paints it over the window), and gMenuShotOpen says so. -2: no snapshot click.
 int gMenuShotPick = -2;
+int gMenuShotSub = -1;  // (x,y:n.m: item m of item n's submenu runs)
 bool gMenuShotOpen = false;
 bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
     if (gMenuShotPick == -2) return false;
     for (const kit::MenuItem& it : items) std::printf("menu: %s%s\n", it.separator ? "-" : narrow(it.label).c_str(), it.checked ? " (checked)" : "");
     const int n = std::exchange(gMenuShotPick, -2);
     if (n < 0) return gMenuShotOpen = true, false;
+    const int sub = std::exchange(gMenuShotSub, -1);
+    if (n < int(items.size()) && sub >= 0 && sub < int(items[size_t(n)].sub.size())) {
+        const kit::MenuItem& it = items[size_t(n)].sub[size_t(sub)];
+        std::printf("menu: picked %s\n", narrow(it.label).c_str());
+        if (it.enabled && it.run) it.run();
+        return true;
+    }
     if (n < int(items.size()) && items[size_t(n)].enabled && items[size_t(n)].run) items[size_t(n)].run();
     return true;
 }
@@ -681,8 +689,9 @@ bool sequenceKey(const draw::KeyEvent& e) {
 // open in the picture. `in`: the snapshot's view (the window, or a dialog of --dialog with its title: a click that no
 // view takes there gets the dialogs' Report feedback menu, sdlWindowRightClick).
 void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstring& title) {
-    int x = 0, y = 0, n = -1;
+    int x = 0, y = 0, n = -1, sub = -1;
     draw::View* target = in ? in : gRoot;
+    if (target && std::sscanf(spec.c_str(), "%d,%d:%d.%d", &x, &y, &n, &sub) == 4) gMenuShotSub = sub;
     if (!target || std::sscanf(spec.c_str(), "%d,%d:%d", &x, &y, &n) < 2) return void(std::fprintf(stderr, "--rclick %s: not x,y[:n]\n", spec.c_str()));
     kit::Menu::setTestHook(sdlMenuShot);  // (every kit menu: a text field's too)
     static const bool echo = std::getenv("STARDRAFT_RCLICK_ECHO") != nullptr;  // (tools/help_rclick_sweep.py: which click)
@@ -698,7 +707,7 @@ void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstri
     e.kind = draw::MouseKind::Up;
     if (!router.mouse(e) && target != gRoot) sdlWindowRightClick(*target, e.pt, title);
     runPosted();
-    gMenuShotPick = -2;
+    gMenuShotPick = -2, gMenuShotSub = -1;
     target->attach(nullptr);
 }
 

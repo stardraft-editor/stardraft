@@ -4596,11 +4596,23 @@ Decorate fills the map	Украшение заполнит карту
 Decorat&e selection…	&Украсить выделение…
 Decorat&e map…	&Украсить карту…
 Decorate &map…	Украсить &карту…
-Select &ground	Выбрать &уровень
 &Low ground	&Низина
 &Middle ground	&Средний уровень
 &High ground	&Возвышенность
-&Unwalkable ground	&Непроходимая земля
-unwalkable ground	непроходимой земли
-No tile of %ls on the map	На карте нет клеток: %ls
-Selected %d tiles of %ls	Выбрано клеток: %d (%ls)
+Select &terrain	Выбрать &местность
+&Same terrain as here	&Такая же местность, как здесь
+&Unwalkable	&Непроходимая
+&Buildable	&Можно строить
+U&nbuildable	&Нельзя строить
+Blocks &vision	Закрывает &обзор
+Provides &cover	Даёт &укрытие
+No tiles on the map (%ls)	На карте нет клеток (%ls)
+Selected %d tiles (%ls)	Выбрано клеток: %d (%ls)
+unwalkable	непроходимая
+buildable	можно строить
+unbuildable	нельзя строить
+blocks vision	закрывает обзор
+provides cover	даёт укрытие
+same terrain	та же местность
+All results…	Все результаты…
+Search SCMSCX map archive	Поиск в архиве карт SCMSCX

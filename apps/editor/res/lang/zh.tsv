@@ -4596,11 +4596,23 @@ Decorate fills the map	装饰将填充整个地图
 Decorat&e selection…	装饰选区(&E)…
 Decorat&e map…	装饰地图(&E)…
 Decorate &map…	装饰地图(&M)…
-Select &ground	选择地面(&G)
 &Low ground	低地(&L)
 &Middle ground	中地(&M)
 &High ground	高地(&H)
-&Unwalkable ground	不可通行地面(&U)
-unwalkable ground	不可通行地面
-No tile of %ls on the map	地图上没有%ls的地块
-Selected %d tiles of %ls	已选择 %d 个%ls地块
+Select &terrain	选择地形(&T)
+&Same terrain as here	与此处相同的地形(&S)
+&Unwalkable	不可通行(&U)
+&Buildable	可建造(&B)
+U&nbuildable	不可建造(&N)
+Blocks &vision	阻挡视野(&V)
+Provides &cover	提供掩护(&C)
+No tiles on the map (%ls)	地图上没有地块（%ls）
+Selected %d tiles (%ls)	已选择 %d 个地块（%ls）
+unwalkable	不可通行
+buildable	可建造
+unbuildable	不可建造
+blocks vision	阻挡视野
+provides cover	提供掩护
+same terrain	相同地形
+All results…	全部结果…
+Search SCMSCX map archive	搜索 SCMSCX 地图库

@@ -4596,11 +4596,23 @@ Decorate fills the map	Decorar llena el mapa
 Decorat&e selection…	D&ecorar selección…
 Decorat&e map…	D&ecorar mapa…
 Decorate &map…	Decorar &mapa…
-Select &ground	Seleccionar &terreno
 &Low ground	Terreno &bajo
 &Middle ground	Terreno &medio
 &High ground	Terreno &alto
-&Unwalkable ground	Terreno &intransitable
-unwalkable ground	terreno intransitable
-No tile of %ls on the map	No hay casillas de %ls en el mapa
-Selected %d tiles of %ls	%d casillas de %ls seleccionadas
+Select &terrain	Seleccionar &terreno
+&Same terrain as here	&Mismo terreno que aquí
+&Unwalkable	&Intransitable
+&Buildable	&Edificable
+U&nbuildable	&No edificable
+Blocks &vision	Bloquea la &visión
+Provides &cover	Ofrece &cobertura
+No tiles on the map (%ls)	No hay casillas en el mapa (%ls)
+Selected %d tiles (%ls)	%d casillas seleccionadas (%ls)
+unwalkable	intransitable
+buildable	edificable
+unbuildable	no edificable
+blocks vision	bloquea la visión
+provides cover	ofrece cobertura
+same terrain	mismo terreno
+All results…	Todos los resultados…
+Search SCMSCX map archive	Buscar en el archivo de mapas SCMSCX

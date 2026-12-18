@@ -210,6 +210,10 @@ public:
     }
     // Corners connected to the corner nearest (px, py) that have the same terrain.
     std::vector<std::pair<int, int>> floodCorners(int px, int py) const;
+    // Every corner of terrain `t` (the whole map, as floodCorners' rule without the reach); the terrain of the corner at
+    // a pixel (0: none).
+    std::vector<std::pair<int, int>> cornersOfTerrain(uint16_t t) const;
+    uint16_t terrainAtPixel(int px, int py) const;
     // Corners inside a pixel rectangle (left, top, right, bottom; right/bottom exclusive).
     std::vector<std::pair<int, int>> cornersInRect(int left, int top, int right, int bottom) const;
 

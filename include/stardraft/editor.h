@@ -305,6 +305,9 @@ public:
     bool copyTerrain(const Rect& area, bool withUnits, bool withDoodads, SelectShape shape = SelectShape::Rect,
                      const std::function<bool(int, int)>& tileIn = nullptr);
     // The ISOM corners of the terrain at the pixel that are reachable from it along the diamonds' edges (one terrain).
+    // Select terrain (the map's menu): every corner of terrain `t`; the terrain at a pixel (0: none, or no isometric grid).
+    std::vector<std::pair<int, int>> terrainCornersOf(uint16_t t) const { return isomOk_ ? isom_.cornersOfTerrain(t) : std::vector<std::pair<int, int>>{}; }
+    uint16_t terrainAtPixel(int px, int py) const { return isomOk_ ? isom_.terrainAtPixel(px, py) : 0; }
     std::vector<std::pair<int, int>> terrainRegionCorners(int px, int py) const { return isomOk_ ? isom_.floodCorners(px, py) : std::vector<std::pair<int, int>>{}; }
     std::pair<int, int> terrainCopyOrigin() const { return terrainCopyOrigin_; }  // (the corner the last copyTerrain's offsets are from)
     bool hasTerrainClipboard() const { return !terrainClip_.corners.empty(); }

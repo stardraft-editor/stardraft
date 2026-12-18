@@ -123,39 +123,112 @@ void locationMenuPick(int loc, int pick) {
     app.dirty = true;
 }
 
-// Select ground (TER-125): the terrain selection becomes every tile of the map at that ground level: 0 low, 1 middle,
-// 2 high ground (the game's height of a whole tile: sightHeightKind), 3 unwalkable (fewer than 8 of its 16 minitiles
-// walkable). The walkable levels take only walkable tiles (8 or more minitiles walkable).
-int selectGroundLevel(int level) {
+// The tiles of an isometric terrain (Select terrain, TER-125): the tiles round each of its corners, as the Magic wand
+// takes them (terrainReachable: so its cliffs and edges too), over the whole map.
+std::vector<std::pair<int, int>> terrainTilesOf(const Editor& ed, uint16_t terrain) {
+    const int w = ed.width(), h = ed.height();
+    std::vector<uint8_t> in(size_t(w) * size_t(h), 0);
+    for (const auto& [cx, cy] : ed.terrainCornersOf(terrain))
+        for (int y = cy - 1; y <= cy; ++y)
+            for (int x = 2 * cx - 2; x <= 2 * cx + 1; ++x)
+                if (x >= 0 && y >= 0 && x < w && y < h) in[size_t(y) * size_t(w) + size_t(x)] = 1;
+    std::vector<std::pair<int, int>> out;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            if (in[size_t(y) * size_t(w) + size_t(x)]) out.push_back({x, y});
+    return out;
+}
+// The isometric terrains on the map, in the palette's order (Select terrain's rows).
+std::vector<uint16_t> terrainsOnMap(const Editor& ed) {
+    std::vector<uint16_t> out;
+    const IsomTerrainTable* t = IsomTerrainTable::forEra(ed.era());
+    if (!t) return out;
+    for (uint16_t i = 1; i <= t->terrainCount(); ++i)
+        if (t->isTerrain(i) && !ed.terrainCornersOf(i).empty()) out.push_back(i);
+    for (const auto& m : ed.tileset().modTerrains)
+        if (!ed.terrainCornersOf(m.id).empty()) out.push_back(m.id);  // (a variant too: the corners hold its id)
+    return out;
+}
+void setMessage(const std::wstring& m);
+void enterSelection();
+// The selection becomes `tiles` (Select terrain): the Select tool, and a message with `what`.
+int selectTerrainTiles(const std::vector<std::pair<int, int>>& tiles, const std::wstring& what) {
+    AppState& app = shellState();
+    if (app.mode != Mode::Terrain) setMode(Mode::Terrain);
+    enterSelection();  // (the Select tool: the selection shows, and a drag moves it; before the tiles, as it clears)
+    setTerrainSelTiles(tiles);
+    wchar_t buf[200];
+    if (tiles.empty()) std::swprintf(buf, 200, tr(L"No tiles on the map (%ls)"), what.c_str());
+    else std::swprintf(buf, 200, tr(L"Selected %d tiles (%ls)"), int(tiles.size()), what.c_str());
+    setMessage(buf);
+    app.dirty = true;
+    if (gNoBoxes) std::printf("select terrain %s: %zu tiles, selection %s\n", narrow(what).c_str(), tiles.size(), app.hasTerrainSel ? "on" : "off");
+    return int(tiles.size());
+}
+int selectTerrainOf(uint16_t terrain) {
+    AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen() || !terrain) return 0;
+    return selectTerrainTiles(terrainTilesOf(*app.ed, terrain), widen(app.ed->terrainName(terrain)));
+}
+
+// Select terrain (TER-125) by the tiles' flags: the terrain selection becomes every tile of the map of a kind (kSelectTerrainKinds): 0 low,
+// 1 middle, 2 high ground (walkable tiles by the game's height of a whole tile, sightHeightKind), 3 unwalkable (fewer
+// than 8 of its 16 minitiles walkable), 4 buildable (walkable, its group not unbuildable), 5 unbuildable (its group's
+// flag), 6 blocks vision (a minitile with the flag), 7 provides cover (its group's flag), 8 the same terrain as at the
+// pixel (sameX, sameY): the isometric terrain of the corner there, else (no isometric grid) the tiles of the same tile
+// or the same terrain (the Magic wand's Rectangle rule, over the whole map).
+constexpr int kSelectTerrainKinds = 8;
+int selectTerrainKind(int kind, int sameX = -1, int sameY = -1) {
     AppState& app = shellState();
     if (!app.ed || !app.ed->isOpen()) return 0;
     const Editor& ed = *app.ed;
     const TerrainLayer& ter = ed.terrain();
     const Tileset& ts = ed.tileset();
+    auto groupOf = [&](size_t i) { return i < ter.tiles.size() ? int(ter.tiles[i] >> 4) : -1; };
+    int sameGroup = -1;
+    if (kind == kSelectTerrainKinds) {
+        if (const uint16_t t = ed.terrainAtPixel(sameX, sameY)) return selectTerrainOf(t);
+        if (sameX < 0 || sameY < 0 || sameX / 32 >= ter.width || sameY / 32 >= ter.height) return 0;
+        sameGroup = groupOf(size_t(sameY / 32) * size_t(ter.width) + size_t(sameX / 32));
+    }
+    const auto& gt = solidGroupTerrains();  // (the same terrain: Fill's match)
+    auto sameTerrain = [&](int g) {
+        if (g == sameGroup) return true;
+        return g >= 0 && sameGroup >= 0 && size_t(g) < gt.size() && size_t(sameGroup) < gt.size() && gt[size_t(sameGroup)][0] && gt[size_t(g)] == gt[size_t(sameGroup)];
+    };
     std::vector<std::pair<int, int>> tiles;
     for (int y = 0; y < ter.height; ++y)
         for (int x = 0; x < ter.width; ++x) {
             const size_t i = size_t(y) * size_t(ter.width) + size_t(x);
             if (i >= ter.tiles.size()) continue;
+            const int g = groupOf(i);
+            if (kind == kSelectTerrainKinds) {
+                if (sameTerrain(g)) tiles.push_back({x, y});
+                continue;
+            }
             const int mega = ts.megatileFor(ter.tiles[i]);
             if (mega < 0 || size_t(mega) >= ts.minitileFlags.size()) continue;
-            int walk = 0;
-            for (uint16_t f : ts.minitileFlags[size_t(mega)]) walk += (f & Tileset::kWalkable) ? 1 : 0;
+            const uint8_t flags = g >= 0 && size_t(g) < ts.groups.size() ? ts.groups[size_t(g)].buildability : 0;
+            int walk = 0, high = 0, middle = 0;
+            bool blocks = false;
+            for (uint16_t f : ts.minitileFlags[size_t(mega)])
+                walk += (f & Tileset::kWalkable) ? 1 : 0, high += (f & 4) ? 1 : 0, middle += (f & 2) ? 1 : 0, blocks = blocks || (f & 8);
             const bool walkable = walk >= 8;
-            const uint8_t kind = sightHeightKind(ts, mega);  // (1 low, 2 middle, 3 high, 4 blocks sight)
-            const int at = !walkable ? 3 : kind == 3 ? 2 : kind == 2 ? 1 : 0;
-            if (at == level) tiles.push_back({x, y});
+            const int level = high >= 12 ? 2 : high + middle >= 12 ? 1 : 0;  // (as sightHeightKind)
+            bool in = false;
+            switch (kind) {
+            case 0: case 1: case 2: in = walkable && level == kind; break;
+            case 3: in = !walkable; break;
+            case 4: in = walkable && !(flags & Tileset::kUnbuildable); break;
+            case 5: in = (flags & Tileset::kUnbuildable) != 0; break;
+            case 6: in = blocks; break;
+            case 7: in = (flags & Tileset::kProvidesCover) != 0; break;
+            }
+            if (in) tiles.push_back({x, y});
         }
-    enterSelection();  // (the Select tool: the selection shows, and a drag moves it)
-    setTerrainSelTiles(tiles);
-    static const wchar_t* const names[4] = {L"low ground", L"middle ground", L"high ground", L"unwalkable ground"};
-    wchar_t buf[160];
-    if (tiles.empty()) std::swprintf(buf, 160, tr(L"No tile of %ls on the map"), tr(names[level & 3]));
-    else std::swprintf(buf, 160, tr(L"Selected %d tiles of %ls"), int(tiles.size()), tr(names[level & 3]));
-    setMessage(buf);
-    app.dirty = true;
-    if (gNoBoxes) std::printf("select ground %d: %zu tiles\n", level, tiles.size());
-    return int(tiles.size());
+    static const wchar_t* const names[kSelectTerrainKinds + 1] = {L"low ground", L"middle ground", L"high ground", L"unwalkable", L"buildable",
+                                                                   L"unbuildable", L"blocks vision", L"provides cover", L"same terrain"};
+    return selectTerrainTiles(tiles, tr(names[kind]));
 }
 
 // The map's right-click menu, for the active mode: what is under the mouse is selected first (when it is not
@@ -164,7 +237,7 @@ int selectGroundLevel(int level) {
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
        ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
-       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE };
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE };
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
 // Drawing areas (sdl_collab.inc): only the host of a session has people to give an area; a member's protected tiles
@@ -179,6 +252,7 @@ bool collabGuest();
 void collabAreaToggle(uint32_t who, int l, int t, int r, int b);
 int collabAreasIn(int l, int t, int r, int b);
 void collabAreasRemove(int l, int t, int r, int b);
+constexpr int ID_MAPMENU_TERRAINOF = 8000;  // + an isometric terrain: Select terrain's row of a terrain on the map (TER-125)
 constexpr int ID_MAPMENU_AREA = 9900;  // + a person of the Drawing area submenu (at most 16)
 constexpr int ID_MAPMENU_AREAREMOVE = 9920;
 std::vector<uint32_t> gMapMenuAreaPeople;
@@ -444,9 +518,14 @@ MenuModel mapMenuModel(float wx, float wy) {
     if (terrain || app.mode == Mode::Doodads) item(ID_MAPMENU_DECORATE, !terrain ? L"Decorate &map\x2026" : has ? L"Decorat&e selection\x2026" : L"Decorat&e map\x2026", L"", true);
     if (terrain) item(ID_MAPMENU_SAVESTAMP, L"Save as custom &terrain\x2026", L"", has);  // (core/stamps.inc)
     if (terrain) {  // (every tile of a ground level: TER-125)
-        MenuModel ground;
-        menuCommands(ground, "Edit/Select ground");  // (the commands select.ground.*: map_commands.inc)
-        m.push_back(menuPopup(L"Select &ground", std::move(ground)));
+        MenuModel kinds;  // the map's terrains (as the Magic wand takes them: their cliffs and edges too), then by the tiles' flags
+        if (app.ed) {
+            for (uint16_t t : terrainsOnMap(*app.ed)) kinds.push_back(menuItem(ID_MAPMENU_TERRAINOF + t, widen(app.ed->terrainName(t))));
+        }
+        kinds.push_back(menuItem(ID_MAPMENU_SAMETILE, L"&Same terrain as here"));
+        kinds.push_back(menuSeparator());
+        menuCommands(kinds, "Edit/Select terrain");  // (the commands select.terrain.*: map_commands.inc)
+        m.push_back(menuPopup(L"Select &terrain", std::move(kinds)));
     }
     // (while a mask is on: painting that changes nothing may be the mask's; GitHub #248)
     if (terrain && (!ed.terrainMask().empty() || !ed.tileMask().empty())) item(ID_MAPMENU_CLEARMASK, L"Clear mas&k", L"", true);
@@ -623,6 +702,8 @@ void mapMenuPick(int pick) {
     else if (pick == ID_MAPMENU_REPLACE) shellShowQuickPicker(true, false);
     else if (pick == ID_MAPMENU_FILLSEL) tilesFillSelection();
     else if (pick == ID_MAPMENU_DECORATE) decorateOptionsCommand();
+    else if (pick == ID_MAPMENU_SAMETILE) selectTerrainKind(kSelectTerrainKinds, int(gMapMenuWX), int(gMapMenuWY));
+    else if (pick >= ID_MAPMENU_TERRAINOF && pick < ID_MAPMENU_TERRAINOF + 1000) selectTerrainOf(uint16_t(pick - ID_MAPMENU_TERRAINOF));
     else if (pick == ID_MAPMENU_SAVESTAMP) stampsSaveSelection();
     else if (pick == ID_MAPMENU_COPYTEXT) stampsCopySelectionText();
     else if (pick == ID_MAPMENU_ADDANCHOR && app.ed) {

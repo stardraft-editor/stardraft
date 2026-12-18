@@ -71,6 +71,8 @@ CASES += [
     # The recent maps as a grid of up to 4 rows ({recentgrid:<rows>}: a settings file with 12 of the game's maps as the
     # recent maps and that many rows; 1: one row that pages sideways).
     ("start-recent-grid", ["--settings", "{recentgrid:4}"], "data"),
+    # The start page's scmscx.com search box (SHL-146, network): the words as typed, the suggestions in the pop-out.
+    ("start-scmscx-search", ["--settings", "{recentgrid:1}", "--check", "startsearch:bottleneck"], "data"),
     ("start-recent-row", ["--settings", "{recentgrid:1}"], "data"),
     # A trackpad's scroll as macOS gives it (--wheel ...:precise:mac: in tenths of points, on any system): the start page
     # moves by its exact distance (3 tenths of 10 points: 30 px), not by notches; the momentum after the fingers lift
@@ -416,8 +418,10 @@ CASES += [
     # The Decorate card over the map with its preview (OBJ-106); Esc takes the preview back.
     ("map-decorate-card", ["--script", "{script:decorateCard}"], "map"),
     ("map-decorate-cancel", ["--script", "{script:decorateCancel}"], "map"),
-    # Select ground (TER-125): every high ground tile of the map is the terrain selection.
+    # Select terrain (TER-125): every high ground tile of the map is the terrain selection, from the command and from
+    # the map's menu (its Select terrain submenu, as a click picks it).
     ("map-select-ground", ["--script", "{script:selectGround}"], "map"),
+    ("map-select-terrain-menu", ["--mode", "terrain", "--rclick", "800,400", "--rclick", "800,400:10.7"], "map"),
     ("map-revealers-place", ["--script", "{script:revealers}"], "map"),
     ("map-terrain-brush-sizes", ["--script", "{script:brushsizes}"], "map"),
     # Terrain is edited on the map only: off the map a Terrain tool's cursor is No, and a press there changes nothing
@@ -1811,7 +1815,7 @@ drag 100,88-100,150
 wait 0
 key Enter
 """,
-    "selectGround": """command select.ground.high
+    "selectGround": """command select.terrain.high
 """,
     "decorateCard": """command edit.decorate.options
 wait 0
@@ -5440,7 +5444,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-revealers-place": lambda o: None if "command edit.revealers.place: ran (yes)" in o else "the place command did not run",
           "map-decorate-card": lambda o: None if re.search(r"decorate: preview [1-9]\d* \(map has", o) else "no preview on the map",
           "map-decorate-cancel": check_decorate_cancel,
-          "map-select-ground": lambda o: None if re.search(r"select ground 2: [1-9]\d* tiles", o) else "no high ground selected",
+          "start-scmscx-search": lambda o: None if re.search(r'start search "bottleneck": [1-8] suggestions, pop-out shown', o) else "no suggestions in the pop-out",
+          "map-select-ground": lambda o: None if re.search(r"select terrain high ground: [1-9]\d* tiles, selection on", o) else "no high ground selected",
+          "map-select-terrain-menu": lambda o: None if re.search(r"menu: picked High Plating[\s\S]*select terrain High Plating: 9\d\d tiles, selection on", o) else "the menu's High Plating did not select its tiles",
           "map-decorate-options": lambda o: None if re.search(r"Placed [1-9]\d* doodads where they fit the terrain", o)
           else "Decorate from its options placed no doodads",
           "map-creep": lambda o: ("no creep tiles under the Hatchery" if not re.search(r"creep: a Hatchery placed .*; (\d+) creep tiles.* \(yes\)", o)

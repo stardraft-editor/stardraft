@@ -69,7 +69,9 @@ void initStartPage() {
         shellPopupMenuAt(gStartView, at, std::move(items), project ? L"the recent project" : L"the recent map", {});
     };
     gStartView.onOpen = [] { command(ID_FILE_OPEN); };
-    gStartView.onJoin = [] { command(ID_COLLAB_JOIN); };  // (an invite link: sdl_collab.inc)
+    gStartView.onJoin = [] { command(ID_COLLAB_JOIN); };
+    void scmscxStartInit();  // (the scmscx.com search box: sdl_scmscx.inc)
+    scmscxStartInit();  // (an invite link: sdl_collab.inc)
     gStartView.onCosmonarchy = [] { openNewPageSdl(2); };  // (the New page: the tileset, the size, the terrain)
     gStartView.modReady = cmbwInstalled();  // (the Cosmonarchy map card first)
     gStartView.previewOf = [](const fs::path& p) { return recentPreviews().picture(p); };

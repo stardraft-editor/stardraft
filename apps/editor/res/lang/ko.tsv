@@ -4624,11 +4624,23 @@ Decorate fills the map	장식하기가 맵을 채웁니다
 Decorat&e selection…	선택 영역 장식(&E)…
 Decorat&e map…	맵 장식(&E)…
 Decorate &map…	맵 장식(&M)…
-Select &ground	지형 높이 선택(&G)
 &Low ground	낮은 지형(&L)
 &Middle ground	중간 지형(&M)
 &High ground	높은 지형(&H)
-&Unwalkable ground	이동 불가 지형(&U)
-unwalkable ground	이동 불가 지형
-No tile of %ls on the map	맵에 %ls 타일이 없습니다
-Selected %d tiles of %ls	타일 %d개를 선택했습니다 (%ls)
+Select &terrain	지형 선택(&T)
+&Same terrain as here	여기와 같은 지형(&S)
+&Unwalkable	이동 불가(&U)
+&Buildable	건설 가능(&B)
+U&nbuildable	건설 불가(&N)
+Blocks &vision	시야 차단(&V)
+Provides &cover	엄폐 제공(&C)
+No tiles on the map (%ls)	맵에 타일이 없습니다 (%ls)
+Selected %d tiles (%ls)	타일 %d개를 선택했습니다 (%ls)
+unwalkable	이동 불가
+buildable	건설 가능
+unbuildable	건설 불가
+blocks vision	시야 차단
+provides cover	엄폐 제공
+same terrain	같은 지형
+All results…	모든 결과…
+Search SCMSCX map archive	SCMSCX 맵 보관소 검색

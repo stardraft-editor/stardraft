@@ -4596,11 +4596,23 @@ Decorate fills the map	Dekorieren füllt die Karte
 Decorat&e selection…	Auswahl d&ekorieren…
 Decorat&e map…	Karte d&ekorieren…
 Decorate &map…	&Karte dekorieren…
-Select &ground	&Bodenebene auswählen
 &Low ground	&Tiefebene
 &Middle ground	&Mittlere Ebene
 &High ground	&Hochebene
-&Unwalkable ground	&Nicht begehbarer Boden
-unwalkable ground	nicht begehbarem Boden
-No tile of %ls on the map	Kein Feld mit %ls auf der Karte
-Selected %d tiles of %ls	%d Felder mit %ls ausgewählt
+Select &terrain	&Gelände auswählen
+&Same terrain as here	&Gleiches Gelände wie hier
+&Unwalkable	&Nicht begehbar
+&Buildable	&Bebaubar
+U&nbuildable	Nicht &bebaubar
+Blocks &vision	Blockiert &Sicht
+Provides &cover	Bietet &Deckung
+No tiles on the map (%ls)	Keine Felder auf der Karte (%ls)
+Selected %d tiles (%ls)	%d Felder ausgewählt (%ls)
+unwalkable	nicht begehbar
+buildable	bebaubar
+unbuildable	nicht bebaubar
+blocks vision	blockiert Sicht
+provides cover	bietet Deckung
+same terrain	gleiches Gelände
+All results…	Alle Ergebnisse…
+Search SCMSCX map archive	SCMSCX-Kartenarchiv durchsuchen
