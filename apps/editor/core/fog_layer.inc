@@ -2,9 +2,10 @@
 // Overlays card's Fog of war row has a drop-down for the player: All players (the default; what any of Players 1 to 8
 // sees) or one of Players 1 to 8. The map is dark where none of the player's units sees, nor the units of the players
 // of its force when the force has Shared vision (Scenario > Players and forces). Each unit sees the tiles of its sight
-// mask (units.dat Sight Range: the project's value, else the game's), as far as the line of sight goes: a ground unit
-// does not see a tile higher than the ground it stands on, nor past it, nor past a tile that blocks vision (VF4); a
-// flying unit sees all of its tiles. The start locations see nothing (the game puts a town hall there in melee only).
+// range (units.dat Sight Range: the project's value, else the game's) by the game's rules, as the simulation
+// (third_party/map-simulation) has them: the sight is a round shape of tiles; a ground unit's sight goes out ring by
+// ring from its tile and does not go on past a tile higher than the minitile it stands on (a tile's sight height: see
+// fogTileSightHeight); a flying unit sees all of its shape. The start locations see nothing (the game puts a town hall there in melee only).
 // The edges of the fog are soft, as in the game: 8-pixel cells that blend between the tiles.
 // The map's fog of war at the start (CHK MASK, Editor::fogMask) shows through: a tile that no unit sees is dark where
 // it starts unexplored (black in the game) and gray where it starts explored; the terrain shows under both. A unit's
@@ -77,19 +78,67 @@ bool fogToolOn() {
 const DatTable* rangeTable(const std::string& name);  // (core/map_scene.inc)
 std::vector<bool> sightMask(int range, int& size);
 
-// The height of a tile (0 low, 1 middle, 2 high): its middle minitiles' VF4 flags.
-inline int fogTileLevel(const Editor& ed, int tx, int ty) {
+// A tile's sight height, from its 16 minitiles' VF4 flags: 3 when one of them blocks vision (0x8), 2 when 12 or more
+// are high, 1 when 12 or more are middle or high, else 0. The sight does not go on past a tile higher than the unit.
+inline int fogTileSightHeight(const Editor& ed, int tx, int ty) {
     const Tileset& ts = ed.tileset();
     const int mega = ts.megatileFor(ed.terrain().tiles[size_t(ty) * ed.width() + tx]);
     if (mega < 0 || size_t(mega) >= ts.minitileFlags.size()) return 0;
-    const uint16_t f = ts.minitileFlags[size_t(mega)][5];  // (row 1, column 1 of the 4 x 4)
-    return (f & 4) ? 2 : (f & 2) ? 1 : 0;
+    int middle = 0, high = 0;
+    for (const uint16_t f : ts.minitileFlags[size_t(mega)]) {
+        if (f & 8) return 3;
+        middle += (f & 2) ? 1 : 0, high += (f & 4) ? 1 : 0;
+    }
+    return high >= 12 ? 2 : middle + high >= 12 ? 1 : 0;
 }
-// A tile that blocks the line of sight: its middle minitile's VF4 flag (as the Blocks vision overlay shows it).
-inline bool fogTileBlocks(const Editor& ed, int tx, int ty) {
+// The height of the ground at a pixel (0 low, 1 middle, 2 high): the VF4 flags of the minitile there.
+inline int fogGroundHeight(const Editor& ed, int px, int py) {
+    const int tx = px / 32, ty = py / 32;
+    if (px < 0 || py < 0 || tx >= ed.width() || ty >= ed.height()) return 0;
     const Tileset& ts = ed.tileset();
     const int mega = ts.megatileFor(ed.terrain().tiles[size_t(ty) * ed.width() + tx]);
-    return mega >= 0 && size_t(mega) < ts.minitileFlags.size() && (ts.minitileFlags[size_t(mega)][5] & 8);
+    if (mega < 0 || size_t(mega) >= ts.minitileFlags.size()) return 0;
+    const uint16_t f = ts.minitileFlags[size_t(mega)][size_t((py % 32) / 8 * 4 + (px % 32) / 8)];
+    return (f & 4) ? 2 : (f & 2) ? 1 : 0;
+}
+// The tiles of a sight range of 0 to 11 (offsets from the unit's tile): the 3 x 3 tiles round it, and a circle of radius
+// range + 1, in rows of tiles. A flying unit's leaves out 9 tiles of the edge (the left column first, then the bottom row,
+// the right column, then from the top).
+inline const std::vector<std::pair<int, int>>& fogSightTiles(int range, bool air) {
+    static const auto shapes = [] {
+        std::array<std::vector<std::pair<int, int>>, 24> out;
+        for (int a = 0; a < 2; ++a)
+            for (int sight = 0; sight < 12; ++sight) {
+                bool cells[25][25] = {};
+                auto span = [&](int row, int extent) {
+                    for (int x = -extent; x <= extent; ++x) cells[row + 12][x + 12] = true;
+                };
+                for (int row = -1; row <= 1; ++row) span(row, 1);
+                const int radius = sight + 1;
+                for (int x = 0, y = radius; x <= y;) {
+                    span(x, y), span(-x, y), span(y, x), span(-y, x);
+                    ++x;
+                    if (4 * x * x + (2 * y - 1) * (2 * y - 1) > 4 * radius * radius) --y;
+                }
+                if (a) {
+                    int left = 9;
+                    auto omit = [&](int col, int row) {
+                        bool& c = cells[row + 12][col + 12];
+                        if (left && c) c = false, --left;
+                    };
+                    for (int row = -radius; row <= radius; ++row) omit(-radius, row);
+                    for (int col = -radius; col <= radius; ++col) omit(col, radius);
+                    for (int row = -radius; row <= radius; ++row) omit(radius, row);
+                    for (int row = -radius; row <= radius && left; ++row)
+                        for (int col = -radius; col <= radius && left; ++col) omit(col, row);
+                }
+                for (int row = -radius; row <= radius; ++row)
+                    for (int col = -radius; col <= radius; ++col)
+                        if (cells[row + 12][col + 12]) out[size_t(a * 12 + sight)].push_back({col, row});
+            }
+        return out;
+    }();
+    return shapes[size_t((air ? 12 : 0) + std::clamp(range, 0, 11))];
 }
 
 // The class of each tile by MASK, before the units' sight: 1 explored, 2 unexplored (0, clear, is for the seen tiles).
@@ -133,36 +182,41 @@ void makeFogShapes(const Editor& ed, int player, bool maskOnly) {
     }
     const DatTable* units = maskOnly ? nullptr : rangeTable("units");
     const DatField* sight = units ? units->field("Sight Range") : nullptr;
-    std::vector<int> levels(size_t(w) * h);
-    std::vector<uint8_t> blocks(size_t(w) * h);
+    std::vector<uint8_t> heights(size_t(w) * h);  // each tile's sight height
     for (int ty = 0; ty < h && !maskOnly; ++ty)
-        for (int tx = 0; tx < w; ++tx) levels[size_t(ty) * w + tx] = fogTileLevel(ed, tx, ty), blocks[size_t(ty) * w + tx] = fogTileBlocks(ed, tx, ty);
+        for (int tx = 0; tx < w; ++tx) heights[size_t(ty) * w + tx] = uint8_t(fogTileSightHeight(ed, tx, ty));
     for (const Unit& u : ed.units()) {
         if (maskOnly) break;
         if (u.owner >= 12 || !with[u.owner] || u.type >= ed.unitTypes().size() || u.type == 214 /* Start Location */) continue;
         const UnitType& t = ed.unitTypes()[u.type];
-        const int tiles = sight ? int(units->value(*sight, u.type)) : 0;
-        if (tiles <= 0) continue;
-        int n = 0;
-        const auto mask = sightMask(tiles, n);
-        const int cx = u.x / 32, cy = u.y / 32, tx0 = cx - n / 2, ty0 = cy - n / 2;
-        const bool flyer = t.is(UnitFlag::Flyer);
-        const int level = cx >= 0 && cy >= 0 && cx < w && cy < h ? levels[size_t(cy) * w + cx] : 0;
-        for (int y = 0; y < n; ++y)
-            for (int x = 0; x < n; ++x) {
-                const int X = tx0 + x, Y = ty0 + y;
-                if (!mask[size_t(y * n + x)] || X < 0 || Y < 0 || X >= w || Y >= h || !seen[size_t(Y) * w + X]) continue;  // (seen already: no line to walk)
-                if (!flyer && levels[size_t(Y) * w + X] > level) continue;  // higher ground: not seen from below
-                bool clear = true;  // (a ground unit: no higher ground, no tile that blocks vision, between it and the tile)
-                const int dx = X - cx, dy = Y - cy, steps = std::max(std::abs(dx), std::abs(dy));
-                for (int k = 1; k < steps && clear && !flyer; ++k) {
-                    const int ix = cx + int(std::lround(double(dx) * k / steps)), iy = cy + int(std::lround(double(dy) * k / steps));
-                    if (ix < 0 || iy < 0 || ix >= w || iy >= h) continue;
-                    const size_t j = size_t(iy) * w + ix;
-                    clear = !blocks[j] && levels[j] <= level;
+        const int range = std::clamp(sight ? int(units->value(*sight, u.type)) : 0, 0, 11);
+        const int ox = u.x / 32, oy = u.y / 32;
+        auto inMap = [&](int x, int y) { return x >= 0 && y >= 0 && x < w && y < h; };
+        if (t.is(UnitFlag::Flyer)) {  // all of its shape
+            for (const auto& [dx, dy] : fogSightTiles(range, true))
+                if (inMap(ox + dx, oy + dy)) seen[size_t(oy + dy) * w + size_t(ox + dx)] = 0;
+            continue;
+        }
+        // A ground unit: ring by ring out from its tile. A tile is seen when the tile before it toward the unit (the
+        // diagonal one; off the axes and diagonals also the straight one) is seen and not higher than the unit.
+        const int eye = fogGroundHeight(ed, u.x, u.y);
+        bool allowed[25][25] = {}, lit[25][25] = {};
+        for (const auto& [dx, dy] : fogSightTiles(range, false)) allowed[dy + 12][dx + 12] = true;
+        auto passes = [&](int dx, int dy) {
+            const int x = ox + dx, y = oy + dy;
+            return lit[dy + 12][dx + 12] && inMap(x, y) && heights[size_t(y) * w + x] <= eye;
+        };
+        for (int band = 0; band <= range + 1; ++band)
+            for (int dy = -band; dy <= band; ++dy)
+                for (int dx = -band; dx <= band; ++dx) {
+                    if (std::max(std::abs(dx), std::abs(dy)) != band || !allowed[dy + 12][dx + 12] || !inMap(ox + dx, oy + dy)) continue;
+                    const int sx = (dx > 0) - (dx < 0), sy = (dy > 0) - (dy < 0);
+                    bool visible = band <= 1 || passes(dx - sx, dy - sy);
+                    if (!visible && dx && dy && std::abs(dx) != std::abs(dy))
+                        visible = std::abs(dx) > std::abs(dy) ? passes(dx - sx, dy) : passes(dx, dy - sy);
+                    lit[dy + 12][dx + 12] = visible;
+                    if (visible) seen[size_t(oy + dy) * w + size_t(ox + dx)] = 0;
                 }
-                if (clear) seen[size_t(Y) * w + X] = 0;
-            }
     }
     // Unexplored dark, explored gray (the terrain shows under both).
     const uint32_t dark = gLightTheme ? 0x10101880u : 0x00000080u, gray = gLightTheme ? 0x30303848u : 0x20202448u;

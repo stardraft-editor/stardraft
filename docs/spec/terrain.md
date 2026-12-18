@@ -791,8 +791,10 @@ Users (STRATEGY.md, "Users"):
 - TER-82: View > Display > Fog of war shows what the players see at the start. The Overlays card's Fog of war row has a
   drop-down: All players (the default: what any of players 1 to 8 sees; unexplored where all of them have it unexplored)
   or one of players 1 to 8 (with the shared vision of its force). Units' sight: the project's units.dat Sight Range, else
-  the game's. A ground unit does not see higher ground, nor past higher ground or a tile that blocks vision (VF4); a
-  flying unit sees all of its sight; start locations see nothing. The edges of the units' sight are soft (8-pixel cells
+  the game's. The sight follows the game's rules: a round shape of tiles (a flying unit's leaves out 9 edge tiles); a
+  ground unit's sight goes out ring by ring from its tile and does not go on past a tile higher than the minitile it
+  stands on (a tile's sight height from its 16 minitiles: 3 when one blocks vision (VF4), 2 when 12 or more are high, 1
+  when 12 or more are middle or high); a flying unit sees all of its shape; start locations see nothing. The edges of the units' sight are soft (8-pixel cells
   that blend between the tiles); the fog tools' view (TER-81) stays in whole tiles.
 
 ### Terrain overlays
