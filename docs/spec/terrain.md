@@ -597,6 +597,11 @@ Users (STRATEGY.md, "Users"):
   `--check remix-brush` checks, in Isometric and in Rectangle, that the area is the selection's tiles that are not
   protected, that nothing else changes (Isometric: but the tiles near the area, as TER-115), that the protected tiles
   and the selection stay, and that one undo step gives the tiles back.
+- TER-125: Select ground, the map's menu in Terrain mode (and the commands select.ground.low, .middle, .high,
+  .unwalkable): the terrain selection becomes every tile of the map at that level, and the Select tool is on. A tile is
+  unwalkable with fewer than 8 of its 16 minitiles walkable; a walkable tile's level is the game's height of a whole
+  tile (sightHeightKind: high with 12 or more high minitiles, middle with 12 or more middle or high, else low). No tile
+  at that level: a message, and no selection. Test: `map-select-ground`.
 - TER-122: The New page is the one page that makes a map (docs/dev/new-map-page-plan.md; SHL-74). It takes the place of
   the New page of before and of the Generate map page; File > New > Generated map and the Generate map card are gone.
   - **Start from** (the left column, a list row each with its icon): Blank (the default value), Noise, Image, Remix, Copy

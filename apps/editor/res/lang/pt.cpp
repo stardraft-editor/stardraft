@@ -4593,6 +4593,14 @@ constexpr UiText kRows[] = {
     {L"Decorat&e selection\u2026", L"D&ecorar sele\u00E7\u00E3o\u2026"},
     {L"Decorat&e map\u2026", L"D&ecorar mapa\u2026"},
     {L"Decorate &map\u2026", L"Decorar &mapa\u2026"},
+    {L"Select &ground", L"Selecionar &terreno"},
+    {L"&Low ground", L"Terreno &baixo"},
+    {L"&Middle ground", L"Terreno &m\u00E9dio"},
+    {L"&High ground", L"Terreno &alto"},
+    {L"&Unwalkable ground", L"Terreno &intransit\u00E1vel"},
+    {L"unwalkable ground", L"terreno intransit\u00E1vel"},
+    {L"No tile of %ls on the map", L"Nenhum bloco de %ls no mapa"},
+    {L"Selected %d tiles of %ls", L"%d blocos de %ls selecionados"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

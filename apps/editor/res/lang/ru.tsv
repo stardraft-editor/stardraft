@@ -4596,3 +4596,11 @@ Decorate fills the map	Украшение заполнит карту
 Decorat&e selection…	&Украсить выделение…
 Decorat&e map…	&Украсить карту…
 Decorate &map…	Украсить &карту…
+Select &ground	Выбрать &уровень
+&Low ground	&Низина
+&Middle ground	&Средний уровень
+&High ground	&Возвышенность
+&Unwalkable ground	&Непроходимая земля
+unwalkable ground	непроходимой земли
+No tile of %ls on the map	На карте нет клеток: %ls
+Selected %d tiles of %ls	Выбрано клеток: %d (%ls)

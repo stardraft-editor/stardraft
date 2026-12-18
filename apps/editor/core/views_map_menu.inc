@@ -123,6 +123,41 @@ void locationMenuPick(int loc, int pick) {
     app.dirty = true;
 }
 
+// Select ground (TER-125): the terrain selection becomes every tile of the map at that ground level: 0 low, 1 middle,
+// 2 high ground (the game's height of a whole tile: sightHeightKind), 3 unwalkable (fewer than 8 of its 16 minitiles
+// walkable). The walkable levels take only walkable tiles (8 or more minitiles walkable).
+int selectGroundLevel(int level) {
+    AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen()) return 0;
+    const Editor& ed = *app.ed;
+    const TerrainLayer& ter = ed.terrain();
+    const Tileset& ts = ed.tileset();
+    std::vector<std::pair<int, int>> tiles;
+    for (int y = 0; y < ter.height; ++y)
+        for (int x = 0; x < ter.width; ++x) {
+            const size_t i = size_t(y) * size_t(ter.width) + size_t(x);
+            if (i >= ter.tiles.size()) continue;
+            const int mega = ts.megatileFor(ter.tiles[i]);
+            if (mega < 0 || size_t(mega) >= ts.minitileFlags.size()) continue;
+            int walk = 0;
+            for (uint16_t f : ts.minitileFlags[size_t(mega)]) walk += (f & Tileset::kWalkable) ? 1 : 0;
+            const bool walkable = walk >= 8;
+            const uint8_t kind = sightHeightKind(ts, mega);  // (1 low, 2 middle, 3 high, 4 blocks sight)
+            const int at = !walkable ? 3 : kind == 3 ? 2 : kind == 2 ? 1 : 0;
+            if (at == level) tiles.push_back({x, y});
+        }
+    enterSelection();  // (the Select tool: the selection shows, and a drag moves it)
+    setTerrainSelTiles(tiles);
+    static const wchar_t* const names[4] = {L"low ground", L"middle ground", L"high ground", L"unwalkable ground"};
+    wchar_t buf[160];
+    if (tiles.empty()) std::swprintf(buf, 160, tr(L"No tile of %ls on the map"), tr(names[level & 3]));
+    else std::swprintf(buf, 160, tr(L"Selected %d tiles of %ls"), int(tiles.size()), tr(names[level & 3]));
+    setMessage(buf);
+    app.dirty = true;
+    if (gNoBoxes) std::printf("select ground %d: %zu tiles\n", level, tiles.size());
+    return int(tiles.size());
+}
+
 // The map's right-click menu, for the active mode: what is under the mouse is selected first (when it is not
 // already), then Cut, Copy, Paste, Duplicate, Delete and Select all act on the mode's selection and its own copy
 // buffer. Units add Properties; a location adds its own menu (rename, elevations).
@@ -408,6 +443,11 @@ MenuModel mapMenuModel(float wx, float wy) {
     // (the Decorate card: doodads in the selection, else on the whole map; OBJ-106)
     if (terrain || app.mode == Mode::Doodads) item(ID_MAPMENU_DECORATE, !terrain ? L"Decorate &map\x2026" : has ? L"Decorat&e selection\x2026" : L"Decorat&e map\x2026", L"", true);
     if (terrain) item(ID_MAPMENU_SAVESTAMP, L"Save as custom &terrain\x2026", L"", has);  // (core/stamps.inc)
+    if (terrain) {  // (every tile of a ground level: TER-125)
+        MenuModel ground;
+        menuCommands(ground, "Edit/Select ground");  // (the commands select.ground.*: map_commands.inc)
+        m.push_back(menuPopup(L"Select &ground", std::move(ground)));
+    }
     // (while a mask is on: painting that changes nothing may be the mask's; GitHub #248)
     if (terrain && (!ed.terrainMask().empty() || !ed.tileMask().empty())) item(ID_MAPMENU_CLEARMASK, L"Clear mas&k", L"", true);
     gMapMenuAnchor = -1;

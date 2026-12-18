@@ -4596,3 +4596,11 @@ Decorate fills the map	装饰将填充整个地图
 Decorat&e selection…	装饰选区(&E)…
 Decorat&e map…	装饰地图(&E)…
 Decorate &map…	装饰地图(&M)…
+Select &ground	选择地面(&G)
+&Low ground	低地(&L)
+&Middle ground	中地(&M)
+&High ground	高地(&H)
+&Unwalkable ground	不可通行地面(&U)
+unwalkable ground	不可通行地面
+No tile of %ls on the map	地图上没有%ls的地块
+Selected %d tiles of %ls	已选择 %d 个%ls地块

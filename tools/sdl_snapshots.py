@@ -416,6 +416,8 @@ CASES += [
     # The Decorate card over the map with its preview (OBJ-106); Esc takes the preview back.
     ("map-decorate-card", ["--script", "{script:decorateCard}"], "map"),
     ("map-decorate-cancel", ["--script", "{script:decorateCancel}"], "map"),
+    # Select ground (TER-125): every high ground tile of the map is the terrain selection.
+    ("map-select-ground", ["--script", "{script:selectGround}"], "map"),
     ("map-revealers-place", ["--script", "{script:revealers}"], "map"),
     ("map-terrain-brush-sizes", ["--script", "{script:brushsizes}"], "map"),
     # Terrain is edited on the map only: off the map a Terrain tool's cursor is No, and a press there changes nothing
@@ -1808,6 +1810,8 @@ drag 100,88-100,150
     "decorateOptions": """command edit.decorate.options
 wait 0
 key Enter
+""",
+    "selectGround": """command select.ground.high
 """,
     "decorateCard": """command edit.decorate.options
 wait 0
@@ -5436,6 +5440,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-revealers-place": lambda o: None if "command edit.revealers.place: ran (yes)" in o else "the place command did not run",
           "map-decorate-card": lambda o: None if re.search(r"decorate: preview [1-9]\d* \(map has", o) else "no preview on the map",
           "map-decorate-cancel": check_decorate_cancel,
+          "map-select-ground": lambda o: None if re.search(r"select ground 2: [1-9]\d* tiles", o) else "no high ground selected",
           "map-decorate-options": lambda o: None if re.search(r"Placed [1-9]\d* doodads where they fit the terrain", o)
           else "Decorate from its options placed no doodads",
           "map-creep": lambda o: ("no creep tiles under the Hatchery" if not re.search(r"creep: a Hatchery placed .*; (\d+) creep tiles.* \(yes\)", o)

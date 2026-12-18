@@ -4593,6 +4593,14 @@ constexpr UiText kRows[] = {
     {L"Decorat&e selection\u2026", L"\u88C5\u9970\u9009\u533A(&E)\u2026"},
     {L"Decorat&e map\u2026", L"\u88C5\u9970\u5730\u56FE(&E)\u2026"},
     {L"Decorate &map\u2026", L"\u88C5\u9970\u5730\u56FE(&M)\u2026"},
+    {L"Select &ground", L"\u9009\u62E9\u5730\u9762(&G)"},
+    {L"&Low ground", L"\u4F4E\u5730(&L)"},
+    {L"&Middle ground", L"\u4E2D\u5730(&M)"},
+    {L"&High ground", L"\u9AD8\u5730(&H)"},
+    {L"&Unwalkable ground", L"\u4E0D\u53EF\u901A\u884C\u5730\u9762(&U)"},
+    {L"unwalkable ground", L"\u4E0D\u53EF\u901A\u884C\u5730\u9762"},
+    {L"No tile of %ls on the map", L"\u5730\u56FE\u4E0A\u6CA1\u6709%ls\u7684\u5730\u5757"},
+    {L"Selected %d tiles of %ls", L"\u5DF2\u9009\u62E9 %d \u4E2A%ls\u5730\u5757"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

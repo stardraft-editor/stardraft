@@ -588,6 +588,19 @@ void registerMapCommands() {
         shellMenusChanged();
         shellState().dirty = true;
     });
+    {  // Select ground (the map's menu in Terrain; TER-125): every tile of a ground level (selectGroundLevel, views_map_menu.inc)
+        int selectGroundLevel(int level);
+        void setMode(Mode m);
+        static const struct {
+            const char* id;
+            const wchar_t* label;
+        } levels[] = {{"select.ground.low", L"&Low ground"}, {"select.ground.middle", L"&Middle ground"}, {"select.ground.high", L"&High ground"},
+                      {"select.ground.unwalkable", L"&Unwalkable ground"}};
+        for (int k = 0; k < 4; ++k) addCommand(ID_SELECT_GROUND + k, levels[k].id, levels[k].label, "Edit/Select ground", [k] {
+            if (shellState().mode != Mode::Terrain) setMode(Mode::Terrain);
+            selectGroundLevel(k);
+        });
+    }
     {  // Edit > Decorate terrain (roadmap R37): doodads where they fit (Editor::decorate)
         const struct {
             const char* id;
