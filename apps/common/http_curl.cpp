@@ -49,9 +49,10 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const fs::p
     TempDir tmp;
     if (tmp.path.empty()) return r;
     std::string headers = "Accept: " + request.accept + "\n";
-    const bool github = request.url.rfind("https://api.github.com/", 0) == 0;
-    if (github && !request.token.empty()) headers += "Authorization: Bearer " + request.token + "\n";
-    if (!request.body.empty()) headers += "Content-Type: application/json\n";
+    // (the host: after "https://", up to the path; a URL with a port or a user part gets no token)
+    const std::string host = request.url.rfind("https://", 0) == 0 ? request.url.substr(8, request.url.find('/', 8) - 8) : std::string();
+    if (!host.empty() && httpTokenHost(host) && !request.token.empty()) headers += "Authorization: Bearer " + request.token + "\n";
+    if (!request.body.empty()) headers += "Content-Type: " + (request.contentType.empty() ? std::string("application/json") : request.contentType) + "\n";
     const fs::path headerFile = tmp.path / "headers", bodyFile = tmp.path / "body", outFile = tmp.path / "out";
     if (!writeText(headerFile, headers) || (!request.body.empty() && !writeText(bodyFile, request.body))) return r;
     std::vector<std::string> args = {"curl", "-sS", "--proto", "=https", "--connect-timeout", "30", "--max-time", "600",  // (no endless wait)

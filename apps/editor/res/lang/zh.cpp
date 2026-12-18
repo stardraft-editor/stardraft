@@ -4574,6 +4574,12 @@ constexpr UiText kRows[] = {
     {L" doodads pass the filter", L" \u4E2A\u88C5\u9970\u7269\u901A\u8FC7\u7B5B\u9009"},
     {L"Decorate", L"\u88C5\u9970"},
     {L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)", L"\u6CA1\u6709\u88C5\u9970\u7269\u901A\u8FC7\u88C5\u9970\u7B5B\u9009\uFF08\u5DE5\u5177 > \u88C5\u9970\u5730\u5F62 > \u9009\u9879\uFF09"},
+    {L"Add screenshot", L"\u6DFB\u52A0\u622A\u56FE"},
+    {L"Take again", L"\u91CD\u65B0\u622A\u56FE"},
+    {L"Whole screen", L"\u6574\u4E2A\u5C4F\u5E55"},
+    {L"Attach", L"\u9644\u52A0"},
+    {L"Draw on the screenshot", L"\u5728\u622A\u56FE\u4E0A\u7ED8\u5236"},
+    {L"Could not take the screenshot", L"\u65E0\u6CD5\u622A\u56FE"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

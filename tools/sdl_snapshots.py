@@ -89,6 +89,14 @@ CASES += [
     ("newpage-eud", ["--newpage", "eud"], "data"),
     ("dialog-options", ["--dialog", "options", "--size", "720x480"], ""),
     ("dialog-feedback", ["--dialog", "feedback", "--size", "592x370"], ""),
+    # Report feedback with a screenshot attached (its picture, Take again and Remove left of Send), and the screenshot
+    # dialog (core/views_screenshot.inc) on a test picture: three strokes of the marker, then Undo (a click) and Ctrl+Z
+    # (with the keyboard still on Undo) take the last two back (CHECKS: one stroke stays, its pixels are red, Undo is on).
+    ("dialog-feedback-shot", ["--dialog", "feedback:shot", "--size", "592x370"], ""),
+    # The StarDraft window's picture that Add screenshot takes (the start page drawn again off the screen): not one flat color.
+    ("feedback-window-picture", ["--check", "windowpicture"], ""),
+    ("dialog-screenshot", ["--dialog", "screenshot", "--drag", "100,100-300,200", "--drag", "400,300-600,350", "--drag", "100,350-300,380",
+                           "--click", "60,454", "--key", "Ctrl+Z", "--check", "screenshot"], ""),
     ("dialog-newproject", ["--dialog", "newproject", "--size", "688x394"], ""),
     # File > Import project (core/views_import_project.inc), each of its four steps with an EUD Editor 2 project of the
     # map ({e2s}: data edits, a text, a button set, requirements, a wireframe, plugins, its trigger editor (made into
@@ -1173,7 +1181,7 @@ CASES += [
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
     ("map-feedback-cycle", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 38 + ["--key", "Enter"] +
-     ["--key", "Tab"] * 10 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
+     ["--key", "Tab"] * 14 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
     ("data-tree-typeahead", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169",
@@ -1603,6 +1611,18 @@ def check_isom_canvas_remove(output):
 def check_isom_rules_new(output):
     """None when New terrain makes Primary (Asphalt) from the Structure (Asphalt) template with borrowed tiles."""
     return None if "New terrain Primary (Asphalt): template Structure (Asphalt), every rect NULL" in output else "New terrain did not make Primary (Asphalt) from the template"
+
+
+def check_screenshot_dialog(output):
+    """The screenshot dialog after three strokes, Undo and Ctrl+Z: one stroke stays (about 1300 red pixels: a line of about
+    220 pixels, 6 wide), and Undo is on."""
+    m = re.search(r"^screenshot: strokes (\d+), marked pixels (\d+), undo (\w+)", output, re.M)
+    if not m:
+        return "no screenshot line"
+    strokes, marked, undo = int(m.group(1)), int(m.group(2)), m.group(3)
+    if strokes != 1 or not 800 < marked < 2000 or undo != "on":
+        return f"strokes {strokes}, marked pixels {marked}, undo {undo} (want 1 stroke, 800 to 2000 pixels, undo on)"
+    return None
 
 
 def check_dialog_cycle(want, skip=0):
@@ -5483,7 +5503,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-prompt-cycle": check_dialog_cycle(["Location 2", "OK", "Cancel"]),
           "map-options-ctrltab": check_options_ctrltab,
           "map-options-cycle": check_dialog_cycle(["General", "Open last project on start", "Reset all settings…", "Close"]),
-          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Cancel"], skip=42),
+          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=42),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
@@ -5491,6 +5511,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-program-files": check_program_files, "map-saveas-format": check_saveas_format, "map-reopen-format": check_reopen_format,
           "map-reopen-menu": check_reopen_menu, "newpage-format": check_newpage_format, "map-saveas-tab": check_saveas_tab, "map-undo-midstroke": check_undo_midstroke,
           "map-undo-saved": check_undo_saved, "map-undo-selection": check_undo_selection, "map-props-typing-undo": check_props_typing_undo,
+          "dialog-screenshot": check_screenshot_dialog,
+          "feedback-window-picture": lambda o: None if re.search(r"^window picture: taken \d+x\d+, (\d\d+) colors", o, re.M)
+          else "no window picture of several colors",
           "map-dialog-resize": check_resize_dialog, "map-dialog-resize-drag": check_resize_drag, "map-dialog-resize-keys": check_resize_keys,
           "map-resize-apply": check_resize_apply, "map-resize-undo": check_resize_undo,
           "data-map-undo": check_data_map_undo, "data-map-undo-history": check_data_map_history, "data-value-insert": check_value_insert, "update-release-older": check_release_older,

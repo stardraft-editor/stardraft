@@ -473,7 +473,49 @@ std::string sdlFileTypesCheck() {
     return out;
 }
 
+// Report feedback's Whole screen: all the monitors' pixels (the virtual screen), as GDI gives them. The window `except`
+// (the feedback dialog) is left out where the system can do that (Windows 10 2004 and later), else it is in it.
+bool sdlScreenPictureAvailable() { return true; }
+bool sdlScreenPicture(SDL_Window* except, FeedbackPicture& out) {
+    HWND hide = winsdl::windowHandle(except);
+    const bool excluded = hide && SetWindowDisplayAffinity(hide, 0x11 /* WDA_EXCLUDEFROMCAPTURE */);
+    if (excluded) DwmFlush();  // (the screen is made again without it before the copy)
+    const int x = GetSystemMetrics(SM_XVIRTUALSCREEN), y = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    const int w = GetSystemMetrics(SM_CXVIRTUALSCREEN), h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    bool ok = false;
+    if (w > 0 && h > 0) {
+        HDC screen = GetDC(nullptr);
+        HDC mem = screen ? CreateCompatibleDC(screen) : nullptr;
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof bi.bmiHeader, bi.bmiHeader.biWidth = w, bi.bmiHeader.biHeight = -h;  // (top-down rows)
+        bi.bmiHeader.biPlanes = 1, bi.bmiHeader.biBitCount = 32, bi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HBITMAP bmp = mem ? CreateDIBSection(mem, &bi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+        if (bmp && bits) {
+            HGDIOBJ before = SelectObject(mem, bmp);
+            if (BitBlt(mem, 0, 0, w, h, screen, x, y, SRCCOPY)) {
+                GdiFlush();
+                const uint8_t* px = static_cast<const uint8_t*>(bits);  // (B, G, R, unused)
+                out.w = w, out.h = h;
+                out.rgba.resize(size_t(w) * size_t(h) * 4);
+                for (size_t i = 0; i < out.rgba.size(); i += 4)
+                    out.rgba[i] = px[i + 2], out.rgba[i + 1] = px[i + 1], out.rgba[i + 2] = px[i], out.rgba[i + 3] = 255;
+                ok = true;
+            }
+            SelectObject(mem, before);
+        }
+        if (bmp) DeleteObject(bmp);
+        if (mem) DeleteDC(mem);
+        if (screen) ReleaseDC(nullptr, screen);
+    }
+    if (excluded) SetWindowDisplayAffinity(hide, 0 /* WDA_NONE */);
+    return ok;
+}
+
 #else  // (the other systems: none of these parts)
+
+bool sdlScreenPictureAvailable() { return false; }  // (macOS and Linux: the StarDraft window only)
+bool sdlScreenPicture(SDL_Window*, FeedbackPicture&) { return false; }
 
 stardraft::kit_sdl::EmbeddedFile sdlEmbeddedFiles() { return nullptr; }  // (the files are beside the program, or in the app bundle)
 int sdlUiFontHeight() { return 0; }  // (the kit's own size)

@@ -62,8 +62,9 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const std::
                     : nullptr;
     if (q) {
         std::wstring headers = L"Accept: " + wide(request.accept) + L"\r\n";
-        if (_wcsicmp(host.c_str(), L"api.github.com") == 0 && !request.token.empty()) headers += L"Authorization: Bearer " + wide(request.token) + L"\r\n";
-        if (!request.body.empty()) headers += L"Content-Type: application/json\r\n";
+        if (uc.nScheme == INTERNET_SCHEME_HTTPS && httpTokenHost(utf8(host)) && !request.token.empty())
+            headers += L"Authorization: Bearer " + wide(request.token) + L"\r\n";
+        if (!request.body.empty()) headers += L"Content-Type: " + wide(request.contentType.empty() ? std::string("application/json") : request.contentType) + L"\r\n";
         if (!request.followRedirects) {
             DWORD off = WINHTTP_DISABLE_REDIRECTS;
             WinHttpSetOption(q, WINHTTP_OPTION_DISABLE_FEATURE, &off, sizeof off);

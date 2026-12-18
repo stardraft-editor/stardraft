@@ -4574,6 +4574,12 @@ constexpr UiText kRows[] = {
     {L" doodads pass the filter", L" adornos passam no filtro"},
     {L"Decorate", L"Decorar"},
     {L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)", L"Nenhum adorno passa nos filtros de Decorar (Ferramentas > Decorar terreno > Op\u00E7\u00F5es)"},
+    {L"Add screenshot", L"Adicionar captura"},
+    {L"Take again", L"Capturar de novo"},
+    {L"Whole screen", L"Tela inteira"},
+    {L"Attach", L"Anexar"},
+    {L"Draw on the screenshot", L"Desenhar na captura"},
+    {L"Could not take the screenshot", L"N\u00E3o foi poss\u00EDvel fazer a captura"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

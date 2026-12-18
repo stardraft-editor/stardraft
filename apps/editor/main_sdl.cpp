@@ -1153,7 +1153,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1208,6 +1208,24 @@ int main(int argc, char** argv) {
             // --dialog about, message and tip take their own sizes: About's, the message box's for the Windows
             // program's msgbox: text, and the tooltip's for its text.
             FeedbackView feedbackShot(gFeedbackProgram, L"StarDraft 2");
+            // screenshot: Report feedback's screenshot dialog on a test picture (a grid of colored squares, 640 x 400);
+            // feedback:shot: the feedback dialog with that picture attached.
+            FeedbackPicture testPicture;
+            testPicture.w = 640, testPicture.h = 400, testPicture.rgba.resize(size_t(640) * 400 * 4);
+            for (int y = 0; y < 400; ++y)
+                for (int x = 0; x < 640; ++x) {
+                    uint8_t* p = &testPicture.rgba[(size_t(y) * 640 + size_t(x)) * 4];
+                    const bool dark = ((x / 40) + (y / 40)) % 2 == 0;
+                    p[0] = uint8_t(dark ? 40 : 70 + x / 8), p[1] = uint8_t(dark ? 60 : 90 + y / 8), p[2] = uint8_t(dark ? 90 : 140), p[3] = 255;
+                }
+            if (dialogArg == "feedback:shot") feedbackShot.setScreenshot(testPicture);
+            ScreenshotPaintView paintShot(testPicture);
+            ScreenshotDialog paintDlg;
+            if (dialogArg == "screenshot") {
+                const draw::Point sz = screenshotDialogSetup(paintDlg, paintShot, ::scale(1200), ::scale(800));
+                width = sz.x, height = sz.y;
+                gShotPaint = &paintShot;
+            }
             NewProjectStart projectStart;  // (newproject: File > Project > New EUD project's fields, as sdl_project.inc fills them)
             projectStart.name = gState.ed && !gState.ed->path().empty() ? gState.ed->path().stem().wstring() : L"MyMap";
             projectStart.location = defaultProjectsFolder().make_preferred().wstring();
@@ -1230,7 +1248,8 @@ int main(int argc, char** argv) {
 #ifndef __APPLE__
                 gOptionsView.showTabStrip(true);  // (macOS: a Settings window, its tabs in the toolbar)
 #endif
-            } else if (dialogArg == "feedback") shown = &feedbackShot;
+            } else if (dialogArg == "feedback" || dialogArg == "feedback:shot") shown = &feedbackShot;
+            else if (dialogArg == "screenshot") shown = &paintDlg;
             else if (dialogArg.rfind("terrainmapper", 0) == 0) {  // terrainmapper[:<era>[/<row>]]: the Mod terrain mapper on that tileset (--cmbw); its list printed
                 shown = &gTerrainMapperView;
                 gTerrainMapperView.setAsync(false);
@@ -1566,6 +1585,17 @@ int main(int argc, char** argv) {
             if (hasCheck("dataform")) sdlDataFormCheck();  // (the last paint's parts)
             if (hasCheck("datatable")) sdlDataTableCheck();
             if (hasCheck("resize")) sdlResizeCheck();  // (Crop or extend: its dialog, or the change its OK made)
+            if (hasCheck("windowpicture")) {  // (Report feedback's Add screenshot: the main window's picture, as the program takes it)
+                FeedbackPicture p;
+                const bool ok = sdlWindowPicture(p);
+                std::set<uint32_t> colors;
+                for (size_t i = 0; ok && i + 3 < p.rgba.size() && colors.size() < 100; i += 4 * 97)
+                    colors.insert(uint32_t(p.rgba[i]) | uint32_t(p.rgba[i + 1]) << 8 | uint32_t(p.rgba[i + 2]) << 16);
+                std::printf("window picture: %s %dx%d, %zu colors (of 100 looked for)\n", ok ? "taken" : "not taken (WRONG)", p.w, p.h, colors.size());
+            }
+            if (hasCheck("screenshot") && gShotPaint)  // (Report feedback's screenshot dialog: the strokes that stay, the marked pixels)
+                std::printf("screenshot: strokes %zu, marked pixels %zu, undo %s\n", gShotPaint->strokes(), gShotPaint->markedPixels(),
+                            gShotPaint->strokes() ? "on" : "off");
             if (hasCheck("recolor")) sdlRecolorCheck();  // (Tools > Cosmonarchy > Recolor preview: its line and its preview)
             if (std::string out; hasCheck("protect") && protectCheck("protect", out)) std::printf("%s", out.c_str());  // (after the inputs: core/protected_layer.inc)
             if (hasCheck("classicrows")) sdlClassicRowsCheck();  // (the selected trigger's rows and the Comments they write)

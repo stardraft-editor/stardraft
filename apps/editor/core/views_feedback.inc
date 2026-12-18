@@ -3,6 +3,8 @@
 // link, the spinner while the feedback goes, and the thank-you with the issue's link. Send keeps the dialog open: the
 // host writes the feedback and sends it (on a thread), then tells the view the result (done). Ctrl+Enter sends, Escape
 // closes. The host (feedback.inc on Windows) writes and sends the files, opens the links and closes the window.
+// Add screenshot (left of Send) takes a picture through the host and opens the screenshot dialog (views_screenshot.inc),
+// where the user draws on it; Attach puts it in the dialog, and Send gives it to the host with the text.
 
 // The program's part of the feedback dialog (feedback.inc).
 class FeedbackView;
@@ -19,6 +21,12 @@ public:
     // The dialog's spinner: the host runs `run` after `ms` (the view asks again while it spins).
     virtual int timer(int ms, std::function<void()> run) = 0;
     virtual void cancelTimer(int id) = 0;
+    // The screenshot (views_screenshot.inc): the StarDraft window, or the whole screen where wholeScreen() says it can.
+    // False: no picture.
+    virtual bool takeScreenshot(bool wholeScreen, FeedbackPicture& out) { return (void)wholeScreen, (void)out, false; }
+    virtual bool wholeScreen() const { return false; }
+    // The most room the screenshot's dialog takes (the program's window), in pixels.
+    virtual draw::Point screenshotRoom() const { return {scale(1200), scale(800)}; }
 };
 
 class FeedbackView final : public draw::View {
@@ -51,10 +59,24 @@ public:
         issueStop_.name = L"Open it on GitHub";
         add(discordStop_, {0, 0, 0, 0}), add(issueStop_, {0, 0, 0, 0});
         issueStop_.setVisible(false);
+        // The screenshot: Add screenshot (the window, or the whole screen when the box is on); once there, its picture
+        // (a click draws on it again), Take again and Remove.
+        shotAdd_.setText(tr(L"Add screenshot"));
+        shotAdd_.onClick = [this] { takeShot(); };
+        shotAgain_.setText(tr(L"Take again"));
+        shotAgain_.onClick = [this] { takeShot(); };
+        shotRemove_.setText(tr(L"Remove"));
+        shotRemove_.onClick = [this] { removeShot(); };
+        shotWhole_.setLabel(tr(L"Whole screen"));
+        thumbStop_.press = [this] { editShot(); };
+        thumbStop_.name = tr(L"Draw on the screenshot");
+        add(shotAdd_, {0, 0, 0, 0}), add(shotAgain_, {0, 0, 0, 0}), add(shotRemove_, {0, 0, 0, 0}), add(shotWhole_, {0, 0, 0, 0}), add(thumbStop_, {0, 0, 0, 0});
+        shotAgain_.setVisible(false), shotRemove_.setVisible(false), thumbStop_.setVisible(false), shotWhole_.setVisible(false);
     }
     std::vector<draw::View*> tabChildren() const override {
         auto* self = const_cast<FeedbackView*>(this);
-        return {&self->text_, &self->issueStop_, &self->discordStop_, &self->send_, &self->cancel_};
+        return {&self->text_, &self->issueStop_, &self->discordStop_, &self->shotAdd_, &self->thumbStop_, &self->shotAgain_, &self->shotRemove_,
+                &self->shotWhole_, &self->send_, &self->cancel_};
     }
 
     // The text the user typed (the self-test reads it), and the state of the dialog.
@@ -65,6 +87,13 @@ public:
     const std::wstring& page() const { return page_; }
     bool sendShown() const { return stage_ == 0; }
     bool issueShown() const { return stage_ == 2 && !issue_.empty(); }
+    // The attached screenshot (with the user's strokes), or null.
+    const FeedbackPicture* screenshot() const { return shot_.empty() ? nullptr : &shot_; }
+    // Tests: a screenshot attached as it is.
+    void setScreenshot(FeedbackPicture p) {
+        shot_ = std::move(p);
+        shotChanged();
+    }
 
     // The host's result: sent (number: the issue's number) or kept for the next start.
     void done(bool sent, long number, const std::wstring& page) {
@@ -109,15 +138,18 @@ public:
         if (e.kind == draw::MouseKind::Down && e.button == 0) {
             if (discordRect_.contains(e.pt)) return host_.openDiscord(), true;
             if (issueRect_.contains(e.pt) && !page_.empty()) return host_.openIssue(page_), true;
+            if (thumbRect_.contains(e.pt) && !shot_.empty()) return editShot(), true;
         }
         return false;
     }
+    std::wstring tip(draw::Point pt) override { return thumbRect_.contains(pt) && !shot_.empty() ? tr(L"Draw on the screenshot") : std::wstring(); }
     bool key(const draw::KeyEvent& e) override {
         if (e.down && e.key == draw::Key::Escape) return host_.close(), true;
         return false;
     }
     draw::Cursor cursor(draw::Point pt) override {
-        return discordRect_.contains(pt) || (issueRect_.contains(pt) && !page_.empty()) ? draw::Cursor::Hand : draw::Cursor::Arrow;
+        return discordRect_.contains(pt) || (issueRect_.contains(pt) && !page_.empty()) || (thumbRect_.contains(pt) && !shot_.empty()) ? draw::Cursor::Hand
+                                                                                                                                       : draw::Cursor::Arrow;
     }
 
     ~FeedbackView() override { stopSpin(); }
@@ -140,6 +172,39 @@ private:
     void stopSpin() {
         if (spinTimer_ >= 0) host_.cancelTimer(spinTimer_), spinTimer_ = -1;
     }
+    // Add screenshot and Take again: the host's picture, then the dialog that draws on it; Attach keeps it.
+    void takeShot() {
+        if (stage_ != 0) return;
+        FeedbackPicture p;
+        // (Take again takes the same kind of picture: the box is hidden while one is attached)
+        if (shot_.empty()) shotWholeLast_ = host_.wholeScreen() && shotWhole_.on();
+        if (!host_.takeScreenshot(shotWholeLast_, p) || p.empty()) return;
+        feedbackPictureShrink(p, kFeedbackPictureMax);
+        const draw::Point room = host_.screenshotRoom();
+        if (!runScreenshotPaint(*this, p, room.x, room.y)) return;
+        shot_ = std::move(p);
+        shotChanged();
+        shotAgain_.focus();  // (Add screenshot goes hidden: the keyboard goes to the button in its place)
+    }
+    // A click on the attached picture: more strokes on it.
+    void editShot() {
+        if (stage_ != 0 || shot_.empty()) return;
+        FeedbackPicture p = shot_;
+        const draw::Point room = host_.screenshotRoom();
+        if (!runScreenshotPaint(*this, p, room.x, room.y)) return;
+        shot_ = std::move(p);
+        shotChanged();
+    }
+    void removeShot() {
+        shot_ = {};
+        shotChanged();
+        shotAdd_.focus();
+    }
+    void shotChanged() {
+        thumb_ = draw::Bitmap();
+        if (!shot_.empty()) feedbackPictureBitmap(shot_, scale(72), scale(stardraft::kit::kButtonH), thumb_);
+        invalidate();
+    }
 
     FeedbackHost& host_;
     std::wstring on_;
@@ -152,6 +217,13 @@ private:
     int spinTimer_ = -1;
     draw::Rect discordRect_{}, issueRect_{}, statusRect_{};
     PartStop discordStop_, issueStop_;  // the links' Tab stops (item_focus.inc)
+    stardraft::kit::Button shotAdd_, shotAgain_, shotRemove_;
+    stardraft::kit::CheckBox shotWhole_;
+    PartStop thumbStop_;  // the attached picture's Tab stop (Enter draws on it)
+    FeedbackPicture shot_;
+    draw::Bitmap thumb_;
+    draw::Rect thumbRect_{};
+    bool shotWholeLast_ = false;  // the attached picture is of the whole screen (Take again takes one again)
     // A link's stop at its place (only when it moved: a frame change paints again).
     static void placeStop(PartStop& s, draw::Rect r, bool shown) {
         if (s.visible() != shown) s.setVisible(shown);
@@ -227,4 +299,31 @@ void FeedbackView::paint(draw::Canvas& c) {
         send_.setFrame(sr);
     }
     cancel_.setFrame(cr);
+    // The screenshot's controls at the left edge of the same row, while the feedback is not sent.
+    const bool typingShot = stage_ == 0, has = typingShot && !shot_.empty();
+    auto shown = [](draw::View& v, bool on) {
+        if (v.visible() != on) v.setVisible(on);
+    };
+    shown(shotAdd_, typingShot && shot_.empty()), shown(shotAgain_, has), shown(shotRemove_, has);
+    shown(shotWhole_, typingShot && shot_.empty() && host_.wholeScreen());
+    int x = pad;
+    thumbRect_ = {};
+    if (has && thumb_.width() > 0) {
+        thumbRect_ = {x, y + (bh - thumb_.height()) / 2, x + thumb_.width(), y + (bh - thumb_.height()) / 2 + thumb_.height()};
+        c.bitmap(thumb_, {0, 0, thumb_.width(), thumb_.height()}, thumbRect_, true);
+        c.frame(thumbRect_, kBorderStrong);
+        x = thumbRect_.right + gap;
+    }
+    placeStop(thumbStop_, thumbRect_, has && !thumbRect_.empty());
+    auto put = [&](stardraft::kit::Button& b) {
+        if (!b.visible()) return;
+        const int bw = b.preferredWidth(c);
+        b.setFrame({x, y, x + bw, y + bh});
+        x += bw + gap;
+    };
+    put(shotAdd_), put(shotAgain_), put(shotRemove_);
+    if (shotWhole_.visible()) {
+        const int ww = shotWhole_.preferredWidth(c);
+        shotWhole_.setFrame({x + gap, y, x + gap + ww, y + bh});
+    }
 }

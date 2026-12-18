@@ -4602,6 +4602,12 @@ constexpr UiText kRows[] = {
     {L" doodads pass the filter", L"\uAC1C\uC758 \uC7A5\uC2DD\uBB3C\uC774 \uD544\uD130\uB97C \uD1B5\uACFC"},
     {L"Decorate", L"\uAFB8\uBBF8\uAE30"},
     {L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)", L"\uAFB8\uBBF8\uAE30 \uD544\uD130\uB97C \uD1B5\uACFC\uD558\uB294 \uC7A5\uC2DD\uBB3C\uC774 \uC5C6\uC74C (\uB3C4\uAD6C > \uC9C0\uD615 \uAFB8\uBBF8\uAE30 > \uC635\uC158)"},
+    {L"Add screenshot", L"\uC2A4\uD06C\uB9B0\uC0F7 \uCD94\uAC00"},
+    {L"Take again", L"\uB2E4\uC2DC \uCC0D\uAE30"},
+    {L"Whole screen", L"\uC804\uCCB4 \uD654\uBA74"},
+    {L"Attach", L"\uCCA8\uBD80"},
+    {L"Draw on the screenshot", L"\uC2A4\uD06C\uB9B0\uC0F7\uC5D0 \uADF8\uB9AC\uAE30"},
+    {L"Could not take the screenshot", L"\uC2A4\uD06C\uB9B0\uC0F7\uC744 \uCC0D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

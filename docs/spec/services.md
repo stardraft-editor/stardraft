@@ -189,6 +189,27 @@ number, title, labels, the first 500 characters and its link, with no mentions f
 SVC-48: `stardraft-cli feedback "<text>"` files an issue with the same label, titled "Feedback on stardraft-cli: …". The user
 folder shows as "~". `--dry-run` gives the text and sends nothing.
 
+SVC-109: The feedback dialog has Add screenshot left of Send. It takes a picture of the StarDraft window (its views drawn
+again off the screen, so the dialogs over it are not in it). On Windows, the Whole screen check box makes it a picture of
+all monitors, without the feedback dialog where the system can leave it out. macOS and Linux take the window only. A
+picture is made smaller to at most 3840 pixels on its longest side.
+
+SVC-110: The picture opens in the Add screenshot dialog. A drag draws on it with a red marker. Undo and Ctrl+Z remove the
+last stroke. Attach puts the picture with its strokes in the feedback dialog, and Cancel does not. The feedback dialog then
+shows a small copy of it (a click draws on it again), Take again and Remove.
+
+SVC-111: Send writes the picture as a PNG with the feedback file's name next to it, made smaller until it is at most 3 MB.
+Before the issue is made, the PNG goes to `https://shots.stardraft.app` with the issues token. The answer's address goes in
+the feedback file's text as `![Screenshot](<address>)` above the `---` line, and the PNG is deleted. A picture that could
+not go now (no answer, a server error, too many uploads) keeps the feedback waiting (SVC-44), and it goes at the next start.
+A picture that the host refuses (another 4xx answer) is deleted, and the feedback goes without it. The PNG is written on
+the thread that sends, and a thread that sends a feedback file is the only one that sends it.
+
+SVC-112: The screenshot host (`tools/feedback-shots`) takes only a PNG (its signature) of at most 3 MB with a token whose
+SHA-256 is its secret `TOKEN_SHA256`. It does not keep the token. Each picture gets a name of 128 random bits, is served as
+`image/png` with a cache time of one year, and is deleted after 90 days (the bucket's lifecycle rule). It has no list of the
+pictures. The program sends the issues token only to `api.github.com` and `shots.stardraft.app` (`httpTokenHost`).
+
 ### Collaborative editing
 
 SVC-49: One program hosts a map and others join it with an invite link. One session exists at a time in a program. Windows,
@@ -404,7 +425,8 @@ its own files.
 
 ## Invariants
 
-- SVC-I1: A feedback issue, a crash report or an update check sends no map and no user name. The user's folder is "~".
+- SVC-I1: A feedback issue, a crash report or an update check sends no map and no user name. The user's folder is "~". A
+  screenshot goes only when the user attached it.
 - SVC-I2: The issues token is not in the repository. CI gives it, or a build made here reads `.issues-token` (not in git) or the
   environment. A build with no token sends nothing and says where the files are.
 - SVC-I3: An update never leaves the user without a program that starts: a program that does not start goes back.
@@ -455,7 +477,8 @@ its own files.
 | Release tools | `tools/release.py`, `tools/ci/`, `.github/workflows/release.yml`, `.github/workflows/alpha.yml`, `.github/workflows/build.yml`, `.github/workflows/mac-release.yml`, `.github/workflows/nightly.yml`, `.github/workflows/data.yml` |
 | Version and token | `CMakeLists.txt` (`STARDRAFT_VERSION_NAME`, `STARDRAFT_ISSUES_TOKEN`), `apps/common/build_stamp.h` |
 | Crash handler and reports | `apps/common/crash_report.h`, `apps/common/crash_report.cpp`, `apps/common/crash_win32.cpp`, `apps/common/crash_posix.cpp`, `apps/editor/shell_sdl_win.inc` |
-| Feedback | `apps/editor/core/feedback_send.inc`, `apps/editor/core/views_feedback.inc`, `apps/editor/sdl_options.inc`, `apps/editor/sdl_menus.inc`, `.github/workflows/discord-issues.yml` |
+| Feedback | `apps/editor/core/feedback_send.inc`, `apps/editor/core/views_feedback.inc`, `apps/editor/core/views_screenshot.inc`, `apps/editor/sdl_options.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/shell_sdl_win.inc` (Whole screen), `.github/workflows/discord-issues.yml` |
+| Feedback screenshots host | `tools/feedback-shots/README.md`, `tools/feedback-shots/worker/wrangler.toml`, `tools/feedback-shots/worker/src/index.js` |
 | Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/common/websocket.h`, `websocket_win32.cpp`, `websocket_mac.mm`, `websocket_posix.cpp`, `websocket_proto.h`, `tools/collab-relay/` |
 | CLI | `apps/cli/main.cpp` and its `.inc` files, `apps/cli/SKILL.md`, `docs/dev/CLI.md` |
 | Simulation | `tools/sim/`, `tools/map_lab/`, `third_party/map-simulation/`, `apps/editor/sdl_simulation.inc`, `apps/editor/sdl_mining_panel.inc`, `apps/editor/sdl_rush_panel.inc`, `apps/cli/simulate.inc`, `docs/dev/SIMULATION.md` |
@@ -488,7 +511,7 @@ Other files of this area:
 - `sim_test`, `mining_workbench_test` (the simulation), and `third_party/map-simulation/verify_source.py`.
 - Snapshot cases: `update-release`, `update-release-older`, `update-release-token`, `update-topbar`, `update-settings`,
   `update-checks`, `update-registry`, `changelog`, `changelog-light`, `changelog-offline`, `changelog-links`,
-  `dialog-feedback`, `map-rclick-feedback`, `map-feedback-cycle`, `map-sim-floating-windows`, `map-sim-mining`,
+  `dialog-feedback`, `dialog-feedback-shot`, `dialog-screenshot`, `feedback-window-picture`, `map-rclick-feedback`, `map-feedback-cycle`, `map-sim-floating-windows`, `map-sim-mining`,
   `map-sim-mining-panel`, `map-sim-mining-workbench`, `map-sim-rush`, `map-sim-rush-fog`, `map-sim-waits`,
   `map-simreport-mining`, `map-simreport-rush`.
 - `--check crashes`, `--check settings`, `--check update`, and `--update-test <zip>` print what the next start does.
