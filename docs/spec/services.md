@@ -207,7 +207,8 @@ the thread that sends, and a thread that sends a feedback file is the only one t
 
 SVC-112: The screenshot host (`tools/feedback-shots`) takes only a PNG (its signature) of at most 3 MB with a token whose
 SHA-256 is its secret `TOKEN_SHA256`. It does not keep the token. Each picture gets a name of 128 random bits, is served as
-`image/png` with a cache time of one year, and is deleted after 90 days (the bucket's lifecycle rule). It has no list of the
+`image/png` with a cache time of one year, and is deleted after 90 days (the bucket's lifecycle rule). All the pictures together stay under 8 GB: each hour
+the oldest are deleted while they are more. It has no list of the
 pictures. The program sends the issues token only to `api.github.com` and `shots.stardraft.app` (`httpTokenHost`).
 
 ### Collaborative editing

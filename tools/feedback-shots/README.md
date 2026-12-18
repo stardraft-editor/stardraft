@@ -17,6 +17,8 @@ The rules:
 - The worker does not keep the issues token. The secret `TOKEN_SHA256` is the SHA-256 of the token (64 lowercase hex
   digits). The worker compares it with the SHA-256 of the request's token.
 - A lifecycle rule of the bucket deletes each picture 90 days after its upload.
+- All the pictures together stay under 8 GB (the free R2 storage is 10 GB): each hour the worker deletes the oldest
+  while they are more than that.
 - The worker keeps no request logs.
 
 ## Setup

@@ -9,6 +9,10 @@ routes = [{ pattern = "shots.stardraft.app", custom_domain = true }]
 
 # The pictures. The bucket has a lifecycle rule that deletes each picture 90 days after its upload:
 #   npx wrangler r2 bucket lifecycle add stardraft-feedback-shots expire-90-days --expire-days 90 --force
+# Each hour the worker deletes the oldest pictures while all of them are more than 8 GB (src/index.js: cleanup).
+[triggers]
+crons = ["17 * * * *"]
+
 [[r2_buckets]]
 binding = "SHOTS"
 bucket_name = "stardraft-feedback-shots"

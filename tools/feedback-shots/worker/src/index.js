@@ -3,6 +3,9 @@
 // The worker keeps no token: it compares the SHA-256 of the request's token with the secret TOKEN_SHA256.
 
 const MAX_BYTES = 3 * 1024 * 1024;
+// All the pictures together: at most this many bytes (the free R2 storage is 10 GB). The hourly cleanup deletes the
+// oldest pictures until they are under it.
+const MAX_TOTAL = 8 * 1000 * 1000 * 1000;
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const NAME = /^\/([0-9a-f]{32})\.png$/;
 
@@ -60,7 +63,31 @@ async function serve(request, env, name) {
   });
 }
 
+// The hourly cleanup: when the pictures are more than MAX_TOTAL bytes, the oldest go until they are under it.
+async function cleanup(env) {
+  const all = [];
+  let cursor;
+  do {
+    const page = await env.SHOTS.list({ cursor, limit: 1000 });
+    for (const o of page.objects) all.push({ key: o.key, size: o.size, at: o.uploaded.getTime() });
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  let total = all.reduce((n, o) => n + o.size, 0);
+  if (total <= MAX_TOTAL) return;
+  all.sort((a, b) => a.at - b.at);
+  const gone = [];
+  for (const o of all) {
+    if (total <= MAX_TOTAL) break;
+    gone.push(o.key), (total -= o.size);
+  }
+  for (let i = 0; i < gone.length; i += 1000) await env.SHOTS.delete(gone.slice(i, i + 1000));
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(cleanup(env));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/") return request.method === "POST" ? upload(request, env, url) : text(405, "Method not allowed");
