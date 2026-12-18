@@ -162,6 +162,7 @@ int selectTerrainTiles(const std::vector<std::pair<int, int>>& tiles, const std:
     else std::swprintf(buf, 200, tr(L"Selected %d tiles (%ls)"), int(tiles.size()), what.c_str());
     setMessage(buf);
     app.dirty = true;
+    extern bool gNoBoxes;  // (the program's: a test run, main_sdl.cpp)
     if (gNoBoxes) std::printf("select terrain %s: %zu tiles, selection %s\n", narrow(what).c_str(), tiles.size(), app.hasTerrainSel ? "on" : "off");
     return int(tiles.size());
 }
