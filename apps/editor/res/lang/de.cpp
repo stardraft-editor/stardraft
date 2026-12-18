@@ -4576,6 +4576,7 @@ constexpr UiText kRows[] = {
     {L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)", L"Kein Doodad passt die Dekorieren-Filter (Werkzeuge > Gel\u00E4nde dekorieren > Optionen)"},
     {L"Add screenshot", L"Screenshot hinzuf\u00FCgen"},
     {L"Take again", L"Erneut aufnehmen"},
+    {L"Anyone with the link can see the picture. It is deleted after 30 days.", L"Jeder mit dem Link kann das Bild sehen. Es wird nach 30 Tagen gel\u00F6scht."},
     {L"Whole screen", L"Ganzer Bildschirm"},
     {L"Attach", L"Anh\u00E4ngen"},
     {L"Draw on the screenshot", L"Auf den Screenshot zeichnen"},

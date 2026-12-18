@@ -4604,6 +4604,7 @@ constexpr UiText kRows[] = {
     {L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)", L"\uAFB8\uBBF8\uAE30 \uD544\uD130\uB97C \uD1B5\uACFC\uD558\uB294 \uC7A5\uC2DD\uBB3C\uC774 \uC5C6\uC74C (\uB3C4\uAD6C > \uC9C0\uD615 \uAFB8\uBBF8\uAE30 > \uC635\uC158)"},
     {L"Add screenshot", L"\uC2A4\uD06C\uB9B0\uC0F7 \uCD94\uAC00"},
     {L"Take again", L"\uB2E4\uC2DC \uCC0D\uAE30"},
+    {L"Anyone with the link can see the picture. It is deleted after 30 days.", L"\uB9C1\uD06C\uAC00 \uC788\uB294 \uB204\uAD6C\uB098 \uC774 \uC0AC\uC9C4\uC744 \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4. 30\uC77C \uD6C4\uC5D0 \uC0AD\uC81C\uB429\uB2C8\uB2E4."},
     {L"Whole screen", L"\uC804\uCCB4 \uD654\uBA74"},
     {L"Attach", L"\uCCA8\uBD80"},
     {L"Draw on the screenshot", L"\uC2A4\uD06C\uB9B0\uC0F7\uC5D0 \uADF8\uB9AC\uAE30"},

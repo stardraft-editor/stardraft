@@ -16,7 +16,7 @@ The rules:
 
 - The worker does not keep the issues token. The secret `TOKEN_SHA256` is the SHA-256 of the token (64 lowercase hex
   digits). The worker compares it with the SHA-256 of the request's token.
-- A lifecycle rule of the bucket deletes each picture 90 days after its upload.
+- A lifecycle rule of the bucket deletes each picture 30 days after its upload.
 - All the pictures together stay under 8 GB (the free R2 storage is 10 GB): each hour the worker deletes the oldest
   while they are more than that.
 - The worker keeps no request logs.
@@ -27,7 +27,7 @@ R2 must be on for the Cloudflare account (the dashboard, R2). Then, in `tools/fe
 
 ```
 npx wrangler r2 bucket create stardraft-feedback-shots
-npx wrangler r2 bucket lifecycle add stardraft-feedback-shots expire-90-days --expire-days 90 --force
+npx wrangler r2 bucket lifecycle add stardraft-feedback-shots expire-30-days --expire-days 30 --force
 python -I -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('../../../.issues-token').read_text().strip().encode()).hexdigest())" | npx wrangler secret put TOKEN_SHA256
 npx wrangler deploy
 ```

@@ -96,7 +96,7 @@ CASES += [
     # The StarDraft window's picture that Add screenshot takes (the start page drawn again off the screen): not one flat color.
     ("feedback-window-picture", ["--check", "windowpicture"], ""),
     ("dialog-screenshot", ["--dialog", "screenshot", "--drag", "100,100-300,200", "--drag", "400,300-600,350", "--drag", "100,350-300,380",
-                           "--click", "60,454", "--key", "Ctrl+Z", "--check", "screenshot"], ""),
+                           "--click", "60,480", "--key", "Ctrl+Z", "--check", "screenshot"], ""),
     ("dialog-newproject", ["--dialog", "newproject", "--size", "688x394"], ""),
     # File > Import project (core/views_import_project.inc), each of its four steps with an EUD Editor 2 project of the
     # map ({e2s}: data edits, a text, a button set, requirements, a wireframe, plugins, its trigger editor (made into

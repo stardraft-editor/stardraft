@@ -4576,6 +4576,7 @@ constexpr UiText kRows[] = {
     {L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)", L"\u6CA1\u6709\u88C5\u9970\u7269\u901A\u8FC7\u88C5\u9970\u7B5B\u9009\uFF08\u5DE5\u5177 > \u88C5\u9970\u5730\u5F62 > \u9009\u9879\uFF09"},
     {L"Add screenshot", L"\u6DFB\u52A0\u622A\u56FE"},
     {L"Take again", L"\u91CD\u65B0\u622A\u56FE"},
+    {L"Anyone with the link can see the picture. It is deleted after 30 days.", L"\u4EFB\u4F55\u62E5\u6709\u94FE\u63A5\u7684\u4EBA\u90FD\u53EF\u4EE5\u67E5\u770B\u6B64\u56FE\u7247\u3002\u56FE\u7247\u4F1A\u5728 30 \u5929\u540E\u5220\u9664\u3002"},
     {L"Whole screen", L"\u6574\u4E2A\u5C4F\u5E55"},
     {L"Attach", L"\u9644\u52A0"},
     {L"Draw on the screenshot", L"\u5728\u622A\u56FE\u4E0A\u7ED8\u5236"},

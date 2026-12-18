@@ -145,7 +145,10 @@ public:
         if (shownW_ != box_.width() || shownH_ != box_.height()) rebuild();
         c.bitmap(shown_, {0, 0, shown_.width(), shown_.height()}, box_, true);
         c.frame({box_.left - 1, box_.top - 1, box_.right + 1, box_.bottom + 1}, kBorder);
+        // (the upload's terms: the picture is public by its link and the host deletes it after 30 days, SVC-112)
+        c.text({0, height() - noteH(), width(), height()}, tr(L"Anyone with the link can see the picture. It is deleted after 30 days."), kDim, draw::kMiddle | draw::kEllipsis);
     }
+    static int noteH() { return scale(26); }  // (the line under the picture)
     bool mouse(const draw::MouseEvent& e) override {
         using draw::MouseKind;
         if (e.kind == MouseKind::Down && e.button == 0 && !picture_.empty() && f_ > 0) {
@@ -180,10 +183,10 @@ public:
 private:
     // The picture's place: as large as fits, never larger than its own size, in the middle.
     void place() {
-        const int W = width(), H = height();
+        const int W = width(), H = std::max(1, height() - noteH());
         f_ = std::min({double(W) / picture_.w, double(H) / picture_.h, 1.0});
         const int w = std::max(1, int(picture_.w * f_)), h = std::max(1, int(picture_.h * f_));
-        box_ = {(W - w) / 2, (H - h) / 2, (W - w) / 2 + w, (H - h) / 2 + h};
+        box_ = {(W - w) / 2, 0, (W - w) / 2 + w, h};
     }
     std::pair<float, float> toPicture(draw::Point p) const {
         const float x = std::clamp(float((p.x - box_.left) / f_), 0.0f, float(picture_.w)), y = std::clamp(float((p.y - box_.top) / f_), 0.0f, float(picture_.h));
@@ -249,7 +252,7 @@ inline draw::Point screenshotDialogSetup(stardraft::kit::Dialog& dlg, Screenshot
     if (auto* sd = dynamic_cast<ScreenshotDialog*>(&dlg)) sd->view = &view;
     view.setDialog(&dlg);
     // The content: the picture as large as fits in 960 x 600 (at 100 %) and the window, with the buttons below it.
-    const int padX = scale(16) * 2, padY = scale(16) * 2 + scale(stardraft::kit::kDialogGap) + scale(stardraft::kit::kButtonH);
+    const int padX = scale(16) * 2, padY = scale(16) * 2 + scale(stardraft::kit::kDialogGap) + scale(stardraft::kit::kButtonH) + ScreenshotPaintView::noteH();
     const int cw = std::max(scale(320), std::min(scale(960), maxW - padX)), ch = std::max(scale(200), std::min(scale(600), maxH - padY));
     const FeedbackPicture& p = view.picture();
     const double f = p.empty() ? 1.0 : std::min({double(cw) / p.w, double(ch) / p.h, 1.0});
