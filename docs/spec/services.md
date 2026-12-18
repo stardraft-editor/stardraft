@@ -92,8 +92,9 @@ the start and each hour, on a thread. It asks nothing. When the release is newer
 
 SVC-20: A build made here (no issues token) does not look for updates by itself.
 
-SVC-21: The stable track is GitHub's latest release. With Daily alpha builds on (off by default), the newest alpha counts
-too. A release with no "(build" in its title is not of a track.
+SVC-21: The stable track is GitHub's latest release. With Daily alpha builds on, the newest alpha counts too. Its
+default is off, but on in an alpha build (a version name with "-alpha."): the check each hour then finds the next alpha,
+and the top bar shows Update (sdlUpdatePreviews). A release with no "(build" in its title is not of a track.
 
 SVC-22: A release is newer than the build when its version numbers are higher. For a build whose version is not only numbers
 (an alpha, a CI build) it is newer when it was published after the build's commit. A build of a later commit is never

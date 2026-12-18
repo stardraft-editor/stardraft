@@ -169,8 +169,10 @@ void sdlRemoveOldProgram() {
 }
 
 // Program options > Updates > Previews: the pre-releases too (off by default: the stable releases only).
+// Updates > Daily alpha builds. Its default: on in an alpha build (a version name with "-alpha."), so that the check
+// each hour finds the next alpha and the top bar shows Update (people seldom start the program again); else off.
 bool sdlUpdatePreviews() {
-    bool on = false;
+    bool on = std::string_view(STARDRAFT_VERSION_NAME).find("-alpha.") != std::string_view::npos;
     prefs::flag(L"UpdatePreviews", on);
     return on;
 }
