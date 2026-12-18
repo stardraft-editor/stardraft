@@ -170,7 +170,8 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 
 - MOD-68: The Classic triggers page of a Cosmonarchy map has no Upgrades tab. Unit ids above 232 are units when the mod's table names them.
 - MOD-69: The Files workspace names its sound section "Cosmonarchy BW and game sounds".
-- MOD-70: The Players page of a Cosmonarchy map has the game's races and Askosi (race 69, which the mod's lobby and AI read). The mod's
+- MOD-70: The Players page of a Cosmonarchy map has the game's races, Askosi and Bloodsummon (races 69 and 70, which the mod's lobby
+  and AI read). The mod's
   player colors have names (`colorNames`): a map's COLR byte is the row of the mod's `game\tunit.pcx`.
 
 ## Invariants
