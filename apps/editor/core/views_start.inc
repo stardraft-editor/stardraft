@@ -332,6 +332,14 @@ public:
         const int startY = std::max(top, (h - blockH_) / 2) - scroll_;  // the block is in the middle (it has the notice under the list)
         int y = startY;
 
+        {  // the scmscx.com search box (SHL-146): above the cards, at their right; its pop-out under it, as wide as it
+            const int right = x1 + (cw - cardsW) / 2 + cardsW;
+            const int sw = std::clamp(cardsW / 3, scale(240), scale(420));
+            search_.setFrame({right - sw, y, right, y + bh});
+            suggest_.setFrame({right - sw, y + bh + scale(4), right, y + bh + scale(4) + suggest_.preferredHeight()});
+            y += bh + scale(16);
+        }
+
         // The cards: the kinds side by side. Click a card (or Enter on it) to go to its settings.
         const int inPad = scale(16), iconS = scale(32);
         int textH = 0;  // all cards have the height of the longest text
@@ -417,13 +425,6 @@ public:
         // List, Row or Grid: the three buttons at the right of the heading (gDock.recentList and gDock.recentRows, kept
         // in the settings). Row: one row of cards that pages sideways; Grid: up to 4 rows of them.
         const int toggleB = rowH - scale(4), toggleW = items.empty() ? 0 : 3 * toggleB + scale(16);
-        {  // the scmscx.com search box: at the heading's right, left of the view buttons; its pop-out under it (SHL-146)
-            // (at the left, after the heading's word: the right has the view buttons and Row's paging arrows)
-            const int sLeft = x1 + c.measure(tr(L"Recent")) + scale(24);
-            const int sw = std::max(scale(200), std::min(scale(420), x1 + galleryW - toggleW - scale(200) - sLeft));  // (the box and its pop-out: one width)
-            search_.setFrame({sLeft, hdrTop, sLeft + sw, hdrBottom});
-            suggest_.setFrame({sLeft, hdrBottom + scale(4), sLeft + sw, hdrBottom + scale(4) + suggest_.preferredHeight()});
-        }
         if (!items.empty()) {
             void saveDock();  // (dock_prefs.inc)
             for (int k = 0; k < 3; ++k) {

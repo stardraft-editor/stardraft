@@ -289,8 +289,8 @@ button shows on the row under the mouse, and always on a row that is not found.
 
 SHL-70: The page has Open… for a file that is not in the list, and Join session… only when `collabUi()` is true.
 
-SHL-146: The Recent heading has a search box for scmscx.com ("Search SCMSCX map archive", a search icon at its right),
-after the heading's word (the right has the view buttons and Row's paging arrows). A key searches 250 ms after the last
+SHL-146: The page has a search box for scmscx.com ("Search SCMSCX map archive", a search icon at its right) above the
+cards, at their right edge. A key searches 250 ms after the last
 one (a search done before in the session shows at once); until the answer comes, the pop-out says Searching and has no
 rows. The pop-out under the box, as wide as the box, shows the first 8 maps (the minimap, the scenario name and the
 file name), then All results…. Up and Down move in it, Enter or a click picks; Esc or a click on the page closes it. A
