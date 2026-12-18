@@ -308,7 +308,7 @@ feedback). At the bottom it has Join Discord (a button in the theme's colors), a
 link.
 
 SHL-72: Left and Right move between the cards, and Enter and Space open the card. Tab goes through Browse (when shown),
-the cards and the list. Down and Up move in the list.
+the SCMSCX search box, the cards and the list. Down and Up move in the list.
 
 SHL-73: A card opens the New page for its kind. The New page shows in the Map workspace until Create or Cancel (or Esc).
 Its tab is "New classic map", "New EUD project" or "New Cosmonarchy map". The page fills the workspace. Its choices stay

@@ -53,9 +53,11 @@ public:
     bool focusable() const override { return false; }
 };
 
-// The start page's search box for scmscx.com (SHL-146): Up, Down, Enter and Esc go to its suggestions first.
+// The start page's search box for scmscx.com (SHL-146): Up, Down, Enter and Esc go to its suggestions first. A stop of
+// the page's Tab, as Browse (not of the window's Tab of its own).
 class StartSearchField final : public stardraft::kit::TextField {
 public:
+    bool focusable() const override { return false; }
     std::function<bool(const draw::KeyEvent&)> keyFirst;
     bool key(const draw::KeyEvent& e) override { return (e.down && keyFirst && keyFirst(e)) || stardraft::kit::TextField::key(e); }
     // The search icon in the room at the right (setTrailing).
@@ -263,16 +265,18 @@ public:
     // Where the page's keys go (the snapshots read it): "Browse", "card 0", "card 1", or "none" (not on the page).
     std::string keysOn() const {
         if (browse_.visible() && browse_.hasFocus()) return "Browse";
+        if (search_.visible() && search_.hasFocus()) return "search";
         if (hasFocus() && recentFocus_ >= 0) return "recent " + std::to_string(recentFocus_);
         return hasFocus() ? "card " + std::to_string(card_) : "none";
     }
 
     // The card the keyboard is on (0 or 1); Left, Right and Tab move it, Enter and Space open it (Tab also goes to the
     // banner's Browse, when it is shown).
-    // Tab came to the page: Browse, else the first card (back: the last card).
+    // Tab came to the page: Browse, else the search box, else the first card (back: the last card).
     void tabbedTo(bool back) override {
         if (back) card_ = lastCard();
         else if (browse_.visible() && browse_.enabled()) browse_.focus();
+        else if (search_.visible()) search_.focus();
         else card_ = firstCard();
         invalidate();
     }
@@ -662,8 +666,8 @@ public:
     }
 
     // The keys: the cards. Left and Right move the card, Enter and Space open it. Tab goes through the banner's Browse
-    // (when it shows), the first card and the second card, then on to the window's next control (Shift+Tab: back);
-    // Browse takes Enter and Space itself.
+    // (when it shows), the search box, the first card and the second card, then on to the window's next control
+    // (Shift+Tab: back); Browse takes Enter and Space itself.
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
         const bool banner = browse_.visible(), onBrowse = banner && browse_.hasFocus();
@@ -710,7 +714,10 @@ public:
             if (onBrowse) {  // Browse is the first stop
                 focus();
                 if (back) return false;  // (the window's Tab goes on from the page)
-                card_ = firstCard();
+                if (search_.visible()) search_.focus();
+                else card_ = firstCard();
+            } else if (back && card_ == firstCard() && search_.visible()) {
+                search_.focus();
             } else if (back ? card_ == firstCard() : card_ == lastCard()) {  // past the last card (back: the first)
                 if (!(back && banner)) return false;
                 browse_.focus();
@@ -773,6 +780,17 @@ private:
             return true;
         }
         if (e.key == draw::Key::Escape && suggest_.visible()) return closeMapSuggestions(), true;
+        if (e.key == draw::Key::Tab && !(e.mods & (draw::kCtrl | draw::kAlt))) {  // the page's Tab: the cards, back Browse
+            if (suggest_.visible()) closeMapSuggestions();
+            if (!(e.mods & draw::kShift)) card_ = firstCard(), focus();
+            else if (browse_.visible() && browse_.enabled()) browse_.focus();
+            else {
+                focus();  // (from the page: the window's Tab goes back from it)
+                return false;
+            }
+            invalidate();
+            return true;
+        }
         return false;
     }
     void pickMap(int i) {

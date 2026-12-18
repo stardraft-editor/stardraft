@@ -3863,10 +3863,11 @@ def check_banner(shown, note, data):
 
 def check_start_keys(output):
     """None when the start page's keys went as the rule says: Tab comes to Browse after the window's bars (the menu
-    bar, the top bar's three parts, the tabs' +, the rail's Help), goes through the cards and leaves the page after the
-    second card; Shift+Tab comes back to the second card and leaves the page after Browse; Left and Right go to a card."""
+    bar, the top bar's three parts, the tabs' +, the rail's Help), goes through the search box and the cards and leaves
+    the page after the second card; Shift+Tab comes back through the cards and the search box and leaves the page after
+    Browse; Left and Right go to a card."""
     steps = re.findall(r"^key (\S+): start page: keys on (.+?)\r?$", output, re.M)
-    want = ["none"] * 7 + ["Browse", "card 0", "card 1", "none", "card 1", "card 0", "Browse", "none", "Browse", "card 1", "card 0", "card 0"]
+    want = ["none"] * 7 + ["Browse", "search", "card 0", "card 1", "card 0", "search", "Browse", "none", "Browse", "card 1", "card 0", "card 0"]
     got = [now for _, now in steps]
     if got != want:
         return f"the page's keys went to {got}, not {want}"
