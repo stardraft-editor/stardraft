@@ -1168,7 +1168,7 @@ struct MainView final : draw::View {
     // Places the panes for the window's size and the state (computeLayout; the same rules as the Windows layout).
     void relayout() {
         const draw::Rect mapBefore = map.frame();  // (View > Map only on or off: the view keeps its middle, below)
-        if (draw::Host* h = host()) gDpi = unsigned(std::lround(96.0 * double(h->scale())));
+        if (draw::Host* h = host()) gDpi = unsigned(std::lround(96.0 * double(h->scale()))), draw::setWheelMoveSlop(float(h->scale()));
         syncKitThemeTokens(int(gDpi));
         LayoutInput in;
         in.dpi = int(gDpi);

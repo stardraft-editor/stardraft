@@ -167,8 +167,8 @@ KIT_TEST(dropdown_wheel_steps_the_closed_field) {
     host.runTimers();
 }
 
-// A move onto the field, then the wheel: it steps at once (the wheel's gesture: a move after the wheel before).
-KIT_TEST(dropdown_wheel_steps_at_once_after_a_move_onto_it) {
+// A move onto the field, then the wheel (the fake host's wheel: a rested pointer): it steps.
+KIT_TEST(dropdown_wheel_steps_after_a_move_onto_it) {
     draw::View root;
     FakeHost host(root);
     kit::Dropdown dd(colours(), 0);

@@ -1206,6 +1206,7 @@ void sdlWheelShot(const std::string& spec) {
 #endif
     gHost->setPreciseScrollHook([precise] { return precise; });
     gHost->setMacScrollTest(mac);
+    draw::noteScriptedRest({int(x), int(y)});  // (as a user who moved there and rested: SHL-142)
     for (int k = 0; k < repeat; ++k) gHost->snapshotMouse(sdlShotRoot(), events);
     gHost->setMacScrollTest(false);
     gHost->setPreciseScrollHook(nullptr);

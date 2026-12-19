@@ -197,7 +197,10 @@ public:
         router.mouse(e);
         up(x, y);
     }
+    // (as from a user who moved the pointer there and rested it: the wheel's gesture, draw::wheelMayStep, lets it step
+    // a control; tools/tests/kit/wheel_gesture_test.cpp sends its events itself)
     void wheel(int x, int y, float notches) {
+        draw::noteScriptedRest({x, y});
         MouseEvent e;
         e.kind = MouseKind::Wheel, e.pt = {x, y}, e.wheel = notches;
         router.mouse(e);

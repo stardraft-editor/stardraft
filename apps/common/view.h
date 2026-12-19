@@ -55,21 +55,30 @@ inline float wheelDistance(const MouseEvent& e, float notchPx) { return e.exact 
 // (noteWheel) and each move of the pointer (notePointerMove) before it gives them out. A control that the wheel steps
 // (a closed dropdown, a number field, a value chip) asks wheelMayStep before it steps, and says noteWheelStepped when
 // it did; else it does not take the event, which goes to the page under it (the page scrolls). So a scroll of the page
-// that brings a control under the still pointer does not change the control.
+// that brings a control under the pointer does not change the control, also after a pause: the user moves the pointer
+// onto the control and rests it there first.
 struct WheelGesture {
-    std::chrono::steady_clock::time_point last{};  // (the last wheel event; none: a long time)
-    double gapMs = 1e9;           // the time from the wheel event before to this one, in ms
-    bool stepped = false;         // this wheel event stepped a control
-    bool steppedBefore = false;   // the wheel event before this one stepped a control
-    bool moved = false;           // the pointer moved since this wheel event
-    bool movedBefore = false;     // the pointer moved between the wheel event before and this one
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point last{};      // (the last wheel event; none: a long time)
+    double gapMs = 1e9;            // the time from the wheel event before to this one, in ms
+    bool stepped = false;          // this wheel event stepped a control
+    bool steppedBefore = false;    // the wheel event before this one stepped a control
+    bool moved = false;            // the pointer moved since this wheel event
+    bool movedBefore = false;      // the pointer moved between the wheel event before and this one
+    bool movedSincePage = false;   // the pointer moved after the last scroll of a page (a wheel event a page took)
+    bool taken = false;            // a view took this wheel event (Router::mouse)
+    bool scriptedRest = false;     // the next move is a scripted wheel's (noteScriptedRest): a rested pointer
+    int slop = 6;                  // kWheelMoveSlop in device pixels (the host sets it for its scale: wheelMoveSlop)
+    Clock::time_point lastMove{};  // (the pointer's last move)
     Point at{-1 << 20, -1 << 20};  // (where the pointer was at the last wheel event)
+    Point moveAt{-1 << 20, -1 << 20};  // (where the pointer was at its last move)
 };
 inline WheelGesture& wheelGesture() {
     static WheelGesture g;
     return g;
 }
 constexpr double kWheelGestureMs = 600;  // a wheel event after a pause this long starts a new gesture
+constexpr double kWheelRestMs = 500;     // the pointer rests this long on a control before the wheel steps it
 constexpr int kWheelMoveSlop = 6;        // (pixels: the wheel's roll pushes the mouse a little; that is not a move)
 // The time from the wheel event before the one that the router now gives out (to any view) to it, in ms (a long
 // time: none before).
@@ -79,23 +88,41 @@ inline void noteWheel(Point pt = {-1 << 20, -1 << 20}) {
     const auto now = std::chrono::steady_clock::now();
     g.gapMs = g.last == std::chrono::steady_clock::time_point{} ? 1e9 : std::chrono::duration<double, std::milli>(now - g.last).count();
     g.last = now;
+    if (g.gapMs < 1e9 && !g.stepped && g.taken) g.movedSincePage = g.moved;  // (the wheel event before scrolled a page)
+    g.taken = false, g.scriptedRest = false;
     g.steppedBefore = std::exchange(g.stepped, false);
     g.movedBefore = std::exchange(g.moved, false);
     g.at = pt;
 }
+// The move slop in device pixels: kWheelMoveSlop at the host's scale (1: 96 dpi).
+inline void setWheelMoveSlop(float scale) { wheelGesture().slop = std::max(1, int(kWheelMoveSlop * scale + 0.5f)); }
 inline void notePointerMove(Point pt) {
     WheelGesture& g = wheelGesture();
-    if (std::abs(pt.x - g.at.x) > kWheelMoveSlop || std::abs(pt.y - g.at.y) > kWheelMoveSlop) g.moved = true;
+    if (std::exchange(g.scriptedRest, false)) {  // (a scripted wheel's move: moved there and rested)
+        g.moved = g.movedSincePage = true;
+        g.lastMove = WheelGesture::Clock::now() - std::chrono::seconds(1), g.moveAt = pt;
+        return;
+    }
+    if (std::abs(pt.x - g.at.x) > g.slop || std::abs(pt.y - g.at.y) > g.slop) g.moved = g.movedSincePage = true;
+    if (std::abs(pt.x - g.moveAt.x) > g.slop || std::abs(pt.y - g.moveAt.y) > g.slop) g.lastMove = WheelGesture::Clock::now(), g.moveAt = pt;
+}
+// A scripted wheel event (a snapshot's --wheel, a test's) comes as from a user who moved the pointer there and rested
+// it: now, and at the move that comes with it (in the coordinates of the window that gets it).
+inline void noteScriptedRest(Point pt) {
+    WheelGesture& g = wheelGesture();
+    g.movedSincePage = true, g.moved = true, g.scriptedRest = true;
+    g.lastMove = WheelGesture::Clock::now() - std::chrono::seconds(1), g.moveAt = pt;
 }
 inline void noteWheelStepped() { wheelGesture().stepped = true; }
-// May this wheel event step a control? Yes when it starts a gesture (the wheel was still for kWheelGestureMs), when the
-// wheel event before it stepped a control too (the user steps it), or when the pointer moved after the wheel event
-// before (the user moved onto the control). A sideways scroll: no (it goes to the page). (A trackpad's scroll is a
-// gesture as a wheel's: its events come close together, so the first one decides for the rest.)
+// May this wheel event step a control? Yes when the wheel event before it stepped a control too and came less than
+// kWheelGestureMs before (the user steps it), or when the pointer moved after the last page scroll (onto the control)
+// and then rested for kWheelRestMs. A sideways scroll: no (it goes to the page). (A trackpad's scroll is a gesture as a
+// wheel's: its events come close together, so the first one decides for the rest.)
 inline bool wheelMayStep(const MouseEvent& e) {
     if (e.horizontal) return false;
     const WheelGesture& g = wheelGesture();
-    return g.gapMs > kWheelGestureMs || g.steppedBefore || g.movedBefore;
+    if (g.steppedBefore && g.gapMs < kWheelGestureMs) return true;
+    return g.movedSincePage && std::chrono::duration<double, std::milli>(g.last - g.lastMove).count() >= kWheelRestMs;
 }
 // wheelMayStep, and when it is true noteWheelStepped (the caller steps the control).
 inline bool wheelStep(const MouseEvent& e) {
@@ -430,8 +457,17 @@ public:
     }
 
     bool mouse(MouseEvent e) {
-        if (e.kind == MouseKind::Wheel) noteWheel(e.pt);  // (the wheel's gesture: wheelMayStep)
-        if (e.kind == MouseKind::Move) notePointerMove(e.pt);
+        if (e.kind != MouseKind::Wheel) {
+            if (e.kind == MouseKind::Move) notePointerMove(e.pt);
+            return route(e);
+        }
+        noteWheel(e.pt);  // (the wheel's gesture: wheelMayStep)
+        const bool used = route(e);
+        wheelGesture().taken = used;  // (no view took it: nothing scrolled, the pointer's place counts on)
+        return used;
+    }
+    // (an event to the views, without the wheel's gesture)
+    bool route(MouseEvent e) {
         if (e.kind == MouseKind::Leave) {
             if (View* h = std::exchange(hovered_, nullptr)) h->mouse(e);
             return true;
