@@ -1,4 +1,4 @@
-# Starting-base runner and AndersOns Arena replay
+# Starting-base repair runner
 
 The bundled runner searches around placed start locations and reports one score row per start. For expansion inventory, placement, all-base scoring, and handoff, use the [whole-map workflow](whole-map.md).
 
@@ -15,42 +15,20 @@ $runner = Join-Path $build 'Release/stardraft-pathing-repair.exe'
 
 If the skill was copied outside the checkout, pass **-DSTARDRAFT_SOURCE=<checkout>** to CMake. With a single-configuration generator, the executable is directly in the build folder.
 
-## Replay the accepted five-tile patch
-
-Use the disturbed **pathfindingregions_disturbed_AndersOns Arena 1.0(n).scx** as input. The original workspace copy used for this recipe has SHA-256 **C975BB7BF08F1D3B30084BB387AA25DAD59CCAB18CA0BE79A2811C5D39F723AF**.
-
-~~~powershell
-$game = 'C:\Program Files (x86)\StarCraft'
-$inputMap = 'C:\Users\asydo\Documents\StarCraft\Maps\pathfindingregions_disturbed_AndersOns Arena 1.0(n).scx'
-$plan = (Resolve-Path 'references/andersons-arena.plan').Path
-$outputMap = Join-Path $env:TEMP 'AndersOns Arena - reproduced.scx'
-& $runner replay $game $inputMap $plan $outputMap
-~~~
-
-Choose a fresh output name. Replay checks each expected MTXM tile and validates its placement type, changes the copy's MTXM and TILE sections, and reads the saved CHK back for comparison. The input archive is read-only throughout.
-
-Expected results with the SCV and Command Center profile after replay:
-
-| Player | Main | Paired resource trips | Resource trips in one common region |
-| --- | --- | ---: | ---: |
-| 1 | Northwest | 10/10 | 10/10 |
-| 2 | East | 10/10 | 10/10 |
-| 3 | Southwest | 10/10 | 9/10 |
-
-The earlier search used a broader candidate pool than the five recorded edits. Replay reproduces the accepted map and modeled result independently of that pool or the search's tie-breaking.
-
-To retest the northwest search using the recorded three-tile seed, keep the first three edit rows as the seed plan and use the last two rows as candidates. Run **search** for player 1 with two additions. For a buffer check, add **29 108 5392 19825 exposed** to the candidate list. The runner should exclude it and still recover the two covered northwest edits.
-
-## Search from placed starts on another map
+## Search from placed starts
 
 Write a plain-text candidate file with one row per reviewed alternative. Columns are zero-based tile X and Y, expected MTXM tile value, replacement value, and **covered**, **exposed**, or **wall**. The fifth column declares the placement type. Blank lines and lines or trailing comments beginning with **#** are allowed. Multiple alternative replacements for one tile are allowed in the candidate file. A saved plan has at most one replacement per tile.
 
 Start with a short list at each main. Use the StarDraft terrain picker and pathing overlay to find visually compatible partial tiles and inspect their walkability. Record the expected tile value and exact replacement from the map's tileset. The runner searches combinations of reviewed candidates. Identify bridges, naturals, and chokes by inspecting the map.
 
 ~~~powershell
+$game = 'C:\Program Files (x86)\StarCraft'
+$inputMap = 'path\to\source.scx'
 & $runner search $game $inputMap candidates.txt proposed.plan 1 2
 & $runner replay $game $inputMap proposed.plan proposed.scx
 ~~~
+
+Use a fresh output map name. Applying a plan checks the original MTXM values, updates MTXM and TILE in the copy, and verifies the saved scenario.
 
 The numeric arguments select the focus player and cap additional edits. Search uses a bounded beam, prioritizes paired trips and then common-region trips at that player, and keeps previously measured results at other starts. An optional final argument supplies an accepted seed plan. The solver tries fewer edits first, then uses a stable tile order to break equal scores. A bounded search cannot prove global minimality.
 
