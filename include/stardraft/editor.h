@@ -248,6 +248,9 @@ public:
     // One spray: `percent` of the brush's corners at the pixel, chosen at random, each once; with several terrains, each
     // corner one of them in turn (at least one corner).
     void sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terrains, const Brush& brush, int percent, uint32_t seed);
+    // Fill (and fillTerrainMix) see the terrain as the tiles show it: first, where tiles placed by hand do not come from
+    // the ISOM, its corners take the terrain of those tiles (adoptHandTiles); a fill that changes nothing leaves the ISOM
+    // as it was.
     bool fillTerrain(int px, int py, uint16_t terrain);
     // The ISOM corners inside the polygon `points` (map pixels; the last point joins the first) get the terrain, at every
     // symmetric position, and the terrain around them is fitted to it (as the brush's). One undo step, or part of an
@@ -1321,6 +1324,14 @@ public:
     // first time; null: it did not load.
     const Tileset* templateTileset(uint8_t era);
 private:
+    // In the area that a fill at (px, py) reaches by the ISOM: the corners next to tiles that the ISOM does not give get
+    // the terrain that the tiles show (IsomGrid::rebuildFromTiles of the tiles round them): the game's tilesets only
+    // (not a mod's terrain table). Returns the number of corners changed.
+    int adoptHandTiles(int px, int py);
+    // f with adoptHandTiles first; when f changes nothing, the ISOM as it was before.
+    bool withHandTiles(int px, int py, const std::function<bool()>& f);
+    bool fillTerrainIsom(int px, int py, uint16_t terrain);
+    bool fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& terrains, int patch, uint32_t seed);
     uint32_t nextFreeSerial(const std::vector<Unit>& units) const;
     Unit correctedOrSame(Unit u, bool correct, const std::vector<Unit>& against) const;
     // Where a unit put at u's position goes by the placement options: as is (units anywhere, or it fits), else the
@@ -1451,6 +1462,7 @@ private:
     size_t undoLimit_ = SIZE_MAX;  // (setUndoLimit)
     std::deque<Snapshot> lastRedo_;  // the redo steps the last undo step cleared (until the next change)
     size_t undoBytes_ = 0;
+    bool fillStep_ = false;  // (withHandTiles holds the fill's undo step: beginEdit and dropLastUndo leave it)
     bool inStroke_ = false, strokeStep_ = false;  // strokeStep_: the stroke's start took an undo step
     uint16_t strokeAsked_ = 0, strokeVariant_ = 0;  // (brushTerrain: the stroke's terrain and the variant it took)
     static uint64_t nextRevision();

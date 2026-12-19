@@ -1258,6 +1258,30 @@ Chk IsomGrid::gameCopy(const Chk& chk) const {
     return copy;
 }
 
+int IsomGrid::adoptCorners(Chk& chk, const std::vector<CornerValue>& corners) {
+    if (!table_) return 0;
+    int n = 0;
+    for (const CornerValue& c : corners) {
+        if (!isCorner(c.x, c.y) || corner(c.x, c.y) == c.terrain || !table_->isTerrain(c.terrain)) continue;
+        const uint16_t old = corner(c.x, c.y);
+        corner(c.x, c.y) = c.terrain;
+        bool valid = true;  // (each diamond round the corner: a shape for its four corners)
+        const int centers[4][2] = {{c.x - 1, c.y}, {c.x + 1, c.y}, {c.x, c.y - 1}, {c.x, c.y + 1}};
+        for (const auto& d : centers)
+            if (inGrid(d[0], d[1]) && !table_->shapeFor(cornersOf(d[0], d[1]))) valid = false;
+        corner(c.x, c.y) = old;
+        if (!valid) continue;
+        setCorner(c.x, c.y, c.terrain);
+        ++n;
+    }
+    if (!n) return 0;
+    encodeDirty();  // (the section's values of the diamonds changed; their tiles stay)
+    std::fill(diamondDirty_.begin(), diamondDirty_.end(), 0);
+    std::fill(dirtyRects_.begin(), dirtyRects_.end(), 0);
+    writeIsom(chk, false);
+    return n;
+}
+
 int IsomGrid::rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rects, uint32_t salt) const {
     if (!table_ || !table_->hasExtras() || !tileset_ || rects.empty()) return 0;
     const TerrainLayer before = readTerrain(chk, "TILE");

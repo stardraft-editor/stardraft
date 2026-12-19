@@ -693,7 +693,7 @@ void Editor::pushUndo(const Chk& chk, const std::vector<std::string>& files) {
 }
 
 void Editor::dropLastUndo() {
-    if (undo_.empty()) return;
+    if (fillStep_ || undo_.empty()) return;  // (withHandTiles holds the fill's step: it drops it itself)
     undoBytes_ -= std::min(undoBytes_, undo_.back().ownBytes);
     undo_.pop_back();
     redo_ = std::move(lastRedo_);
@@ -714,7 +714,7 @@ void Editor::endStrokeStep() {
 }
 
 void Editor::beginEdit() {
-    if (inStroke_) return;  // part of a stroke: its first edit took the snapshot
+    if (inStroke_ || fillStep_) return;  // part of a stroke (its first edit took the snapshot), or of a fill (withHandTiles)
     pushUndo(chk_);
 }
 
@@ -3100,7 +3100,106 @@ void Editor::sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terra
     if (own) endTerrainStroke();
 }
 
+int Editor::adoptHandTiles(int px, int py) {
+    if (!isomOk_ || modTable_ || !IsomTerrainTable::forEra(era_)) return 0;
+    const int w = width_, h = height_;
+    // The tiles under the area that the fill reaches by the ISOM (and its symmetric copies): those that the ISOM did
+    // not give are tiles placed by hand.
+    int bx0 = w, by0 = h, bx1 = -1, by1 = -1;
+    for (const auto& p : symmetricPlaces(px, py, 0, SymmetryCell::Isom))
+        for (auto [cx, cy] : isom_.floodCorners(p.x, p.y))
+            bx0 = std::min(bx0, 2 * cx - 2), bx1 = std::max(bx1, 2 * cx + 1), by0 = std::min(by0, cy - 1), by1 = std::max(by1, cy);
+    bx0 = std::max(bx0, 0), by0 = std::max(by0, 0), bx1 = std::min(bx1, w - 1), by1 = std::min(by1, h - 1);
+    if (bx1 < bx0 || by1 < by0) return 0;
+    TerrainLayer layer = chk_.has("TILE") ? readTerrain(chk_, "TILE") : readTerrain(chk_, "MTXM");
+    layer.width = uint16_t(w), layer.height = uint16_t(h);
+    layer.tiles.resize(size_t(w) * h, 0);
+    std::vector<uint8_t> hand(size_t(w) * h, 0);
+    int hx0 = w, hy0 = h, hx1 = -1, hy1 = -1;
+    for (int ty = by0; ty <= by1; ++ty)
+        for (int tx = bx0; tx <= bx1; ++tx)
+            if (!isom_.tileFromIsom(chk_, layer, tx, ty))
+                hand[size_t(ty) * w + tx] = 1, hx0 = std::min(hx0, tx), hx1 = std::max(hx1, tx), hy0 = std::min(hy0, ty), hy1 = std::max(hy1, ty);
+    if (hx1 < 0) return 0;
+    // The ISOM made from the tiles of parts of the map round them (IsomGrid::rebuildFromTiles; the whole map takes too
+    // long for a click): the hand tiles in cells of 32 x 32 tiles, each cell's with 4 tiles more on each side; a part's
+    // corners have the map's parity (a column of rects is 2 tiles).
+    constexpr int kCell = 32;
+    const int cellsX = (w + kCell - 1) / kCell, cellsY = (h + kCell - 1) / kCell;
+    std::vector<std::array<int, 4>> boxes(size_t(cellsX) * cellsY, std::array<int, 4>{w, h, -1, -1});
+    for (int ty = hy0; ty <= hy1; ++ty)
+        for (int tx = hx0; tx <= hx1; ++tx)
+            if (hand[size_t(ty) * w + tx]) {
+                auto& b = boxes[size_t(ty / kCell) * cellsX + tx / kCell];
+                b[0] = std::min(b[0], tx), b[1] = std::min(b[1], ty), b[2] = std::max(b[2], tx), b[3] = std::max(b[3], ty);
+            }
+    Chk part;  // (only what rebuildFromTiles reads: the tileset, the size and the tiles)
+    if (const Section* era = chk_.find("ERA ")) part.set("ERA ", Bytes(era->data));
+    std::vector<CornerValue> adopt;
+    for (const auto& box : boxes) {
+        if (box[2] < 0) continue;
+        int tx0 = std::max(0, box[0] - 4) & ~1, ty0 = std::max(0, box[1] - 4);
+        if (((tx0 / 2) + ty0) & 1) {
+            if (ty0 > 0) --ty0;
+            else tx0 -= 2;
+        }
+        int tx1 = std::min(w, box[2] + 5), ty1 = std::min(h, box[3] + 5);
+        if ((tx1 - tx0) & 1) tx1 = tx1 < w ? tx1 + 1 : tx1 - 1;
+        const int cw = tx1 - tx0, ch = ty1 - ty0;
+        if (cw < 2 || ch < 2) continue;
+        Bytes dim;
+        for (int v : {cw, ch}) dim.push_back(uint8_t(v & 255)), dim.push_back(uint8_t(v >> 8));
+        part.set("DIM ", std::move(dim));
+        Bytes tiles;
+        tiles.reserve(size_t(cw) * ch * 2);
+        for (int ty = ty0; ty < ty1; ++ty)
+            for (int tx = tx0; tx < tx1; ++tx) {
+                const uint16_t t = layer.tiles[size_t(ty) * w + tx];
+                tiles.push_back(uint8_t(t & 255)), tiles.push_back(uint8_t(t >> 8));
+            }
+        part.set("TILE", std::move(tiles));
+        IsomGrid made;
+        made.setTileset(&tileset_);
+        std::string err;
+        if (!made.rebuildFromTiles(part, err)) continue;
+        // (a corner where the tiles' terrain is another than the ISOM's: only next to a tile placed by hand, so that a
+        // corner that the tiles only guess keeps its terrain)
+        for (int y = 0; y <= ch; ++y)
+            for (int x = 0; x <= cw / 2; ++x) {
+                const int mx = x + tx0 / 2, my = y + ty0;
+                if (!isom_.isCorner(mx, my) || !made.isCorner(x, y)) continue;
+                const uint16_t t = made.terrainAt(x, y);
+                if (!t || t == isom_.terrainAt(mx, my)) continue;
+                bool near = false;  // (the tiles that touch the corner's diamonds: 4 across, 2 down)
+                for (int ty = my - 1; ty <= my && !near; ++ty)
+                    for (int tx = 2 * mx - 2; tx <= 2 * mx + 1 && !near; ++tx) near = tx >= 0 && ty >= 0 && tx < w && ty < h && hand[size_t(ty) * w + tx];
+                if (near) adopt.push_back({mx, my, t});
+            }
+    }
+    return adopt.empty() ? 0 : isom_.adoptCorners(chk_, adopt);
+}
+
+bool Editor::withHandTiles(int px, int py, const std::function<bool()>& f) {
+    if (inStroke_ || fillStep_ || !isomOk_) return f();
+    const Bytes isomBefore = chk_.has("ISOM") ? chk_.find("ISOM")->data : Bytes{};
+    const IsomGrid gridBefore = isom_;
+    beginEdit();  // (one undo step: the ISOM made to show the tiles, and the fill)
+    fillStep_ = true;
+    const bool adopted = adoptHandTiles(px, py) > 0;
+    const bool done = f();
+    fillStep_ = false;
+    if (!done) {  // (nothing filled: no step, the ISOM as it was)
+        dropLastUndo();
+        if (adopted) chk_.set("ISOM", Bytes(isomBefore)), isom_ = gridBefore;
+    }
+    return done;
+}
+
 bool Editor::fillTerrain(int px, int py, uint16_t terrain) {
+    return withHandTiles(px, py, [&] { return fillTerrainIsom(px, py, terrain); });
+}
+
+bool Editor::fillTerrainIsom(int px, int py, uint16_t terrain) {
     if (!isomOk_) return false;
     if (protectedCount_) {  // (a fill that starts on protected terrain: nothing)
         int cx, cy;
@@ -3206,7 +3305,11 @@ int Editor::jumbleTerrain(int px, int py, const Brush& brush, uint32_t seed) {
 }
 
 bool Editor::fillTerrainMix(int px, int py, const std::vector<uint16_t>& terrains, int patch, uint32_t seed) {
-    if (terrains.size() < 2) return !terrains.empty() && fillTerrain(px, py, terrains[0]);
+    return withHandTiles(px, py, [&] { return fillTerrainMixIsom(px, py, terrains, patch, seed); });
+}
+
+bool Editor::fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& terrains, int patch, uint32_t seed) {
+    if (terrains.size() < 2) return !terrains.empty() && fillTerrainIsom(px, py, terrains[0]);
     if (!isomOk_) return false;
     // (the mask's ground: as before the fill, also for the patches on what the fill's first pass paints)
     struct MaskGround {

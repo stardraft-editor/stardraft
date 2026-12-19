@@ -105,6 +105,57 @@ int main(int argc, char** argv) {
         check(ed.terrainAt(100, 100) == Grass && ed.invalidTerrain() == 0, "1.4 map-wide fill");
     }
 
+    // 1.4 fill and tiles placed by hand: a patch of grass tiles over an ISOM of dirt fills as grass (its corners take
+    // the tiles' terrain), and a fill of the dirt round it leaves the patch.
+    {
+        auto handPatch = [&](Editor& a) {
+            Editor b(data);
+            a.newMap(64, 64, 0, Dirt, err), b.newMap(64, 64, 0, Dirt, err);
+            b.paintBrush(1024, 1024, Grass, Brush{Brush::Circle, 3});
+            a.editTerrainSections([&](Chk& c) {
+                if (const Section* s = b.chk().find("TILE")) c.set("TILE", Bytes(s->data));
+                if (const Section* s = b.chk().find("MTXM")) c.set("MTXM", Bytes(s->data));
+            });
+        };
+        Editor a(data);
+        handPatch(a);
+        check(a.terrainAt(1024, 1024) == Dirt, "1.4 hand tiles: setup, the ISOM under the grass tiles is dirt");
+        const bool ok = a.fillTerrain(1024, 1024, Mud);
+        check(ok && a.terrainAt(1024, 1024) == Mud && a.terrainAt(200, 200) == Dirt && a.invalidTerrain() == 0,
+              "1.4 hand tiles: a fill on the grass tiles fills the patch only");
+        a.undo();
+        check(a.terrainAt(1024, 1024) == Dirt, "1.4 hand tiles: undo gives back the ISOM as before the fill (one step)");
+        Editor c(data);
+        handPatch(c);
+        c.fillTerrain(200, 200, Mud);
+        check(c.terrainAt(200, 200) == Mud && c.terrainAt(1024, 1024) == Grass && c.invalidTerrain() == 0,
+              "1.4 hand tiles: a fill of the dirt round the patch leaves the patch");
+        Editor d(data);  // (a 256 x 256 map: the fill stays fast)
+        d.newMap(256, 256, 0, Dirt, err);
+        Editor e(data);
+        e.newMap(256, 256, 0, Dirt, err);
+        e.paintBrush(1024, 1024, Grass, Brush{Brush::Circle, 3});
+        d.editTerrainSections([&](Chk& k) {
+            if (const Section* s = e.chk().find("TILE")) k.set("TILE", Bytes(s->data));
+            if (const Section* s = e.chk().find("MTXM")) k.set("MTXM", Bytes(s->data));
+        });
+        auto t0 = Clock::now();
+        d.fillTerrain(1024, 1024, Mud);
+        const double handMs = ms(t0);
+        std::printf("      fill of hand tiles took %.1f ms on 256x256\n", handMs);
+        check(d.terrainAt(1024, 1024) == Mud && d.terrainAt(4000, 4000) == Dirt && handMs < 300, "1.4 hand tiles: on 256x256, the patch only, under 300 ms");
+        e.paintBrush(7000, 7000, Grass, Brush{Brush::Circle, 3});  // (a second patch far from the first)
+        d.editTerrainSections([&](Chk& k) {
+            if (const Section* s = e.chk().find("TILE")) k.set("TILE", Bytes(s->data));
+            if (const Section* s = e.chk().find("MTXM")) k.set("MTXM", Bytes(s->data));
+        });
+        t0 = Clock::now();
+        d.fillTerrain(4000, 4000, HighDirt);
+        const double farMs = ms(t0);
+        std::printf("      fill round two patches far apart took %.1f ms on 256x256\n", farMs);
+        check(d.terrainAt(7000, 7000) == Grass && d.terrainAt(4000, 4000) == HighDirt && farMs < 400, "1.4 hand tiles: a fill round two far patches leaves them, under 400 ms");
+    }
+
     // 1.5 replace: grass -> mud on a Blizzard map.
     {
         Editor ed(data);

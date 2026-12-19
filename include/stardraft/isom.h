@@ -238,6 +238,10 @@ public:
     // tileFromIsom with the map's table: in the rect of a mod's terrain, the mod's pieces for the rect of its template
     // (and the template's tiles) are from the ISOM too.
     bool tileFromIsom(const Chk& chk, const struct TerrainLayer& tile, int tx, int ty) const;
+    // The corners get these terrains with the tiles as they are (tiles placed by hand over an ISOM of other terrain: the
+    // ISOM is made to show them): the ISOM section is written again, no rect's tiles are made again. A corner whose
+    // diamonds would get no valid shape keeps its terrain. Returns the number of corners changed.
+    int adoptCorners(Chk& chk, const std::vector<CornerValue>& corners);
     // New variants for the mod's pieces in `rects` and the two rows above and below each (a wall's rows): their pieces
     // placed again as a store places them, from another seed (`salt`), so the rows of a block keep one variant. The
     // tiles changed.
