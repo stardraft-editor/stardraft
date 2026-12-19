@@ -84,11 +84,12 @@ std::map<std::string, Bytes> simDataFiles() {
 
 // A new simulator for each game, with the data of this map (simDataFiles). `classic`: StarDraft's own engine for all
 // (the mining of a Cosmonarchy BW map: the Map Simulation engine reads only the game's units).
-bool simReady(bool classic) {
+bool simReady(bool classic, std::string* error) {
     std::string err;
     gSim_ = classic ? sim::createSimulator() : maplab::createBarSimulator();
     if (!gSim_) {
-        if (gRoot) msgbox::ask(*gRoot, L"Simulation", L"The simulation engine is not in this build yet.", {L"OK"}, msgbox::Icon::Info);
+        if (error) *error = "The simulation engine is not in this build.";
+        else if (gRoot) msgbox::ask(*gRoot, L"Simulation", L"The simulation engine is not in this build yet.", {L"OK"}, msgbox::Icon::Info);
         return false;
     }
     // (the simulation keeps the reader and reads more files later, a map's tileset: the reader owns the files)
@@ -104,7 +105,8 @@ bool simReady(bool classic) {
         },
         err);
     if (!ok) {
-        if (gRoot) {
+        if (error) *error = err;
+        else if (gRoot) {
             wchar_t text[1024];
             std::swprintf(text, 1024, tr(L"The simulation cannot start: %ls"), widen(err).c_str());
             msgbox::ask(*gRoot, tr(L"Simulation"), text, {tr(L"OK")}, msgbox::Icon::Error);
@@ -1125,7 +1127,7 @@ void simKeepPlay(const std::function<void()>& run) {
     run();
     gSimKeepPlay = false;
 }
-bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool rush = false) {
+bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool rush = false, std::string* error = nullptr) {
     if (!gState.ed || !gState.ed->isOpen()) return false;
     if ((combat || rush) && modTab()) {  // (the mod's units have their own values, which the simulation does not have)
         if (gRoot)
@@ -1137,11 +1139,12 @@ bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool 
     }
     const bool playing = gSimKeepPlay && gSim.shown && gSim.playing;  // (a new game of the bar's own settings: as it was; else it waits)
     if (gSim.shown) simClose();
-    if (!simReady(modTab())) return false;
+    if (!simReady(modTab(), error)) return false;
     std::string err;
     Bytes chk = modTab() ? simModChk(gState.ed->chk(), gState.ed->unitTypes()) : gState.ed->chk().serialize();
     if (!simEngine().setMap(chk, err) || !start(err)) {
-        if (gRoot) msgbox::ask(*gRoot, L"Simulation", widen(err), {L"OK"}, msgbox::Icon::Error);
+        if (error) *error = err;
+        else if (gRoot) msgbox::ask(*gRoot, L"Simulation", widen(err), {L"OK"}, msgbox::Icon::Error);
         return false;
     }
     gSim.playing = playing;
@@ -1873,8 +1876,9 @@ void simFrame() {
 // or one race. Each base mines in a game of its own (bar_sim.h). The first 30 game seconds are not measured; then the
 // mining goes on until it is closed. At the game's speed (the bar's - and + change it).
 // The mining's options from the settings; `seed`: the random races (the same seed: the same races).
-sim::MiningOptions simMiningOptions(uint32_t seed) {
-    const SimSettings s = simSettings();
+sim::MiningOptions simMiningOptions(uint32_t seed, int raceOverride) {
+    SimSettings s = simSettings();
+    if (raceOverride >= 0) s.races = raceOverride;
     sim::MiningOptions o;
     o.workers = {s.kind == 0 ? 0 : s.total};
     o.workersPerField = s.kind == 0 ? s.perField : 0;
@@ -1887,17 +1891,32 @@ sim::MiningOptions simMiningOptions(uint32_t seed) {
     o.mineralClusters = false;  // (the bases are the map's: its start locations and placed depots, no new ones)
     return o;
 }
-void simulateMiningCommand() {
+bool openMiningLab(int player = 0, int race = -1, std::string* error = nullptr) {
     // (a new mining: other random races, and the bases again when the engine has the map; the panel's own changes keep them)
     const bool fresh = !gSimKeepPlay || !gSim.shown;
     const uint32_t seed = fresh ? uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()) : gSim.seed;
     gSimBasesPending = fresh;
-    const bool started = simBegin(false, [seed](std::string& err) {
-        if (gSimBasesPending) simResetBaseSelection(), gSimBasesPending = false;
-        return simEngine().startMining(simMiningOptions(seed), err);
-    });
+    const bool started = simBegin(false, [seed, player, race](std::string& err) {
+        const bool configure = gSimBasesPending;
+        if (configure) {
+            simResetBaseSelection();
+            gSimBasesPending = false;
+            if (player) {
+                const auto base = std::find_if(gSimBaseEntries.begin(), gSimBaseEntries.end(), [player](const SimBaseEntry& entry) {
+                    return entry.start && entry.player + 1 == player;
+                });
+                if (base == gSimBaseEntries.end()) {
+                    err = "This map has no mining start for Player " + std::to_string(player) + ".";
+                    return false;
+                }
+                gSimSelectedBases = 1u << (base - gSimBaseEntries.begin());
+            }
+        }
+        return simEngine().startMining(simMiningOptions(seed, configure ? race : -1), err);
+    }, false, error);
     gSimBasesPending = false;
-    if (!started) return;
+    if (!started) return false;
+    if (race >= 0) prefs::setNumber(L"SimRaces", race);
     gState.ed->clearSelection();  // (the map's selection does not show over the game)
     const SimSettings s = simSettings();
     gSim.speed = 1, gSim.workers = s.workers(), gSim.perField = s.kind == 0, gSim.bases = int(simEngine().miningResult().size()), gSim.seed = seed;
@@ -1905,7 +1924,9 @@ void simulateMiningCommand() {
     simMiningControlsFrame();
     if (!simMiningHasBases()) gSim.playing = false;
     simBoostSync();
+    return true;
 }
+void simulateMiningCommand() { openMiningLab(); }
 
 // Tools > Simulate rush distance: a worker walks from each start location to each other start location (each route
 // a game of its own, all at the same time), until all arrive or stop; the races as Simulate mining has them (the bar's

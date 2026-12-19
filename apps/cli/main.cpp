@@ -46,6 +46,7 @@
 #include "stardraft/project_import.h"
 #include "stardraft/map_gen.h"
 #include "stardraft/terrain_gen.h"
+#include "stardraft/terrain_learn.h"
 #include "stardraft/settings.h"
 #include "stardraft/mods/cmbw.h"  // (feedback: the plugin's install folder)
 #include "text_codec.h"
@@ -269,6 +270,7 @@ struct Work {
     struct Step {
         uint64_t change = 0;
         std::string what;
+        std::optional<std::string> protection;  // Earlier steps inherit the source archive mask.
     };
     std::vector<Step> steps;
     size_t step = 0;
@@ -292,7 +294,11 @@ struct Work {
         source = upath(j.str("source"));
         steps.clear();
         if (const Json* s = j.get("steps"))
-            for (const Json& e : s->items) steps.push_back({uint64_t(e.integer("change", 0)), e.str("what")});
+            for (const Json& e : s->items) {
+                Step entry{uint64_t(e.integer("change", 0)), e.str("what"), std::nullopt};
+                if (e.get("protection")) entry.protection = e.str("protection");
+                steps.push_back(std::move(entry));
+            }
         step = size_t(j.integer("step", 0));
         nextChange = uint64_t(j.integer("next_change", 1));
         savedChange = uint64_t(j.integer("saved_change", 0));
@@ -301,7 +307,12 @@ struct Work {
     }
     void save() const {
         Json list = jarr();
-        for (const Step& s : steps) list.items.push_back(Obj().add("change", double(s.change)).add("what", s.what));
+        for (const Step& s : steps) {
+            Obj entry;
+            entry.add("change", double(s.change)).add("what", s.what);
+            if (s.protection) entry.add("protection", *s.protection);
+            list.items.push_back(entry);
+        }
         const Json j = Obj()
                            .add("version", 1)
                            .add("source", ustr(source))
@@ -715,6 +726,8 @@ Editor::SelectShape selectShape(const Json& op) {
 #include "tools.inc"
 
 // One operation; returns what it did (an object) or fails.
+#include "terrain.inc"
+
 Json applyOp(Editor& ed, const Json& op, const std::vector<ClassicAiScript>& ai) {
     const std::string name = op.str("op");
     if (std::optional<Json> done = applyMapPartOp(ed, name, op, ai)) return *done;
@@ -850,6 +863,20 @@ Json applyOp(Editor& ed, const Json& op, const std::vector<ClassicAiScript>& ai)
                 if (Editor::inSelectShape(a, shape, x, y)) ed.paintBrush(x, y, t, b);
         ed.endTerrainStroke();
         return r.add("units_removed", ed.takeUnitsRemovedByTerrain()).add("doodads_removed", ed.takeDoodadsRemovedByTerrain());
+    }
+    if (name == "remix_terrain") return remixSelection(ed, op);
+    if (name == "protect_terrain") {
+        return r.add("changed_tiles", ed.protectTiles(selectionTiles(ed, op), op.boolean("protected", true)));
+    }
+    if (name == "set_fog") {
+        const auto players = nums(need(op, "players"), "players");
+        uint8_t bits = 0;
+        for (double p : players) {
+            if (p < 1 || p > 8 || std::floor(p) != p) fail("fog players must be integers from 1 to 8");
+            bits |= uint8_t(1u << (int(p) - 1));
+        }
+        if (!bits) fail("players must contain at least one player");
+        return r.add("changed_tiles", ed.setFog(selectionTiles(ed, op), bits, op.boolean("unexplored", true)));
     }
     if (name == "fill_terrain") {
         if (!ed.canPaintTerrain()) fail("the terrain of this map cannot be painted (it has no valid ISOM)");
@@ -1223,9 +1250,25 @@ struct Session {
             timer.step("open the game data");
         }
         ed = std::make_unique<Editor>(data);
-        const fs::path file = t.open ? loadWork(t).current() : t.map;
+        const std::optional<Work> work = t.open ? std::optional<Work>(loadWork(t)) : std::nullopt;
+        const fs::path file = work ? work->current() : t.map;
         std::string err;
         if (!ed->open(file, err)) fail(err);
+        if (work) {
+            std::optional<std::string> protection = work->steps[work->step].protection;
+            if (!protection && !isChk(work->source)) {
+                Bytes bytes;
+                if (readMapFile(work->sourceCopy(), bytes, err, kMapSettingsFile)) {
+                    std::map<std::string, Settings::Value> settings;
+                    if (Settings::fromText(std::string(bytes.begin(), bytes.end()), settings))
+                        if (const auto it = settings.find("ProtectedTerrain"); it != settings.end())
+                            if (const auto* value = std::get_if<std::string>(&it->second)) protection = *value;
+                }
+            }
+            std::vector<uint8_t> mask;
+            if (protection && Editor::protectedTilesFromText(*protection, ed->width(), ed->height(), mask))
+                ed->setProtectedTiles(std::move(mask));
+        }
         // A protected map (map_protection.h): the program opens it as view only; the CLI's commands read it out or save
         // it, so none of them takes it.
         if (ed->isProtectedMap()) fail("The map is protected: stardraft-cli does not read or change it (" + ed->mapProtection() + ")");
@@ -1267,7 +1310,7 @@ Json cmdOpen(Session& s) {
     fs::create_directories(t.work / "steps");
     Work w;
     w.dir = t.work, w.source = t.map;
-    w.steps = {{1, "open"}};
+    w.steps = {{1, "open", std::nullopt}};
     w.nextChange = 2, w.savedChange = 1;
     w.stamp = fileStamp(t.map);
     writeBytes(w.stepFile(0), raw);
@@ -1535,6 +1578,20 @@ Json cmdGet(Session& s) {
             o.add(p, distancesJson(ed));
             continue;
         }
+        if (p == "fog" || p == "terrain-protection") {
+            Json rows = jarr();
+            const auto mask = p == "fog" ? ed.fogMask() : ed.protectedTiles();
+            for (size_t y = 0; y < ed.height(); ++y) {
+                Json row = jarr();
+                for (size_t x = 0; x < ed.width(); ++x) {
+                    const size_t i = y * ed.width() + x;
+                    row.items.push_back(jnum(i < mask.size() ? mask[i] : 0));
+                }
+                rows.items.push_back(std::move(row));
+            }
+            o.add(p, rows);
+            continue;
+        }
         if (p == "walk") {
             o.add(p, walkJson(ed));
             continue;
@@ -1597,6 +1654,7 @@ Json cmdApply(Session& s) {
         if (opt->get("turn_scale")) ed.setTurnScale(opt->integer("turn_scale", 0));  // (0 Map, 1 Isometric, 2 Tile)
     }
     const Bytes before = ed.chk().serialize();
+    const std::string beforeProtection = Editor::protectedTilesText(ed.protectedTiles(), ed.width(), ed.height());
     std::vector<ClassicAiScript> ai;  // (only trigger operations need them)
     for (const Json& op : ops->items)
         if (op.str("op").find("trigger") != std::string::npos) {
@@ -1615,7 +1673,8 @@ Json cmdApply(Session& s) {
     }
     s.timer.step("apply");
     const Bytes after = ed.chk().serialize();
-    const bool changed = after != before;
+    const std::string protection = Editor::protectedTilesText(ed.protectedTiles(), ed.width(), ed.height());
+    const bool changed = after != before || protection != beforeProtection;
     if (changed && !s.args.has("dry-run")) {
         std::error_code ec;
         for (size_t i = w.step + 1; i < w.steps.size(); ++i) fs::remove(w.stepFile(i), ec);  // the redo steps go
@@ -1623,7 +1682,7 @@ Json cmdApply(Session& s) {
         std::string what = s.args.get("label");
         if (what.empty())
             for (const Json& op : ops->items) what += (what.empty() ? "" : ", ") + op.str("op");
-        w.steps.push_back({w.nextChange++, what});
+        w.steps.push_back({w.nextChange++, what, protection});
         w.step = w.steps.size() - 1;
         writeBytes(w.current(), after);
         w.save();
@@ -1684,8 +1743,19 @@ Json cmdSave(Session& s) {
     if (ed.isProtectedMap()) fail("The map is protected: StarDraft does not save it (" + ed.mapProtection() + ")");
     const Bytes chk = ed.savedChk();  // (the working copy, with the slots the game reads: Editor::gameSlots)
     if (isChk(dst)) {
+        if (w.steps[w.step].protection && ed.hasProtectedTiles())
+            fail("a .chk file cannot store protected terrain; save the working map to .scx or .scm");
         writeBytes(dst, chk);
     } else {
+        if (const auto& protection = w.steps[w.step].protection) {
+            const auto prior = std::find_if(files.begin(), files.end(),
+                [](const ArchiveFile& f) { return f.name == kMapSettingsFile; });
+            if (prior != files.end()) ed.setArchiveFiles({*prior});
+            ed.setMapValue("ProtectedTerrain", protection->empty() ? std::nullopt
+                : std::optional<Settings::Value>(*protection), false);
+            std::erase_if(files, [](const ArchiveFile& f) { return f.name == kMapSettingsFile; });
+            if (const auto* data = ed.archiveFile(kMapSettingsFile)) files.push_back(*data);
+        }
         std::string err;
         if (!writeMap(dst, chk, files, err)) fail(err);
     }
@@ -1787,6 +1857,9 @@ const char* kOps = R"OPS([
   {"op": "delete_sprites", "params": {"sprites": "[index]"}},
   {"op": "paint_terrain", "params": {"terrain": "id or name (get terrains)", "points": "[[x, y], ...] px: one brush stroke (the way between them is painted too)", "brush": {"shape": "diamond | square | circle", "size": "in diamonds (128x64 px), default 1"}}},
   {"op": "paint_area", "params": {"terrain": "id or name", "area": "[left, top, right, bottom] px", "shape": "rect | diamond | ellipse"}},
+  {"op": "remix_terrain", "params": {"area": "[left, top, right, bottom] px", "shape": "rect | diamond | ellipse", "reference": "optional [left, top, right, bottom] px", "seed": "unsigned 32-bit integer, default 1", "mode": "auto | isometric | tiles"}},
+  {"op": "protect_terrain", "params": {"area": "[left, top, right, bottom] px", "shape": "rect | diamond | ellipse", "protected": "bool, default true"}},
+  {"op": "set_fog", "params": {"area": "[left, top, right, bottom] px", "shape": "rect | diamond | ellipse", "players": "[1-8]", "unexplored": "bool, default true"}},
   {"op": "fill_terrain", "params": {"terrain": "id or name", "x": "px", "y": "px"}},
   {"op": "replace_terrain", "params": {"from": "terrain", "to": "terrain", "area": "[left, top, right, bottom] px (default: the whole map)", "shape": "rect | diamond | ellipse"}},
   {"op": "place_tiles", "params": {"tiles": "[x0, y0, x1, y1] in tiles, inclusive", "value": "tile value (group << 4 | subtile)"}},
