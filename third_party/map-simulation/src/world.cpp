@@ -726,6 +726,7 @@ UnitHandle World::mineralDepot(UnitHandle handle) const {
   for (int id : visible_) {
     const auto &candidate = *units_[id];
     if (candidate.owner != worker->owner || !candidate.completed ||
+        candidate.miningObstacle ||
         !(definitions_->units[candidate.type].flags & 0x1000U))
       continue;
     int targetRegion = map_->regions.regionAt(candidate.position);
@@ -2697,6 +2698,11 @@ void World::advance(int frames) {
     for (auto at = hidden_.begin(); at != hidden_.end();) {
       int id = *at++;
       auto &unit = *units_[id];
+      if (unit.gasExitFrame) {
+        if (frame_ >= unit.gasExitFrame)
+          finishGasGathering(unit);
+        continue;
+      }
       advanceVitals(unit);
       if (unit.order == 0) {
         for (int parent : visible_)
@@ -3204,7 +3210,7 @@ UnitHandle World::larva(UnitHandle depot) {
   return {};
 }
 std::vector<UnitHandle> World::startingUnits(int race, Point position,
-                                             int owner) {
+                                             int owner, bool preserveMiningObstacles) {
   if (race < 0 || race > 2)
     throw std::out_of_range("Invalid starting race");
   int depotType = race == 0   ? 131
@@ -3218,7 +3224,17 @@ std::vector<UnitHandle> World::startingUnits(int race, Point position,
                    type.placementWidth / 2,
                (position.y - type.placementHeight / 2) / 32 * 32 +
                    type.placementHeight / 2};
+  if (preserveMiningObstacles)
+    for (const auto &body : bodies())
+      if (units_[body.key]->miningObstacle && !body.flying &&
+          body.position.x + body.bounds.right >= center.x - type.bounds.left &&
+          body.position.x - body.bounds.left <= center.x + type.bounds.right &&
+          body.position.y + body.bounds.bottom >= center.y - type.bounds.top &&
+          body.position.y - body.bounds.top <= center.y + type.bounds.bottom)
+        return {};
   for (const auto &body : bodies()) {
+    if (preserveMiningObstacles && units_[body.key]->miningObstacle)
+      continue;
     if (body.position.x + body.bounds.right >=
             center.x - type.placementWidth / 2 &&
         body.position.x - body.bounds.left <

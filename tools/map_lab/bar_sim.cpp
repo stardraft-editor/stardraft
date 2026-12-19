@@ -110,7 +110,6 @@ public:
     // boosts, also a base that is selected again.
     bool beginMining(const sim::MiningOptions& o, std::string& error, bool firstBases) {
         stopPlay();
-        if (o.gas) return error = "The mining simulation has no gas", false;
         std::vector<sim::Race> races;
         std::vector<sim::MiningBase> bases = classic_->miningBases(o, races);
         const bool all = o.startPlayers == 0xffu && o.placedDepotMask == ~0u;
@@ -143,26 +142,28 @@ public:
         }
         // (the workers: a count for each base, or -n: n for each mineral field)
         const int count = o.workersPerField > 0 ? -o.workersPerField : o.workers.empty() ? 9 : o.workers[0];
+        const int gasWorkers = o.gas ? std::clamp(o.gasWorkers, 1, sim::kMaxGasWorkers) : 0;
+        const std::string settings = std::to_string(count) + ":" + std::to_string(gasWorkers) + ":";
         std::vector<std::string> keys;
         std::string key;
         for (size_t k = 0; k < bases.size(); ++k) {
-            keys.push_back(std::to_string(count) + ":" + std::to_string(bases[k].x) + ":" + std::to_string(bases[k].y) + ":" +
+            keys.push_back(settings + std::to_string(bases[k].x) + ":" + std::to_string(bases[k].y) + ":" +
                            std::to_string(int(races[k])) + ":" + std::to_string(owners[k]));
             key += keys.back() + ",";
         }
         try {
-            if (!loadSeed(error)) return false;
+            if (!loadSeed(error, true)) return false;
             if (key != setupKey_ || setupKey_.empty()) {
                 // (the bar: the setups that mined before wait, with their boosts, until their bases are selected again;
                 // those of another worker count go. The command line keeps none: each run has other races.)
                 for (auto& s : setups_)
-                    if (firstBases && !s->key.empty() && s->key.rfind(std::to_string(count) + ":", 0) == 0 &&
+                    if (firstBases && s->key.starts_with(settings) &&
                         std::none_of(s->status.begin(), s->status.end(), [](const sim::BoostStatus& st) { return st.running; }))
                         parked_[s->key] = std::move(s);
                 setups_.clear();
                 if (!firstBases) parked_.clear();
                 for (auto it = parked_.begin(); it != parked_.end();)
-                    if (it->first.rfind(std::to_string(count) + ":", 0) != 0) it = parked_.erase(it);
+                    if (!it->first.starts_with(settings)) it = parked_.erase(it);
                     else ++it;
                 std::string first;
                 bool any = false;
@@ -176,7 +177,7 @@ public:
                     auto s = std::make_unique<Setup>();
                     s->base = bases[k], s->race = races[k], s->owner = owners[k], s->key = keys[k];
                     try {
-                        makeSetup(*s, count);
+                        makeSetup(*s, count, gasWorkers);
                         any = true;
                     } catch (const std::exception& e) {  // (that base has no numbers: the others still mine)
                         if (first.empty()) first = e.what();
@@ -208,7 +209,7 @@ public:
         if (boosting()) return error = "A boost search runs", false;
         seconds = std::clamp(std::isfinite(seconds) ? seconds : 15.0, 0.05, 600.0);
         int placed = 0;
-        for (const auto& s : setups_) placed += s->seed ? 1 : 0;
+        for (const auto& s : setups_) placed += s->seed && !s->assign.empty() ? 1 : 0;
         if (!placed) return error = "No selected base has room for its depot and workers", false;
         // (each base's search gets its share of the processor's threads; one thread stays for the game that plays)
         const unsigned capacity = ms::mining_compute::Executor::concurrency();
@@ -216,7 +217,7 @@ public:
         try {
             for (const auto& sp : setups_) {
                 Setup& s = *sp;
-                if (!s.seed) continue;
+                if (!s.seed || s.assign.empty()) continue;
                 std::vector<ms::MiningAssignment> assignments;
                 for (const auto& [w, f] : s.assign) assignments.push_back({w, f});
                 if (kind == 0) {
@@ -256,8 +257,8 @@ public:
         if (kind < 0 || kind > 2) return out;
         bool any = false, allDone = true, allExhausted = true;
         double progress = 1;
-        for (const auto& s : setups_) {
-            if (!s->seed) continue;
+            for (const auto& s : setups_) {
+                if (!s->seed) continue;
             const sim::BoostStatus& st = s->status[size_t(kind)];
             if (!st.running && !st.finished) continue;
             any = true;
@@ -418,8 +419,10 @@ public:
             // Each base's own units and fields from its world; the map's other units (fields of no base, critters)
             // from the first world.
             std::set<int> own;
-            for (const Base& b : bases_)
+            for (const Base& b : bases_) {
+                own.insert(b.replaced.begin(), b.replaced.end());
                 for (const Worker& w : b.workers) own.insert(w.patch.index);
+            }
             const ms::World* first = nullptr;  // (the first base with a world)
             for (const Base& b : bases_) {
                 if (!b.world) continue;
@@ -427,7 +430,8 @@ public:
                 std::vector<ms::UnitHandle> list;
                 for (int id : b.world->visibleUnits()) {
                     const ms::UnitState& u = *b.world->units()[size_t(id)];
-                    if (u.owner == b.owner || std::any_of(b.workers.begin(), b.workers.end(), [&](const Worker& w) { return w.patch == u.handle; }))
+                    if ((u.owner == b.owner && !u.miningObstacle) ||
+                        std::any_of(b.workers.begin(), b.workers.end(), [&](const Worker& w) { return w.patch == u.handle; }))
                         list.push_back(u.handle);
                 }
                 addImages(*b.world, list, out);
@@ -438,7 +442,8 @@ public:
                 std::vector<ms::UnitHandle> list;
                 for (int id : w.visibleUnits()) {
                     const ms::UnitState& u = *w.units()[size_t(id)];
-                    if (u.owner >= kMaxBases && !own.count(id)) list.push_back(u.handle);
+                    if ((u.miningObstacle || u.owner >= kMaxBases) && !own.count(id))
+                        list.push_back(u.handle);
                 }
                 addImages(w, list, out);
             }
@@ -471,14 +476,19 @@ public:
             sim::MiningBase m = b.base;
             m.fields.clear();
             sim::MiningRun run;
-            run.race = b.race, run.workers = int(b.workers.size());
+            run.race = b.race, run.workers = int(b.workers.size()), run.gasWorkers = int(b.gasWorkers.size());
+            run.gasSite = b.gasSite;
             if (!b.world) {
                 run.placed = false;
                 m.runs = {run};
                 out.push_back(m);
                 continue;
             }
-            if (minutes > 0 && b.measured >= 0) run.mineralsPerMinute = (b.world->deliveredMinerals(b.owner) - b.measured) / minutes;
+            if (minutes > 0 && b.measured >= 0) {
+                run.mineralsPerMinute = (b.world->deliveredMinerals(b.owner) - b.measured) / minutes;
+                run.gasPerMinute = (b.world->deliveredGas(b.owner) - b.measuredGas) / minutes;
+                if (run.gasSite) run.gasSite->rateMeasured = true;
+            }
             for (const ms::UnitHandle& p : b.patches) {
                 const ms::UnitState* u = b.world->get(p);
                 m.fields.push_back(u ? std::pair<int, int>{u->position.x, u->position.y} : std::pair<int, int>{0, 0});
@@ -505,8 +515,9 @@ public:
         for (const sim::MiningBase& m : miningResult()) {
             sim::PlayerState s;
             s.player = int(out.size());
-            s.workers = m.runs.empty() ? 0 : m.runs[0].workers;
+            s.workers = m.runs.empty() ? 0 : m.runs[0].workers + m.runs[0].gasWorkers;
             s.mineralsPerMinute = m.runs.empty() ? 0 : m.runs[0].mineralsPerMinute;
+            s.gasPerMinute = m.runs.empty() ? 0 : m.runs[0].gasPerMinute;
             out.push_back(s);
         }
         return out;
@@ -584,6 +595,11 @@ private:
     struct Trips {
         long long sum = 0, count = 0;  // the round trips (delivery to delivery) after the warm-up
     };
+    struct GasWorker {
+        ms::UnitHandle unit;
+        int lastDelivery = -1;
+        bool carrying = false;
+    };
     struct Base {
         sim::MiningBase base;
         sim::Race race = sim::Terran;
@@ -595,6 +611,10 @@ private:
         std::map<int, int> amount, mined;     // by the field's unit index: its minerals in the map, those mined from it
         std::map<int, int> measuredMined;     // by the field's unit index: the minerals delivered after the warm-up
         int measured = -1;                   // the minerals delivered at the warm-up's end
+        int measuredGas = 0;
+        std::optional<sim::GasMiningSite> gasSite;
+        std::vector<GasWorker> gasWorkers;
+        std::set<int> replaced;              // map depot and geyser replaced in this base's world
         std::vector<Control> cargo, cycle;    // the boosts' commands (fresh copies of the setup's)
         std::vector<sim::MiningGuide> fixed;  // the position boosts' guides (a copy of the setup's)
     };
@@ -604,6 +624,9 @@ private:
         sim::MiningBase base;
         sim::Race race = sim::Terran;
         int owner = 0;
+        ms::UnitHandle refinery;
+        std::vector<ms::UnitHandle> gasWorkers;
+        std::set<int> replaced;
         std::unique_ptr<ms::World> seed;  // the world at the start; none: no room at the base for its depot and workers
         std::unique_ptr<ms::World> origin;  // the same before a position boost (turned off: back to it)
         std::vector<std::pair<ms::UnitHandle, ms::UnitHandle>> assign;  // each worker and its field
@@ -627,30 +650,44 @@ private:
     };
 
     // The game data (once) and the map's world (once a map: Restart copies it again).
-    bool loadSeed(std::string& error) {
+    bool loadSeed(std::string& error, bool mining = false) {
         const FileReader read = [this](const std::string& name) {
             std::vector<uint8_t> out;
             if (!read_ || !read_(name, out)) throw std::runtime_error("Could not read the game file " + name);
             return out;
         };
         if (!definitions_) definitions_ = std::make_shared<ms::Definitions>([&](const std::string& n) { return read(n); });
-        if (!seed_) seed_ = loadNativeWorld(definitions_, read, chk_);
+        if (!seed_ || seedMining_ != mining) {
+            seed_ = loadNativeWorld(definitions_, read, chk_, mining);
+            seedMining_ = mining;
+        }
         if (!seed_) return error = "Could not load the map", false;
         return true;
     }
 
     // A base as the Mining Lab starts it: the melee start of the race at the base, the workers that the start places,
     // more or fewer of them for `count` (0: one for each field), each worker on a field (nearest first, round).
-    void makeSetup(Setup& b, int count) {
+    void makeSetup(Setup& b, int count, int gasWorkers) {
         const sim::MiningBase& at = b.base;
         const sim::Race race = b.race;
         const int owner = b.owner;
         b.seed = std::make_unique<ms::World>(*seed_);
         ms::World& world = *b.seed;
         std::set<int> existing;
-        for (int id : world.visibleUnits())
-            if (world.units()[size_t(id)]->owner == owner) existing.insert(id);
-        std::vector<ms::UnitHandle> workers = world.startingUnits(int(race), {at.x, at.y}, owner);
+        std::vector<ms::UnitHandle> depots;
+        for (int id : world.visibleUnits()) {
+            const auto& u = *world.units()[size_t(id)];
+            if (u.miningObstacle && (world.definitions().units[u.type].flags & 0x1000U) &&
+                ms::samePoint(u.position, {at.x, at.y}))
+                depots.push_back(u.handle);
+            else if (u.owner == owner)
+                existing.insert(id);
+        }
+        for (auto depot : depots) {
+            b.replaced.insert(depot.index);
+            world.remove(depot);
+        }
+        std::vector<ms::UnitHandle> workers = world.startingUnits(int(race), {at.x, at.y}, owner, true);
         ms::UnitHandle depot;
         for (int id : world.visibleUnits()) {
             const ms::UnitState& u = *world.units()[size_t(id)];
@@ -674,24 +711,77 @@ private:
             const int dp = pixelDistance(world.get(p)->position, depotAt), dq = pixelDistance(world.get(q)->position, depotAt);
             return dp == dq ? p.index < q.index : dp < dq;
         });
-        if (b.patches.empty()) throw std::runtime_error("A base has no mineral field within 12 tiles");
+        if (gasWorkers) b.refinery = miningRefinery(b, depotAt);
+        const bool hasRefinery = world.get(b.refinery) != nullptr;
+        if (b.patches.empty() && !hasRefinery)
+            throw std::runtime_error("A base has no resources to mine within 12 tiles");
         for (const ms::UnitHandle& p : b.patches) b.amount[p.index] = world.get(p)->resources;
-        count = count > 0 ? count : int(b.patches.size()) * std::max(1, -count);  // (0 or -n: 1 or n for each field)
-        while (int(workers.size()) < count) {
+        count = b.patches.empty() ? 0 : count > 0 ? count : int(b.patches.size()) * std::max(1, -count);
+        const int total = count + (hasRefinery ? gasWorkers : 0);
+        while (int(workers.size()) < total) {
             const ms::UnitHandle h = world.createFinished(workerOf(race), depotAt, owner);
             const ms::UnitState* w = world.get(h);
             if (!w || w->dead || !w->visible || !w->motion) throw std::runtime_error("Cannot place a worker at a base");
             workers.push_back(h);
         }
-        while (int(workers.size()) > count) world.remove(workers.back()), workers.pop_back();
-        for (size_t i = 0; i < workers.size(); ++i) {
-            const ms::UnitHandle patch = b.patches[i % b.patches.size()];
-            world.setResources(patch, kFieldAmount);
-            world.harvest(workers[i], patch);
-            b.assign.push_back({workers[i], patch});
+        while (int(workers.size()) > total) world.remove(workers.back()), workers.pop_back();
+        for (int i = 0; i < total; ++i) {
+            if (i < count) {
+                const ms::UnitHandle patch = b.patches[size_t(i) % b.patches.size()];
+                world.setResources(patch, kFieldAmount);
+                world.harvest(workers[size_t(i)], patch);
+                b.assign.push_back({workers[size_t(i)], patch});
+            } else {
+                world.harvest(workers[size_t(i)], b.refinery, ms::HarvestOrder::Gas);
+                b.gasWorkers.push_back(workers[size_t(i)]);
+            }
         }
         world.prepareNavigation(workers.front());
         b.origin = std::make_unique<ms::World>(world);
+    }
+    ms::UnitHandle miningRefinery(Setup& b, ms::Point depot) {
+        ms::World& world = *b.seed;
+        std::set<std::pair<int, int>> occupied;
+        for (int id : world.visibleUnits()) {
+            const auto& u = *world.units()[size_t(id)];
+            if (ms::isGasBuilding(u.type)) occupied.emplace(u.position.x, u.position.y);
+        }
+        ms::UnitHandle nearest;
+        int distance = kFieldRange + 1;
+        for (int id : world.visibleUnits()) {
+            const auto& u = *world.units()[size_t(id)];
+            if (u.type == 188 ? occupied.contains({u.position.x, u.position.y})
+                              : !ms::isGasBuilding(u.type) || u.owner != b.owner)
+                continue;
+            const int away = pixelDistance(u.position, depot);
+            if (away < distance || (away == distance && nearest.index >= 0 && id < nearest.index)) {
+                nearest = u.handle;
+                distance = away;
+            }
+        }
+        const auto* site = world.get(nearest);
+        if (!site) return {};
+        if (site->type != 188) {
+            // Some scenarios also retain a geyser under a preplaced refinery.
+            for (int id : world.visibleUnits()) {
+                const auto& u = *world.units()[size_t(id)];
+                if (u.type != 188 || !ms::samePoint(u.position, site->position)) continue;
+                b.replaced.insert(id);
+                world.remove(u.handle);
+                break;
+            }
+            return nearest;
+        }
+        const auto position = site->position;
+        const int amount = site->resources;
+        static constexpr int refineryOf[] = {149, 110, 157};
+        const auto refinery = world.createFinished(refineryOf[b.race], position, b.owner, false);
+        if (!world.get(refinery)) return {};
+        world.get(refinery)->order = 23;
+        world.setResources(refinery, amount);
+        b.replaced.insert(nearest.index);
+        world.remove(nearest);
+        return refinery;
     }
     // The game of a base from its setup.
     Base play(const Setup& s) const {
@@ -699,6 +789,12 @@ private:
         b.base = s.base, b.race = s.race, b.owner = s.owner;
         if (!s.seed) return b;
         b.world = std::make_unique<ms::World>(*s.seed);
+        if (const auto* refinery = b.world->get(s.refinery)) {
+            const auto& bounds = b.world->definitions().units[refinery->type].bounds;
+            b.gasSite = sim::GasMiningSite{refinery->position.x, refinery->position.y, refinery->position.y - bounds.top};
+            for (const auto worker : s.gasWorkers) b.gasWorkers.push_back({worker});
+        }
+        b.replaced = s.replaced;
         b.patches = s.patches, b.amount = s.amount;
         for (const auto& [w, f] : s.assign) b.workers.push_back({w, f, f});
         b.cargo = freshControls(s.cargo), b.cycle = freshControls(s.cycle), b.fixed = s.fixed;
@@ -796,16 +892,30 @@ private:
         const bool measuring = frame_ >= warmup_;
         for (Base& b : bases_) {
             if (!b.world) continue;
-            if (frame_ == warmup_) b.measured = b.world->deliveredMinerals(b.owner);
+            if (frame_ == warmup_) {
+                b.measured = b.world->deliveredMinerals(b.owner);
+                b.measuredGas = b.world->deliveredGas(b.owner);
+            }
             for (Worker& w : b.workers) {
                 const ms::UnitState* u = b.world->get(w.unit);
                 w.carrying = u->cargo & 2;
                 if (b.world->get(u->mineral)) w.mined = u->mineral;
             }
+            for (GasWorker& w : b.gasWorkers) {
+                const auto* u = b.world->get(w.unit);
+                w.carrying = u && !u->dead && (u->cargo & 1);
+            }
             for (Control& r : b.cargo) r.apply(*b.world);  // (the boosts' commands, as the PR's playback gives them)
             for (Control& r : b.cycle) r.apply(*b.world);
             b.world->advance();
             const int now = b.world->frame();
+            for (GasWorker& w : b.gasWorkers) {
+                if (!w.carrying) continue;
+                const auto* u = b.world->get(w.unit);
+                if (!u || u->dead || (u->cargo & 1)) continue;
+                if (w.lastDelivery >= 0) b.gasSite->recordTrip(now - w.lastDelivery);
+                w.lastDelivery = now;
+            }
             for (Worker& w : b.workers) {
                 if (!w.carrying || (b.world->get(w.unit)->cargo & 2)) continue;
                 b.mined[(b.world->get(w.mined) ? w.mined : w.patch).index] += kMineralsPerTrip;
@@ -894,6 +1004,7 @@ private:
     std::vector<uint8_t> chk_;
     std::shared_ptr<const ms::Definitions> definitions_;
     std::unique_ptr<ms::World> seed_;
+    bool seedMining_ = false;
     Mode mode_ = Mode::None;
     std::vector<Base> bases_;
     std::vector<std::unique_ptr<Setup>> setups_;  // each base's setup (Restart and the timeline start from them)

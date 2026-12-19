@@ -27,7 +27,10 @@ std::string mcpEditorState() {
     state += "],\"mining\":";
     if (!activeMap || !gSim.shown || gSim.ed != gState.ed.get() || gSim.combat || gSim.rush) return state + "null}";
     const char* const races[] = {"map", "terran", "protoss", "zerg"};
-    state += "{\"race\":" + stardraft::quote(races[simSettings().races]);
+    const SimSettings settings = simSettings();
+    state += "{\"race\":" + stardraft::quote(races[settings.races]);
+    state += ",\"gas\":"; state += settings.gas ? "true" : "false";
+    state += ",\"gas_workers\":" + std::to_string(settings.gasWorkers);
     state += ",\"panel_open\":"; state += gSimPanel.open ? "true" : "false";
     state += ",\"playing\":"; state += gSim.playing ? "true" : "false";
     state += ",\"frame\":" + std::to_string(simEngine().frame()) + ",\"selected_bases\":[";
@@ -80,8 +83,21 @@ std::string mcpEditorRequest(const std::string& text) {
     const std::string_view races[] = {"map", "terran", "protoss", "zerg"};
     const auto choice = std::find(std::begin(races), std::end(races), race);
     if (choice == std::end(races)) return mcpError("Unknown mining race.");
+    std::optional<bool> gas;
+    if (const auto* value = request.get("gas")) {
+        if (value->type != stardraft::Json::Type::Bool) return mcpError("Gas must be true or false.");
+        gas = request.boolean("gas", false);
+    }
+    std::optional<int> gasWorkers;
+    if (const auto* value = request.get("gas_workers")) {
+        if (value->type != stardraft::Json::Type::Number || value->n < 1 ||
+            value->n > sim::kMaxGasWorkers || std::floor(value->n) != value->n)
+            return mcpError("Gas workers must be an integer from 1 to " + std::to_string(sim::kMaxGasWorkers) + ".");
+        gasWorkers = int(value->n);
+        if (!gas) gas = true;
+    }
     std::string error;
-    if (!openMiningLab(player, int(choice - std::begin(races)), &error))
+    if (!openMiningLab(player, int(choice - std::begin(races)), &error, gas, gasWorkers))
         return mcpError(error.empty() ? "Could not open Mining Lab." : error);
     if (request.boolean("play", false) && !gSim.playing) simPlayPause();
     return mcpEditorState();
