@@ -587,6 +587,10 @@ first: no shortcut runs (Polish Ctrl+Alt+L types ł). Not on macOS, where Option
 SHL-137: F1, the default key of Help > Documentation, opens the help of what has the keyboard when there is one (a Data
 field's page, a trigger check's part), else the contents.
 
+SHL-147: The window's title names the build: a release's version ("StarDraft 2 - v0.9.3"), an alpha's or a preview's
+version and kind ("StarDraft 2 - v0.9.4 alpha 2026-12-07 15:17", its tag's time in UTC; "v0.6.0 preview 1"), else
+"dev" (a build made from a checkout, master's CI builds).
+
 ## Invariants
 
 - SHL-I1: Each size comes from the kit's scale and each color from a token. No fixed pixels and no fixed color in a control.
