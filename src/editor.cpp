@@ -1,5 +1,6 @@
 #include "stardraft/editor.h"
 #include "stardraft/isom_core.h"
+#include "stardraft/mods/terrain_rules.h"
 
 #include <climits>
 #include <cstdio>
@@ -3101,7 +3102,7 @@ void Editor::sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terra
 }
 
 int Editor::adoptHandTiles(int px, int py) {
-    if (!isomOk_ || modTable_ || !IsomTerrainTable::forEra(era_)) return 0;
+    if (!isomOk_ || !IsomTerrainTable::forEra(era_)) return 0;
     const int w = width_, h = height_;
     // The tiles under the area that the fill reaches by the ISOM (and its symmetric copies): those that the ISOM did
     // not give are tiles placed by hand.
@@ -3133,6 +3134,32 @@ int Editor::adoptHandTiles(int px, int py) {
                 auto& b = boxes[size_t(ty / kCell) * cellsX + tx / kCell];
                 b[0] = std::min(b[0], tx), b[1] = std::min(b[1], ty), b[2] = std::max(b[2], tx), b[3] = std::max(b[3], ty);
             }
+    // A mod's map: its terrains' pieces as the game's tiles that they take the place of (rebuildFromTiles knows the game's
+    // tiles only), and the mod terrains whose pieces they are (tags: modTerrains' index + 1; a set can share pieces with
+    // another). Not the pieces of a template of another tileset, nor a gap's null tiles (as IsomGrid::load).
+    struct Piece {
+        uint16_t game = 0;
+        std::vector<uint16_t> tags;
+    };
+    std::unordered_map<uint16_t, Piece> piece;
+    std::unordered_map<uint16_t, size_t> modOf;  // (a mod terrain's id -> its set)
+    const IsomTiles* gameTiles = modTable_ ? IsomTiles::forTileset(tileset_) : nullptr;
+    if (modTable_)
+        for (size_t k = 0; k < tileset_.modTerrains.size(); ++k) {
+            const Tileset::ModTerrain& m = tileset_.modTerrains[k];
+            modOf.emplace(m.id, k);
+            if (m.foreign()) continue;
+            for (size_t i = 0; i + m.gapPieces < m.pieces.size(); ++i) {
+                const auto& [g, l, r] = m.pieces[i];
+                for (const auto& [v, game] : {std::pair<uint16_t, int>{l, g}, std::pair<uint16_t, int>{r, g + 1}}) {
+                    // (a tile of a group that the game's ISOM places is the game's terrain, also in a set)
+                    if (v <= 1 || (v >> 4) == game || (gameTiles && !gameTiles->rectsOf(uint16_t((v >> 4) & ~1)).empty())) continue;
+                    Piece& pc = piece[v];
+                    if (pc.tags.empty()) pc.game = uint16_t(game << 4);
+                    if (std::find(pc.tags.begin(), pc.tags.end(), uint16_t(k + 1)) == pc.tags.end()) pc.tags.push_back(uint16_t(k + 1));
+                }
+            }
+        }
     Chk part;  // (only what rebuildFromTiles reads: the tileset, the size and the tiles)
     if (const Section* era = chk_.find("ERA ")) part.set("ERA ", Bytes(era->data));
     std::vector<CornerValue> adopt;
@@ -3154,7 +3181,8 @@ int Editor::adoptHandTiles(int px, int py) {
         tiles.reserve(size_t(cw) * ch * 2);
         for (int ty = ty0; ty < ty1; ++ty)
             for (int tx = tx0; tx < tx1; ++tx) {
-                const uint16_t t = layer.tiles[size_t(ty) * w + tx];
+                uint16_t t = layer.tiles[size_t(ty) * w + tx];
+                if (const auto it = piece.find(t); it != piece.end()) t = it->second.game;
                 tiles.push_back(uint8_t(t & 255)), tiles.push_back(uint8_t(t >> 8));
             }
         part.set("TILE", std::move(tiles));
@@ -3164,17 +3192,76 @@ int Editor::adoptHandTiles(int px, int py) {
         if (!made.rebuildFromTiles(part, err)) continue;
         // (a corner where the tiles' terrain is another than the ISOM's: only next to a tile placed by hand, so that a
         // corner that the tiles only guess keeps its terrain)
+        std::map<std::pair<int, int>, uint16_t> got;  // (a mod's map: the corners that pieces touch, as read)
+        std::vector<CornerValue> wait;                // (a mod's map: the corners that no piece touches)
         for (int y = 0; y <= ch; ++y)
             for (int x = 0; x <= cw / 2; ++x) {
                 const int mx = x + tx0 / 2, my = y + ty0;
                 if (!isom_.isCorner(mx, my) || !made.isCorner(x, y)) continue;
-                const uint16_t t = made.terrainAt(x, y);
-                if (!t || t == isom_.terrainAt(mx, my)) continue;
+                uint16_t t = made.terrainAt(x, y);
+                if (!t) continue;
                 bool near = false;  // (the tiles that touch the corner's diamonds: 4 across, 2 down)
-                for (int ty = my - 1; ty <= my && !near; ++ty)
-                    for (int tx = 2 * mx - 2; tx <= 2 * mx + 1 && !near; ++tx) near = tx >= 0 && ty >= 0 && tx < w && ty < h && hand[size_t(ty) * w + tx];
-                if (near) adopt.push_back({mx, my, t});
+                std::map<uint16_t, int> tags;  // (a mod's map: the mod terrains of those tiles' pieces)
+                for (int ty = my - 1; ty <= my; ++ty)
+                    for (int tx = 2 * mx - 2; tx <= 2 * mx + 1; ++tx) {
+                        if (tx < 0 || ty < 0 || tx >= w || ty >= h) continue;
+                        near |= hand[size_t(ty) * w + tx] != 0;
+                        if (const auto it = piece.find(layer.tiles[size_t(ty) * w + tx]); it != piece.end())
+                            for (uint16_t tag : it->second.tags) ++tags[tag];
+                    }
+                if (!near) continue;
+                const uint16_t was = isom_.terrainAt(mx, my);
+                if (!tags.empty()) {
+                    // (the game terrain that the pieces stand for: the stand-in of a set is its mod terrain, the ground
+                    // of its template its ground; another game terrain stays. Sets can share pieces (variants, twins):
+                    // the ISOM's terrain when it is one of them, else the set of the most pieces here)
+                    std::vector<std::pair<int, uint16_t>> by;
+                    for (const auto& [k, n] : tags) by.push_back({-n, k});
+                    std::sort(by.begin(), by.end());
+                    uint16_t mod = 0, ground = 0;
+                    bool keep = false;
+                    for (const auto& [n, k] : by) {
+                        const Tileset::ModTerrain& m = tileset_.modTerrains[k - 1u];
+                        if (t == m.standIn) {
+                            keep |= was == m.id;
+                            if (!mod) mod = m.id;
+                        } else if (t == terrainrules::templateOf(tileset_, m).first) {  // (a mod ground: its template's game terrain)
+                            keep |= was == m.ground;
+                            if (!ground) ground = m.ground;
+                        }
+                    }
+                    t = keep ? was : mod ? mod : ground ? ground : t;
+                    got[{mx, my}] = t;
+                } else if (modTable_) {
+                    wait.push_back({mx, my, t});
+                    continue;
+                }
+                if (t != was) adopt.push_back({mx, my, t});
             }
+        // (a mod's map: a mod terrain with its stand-in's tiles inside has no pieces there: the corners of its stand-in
+        // joined to it are it; the others keep the game terrain that the tiles show)
+        for (bool more = true; more && !wait.empty();) {
+            more = false;
+            for (auto it = wait.begin(); it != wait.end();) {
+                uint16_t to = 0;
+                for (const auto& [dx, dy] : {std::pair{-1, -1}, std::pair{1, -1}, std::pair{-1, 1}, std::pair{1, 1}})
+                    if (const auto g = got.find({it->x + dx, it->y + dy}); g != got.end())
+                        if (const auto m = modOf.find(g->second); m != modOf.end() && tileset_.modTerrains[m->second].standIn == it->terrain)
+                            to = g->second;
+                if (!to) {
+                    ++it;
+                    continue;
+                }
+                got[{it->x, it->y}] = to;
+                if (to != isom_.terrainAt(it->x, it->y)) adopt.push_back({it->x, it->y, to});
+                it = wait.erase(it), more = true;
+            }
+        }
+        for (const CornerValue& c : wait) {  // (the ISOM's mod terrain whose stand-in the tiles show stays)
+            const uint16_t was = isom_.terrainAt(c.x, c.y);
+            const auto m = modOf.find(was);
+            if (c.terrain != was && (m == modOf.end() || tileset_.modTerrains[m->second].standIn != c.terrain)) adopt.push_back(c);
+        }
     }
     return adopt.empty() ? 0 : isom_.adoptCorners(chk_, adopt);
 }

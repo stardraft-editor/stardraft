@@ -98,8 +98,8 @@ Users (STRATEGY.md, "Users"):
   Fill (a click without Shift, also Mix) reads the terrain as the tiles show it: where tiles placed by hand (Tile mode, another program) are not the
   ones the ISOM gives, the ISOM corners next to them take the terrain of those tiles first (the tiles stay), so a fill
   on such a patch fills the patch, and a fill round it leaves it. That and the fill are one undo step; a fill that
-  changes nothing leaves the ISOM as it was.
-  Not on a mod's terrains (their own terrain table).
+  changes nothing leaves the ISOM as it was. On a mod's map (Cosmonarchy BW) the same: a mod terrain's tiles count as
+  that terrain, the game's tiles as the game's terrain.
 - TER-27: Ctrl+click on the map picks the terrain under the mouse (the eyedropper). Alt+click is the pipette (units,
   doodads and tiles too). Selecting a terrain from Select or Erase switches to the Brush.
 - TER-28: A pick hidden by the palette filter clears the filter and shows the terrain.

@@ -44,6 +44,75 @@ int main(int argc, char** argv) {
         Tileset t;
         CHECK(t.load(data, 0, err) && !t.modTerrains.empty(), "the mod author's terrain rules give the Badlands its mod terrains");
     }
+    {  // Fill reads tiles placed by hand (TER-26): a mod terrain's tiles copied onto its ground (the ISOM stays the ground's)
+        // count as that terrain. A fill on them fills the patch only; a fill round them leaves them as it leaves the same
+        // patch painted with the brush (a terrain whose border with the fill's is wide can be all border then).
+        int tried = 0, onPatch = 0, round = 0;
+        Tileset ts;
+        ts.load(data, 0, err);
+        for (const Tileset::ModTerrain& mt : ts.modTerrains) {
+            if (tried >= 6 || mt.foreign() || mt.variantOf || mt.groundTemplate || mt.ground >= Tileset::kModTerrainIds || !mt.fill) continue;
+            uint16_t other = 0;  // (a game terrain that a fill can put on the ground)
+            for (uint16_t y = 1; y < 24 && !other; ++y) {
+                Editor plain(data);
+                if (y != mt.ground && plain.newMap(64, 64, 0, mt.ground, err) && plain.fillTerrain(200, 200, y) && plain.terrainAt(200, 200) == y) other = y;
+            }
+            if (!other) continue;
+            Editor painted(data), a(data), c(data);
+            if (!painted.newMap(64, 64, 0, mt.ground, err) || !a.newMap(64, 64, 0, mt.ground, err) || !c.newMap(64, 64, 0, mt.ground, err)) continue;
+            painted.paintBrush(1024, 1024, mt.id, Brush{Brush::Diamond, 5.0f});
+            if (painted.terrainAt(1024, 1024) != mt.id) continue;
+            ++tried;
+            for (Editor* e : {&a, &c})
+                e->editTerrainSections([&](Chk& k) {
+                    if (const Section* s = painted.chk().find("TILE")) k.set("TILE", Bytes(s->data));
+                    if (const Section* s = painted.chk().find("MTXM")) k.set("MTXM", Bytes(s->data));
+                });
+            if (a.terrainAt(1024, 1024) != mt.ground) continue;  // (the ISOM under the copied tiles is the ground's)
+            a.fillTerrain(1024, 1024, other);
+            const bool okPatch = a.terrainAt(1024, 1024) == other && a.terrainAt(200, 200) == mt.ground;
+            c.fillTerrain(200, 200, other);
+            painted.fillTerrain(200, 200, other);
+            const bool okRound = c.terrainAt(200, 200) == other && c.terrainAt(1024, 1024) == painted.terrainAt(1024, 1024);
+            onPatch += okPatch, round += okRound;
+            if (!okPatch || !okRound)
+                std::printf("      %s on %u, filled with %u: on the patch %u (far %u), round it %u (painted %u)\n", mt.name.c_str(), unsigned(mt.ground),
+                            unsigned(other), unsigned(a.terrainAt(1024, 1024)), unsigned(a.terrainAt(200, 200)), unsigned(c.terrainAt(1024, 1024)),
+                            unsigned(painted.terrainAt(1024, 1024)));
+        }
+        std::printf("      hand-placed mod terrains: %d tried, fill on the patch %d, fill round it %d\n", tried, onPatch, round);
+        CHECK(tried > 0 && onPatch == tried, "Fill on a mod terrain's hand-placed tiles fills the patch only (TER-26)");
+        CHECK(tried > 0 && round == tried, "Fill round a mod terrain's hand-placed tiles leaves them as painted ones (TER-26)");
+    }
+    {  // A game terrain's tiles placed by hand on a mod's map, below a mod terrain painted with the brush: they count as
+        // the game's terrain (TER-26). A fill on them fills them only, not the ground round them.
+        Tileset ts;
+        ts.load(data, 0, err);
+        const Tileset::ModTerrain* mt = nullptr;
+        for (const Tileset::ModTerrain& m : ts.modTerrains)
+            if (!mt && !m.foreign() && !m.variantOf && !m.groundTemplate && m.ground < Tileset::kModTerrainIds && m.fill) mt = &m;
+        std::vector<uint16_t> others;  // (game terrains that a fill can put on the ground)
+        for (uint16_t y = 1; mt && y < 24 && others.size() < 2; ++y) {
+            Editor plain(data);
+            if (y != mt->ground && plain.newMap(64, 64, 0, mt->ground, err) && plain.fillTerrain(200, 200, y) && plain.terrainAt(200, 200) == y) others.push_back(y);
+        }
+        bool ok = false;
+        if (mt && others.size() == 2) {
+            Editor tiles(data), e(data);
+            tiles.newMap(64, 64, 0, mt->ground, err), e.newMap(64, 64, 0, mt->ground, err);
+            for (Editor* x : {&tiles, &e}) x->paintBrush(1024, 640, mt->id, Brush{Brush::Diamond, 3.0f});
+            tiles.paintBrush(1024, 1240, others[0], Brush{Brush::Diamond, 3.0f});
+            e.editTerrainSections([&](Chk& k) {
+                if (const Section* s = tiles.chk().find("TILE")) k.set("TILE", Bytes(s->data));
+                if (const Section* s = tiles.chk().find("MTXM")) k.set("MTXM", Bytes(s->data));
+            });
+            e.fillTerrain(1024, 1240, others[1]);
+            ok = e.terrainAt(1024, 1240) == others[1] && e.terrainAt(200, 200) == mt->ground && e.terrainAt(1024, 640) == mt->id;
+            std::printf("      %s painted, %u placed by hand, filled with %u: the patch %u, far %u, the mod terrain %u\n", mt->name.c_str(), unsigned(others[0]),
+                        unsigned(others[1]), unsigned(e.terrainAt(1024, 1240)), unsigned(e.terrainAt(200, 200)), unsigned(e.terrainAt(1024, 640)));
+        }
+        CHECK(ok, "Fill on a game terrain's hand-placed tiles on a mod's map fills them only (TER-26)");
+    }
     {  // A terrain with another tileset's template (Desert's Asphalt (Dirt)) beside Tar (Dirt): the Tar's shore keeps its tiles.
         // Each rect with a Tar corner has the tiles of the same corners with no Asphalt near; and Asphalt painted beside, the
         // rects of only Dirt have Dirt's tiles.
