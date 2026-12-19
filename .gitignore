@@ -1,4 +1,5 @@
 build/
+/.venv/
 /StarDraft-latest.exe
 /.issues-token
 out/

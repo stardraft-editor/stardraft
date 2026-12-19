@@ -1,7 +1,32 @@
-# An interface for agents (parked idea)
+# An interface for agents
 
-State: an idea for later (2026-10-17). Done since then: the CLI's operations and `serve` (docs/dev/CLI.md, "Parity with
-the editor"). Not yet: the MCP server.
+The Python server in `tools/mcp` exposes the headless CLI and, with `--editor-api-exe`, an opt-in native session in
+StarDraft 2. Use compatible local builds of the CLI and editor. The native session runs through StarDraft's own
+commands and renderer, without injecting desktop input.
+
+| Workflow | MCP tools |
+| --- | --- |
+| Work on files autonomously | `map_search`, `map_download`, `map_new` or `map_generate`, then `map_open`, `map_get`, `map_apply`, `map_render`, and `map_save` |
+| Work on the active editor map | `editor_map_open`, `editor_map_get`, `editor_map_apply`, `editor_map_render`, and `editor_map_save` |
+| Explore the editor | `editor_state`, `editor_commands`, `editor_command`, `editor_view`, and `editor_select` |
+
+`map_operations` lists the batch operations and their parameters. `editor_map_get` inspects the active map as the
+user sees it, including unsaved edits, and returns a revision. Pass that revision as `expect` to a live batch, a
+selection, or a save. The batch runs through the same operation dispatcher as `map_apply`, against a private
+snapshot. The editor checks the revision again at commit and records the result as one undo step. Invalid batches,
+dry runs, and stale commits do not change the live document. After a successful commit, use the returned revision
+for the next action. Use `editor_command` with `edit.undo` and the current revision to undo one batch.
+
+`editor_map_render` makes a PNG of the whole live map, its current viewport, or its selection. The Map workspace
+uses map pixels for camera centers and terrain selection. `editor_commands` lists available menus and indicates
+which commands have a direct native path. Settings with a check mark can take `checked` so a retry does not toggle
+the setting back. Commands that need a dialog or a separate workflow are listed without this native path.
+
+Live batches currently target standard, non-shared maps without an editable layer stack. The headless workflow
+supports ordinary file-based editing of layered maps with the CLI's documented save behavior. See
+[CLI operations and layer behavior](CLI.md).
+
+## Original design
 
 ## The goal
 

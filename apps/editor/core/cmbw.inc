@@ -177,7 +177,7 @@ fs::path gCmbwInUse, gCmbwNext;
 // format of the kind: the next save writes the map for that game (Editor::mapFormat).
 bool confirmDiscard();
 bool closeDocAsked(int i);
-void openMap(const std::wstring& path, bool switchToOpen, bool project);
+void openMap(const std::wstring& path, bool switchToOpen, bool project, std::string* error);
 bool mapCanReopen() {
     const AppState& app = shellState();
     return app.ed && app.ed->isOpen() && !app.ed->path().empty() && !activeProject();
@@ -196,7 +196,7 @@ void reopenActiveAs(int kind) {
     const Editor* was = app.ed.get();
     const bool toCmbw = kind == 2;
     gCmbwOpenAs = toCmbw ? 1 : 0;
-    openMap(path.wstring(), false, false);  // (a new tab: not the open one)
+    openMap(path.wstring(), false, false, nullptr);  // (a new tab: not the open one)
     gCmbwOpenAs = -1;
     if (app.ed.get() == was) return;  // (it did not open: the tab stays)
     const bool opened = modTab();  // (the mod's data may not have opened: then it is a StarCraft map again)

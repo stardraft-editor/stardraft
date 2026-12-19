@@ -10,7 +10,7 @@ protected:
         c.icon({cx - h, cy - h, cx + h, cy + h}, int(on() ? UiIcon::Show : UiIcon::ShowOff), on() ? kAccent : over ? kText : kFaint, scale(16));
     }
 };
-sim::MiningOptions simMiningOptions(uint32_t seed);
+sim::MiningOptions simMiningOptions(uint32_t seed, int raceOverride = -1);
 
 // The map's bases that can mine (MiningOptions: the start locations, by player, then the placed depots that are not
 // near a start location), each a check box in the panel's Bases. The selection has a bit for each entry. At most
