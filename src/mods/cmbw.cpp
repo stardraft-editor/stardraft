@@ -3,6 +3,7 @@
 #include <StormLib.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cwctype>
@@ -47,6 +48,38 @@ std::string mpqName(std::string name) {
     return name;
 }
 
+// `name` in the folder `dir`: as written, else (Linux and macOS, whose file names have case) the entry whose name is
+// the same in any case, as Windows finds it. Empty `dir`: empty.
+fs::path childAnyCase(const fs::path& dir, const std::string& name) {
+    std::error_code ec;
+    fs::path p = dir / fs::path(name);  // (the names are ASCII)
+#ifndef _WIN32
+    if (!dir.empty() && !fs::exists(p, ec)) {
+        auto low = [](std::string s) {
+            for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+            return s;
+        };
+        const std::string want = low(name);
+        for (auto it = fs::directory_iterator(dir, ec); !ec && it != fs::directory_iterator(); it.increment(ec))
+            if (low(it->path().filename().string()) == want) return it->path();
+    }
+#endif
+    return p;
+}
+// The loose file of a 1.16.1 name (arr\units.datex) under `loose`: each part of the name a folder down (a backslash is
+// no folder mark outside Windows), each part in any case (childAnyCase).
+fs::path looseFile(const fs::path& loose, const std::string& n) {
+    if (loose.empty()) return {};  // (no loose folder: the MPQs only)
+    fs::path p = loose;
+    size_t from = 0;
+    while (from <= n.size()) {
+        const size_t to = std::min(n.find('\\', from), n.size());
+        if (to > from) p = childAnyCase(p, n.substr(from, to - from));
+        from = to + 1;
+    }
+    return p;
+}
+
 class LayeredFiles final : public FileSource {
 public:
     LayeredFiles(fs::path loose, const std::vector<fs::path>& mpqs) : loose_(std::move(loose)) {
@@ -63,7 +96,7 @@ public:
     bool readFile(const std::string& name, Bytes& out, std::string& error) const override {
         const std::string n = mpqName(name);
         {
-            std::ifstream in(loose_ / fs::path(n), std::ios::binary);
+            std::ifstream in(looseFile(loose_, n), std::ios::binary);
             if (in) {
                 out.assign(std::istreambuf_iterator<char>(in), {});
                 return true;
@@ -89,7 +122,7 @@ public:
     bool hasFile(const std::string& name, uint64_t* size) const override {
         const std::string n = mpqName(name);
         std::error_code ec;
-        const fs::path p = loose_ / fs::path(n);
+        const fs::path p = looseFile(loose_, n);
         if (fs::is_regular_file(p, ec)) {
             if (size) *size = fs::file_size(p, ec);
             return true;
@@ -398,7 +431,7 @@ std::vector<std::string> iscriptFiles() {
     static const char* const kOrder[] = {"general", "terran", "protoss", "zerg", "askosi", "bloodsummon"};
     std::vector<std::string> out;
     std::error_code ec;
-    for (auto it = fs::directory_iterator(gLoose / "scripts", ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+    for (auto it = fs::directory_iterator(childAnyCase(gLoose, "scripts"), ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
         const std::u8string n = it->path().filename().u8string();
         std::string s(n.begin(), n.end());
         std::string l = s;
@@ -1806,8 +1839,8 @@ std::vector<uint8_t> encodePcx8(const std::vector<uint8_t>& rgba, int width, int
 // (the Fraud Launcher's layout: Cosmonarchy\Prerelease or Release, and Cosmonarchy\Starcraft).
 fs::path gameFolderOf(const fs::path& install) {
     std::error_code ec;
-    if (fs::is_regular_file(install / "StarCraft.mpq", ec) || fs::is_regular_file(install / "BrooDat.mpq", ec)) return install;
-    return install.parent_path() / "Starcraft";
+    if (fs::is_regular_file(childAnyCase(install, "StarCraft.mpq"), ec) || fs::is_regular_file(childAnyCase(install, "BrooDat.mpq"), ec)) return install;
+    return childAnyCase(install.parent_path(), "Starcraft");
 }
 
 std::wstring registryText(bool user, const wchar_t* key, const wchar_t* value);  // (cmbw_registry.cpp: Windows only)
@@ -1861,9 +1894,9 @@ std::mutex gChosenInstallLock;  // (a worker thread can open the mod's data)
 fs::path installIn(const fs::path& folder) {
     std::error_code ec;
     if (folder.empty()) return {};
-    if (fs::is_regular_file(folder / "mpq" / "arr" / "units.datex", ec)) return folder;
+    if (fs::is_regular_file(looseFile(folder, "mpq\\arr\\units.datex"), ec)) return folder;
     for (const char* channel : {"Prerelease", "Release"})
-        if (fs::is_regular_file(folder / channel / "mpq" / "arr" / "units.datex", ec)) return folder / channel;
+        if (const fs::path c = childAnyCase(folder, channel); fs::is_regular_file(looseFile(c, "mpq\\arr\\units.datex"), ec)) return c;
     return {};
 }
 
@@ -1881,6 +1914,10 @@ fs::path findInstall() {
     for (const char* v : {"ProgramFiles(x86)", "ProgramFiles"})
         if (const char* p = std::getenv(v))
             if (fs::path in = installIn(fs::path(p) / "Cosmonarchy"); !in.empty()) return in;
+#ifndef _WIN32
+    if (const char* home = std::getenv("HOME"))  // (Linux and macOS: Crown Launcher's default, ~/Cosmonarchy)
+        if (fs::path in = installIn(fs::path(home) / "Cosmonarchy"); !in.empty()) return in;
+#endif
     return {};
 }
 
@@ -1927,13 +1964,13 @@ std::vector<std::array<uint16_t, 4>> learnPieceNeighbors(const GameData& data, c
 
 bool open(GameData& data, const fs::path& install, std::string& error) {
     std::error_code ec;
-    const fs::path loose = install / "mpq";
-    if (!fs::is_regular_file(loose / "arr" / "units.datex", ec)) return error = "no Cosmonarchy data in " + install.string(), false;
+    const fs::path loose = childAnyCase(install, "mpq");
+    if (!fs::is_regular_file(looseFile(loose, "arr\\units.datex"), ec)) return error = "no Cosmonarchy data in " + install.string(), false;
     const fs::path sc = gameFolderOf(install);
     std::vector<fs::path> mpqs;
     // (the game's files, then its CD archives last: the music, the briefing music among it, is only in those)
     for (const char* m : {"patch_rt.mpq", "BrooDat.mpq", "StarDat.mpq", "BroodWar.mpq", "StarCraft.mpq"})
-        if (fs::is_regular_file(sc / m, ec)) mpqs.push_back(sc / m);
+        if (const fs::path f = childAnyCase(sc, m); fs::is_regular_file(f, ec)) mpqs.push_back(f);
     auto files = std::make_unique<LayeredFiles>(loose, mpqs);
     if (!files->archives()) return error = "no StarCraft 1.16.1 MPQs in " + sc.string(), false;
     gLoose = loose;
@@ -1946,7 +1983,7 @@ bool openGame(GameData& data, const fs::path& install, std::string& error) {
     const fs::path sc = gameFolderOf(install);
     std::vector<fs::path> mpqs;
     for (const char* m : {"patch_rt.mpq", "BrooDat.mpq", "StarDat.mpq", "BroodWar.mpq", "StarCraft.mpq"})
-        if (fs::is_regular_file(sc / m, ec)) mpqs.push_back(sc / m);
+        if (const fs::path f = childAnyCase(sc, m); fs::is_regular_file(f, ec)) mpqs.push_back(f);
     auto files = std::make_unique<LayeredFiles>(fs::path(), mpqs);
     if (!files->archives()) return error = "no StarCraft 1.16.1 MPQs in " + sc.string(), false;
     data.open(std::move(files));
@@ -1964,7 +2001,7 @@ size_t gameTileGroups(int era) {
         const fs::path sc = gameFolderOf(install);
         std::vector<fs::path> mpqs;
         for (const char* f : {"patch_rt.mpq", "BrooDat.mpq", "StarDat.mpq"})
-            if (fs::is_regular_file(sc / f, ec)) mpqs.push_back(sc / f);
+            if (const fs::path g = childAnyCase(sc, f); fs::is_regular_file(g, ec)) mpqs.push_back(g);
         const LayeredFiles files(fs::path(), mpqs);  // (no loose folder: the game's files only)
         Bytes cv5;
         std::string err;
