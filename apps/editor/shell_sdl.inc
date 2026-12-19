@@ -615,36 +615,48 @@ void shellChooseInstallFolder() {
                 {L"OK"}, msgbox::Icon::Info);
     shellLogLine(L"StarCraft folder set to " + dir.wstring() + L" (from the next start)");
 }
+// The mod's install in `picked`: the folder itself, its Prerelease or Release, or (the mod's Starcraft folder picked)
+// the same next to it. Empty: none.
+fs::path cmbwInstallNear(const fs::path& picked) {
+    if (picked.empty()) return {};
+    if (fs::path in = stardraft::cmbw::installIn(picked); !in.empty()) return in;
+    return stardraft::cmbw::installIn(picked.parent_path());
+}
+// The mod's data opens from `in` (also the StarCraft 1.16.1 MPQs in the Starcraft folder next to it); else err says why.
+bool cmbwFolderOpens(const fs::path& in, std::string& err) {
+    GameData probe;
+    return stardraft::cmbw::open(probe, in, err);
+}
+// A mod folder that opens (cmbwFolderOpens) is the mod's folder from now on (the setting CosmonarchyFolder). True: in
+// use now; false: from the next start (the mod's data is open or opening).
+bool useCmbwFolder(const fs::path& in) {
+    if (!gSilent) prefs::setText(L"CosmonarchyFolder", in.wstring());  // (tests never change the user's settings)
+    gOptionsView.invalidate();
+    if (gCmbwOpening) return gCmbwNext = in, false;
+    stardraft::cmbw::useInstall(in);
+    cmbwInstallChanged();
+    gCmbwPicked = true;
+    gStartView.modReady = cmbwInstalled(), gStartView.invalidate();
+    gMenusDirty = true;
+    gCmbwNext.clear();
+    setMessage(L"Set Cosmonarchy folder");
+    return true;
+}
 void shellChooseCmbwFolder() {
     const std::wstring picked = shellPickFolder(shellTr(L"Select Cosmonarchy BW folder"));
     if (picked.empty() || !gRoot) return;
-    const fs::path in = stardraft::cmbw::installIn(fs::path(picked));
+    const fs::path in = cmbwInstallNear(fs::path(picked));
     if (in.empty()) {
         msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"), shellTr(L"That folder has no Cosmonarchy BW data (mpq\\arr\\units.datex)."), {L"OK"},
                     msgbox::Icon::Warning);
         return;
     }
-    {  // (the mod's data must open from it: also the StarCraft 1.16.1 MPQs in the Starcraft folder next to it)
-        GameData probe;
-        std::string err;
-        if (!stardraft::cmbw::open(probe, in, err)) {
-            msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"), shellTr(L"Could not read the game data in this folder:") + L"\r\n" + widen(err), {L"OK"},
-                        msgbox::Icon::Warning);
-            return;
-        }
-    }
-    if (!gSilent) prefs::setText(L"CosmonarchyFolder", in.wstring());  // (tests never change the user's settings)
-    gOptionsView.invalidate();
-    if (!gCmbwOpening) {  // (the mod's data is not open or opening yet: it opens from this folder)
-        stardraft::cmbw::useInstall(in);
-        cmbwInstallChanged();
-        gStartView.modReady = cmbwInstalled(), gStartView.invalidate();
-        gMenusDirty = true;
-        gCmbwNext.clear();
-        setMessage(L"Set Cosmonarchy folder");
+    if (std::string err; !cmbwFolderOpens(in, err)) {
+        msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"), shellTr(L"Could not read the game data in this folder:") + L"\r\n" + widen(err), {L"OK"},
+                    msgbox::Icon::Warning);
         return;
     }
-    gCmbwNext = in;
+    if (useCmbwFolder(in)) return;
     msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"),
                 shellTr(L"The new folder applies after a restart:") + L"\r\n" + in.wstring() + L"\r\n" + shellTr(L"To use it now, restart StarDraft 2."),
                 {L"OK"}, msgbox::Icon::Info);

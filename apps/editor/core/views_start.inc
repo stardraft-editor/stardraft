@@ -24,7 +24,7 @@ const wchar_t* const kCosmonarchyCard = L"Make maps with the units of the Cosmon
 // The banner when no StarCraft install was found (the start page's top).
 const wchar_t* const kNoInstallText = L"Could not find StarCraft on your system.";
 // (its second line: the two ways on, its two buttons)
-const wchar_t* const kNoInstallHint = L"Select Browse to find your StarCraft folder, or Load mod to use a mod (Options > Program options > Plugins).";
+const wchar_t* const kNoInstallHint = L"Select the folder where StarCraft is installed, or the folder of a modded StarCraft.";
 
 // (two lines: what to do first, then how to give feedback)
 const wchar_t* const kStartNotice = L"Alpha software: back up your maps and projects before you edit them.\n"
@@ -149,12 +149,12 @@ public:
 class StartView final : public draw::View {
 public:
     StartView()
-        : open_(L"Open\x2026", stardraft::kit::Tone::Normal, nullptr), join_(L"Join session\x2026", stardraft::kit::Tone::Normal, nullptr), browse_(L"Browse\x2026", stardraft::kit::Tone::Primary, nullptr),
-          loadMod_(L"Load mod\x2026", stardraft::kit::Tone::Normal, nullptr) {
+        : open_(L"Open\x2026", stardraft::kit::Tone::Normal, nullptr), join_(L"Join session\x2026", stardraft::kit::Tone::Normal, nullptr), browse_(L"StarCraft folder\x2026", stardraft::kit::Tone::Primary, nullptr),
+          loadMod_(L"Modded StarCraft folder\x2026", stardraft::kit::Tone::Normal, nullptr) {
         loadMod_.onClick = [this] {
             if (onLoadMod) onLoadMod();
         };
-        loadMod_.setTip(L"Load a mod, as Cosmonarchy BW (Options > Program options > Plugins)");
+        loadMod_.setTip(L"A StarCraft 1.16.1 folder with a mod");
         add(loadMod_, draw::Rect(0, 0, 0, 0)), loadMod_.setVisible(false);
         open_.onClick = [this] {
             if (onOpen) onOpen();
@@ -258,7 +258,7 @@ public:
     std::function<bool()> mapsReady;
     std::wstring installNote;
     std::function<void()> onBrowseInstall;
-    // The banner's Load mod: the host opens Program options at its Plugins tab.
+    // The banner's Modded StarCraft folder: the host asks for a mod's folder.
     std::function<void()> onLoadMod;
     // Whether the last paint showed the banner (the snapshots read it).
     bool bannerShown() const { return bannerShown_; }
@@ -821,11 +821,11 @@ private:
     // at the right. Returns its height.
     int paintBanner(draw::Canvas& c, int x, int y, int w) {
         const int inPad = scale(12), iconS = scale(16), bh = scale(stardraft::kit::kButtonH);
-        const int bw = std::max(scale(stardraft::kit::kButtonMinW), c.measure(L"Browse\x2026") + scale(28));
-        const int mw = onLoadMod ? std::max(scale(stardraft::kit::kButtonMinW), c.measure(tr(L"Load mod\x2026")) + scale(28)) + scale(8) : 0;
+        const int bw = std::max(scale(stardraft::kit::kButtonMinW), c.measure(tr(L"StarCraft folder\x2026")) + scale(28));
+        const int mw = onLoadMod ? std::max(scale(stardraft::kit::kButtonMinW), c.measure(tr(L"Modded StarCraft folder\x2026")) + scale(28)) + scale(8) : 0;
         const int textL = x + inPad + iconS + scale(10), textR = x + w - inPad - bw - mw - scale(16);
         const int lineH = scale(20);
-        const std::wstring note = std::wstring(tr(kNoInstallHint)) + (installNote.empty() ? L"" : L"\n" + installNote);
+        const std::wstring note = std::wstring(tr(kNoInstallHint)) + (installNote.empty() ? L"" : L"\n" + tr(installNote));
         const int noteH = c.measureBox(note, std::max(1, textR - textL), draw::kWrap).y;
         const int contentH = std::max(bh, lineH + (noteH ? scale(2) + noteH : 0));
         const int h = contentH + 2 * inPad;

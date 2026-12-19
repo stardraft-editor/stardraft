@@ -60,6 +60,14 @@ CASES += [
     ("start-noinstall", ["--noinstall"], ""),
     ("start-noinstall-nodata", ["--noinstall", "--pickinstall", "{root}"], ""),
     ("start-noinstall-pick", ["--noinstall", "--pickinstall", "found"], "data"),
+    # The banner's Modded StarCraft folder (--pickmod: its folder dialog's answer): a mod's folder (Cosmonarchy's, or its
+    # Starcraft folder) makes the mod ready (its map card first, the banner goes); StarCraft's own folder opens the game
+    # data; a folder with neither: the banner says so and stays. The StarCraft folder button takes a mod's folder too.
+    ("start-noinstall-mod", ["--noinstall", "--pickmod", "{cmbwinstall}"], "cmbw"),
+    ("start-noinstall-mod-sub", ["--noinstall", "--pickmod", "{cmbwinstall}/Starcraft"], "cmbw"),
+    ("start-noinstall-mod-game", ["--noinstall", "--pickmod", "{install}"], "data"),
+    ("start-noinstall-mod-none", ["--noinstall", "--pickmod", "{root}"], ""),
+    ("start-noinstall-pick-mod", ["--noinstall", "--pickinstall", "{cmbwinstall}/Prerelease"], "cmbw"),
     # The banner's Browse is a Tab stop: Tab comes to the page after the window's bars (the menu bar, the top bar, the
     # tabs, the rail), goes through Browse and the cards and on to the Log's bar; Shift+Tab back; Left and Right from
     # Browse go to a card (each --key line says where the page's keys are).
@@ -6520,6 +6528,16 @@ CHECKS.update({
 })
 
 
+def cmbw_install(cmbwmap):
+    """The mod's folder (the one with Prerelease or Release) above the map --cmbwmap gives; empty: none."""
+    d = os.path.dirname(os.path.abspath(cmbwmap)) if cmbwmap else ""
+    while d and os.path.dirname(d) != d:
+        if any(os.path.isfile(os.path.join(d, c, "mpq", "arr", "units.datex")) for c in ("Prerelease", "Release")):
+            return d
+        d = os.path.dirname(d)
+    return ""
+
+
 def crig_map(cmbwmap):
     """The mod's map whose trigger 1 has a Comment with CRIGs: in the mod's map folders, above the map --cmbwmap (else that map)."""
     folder = os.path.dirname(cmbwmap)
@@ -6799,7 +6817,7 @@ def main():
                 with open(mapperfile, "wb") as f:
                     f.write(bytes(int(x) for x in re.findall(r"(\d+),", body)))
             write_once(mapperfile, write_mapper)
-        paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmissing=campaignmissing)

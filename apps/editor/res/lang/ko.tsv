@@ -2014,9 +2014,12 @@ Paste	붙여넣기
 Copy all	모두 복사
 Select all	모두 선택
 Could not find StarCraft on your system.	시스템에서 StarCraft를 찾을 수 없습니다.
-Select Browse to find your StarCraft folder, or Load mod to use a mod (Options > Program options > Plugins).	찾아보기를 선택해 StarCraft 폴더를 찾거나, 모드 불러오기를 선택해 모드를 사용하세요 (옵션 > 프로그램 옵션 > 플러그인).
-Load mod…	모드 불러오기…
-Load a mod, as Cosmonarchy BW (Options > Program options > Plugins)	Cosmonarchy BW 같은 모드를 불러옵니다 (옵션 > 프로그램 옵션 > 플러그인)
+Select the folder where StarCraft is installed, or the folder of a modded StarCraft.	StarCraft가 설치된 폴더나 모드가 적용된 StarCraft 폴더를 선택하세요.
+StarCraft folder…	StarCraft 폴더…
+Modded StarCraft folder…	모드 StarCraft 폴더…
+A StarCraft 1.16.1 folder with a mod	모드가 있는 StarCraft 1.16.1 폴더
+Select modded StarCraft folder	모드 StarCraft 폴더 선택
+That folder has no modded StarCraft that StarDraft 2 can read.	이 폴더에는 StarDraft 2가 읽을 수 있는 모드 StarCraft가 없습니다.
 That folder has no StarCraft game data.	이 폴더에는 StarCraft 게임 데이터가 없습니다.
 Select StarCraft folder	StarCraft 폴더 선택
 Services	서비스

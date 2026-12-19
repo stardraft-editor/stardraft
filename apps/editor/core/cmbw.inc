@@ -18,8 +18,9 @@ bool cmbwMode() { return modTab(); }
 // The mod is installed (stardraft::cmbw::findInstall: Crown Launcher's folder, Program options' Cosmonarchy folder, ...).
 // Tests and snapshot runs: only with --cmbw (the same on every computer). -1: not looked for yet.
 int gCmbwInstalled = -1;
+bool gCmbwPicked = false;  // (the user picked the mod's folder in this run: the start page's banner, also in a snapshot)
 bool cmbwInstalled() {
-    if (gCmbwForced) return true;
+    if (gCmbwForced || gCmbwPicked) return true;
     if (gSettingsOff || gSelfTest) return false;
     if (gCmbwInstalled < 0) gCmbwInstalled = stardraft::cmbw::findInstall().empty() ? 0 : 1;
     return gCmbwInstalled == 1;

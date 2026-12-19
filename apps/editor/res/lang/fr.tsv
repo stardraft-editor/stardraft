@@ -2014,9 +2014,12 @@ Paste	Coller
 Copy all	Tout copier
 Select all	Tout sélectionner
 Could not find StarCraft on your system.	StarCraft est introuvable sur votre système.
-Select Browse to find your StarCraft folder, or Load mod to use a mod (Options > Program options > Plugins).	Sélectionnez Parcourir pour trouver votre dossier StarCraft, ou Charger un mod pour utiliser un mod (Options > Options du programme > Plugins).
-Load mod…	Charger un mod…
-Load a mod, as Cosmonarchy BW (Options > Program options > Plugins)	Charger un mod, comme Cosmonarchy BW (Options > Options du programme > Plugins)
+Select the folder where StarCraft is installed, or the folder of a modded StarCraft.	Sélectionnez le dossier où StarCraft est installé, ou le dossier d’un StarCraft moddé.
+StarCraft folder…	Dossier StarCraft…
+Modded StarCraft folder…	Dossier StarCraft moddé…
+A StarCraft 1.16.1 folder with a mod	Un dossier StarCraft 1.16.1 avec un mod
+Select modded StarCraft folder	Sélectionnez le dossier StarCraft moddé
+That folder has no modded StarCraft that StarDraft 2 can read.	Ce dossier ne contient pas de StarCraft moddé que StarDraft 2 peut lire.
 That folder has no StarCraft game data.	Ce dossier ne contient pas de données du jeu StarCraft.
 Select StarCraft folder	Sélectionnez le dossier StarCraft
 Services	Services

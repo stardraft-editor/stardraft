@@ -2014,9 +2014,12 @@ Paste	粘贴
 Copy all	全部复制
 Select all	全选
 Could not find StarCraft on your system.	在您的系统上找不到 StarCraft。
-Select Browse to find your StarCraft folder, or Load mod to use a mod (Options > Program options > Plugins).	选择“浏览”查找 StarCraft 文件夹，或选择“加载模组”以使用模组（选项 > 程序选项 > 插件）。
-Load mod…	加载模组…
-Load a mod, as Cosmonarchy BW (Options > Program options > Plugins)	加载模组，例如 Cosmonarchy BW（选项 > 程序选项 > 插件）
+Select the folder where StarCraft is installed, or the folder of a modded StarCraft.	选择安装 StarCraft 的文件夹，或带模组的 StarCraft 文件夹。
+StarCraft folder…	StarCraft 文件夹…
+Modded StarCraft folder…	模组 StarCraft 文件夹…
+A StarCraft 1.16.1 folder with a mod	带模组的 StarCraft 1.16.1 文件夹
+Select modded StarCraft folder	选择模组 StarCraft 文件夹
+That folder has no modded StarCraft that StarDraft 2 can read.	该文件夹中没有 StarDraft 2 可读取的模组 StarCraft。
 That folder has no StarCraft game data.	该文件夹中没有 StarCraft 游戏数据。
 Select StarCraft folder	选择 StarCraft 文件夹
 Services	服务

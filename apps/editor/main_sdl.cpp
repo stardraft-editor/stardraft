@@ -293,14 +293,41 @@ void saveInstallFolder(const fs::path& t) {
 bool useInstallFolder(const std::string& picked);
 // The start page's banner when no install was found: Browse opens the folder dialog. A folder with game data opens
 // it, and the banner goes; else the banner says that the folder has none, and stays.
+// Either button takes either kind of folder: StarCraft's first, then a mod's (the banner's other button).
+bool modFolderPicked(const std::string& picked, std::wstring& note) {
+    const fs::path in = cmbwInstallNear(fs::path(widen(picked)));
+    if (in.empty()) return false;
+    std::string err;
+    if (!cmbwFolderOpens(in, err)) return note = shellTr(L"Could not read the game data in this folder:") + L" " + widen(err), true;
+    useCmbwFolder(in);
+    note.clear();
+    gStartView.installNote.clear();
+    gStartView.invalidate();
+    return true;
+}
 void installFolderPicked(const std::string& picked) {
     if (picked.empty()) return;  // (cancelled: the banner stays)
-    if (!useInstallFolder(picked)) {
-        gStartView.installNote = L"That folder has no StarCraft game data.";
-        gStartView.invalidate();
+    if (useInstallFolder(picked)) return;
+    std::wstring note = L"That folder has no StarCraft game data.";
+    if (modFolderPicked(picked, note) && note.empty()) return;
+    gStartView.installNote = note;
+    gStartView.invalidate();
+}
+// The banner's Modded StarCraft folder: a mod's folder (the mod's maps then open with its own game files), else
+// StarCraft's.
+void modInstallPicked(const std::string& picked) {
+    if (picked.empty()) return;
+    std::wstring note;
+    if (modFolderPicked(picked, note)) {
+        if (!note.empty()) gStartView.installNote = note, gStartView.invalidate();
+        return;
     }
+    if (useInstallFolder(picked)) return;
+    gStartView.installNote = L"That folder has no modded StarCraft that StarDraft 2 can read.";
+    gStartView.invalidate();
 }
 void browseInstallFolder() { installFolderPicked(narrow(shellPickFolder(shellTr(L"Select StarCraft folder")))); }
+void browseModFolder() { modInstallPicked(narrow(shellPickFolder(shellTr(L"Select modded StarCraft folder")))); }
 // The plugin was unloaded (Program options > Plugins) and no game data is open (the start looked for none): the install
 // is looked for now; none found: the start page's banner asks for the folder, as at a start.
 void ensureGameData() {
@@ -709,6 +736,7 @@ int main(int argc, char** argv) {
     float scaleArg = 0;
     bool noInstallArg = false;  // --noinstall
     std::string pickInstallArg;  // --pickinstall
+    std::string pickModArg;      // --pickmod
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         auto next = [&] { return i + 1 < argc ? std::string(argv[++i]) : std::string(); };
@@ -722,6 +750,7 @@ int main(int argc, char** argv) {
             gClipboardArg.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
         }
         else if (a == "--noinstall") noInstallArg = true;  // no StarCraft install is searched for (the start page's banner asks for it), for a snapshot
+        else if (a == "--pickmod") pickModArg = next();  // a folder: the banner's Modded StarCraft folder picks it, for a snapshot
         else if (a == "--pickinstall") pickInstallArg = next();  // a folder: the start page's Browse picks it (the folder dialog's answer), for a snapshot; "found": the folder that the search finds
         else if (a == "--mode") modeArg = next();  // a mode's name (units, terrain, doodads, sprites, locations), for a snapshot
         else if (a == "--workspace") workspaceArg = next();  // a workspace's name (map, data, triggers, project...), for a snapshot
@@ -991,12 +1020,13 @@ int main(int argc, char** argv) {
             gStartView.dataError = widen(dataErr);
         }
         gStartView.onBrowseInstall = [] { shellPost(browseInstallFolder); };  // (after the click: the dialog waits for its answer)
-        gStartView.onLoadMod = [] { shellPost([] { showOptionsTab(L"Plugins"); }); };  // (Program options at its Plugins tab)
+        gStartView.onLoadMod = [] { shellPost(browseModFolder); };
         if (pickInstallArg == "found") {  // (a snapshot: the folder that the search finds, as if the user picked it)
             std::string ignored;
             pickInstallArg = openInstall(installArg, ignored) ? narrow(gInstallInUse.wstring()) : std::string();
         }
         if (!pickInstallArg.empty()) installFolderPicked(pickInstallArg);  // (a snapshot: the folder as Browse's dialog gives it)
+        if (!pickModArg.empty()) modInstallPicked(pickModArg);
         // The dock layout (core/dock_prefs.inc), the recent lists, the working folder and the unit limits in the
         // settings, as the Win32 program at its start (snapshots: the defaults).
         // (--settings: a snapshot reads the file's, and still saves nothing)
@@ -1562,9 +1592,10 @@ int main(int argc, char** argv) {
             std::printf("%s %s\n", ok ? "wrote" : "could not write", snapshot.c_str());
             if (!ok) status = 1;
             if (pieArg) sdlPieShotRelease();  // (after the picture: letting go of Space paints with the slice's terrain)
-            if (noInstallArg || !pickInstallArg.empty())  // the start page's banner (no install found), as the picture shows it
+            if (noInstallArg || !pickInstallArg.empty() || !pickModArg.empty())  // the start page's banner (no install found), as the picture shows it
                 std::printf("start page: banner %s; note: %s; game data %s\n", gStartView.bannerShown() ? "shown" : "not shown",
                             gStartView.installNote.empty() ? "none" : narrow(gStartView.installNote).c_str(), gDataOk ? "open" : "not open");
+                std::printf("start page: mod %s\n", gStartView.modReady ? "ready" : "not ready");
             sdlChangelogShotLines(dialogArg, shown == &root);  // (the HTML view's layout, the release notes, the top bar's Update)
             sdlHelpShotLines(shown == &gHelpView);  // (the help window: its page, its place, its list)
             if (gOptionsView.tab() >= 0) std::printf("options tab %d: content %d px high\n", gOptionsView.tab(), gOptionsView.contentHeight());
