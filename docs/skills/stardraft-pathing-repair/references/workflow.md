@@ -52,7 +52,7 @@ The finder derives a keep-walkable bit from the center of each mineral unit on t
 
 For Luna River tile (93, 55), Twilight value `13235` leaves the lower-left targeting cell open and blocks the upper-left 2×2 minitiles. It keeps 12 cells walkable and retains the original elevation. Confirm the whole-map scores and ground routes after choosing a mask. Two tiles with the same walkable count may change different shortest paths or worker approaches.
 
-The search screens candidates and seed edits for these guards. Replay supports reproducing existing plans, so audit them separately before handing off a replay. Mineral targeting and modeled pickup placement are separate checks. In live testing, use routine depot rallies or resumed mining to catch target selection failures that a direct Gather command could hide.
+The starts-only runner screens candidates and seed edits for these guards. In a whole-map repair, also audit candidates and seeds against the hard seven-tile expansion buffer using every verified expansion depot center, including unplaced depots. The starts-only runner does not infer these centers. Replay supports reproducing existing plans, so audit them separately before handing off a replay. Mineral targeting and modeled pickup placement are separate checks. In live testing, use routine depot rallies or resumed mining to catch target selection failures that a direct Gather command could hide.
 
 ## Verify the candidate copy
 
