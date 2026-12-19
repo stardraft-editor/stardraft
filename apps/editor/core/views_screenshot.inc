@@ -174,7 +174,7 @@ public:
         return e.kind == MouseKind::Down || e.kind == MouseKind::Up;
     }
     bool key(const draw::KeyEvent& e) override {
-        if (e.down && e.key == draw::Key('Z') && (e.mods & draw::kCtrl) && !(e.mods & draw::kShift)) return undo(), true;
+        if (e.down && e.key == draw::Key('Z') && (e.mods & (draw::kCtrl | draw::kSuper)) && !(e.mods & draw::kShift)) return undo(), true;  // (Ctrl+Z; macOS: Cmd+Z)
         return false;
     }
     bool focusable() const override { return true; }
@@ -232,7 +232,7 @@ class ScreenshotDialog final : public stardraft::kit::Dialog {
 public:
     ScreenshotPaintView* view = nullptr;
     bool key(const draw::KeyEvent& e) override {
-        if (view && e.down && e.key == draw::Key('Z') && (e.mods & draw::kCtrl) && !(e.mods & draw::kShift)) return view->undo(), true;
+        if (view && e.down && e.key == draw::Key('Z') && (e.mods & (draw::kCtrl | draw::kSuper)) && !(e.mods & draw::kShift)) return view->undo(), true;
         return Dialog::key(e);
     }
 };
