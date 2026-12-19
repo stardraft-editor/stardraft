@@ -19,6 +19,8 @@ from mcp.types import CallToolResult, ImageContent, TextContent
 from catalog import COMMANDS
 from editor_api import DOWNLOAD, EDITOR_TOOLS, SEARCH, EditorSession, fetch_map, map_path, publish_map, search_maps
 
+from pathing_repair import REPAIR, run_repair
+
 
 class StarDraftError(Exception):
     """The CLI could not provide a complete response."""
@@ -85,11 +87,11 @@ class StarDraft:
             ) from error
 
 
-def tool_result(result: dict, image: bytes | None = None) -> CallToolResult:
+def tool_result(result: dict, image: bytes | None = None, *, images: tuple[bytes, ...] = ()) -> CallToolResult:
     content = [TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
-    if image is not None:
+    for png in ((image,) if image is not None else ()) + images:
         content.append(ImageContent(type="image", mimeType="image/png",
-                                    data=base64.b64encode(image).decode("ascii")))
+                                    data=base64.b64encode(png).decode("ascii")))
     return CallToolResult(content=content, structuredContent=result, isError=not result["ok"])
 
 
@@ -193,14 +195,15 @@ def make_server(backend: StarDraft, editor_pid: int | None, editor_exe: Path | N
             "map and editor_state to inspect it. Use editor_map_get, editor_map_apply, "
             "editor_map_render, and editor_map_save to work on the live map, including "
             "unsaved work. Discover editor settings and actions with editor_commands, "
-            "and set the live camera with editor_view. editor_mining_open configures Mining Lab."
+            "and set the live camera with editor_view. editor_mining_open configures Mining Lab. "
+            "Use map_repair_pathing for starting-base region repairs and show both returned handoff images inline."
         ),
     )
 
     @server.list_tools()
     async def list_tools():
         native_editor_tools = EDITOR_TOOLS.values() if editor_api else ()
-        return [SEARCH, DOWNLOAD, *(command.tool for command in COMMANDS.values()),
+        return [SEARCH, DOWNLOAD, REPAIR, *(command.tool for command in COMMANDS.values()),
                 *native_editor_tools, *live_tools.values()]
 
     @server.call_tool()
@@ -226,6 +229,9 @@ def make_server(backend: StarDraft, editor_pid: int | None, editor_exe: Path | N
                         editor = find_editor(editor_exe)
                     result, image = await anyio.to_thread.run_sync(editor.run, name, arguments)
                     return tool_result(result, image)
+            if name == REPAIR.name:
+                result, images = await run_repair(backend, arguments)
+                return tool_result(result, images=tuple(images))
             if name == "map_render":
                 return await render(backend, arguments)
             if name in COMMANDS:

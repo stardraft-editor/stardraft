@@ -3,6 +3,9 @@
 import argparse
 import asyncio
 import base64
+from datetime import timedelta
+import hashlib
+import json
 from pathlib import Path
 import sys
 import shutil
@@ -115,6 +118,42 @@ async def run(executable: Path, install: Path | None, released_cli: bool):
     print(f"StarDraft MCP smoke test passed ({len(tools)} tools discovered)")
 
 
+async def run_pathing_repair(executable: Path, install: Path | None, request_path: Path):
+    repair = json.loads(request_path.read_text(encoding="utf-8-sig"))
+    source = (request_path.parent / repair["map"]).resolve()
+    source_digest = hashlib.sha256(source.read_bytes()).digest()
+    with tempfile.TemporaryDirectory(prefix="stardraft-mcp-repair-test-") as directory:
+        workspace = Path(directory)
+        server = Path(__file__).with_name("server.py")
+        args = [str(server), "--cli", str(executable), "--workspace", str(workspace)]
+        if install:
+            args.extend(["--install", str(install)])
+        params = StdioServerParameters(command=sys.executable, args=args)
+        async with stdio_client(params) as (read, write):
+            async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=270)) as client:
+                await client.initialize()
+                assert "map_repair_pathing" in {tool.name for tool in (await client.list_tools()).tools}
+                repair.update(map=str(source), out="handoff")
+                reply = await client.call_tool("map_repair_pathing", repair)
+                data = reply.structuredContent
+                assert not reply.isError, data
+                assert data["ground_distances_match"] and not data["new_pathing_problems"]
+                assert all(row["common_before"] <= row["common_after"] for row in data["modeled_mining"])
+                assert data["edits"], "Choose a fixture with a repairable region split"
+                for key in ("map", "plan", "verification"):
+                    assert Path(data[key]).parent == workspace / "handoff"
+                    assert Path(data[key]).is_file()
+                images = [item for item in reply.content if item.type == "image"]
+                assert len(images) == len(data["images"]) == 2
+                for item, path in zip(images, data["images"], strict=True):
+                    assert item.mimeType == "image/png"
+                    assert base64.b64decode(item.data) == Path(path).read_bytes()
+                duplicate = await client.call_tool("map_repair_pathing", repair)
+                assert duplicate.isError and "new repair output folder" in duplicate.structuredContent["error"]
+    assert hashlib.sha256(source.read_bytes()).digest() == source_digest
+    print("StarDraft pathing repair and two-image MCP handoff passed")
+
+
 async def run_live(executable: Path, editor: Path | None, pid: int | None):
     with tempfile.TemporaryDirectory(prefix="stardraft-mcp-ui-test-") as directory:
         workspace = Path(directory)
@@ -193,6 +232,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--install", type=Path)
+    parser.add_argument("--repair-request", type=Path, help="Also test a pathing repair from request JSON.")
     parser.add_argument("--released-cli", action="store_true", help="Skip operations added after the release.")
     live = parser.add_mutually_exclusive_group()
     live.add_argument("--editor-exe", type=Path, help="Also test a separate Windows editor instance.")
@@ -200,5 +240,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     asyncio.run(run(args.cli.resolve(), args.install, args.released_cli))
 
+    if args.repair_request:
+        asyncio.run(run_pathing_repair(args.cli.resolve(), args.install, args.repair_request.resolve()))
     if args.editor_exe or args.editor_pid:
         asyncio.run(run_live(args.cli.resolve(), args.editor_exe, args.editor_pid))

@@ -49,6 +49,7 @@
 #include "stardraft/terrain_learn.h"
 #include "stardraft/settings.h"
 #include "stardraft/mods/cmbw.h"  // (feedback: the plugin's install folder)
+#include "pathing_repair.h"
 #include "text_codec.h"
 #include "http.h"
 #include "build_stamp.h"  // apps/common: the build's commit
@@ -1944,6 +1945,8 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli dynamic-compile <map> <source.l> --out <new map> [--text] [--runner-only]
                                             dynamic triggers: a LangUMS program compiled after the classic triggers
   stardraft-cli dynamic-text <map> [--all]  the map's dynamic triggers (or all its triggers) as classic trigger text
+  stardraft-cli pathing-repair <map> <empty staging folder> <options.json>
+                                            search and prune mining-region tile repairs for the MCP handoff
   stardraft-cli check <map | project>       the checks of a save and a build (start locations, scripts, triggers)
   stardraft-cli save <map> [--to <path>] [--anyway]    write the map (.scm, .scx or .chk)
   stardraft-cli close <map> [--discard]     remove the working folder
@@ -2024,6 +2027,16 @@ static Json execute(Session& s) {
     if (c == "project-apply") return cmdProjectApply(s);
     if (c == "project-build") return cmdProjectBuild(s);
     if (c == "check") return cmdCheck(s);
+    if (c == "pathing-repair") {
+        const auto& words = s.args.positional;
+        if (words.size() != 3) fail("pathing-repair needs a map, an empty staging folder, and an options JSON file");
+        if (!s.dataOpen) {
+            openGameData(s.data, s.args.get("install"));
+            s.dataOpen = true;
+        }
+        return runPathingRepair(s.data, upath(words[0]), upath(words[1]),
+                                parseJson(readText(upath(words[2])), "repair options"));
+    }
     if (c == "feedback") return cmdFeedback(s);
     if (c == "project-triggers") return cmdProjectTriggers(s);
     if (c == "project-triggers-apply") return cmdProjectTriggersApply(s);
