@@ -1,0 +1,6 @@
+# x y expected replacement kind
+89 1 3124 12720 covered
+29 116 5552 28960 covered
+30 116 5472 28723 covered
+30 4 4193 12897 covered
+35 9 308 19825 covered
