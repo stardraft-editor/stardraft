@@ -106,7 +106,12 @@ if (/^[ev][A-Za-z0-9_-]{22}$/.test(f)) {
   const link = 'stardraft://join?link=' + encodeURIComponent(location.href);
   const a = document.getElementById('open');
   a.href = link;
-  location.href = link;
+  // Only a tab's first load opens the program: a browser that brings the tab back when it starts (the tab's
+  // sessionStorage comes back with it) shows the button and does not start StarDraft 2 again.
+  let first = true;
+  const key = 'opened:' + location.pathname + location.hash;  // (each invite: a new invite in the same tab opens)
+  try { first = !sessionStorage.getItem(key); sessionStorage.setItem(key, '1'); } catch (e) {}
+  if (first) location.href = link;
 } else {
   document.getElementById('what').textContent = 'This invite link is not complete. Ask for the link again.';
   document.getElementById('open').remove();

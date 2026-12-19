@@ -1178,7 +1178,7 @@ public:
         add(input_, draw::Rect(0, 0, 0, 0));
     }
     ~ChatPaneView() override { remove(input_); }
-    void changed() { invalidate(); }
+    void changed() { shown_.clear(), invalidate(); }  // (the lines moved: no line under the mouse until the next paint)
     // The keyboard goes to the message box (the Log opens first: the box is in the open column). slash: the / key on
     // the map opened it (its text, which comes after the key, does not go in the box).
     void focusInput(bool slash = false) {
@@ -1225,6 +1225,7 @@ public:
         }
         c.pushClip({0, top, w, bottom});
         int y = bottom;
+        shown_.clear();
         for (size_t i = gChatLines.size(); i-- > 0 && y > top;) {
             const ChatLine& l = gChatLines[i];
             const std::wstring who = l.name + L": ";
@@ -1232,6 +1233,7 @@ public:
             const int tw = std::max(scale(40), w - 2 * pad - nw);
             const int th = std::max(c.metrics().height, c.measureBox(l.text, tw, draw::kWrap).y);
             y -= th + scale(3);
+            shown_.push_back({std::max(y, top), std::min(y + th + scale(3), bottom), i});
             c.text({pad, y, pad + nw, y + c.metrics().height}, who, l.color, 0);
             c.text({pad + nw, y, pad + nw + tw, y + th}, l.text, kText, draw::kWrap);
         }
@@ -1241,6 +1243,23 @@ public:
         if (e.kind == draw::MouseKind::Down && e.button == 0 && e.pt.y < scale(24)) {  // the bar: open or close (with the Log)
             if (gLogPane.expanded()) giveBackFocus(), gLogPane.setExpanded(false);
             else focusInput();
+            return true;
+        }
+        // A right click on the lines: Copy message (the line under the mouse) and Copy all (every line, "name: text").
+        if (e.kind == draw::MouseKind::Down && e.button == 1 && input_.visible() && !gChatLines.empty()) {
+            size_t at = SIZE_MAX;
+            for (const Shown& s : shown_)
+                if (e.pt.y >= s.top && e.pt.y < s.bottom && s.line < gChatLines.size()) at = s.line;
+            MenuModel m;
+            m.push_back(menuItem(1, L"Copy message", {}, at == SIZE_MAX));
+            m.push_back(menuItem(2, L"Copy all", {}));
+            // (the texts as they are now: a line that comes while the menu is open does not change what it copies)
+            std::wstring one = at < gChatLines.size() ? gChatLines[at].text : std::wstring(), all;
+            for (const ChatLine& l : gChatLines) all += l.name + L": " + l.text + L"\r\n";
+            shellMenuAt(*this, e.pt, m, L"the Chat", [one, all](int id) {
+                const std::wstring& t = id == 1 ? one : all;
+                if (!t.empty() && gHost) gHost->setClipboardText(narrow(t));
+            });
             return true;
         }
         return e.kind == draw::MouseKind::Down;
@@ -1264,9 +1283,15 @@ private:
         gChatLines.push_back({shellTr(L"You"), widen(said), kText, true});
         if (gChatLines.size() > kChatLines) gChatLines.pop_front();
         input_.setText(L"");
+        shown_.clear();
         invalidate();
     }
     stardraft::kit::TextField input_;
+    struct Shown {
+        int top, bottom;
+        size_t line;
+    };
+    std::vector<Shown> shown_;  // the lines that the last paint showed, with their place (a right click copies one)
     std::wstring slashBefore_;
     double slashUntil_ = 0;
 };
@@ -1296,7 +1321,7 @@ void chatShownCheck() {
     if (on == gChatShown) return;
     gChatShown = on;
     if (!gSession) gChatFor = nullptr;  // (the session ended: a new one, even at the same address, starts with no lines)
-    if (on && gChatFor != gSession.get()) gChatLines.clear(), gChatFor = gSession.get();  // (a new session: its own lines)
+    if (on && gChatFor != gSession.get()) gChatLines.clear(), gChatFor = gSession.get(), chatPane().changed();  // (a new session: its own lines)
     else chatPane().giveBackFocus();
     shellRelayout();
 }

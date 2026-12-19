@@ -237,7 +237,8 @@ SVC-54: An invite link is `https://<server>/j/<room>#<e|v><secret>` (the role le
 to edit, `v` the right to view. The secret is in the part after `#`, which browsers never send to a server. The room has 12
 characters (72 bits); the secret (128 bits) is what keeps a room closed. A `stardraft://` link that the system gives to
 the program asks before it joins, with the server's address (a web page can open such a link); a link that the user
-pastes joins at once.
+pastes joins at once. The page at `/j/<room>` opens the `stardraft://` link by itself only on the first load in its
+tab; a tab that the browser brings back when it starts shows the Open in StarDraft 2 button only.
 
 SVC-55: Messages go through a relay that cannot read them. Members and host agree on keys (X25519) bound to the link's
 secret, and each message is sealed (XChaCha20-Poly1305) with counters. The relay cannot read, change, replay or reorder them.
@@ -259,7 +260,8 @@ SVC-60: The session ends when the map's tab closes. A lost connection gives the 
 comes back with its ticket is let in again as the same person.
 
 SVC-61: People show their cursor (at most 20 times a second), view, tool and selection (at most 5 times a second), can ping
-a place, and can write a chat text of at most 255 bytes.
+a place, and can write a chat text of at most 255 bytes. A right click on the Chat column's lines copies the line
+(Copy message) or all lines as "name: text" (Copy all).
 
 SVC-62: The relay keeps no message and logs no address, room or content. Node relay (`tools/collab-relay/relay.mjs`): keeps
 nothing on disk; 8 members in a room (the host is not counted), 200 rooms, 3 rooms and 16 connections for an address, 20 joins a

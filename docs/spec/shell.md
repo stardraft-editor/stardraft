@@ -487,8 +487,9 @@ SHL-115: A tooltip wraps at 360 px. Shortcuts in it show as the system shows the
 command's key takes the key from the keymap (`tipKey`): the user's key, or no key when the command has none.
 
 SHL-116: The status bar is flat (`kPanel`, a hairline on top and between the parts). The map's parts (mode and tool, mouse
-place, zoom, selection, count) show only in the Map workspace with a map shown. Key hints show in the room that is left,
-when Program options > Status bar is on. The corner has 16 px for the size grip.
+place, zoom, selection, count) show only in the Map workspace with a map shown: mode and tool, mouse place and zoom at
+the left; selection and count at the right, before the session's part. Key hints show in the room between them,
+when Program options > Status bar is on. A narrow window leaves out the count first, then the selection. The corner has 16 px for the size grip.
 
 SHL-117: The latest message shows in the Log's bar. The status bar does not repeat it while the Log's bar is in the window.
 A collaborative session has a part at the right of the status bar, green while others are in it.

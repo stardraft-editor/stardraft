@@ -36,18 +36,24 @@ struct StatusView final : stardraft::draw::View {
         };
         auto sep = [&](int x) { c.fill({x, scale(4), x + 1, h - scale(3)}, kBorder); };
         int x = scale(4), right = w - scale(16);  // room for the size grip
+        // (the map's parts at the right: the selection and the mode's count, before the session's part and the
+        // diagnostics; placed after those, in mapRight)
+        int mapRightW = 0, selW = 0, countW = 0;
         if (map) {
-            // (mode and tool, the mouse's place, the zoom, the selection, the mode's count)
-            const int parts[5] = {0, 1, 2, 3, 6}, mins[5] = {150, 200, 110, 100, 100};
-            for (int k = 0; k < 5; ++k) {
+            // (at the left: mode and tool, the mouse's place, the zoom)
+            const int parts[3] = {0, 1, 2}, mins[3] = {150, 200, 110};
+            for (int k = 0; k < 3; ++k) {
                 const int i = parts[k];
-                if (i == 6 && st.statusText[i].empty()) continue;
                 const int pw = std::max(scale(mins[k]), c.measure(st.statusText[i]) + 2 * pad);
-                if (i == 6 && x + pw > right) continue;  // (a narrow window: no count, not over the size grip)
                 part(x, x + pw, i, i == 0 ? kText : kDim);
                 x += pw;
                 sep(x);
             }
+            selW = std::max(scale(100), c.measure(st.statusText[3]) + 2 * pad);
+            countW = st.statusText[6].empty() ? 0 : std::max(scale(100), c.measure(st.statusText[6]) + 2 * pad);
+            if (x + selW + countW > right) countW = 0;  // (a narrow window: no count, not over the size grip)
+            if (x + selW > right) selW = 0;
+            mapRightW = selW + countW;
 #ifndef NDEBUG  // frames and sprites: for developers (debug builds), not in the release's status bar
             const int fw = std::max(scale(130), c.measure(st.statusText[5]) + 2 * pad);
             if (right - fw > x) {
@@ -56,7 +62,15 @@ struct StatusView final : stardraft::draw::View {
                 right -= fw;
             }
 #endif
+            right -= mapRightW;  // (after the frames part: it stays at the right end)
         }
+        auto mapRight = [&] {  // (the selection, then the mode's count, ending at the bar's right end)
+            if (!map || !mapRightW) return;
+            int l = right;
+            sep(l);
+            if (selW) part(l, l + selW, 3, kDim), l += selW;
+            if (countW) sep(l), part(l, l + countW, 6, kDim);
+        };
         // (a collaborative editing session: its part at the right, green while others are in it; a click shows its window)
         collabRc = {};
         {
@@ -68,11 +82,12 @@ struct StatusView final : stardraft::draw::View {
             const bool lost = collabReconnecting();  // (yellow while the connection comes back)
             const int cw = t.empty() ? 0 : c.measure(t) + 2 * pad;
             if (cw && right - cw >= x) {
+                right += mapRightW;  // (the session's part goes at the end; the map's right group left of it)
                 collabRc = {right - cw, scale(3), right, h - scale(2)};
                 if (live || lost) c.roundBox(collabRc, lost ? kCtl : kGoodFill, lost ? kWarn : kGoodLine, float(scale(3)));
                 c.text({collabRc.left + pad, 1, collabRc.right - pad, h}, t, lost ? kWarn : live ? kGood : kDim, kMiddle);
                 sep(right - cw);
-                right -= cw + scale(4);
+                right -= cw + scale(4) + mapRightW;
             }
         }
         // (the diagnostics: at the right, in the room that the parts before leave)
@@ -80,11 +95,13 @@ struct StatusView final : stardraft::draw::View {
         if (diagnosticsOn() && !gDiagnosticsText.empty()) {
             const int dw = c.measure(gDiagnosticsText) + 2 * pad;
             if (right - dw >= x) {
+                right += mapRightW;
                 part(right - dw, right, -1, kDim);
                 sep(right - dw);
-                right -= dw;
+                right -= dw + mapRightW;
             }
         }
+        mapRight();
         int left = x;  // (the message, where it shows: the hints are after it)
         if (!shellLogOpen() && right > x) {
             part(x, right, 4, kText);
