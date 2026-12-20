@@ -64,18 +64,45 @@ public:
     }
     void resized() override {
         const int noteH = scale(40), gap = scale(8);
-        field_.setFrame({0, 0, width(), std::max(scale(40), height() - noteH - gap)});
+        field_.setFrame({gutter_, 0, width(), std::max(scale(40), height() - noteH - gap)});
         note_.setFrame({0, height() - noteH, width(), height()});
     }
     void paint(draw::Canvas& c) override {
         if (!focused_ && host()) focused_ = true, field_.focus();  // the text has the keyboard when the window opens
         c.fill({0, 0, width(), height()}, kBg);
     }
+    // The line numbers, left of the text (as it is scrolled now); the caret's line brighter. The gutter grows with the
+    // number of lines.
+    void paintOver(draw::Canvas& c) override {
+        const std::wstring& t = field_.text();
+        const int lines = 1 + int(std::count(t.begin(), t.end(), L'\n'));
+        const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
+        const int want = c.measure(std::to_wstring(lines)) + scale(14);
+        if (want != gutter_) {  // (the next frame places the field)
+            gutter_ = want;
+            resized();
+            invalidate();
+        }
+        const int lineH = std::max(1, field_.lineHeight());
+        const draw::Rect f = field_.frame();
+        const int pad = stardraft::kit::px(3);  // (the field's own padding at the top and the bottom)
+        const int top = f.top + pad - field_.scrollY(), lo = f.top + pad, hi = f.bottom - pad - stardraft::kit::px(10);
+        const size_t caret = std::min(field_.model().caret(), t.size());
+        const int caretLine = int(std::count(t.begin(), t.begin() + std::ptrdiff_t(caret), L'\n'));
+        const int first = std::max(0, (lo - top) / lineH), last = std::min(lines - 1, (hi - top) / lineH);
+        for (int i = first; i <= last; ++i) {
+            const int y = top + i * lineH;
+            if (y < lo || y + lineH > hi + stardraft::kit::px(10)) continue;
+            c.text({0, y, f.left - scale(8), y + lineH}, std::to_wstring(i + 1), i == caretLine ? kText : kFaint, draw::kRight | draw::kMiddle);
+        }
+        c.setFont(prev);
+    }
 
 private:
     stardraft::kit::TextField field_;
     stardraft::kit::Label note_;
     bool focused_ = false;
+    int gutter_ = 0;  // the line numbers' width (paintOver)
 };
 
 // The text of the map's triggers, as the window shows it (the lines end with \n), and the line of trigger `at` (from 1).

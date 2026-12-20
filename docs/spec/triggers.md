@@ -627,7 +627,8 @@ Users:
   triggers of the map in SCMDraft 2's text syntax: `Trigger("players"){`, `Conditions:`, `Actions:`, an optional
   `Flags:` line of 32 binary digits, `}` and SCMDraft's separator line. Each entry is `Name(values);`, with the names,
   value words and argument order of SCMDraft (Chkdraft's TextTrigCompiler is the reference). A disabled entry starts
-  with `;`. The caret starts at the selected trigger.
+  with `;`. The caret starts at the selected trigger. The line numbers are left of the text (the caret's line
+  brighter), as the errors give them.
 - TRG-177: The text writes a location, switch, force, unit or AI script by its quoted name; a name that an earlier one
   has, and a value with no name, is a number. A Deaths condition or Set Deaths action for a player above 28 is
   `Memory(...)` or `Set Memory(...)` (with `Masked` when it has a mask); a type that has no name is `Custom(...)` with
