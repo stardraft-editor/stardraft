@@ -44,7 +44,7 @@ on:
   workflow_dispatch:
   workflow_call:  # (release.yml: a tag whose commit has no good run here)
     inputs:
-      windows_only:  # (an alpha: the Windows jobs only; no macOS and no Linux)
+      no_macos:  # (an alpha: the Windows and Linux jobs; no macOS, no heavy extras)
         type: boolean
         default: false
 
@@ -340,7 +340,6 @@ jobs:
   # need no game data run, and the editor is built and snapshotted (its artifact: stardraft-linux.tar.gz, not on a
   # release). The build with Clang is the job linux-clang.
   linux:
-    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
     runs-on: ubuntu-24.04
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -530,7 +529,6 @@ jobs:
   # UndefinedBehaviorSanitizer (GCC): a widget that uses a view after it went away (a pop-up closed in its own
   # callback, a removed child) fails here. Beside the linux job, at the same time.
   linux-clang:
-    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
     runs-on: ubuntu-24.04
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -594,7 +592,6 @@ jobs:
   # The AppImage (tools/ci/linux_appimage.sh): built on Ubuntu 22.04, the oldest system it is for (its glibc), with
   # GCC 12 and the C++ library in the program. It is kept with the run.
   linux-appimage:
-    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
     runs-on: ubuntu-22.04
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -669,7 +666,7 @@ jobs:
   # of master only when they passed, tools/ci/tested_run.py, else it builds the commit again with them) or a change to
   # what they build or start (the packaging, the CMake files, the renderer, this file).
   extras:
-    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
+    if: ${{ !inputs.no_macos }}  # (an alpha's release: no heavy extras)
     runs-on: ubuntu-24.04
     outputs:
       run: ${{ steps.which.outputs.run }}
@@ -778,7 +775,7 @@ jobs:
           upload-artifact: true
 
   macos:
-    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
+    if: ${{ !inputs.no_macos }}  # (an alpha's release: no macOS)
     runs-on: macos-15  # arm64, Xcode's clang and libc++
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
