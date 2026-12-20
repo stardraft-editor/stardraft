@@ -239,12 +239,6 @@ except that layers are flattened into the sections.
   collision boxes, pathing, pathing problems, terrain flags and ranges.
 - OBJ-80: The ranges of the selected units (sight, target acquisition, ground weapon, air weapon, detection, psi field)
   are one check each, in Units mode.
-- OBJ-107: Sight shows what the selected units reveal, in 8-pixel cells (minitiles): a circle of the sight range plus
-  one and a half tiles round the unit, and always its tile and the 8 tiles round it. A ground unit's sight goes in
-  straight lines out from the minitile it stands on and stops at a minitile higher than that one or one that blocks
-  vision (VF4), which is not seen; a flying unit sees the whole circle; a start location sees nothing. The rest of the
-  map is dark in the Fog of war overlay's unexplored color, smoothed (each cell blurred over 5 by 5 cells; whole tiles
-  when zoomed out). It follows a unit while it is moved and the terrain when it changes.
 - OBJ-81: Invalid resource depot and Invalid resource node show the OBJ-13 zones: the box of each resource grown by 3
   tiles, and the box of each town hall and start location grown by 3 tiles.
 - OBJ-82: Psi power draws a dashed ellipse round each building that needs power: light blue when a Pylon of the same

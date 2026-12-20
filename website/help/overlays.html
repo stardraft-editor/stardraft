@@ -18,9 +18,9 @@
 <li>Low ground: all other tiles. For example, a tile with 11 high minitiles and 5 low minitiles is low ground for sight.</li>
 <li>Blocks sight: one or more minitiles of the tile block the line of sight (see <a href="#sight-blocking-ground">Sight-blocking ground</a>). This kind wins over the height.</li>
 </ul>
-<p>A ground unit sees from the height of its minitile (Ground height). From low ground, its sight stops at middle, high and sight-blocking tiles. From middle ground, its sight stops at high and sight-blocking tiles. From high ground, its sight stops only at sight-blocking tiles. The unit sees the tile that stops its sight, but not the tiles behind it. Air units see past all of them.</p>
+<p>A ground unit sees from the height of its minitile (Ground height). From low ground, its sight stops at middle, high and sight-blocking tiles. From middle ground, its sight stops at high and sight-blocking tiles. From high ground, its sight stops only at sight-blocking tiles. The unit sees the tile that stops its sight, but not the tiles behind it. Air units see past all of them. The Fog of war overlay is finer than this: it stops the sight at each higher or sight-blocking minitile.</p>
 <h3 id="sight-blocking-ground">Sight-blocking ground</h3>
-<p>Sight-blocking ground (Ctrl+K, B) colors the minitiles that block the line of sight (magenta). The game's vision uses whole tiles: one such minitile makes its whole tile block sight (see <a href="#sight-height">Sight height</a>).</p>
+<p>Sight-blocking ground (Ctrl+K, B) colors the minitiles that block the line of sight (magenta). In the game's vision, one such minitile makes its whole tile block sight; the Fog of war overlay stops the sight at the minitile itself (see <a href="#sight-height">Sight height</a>).</p>
 <h3 id="cover-ground">Cover ground</h3>
 <p>Cover ground colors the tiles that give cover (cyan): units on them are harder to hit.</p>
 <h2 id="building">Building</h2>
@@ -36,7 +36,7 @@
 </ul>
 <p>In Regions, the lines between two regions are green where ground units go across, and red where the regions touch but there is no way across. Pathing problems marks the high-risk places red and the low-risk places orange. The keys are Ctrl+K, P (Regions), Ctrl+K, A (Connected areas) and Ctrl+Shift+L, V (Pathing problems). To find and fix the problems, see <a href="map-checks.html#check-pathing">Check pathing</a>.</p>
 <h3 id="unit-vision-and-ranges">Unit vision and ranges</h3>
-<p>In Units mode, this shows the ranges of the selected units, each in its color: target acquisition (orange), ground weapon (red), air weapon (blue), detection (green) and psi field (purple). Sight shows what the units reveal: the rest of the map is dark, with smooth edges. A ground unit does not see higher ground or past it, nor past ground that blocks vision, down to each 8-pixel part of a tile. All ranges (Ctrl+K, R) shows all of them; each range can also show alone (Ctrl+K and V, Q, Y, J, D or I).</p>
+<p>In Units mode, this shows the ranges of the selected units, each in its color: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green) and psi field (purple). All ranges (Ctrl+K, R) shows all of them; each range can also show alone (Ctrl+K and V, Q, Y, J, D or I).</p>
 <h3 id="psi-power-and-collision-boxes">Psi power and unit collision boxes</h3>
 <ul>
 <li>Psi power draws a dashed ellipse round each building that needs power: light blue when a Pylon of the same player powers it, red when no Pylon powers it.</li>
@@ -46,7 +46,7 @@
 <h3 id="town-areas">Town areas</h3>
 <p>Town areas (Ctrl+K, T) shows the game's resource areas (the places where a computer player makes its towns), each in its own color: its resources, with a line to each, and the buildable ground near its town hall with the count of its tiles. The buildable ground is the tiles that join the town hall's tiles, that no building or resource covers, and that are at most 12 tiles from the town hall.</p>
 <h3 id="fog-of-war">Fog of war</h3>
-<p>Fog of war (Ctrl+F) shows what the players see when the game starts: the map's fog and the sight of their units. Its row on the Display options card selects All players or one player (with the shared vision of the player's force). To change the fog, use the Paint fog and Erase fog tools of Terrain mode (see <a href="map-objects.html#fog-of-war-tools">Fog of war tools</a>).</p>
+<p>Fog of war (Ctrl+F) shows what the players see when the game starts: the map's fog and the sight of their units. A ground unit does not see higher ground or past it, nor past ground that blocks vision, down to each 8-pixel part of a tile, and the edges of what it sees are smooth. Its row on the Display options card selects All players or one player (with the shared vision of the player's force). To change the fog, use the Paint fog and Erase fog tools of Terrain mode (see <a href="map-objects.html#fog-of-war-tools">Fog of war tools</a>).</p>
 <h3 id="resource-distance">Resource distance</h3>
 <p>Invalid resource depot and Invalid resource node show the areas where the game does not let you build a town hall (red) or put a resource (orange): 3 tiles round each resource, and 3 tiles round each town hall and start location.</p>
 <h2 id="tiles">Tiles</h2>

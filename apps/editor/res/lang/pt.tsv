@@ -1745,7 +1745,7 @@ Player 11	Jogador 11
 Player 12	Jogador 12
 Show ranges of the selected u&nits	Mostrar o alcance das &unidades selecionadas
 Hid the ranges	O alcance foi ocultado
-Ranges of the selected units: sight (what they reveal), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Alcance das unidades selecionadas: visão (o que revelam), aquisição de alvo (laranja), arma terrestre (vermelho), arma aérea (azul), detecção (verde), campo psiônico (roxo)
+Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Alcance das unidades selecionadas: visão (amarelo), aquisição de alvo (laranja), arma terrestre (vermelho), arma aérea (azul), detecção (verde), campo psiônico (roxo)
 Favorites	Favoritos
 Add to favorites	Adicionar aos favoritos
 Show the favorites	Mostrar os favoritos
