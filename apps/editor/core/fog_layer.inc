@@ -80,7 +80,7 @@ std::vector<bool> sightMask(int range, int& size);
 
 // A tile's sight height, from its 16 minitiles' VF4 flags: 3 when one of them blocks vision (0x8), 2 when 12 or more
 // are high, 1 when 12 or more are middle or high, else 0. The sight does not go on past a tile higher than the unit.
-inline int fogTileSightHeight(const Editor& ed, int tx, int ty) {
+int fogTileSightHeight(const Editor& ed, int tx, int ty) {
     const Tileset& ts = ed.tileset();
     const int mega = ts.megatileFor(ed.terrain().tiles[size_t(ty) * ed.width() + tx]);
     if (mega < 0 || size_t(mega) >= ts.minitileFlags.size()) return 0;
@@ -141,6 +141,108 @@ inline const std::vector<std::pair<int, int>>& fogSightTiles(int range, bool air
     return shapes[size_t((air ? 12 : 0) + std::clamp(range, 0, 11))];
 }
 
+// The tiles that a unit at (ux, uy) (pixels) with a sight range of 0 to 11 sees, by the game's rules: `see(tx, ty)` for
+// each, once. A flying unit sees all of its shape; a ground unit sees ring by ring out from its tile, and a tile is seen
+// when the tile before it toward the unit (the diagonal one; off the axes and diagonals also the straight one) is seen
+// and not higher than the unit's eye. `heights`: each tile's sight height (fogTileSightHeight), else read here.
+void fogUnitSight(const Editor& ed, int ux, int uy, bool flyer, int range, const std::vector<uint8_t>* heights,
+                  const std::function<void(int, int)>& see) {
+    const int w = ed.width(), h = ed.height(), ox = ux / 32, oy = uy / 32;
+    range = std::clamp(range, 0, 11);
+    auto inMap = [&](int x, int y) { return x >= 0 && y >= 0 && x < w && y < h; };
+    if (flyer) {
+        for (const auto& [dx, dy] : fogSightTiles(range, true))
+            if (inMap(ox + dx, oy + dy)) see(ox + dx, oy + dy);
+        return;
+    }
+    const int eye = fogGroundHeight(ed, ux, uy);
+    bool allowed[25][25] = {}, lit[25][25] = {};
+    for (const auto& [dx, dy] : fogSightTiles(range, false)) allowed[dy + 12][dx + 12] = true;
+    auto heightAt = [&](int x, int y) { return heights ? int((*heights)[size_t(y) * w + x]) : fogTileSightHeight(ed, x, y); };
+    auto passes = [&](int dx, int dy) {
+        const int x = ox + dx, y = oy + dy;
+        return lit[dy + 12][dx + 12] && inMap(x, y) && heightAt(x, y) <= eye;
+    };
+    for (int band = 0; band <= range + 1; ++band)
+        for (int dy = -band; dy <= band; ++dy)
+            for (int dx = -band; dx <= band; ++dx) {
+                if (std::max(std::abs(dx), std::abs(dy)) != band || !allowed[dy + 12][dx + 12] || !inMap(ox + dx, oy + dy)) continue;
+                const int sx = (dx > 0) - (dx < 0), sy = (dy > 0) - (dy < 0);
+                bool visible = band <= 1 || passes(dx - sx, dy - sy);
+                if (!visible && dx && dy && std::abs(dx) != std::abs(dy))
+                    visible = std::abs(dx) > std::abs(dy) ? passes(dx - sx, dy) : passes(dx, dy - sy);
+                lit[dy + 12][dx + 12] = visible;
+                if (visible) see(ox + dx, oy + dy);
+            }
+}
+
+// The fog's colors: unexplored dark, explored gray (the terrain shows under both).
+uint32_t fogDark() { return gLightTheme ? 0x10101880u : 0x00000080u; }
+uint32_t fogGray() { return gLightTheme ? 0x30303848u : 0x20202448u; }
+
+// Soft edges for the tiles' classes `seen` (w x h: 0 seen, 1 explored, 2 unexplored), for the tiles x0 <= x < x1,
+// y0 <= y < y1: each tile's darkness is blurred with the tiles around it (1 2 1 weights), and each 8-pixel cell's
+// darkness blends between the middles of the tiles around it; runs of the same darkness on each row of cells go into
+// `out` (`rows`: where each row of cells starts, and one more at the end).
+void fogSoftCells(const std::vector<uint8_t>& seen, int w, int h, int x0, int y0, int x1, int y1, std::vector<render::RectDraw>& out,
+                  std::vector<size_t>* rows) {
+    const uint32_t dark = fogDark(), gray = fogGray();
+    auto rawAlpha = [&](int tx, int ty) {
+        const uint8_t c = seen[size_t(std::clamp(ty, 0, h - 1)) * w + size_t(std::clamp(tx, 0, w - 1))];
+        return c == 2 ? float(dark & 0xFF) : c == 1 ? float(gray & 0xFF) : 0.0f;
+    };
+    // (the blur of the box's tiles and one more round it: the cells read the tiles next to theirs)
+    const int bx0 = std::max(0, x0 - 1), by0 = std::max(0, y0 - 1), bx1 = std::min(w, x1 + 1), by1 = std::min(h, y1 + 1);
+    const int bw = std::max(1, bx1 - bx0);
+    std::vector<float> blurred(size_t(bw) * size_t(std::max(1, by1 - by0)));
+    for (int ty = by0; ty < by1; ++ty)
+        for (int tx = bx0; tx < bx1; ++tx) {
+            float sum = 0;
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dx = -1; dx <= 1; ++dx) sum += rawAlpha(tx + dx, ty + dy) * float((dx ? 1 : 2) * (dy ? 1 : 2));
+            blurred[size_t(ty - by0) * size_t(bw) + size_t(tx - bx0)] = sum / 16;
+        }
+    auto tileAlpha = [&](int tx, int ty) {
+        tx = std::clamp(tx, bx0, std::max(bx0, bx1 - 1)), ty = std::clamp(ty, by0, std::max(by0, by1 - 1));
+        return blurred[size_t(ty - by0) * size_t(bw) + size_t(tx - bx0)];
+    };
+    // (the color too goes from the explored gray to the unexplored dark with the darkness)
+    auto colorOf = [&](uint8_t a) {
+        const float lo = float(gray & 0xFF), hi = float(dark & 0xFF), k = std::clamp((a - lo) / (hi - lo), 0.0f, 1.0f);
+        uint32_t rgb = 0;
+        for (int sh = 8; sh < 32; sh += 8) rgb |= uint32_t(std::lround(((gray >> sh) & 0xFF) * (1 - k) + ((dark >> sh) & 0xFF) * k)) << sh;
+        return rgb | a;
+    };
+    const int cx0 = x0 * 4, cx1 = x1 * 4;
+    std::vector<uint8_t> alphas(size_t(std::max(0, cx1 - cx0)));
+    for (int cy = y0 * 4; cy < y1 * 4; ++cy) {
+        const float v = (cy * 8 + 4) / 32.0f - 0.5f;
+        const int ty = int(std::floor(v));
+        const float fy = v - ty, sy = fy * fy * (3 - 2 * fy);
+        for (int cx = cx0; cx < cx1; ++cx) {
+            const float u = (cx * 8 + 4) / 32.0f - 0.5f;
+            const int tx = int(std::floor(u));
+            const float fx = u - tx, sx = fx * fx * (3 - 2 * fx);
+            const float top = tileAlpha(tx, ty) * (1 - sx) + tileAlpha(tx + 1, ty) * sx;
+            const float bottom = tileAlpha(tx, ty + 1) * (1 - sx) + tileAlpha(tx + 1, ty + 1) * sx;
+            alphas[size_t(cx - cx0)] = uint8_t(std::lround((top * (1 - sy) + bottom * sy) / 16) * 16);  // (steps of 16: longer runs)
+        }
+        if (rows) rows->push_back(out.size());
+        for (int x = cx0; x < cx1;) {
+            const uint8_t a = alphas[size_t(x - cx0)];
+            int e = x + 1;
+            while (e < cx1 && alphas[size_t(e - cx0)] == a) ++e;
+            if (a) {
+                render::RectDraw d;
+                d.x0 = x * 8.0f, d.y0 = cy * 8.0f, d.x1 = e * 8.0f, d.y1 = cy * 8.0f + 8, d.rgba = colorOf(a), d.fill = true;
+                out.push_back(d);
+            }
+            x = e;
+        }
+    }
+    if (rows) rows->push_back(out.size());
+}
+
 // The class of each tile by MASK, before the units' sight: 1 explored, 2 unexplored (0, clear, is for the seen tiles).
 // All players (-1): unexplored where it is unexplored for each of Players 1 to 8.
 std::vector<uint8_t> fogStartClasses(const Editor& ed, int player) {
@@ -189,90 +291,12 @@ void makeFogShapes(const Editor& ed, int player, bool maskOnly) {
         if (maskOnly) break;
         if (u.owner >= 12 || !with[u.owner] || u.type >= ed.unitTypes().size() || u.type == 214 /* Start Location */) continue;
         const UnitType& t = ed.unitTypes()[u.type];
-        const int range = std::clamp(sight ? int(units->value(*sight, u.type)) : 0, 0, 11);
-        const int ox = u.x / 32, oy = u.y / 32;
-        auto inMap = [&](int x, int y) { return x >= 0 && y >= 0 && x < w && y < h; };
-        if (t.is(UnitFlag::Flyer)) {  // all of its shape
-            for (const auto& [dx, dy] : fogSightTiles(range, true))
-                if (inMap(ox + dx, oy + dy)) seen[size_t(oy + dy) * w + size_t(ox + dx)] = 0;
-            continue;
-        }
-        // A ground unit: ring by ring out from its tile. A tile is seen when the tile before it toward the unit (the
-        // diagonal one; off the axes and diagonals also the straight one) is seen and not higher than the unit.
-        const int eye = fogGroundHeight(ed, u.x, u.y);
-        bool allowed[25][25] = {}, lit[25][25] = {};
-        for (const auto& [dx, dy] : fogSightTiles(range, false)) allowed[dy + 12][dx + 12] = true;
-        auto passes = [&](int dx, int dy) {
-            const int x = ox + dx, y = oy + dy;
-            return lit[dy + 12][dx + 12] && inMap(x, y) && heights[size_t(y) * w + x] <= eye;
-        };
-        for (int band = 0; band <= range + 1; ++band)
-            for (int dy = -band; dy <= band; ++dy)
-                for (int dx = -band; dx <= band; ++dx) {
-                    if (std::max(std::abs(dx), std::abs(dy)) != band || !allowed[dy + 12][dx + 12] || !inMap(ox + dx, oy + dy)) continue;
-                    const int sx = (dx > 0) - (dx < 0), sy = (dy > 0) - (dy < 0);
-                    bool visible = band <= 1 || passes(dx - sx, dy - sy);
-                    if (!visible && dx && dy && std::abs(dx) != std::abs(dy))
-                        visible = std::abs(dx) > std::abs(dy) ? passes(dx - sx, dy) : passes(dx, dy - sy);
-                    lit[dy + 12][dx + 12] = visible;
-                    if (visible) seen[size_t(oy + dy) * w + size_t(ox + dx)] = 0;
-                }
+        const int range = sight ? int(units->value(*sight, u.type)) : 0;
+        fogUnitSight(ed, u.x, u.y, t.is(UnitFlag::Flyer), range, &heights, [&](int x, int y) { seen[size_t(y) * w + size_t(x)] = 0; });
     }
     // Unexplored dark, explored gray (the terrain shows under both).
-    const uint32_t dark = gLightTheme ? 0x10101880u : 0x00000080u, gray = gLightTheme ? 0x30303848u : 0x20202448u;
-    if (!maskOnly) {
-        // The units' sight, soft edges. Each tile's darkness is blurred with the tiles around it (1 2 1 weights), and
-        // each 8-pixel cell's darkness blends between the middles of the tiles around it; runs of the same darkness on
-        // each row of cells.
-        const int cw = w * 4, ch = h * 4;
-        auto rawAlpha = [&](int tx, int ty) {
-            const uint8_t c = seen[size_t(std::clamp(ty, 0, h - 1)) * w + size_t(std::clamp(tx, 0, w - 1))];
-            return c == 2 ? float(dark & 0xFF) : c == 1 ? float(gray & 0xFF) : 0.0f;
-        };
-        std::vector<float> blurred(static_cast<size_t>(w) * h);
-        for (int ty = 0; ty < h; ++ty)
-            for (int tx = 0; tx < w; ++tx) {
-                float sum = 0;
-                for (int dy = -1; dy <= 1; ++dy)
-                    for (int dx = -1; dx <= 1; ++dx) sum += rawAlpha(tx + dx, ty + dy) * float((dx ? 1 : 2) * (dy ? 1 : 2));
-                blurred[size_t(ty) * w + tx] = sum / 16;
-            }
-        auto tileAlpha = [&](int tx, int ty) { return blurred[size_t(std::clamp(ty, 0, h - 1)) * w + size_t(std::clamp(tx, 0, w - 1))]; };
-        // (the color too goes from the explored gray to the unexplored dark with the darkness)
-        auto colorOf = [&](uint8_t a) {
-            const float lo = float(gray & 0xFF), hi = float(dark & 0xFF), k = std::clamp((a - lo) / (hi - lo), 0.0f, 1.0f);
-            uint32_t rgb = 0;
-            for (int s = 8; s < 32; s += 8) rgb |= uint32_t(std::lround(((gray >> s) & 0xFF) * (1 - k) + ((dark >> s) & 0xFF) * k)) << s;
-            return rgb | a;
-        };
-        std::vector<uint8_t> alphas(static_cast<size_t>(cw));
-        for (int cy = 0; cy < ch; ++cy) {
-            const float v = (cy * 8 + 4) / 32.0f - 0.5f;
-            const int ty = int(std::floor(v));
-            const float fy = v - ty, sy = fy * fy * (3 - 2 * fy);
-            for (int cx = 0; cx < cw; ++cx) {
-                const float u = (cx * 8 + 4) / 32.0f - 0.5f;
-                const int tx = int(std::floor(u));
-                const float fx = u - tx, sx = fx * fx * (3 - 2 * fx);
-                const float top = tileAlpha(tx, ty) * (1 - sx) + tileAlpha(tx + 1, ty) * sx;
-                const float bottom = tileAlpha(tx, ty + 1) * (1 - sx) + tileAlpha(tx + 1, ty + 1) * sx;
-                alphas[size_t(cx)] = uint8_t(std::lround((top * (1 - sy) + bottom * sy) / 16) * 16);  // (steps of 16: longer runs)
-            }
-            gFog.softRows.push_back(gFog.soft.size());
-            for (int x = 0; x < cw;) {
-                const uint8_t a = alphas[size_t(x)];
-                int e = x + 1;
-                while (e < cw && alphas[size_t(e)] == a) ++e;
-                if (a) {
-                    render::RectDraw d;
-                    d.x0 = x * 8.0f, d.y0 = cy * 8.0f, d.x1 = e * 8.0f, d.y1 = cy * 8.0f + 8, d.rgba = colorOf(a), d.fill = true;
-                    gFog.soft.push_back(d);
-                }
-                x = e;
-            }
-        }
-        gFog.softRows.push_back(gFog.soft.size());
-    }
+    const uint32_t dark = fogDark(), gray = fogGray();
+    if (!maskOnly) fogSoftCells(seen, w, h, 0, 0, w, h, gFog.soft, &gFog.softRows);
     // Whole tiles, runs of the same class on each row: the fog tools (each painted tile shows), and the units' sight
     // when the map is zoomed out (cells smaller than 4 screen pixels: the soft edges do not show).
     for (int y = 0; y < h; ++y)

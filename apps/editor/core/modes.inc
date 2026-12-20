@@ -76,7 +76,7 @@ struct RangeKind {
     const wchar_t* menu;   // its item
     const wchar_t* named;  // its name and color in the message
 };
-constexpr RangeKind kRangeKinds[] = {{L"&Sight", L"sight (yellow)"}, {L"&Target acquisition", L"target acquisition (orange)"},
+constexpr RangeKind kRangeKinds[] = {{L"&Sight", L"sight (what they reveal)"}, {L"&Target acquisition", L"target acquisition (orange)"},
                                      {L"&Ground weapon", L"ground weapon (red)"}, {L"&Air weapon", L"air weapon (blue)"},
                                      {L"&Detection", L"detection (green)"}, {L"&Psi field", L"psi field (purple)"}};
 constexpr int kRangeKindCount = int(sizeof kRangeKinds / sizeof kRangeKinds[0]), kRangeAll = (1 << kRangeKindCount) - 1;

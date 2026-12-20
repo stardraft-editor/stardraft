@@ -1749,7 +1749,7 @@ constexpr UiText kRows[] = {
     {L"Player 12", L"Joueur 12"},
     {L"Show ranges of the selected u&nits", L"Afficher la port\u00E9e des u&nit\u00E9s s\u00E9lectionn\u00E9es"},
     {L"Hid the ranges", L"Port\u00E9es masqu\u00E9es"},
-    {L"Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)", L"Port\u00E9es des unit\u00E9s s\u00E9lectionn\u00E9es: vision (jaune), acquisition de cible (orange), arme terrestre (rouge), arme a\u00E9rienne (bleu), d\u00E9tection (vert), champ psionique (violet)"},
+    {L"Ranges of the selected units: sight (what they reveal), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)", L"Port\u00E9es des unit\u00E9s s\u00E9lectionn\u00E9es: vision (ce qu'elles r\u00E9v\u00E8lent), acquisition de cible (orange), arme terrestre (rouge), arme a\u00E9rienne (bleu), d\u00E9tection (vert), champ psionique (violet)"},
     {L"Favorites", L"Favoris"},
     {L"Add to favorites", L"Ajouter aux favoris"},
     {L"Show the favorites", L"Afficher les favoris"},

@@ -1745,7 +1745,7 @@ Player 11	Joueur 11
 Player 12	Joueur 12
 Show ranges of the selected u&nits	Afficher la portée des u&nités sélectionnées
 Hid the ranges	Portées masquées
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Portées des unités sélectionnées: vision (jaune), acquisition de cible (orange), arme terrestre (rouge), arme aérienne (bleu), détection (vert), champ psionique (violet)
+Ranges of the selected units: sight (what they reveal), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Portées des unités sélectionnées: vision (ce qu'elles révèlent), acquisition de cible (orange), arme terrestre (rouge), arme aérienne (bleu), détection (vert), champ psionique (violet)
 Favorites	Favoris
 Add to favorites	Ajouter aux favoris
 Show the favorites	Afficher les favoris

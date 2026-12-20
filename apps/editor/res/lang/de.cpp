@@ -1749,7 +1749,7 @@ constexpr UiText kRows[] = {
     {L"Player 12", L"Spieler 12"},
     {L"Show ranges of the selected u&nits", L"Reichweiten der ausgew\u00E4hlten &Einheiten anzeigen"},
     {L"Hid the ranges", L"Reichweiten ausgeblendet"},
-    {L"Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)", L"Reichweiten der ausgew\u00E4hlten Einheiten: Sicht (gelb), Zielerfassung (orange), Bodenwaffe (rot), Luftwaffe (blau), Aufdeckung (gr\u00FCn), Psi-Feld (violett)"},
+    {L"Ranges of the selected units: sight (what they reveal), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)", L"Reichweiten der ausgew\u00E4hlten Einheiten: Sicht (was sie aufdecken), Zielerfassung (orange), Bodenwaffe (rot), Luftwaffe (blau), Aufdeckung (gr\u00FCn), Psi-Feld (violett)"},
     {L"Favorites", L"Favoriten"},
     {L"Add to favorites", L"Zu Favoriten hinzuf\u00FCgen"},
     {L"Show the favorites", L"Favoriten anzeigen"},

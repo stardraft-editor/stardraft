@@ -481,7 +481,7 @@ void registerMapCommands() {
     // all of them.
     addCommand(ID_VIEW_RANGES, "view.ranges", L"&All ranges", "View/Unit vision and ranges/All", [] {
         gRangeKinds = gRangeKinds == kRangeAll ? 0 : kRangeAll;
-        setMessage(gRangeKinds ? L"Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)"
+        setMessage(gRangeKinds ? L"Ranges of the selected units: sight (what they reveal), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)"
                                : L"Hid the ranges");
         shellMenusChanged();
         shellState().dirty = true;

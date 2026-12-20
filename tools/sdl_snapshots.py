@@ -416,6 +416,8 @@ CASES += [
     # View > Display > Fog of war (core/fog_layer.inc, roadmap R32): the map is dark where the
     # Units palette's player sees nothing when the game starts (here: only a start location, which sees nothing).
     ("map-view-fog", ["--mode", "units", "--command", "view.fog"], "map"),
+    # View > Ranges > Sight with all units selected: what they reveal in the game, the rest dark with soft edges (OBJ-107).
+    ("map-ranges-sight", ["--mode", "units", "--key", "Ctrl+A", "--command", "view.ranges.sight"], "map"),
     ("map-terrain-flags-walkable", ["--command", "view.flags.walkable"], "map"),
     ("map-terrain-flags-height", ["--command", "view.flags.height"], "map"),
     ("map-terrain-flags-sightHeight", ["--command", "view.flags.sightHeight"], "map"),

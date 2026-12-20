@@ -1452,6 +1452,12 @@ const DatTable* rangeTable(const std::string& name) {
     return t.get();
 }
 std::vector<bool> sightMask(int range, int& size);
+void fogUnitSight(const Editor& ed, int ux, int uy, bool flyer, int range, const std::vector<uint8_t>* heights,
+                  const std::function<void(int, int)>& see);  // (fog_layer.inc)
+int fogTileSightHeight(const Editor& ed, int tx, int ty);
+void fogSoftCells(const std::vector<uint8_t>& seen, int w, int h, int x0, int y0, int x1, int y1, std::vector<render::RectDraw>& out,
+                  std::vector<size_t>* rows);
+uint32_t fogDark();
 // A unit's ranges in tiles, as the range overlay has them (rangesScene): sight, target acquisition, the ground and the
 // air weapon's range (a turret's for a unit with one), and detection; "" when the tables are not there. For the status
 // bar (selectionStatus).
@@ -1576,7 +1582,7 @@ void rangesScene(render::Scene& s, float dx, float dy) {
     // frame's (and the same kinds, zoom and map size): the last frame's lines and tiles again.
     struct Item {
         int cx, cy, sight, acq, g, a, detect, l, t, r, b;
-        bool pylon;
+        bool pylon, air;  // (air: a flying unit sees all of its sight's shape)
     };
     static std::vector<Item> items;
     items.clear();
@@ -1593,7 +1599,8 @@ void rangesScene(render::Scene& s, float dx, float dy) {
         Item it{};
         it.cx = u.x, it.cy = u.y;
         const int tiles = mod ? mr.sight : int(units->value(*sight, ut));
-        it.sight = rangeShown(0) ? tiles : 0;
+        it.sight = rangeShown(0) && ut != 214 /* Start Location: sees nothing */ ? std::max(0, tiles) : -1;  // (-1: no sight shown)
+        it.air = size_t(ut) < ed.unitTypes().size() && ed.unitTypes()[size_t(ut)].is(UnitFlag::Flyer);
         RECT box{LONG(it.cx), LONG(it.cy), LONG(it.cx + 1), LONG(it.cy + 1)};
         if (mod) {  // (the tab's unit types: the mod's sizes)
             if (size_t(ut) < ed.unitTypes().size()) {
@@ -1622,18 +1629,37 @@ void rangesScene(render::Scene& s, float dx, float dy) {
     static std::vector<Item> lastItems;
     static std::vector<render::RectDraw> lastRects;
     static int lastKinds = -1, lastW = -1, lastH = -1;
+    static uint64_t lastRev = 0;  // (the sight follows the terrain and the doodads: the map's revision)
     static float lastZoom = 0;
-    static bool lastMod = false;
+    static bool lastMod = false, lastLight = false;
+    // The sight's darkness (made with the other ranges, drawn apart): the dark round the box, and the box's soft cells by
+    // rows (fogRows; row 0 is cell row fogCy0), of which only the rows in the view are drawn.
+    static std::vector<render::RectDraw> fogBand, fogCells;
+    static std::vector<size_t> fogRows;
+    static int fogCy0 = 0;
+    auto drawFog = [&] {
+        s.rects.insert(s.rects.end(), fogBand.begin(), fogBand.end());
+        if (fogRows.size() < 2) return;
+        int vw = 0, vh = 0;
+        viewSize(vw, vh);
+        const float vx0 = app.camX, vy0 = app.camY, vx1 = app.camX + vw / app.zoom, vy1 = app.camY + vh / app.zoom;
+        const int rows = int(fogRows.size()) - 1;
+        const int r0 = std::clamp(int(std::floor(vy0 / 8)) - fogCy0, 0, rows), r1 = std::clamp(int(std::floor(vy1 / 8)) + 1 - fogCy0, 0, rows);
+        for (size_t i = fogRows[size_t(r0)]; i < fogRows[size_t(r1)]; ++i)
+            if (fogCells[i].x1 >= vx0 && fogCells[i].x0 <= vx1) s.rects.push_back(fogCells[i]);
+    };
     auto same = [](const Item& p, const Item& q) {
         return p.cx == q.cx && p.cy == q.cy && p.sight == q.sight && p.acq == q.acq && p.g == q.g && p.a == q.a && p.detect == q.detect &&
-               p.l == q.l && p.t == q.t && p.r == q.r && p.b == q.b && p.pylon == q.pylon;
+               p.l == q.l && p.t == q.t && p.r == q.r && p.b == q.b && p.pylon == q.pylon && p.air == q.air;
     };
-    if (lastKinds == int(gRangeKinds) && lastW == mw && lastH == mh && lastZoom == app.zoom && lastMod == mod &&
-        std::equal(items.begin(), items.end(), lastItems.begin(), lastItems.end(), same)) {
+    if (lastKinds == int(gRangeKinds) && lastW == mw && lastH == mh && lastZoom == app.zoom && lastMod == mod && lastRev == ed.revision() &&
+        lastLight == gLightTheme && std::equal(items.begin(), items.end(), lastItems.begin(), lastItems.end(), same)) {
+        drawFog();
         s.rects.insert(s.rects.end(), lastRects.begin(), lastRects.end());
         return;
     }
-    lastKinds = int(gRangeKinds), lastW = mw, lastH = mh, lastZoom = app.zoom, lastMod = mod;
+    lastKinds = int(gRangeKinds), lastW = mw, lastH = mh, lastZoom = app.zoom, lastMod = mod, lastRev = ed.revision(), lastLight = gLightTheme;
+    fogBand.clear(), fogCells.clear(), fogRows.clear();
     lastItems = items;
     std::vector<render::RectDraw>& out = lastRects;
     out.clear();
@@ -1662,7 +1688,7 @@ void rangesScene(render::Scene& s, float dx, float dy) {
         bx1 = std::max(bx1, std::min(mw, x1)), by1 = std::max(by1, std::min(mh, y1));
     };
     for (Item& it : items) {
-        if (it.sight > 0) {
+        if (it.sight >= 0) {
             const int r = std::clamp(it.sight, 0, 11);
             if (masks[r].empty()) masks[r] = sightMask(r, maskSize[r]);
             const int n = maskSize[r];
@@ -1675,16 +1701,23 @@ void rangesScene(render::Scene& s, float dx, float dy) {
     seen.clear(), psi.clear();
     for (const Item& it : items) {
         const RECT box{LONG(it.l), LONG(it.t), LONG(it.r), LONG(it.b)};
-        // Sight: the tiles of the sight mask around the unit's tile.
-        if (it.sight > 0) {
-            const int r = std::clamp(it.sight, 0, 11), n = maskSize[r];
-            const std::vector<bool>& mask = masks[r];
-            const int tx0 = it.cx / 32 - n / 2, ty0 = it.cy / 32 - n / 2;
+        // Sight: the tiles that the unit sees there, by the game's rules (fogUnitSight: a ground unit does not see past
+        // higher ground or ground that blocks vision), as the fog of war overlay shows them.
+        if (it.sight >= 0) {
             if (seen.empty()) seen.assign(size_t(bw) * size_t(bh), 0);
-            for (int y = 0; y < n; ++y)
-                for (int x = 0; x < n; ++x)
-                    if (mask[size_t(y * n + x)] && tx0 + x >= 0 && ty0 + y >= 0 && tx0 + x < mw && ty0 + y < mh)
-                        seen[size_t(ty0 + y - by0) * size_t(bw) + size_t(tx0 + x - bx0)] = 1;
+            // (the tiles' sight heights once for each version of the map: a drag makes the sight again each frame)
+            static std::vector<uint8_t> heights;
+            static const Editor* heightsFor = nullptr;
+            static uint64_t heightsRev = 0;
+            if (heightsFor != &ed || heightsRev != ed.revision() || heights.size() != size_t(mw) * size_t(mh)) {
+                heightsFor = &ed, heightsRev = ed.revision();
+                heights.assign(size_t(mw) * size_t(mh), 0);
+                for (int ty = 0; ty < mh; ++ty)
+                    for (int tx = 0; tx < mw; ++tx) heights[size_t(ty) * size_t(mw) + size_t(tx)] = uint8_t(fogTileSightHeight(ed, tx, ty));
+            }
+            fogUnitSight(ed, it.cx, it.cy, it.air, it.sight, &heights, [&](int x, int y) {
+                if (x >= bx0 && y >= by0 && x < bx1 && y < by1) seen[size_t(y - by0) * size_t(bw) + size_t(x - bx0)] = 1;
+            });
         }
         shape(box, it.acq, 0xF0B446D0u, 1, false);
         shape(box, it.g, 0xEB5A50F0u, 2, false);
@@ -1729,7 +1762,32 @@ void rangesScene(render::Scene& s, float dx, float dy) {
             }
     };
     area(psi, 0xA070FF1Cu, 0xB080FFC0u);
-    area(seen, 0xE0E0F014u, 0xFFE040C0u);
+    // Sight: the map as the selected units reveal it in the game. What they do not see is dark (the fog overlay's
+    // unexplored color), with the fog's soft edges (whole tiles when the map is zoomed out: the edges do not show);
+    // under the other ranges' lines.
+    if (!seen.empty()) {
+        std::vector<uint8_t> classes(size_t(mw) * size_t(mh), 2);
+        for (int y = by0; y < by1; ++y)
+            for (int x = bx0; x < bx1; ++x)
+                if (seen[size_t(y - by0) * size_t(bw) + size_t(x - bx0)]) classes[size_t(y) * size_t(mw) + size_t(x)] = 0;
+        const int x0 = std::max(0, bx0 - 2), y0 = std::max(0, by0 - 2), x1 = std::min(mw, bx1 + 2), y1 = std::min(mh, by1 + 2);
+        const uint32_t dark = fogDark();
+        auto fill = [&](int l, int t, int r, int b) {
+            if (l < r && t < b) fogBand.push_back({float(l * 32), float(t * 32), float(r * 32), float(b * 32), dark, true});
+        };
+        fill(0, 0, mw, y0), fill(0, y1, mw, mh), fill(0, y0, x0, y1), fill(x1, y0, mw, y1);  // (all dark round the box)
+        if (app.zoom * 8 >= 4) fogSoftCells(classes, mw, mh, x0, y0, x1, y1, fogCells, &fogRows), fogCy0 = y0 * 4;
+        else
+            for (int y = y0; y < y1; ++y)
+                for (int x = x0; x < x1;) {
+                    int e = x + 1;
+                    const uint8_t c = classes[size_t(y) * size_t(mw) + size_t(x)];
+                    while (e < x1 && classes[size_t(y) * size_t(mw) + size_t(e)] == c) ++e;
+                    if (c) fill(x, y, e, y + 1);
+                    x = e;
+                }
+    }
+    drawFog();  // (under the other ranges' lines)
     s.rects.insert(s.rects.end(), out.begin(), out.end());
 }
 

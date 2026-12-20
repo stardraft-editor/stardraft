@@ -1745,7 +1745,7 @@ Player 11	Spieler 11
 Player 12	Spieler 12
 Show ranges of the selected u&nits	Reichweiten der ausgewählten &Einheiten anzeigen
 Hid the ranges	Reichweiten ausgeblendet
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Reichweiten der ausgewählten Einheiten: Sicht (gelb), Zielerfassung (orange), Bodenwaffe (rot), Luftwaffe (blau), Aufdeckung (grün), Psi-Feld (violett)
+Ranges of the selected units: sight (what they reveal), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Reichweiten der ausgewählten Einheiten: Sicht (was sie aufdecken), Zielerfassung (orange), Bodenwaffe (rot), Luftwaffe (blau), Aufdeckung (grün), Psi-Feld (violett)
 Favorites	Favoriten
 Add to favorites	Zu Favoriten hinzufügen
 Show the favorites	Favoriten anzeigen
