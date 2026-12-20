@@ -1452,12 +1452,7 @@ const DatTable* rangeTable(const std::string& name) {
     return t.get();
 }
 std::vector<bool> sightMask(int range, int& size);
-void fogUnitSight(const Editor& ed, int ux, int uy, bool flyer, int range, const std::vector<uint8_t>* heights,
-                  const std::function<void(int, int)>& see);  // (fog_layer.inc)
-int fogTileSightHeight(const Editor& ed, int tx, int ty);
-void fogSoftCells(const std::vector<uint8_t>& seen, int w, int h, int x0, int y0, int x1, int y1, std::vector<render::RectDraw>& out,
-                  std::vector<size_t>* rows);
-uint32_t fogDark();
+uint32_t fogDark();  // (fog_layer.inc)
 // A unit's ranges in tiles, as the range overlay has them (rangesScene): sight, target acquisition, the ground and the
 // air weapon's range (a turret's for a unit with one), and detection; "" when the tables are not there. For the status
 // bar (selectionStatus).
@@ -1697,27 +1692,81 @@ void rangesScene(render::Scene& s, float dx, float dy) {
         if (it.pylon) grow(it.cx / 32 - 8, it.cy / 32 - 5, it.cx / 32 + 8, it.cy / 32 + 5);
     }
     const int bw = std::max(0, bx1 - bx0), bh = std::max(0, by1 - by0);
-    static std::vector<uint8_t> seen, psi;
-    seen.clear(), psi.clear();
+    static std::vector<uint8_t> psi;
+    psi.clear();
+    // Sight in 8-pixel cells (the minitiles), over the box and 2 tiles round it (room for the soft edges): 1 where a
+    // selected unit sees the cell.
+    const int ex0 = std::max(0, bx0 - 2), ey0 = std::max(0, by0 - 2), ex1 = std::min(mw, bx1 + 2), ey1 = std::min(mh, by1 + 2);
+    const int cx0 = ex0 * 4, cy0 = ey0 * 4, cbw = std::max(0, ex1 - ex0) * 4, cbh = std::max(0, ey1 - ey0) * 4;
+    std::vector<uint8_t> vis;
+    // Each minitile of the map (made again when the map changes): its height (0 low, 1 middle, 2 high), plus 4 when it
+    // blocks vision (VF4).
+    static std::vector<uint8_t> mini;
+    static const Editor* miniFor = nullptr;
+    static uint64_t miniRev = 0;
+    const int mw4 = mw * 4, mh4 = mh * 4;
+    auto makeMini = [&] {
+        if (miniFor == &ed && miniRev == ed.revision() && mini.size() == size_t(mw4) * size_t(mh4)) return;
+        miniFor = &ed, miniRev = ed.revision();
+        mini.assign(size_t(mw4) * size_t(mh4), 0);
+        const Tileset& ts = ed.tileset();
+        for (int ty = 0; ty < mh; ++ty)
+            for (int tx = 0; tx < mw; ++tx) {
+                const int mega = ts.megatileFor(ed.terrain().tiles[size_t(ty) * size_t(mw) + size_t(tx)]);
+                if (mega < 0 || size_t(mega) >= ts.minitileFlags.size()) continue;
+                for (int k = 0; k < 16; ++k) {
+                    const uint16_t f = ts.minitileFlags[size_t(mega)][size_t(k)];
+                    mini[size_t(ty * 4 + k / 4) * size_t(mw4) + size_t(tx * 4 + k % 4)] = uint8_t(((f & 4) ? 2 : (f & 2) ? 1 : 0) | ((f & 8) ? 4 : 0));
+                }
+            }
+    };
+    // A unit's cells: in its sight's circle (radius sight + 1 tiles and a half, from the unit), the unit's tile and the
+    // 8 round it always. A ground unit's sight goes in straight lines out from its minitile and stops at a minitile higher
+    // than the one it stands on or one that blocks vision (that minitile is not seen); a flying unit sees all of it.
+    auto seeCells = [&](const Item& it) {
+        const int ux = it.cx, uy = it.cy, ucx = std::clamp(ux / 8, 0, mw4 - 1), ucy = std::clamp(uy / 8, 0, mh4 - 1);
+        const int R = (std::clamp(it.sight, 0, 11) + 1) * 32 + 16, rc = R / 8 + 1;
+        auto mark = [&](int x, int y) {
+            x -= cx0, y -= cy0;
+            if (x >= 0 && y >= 0 && x < cbw && y < cbh) vis[size_t(y) * size_t(cbw) + size_t(x)] = 1;
+        };
+        auto inside = [&](int x, int y) {
+            const int dx = x * 8 + 4 - ux, dy = y * 8 + 4 - uy;
+            return dx * dx + dy * dy <= R * R;
+        };
+        const int tx = ux / 32, ty = uy / 32;
+        for (int y = (ty - 1) * 4; y < (ty + 2) * 4; ++y)
+            for (int x = (tx - 1) * 4; x < (tx + 2) * 4; ++x) mark(x, y);
+        if (it.air) {
+            for (int y = ucy - rc; y <= ucy + rc; ++y)
+                for (int x = ucx - rc; x <= ucx + rc; ++x)
+                    if (inside(x, y)) mark(x, y);
+            return;
+        }
+        const int eye = mini[size_t(ucy) * size_t(mw4) + size_t(ucx)] & 3;
+        auto ray = [&](int px, int py) {  // (Bresenham's line from the unit's minitile to (px, py))
+            int x = ucx, y = ucy;
+            const int dx = std::abs(px - x), dy = -std::abs(py - y), sx = x < px ? 1 : -1, sy = y < py ? 1 : -1;
+            int err = dx + dy;
+            for (bool first = true;; first = false) {
+                if (x < 0 || y < 0 || x >= mw4 || y >= mh4 || !inside(x, y)) return;
+                const uint8_t v = mini[size_t(y) * size_t(mw4) + size_t(x)];
+                if (!first && ((v & 4) || (v & 3) > eye)) return;
+                mark(x, y);
+                if (x == px && y == py) return;
+                const int e2 = 2 * err;
+                if (e2 >= dy) err += dy, x += sx;
+                if (e2 <= dx) err += dx, y += sy;
+            }
+        };
+        for (int k = -rc; k <= rc; ++k) ray(ucx + k, ucy - rc), ray(ucx + k, ucy + rc), ray(ucx - rc, ucy + k), ray(ucx + rc, ucy + k);
+    };
     for (const Item& it : items) {
         const RECT box{LONG(it.l), LONG(it.t), LONG(it.r), LONG(it.b)};
-        // Sight: the tiles that the unit sees there, by the game's rules (fogUnitSight: a ground unit does not see past
-        // higher ground or ground that blocks vision), as the fog of war overlay shows them.
-        if (it.sight >= 0) {
-            if (seen.empty()) seen.assign(size_t(bw) * size_t(bh), 0);
-            // (the tiles' sight heights once for each version of the map: a drag makes the sight again each frame)
-            static std::vector<uint8_t> heights;
-            static const Editor* heightsFor = nullptr;
-            static uint64_t heightsRev = 0;
-            if (heightsFor != &ed || heightsRev != ed.revision() || heights.size() != size_t(mw) * size_t(mh)) {
-                heightsFor = &ed, heightsRev = ed.revision();
-                heights.assign(size_t(mw) * size_t(mh), 0);
-                for (int ty = 0; ty < mh; ++ty)
-                    for (int tx = 0; tx < mw; ++tx) heights[size_t(ty) * size_t(mw) + size_t(tx)] = uint8_t(fogTileSightHeight(ed, tx, ty));
-            }
-            fogUnitSight(ed, it.cx, it.cy, it.air, it.sight, &heights, [&](int x, int y) {
-                if (x >= bx0 && y >= by0 && x < bx1 && y < by1) seen[size_t(y - by0) * size_t(bw) + size_t(x - bx0)] = 1;
-            });
+        // Sight: the cells that the unit sees there (seeCells).
+        if (it.sight >= 0 && cbw > 0 && cbh > 0) {
+            if (vis.empty()) vis.assign(size_t(cbw) * size_t(cbh), 0), makeMini();
+            seeCells(it);
         }
         shape(box, it.acq, 0xF0B446D0u, 1, false);
         shape(box, it.g, 0xEB5A50F0u, 2, false);
@@ -1762,30 +1811,63 @@ void rangesScene(render::Scene& s, float dx, float dy) {
             }
     };
     area(psi, 0xA070FF1Cu, 0xB080FFC0u);
-    // Sight: the map as the selected units reveal it in the game. What they do not see is dark (the fog overlay's
-    // unexplored color), with the fog's soft edges (whole tiles when the map is zoomed out: the edges do not show);
-    // under the other ranges' lines.
-    if (!seen.empty()) {
-        std::vector<uint8_t> classes(size_t(mw) * size_t(mh), 2);
-        for (int y = by0; y < by1; ++y)
-            for (int x = bx0; x < bx1; ++x)
-                if (seen[size_t(y - by0) * size_t(bw) + size_t(x - bx0)]) classes[size_t(y) * size_t(mw) + size_t(x)] = 0;
-        const int x0 = std::max(0, bx0 - 2), y0 = std::max(0, by0 - 2), x1 = std::min(mw, bx1 + 2), y1 = std::min(mh, by1 + 2);
+    // Sight: what the selected units see, the rest of the map dark (the fog overlay's unexplored color), smoothed: each
+    // cell's darkness is blurred over 5 by 5 cells (1 4 6 4 1 weights) and drawn in steps of 16 (whole tiles when the map
+    // is zoomed out: the edges do not show); under the other ranges' lines.
+    if (!vis.empty()) {
         const uint32_t dark = fogDark();
+        const float da = float(dark & 0xFF);
         auto fill = [&](int l, int t, int r, int b) {
             if (l < r && t < b) fogBand.push_back({float(l * 32), float(t * 32), float(r * 32), float(b * 32), dark, true});
         };
-        fill(0, 0, mw, y0), fill(0, y1, mw, mh), fill(0, y0, x0, y1), fill(x1, y0, mw, y1);  // (all dark round the box)
-        if (app.zoom * 8 >= 4) fogSoftCells(classes, mw, mh, x0, y0, x1, y1, fogCells, &fogRows), fogCy0 = y0 * 4;
-        else
-            for (int y = y0; y < y1; ++y)
-                for (int x = x0; x < x1;) {
+        fill(0, 0, mw, ey0), fill(0, ey1, mw, mh), fill(0, ey0, ex0, ey1), fill(ex1, ey0, mw, ey1);  // (all dark round the box)
+        if (app.zoom * 8 >= 4) {
+            static const float kWeights[5] = {1, 4, 6, 4, 1};
+            std::vector<float> a(vis.size()), b(vis.size());
+            for (size_t i = 0; i < vis.size(); ++i) a[i] = vis[i] ? 0.0f : da;
+            for (int y = 0; y < cbh; ++y)
+                for (int x = 0; x < cbw; ++x) {
+                    float sum = 0;
+                    for (int k = -2; k <= 2; ++k) sum += kWeights[k + 2] * (x + k < 0 || x + k >= cbw ? da : a[size_t(y) * size_t(cbw) + size_t(x + k)]);
+                    b[size_t(y) * size_t(cbw) + size_t(x)] = sum / 16;
+                }
+            for (int y = 0; y < cbh; ++y)
+                for (int x = 0; x < cbw; ++x) {
+                    float sum = 0;
+                    for (int k = -2; k <= 2; ++k) sum += kWeights[k + 2] * (y + k < 0 || y + k >= cbh ? da : b[size_t(y + k) * size_t(cbw) + size_t(x)]);
+                    a[size_t(y) * size_t(cbw) + size_t(x)] = sum / 16;
+                }
+            fogCy0 = cy0;
+            for (int y = 0; y < cbh; ++y) {
+                fogRows.push_back(fogCells.size());
+                const float* row = &a[size_t(y) * size_t(cbw)];
+                auto q = [&](int x) { return std::clamp(int(std::lround(row[x] / 16)) * 16, 0, 255); };
+                for (int x = 0; x < cbw;) {
+                    const int alpha = q(x);
                     int e = x + 1;
-                    const uint8_t c = classes[size_t(y) * size_t(mw) + size_t(x)];
-                    while (e < x1 && classes[size_t(y) * size_t(mw) + size_t(e)] == c) ++e;
-                    if (c) fill(x, y, e, y + 1);
+                    while (e < cbw && q(e) == alpha) ++e;
+                    if (alpha)
+                        fogCells.push_back({float((cx0 + x) * 8), float((cy0 + y) * 8), float((cx0 + e) * 8), float((cy0 + y) * 8 + 8),
+                                            (dark & 0xFFFFFF00u) | uint32_t(alpha), true});
                     x = e;
                 }
+            }
+            fogRows.push_back(fogCells.size());
+        } else {
+            auto tileSeen = [&](int tx, int ty) {
+                for (int k = 0; k < 16; ++k)
+                    if (vis[size_t((ty - ey0) * 4 + k / 4) * size_t(cbw) + size_t((tx - ex0) * 4 + k % 4)]) return true;
+                return false;
+            };
+            for (int y = ey0; y < ey1; ++y)
+                for (int x = ex0; x < ex1;) {
+                    const bool c = tileSeen(x, y);
+                    int e = x + 1;
+                    while (e < ex1 && tileSeen(e, y) == c) ++e;
+                    if (!c) fill(x, y, e, y + 1);
+                    x = e;
+                }
+        }
     }
     drawFog();  // (under the other ranges' lines)
     s.rects.insert(s.rects.end(), out.begin(), out.end());
