@@ -1032,6 +1032,7 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
     if (id) o << ", \"id\": \"" << id << "\"";
     o << ", \"name\": " << quote(n.name);
     if (!n.enabled) o << ", \"enabled\": false";
+    if (n.once) o << ", \"once\": true";
     if (!n.comment.empty()) o << ", \"comment\": " << quote(n.comment);
     if (n.kind == TriggerNode::Kind::Variable) {
         o << ", \"type\": \"" << varKindName(n.variable.kind) << "\", \"size\": " << n.variable.size;
@@ -1227,6 +1228,7 @@ TriggerNode readNode(const Json& j) {
                              : TriggerNode::Kind::Trigger;
     n.name = j.str("name");
     n.enabled = j.boolean("enabled", true);
+    n.once = n.kind == TriggerNode::Kind::Trigger && j.boolean("once", false);
     n.comment = j.str("comment");
     if (n.kind == TriggerNode::Kind::Variable) {
         n.variable.kind = varKindOf(j.str("type", "number"));
@@ -1241,7 +1243,7 @@ TriggerNode readNode(const Json& j) {
     n.actions = readCalls(j.get("actions"));
     if (const Json* c = j.get("children"))
         for (const Json& child : c->items) n.children.push_back(readNode(child));
-    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "comment", "type", "size", "sizeFrom", "initial", "holds", "values", "conditions", "actions", "children"});
+    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "type", "size", "sizeFrom", "initial", "holds", "values", "conditions", "actions", "children"});
     return n;
 }
 
@@ -1569,7 +1571,7 @@ struct Gen {
     int playerLoops = 0;  // For each player depth
     int loops = 0;        // any loop's depth (Leave the loop)
     int sequenceDepth = 0;  // inside a Sequence (its Pauses belong to it)
-    bool atMapStart = false;  // the trigger is in On map start (it runs one time: a timer there never goes on)
+    bool atMapStart = false;  // the trigger runs one time: in On map start or with Run once (a timer there never goes on)
     int localDepth = 0;   // inside Run local block, or an action only this computer sees (text, sound)
     std::set<uint32_t> pickedUnits;
     // The chat blocks: how a line is compared (0 the whole line, 1 its start, 2 its end, 3 anywhere, 4 any line) with a
@@ -2544,7 +2546,7 @@ struct Gen {
             // each frame).
             if (atMapStart || sequenceDepth)
                 issue(TriggerIssue::Level::Warning, &c, -1,
-                      d->title + " moves one step each time its trigger runs: in On map start or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle");
+                      d->title + " moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle without Run once");
             helpers.insert("camera");
             const std::string tm = "tm" + std::to_string(++timers), frames = "(" + arg(c, *d, "s") + ") * 24", where = arg(c, *d, "where");
             globals += "var " + tm + " = 0;\nvar " + tm + "end = 0;\nvar " + tm + "k = 0;\n";
@@ -3020,7 +3022,7 @@ struct Gen {
         }
         if ((id == "act.sequence" || id == "act.after" || id == "act.every") && atMapStart)
             issue(TriggerIssue::Level::Warning, &c, -1,
-                  d->title + " goes on only while its trigger runs again: in On map start it runs one time. Put it in a trigger in On every trigger cycle");
+                  d->title + " goes on only while its trigger runs again: in On map start or with Run once it runs one time. Put it in a trigger in On every trigger cycle without Run once");
         if (id == "act.sequence") {
             // Steps: the actions between Pauses. Step k runs when the time since the start reaches the Pauses before
             // it; several steps that are due run in the same cycle. tm: the start (game tick + 1; 0: not started).
@@ -3768,7 +3770,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             if (!n.enabled) return;
             g.trigger = &n;
             g.counters = g.unitLoops = g.playerLoops = 0;
-            g.atMapStart = cat == 1;
+            g.atMapStart = cat == 1 || n.once;
             const std::string fn = g.fnOf[&n];
             std::string cond = g.conditions(n.conditions, "&&");
             const std::string acts = g.actions(n.actions);
@@ -3780,7 +3782,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             }
             functions += "function " + fn + "() {\n";
             if (cond.empty()) cond = "Never()";
-            if (stripMarks(cond) == "Always()") functions += indentLines(acts, "    ");
+            const bool always = stripMarks(cond) == "Always()";
+            if (n.once && cat != 1)  // Run once (TRG-181): the first time the conditions are true; On map start runs once anyway
+                functions += (always ? std::string("    once {\n") : "    once (" + cond + ") {\n") + indentLines(acts, "        ") + "    }\n";
+            else if (always) functions += indentLines(acts, "    ");
             else functions += "    if (" + cond + ") {\n" + indentLines(acts, "        ") + "    }\n";
             functions += "}\n\n";
             if (cat > 0) calls[cat] += "    " + g.nodeMark(n) + fn + "();\n";  // Definitions' triggers run only from Run a trigger

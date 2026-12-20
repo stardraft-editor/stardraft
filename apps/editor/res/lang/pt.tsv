@@ -4631,3 +4631,6 @@ Read 	Lido:
 OK or Apply sets the triggers.	OK ou Aplicar define os gatilhos.
 Line 	Linha 
 No change	Nenhuma alteração
+Run once	Executar uma vez
+The actions run one time in the game: the first time the conditions are true	As ações executam uma vez no jogo: na primeira vez que as condições são verdadeiras
+The actions run each time the conditions are true	As ações executam cada vez que as condições são verdadeiras

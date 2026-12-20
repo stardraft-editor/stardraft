@@ -606,6 +606,42 @@ int main(int argc, char** argv) {
                       unitPropsCode("resource=100000") == "UnitProperty(resource=100000)",
                   "unit properties: their text (defaults: none), and a value in the UnitProperty(...) form is read");
         }
+        {  // Run once (TRG-181): once (conditions) in place of the if; Always: once { }; On map start: as before
+            TriggerSet ts;
+            TriggerNode t = TriggerSet::newTrigger("first gold");
+            t.once = true;
+            t.conditions = {block("cond.accumulate", {"P1", "AtLeast", "100", "Ore"})};
+            t.actions = {block("act.display", {"Hi", "P1"})};
+            TriggerNode a = TriggerSet::newTrigger("always once");
+            a.once = true;
+            a.actions = {block("act.display", {"Go", "P1"}), TriggerCall::make(*TriggerDef::find("act.camerashake"))};
+            TriggerNode s = TriggerSet::newTrigger("start once");
+            s.once = true;
+            s.conditions = {block("cond.accumulate", {"P1", "AtLeast", "5", "Ore"})};
+            s.actions = {block("act.display", {"Start", "P1"})};
+            ts.roots[2].children = {t, a};
+            ts.roots[1].children.push_back(s);
+            std::vector<TriggerIssue> is;
+            const std::string code = ts.generate({}, is);
+            auto fn = [&](const char* name) {  // the function's code, up to the next function
+                const size_t a = code.find(std::string("function ") + name + "()");
+                return a == std::string::npos ? std::string() : code.substr(a, code.find("\nfunction ", a + 1) - a);
+            };
+            const std::string f = fn("t_first_gold"), g = fn("t_always_once"), h = fn("t_start_once");
+            check(f.find("once (Accumulate(P1, AtLeast, 100, Ore)) {") != std::string::npos && f.find("if (") == std::string::npos &&
+                      g.find("once {") != std::string::npos && g.find("once {") < g.find("DisplayText(\"Go\")") &&
+                      h.find("if (Accumulate(") != std::string::npos && h.find("once (") == std::string::npos && h.find("once {") == std::string::npos,
+                  "Run once: once (conditions) for a cycle trigger, once { } with Always, no once in On map start");
+            check(std::any_of(is.begin(), is.end(), [](const TriggerIssue& i) { return i.call && i.message.find("with Run once") != std::string::npos; }),
+                  "Run once: a block that needs its trigger to run again warns (as in On map start)");
+            const std::string saved = ts.text();
+            TriggerSet back;
+            std::string err;
+            check(saved.find("\"once\": true") != std::string::npos && ts.save(dir / "once.json", err) && back.load(dir / "once.json", err) &&
+                      back.roots[2].children.size() == 2 && back.roots[2].children[0].once && back.roots[2].children[1].once &&
+                      back.roots[1].children.size() == 1 && back.roots[1].children[0].once,
+                  "Run once: saved as \"once\": true and read back");
+        }
         {
             TriggerSet ts;
             TriggerNode t = TriggerSet::newTrigger("to player 3");

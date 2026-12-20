@@ -601,6 +601,14 @@ void trigEditComment() {
     trigChanged();
 }
 
+// Run once (TRG-181): the trigger's check box.
+void trigToggleOnce() {
+    TriggerNode* n = trigSelected();
+    if (!n) return;
+    n->once = !n->once;
+    trigChanged();
+}
+
 // The variable form's fields.
 void trigEditVariableField(TrigVarHit h) {
     TriggerNode* v = trigSelectedNode();

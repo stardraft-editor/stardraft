@@ -4630,3 +4630,6 @@ Read 	Lu :
 OK or Apply sets the triggers.	OK ou Appliquer définit les déclencheurs.
 Line 	Ligne 
 No change	Aucun changement
+Run once	Exécuter une fois
+The actions run one time in the game: the first time the conditions are true	Les actions s'exécutent une fois dans la partie : la première fois que les conditions sont vraies
+The actions run each time the conditions are true	Les actions s'exécutent chaque fois que les conditions sont vraies

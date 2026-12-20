@@ -4656,6 +4656,9 @@ constexpr UiText kRows[] = {
     {L"OK or Apply sets the triggers.", L"\uD655\uC778 \uB610\uB294 \uC801\uC6A9\uC73C\uB85C \uD2B8\uB9AC\uAC70\uB97C \uC124\uC815\uD569\uB2C8\uB2E4."},
     {L"Line ", L"\uC904 "},
     {L"No change", L"\uBCC0\uACBD \uC5C6\uC74C"},
+    {L"Run once", L"\uD55C \uBC88\uB9CC \uC2E4\uD589"},
+    {L"The actions run one time in the game: the first time the conditions are true", L"\uC561\uC158\uC740 \uAC8C\uC784\uC5D0\uC11C \uD55C \uBC88\uB9CC \uC2E4\uD589\uB429\uB2C8\uB2E4: \uC870\uAC74\uC774 \uCC98\uC74C \uCC38\uC774 \uB420 \uB54C"},
+    {L"The actions run each time the conditions are true", L"\uC870\uAC74\uC774 \uCC38\uC77C \uB54C\uB9C8\uB2E4 \uC561\uC158\uC774 \uC2E4\uD589\uB429\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

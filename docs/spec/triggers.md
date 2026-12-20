@@ -183,6 +183,11 @@ Users:
 - TRG-68: Disabled triggers, folders, and blocks are not emitted. A trigger with no conditions is not called by an
   `if` and gets a warning.
 - TRG-69: Conditions join with `&&`. A trigger whose only condition is Always has no `if`.
+- TRG-181: A trigger in Definitions or On every trigger cycle has a Run once check box under its comment (`TriggerNode::once`,
+  `"once": true` in the file). Its code is `once (conditions) { ... }` in place of the `if` (`once { ... }` for Always):
+  the actions run one time in the game, the first time the conditions are true, for all players together. On map start
+  has no check box: its triggers run once anyway (a trigger moved there keeps the setting, and it shows again when the
+  trigger moves out). The blocks that need their trigger to run again warn with Run once as in On map start (TRG-86).
 - TRG-70: Each block's code has its title as a trailing comment. The code keeps a map from line to trigger and block
   (`TriggerCodeLine`). Build keeps it, and when euddraft reports an error in a line of `triggers.eps`, the Triggers
   workspace selects that block. The marks that make the map are taken out of the returned code.

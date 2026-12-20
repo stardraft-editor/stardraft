@@ -4631,3 +4631,6 @@ Read 	Leído:
 OK or Apply sets the triggers.	Aceptar o Aplicar establece los disparadores.
 Line 	Línea 
 No change	Sin cambios
+Run once	Ejecutar una vez
+The actions run one time in the game: the first time the conditions are true	Las acciones se ejecutan una vez en la partida: la primera vez que las condiciones son verdaderas
+The actions run each time the conditions are true	Las acciones se ejecutan cada vez que las condiciones son verdaderas

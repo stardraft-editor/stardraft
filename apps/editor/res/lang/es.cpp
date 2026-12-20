@@ -4628,6 +4628,9 @@ constexpr UiText kRows[] = {
     {L"OK or Apply sets the triggers.", L"Aceptar o Aplicar establece los disparadores."},
     {L"Line ", L"L\u00EDnea "},
     {L"No change", L"Sin cambios"},
+    {L"Run once", L"Ejecutar una vez"},
+    {L"The actions run one time in the game: the first time the conditions are true", L"Las acciones se ejecutan una vez en la partida: la primera vez que las condiciones son verdaderas"},
+    {L"The actions run each time the conditions are true", L"Las acciones se ejecutan cada vez que las condiciones son verdaderas"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

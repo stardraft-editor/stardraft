@@ -215,6 +215,7 @@ struct TriggerNode {
     std::vector<TriggerCall> conditions, actions;  // triggers
     TriggerVariable variable;                      // variables
     bool enabled = true;
+    bool once = false;  // a trigger: its actions run one time in the game (epScript's once), not each time its conditions are true
     std::string comment;
     std::string extra;  // fields this StarDraft does not know, kept as JSON text
 };

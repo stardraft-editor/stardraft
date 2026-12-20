@@ -4631,3 +4631,6 @@ Read 	已读取：
 OK or Apply sets the triggers.	“确定”或“应用”会设置触发器。
 Line 	第 
 No change	无更改
+Run once	只运行一次
+The actions run one time in the game: the first time the conditions are true	动作在游戏中只运行一次：条件第一次为真时
+The actions run each time the conditions are true	每次条件为真时都会运行动作

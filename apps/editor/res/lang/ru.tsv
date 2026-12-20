@@ -4631,3 +4631,6 @@ Read 	Прочитан:
 OK or Apply sets the triggers.	OK или «Применить» задаёт триггеры.
 Line 	Строка 
 No change	Без изменений
+Run once	Выполнить один раз
+The actions run one time in the game: the first time the conditions are true	Действия выполняются один раз за игру: когда условия впервые истинны
+The actions run each time the conditions are true	Действия выполняются каждый раз, когда условия истинны

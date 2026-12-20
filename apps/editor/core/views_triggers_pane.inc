@@ -32,6 +32,7 @@ TriggerNode* trigSelected() {
 
 void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
+void trigToggleOnce();   // the trigger's Run once (core/triggers_values.inc)
 void shellShowHelp(const std::string& topic);  // the help window at a topic ("trigger-checks#desync")
 
 // The part of the help page Trigger checks (website/help/trigger-checks.html, roadmap R38) that tells about a problem, from
@@ -201,6 +202,7 @@ struct TrigPaneState {
     RECT heading[2]{};
     RECT title{};  // the trigger's or variable's name at the top (click to rename)
     RECT comment{};  // the trigger's comment under its name (click to edit; roadmap R62)
+    RECT once{};     // the trigger's Run once check box (TRG-181)
     std::vector<std::pair<RECT, std::string>> issueHelp;  // a block's problem mark and its help topic (click: the help)
     std::vector<std::pair<RECT, int>> addButtons;  // a category or folder: New trigger (0), template (1), folder (2), variable (3)
     RECT codeToggle{};  // </>: the code pane
@@ -741,7 +743,7 @@ public:
         if (gTP.dragging) return draw::Cursor::SizeAll;
         auto on = [&](const auto& hits) { return std::any_of(hits.begin(), hits.end(), [&](const auto& h) { return PtInRect(&h.r, pt) != 0; }); };
         if (on(gTP.params) || on(gTP.folds) || on(gTP.adds) || on(gTP.varHits) || on(gTP.rowButtons)) return draw::Cursor::Hand;
-        if (PtInRect(&gTP.title, pt) || PtInRect(&gTP.comment, pt) || PtInRect(&gTP.codeToggle, pt)) return draw::Cursor::Hand;
+        if (PtInRect(&gTP.title, pt) || PtInRect(&gTP.comment, pt) || PtInRect(&gTP.once, pt) || PtInRect(&gTP.codeToggle, pt)) return draw::Cursor::Hand;
         for (const auto& [r, topic] : gTP.issueHelp)
             if (PtInRect(&r, pt)) return draw::Cursor::Hand;
         for (const auto& b : gTP.addButtons)
@@ -822,6 +824,7 @@ private:
             if (PtInRect(&r, pt)) return shellShowHelp(topic);
         if (PtInRect(&gTP.title, pt)) return host_.editTitle();
         if (PtInRect(&gTP.comment, pt)) return trigEditComment();
+        if (PtInRect(&gTP.once, pt)) return trigToggleOnce();
         for (const auto& h : gTP.varHits)
             if (PtInRect(&h.r, pt)) return host_.editVariable(h);
         TriggerNode* t = trigSelected();
@@ -1302,6 +1305,20 @@ private:
         y += scale(32);
     }
 
+    // Run once (TRG-181): a check box under the comment. Not in On map start: those triggers run once anyway.
+    void drawOnce(draw::Canvas& c, const TriggerNode& t, int x0, int& y) {
+        if (!gTE.sel.empty() && gTE.sel[0] == 1) return;
+        const std::wstring label = tr(L"Run once");
+        const RECT r{x0, y, x0 + scale(24) + c.measure(label), y + scale(24)};
+        const bool over = hot(r);
+        kitpaint::drawCheckMark(c, {x0, y + scale(4), x0 + scale(16), y + scale(20)}, t.once, over, true);
+        text(c, {x0 + scale(24), y, r.right, r.bottom}, label, kText, draw::kMiddle);
+        gTP.once = r;
+        gTP.tips.push_back({r, t.once ? tr(L"The actions run one time in the game: the first time the conditions are true")
+                                      : tr(L"The actions run each time the conditions are true"), kBorderHot});
+        y += scale(32);
+    }
+
     // The variable form: kind, size, starting value, description.
     void drawVariable(draw::Canvas& c, TriggerNode& v, int x0, int w, int& y) {
         auto row = [&](const std::wstring& label, const std::wstring& value, int field, bool link) {
@@ -1380,7 +1397,7 @@ private:
         host_.layoutCheck();
         const RECT rc{0, 0, width(), height()};
         gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.rowButtons.clear(), gTP.tips.clear();
-        gTP.title = {}, gTP.comment = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
+        gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
         if (gTE.project) {  // </> at the top right: the code pane
             gTP.codeToggle = {rc.right - scale(44), scale(10), rc.right - scale(14), scale(40)};
@@ -1422,6 +1439,7 @@ private:
         } else {
             drawTitle(c, widen(t->name), x0, w, y);
             drawComment(c, *t, x0, w, y);
+            drawOnce(c, *t, x0, y);
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {
                 glyph(c, {x0, y, x0 + scale(16), y + scale(20)}, kitpaint::Ico(UiIcon::Warning), kTrigAmber, 16);
