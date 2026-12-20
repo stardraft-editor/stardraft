@@ -1305,18 +1305,20 @@ private:
         y += scale(32);
     }
 
-    // Run once (TRG-181): a check box under the comment. Not in On map start: those triggers run once anyway.
-    void drawOnce(draw::Canvas& c, const TriggerNode& t, int x0, int& y) {
+    // Run once (TRG-181): a check box at the right of the trigger's name, ending at `right`. Not in On map start: those
+    // triggers run once anyway.
+    void drawOnce(draw::Canvas& c, const TriggerNode& t, int right, int y) {
         if (!gTE.sel.empty() && gTE.sel[0] == 1) return;
         const std::wstring label = tr(L"Run once");
-        const RECT r{x0, y, x0 + scale(24) + c.measure(label), y + scale(24)};
+        const int x0 = right - scale(24) - c.measure(label);
+        y += scale(5);
+        const RECT r{x0, y, right, y + scale(24)};
         const bool over = hot(r);
         kitpaint::drawCheckMark(c, {x0, y + scale(4), x0 + scale(16), y + scale(20)}, t.once, over, true);
         text(c, {x0 + scale(24), y, r.right, r.bottom}, label, kText, draw::kMiddle);
         gTP.once = r;
         gTP.tips.push_back({r, t.once ? tr(L"The actions run one time in the game: the first time the conditions are true")
                                       : tr(L"The actions run each time the conditions are true"), kBorderHot});
-        y += scale(32);
     }
 
     // The variable form: kind, size, starting value, description.
@@ -1437,9 +1439,9 @@ private:
         } else if (!t) {
             text(c, {x0, scale(40), rc.right - x0, rc.bottom}, gTE.project ? L"" : L"Triggers belong to an EUD project", kDim, draw::kWrap);
         } else {
-            drawTitle(c, widen(t->name), x0, w, y);
+            drawOnce(c, *t, x0 + w - scale(40), y);  // (on the title's line, at its right, left of </>)
+            drawTitle(c, widen(t->name), x0, w - scale(160), y);
             drawComment(c, *t, x0, w, y);
-            drawOnce(c, *t, x0, y);
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {
                 glyph(c, {x0, y, x0 + scale(16), y + scale(20)}, kitpaint::Ico(UiIcon::Warning), kTrigAmber, 16);

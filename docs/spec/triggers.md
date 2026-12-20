@@ -183,7 +183,7 @@ Users:
 - TRG-68: Disabled triggers, folders, and blocks are not emitted. A trigger with no conditions is not called by an
   `if` and gets a warning.
 - TRG-69: Conditions join with `&&`. A trigger whose only condition is Always has no `if`.
-- TRG-181: A trigger in Definitions or On every trigger cycle has a Run once check box under its comment (`TriggerNode::once`,
+- TRG-181: A trigger in Definitions or On every trigger cycle has a Run once check box at the right of its name, off for a new trigger (`TriggerNode::once`,
   `"once": true` in the file). Its code is `once (conditions) { ... }` in place of the `if` (`once { ... }` for Always):
   the actions run one time in the game, the first time the conditions are true, for all players together. On map start
   has no check box: its triggers run once anyway (a trigger moved there keeps the setting, and it shows again when the
