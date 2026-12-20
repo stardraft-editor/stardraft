@@ -100,9 +100,10 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctKindChoices(CtPageHost& 
             out.emplace_back(s, name.empty() ? L"Switch " + std::to_wstring(s + 1) : widen(name) + L" (" + std::to_wstring(s + 1) + L")");
         }
         break;
-    case ClassicKind::Sound:
+    case ClassicKind::Sound:  // the map's WAV list, then the sound files in the map that it does not name (TRG-182)
         out.emplace_back(0, L"No sound");
         for (uint32_t id : ed.soundStrings()) out.emplace_back(id, widen(m.strings.get(id)));
+        for (const CtSoundChoice& f : ctSoundFileChoices(ed, m.strings)) out.emplace_back(f.value, widen(f.path));
         break;
     case ClassicKind::AiScript:
         for (const ClassicAiScript& s : m.ai) out.emplace_back(s.id, widen(s.name) + L" (" + widen(classicFourCC(s.id)) + L")");
@@ -160,7 +161,7 @@ inline std::wstring ctEditorValueText(CtPageHost& h, const ClassicParam& p, uint
             if (ch < 32) ch = L' ';
         return s.empty() ? L"None" : s;
     }
-    if (ctPickerIsList(p.kind)) return ctChipTextOf(p, v, n, ctIsChoiceOf(h.editor(), m.ai, p.kind, v));
+    if (ctPickerIsList(p.kind)) return ctChipTextOf(p, v, n, ctIsChoiceOf(h.editor(), m.ai, p.kind, v, p.kind == ClassicKind::Sound && v ? m.strings.get(v) : std::string()));
     return widen(classicValueText(p.kind, v, n));
 }
 
@@ -214,6 +215,12 @@ inline void ctSetValue(CtPageHost& h, int i, uint32_t v) {
             return;
         }
         a->var[size_t(slot)] = 0;
+    }
+    if (p.kind == ClassicKind::Sound && v >= kCtSoundFile && v < kCtVariable) {  // a sound file that no string names: a new one
+        const std::vector<CtSoundChoice> files = ctSoundFileChoices(h.editor(), m.strings);
+        const auto f = std::find_if(files.begin(), files.end(), [&](const CtSoundChoice& x) { return x.value == v; });
+        if (f == files.end()) return;
+        m.ownStrings.insert(v = m.strings.add(f->path));  // (Apply takes it out again when no action uses it)
     }
     if (c) setClassicValue(*c, p.field, v);
     else {
@@ -965,7 +972,8 @@ public:
     bool collapsed(int i) const override { return h_.model().collapsed.count(i) != 0; }
     ClassicNames names() const override { return h_.names(); }
     std::wstring chipText(const ClassicParam& p, uint32_t v) override {
-        return ctChipTextOf(p, v, h_.names(), !ctPickerIsList(p.kind) || ctIsChoiceOf(h_.editor(), h_.model().ai, p.kind, v));
+        return ctChipTextOf(p, v, h_.names(), !ctPickerIsList(p.kind) ||
+                                                  ctIsChoiceOf(h_.editor(), h_.model().ai, p.kind, v, p.kind == ClassicKind::Sound && v ? h_.model().strings.get(v) : std::string()));
     }
     std::wstring chipTip(const ClassicParam& p) override { return ctKindLabel(p.kind, p.name); }
     void clickTrigger(int i) override { ctModelClickTrigger(h_.model(), h_, i); }

@@ -77,6 +77,8 @@ Users:
   list is full.
 - TRG-24: A change on the page is put into the map with Apply as one undo step (`Editor::setClassicTriggers`). Values
   that the page does not know stay as they are.
+- TRG-182: The sound list of Play WAV and Transmission has the map's WAV list, then the sound files in the map that
+  it does not name (an imported sound need not be in the WAV list). A file is listed under the string that has its path (any case); picking a file that no string names makes one, and Apply takes it out again when no action uses it.
 - TRG-25: Apply is refused, and the map does not change, when a Cosmonarchy trigger needs more than 64 actions or when
   a long trigger needs a switch and every switch is used.
 - TRG-26: A batch is a block row in the action list: "For each <variable> in <values>", with the rows after it as

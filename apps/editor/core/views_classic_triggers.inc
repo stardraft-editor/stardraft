@@ -5,6 +5,9 @@
 
 // A picker's value that is a block's variable: kCtVariable plus the block's depth (a field that holds it, not a value).
 constexpr uint32_t kCtVariable = 0xFFFF0000u;
+// A sound file of the map that no string names yet, as a picker's value: kCtSoundFile + its place among those
+// (ctSoundFileChoices).
+constexpr uint32_t kCtSoundFile = 0xFFFE0000u;
 
 // One part of a sentence: a run of words, a value chip (`param`: the index of the parameter it shows), or the EUD tag.
 enum class CtPart { Word, Chip, Eud };
@@ -648,7 +651,8 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
     for (uint32_t id : m.ownStrings) {
         bool used = false;
         for (const ClassicTrigger& t : m.trig.triggers) {
-            for (int i = 0; i < t.actionCount() && !used; ++i) used = t.actions[size_t(i)].text == id || (t.actions[size_t(i)].crig && t.actions[size_t(i)].crig->text == id);
+            for (int i = 0; i < t.actionCount() && !used; ++i)
+                used = t.actions[size_t(i)].text == id || t.actions[size_t(i)].wav == id || (t.actions[size_t(i)].crig && t.actions[size_t(i)].crig->text == id);
             for (int i = 0; i < t.conditionCount() && !used; ++i) used = t.conditions[size_t(i)].crig && t.conditions[size_t(i)].crig->text == id;
         }
         if (!used) m.strings.set(id, "");
@@ -683,7 +687,36 @@ inline bool ctPickerIsList(ClassicKind k) {
     }
 }
 
-inline bool ctIsChoiceOf(Editor& ed, const std::vector<ClassicAiScript>& ai, ClassicKind k, uint32_t v) {
+// The sound files in the map that the WAV list does not name (TRG-182), in the map's order: each with the id of a string
+// of `strings` that has its path (the names of a map have no case), else kCtSoundFile + k (k counts those).
+struct CtSoundChoice {
+    uint32_t value;
+    std::string path;
+};
+inline std::vector<CtSoundChoice> ctSoundFileChoices(Editor& ed, const StringTable& strings) {
+    auto lower = [](std::string s) {
+        for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        return s;
+    };
+    std::set<std::string> seen;
+    for (uint32_t id : ed.soundStrings()) seen.insert(lower(strings.get(id)));
+    std::map<std::string, uint32_t> named;  // a sound path's string (the first)
+    for (uint32_t id = 1; id <= strings.size(); ++id)
+        if (const std::string& t = strings.get(id); isSoundName(t)) named.emplace(lower(t), id);
+    std::vector<CtSoundChoice> out;
+    uint32_t k = 0;
+    for (const ArchiveFile& f : ed.archiveFiles()) {
+        if (!isSoundName(f.name)) continue;
+        const std::string l = lower(f.name);
+        if (!seen.insert(l).second) continue;
+        const auto it = named.find(l);
+        out.push_back({it != named.end() ? it->second : kCtSoundFile + k++, f.name});
+    }
+    return out;
+}
+
+// `text`: the value's string (a sound: a string that names a sound file of the map is a choice too).
+inline bool ctIsChoiceOf(Editor& ed, const std::vector<ClassicAiScript>& ai, ClassicKind k, uint32_t v, const std::string& text = {}) {
     switch (k) {
     case ClassicKind::Unit: return v <= 232 || (modTab() && v < ed.unitTypes().size() && !ed.unitTypes()[uint16_t(v)].name.empty());
     case ClassicKind::Location: {
@@ -694,7 +727,8 @@ inline bool ctIsChoiceOf(Editor& ed, const std::vector<ClassicAiScript>& ai, Cla
     case ClassicKind::Sound: {
         if (v == 0) return true;
         const auto s = ed.soundStrings();
-        return std::find(s.begin(), s.end(), v) != s.end();
+        if (std::find(s.begin(), s.end(), v) != s.end()) return true;
+        return isSoundName(text) && ed.archiveFile(text);  // (a file of the map: its name has no case)
     }
     case ClassicKind::AiScript: return std::any_of(ai.begin(), ai.end(), [&](const ClassicAiScript& s) { return s.id == v; });
     default: {
