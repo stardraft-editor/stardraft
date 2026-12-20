@@ -192,7 +192,7 @@ inline void ctRunClassicText(draw::View& from, int at, bool readOnly, const std:
     view.field().setText(ctTriggersText(ed, names, at, line));
     if (readOnly) view.field().setReadOnly(true);
     const size_t count = ed.classicTriggers().triggers.size();
-    view.setNote(std::to_wstring(count) + (count == 1 ? tr(L" trigger") : tr(L" triggers")) + L". " + tr(L"SCMDraft's text syntax."), false);
+    view.setNote(std::to_wstring(count) + (count == 1 ? tr(L" trigger") : tr(L" triggers")) + L".", false);
     stardraft::kit::Dialog dlg;
     ctClassicTextParts(dlg, view, readOnly);
     dlg.stepped = [&](int r) {

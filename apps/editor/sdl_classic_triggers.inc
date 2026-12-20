@@ -444,7 +444,7 @@ void sdlClassicEditTextAt(int at) {
         int line = 1;
         view->field().setText(ctTriggersText(*gState.ed, names, at, line));
         const size_t count = ed.classicTriggers().triggers.size();
-        view->setNote(std::to_wstring(count) + (count == 1 ? tr(L" trigger") : tr(L" triggers")) + L". " + tr(L"SCMDraft's text syntax."), false);
+        view->setNote(std::to_wstring(count) + (count == 1 ? tr(L" trigger") : tr(L" triggers")) + L".", false);
         gSdlCtClassicText = view.get();
         auto dlg = std::make_unique<stardraft::kit::Dialog>();
         ctClassicTextParts(*dlg, *view, readOnly);

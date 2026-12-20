@@ -4626,7 +4626,6 @@ constexpr UiText kRows[] = {
     {L"Could not write the file: ", L"No se pudo escribir el archivo: "},
     {L"Read ", L"Le\u00EDdo: "},
     {L"OK or Apply sets the triggers.", L"Aceptar o Aplicar establece los disparadores."},
-    {L"SCMDraft's text syntax.", L"Sintaxis de texto de SCMDraft."},
     {L"Line ", L"L\u00EDnea "},
     {L"No change", L"Sin cambios"},
 };

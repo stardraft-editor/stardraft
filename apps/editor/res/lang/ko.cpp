@@ -4654,7 +4654,6 @@ constexpr UiText kRows[] = {
     {L"Could not write the file: ", L"\uD30C\uC77C\uC744 \uC4F8 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4: "},
     {L"Read ", L"\uC77D\uC74C: "},
     {L"OK or Apply sets the triggers.", L"\uD655\uC778 \uB610\uB294 \uC801\uC6A9\uC73C\uB85C \uD2B8\uB9AC\uAC70\uB97C \uC124\uC815\uD569\uB2C8\uB2E4."},
-    {L"SCMDraft's text syntax.", L"SCMDraft \uD14D\uC2A4\uD2B8 \uAD6C\uBB38."},
     {L"Line ", L"\uC904 "},
     {L"No change", L"\uBCC0\uACBD \uC5C6\uC74C"},
 };
