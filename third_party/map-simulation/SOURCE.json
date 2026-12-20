@@ -162,7 +162,7 @@
       "reason": "Simulate gas trips and depleted geysers through native worker movement and cargo returns. Simulate refinery queues, collision-aware exits, and gas return timing."
     },
     "include/mapeditor/simulation/geometry.h": {
-      "sha256": "df2984a5d66fa1e9c84b9ac9b1724368932b39c3e6520eb04412eac4fd74114f",
+      "sha256": "02a4ce5d47d398c05346d1a18c363abd18d47ab6c7945e21eb454fa64b5fd196",
       "reason": "Share the pixel bounds type used by routing and placement."
     },
     "include/mapeditor/simulation/motion.h": {

@@ -16,7 +16,10 @@ struct PixelBox {
   bool contains(Point p) const {
     return p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
   }
-  bool operator==(const PixelBox &) const = default;
+  constexpr bool operator==(const PixelBox &other) const {
+    return left == other.left && top == other.top &&
+           right == other.right && bottom == other.bottom;
+  }
 };
 // Clip a ray from the middle half of a target's bounds toward the shooter.
 // Vertical clipping precedes horizontal clipping; each step retains integer
