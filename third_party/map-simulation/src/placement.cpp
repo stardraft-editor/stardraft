@@ -23,7 +23,8 @@ bool Placement::terrainFits(Point p, const dat::Extents &e) const {
   return true;
 }
 std::optional<Point> Placement::find(const PlacementRequest &request,
-                                     bool terrainDisplaces) const {
+                                     bool terrainDisplaces,
+                                     std::optional<PixelBox> searchBounds) const {
   auto shape = request.bounds;
   auto origin = request.origin;
   if (origin.x < 0 || origin.y < 0 || origin.x >= terrain_.width() * 32 ||
@@ -33,7 +34,8 @@ std::optional<Point> Placement::find(const PlacementRequest &request,
     if (extent < 0 || extent > 65535)
       throw std::out_of_range("Invalid unit collision extent");
   auto inBounds = [&](Point p) {
-    return p.x >= shape.left && p.y >= shape.top &&
+    return (!searchBounds || searchBounds->contains(p)) &&
+           p.x >= shape.left && p.y >= shape.top &&
            p.x + shape.right < terrain_.width() * 32 &&
            p.y + shape.bottom < terrain_.height() * 32 - 32;
   };
@@ -52,7 +54,7 @@ std::optional<Point> Placement::find(const PlacementRequest &request,
     if (!terrainDisplaces)
       return std::nullopt;
   }
-  int source = regions_.regionAt(origin);
+  int source = regions_.regionAt(request.reachableFrom.value_or(origin));
   auto reachable = [&](Point p) {
     if (request.flying)
       return true;
@@ -64,6 +66,12 @@ std::optional<Point> Placement::find(const PlacementRequest &request,
   int left = std::max(0, origin.x - 128), top = std::max(0, origin.y - 128),
       right = std::min(terrain_.width() * 32 - 1, origin.x + 127),
       bottom = std::min(terrain_.height() * 32 - 33, origin.y + 127);
+  if (searchBounds) {
+    left = std::max(0, searchBounds->left);
+    top = std::max(0, searchBounds->top);
+    right = std::min(terrain_.width() * 32 - 1, searchBounds->right);
+    bottom = std::min(terrain_.height() * 32 - 33, searchBounds->bottom);
+  }
   int radiusX =
       initial ? std::max(8, shape.left + initial->bounds.right + 2) : 8;
   int radiusY =

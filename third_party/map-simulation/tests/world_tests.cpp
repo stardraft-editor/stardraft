@@ -2232,18 +2232,70 @@ int main() {
     auto refinery = refineryWorld->createFinished(110, {900, 600}, 0);
     auto scv = refineryWorld->createFinished(7, {600, 600}, 0);
     refineryWorld->setResources(refinery, 8);
+    auto gasQueueWorld = std::make_unique<World>(*refineryWorld);
     refineryWorld->harvest(scv, refinery, HarvestOrder::Gas);
     int inside = 0;
+    std::optional<Point> entry, exit;
     for (int n = 0; n < 800 && refineryWorld->deliveredGas(0) < 8; ++n) {
       refineryWorld->advance();
-      inside += !refineryWorld->get(scv)->visible;
+      auto &worker = *refineryWorld->get(scv);
+      if (!worker.visible) {
+        entry = worker.position;
+        ++inside;
+        if (inside == 36)
+          worker.escapingOverlap = true;
+      } else if (worker.cargo & 1 && !exit) {
+        exit = worker.position;
+        check(!worker.escapingOverlap);
+        auto staggeredOrder = std::make_unique<World>(*refineryWorld);
+        staggeredOrder->get(scv)->orderTimer = 4;
+        staggeredOrder->advance();
+        const auto &returning = *staggeredOrder->get(scv);
+        check(returning.order == 84 && returning.orderState == 1);
+      }
     }
-    check(inside == 37 && refineryWorld->get(refinery)->resources == 0 &&
+    check(entry && exit && !samePoint(*entry, *exit));
+    check(inside == 36 && refineryWorld->get(refinery)->resources == 0 &&
           refineryWorld->deliveredGas(0) == 8);
     for (int n = 0; n < 800 && refineryWorld->deliveredGas(0) < 10; ++n)
       refineryWorld->advance();
     check(refineryWorld->deliveredGas(0) == 10 &&
           refineryWorld->deliveredMinerals(0) == 0);
+    const auto secondScv = gasQueueWorld->createFinished(7, {650, 571}, 0);
+    const auto thirdScv = gasQueueWorld->createFinished(7, {650, 629}, 0);
+    for (const auto worker : {scv, secondScv, thirdScv})
+      gasQueueWorld->harvest(worker, refinery, HarvestOrder::Gas);
+    bool handedOff = false, overlapChecked = false;
+    for (int n = 0; n < 800 && !handedOff; ++n) {
+      const auto &site = *gasQueueWorld->get(refinery);
+      const auto active = site.gatherer;
+      const auto waiting =
+          site.harvestQueue.empty() ? UnitHandle() : site.harvestQueue.front();
+      if (!overlapChecked && waiting.index >= 0) {
+        auto overlap = std::make_unique<World>(*gasQueueWorld);
+        const auto contact = overlap->get(waiting)->position;
+        const auto arriving = overlap->createFinished(7, contact, 0, false);
+        overlap->harvest(arriving, refinery, HarvestOrder::Gas);
+        auto &worker = *overlap->get(arriving);
+        worker.gathering = true;
+        worker.orderState = 3;
+        overlap->advance();
+        const auto &queue = overlap->get(refinery)->harvestQueue;
+        check(worker.order == 81 && worker.collisionPending &&
+              !queue.empty() && queue.front() == waiting);
+        overlap->advance();
+        check(worker.escapingOverlap &&
+              !samePoint(worker.moveTargetPosition, contact));
+        overlapChecked = true;
+      }
+      gasQueueWorld->advance();
+      if (auto *worker = gasQueueWorld->get(active);
+          worker && worker->visible && (worker->cargo & 1) && waiting.index >= 0) {
+        check(gasQueueWorld->get(refinery)->gatherer == waiting);
+        handedOff = true;
+      }
+    }
+    check(handedOff && overlapChecked);
     depotQuery.remove(nearDepot);
     check(depotQuery.mineralDepot(carrier) == cargoDepot &&
           cargoWorld.mineralDepot(carrier) == cargoDepot);
@@ -2512,7 +2564,7 @@ int main() {
     waitingActor->mineral = busyPatch;
     auto *reserved = cancelledWork.get(busyPatch);
     reserved->gatherer = approaching;
-    reserved->mineralQueue = {busyWorker};
+    reserved->harvestQueue = {busyWorker};
     auto interruptedFollow = std::make_unique<World>(cancelledWork);
     interruptedFollow->follow(approaching, busyWorker);
     interruptedFollow->advance(2);
@@ -2541,7 +2593,7 @@ int main() {
     interruptedWork->advance();
     check(interruptedActor->order == 151 && interruptedActor->gathering &&
           interruptedWork->get(busyPatch)->gatherer == busyWorker &&
-          interruptedWork->get(busyPatch)->mineralQueue.empty() &&
+          interruptedWork->get(busyPatch)->harvestQueue.empty() &&
           interruptionSnapshot->get(busyPatch)->gatherer == approaching &&
           interruptionSnapshot->get(approaching)->order == 88);
     interruptedWork->advance();
@@ -2562,7 +2614,7 @@ int main() {
     auto cancelledCopy = cancelledWork;
     cancelledWork.advance();
     cancelledCopy.advance();
-    check(reserved->gatherer == busyWorker && reserved->mineralQueue.empty() &&
+    check(reserved->gatherer == busyWorker && reserved->harvestQueue.empty() &&
           workingActor->order == 151 && workingActor->mainTimer == 39);
     auto replacedCleanup = cancelledWork;
     replacedCleanup.harvest(approaching, nearestFree);
@@ -2587,12 +2639,12 @@ int main() {
     queuedActor->orderState = 2;
     queuedActor->mineral = busyPatch;
     queuedActor->mainTimer = 17;
-    cancelledWait.get(busyPatch)->mineralQueue = {approaching};
+    cancelledWait.get(busyPatch)->harvestQueue = {approaching};
     auto interruptedWait = std::make_unique<World>(cancelledWait);
     interruptedWait->move(approaching, {1200, 1000});
     check(interruptedWait->get(approaching)->order == 89);
     interruptedWait->advance();
-    check(interruptedWait->get(busyPatch)->mineralQueue.empty() &&
+    check(interruptedWait->get(busyPatch)->harvestQueue.empty() &&
           interruptedWait->get(busyPatch)->gatherer == busyWorker &&
           interruptedWait->get(approaching)->order == 151);
     interruptedWait->advance();
@@ -2603,7 +2655,7 @@ int main() {
     check(queuedActor->order == 89 && queuedActor->mainTimer == 17);
     cancelledWait.advance();
     check(cancelledWait.get(busyPatch)->gatherer == busyWorker &&
-          cancelledWait.get(busyPatch)->mineralQueue.empty() &&
+          cancelledWait.get(busyPatch)->harvestQueue.empty() &&
           queuedActor->order == 151 && queuedActor->mainTimer == 16);
     World boundarySelection(definitions, map);
     auto boundaryWorker = boundarySelection.createFinished(7, {1000, 1000}, 0);

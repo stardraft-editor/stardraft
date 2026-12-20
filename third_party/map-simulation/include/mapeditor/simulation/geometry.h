@@ -10,6 +10,14 @@
 
 namespace mapeditor::simulation {
 struct Point { int x = 0, y = 0; };
+// Inclusive rectangle in map pixels.
+struct PixelBox {
+  int left, top, right, bottom;
+  bool contains(Point p) const {
+    return p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
+  }
+  bool operator==(const PixelBox &) const = default;
+};
 // Clip a ray from the middle half of a target's bounds toward the shooter.
 // Vertical clipping precedes horizontal clipping; each step retains integer
 // truncation so corner intersections stay deterministic.

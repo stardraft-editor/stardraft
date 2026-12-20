@@ -1441,15 +1441,17 @@ public:
       return;
     }
     auto final = route_.back();
-    while (!terrainRetry && !scriptDriven() && cursor_ + 1 < route_.size()) {
+    if (!terrainRetry && !scriptDriven() && cursor_ + 1 < route_.size()) {
       auto goal = route_[cursor_];
       int remaining = distance({goal.x - position().x, goal.y - position().y});
-      if (!remaining || remaining > 16 ||
-          std::abs(signedHeading(desired_ - travelHeading_)) <= remaining * 2)
-        break;
-      ++cursor_;
-      stepWaypointChanged_ = true;
-      turning_ = true;
+      // Recompute steering after changing waypoints. The old heading error
+      // applies to the corner being skipped, not to the following corner.
+      if (remaining > 0 && remaining <= 16 &&
+          std::abs(signedHeading(desired_ - travelHeading_)) > remaining * 2) {
+        ++cursor_;
+        stepWaypointChanged_ = true;
+        turning_ = true;
+      }
     }
     while (samePoint(position(), route_[cursor_])) {
       if (cursor_ + 1 == route_.size()) {

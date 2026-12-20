@@ -74,7 +74,7 @@ struct UnitState {
   std::optional<UnitCommand> harvestContinuation;
   std::optional<UnitCommand> landingContinuation;
   HarvestOrder pendingHarvestOrder = HarvestOrder::Gather;
-  std::deque<UnitHandle> mineralQueue;
+  std::deque<UnitHandle> harvestQueue;
   bool gathering = false;
   int gasExitFrame = 0;
   bool miningObstacle = false;
@@ -290,6 +290,7 @@ private:
                                        const SpriteImage &);
   void processHarvest(UnitState &);
   void finishGasGathering(UnitState &);
+  UnitHandle resourceDepot(const UnitState &) const;
   void processAttack(UnitState &);
   void processTower(UnitState &);
   std::vector<UnitHandle> targetCandidates(UnitHandle, bool includeRetaliation = true) const;
@@ -310,7 +311,7 @@ private:
   bool interruptHarvest(UnitState &, UnitCommand);
   bool activateQueuedCommand(UnitState &);
   bool deferLockedCommand(UnitState &, UnitCommand);
-  void releaseMineral(UnitState &);
+  void releaseResource(UnitState &);
   void releasePathSlot(UnitState &);
   void discardPath(UnitState &);
   void recordPath(UnitState &, const LocalRouteResult &);
@@ -332,6 +333,14 @@ private:
   void morphType(UnitState &, int type, int image);
   void notifyOverlap(UnitState &);
   bool clearOverlap(const UnitState &, Point) const;
+  static bool ignoresHarvestTraffic(const UnitState &unit,
+                                    const UnitState &other,
+                                    const dat::Unit &type) {
+    // Waiting gas workers occupy the refinery approach. Workers bringing
+    // gas back to the depot can pass through that queue.
+    return unit.gathering && !type.building() &&
+           (unit.order == 84 || !other.gathering || other.order != 82);
+  }
   bool productionSupply(int owner, int type) const;
   UnitHandle createUnit(int type, Point, int owner, bool relocate, bool initial,
                         bool finished);

@@ -40,6 +40,10 @@ int main() {
     clear = Placement(terrain, regions, bodies)
                 .find({{700, 700}, worker, false, 1});
     check(clear && clear->x == 700 && clear->y == 700);
+    Placement bounded(terrain, regions, bodies);
+    check(!bounded.find({{700, 700}, worker}, true, PixelBox{689, 689, 711, 711}));
+    auto east = bounded.find({{700, 700}, worker}, true, PixelBox{700, 700, 736, 700});
+    check(east && east->x >= 723 && east->x <= 736 && east->y == 700);
     std::cout << "PASS: placement rings, collision layers, extents and ignored "
                  "handles\n";
   } catch (const std::exception &e) {
