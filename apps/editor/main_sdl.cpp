@@ -122,6 +122,7 @@
 #include "core/html_view.h"  // the HTML view: the release notes (core/views_changelog.inc)
 #include "res/ui_icons.h"
 #include "stardraft/commands.h"
+#include "stardraft/classic_text.h"  // the Classic triggers as text (core/views_classic_text.inc)
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_preview.h"
 #include "stardraft/dat_extras.h"
@@ -702,6 +703,7 @@ int main(int argc, char** argv) {
     std::string mapArg, snapshot, installArg, modeArg, workspaceArg, newPageArg, dialogArg, dataArg, ctArg, themeArg, langArg, trigArg, trigSelArg, briefArg, dropArg, aiArg;
     int accentArg = -1;
     gSelfPath = argc > 0 ? argv[0] : "";  // (Restart now starts it again, sdl_options.inc)
+    bool ctTextArg = false;
     bool rectArg = false, customArg = false, solidArg = false, previewArg = false, logArg = false, buildArg = false, trigCodeArg = false;
     int trigPopArg = -1;  // --trigpop: the value whose pop-out shows (sdl_popshot.inc); -2: a text's words; -100 - n: the variable form's field n
     std::string textPopArg;  // --textpop: a game text pop-out in the snapshot (sdl_data.inc)
@@ -764,6 +766,7 @@ int main(int argc, char** argv) {
         else if (a == "--textpop") textPopArg = next();  // rename, tooltip or unitname: that game text pop-out shows (sdl_data.inc), for a snapshot
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
         else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
+        else if (a == "--classictext") ctTextArg = true;  // the Classic triggers page's text window (Edit as text) in the snapshot, at the selected trigger
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--aiscripts") aiArg = next();  // demo[:block]: the AI scripts workspace with a demo script, that block selected, for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
@@ -1184,7 +1187,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "players" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(scmscxStartCheck(c, out) || sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1518,6 +1521,12 @@ int main(int argc, char** argv) {
             startLap("first frame");
             if (!trigSelArg.empty()) sdlTrigFocusFirstValue();  // (the pane's hit areas are the first frame's)
             if (trigPopArg != -1) sdlTrigPopShot(trigPopArg), host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+            if (ctTextArg) {
+                gSdlCtTextShot = true;
+                popShotOpen([] { sdlClassicEditText(); });
+                gSdlCtTextShot = false;
+                host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+            }
             if (!ctArg.empty()) sdlClassicTrigPopShot(ctArg), host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             if (!textPopArg.empty()) sdlTextPopShot(textPopArg), host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             if (!inputArgs.empty()) {  // the keys and the mouse after the first frame (the rail's items are the first frame's), then a frame more
@@ -1630,6 +1639,7 @@ int main(int argc, char** argv) {
                             gShotPaint->strokes() ? "on" : "off");
             if (hasCheck("recolor")) sdlRecolorCheck();  // (Tools > Cosmonarchy > Recolor preview: its line and its preview)
             if (std::string out; hasCheck("protect") && protectCheck("protect", out)) std::printf("%s", out.c_str());  // (after the inputs: core/protected_layer.inc)
+            if (hasCheck("classictext")) sdlClassicTextCheck();  // (the text window: apply, undo, an error)
             if (hasCheck("classicrows")) sdlClassicRowsCheck();  // (the selected trigger's rows and the Comments they write)
             if (hasCheck("players") && appState().ed && appState().ed->isOpen()) {  // (the map's races and the Players page's race list)
                 std::string races, list;

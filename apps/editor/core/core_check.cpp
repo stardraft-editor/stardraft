@@ -71,6 +71,7 @@
 #include "../shell.h"
 #include "../res/ui_icons.h"
 #include "stardraft/commands.h"
+#include "stardraft/classic_text.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_units.h"  // the converted values on the Data form (core/data_model.inc)

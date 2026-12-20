@@ -4647,3 +4647,16 @@ provides cover	엄폐 제공
 same terrain	같은 지형
 All results…	모든 결과…
 Search SCMSCX map archive	SCMSCX 맵 보관소 검색
+Edit triggers as te&xt…	트리거를 텍스트로 편집(&X)…
+Edit as text…	텍스트로 편집…
+Classic triggers as text	클래식 트리거 텍스트
+Import file…	파일 가져오기…
+Export file…	파일 내보내기…
+Text triggers (*.txt)	텍스트 트리거 (*.txt)
+All files (*.*)	모든 파일 (*.*)
+Could not write the file: 	파일을 쓸 수 없습니다: 
+Read 	읽음: 
+OK or Apply sets the triggers.	확인 또는 적용으로 트리거를 설정합니다.
+SCMDraft's text syntax.	SCMDraft 텍스트 구문.
+Line 	줄 
+No change	변경 없음

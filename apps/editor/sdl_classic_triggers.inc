@@ -93,6 +93,7 @@ public:
     void updateHeader() override;
     void queryCleared() override;
     bool pageShown() override;
+    void editAsText(int i) override;
     void changed() override;
     void invalidate() override;
     void message(const std::wstring& text) override { setMessage(text); }
@@ -426,6 +427,38 @@ void sdlClassicTrigPopShot(const std::string& spec) {
         else ctValuePopout(gSdlTrigHost, param);
     });
 }
+// Edit as text (the trigger list's menu, Edit > Edit triggers as text): the text window (core/views_classic_text.inc) with
+// the map's triggers, the caret at trigger `at`. The page's change goes into the map first; after the window the page
+// reads the map again (its reload timer: the map's revision is newer). A shared map's triggers: read only.
+CtClassicTextView* gSdlCtClassicText = nullptr;  // the window while it is open
+bool gSdlCtTextShot = false;                     // --classictext: the window goes into the snapshot (sdl_popshot.inc)
+void sdlClassicEditTextAt(int at) {
+    if (!gSdlTrigPage || !gRoot || !gState.ed) return;
+    sdlMapPageApply();
+    at = ctMapTriggerIndex(gSdlTrigPage->model(), at);
+    const bool readOnly = collabTriggersLocked();
+    if (gSdlCtTextShot) {  // (a snapshot: the window in the picture, as it opens)
+        const Editor& ed = *gState.ed;
+        auto view = std::make_unique<CtClassicTextView>();
+        const ClassicTextNames names = ctTextNames(*gState.ed, gSdlTrigPage->model().ai);
+        int line = 1;
+        view->field().setText(ctTriggersText(*gState.ed, names, at, line));
+        const size_t count = ed.classicTriggers().triggers.size();
+        view->setNote(std::to_wstring(count) + (count == 1 ? tr(L" trigger") : tr(L" triggers")) + L". " + tr(L"SCMDraft's text syntax."), false);
+        gSdlCtClassicText = view.get();
+        auto dlg = std::make_unique<stardraft::kit::Dialog>();
+        ctClassicTextParts(*dlg, *view, readOnly);
+        if (at >= 0) view->goToLine(line);
+        sdlCtShotDialog(std::move(dlg), std::move(view), tr(L"Classic triggers as text"), {scale(820), scale(600)});
+        return;
+    }
+    ctRunClassicText(*gRoot, at, readOnly, gSdlTrigPage->model().ai, gSdlCtClassicText);
+}
+void sdlClassicEditText() {
+    if (gSdlTrigPage) sdlClassicEditTextAt(gSdlTrigPage->model().sel);
+}
+void SdlCtPageHost::editAsText(int i) { shellPost([i] { sdlClassicEditTextAt(i); }); }
+
 // Q on the Classic triggers page from the Edit menu: Quick add (core/views_trigger_quick.inc).
 // (each needs the page: the workspace can be Classic triggers a moment without it, as a save question closes it)
 void sdlClassicQuickAdd() {
@@ -492,6 +525,36 @@ void sdlClassicRowsCheck() {
                 else if (ch == '\n') ch = '/';
             std::printf("written comment %d: %s\n", i, text.c_str());
         }
+}
+
+// --check classictext: the text window's program part on the open map (core/views_classic_text.inc): the map's text
+// applied again changes nothing, a trigger added in the text is set (one undo step, which undo takes back), and an error
+// keeps the triggers and gives its line. "(WRONG)" on a line that is not as it should be.
+void sdlClassicTextCheck() {
+    if (!gState.ed || !gSdlTrigPage) return (void)std::printf("classic text: no map open (WRONG)\n");
+    Editor& ed = *gState.ed;
+    const ClassicTextNames names = ctTextNames(ed, gSdlTrigPage->model().ai);
+    const size_t count = ed.classicTriggers().triggers.size();
+    CtClassicTextView v;
+    int line = 0;
+    const std::wstring text = ctTriggersText(ed, names, -1, line);
+    v.field().setText(text);
+    const uint64_t rev = ed.revision();
+    const bool same = ctApplyTriggerText(v, ed, names) && ed.revision() == rev;
+    std::printf("classic text: %zu triggers, %zu lines; applied again: %s %s\n", count, size_t(std::count(text.begin(), text.end(), L'\n')),
+                narrow(v.note()).c_str(), same ? "(yes)" : "(WRONG)");
+    v.field().setText(text + L"Trigger(\"Player 1\"){\nConditions:\n\tAlways();\n\nActions:\n\tDisplay Text Message(Always Display, \"From text\");\n}\n");
+    const bool added = ctApplyTriggerText(v, ed, names);
+    const ClassicTriggers after = ed.classicTriggers();
+    const bool right = added && after.triggers.size() == count + 1 && after.triggers.back().actions[0].type == 9 &&
+                       ed.strings().get(after.triggers.back().actions[0].text) == "From text";
+    std::printf("classic text: a trigger added: %s %s\n", narrow(v.note()).c_str(), right ? "(yes)" : "(WRONG)");
+    ed.undo();
+    std::printf("classic text: undo: %zu triggers %s\n", ed.classicTriggers().triggers.size(), ed.classicTriggers().triggers.size() == count ? "(yes)" : "(WRONG)");
+    v.field().setText(L"Trigger(\"Player 1\"){\nConditions:\n\tBring(\"Player 1\", \"Terran Marin\", \"Anywhere\", At least, 1);\nActions:\n}\n");
+    const uint64_t before = ed.revision();
+    const bool failed = !ctApplyTriggerText(v, ed, names) && ed.revision() == before && narrow(v.note()).rfind("Line 3: ", 0) == 0;
+    std::printf("classic text: an error: %s %s\n", narrow(v.note()).c_str(), failed ? "(yes)" : "(WRONG)");
 }
 
 void sdlClassicTrigSelect(const std::string& spec) {

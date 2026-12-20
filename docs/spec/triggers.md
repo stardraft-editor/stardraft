@@ -621,6 +621,29 @@ Users:
   for. `tools/trigger_help_pages.py` makes both pages from the program (`stardraft-cli trigger-types` and
   `trigger-blocks`) and the texts in `tools/trigger_help/`; it stops when a trigger or a value has no text.
 
+### Classic triggers as text
+
+- TRG-176: Edit > Edit triggers as text (and Edit as text in the trigger list's menu) opens a window with all classic
+  triggers of the map in SCMDraft 2's text syntax: `Trigger("players"){`, `Conditions:`, `Actions:`, an optional
+  `Flags:` line of 32 binary digits, `}` and SCMDraft's separator line. Each entry is `Name(values);`, with the names,
+  value words and argument order of SCMDraft (Chkdraft's TextTrigCompiler is the reference). A disabled entry starts
+  with `;`. The caret starts at the selected trigger.
+- TRG-177: The text writes a location, switch, force, unit or AI script by its quoted name; a name that an earlier one
+  has, and a value with no name, is a number. A Deaths condition or Set Deaths action for a player above 28 is
+  `Memory(...)` or `Set Memory(...)` (with `Masked` when it has a mask); a type that has no name is `Custom(...)` with
+  all its fields. A string is quoted with the escapes `\n \r \t \" \\` and `\xHH` for bytes that are not UTF-8.
+- TRG-178: Reading is lenient as SCMDraft's: any case, spaces in names ignored, `//` comments, numbers in place of
+  names, StarEdit's longer unit names, and the old names of renamed actions. A trigger has at most 16 conditions and 64
+  actions.
+- TRG-179: OK and Apply read the whole text. An error changes nothing: the line under the text gives its line and what
+  is wrong, and the caret goes to that line. Read with no error, the text sets the map's triggers in one undo step; a
+  trigger (or an entry) whose text did not change keeps its bytes, also when triggers or entries before it were added or
+  deleted. A string that an earlier Apply of the window made and no trigger uses now is emptied. The map's text read
+  again changes nothing.
+- TRG-180: Import file reads a text file (UTF-8, else Korean or Western, as map texts are read) into the window;
+  Export file saves the window's text as UTF-8 with Windows line ends. Neither changes the map until OK or Apply. A
+  shared map's triggers (TRG-140) open read-only, without OK and Apply.
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -741,6 +764,9 @@ Other files of this area:
 - `src/data/ee3_lua.inc`: EUD Editor 3's Lua for the import (made by tools/gen_ee3_lua.py).
 - `src/data/eud_editor3.inc`: EUD Editor 3's data for the import (made by tools/gen_eud_editor3.py).
 - `src/data/eud_names.inc`: eudplib's names of the game's data entries.
+- `src/classic_text.cpp`, `include/stardraft/classic_text.h`: the classic triggers as SCMDraft's text (TRG-176 to
+  TRG-180); `src/data/classic_text_units.inc`: the unit names of the text (from Chkdraft, MIT). The window:
+  `apps/editor/core/views_classic_text.inc`, opened by `sdl_classic_triggers.inc`.
 
 ## 7. Tests
 
@@ -763,10 +789,12 @@ Other files of this area:
 - `tools/tests/editor_test.cpp` (`dynamic`): a save builds, the map opened again has its blocks and no generated
   triggers in memory, a save again gives the same bytes, the last text that built, changed triggers and texts stay,
   undo, export (TRG-129 to TRG-131).
+- `tools/tests/classic_text_test.cpp`: SCMDraft's exact lines, the same bytes read back, a lenient text, the errors and
+  their lines; with map folders, every trigger of every map to text and back to the same trigger (TRG-176 to TRG-179).
 - `tools/tests/briefing_test.cpp`: round trip and timeline of a campaign briefing.
 - `tools/tests/import_ee2_test.cpp`, `import_ee3_classic_test.cpp`, `import_ee3_blocks_test.cpp`,
   `import_ee3_macros_test.cpp`, `import_ee3_media_test.cpp`, `import_test.cpp`: the importers.
-- Snapshot cases in `tools/sdl_snapshots.py`: `map-classictrig`, `map-classictrig-value`, `map-classictrig-find`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `map-classictrig`, `map-classictrig-value`, `map-classictrig-find`, `map-classictext`, `map-classictext-check` (TRG-179),
   `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
   `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
   `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`,

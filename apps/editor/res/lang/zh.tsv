@@ -4619,3 +4619,16 @@ provides cover	提供掩护
 same terrain	相同地形
 All results…	全部结果…
 Search SCMSCX map archive	搜索 SCMSCX 地图库
+Edit triggers as te&xt…	以文本编辑触发器(&X)…
+Edit as text…	以文本编辑…
+Classic triggers as text	经典触发器文本
+Import file…	导入文件…
+Export file…	导出文件…
+Text triggers (*.txt)	文本触发器 (*.txt)
+All files (*.*)	所有文件 (*.*)
+Could not write the file: 	无法写入文件：
+Read 	已读取：
+OK or Apply sets the triggers.	“确定”或“应用”会设置触发器。
+SCMDraft's text syntax.	SCMDraft 的文本语法。
+Line 	第 
+No change	无更改

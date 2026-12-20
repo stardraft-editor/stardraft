@@ -36,6 +36,8 @@ public:
     virtual void menu(const draw::View& from, draw::Point at, const std::vector<CtMenuItem>& items, std::function<void(int)> run) = 0;
     // The search box is emptied and the filter shows all triggers (Find in triggers goes to a trigger they hide).
     virtual void queryCleared() {}
+    // Edit as text (the trigger list's menu): the text window with the map's triggers, the caret at trigger `i`.
+    virtual void editAsText(int /*i*/) {}
     // The page shows (its model can be read): a value selected on the map is set when the page is back.
     virtual bool pageShown() { return true; }
 };
@@ -849,6 +851,7 @@ inline void ctTriggerMenu(CtPageHost& h, int i, const draw::View& from, draw::Po
         case kCtmCopy: return ctCopy(h, true);
         case kCtmPaste: return ctPaste(h);
         case kCtmHeading: return ctAddHeading(h);
+        case kCtmText: return h.editAsText(mm.sel);
         }
     });
 }

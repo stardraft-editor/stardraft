@@ -110,6 +110,7 @@ void sdlExportMapImage();  // (sdl_map_image.inc: File > Export map image)
 void sdlClassicQuickAdd();  // (sdl_classic_triggers.inc: Q on the Classic triggers page)
 void sdlClassicFind();
 void sdlClassicAdd(int what);  // (sdl_classic_triggers.inc: T, C, A)
+void sdlClassicEditText();  // (sdl_classic_triggers.inc: Edit > Edit triggers as text)
 bool sdlOptionsRuns(int id);     // (sdl_options.inc: the Program options commands)
 bool sdlOptionsCommand(int id);
 
@@ -178,6 +179,7 @@ bool sdlRuns(int id) {
     case ID_PROJ_IMPORT: return true;
     case ID_FILE_SCMSCX: return true;  // (sdl_scmscx.inc)
     case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown());
+    case ID_CT_TEXT:
     case ID_CT_ADD_TRIGGER:
     case ID_CT_ADD_CONDITION:
     case ID_CT_ADD_ACTION: return gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown();  // (not on the Dynamic triggers page)
@@ -1660,6 +1662,9 @@ void commandSdl(int id) {
         return;
     case ID_TRIG_FIND:  // the Classic triggers page (the Triggers workspace's: core/commands_core.inc)
         if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicFind();
+        return;
+    case ID_CT_TEXT:  // Edit > Edit triggers as text (sdl_classic_triggers.inc)
+        if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicEditText();
         return;
     case ID_CT_ADD_TRIGGER:  // T, C, A on the Classic triggers page (sdl_classic_triggers.inc)
     case ID_CT_ADD_CONDITION:

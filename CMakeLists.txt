@@ -200,6 +200,7 @@ add_library(stardraft
     src/chk.cpp
     src/classic_settings.cpp
     src/classic_triggers.cpp
+    src/classic_text.cpp
     src/dynamic_triggers.cpp
     src/dynamic_blocks.cpp
     src/ai_script.cpp
@@ -360,6 +361,9 @@ target_link_libraries(cmbw_test PRIVATE stardraft)
 
 add_executable(strings_test tools/tests/strings_test.cpp)  # the map string table's editor: moves renumber every use
 target_link_libraries(strings_test PRIVATE stardraft)
+
+add_executable(classic_text_test tools/tests/classic_text_test.cpp)  # classic triggers as SCMDraft's text: write, read, errors
+target_link_libraries(classic_text_test PRIVATE stardraft)
 
 add_executable(classic_trigger_test tools/tests/classic_trigger_test.cpp)
 target_link_libraries(classic_trigger_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes

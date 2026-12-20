@@ -97,7 +97,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_FILE_EXPORTIMAGE, "file.exportImage"}, {ID_COLLAB_SHARE, "file.collab.invite"}, {ID_COLLAB_JOIN, "file.collab.join"},
     {ID_FILE_CLOSE, "file.close"}, {ID_FILE_CLOSEALL, "file.closeAll"}, {ID_FILE_EXIT, "file.exit"},
     {ID_EDIT_UNDO, "edit.undo"}, {ID_EDIT_REDO, "edit.redo"}, {ID_EDIT_HISTORY, "edit.history"}, {ID_EDIT_CUT, "edit.cut"},
-    {ID_EDIT_COPY, "edit.copy"}, {ID_EDIT_PASTE, "edit.paste"}, {ID_EDIT_DUPLICATE, "edit.duplicate"}, {ID_TRIG_FIND, "edit.findInTriggers"},
+    {ID_EDIT_COPY, "edit.copy"}, {ID_EDIT_PASTE, "edit.paste"}, {ID_EDIT_DUPLICATE, "edit.duplicate"}, {ID_TRIG_FIND, "edit.findInTriggers"}, {ID_CT_TEXT, "edit.triggersAsText"},
     {ID_EDIT_DELETE, "edit.delete"}, {ID_EDIT_SELECTALL, "edit.selectAll"}, {ID_EDIT_RENAME, "edit.renameLocation"},
     {ID_SCEN_CHECK, "tools.checkMap"}, {ID_GRID_CUSTOM, "view.grid.custom"}, {ID_VIEW_TOWNS, "view.townAreas"},
     {ID_OPT_ANIMATE, "view.animateUnits"}, {ID_OPT_ANIMATESPRITES, "view.animateSprites"}, {ID_QUICKPICK, "view.quickPicker"},

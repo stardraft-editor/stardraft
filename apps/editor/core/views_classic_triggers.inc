@@ -144,7 +144,7 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
 
 // The right-click menus of the page (classic_triggers.inc builds them with the program's menu and runs the command of the
 // pick; the same commands as the rows' buttons and the keys). A text's tab is its shortcut. An item with id 0 is a separator.
-enum : int { kCtmToggle = 1, kCtmDuplicate, kCtmDelete, kCtmCopy, kCtmPaste, kCtmIn, kCtmOut, kCtmBlock, kCtmHeading, kCtmCrigText };
+enum : int { kCtmToggle = 1, kCtmDuplicate, kCtmDelete, kCtmCopy, kCtmPaste, kCtmIn, kCtmOut, kCtmBlock, kCtmHeading, kCtmCrigText, kCtmText };
 struct CtMenuItem {
     int id = 0;
     std::wstring text;
@@ -160,7 +160,8 @@ inline std::vector<CtMenuItem> ctTriggerMenuItems(bool off, bool canPaste) {
             {kCtmCopy, L"Copy\tCtrl+C"},
             {kCtmPaste, L"Paste\tCtrl+V", canPaste},
             {0, L""},
-            {kCtmHeading, L"Add heading\x2026"}};
+            {kCtmHeading, L"Add heading\x2026"},
+            {kCtmText, L"Edit as text\x2026"}};
 }
 // What an entry's menu depends on: a condition or an action, a block (its edit replaces the turn off), the turn off state,
 // a Cosmonarchy command (CRIG: Edit as text, its line as typed text), the moves (actions only), and whether the clipboard

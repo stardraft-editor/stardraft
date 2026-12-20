@@ -4644,6 +4644,19 @@ constexpr UiText kRows[] = {
     {L"same terrain", L"\uAC19\uC740 \uC9C0\uD615"},
     {L"All results\u2026", L"\uBAA8\uB4E0 \uACB0\uACFC\u2026"},
     {L"Search SCMSCX map archive", L"SCMSCX \uB9F5 \uBCF4\uAD00\uC18C \uAC80\uC0C9"},
+    {L"Edit triggers as te&xt\u2026", L"\uD2B8\uB9AC\uAC70\uB97C \uD14D\uC2A4\uD2B8\uB85C \uD3B8\uC9D1(&X)\u2026"},
+    {L"Edit as text\u2026", L"\uD14D\uC2A4\uD2B8\uB85C \uD3B8\uC9D1\u2026"},
+    {L"Classic triggers as text", L"\uD074\uB798\uC2DD \uD2B8\uB9AC\uAC70 \uD14D\uC2A4\uD2B8"},
+    {L"Import file\u2026", L"\uD30C\uC77C \uAC00\uC838\uC624\uAE30\u2026"},
+    {L"Export file\u2026", L"\uD30C\uC77C \uB0B4\uBCF4\uB0B4\uAE30\u2026"},
+    {L"Text triggers (*.txt)", L"\uD14D\uC2A4\uD2B8 \uD2B8\uB9AC\uAC70 (*.txt)"},
+    {L"All files (*.*)", L"\uBAA8\uB4E0 \uD30C\uC77C (*.*)"},
+    {L"Could not write the file: ", L"\uD30C\uC77C\uC744 \uC4F8 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4: "},
+    {L"Read ", L"\uC77D\uC74C: "},
+    {L"OK or Apply sets the triggers.", L"\uD655\uC778 \uB610\uB294 \uC801\uC6A9\uC73C\uB85C \uD2B8\uB9AC\uAC70\uB97C \uC124\uC815\uD569\uB2C8\uB2E4."},
+    {L"SCMDraft's text syntax.", L"SCMDraft \uD14D\uC2A4\uD2B8 \uAD6C\uBB38."},
+    {L"Line ", L"\uC904 "},
+    {L"No change", L"\uBCC0\uACBD \uC5C6\uC74C"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

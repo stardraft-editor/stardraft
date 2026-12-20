@@ -149,6 +149,7 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_EDIT_SELECTALL, L"Select &all"),
                    menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"),
+                   menuItem(ID_CT_TEXT, L"Edit triggers as te&xt\x2026"),
                    menuSeparator(),
                    menuItem(ID_EDIT_RENAME, L"Re&name location")};
     menuCommand(edit, "edit.snapToGrid");

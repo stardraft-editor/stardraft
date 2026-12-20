@@ -4616,6 +4616,19 @@ constexpr UiText kRows[] = {
     {L"same terrain", L"mismo terreno"},
     {L"All results\u2026", L"Todos los resultados\u2026"},
     {L"Search SCMSCX map archive", L"Buscar en el archivo de mapas SCMSCX"},
+    {L"Edit triggers as te&xt\u2026", L"Editar disparadores como te&xto\u2026"},
+    {L"Edit as text\u2026", L"Editar como texto\u2026"},
+    {L"Classic triggers as text", L"Disparadores cl\u00E1sicos como texto"},
+    {L"Import file\u2026", L"Importar archivo\u2026"},
+    {L"Export file\u2026", L"Exportar archivo\u2026"},
+    {L"Text triggers (*.txt)", L"Disparadores de texto (*.txt)"},
+    {L"All files (*.*)", L"Todos los archivos (*.*)"},
+    {L"Could not write the file: ", L"No se pudo escribir el archivo: "},
+    {L"Read ", L"Le\u00EDdo: "},
+    {L"OK or Apply sets the triggers.", L"Aceptar o Aplicar establece los disparadores."},
+    {L"SCMDraft's text syntax.", L"Sintaxis de texto de SCMDraft."},
+    {L"Line ", L"L\u00EDnea "},
+    {L"No change", L"Sin cambios"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }
