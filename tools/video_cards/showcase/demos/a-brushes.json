@@ -1,0 +1,256 @@
+{
+ "map": "research/showcase/01/jungle40.scx",
+ "size": [
+  1600,
+  1000
+ ],
+ "draw_captions": false,
+ "steps": [
+  {
+   "key": "b",
+   "hold": 200
+  },
+  {
+   "click": [
+    198,
+    693
+   ],
+   "hold": 200
+  },
+  {
+   "text": "Paint high ground: the cliffs follow",
+   "label": "Brush",
+   "sweep": [
+    [
+     990,
+     230
+    ],
+    [
+     1110,
+     230
+    ],
+    [
+     1170,
+     290
+    ],
+    [
+     1110,
+     350
+    ],
+    [
+     1010,
+     330
+    ],
+    [
+     1060,
+     280
+    ]
+   ],
+   "hold": 800
+  },
+  {
+   "text": "Fill an area in one click",
+   "label": "Fill",
+   "click": [
+    222,
+    459
+   ],
+   "hold": 200
+  },
+  {
+   "key": "q",
+   "hold": 400
+  },
+  {
+   "key": "high jungle",
+   "hold": 500
+  },
+  {
+   "key": "{Enter}",
+   "hold": 300
+  },
+  {
+   "click": [
+    1080,
+    280
+   ],
+   "hold": 1300
+  },
+  {
+   "text": "Ramps along a cliff",
+   "label": "Ramp",
+   "click": [
+    290,
+    459
+   ],
+   "hold": 250
+  },
+  {
+   "click": [
+    290,
+    459
+   ],
+   "hold": 400
+  },
+  {
+   "click": [
+    319,
+    494
+   ],
+   "hold": 400
+  },
+  {
+   "sweep": [
+    [
+     815,
+     278
+    ],
+    [
+     840,
+     294
+    ],
+    [
+     865,
+     311
+    ]
+   ],
+   "hold": 1500
+  },
+  {
+   "text": "Paint a road with the brush",
+   "label": "Brush",
+   "click": [
+    152,
+    459
+   ],
+   "hold": 200
+  },
+  {
+   "key": "q",
+   "hold": 400
+  },
+  {
+   "key": "dirt",
+   "hold": 500
+  },
+  {
+   "key": "{Enter}",
+   "hold": 300
+  },
+  {
+   "altwheel": [
+    880,
+    480,
+    -1
+   ],
+   "hold": 200
+  },
+  {
+   "sweep": [
+    [
+     880,
+     480
+    ],
+    [
+     800,
+     540
+    ],
+    [
+     700,
+     565
+    ],
+    [
+     610,
+     620
+    ],
+    [
+     565,
+     710
+    ],
+    [
+     505,
+     810
+    ],
+    [
+     430,
+     905
+    ]
+   ],
+   "hold": 700
+  },
+  {
+   "text": "Spray terrain in patches",
+   "label": "Spray",
+   "click": [
+    189,
+    459
+   ],
+   "hold": 200
+  },
+  {
+   "key": "q",
+   "hold": 400
+  },
+  {
+   "key": "rocky ground",
+   "hold": 500
+  },
+  {
+   "key": "{Enter}",
+   "hold": 300
+  },
+  {
+   "sweep": [
+    [
+     700,
+     250
+    ],
+    [
+     760,
+     300
+    ],
+    [
+     800,
+     350
+    ],
+    [
+     730,
+     320
+    ],
+    [
+     690,
+     280
+    ]
+   ],
+   "hold": 400
+  },
+  {
+   "text": "Shapes: ellipse, rectangle, diamond, line",
+   "label": "Shapes",
+   "key": "q",
+   "hold": 400
+  },
+  {
+   "key": "water",
+   "hold": 500
+  },
+  {
+   "key": "{Enter}",
+   "hold": 300
+  },
+  {
+   "key": "+c",
+   "hold": 300
+  },
+  {
+   "drag": [
+    960,
+    690,
+    1200,
+    890,
+    40
+   ],
+   "hold": 2200
+  }
+ ]
+}

@@ -9,7 +9,7 @@
     python -I tools/video_cards/showcase.py build  <id>... | --all       (card + recorded clips -> <id>.mp4)
     python -I tools/video_cards/showcase.py category <NN>                (its features' videos -> NN.mp4)
 
-The script (default research/showcase/SCRIPT.md) has a part for each category and one for each feature:
+The script (default tools/video_cards/showcase/SCRIPT.md) has a part for each category and one for each feature:
 
     ## 01 Paint terrain
     Chips: Brushes and cliffs | Fill and spray | Ramps and remix
@@ -24,7 +24,7 @@ The script (default research/showcase/SCRIPT.md) has a part for each category an
 
 Card is the one line of the feature's card (on the page and in the video). Tags name the audiences (melee, ums, eud,
 mods) and the states (tour: in the tour video; new, experimental, needs-mod, windows, network). Map names a map of
-research/showcase/maps (MAPS below; "none": the start page). Each numbered line is a scene: its caption (the text on the screen, [Q] = a key cap), then
+tools/video_cards/showcase/maps (MAPS below; "none": the start page). Each numbered line is a scene: its caption (the text on the screen, [Q] = a key cap), then
 what the recording does. A scene is recorded with tools/demo_video.py from <dir>/<id>/<n>.json ("draw_captions": false),
 which gives <n>.mp4 and <n>.captions.tsv; build puts the card before the clips.
 """
@@ -190,7 +190,7 @@ def cmd_demos(cats, ids):
             path = os.path.join(d, f"{n}.json")
             if os.path.exists(path):
                 continue
-            demo = {"map": "" if f["map"] == "none" else "research/showcase/maps/" + f["map"], "size": [1600, 1000],
+            demo = {"map": "" if f["map"] == "none" else "tools/video_cards/showcase/maps/" + f["map"], "size": [1600, 1000],
                     "draw_captions": False, "todo": action, "steps": [{"text": cap, "wait": 400}, {"text": "", "wait": 300}]}
             with open(path, "w", encoding="utf-8", newline="\n") as fp:
                 json.dump(demo, fp, ensure_ascii=False, indent=1)
@@ -244,7 +244,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("command", choices=["check", "list", "json", "demos", "card", "still", "build", "category"])
     p.add_argument("args", nargs="*")
-    p.add_argument("--script", default=os.path.join(ROOT, "research", "showcase", "SCRIPT.md"))
+    p.add_argument("--script", default=os.path.join(HERE, "showcase", "SCRIPT.md"))
     p.add_argument("--dir", help="the folder of the recordings and the videos (default: research/showcase)")
     p.add_argument("--category")
     p.add_argument("--tag")
