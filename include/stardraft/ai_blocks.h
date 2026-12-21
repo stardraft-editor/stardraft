@@ -150,6 +150,7 @@ struct AdviseData {
     std::function<std::string(uint32_t)> unitName;  // "Terran Marine"
     std::function<uint32_t(uint32_t)> unitGas;      // the unit's gas cost (nullptr: no gas rule)
     std::function<uint8_t(uint32_t)> unitGroup;     // the unit's race (UnitGroup flags; nullptr: Terran)
+    std::function<bool(uint32_t)> unitPowered;      // needs a Pylon's power (units.dat Requires Psi; nullptr: no power rule)
 };
 struct Advice {
     std::string script;      // the script's ID

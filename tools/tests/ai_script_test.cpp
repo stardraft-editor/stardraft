@@ -445,6 +445,17 @@ int main(int argc, char** argv) {
             it.body[0].enabled = false;
             check(!ai::usesLocation(it.body), "a turned-off Start town needs no location");
         }
+        {
+            ai::Doc pd;
+            pd.body = {ai::makeNode(N::Kind::StartTown), train(4, 72)};  // (Carriers: Pylon, Gateway, Assimilator, Cybernetics Core, Stargate, Fleet Beacon)
+            const auto pw = ai::adviseScript(pd, ad);
+            check(std::any_of(pw.begin(), pw.end(), [](const ai::Advice& x) { return x.add.size() > 1 && x.add.front() == 157 && x.add[1] == 156; }),
+                  "advise: the fix for Carriers starts with the Assimilator, then a Pylon for power");
+            pd.body = {ai::makeNode(N::Kind::StartTown), step(1, 160)};
+            check(has(ai::adviseScript(pd, ad), "power"), "advise: a Gateway with no Pylon has no power");
+            pd.body = {ai::makeNode(N::Kind::StartTown), step(1, 189)};
+            check(!has(ai::adviseScript(pd, ad), "power"), "advise: a Stasis Cell needs no power (units.dat Requires Psi)");
+        }
         int armies = 0;
         for (const ai::Template& t : ai::templates({}))
             if (t.title.find(" army") != std::string::npos) {

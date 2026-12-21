@@ -998,6 +998,7 @@ struct Advise {
     // The units to make u, what they need first, before it (none that the town has): the fix's chain.
     void chain(uint32_t u, std::vector<uint32_t>& out, int depth = 0) const {
         if (u >= 228 || depth > 8 || have.count(u) || std::find(out.begin(), out.end(), u) != out.end()) return;
+        if (needsPower(u) && !have.count(156)) chain(156, out, depth + 1);  // (a Pylon first)
         for (const auto& g : groups(u)) {
             bool ok = false;
             for (const RequirementOp& r : g)
@@ -1005,6 +1006,10 @@ struct Advise {
             if (!ok && unitOf(g.front()) >= 0) chain(uint32_t(unitOf(g.front())), out, depth + 1);
         }
         out.push_back(u);
+    }
+    // A building that needs a Pylon's power (units.dat Requires Psi).
+    bool needsPower(uint32_t u) const {
+        return u < 228 && data.unitPowered && data.unitPowered(u);
     }
     // A fix with gas buildings in it gets the race's gas building first (when the town has none).
     std::vector<uint32_t> withGas(uint32_t u, std::vector<uint32_t> add) const {
@@ -1057,8 +1062,13 @@ struct Advise {
         warn("The computer stops here: " + name(u) + " costs gas and no earlier block builds a " + name(gasBuilding(u)),
              "The map has no " + name(gasBuilding(u)) + " for a computer player", {gasBuilding(u)});
     }
+    void power(uint32_t u) {
+        if (!needsPower(u) || have.count(156) || !said.insert("power").second) return;
+        warn("The computer stops here: " + name(u) + " needs a " + name(156) + " for power",
+             "No earlier block builds one, and the map has none for a computer player", {156});
+    }
     void make(uint32_t u) {
-        needs(u), gas(u);
+        power(u), needs(u), gas(u);
         have.insert(u);
     }
     void list(const std::vector<Node>& l) {
@@ -1095,6 +1105,7 @@ AdviseData adviseData(const GameData& data) {
     if (types->load(data, err)) {
         d.unitName = [types](uint32_t u) { return u < types->size() ? (*types)[uint16_t(u)].name : "unit " + std::to_string(u); };
         d.unitGroup = [types](uint32_t u) { return u < types->size() ? (*types)[uint16_t(u)].groupFlags : uint8_t(0); };
+        d.unitPowered = [types](uint32_t u) { return u < types->size() && ((*types)[uint16_t(u)].flags & UnitFlag::RequiresPsi); };
     }
     if (const DatSchema* s = DatSchema::find("units")) {
         auto t = std::make_shared<DatTable>();

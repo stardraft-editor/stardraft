@@ -192,12 +192,14 @@ the workspace is only for a project.
   - a unit that a block makes (Build step, build, train, wait_force, Add to the attack) before the script has made what the
     game's requirements need for it (the building that makes it, the buildings it needs, an add-on, a tech): the computer
     stops at that block;
-  - a unit that costs gas before a Refinery, Extractor or Assimilator.
+  - a unit that costs gas before a Refinery, Extractor or Assimilator;
+  - a building that needs power (units.dat Requires Psi) before a Pylon.
   No rule for supply: checked in the game test tool, a town builds its supply buildings with no block for them.
   One warning for each unit and kind; the requirements are the game's (not a project's edited ones).
 - AIS-62: A warning's Add buildings puts a Build step (1, priority 80) before the block for each missing building, with what it
   needs first in order (Mutalisks: Extractor, Spawning Pool, Lair, Spire); the race's gas building first when one of them
-  costs gas (the race from units.dat: Infested Terran gets an Extractor). One undo step.
+  costs gas (the race from units.dat: Infested Terran gets an Extractor), and a Pylon before the first Protoss building
+  that needs power (Carriers: Assimilator, Pylon, Gateway, Cybernetics Core, Stargate, Fleet Beacon). One undo step.
 - AIS-63: Ready-made armies (Add a block > Ready-made, New script): Terran bio, mech and air, Zerg Hydralisk and Mutalisk,
   Protoss Gateway and air: Build steps for the buildings they need (gas and tech first), then Train blocks. Each has no
   warning after a Start town.
