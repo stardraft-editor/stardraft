@@ -16,6 +16,7 @@ struct PlacementRequest {
   dat::Extents bounds;
   bool flying = false;
   std::uint32_t ignoreKey = ~0U;
+  std::optional<Point> reachableFrom;
 };
 class Placement {
 public:
@@ -23,7 +24,8 @@ public:
             std::span<const CollisionBody> bodies)
       : terrain_(terrain), regions_(regions), bodies_(bodies) {}
   std::optional<Point> find(const PlacementRequest &,
-                            bool terrainDisplaces = false) const;
+                            bool terrainDisplaces = false,
+                            std::optional<PixelBox> searchBounds = {}) const;
   bool terrainFits(Point, const dat::Extents &) const;
 
 private:

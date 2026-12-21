@@ -154,9 +154,6 @@ Point destinationInRegion(const Regions &regions, int id, Point desired) {
                 : region.center;
 }
 } // namespace
-bool PixelBox::contains(Point p) const {
-  return p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
-}
 unsigned unexploredLocalDirections(Point origin,
                                    std::span<const PixelBox> visited) {
   unsigned result = 0;

@@ -689,6 +689,11 @@ int main() {
               nearCorner.travelHeading() == 84 &&
               samePoint(nearCorner.rawPosition(), {245819, 249887}),
           "A sharp nearby intermediate corner advances the movement waypoint");
+    Motion closeCorners({960, 976}, 104, physics);
+    closeCorners.route({{963, 964}, {968, 967}, {1027, 964}}, 0);
+    closeCorners.advance();
+    check(samePoint(closeCorners.waypoint(), {968, 967}),
+          "A short corner skip retains the following waypoint for steering");
     auto northeast = openGroundRoute({1024, 1024}, {1280, 768});
     check(northeast.size() == 7 && samePoint(northeast[0], {1088, 1024}) &&
               samePoint(northeast[3], {1280, 960}),

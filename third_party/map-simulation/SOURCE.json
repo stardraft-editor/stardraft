@@ -82,36 +82,36 @@
   "hashNormalization": "CRLF to LF",
   "localChanges": {
     "include/mapeditor/simulation/local_route.h": {
-      "sha256": "23925487a2ef58fa02ea33ab37bfce96b915df81648ee4d20f0ad2edbbaf46b1",
-      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
+      "sha256": "7663d54c6a35a49cd64346ac6d7027da44c10668be6e930a24dd1212f93d1221",
+      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage. Use the shared pixel bounds type for local routes."
     },
     "include/mapeditor/simulation/spatial.h": {
       "sha256": "08c4b37a9e26493cbcaa485b578a87efc63686ef0f5a51a159862a06d786b44b",
       "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
     },
     "include/mapeditor/simulation/world.h": {
-      "sha256": "fce47e1765edb948785ab602ea0faec8fcc7abc53c32b550830104b22d90c6b7",
-      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
+      "sha256": "a12de31b2dc757e222ee8bc6f3709a73a13e50986b2a82508e84029b92a99a62",
+      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage. Gas worker state and counters, and placed-building collision support for mining. Track refinery queues and identify harvest traffic that blocks movement."
     },
     "src/local_route.cpp": {
-      "sha256": "e486950a8f2b8eb89ecc308ef8f5a748c7dddf1d120ea54079b3c267135fc21f",
-      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
+      "sha256": "273fa36b641752aef050b2302626ff76ac0066a9a1d38f3e73ce4c0ca35d17bb",
+      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage. Use the shared pixel bounds type for local routes."
     },
     "src/production.cpp": {
-      "sha256": "d9f6bff9b6f368485ed4706f618d7d12316617bd9108804d9dd46ec8902765ea",
-      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
+      "sha256": "56f447823833a007bd18f72bf0779bdf7c193139f8017a447104800a61fa1211",
+      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage. Include waiting gas workers when checking gathering-worker overlaps."
     },
     "src/world.cpp": {
-      "sha256": "05bf50a407c6f909588fa05796cdd9fbac267ea48068d25e757dd26f836038fe",
-      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
+      "sha256": "bf6daf69a084de4260655797b665a64fce272f0b78aca5d4d862d3e8d84620d6",
+      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage. Advance workers inside gas buildings and preserve placed buildings during mining setup. Apply refinery queue collision rules to movement and path planning."
     },
     "tests/local_route_tests.cpp": {
       "sha256": "2ab98cb7d68dd7135a666f487ae700d589c0a7db1289f881475f65afb5543f8e",
       "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
     },
     "tests/world_tests.cpp": {
-      "sha256": "a59e3d429aab304edea70794716056c95d9051f331892817bc951fb57b98efa1",
-      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
+      "sha256": "a4993ffe89d8c2f83b1d4cad3c0ebbcb1729657a74ac3c62951189b55e88ce2d",
+      "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage. Cover refinery timing, gas delivery, and depletion. Cover refinery exit placement, queue handoff, overlap recovery, and return timing."
     },
     "CMakeLists.txt": {
       "sha256": "c1be20275fa7048f01e1824a032b693566ac91adeaeeebb32f68e7c1018c3388",
@@ -156,6 +156,34 @@
     "tests/iscript_tests.cpp": {
       "sha256": "18543d2e131db3dcbb3a74f9619e4086ae78dc37f55890eeb62d006748f12ce0",
       "reason": "Exact simulation/search performance: bounded immutable navigation, route and visibility reuse; decoded image-only scripts preserving cursor/RNG state; stable indexed spatial queries and validated position hints; unchanged candidates/scoring/horizons; ordered parallel batches and regression coverage."
+    },
+    "src/harvest.cpp": {
+      "sha256": "f762651c270520e8526517147e67ea6094001cc1aa96a6a2f69d927ee0760c25",
+      "reason": "Simulate gas trips and depleted geysers through native worker movement and cargo returns. Simulate refinery queues, collision-aware exits, and gas return timing."
+    },
+    "include/mapeditor/simulation/geometry.h": {
+      "sha256": "02a4ce5d47d398c05346d1a18c363abd18d47ab6c7945e21eb454fa64b5fd196",
+      "reason": "Share the pixel bounds type used by routing and placement."
+    },
+    "include/mapeditor/simulation/motion.h": {
+      "sha256": "254d2f920f96b6c42b78fb5e957e6819b6ee4c2d160ee4f90d1c896a406faacb",
+      "reason": "Advance a single nearby steering waypoint per movement update."
+    },
+    "include/mapeditor/simulation/placement.h": {
+      "sha256": "cc23632d89affcbcca23350bcb569c55ff9a5cfe08d32f57a1e34ef56a470553",
+      "reason": "Support bounded refinery exits and a separate reachability origin."
+    },
+    "src/placement.cpp": {
+      "sha256": "8e6cfb1d2452d31d6e0f936fab57fc52a79f53ff425e7dd5cee4962329d74c42",
+      "reason": "Search the refinery perimeter using terrain, region, and unit collision checks."
+    },
+    "tests/motion_tests.cpp": {
+      "sha256": "4edb7ad4ce163967daf5c0e39027c7921305c56c73480983fb3751b6ca174563",
+      "reason": "Cover consecutive nearby waypoints on a sharp turn."
+    },
+    "tests/placement_tests.cpp": {
+      "sha256": "02938862731c737a7caa04a5874626a78f70365a18244e32b1e4336777271804",
+      "reason": "Cover constrained placement when the preferred point is blocked."
     }
   }
 }

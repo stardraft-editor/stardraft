@@ -363,7 +363,7 @@ SVC-78: The simulation is experimental (`STARDRAFT_SIMULATION`). Tools > Simulat
 bar's commands (Play or pause, Restart, Skip to end, Slower, Faster, Simulation settings, Close).
 
 SVC-79: The editor and the CLI use one engine interface (`maplab::createBarSimulator()`, `tools/map_lab/bar_sim.h`). Mining
-and rush distance run on the Map Simulation engine (`third_party/map-simulation/`, MIT), used unchanged. Combat runs on
+and rush distance run on the Map Simulation engine (`third_party/map-simulation/`, MIT; its SOURCE.json lists each local change). Combat runs on
 StarDraft's own engine (`tools/sim/`).
 
 SVC-80: The simulation plays a game of the open map live on the map, including its unsaved edits, at the game's Fastest speed times

@@ -24,6 +24,9 @@ struct UnitHandle {
   bool operator==(const UnitHandle &) const = default;
 };
 enum class HarvestOrder { Gather, Minerals, Gas };
+inline constexpr bool isGasBuilding(int type) {
+  return type == 110 || type == 149 || type == 157;
+}
 inline constexpr int harvestOrderCode(HarvestOrder order) {
   return order == HarvestOrder::Gas ? 81
        : order == HarvestOrder::Minerals ? 85 : 79;
@@ -71,8 +74,10 @@ struct UnitState {
   std::optional<UnitCommand> harvestContinuation;
   std::optional<UnitCommand> landingContinuation;
   HarvestOrder pendingHarvestOrder = HarvestOrder::Gather;
-  std::deque<UnitHandle> mineralQueue;
+  std::deque<UnitHandle> harvestQueue;
   bool gathering = false;
+  int gasExitFrame = 0;
+  bool miningObstacle = false;
   bool checkHarvestOverlap = false, collisionPending = false;
   bool landingArrivalPending = false;
   bool gasLanding = false;
@@ -217,6 +222,7 @@ public:
   int deliveredMinerals(int owner) const {
     return deliveredMinerals_.at(owner);
   }
+  int deliveredGas(int owner) const { return deliveredGas_.at(owner); }
   void advance(int frames = 1);
   void setResources(UnitHandle, int amount);
   void setHitpoints(UnitHandle, int amount);
@@ -225,7 +231,8 @@ public:
   // Starts in DAT human idle; player-controller completion is not modeled yet.
   UnitHandle createFinished(int type, Point position, int owner,
                             bool relocate = true, bool initial = false);
-  std::vector<UnitHandle> startingUnits(int race, Point position, int owner);
+  std::vector<UnitHandle> startingUnits(int race, Point position, int owner,
+                                        bool preserveMiningObstacles = false);
   void remove(UnitHandle);
   bool train(UnitHandle producer, int type);
   bool cancelQueue(UnitHandle producer, int slot);
@@ -265,6 +272,7 @@ private:
   std::uint64_t nextBirth_ = 0;
   int frame_ = 0, orderCycle_ = 8, secondaryCycle_ = 150;
   std::array<int, 12> deliveredMinerals_{};
+  std::array<int, 12> deliveredGas_{};
   Economy economy_;
   std::vector<std::uint8_t> explored_, visibleTo_;
   int visionRefreshIn_ = 1;
@@ -281,6 +289,8 @@ private:
   iscript::HostAction projectileEffect(int, const iscript::Instruction &,
                                        const SpriteImage &);
   void processHarvest(UnitState &);
+  void finishGasGathering(UnitState &);
+  UnitHandle resourceDepot(const UnitState &) const;
   void processAttack(UnitState &);
   void processTower(UnitState &);
   std::vector<UnitHandle> targetCandidates(UnitHandle, bool includeRetaliation = true) const;
@@ -301,7 +311,7 @@ private:
   bool interruptHarvest(UnitState &, UnitCommand);
   bool activateQueuedCommand(UnitState &);
   bool deferLockedCommand(UnitState &, UnitCommand);
-  void releaseMineral(UnitState &);
+  void releaseResource(UnitState &);
   void releasePathSlot(UnitState &);
   void discardPath(UnitState &);
   void recordPath(UnitState &, const LocalRouteResult &);
@@ -323,6 +333,14 @@ private:
   void morphType(UnitState &, int type, int image);
   void notifyOverlap(UnitState &);
   bool clearOverlap(const UnitState &, Point) const;
+  static bool ignoresHarvestTraffic(const UnitState &unit,
+                                    const UnitState &other,
+                                    const dat::Unit &type) {
+    // Waiting gas workers occupy the refinery approach. Workers bringing
+    // gas back to the depot can pass through that queue.
+    return unit.gathering && !type.building() &&
+           (unit.order == 84 || !other.gathering || other.order != 82);
+  }
   bool productionSupply(int owner, int type) const;
   UnitHandle createUnit(int type, Point, int owner, bool relocate, bool initial,
                         bool finished);

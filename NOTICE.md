@@ -28,8 +28,8 @@ the documents and data are linked.
 reference tests use, unchanged, and StarDraft's stand-ins for the two Chkdraft headers it includes
 (`third_party/IsomTerrain/STARDRAFT.md`).
 
-`third_party/map-simulation/` is the Map Simulation engine as pull request 260 gave it, unchanged (its LICENSE, README,
-COMPATIBILITY.md and SOURCE.json, which fingerprints its files: `python -I third_party/map-simulation/verify_source.py`).
+`third_party/map-simulation/` is the Map Simulation engine of pull request 260 with the gas harvesting of pull request 372 (its
+LICENSE, README, COMPATIBILITY.md and SOURCE.json, which fingerprints its files and lists the changes: `python -I third_party/map-simulation/verify_source.py`).
 Its README says that its authors wrote it on their own, with OpenBW only as a behavior reference, and that it has no
 OpenBW or BWAPI code. `tools/map_lab/native_world.cpp` (MIT, its LICENSE) loads a map into it; `tools/map_lab/bar_sim.cpp`
 is StarDraft's own code.

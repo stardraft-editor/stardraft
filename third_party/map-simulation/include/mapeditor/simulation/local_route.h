@@ -7,13 +7,6 @@
 #include <memory>
 #include <span>
 namespace mapeditor::simulation {
-// Inclusive configuration-space rectangle. Obstacles have already been
-// expanded by the moving unit's footprint; domain contains legal centers.
-struct PixelBox {
-  int left, top, right, bottom;
-  bool contains(Point p) const;
-  bool operator==(const PixelBox &) const = default;
-};
 // N/E/S/W/NE/SE/SW/NW continuation mask. A column closes an exit when the
 // explored union covers both the source row and its neighboring pixel.
 unsigned unexploredLocalDirections(Point, std::span<const PixelBox>);

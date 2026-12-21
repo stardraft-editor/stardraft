@@ -790,7 +790,7 @@ bool World::clearOverlap(const UnitState &unit, Point point) const {
     const auto &type = definitions_->units[other.type];
     if (other.handle == unit.handle || !other.visible || other.dead ||
         (type.flags & 4) || other.gasLanding || other.type == 35 ||
-        (unit.gathering && !type.building()))
+        ignoresHarvestTraffic(unit, other, type))
       continue;
     if (point.x + shape.right >= other.position.x - type.bounds.left &&
         point.x - shape.left <= other.position.x + type.bounds.right &&

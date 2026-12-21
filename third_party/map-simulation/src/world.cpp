@@ -279,7 +279,7 @@ void World::remove(UnitHandle handle) {
 }
 void World::processDeath(UnitState &unit) {
   releasePsiField(unit);
-  releaseMineral(unit);
+  releaseResource(unit);
   unit.gathering = false;
   unit.harvestContinuation.reset();
   unit.landingContinuation.reset();
@@ -718,22 +718,27 @@ UnitHandle World::mineralDepot(UnitHandle handle) const {
   if (!worker || worker->dead || !worker->visible ||
       !(definitions_->units[worker->type].flags & 8))
     throw std::invalid_argument("Invalid worker depot query");
+  return resourceDepot(*worker);
+}
+UnitHandle World::resourceDepot(const UnitState &worker) const {
   UnitHandle selected;
   int closest = std::numeric_limits<int>::max();
   int firstEncounter = std::numeric_limits<int>::max();
-  auto encounter = spatial_.encountersFrom(worker->handle.index);
-  int sourceRegion = map_->regions.regionAt(worker->position);
+  const auto encounter = worker.visible ? spatial_.encountersFrom(worker.handle.index)
+                                        : spatial_.encounters(worker.position);
+  int sourceRegion = map_->regions.regionAt(worker.position);
   for (int id : visible_) {
     const auto &candidate = *units_[id];
-    if (candidate.owner != worker->owner || !candidate.completed ||
+    if (candidate.owner != worker.owner || !candidate.completed ||
+        candidate.miningObstacle ||
         !(definitions_->units[candidate.type].flags & 0x1000U))
       continue;
     int targetRegion = map_->regions.regionAt(candidate.position);
     if (map_->regions.entries()[sourceRegion].group !=
         map_->regions.entries()[targetRegion].group)
       continue;
-    int away = distance({candidate.position.x - worker->position.x,
-                         candidate.position.y - worker->position.y});
+    int away = distance({candidate.position.x - worker.position.x,
+                         candidate.position.y - worker.position.y});
     if (away < closest ||
         (away == closest && encounter.at(id) < firstEncounter)) {
       closest = away;
@@ -862,7 +867,7 @@ void World::advance(int frames) {
   static constexpr auto implemented = [] {
     std::array<bool, 190> result{};
     for (int order : {0,  2,  3,  6,  10, 14, 18, 19,  22,  23, 166, 133, 79,
-                      81, 85, 86, 87, 88, 89, 84, 90,  151, 77, 93,  101, 41,
+                      81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 151, 77, 93, 101, 41,
                       42, 49, 25, 30, 31, 70, 48, 164, 26,  45, 150})
       result[order] = true;
     return result;
@@ -1056,7 +1061,7 @@ void World::advance(int frames) {
                 const auto &other = *units_[body.key];
                 const auto &type = definitions_->units[other.type];
                 if (body.flying || other.type == 35 ||
-                    (unit.gathering && !type.building()))
+                    ignoresHarvestTraffic(unit, other, type))
                   continue;
                 if (unit.position.x + shape.right >=
                         body.position.x - body.bounds.left &&
@@ -1105,7 +1110,8 @@ void World::advance(int frames) {
                                          !resetBlocker->motion->moving() &&
                                          ((resetBlocker->order == 87 &&
                                            resetBlocker->orderState == 5) ||
-                                          (resetBlocker->order == 86 &&
+                                          ((resetBlocker->order == 86 ||
+                                            resetBlocker->order == 82) &&
                                            resetBlocker->orderState == 2));
                 fixedBlocker =
                     !(type.flags & 0x8000000U) || stationaryHarvest ||
@@ -1142,7 +1148,7 @@ void World::advance(int frames) {
                   const auto &other = *units_[body.key];
                   const auto &type = definitions_->units[other.type];
                   if (body.flying || other.type == 35 ||
-                      (unit.gathering && !type.building()))
+                      ignoresHarvestTraffic(unit, other, type))
                     continue;
                   occupied.push_back(
                       {body.position.x - body.bounds.left - shape.right,
@@ -1463,8 +1469,9 @@ void World::advance(int frames) {
             if (get(unit.moveTargetUnit) &&
                 body.key == std::uint32_t(unit.moveTargetUnit.index))
               return false;
-            if ((unit.gathering || unit.type == 35) &&
-                !definitions_->units[other.type].building())
+            const auto &type = definitions_->units[other.type];
+            if (ignoresHarvestTraffic(unit, other, type) ||
+                (unit.type == 35 && !type.building()))
               return true;
             if (other.type == 35)
               return true;
@@ -1801,8 +1808,8 @@ void World::advance(int frames) {
                       return false;
                     const auto &other = *units_[otherId];
                     const auto &type = definitions_->units[other.type];
-                    if (((unit.gathering || unit.type == 35) &&
-                         !type.building()) ||
+                    if (ignoresHarvestTraffic(unit, other, type) ||
+                        (unit.type == 35 && !type.building()) ||
                         other.type == 35 || (type.flags & 4))
                       return false;
                     const int low = cross ? other.position.y - type.bounds.top
@@ -1832,7 +1839,8 @@ void World::advance(int frames) {
                 continue;
               const auto &other = *units_[at->key];
               const auto &type = definitions_->units[other.type];
-              if (((unit.gathering || unit.type == 35) && !type.building()) ||
+              if (ignoresHarvestTraffic(unit, other, type) ||
+                  (unit.type == 35 && !type.building()) ||
                   other.type == 35 || (type.flags & 4))
                 continue;
               if (other.position.x - type.bounds.left <= nextHigh[0] &&
@@ -2466,6 +2474,8 @@ void World::advance(int frames) {
           break;
         case 79:
         case 81:
+        case 82:
+        case 83:
         case 84:
         case 85:
         case 86:
@@ -2697,6 +2707,11 @@ void World::advance(int frames) {
     for (auto at = hidden_.begin(); at != hidden_.end();) {
       int id = *at++;
       auto &unit = *units_[id];
+      if (unit.gasExitFrame) {
+        if (frame_ >= unit.gasExitFrame)
+          finishGasGathering(unit);
+        continue;
+      }
       advanceVitals(unit);
       if (unit.order == 0) {
         for (int parent : visible_)
@@ -3204,7 +3219,7 @@ UnitHandle World::larva(UnitHandle depot) {
   return {};
 }
 std::vector<UnitHandle> World::startingUnits(int race, Point position,
-                                             int owner) {
+                                             int owner, bool preserveMiningObstacles) {
   if (race < 0 || race > 2)
     throw std::out_of_range("Invalid starting race");
   int depotType = race == 0   ? 131
@@ -3218,7 +3233,17 @@ std::vector<UnitHandle> World::startingUnits(int race, Point position,
                    type.placementWidth / 2,
                (position.y - type.placementHeight / 2) / 32 * 32 +
                    type.placementHeight / 2};
+  if (preserveMiningObstacles)
+    for (const auto &body : bodies())
+      if (units_[body.key]->miningObstacle && !body.flying &&
+          body.position.x + body.bounds.right >= center.x - type.bounds.left &&
+          body.position.x - body.bounds.left <= center.x + type.bounds.right &&
+          body.position.y + body.bounds.bottom >= center.y - type.bounds.top &&
+          body.position.y - body.bounds.top <= center.y + type.bounds.bottom)
+        return {};
   for (const auto &body : bodies()) {
+    if (preserveMiningObstacles && units_[body.key]->miningObstacle)
+      continue;
     if (body.position.x + body.bounds.right >=
             center.x - type.placementWidth / 2 &&
         body.position.x - body.bounds.left <
