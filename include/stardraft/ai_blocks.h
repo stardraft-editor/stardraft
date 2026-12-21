@@ -8,6 +8,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -91,7 +93,9 @@ struct Template {
 // melee: the game's melee scripts, decoded (TMCx, ZMCx, PMCx; any that are there). Also the location groups (Nuke here,
 // Recall here, ...): a script with one needs a location.
 std::vector<Template> templates(const std::vector<Script>& melee);
-// True when a node in these lists uses the location of "Run AI script at location" (CommandInfo::location).
+// True when a node in these lists uses the location of "Run AI script at location" (CommandInfo::location), or starts a
+// town (Start town, start_town: the town's center is the location's; with Run AI script, the map's top-left corner).
+// Build sets Needs a location (flags 1) for such a script.
 bool usesLocation(const std::vector<Node>& nodes);
 
 // Which of the game's scripts go in the file with the project's (aiscripts.json "keep").
@@ -136,6 +140,32 @@ struct Project {
 std::vector<std::string> checkProject(const Project& p, const Bytes& gameAiscript);
 // The aiscript.bin of the project (on the game's file with Keep::All). False: a problem (err).
 bool buildProject(const Project& p, const Bytes& gameAiscript, Bytes& out, std::string& err);
+// Warnings by rules of thumb (Build goes on): the blocks where the computer is likely to stop for ever. The blocks are
+// read in order (each list too, as if each runs; an In parallel after the rest of its list), with what the town has at
+// the start (a town hall, workers, Overlords and Larvae) and the units that the map places for computer players. A
+// block that makes a unit before the script has made what the game's requirements need for it (the building that makes
+// it, a building it needs, an add-on, a tech it researches); a unit that costs gas before a gas building. Only
+// warnings: a trigger may make the building.
+struct AdviseData {
+    std::function<std::string(uint32_t)> unitName;  // "Terran Marine"
+    std::function<uint32_t(uint32_t)> unitGas;      // the unit's gas cost (nullptr: no gas rule)
+    std::function<uint8_t(uint32_t)> unitGroup;     // the unit's race (UnitGroup flags; nullptr: Terran)
+};
+struct Advice {
+    std::string script;      // the script's ID
+    std::vector<int> list;   // the block's list: indexes of the blocks and lists down to it (empty: the body)
+    int index = -1;          // the block in that list
+    std::string text;        // on the block's row (a checker message: no full stop)
+    std::string detail;      // its tooltip
+    std::vector<uint32_t> add;  // the fix: the units to build before the block, in order (what they need first); empty: none
+    std::string line() const { return script + ": " + text + ". " + detail; }  // ("<id>: ..."; the CLI's check)
+};
+// mapUnits: the units that the map places for the player who runs the script (they count as made).
+std::vector<Advice> adviseScript(const Doc& d, const AdviseData& data, const std::set<uint32_t>& mapUnits = {});
+std::vector<Advice> adviseProject(const Project& p, const AdviseData& data, const std::set<uint32_t>& mapUnits = {});
+// The data of the game's files: unit names (stat_txt.tbl) and gas costs (units.dat).
+AdviseData adviseData(const GameData& data);
+
 // The room left in the file for more code (spaceLeft, with the game's scripts that the project keeps).
 size_t projectSpaceLeft(const Project& p, const Bytes& gameAiscript);
 

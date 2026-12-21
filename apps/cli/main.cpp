@@ -32,6 +32,7 @@
 #include "stardraft/dat_units.h"
 #include "stardraft/dynamic_triggers.h"
 #include "stardraft/editor.h"
+#include "stardraft/ai_blocks.h"
 #include "stardraft/campaign.h"
 #include "stardraft/campaign_build.h"
 #include "stardraft/eud_project.h"
@@ -1883,6 +1884,8 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli project-data <project> [table | strings] [--entry n] [--index n]
                                                    the Data workspace: the tables, a table's fields or an entry's values
   stardraft-cli project-data-apply <project> <ops> set_field, reset_field, set_string, reset_string (all or none)
+  stardraft-cli ai-templates                       the AI scripts workspace's ready-made blocks, as an aiscripts.json
+                                                   (one script for each: id T000, ...; copy their blocks into a project's)
   stardraft-cli serve                       requests on stdin, one JSON line each: {"argv": [...], "ops": ...}
 
 Positions are map pixels (a tile is 32 px). Players are 1-12, forces 1-4, locations by their number.
@@ -1927,6 +1930,30 @@ static void parseCommandLine(const std::vector<std::string>& argv, Args& args) {
     }
 }
 
+// The ready-made blocks of the AI scripts workspace (from the game's melee scripts): an aiscripts.json with a script for
+// each (its id T000, T001, ...; its name the block's title; flags 1 when it needs a location).
+static Json cmdAiTemplates(const GameData& data) {
+    namespace ai = stardraft::aiscript;
+    std::string err;
+    std::vector<ai::Script> melee;
+    const std::vector<ai::Entry> entries = ai::gameEntries(data);
+    for (const char* id : {"TMCx", "ZMCx", "PMCx"})
+        for (const ai::Entry& e : entries)
+            if (e.id == id) {
+                ai::Script sc;
+                if (ai::decodeGame(data, e, sc, err)) melee.push_back(std::move(sc));
+            }
+    ai::Project p;
+    Json from = jarr();
+    for (const ai::Template& t : ai::templates(melee)) {
+        char id[8];
+        std::snprintf(id, sizeof id, "T%03d", int(p.scripts.size()) % 1000);
+        p.scripts.push_back({id, t.title, ai::usesLocation(t.nodes) ? 1u : 0u, t.nodes});
+        from.items.push_back(jstr(t.from));
+    }
+    return Obj().add("aiscripts", parseJson(p.text(), "the ready-made blocks")).add("from", from);
+}
+
 // One command with its arguments in s.args: the JSON object it writes (throws CliError on an error).
 static Json cmdFeedback(Session& s);
 
@@ -1936,6 +1963,10 @@ static Json execute(Session& s) {
     if (c == "ops") return Obj().add("ops", parseJson(kOps, "the operation list"));
     if (c == "trigger-types") return triggerTypesJson();
     if (c == "trigger-blocks") return triggerBlocksJson();
+    if (c == "ai-templates") {
+        if (!s.dataOpen) openGameData(s.data, s.args.get("install")), s.dataOpen = true;
+        return cmdAiTemplates(s.data);
+    }
     if (c == "project-new") return cmdProjectNew(s);
     if (c == "project") {
         if (s.args.positional.empty()) fail("project needs a project (stardraft-cli help)");

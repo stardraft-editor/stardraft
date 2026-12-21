@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -54,6 +55,8 @@ public:
     // Files from `source` in place of a CASC storage, and the game's own unit data loader (none: the .dat files).
     void open(std::unique_ptr<FileSource> source, const UnitDataLoader* loader = nullptr);
     bool isOpen() const;
+    // A number that changes at each open (also of another GameData): what a cache of the game's files is for.
+    uint64_t generation() const { return generation_; }
     const UnitDataLoader* unitDataLoader() const;
 
     // Read a file by its CASC name, e.g. "tileset/badlands.cv5".
@@ -70,6 +73,7 @@ public:
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
+    uint64_t generation_ = 0;
 };
 
 }  // namespace stardraft

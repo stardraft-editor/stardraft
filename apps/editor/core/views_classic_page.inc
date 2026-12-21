@@ -140,6 +140,13 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctChoices(CtPageHost& h, C
                 out.emplace_back(kCtVariable + uint32_t(d), widen(classicBatchVariableText(*scope[d])));
     }
     for (auto& p : ctKindChoices(h, k)) out.push_back(std::move(p));
+    // (Run AI script: the scripts that need no location, as the game's editor lists them; a town script there builds at
+    // the map's top-left corner. Run AI script at location has them all.)
+    if (const ClassicTrigger* t = ctModelSelected(m); k == ClassicKind::AiScript && t && m.kind == 1 && m.entry >= 0 && m.entry < t->actionCount() &&
+                                                       t->actions[size_t(m.entry)].type == 15)
+        std::erase_if(out, [&](const auto& p) {
+            return p.first != current && std::any_of(m.ai.begin(), m.ai.end(), [&](const ClassicAiScript& s) { return s.id == p.first && s.location; });
+        });
     if (std::none_of(out.begin(), out.end(), [&](const auto& p) { return p.first == current; }))
         out.emplace_back(current, widen(classicValueText(k, current, h.names())) + L" (EUD value)");
     return out;

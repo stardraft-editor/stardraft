@@ -4635,3 +4635,13 @@ Run once	Выполнить один раз
 The actions run one time in the game: the first time the conditions are true	Действия выполняются один раз за игру: когда условия впервые истинны
 The actions run each time the conditions are true	Действия выполняются каждый раз, когда условия истинны
 The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.	В карте нет звуков в staredit\\wav\\. Добавьте их в рабочей области «Ресурсы».
+   has problems	   есть проблемы
+Add buildings	Добавить здания
+Add build steps before this block: 	Добавить шаги постройки перед этим блоком: 
+Run with Run AI script at location	Запускать через «Запустить скрипт ИИ в локации»
+Start town and the commands at the location use the location	«Начать город» и команды в локации используют локацию
+Check for issues	Проверить на проблемы
+Show the blocks that can stop the computer	Показать блоки, которые могут остановить компьютер
+Map units of	Юниты карты игрока
+The player who runs the script: the map's units of this player count as built	Игрок, который запускает скрипт: его юниты на карте считаются построенными
+No issues found	Проблем не найдено

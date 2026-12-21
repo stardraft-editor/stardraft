@@ -4632,6 +4632,16 @@ constexpr UiText kRows[] = {
     {L"The actions run one time in the game: the first time the conditions are true", L"Las acciones se ejecutan una vez en la partida: la primera vez que las condiciones son verdaderas"},
     {L"The actions run each time the conditions are true", L"Las acciones se ejecutan cada vez que las condiciones son verdaderas"},
     {L"The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.", L"El mapa no tiene sonidos en staredit\\wav\\. A\u00F1\u00E1dalos en el espacio de trabajo Recursos."},
+    {L"   has problems", L"   tiene problemas"},
+    {L"Add buildings", L"A\u00F1adir edificios"},
+    {L"Add build steps before this block: ", L"A\u00F1adir pasos de construcci\u00F3n antes de este bloque: "},
+    {L"Run with Run AI script at location", L"Ejecutar con Ejecutar script de IA en ubicaci\u00F3n"},
+    {L"Start town and the commands at the location use the location", L"Iniciar ciudad y los comandos en la ubicaci\u00F3n usan la ubicaci\u00F3n"},
+    {L"Check for issues", L"Buscar problemas"},
+    {L"Show the blocks that can stop the computer", L"Mostrar los bloques que pueden detener al ordenador"},
+    {L"Map units of", L"Unidades del mapa de"},
+    {L"The player who runs the script: the map's units of this player count as built", L"El jugador que ejecuta el script: sus unidades del mapa cuentan como construidas"},
+    {L"No issues found", L"No se encontraron problemas"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

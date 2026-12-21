@@ -6,9 +6,14 @@
 #include <map>
 #include <mutex>
 #include <string_view>
+#include <tuple>
 #include <set>
 
 #include "file_write.h"
+#include "stardraft/dat_edit.h"
+#include "stardraft/dat_extras.h"
+#include "stardraft/game_data.h"
+#include "stardraft/units.h"
 #include "json.h"
 
 namespace stardraft::aiscript {
@@ -28,7 +33,7 @@ const std::vector<KindInfo>& kinds() {
          "Clear the attack group, add the units in Units (Add to the attack), train and gather them, run Before the attack (for "
          "example a Wait), then attack."},
         {K::StartTown, "starttown", "Start town", "Start town", {},
-         "The usual start of a town script: wait 1, start_town, defaultbuild_off, default_min 0, wait 1."},
+         "The usual start of a town script: wait 1, start_town, defaultbuild_off, default_min 0, wait 1. Run the script with Run AI script at location, over the computer's base (Needs a location: Yes)."},
         {K::Label, "label", "Label", "Label {name}", {}, "A name for the place. The jump commands (Go to, Run and come back, ...) go to it."},
         {K::BuildStep, "step", "Build step", "Build {count} {unit}, priority {priority}, and wait until it starts", {},
          "Build until the town has this count in all (not this many more), then wait until the last one has started (build and "
@@ -109,6 +114,11 @@ Node makeNode(K kind) {
         for (const ParamInfo& p : conditionParams(n.op)) n.args.push_back(defaultArg(p));
     }
     if (kind == K::Every) n.args = {24 * 60};
+    if (kind == K::Attack) {  // (a wait while the units gather, as the game's scripts have between attack_prepare and attack_do)
+        Node w = makeCommand(0x02);
+        w.args = {500};
+        n.lists[1].push_back(w);
+    }
     if (kind == K::Label) n.text = "label";
     if (kind == K::BuildStep) n.args = {1, 109, 80};  // (1 Supply Depot)
     return n;
@@ -276,13 +286,35 @@ void checkRepeats(const std::vector<Node>& l, const std::string& who, std::vecto
         for (const auto& sub : n.lists) checkRepeats(sub, who, problems);
     }
 }
+// (blocks after a Repeat, a Repeat every or a command that ends the flow (Go to, Stop, ...) in the same list never run,
+// up to the next Label, which a jump can go to)
+void checkUnreachable(const std::vector<Node>& l, const std::string& who, std::vector<std::string>& problems) {
+    const char* after = nullptr;
+    for (const Node& n : l) {
+        if (!n.enabled) continue;
+        if (n.kind == K::Label) after = nullptr;
+        else if (after) {
+            problems.push_back(who + "the blocks after " + after + " never run: put them before it, or in In parallel");
+            after = nullptr;
+            break;
+        }
+        for (const auto& sub : n.lists) checkUnreachable(sub, who, problems);
+        if (n.kind == K::Repeat) after = "a Repeat";
+        else if (n.kind == K::Every) after = "a Repeat every";
+        else if (n.kind == K::Command) {
+            const CommandInfo* ci = command(n.op);
+            if (ci && ci->endsFlow) after = "a block that jumps or stops";
+        }
+    }
+}
 }  // namespace
 
 bool compile(const Doc& d, Script& out, std::vector<std::string>& problems) {
     out = {};
-    out.id = d.id, out.name = d.name, out.flags = d.flags;
+    out.id = d.id, out.name = d.name, out.flags = d.flags | (usesLocation(d.body) ? 1u : 0u);
     const std::string who = (d.id.empty() ? std::string("(no id)") : d.id) + ": ";
     checkRepeats(d.body, who, problems);
+    checkUnreachable(d.body, who, problems);
     Emit e;
     e.list(d.body);
     if (e.badLabel) problems.push_back(who + "a label's name cannot start with @");
@@ -395,6 +427,7 @@ std::vector<Node> liftShapes(std::vector<Node> in) {
             while (k < a.size() && plainHere(k)) ++k;
             if (j < a.size() && isCmd(a[j], 0x0D) && k < a.size() && isCmd(a[k], 0x0E)) {
                 Node at = makeNode(K::Attack);
+                at.lists[1].clear();  // (the script's own blocks, not the default wait)
                 for (size_t m = i + 1; m < j; ++m) at.lists[0].push_back(std::move(a[m]));
                 for (size_t m = j + 1; m < k; ++m) at.lists[1].push_back(std::move(a[m]));
                 b.push_back(std::move(at));
@@ -424,16 +457,95 @@ std::vector<Node> liftShapes(std::vector<Node> in) {
 }
 }  // namespace
 
+namespace {
+// A melee script's opening: from its first Build order on, the way the game goes when no condition jumps: past a
+// random_jump or another jump that tests something (not taken), and at a race_jump or a goto, to the first place it names
+// (the opening against Terran). It ends at the first block that is not a plain command (an Attack, In parallel, ...), at
+// an expansion (expand, capt_expand) or a command that ends the flow, or at a place it has been. One Build order.
+Node meleeOpening(const Doc& d) {
+    Node out = makeNode(K::BuildOrder);
+    size_t i = 0;
+    while (i < d.body.size() && d.body[i].kind != K::BuildOrder) ++i;
+    std::set<size_t> seen;
+    auto labelAt = [&](const std::string& name) -> size_t {
+        for (size_t k = 0; k < d.body.size(); ++k)
+            if (d.body[k].kind == K::Label && d.body[k].text == name) return k;
+        return d.body.size();
+    };
+    while (i < d.body.size() && seen.insert(i).second) {
+        const Node& n = d.body[i];
+        if (n.kind == K::Label) {
+            ++i;
+            continue;
+        }
+        if (n.kind == K::BuildOrder) {
+            if (!n.lists.empty()) out.lists[0].insert(out.lists[0].end(), n.lists[0].begin(), n.lists[0].end());
+            ++i;
+            continue;
+        }
+        if (n.kind == K::BuildStep) {
+            out.lists[0].push_back(n);
+            ++i;
+            continue;
+        }
+        if (n.kind != K::Command) break;
+        const CommandInfo* ci = command(n.op);
+        if (!ci || n.op == 0x05 || n.op == 0x10 || n.op == 0x48) break;  // (expand, capt_expand, multirun)
+        const bool jumps = std::any_of(ci->params.begin(), ci->params.end(), [](const ParamInfo& p) { return p.type == Param::Block; });
+        if (jumps && ci->endsFlow) {  // (goto, race_jump: the first place)
+            if (n.labels.empty()) break;
+            i = labelAt(n.labels[0]);
+            continue;
+        }
+        if (ci->endsFlow || n.op == 0x0B || n.op == 0x0C || n.op == 0x0D || n.op == 0x0E) break;  // (stop; the attack commands)
+        if (!jumps) out.lists[0].push_back(n);
+        ++i;
+    }
+    return out;
+}
+}  // namespace
+
 std::vector<Template> templates(const std::vector<Script>& melee) {
     std::vector<Template> out;
-    {
-        Node par = makeNode(K::Parallel), every = makeNode(K::Every), att = makeNode(K::Attack), add = makeCommand(0x0C);
+    // (attack waves for each race, of units that the race's opening makes: Marines; Zerglings and Hydralisks; Zealots)
+    for (const auto& [title, units] : std::vector<std::pair<const char*, std::vector<std::pair<uint32_t, uint32_t>>>>{
+             {"Terran attack every 90 seconds", {{6, 0}}},
+             {"Zerg attack every 90 seconds", {{12, 37}, {4, 38}}},
+             {"Protoss attack every 90 seconds", {{8, 65}}}}) {
+        Node par = makeNode(K::Parallel), every = makeNode(K::Every), att = makeNode(K::Attack);  // (with its wait)
         every.args = {24 * 90};
-        add.args = {6, 0};  // (6 Terran Marines)
-        att.lists[0].push_back(add);
+        for (const auto& [count, unit] : units) {
+            Node add = makeCommand(0x0C);
+            add.args = {count, unit};
+            att.lists[0].push_back(add);
+        }
         every.lists[0].push_back(att);
         par.lists[0].push_back(every);
-        out.push_back({"Attack every 90 seconds", "", {par}});
+        out.push_back({title, "", {par}});
+    }
+    // (armies with what they need: build steps for the buildings, gas and tech buildings first, then the units)
+    for (const auto& [title, buildings, units] : std::vector<std::tuple<const char*, std::vector<uint32_t>, std::vector<std::pair<uint32_t, uint32_t>>>>{
+             {"Terran bio army", {111, 110, 111, 112}, {{12, 0}, {4, 32}, {4, 34}}},
+             {"Terran mech army", {111, 110, 113, 120, 113}, {{6, 2}, {6, 5}}},
+             {"Terran air army", {111, 110, 113, 114, 115}, {{8, 8}}},
+             {"Zerg Hydralisk army", {142, 149, 135}, {{6, 37}, {12, 38}}},
+             {"Zerg Mutalisk army", {142, 149, 132, 141}, {{6, 37}, {9, 43}}},
+             {"Protoss Gateway army", {156, 160, 157, 164, 160}, {{6, 65}, {6, 66}}},
+             {"Protoss air army", {156, 160, 157, 164, 167}, {{8, 60}}}}) {
+        std::vector<Node> nodes;
+        for (uint32_t b : buildings) {
+            Node n = makeNode(K::BuildStep);
+            n.args = {1, b, 80};  // (a second one of a building: 2)
+            for (const Node& m : nodes)
+                if (m.args.size() > 1 && m.args[1] == b) ++n.args[0];
+            nodes.push_back(n);
+        }
+        for (const auto& [count, unit] : units) {
+            Node t = makeCommand(0x4C);
+            t.args = {count, unit};
+            nodes.push_back(t);
+        }
+        out.push_back({title, "", nodes});
     }
     for (const Script& s : melee) {
         const char* race = s.id.size() == 4 ? (s.id[0] == 'T' ? "Terran" : s.id[0] == 'Z' ? "Zerg" : s.id[0] == 'P' ? "Protoss" : nullptr) : nullptr;
@@ -446,7 +558,7 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
                 if (n.kind == k && (n.lists.empty() || !n.lists[0].empty())) return &n;
             return nullptr;
         };
-        if (const Node* bo = firstOf(K::BuildOrder)) out.push_back({std::string(race) + " opening", from, {*bo}});
+        if (firstOf(K::BuildOrder)) out.push_back({std::string(race) + " opening", from, {meleeOpening(d)}});
         if (const Node* at = firstOf(K::Attack)) out.push_back({std::string(race) + " attack wave", from, {*at}});
         // (the first run of `least` or more commands of one kind, in any list: the defense, the army limits)
         std::function<std::vector<Node>(const std::vector<Node>&, const std::function<bool(const Node&)>&, size_t)> runOf =
@@ -493,6 +605,8 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
 
 bool usesLocation(const std::vector<Node>& nodes) {
     for (const Node& n : nodes) {
+        if (!n.enabled) continue;  // (a turned-off block is not in the build)
+        if (n.kind == K::StartTown || (n.kind == K::Command && n.op == 0x03)) return true;  // (start_town: the town's center)
         if (n.kind == K::Command)
             if (const CommandInfo* ci = command(n.op); ci && ci->location) return true;
         for (const auto& l : n.lists)
@@ -848,6 +962,163 @@ std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
         if (!build(base, scripts, out, err, limitOf(game))) problems.push_back(err);
     }
     return problems;
+}
+
+namespace {
+struct Advise {
+    Advise(const AdviseData& d, const Requirements& r, std::string w, std::vector<Advice>& o) : data(d), req(r), who(std::move(w)), out(o) {}
+    const AdviseData& data;
+    const Requirements& req;
+    std::string who;
+    std::set<uint32_t> have = {106, 131, 154, 7, 41, 64, 42, 35};  // (a town hall, workers, Overlords, Larvae)
+    std::set<uint32_t> techs;
+    std::set<std::string> said;  // (one warning for each unit)
+    std::vector<Advice>& out;
+    std::vector<int> at;  // (the list being read)
+    int index = -1;       // (and the block in it)
+    void warn(std::string text, std::string detail, std::vector<uint32_t> add = {}) {
+        out.push_back({who, at, index, std::move(text), std::move(detail), std::move(add)});
+    }
+    // The groups of alternatives ("Or") of unit u's requirements.
+    std::vector<std::vector<RequirementOp>> groups(uint32_t u) const {
+        std::vector<std::vector<RequirementOp>> gs;
+        bool orNext = false;
+        for (const RequirementOp& r : req.list(0, int(u)).ops) {
+            if (r.op == 0xFF01) {
+                orNext = true;
+                continue;
+            }
+            if (orNext && !gs.empty()) gs.back().push_back(r);
+            else gs.push_back({r});
+            orNext = false;
+        }
+        return gs;
+    }
+    static int unitOf(const RequirementOp& r) { return r.op == 0xFF02 || r.op == 0xFF03 || r.op == 0xFF04 ? int(r.arg) : r.op < 0x100 ? int(r.op) : -1; }
+    // The units to make u, what they need first, before it (none that the town has): the fix's chain.
+    void chain(uint32_t u, std::vector<uint32_t>& out, int depth = 0) const {
+        if (u >= 228 || depth > 8 || have.count(u) || std::find(out.begin(), out.end(), u) != out.end()) return;
+        for (const auto& g : groups(u)) {
+            bool ok = false;
+            for (const RequirementOp& r : g)
+                if (const int v = unitOf(r); v < 0 || have.count(uint32_t(v)) || std::find(out.begin(), out.end(), uint32_t(v)) != out.end()) ok = true;
+            if (!ok && unitOf(g.front()) >= 0) chain(uint32_t(unitOf(g.front())), out, depth + 1);
+        }
+        out.push_back(u);
+    }
+    // A fix with gas buildings in it gets the race's gas building first (when the town has none).
+    std::vector<uint32_t> withGas(uint32_t u, std::vector<uint32_t> add) const {
+        if (!data.unitGas || have.count(110) || have.count(149) || have.count(157)) return add;
+        for (uint32_t v : add)
+            if (data.unitGas(v)) {
+                add.insert(add.begin(), gasBuilding(u));
+                break;
+            }
+        return add;
+    }
+    // The race's gas building, from the unit's race in units.dat (Infested Terran: Zerg's Extractor).
+    uint32_t gasBuilding(uint32_t u) const {
+        const uint8_t g = data.unitGroup ? data.unitGroup(u) : 0;
+        return g & UnitGroup::Zerg ? 149 : g & UnitGroup::Protoss ? 157 : 110;
+    }
+    std::string name(uint32_t u) const { return data.unitName ? data.unitName(u) : "unit " + std::to_string(u); }
+    // The game's requirements for making unit u: each group of alternatives ("Or") must have one that the town has.
+    void needs(uint32_t u) {
+        if (u >= 228) return;
+        std::vector<std::string> missing;
+        std::vector<uint32_t> add;
+        bool tech = false;
+        for (const auto& g : groups(u)) {
+            bool ok = false;
+            for (const RequirementOp& r : g) {
+                if (r.op == 0xFF02 || r.op == 0xFF03 || r.op == 0xFF04) ok = ok || have.count(r.arg);
+                else if (r.op < 0x100) ok = ok || have.count(r.op);
+                else if (r.op == 0xFF25) ok = ok || techs.count(r.arg);
+                else ok = true;
+            }
+            if (ok) continue;
+            const RequirementOp& r = g.front();
+            if (r.op == 0xFF25) tech = true;
+            else missing.push_back(name(uint32_t(unitOf(r)))), chain(uint32_t(unitOf(r)), add);
+        }
+        if (missing.empty() && !tech) return;
+        if (!said.insert("req" + std::to_string(u)).second) return;
+        std::string m;
+        for (size_t k = 0; k < missing.size(); ++k) m += (k ? (k + 1 == missing.size() ? " and " : ", ") : "") + missing[k];
+        if (tech) m += std::string(m.empty() ? "" : " and ") + "a technology";
+        const bool many = missing.size() + (tech ? 1 : 0) > 1;
+        warn("The computer stops here: " + name(u) + " needs " + m + " first",
+             std::string("No earlier block builds ") + (many ? "them" : "it") + ", and the map has none for a computer player",
+             withGas(u, std::move(add)));
+    }
+    void gas(uint32_t u) {
+        if (!data.unitGas || u >= 228 || !data.unitGas(u) || have.count(110) || have.count(149) || have.count(157)) return;
+        if (!said.insert("gas").second) return;
+        warn("The computer stops here: " + name(u) + " costs gas and no earlier block builds a " + name(gasBuilding(u)),
+             "The map has no " + name(gasBuilding(u)) + " for a computer player", {gasBuilding(u)});
+    }
+    void make(uint32_t u) {
+        needs(u), gas(u);
+        have.insert(u);
+    }
+    void list(const std::vector<Node>& l) {
+        std::vector<int> parallel;  // (a new thread: it waits on its own while the blocks after it go on)
+        for (int i = 0; i < int(l.size()); ++i) {
+            const Node& n = l[size_t(i)];
+            if (!n.enabled) continue;
+            if (n.kind == K::Parallel) {
+                parallel.push_back(i);
+                continue;
+            }
+            index = i;
+            if (n.kind == K::BuildStep && n.args.size() > 1) make(n.args[1]);
+            else if (n.kind == K::Command && n.args.size() > 1 && (n.op == 0x06 || n.op == 0x4C || n.op == 0x3E || n.op == 0x0C)) make(n.args[1]);
+            else if (n.kind == K::Command && n.op == 0x08 && !n.args.empty()) techs.insert(n.args[0]);
+            sublists(n, i);
+        }
+        for (int i : parallel) sublists(l[size_t(i)], i);
+    }
+    void sublists(const Node& n, int i) {
+        for (size_t li = 0; li < n.lists.size(); ++li) {
+            at.push_back(i), at.push_back(int(li));
+            list(n.lists[li]);
+            at.resize(at.size() - 2);
+        }
+    }
+};
+}  // namespace
+
+AdviseData adviseData(const GameData& data) {
+    AdviseData d;
+    auto types = std::make_shared<UnitTypes>();
+    std::string err;
+    if (types->load(data, err)) {
+        d.unitName = [types](uint32_t u) { return u < types->size() ? (*types)[uint16_t(u)].name : "unit " + std::to_string(u); };
+        d.unitGroup = [types](uint32_t u) { return u < types->size() ? (*types)[uint16_t(u)].groupFlags : uint8_t(0); };
+    }
+    if (const DatSchema* s = DatSchema::find("units")) {
+        auto t = std::make_shared<DatTable>();
+        if (t->load(data, *s, err))
+            for (const DatField& f : t->schema().fields)
+                if (f.name == "Vespene Cost") d.unitGas = [t, fp = &f](uint32_t u) { return t->value(*fp, int(u)); };
+    }
+    return d;
+}
+
+std::vector<Advice> adviseScript(const Doc& d, const AdviseData& data, const std::set<uint32_t>& mapUnits) {
+    static const Requirements req;  // (the game's requirements)
+    std::vector<Advice> out;
+    Advise a(data, req, d.id, out);
+    a.have.insert(mapUnits.begin(), mapUnits.end());
+    a.list(d.body);
+    return out;
+}
+
+std::vector<Advice> adviseProject(const Project& p, const AdviseData& data, const std::set<uint32_t>& mapUnits) {
+    std::vector<Advice> out;
+    for (const Doc& d : p.scripts)
+        for (Advice& a : adviseScript(d, data, mapUnits)) out.push_back(std::move(a));
+    return out;
 }
 
 bool buildProject(const Project& p, const Bytes& game, Bytes& out, std::string& err) {

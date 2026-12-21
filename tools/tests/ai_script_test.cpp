@@ -211,7 +211,27 @@ int main(int argc, char** argv) {
     ai::Doc d2 = d;
     d2.body.push_back(nowhere);
     pr.clear();
-    check(!ai::compile(d2, c, pr) && !pr.empty() && pr.front().find("nowhere") != std::string::npos, "a jump to no label is a problem");
+    check(!ai::compile(d2, c, pr) && std::any_of(pr.begin(), pr.end(), [](const std::string& p) { return p.find("nowhere") != std::string::npos; }),
+          "a jump to no label is a problem");
+    {  // (blocks after a Repeat every, a Repeat or a Go to never run; a Label after them can be a jump's place)
+        ai::Doc d3;
+        d3.id = "UNRC";
+        N every = ai::makeNode(N::Kind::Every);
+        every.lists = {{ai::makeCommand(0x4C)}};
+        d3.body = {every, ai::makeCommand(0x4C)};
+        std::vector<std::string> p3;
+        check(!ai::compile(d3, c, p3) && std::any_of(p3.begin(), p3.end(), [](const std::string& p) { return p.find("never run") != std::string::npos; }),
+              "blocks after a Repeat every are a problem");
+        N label = ai::makeNode(N::Kind::Label);
+        label.text = "back";
+        N back = ai::makeCommand(0x00);
+        back.labels = {"back"};
+        N wait = ai::makeCommand(0x02);
+        wait.args = {24};
+        d3.body = {every, label, wait, back};
+        p3.clear();
+        check(ai::compile(d3, c, p3), "a Label after a Repeat every can run (a jump goes there)");
+    }
 
     // (Build step and Build order: build, wait_buildstart)
     {
@@ -367,6 +387,85 @@ int main(int argc, char** argv) {
     Bytes built;
     check(ai::buildProject(p, game, built, err), "the project builds on the game's file: " + err);
     check(ai::checkProject(p, game).empty(), "and has no problems");
+    {  // (the rules of thumb: adviseProject)
+        const ai::AdviseData ad = ai::adviseData(data);
+        auto step = [](uint32_t count, uint32_t unit) {
+            N n = ai::makeNode(N::Kind::BuildStep);
+            n.args = {count, unit, 80};
+            return n;
+        };
+        auto train = [](uint32_t count, uint32_t unit) {
+            N n = ai::makeCommand(0x4C);
+            n.args = {count, unit};
+            return n;
+        };
+        ai::Project ap;
+        ai::Doc d;
+        d.id = "ADV1";
+        d.body = {ai::makeNode(N::Kind::StartTown), step(1, 109), step(1, 111), train(6, 32)};  // (Firebats, no Academy)
+        ap.scripts = {d};
+        auto has = [](const std::vector<ai::Advice>& w, const char* what) {
+            return std::any_of(w.begin(), w.end(), [&](const ai::Advice& x) { return x.text.find(what) != std::string::npos; });
+        };
+        auto w = ai::adviseProject(ap, ad);
+        check(has(w, "Firebat") && has(w, "Academy"), "advise: Firebats with no Academy before them");
+        check(!w.empty() && std::all_of(w.begin(), w.end(), [](const ai::Advice& x) { return x.script == "ADV1" && x.list.empty() && x.index == 3; }),
+              "advise: the warnings are on the train block's row");
+        check(std::any_of(w.begin(), w.end(), [](const ai::Advice& x) { return x.add == std::vector<uint32_t>{112}; }) &&
+                  std::any_of(w.begin(), w.end(), [](const ai::Advice& x) { return x.add == std::vector<uint32_t>{110}; }),
+              "advise: the fixes add the Academy, and a Refinery (Firebats cost gas)");
+        {
+            ai::Project zp;
+            ai::Doc zd;
+            zd.id = "ADV2";
+            zd.body = {ai::makeNode(N::Kind::StartTown), train(6, 43)};  // (Mutalisks: Pool, Extractor, Lair, Spire)
+            zp.scripts = {zd};
+            const auto zw = ai::adviseProject(zp, ad);
+            check(std::any_of(zw.begin(), zw.end(), [](const ai::Advice& x) { return x.add == std::vector<uint32_t>{149, 142, 132, 141}; }),
+                  "advise: the fix for Mutalisks is Extractor, Spawning Pool, Lair, Spire");
+        }
+        check(ai::adviseProject(ap, ad, {110, 112}).empty(), "advise: the map places a Refinery and an Academy for a computer player: no warning");
+        ap.scripts[0].body = {ai::makeNode(N::Kind::StartTown), step(1, 109), step(1, 111), step(1, 110), step(1, 112), train(6, 32)};
+        w = ai::adviseProject(ap, ad);
+        check(w.empty(), "advise: with a Refinery and an Academy first, no warning");
+        ap.scripts[0].body = {ai::makeNode(N::Kind::StartTown), step(1, 109), step(1, 111), step(1, 113), train(4, 2)};
+        w = ai::adviseProject(ap, ad);
+        check(has(w, "gas"), "advise: a Factory costs gas and the script has no Refinery");
+        N par = ai::makeNode(N::Kind::Parallel);
+        par.lists[0].push_back(train(6, 0));
+        ap.scripts[0].body = {ai::makeNode(N::Kind::StartTown), par, step(1, 109), step(1, 111)};
+        w = ai::adviseProject(ap, ad);
+        check(w.empty(), "advise: In parallel waits on its own, while the blocks after it build the Barracks");
+        {
+            ai::Doc it;
+            it.body = {ai::makeNode(N::Kind::StartTown), train(4, 50)};  // (Infested Terrans: a Zerg unit that costs gas)
+            const auto iw = ai::adviseScript(it, ad, {131, 132, 133, 138});
+            check(std::any_of(iw.begin(), iw.end(), [](const ai::Advice& x) { return x.add == std::vector<uint32_t>{149}; }),
+                  "advise: the gas fix for Infested Terrans is the Extractor (the race from units.dat)");
+            it.body[0].enabled = false;
+            check(!ai::usesLocation(it.body), "a turned-off Start town needs no location");
+        }
+        int armies = 0;
+        for (const ai::Template& t : ai::templates({}))
+            if (t.title.find(" army") != std::string::npos) {
+                ++armies;
+                ai::Project tp;
+                ai::Doc td;
+                td.id = "ARMY";
+                td.body = {ai::makeNode(N::Kind::StartTown)};
+                td.body.insert(td.body.end(), t.nodes.begin(), t.nodes.end());
+                tp.scripts = {td};
+                const auto tw = ai::adviseProject(tp, ad);
+                check(tw.empty(), "advise: the ready-made " + t.title + " has what it needs" + (tw.empty() ? "" : ": " + tw[0].text));
+            }
+        check(armies == 7, "7 ready-made armies");
+        par.lists[0] = {train(6, 32)};
+        ap.scripts[0].body = {ai::makeNode(N::Kind::StartTown), step(1, 109), par};
+        w = ai::adviseProject(ap, ad);
+        check(!w.empty() && w[0].list == std::vector<int>{2, 0} && w[0].index == 0, "advise: a warning in In parallel is on its block's row");
+        N att = ai::makeNode(N::Kind::Attack);
+        check(att.lists[1].size() == 1 && att.lists[1][0].op == 0x02, "a new Attack waits before it attacks");
+    }
     std::printf("%d failed\n", failed);
     return failed ? 1 : 0;
 }

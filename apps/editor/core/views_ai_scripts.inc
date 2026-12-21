@@ -24,6 +24,8 @@ struct AiScriptsState {
     size_t at = 0;
     int sel = 0;  // the script shown
     std::vector<std::string> problems;
+    std::shared_ptr<ai::AdviseData> advise;  // (the game's unit names and gas costs, read once for each game data)
+    uint64_t adviseOf = 0;
     size_t space = 0;
     stardraft::Bytes game;  // the game's aiscript.bin
     std::vector<ai::Entry> gameEntries;
@@ -36,6 +38,8 @@ inline std::filesystem::path aiFileOf(const stardraft::EudProject& p) { return p
 inline void aiCheck() {
     if (const AppState& app = shellState(); app.ed && gAi.project) gAi.proj.used = stardraft::gameAiScriptsRun(*gAi.project, *app.ed);
     gAi.problems = ai::checkProject(gAi.proj, gAi.game);
+    if (const AppState& app = shellState(); app.ed && (!gAi.advise || gAi.adviseOf != app.ed->gameData().generation()))
+        gAi.adviseOf = app.ed->gameData().generation(), gAi.advise = std::make_shared<ai::AdviseData>(ai::adviseData(app.ed->gameData()));
     gAi.space = ai::projectSpaceLeft(gAi.proj, gAi.game);
 }
 
@@ -248,6 +252,7 @@ public:
     }
 
     // For a snapshot: the selected script and block (by index in its body).
+    void openIssues() { issuesOpen_ = true, invalidate(); }  // (Check for issues, for a snapshot)
     void select(int script, int block) {
         gAi.sel = script;
         sel_ = {{}, block};
@@ -298,6 +303,8 @@ private:
     Sel sel_;
     Drag drag_;
     int scroll_ = 0, contentH_ = 0, viewH_ = 0;
+    bool issuesOpen_ = false;  // (Check for issues)
+    int issuesPlayer_ = -1;    // (its player, 0 to 7; -1: the first computer player)
     std::vector<ai::Node> clip_;
 
     static int sideW() { return scale(230); }
@@ -559,6 +566,78 @@ private:
         std::vector<ai::Node>* l = d ? listIn(*d, s.list) : nullptr;
         sel_.index = l && !l->empty() ? std::min(s.index, int(l->size()) - 1) : -1;
     }
+    // Check for issues: the rules of thumb for the script (adviseScript), with the units that the map places for one player
+    // (a script runs for any player). Read each time it shows: the map and the script may have changed.
+    void paintIssues(draw::Canvas& c, ai::Doc& d, int x0, int w, int& y) {
+        const AppState& app = shellState();
+        if (!app.ed || !gAi.advise) return;
+        if (issuesPlayer_ < 0) {  // (the first computer player)
+            issuesPlayer_ = 0;
+            for (int p = 7; p >= 0; --p) {
+                const auto ctl = app.ed->player(p).controller;
+                if (ctl == stardraft::Editor::Controller::Computer || ctl == stardraft::Editor::Controller::GameComputer) issuesPlayer_ = p;
+            }
+        }
+        std::set<uint32_t> mapUnits;
+        for (const auto& u : app.ed->units())
+            if (u.owner == issuesPlayer_) mapUnits.insert(u.type);
+        const std::vector<ai::Advice> issues = ai::adviseScript(d, *gAi.advise, mapUnits);
+        const draw::Rect box{x0, y, x0 + w, y + scale(44) + std::max(1, int(issues.size())) * scale(30)};
+        c.roundBox(box, kPanel, kBorder, float(scale(4)));
+        int x = x0 + scale(12), ry = y + scale(8);
+        const std::wstring lab = tr(L"Map units of");
+        c.text({x, ry, x + c.measure(lab), ry + scale(24)}, lab, kText, draw::kLeft | draw::kMiddle);
+        x += c.measure(lab) + scale(6);
+        wchar_t buf[48];
+        std::swprintf(buf, 48, tr(L"Player %d"), issuesPlayer_ + 1);
+        const draw::Rect pr{x, ry + scale(1), x + c.measure(buf) + scale(10), ry + scale(23)};
+        kitpaint::drawChipFace(c, pr, hot(pr));
+        c.text(pr, buf, kTrigBlue, draw::kCenter | draw::kMiddle);
+        hit(pr, [this, pr] {
+            std::vector<ListPickItem> items;
+            for (int p = 0; p < 8; ++p) {
+                wchar_t b[48];
+                std::swprintf(b, 48, tr(L"Player %d"), p + 1);
+                items.push_back({b, L"", std::to_string(p)});
+            }
+            std::string picked;
+            if (pick(L"Player", items, std::to_string(issuesPlayer_), pr, picked) && !picked.empty()) issuesPlayer_ = std::atoi(picked.c_str());
+            invalidate();
+        }, tr(L"The player who runs the script: the map's units of this player count as built"));
+        ry += scale(36);
+        if (issues.empty())
+            c.text({x0 + scale(12), ry, x0 + w - scale(12), ry + scale(26)}, tr(L"No issues found"), kDim, draw::kLeft | draw::kMiddle);
+        for (const ai::Advice& a : issues) {
+            const bool fix = !a.add.empty();
+            const draw::Rect fr{x0 + w - scale(142), ry + scale(1), x0 + w - scale(12), ry + scale(25)};
+            const draw::Rect wr{x0 + scale(36), ry, fix ? fr.left - scale(8) : x0 + w - scale(12), ry + scale(26)};
+            c.icon({x0 + scale(12), ry, x0 + scale(30), ry + scale(26)}, int(UiIcon::Warning), kWarn, scale(16));
+            c.text(wr, widen(a.text), hot(wr) ? kTrigBlue : kWarn, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+            hit(wr, [this, l = a.list, i = a.index] { sel_ = {l, i}, invalidate(); }, widen(a.detail));
+            if (fix) {  // (the fix: build steps for what is missing, before the block)
+                std::wstring names;
+                for (uint32_t u : a.add) names += (names.empty() ? L"" : L", ") + widen(gAi.advise->unitName ? gAi.advise->unitName(u) : std::to_string(u));
+                kitpaint::drawButtonFace(c, fr, tr(L"Add buildings"), kitpaint::Tone::Normal, hot(fr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+                hit(fr, [this, l = a.list, i = a.index, add = a.add] { addBefore(l, i, add); }, tr(L"Add build steps before this block: ") + names);
+            }
+            ry += scale(30);
+        }
+        y = box.bottom + scale(12);
+    }
+    // A warning's fix: a Build step for each unit, before block i of the list.
+    void addBefore(const ListPath& path, int i, const std::vector<uint32_t>& add) {
+        editList(path, L"Add buildings", [&](std::vector<ai::Node>& l) {
+            std::vector<ai::Node> steps;
+            for (uint32_t u : add) {
+                ai::Node n = ai::makeNode(ai::Node::Kind::BuildStep);
+                n.args = {1, u, 80};
+                steps.push_back(n);
+            }
+            l.insert(l.begin() + std::min(i, int(l.size())), steps.begin(), steps.end());
+        });
+        sel_ = {path, i + int(add.size())};
+        invalidate();
+    }
     void duplicateSelected() {
         if (sel_.index < 0) return;
         const Sel s = sel_;
@@ -670,7 +749,7 @@ private:
         const size_t t = picked[0] == 't' ? size_t(std::atoi(picked.c_str() + 1)) : gAi.templates.size();
         aiEdit(L"New script", [&](ai::Project& p) {
             ai::Doc d;
-            d.id = freeId(), d.name = "New script";
+            d.id = freeId(), d.name = "New script", d.flags = 4;  // (Brood War: always on for a new script)
             if (t < gAi.templates.size()) {
                 const ai::Template& tp = gAi.templates[t];
                 d.name = tp.title;
@@ -776,8 +855,8 @@ private:
                    draw::kLeft | draw::kMiddle | draw::kEllipsis);
             bool bad = false;
             for (const std::string& p : gAi.problems) bad = bad || p.rfind(d.id + ":", 0) == 0;
-            c.text({r.left + scale(8), r.top + scale(20), r.right - scale(30), r.bottom - scale(2)}, widen(d.id) + (bad ? tr(L"   has problems") : L""), bad ? kTrigRed : kDim,
-                   draw::kLeft | draw::kMiddle);
+            c.text({r.left + scale(8), r.top + scale(20), r.right - scale(30), r.bottom - scale(2)}, widen(d.id) + (bad ? tr(L"   has problems") : L""),
+                   bad ? kTrigRed : kDim, draw::kLeft | draw::kMiddle);
             hit(r, [this, i] { gAi.sel = i, sel_ = {}, scroll_ = 0, invalidate(); }, widen(d.name) + L" (" + widen(d.id) + L")");
             if (over || on) {
                 const draw::Rect del{r.right - scale(28), r.top + scale(8), r.right - scale(4), r.top + scale(32)};
@@ -893,12 +972,19 @@ private:
                     aiEdit(L"Set the ID", [&](ai::Project& p) { p.scripts[size_t(gAi.sel)].id = id; });
                 invalidate();
             }, tr(L"The 4-letter ID that Run AI script uses"), badId);
-            word(tr(L"Needs a location:"));
-            chip(d->flags & 1 ? tr(L"Yes") : tr(L"No"), [this](draw::Rect r) { setFlag(1, r, L"Needs a location"); },
-                 tr(L"Yes: run it with Run AI script at location. The commands \"at the location\" use that location."));
-            word(tr(L"Brood War:"));
-            chip(d->flags & 4 ? tr(L"Yes") : tr(L"No"), [this](draw::Rect r) { setFlag(4, r, L"Brood War"); }, tr(L"A Brood War script"));
+            if (d->flags & 1 || ai::usesLocation(d->body)) {  // (from the blocks: Start town and the commands at the location)
+                const std::wstring s = tr(L"Run with Run AI script at location");
+                const draw::Rect r{x, y, x + c.measure(s), y + scale(24)};
+                c.text(r, s, kDim, draw::kLeft | draw::kMiddle);
+                hit(r, [] {}, tr(L"Start town and the commands at the location use the location"));
+                x = r.right + scale(12);
+            }
+            const std::wstring cl = tr(L"Check for issues");
+            const draw::Rect cr{x0 + w - c.measure(cl) - scale(24), y, x0 + w, y + scale(26)};
+            kitpaint::drawButtonFace(c, cr, cl, kitpaint::Tone::Normal, issuesOpen_ ? kitpaint::ButtonState::Down : hot(cr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            hit(cr, [this] { issuesOpen_ = !issuesOpen_, invalidate(); }, tr(L"Show the blocks that can stop the computer"));
             y += scale(36);
+            if (issuesOpen_) paintIssues(c, *d, x0, w, y);
         }
         // The script's problems.
         for (const std::string& p : gAi.problems)
@@ -920,7 +1006,7 @@ private:
         ai::Doc* d = doc();
         if (!d) return;
         std::string picked;
-        if (!pick(what, {{L"Yes", L"", "1"}, {L"No", L"", "0"}}, d->flags & bit ? "1" : "0", r, picked)) return;
+        if (!pick(what, {{L"Yes", L"", "1"}, {L"No", L"", "0"}}, d->flags & bit ? "1" : "0", r, picked) || picked == (d->flags & bit ? "1" : "0")) return;
         aiEdit(L"Set the script's settings", [&](ai::Project& p) {
             auto& f = p.scripts[size_t(gAi.sel)].flags;
             f = picked == "1" ? f | bit : f & ~bit;

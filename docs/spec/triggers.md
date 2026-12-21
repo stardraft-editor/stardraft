@@ -86,6 +86,9 @@ Users:
   map's sound files in staredit\wav\ (any case). A sound's wait time is its length, for a WAV or an OGG file.
 - TRG-184: `stardraft-cli check` checks a project's triggers as Build does: with its music tracks, dot images and AI
   scripts (`projectTriggerMapInfo`). An EUD trigger's switch shows the map's switch name.
+- TRG-185: Run AI script lists only the AI scripts that need no location (as the game's editor); Run AI script at location
+  lists them all. The EUD block Run an AI script warns for a script that needs a location (the game's, by its flags, and the
+  project's, AIS-57): a town script without one builds at the map's top-left corner.
 - TRG-25: Apply is refused, and the map does not change, when a Cosmonarchy trigger needs more than 64 actions or when
   a long trigger needs a switch and every switch is used.
 - TRG-26: A batch is a block row in the action list: "For each <variable> in <values>", with the rows after it as

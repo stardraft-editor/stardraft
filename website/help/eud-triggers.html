@@ -1488,10 +1488,11 @@
 <li><strong>[who]</strong> (player or group, default: the current player): The computer player that runs the AI. The current player is the default.</li>
 </ul>
 <p>It acts for the player that you select. The current player has a value only in For each player.</p>
-<p><strong>Example:</strong> run AI script Terran Custom Level for the current player: the computer player builds a base and attacks.</p>
+<p><strong>Example:</strong> run AI script Turn ON Shared Vision for Player 1 for the current player: Player 1 sees what the computer player sees.</p>
+<p><strong>Watch out:</strong> A script that needs a location (Terran Custom Level and the other town scripts, Set Player to Enemy, ...) needs Run an AI script at a location. A town script without one builds at the map's top-left corner: give it a location over the computer's base.</p>
 <h3 id="act-aiat">Run an AI script at a location</h3>
 <p><em>Run AI script <em>[script]</em> at <em>[where]</em> for <em>[who]</em></em></p>
-<p>Starts a built-in AI that uses a location, for example Set Generic Command Target. The player is the current player by default (inside For each player, each player in turn); you can select another.</p>
+<p>Starts a built-in AI that uses a location: a town script (Terran Custom Level) over the computer's base, or a script such as Set Generic Command Target. The player is the current player by default (inside For each player, each player in turn); you can select another.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[script]</strong> (AI script, default: Terran Custom Level): The AI script to run. It uses the location, for example Set Generic Command Target.</li>

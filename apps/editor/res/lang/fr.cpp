@@ -4631,6 +4631,16 @@ constexpr UiText kRows[] = {
     {L"The actions run one time in the game: the first time the conditions are true", L"Les actions s'ex\u00E9cutent une fois dans la partie : la premi\u00E8re fois que les conditions sont vraies"},
     {L"The actions run each time the conditions are true", L"Les actions s'ex\u00E9cutent chaque fois que les conditions sont vraies"},
     {L"The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.", L"La carte n'a pas de sons dans staredit\\wav\\. Ajoutez-les dans l'espace de travail Ressources."},
+    {L"   has problems", L"   a des probl\u00E8mes"},
+    {L"Add buildings", L"Ajouter les b\u00E2timents"},
+    {L"Add build steps before this block: ", L"Ajouter des \u00E9tapes de construction avant ce bloc : "},
+    {L"Run with Run AI script at location", L"Lancer avec Lancer un script d'IA \u00E0 un emplacement"},
+    {L"Start town and the commands at the location use the location", L"D\u00E9marrer la ville et les commandes \u00E0 l'emplacement utilisent l'emplacement"},
+    {L"Check for issues", L"Rechercher les probl\u00E8mes"},
+    {L"Show the blocks that can stop the computer", L"Afficher les blocs qui peuvent arr\u00EAter l'ordinateur"},
+    {L"Map units of", L"Unit\u00E9s de la carte de"},
+    {L"The player who runs the script: the map's units of this player count as built", L"Le joueur qui lance le script : ses unit\u00E9s de la carte comptent comme construites"},
+    {L"No issues found", L"Aucun probl\u00E8me trouv\u00E9"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

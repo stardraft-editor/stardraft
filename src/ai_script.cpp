@@ -72,7 +72,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x00, "goto", F, "Go to {block}", {{P::Block, "block"}}, "Go on with the block.", true);
     add(0x01, "notowns_jump", F, "If it has no {unit}, go to {block}", {{P::Unit, "unit"}, {P::Block, "block"}}, "Go to the block when the AI has no unit of that type.");
     add(0x02, "wait", F, "Wait {time}", {{P::Frames, "time"}}, "Wait. The time is in game frames: 24 frames are about 1 second at Fastest speed.");
-    add(0x03, "start_town", T, "Start the town", {}, "Start the town management (workers, buildings).");
+    add(0x03, "start_town", T, "Start the town", {}, "Start the town management (workers, buildings). Run the script with Run AI script at location, with a location over the computer's base: the town's center is the location's.");
     add(0x04, "start_areatown", T, "Start the area town", {}, "Start the town management for an area town.");
     add(0x05, "expand", T, "Expand {number}, with {block}", {{P::Byte, "number"}, {P::Block, "block"}}, "Run the block for expansion number N.");
     add(0x06, "build", B, "Build {count} {building}, priority {priority}", {{P::Byte, "count"}, {P::Building, "building"}, {P::Priority, "priority"}},
@@ -151,7 +151,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x49, "rush", F, "If rush {kind} is seen, go to {block}", {{P::Byte, "kind"}, {P::Block, "block"}}, "Go to the block when that rush combination is seen.");
     add(0x4A, "scout_with", O, "Scout with {unit}", {{P::Military, "unit"}}, "Not used by the game.");
     add(0x4B, "define_max", B, "At most {count} {unit}", {{P::Byte, "count"}, {P::Unit, "unit"}}, "The largest count of the unit that the AI makes.");
-    add(0x4C, "train", B, "Train {count} {unit}", {{P::Byte, "count"}, {P::Military, "unit"}}, "Train until the AI has that count.");
+    add(0x4C, "train", B, "Train {count} {unit}", {{P::Byte, "count"}, {P::Military, "unit"}}, "Train until the AI has that count, and wait for them. The building that trains them, and what it needs, must be there or built before it.");
     add(0x4D, "target_expansion", A, "Attack an expansion", {}, "Attack an expansion.");
     add(0x4E, "wait_train", B, "Wait for {count} {unit}", {{P::Byte, "count"}, {P::Unit, "unit"}}, "Wait until the AI has that count.");
     add(0x4F, "set_attacks", A, "Expansion attacks {number}", {{P::Byte, "number"}}, "The number of target_expansion attacks.");

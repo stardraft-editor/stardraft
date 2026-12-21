@@ -7,6 +7,7 @@
 #include <set>
 
 #include "stardraft/ai_blocks.h"
+#include "stardraft/classic_triggers.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
@@ -327,6 +328,17 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         if (lower.size() > 4 && (lower.ends_with(".wav") || lower.ends_with(".ogg"))) m.sounds.push_back(f.name);
     }
     m.gameSounds = &gameSoundFiles(ed.gameData());
+    {  // (the game's AI scripts that need a location, by name; read once for each game data)
+        static uint64_t of = 0;
+        static std::vector<std::string> names;
+        if (of != ed.gameData().generation()) {
+            names.clear();
+            for (const ClassicAiScript& s : loadClassicAiScripts(ed.gameData()))
+                if (s.location) names.push_back(s.name);
+            of = ed.gameData().generation();
+        }
+        m.aiAtLocation = names;
+    }
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
     // Create units makes only a type with "Unit Listing & Palette" (2) in its Staredit Availability Flags.
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & UnitAvail::Palette) == 0);
@@ -361,7 +373,10 @@ TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, con
     aiscript::Project ais;  // (the project's AI scripts: Run AI script may run them)
     std::string aiErr;
     if (ais.load(aiScriptsFileOf(pr), aiErr))
-        for (const aiscript::Doc& d : ais.scripts) info.aiScripts.push_back(d.id);
+        for (const aiscript::Doc& d : ais.scripts) {
+            info.aiScripts.push_back(d.id);
+            if ((d.flags & 1) || aiscript::usesLocation(d.body)) info.aiAtLocation.push_back(d.id);
+        }
     if (!ais.scripts.empty()) info.aiKeep = aiscript::keepKey(ais.keep);
     return info;
 }

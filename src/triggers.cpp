@@ -1889,6 +1889,9 @@ struct Gen {
         }
         const TriggerType* t = triggerType(p.type);
         if (p.type == "UnitProperties") return unitPropsCode(v);
+        if (p.type == "AIScript" && d.id == "act.ai" && std::find(map.aiAtLocation.begin(), map.aiAtLocation.end(), v) != map.aiAtLocation.end())
+            issue(TriggerIssue::Level::Warning, &c, i,
+                  "This AI script needs a location: use Run an AI script at a location");
         if (!t || t->picker == TriggerPicker::Unclear) {
             issue(TriggerIssue::Level::Info, &c, i, "\"" + p.name + "\" has no clear type yet (" + p.type + "). Type it as a number");
             const TriggerExprResult r = gx(v.empty() ? "0" : v);

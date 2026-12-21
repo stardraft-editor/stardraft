@@ -4634,3 +4634,13 @@ Run once	Exécuter une fois
 The actions run one time in the game: the first time the conditions are true	Les actions s'exécutent une fois dans la partie : la première fois que les conditions sont vraies
 The actions run each time the conditions are true	Les actions s'exécutent chaque fois que les conditions sont vraies
 The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.	La carte n'a pas de sons dans staredit\\wav\\. Ajoutez-les dans l'espace de travail Ressources.
+   has problems	   a des problèmes
+Add buildings	Ajouter les bâtiments
+Add build steps before this block: 	Ajouter des étapes de construction avant ce bloc : 
+Run with Run AI script at location	Lancer avec Lancer un script d'IA à un emplacement
+Start town and the commands at the location use the location	Démarrer la ville et les commandes à l'emplacement utilisent l'emplacement
+Check for issues	Rechercher les problèmes
+Show the blocks that can stop the computer	Afficher les blocs qui peuvent arrêter l'ordinateur
+Map units of	Unités de la carte de
+The player who runs the script: the map's units of this player count as built	Le joueur qui lance le script : ses unités de la carte comptent comme construites
+No issues found	Aucun problème trouvé

@@ -158,7 +158,7 @@ the workspace is only for a project.
 - AIS-50: Each block is a sentence with its values as chips. A click on a chip picks or types the value. A unit value shows the
   unit's name; a frame value shows seconds at Fastest speed (24 frames); a player shows as "Player N".
 - AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
-  (`templates`): attack waves in parallel every 90 seconds, and for each race the opening (the first Build order), an attack
+  (`templates`): for each race, attack waves in parallel every 90 seconds of units that its opening makes (Marines; Zerglings and Hydralisks; Zealots), and for each race the opening (one Build order: from the first Build order on, the way the script goes when no condition jumps, to the first Attack, expansion or block of another kind; AIS-58), an attack
   wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);
   and 7 groups at the location (Nuke here, Recall here, Recall then nuke here, Nuke here every 3 minutes, Harass here, Defend
   here, Disruption Web here). Adding a group that uses the location (`usesLocation`) sets Needs a location. Blocks can be moved by dragging the grip,
@@ -174,6 +174,35 @@ the workspace is only for a project.
 
 ## Invariants
 
+- AIS-57: A script with Start town (or start_town) needs a location (`usesLocation`, turned-off blocks left out): Build
+  sets its Needs a location flag, and the workspace shows "Run with Run AI script at location" under its name. The flags
+  are not options in the workspace: Needs a location comes from the blocks (a game script's copy keeps its own), and a new
+  script has Brood War. Run AI script gives the AI's town no place, so its center is the map's top-left corner and the
+  computer builds there; Run AI script at location centers the town on the location. Checked in the game test tool.
+- AIS-58: The melee openings follow random_jump and the other tests as not taken, and race_jump and goto to their first place
+  (the opening against Terran): Zerg and Protoss have their whole opening, not only the steps before the first jump.
+- AIS-59: Blocks after a Repeat, a Repeat every or a block that jumps or stops, in the same list, never run: a problem, up to
+  the next Label (a jump can go there).
+- AIS-60: Warnings by rules of thumb (`adviseScript`; Build still builds): Check for issues opens a panel under the script's
+  name with them, read each time it shows. Its player (default: the first computer player) is the one whose map units
+  count, since a script runs for any player. A click on a warning selects its block; the tooltip says why; Add buildings
+  is the fix. `stardraft-cli check` lists them with the AI scripts' problems, with the units of all computer players. They stay warnings: a trigger may make the building. The
+  blocks are read in order, each list as if it runs (an In parallel after the rest of its list: it waits on its own), from a
+  town that has a town hall, workers, Overlords and Larvae, and the map units of that player:
+  - a unit that a block makes (Build step, build, train, wait_force, Add to the attack) before the script has made what the
+    game's requirements need for it (the building that makes it, the buildings it needs, an add-on, a tech): the computer
+    stops at that block;
+  - a unit that costs gas before a Refinery, Extractor or Assimilator.
+  No rule for supply: checked in the game test tool, a town builds its supply buildings with no block for them.
+  One warning for each unit and kind; the requirements are the game's (not a project's edited ones).
+- AIS-62: A warning's Add buildings puts a Build step (1, priority 80) before the block for each missing building, with what it
+  needs first in order (Mutalisks: Extractor, Spawning Pool, Lair, Spire); the race's gas building first when one of them
+  costs gas (the race from units.dat: Infested Terran gets an Extractor). One undo step.
+- AIS-63: Ready-made armies (Add a block > Ready-made, New script): Terran bio, mech and air, Zerg Hydralisk and Mutalisk,
+  Protoss Gateway and air: Build steps for the buildings they need (gas and tech first), then Train blocks. Each has no
+  warning after a Start town.
+- AIS-61: A new Attack block has a Wait of 500 frames in Before the attack, as the game's scripts have between attack_prepare and
+  attack_do, so the units gather first (a game script's Attack keeps its own blocks).
 - AIS-I1: The base file's code is kept byte for byte. The game's scripts still work after a build with `keepGame`.
 - AIS-I2: A built file never has more than 65,536 bytes of code, and never more than the game's buffer.
 - AIS-I3: Each game script decodes, writes back and decodes to the same text. Each, as blocks, compiles to the same bytes.
@@ -222,7 +251,9 @@ the workspace is only for a project.
   the project builds; no game script has a loop with no wait, and a Label and Go to with none is a problem; the game's
   scripts as blocks have build orders, build steps, attacks and start towns; a Build step is build and wait_buildstart;
   each `keep` choice has its scripts and more room than the one before, and a kept game script decodes the same; the
-  triggers' names of kept scripts; each ready-made group compiles. `ai_script_test <install> --dump <file>` writes every
+  triggers' names of kept scripts; each ready-made group compiles; the rules of thumb (Firebats with no Academy, a Factory
+  with no gas; In parallel read after the blocks after it; each warning on its block's row; the map's units of computer
+  players count; the fixes (Academy; Refinery; Extractor, Spawning Pool, Lair, Spire); the 7 armies give no warning; none when the script builds what is needed). `ai_script_test <install> --dump <file>` writes every
   game script as text.
 - `tools/tests/trigger_test.cpp`: Run AI script with a game script that the file leaves out is an error.
 - Snapshots: the workspaces list in `tools/sdl_snapshots.py` has `aiscripts`; `--aiscripts demo[bad][:<block>]` and

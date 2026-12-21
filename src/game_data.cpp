@@ -1,4 +1,5 @@
 #include "stardraft/game_data.h"
+#include <atomic>
 
 #include <CascLib.h>
 
@@ -49,7 +50,12 @@ struct GameData::Impl {
 GameData::GameData() : impl_(std::make_unique<Impl>()) {}
 GameData::~GameData() = default;
 
+namespace {
+std::atomic<uint64_t> gGenerations{0};
+}
+
 bool GameData::open(const std::filesystem::path& installDir, std::string& error) {
+    generation_ = ++gGenerations;
     impl_->closeWorker(&installDir);
     std::lock_guard<std::recursive_mutex> lock(impl_->reading);  // (a worker may read through the program's handle)
     impl_->source.reset(), impl_->loader = nullptr;
@@ -66,6 +72,7 @@ bool GameData::open(const std::filesystem::path& installDir, std::string& error)
 }
 
 void GameData::open(std::unique_ptr<FileSource> source, const UnitDataLoader* loader) {
+    generation_ = ++gGenerations;
     const std::filesystem::path none;
     impl_->closeWorker(&none);
     std::lock_guard<std::recursive_mutex> lock(impl_->reading);

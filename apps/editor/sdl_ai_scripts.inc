@@ -89,6 +89,7 @@ void sdlAiScriptsDemo(const std::string& arg) {
                 std::string err;
                 if (ai::decodeGame(gState.ed->gameData(), e, s, err)) aiEdit(L"Copy a game script", [&](ai::Project& p) { p.scripts.push_back(ai::fromScript(s)); });
             }
+    if (arg == "issues") gSdlAiScripts.openIssues();  // (the project's scripts, with Check for issues open)
     const size_t c = arg.find(':', arg.rfind("game:", 0) == 0 ? 5 : 0);
     gSdlAiScripts.select(int(gAi.proj.scripts.size()) - 1, c == std::string::npos ? -1 : std::atoi(arg.c_str() + c + 1));
 }

@@ -4632,6 +4632,16 @@ constexpr UiText kRows[] = {
     {L"The actions run one time in the game: the first time the conditions are true", L"\u52A8\u4F5C\u5728\u6E38\u620F\u4E2D\u53EA\u8FD0\u884C\u4E00\u6B21\uFF1A\u6761\u4EF6\u7B2C\u4E00\u6B21\u4E3A\u771F\u65F6"},
     {L"The actions run each time the conditions are true", L"\u6BCF\u6B21\u6761\u4EF6\u4E3A\u771F\u65F6\u90FD\u4F1A\u8FD0\u884C\u52A8\u4F5C"},
     {L"The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.", L"\u5730\u56FE\u7684 staredit\\wav\\ \u4E2D\u6CA1\u6709\u58F0\u97F3\u3002\u8BF7\u5728\u8D44\u6E90\u5DE5\u4F5C\u533A\u4E2D\u6DFB\u52A0\u3002"},
+    {L"   has problems", L"   \u6709\u95EE\u9898"},
+    {L"Add buildings", L"\u6DFB\u52A0\u5EFA\u7B51"},
+    {L"Add build steps before this block: ", L"\u5728\u6B64\u5757\u524D\u6DFB\u52A0\u5EFA\u9020\u6B65\u9AA4\uFF1A"},
+    {L"Run with Run AI script at location", L"\u7528\u201C\u5728\u4F4D\u7F6E\u8FD0\u884C AI \u811A\u672C\u201D\u8FD0\u884C"},
+    {L"Start town and the commands at the location use the location", L"\u201C\u5F00\u59CB\u57CE\u9547\u201D\u548C\u4F4D\u7F6E\u547D\u4EE4\u4F7F\u7528\u8BE5\u4F4D\u7F6E"},
+    {L"Check for issues", L"\u68C0\u67E5\u95EE\u9898"},
+    {L"Show the blocks that can stop the computer", L"\u663E\u793A\u53EF\u80FD\u8BA9\u7535\u8111\u505C\u4E0B\u7684\u5757"},
+    {L"Map units of", L"\u5730\u56FE\u5355\u4F4D\uFF1A"},
+    {L"The player who runs the script: the map's units of this player count as built", L"\u8FD0\u884C\u811A\u672C\u7684\u73A9\u5BB6\uFF1A\u8BE5\u73A9\u5BB6\u7684\u5730\u56FE\u5355\u4F4D\u7B97\u4F5C\u5DF2\u5EFA\u9020"},
+    {L"No issues found", L"\u672A\u53D1\u73B0\u95EE\u9898"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

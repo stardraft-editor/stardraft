@@ -4660,6 +4660,16 @@ constexpr UiText kRows[] = {
     {L"The actions run one time in the game: the first time the conditions are true", L"\uC561\uC158\uC740 \uAC8C\uC784\uC5D0\uC11C \uD55C \uBC88\uB9CC \uC2E4\uD589\uB429\uB2C8\uB2E4: \uC870\uAC74\uC774 \uCC98\uC74C \uCC38\uC774 \uB420 \uB54C"},
     {L"The actions run each time the conditions are true", L"\uC870\uAC74\uC774 \uCC38\uC77C \uB54C\uB9C8\uB2E4 \uC561\uC158\uC774 \uC2E4\uD589\uB429\uB2C8\uB2E4"},
     {L"The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.", L"\uB9F5\uC758 staredit\\wav\\\uC5D0 \uC0AC\uC6B4\uB4DC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4. \uC5D0\uC14B \uC791\uC5C5 \uACF5\uAC04\uC5D0\uC11C \uCD94\uAC00\uD558\uC138\uC694."},
+    {L"   has problems", L"   \uBB38\uC81C \uC788\uC74C"},
+    {L"Add buildings", L"\uAC74\uBB3C \uCD94\uAC00"},
+    {L"Add build steps before this block: ", L"\uC774 \uBE14\uB85D \uC55E\uC5D0 \uAC74\uC124 \uB2E8\uACC4 \uCD94\uAC00: "},
+    {L"Run with Run AI script at location", L"'\uB85C\uCF00\uC774\uC158\uC5D0\uC11C AI \uC2A4\uD06C\uB9BD\uD2B8 \uC2E4\uD589'\uC73C\uB85C \uC2E4\uD589"},
+    {L"Start town and the commands at the location use the location", L"\uB9C8\uC744 \uC2DC\uC791\uACFC \uB85C\uCF00\uC774\uC158 \uBA85\uB839\uC740 \uB85C\uCF00\uC774\uC158\uC744 \uC0AC\uC6A9\uD569\uB2C8\uB2E4"},
+    {L"Check for issues", L"\uBB38\uC81C \uD655\uC778"},
+    {L"Show the blocks that can stop the computer", L"\uCEF4\uD4E8\uD130\uB97C \uBA48\uCD9C \uC218 \uC788\uB294 \uBE14\uB85D \uD45C\uC2DC"},
+    {L"Map units of", L"\uB9F5 \uC720\uB2DB \uD50C\uB808\uC774\uC5B4"},
+    {L"The player who runs the script: the map's units of this player count as built", L"\uC2A4\uD06C\uB9BD\uD2B8\uB97C \uC2E4\uD589\uD558\uB294 \uD50C\uB808\uC774\uC5B4: \uC774 \uD50C\uB808\uC774\uC5B4\uC758 \uB9F5 \uC720\uB2DB\uC740 \uC9C0\uC5B4\uC9C4 \uAC83\uC73C\uB85C \uCE69\uB2C8\uB2E4"},
+    {L"No issues found", L"\uBB38\uC81C \uC5C6\uC74C"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

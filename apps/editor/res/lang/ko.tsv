@@ -4663,3 +4663,13 @@ Run once	한 번만 실행
 The actions run one time in the game: the first time the conditions are true	액션은 게임에서 한 번만 실행됩니다: 조건이 처음 참이 될 때
 The actions run each time the conditions are true	조건이 참일 때마다 액션이 실행됩니다
 The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.	맵의 staredit\\wav\\에 사운드가 없습니다. 에셋 작업 공간에서 추가하세요.
+   has problems	   문제 있음
+Add buildings	건물 추가
+Add build steps before this block: 	이 블록 앞에 건설 단계 추가: 
+Run with Run AI script at location	'로케이션에서 AI 스크립트 실행'으로 실행
+Start town and the commands at the location use the location	마을 시작과 로케이션 명령은 로케이션을 사용합니다
+Check for issues	문제 확인
+Show the blocks that can stop the computer	컴퓨터를 멈출 수 있는 블록 표시
+Map units of	맵 유닛 플레이어
+The player who runs the script: the map's units of this player count as built	스크립트를 실행하는 플레이어: 이 플레이어의 맵 유닛은 지어진 것으로 칩니다
+No issues found	문제 없음
