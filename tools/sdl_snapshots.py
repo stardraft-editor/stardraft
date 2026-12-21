@@ -598,7 +598,7 @@ CASES += [
     ("map-panel-dock-shot", ["--mode", "terrain", "--script", "{script:floatdockshot}"], "map"),
     # A custom terrain saved, then a right click on it in the Custom list: Copy as text, Import from text.
     ("map-custom-copy-shot", ["--custom", "--stamps", "{newdir}", "--wheel", "90,491,0,1", "--key", "V", "--drag", "520,640-560,660",
-                              "--click", "540,655:Menu11", "--type", "Plain", "--key", "Enter", "--key", "Esc",
+                              "--click", "540,655:Menu13", "--type", "Plain", "--key", "Enter", "--key", "Esc",
                               "--rclick", "200,624"], "map"),
 ]
 CASES += [
@@ -774,11 +774,11 @@ CASES += [
     # (exactly its 28 tiles: its box is 13 x 10), Ctrl+Z takes it back; Q finds "bridges right"; Rename (item 0) of Plain; Delete (item 1) of Test_Ramp (--box 0: Delete): its file is gone.
     ("map-custom-terrain", ["--custom", "--stamps", "{newdir}", "--wheel", "90,491,0,1", "--key", "V", "--drag", "520,640-560,660",
                             "--click", "600,700:Shift", "--click", "540,650:Ctrl",
-                            "--click", "540,655:Menu11", "--type", "Test_Bridges_Left", "--key", "Enter",
-                            "--click", "540,655:Menu11", "--type", "Test_Bridges_Left", "--key", "Enter", "--box", "0",
-                            "--click", "540,655:Menu11", "--type", "Test_Bridges_Right", "--key", "Enter",
-                            "--click", "540,655:Menu11", "--type", "Test_Ramp", "--key", "Enter",
-                            "--click", "540,655:Menu11", "--type", "Plain", "--key", "Enter",
+                            "--click", "540,655:Menu13", "--type", "Test_Bridges_Left", "--key", "Enter",
+                            "--click", "540,655:Menu13", "--type", "Test_Bridges_Left", "--key", "Enter", "--box", "0",
+                            "--click", "540,655:Menu13", "--type", "Test_Bridges_Right", "--key", "Enter",
+                            "--click", "540,655:Menu13", "--type", "Test_Ramp", "--key", "Enter",
+                            "--click", "540,655:Menu13", "--type", "Plain", "--key", "Enter",
                             "--drag", "840,760-960,850", "--key", "Ctrl+X", "--click", "custom=Test_Bridges_Left", "--click", "900,800",
                             "--key", "Ctrl+Z", "--key", "Esc", "--key", "Q", "--type", "bridges right", "--key", "Enter",
                             "--click", "custom=Plain:Menu0", "--type", "Renamed", "--key", "Enter",
@@ -790,7 +790,7 @@ CASES += [
     # The Custom list shows only the custom terrain of the map's tileset: saved on Bottleneck (Space Platform), none in
     # Volcanis (Ash World) after Ctrl+O; with none, the list says how to make it.
     ("map-custom-other-tileset", ["--custom", "--stamps", "{newdir}", "--key", "V", "--drag", "520,640-560,660",
-                                  "--click", "540,655:Menu11", "--type", "Platform_Piece", "--key", "Enter",
+                                  "--click", "540,655:Menu13", "--type", "Platform_Piece", "--key", "Enter",
                                   "--key", "Ctrl+O", "--pick", "{maps}/(2)Volcanis.scm", "--click", "299,427"], "map"),
     # Units: the placement preview at the left-right mirror image too (Discord feedback #133).
     ("map-units-mirror-ghost", ["--mode", "units", "--click", "1371,187", "--click", "1386,579", "--wheel", "831,525,0,-4", "--move", "700,500",
@@ -4668,7 +4668,7 @@ CASES += [
     ("map-building-snap", ["--mode", "units", "--key", "Q", "--type", "Command Center", "--key", "Enter",
                            "--click", "701,651", "--key", "Esc", "--drag", "701,651-713,659"], "map"),
 ]
-# Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 12); then the
+# Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 14); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
 # protected tiles has another tile than the map file, the tiles around them do; the right click at the end shows
@@ -4676,7 +4676,7 @@ CASES += [
 SCRIPTS["protectterrain"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:12
+rclick 590,665:14
 click pal=Solar Array
 key B
 drag 470,600-710,740
@@ -4696,18 +4696,18 @@ click 720,730
 SCRIPTS["protectundo"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:12
+rclick 590,665:14
 key Ctrl+Z
 key Ctrl+Y
 """
 # Edit > Select all (Ctrl+A) in Terrain mode selects every tile of the map: its menu's Unprotect terrain (item
-# 13) then unprotects every protected tile.
+# 15) then unprotects every protected tile.
 SCRIPTS["protectselectall"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:12
+rclick 590,665:14
 key Ctrl+A
-rclick 900,300:13
+rclick 900,300:15
 """
 CASES += [("map-protect-selectall", ["--script", "{script:protectselectall}", "--check", "protect"], "map")]
 CASES += [("map-protect-terrain", ["--script", "{script:protectterrain}", "--check", "protect", "--mode", "terrain", "--key", "V",
@@ -5813,7 +5813,7 @@ def check_custom_terrain(output):
     n = int(drag.get("tselcount", 0))
     if n != 28 or int(shift.get("tselcount", 0)) != n + 1 or int(ctrl.get("tselcount", 0)) != n:
         return f"the selection: {n} tiles, after Shift+click {shift.get('tselcount')}, after Ctrl+click {ctrl.get('tselcount')} (not 28, 29, 28)"
-    saves = [f for i, f in steps if i == "click 540,655:Menu11"]
+    saves = [f for i, f in steps if i == "click 540,655:Menu13"]
     if len(saves) != 5 or saves[0].get("customfiles") != "Test_Bridges_Left:28":
         return f"the first save: files {saves[0].get('customfiles') if saves else '-'}, not Test_Bridges_Left:28"
     if 'box: "Save as custom terrain": &Replace' not in output or saves[1].get("customfiles") != "Test_Bridges_Left:28":
@@ -5844,7 +5844,7 @@ def check_custom_terrain(output):
 def check_custom_other_tileset(output):
     """map-custom-other-tileset: the custom terrain saved on Space Platform is not in Ash World's list (nor its files)."""
     steps = custom_steps(output)
-    saved = [f for i, f in steps if i == "click 540,655:Menu11"]
+    saved = [f for i, f in steps if i == "click 540,655:Menu13"]
     if not saved or not saved[0].get("customfiles", "").startswith("Platform_Piece:") or saved[0].get("customrows") != "Platform_Piece=Platform_Piece":
         return f"the save on Bottleneck: files {saved[0].get('customfiles') if saved else '-'}, rows {saved[0].get('customrows') if saved else '-'}"
     last = steps[-1][1]
