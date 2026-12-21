@@ -2,6 +2,91 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.6
+
+[Video: the new features of 0.9.6](images/0.9.6/whats-new.mp4)
+
+### AI scripts (EUD projects)
+
+- Make your own AI scripts as blocks in the AI Scripts workspace: build orders, training, attack waves, and the
+  game's own scripts as readable blocks.
+- New script starts from a ready-made behavior: attack waves, the melee openings, Nuke here, Defend here and more.
+  Ready-made armies add the buildings and units in the right order.
+- Check for issues finds what stops a computer player, for a player that you pick: a missing building, gas or Pylon.
+  Add buildings puts them in.
+- Run your scripts with the Run AI script trigger block. Build puts them in the map.
+- The Build block: choose what the script does next: wait until started, wait until done, or continue.
+- Help for every block: what it does, its values, and whether the script waits there. It shows under the blocks
+  and on the new AI script blocks help page.
+
+![The Carrier rush script: build steps, Carriers and the attack](images/0.9.6/ai-scripts.png)
+
+![The Build block's choice: wait until started, wait until done, or continue](images/0.9.6/ai-build-then.png)
+
+![The help of the selected block under the blocks: what it does, whether it waits, and what to watch out for](images/0.9.6/ai-block-help.png)
+
+### New
+
+- Fog of war overlay: what a player sees, or all players. High ground, trees and other terrain block a ground unit's
+  sight, with soft edges as in the game.
+- View > Ranges > Sight shows what the selected units see, with the terrain that blocks it.
+- Sight height overlay: the height of each tile as the game's vision uses it.
+- Classic triggers as text: Edit > Edit triggers as text, with line numbers, Import file and Export file.
+- EUD triggers: Run once, next to a trigger's name: its actions run the first time its conditions are true.
+- EUD triggers: 16 new value blocks (finished units, a player's counts, the countdown timer, start locations and
+  more), The tile under a unit, Rename a unit type, The game is multiplayer.
+- EUD triggers: more chat conditions (Chat line ends with, Any chat line), for each player.
+- EUD triggers: Create units with properties (hit points, shields, energy, cloaked, burrowed, invincible and more).
+- Terrain: Select terrain selects all of one terrain on the map; Remix terrain gives a selection new terrain.
+- Decorate terrain is a card over the map with a live preview, and options to filter the doodads.
+- Report feedback: draw on your screenshots.
+
+![Fog of war overlay on a campaign map: what all players see when the game starts](images/0.9.6/fog-of-war.png)
+
+![Classic triggers as text, with line numbers, Import file and Export file](images/0.9.6/triggers-as-text.png)
+
+![Select terrain: every tile of one terrain on the map is selected](images/0.9.6/select-terrain.png)
+
+![Decorate terrain: a card over the map with filters for the doodads and a live preview](images/0.9.6/decorate-terrain.png)
+
+![Report feedback: draw on a screenshot before you send it](images/0.9.6/feedback-screenshot.png)
+
+### Help
+
+- A new help window: a side bar tree of each page's headings, and pages in the order to read them.
+- Help on, in right-click menus, opens the help at what you clicked.
+- New pages for the editor's tools, the overlays, and every classic and EUD trigger.
+- The .dat pages: each field's address, size and StarCraft: Remastered support, with facts checked in the game's code.
+
+![The help window, with the side bar's tree of pages and headings](images/0.9.6/help-window.png)
+
+### Map and data
+
+- The map file keeps the protected terrain, the pinned doodads and the game the map is for.
+- Data editor: values that crash the game cannot be set, and the status says why.
+- Data form: seconds use the game's real frame time (42 ms).
+- Classic triggers: the search finds text anywhere in a trigger, and stays fast on large maps.
+- Classic triggers: Play WAV and Transmission list all sounds in the map and the game's sounds.
+- Collaborative editing: other people's changes show as a faint tint in their color.
+- Cosmonarchy BW: the newest terrain rules, Bloodsummon on the Players page, and support on Linux and macOS.
+
+### The program
+
+- The log bar can be any height. Drag it open from closed.
+- The top bar's modes fit in a narrow window.
+- The status bar shows the selection at its right end.
+- Start page: the StarCraft folder banner also takes a modded StarCraft folder.
+
+### Fixes
+
+- EUD triggers: Give this unit gives its supply and counts too; Share vision works in the right direction.
+- EUD triggers: Transmission has a time, so the portrait talks; camera blocks no longer stop the triggers after them.
+- EUD triggers: text variables no longer write past their end; Clear the messages clears them.
+- EUD triggers: directions are correct (0 is up, 64 is right); the tile blocks work in StarCraft: Remastered.
+- EUD triggers: Draw dot image draws its dots; transparent pixels make no dot.
+- A crash while drawing a frame on Windows.
+- The triggers tree keeps closed folders closed.
+
 ## 0.9.5
 
 [Video: the new features of 0.9.5](images/0.9.5/whats-new.mp4)
