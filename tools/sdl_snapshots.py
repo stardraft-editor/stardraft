@@ -514,19 +514,25 @@ CASES += [
                             ["--key", "Down"] * 8 + ["--key", "Enter", "--check", "players", "{cmbwmap}"], "cmbw"),
     # MOD-100, MOD-101: the establishing shot's pages (a page is added, then page 1 is picked), a change of page 2 (its
     # text's place) that leaves page 2 shown, a page dragged over the other, a page deleted and brought back with Undo.
-    ("cmbw-est-pages", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "516,460", "--click", "150,345",
+    ("cmbw-est-pages", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
                         "--click", "150,290", "--check", "est", "{cmbwmap}"], "cmbw"),
-    ("cmbw-est-page-kept", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "516,460", "--click", "150,345",
-                            "--click", "150,290", "--click", "150,370", "--click", "469,672", "--check", "est", "{cmbwmap}"], "cmbw"),
-    ("cmbw-est-page-move", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "516,460", "--click", "150,345",
+    ("cmbw-est-page-kept", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
+                            "--click", "150,290", "--click", "150,370", "--click", "1048,481", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-page-move", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
                             "--drag", "150,290-150,380", "--check", "est", "{cmbwmap}"], "cmbw"),
     # (the keys go on after the page was made again: Alt+Up twice)
-    ("cmbw-est-page-keys", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "516,460", "--click", "150,345",
+    ("cmbw-est-page-keys", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
                             "--click", "150,425", "--click", "150,450", "--key", "Alt+Up", "--wait", "700", "--key", "Alt+Up", "--check", "est", "{cmbwmap}"], "cmbw"),
-    ("cmbw-est-page-delete", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "516,460", "--click", "150,345",
+    ("cmbw-est-page-delete", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
                               "--click", "195,265", "--check", "est", "{cmbwmap}"], "cmbw"),
-    ("cmbw-est-page-undo", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "516,460", "--click", "150,345",
+    ("cmbw-est-page-undo", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
                             "--click", "195,265", "--key", "Ctrl+Z", "--check", "est", "{cmbwmap}"], "cmbw"),
+    # MOD-104: the page's text typed in its box goes into the map when the box loses the keys (the first line of page 1).
+    ("cmbw-est-text", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432",
+                       "--click", "1320,330", "--key", "End", "--type", " X", "--click", "600,760", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
+    # (Undo while the box has the keys: the typed text goes in first, as its own step, and Undo takes it back)
+    ("cmbw-est-text-undo", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432",
+                            "--click", "1320,330", "--key", "End", "--type", " X", "--key", "Ctrl+Z", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
     # Solid on a new Cosmonarchy map (Badlands): Asphalt (Grass), a mod terrain, puts its fill pieces.
     ("cmbw-solid-brush", ["--cmbw", "--solid", "--key", "Q", "--type", "asphalt (grass)", "--key", "Enter", "--key", "B",
                           "--click", "560,690", "--move", "560,690"], "cmbw"),
@@ -5528,6 +5534,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "cmbw-est-pages": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
           "cmbw-est-page-kept": check_est("page=2/2 place=1 pages=MAP TITLE|NEW PAGE"),
+          "cmbw-est-text": check_est("page=1/1 place=6 pages=MAP TITLE X"),
+          "cmbw-est-text-undo": check_est("page=1/1 place=6 pages=MAP TITLE"),
           "cmbw-est-page-move": check_est("page=2/2 place=6 pages=NEW PAGE|MAP TITLE"),
           "cmbw-est-page-keys": check_est("page=1/3 place=6 pages=NEW PAGE|MAP TITLE|NEW PAGE"),
           "cmbw-est-page-delete": check_est("page=1/1 place=6 pages=NEW PAGE"),

@@ -1064,6 +1064,7 @@ void sdlReloadIfStale() {
     if (gHost && gHost->modalOpen()) return;
     if (stardraft::kit::Dropdown::anyListOpen()) return;  // (nor while a field's list is open: the reload would close it)
     if (kitui::ItemDrag::sActive) return;                    // (nor during a drag)
+    if (gSdlPage.est && gSdlPage.est->typing()) return;     // (nor while the shot's text is typed: it goes in when the box loses the keys)
     if (gSdlPage.est && gSdlPage.est->height() != gSdlPage.est->preferredHeight())  // (more pages while the page keeps another change: no reload)
         gSdlPage.est->setSize(gSdlPage.est->width(), gSdlPage.est->preferredHeight()), sdlPageRelayoutParts();
     if (sdlStringsShown()) return;  // (the Strings tab reads the map itself; the other tabs read it again when they show)

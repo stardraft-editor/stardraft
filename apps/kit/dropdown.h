@@ -72,6 +72,8 @@ public:
     void setChanged(bool on);
     bool changed() const { return changed_; }
     bool listOpen() const { return listOpen_; }
+    // The last onChange came from the list (a click or Enter on an item), not from Up, Down or the wheel.
+    bool pickedFromList() const { return fromList_; }
     // Whether any dropdown's list is open (the page's keys go to its type-to-jump, as to a combo box's list).
     static bool anyListOpen();
     // Opens the list under the field (nothing when it is disabled or has no items).
@@ -97,7 +99,7 @@ private:
     std::vector<DropdownItem> items_;
     std::wstring tip_;
     int value_ = -1;
-    bool enabled_ = true, listOpen_ = false, hover_ = false, justClosed_ = false, changed_ = false;
+    bool enabled_ = true, listOpen_ = false, hover_ = false, justClosed_ = false, changed_ = false, fromList_ = false;
     float wheelAcc_ = 0;
     // Lets go of the list (the host forgets it) and drops the host: a closed list keeps no host, so nothing touches a
     // host that is gone (a page's window goes before its views). The list is deleted by a timer on the host: its own

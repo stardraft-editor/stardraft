@@ -300,33 +300,38 @@ class EstShotView final : public draw::View {
 public:
     // The game's screen: a picture fills it (1080p: the mod's widescreen screen since October 2026; before, 640 x 480).
     static constexpr int kShotW = 1920, kShotH = 1080;
-    static constexpr int kPreviewW = 720;
+    static constexpr int kPreviewW = 640;
 
-    EstShotView() {
+    EstShotView() : textEd_(textSpec()) {
         add_.setText(tr(L"Add establishing shot"));
         add_.setTone(stardraft::kit::Tone::Primary);
         add_.setTip(tr(L"Pages with a picture and text that Cosmonarchy shows before the map starts"));
         add_.onClick = [this] { create(); };
-        picture_.setText(tr(L"Select picture\x2026"));
-        picture_.setTip(tr(L"An 8-bit PCX picture of 1920 x 1080 pixels, the game's screen. It goes into the map as it is."));
-        picture_.onClick = [this] { choosePicture(); };
-        text_.setText(tr(L"Edit text\x2026"));
-        text_.setTip(tr(L"The page's text and its colors"));
-        text_.onClick = [this] { editText(); };
-        display_.setTip(tr(L"How long the game shows the page"));
-        display_.onClick = [this] { editDisplay(); };
-        fade_.setTip(tr(L"How long each page fades in and out"));
-        fade_.onClick = [this] { editFade(); };
+        picture_.setTip(tr(L"An 8-bit PCX picture of 1920 x 1080 pixels"));
+        picture_.onChange = [this](int i) { pickPicture(i); };
+        textEd_.setColors(draw::rgb(184, 184, 232), draw::rgb(0x11, 0x11, 0x11));  // (the game's colors on its dark ground)
+        textEd_.onChange = [this] { textDirty_ = true, invalidate(); };
+        textEd_.onFocusLost = [this] { commitText(); };
+        display_.setTip(tr(L"How long the game shows the page, in seconds"));
+        display_.onChange = [this](int i) { setDisplay(i >= 0 && i < int(displayMs_.size()) ? displayMs_[size_t(i)] : -2); };
+        timeTyping(display_, [this](int s) { setDisplay(s * 1000); });
+        fade_.setTip(tr(L"How long each page fades in and out, in seconds"));
+        fade_.onChange = [this](int i) { setFade(i >= 0 && i < int(fadeMs_.size()) ? fadeMs_[size_t(i)] : -2); };
+        timeTyping(fade_, [this](int s) { setFade(s * 1000); });
+        deletePage_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Delete)));
+        deletePage_.onClick = [this] { deletePage(page()); };
         remove_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Delete)));
-        remove_.setTip(tr(L"Delete the establishing shot from the map (its pictures too)"));
+        remove_.setTip(tr(L"Delete the establishing shot and its pictures"));
         remove_.onClick = [this] { removeShot(); };
         place_.onPick = [this](int i) { setPlace(i); };
         place_.onHover = [this] { invalidate(); };
-        pages_.onSelect = [this](int i) { page() = i, invalidate(); };
+        pages_.onSelect = [this](int i) { commitText(), page() = i, sync(), invalidate(); };
         pages_.onDelete = [this](int i) { deletePage(i); };
         pages_.onMove = [this](int from, int to) { movePage(from, to); };
         pages_.onAdd = [this] { addPage(); };
-        for (draw::View* v : std::initializer_list<draw::View*>{&add_, &pages_, &picture_, &text_, &place_, &display_, &fade_, &remove_}) add(*v, {0, 0, 0, 0});
+        for (draw::View* v : std::initializer_list<draw::View*>{&add_, &pages_, &picture_, &textEd_, &place_, &display_, &fade_, &deletePage_, &remove_})
+            add(*v, {0, 0, 0, 0});
+        sync();
     }
     // (--check est: the page shown, of the pages, the place of its text, and each page's first line)
     std::string checkLine() const {
@@ -339,6 +344,8 @@ public:
         return "est: page=" + std::to_string(at + 1) + "/" + std::to_string(n) + " place=" + std::to_string(n ? placeIndex(shot.pages[size_t(at)]) : -1) +
                " pages=" + firsts;
     }
+    // The page's text has the keyboard: the page waits with its reload (the text goes into the map when it loses it).
+    bool typing() const { return textEd_.hasFocusInside(); }
     // The part with the keyboard focus, for the view that is made again after a change: the keys go on there (-1: none).
     struct Focus {
         int part = -1;
@@ -355,12 +362,15 @@ public:
         children()[size_t(f.part)]->focus();
         pages_.setFocusFromKeys(f.keys), place_.setFocusFromKeys(f.keys);
     }
-    int preferredWidth() const { return scale(stardraft::kit::kDialogPad * 2 + EstPagesView::kTileW + kGap + kPreviewW); }
+    int preferredWidth() const {
+        return scale(stardraft::kit::kDialogPad * 2 + EstPagesView::kTileW + kGap + kPreviewW + kFormGap + kLabelW + kBoxW);
+    }
     int preferredHeight() const {
         const Editor* ed = appState().ed.get();
         const int pages = ed && ed->archiveFile("rez\\est.txt") ? int(shotOf(*ed).pages.size()) : 0;
-        const int body = scale(kPreviewW) * kShotH / kShotW + scale(8 + kPlaceH);
-        return scale(stardraft::kit::kDialogPad * 2 + stardraft::kit::kRowH + 10) + std::max(body, EstPagesView::heightFor(pages));
+        const int top = scale(stardraft::kit::kDialogPad + stardraft::kit::kRowH + 10);
+        const int body = std::max({scale(kPreviewW) * kShotH / kShotW, EstPagesView::heightFor(pages), pages ? formHeight() : 0});
+        return top + body + scale(stardraft::kit::kDialogPad);
     }
 
     void paint(draw::Canvas& c) override {
@@ -376,9 +386,8 @@ public:
         // (no shot yet: the empty screen with Add on it)
         add_.setVisible(!has);
         for (draw::View* v : std::initializer_list<draw::View*>{&pages_, &fade_, &remove_}) v->setVisible(has);
-        for (draw::View* v : std::initializer_list<draw::View*>{&picture_, &text_, &place_, &display_}) v->setVisible(pg != nullptr);
-        const int box = scale(stardraft::kit::kIconBox);
-        remove_.setFrame({width() - pad - box, pad + (rowH - box) / 2 - scale(1), width() - pad, pad + (rowH - box) / 2 - scale(1) + box});
+        for (draw::View* v : std::initializer_list<draw::View*>{&picture_, &textEd_, &place_, &display_}) v->setVisible(pg != nullptr);
+        deletePage_.setVisible(pages > 1);
 
         // The pages, left of the preview.
         std::vector<EstPagesView::Item> items;
@@ -386,7 +395,7 @@ public:
         for (int i = 0; i < pages; ++i) {
             const ArchiveFile* f = pics[size_t(i)].empty() ? nullptr : ed->archiveFile(pics[size_t(i)]);
             std::wstring name;  // (its first line that is not empty)
-            for (const std::string& l : shot.pages[size_t(i)].lines)
+            for (const std::string& l : linesOf(shot, i))
                 if (name.empty()) name = gameTextPlain(l);
             items.push_back({name, f ? estThumbOf(*f) : nullptr});
         }
@@ -404,35 +413,15 @@ public:
         draw::Bitmap* b = has && !bg.empty() ? pictureOf(*ed, bg, picW, picH) : nullptr;
         noPicture_ = pg && !b;
         if (b) c.bitmap(*b, {0, 0, b->width(), b->height()}, pv, true);
-        else if (noPicture_) {  // (a click selects one)
+        else if (noPicture_) {  // (a click imports one)
             const int s = scale(32), cx = (pv.left + pv.right) / 2, cy = (pv.top + pv.bottom) / 2;
             const draw::Color col = overPicture_ ? kAccent : RGB(148, 148, 148);  // (on the game's black in each theme)
             c.icon({cx - s / 2, cy - s, cx + s / 2, cy}, int(UiIcon::DatImages), col, s);
-            c.text({pv.left, cy + scale(6), pv.right, cy + scale(6) + rowH}, tr(L"Select picture\x2026"), col, draw::kMiddle | draw::kCenter);
+            c.text({pv.left, cy + scale(6), pv.right, cy + scale(6) + rowH}, tr(L"Import picture\x2026"), col, draw::kMiddle | draw::kCenter);
         }
         c.roundBox(pv, draw::kNone, noPicture_ && overPicture_ ? kAccent : kBorder, 0.0f, 1);
         textAt_ = {};
-        if (pg) paintText(c, *pg);
-        if (!has) {
-            const int w = add_.preferredWidth(c) + scale(24), x = (pv.left + pv.right - w) / 2, y = (pv.top + pv.bottom - bh) / 2;
-            add_.setFrame({x, y, x + w, y + bh});
-            return;
-        }
-
-        // Under the preview: what the page has; at the right, the shot's fade time.
-        const int rowTop = pv.bottom + scale(8), placeH = scale(kPlaceH), by = rowTop + (placeH - bh) / 2, gap = scale(8);
-        int x = pv.left;
-        const auto put = [&](stardraft::kit::Button& k) {
-            const int w = k.preferredWidth(c);
-            k.setFrame({x, by, x + w, by + bh}), x += w + gap;
-        };
-        put(picture_), put(text_);
-        place_.setValue(pg ? placeIndex(*pg) : -1);
-        place_.setFrame({x, rowTop, x + scale(kPlaceW), rowTop + placeH}), x += scale(kPlaceW) + gap;
-        display_.setText(tr(L"Shown for: ") + seconds(pg ? pg->displayMs : -1));
-        put(display_);
-        fade_.setText(tr(L"Fade: ") + seconds(shot.fadeMs));
-        fade_.setFrame({pv.right - fade_.preferredWidth(c), by, pv.right, by + bh});
+        if (pg) paintText(c, linesOf(shot, page()), pg->place);
         // (only a picture that is not the game's screen says its size, on the picture)
         if (b && (picW != kShotW || picH != kShotH)) {
             const std::wstring info = std::to_wstring(picW) + L" x " + std::to_wstring(picH) + tr(L", not 1920 x 1080");
@@ -441,8 +430,36 @@ public:
             c.fill(r, RGB(0, 0, 0), 190);
             c.text({r.left + scale(8), r.top, r.right, r.bottom}, info, kWarn, draw::kMiddle | draw::kEllipsis);
         }
+        if (!has) {
+            const int w = add_.preferredWidth(c) + scale(24), x = (pv.left + pv.right - w) / 2, y = (pv.top + pv.bottom - bh) / 2;
+            add_.setFrame({x, y, x + w, y + bh});
+            return;
+        }
+
+        // Right of the preview, as the other parts of Map properties: the page's rows, then the rows of all pages.
+        const int fh = scale(stardraft::kit::kFieldH), pitch = fh + scale(8), box = scale(stardraft::kit::kIconBox);
+        const int lx = pv.right + scale(kFormGap), x1 = lx + scale(kLabelW), right = x1 + scale(kBoxW);
+        const auto heading = [&](const std::wstring& t, int y, stardraft::kit::IconButton& icon) {
+            c.text({lx, y, right - box, y + fh}, t, kText, draw::kMiddle);
+            c.fill({lx, y + fh, right, y + fh + 1}, kBorder);
+            icon.setFrame({right - box, y + (fh - box) / 2, right, y + (fh - box) / 2 + box});
+        };
+        const auto label = [&](const wchar_t* t, int y) { c.text({lx, y, x1 - scale(8), y + fh}, tr(t), kDim, draw::kMiddle); };
+        int y = top;
+        heading(tr(L"Page ") + std::to_wstring(page() + 1), y, deletePage_);
+        deletePage_.setTip(tr(L"Delete page ") + std::to_wstring(page() + 1));
+        y += pitch;
+        label(L"Picture", y), picture_.setFrame({x1, y, right, y + fh}), y += pitch;
+        const int textH = textEd_.heightFor(scale(kBoxW), scale(kTextH));
+        label(L"Text", y), textEd_.setFrame({x1, y, right, y + textH}), y += textH + scale(10);
+        place_.setValue(pg ? placeIndex(*pg) : -1);
+        label(L"Text place", y), place_.setFrame({x1, y, x1 + scale(kPlaceW), y + scale(kPlaceH)}), y += scale(kPlaceH) + scale(8);
+        label(L"Display time", y), display_.setFrame({x1, y, right, y + fh}), y += pitch + scale(14);
+        heading(tr(L"All pages"), y, remove_);
+        y += pitch;
+        label(L"Fade time", y), fade_.setFrame({x1, y, right, y + fh});
     }
-    // A click on the text edits it; on a page without a picture, a click on the screen selects one.
+    // A click on the text edits it; on a page without a picture, a click on the screen imports one.
     bool mouse(const draw::MouseEvent& e) override {
         const bool text = textAt_.contains(e.pt), picture = !text && noPicture_ && preview_.contains(e.pt);
         switch (e.kind) {
@@ -454,7 +471,7 @@ public:
             return pressed_;
         case draw::MouseKind::Up:
             if (e.button != 0 || !std::exchange(pressed_, false)) return false;
-            if (text && overText_) editText();
+            if (text && overText_) textEd_.focus();
             else if (picture && overPicture_) choosePicture();
             return true;
         default: return false;
@@ -465,13 +482,18 @@ public:
     }
 
 private:
-    static constexpr int kGap = 12, kPlaceW = 72, kPlaceH = 40;
-    stardraft::kit::Button add_, picture_, text_, display_, fade_;
-    stardraft::kit::IconButton remove_;
+    static constexpr int kGap = 12, kFormGap = 32, kLabelW = 120, kBoxW = 320, kTextH = 96, kPlaceW = 72, kPlaceH = 40;
+    stardraft::kit::Button add_;
+    stardraft::kit::Dropdown picture_, display_, fade_;
+    GameTextView textEd_;
+    stardraft::kit::IconButton deletePage_, remove_;
     EstPagesView pages_;
     EstPlaceView place_;
     draw::Rect preview_{}, textAt_{};  // (as painted; textAt_: empty when the page has no text)
     bool noPicture_ = false, overText_ = false, overPicture_ = false, pressed_ = false;
+    bool textDirty_ = false;                       // the text box has a change that is not in the map yet
+    std::vector<std::string> pictureActs_;         // each picture item: a map file, "" the page before's, "\x01" Import
+    std::vector<int> displayMs_, fadeMs_;          // each time item's milliseconds (-1: the default time)
     // The page shown of the open map. (Not the view's: each change of the map makes the view again.)
     static int& page() {
         static std::map<uint64_t, int> shown;  // (by Editor::openMark)
@@ -482,6 +504,83 @@ private:
     const Editor* pictureEd_ = nullptr;
     uint64_t pictureKey_ = 0;
     int pictureW_ = 0, pictureH_ = 0;
+
+    static GameTextSpec textSpec() {
+        GameTextSpec s;
+        s.align = false;  // (the text's place sets its alignment)
+        s.crlf = true;
+        return s;
+    }
+    int formHeight() const {
+        const int fh = scale(stardraft::kit::kFieldH), pitch = fh + scale(8);
+        return pitch * 4 + textEd_.heightFor(scale(kBoxW), scale(kTextH)) + scale(10) + scale(kPlaceH) + scale(8) + scale(14) + fh;
+    }
+    // A time dropdown takes a typed whole number of seconds (0 to 600).
+    static void timeTyping(stardraft::kit::Dropdown& d, std::function<void(int)> pick) {
+        d.searchable = true, d.numberMax = 600;
+        d.numberItem = [](int n) {
+            stardraft::kit::DropdownItem it{std::to_wstring(n) + L" s", -1, n};
+            it.numberHidden = true;
+            return it;
+        };
+        d.onNumber = std::move(pick);
+    }
+    // The time items: the usual times and the value (when it is not one of them).
+    static std::vector<stardraft::kit::DropdownItem> timeItems(std::vector<int>& ms, std::vector<int> usual, int now) {
+        if (std::find(usual.begin(), usual.end(), now) == usual.end()) usual.push_back(now), std::sort(usual.begin(), usual.end());
+        ms = usual;
+        std::vector<stardraft::kit::DropdownItem> items;
+        for (int v : usual) items.push_back({v < 0 ? tr(L"Default") : seconds(v), -1, -1});
+        return items;
+    }
+    // The controls show the page's values (when the view is made and when another page shows).
+    void sync() {
+        const Editor* ed = appState().ed.get();
+        if (!ed || !ed->archiveFile("rez\\est.txt")) return;
+        const auto shot = shotOf(*ed);
+        if (shot.pages.empty()) return;
+        const int at = std::clamp(page(), 0, int(shot.pages.size()) - 1);
+        const auto& pg = shot.pages[size_t(at)];
+        // The picture: the map's pictures, the page before's (not the first page), Import.
+        std::vector<stardraft::kit::DropdownItem> items;
+        pictureActs_.clear();
+        int value = -1;
+        if (at > 0) {
+            items.push_back({tr(L"Same as page ") + std::to_wstring(at), -1, -1}), pictureActs_.push_back("");
+            if (pg.background.empty()) value = 0;
+        }
+        for (const ArchiveFile& f : ed->archiveFiles()) {
+            const std::string& n = f.name;
+            if (n.size() < 4 || !sameFile(n.substr(n.size() - 4), ".pcx")) continue;
+            if (sameFile(n, pg.background)) value = int(items.size());
+            items.push_back({widen(n), int(UiIcon::DatImages), -1}), pictureActs_.push_back(n);
+        }
+        items.push_back({tr(L"Import picture\x2026"), -1, -1}), pictureActs_.push_back("\x01");
+        picture_.setItems(std::move(items));
+        picture_.setValue(value);
+        std::string text;
+        for (size_t i = 0; i < pg.lines.size(); ++i) text += (i ? "\r\n" : "") + pg.lines[i];
+        textEd_.setBytes(text);
+        textDirty_ = false;
+        display_.setItems(timeItems(displayMs_, {-1, 3000, 5000, 6500, 8000, 10000}, pg.displayMs));
+        display_.setValue(int(std::find(displayMs_.begin(), displayMs_.end(), pg.displayMs) - displayMs_.begin()));
+        fade_.setItems(timeItems(fadeMs_, {-1, 0, 500, 1000, 2000, 3000}, shot.fadeMs));
+        fade_.setValue(int(std::find(fadeMs_.begin(), fadeMs_.end(), shot.fadeMs) - fadeMs_.begin()));
+    }
+    // The lines of page i as the preview shows them: the text box's while it has a change.
+    std::vector<std::string> linesOf(const stardraft::cmbw::EstablishingShot& s, int i) const {
+        if (!textDirty_ || i != page()) return s.pages[size_t(i)].lines;
+        return splitLines(textEd_.readNow());
+    }
+    static std::vector<std::string> splitLines(const std::string& text) {
+        std::vector<std::string> lines;
+        std::string line;
+        for (char ch : text)
+            if (ch == '\n') lines.push_back(line), line.clear();
+            else if (ch != '\r') line += ch;
+        lines.push_back(line);
+        return lines;
+    }
 
     void over(bool text, bool picture) {
         if (text != overText_ || picture != overPicture_) overText_ = text, overPicture_ = picture, invalidate();
@@ -506,21 +605,21 @@ private:
     }
     // The page's text in the preview, at its place (or at the place under the mouse), in the text's colors; a frame round
     // it under the mouse.
-    void paintText(draw::Canvas& c, const stardraft::cmbw::EstablishingShot::Page& pg) {
+    void paintText(draw::Canvas& c, const std::vector<std::string>& lines, const std::string& place) {
         const auto& places = stardraft::cmbw::establishingShotPlaces();
         const int hot = place_.hot();
-        const std::string& p = hot >= 0 && hot < int(places.size()) ? places[size_t(hot)].first : pg.place;
+        const std::string& p = hot >= 0 && hot < int(places.size()) ? places[size_t(hot)].first : place;
         // (each line has the place's alignment before its own code, and a left one starts with the normal color: its
         // first two characters are then never a button's prefix)
         const bool left = p.find("LEFT") != std::string::npos, right = p.find("RIGHT") != std::string::npos;
         std::string t;
         int textW = 0;
-        for (size_t i = 0; i < pg.lines.size(); ++i) {
+        for (size_t i = 0; i < lines.size(); ++i) {
             if (i) t += '\n';
             if (!left) t += right ? '\x12' : '\x13';
             else if (!i) t += '\x01';
-            t += pg.lines[i];
-            textW = std::max(textW, c.measure(gameTextPlain(pg.lines[i])));
+            t += lines[i];
+            textW = std::max(textW, c.measure(gameTextPlain(lines[i])));
         }
         const draw::Rect pv = preview_;
         const int m = pv.width() * 10 / 640;  // (the game's 10 pixels from the edge of a 640-pixel-wide screen, in the preview's scale)
@@ -544,7 +643,7 @@ private:
     }
 
     static std::wstring seconds(int ms) {
-        if (ms < 0) return tr(L"the game's time");
+        if (ms < 0) return tr(L"the default time");
         wchar_t s[32];
         std::swprintf(s, 32, L"%g s", ms / 1000.0);
         return s;
@@ -582,6 +681,7 @@ private:
     // files `gone`, all in one undo step.
     void change(const std::function<void(stardraft::cmbw::EstablishingShot&)>& edit, const std::wstring& message, std::vector<ArchiveFile> more = {},
                 const std::vector<std::string>& gone = {}) {
+        commitText();  // (a typed text first: its own step)
         Editor* ed = appState().ed.get();
         if (!ed) return;
         auto shot = shotOf(*ed);
@@ -591,6 +691,7 @@ private:
         more.push_back({mapName(*ed, "rez\\est.txt"), Bytes(text.begin(), text.end())});
         ed->setArchiveFiles(std::move(more), gone);
         setMessage(message);
+        sync();  // (the fields show the change now: the page's reload comes later)
         invalidate();
     }
     stardraft::cmbw::EstablishingShot::Page& cur(stardraft::cmbw::EstablishingShot& s) {
@@ -606,7 +707,7 @@ private:
                 p.background = "est\\est.pcx", p.displayMs = 6500, p.place = "SCREENLOWERLEFT";
                 if (p.lines.empty()) p.lines = {"MAP TITLE", "", "A place, a time"};
             },
-            tr(L"Added an establishing shot: select its picture (1920 x 1080) and edit its text"));
+            tr(L"Added an establishing shot"));
     }
     void addPage() {
         Editor* ed = appState().ed.get();
@@ -621,6 +722,7 @@ private:
             },
             tr(L"Added page ") + std::to_wstring(at + 1) + tr(L" to the establishing shot"));
         page() = at;
+        sync();
         invalidate();
     }
     // After the pages went into another order (or one went): each of them shows the picture that it showed (`shown`).
@@ -644,6 +746,7 @@ private:
             },
             tr(L"Moved page ") + std::to_wstring(from + 1) + tr(L" to place ") + std::to_wstring(to + 1));
         page() = to;
+        sync();
         invalidate();
     }
     void deletePage(int at) {
@@ -665,6 +768,7 @@ private:
             gone.push_back(mapName(*ed, pic));
         change(drop, tr(L"Deleted page ") + std::to_wstring(at + 1) + tr(L" of the establishing shot"), {}, gone);
         if (page() >= at) page() = std::max(0, page() - 1);
+        sync();
         invalidate();
     }
     // A file name in the map for page i's picture: est\est.pcx for the first, est\est<n>.pcx for the others.
@@ -683,7 +787,7 @@ private:
         Editor* ed = appState().ed.get();
         if (!ed) return;
         ShellFilePick pick;
-        pick.title = tr(L"Picture of the page (1920 x 1080)");
+        pick.title = tr(L"Import picture");
         pick.filters = {{L"PCX picture (*.pcx)", L"*.pcx"}};  // (only an 8-bit PCX for now: it goes into the map as it is)
         const fs::path file = shellPickFile(pick);
         if (file.empty()) return;
@@ -704,57 +808,50 @@ private:
         std::vector<ArchiveFile> picture;
         picture.push_back({mapName(*ed, name), std::move(data)});
         change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).background = name; },
-               tr(L"Page ") + std::to_wstring(at + 1) + tr(L" has the picture ") + file.filename().wstring() + how, std::move(picture));
+               tr(L"Imported ") + file.filename().wstring() + tr(L" for page ") + std::to_wstring(at + 1) + how, std::move(picture));
     }
-    void editText() {
+    void pickPicture(int i) {
+        if (i < 0 || i >= int(pictureActs_.size())) return;
+        const std::string act = pictureActs_[size_t(i)];
+        if (act == "\x01") {  // Import: a file; Cancel shows the page's picture again (Up, Down and the wheel only pass it)
+            if (picture_.pickedFromList()) choosePicture();
+            return sync(), invalidate();
+        }
+        change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).background = act; },
+               tr(L"Changed the picture of page ") + std::to_wstring(page() + 1));
+    }
+    // The text box's change into the map (when it loses the keyboard, and before another change).
+public:
+    // The typed text into the map now (a Save, Build, Undo or a tab switch: mapPageFlush).
+    void flush() { commitText(); }
+
+private:
+    void commitText() {
+        if (!textDirty_) return;
+        textDirty_ = false;
+        const std::vector<std::string> lines = splitLines(textEd_.bytes());
         const Editor* ed = appState().ed.get();
-        if (!ed) return;
+        if (!ed || !ed->archiveFile("rez\\est.txt")) return;
         auto shot = shotOf(*ed);
-        if (shot.pages.empty()) return;
-        std::string text;
-        const std::vector<std::string>& was = cur(shot).lines;
-        for (size_t i = 0; i < was.size(); ++i) text += (i ? "\r\n" : "") + was[i];
-        // (the game's text with its color codes: the mod draws its lines with the codes' characters, not with "<04>" typed out)
-        if (!shellEditGameText(*this, text_.frame(), tr(L"Text of page ") + std::to_wstring(page() + 1), text, true)) return;
-        change(
-            [&](stardraft::cmbw::EstablishingShot& s) {
-                std::vector<std::string> lines;
-                std::string line;
-                for (char ch : text)
-                    if (ch == '\n') lines.push_back(line), line.clear();
-                    else if (ch != '\r') line += ch;
-                lines.push_back(line);
-                cur(s).lines = lines;
-            },
-            tr(L"Changed the text of page ") + std::to_wstring(page() + 1));
+        if (shot.pages.empty() || cur(shot).lines == lines) return;
+        const std::wstring message = tr(L"Changed the text of page ") + std::to_wstring(page() + 1);
+        change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).lines = lines; }, message);
     }
     void setPlace(int i) {
         const auto& places = stardraft::cmbw::establishingShotPlaces();
         if (i < 0 || i >= int(places.size())) return;
         change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).place = places[size_t(i)].first; },
-               tr(L"The text of page ") + std::to_wstring(page() + 1) + tr(L" is at ") + tr(widen(places[size_t(i)].second).c_str()));
+               tr(L"Moved the text of page ") + std::to_wstring(page() + 1) + tr(L" to ") + tr(widen(places[size_t(i)].second).c_str()));
     }
-    // A time in seconds (0 to 600, to a thousandth) in the number form; -1: Cancel.
-    static int promptSeconds(const std::wstring& title, int ms) {
-        std::vector<NumberAsk> asks{{tr(L"Time"), tr(L"seconds"), (ms < 0 ? 0 : ms) / 1000.0, 0, 600, 3}};
-        if (!shellAskNumbers(title, asks)) return -1;
-        return int(std::lround(asks[0].value * 1000));
+    // How long the page shows (-1: the default time; -2: nothing picked).
+    void setDisplay(int ms) {
+        if (ms < -1) return;
+        change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).displayMs = ms; },
+               tr(L"Changed the display time of page ") + std::to_wstring(page() + 1));
     }
-    void editDisplay() {
-        const Editor* ed = appState().ed.get();
-        if (!ed) return;
-        auto shot = shotOf(*ed);
-        if (shot.pages.empty()) return;
-        const int ms = promptSeconds(tr(L"How long page ") + std::to_wstring(page() + 1) + tr(L" shows (seconds)"), cur(shot).displayMs);
-        if (ms < 0) return;
-        change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).displayMs = ms; }, tr(L"Changed how long page ") + std::to_wstring(page() + 1) + tr(L" shows"));
-    }
-    void editFade() {
-        const Editor* ed = appState().ed.get();
-        if (!ed || !ed->archiveFile("rez\\est.txt")) return;
-        const int ms = promptSeconds(tr(L"Fade time of the establishing shot's pages (seconds)"), shotOf(*ed).fadeMs);
-        if (ms < 0) return;
-        change([&](stardraft::cmbw::EstablishingShot& s) { s.fadeMs = ms; }, tr(L"Changed the fade time of the establishing shot"));
+    void setFade(int ms) {
+        if (ms < -1) return;
+        change([&](stardraft::cmbw::EstablishingShot& s) { s.fadeMs = ms; }, tr(L"Changed the fade time"));
     }
     void removeShot() {
         Editor* ed = appState().ed.get();

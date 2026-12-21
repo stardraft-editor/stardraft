@@ -455,6 +455,7 @@ void Dropdown::pick(int i) {
     if (i == value_) return;
     value_ = i;
     invalidate();
+    fromList_ = true;
     if (onChange) onChange(i);
 }
 
@@ -473,6 +474,7 @@ void Dropdown::step(int dir) {
     if (next < 0 || next >= n || next == value_) return;
     value_ = next;
     invalidate();
+    fromList_ = false;
     if (onChange) onChange(value_);
 }
 

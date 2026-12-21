@@ -131,7 +131,12 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-102: A page without a BACKGROUND shows the picture of the page before it. When pages move or go, each page still shows the picture
   that it showed (but a page that showed none takes the picture of the page before it). A deleted page's picture goes from the map in the same undo step when no other page has it.
 - MOD-103: The text's place is a grid of nine parts: the part under the mouse shows the text there in the preview, a click keeps it. A click
-  on the text in the preview edits it; on a page without a picture, a click on the preview selects one.
+  on the text in the preview puts the keys in the page's text box; on a page without a picture, a click on the preview imports one.
+- MOD-104: Right of the preview, as the other parts of Map properties (a label column and fields): the shown page's rows (Picture: a
+  list of the map's PCX pictures, "Same as page n" and Import picture...; Text: the game text editor in the page; Text place; Display
+  time: a list of times, or typed seconds) with Delete page on its heading, then All pages (Fade time, typed seconds too) with Delete
+  establishing shot on its heading. The typed text goes into the map when its box loses the keys, and before another change, a Save, a Build, an Undo or a tab switch;
+  the page waits with its reload while the box has them. Tests: `cmbw-est-text`, `cmbw-est-text-undo`.
 - MOD-49: A page keeps the COMMENT lines and the tags that the editor does not know, as they are. The file is written with CR LF line ends.
 - MOD-50: A PNG becomes an 8-bit PCX of the game's size (1920 x 1080) with 256 colors chosen by median cut.
 - MOD-51: The recolor commands (`recolor`, `recolor_loop_add`) have 1 to 16 stops (dark to bright) of 5 numbers each (red, green, blue, gamma,
