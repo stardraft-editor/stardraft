@@ -388,7 +388,11 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
         for (const auto& c : t->choices)
             if (c.code == v) return widen(c.label);
         return widen(v);
-    case TriggerPicker::Switch: return L"Switch " + widen(v);
+    case TriggerPicker::Switch: {
+        const int s = std::atoi(v.c_str());
+        const std::string n = appState().ed && s >= 1 && s <= 256 ? appState().ed->switchName(s - 1) : std::string();
+        return n.empty() ? L"Switch " + widen(v) : widen(n);
+    }
     case TriggerPicker::Text: return v.empty() ? L"(text)" : L"\"" + gameTextPlain(v) + L"\"";
     case TriggerPicker::Number: return type == "Count" && v == "0" ? L"all" : v.empty() ? L"0" : widen(v);
     case TriggerPicker::UnitRef: return v.empty() ? L"(a unit)" : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : widen(v);

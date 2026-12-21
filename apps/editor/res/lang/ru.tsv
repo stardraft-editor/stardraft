@@ -4634,3 +4634,4 @@ No change	Без изменений
 Run once	Выполнить один раз
 The actions run one time in the game: the first time the conditions are true	Действия выполняются один раз за игру: когда условия впервые истинны
 The actions run each time the conditions are true	Действия выполняются каждый раз, когда условия истинны
+The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.	В карте нет звуков в staredit\\wav\\. Добавьте их в рабочей области «Ресурсы».

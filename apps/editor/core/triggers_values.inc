@@ -303,7 +303,10 @@ void trigEditParam(TrigParamHit h) {
     }
     case TriggerPicker::Switch: {
         std::vector<ListPickItem> items;
-        for (int i = 1; i <= 256; ++i) items.push_back({L"Switch " + std::to_wstring(i), L"", std::to_string(i)});
+        for (int i = 1; i <= 256; ++i) {
+            const std::string n = appState().ed ? appState().ed->switchName(i - 1) : std::string();
+            items.push_back({n.empty() ? L"Switch " + std::to_wstring(i) : widen(n) + L" (" + std::to_wstring(i) + L")", L"", std::to_string(i)});
+        }
         got = trigPopList(L"Switch number", items, value, at, picked);
         break;
     }

@@ -687,11 +687,13 @@ inline bool ctPickerIsList(ClassicKind k) {
     }
 }
 
-// The sound files in the map that the WAV list does not name (TRG-182), in the map's order: each with the id of a string
-// of `strings` that has its path (the names of a map have no case), else kCtSoundFile + k (k counts those).
+// The sound files in the map that the WAV list does not name (TRG-182), in the map's order, then the game's sounds: each
+// with the id of a string of `strings` that has its path (the names of a map have no case), else kCtSoundFile + k (k
+// counts those). `game`: the entry is a game sound.
 struct CtSoundChoice {
     uint32_t value;
     std::string path;
+    bool game = false;
 };
 inline std::vector<CtSoundChoice> ctSoundFileChoices(Editor& ed, const StringTable& strings) {
     auto lower = [](std::string s) {
@@ -712,7 +714,31 @@ inline std::vector<CtSoundChoice> ctSoundFileChoices(Editor& ed, const StringTab
         const auto it = named.find(l);
         out.push_back({it != named.end() ? it->second : kCtSoundFile + k++, f.name});
     }
+    for (const std::string& g : gameSounds()) {
+        const std::string l = lower(g);
+        if (!seen.insert(l).second) continue;
+        const auto it = named.find(l);
+        out.push_back({it != named.end() ? it->second : kCtSoundFile + k++, g, true});
+    }
     return out;
+}
+
+// Is `path` one of the game's sounds (without case)? The set is made again when the list changes (another game data).
+inline bool ctIsGameSound(const std::string& path) {
+    static const std::vector<std::string>* of = nullptr;
+    static size_t count = 0;
+    static std::set<std::string> lowered;
+    const std::vector<std::string>& g = gameSounds();
+    auto lower = [](std::string s) {
+        for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        return s;
+    };
+    if (of != &g || count != g.size()) {
+        lowered.clear();
+        for (const std::string& s : g) lowered.insert(lower(s));
+        of = &g, count = g.size();
+    }
+    return lowered.count(lower(path)) != 0;
 }
 
 // `text`: the value's string (a sound: a string that names a sound file of the map is a choice too).
@@ -728,7 +754,7 @@ inline bool ctIsChoiceOf(Editor& ed, const std::vector<ClassicAiScript>& ai, Cla
         if (v == 0) return true;
         const auto s = ed.soundStrings();
         if (std::find(s.begin(), s.end(), v) != s.end()) return true;
-        return isSoundName(text) && ed.archiveFile(text);  // (a file of the map: its name has no case)
+        return isSoundName(text) && (ed.archiveFile(text) || ctIsGameSound(text));  // (a file of the map or of the game: no case)
     }
     case ClassicKind::AiScript: return std::any_of(ai.begin(), ai.end(), [&](const ClassicAiScript& s) { return s.id == v; });
     default: {

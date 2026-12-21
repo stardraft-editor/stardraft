@@ -82,14 +82,7 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     if (!any) return pr.writeGeneratedScript("triggers.eps", "", err) && setInputs("");
     std::vector<TriggerIssue> issues;
     std::vector<TriggerCodeLine> lines;
-    TriggerMapInfo info = triggerMapInfo(ed, media);
-    {  // (the project's AI scripts: Run AI script may run them)
-        aiscript::Project ais;
-        std::string aiErr;
-        if (ais.load(aiScriptsFileOf(pr), aiErr))
-            for (const aiscript::Doc& d : ais.scripts) info.aiScripts.push_back(d.id);
-        if (!ais.scripts.empty()) info.aiKeep = aiscript::keepKey(ais.keep);
-    }
+    TriggerMapInfo info = projectTriggerMapInfo(ed, pr, media);
     applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
     const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
     report.codeGenerated = true;
@@ -361,6 +354,16 @@ TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media) {
     for (const MusicTrack& t : media.tracks) m.musicTracks.push_back(t.name);
     for (const DotImage& d : media.images) m.dotImages.push_back(d.name);
     return m;
+}
+
+TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, const ProjectMedia& media) {
+    TriggerMapInfo info = triggerMapInfo(ed, media);
+    aiscript::Project ais;  // (the project's AI scripts: Run AI script may run them)
+    std::string aiErr;
+    if (ais.load(aiScriptsFileOf(pr), aiErr))
+        for (const aiscript::Doc& d : ais.scripts) info.aiScripts.push_back(d.id);
+    if (!ais.scripts.empty()) info.aiKeep = aiscript::keepKey(ais.keep);
+    return info;
 }
 
 std::filesystem::path triggersFileOf(const EudProject& pr) { return pr.folder() / "triggers.json"; }

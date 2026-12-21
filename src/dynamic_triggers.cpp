@@ -86,6 +86,21 @@ struct MapStrings : CHK::STRChunk {
             if (table.get(id) == text) return int(id) - 1;
         return -1;
     }
+    // A sound file's path: a string with it in any case (the map's names have no case), else a new one.
+    int FindSound(const std::string& path) const {
+        auto same = [](const std::string& a, const std::string& b) {
+            return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+                       return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
+                   });
+        };
+        for (uint32_t id = 1; id <= table.size(); ++id)
+            if (same(table.get(id), path)) return int(id) - 1;
+        return -1;
+    }
+    int InsertSound(const std::string& path) {
+        const int found = FindSound(path);
+        return found >= 0 ? found : InsertString(path);
+    }
 };
 
 struct MapLocations : CHK::MRGNChunk {
@@ -465,7 +480,7 @@ bool directAction(const IIRInstruction* in, DirectBuild& b, DirectAction& out, i
         case IRInstructionType::PlayWAV: {
             auto x = (const IRPlayWAVInstruction*)in;
             target = x->GetPlayerId();
-            const unsigned s = unsigned(b.strings.InsertString("staredit\\wav\\" + x->GetWavName()));
+            const unsigned s = unsigned(b.strings.InsertSound("staredit\\wav\\" + x->GetWavName()));
             const unsigned ms = b.soundLength && *b.soundLength ? (*b.soundLength)(x->GetWavName()) : 0;
             b.wavs.insert(x->GetWavName());
             out = [=](TriggerBuilder& t) { t.Action_PlayWAV(s, ms); };
@@ -1266,7 +1281,7 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         Bytes w = wav ? wav->data : Bytes(512 * 4, 0);
         w.resize(std::max(w.size(), size_t(512 * 4)));
         for (const std::string& name : wavNames) {
-            const uint32_t id = uint32_t(strings.FindString("staredit\\wav\\" + name) + 1);
+            const uint32_t id = uint32_t(strings.FindSound("staredit\\wav\\" + name) + 1);
             bool there = false;
             int freeSlot = -1;
             for (int s = 0; s < 512; ++s) {

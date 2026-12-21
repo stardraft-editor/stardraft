@@ -1,4 +1,5 @@
 #include "stardraft/editor.h"
+#include "stardraft/media.h"
 #include "stardraft/isom_core.h"
 #include "stardraft/mods/terrain_rules.h"
 
@@ -6354,6 +6355,11 @@ bool Editor::dynamicTriggersInMap(bool anywhere) const {
 
 uint32_t Editor::dynamicSoundLength(const std::string& name) const {
     const ArchiveFile* f = archiveFile("staredit\\wav\\" + name);
+    if (f && f->data.size() >= 4 && !std::memcmp(f->data.data(), "OggS", 4)) {  // an OGG file: its last page's position
+        uint32_t ms = 0;
+        std::string why;
+        return stardraft::soundLength(std::string(f->data.begin(), f->data.end()), ".ogg", ms, why) ? ms : 0;
+    }
     if (!f || f->data.size() < 12 || std::memcmp(f->data.data(), "RIFF", 4) || std::memcmp(f->data.data() + 8, "WAVE", 4)) return 0;
     uint32_t byteRate = 0, dataSize = 0;
     for (size_t at = 12; at + 8 <= f->data.size();) {  // (the chunks: fmt has the bytes a second, data the samples)

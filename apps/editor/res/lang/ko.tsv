@@ -4662,3 +4662,4 @@ No change	변경 없음
 Run once	한 번만 실행
 The actions run one time in the game: the first time the conditions are true	액션은 게임에서 한 번만 실행됩니다: 조건이 처음 참이 될 때
 The actions run each time the conditions are true	조건이 참일 때마다 액션이 실행됩니다
+The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.	맵의 staredit\\wav\\에 사운드가 없습니다. 에셋 작업 공간에서 추가하세요.

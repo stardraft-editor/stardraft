@@ -103,7 +103,7 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctKindChoices(CtPageHost& 
     case ClassicKind::Sound:  // the map's WAV list, then the sound files in the map that it does not name (TRG-182)
         out.emplace_back(0, L"No sound");
         for (uint32_t id : ed.soundStrings()) out.emplace_back(id, widen(m.strings.get(id)));
-        for (const CtSoundChoice& f : ctSoundFileChoices(ed, m.strings)) out.emplace_back(f.value, widen(f.path));
+        for (const CtSoundChoice& f : ctSoundFileChoices(ed, m.strings)) out.emplace_back(f.value, widen(f.path) + (f.game ? L" (game)" : L""));
         break;
     case ClassicKind::AiScript:
         for (const ClassicAiScript& s : m.ai) out.emplace_back(s.id, widen(s.name) + L" (" + widen(classicFourCC(s.id)) + L")");

@@ -254,7 +254,10 @@ static Json cmdCheck(Session& s) {
     if (fs::exists(stardraft::triggersFileOf(pr), ec) && !set.load(stardraft::triggersFileOf(pr), err)) {
         problems.items.push_back(Obj().add("kind", "triggers").add("problem", "the triggers file does not load: " + err));
     } else {
-        stardraft::TriggerMapInfo info = stardraft::triggerMapInfo(ed);
+        stardraft::ProjectMedia media;  // (as Build checks them: with the project's music, dot images and AI scripts)
+        std::string mediaErr;
+        if (!media.load(stardraft::mediaFileOf(pr), mediaErr)) problems.items.push_back(Obj().add("kind", "media").add("problem", mediaErr));  // (Build stops there)
+        stardraft::TriggerMapInfo info = stardraft::projectTriggerMapInfo(ed, pr, media);
         stardraft::applyProjectUnitFlags(info, s.data, pr.datFile("units"));
         for (const TriggerIssue& i : set.check(info)) {
             if (i.level == TriggerIssue::Level::Info) continue;

@@ -4630,6 +4630,7 @@ constexpr UiText kRows[] = {
     {L"Run once", L"Ex\u00E9cuter une fois"},
     {L"The actions run one time in the game: the first time the conditions are true", L"Les actions s'ex\u00E9cutent une fois dans la partie : la premi\u00E8re fois que les conditions sont vraies"},
     {L"The actions run each time the conditions are true", L"Les actions s'ex\u00E9cutent chaque fois que les conditions sont vraies"},
+    {L"The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.", L"La carte n'a pas de sons dans staredit\\wav\\. Ajoutez-les dans l'espace de travail Ressources."},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

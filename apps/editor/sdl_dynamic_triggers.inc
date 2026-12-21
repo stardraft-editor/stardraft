@@ -231,6 +231,28 @@ private:
     DynamicView& v_;
 };
 
+// A location that a dynamic trigger can name: used, with a name of its own (a dynamic trigger finds a location by its
+// name; Anywhere aside).
+inline bool dynLocationNamed(int i) {
+    const Editor* ed = gState.ed.get();
+    if (!ed || i < 0 || i >= ed->locationCount() || !ed->locationUsed(i)) return false;
+    const uint32_t s = ed->locations()[size_t(i)].nameString;
+    return s && !ed->strings().get(s).empty();
+}
+
+// The sounds a dynamic trigger can play: the map's files in staredit\wav\ (LangUMS puts that folder in front of the
+// name), by their names after it; the folder's name has no case, as the map's names.
+inline std::vector<std::string> dynSoundNames() {
+    std::vector<std::string> out;
+    for (const ArchiveFile& f : gState.ed ? gState.ed->archiveFiles() : std::vector<ArchiveFile>{}) {
+        if (f.name.size() <= 13) continue;
+        std::string head = f.name.substr(0, 13);
+        for (char& ch : head) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        if (head == "staredit\\wav\\") out.push_back(f.name.substr(13));
+    }
+    return out;
+}
+
 class DynamicView final : public draw::View {
 public:
     DynamicView() : tree_(*this), flow_(*this) {
@@ -1040,7 +1062,7 @@ private:
             case DynType::Location:
                 if (param >= 0) items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
                 for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
-                    if (gState.ed->locationUsed(i) || i == kAnywhereLocation)
+                    if (i == kAnywhereLocation || dynLocationNamed(i))
                         items.push_back({i == kAnywhereLocation ? tr(L"Anywhere") : widen(gState.ed->locationName(i)), L"", std::to_string(i + 1)});
                 break;
             case DynType::Switch:
@@ -1051,9 +1073,8 @@ private:
                 }
                 break;
             case DynType::Sound:
-                for (const ArchiveFile& f : gState.ed ? gState.ed->archiveFiles() : std::vector<ArchiveFile>{})
-                    if (f.name.rfind("staredit\\wav\\", 0) == 0) items.push_back({widen(f.name.substr(13)), L"", f.name.substr(13)});
-                if (items.empty()) return setMessage(tr(L"The map has no sounds. Add them in the Assets workspace.")), false;
+                for (const std::string& s : dynSoundNames()) items.push_back({widen(s), L"", s});
+                if (items.empty()) return setMessage(tr(L"The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.")), false;
                 break;
             case DynType::Global:
             case DynType::UnitProps:
@@ -1352,17 +1373,21 @@ private:
                 break;
             case DynType::Unit:
                 for (int u = 0; u < 228; ++u) out.push_back({numbered(u, unitDisplayName(u)), L"", std::to_string(u)});
+                out.push_back({tr(L"Any unit"), L"", "229"});
+                out.push_back({tr(L"Men"), L"", "230"});
+                out.push_back({tr(L"Buildings"), L"", "231"});
+                out.push_back({tr(L"Factories"), L"", "232"});
                 break;
             case DynType::Location:
                 for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
-                    if (gState.ed->locationUsed(i) && i != kAnywhereLocation) out.push_back({numbered(i + 1, widen(gState.ed->locationName(i))), L"", std::to_string(i + 1)});
+                    if (i == kAnywhereLocation) out.push_back({tr(L"Anywhere"), L"", std::to_string(i + 1)});
+                    else if (dynLocationNamed(i)) out.push_back({numbered(i + 1, widen(gState.ed->locationName(i))), L"", std::to_string(i + 1)});
                 break;
             case DynType::Switch:
                 for (int s = 0; s < 256; ++s) out.push_back({numbered(s + 1, valueText(t, {std::to_string(s + 1), false})), L"", std::to_string(s + 1)});
                 break;
             case DynType::Sound:
-                for (const ArchiveFile& f : gState.ed ? gState.ed->archiveFiles() : std::vector<ArchiveFile>{})
-                    if (f.name.rfind("staredit\\wav\\", 0) == 0) out.push_back({widen(f.name.substr(13)), L"", f.name.substr(13)});
+                for (const std::string& s : dynSoundNames()) out.push_back({widen(s), L"", s});
                 break;
             case DynType::UnitProps:
                 for (const DynBlock& b : prog_.blocks)
@@ -1379,7 +1404,7 @@ private:
     }
     // Why a list of a kind has nothing to select.
     std::wstring noChoices(DynType t) const {
-        if (t == DynType::Sound) return tr(L"The map has no sounds. Add them in the Assets workspace.");
+        if (t == DynType::Sound) return tr(L"The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.");
         if (t == DynType::UnitProps) return tr(L"The program has no unit properties. Add them with Add a definition.");
         return tr(L"The map has no locations");
     }

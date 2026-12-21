@@ -4631,6 +4631,7 @@ constexpr UiText kRows[] = {
     {L"Run once", L"\u53EA\u8FD0\u884C\u4E00\u6B21"},
     {L"The actions run one time in the game: the first time the conditions are true", L"\u52A8\u4F5C\u5728\u6E38\u620F\u4E2D\u53EA\u8FD0\u884C\u4E00\u6B21\uFF1A\u6761\u4EF6\u7B2C\u4E00\u6B21\u4E3A\u771F\u65F6"},
     {L"The actions run each time the conditions are true", L"\u6BCF\u6B21\u6761\u4EF6\u4E3A\u771F\u65F6\u90FD\u4F1A\u8FD0\u884C\u52A8\u4F5C"},
+    {L"The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.", L"\u5730\u56FE\u7684 staredit\\wav\\ \u4E2D\u6CA1\u6709\u58F0\u97F3\u3002\u8BF7\u5728\u8D44\u6E90\u5DE5\u4F5C\u533A\u4E2D\u6DFB\u52A0\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }
