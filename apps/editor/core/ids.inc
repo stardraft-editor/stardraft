@@ -43,7 +43,7 @@ enum : int {
     ID_EDIT_SNAPGRID,  // Edit > Snap selection to the grid: the selected units, doodads or sprites (View > Grid size's grid)
     ID_EDIT_ARRANGE,  // + stardraft::Arrange (12 of them): Edit > Arrange, the selected units
     ID_VIEW_HD = 400, ID_VIEW_HD2, ID_VIEW_SD, ID_VIEW_CARBOT, ID_VIEW_LOCATIONS, ID_VIEW_ZOOMIN, ID_VIEW_ZOOMOUT, ID_VIEW_ZOOM100, ID_VIEW_FIT, ID_VIEW_GRID,
-    ID_VIEW_WALK, ID_VIEW_PATHS, ID_VIEW_TOWNS, ID_PATHSIZE_SMALL, ID_PATHSIZE_MEDIUM, ID_PATHSIZE_LARGE, ID_VIEW_KEYHINTS, ID_VIEW_SMOOTHZOOM, ID_VIEW_SMOOTHPAN, ID_VIEW_GAMEVIEW,  // the R24 overlays (path_overlay.inc)
+    ID_VIEW_WALK, ID_VIEW_PATHS, ID_VIEW_TOWNS, ID_PATHSIZE_SMALL, ID_PATHSIZE_MEDIUM, ID_PATHSIZE_LARGE, ID_VIEW_KEYHINTS, ID_VIEW_SMOOTHZOOM, ID_VIEW_SMOOTHPAN, ID_VIEW_GAMEVIEW, ID_OPT_MAPLAYERS,  // the R24 overlays (path_overlay.inc)
     ID_MODE_TERRAIN = 500, ID_MODE_UNITS, ID_MODE_DOODADS, ID_MODE_LOCATIONS, ID_MODE_SPRITES,
     ID_PLAYER_1 = 600,  // + player index, keys 1-9
     ID_QUICKPICK = 660,
@@ -221,6 +221,9 @@ struct Dock {
 };
 constexpr int kMinSideW = 200, kMaxSideW = 640;
 Dock gDock;
+bool gMapLayersOption = false;  // Program options > Map > Map layers: shown for a map without layers too
+bool mapLayersShown();          // (core/map_layers.inc)
+void mapLayersShownUpdate();
 RECT gDockRects[2] = {};  // the left and right columns, for right-clicks on their empty space
 RECT gSplitters[2] = {};  // the strips between the columns and the map: drag to resize
 int gSplitDrag = -1, gSplitGrab = 0;  // which strip is being dragged (0 left, 1 right), and where it was grabbed
@@ -232,6 +235,8 @@ static_assert(std::size(kDockSideNames) == kModeCount, "a dock side name for eac
 // The settings' name of each mode's place in the tabs (Dock::tabOrder; Mode order).
 constexpr const wchar_t* kDockOrderNames[] = {L"TerrainTabOrder", L"UnitsTabOrder", L"DoodadsTabOrder", L"LocationsTabOrder", L"SpritesTabOrder", L"MapLayersTabOrder"};
 static_assert(std::size(kDockOrderNames) == kModeCount, "a tab order name for each mode");
+// The modes that show in the mode bar (kModeOrder's first ones: Map layers is its last).
+inline int modesShown() { return mapLayersShown() ? kModeCount : kModeCount - 1; }
 // The modes in the order of the side bars' tabs (Dock::tabOrder; the mode bar's order for equal places).
 inline std::vector<Mode> dockTabOrder(const Dock& d) {
     std::vector<Mode> out(std::begin(kModeOrder), std::end(kModeOrder));

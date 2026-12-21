@@ -4653,6 +4653,10 @@ constexpr UiText kRows[] = {
     {L"Watch out: ", L"\u6CE8\u610F\uFF1A"},
     {L"Open this block's help", L"\u6253\u5F00\u6B64\u5757\u7684\u5E2E\u52A9"},
     {L"The page's text and its colors", L"\u9875\u9762\u7684\u6587\u5B57\u53CA\u5176\u989C\u8272"},
+    {L"Show for all maps", L"\u5BF9\u6240\u6709\u5730\u56FE\u663E\u793A"},
+    {L"Off: only a map that has layers shows Map layers", L"\u5173\u95ED\u65F6\uFF0C\u53EA\u6709\u5305\u542B\u56FE\u5C42\u7684\u5730\u56FE\u624D\u663E\u793A\u5730\u56FE\u56FE\u5C42"},
+    {L"Map layers for all maps", L"\u5BF9\u6240\u6709\u5730\u56FE\u663E\u793A\u5730\u56FE\u56FE\u5C42"},
+    {L"Map layers are off. Turn them on in Options > Program options > Map.", L"\u5730\u56FE\u56FE\u5C42\u5DF2\u5173\u95ED\u3002\u8BF7\u5728\u9009\u9879 > \u7A0B\u5E8F\u9009\u9879 > \u5730\u56FE\u4E2D\u6253\u5F00\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

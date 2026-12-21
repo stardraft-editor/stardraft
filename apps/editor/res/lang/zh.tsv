@@ -4656,3 +4656,7 @@ Waits: 	等待：
 Watch out: 	注意：
 Open this block's help	打开此块的帮助
 The page's text and its colors	页面的文字及其颜色
+Show for all maps	对所有地图显示
+Off: only a map that has layers shows Map layers	关闭时，只有包含图层的地图才显示地图图层
+Map layers for all maps	对所有地图显示地图图层
+Map layers are off. Turn them on in Options > Program options > Map.	地图图层已关闭。请在选项 > 程序选项 > 地图中打开。

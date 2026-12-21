@@ -4656,3 +4656,7 @@ Waits: 	Ожидание:
 Watch out: 	Внимание: 
 Open this block's help	Открыть справку по этому блоку
 The page's text and its colors	Текст страницы и его цвета
+Show for all maps	Показывать для всех карт
+Off: only a map that has layers shows Map layers	Выключено: слои карты видны только у карты со слоями
+Map layers for all maps	Слои карты для всех карт
+Map layers are off. Turn them on in Options > Program options > Map.	Слои карты выключены. Включите их в Параметры > Параметры программы > Карта.

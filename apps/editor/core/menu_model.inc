@@ -269,6 +269,7 @@ MenuModel buildMenuModel() {
     {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");
+        if (!mapLayersShown()) std::erase_if(floating, [](const MenuItem& it) { return it.id == ID_VIEW_FLOATPAL + int(Mode::Layers); });
         view.push_back(menuPopup(L"Floating palette&s", floating));
     }
     menuCommand(view, "view.unitsList");  // (the Units mode's side bar: the list of the units; Discord feedback #126)
@@ -294,13 +295,14 @@ MenuModel buildMenuModel() {
     }
     MenuModel mode, terrainTools;
     menuCommands(mode, "Mode");
+    if (!mapLayersShown()) std::erase_if(mode, [](const MenuItem& it) { return it.id == ID_MODE_LAYERS; });
     menuCommands(terrainTools, "Mode/Terrain tools");
     MenuModel layerCommands;
     menuCommands(layerCommands, "Mode/Layer");
     terrainTools.insert(terrainTools.end() - 1, menuSeparator());  // (before Next)
     mode.push_back(menuSeparator());
     mode.push_back(menuPopup(L"Te&rrain tools", terrainTools));
-    mode.push_back(menuPopup(L"La&yer", layerCommands));
+    if (mapLayersShown()) mode.push_back(menuPopup(L"La&yer", layerCommands));
     // (No Scenario menu: Map properties, Players and forces, Map data and Classic triggers are the side bar's items
     // (their keys: Ctrl+1 to Ctrl+9; Players and forces is part of Properties), and the checks are in Tools.)
     // Options: the snap and placement rules of units and of doodads (a submenu each), the sprites' and the locations'

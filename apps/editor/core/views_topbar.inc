@@ -55,17 +55,17 @@ inline int topBarModeMinW() { return scale(44); }
 RECT topBarModesRect() {
     const int bh = scale(stardraft::kit::kButtonH), by = (topBarHeight() - bh) / 2;
     const int bx = topBarIconsWidth() + scale(10);
-    int width = kModeCount * scale(112);
+    int width = modesShown() * scale(112);
     if (gTopBarRightEnd > 0) {
         const int room = gTopBarRightEnd - bx - gTopBarBuildW - scale(16);
-        if (room < width) width = room >= kModeCount * topBarModeMinW() ? room : std::max(scale(64), std::min(room, scale(160)));
+        if (room < width) width = room >= modesShown() * topBarModeMinW() ? room : std::max(scale(64), std::min(room, scale(160)));
     }
     return {bx, by, bx + width, by + bh};
 }
 // The modes are one button with a menu (no room for a segment each).
 bool topBarModesCollapsed() {
     const RECT r = topBarModesRect();
-    return r.right - r.left < kModeCount * topBarModeMinW();
+    return r.right - r.left < modesShown() * topBarModeMinW();
 }
 
 // The bar as a view: its click areas (the icons, Build, Debug, Report feedback) are its surface's hits, which its mouse,

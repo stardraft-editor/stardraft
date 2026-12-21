@@ -953,6 +953,10 @@ public:
     TerrainLayer layerTileSection() const { return readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM"); }
     // The map's terrain without its doodads' tiles, for the Background file.
     Bytes layerBaseNow() const;
+    // The Background file `base` with the tiles that this map shows where the Background shows (no layer's terrain or
+    // placed tile there): a map saved before the layers took a tile's variations has them on the map only, and the next
+    // flattening would take them away. A null or protected tile, and a hidden Background, give nothing.
+    Bytes layerBaseShown(const Bytes& base, const LayerStack& stack) const;
     // An edit with no layer tools (stardraft-cli's ops) changed the map from `before` (the map as opened, with its
     // archive files) to this one. With layers: the changes go into the Background, as the editor's edits do with the
     // Background active, and the map is made again from the layers; `files` gets the layer files again. Stale layers

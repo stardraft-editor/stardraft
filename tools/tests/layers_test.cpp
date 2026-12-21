@@ -316,6 +316,45 @@ int main(int argc, char** argv) {
         s.layers[0].tiles.clear();
         ed.composeLayers(base, s);
 
+        // Variations of the terrain's own tiles: a map with them only on the map (an older version's) gives them to the
+        // Background when it opens; where a layer's terrain shows, the Background's file stays.
+        {
+            const size_t open = size_t(50) * 64 + 50, onLayer = size_t(15) * 64 + 17;
+            const auto other = [&](size_t at) {  // (another tile of the tile's group)
+                const uint16_t v = ed.terrain().tiles[at];
+                for (int k = 0; k < 16; ++k)
+                    if (k != (v & 15) && ed.tileset().groups[v >> 4].megatiles[size_t(k)]) return uint16_t((v & ~15) | k);
+                return v;
+            };
+            const uint16_t was = ed.terrain().tiles[open], now = other(open), layerNow = other(onLayer);
+            check(now != was && ed.placeTileValues({{50, 50, now}, {17, 15, layerNow}}) >= 1, "a tile takes another variation");
+            const Bytes shown = ed.layerBaseShown(base, s);
+            check(shown != base, "the Background takes what shows");
+            const auto copyOf = [&](Editor& to) { check(to.openChk(ed.chk(), err), "a copy of the map"); };
+            Editor lost(data);
+            copyOf(lost);
+            LayerStack same = s;
+            lost.composeLayers(base, same);
+            check(lost.terrain().tiles[open] == was, "without it, the next flattening takes the variation away");
+            ed.composeLayers(shown, s);
+            check(ed.terrain().tiles[open] == now, "with it, the variation stays");
+            check(ed.layerBaseShown(shown, s) == shown, "nothing more to take");
+            LayerStack none;
+            Editor under(data);
+            copyOf(under);
+            under.composeLayers(shown, none);
+            check(under.isomGrid().terrainAt(8, 15) == Dirt && under.terrain().tiles[onLayer] != layerNow, "the layer's tile is not in the Background");
+            // The command line's edits: a variation goes into the Background, and an older one stays.
+            Editor cli(data);
+            copyOf(cli);
+            const uint16_t second = other(open + 6);
+            std::vector<ArchiveFile> files{{kLayersFile, s.serialize()}, {kLayersBaseFile, base}};
+            check(cli.placeTileValues({{56, 50, second}}) == 1, "a second variation");
+            check(cli.foldEditsIntoLayers(ed, files) == Editor::LayerFold::Kept && cli.terrain().tiles[open] == now && cli.terrain().tiles[open + 6] == second,
+                  "both stay when the edit goes into the layers");
+            ed.composeLayers(base, s);
+        }
+
         // NULL: a corner taken out shows what is under it.
         for (int y = 12; y < 18; ++y)
             for (int x = 8; x < 10; ++x) s.layers[0].corners.erase({x, y});

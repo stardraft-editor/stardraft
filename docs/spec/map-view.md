@@ -17,7 +17,8 @@ translates events and shows windows.
 
 ### Modes and tools
 
-- VIEW-1: There are six modes, in this order in the mode bar: Terrain, Units, Doodads, Locations, Sprites, Map layers.
+- VIEW-1: There are six modes, in this order in the mode bar: Terrain, Units, Doodads, Sprites, Locations, Map layers.
+  Map layers shows only for some maps (OBJ-109).
   A click picks the mode on the release, while the mouse is still on the segment. The segment shows an icon and a
   name, or the icon alone when the names do not fit.
 - VIEW-2: Ctrl+T, Ctrl+U, Ctrl+G, Ctrl+R and Ctrl+L pick Terrain, Units, Doodads, Sprites and Locations mode. They work in

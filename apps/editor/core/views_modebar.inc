@@ -29,7 +29,7 @@ struct ModeBarView final : stardraft::draw::View {
     // The segments: one a mode, else one button (collapsed).
     // (Collapsed, the keys' place is the one button.)
     int segments() const {
-        if (!topBarModesCollapsed()) return kModeCount;
+        if (!topBarModesCollapsed()) return modesShown();
         if (keys.at > 0) keys.at = 0;
         return 1;
     }
@@ -46,7 +46,7 @@ struct ModeBarView final : stardraft::draw::View {
     // Collapsed: the menu of the modes under the button; a pick changes the mode.
     void modesMenu() {
         MenuModel m;
-        for (int k = 0; k < kModeCount; ++k) {
+        for (int k = 0; k < modesShown(); ++k) {
             const int i = int(kModeOrder[k]);
             m.push_back(menuItem(1 + i, kModeNames[i], {}, collabModeLocked(i), i == int(appState().mode)));
         }
@@ -80,7 +80,7 @@ struct ModeBarView final : stardraft::draw::View {
         const int is = scale(16), gap = scale(5), over = scale(8);
         int widest = 0;  // all five with their names, or all five as icons only
         for (const wchar_t* n : kModeNames) widest = std::max<int>(widest, c.measure(n));
-        for (int k = 0; k < kModeCount; ++k) {
+        for (int k = 0; k < modesShown(); ++k) {
             const int i = int(kModeOrder[k]);
             const bool active = i == int(appState().mode);
             const bool down = held == k && inside;
@@ -90,9 +90,9 @@ struct ModeBarView final : stardraft::draw::View {
             // (The box is drawn wider on the inner sides; the segment's clip cuts it.)
             RECT seg = r;
             if (k > 0) seg.left -= over;
-            if (k + 1 < kModeCount) seg.right += over;
+            if (k + 1 < modesShown()) seg.right += over;
             c.roundBox(seg, active ? kSel : down ? kCtlDown : kCtl, active ? kAccentLine : kBorder, float(scale(kModeBoxRadius)));
-            if (k + 1 < kModeCount) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);  // the line to the next segment
+            if (k + 1 < modesShown()) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);  // the line to the next segment
             // The mode's icon, then its name; the icon alone when the name does not fit.
             const stardraft::draw::Color col = active ? kAccent : collabModeLocked(i) ? kFaint : kText;
             const int nameW = c.measure(kModeNames[i]);
@@ -178,7 +178,7 @@ struct ModeBarView final : stardraft::draw::View {
             return true;
         }
         if (e.down && !e.mods && segments() > 1 && (e.key == stardraft::draw::Key::Left || e.key == stardraft::draw::Key::Right)) {
-            keys.move(e.key == stardraft::draw::Key::Left ? -1 : 1, kModeCount);
+            keys.move(e.key == stardraft::draw::Key::Left ? -1 : 1, modesShown());
             invalidate();
             return true;
         }

@@ -717,6 +717,8 @@ void registerMapCommands() {
     // (off: the zoom, or a jump to a place, is there at once; a glide that is on stops)
     addCommand(ID_VIEW_SMOOTHZOOM, "view.smoothZoom", L"S&mooth zoom", "View", [] { shellState().smoothZoom = !shellState().smoothZoom, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothZoom; });
     addCommand(ID_VIEW_SMOOTHPAN, "view.smoothPan", L"Smooth &pan", "View", [] { shellState().smoothPan = !shellState().smoothPan, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothPan; });
+    // (Program options > Map > Map layers: for a map without layers too; core/map_layers.inc)
+    addCommand(ID_OPT_MAPLAYERS, "options.mapLayers", L"Map &layers", "Options", [] { gMapLayersOption = !gMapLayersOption, mapLayersShownUpdate(); }, [] { return gMapLayersOption; });
     // (on: the zoom at which the game's screen fills the view, the view's middle stays; a zoom after that sets
     // it off: the wheel, a pinch, the zoom commands, Fit map)
     addCommand(ID_VIEW_GAMEVIEW, "view.gameView", L"In-game &view (experimental)", "View", [] {

@@ -4655,3 +4655,7 @@ Waits: 	Attend :
 Watch out: 	Attention : 
 Open this block's help	Ouvrir l’aide de ce bloc
 The page's text and its colors	Le texte de la page et ses couleurs
+Show for all maps	Afficher pour toutes les cartes
+Off: only a map that has layers shows Map layers	Désactivé : seule une carte avec des calques affiche Calques de la carte
+Map layers for all maps	Calques de la carte pour toutes les cartes
+Map layers are off. Turn them on in Options > Program options > Map.	Les calques de la carte sont désactivés. Activez-les dans Options > Options du programme > Carte.

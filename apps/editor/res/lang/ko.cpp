@@ -4681,6 +4681,10 @@ constexpr UiText kRows[] = {
     {L"Watch out: ", L"\uC8FC\uC758: "},
     {L"Open this block's help", L"\uC774 \uBE14\uB85D\uC758 \uB3C4\uC6C0\uB9D0 \uC5F4\uAE30"},
     {L"The page's text and its colors", L"\uD398\uC774\uC9C0\uC758 \uD14D\uC2A4\uD2B8\uC640 \uC0C9"},
+    {L"Show for all maps", L"\uBAA8\uB4E0 \uB9F5\uC5D0\uC11C \uD45C\uC2DC"},
+    {L"Off: only a map that has layers shows Map layers", L"\uB044\uBA74 \uB808\uC774\uC5B4\uAC00 \uC788\uB294 \uB9F5\uC5D0\uC11C\uB9CC \uB9F5 \uB808\uC774\uC5B4\uB97C \uD45C\uC2DC\uD569\uB2C8\uB2E4"},
+    {L"Map layers for all maps", L"\uBAA8\uB4E0 \uB9F5\uC5D0\uC11C \uB9F5 \uB808\uC774\uC5B4 \uD45C\uC2DC"},
+    {L"Map layers are off. Turn them on in Options > Program options > Map.", L"\uB9F5 \uB808\uC774\uC5B4\uAC00 \uAEBC\uC838 \uC788\uC2B5\uB2C8\uB2E4. \uC635\uC158 > \uD504\uB85C\uADF8\uB7A8 \uC635\uC158 > \uB9F5\uC5D0\uC11C \uCF1C\uC138\uC694."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -4652,6 +4652,10 @@ constexpr UiText kRows[] = {
     {L"Watch out: ", L"Attention : "},
     {L"Open this block's help", L"Ouvrir l\u2019aide de ce bloc"},
     {L"The page's text and its colors", L"Le texte de la page et ses couleurs"},
+    {L"Show for all maps", L"Afficher pour toutes les cartes"},
+    {L"Off: only a map that has layers shows Map layers", L"D\u00E9sactiv\u00E9 : seule une carte avec des calques affiche Calques de la carte"},
+    {L"Map layers for all maps", L"Calques de la carte pour toutes les cartes"},
+    {L"Map layers are off. Turn them on in Options > Program options > Map.", L"Les calques de la carte sont d\u00E9sactiv\u00E9s. Activez-les dans Options > Options du programme > Carte."},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

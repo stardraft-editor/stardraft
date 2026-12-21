@@ -4653,6 +4653,10 @@ constexpr UiText kRows[] = {
     {L"Watch out: ", L"Aten\u00E7\u00E3o: "},
     {L"Open this block's help", L"Abrir a ajuda deste bloco"},
     {L"The page's text and its colors", L"O texto da p\u00E1gina e suas cores"},
+    {L"Show for all maps", L"Mostrar em todos os mapas"},
+    {L"Off: only a map that has layers shows Map layers", L"Desativado: s\u00F3 um mapa com camadas mostra Camadas do mapa"},
+    {L"Map layers for all maps", L"Camadas do mapa em todos os mapas"},
+    {L"Map layers are off. Turn them on in Options > Program options > Map.", L"As camadas do mapa est\u00E3o desativadas. Ative-as em Op\u00E7\u00F5es > Op\u00E7\u00F5es do programa > Mapa."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

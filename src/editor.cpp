@@ -5931,6 +5931,46 @@ Bytes Editor::layerBaseNow() const {
     return packLayerBase(sections);
 }
 
+Bytes Editor::layerBaseShown(const Bytes& base, const LayerStack& stack) const {
+    std::vector<std::pair<std::string, Bytes>> sections;
+    if (!stack.background.visible || !unpackLayerBase(base, sections)) return base;
+    const TerrainLayer now = layerTileSection();
+    const size_t n = size_t(width_) * height_;
+    Bytes* mtxm = nullptr;
+    Bytes* tile = nullptr;
+    Chk scratch = chk_;
+    for (auto& [name, data] : sections) {
+        if (name == "MTXM") mtxm = &data;
+        if (name == "TILE") tile = &data;
+        scratch.set(layerSectionName(name), data);
+    }
+    if (!mtxm || mtxm->size() < n * 2 || (tile && tile->size() < n * 2) || now.tiles.size() != n) return base;
+    IsomGrid under = isom_;
+    std::string err;
+    if (isomOk_ && !under.load(scratch, err)) return base;
+    std::set<std::pair<int, int>> placed;
+    for (const MapLayer& l : stack.layers)
+        if (l.visible)
+            for (const auto& [at, value] : l.tiles) placed.insert(at);
+    bool changed = false;
+    for (int ry = 0; ry < int(height_); ++ry)
+        for (int rx = 0; rx * 2 < int(width_); ++rx)
+            for (int tx = rx * 2; tx <= rx * 2 + 1 && tx < int(width_); ++tx) {
+                const size_t k = size_t(ry) * width_ + size_t(tx);
+                const uint16_t v = now.tiles[k];
+                const Bytes& from = tile ? *tile : *mtxm;
+                if (!v || v == readU16(from, k * 2) || placed.count({tx, ry}) || tileProtected(tx, ry)) continue;  // (a protected tile can be a hidden layer's)
+                bool background = true;  // (as composeLayers: the rect's corners and those around them are the Background's)
+                for (int cy = ry - 1; isomOk_ && background && cy <= ry + 2; ++cy)
+                    for (int cx = rx - 1; background && cx <= rx + 2; ++cx) background = under.terrainAt(cx, cy) == isom_.terrainAt(cx, cy);
+                if (!background) continue;
+                for (Bytes* to : {mtxm, tile})
+                    if (to) (*to)[k * 2] = uint8_t(v), (*to)[k * 2 + 1] = uint8_t(v >> 8);
+                changed = true;
+            }
+    return changed ? packLayerBase(sections) : base;
+}
+
 std::vector<MapSprite> Editor::layerSprites() const {
     std::vector<MapSprite> out = sprites_;
     for (const Doodad& d : doodads_)
@@ -6110,7 +6150,8 @@ Editor::LayerFold Editor::foldEditsIntoLayers(const Editor& before, std::vector<
     for (int y = -1; y <= int(height_) + 1; ++y)
         for (int x = -1; x <= int(width_) / 2 + 1; ++x)
             if (const uint16_t t = isom_.terrainAt(x, y); t && t != before.isom_.terrainAt(x, y)) changed[{x, y}] = t;
-    // Tiles that changed where no corner did, and that the terrain does not give: placed tiles (as the editor's capture).
+    // Tiles that changed where no corner did: placed tiles (as the editor's capture). With corners changed too, only those
+    // that the terrain does not give: the others can be its other variants.
     std::map<std::pair<int, int>, uint16_t> placed;
     const TerrainLayer nowSection = layerTileSection(), wasSection = before.layerTileSection();
     if (nowSection.tiles.size() == wasSection.tiles.size()) {
@@ -6121,7 +6162,7 @@ Editor::LayerFold Editor::foldEditsIntoLayers(const Editor& before, std::vector<
             bool nearChange = false;
             for (int cy = ty - 3; !nearChange && cy <= ty + 4; ++cy)
                 for (int cx = rx - 3; !nearChange && cx <= rx + 4; ++cx) nearChange = changed.count({cx, cy}) > 0;
-            if ((!nearChange && !tileIsFromIsom(nowSection, tx, ty)) || !nowSection.tiles[k]) placed[{tx, ty}] = nowSection.tiles[k];
+            if ((!nearChange && (changed.empty() || !tileIsFromIsom(nowSection, tx, ty))) || !nowSection.tiles[k]) placed[{tx, ty}] = nowSection.tiles[k];
         }
     }
     // The objects: each keeps its layer, new ones go to the Background.
@@ -6164,7 +6205,7 @@ Editor::LayerFold Editor::foldEditsIntoLayers(const Editor& before, std::vector<
     for (const MapLayer& l : stack.layers)
         for (const auto& [at, tile] : l.tiles) layerTiles.insert(at);
     noteLayerPlaced(std::move(layerTiles));
-    Bytes base = baseFile->data;
+    Bytes base = before.layerBaseShown(baseFile->data, stack);
     if (!changed.empty() || !placed.empty()) {
         LayerStack one;
         MapLayer& l = one.add("", 0);

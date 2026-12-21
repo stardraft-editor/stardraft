@@ -309,7 +309,7 @@ public:
         v.tintIcons = tintIconsOn();
         v.diagnostics = diagnosticsOn();
         v.immersive = shellState().funMode, v.immersiveUnlocked = kImmersiveMode && shellState().immersiveUnlocked();
-        v.smoothZoom = shellState().smoothZoom, v.smoothPan = shellState().smoothPan, v.keyHints = shellState().keyHints;
+        v.smoothZoom = shellState().smoothZoom, v.smoothPan = shellState().smoothPan, v.keyHints = shellState().keyHints, v.mapLayers = gMapLayersOption;
         flag = true;
         prefs::flag(L"AskStartLocations", flag), v.askStartLocations = flag;
         flag = false;
@@ -391,6 +391,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_DIAGNOSTICS, L"Show system diagnostics", L"Appearance", v.diagnostics},
         {ID_VIEW_SMOOTHZOOM, L"Smooth zoom", L"Map", v.smoothZoom},
         {ID_VIEW_SMOOTHPAN, L"Smooth pan", L"Map", v.smoothPan},
+        {ID_OPT_MAPLAYERS, L"Map layers for all maps", L"Map", v.mapLayers},
         {ID_OPT_ASKSTARTLOC, L"Ask about missing start locations", L"Map", v.askStartLocations},
         {ID_OPT_MANYSTARTS, L"Allow extra start locations", L"Map", v.manyStartLocations},
         {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},

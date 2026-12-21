@@ -52,6 +52,8 @@ constexpr FloatPaletteNames kFloatPalNames[kModeCount] = {
 // the map tab's own, kept with the map's panels, sdl_palette_panels.inc; nothing floats until the user pops it out. Their
 // gFloatPal[m] keeps the place last used, where the next one opens. The location list's window is the program's one.)
 bool paletteFloats(Mode m);
+// The panel of `m` is a tab of a side bar: not in a window of its own, and shown at all (Map layers can be hidden).
+inline bool paletteDocked(Mode m) { return !paletteFloats(m) && (m != Mode::Layers || mapLayersShown()); }
 // The item of a palette's context menus that floats it, or docks it while it floats.
 const wchar_t* floatPaletteMenuLabel(Mode m) { return paletteFloats(m) ? L"&Dock in side bar" : L"Make &floating"; }
 

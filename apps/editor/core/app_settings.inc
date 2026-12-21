@@ -32,6 +32,7 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("ShowKeyHints", shellState().keyHints, bool),
         SD_SETTING("SmoothZoom", shellState().smoothZoom, bool),
         SD_SETTING("SmoothPan", shellState().smoothPan, bool),
+        SD_SETTING("ShowMapLayers", gMapLayersOption, bool),
         SD_SETTING("Correction", shellState().correction, bool),
         SD_SETTING("AllowIllegalUnits", shellState().allowIllegalUnits, bool),
         SD_SETTING("AllowStacking", shellState().allowStacking, bool),

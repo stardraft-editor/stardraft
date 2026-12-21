@@ -5200,6 +5200,26 @@ def check_crig_words(output):
     return None
 
 
+def check_layers_variations(output):
+    """The variations were made, and the terrain is the same after the layers took the placed tile."""
+    if output.count("Variation ") < 2 or "Placed " not in output:
+        return "no variations or no placed tile"
+    if "New layer" not in output:
+        return "no new layer"
+    hashes = re.findall(r"^  state: .* terrain=([0-9a-f]+)", output, re.M)
+    if len(hashes) < 2 or hashes[-1] != hashes[-2]:
+        return f"the variations are gone when the layers make the map again: {hashes[-2:]}"
+    return None
+
+
+def check_layers_hidden(output):
+    """No new layer and no Map layers mode on a map without layers."""
+    if "New layer" in output:
+        return "a new layer on a map without layers, with the option off"
+    modes = re.findall(r"^  state: .* mode=(\w+)", output, re.M)
+    return None if modes and modes[-1] == "Terrain" else f"the mode is not Terrain: {modes[-1:]}"
+
+
 def check_stack_pipette(output):
     """While the Marine is picked for placing, Alt+click on the stack of three is the pipette: no list, no new unit."""
     s = stack_steps(output)
@@ -5481,6 +5501,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-palette-float": check_palette_float, "map-palette-docked": check_palette_docked,
           "map-palette-float-settings": check_palette_settings, "map-palette-float-units": check_palette_units, "map-palette-second-pick": check_palette_second_pick, "map-strip-other-side": check_strip_other_side, "map-palette-float-multi": check_palette_float_multi, "map-palette-float-shared": check_palette_float_shared, "map-location-multi": check_location_multi, "map-panels-own": check_panels_own, "map-panels-float": check_panels_float, "map-palette-float-keys": check_palette_keys,
           "map-stack-list": check_stack_list, "map-stack-cycle": check_stack_cycle, "map-stack-menu": check_stack_menu,
+          "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-quickadd": check_crig_quickadd,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
@@ -6332,6 +6353,25 @@ history
 """
 # Map layers (the 0.9.0 release's picture): a new layer with Solar Array painted on it, its linked duplicate (Ctrl+Alt+D)
 # moved down with Move layer, in the Map layers mode ({layersinfosettings}: the one-time note seen).
+# Tile variations (Alt+wheel) on a map with a layer, then a tile placed twice at the same place: the second click takes the
+# first one into the layers, which makes the map again; the variations stay (OBJ-71). The last two states: the same terrain.
+SCRIPTS["layersvariations"] = """mode terrain
+key Ctrl+Alt+N
+wait 300
+key Esc
+wheel 700,500,0,1:Alt
+wheel 860,500,0,1:Alt
+rect
+click tile16
+key B
+click 1000,650
+click 1000,650
+"""
+# A map with no layers: Ctrl+Alt+N makes none and the mode does not change (OBJ-109).
+SCRIPTS["layershidden"] = """mode terrain
+key Ctrl+Alt+N
+key Y
+"""
 SCRIPTS["layersshot"] = """mode terrain
 key Ctrl+Alt+N
 wait 300
@@ -6399,6 +6439,8 @@ CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "ma
           ("map-sim-waits", ["--script", "{script:simwaits}"], "map"),
           ("map-sim-mining-cycle", ["--settings", "{simboostsettings}", "--script", "{script:simcycle}"], "map"),
           ("map-sim-rush-fog", ["--settings", "{rushfogsettings}", "--script", "{script:simrushfog}"], "map"),
+          ("map-layers-variations", ["--settings", "{layersinfosettings}", "--script", "{script:layersvariations}"], "map"),
+          ("map-layers-hidden", ["--script", "{script:layershidden}"], "map"),
           ("map-layers-shot", ["--settings", "{layersinfosettings}", "--script", "{script:layersshot}"], "map"),
           ("map-sim-rush-points", ["--settings", "{rushunitsettings}", "--script", "{script:simrushpoints}"], "map"),
           ("map-sim-rush", ["--script", "{script:simrush}"], "map"),
@@ -6788,9 +6830,9 @@ def main():
         if any("{simboostsettings}" in x for x in args):
             write_once(simboostsettings, write_text(simboostsettings, json.dumps({"SimWorkerKind": 0, "SimWorkersPerField": 1, "SimRaces": 2, "SimSearchCycle": 6, "SimBoostCycle": 1})))
         rushunitsettings = os.path.join(a.out, "rushunit-settings.json")  # {rushunitsettings}: the rush's unit: a Vulture (Terran), the fog of war: what all players see
-        layersinfosettings = os.path.join(a.out, "layersinfo-settings.json")  # {layersinfosettings}: the map layers' one-time note seen
+        layersinfosettings = os.path.join(a.out, "layersinfo-settings.json")  # {layersinfosettings}: the map layers' one-time note seen, Map layers on
         if any("{layersinfosettings}" in x for x in args):
-            write_once(layersinfosettings, write_text(layersinfosettings, json.dumps({"MapLayersInfoShown": 1})))
+            write_once(layersinfosettings, write_text(layersinfosettings, json.dumps({"MapLayersInfoShown": 1, "Settings/ShowMapLayers": 1})))
         symmetrystartsettings = os.path.join(a.out, "symmetry-start-settings.json")
         if any("{symmetrystartsettings}" in x for x in args):
             write_once(symmetrystartsettings, write_text(symmetrystartsettings, json.dumps({"Settings/SymmetryOptions": 1})))

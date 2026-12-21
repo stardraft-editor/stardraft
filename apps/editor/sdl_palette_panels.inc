@@ -878,7 +878,7 @@ void tabDragTarget() {
             gPanelDrag.index = 0;
             for (Mode m : dockTabOrder(gDock)) {
                 if (m == gPanelDrag.m) break;
-                if (gDock.toolsRight[int(m)] == (s == 1) && !paletteFloats(m)) ++gPanelDrag.index;
+                if (gDock.toolsRight[int(m)] == (s == 1) && paletteDocked(m)) ++gPanelDrag.index;
             }
         }
         return;
@@ -892,7 +892,7 @@ void tabDockAt(Mode m, int s, int index) {
     order.erase(std::find(order.begin(), order.end(), m));
     std::vector<Mode> on;
     for (Mode x : order)
-        if (gDock.toolsRight[int(x)] == (s == 1) && !paletteFloats(x)) on.push_back(x);
+        if (gDock.toolsRight[int(x)] == (s == 1) && paletteDocked(x)) on.push_back(x);
     auto at = order.end();
     if (index < int(on.size())) at = std::find(order.begin(), order.end(), on[size_t(std::max(0, index))]);
     else if (!on.empty()) at = std::find(order.begin(), order.end(), on.back()) + 1;

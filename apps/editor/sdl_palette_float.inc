@@ -214,7 +214,7 @@ bool floatPaletteSync(Mode m, bool shown, bool alt, draw::Rect slot) {
 
 // The location list's window (gFloatPalView, with the side bar's location views) while the list floats.
 bool locationListSync(bool shown, draw::Rect slot) {
-    const Mode m = gFloatPal[int(Mode::Layers)].floating ? Mode::Layers : Mode::Locations;  // (the Layer List uses this window too)
+    const Mode m = gFloatPal[int(Mode::Layers)].floating && mapLayersShown() ? Mode::Layers : Mode::Locations;  // (the Layer List uses this window too)
     static bool busy = false;
     if (busy) return gFloatPalOpen;
     const bool want = gFloatPal[int(m)].floating && shown && gHost && gRoot;

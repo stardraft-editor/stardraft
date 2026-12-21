@@ -756,6 +756,7 @@ void setMessage(const std::wstring& m);
 bool mapPickActive();  // (core/map_pick.inc)
 void setMode(Mode m) {
     if (mapPickActive()) return;  // (a trigger value's pick on the map: the mode stays until it ends, VIEW-77)
+    if (m == Mode::Layers && !mapLayersShown()) return setMessage(L"Map layers are off. Turn them on in Options > Program options > Map.");
     if (collabModeLocked(int(m))) return setMessage(tr(L"Collaborative editing (experimental): Map layers are not shared"));
     cancelMirroredCopy();
     activatePanel(panelHomeOf(m));

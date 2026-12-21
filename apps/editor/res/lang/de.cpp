@@ -4653,6 +4653,10 @@ constexpr UiText kRows[] = {
     {L"Watch out: ", L"Achtung: "},
     {L"Open this block's help", L"Hilfe zu diesem Block \u00F6ffnen"},
     {L"The page's text and its colors", L"Der Text der Seite und seine Farben"},
+    {L"Show for all maps", L"F\u00FCr alle Karten anzeigen"},
+    {L"Off: only a map that has layers shows Map layers", L"Aus: nur eine Karte mit Ebenen zeigt Kartenebenen"},
+    {L"Map layers for all maps", L"Kartenebenen f\u00FCr alle Karten"},
+    {L"Map layers are off. Turn them on in Options > Program options > Map.", L"Kartenebenen sind ausgeschaltet. Unter Optionen > Programmoptionen > Karte einschalten."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

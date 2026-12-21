@@ -4684,3 +4684,7 @@ Waits: 	대기:
 Watch out: 	주의: 
 Open this block's help	이 블록의 도움말 열기
 The page's text and its colors	페이지의 텍스트와 색
+Show for all maps	모든 맵에서 표시
+Off: only a map that has layers shows Map layers	끄면 레이어가 있는 맵에서만 맵 레이어를 표시합니다
+Map layers for all maps	모든 맵에서 맵 레이어 표시
+Map layers are off. Turn them on in Options > Program options > Map.	맵 레이어가 꺼져 있습니다. 옵션 > 프로그램 옵션 > 맵에서 켜세요.

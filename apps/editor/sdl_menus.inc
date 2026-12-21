@@ -277,6 +277,7 @@ bool sdlEnabled(int id) {
     if (mapPickBlocks(id)) return false;  // (a trigger value's pick on the map: no edit, mode or tool, VIEW-77)
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
+    if ((id == ID_MODE_LAYERS || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || id == ID_VIEW_FLOATPAL + int(Mode::Layers)) && !mapLayersShown()) return false;
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
     if ((id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES || id == ID_CMBW_NEW) && !cmbwInstalled()) return false;  // (the mod installed)
     if ((id == ID_FILE_NEWCLASSIC || id == ID_PROJ_NEW) && !gDataOk) return false;  // (the game's files: the start page says why)
@@ -1592,7 +1593,7 @@ void command(int id) {
     commandSdl(id);
     saveSettingsTable();  // an option the command changed stays for the next start (core/app_settings.inc)
     // (Immersive mode: About's logo changes it too, with Program options open; the others: Find command)
-    if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS) sdlOptionsRefresh();
+    if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS || id == ID_OPT_MAPLAYERS) sdlOptionsRefresh();
 }
 void commandSdl(int id) {
     if (mapPickBlocks(id)) return;  // (a trigger value's pick on the map: VIEW-77)

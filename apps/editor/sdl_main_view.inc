@@ -1203,7 +1203,7 @@ struct MainView final : draw::View {
         in.pal2Shown = gPal2Shown, in.pal2Mode = gPal2Mode;
         in.hasPal3 = true;
         in.pal3Shown = gPal3Shown, in.pal3Mode = gPal3Mode;
-        for (int k = 0; k < kModeCount; ++k) in.floats[k] = paletteFloats(Mode(k));  // (a floating panel has no tab)
+        for (int k = 0; k < kModeCount; ++k) in.floats[k] = !paletteDocked(Mode(k));  // (a floating or hidden panel has no tab)
         const std::vector<Mode> order = dockTabOrder(gDock);
         std::copy(order.begin(), order.end(), in.order);
         const MainLayout L = computeLayout(in);

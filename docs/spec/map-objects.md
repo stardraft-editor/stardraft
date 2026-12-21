@@ -210,7 +210,15 @@ except that layers are flattened into the sections.
   archive (`stardraft\layers.bin`, `stardraft\layers-base.bin`). They are saved with the map and each undo step holds
   them.
 - OBJ-71: The active layer takes what the map's tools do: after each edit, the changed corners, placed tiles and objects
-  go into it, and the map is flattened again with the terrain fitted to the layers.
+  go into it, and the map is flattened again with the terrain fitted to the layers. An edit that changes only tiles (a
+  variation, the Tile brush) goes into the layer also where the tile is one that the terrain there can have. Terrain
+  painted over a layer's placed tile replaces it.
+- OBJ-107: When a map with layers opens, the Background takes the tiles that the map shows where the Background shows
+  (`Editor::layerBaseShown`): older versions did not put variations into it.
+- OBJ-108: A map whose last layer goes (deleted or merged) has no layers: their files go too. A map that opens with only
+  a plain Background in them opens without layers.
+- OBJ-109: Map layers (the mode, its side bar tab, its commands and the Layer list) shows for a map that has layers. For
+  the other maps it is hidden and off, until Program options > Map > Map layers is on (`mapLayersShown`).
 - OBJ-72: A layer has no size: its terrain and objects can be outside the map. They are not in the sections, and the
   camera can go to them. An object outside the map stays in its layer.
 - OBJ-73: A locked layer is not changed: the edit is taken back and Redo does not give it. A linked duplicate is always
@@ -376,7 +384,8 @@ Other files of this area:
   `map-units-list-drag`, `map-units-nogo`, `map-paste-ghost`, `map-paste-ghost-red`, `map-paste-owner`,
   `map-building-snap`, `map-building-nosnap`, `map-revealers-place`, `map-revealers-hidden`, `map-doodad-place`,
   `map-doodad-ghost`, `map-sprite-place`, `map-location-make`, `map-location-inverted`, `map-location-multi`,
-  `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-overlay-toggles`, `map-pathing-layer`,
+  `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-layers-hidden`,
+  `map-layers-variations`, `map-overlay-toggles`, `map-pathing-layer`,
   `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-pathing-problems`, `map-pathing-problems-select`,
   `map-pathing-problems-card`, `map-view-towns`, `map-protect-terrain`,
   `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102), `map-dialog-decorate`, `map-decorate-options`,

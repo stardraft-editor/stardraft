@@ -30,7 +30,7 @@ struct PanelTabsView final : stardraft::draw::View {
     std::vector<Mode> modes() const {
         std::vector<Mode> out;
         for (Mode m : dockTabOrder(gDock))  // (a mode whose panel floats has no tab: its window is its place until it closes)
-            if (gDock.toolsRight[int(m)] == (side == 1) && !paletteFloats(m)) out.push_back(m);
+            if (gDock.toolsRight[int(m)] == (side == 1) && paletteDocked(m)) out.push_back(m);
         return out;
     }
     int tabAt(Point p) const {
