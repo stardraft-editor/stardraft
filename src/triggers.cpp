@@ -2080,6 +2080,11 @@ struct Gen {
         return "";
     }
 
+    std::string unitAddr(const std::string& ref) {  // the address of a unit (unitRef's text)
+        helpers.insert("unitptr");
+        return "sd_unitPtr(" + ref + ")";
+    }
+
     std::string unitRef(const TriggerCall& c, int i, const std::string& v) {
         if (v == "the next created unit") return "CUnit.from_next()";  // the slot the next new unit takes
         if (v == "the unit") {
@@ -2263,7 +2268,7 @@ struct Gen {
         }
         if (d->id == "cond.unitselected") {
             helpers.insert("selection");
-            return "(sd_selected(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ".ptr, " + player8(c, *d) + ") != 0)";
+            return "(sd_selected(" + unitAddr(unitRef(c, d->param("unit"), raw(c, *d, "unit"))) + ", " + player8(c, *d) + ") != 0)";
         }
         if (d->id == "cond.anyof" || d->id == "cond.not") {
             std::string inner = c.lists.empty() ? "" : conditions(c.lists[0], "||");
@@ -2311,6 +2316,7 @@ struct Gen {
             return "(sd_castsOrder(" + arg(c, *d, "unit") + ", " + arg(c, *d, "order") + ", " + arg(c, *d, "range") + ", " + arg(c, *d, "unitloc") + ", " +
                    arg(c, *d, "pointloc") + ", " + (d->id == "cond.unitcastsunit" ? "1" : "0") + ") != 0)";
         }
+        if (d->id == "cond.unitordertarget") helpers.insert("unitptr");
         return fill(c, *d, d->code);
     }
 
@@ -2448,7 +2454,7 @@ struct Gen {
             if (id == "act.unitorderxy") return "sd_order(" + u + ", " + o + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ", 0);" + tag + "\n";
             if (id == "act.unitorderunit") {
                 const std::string t = unitRef(c, d->param("target"), raw(c, *d, "target"));
-                return "sd_order(" + u + ", " + o + ", " + t + ".posX, " + t + ".posY, " + t + ".ptr);" + tag + "\n";
+                return "sd_order(" + u + ", " + o + ", " + t + ".posX, " + t + ".posY, " + unitAddr(t) + ");" + tag + "\n";
             }
             return "sd_order(" + u + ", " + o + ", " + u + ".posX, " + u + ".posY, 0);" + tag + "\n";
         }
@@ -2789,7 +2795,7 @@ struct Gen {
             else if (id == "act.qgc.train") cmd = "QueueGameCommand_TrainUnit(" + arg(c, *d, "unit") + ");";
             else if (id == "act.qgc.select") {
                 helpers.insert("select");
-                cmd = "sd_select(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ".ptr);";
+                cmd = "sd_select(" + unitAddr(unitRef(c, d->param("unit"), raw(c, *d, "unit"))) + ");";
             } else if (id == "act.qgc.ping") cmd = "QueueGameCommand_MinimapPing((" + arg(c, *d, "x") + ") + (" + arg(c, *d, "y") + ") * 65536);";
             else if (id == "act.qgc.pause") cmd = "QueueGameCommand_PauseGame();";
             else if (id == "act.qgc.resume") cmd = "QueueGameCommand_ResumeGame();";
@@ -2836,7 +2842,7 @@ struct Gen {
         }
         if (id == "act.setunitvartarget") {  // the unit its order is on (CUnit 0x5C), or no unit
             const std::string var = arg(c, *d, "var"), u = unitRef(c, d->param("unit"), raw(c, *d, "unit"));
-            return "{" + tag + "\n    const ot = dwread(" + u + ".ptr + 0x5C);\n    if (ot == 0) {\n        " + var + " = 0;\n        " + var +
+            return "{" + tag + "\n    const ot = dwread(" + unitAddr(u) + " + 0x5C);\n    if (ot == 0) {\n        " + var + " = 0;\n        " + var +
                    "_gen = 0;\n    } else {\n        " + var + " = CUnit.from_ptr(ot);\n        " + var + "_gen = " + var + ".uniquenessIdentifier;\n    }\n}\n";
         }
         if (id == "act.setunitvar") {
@@ -3314,6 +3320,9 @@ std::string TriggerSet::helperLibrary() {
                "    return 0x58F32C + pl * 15 + (u - 46);\n}\n";
     out += "function sd_techAddr(pl, t) {  // whether a player has researched a technology (0-23, then 24-43)\n    if (t < 24) return 0x58CF44 + pl * 24 + t;\n"
                "    return 0x58F140 + pl * 20 + (t - 24);\n}\n";
+    // eudplib keeps one address for each unit variable, but each place that reads .ptr checks for itself if the unit changed. With two
+    // places the address can be another unit's: one that is gone, as an order's target, crashes the game. So .ptr is read here only.
+    out += "function sd_unitPtr(u: CUnit) {  // the unit's address (read .ptr once for each variable: eudplib can give another unit's the second time)\n    return u.ptr;\n}\n";
     out += "function sd_order(u: CUnit, order, x, y, t) {  // the unit's order now, with its place and its target unit (0: none)\n"
                "    u.orderID = order;\n    u.orderState = 0;\n    u.orderTargetX = x;\n    u.orderTargetY = y;\n    u.orderTarget = t;\n}\n"
                "function sd_orderAt(u: CUnit, order, a) {  // at the middle of a location (its address: left, top, right, bottom)\n"
@@ -3380,9 +3389,9 @@ std::string TriggerSet::helperLibrary() {
     out += "const sd_selection = EUDArray(1);\nfunction sd_select(ptr) {  // one unit, as if the player clicked it\n    sd_selection[0] = ptr;\n"
                "    QueueGameCommand_Select(1, sd_selection);\n}\n";
     out += "function sd_groupAdd(g, room, u: CUnit) {  // a unit group: how many, then each unit's address and generation\n"
-               "    const a = EUDArray.cast(g);\n    const n = a[0];\n    if (n >= room) return;\n"
-               "    for (var i = 0; i < n; i++) {\n        if (a[1 + 2 * i] == u.ptr) return;  // in it already\n    }\n"
-               "    a[1 + 2 * n] = u.ptr;\n    a[2 + 2 * n] = u.uniquenessIdentifier;\n    a[0] = n + 1;\n}\n";
+               "    const a = EUDArray.cast(g);\n    const n = a[0];\n    if (n >= room) return;\n    const p = sd_unitPtr(u);\n"
+               "    for (var i = 0; i < n; i++) {\n        if (a[1 + 2 * i] == p) return;  // in it already\n    }\n"
+               "    a[1 + 2 * n] = p;\n    a[2 + 2 * n] = u.uniquenessIdentifier;\n    a[0] = n + 1;\n}\n";
     out += "// A button's address in its set (0x5187E8 + 12 x set: count, address). The first change copies the set into\n"
                "// the map (room for 32 buttons), so the game's own buttons are not written.\n"
                "const sd_buttonCopied = EUDArray(250);\n"
@@ -3843,6 +3852,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         static const std::pair<const char*, const char*> kNames[] = {
             {"upgrade", "sd_upgradeAddr"},
             {"tech", "sd_techAddr"},
+            {"unitptr", "sd_unitPtr"},
             {"order", "sd_order sd_orderAt"},
             {"vital", "sd_vital"},
             {"giveunit", "sd_giveUnit"},

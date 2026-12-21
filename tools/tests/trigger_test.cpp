@@ -920,9 +920,9 @@ int main(int argc, char** argv) {
               "a picked unit with a twin at the same position is reported");
     }
     check(code.find("v_waves[rp1] = (rp1 * 10);") != std::string::npos, "Repeat's counter in an expression and an array target");
-    check(code.find("(v_boss.order == EncodeUnitOrder(\"Attack Unit\") && dwread(v_boss.ptr + 0x5C) == v_boss.ptr)") != std::string::npos, "a unit's order and its order target");
+    check(code.find("(v_boss.order == EncodeUnitOrder(\"Attack Unit\") && dwread(sd_unitPtr(v_boss) + 0x5C) == sd_unitPtr(v_boss))") != std::string::npos, "a unit's order and its order target");
     check(code.find("v_boss != 0 && v_boss.uniquenessIdentifier == v_boss_gen && v_boss.order == 0 && v_boss.lastAttackingPlayer == P2)") != std::string::npos &&
-              code.find("const ot = dwread(v_boss.ptr + 0x5C);") != std::string::npos && code.find("v_boss = CUnit.from_ptr(ot);") != std::string::npos,
+              code.find("const ot = dwread(sd_unitPtr(v_boss) + 0x5C);") != std::string::npos && code.find("v_boss = CUnit.from_ptr(ot);") != std::string::npos,
           "a unit killed by a player; a unit variable set to a unit's order target");
     check(code.find("(v_boss.hp <= 5120)") != std::string::npos && code.find("v_boss.hp += (v_gold) * 256;") != std::string::npos,
           "a unit's hit points: compared and changed in 1/256ths");
@@ -1011,6 +1011,15 @@ int main(int argc, char** argv) {
               code.find("EncodeUnitOrder(\"Move\"), 512, 640, 0);") != std::string::npos && code.find("EncodeUnitOrder(\"Follow\")") != std::string::npos &&
               code.find("import .sdlib.f_sd_orderAt;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_order(u: CUnit") != std::string::npos,
           "one unit's order: none, at a location, at a point, on a unit");
+    {  // eudplib can give another unit's address when a unit variable's .ptr is read in two places
+        const std::string lib = TriggerSet::helperLibrary();
+        size_t reads = 0;
+        for (size_t at = 0; (at = lib.find("return u.ptr;", at)) != std::string::npos; ++at) ++reads;
+        const size_t group = lib.find("function sd_groupAdd(");
+        check(reads == 1 && code.find(".ptr") == std::string::npos && code.find("import .sdlib.f_sd_unitPtr;") != std::string::npos && code.find("sd_unitPtr(") != std::string::npos &&
+                  lib.substr(group, lib.find("\n}\n", group) - group).find("u.ptr") == std::string::npos,
+              "a unit's address is read in one place only (sd_unitPtr)");
+    }
     check(code.find("(getcurpl() < P5)") != std::string::npos, "the current player compared with a player (inside For each player)");
     check(code.find("0x02 >> plWho") != std::string::npos && code.find("0xFF >> plWho") != std::string::npos && code.find("Victory();") != std::string::npos &&
               code.find("Defeat();") != std::string::npos,

@@ -231,6 +231,9 @@ Users:
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
   can hold a trigger at CenterView, and the actions after it in the same trigger then do not run.
+- TRG-186: The generated code reads a unit's address only with the helper `sd_unitPtr`, never with `.ptr`. eudplib keeps
+  one address for each unit variable, but each place that reads `.ptr` checks for itself if the unit changed. With two
+  places, the address can be the address of another unit. An order on a unit that is gone crashes the game.
 - TRG-164: Create units, Create units with properties and Create a unit and set a unit variable give a warning for a
   unit type that the game does not create with a trigger: a type without "Unit Listing & Palette" in the Staredit
   Availability Flags of the units.dat that the map runs with: the game's or the mod's, with the project's edits
