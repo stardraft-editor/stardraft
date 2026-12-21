@@ -133,3 +133,4 @@
 {"action", "move_location", "area location,area area,players players,units unit_ids,number offset_left,number offset_top,number offset_right,number offset_bottom", true},
 {"action", "recreate_units", "area area,players players,units unit_ids", false},
 {"action", "run_lua_script", "text path", true},
+{"action", "run_aiscript", "text script_id,number player,area area", false},

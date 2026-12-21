@@ -4645,3 +4645,6 @@ Show the blocks that can stop the computer	Показать блоки, кото
 Map units of	Юниты карты игрока
 The player who runs the script: the map's units of this player count as built	Игрок, который запускает скрипт: его юниты на карте считаются построенными
 No issues found	Проблем не найдено
+Run with run_aiscript in a Comment	Запуск через run_aiscript в комментарии
+In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location	В комментарии триггера: run_aiscript, этот ID, игрок (игрок 1 — это 0) и локация
+Select a block to see what it does. Save puts the scripts into the map.	Выберите блок, чтобы увидеть, что он делает. Сохранение помещает скрипты в карту.

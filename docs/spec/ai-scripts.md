@@ -203,6 +203,13 @@ the workspace is only for a project.
 - AIS-63: Ready-made armies (Add a block > Ready-made, New script): Terran bio, mech and air, Zerg Hydralisk and Mutalisk,
   Protoss Gateway and air: Build steps for the buildings they need (gas and tech first), then Train blocks. Each has no
   warning after a Start town.
+- AIS-64: A Cosmonarchy BW map (a mod tab) with no project has the AI Scripts workspace too. The map keeps the scripts in
+  its archive: the blocks in stardraft\aiscripts.json and the scripts in scripts\mapscript.bin, which the mod loads
+  beside the game's aiscript.bin and bwscript.bin (only the map's scripts; an ID may be a game script's too). Each change
+  is a step of the map (Save writes it; a map undo reads the files again). A map with a mapscript.bin and no blocks file
+  shows its scripts as blocks. The script header says to run it with run_aiscript in a trigger Comment
+  (`run_aiscript <ID> <player> <area>`, the player as the game numbers it: Player 1 is 0); the CRIG list has the command.
+  No game-scripts setting (the game's scripts stay in the game's files). A StarCraft map still needs a project.
 - AIS-61: A new Attack block has a Wait of 500 frames in Before the attack, as the game's scripts have between attack_prepare and
   attack_do, so the units gather first (a game script's Attack keeps its own blocks).
 - AIS-I1: The base file's code is kept byte for byte. The game's scripts still work after a build with `keepGame`.

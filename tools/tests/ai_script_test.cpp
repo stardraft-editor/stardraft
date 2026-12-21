@@ -456,6 +456,22 @@ int main(int argc, char** argv) {
             pd.body = {ai::makeNode(N::Kind::StartTown), step(1, 189)};
             check(!has(ai::adviseScript(pd, ad), "power"), "advise: a Stasis Cell needs no power (units.dat Requires Psi)");
         }
+        {  // a Cosmonarchy map's mapscript.bin: its scripts only, an ID of the game's too; read back as blocks
+            ai::Project mp;
+            ai::Doc md;
+            md.id = "TMCx", md.name = "Map", md.flags = 1 | 4;
+            md.body = {ai::makeNode(N::Kind::StartTown), step(12, 64), train(6, 72)};
+            mp.scripts.push_back(md);
+            Bytes bin;
+            std::string e;
+            check(ai::buildMapScript(mp, bin, e), "mapscript: builds (" + e + ")");
+            const auto ents = aiscript::readEntries(bin);
+            check(ents.size() == 1 && ents[0].id == "TMCx" && ents[0].offset >= 4, "mapscript: one entry, the map's");
+            ai::Project back;
+            check(ai::importMapScript(bin, back, e) && back.scripts.size() == 1 && back.scripts[0].id == "TMCx", "mapscript: reads back (" + e + ")");
+            Bytes again;
+            check(ai::buildMapScript(back, again, e) && again == bin, "mapscript: the same bytes again");
+        }
         int armies = 0;
         for (const ai::Template& t : ai::templates({}))
             if (t.title.find(" army") != std::string::npos) {

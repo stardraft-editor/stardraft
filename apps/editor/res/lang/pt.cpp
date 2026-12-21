@@ -4642,6 +4642,9 @@ constexpr UiText kRows[] = {
     {L"Map units of", L"Unidades do mapa de"},
     {L"The player who runs the script: the map's units of this player count as built", L"O jogador que executa o script: as unidades do mapa dele contam como constru\u00EDdas"},
     {L"No issues found", L"Nenhum problema encontrado"},
+    {L"Run with run_aiscript in a Comment", L"Executar com run_aiscript em um coment\u00E1rio"},
+    {L"In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location", L"Em um coment\u00E1rio de gatilho: run_aiscript, este ID, o jogador (Jogador 1 \u00E9 0) e o local"},
+    {L"Select a block to see what it does. Save puts the scripts into the map.", L"Selecione um bloco para ver o que ele faz. Salvar coloca os scripts no mapa."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

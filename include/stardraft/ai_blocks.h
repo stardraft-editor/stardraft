@@ -140,6 +140,13 @@ struct Project {
 std::vector<std::string> checkProject(const Project& p, const Bytes& gameAiscript);
 // The aiscript.bin of the project (on the game's file with Keep::All). False: a problem (err).
 bool buildProject(const Project& p, const Bytes& gameAiscript, Bytes& out, std::string& err);
+// A Cosmonarchy BW map's own file (scripts\mapscript.bin in the map, beside the game's aiscript.bin and bwscript.bin;
+// its IDs may be the game's too): the project's scripts only, as buildProject with no game file.
+inline constexpr const char* kMapScriptFile = "scripts\\mapscript.bin";
+inline constexpr const char* kMapScriptBlocksFile = "stardraft\\aiscripts.json";  // (the blocks, with names and comments)
+bool buildMapScript(const Project& p, Bytes& out, std::string& err);
+// The scripts of a mapscript.bin as blocks (a map that has the file and no blocks file). False: a script that does not read.
+bool importMapScript(const Bytes& file, Project& out, std::string& err);
 // Warnings by rules of thumb (Build goes on): the blocks where the computer is likely to stop for ever. The blocks are
 // read in order (each list too, as if each runs; an In parallel after the rest of its list), with what the town has at
 // the start (a town hall, workers, Overlords and Larvae) and the units that the map places for computer players. A

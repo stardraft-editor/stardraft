@@ -8,6 +8,9 @@
 //  selected block does, the problems that stop a build, and the space left in the file.
 // The model is stardraft::aiscript (include/stardraft/ai_blocks.h); the project keeps it in aiscripts.json, saved on
 // every change, with Undo and Redo in the Edit menu.
+// A Cosmonarchy BW map (modTab) with no project has AI scripts too: the map keeps them in its archive, the blocks in
+// stardraft\aiscripts.json and the scripts in scripts\mapscript.bin, which the mod loads beside the game's files (its
+// IDs may be the game's too) and its run_aiscript command (a trigger Comment) runs. Each change is a step of the map.
 
 #include "stardraft/ai_blocks.h"
 
@@ -18,6 +21,9 @@ namespace ai = stardraft::aiscript;
 struct AiScriptsState {
     ai::Project proj;
     const stardraft::EudProject* project = nullptr;  // the project the scripts are from
+    const stardraft::Editor* map = nullptr;  // or the Cosmonarchy map (no project) that keeps them
+    uint64_t mapMark = 0;  // (its openMark: another map at the same address is another map)
+    std::string mapSource;  // (the map's file as read or written: another one, as after a map undo, is read again)
     bool loaded = false;
     std::string loadError;  // aiscripts.json did not read: it is not saved over
     std::vector<std::pair<std::string, std::wstring>> steps;  // the file's text after each step, and the step's name
@@ -35,12 +41,24 @@ inline AiScriptsState gAi;
 
 inline std::filesystem::path aiFileOf(const stardraft::EudProject& p) { return p.folder() / "aiscripts.json"; }
 
+// The game's aiscript.bin that the scripts go into (a Cosmonarchy map's: none, its file has its scripts only).
+inline const stardraft::Bytes& aiBase() {
+    static const stardraft::Bytes none;
+    return gAi.map ? none : gAi.game;
+}
+// A Cosmonarchy map's file of its scripts: the blocks file, else its mapscript.bin ("j" or "b" and the bytes).
+inline std::string aiMapSource(const stardraft::Editor& ed) {
+    if (const stardraft::ArchiveFile* f = ed.archiveFile(ai::kMapScriptBlocksFile)) return "j" + std::string(f->data.begin(), f->data.end());
+    if (const stardraft::ArchiveFile* f = ed.archiveFile(ai::kMapScriptFile)) return "b" + std::string(f->data.begin(), f->data.end());
+    return {};
+}
+
 inline void aiCheck() {
     if (const AppState& app = shellState(); app.ed && gAi.project) gAi.proj.used = stardraft::gameAiScriptsRun(*gAi.project, *app.ed);
-    gAi.problems = ai::checkProject(gAi.proj, gAi.game);
+    gAi.problems = ai::checkProject(gAi.proj, aiBase());
     if (const AppState& app = shellState(); app.ed && (!gAi.advise || gAi.adviseOf != app.ed->gameData().generation()))
         gAi.adviseOf = app.ed->gameData().generation(), gAi.advise = std::make_shared<ai::AdviseData>(ai::adviseData(app.ed->gameData()));
-    gAi.space = ai::projectSpaceLeft(gAi.proj, gAi.game);
+    gAi.space = ai::projectSpaceLeft(gAi.proj, aiBase());
 }
 
 // A project closes: its scripts are forgotten (a new project may get the same address).
@@ -48,12 +66,24 @@ inline void aiForgetProject(const stardraft::EudProject* pr) {
     if (gAi.project == pr) gAi = {};
 }
 
+inline void aiReadMap(const std::string& source);
+
 // The active project's scripts (read again when another project is active).
 inline void aiRefresh() {
     const stardraft::EudProject* pr = activeProject();
-    if (gAi.loaded && pr == gAi.project) return;
+    const AppState& st = shellState();
+    const stardraft::Editor* map = !pr && st.ed && modTab() ? st.ed.get() : nullptr;
+    const std::string source = map ? aiMapSource(*map) : std::string();
+    const uint64_t mark = map ? map->openMark() : 0;
+    if (gAi.loaded && pr == gAi.project && map == gAi.map && mark == gAi.mapMark && source == gAi.mapSource) return;
+    if (gAi.loaded && map && map == gAi.map && mark == gAi.mapMark) {  // (the same map, its file changed (a map undo): the scripts again, the view stays)
+        const int sel = gAi.sel;
+        aiReadMap(source);
+        gAi.sel = std::min(sel, std::max(0, int(gAi.proj.scripts.size()) - 1));
+        return;
+    }
     gAi = {};
-    gAi.project = pr, gAi.loaded = true;
+    gAi.project = pr, gAi.map = map, gAi.mapMark = mark, gAi.loaded = true;
     if (const AppState& app = shellState(); app.ed) {
         std::string err;
         app.ed->gameData().readFile("scripts\\aiscript.bin", gAi.game, err);
@@ -68,22 +98,68 @@ inline void aiRefresh() {
         gAi.templates = ai::templates(melee);
     }
     if (pr && !gAi.proj.load(aiFileOf(*pr), gAi.loadError)) gAi.proj = {};
+    if (map) return aiReadMap(source);
     gAi.steps = {{gAi.proj.text(), L""}};
     aiCheck();
 }
 
+// A Cosmonarchy map's scripts from its file (aiMapSource): the blocks, else the scripts of its mapscript.bin.
+inline void aiReadMap(const std::string& source) {
+    gAi.proj = {}, gAi.loadError.clear(), gAi.mapSource = source;
+    if (!source.empty() && source[0] == 'j' && !gAi.proj.fromText(source.substr(1), gAi.loadError)) gAi.proj = {};
+    if (!source.empty() && source[0] == 'b') {
+        std::string err;
+        const stardraft::Bytes bin(source.begin() + 1, source.end());
+        if (!ai::importMapScript(bin, gAi.proj, err)) gAi.proj = {}, gAi.loadError = "scripts\\mapscript.bin: " + err;
+    }
+    gAi.steps = {{gAi.proj.text(), L""}}, gAi.at = 0;
+    aiCheck();
+}
+
+// The scripts as they are now, kept: the project's aiscripts.json, or the Cosmonarchy map's files (one step of the map).
+inline void aiSave() {
+    std::string err;
+    if (gAi.project) {
+        if (!gAi.proj.save(aiFileOf(*gAi.project), err)) setMessage(L"Could not save aiscripts.json: " + widen(err));
+        return;
+    }
+    AppState& st = shellState();
+    if (!gAi.map || st.ed.get() != gAi.map || st.ed->openMark() != gAi.mapMark) return;
+    // (the archive's own name of a file, in any case: one file, not two)
+    auto nameOf = [&](const char* n) {
+        const stardraft::ArchiveFile* f = st.ed->archiveFile(n);
+        return f ? f->name : std::string(n);
+    };
+    const std::string text = gAi.proj.text(), blocks = nameOf(ai::kMapScriptBlocksFile), bin = nameOf(ai::kMapScriptFile);
+    if (gAi.proj.scripts.empty()) {
+        st.ed->removeArchiveFiles({blocks, bin});
+    } else {
+        std::vector<stardraft::ArchiveFile> files{{blocks, stardraft::Bytes(text.begin(), text.end())}};
+        stardraft::Bytes code;
+        const bool built = ai::buildMapScript(gAi.proj, code, err);
+        if (built) files.push_back({bin, std::move(code)});
+        st.ed->setArchiveFiles(std::move(files));
+        if (!built && st.ed->archiveFile(bin)) {  // (a problem: no scripts that are not the blocks' in the map)
+            st.ed->amendLastStep({}, {bin});
+            setMessage(L"The scripts have a problem, so the map has no scripts\\mapscript.bin until it is fixed: " + widen(err));
+        }
+    }
+    gAi.mapSource = aiMapSource(*st.ed);
+}
+
 // A change: `f` on the scripts, saved, one undo step named `name`.
 inline void aiEdit(const std::wstring& name, const std::function<void(ai::Project&)>& f) {
-    if (!gAi.project) return;
-    if (!gAi.loadError.empty()) return setMessage(L"aiscripts.json did not read, so StarDraft does not change it: " + widen(gAi.loadError));
+    if (!gAi.project && !gAi.map) return;
+    if (!gAi.loadError.empty())
+        return setMessage(gAi.map ? L"The map's AI scripts did not read, so StarDraft does not change them: " + widen(gAi.loadError) + L". Delete the file in Assets to start again."
+                                  : L"aiscripts.json did not read, so StarDraft does not change it: " + widen(gAi.loadError));
     f(gAi.proj);
     const std::string text = gAi.proj.text();
     if (text == gAi.steps[gAi.at].first) return;
     gAi.steps.resize(gAi.at + 1);
     gAi.steps.push_back({text, name});
     ++gAi.at;
-    std::string err;
-    if (!gAi.proj.save(aiFileOf(*gAi.project), err)) setMessage(L"Could not save aiscripts.json: " + widen(err));
+    aiSave();
     aiCheck();
 }
 inline bool aiCanUndo(bool redo) { return redo ? gAi.at + 1 < gAi.steps.size() : gAi.at > 0; }
@@ -98,7 +174,7 @@ inline bool aiUndo(bool redo, size_t steps) {
     if (!done) return false;
     std::string err;
     gAi.proj.fromText(gAi.steps[gAi.at].first, err);
-    if (gAi.project) gAi.proj.save(aiFileOf(*gAi.project), err);
+    aiSave();
     if (gAi.sel >= int(gAi.proj.scripts.size())) gAi.sel = std::max(0, int(gAi.proj.scripts.size()) - 1);
     aiCheck();
     return true;
@@ -108,6 +184,7 @@ inline bool aiUndo(bool redo, size_t steps) {
 std::vector<std::pair<std::string, std::string>> aiProjectScripts() {
     aiRefresh();
     std::vector<std::pair<std::string, std::string>> out;
+    if (gAi.map) return out;  // (a Cosmonarchy map's scripts run with run_aiscript, not with Run AI script)
     for (const ai::Doc& d : gAi.proj.scripts) out.push_back({d.name, d.id});
     return out;
 }
@@ -178,7 +255,7 @@ public:
         aiRefresh();
         hits_.clear();
         c.fill({0, 0, width(), height()}, kBg);
-        if (!gAi.project) {
+        if (!gAi.project && !gAi.map) {
             c.text({scale(24), scale(24), width(), scale(48)}, tr(L"AI scripts need an EUD project. Use File > Project > New EUD project."), kDim, draw::kLeft | draw::kMiddle);
             return;
         }
@@ -889,6 +966,12 @@ private:
         const int by = height() - scale(78);
         c.fill({0, by, w - 1, by + 1}, kBorder);
         const draw::Rect keep{scale(12), by + scale(10), w - scale(8), by + scale(34)};
+        if (gAi.map) {  // (a Cosmonarchy map's file has its scripts only: the game's stay in the game's files)
+            wchar_t r[96];
+            std::swprintf(r, 96, tr(L"Room left: %zu bytes"), gAi.space);
+            c.text({scale(12), by + scale(42), w - scale(8), by + scale(66)}, r, gAi.space < 512 ? kTrigRed : kDim, draw::kLeft | draw::kMiddle);
+            return;
+        }
         const ai::Keep kp = gAi.proj.keep;
         wchar_t usedText[96];
         std::swprintf(usedText, 96, tr(L"Game scripts: run by triggers (%zu)"), gAi.proj.used.size());
@@ -967,11 +1050,17 @@ private:
             word(tr(L"ID"));
             chip(widen(d->id), [this](draw::Rect r) {
                 std::string id;
-                if (ai::Doc* dd = doc(); dd && type(L"Script ID", dd->id, r, id, L"4 letters or digits. Run AI script runs the script by it. With a game script's ID, this script replaces that script in the map."))
+                if (ai::Doc* dd = doc(); dd && type(L"Script ID", dd->id, r, id, gAi.map ? L"4 letters or digits. run_aiscript in a trigger Comment runs the script by it. A game script's ID is allowed: the game's script stays." : L"4 letters or digits. Run AI script runs the script by it. With a game script's ID, this script replaces that script in the map."))
                     aiEdit(L"Set the ID", [&](ai::Project& p) { p.scripts[size_t(gAi.sel)].id = id; });
                 invalidate();
             }, tr(L"The 4-letter ID that Run AI script uses"), badId);
-            if (d->flags & 1 || ai::usesLocation(d->body)) {  // (from the blocks: Start town and the commands at the location)
+            if (gAi.map) {  // (the mod's command in a trigger Comment; its player: the game's number, Player 1 is 0)
+                const std::wstring s = tr(L"Run with run_aiscript in a Comment");
+                const draw::Rect r{x, y, x + c.measure(s), y + scale(24)};
+                c.text(r, s, kDim, draw::kLeft | draw::kMiddle);
+                hit(r, [] {}, tr(L"In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location"));
+                x = r.right + scale(12);
+            } else if (d->flags & 1 || ai::usesLocation(d->body)) {  // (from the blocks: Start town and the commands at the location)
                 const std::wstring s = tr(L"Run with Run AI script at location");
                 const draw::Rect r{x, y, x + c.measure(s), y + scale(24)};
                 c.text(r, s, kDim, draw::kLeft | draw::kMiddle);
@@ -1191,7 +1280,7 @@ private:
         ai::Node* n = d && sel_.index >= 0 ? nodeIn(*d, sel_.list, sel_.index) : nullptr;
         const int x = r.left + scale(24);
         if (!n) {
-            c.text({x, r.top + scale(10), r.right - scale(12), r.top + scale(34)}, tr(L"Select a block to see what it does. Build puts the scripts into the map."), kDim,
+            c.text({x, r.top + scale(10), r.right - scale(12), r.top + scale(34)}, gAi.map ? tr(L"Select a block to see what it does. Save puts the scripts into the map.") : tr(L"Select a block to see what it does. Build puts the scripts into the map."), kDim,
                    draw::kLeft | draw::kMiddle);
             return;
         }

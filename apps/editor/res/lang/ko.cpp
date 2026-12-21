@@ -4670,6 +4670,9 @@ constexpr UiText kRows[] = {
     {L"Map units of", L"\uB9F5 \uC720\uB2DB \uD50C\uB808\uC774\uC5B4"},
     {L"The player who runs the script: the map's units of this player count as built", L"\uC2A4\uD06C\uB9BD\uD2B8\uB97C \uC2E4\uD589\uD558\uB294 \uD50C\uB808\uC774\uC5B4: \uC774 \uD50C\uB808\uC774\uC5B4\uC758 \uB9F5 \uC720\uB2DB\uC740 \uC9C0\uC5B4\uC9C4 \uAC83\uC73C\uB85C \uCE69\uB2C8\uB2E4"},
     {L"No issues found", L"\uBB38\uC81C \uC5C6\uC74C"},
+    {L"Run with run_aiscript in a Comment", L"\uC8FC\uC11D\uC758 run_aiscript\uB85C \uC2E4\uD589"},
+    {L"In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location", L"\uD2B8\uB9AC\uAC70 \uC8FC\uC11D\uC5D0: run_aiscript, \uC774 ID, \uD50C\uB808\uC774\uC5B4(\uD50C\uB808\uC774\uC5B4 1\uC740 0), \uB85C\uCF00\uC774\uC158"},
+    {L"Select a block to see what it does. Save puts the scripts into the map.", L"\uBE14\uB85D\uC744 \uC120\uD0DD\uD558\uBA74 \uD558\uB294 \uC77C\uC744 \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC800\uC7A5\uD558\uBA74 \uC2A4\uD06C\uB9BD\uD2B8\uAC00 \uB9F5\uC5D0 \uB4E4\uC5B4\uAC11\uB2C8\uB2E4."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

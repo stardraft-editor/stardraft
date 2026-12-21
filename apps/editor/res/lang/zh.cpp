@@ -4642,6 +4642,9 @@ constexpr UiText kRows[] = {
     {L"Map units of", L"\u5730\u56FE\u5355\u4F4D\uFF1A"},
     {L"The player who runs the script: the map's units of this player count as built", L"\u8FD0\u884C\u811A\u672C\u7684\u73A9\u5BB6\uFF1A\u8BE5\u73A9\u5BB6\u7684\u5730\u56FE\u5355\u4F4D\u7B97\u4F5C\u5DF2\u5EFA\u9020"},
     {L"No issues found", L"\u672A\u53D1\u73B0\u95EE\u9898"},
+    {L"Run with run_aiscript in a Comment", L"\u7528\u6CE8\u91CA\u4E2D\u7684 run_aiscript \u8FD0\u884C"},
+    {L"In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location", L"\u5728\u89E6\u53D1\u5668\u6CE8\u91CA\u4E2D\uFF1Arun_aiscript\u3001\u6B64 ID\u3001\u73A9\u5BB6\uFF08\u73A9\u5BB6 1 \u4E3A 0\uFF09\u548C\u4F4D\u7F6E"},
+    {L"Select a block to see what it does. Save puts the scripts into the map.", L"\u9009\u62E9\u4E00\u4E2A\u5757\u4EE5\u67E5\u770B\u5176\u4F5C\u7528\u3002\u4FDD\u5B58\u4F1A\u5C06\u811A\u672C\u653E\u5165\u5730\u56FE\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

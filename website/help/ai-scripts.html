@@ -1,5 +1,6 @@
 <h1 id="ai-scripts">AI scripts</h1>
 <p>An EUD project can have its own AI scripts: the scripts that tell a computer player what to build, train and attack. Make them in the AI Scripts workspace (the AI Scripts item on the left side bar of a project). Run them with the trigger block "Run AI script" (or "Run AI script at location"): your scripts are in its list under "This project's AI scripts".</p>
+<p>A Cosmonarchy BW map has AI scripts too, with no project: the AI Scripts item is on the side bar of a Cosmonarchy map. See <a href="#cosmonarchy">Cosmonarchy BW maps</a>.</p>
 <h2 id="how-it-works">How it works</h2>
 <p>The game keeps its AI scripts in one file, aiscript.bin. A map cannot carry that file, but an EUD map can copy a file of its own over the game's copy in memory when the map starts. Build does this for you:</p>
 <ol>
@@ -34,6 +35,9 @@
 <li>None: only your scripts.</li>
 </ul>
 <p>A trigger that runs a game script that the file leaves out is an error in the Triggers workspace.</p>
+<h2 id="cosmonarchy">Cosmonarchy BW maps</h2>
+<p>Cosmonarchy BW loads the file scripts\mapscript.bin from the map, beside the game's AI scripts. Save puts your scripts in that file, and the blocks in stardraft\aiscripts.json, so that the map opens with them again. The game's scripts stay as they are, and a script of the map may have the ID of a game script.</p>
+<p>Run a script with the command <code>run_aiscript</code> in a trigger Comment: <code>run_aiscript S001 1 Base</code> runs the script S001 for Player 2 at the location "Base". The player is the game's number: Player 1 is 0, Player 2 is 1. The trigger must be a computer player's trigger. The Release build of the mod has this command; newer builds of the mod do not have it yet.</p>
 <h2 id="blocks">Blocks</h2>
 <p>A script runs its blocks from the top. Each block is one of the game's commands (Build, Train, Wait, ...) or a block that holds blocks:</p>
 <ul>

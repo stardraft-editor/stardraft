@@ -1141,4 +1141,20 @@ bool buildProject(const Project& p, const Bytes& game, Bytes& out, std::string& 
     return build(base, scripts, out, err, limitOf(game));
 }
 
+bool buildMapScript(const Project& p, Bytes& out, std::string& err) { return buildProject(p, {}, out, err); }
+
+bool importMapScript(const Bytes& file, Project& out, std::string& err) {
+    out = {};
+    for (const Entry& e : readEntries(file)) {
+        if (!e.offset) continue;
+        Script s;
+        if (!decode(file, e, s, err)) return err = e.id + ": " + err, false;
+        s.id = e.id, s.flags = e.flags;
+        Doc d = fromScript(s);
+        d.name = e.id;
+        out.scripts.push_back(std::move(d));
+    }
+    return true;
+}
+
 }  // namespace stardraft::aiscript
