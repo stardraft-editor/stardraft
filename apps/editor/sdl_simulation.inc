@@ -17,6 +17,7 @@
 #include <cmath>
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -84,11 +85,12 @@ std::map<std::string, Bytes> simDataFiles() {
 
 // A new simulator for each game, with the data of this map (simDataFiles). `classic`: StarDraft's own engine for all
 // (the mining of a Cosmonarchy BW map: the Map Simulation engine reads only the game's units).
-bool simReady(bool classic) {
+bool simReady(bool classic, std::string* error) {
     std::string err;
     gSim_ = classic ? sim::createSimulator() : maplab::createBarSimulator();
     if (!gSim_) {
-        if (gRoot) msgbox::ask(*gRoot, L"Simulation", L"The simulation engine is not in this build yet.", {L"OK"}, msgbox::Icon::Info);
+        if (error) *error = "The simulation engine is not in this build.";
+        else if (gRoot) msgbox::ask(*gRoot, L"Simulation", L"The simulation engine is not in this build yet.", {L"OK"}, msgbox::Icon::Info);
         return false;
     }
     // (the simulation keeps the reader and reads more files later, a map's tileset: the reader owns the files)
@@ -104,7 +106,8 @@ bool simReady(bool classic) {
         },
         err);
     if (!ok) {
-        if (gRoot) {
+        if (error) *error = err;
+        else if (gRoot) {
             wchar_t text[1024];
             std::swprintf(text, 1024, tr(L"The simulation cannot start: %ls"), widen(err).c_str());
             msgbox::ask(*gRoot, tr(L"Simulation"), text, {tr(L"OK")}, msgbox::Icon::Error);
@@ -244,16 +247,26 @@ std::wstring simUnitName(int type);  // (below: the unit's name in the map)
 
 // A value on the map at (x, y) in map pixels: the UI font on a dark box, the same size at each zoom. `field`: a mineral
 // field's label, only when the field is high enough on the screen for it.
-void simPaintMapValue(draw::Canvas& c, draw::Rect view, float x, float y, const std::wstring& text, draw::Color color, bool field = false) {
+void simPaintMapValue(draw::Canvas& c, draw::Rect view, float x, float y, const std::wstring& text,
+                      draw::Color color, bool field = false, const std::wstring& detail = {}) {
     const auto old = c.setFont(c.font({draw::Face::Ui, scale(12)}));
-    const int h = c.metrics().height, pad = scale(3), w = c.measure(text);
+    const int h = c.metrics().height, pad = scale(3);
     if (field && 32 * gState.zoom < h + scale(2)) return c.setFont(old), void();
+    const bool above = !detail.empty();
+    const int w = above ? std::max(c.measure(text), c.measure(detail)) : c.measure(text);
     const int sx = view.left + int(std::lround((x - gState.camX) * gState.zoom));
     const int sy = view.top + int(std::lround((y - gState.camY) * gState.zoom));
-    const draw::Rect box{sx - w / 2 - pad, sy - h / 2 - scale(1), sx + (w + 1) / 2 + pad, sy + (h + 1) / 2 + scale(1)};
+    int top = above ? sy - 2 * h - scale(6) : sy - h / 2 - scale(1);
+    if (above && top < view.top && sy >= view.top && sy < view.bottom)
+        top = sy + int(std::lround(64 * gState.zoom)) + scale(6);  // below the refinery's two-tile footprint
+    const int height = (above ? 2 * h : h) + 2 * scale(1);
+    const draw::Rect box{sx - w / 2 - pad, top, sx + (w + 1) / 2 + pad, top + height};
     if (box.right > view.left && box.left < view.right && box.bottom > view.top && box.top < view.bottom) {
         c.roundBox(box, draw::rgb(16, 23, 27), draw::rgb(66, 80, 83), float(scale(3)));
-        c.text(box, text, color, draw::kCenter | draw::kMiddle);
+        const int split = above ? box.top + height / 2 : box.bottom;
+        c.text({box.left, box.top, box.right, split}, text, color, draw::kCenter | draw::kMiddle);
+        if (above)
+            c.text({box.left, split, box.right, box.bottom}, detail, draw::rgb(222, 232, 228), draw::kCenter | draw::kMiddle);
     }
     c.setFont(old);
 }
@@ -327,6 +340,7 @@ struct SimMapLabel {
     std::string text;
     uint32_t color;
     bool field = false;  // a mineral field's label
+    std::string detail;   // a second line, with both lines above the anchor
 };
 std::vector<SimMapLabel> gSimMapLabels;
 int gSimGhostCount = 0;  // the guides' ghost workers in the scene (--script's simstate)
@@ -339,7 +353,7 @@ void simFieldLabels(render::Scene& s) {
     if (!simSkipRunning()) gSimFields = simEngine().miningResult();
     int metric = 0;
     prefs::number(L"SimPatchMetric", metric, 0, 1);
-    std::set<std::pair<int, int>> labeled;  // the fields with a label
+    std::set<std::pair<int, int>> labeled, labeledGas;
     for (const sim::MiningBase& b : gSimFields) {
         if (b.runs.empty() || !b.runs[0].placed) continue;
         const sim::MiningRun& r = b.runs[0];
@@ -354,6 +368,20 @@ void simFieldLabels(render::Scene& s) {
                 std::snprintf(value, sizeof value, "%.1f", r.fieldIncome[f]);
             }
             gSimMapLabels.push_back({float(b.fields[f].first), float(b.fields[f].second), value, 0xFFF2B8FFu, true});
+        }
+        if (const auto& site = r.gasSite; site && labeledGas.emplace(site->x, site->y).second) {
+            std::wstring frames;
+            for (const int trip : site->tripFrames) {
+                if (!trip) break;
+                if (!frames.empty()) frames += L" / ";
+                frames += std::to_wstring(trip);
+            }
+            if (frames.empty()) frames = L"\x2014";
+            const std::wstring rate = site->rateMeasured ? simNum(r.gasPerMinute, 1) : std::wstring(L"\x2014");
+            wchar_t income[64], trips[128];
+            std::swprintf(income, std::size(income), tr(L"%ls gas/min"), rate.c_str());
+            std::swprintf(trips, std::size(trips), tr(L"Last trips (frames) %ls"), frames.c_str());
+            gSimMapLabels.push_back({float(site->x), float(site->top), narrow(income), 0xBFF7D6FFu, false, narrow(trips)});
         }
     }
 }
@@ -703,6 +731,11 @@ std::wstring gSimTitle, gSimLine;  // the report's title and the line under it
 SimDoc gSimDoc;
 
 void simMakeReport();
+bool simMineGas() {
+    bool on = false;
+    prefs::flag(L"SimMineGas", on);
+    return on;
+}
 void simShowReport() {
     if (gSim.shown && !gSim.done && !simSkipRunning()) simMakeReport();  // (the mining plays on: its numbers now)
     gSimReport.set(gSimTitle, gSimLine, gSimDoc);
@@ -972,7 +1005,8 @@ void simMakeReport() {
         std::vector<std::vector<std::wstring>> rows;
         std::vector<std::wstring> tripHead = {tr(L"Field")};
         std::vector<const sim::MiningRun*> runs;
-        double minerals = 0;
+        const bool showGas = simMineGas();
+        double minerals = 0, gas = 0;
         bool unplaced = false;  // a base with no room for its depot and workers
         int workers = 0;
         wchar_t txt[1024];
@@ -985,15 +1019,22 @@ void simMakeReport() {
             rows.push_back({label, race, std::to_wstring(b.x / 32) + L", " + std::to_wstring(b.y / 32),
                             r.placed ? std::to_wstring(b.fields.size()) : std::wstring(L"\x2014"),
                             r.placed ? std::to_wstring(r.workers) : std::wstring(L"\x2014"), r.placed ? simNum(r.mineralsPerMinute) : std::wstring(tr(L"No room"))});
+            if (showGas) rows.back().push_back(r.placed ? simNum(r.gasPerMinute) : std::wstring(L"\x2014"));
             minerals += r.mineralsPerMinute, workers += r.workers;
+            gas += r.gasPerMinute;
             unplaced = unplaced || !r.placed;
             tripHead.push_back(base);
             runs.push_back(&r);
         }
-        if (rows.size() > 1) rows.push_back({tr(L"=All"), L"", L"", L"", std::to_wstring(workers), simNum(minerals)});
-        std::swprintf(txt, 1024, tr(L"%ls minerals a minute"), simNum(minerals).c_str());
+        if (rows.size() > 1) {
+            rows.push_back({tr(L"=All"), L"", L"", L"", std::to_wstring(workers), simNum(minerals)});
+            if (showGas) rows.back().push_back(simNum(gas));
+        }
+        if (showGas) std::swprintf(txt, 1024, tr(L"%ls minerals and %ls gas a minute"), simNum(minerals).c_str(), simNum(gas).c_str());
+        else std::swprintf(txt, 1024, tr(L"%ls minerals a minute"), simNum(minerals).c_str());
         gSim.endText = gSim.result = txt;
-        std::swprintf(txt, 1024, tr(L"Mining: %ls minerals a minute"), simNum(minerals).c_str());
+        if (showGas) std::swprintf(txt, 1024, tr(L"Mining: %ls minerals and %ls gas a minute"), simNum(minerals).c_str(), simNum(gas).c_str());
+        else std::swprintf(txt, 1024, tr(L"Mining: %ls minerals a minute"), simNum(minerals).c_str());
         gSimTitle = txt;
         const double minutes = std::max(0, simEngine().frame() - 720) * .042 / 60;  // (after the 30-second warm-up)
         if (gSim.perField && gSim.workers == 1)
@@ -1005,7 +1046,10 @@ void simMakeReport() {
         else
             std::swprintf(txt, 1024, tr(L"%d workers on minerals at each base, %.1f game minutes measured at Fastest"), int(gSim.workers), minutes);
         gSimLine = txt;
-        d.table({tr(L"Base"), tr(L"Race"), tr(L"Tile"), tr(L"Fields"), tr(L"Workers"), tr(L"Minerals a minute")}, rows, 3);
+        std::vector<std::wstring> heads = {tr(L"Base"), tr(L"Race"), tr(L"Tile"), tr(L"Fields"),
+                                          showGas ? tr(L"Mineral workers") : tr(L"Workers"), tr(L"Minerals a minute")};
+        if (showGas) heads.push_back(tr(L"Gas a minute"));
+        d.table(heads, rows, 3);
         if (unplaced) d.para(tr(L"No room: the base has no room for its depot and workers."), true);
         size_t most = 0;
         for (const sim::MiningRun* r : runs) most = std::max(most, r->tripFrames.size());
@@ -1125,7 +1169,7 @@ void simKeepPlay(const std::function<void()>& run) {
     run();
     gSimKeepPlay = false;
 }
-bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool rush = false) {
+bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool rush = false, std::string* error = nullptr) {
     if (!gState.ed || !gState.ed->isOpen()) return false;
     if ((combat || rush) && modTab()) {  // (the mod's units have their own values, which the simulation does not have)
         if (gRoot)
@@ -1137,11 +1181,12 @@ bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool 
     }
     const bool playing = gSimKeepPlay && gSim.shown && gSim.playing;  // (a new game of the bar's own settings: as it was; else it waits)
     if (gSim.shown) simClose();
-    if (!simReady(modTab())) return false;
+    if (!simReady(modTab(), error)) return false;
     std::string err;
     Bytes chk = modTab() ? simModChk(gState.ed->chk(), gState.ed->unitTypes()) : gState.ed->chk().serialize();
     if (!simEngine().setMap(chk, err) || !start(err)) {
-        if (gRoot) msgbox::ask(*gRoot, L"Simulation", widen(err), {L"OK"}, msgbox::Icon::Error);
+        if (error) *error = err;
+        else if (gRoot) msgbox::ask(*gRoot, L"Simulation", widen(err), {L"OK"}, msgbox::Icon::Error);
         return false;
     }
     gSim.playing = playing;
@@ -1427,7 +1472,7 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
     simPaintRush(c, r);  // (the rush's ways and points over the map, under the bar)
     for (const SimMapLabel& label : gSimMapLabels)
         simPaintMapValue(c, r, label.x, label.y, widen(label.text), draw::rgb(int(label.color >> 24), int(label.color >> 16 & 255), int(label.color >> 8 & 255)),
-                         label.field);
+                         label.field, widen(label.detail));
     const SimBarLayout l = simLayout(r);
     if (l.bar.empty()) return;
     const float round = float((l.bar.bottom - l.bar.top) / 2);
@@ -1873,9 +1918,12 @@ void simFrame() {
 // or one race. Each base mines in a game of its own (bar_sim.h). The first 30 game seconds are not measured; then the
 // mining goes on until it is closed. At the game's speed (the bar's - and + change it).
 // The mining's options from the settings; `seed`: the random races (the same seed: the same races).
-sim::MiningOptions simMiningOptions(uint32_t seed) {
-    const SimSettings s = simSettings();
+sim::MiningOptions simMiningOptions(uint32_t seed, int raceOverride) {
+    SimSettings s = simSettings();
+    if (raceOverride >= 0) s.races = raceOverride;
     sim::MiningOptions o;
+    o.gas = s.gas;
+    o.gasWorkers = s.gasWorkers;
     o.workers = {s.kind == 0 ? 0 : s.total};
     o.workersPerField = s.kind == 0 ? s.perField : 0;
     o.continuous = !modTab();  // (a Cosmonarchy BW map: StarDraft's own engine, which has an end)
@@ -1887,17 +1935,38 @@ sim::MiningOptions simMiningOptions(uint32_t seed) {
     o.mineralClusters = false;  // (the bases are the map's: its start locations and placed depots, no new ones)
     return o;
 }
-void simulateMiningCommand() {
+bool openMiningLab(int player = 0, int race = -1, std::string* error = nullptr,
+                   std::optional<bool> gas = std::nullopt, std::optional<int> gasWorkers = std::nullopt) {
     // (a new mining: other random races, and the bases again when the engine has the map; the panel's own changes keep them)
     const bool fresh = !gSimKeepPlay || !gSim.shown;
     const uint32_t seed = fresh ? uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()) : gSim.seed;
     gSimBasesPending = fresh;
-    const bool started = simBegin(false, [seed](std::string& err) {
-        if (gSimBasesPending) simResetBaseSelection(), gSimBasesPending = false;
-        return simEngine().startMining(simMiningOptions(seed), err);
-    });
+    const bool started = simBegin(false, [seed, player, race, gas, gasWorkers](std::string& err) {
+        const bool configure = gSimBasesPending;
+        if (configure) {
+            simResetBaseSelection();
+            gSimBasesPending = false;
+            if (player) {
+                const auto base = std::find_if(gSimBaseEntries.begin(), gSimBaseEntries.end(), [player](const SimBaseEntry& entry) {
+                    return entry.start && entry.player + 1 == player;
+                });
+                if (base == gSimBaseEntries.end()) {
+                    err = "This map has no mining start for Player " + std::to_string(player) + ".";
+                    return false;
+                }
+                gSimSelectedBases = 1u << (base - gSimBaseEntries.begin());
+            }
+        }
+        sim::MiningOptions options = simMiningOptions(seed, configure ? race : -1);
+        if (configure && gas) options.gas = *gas;
+        if (configure && gasWorkers) options.gasWorkers = *gasWorkers;
+        return simEngine().startMining(options, err);
+    }, false, error);
     gSimBasesPending = false;
-    if (!started) return;
+    if (!started) return false;
+    if (race >= 0) prefs::setNumber(L"SimRaces", race);
+    if (gas) prefs::setNumber(L"SimMineGas", *gas ? 1 : 0);
+    if (gasWorkers) prefs::setNumber(L"SimGasWorkers", *gasWorkers);
     gState.ed->clearSelection();  // (the map's selection does not show over the game)
     const SimSettings s = simSettings();
     gSim.speed = 1, gSim.workers = s.workers(), gSim.perField = s.kind == 0, gSim.bases = int(simEngine().miningResult().size()), gSim.seed = seed;
@@ -1905,7 +1974,9 @@ void simulateMiningCommand() {
     simMiningControlsFrame();
     if (!simMiningHasBases()) gSim.playing = false;
     simBoostSync();
+    return true;
 }
+void simulateMiningCommand() { openMiningLab(); }
 
 // Tools > Simulate rush distance: a worker walks from each start location to each other start location (each route
 // a game of its own, all at the same time), until all arrive or stop; the races as Simulate mining has them (the bar's
@@ -2075,6 +2146,8 @@ void simWorkbenchTrace() {
     for (const SimMapLabel& label : gSimMapLabels)
         if (label.field) std::printf(" %s", label.text.c_str());
     std::printf("\n");
+    for (const SimMapLabel& label : gSimMapLabels)
+        if (!label.detail.empty()) std::printf("sim-gas-value: %.0f,%.0f %s | %s\n", label.x, label.y, label.text.c_str(), label.detail.c_str());
     if (gSim.rush) std::printf("sim-rush-ui: points=%d vision=%d routes=%zu\n",int(gRushPoints.on),int(gSim.fog!=-1),simEngine().rushResult().size());
     if (gSim.rush)
         for (const sim::RushRoute& r : gSimRoutes)

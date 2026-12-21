@@ -35,7 +35,9 @@ void World::harvest(UnitHandle handle, UnitHandle patch, HarvestOrder order,
       !(definitions_->units[worker->type].flags & 8) || !mineral ||
       mineral->dead ||
       (order == HarvestOrder::Gas
-           ? mineral->type != 188
+           ? mineral->type != 188 &&
+                 (!isGasBuilding(mineral->type) || !mineral->completed ||
+                  mineral->owner != worker->owner)
            : mineral->type < 176 || mineral->type > 178 ||
                  mineral->resources <= 0))
     throw std::invalid_argument("Invalid harvesting command");
@@ -157,6 +159,30 @@ void World::releaseMineral(UnitState &worker) {
     next->orderState = next->orderTimer = 0;
     break;
   }
+}
+void World::finishGasGathering(UnitState &worker) {
+  const int id = worker.handle.index;
+  hidden_.remove(id);
+  visible_.push_back(id);
+  worker.visible = true;
+  worker.gasExitFrame = 0;
+  moveSpatial(worker, true);
+  auto *refinery = get(worker.mineral);
+  if (!refinery || refinery->dead) {
+    interruptHarvest(worker, {definitions_->units[worker.type].returnIdle, {}, {}});
+    return;
+  }
+  refinery->gatherer = {};
+  worker.cargo = 1;
+  worker.cargoAmount = refinery->resources > 0 ? 8 : 2;
+  setResources(refinery->handle, std::max(0, refinery->resources - 8));
+  const int image = worker.type == 7 ? 403 : worker.type == 41 ? 401 : 399;
+  worker.cargoImage = worker.sprite.attach(
+      image, definitions_->resources(), random_,
+      [&](const auto &i, const auto &layer) { return effect(worker.handle, i, layer); });
+  worker.target = {};
+  worker.order = 84;
+  worker.orderState = worker.orderTimer = 0;
 }
 void World::moveForHarvest(UnitState &worker, UnitHandle target,
                            int planningFrames) {
@@ -315,7 +341,8 @@ void World::processHarvest(UnitState &worker) {
     break;
   case 81: {
     auto *resource = get(worker.mineral);
-    if (!resource || resource->dead || resource->type != 188)
+    if (!resource || resource->dead ||
+        (resource->type != 188 && !isGasBuilding(resource->type)))
       throw std::runtime_error("Gas approach target loss is not implemented yet");
     beginGathering();
     if (worker.orderState == 0) {
@@ -325,8 +352,22 @@ void World::processHarvest(UnitState &worker) {
       worker.orderState = 3;
     } else if (samePoint(worker.position, worker.moveTargetPosition)) {
       worker.motion->settle();
-      interruptHarvest(worker,
-                       {definitions_->units[worker.type].returnIdle, {}, {}});
+      if (resource->type == 188 || worker.immovable) {
+        interruptHarvest(worker,
+                         {definitions_->units[worker.type].returnIdle, {}, {}});
+        break;
+      }
+      if (const auto *current = get(resource->gatherer); current && !current->dead)
+        break;
+      resource->gatherer = worker.handle;
+      // The worker enters at the reached edge, leaving that space free
+      // for others until it comes out with the next load.
+      worker.gasExitFrame = frame_ + 37;
+      worker.visible = false;
+      discardPath(worker);
+      spatial_.remove(worker.handle.index);
+      visible_.remove(worker.handle.index);
+      hidden_.push_back(worker.handle.index);
     }
     break;
   }
@@ -550,7 +591,8 @@ void World::processHarvest(UnitState &worker) {
       startReturn(worker.order);
       break;
     }
-    if (samePoint(worker.position, worker.moveTargetPosition)) {
+    if (samePoint(worker.position, worker.moveTargetPosition) &&
+        !(worker.order == 84 && worker.immovable)) {
       if (auto *depot = get(worker.target);
           depot &&
           (depot->type == 131 || depot->type == 132 || depot->type == 133)) {
@@ -566,9 +608,10 @@ void World::processHarvest(UnitState &worker) {
           weights[side] += 25;
       }
       const bool gas = !(worker.cargo & 2) && (worker.cargo & 1);
-      if (gas)
+      if (gas) {
+        deliveredGas_.at(worker.owner) += worker.cargoAmount;
         economy_.credit(worker.owner, {0, worker.cargoAmount});
-      else {
+      } else {
         deliveredMinerals_.at(worker.owner) += worker.cargoAmount;
         economy_.credit(worker.owner, {worker.cargoAmount, 0});
       }

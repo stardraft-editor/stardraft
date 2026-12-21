@@ -2212,10 +2212,38 @@ int main() {
     for (int n = 0; n != 400 && gasCargoWorld->economy().resources(0).gas == 0; ++n)
       gasCargoWorld->advance();
     check(gasCargoWorld->economy().resources(0).gas == 8 &&
+          gasCargoWorld->deliveredGas(0) == 8 &&
           gasCargoWorld->economy().resources(0).minerals == 0 &&
           gasCargoWorld->deliveredMinerals(0) == 0 &&
           gasCargoWorld->get(gasCarrier)->cargo == 0 &&
           gasCargoWorld->get(gasCarrier)->order == 81);
+    auto refineryData = std::make_shared<Definitions>([&](const std::string &name) {
+      auto bytes = readFixture(name);
+      if (name == "arr/images.dat")
+        bytes[13986 + 3 * 3996] = 1; // The worker's cargo attachment offset.
+      return bytes;
+    });
+    refineryData->units = gasCargoData->units;
+    refineryData->flingies = gasCargoData->flingies;
+    refineryData->images[0].directional = true;
+    refineryData->units[110] = refineryData->units[188];
+    auto refineryWorld = std::make_unique<World>(refineryData, map);
+    refineryWorld->createFinished(106, {300, 600}, 0);
+    auto refinery = refineryWorld->createFinished(110, {900, 600}, 0);
+    auto scv = refineryWorld->createFinished(7, {600, 600}, 0);
+    refineryWorld->setResources(refinery, 8);
+    refineryWorld->harvest(scv, refinery, HarvestOrder::Gas);
+    int inside = 0;
+    for (int n = 0; n < 800 && refineryWorld->deliveredGas(0) < 8; ++n) {
+      refineryWorld->advance();
+      inside += !refineryWorld->get(scv)->visible;
+    }
+    check(inside == 37 && refineryWorld->get(refinery)->resources == 0 &&
+          refineryWorld->deliveredGas(0) == 8);
+    for (int n = 0; n < 800 && refineryWorld->deliveredGas(0) < 10; ++n)
+      refineryWorld->advance();
+    check(refineryWorld->deliveredGas(0) == 10 &&
+          refineryWorld->deliveredMinerals(0) == 0);
     depotQuery.remove(nearDepot);
     check(depotQuery.mineralDepot(carrier) == cargoDepot &&
           cargoWorld.mineralDepot(carrier) == cargoDepot);

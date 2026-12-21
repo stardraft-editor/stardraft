@@ -11,5 +11,5 @@ loadNativeWorld(const FileReader&, const Bytes&);
 // The same with game data that is already loaded (worlds can share it).
 std::unique_ptr<mapeditor::simulation::World>
 loadNativeWorld(std::shared_ptr<const mapeditor::simulation::Definitions>,
-                const FileReader&, const Bytes&);
+                const FileReader&, const Bytes&, bool mining = false);
 }

@@ -10,7 +10,7 @@ void setMessage(const std::wstring& m);
 void startMark(const char* what);
 void updateTitle();
 void activateDoc(int i);
-void openMap(const std::wstring& path, bool switchToOpen = true, bool project = false);
+void openMap(const std::wstring& path, bool switchToOpen = true, bool project = false, std::string* error = nullptr);
 int findOpenProject(const std::filesystem::path& folder);
 bool classicCommandInProject(int id);  // core/map_edit_commands.inc: the project's map has that classic data (L.4)
 
@@ -214,11 +214,14 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank);
 void setMessage(const std::wstring& m);
 // `project`: the map of a project, which always has the game's data (a Cosmonarchy map is never a project).
 bool shellMapsReady();  // (the host: the game's files are there, sdl_start.inc)
-void openMap(const std::wstring& path, bool switchToOpen, bool project) {
+void openMap(const std::wstring& path, bool switchToOpen, bool project, std::string* error) {
+    const auto fail = [error](const std::wstring& message) {
+        if (error) *error = narrow(message);
+        else shellErrorBox(message, tr(L"Could not open the map"));
+    };
     AppState& app = shellState();
     if (!shellMapsReady()) {  // (no game files: a map cannot open; the start page's banner asks for the folder)
-        shellErrorBox(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."),
-                      tr(L"Could not open the map"));
+        fail(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."));
         return;
     }
     if (const int open = switchToOpen ? findOpenMap(path) : -1; open >= 0) {  // open already: go to its tab
@@ -230,8 +233,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
     const bool cmbw = !project && openAsCmbw(fs::path(path));
     bool shellGameDataOk();  // (sdl_start.inc)
     if (!cmbw && !shellGameDataOk()) {  // (only the mod's files: a StarCraft map cannot open)
-        shellErrorBox(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."),
-                      tr(L"Could not open the map"));
+        fail(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."));
         return;
     }
     // (the loading view over the workspace: each step with its time, as it is done)
@@ -243,7 +245,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
     std::string err;
     if (!ed->open(fs::path(path), err)) {
         loadingEnd();
-        shellErrorBox(widen(err), L"Could not open the map");
+        fail(widen(err));
         return;
     }
     ed->onOpenStep = nullptr;
