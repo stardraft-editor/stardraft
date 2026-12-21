@@ -4652,6 +4652,7 @@ constexpr UiText kRows[] = {
     {L"Waits: ", L"\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435: "},
     {L"Watch out: ", L"\u0412\u043D\u0438\u043C\u0430\u043D\u0438\u0435: "},
     {L"Open this block's help", L"\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u043F\u0440\u0430\u0432\u043A\u0443 \u043F\u043E \u044D\u0442\u043E\u043C\u0443 \u0431\u043B\u043E\u043A\u0443"},
+    {L"The page's text and its colors", L"\u0422\u0435\u043A\u0441\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0438 \u0435\u0433\u043E \u0446\u0432\u0435\u0442\u0430"},
 };
 }  // namespace
 std::span<const UiText> langTableRu() { return kRows; }

@@ -4652,6 +4652,7 @@ constexpr UiText kRows[] = {
     {L"Waits: ", L"\u7B49\u5F85\uFF1A"},
     {L"Watch out: ", L"\u6CE8\u610F\uFF1A"},
     {L"Open this block's help", L"\u6253\u5F00\u6B64\u5757\u7684\u5E2E\u52A9"},
+    {L"The page's text and its colors", L"\u9875\u9762\u7684\u6587\u5B57\u53CA\u5176\u989C\u8272"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

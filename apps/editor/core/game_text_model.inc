@@ -164,6 +164,16 @@ inline int gameTextTagAt(const std::wstring& v, size_t i) {
     const int c = int(std::wcstoul(v.substr(i + 1, 2).c_str(), nullptr, 16));
     return c >= 1 && c < 0x20 ? c : -1;
 }
+// Bytes with each typed-out "<XX>" of a code as the code (the other bytes as they are).
+inline std::string gameTextTypedTags(const std::string& s) {
+    std::string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        const std::string four = s.substr(i, 4);
+        if (const int c = gameTextTagAt(std::wstring(four.begin(), four.end()), 0); c > 0 && c != '\n' && c != '\r') out += char(c), i += 3;
+        else out += s[i];
+    }
+    return out;
+}
 // Bytes as text (UTF-8, else Windows-1252 for the whole text, as widen does).
 inline std::wstring gameTextDecode(const std::string& s, bool utf8) {
     std::wstring w;

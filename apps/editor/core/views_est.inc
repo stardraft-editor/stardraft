@@ -17,7 +17,7 @@ public:
         picture_.setTip(tr(L"An 8-bit PCX picture of 1920 x 1080 pixels, the game's screen. It goes into the map as it is."));
         picture_.onClick = [this] { choosePicture(); };
         text_.setText(tr(L"Edit text\x2026"));
-        text_.setTip(tr(L"The page's lines, as the game shows them (plain text: no color codes)"));
+        text_.setTip(tr(L"The page's text and its colors"));
         text_.onClick = [this] { editText(); };
         display_.setTip(tr(L"How long the game shows the page"));
         display_.onClick = [this] { editDisplay(); };
@@ -99,18 +99,30 @@ public:
                     draw::kMiddle | draw::kCenter);
         c.roundBox(pv, draw::kNone, kBorder, 0.0f, 1);
         if (pg) {
-            std::wstring t;
-            for (const std::string& l : pg->lines) t += (t.empty() ? L"" : L"\n") + gameTextPlain(l);
+            // (in the text's colors; each line has the place's alignment before its own code, and a left one starts with
+            // the normal color: its first two characters are then never a button's prefix)
+            const std::string& p = pg->place;
+            const bool left = p.find("LEFT") != std::string::npos, right = p.find("RIGHT") != std::string::npos;
+            std::string t;
+            for (size_t i = 0; i < pg->lines.size(); ++i) {
+                if (i) t += '\n';
+                if (!left) t += right ? '\x12' : '\x13';
+                else if (!i) t += '\x01';
+                t += pg->lines[i];
+            }
             const int m = pw * 10 / 640;  // (the game's 10 pixels from the edge of a 640-pixel-wide screen, in the preview's scale)
             const draw::Rect inner{pv.left + m, pv.top + m, pv.right - m, pv.bottom - m};
-            const std::string& p = pg->place;
-            const unsigned h = p.find("LEFT") != std::string::npos ? draw::kLeft : p.find("RIGHT") != std::string::npos ? draw::kRight : draw::kCenter;
-            const int th = c.measureBox(t, inner.width(), draw::kWrap).y;
+            const int th = drawGameText(c, {inner.left, -100000, inner.right, -90000}, t, kDim);  // (its height: drawn out of view)
             const int ty = p.find("UPPER") != std::string::npos || p == "SCREENTOP" ? inner.top
                            : p.find("LOWER") != std::string::npos || p == "SCREENBOTTOM" ? inner.bottom - th
                                                                                           : inner.top + (inner.height() - th) / 2;
-            c.text({inner.left + 1, ty + 1, inner.right + 1, ty + 1 + th}, t, RGB(0, 0, 0), draw::kWrap | h);  // (a shadow)
-            c.text({inner.left, ty, inner.right, ty + th}, t, RGB(230, 230, 230), draw::kWrap | h);
+            std::string shadow;  // (the same text without its color codes, black, 1 px off)
+            for (const char ch : t)
+                if (static_cast<unsigned char>(ch) >= 0x20 || ch == '\n' || ch == '\x12' || ch == '\x13') shadow += ch;
+            c.pushClip(pv);  // (a long word or many lines: nothing outside the picture)
+            drawGameText(c, {inner.left + 1, ty + 1, inner.right + 1, ty + 1 + th}, shadow, RGB(0, 0, 0));
+            drawGameText(c, {inner.left, ty, inner.right, ty + th}, t, RGB(230, 230, 230));
+            c.popClip();
         }
         // Under the preview: the picture's file and size against the game's screen.
         const int iy = pv.bottom + scale(6);
@@ -305,9 +317,10 @@ private:
         auto shot = shotOf(*ed);
         if (shot.pages.empty()) return;
         std::string text;
-        for (const std::string& l : cur(shot).lines) text += (text.empty() ? "" : "\r\n") + l;
-        // (plain text, several lines: the mod reads its lines as they are, no color codes)
-        if (!shellEditPlainLines(*this, text_.frame(), tr(L"Text of page ") + std::to_wstring(page + 1), text)) return;
+        const std::vector<std::string>& was = cur(shot).lines;
+        for (size_t i = 0; i < was.size(); ++i) text += (i ? "\r\n" : "") + was[i];
+        // (the game's text with its color codes: the mod draws its lines with the codes' characters, not with "<04>" typed out)
+        if (!shellEditGameText(*this, text_.frame(), tr(L"Text of page ") + std::to_wstring(page + 1), text, true)) return;
         change(
             [&](stardraft::cmbw::EstablishingShot& s) {
                 std::vector<std::string> lines;

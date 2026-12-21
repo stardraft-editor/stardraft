@@ -824,9 +824,9 @@ bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const
     }
     return runValuePop(spec, at, out, nullptr, gameTexts);
 }
-bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text) {
+bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text, bool typedTags) {
     ValuePopSpec spec;
-    spec.type = "Text", spec.colorsOnly = true, spec.title = title, spec.initial = text;
+    spec.type = "Text", spec.colorsOnly = true, spec.title = title, spec.initial = typedTags ? gameTextTypedTags(text) : text;
     std::string out;
     if (!shellEditValue(v, field, spec, out) || out == text) return false;
     text = out;
@@ -838,14 +838,6 @@ bool shellDecodeImage(const std::vector<uint8_t>& file, int& width, int& height,
     if (!px) return false;
     rgba.assign(px, px + size_t(width) * size_t(height) * 4);
     stbi_image_free(px);
-    return true;
-}
-bool shellEditPlainLines(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text) {
-    ValuePopSpec spec;
-    spec.type = "Text", spec.code = true, spec.title = title, spec.initial = text;
-    std::string out;
-    if (!shellEditValue(v, field, spec, out) || out == text) return false;
-    text = out;
     return true;
 }
 bool shellEditValueBelow(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text) {

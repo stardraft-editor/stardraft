@@ -4680,6 +4680,7 @@ constexpr UiText kRows[] = {
     {L"Waits: ", L"\uB300\uAE30: "},
     {L"Watch out: ", L"\uC8FC\uC758: "},
     {L"Open this block's help", L"\uC774 \uBE14\uB85D\uC758 \uB3C4\uC6C0\uB9D0 \uC5F4\uAE30"},
+    {L"The page's text and its colors", L"\uD398\uC774\uC9C0\uC758 \uD14D\uC2A4\uD2B8\uC640 \uC0C9"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

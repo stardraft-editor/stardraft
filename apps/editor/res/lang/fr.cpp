@@ -4651,6 +4651,7 @@ constexpr UiText kRows[] = {
     {L"Waits: ", L"Attend : "},
     {L"Watch out: ", L"Attention : "},
     {L"Open this block's help", L"Ouvrir l\u2019aide de ce bloc"},
+    {L"The page's text and its colors", L"Le texte de la page et ses couleurs"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

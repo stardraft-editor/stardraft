@@ -121,6 +121,8 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 
 - MOD-48: The establishing shot is `rez\est.txt` in the map: pages with a picture (BACKGROUND, an 8-bit PCX of 1920 x 1080), text at a
   place, a display time, and a fade time. Map properties has its editor, only for a Cosmonarchy map. Each change is one undo step.
+  The text is edited in the game text editor and saved with the color codes' control characters, never as a typed-out `<04>`; a text that
+  has typed-out codes opens with them as codes. The preview shows the text in its colors.
 - MOD-49: A page keeps the COMMENT lines and the tags that the editor does not know, as they are. The file is written with CR LF line ends.
 - MOD-50: A PNG becomes an 8-bit PCX of the game's size (1920 x 1080) with 256 colors chosen by median cut.
 - MOD-51: The recolor commands (`recolor`, `recolor_loop_add`) have 1 to 16 stops (dark to bright) of 5 numbers each (red, green, blue, gamma,
