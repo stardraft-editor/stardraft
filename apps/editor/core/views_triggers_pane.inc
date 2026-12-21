@@ -1405,10 +1405,7 @@ private:
         gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.rowButtons.clear(), gTP.tips.clear();
         gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
-        if (gTE.project) {  // </> at the top right: the code pane
-            gTP.codeToggle = {rc.right - scale(44), scale(10), rc.right - scale(14), scale(40)};
-            glyph(c, gTP.codeToggle, UiIcon::Code, gDock.triggerCode ? kTrigBlue : kDim);
-        }
+        if (gTE.project) gTP.codeToggle = {rc.right - scale(44), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane
         const int x0 = scale(20), w = std::max(scale(100), int(rc.right) - 2 * x0);
         int y = scale(14) - gTE.scroll;
         TriggerNode* node = trigSelectedNode();
@@ -1473,6 +1470,11 @@ private:
             }
         }
         gTE.contentH = y + gTE.scroll;
+        // </> at the top right, over the blocks that scroll under it (drawn first, the blocks hid it)
+        if (gTE.project) {
+            roundRect(c, gTP.codeToggle, kBg, kBg);
+            glyph(c, gTP.codeToggle, UiIcon::Code, gDock.triggerCode ? kTrigBlue : kDim);
+        }
         // The problem under the mouse, at once (no tooltip delay): a box under the mark or value.
         {
             const draw::Point m = mousePt();
