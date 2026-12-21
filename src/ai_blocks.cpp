@@ -35,8 +35,8 @@ const std::vector<KindInfo>& kinds() {
         {K::StartTown, "starttown", "Start town", "Start town", {},
          "The usual start of a town script: wait 1, start_town, defaultbuild_off, default_min 0, wait 1. Run the script with Run AI script at location, over the computer's base (Needs a location: Yes)."},
         {K::Label, "label", "Label", "Label {name}", {}, "A name for the place. The jump commands (Go to, Run and come back, ...) go to it."},
-        {K::BuildStep, "step", "Build step", "Build {count} {unit}, priority {priority}, and wait until it starts", {},
-         "Build until the town has this count in all (not this many more), then wait until the last one has started (build and "
+        {K::BuildStep, "step", "Build step", "Build {count} {unit}, priority {priority}, continue when started", {},
+         "Build until the town has this count in all (not this many more), then continue when the last one has started, not when it is done (build and "
          "wait_buildstart). The usual step of a build order."},
         {K::BuildOrder, "buildorder", "Build order", "Build order", {"Steps"},
          "Its blocks in order: each Build step waits until its unit starts, so the next step comes after it."},
