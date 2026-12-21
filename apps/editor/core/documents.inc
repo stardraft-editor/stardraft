@@ -81,8 +81,11 @@ bool classicOnlyCommand(int id) { return id == ID_SCEN_CLASSIC || id == ID_SCEN_
 
 // True when the command is there in the mode of the active tab.
 bool modTab();
+// Cosmonarchy maps' own AI scripts (scripts\mapscript.bin, views_ai_scripts.inc): off until the mod runs them again.
+inline constexpr bool kModMapScripts = false;
+inline bool modMapScripts() { return kModMapScripts && modTab(); }
 bool commandInMode(int id) {
-    if (id == ID_WS_AISCRIPTS && modTab()) return true;  // (a Cosmonarchy map keeps AI scripts of its own: views_ai_scripts.inc)
+    if (id == ID_WS_AISCRIPTS && modMapScripts()) return true;  // (a Cosmonarchy map keeps AI scripts of its own: views_ai_scripts.inc)
     if (projectOnlyCommand(id)) return projectMode();
     // Map data (the unit, upgrade and tech settings) is for classic maps only; a project's map keeps those sections.
     if (id == ID_SCEN_CLASSIC) return classicMode();
@@ -95,7 +98,7 @@ constexpr int kModeCommands[] = {ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCR
                                  ID_WS_DATA,      ID_WS_TRIGGERS, ID_WS_PROJECT,     ID_WS_AISCRIPTS, ID_VIEW_TRIGCODE, ID_DATA_TABLE,   ID_DATA_ENTRY,  ID_SCEN_CLASSIC, ID_SCEN_CLASSICTRIG};
 // Is the command enabled in a tab of that mode (the self-test checks the menus with it)?
 bool commandForMode(int id, bool project) {
-    if (id == ID_WS_AISCRIPTS && !project && modTab()) return true;  // (as commandInMode)
+    if (id == ID_WS_AISCRIPTS && !project && modMapScripts()) return true;  // (as commandInMode)
     return classicOnlyCommand(id) ? !project : !projectOnlyCommand(id) || project;
 }
 

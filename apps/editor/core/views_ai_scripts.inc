@@ -72,7 +72,7 @@ inline void aiReadMap(const std::string& source);
 inline void aiRefresh() {
     const stardraft::EudProject* pr = activeProject();
     const AppState& st = shellState();
-    const stardraft::Editor* map = !pr && st.ed && modTab() ? st.ed.get() : nullptr;
+    const stardraft::Editor* map = !pr && st.ed && modMapScripts() ? st.ed.get() : nullptr;
     const std::string source = map ? aiMapSource(*map) : std::string();
     const uint64_t mark = map ? map->openMark() : 0;
     if (gAi.loaded && pr == gAi.project && map == gAi.map && mark == gAi.mapMark && source == gAi.mapSource) return;

@@ -203,7 +203,8 @@ the workspace is only for a project.
 - AIS-63: Ready-made armies (Add a block > Ready-made, New script): Terran bio, mech and air, Zerg Hydralisk and Mutalisk,
   Protoss Gateway and air: Build steps for the buildings they need (gas and tech first), then Train blocks. Each has no
   warning after a Start town.
-- AIS-64: A Cosmonarchy BW map (a mod tab) with no project has the AI Scripts workspace too. The map keeps the scripts in
+- AIS-64: (Off for now: kModMapScripts in documents.inc is false until the mod runs map scripts again; a mod tab
+  has no AI Scripts workspace.) When on: a Cosmonarchy BW map (a mod tab) with no project has the AI Scripts workspace too. The map keeps the scripts in
   its archive: the blocks in stardraft\aiscripts.json and the scripts in scripts\mapscript.bin, which the mod loads
   beside the game's aiscript.bin and bwscript.bin (only the map's scripts; an ID may be a game script's too). Each change
   is a step of the map (Save writes it; a map undo reads the files again). A map with a mapscript.bin and no blocks file
