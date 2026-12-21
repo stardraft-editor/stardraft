@@ -6503,11 +6503,21 @@ void Editor::setNotes(const std::string& text) {
     else setArchiveFiles({{kNotesFile, Bytes(text.begin(), text.end())}});
 }
 
-void Editor::setArchiveFiles(std::vector<ArchiveFile> files) {
+void Editor::setArchiveFiles(std::vector<ArchiveFile> files, const std::vector<std::string>& gone) {
     if (files.empty()) return;
     std::vector<std::string> paths;
     for (const auto& f : files) paths.push_back(f.name);
+    std::map<std::string, bool> list;
+    bool listed = false;
+    if (!gone.empty()) {
+        finishFiles();
+        list = readExportList(archiveFile(kExportListFile));
+        for (const std::string& n : gone) paths.push_back(n), listed = list.erase(n) > 0 || listed;
+        if (listed) paths.push_back(kExportListFile);
+    }
     pushUndo(chk_, paths);
+    std::erase_if(files_, [&](const ArchiveFile& f) { return std::find(gone.begin(), gone.end(), f.name) != gone.end(); });
+    if (listed) storeExportList(files_, list);
     for (ArchiveFile& n : files) {
         auto it = std::find_if(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == n.name; });
         if (it != files_.end()) it->data = std::move(n.data);

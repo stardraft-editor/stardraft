@@ -1044,10 +1044,12 @@ void sdlMapPageReload() {
     // (the same page again: it stays where it was scrolled to, as after an edit of its establishing shot)
     const int x = gSdlMapPages.scroll.scrollX(), y = gSdlMapPages.scroll.scrollY();
     gSdlPage.ready = false;
+    const EstShotView::Focus estFocus = gSdlPage.est ? gSdlPage.est->focusNow() : EstShotView::Focus{};
     sdlDropViews();
     sdlLoadKind(gSdlPage.kind, *all);
     if (gSdlPage.kind == kSdlProps) sdlLoadKind(kSdlPlayers, *all);  // (players and forces are on this page too)
     sdlMakeContent();
+    if (gSdlPage.est) gSdlPage.est->focusAgain(estFocus);  // (Alt+Down twice moves the shot's page two places)
     gSdlMapPages.scroll.scrollTo(x, y);
     if (draw::Host* h = sdlPageHost())  // (and again once the page has laid out its parts: their heights may come later)
         h->timer(30, [x, y] { gSdlMapPages.scroll.scrollTo(x, y); });
@@ -1061,6 +1063,9 @@ void sdlReloadIfStale() {
     // wait for it; the next tick after it closes reloads)
     if (gHost && gHost->modalOpen()) return;
     if (stardraft::kit::Dropdown::anyListOpen()) return;  // (nor while a field's list is open: the reload would close it)
+    if (kitui::ItemDrag::sActive) return;                    // (nor during a drag)
+    if (gSdlPage.est && gSdlPage.est->height() != gSdlPage.est->preferredHeight())  // (more pages while the page keeps another change: no reload)
+        gSdlPage.est->setSize(gSdlPage.est->width(), gSdlPage.est->preferredHeight()), sdlPageRelayoutParts();
     if (sdlStringsShown()) return;  // (the Strings tab reads the map itself; the other tabs read it again when they show)
     SdlCopy& c = *all->kinds[gSdlPage.kind];
     if (gSdlPage.kind == kSdlProps && gSdlPage.props && gState.ed->filesRead()) {  // (the notes follow the map also while the page keeps a change of the size)

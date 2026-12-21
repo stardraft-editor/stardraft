@@ -123,9 +123,15 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   place, a display time, and a fade time. Map properties has its editor, only for a Cosmonarchy map. Each change is one undo step.
   The text is edited in the game text editor and saved with the color codes' control characters, never as a typed-out `<04>`; a text that
   has typed-out codes opens with them as codes. The preview shows the text in its colors.
-- MOD-100: A click on the page list opens it, and a click on a page shows that page. Test: `cmbw-est-pages`.
+- MOD-100: The pages are thumbnails at the left of the preview, each with its picture, its number and the first line of its text. A click
+  shows a page, a drag (or Alt+Up and Alt+Down) moves it, and the x on the page under the mouse (or Delete) deletes it; the last page
+  stays. Tests: `cmbw-est-pages`, `cmbw-est-page-move`, `cmbw-est-page-delete`.
 - MOD-101: The page shown stays after a change of the shot, an undo and a redo; only Add page (the new page) and Delete page (the page
-  before) go to another one. Each open map has its own page. Test: `cmbw-est-page-kept`.
+  before) go to another one. A moved page stays shown. Each open map has its own page. Test: `cmbw-est-page-kept`.
+- MOD-102: A page without a BACKGROUND shows the picture of the page before it. When pages move or go, each page still shows the picture
+  that it showed (but a page that showed none takes the picture of the page before it). A deleted page's picture goes from the map in the same undo step when no other page has it.
+- MOD-103: The text's place is a grid of nine parts: the part under the mouse shows the text there in the preview, a click keeps it. A click
+  on the text in the preview edits it; on a page without a picture, a click on the preview selects one.
 - MOD-49: A page keeps the COMMENT lines and the tags that the editor does not know, as they are. The file is written with CR LF line ends.
 - MOD-50: A PNG becomes an 8-bit PCX of the game's size (1920 x 1080) with 256 colors chosen by median cut.
 - MOD-51: The recolor commands (`recolor`, `recolor_loop_add`) have 1 to 16 stops (dark to bright) of 5 numbers each (red, green, blue, gamma,

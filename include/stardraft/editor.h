@@ -1059,7 +1059,8 @@ public:
     // A file of the map archive by its path (a briefing's sound), or nullptr.
     const ArchiveFile* archiveFile(const std::string& name) const;
     // Adds (or replaces) files in the map archive, such as a briefing's sound; saved with the map. One undo step.
-    void setArchiveFiles(std::vector<ArchiveFile> files);
+    // `gone`: files that go in the same undo step.
+    void setArchiveFiles(std::vector<ArchiveFile> files, const std::vector<std::string>& gone = {});
     bool removeArchiveFile(const std::string& name);      // one undo step
     bool removeArchiveFiles(const std::vector<std::string>& names);  // the ones that are there, all in one undo step
     // A new path for a file; the briefings that play it use the new path. One undo step. False: no such file, or
