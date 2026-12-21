@@ -37,9 +37,13 @@ public:
         for (const auto& [tag, name] : stardraft::cmbw::establishingShotPlaces()) places.push_back({tr(widen(name).c_str())});
         place_.setItems(places);
         place_.onChange = [this](int i) { setPlace(i); };
-        page_.onChange = [this](int i) { page = i, invalidate(); };
+        page_.onChange = [this](int i) { page() = i, invalidate(); };
         for (draw::View* v : std::initializer_list<draw::View*>{&add_, &picture_, &text_, &display_, &fade_, &addPage_, &deletePage_, &remove_, &place_, &page_})
             add(*v, {0, 0, 0, 0});
+    }
+    // (--check est: the page shown, of the pages, and the place of its text)
+    std::string checkLine() const {
+        return "est: page=" + std::to_string(page() + 1) + "/" + std::to_string(page_.items().size()) + " place=" + std::to_string(place_.value());
     }
     int preferredWidth() const { return scale(860); }
     int preferredHeight() const { return scale(540); }
@@ -58,8 +62,8 @@ public:
         const auto shot = has ? stardraft::cmbw::parseEstablishingShot(std::string(script->data.begin(), script->data.end()))
                               : stardraft::cmbw::EstablishingShot{};
         const int pages = int(shot.pages.size());
-        page = std::clamp(page, 0, std::max(0, pages - 1));
-        const stardraft::cmbw::EstablishingShot::Page* pg = pages ? &shot.pages[size_t(page)] : nullptr;
+        page() = std::clamp(page(), 0, std::max(0, pages - 1));
+        const stardraft::cmbw::EstablishingShot::Page* pg = pages ? &shot.pages[size_t(page())] : nullptr;
         // (no shot yet: the same parts, all off but Add)
         add_.setVisible(!has), remove_.setVisible(has);
         picture_.setEnabled(pg), text_.setEnabled(pg), display_.setEnabled(pg), place_.setEnabled(pg), page_.setEnabled(pages > 1);
@@ -73,8 +77,10 @@ public:
             names.push_back({tr(L"Page ") + std::to_wstring(i + 1) + (first.empty() ? L"" : L": " + first)});
         }
         if (names.empty()) names.push_back({tr(L"No pages")});
-        page_.setItems(names);
-        if (page_.value() != page) page_.setValue(pages ? page : 0);
+        // (only when they change: new items close the open list)
+        if (!std::equal(names.begin(), names.end(), page_.items().begin(), page_.items().end(), [](const auto& x, const auto& y) { return x.label == y.label; }))
+            page_.setItems(names);
+        if (page_.value() != page()) page_.setValue(pages ? page() : 0);
         // (no shot: Add where the page list is; the page's parts below it, off)
         page_.setVisible(has);
         page_.setFrame({pad, top, pad + pw - scale(2 * 100 + 16), top + bh});
@@ -87,7 +93,7 @@ public:
         const draw::Rect pv{pad, py, pad + pw, py + ph};
         c.fill(pv, RGB(0, 0, 0));
         std::string bg;
-        for (int i = page; i >= 0 && pages; --i)
+        for (int i = page(); i >= 0 && pages; --i)
             if (!shot.pages[size_t(i)].background.empty()) {
                 bg = shot.pages[size_t(i)].background;
                 break;
@@ -144,7 +150,7 @@ public:
         // The page's fields, right of the preview; then the shot's.
         const int x = pv.right + pad, w = std::max(scale(160), width() - pad - x);
         int y = py;
-        c.text({x, top, x + w, top + bh}, pg ? tr(L"Page ") + std::to_wstring(page + 1) + tr(L" of ") + std::to_wstring(pages) : std::wstring(), kText,
+        c.text({x, top, x + w, top + bh}, pg ? tr(L"Page ") + std::to_wstring(page() + 1) + tr(L" of ") + std::to_wstring(pages) : std::wstring(), kText,
                draw::kMiddle);
         picture_.setFrame({x, y, x + w, y + bh}), y += bh + scale(4);
         c.text({x, y, x + w, y + rowH}, tr(L"1920 x 1080, 8-bit PCX"), kDim, draw::kMiddle), y += rowH + scale(6);
@@ -168,7 +174,12 @@ public:
 private:
     stardraft::kit::Button add_, picture_, text_, display_, fade_, addPage_, deletePage_, remove_;
     stardraft::kit::Dropdown place_{{}}, page_{{}};
-    int page = 0;  // the page shown
+    // The page shown of the open map. (Not the view's: each change of the map makes the view again.)
+    static int& page() {
+        static std::map<uint64_t, int> shown;  // (by Editor::openMark)
+        const Editor* ed = appState().ed.get();
+        return shown[ed ? ed->openMark() : 0];
+    }
     draw::Bitmap picture_bitmap_;
     const Editor* pictureEd_ = nullptr;
     uint64_t pictureKey_ = 0;
@@ -226,11 +237,11 @@ private:
         invalidate();
     }
     stardraft::cmbw::EstablishingShot::Page& cur(stardraft::cmbw::EstablishingShot& s) {
-        page = std::clamp(page, 0, int(s.pages.size()) - 1);
-        return s.pages[size_t(page)];
+        page() = std::clamp(page(), 0, int(s.pages.size()) - 1);
+        return s.pages[size_t(page())];
     }
     void create() {
-        page = 0;
+        page() = 0;
         change(
             [](stardraft::cmbw::EstablishingShot& s) {
                 s.fadeMs = 1000;
@@ -243,7 +254,7 @@ private:
     void addPage() {
         Editor* ed = appState().ed.get();
         if (!ed) return;
-        const int at = page + 1;
+        const int at = page() + 1;
         change(
             [&](stardraft::cmbw::EstablishingShot& s) {
                 stardraft::cmbw::EstablishingShot::Page p;
@@ -252,7 +263,7 @@ private:
                 s.pages.insert(s.pages.begin() + std::min<int>(at, int(s.pages.size())), p);
             },
             tr(L"Added page ") + std::to_wstring(at + 1) + tr(L" to the establishing shot"));
-        page = at;
+        page() = at;
         invalidate();
     }
     void deletePage() {
@@ -260,7 +271,7 @@ private:
         if (!ed) return;
         auto shot = shotOf(*ed);
         if (shot.pages.size() < 2) return;
-        const int at = std::clamp(page, 0, int(shot.pages.size()) - 1);
+        const int at = std::clamp(page(), 0, int(shot.pages.size()) - 1);
         const std::string pic = shot.pages[size_t(at)].background;
         change([&](stardraft::cmbw::EstablishingShot& s) { s.pages.erase(s.pages.begin() + at); },
                tr(L"Deleted page ") + std::to_wstring(at + 1) + tr(L" of the establishing shot"));
@@ -269,7 +280,7 @@ private:
         if (!pic.empty() && ed->archiveFile(pic) &&
             std::none_of(after.pages.begin(), after.pages.end(), [&](const auto& p) { return p.background == pic; }))
             ed->removeArchiveFiles({mapName(*ed, pic)});
-        page = std::max(0, at - 1);
+        page() = std::max(0, at - 1);
         invalidate();
     }
     // A file name in the map for page i's picture: est\est.pcx for the first, est\est<n>.pcx for the others.
@@ -304,7 +315,7 @@ private:
         }
         const auto shot = shotOf(*ed);
         if (shot.pages.empty()) return;
-        const int at = std::clamp(page, 0, int(shot.pages.size()) - 1);
+        const int at = std::clamp(page(), 0, int(shot.pages.size()) - 1);
         const std::string name = pictureName(shot, at);
         std::vector<ArchiveFile> picture;
         picture.push_back({mapName(*ed, name), std::move(data)});
@@ -320,7 +331,7 @@ private:
         const std::vector<std::string>& was = cur(shot).lines;
         for (size_t i = 0; i < was.size(); ++i) text += (i ? "\r\n" : "") + was[i];
         // (the game's text with its color codes: the mod draws its lines with the codes' characters, not with "<04>" typed out)
-        if (!shellEditGameText(*this, text_.frame(), tr(L"Text of page ") + std::to_wstring(page + 1), text, true)) return;
+        if (!shellEditGameText(*this, text_.frame(), tr(L"Text of page ") + std::to_wstring(page() + 1), text, true)) return;
         change(
             [&](stardraft::cmbw::EstablishingShot& s) {
                 std::vector<std::string> lines;
@@ -331,13 +342,13 @@ private:
                 lines.push_back(line);
                 cur(s).lines = lines;
             },
-            tr(L"Changed the text of page ") + std::to_wstring(page + 1));
+            tr(L"Changed the text of page ") + std::to_wstring(page() + 1));
     }
     void setPlace(int i) {
         const auto& places = stardraft::cmbw::establishingShotPlaces();
         if (i < 0 || i >= int(places.size())) return;
         change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).place = places[size_t(i)].first; },
-               tr(L"The text of page ") + std::to_wstring(page + 1) + tr(L" is at ") + tr(widen(places[size_t(i)].second).c_str()));
+               tr(L"The text of page ") + std::to_wstring(page() + 1) + tr(L" is at ") + tr(widen(places[size_t(i)].second).c_str()));
     }
     // A time in seconds (0 to 600, to a thousandth) in the number form; -1: Cancel.
     static int promptSeconds(const std::wstring& title, int ms) {
@@ -350,9 +361,9 @@ private:
         if (!ed) return;
         auto shot = shotOf(*ed);
         if (shot.pages.empty()) return;
-        const int ms = promptSeconds(tr(L"How long page ") + std::to_wstring(page + 1) + tr(L" shows (seconds)"), cur(shot).displayMs);
+        const int ms = promptSeconds(tr(L"How long page ") + std::to_wstring(page() + 1) + tr(L" shows (seconds)"), cur(shot).displayMs);
         if (ms < 0) return;
-        change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).displayMs = ms; }, tr(L"Changed how long page ") + std::to_wstring(page + 1) + tr(L" shows"));
+        change([&](stardraft::cmbw::EstablishingShot& s) { cur(s).displayMs = ms; }, tr(L"Changed how long page ") + std::to_wstring(page() + 1) + tr(L" shows"));
     }
     void editFade() {
         const Editor* ed = appState().ed.get();
@@ -370,7 +381,7 @@ private:
             for (const std::string& f : {p.background, p.font})
                 if (!f.empty() && ed->archiveFile(f) && std::find(names.begin(), names.end(), mapName(*ed, f)) == names.end()) names.push_back(mapName(*ed, f));
         ed->removeArchiveFiles(names);
-        page = 0;
+        page() = 0;
         setMessage(tr(L"Deleted the establishing shot"));
         invalidate();
     }

@@ -512,6 +512,13 @@ CASES += [
     # page's race list has Askosi (the mod's race 69) last, after the game's races 0-7; player 1's race set to it is the map's.
     ("cmbw-players-askosi", ["--cmbw", "--size", "1400x1100", "--workspace", "props", "--click", "240,174", "--click", "420,287"] + ["--key", "Up"] * 9 +
                             ["--key", "Down"] * 8 + ["--key", "Enter", "--check", "players", "{cmbwmap}"], "cmbw"),
+    # MOD-100, MOD-101: the establishing shot's page list (a page is added, then page 1 and page 2 are picked with the
+    # mouse), and a change of page 2 (its text's place) that leaves page 2 shown.
+    ("cmbw-est-pages", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "212,293", "--click", "402,293",
+                        "--click", "212,293", "--click", "212,322", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-page-kept", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "212,293", "--click", "402,293",
+                            "--click", "212,293", "--click", "212,322", "--click", "212,293", "--click", "212,346",
+                            "--click", "740,455", "--click", "740,500", "--check", "est", "{cmbwmap}"], "cmbw"),
     # Solid on a new Cosmonarchy map (Badlands): Asphalt (Grass), a mod terrain, puts its fill pieces.
     ("cmbw-solid-brush", ["--cmbw", "--solid", "--key", "Q", "--type", "asphalt (grass)", "--key", "Enter", "--key", "B",
                           "--click", "560,690", "--move", "560,690"], "cmbw"),
@@ -5164,6 +5171,22 @@ def check_players_askosi(output):
     return None
 
 
+def check_est_pages(output):
+    """A click on the establishing shot's page list and on its first page shows page 1 of 2."""
+    m = re.search(r"^est: (.*)$", output, re.M)
+    return None if m and m.group(1).startswith("page=1/2 ") else f"the page: {m.group(1) if m else 'no est line'}"
+
+
+def check_est_page_kept(output):
+    """Page 2, picked with the mouse, stays shown after its text goes to another place (Top: 1)."""
+    m = re.search(r"^est: page=(\S+) place=(\d+)$", output, re.M)
+    if not m:
+        return "no est line"
+    if m.group(1) != "2/2":
+        return f"the page after the change is {m.group(1)}, not 2/2"
+    return None if m.group(2) == "1" else f"the text's place is {m.group(2)}"
+
+
 def check_players_classic(output):
     """A classic map's race list is the game's."""
     m = re.search(r"^players: races=[\d,]+ list=(.*)$", output, re.M)
@@ -5503,6 +5526,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-stack-list": check_stack_list, "map-stack-cycle": check_stack_cycle, "map-stack-menu": check_stack_menu,
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
+          "cmbw-est-pages": check_est_pages, "cmbw-est-page-kept": check_est_page_kept,
           "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-quickadd": check_crig_quickadd,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit, "map-doodad-place": check_doodad_place,

@@ -1060,6 +1060,7 @@ void sdlReloadIfStale() {
     // (not while a pop-out or dialog of the page waits: its loop runs this timer, and a reload frees the views that
     // wait for it; the next tick after it closes reloads)
     if (gHost && gHost->modalOpen()) return;
+    if (stardraft::kit::Dropdown::anyListOpen()) return;  // (nor while a field's list is open: the reload would close it)
     if (sdlStringsShown()) return;  // (the Strings tab reads the map itself; the other tabs read it again when they show)
     SdlCopy& c = *all->kinds[gSdlPage.kind];
     if (gSdlPage.kind == kSdlProps && gSdlPage.props && gState.ed->filesRead()) {  // (the notes follow the map also while the page keeps a change of the size)
