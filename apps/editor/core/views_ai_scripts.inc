@@ -749,12 +749,11 @@ private:
         const size_t t = picked[0] == 't' ? size_t(std::atoi(picked.c_str() + 1)) : gAi.templates.size();
         aiEdit(L"New script", [&](ai::Project& p) {
             ai::Doc d;
-            d.id = freeId(), d.name = "New script", d.flags = 4;  // (Brood War: always on for a new script)
+            d.id = freeId(), d.name = "New script", d.flags = 1 | 4;  // (Needs a location and Brood War: always on for a new script)
             if (t < gAi.templates.size()) {
                 const ai::Template& tp = gAi.templates[t];
                 d.name = tp.title;
-                if (ai::usesLocation(tp.nodes)) d.flags |= 1;
-                else d.body.push_back(ai::makeNode(ai::Node::Kind::StartTown));
+                if (!ai::usesLocation(tp.nodes)) d.body.push_back(ai::makeNode(ai::Node::Kind::StartTown));  // (a group at the location: no town)
                 d.body.insert(d.body.end(), tp.nodes.begin(), tp.nodes.end());
             } else d.body.push_back(ai::makeNode(ai::Node::Kind::StartTown));
             p.scripts.push_back(std::move(d));

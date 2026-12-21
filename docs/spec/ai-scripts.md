@@ -176,8 +176,8 @@ the workspace is only for a project.
 
 - AIS-57: A script with Start town (or start_town) needs a location (`usesLocation`, turned-off blocks left out): Build
   sets its Needs a location flag, and the workspace shows "Run with Run AI script at location" under its name. The flags
-  are not options in the workspace: Needs a location comes from the blocks (a game script's copy keeps its own), and a new
-  script has Brood War. Run AI script gives the AI's town no place, so its center is the map's top-left corner and the
+  are not options in the workspace: a new script has Needs a location and Brood War, a script's
+  blocks can add Needs a location, and a game script's copy keeps its own flags. Run AI script gives the AI's town no place, so its center is the map's top-left corner and the
   computer builds there; Run AI script at location centers the town on the location. Checked in the game test tool.
 - AIS-58: The melee openings follow random_jump and the other tests as not taken, and race_jump and goto to their first place
   (the opening against Terran): Zerg and Protoss have their whole opening, not only the steps before the first jump.
