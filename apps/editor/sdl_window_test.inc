@@ -615,9 +615,24 @@ void sdlWinTestPump() {
         winTestNext();
         return;
     }
-    default:
+    default: {
+        // The program quits while a dialog waits (GitHub 373: the window's close with a question open): the dialog's
+        // loop ends, and its window closes with it. No frame then paints the dialog's view after its caller let it go.
+        static bool asked = false;  // (the dialog's loop runs this pump again: one dialog)
+        if (asked) return;
+        asked = true;
+        struct QuitDialog final : draw::View {
+            void paint(draw::Canvas& c) override { c.fill({0, 0, width(), height()}, kit::theme().bg); }
+        } dialog;
+        gHost->timer(300, [] {
+            if (gHost) gHost->quit();
+        });
+        gHost->runModal(*gRoot, dialog, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(240), scale(120)), L"Quit"});
+        const bool closed = !gHost->sdlWindow(dialog);
+        winTestLine(closed, std::string("quit while a dialog waits: the dialog's window ") + (closed ? "closed" : "is still open"));
         std::printf("wintest: %d checks, %d wrong\n", gWinTestChecks, gWinTestWrong);
         gHost->quit();
         return;
+    }
     }
 }

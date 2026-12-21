@@ -1012,11 +1012,15 @@ void SdlHost::runModal(draw::View& from, draw::View& content, const draw::Window
                 break;
             }
         }
+        if (findWin(id)) closeTree(id);  // (the program quit: as below)
         modal_ = outer;
         return;
     }
     if (s.kind == WindowKind::Dialog) SDL_SetWindowModal(w->sdl, true);  // (SDL: a pop-out cannot be modal; the host keeps the input)
     while (!quit_ && findWin(id)) pump(true);
+    // The program quit while the window waits (the main window's close, the system's quit): it closes now. Its view is
+    // the caller's and goes when the call returns; a window that stayed would paint it in the next frame (GitHub 373).
+    if (findWin(id)) closeTree(id);
     modal_ = outer;
 }
 
