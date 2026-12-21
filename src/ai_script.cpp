@@ -25,6 +25,7 @@ size_t paramSize(Param p) {
     switch (p) {
     case Param::Byte:
     case Param::Compare:
+    case Param::Then:
     case Param::Player:
     case Param::Priority:
     case Param::Percent: return 1;
@@ -35,7 +36,7 @@ size_t paramSize(Param p) {
 }
 uint32_t paramMax(Param p) {
     switch (paramSize(p)) {
-    case 1: return p == Param::Compare ? 1 : 0xFF;
+    case 1: return p == Param::Compare ? 1 : p == Param::Then ? 2 : 0xFF;
     case 2: return 0xFFFF;
     default: return 0xFFFFFFFF;
     }

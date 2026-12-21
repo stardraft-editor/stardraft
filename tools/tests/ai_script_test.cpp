@@ -247,6 +247,29 @@ int main(int argc, char** argv) {
         check(ai::compile(b, bs, bp), "a Build order compiles" + (bp.empty() ? std::string() : ": " + bp.front()));
         const std::string bt = ai::toText({bs});
         check(bt.find("build 2 111 90\n  wait_buildstart 2 111\n  train 1 0") != std::string::npos, "a Build step is build and wait_buildstart");
+        // (its other choices: wait until done is wait_build, continue is build only; each opens as the same block)
+        for (uint32_t then : {1u, 2u}) {
+            order.lists[0][0].args = {2, 111, 90, then};
+            b.body = {ai::makeNode(N::Kind::StartTown), order};
+            ai::Script ts;
+            std::vector<std::string> tp;
+            check(ai::compile(b, ts, tp), "a Build step with a choice compiles");
+            const std::string tt = ai::toText({ts});
+            check(tt.find(then == 1 ? "build 2 111 90\n  wait_build 2 111\n  train" : "build 2 111 90\n  train") != std::string::npos,
+                  then == 1 ? "wait until done is wait_build" : "continue is build only");
+            if (then == 1) {
+                const ai::Doc back = ai::fromScript(ts);
+                bool found = false;
+                std::function<void(const std::vector<N>&)> walk = [&](const std::vector<N>& l) {
+                    for (const N& n : l) {
+                        if (n.kind == N::Kind::BuildStep && n.args.size() == 4 && n.args[3] == 1) found = true;
+                        for (const auto& sub : n.lists) walk(sub);
+                    }
+                };
+                walk(back.body);
+                check(found, "build and wait_build open as a Build step that waits until done");
+            }
+        }
     }
     // (the game scripts the file keeps)
     {

@@ -38,6 +38,7 @@ enum class Param : uint8_t {
     Percent,   // u8: chance out of 256 (random_jump)
     Frames,    // u16: game frames (24 are about 1 second at Fastest speed)
     Text,      // zero-terminated bytes
+    Then,      // (a Build step's choice, not in a file) 0 wait until started, 1 wait until done, 2 continue
 };
 
 struct ParamInfo {

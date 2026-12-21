@@ -224,6 +224,7 @@ inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v) {
     }
     case ai::Param::Frames: return aiSecondsText(v);
     case ai::Param::Compare: return v ? L"more than" : L"less than";
+    case ai::Param::Then: return v == 1 ? L"wait until done" : v == 2 ? L"continue" : L"wait until started";
     case ai::Param::Player: return L"Player " + std::to_wstring(v + 1);
     default: return std::to_wstring(v);
     }
@@ -486,6 +487,10 @@ private:
         case ai::Param::Tech:
             if (pick(L"Search technologies", datItems("techdata", 44), std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
             return;
+        case ai::Param::Then:
+            if (pick(L"Then", {{L"wait until started", L"", "0"}, {L"wait until done", L"", "1"}, {L"continue", L"", "2"}}, std::to_string(now), chip, picked))
+                set(uint32_t(std::atoi(picked.c_str())));
+            return;
         case ai::Param::Compare:
             if (pick(L"Compare", {{L"less than", L"", "0"}, {L"more than", L"", "1"}}, std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
             return;
@@ -707,7 +712,7 @@ private:
             std::vector<ai::Node> steps;
             for (uint32_t u : add) {
                 ai::Node n = ai::makeNode(ai::Node::Kind::BuildStep);
-                n.args = {1, u, 80};
+                n.args = {1, u, 80, 0};
                 steps.push_back(n);
             }
             l.insert(l.begin() + std::min(i, int(l.size())), steps.begin(), steps.end());

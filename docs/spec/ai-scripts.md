@@ -85,8 +85,10 @@ the workspace is only for a project.
   (for example a `wait`), and `attack_do`.
 - AIS-32: Start town builds as `wait 1`, `start_town`, `defaultbuild_off`, `default_min 0`, `wait 1`.
 - AIS-33: A script ends with `stop` when its last command does not end the flow.
-- AIS-33a: Build step (count, unit, priority) builds as `build count unit priority`, then `wait_buildstart count unit`. The count
-  is the total that the town has, not more of them. A new Build step is 1 Supply Depot, priority 80.
+- AIS-33a: Build step (count, unit, priority, then) reads "Build <unit> up to <count> in this town, priority <priority>, then
+  <then>" and builds as `build count unit priority`, then by its Then choice: wait until started (`wait_buildstart count
+  unit`, the default), wait until done (`wait_build count unit`) or continue (nothing more). The count is the total that the
+  town has, the ones it has included, not more of them. A new Build step is 1 Supply Depot, priority 80, wait until started.
 - AIS-33b: Build order builds as its Steps list, as it is. It only groups the blocks of a build order.
 - AIS-34: A jump command names its target by the name of a Label. A Label name that is empty, that starts with `@`, or that
   another Label has is a problem. A jump to a name that no Label has is a problem and names the jump command and the name.
@@ -99,8 +101,8 @@ the workspace is only for a project.
   names the loop's label ("the loop at "again" has no Wait"). This finds a Label and a Go to with nothing that waits between
   them. No game script has such a loop.
 - AIS-36: A game script as blocks (`fromScript`) puts a Label at each block after the first, and at the first block when a jump
-  goes to it. Then it shows the usual shapes as blocks: the 5 commands of Start town; `build` then `wait_buildstart` of the
-  same count and unit as a Build step; `attack_clear`, commands, `attack_prepare`, commands, `attack_do` as an Attack (the
+  goes to it. Then it shows the usual shapes as blocks: the 5 commands of Start town; `build` then `wait_buildstart` or `wait_build` of
+  the same count and unit as a Build step (wait until started or done); `attack_clear`, commands, `attack_prepare`, commands, `attack_do` as an Attack (the
   commands: no jumps, nothing that ends the flow); and a run of 3 or more Build steps with the build, research and defense
   commands between them as a Build order. Every game script, as blocks, builds to the same bytes as the decoded script.
 - AIS-37: `aiscripts.json` has `version` (1), `keep` and `scripts`. Each node is saved with its kind key, the command's

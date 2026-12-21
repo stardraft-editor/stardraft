@@ -35,11 +35,12 @@ const std::vector<KindInfo>& kinds() {
         {K::StartTown, "starttown", "Start town", "Start town", {},
          "The usual start of a town script: wait 1, start_town, defaultbuild_off, default_min 0, wait 1. Run the script with Run AI script at location, over the computer's base (Needs a location: Yes)."},
         {K::Label, "label", "Label", "Label {name}", {}, "A name for the place. The jump commands (Go to, Run and come back, ...) go to it."},
-        {K::BuildStep, "step", "Build step", "Build {count} {unit}, priority {priority}. Once started, continue script", {},
-         "Build until the town has this count in all (not this many more), then continue when the last one has started, not when it is done (build and "
-         "wait_buildstart). The usual step of a build order."},
+        {K::BuildStep, "step", "Build step", "Build {unit} up to {count} in this town, priority {priority}, then {then}", {},
+         "Build until the town has this count in all, the ones it has included (not this many more). Then the script waits "
+         "until all of them have started (build and wait_buildstart: the usual step of a build order), until all are done "
+         "(wait_build), or continues (build only)."},
         {K::BuildOrder, "buildorder", "Build order", "Build order", {"Steps"},
-         "Its blocks in order: each Build step waits until its unit starts, so the next step comes after it."},
+         "Its blocks in order: a Build step that waits holds the next step until its units have started or are done."},
     };
     return k;
 }
@@ -120,7 +121,7 @@ Node makeNode(K kind) {
         n.lists[1].push_back(w);
     }
     if (kind == K::Label) n.text = "label";
-    if (kind == K::BuildStep) n.args = {1, 109, 80};  // (1 Supply Depot)
+    if (kind == K::BuildStep) n.args = {1, 109, 80, 0};  // (1 Supply Depot, then wait until started)
     return n;
 }
 std::vector<ParamInfo> nodeParams(const Node& n) {
@@ -130,7 +131,7 @@ std::vector<ParamInfo> nodeParams(const Node& n) {
         return {};
     case K::If: return conditionParams(n.op);
     case K::Every: return {{Param::Frames, "time"}};
-    case K::BuildStep: return {{Param::Byte, "count"}, {Param::Unit, "unit"}, {Param::Priority, "priority"}};
+    case K::BuildStep: return {{Param::Byte, "count"}, {Param::Unit, "unit"}, {Param::Priority, "priority"}, {Param::Then, "then"}};
     default: return {};
     }
 }
@@ -244,8 +245,10 @@ struct Emit {
             break;
         case K::BuildStep: {
             const uint32_t count = n.args.size() > 0 ? n.args[0] : 1, unit = n.args.size() > 1 ? n.args[1] : 0, pri = n.args.size() > 2 ? n.args[2] : 80;
+            const uint32_t then = n.args.size() > 3 ? n.args[3] : 0;
             cmd(0x06, {count, unit, pri});
-            cmd(0x0A, {count, unit});
+            if (then == 0) cmd(0x0A, {count, unit});      // (wait_buildstart)
+            else if (then == 1) cmd(0x09, {count, unit});  // (wait_build)
             break;
         }
         case K::BuildOrder:
@@ -406,10 +409,11 @@ std::vector<Node> liftShapes(std::vector<Node> in) {
             i += 4;
             continue;
         }
-        if (i + 1 < in.size() && isCmd(in[i], 0x06) && isCmd(in[i + 1], 0x0A) && in[i].args.size() == 3 && in[i + 1].args.size() == 2 &&
-            in[i].args[0] == in[i + 1].args[0] && in[i].args[1] == in[i + 1].args[1]) {
+        if (i + 1 < in.size() && isCmd(in[i], 0x06) && (isCmd(in[i + 1], 0x0A) || isCmd(in[i + 1], 0x09)) && in[i].args.size() == 3 &&
+            in[i + 1].args.size() == 2 && in[i].args[0] == in[i + 1].args[0] && in[i].args[1] == in[i + 1].args[1]) {
             Node st = makeNode(K::BuildStep);
             st.args = in[i].args;
+            st.args.push_back(isCmd(in[i + 1], 0x0A) ? 0 : 1);
             a.push_back(std::move(st));
             ++i;
             continue;
@@ -535,7 +539,7 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
         std::vector<Node> nodes;
         for (uint32_t b : buildings) {
             Node n = makeNode(K::BuildStep);
-            n.args = {1, b, 80};  // (a second one of a building: 2)
+            n.args = {1, b, 80, 0};  // (a second one of a building: 2)
             for (const Node& m : nodes)
                 if (m.args.size() > 1 && m.args[1] == b) ++n.args[0];
             nodes.push_back(n);
@@ -718,7 +722,7 @@ bool nodeFrom(const Json& j, Node& n, std::string& err) {
     const size_t want = n.kind == K::Command ? (command(n.op) ? command(n.op)->params.size() : 0)
                         : n.kind == K::If    ? conditionParams(n.op).size()
                         : n.kind == K::Every ? 1
-                        : n.kind == K::BuildStep ? 3
+                        : n.kind == K::BuildStep ? 4
                                              : 0;
     n.args.resize(want, 0);
     if (n.kind == K::Command) {
