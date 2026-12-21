@@ -5682,7 +5682,7 @@ HELP_PAGES = ["index", "getting-started", "map-view", "files", "program-options"
               "values-and-units", "units-dat", "weapons-dat", "upgrades-dat", "techdata-dat", "flingy-dat", "sprites-dat",
               "images-dat", "sfxdata-dat", "portdata-dat", "orders-dat", "requirements-and-button-sets", "iscript-bin", "map-data",
               "classic-triggers", "dynamic-triggers", "eud-triggers", "trigger-checks", "trigger-behavior", "briefing", "assets",
-              "map-settings", "eud-projects", "ai-scripts", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage",
+              "map-settings", "eud-projects", "ai-scripts", "ai-script-blocks", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage",
               "credits"]  # (website/help/index.html's order)
 # The index's groups: each group's heading, as a row of its own (no topic) before its first page. (A group of one page
 # with the group's name has no heading row: Briefing, Assets.)

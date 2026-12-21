@@ -4676,3 +4676,10 @@ No issues found	문제 없음
 Run with run_aiscript in a Comment	주석의 run_aiscript로 실행
 In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location	트리거 주석에: run_aiscript, 이 ID, 플레이어(플레이어 1은 0), 로케이션
 Select a block to see what it does. Save puts the scripts into the map.	블록을 선택하면 하는 일을 볼 수 있습니다. 저장하면 스크립트가 맵에 들어갑니다.
+Then	그다음
+wait until started	시작될 때까지 대기
+wait until done	완료될 때까지 대기
+continue	계속
+Waits: 	대기: 
+Watch out: 	주의: 
+Open this block's help	이 블록의 도움말 열기

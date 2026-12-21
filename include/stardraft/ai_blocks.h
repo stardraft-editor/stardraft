@@ -54,6 +54,17 @@ const KindInfo& kindInfo(Node::Kind k);
 
 // The commands that can be an If's condition (a jump with its block last), and the condition's sentence ("the AI has
 // {unit}").
+// The help of a block (tools/ai_help/ai_block_docs.json, made into src/data/ai_block_docs.inc by tools/ai_help_pages.py):
+// what it does, its values ("name: text" lines), whether the script waits there, and what to watch out for. key: a
+// command's name ("build") or a block's kind key ("step"). nullptr: none.
+struct BlockDoc {
+    const char* key;
+    const char* does;
+    const char* values;
+    const char* waits;
+    const char* watch;
+};
+const BlockDoc* blockDoc(std::string_view key);
 const std::vector<uint8_t>& conditions();
 const char* conditionSentence(uint8_t op);
 // The values of an If's condition: the command's parameters but its block.

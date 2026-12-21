@@ -35,8 +35,9 @@ const std::vector<KindInfo>& kinds() {
         {K::StartTown, "starttown", "Start town", "Start town", {},
          "The usual start of a town script: wait 1, start_town, defaultbuild_off, default_min 0, wait 1. Run the script with Run AI script at location, over the computer's base (Needs a location: Yes)."},
         {K::Label, "label", "Label", "Label {name}", {}, "A name for the place. The jump commands (Go to, Run and come back, ...) go to it."},
-        {K::BuildStep, "step", "Build step", "Build {unit} up to {count} in this town, priority {priority}, then {then}", {},
-         "Build until the town has this count in all, the ones it has included (not this many more). Then the script waits "
+        {K::BuildStep, "step", "Build step", "Build {count} {unit} in this town, priority {priority}, then {then}", {},
+         "Add a request to the town: have this count in all, the ones it has included (not this many more). The request stays: the "
+         "town builds a unit again when one dies. Then the script waits "
          "until all of them have started (build and wait_buildstart: the usual step of a build order), until all are done "
          "(wait_build), or continues (build only)."},
         {K::BuildOrder, "buildorder", "Build order", "Build order", {"Steps"},
@@ -48,6 +49,15 @@ const KindInfo& kindInfo(K k) {
     for (const KindInfo& i : kinds())
         if (i.kind == k) return i;
     return kinds().front();
+}
+
+const BlockDoc* blockDoc(std::string_view key) {
+    static const BlockDoc docs[] = {
+#include "data/ai_block_docs.inc"
+        {nullptr, nullptr, nullptr, nullptr, nullptr}};
+    for (const BlockDoc& d : docs)
+        if (d.key && key == d.key) return &d;
+    return nullptr;
 }
 
 const std::vector<uint8_t>& conditions() {
@@ -67,7 +77,7 @@ const char* conditionSentence(uint8_t op) {
     case 0x5E: return "the enemy has {minerals} minerals and {gas} gas";
     case 0x5F: return "the difficulty is {compare} {number}";
     case 0x6A: return "the AI has {unit}";
-    case 0x70: return "the AI does not have exactly {count} expansions";
+    case 0x70: return "the AI has exactly {count} expansions";
     }
     return "";
 }

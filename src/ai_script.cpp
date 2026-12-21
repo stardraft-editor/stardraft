@@ -77,12 +77,12 @@ std::vector<CommandInfo> makeCommands() {
     add(0x04, "start_areatown", T, "Start the area town", {}, "Start the town management for an area town.");
     add(0x05, "expand", T, "Expand {number}, with {block}", {{P::Byte, "number"}, {P::Block, "block"}}, "Run the block for expansion number N.");
     add(0x06, "build", B, "Build {count} {building}, priority {priority}", {{P::Byte, "count"}, {P::Building, "building"}, {P::Priority, "priority"}},
-        "Build until the town has that count.");
+        "Add a request to the town: have that count in all. The request stays, so the town builds a unit again when one dies. The script goes on at once.");
     add(0x07, "upgrade", B, "Upgrade {upgrade} to level {level}, priority {priority}", {{P::Byte, "level"}, {P::Upgrade, "upgrade"}, {P::Priority, "priority"}},
         "Research the upgrade up to the level.");
     add(0x08, "tech", B, "Research {tech}, priority {priority}", {{P::Tech, "tech"}, {P::Priority, "priority"}}, "Research the technology.");
-    add(0x09, "wait_build", B, "Wait for {count} {building}", {{P::Byte, "count"}, {P::Building, "building"}}, "Wait until the town has that count.");
-    add(0x0A, "wait_buildstart", B, "Wait for {count} {unit} started", {{P::Byte, "count"}, {P::Unit, "unit"}}, "Wait until that count has started.");
+    add(0x09, "wait_build", B, "Wait for {count} {building}", {{P::Byte, "count"}, {P::Building, "building"}}, "Wait until the town has that count, finished.");
+    add(0x0A, "wait_buildstart", B, "Wait for {count} {unit} started", {{P::Byte, "count"}, {P::Unit, "unit"}}, "Wait until the town has that count, started or finished.");
     add(0x0B, "attack_clear", A, "Clear the attack group", {}, "Clear the attack data.");
     add(0x0C, "attack_add", A, "Add {count} {unit} to the attack", {{P::Byte, "count"}, {P::Military, "unit"}}, "Add units to the attack group (at most 64 in one attack).");
     add(0x0D, "attack_prepare", A, "Prepare the attack", {}, "Train and gather the attack group, then attack. The script goes on at once. Not in the first 16 frames of the game.");
@@ -140,7 +140,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x3D, "place_guard", D, "Guard with {unit} at place {place}", {{P::Unit, "unit"}, {P::Byte, "place"}}, "Guard: 0 the town center, 1 the mineral line, 2 and up a geyser.");
     add(0x3E, "wait_force", B, "Train and wait for {count} {unit}", {{P::Byte, "count"}, {P::Military, "unit"}}, "Train until the AI has that count, and wait.");
     add(0x3F, "guard_resources", D, "Guard the resources with {unit}", {{P::Military, "unit"}}, "Guard the resource places.");
-    add(0x40, "call", F, "Run {block} and come back", {{P::Block, "block"}}, "Run the block until return, then go on here. Only one call at a time for each player: a second call replaces the first.");
+    add(0x40, "call", F, "Run {block} and come back", {{P::Block, "block"}}, "Run the block until return, then go on here. The game has one return place for all threads and players: another call replaces it.");
     add(0x41, "return", F, "Return", {}, "Go back to after the call.", true);
     add(0x42, "eval_harass", A, "Attack; if stronger, go to {block}", {{P::Block, "block"}}, "Start an attack. Go to the block when it is stronger.");
     add(0x43, "creep", D, "Tower placement {number}", {{P::Byte, "number"}}, "The placement of towers (the game uses 3 or 4).");
@@ -152,7 +152,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x49, "rush", F, "If rush {kind} is seen, go to {block}", {{P::Byte, "kind"}, {P::Block, "block"}}, "Go to the block when that rush combination is seen.");
     add(0x4A, "scout_with", O, "Scout with {unit}", {{P::Military, "unit"}}, "Not used by the game.");
     add(0x4B, "define_max", B, "At most {count} {unit}", {{P::Byte, "count"}, {P::Unit, "unit"}}, "The largest count of the unit that the AI makes.");
-    add(0x4C, "train", B, "Train {count} {unit}", {{P::Byte, "count"}, {P::Military, "unit"}}, "Train until the AI has that count, and wait for them. The building that trains them, and what it needs, must be there or built before it.");
+    add(0x4C, "train", B, "Train {count} {unit}", {{P::Byte, "count"}, {P::Military, "unit"}}, "Train until the AI has that count, and wait until they exist (finished or not). The building that trains them, and what it needs, must be there or built before it.");
     add(0x4D, "target_expansion", A, "Attack an expansion", {}, "Attack an expansion.");
     add(0x4E, "wait_train", B, "Wait for {count} {unit}", {{P::Byte, "count"}, {P::Unit, "unit"}}, "Wait until the AI has that count.");
     add(0x4F, "set_attacks", A, "Expansion attacks {number}", {{P::Byte, "number"}}, "The number of target_expansion attacks.");
@@ -177,7 +177,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x5F, "if_dif", F, "If the difficulty is {compare} {number}, go to {block}", {{P::Compare, "compare"}, {P::Byte, "number"}, {P::Block, "block"}},
         "Go to the block by the AI difficulty.");
     add(0x60, "easy_attack", A, "On easy, add {count} {unit} to the attack", {{P::Byte, "count"}, {P::Military, "unit"}}, "attack_add at difficulty 0 only.");
-    add(0x61, "kill_thread", F, "End this thread", {}, "End this thread.", true);
+    add(0x61, "kill_thread", F, "End the threads that let it", {}, "Stop every thread (all players) that ran Let other threads end this one. This thread goes on.");
     add(0x62, "killable", F, "Let other threads end this one", {}, "Other threads can end this thread.");
     add(0x63, "wait_finishattack", A, "Wait for the attack to end", {}, "Wait until the attack ends.");
     add(0x64, "quick_attack", A, "Quick attack", {}, "The attack starts within 5 seconds.");
@@ -193,7 +193,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x6E, "help_iftrouble", D, "Ask allies for help", {}, "Ask the allies for help when attacked.");
     add(0x6F, "allies_watch", T, "Expand at resource area {area} with {block}", {{P::Byte, "area"}, {P::Block, "block"}},
         "Expand at that resource area (below 9: a start location).");
-    add(0x70, "try_townpoint", T, "If not exactly {count} expansions, go to {block}", {{P::Byte, "count"}, {P::Block, "block"}}, "Go to the block when the AI does not have exactly that number of expansions.");
+    add(0x70, "try_townpoint", T, "If exactly {count} expansions, go to {block}", {{P::Byte, "count"}, {P::Block, "block"}}, "Go to the block when the AI has exactly that number of expansions.");
     return c;
 }
 

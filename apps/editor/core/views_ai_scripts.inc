@@ -230,6 +230,8 @@ inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v) {
     }
 }
 
+// Opens the help at a topic ("ai-script-blocks#build": sdl_help.inc's sdlShowHelp); nullptr: no help in this program.
+inline void (*gAiShowHelp)(const std::string& topic) = nullptr;
 // A snapshot's hook (the SDL program's sdl_popshot.inc): the list goes into the picture in place of running it. True
 // when it went.
 inline bool (*gAiPickShot)(std::unique_ptr<ListPickView>, draw::Point) = nullptr;
@@ -1010,7 +1012,7 @@ private:
 
     void paintScript(draw::Canvas& c) {
         const int x0 = sideW() + scale(24), w = width() - x0 - scale(24);
-        const int infoH = scale(96);
+        const int infoH = scale(170);
         viewH_ = height() - infoH;
         ai::Doc* d = doc();
         if (!d) {
@@ -1290,24 +1292,40 @@ private:
             return;
         }
         std::wstring title, help;
+        std::string key, anchor;  // (its help: ai::blockDoc's key, and its place on the help page)
         if (n->kind == ai::Node::Kind::Command) {
             const ai::CommandInfo* ci = ai::command(n->op);
             title = ci ? widen(ci->name) : L"?";
             help = ci ? widen(ci->help) : L"";
+            if (ci) key = anchor = ci->name;
             if (ci && ci->location) help += tr(L" Needs Run AI script at location.");
         } else if (n->kind == ai::Node::Kind::If) {
             const ai::CommandInfo* ci = ai::command(n->op);
             title = L"If (" + (ci ? widen(ci->name) : L"?") + L")";
             help = widen(ai::kindInfo(n->kind).help);
+            key = "if", anchor = ci ? ci->name : "block-if";
         } else {
             title = widen(ai::kindInfo(n->kind).title);
             help = widen(ai::kindInfo(n->kind).help);
+            key = ai::kindInfo(n->kind).key, anchor = "block-" + key;
         }
+        if (const ai::BlockDoc* bd = ai::blockDoc(key)) {
+            if (*bd->does) help = widen(bd->does);
+            if (*bd->waits) help += std::wstring(L"\n") + tr(L"Waits: ") + widen(bd->waits);
+            if (*bd->watch) help += std::wstring(L"\n") + tr(L"Watch out: ") + widen(bd->watch);
+        }
+        for (char& ch : anchor) ch = ch == '_' ? '-' : ch;
         draw::FontDesc fd;
         fd.bold = true;
         const draw::Font of = c.setFont(c.font(fd));
+        const int tw = c.measure(title);
         c.text({x, r.top + scale(10), r.right - scale(12), r.top + scale(32)}, title, kText, draw::kLeft | draw::kMiddle);
         c.setFont(of);
-        c.text({x, r.top + scale(36), r.right - scale(24), r.bottom - scale(8)}, help, kDim, draw::kLeft);
+        if (gAiShowHelp) {  // (the block's section of the help page)
+            const draw::Rect hr{x + tw + scale(12), r.top + scale(10), x + tw + scale(12) + c.measure(tr(L"Help")) + scale(8), r.top + scale(32)};
+            c.text(hr, tr(L"Help"), hot(hr) ? kText : kTrigBlue, draw::kLeft | draw::kMiddle);
+            hit(hr, [anchor] { gAiShowHelp("ai-script-blocks#" + anchor); }, tr(L"Open this block's help"));
+        }
+        c.text({x, r.top + scale(36), r.right - scale(24), r.bottom - scale(8)}, help, kDim, draw::kLeft | draw::kWrap);
     }
 };

@@ -51,7 +51,7 @@ struct CommandInfo {
     const char* sentence = "";  // "Build {count} {building}, priority {priority}"
     std::vector<ParamInfo> params;
     const char* help = "";      // what it does
-    bool endsFlow = false;      // goto, stop, return, kill_thread, race_jump, debug: no next command
+    bool endsFlow = false;      // goto, stop, return, race_jump, debug: no next command
     bool location = false;      // uses the location of "Run AI Script At Location"
     const char* group = "";     // the palette's group ("Build", "Attack", "Jumps", ...)
 };

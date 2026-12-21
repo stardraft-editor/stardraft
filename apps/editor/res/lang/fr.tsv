@@ -4647,3 +4647,10 @@ No issues found	Aucun problème trouvé
 Run with run_aiscript in a Comment	Lancer avec run_aiscript dans un commentaire
 In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location	Dans un commentaire de déclencheur : run_aiscript, cet ID, le joueur (Joueur 1 vaut 0) et le lieu
 Select a block to see what it does. Save puts the scripts into the map.	Sélectionnez un bloc pour voir ce qu’il fait. Enregistrer met les scripts dans la carte.
+Then	Ensuite
+wait until started	attendre le début
+wait until done	attendre la fin
+continue	continuer
+Waits: 	Attend : 
+Watch out: 	Attention : 
+Open this block's help	Ouvrir l’aide de ce bloc

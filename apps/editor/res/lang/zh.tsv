@@ -4648,3 +4648,10 @@ No issues found	未发现问题
 Run with run_aiscript in a Comment	用注释中的 run_aiscript 运行
 In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location	在触发器注释中：run_aiscript、此 ID、玩家（玩家 1 为 0）和位置
 Select a block to see what it does. Save puts the scripts into the map.	选择一个块以查看其作用。保存会将脚本放入地图。
+Then	然后
+wait until started	等待开始
+wait until done	等待完成
+continue	继续
+Waits: 	等待：
+Watch out: 	注意：
+Open this block's help	打开此块的帮助

@@ -1884,6 +1884,7 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli project-data <project> [table | strings] [--entry n] [--index n]
                                                    the Data workspace: the tables, a table's fields or an entry's values
   stardraft-cli project-data-apply <project> <ops> set_field, reset_field, set_string, reset_string (all or none)
+  stardraft-cli ai-blocks                          the AI scripts workspace's blocks (for the help pages)
   stardraft-cli ai-templates                       the AI scripts workspace's ready-made blocks, as an aiscripts.json
                                                    (one script for each: id T000, ...; copy their blocks into a project's)
   stardraft-cli serve                       requests on stdin, one JSON line each: {"argv": [...], "ops": ...}
@@ -1954,6 +1955,51 @@ static Json cmdAiTemplates(const GameData& data) {
     return Obj().add("aiscripts", parseJson(p.text(), "the ready-made blocks")).add("from", from);
 }
 
+// The AI scripts workspace's blocks, for the help pages (tools/ai_help_pages.py): the game's commands (name, sentence,
+// values and their kinds, group, condition) and the blocks that hold blocks.
+static Json cmdAiBlocks() {
+    namespace ai = stardraft::aiscript;
+    auto kind = [](ai::Param p) -> const char* {
+        switch (p) {
+        case ai::Param::Byte: case ai::Param::Word: case ai::Param::Dword: return "number";
+        case ai::Param::Block: return "block";
+        case ai::Param::Unit: case ai::Param::Building: case ai::Param::Military: return "unit";
+        case ai::Param::Upgrade: return "upgrade";
+        case ai::Param::Tech: return "technology";
+        case ai::Param::Compare: return "comparison";
+        case ai::Param::Player: return "player";
+        case ai::Param::Priority: return "priority";
+        case ai::Param::Percent: return "chance";
+        case ai::Param::Frames: return "time";
+        case ai::Param::Text: return "text";
+        case ai::Param::Then: return "choice";
+        }
+        return "number";
+    };
+    const std::vector<uint8_t>& conds = ai::conditions();
+    Json cmds = jarr();
+    for (const ai::CommandInfo& c : ai::commands()) {
+        if (!*c.name) continue;
+        Json ps = jarr();
+        for (const ai::ParamInfo& p : c.params) ps.items.push_back(Obj().add("name", p.name).add("kind", kind(p.type)));
+        const bool cond = std::find(conds.begin(), conds.end(), c.op) != conds.end();
+        cmds.items.push_back(Obj().add("op", double(c.op)).add("name", c.name).add("sentence", c.sentence).add("group", c.group)
+                                 .add("help", c.help).add("values", ps).add("endsFlow", c.endsFlow).add("location", c.location)
+                                 .add("condition", cond ? std::string(ai::conditionSentence(c.op)) : std::string()));
+    }
+    Json kinds = jarr();
+    for (const ai::KindInfo& k : ai::kinds()) {
+        if (k.kind == ai::Node::Kind::Command) continue;
+        Json lists = jarr();
+        for (const char* l : k.lists) lists.items.push_back(jstr(l));
+        Json ps = jarr();
+        ai::Node n = ai::makeNode(k.kind);
+        for (const ai::ParamInfo& p : ai::nodeParams(n)) ps.items.push_back(Obj().add("name", p.name).add("kind", kind(p.type)));
+        kinds.items.push_back(Obj().add("key", k.key).add("title", k.title).add("sentence", k.sentence).add("help", k.help).add("lists", lists).add("values", ps));
+    }
+    return Obj().add("commands", cmds).add("blocks", kinds);
+}
+
 // One command with its arguments in s.args: the JSON object it writes (throws CliError on an error).
 static Json cmdFeedback(Session& s);
 
@@ -1963,6 +2009,7 @@ static Json execute(Session& s) {
     if (c == "ops") return Obj().add("ops", parseJson(kOps, "the operation list"));
     if (c == "trigger-types") return triggerTypesJson();
     if (c == "trigger-blocks") return triggerBlocksJson();
+    if (c == "ai-blocks") return cmdAiBlocks();
     if (c == "ai-templates") {
         if (!s.dataOpen) openGameData(s.data, s.args.get("install")), s.dataOpen = true;
         return cmdAiTemplates(s.data);

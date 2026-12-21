@@ -24,7 +24,7 @@ the workspace is only for a project.
   for Text; 2 bytes for all others.
 - AIS-4: The largest value of a parameter is 255 for 1-byte types, 1 for Compare, 65,535 for 2-byte types and 4,294,967,295
   for Dword.
-- AIS-5: A command that ends the flow (goto, stop, return, kill_thread, race_jump, debug) has no next command.
+- AIS-5: A command that ends the flow (goto, stop, return, race_jump, debug) has no next command. kill_thread stops the threads that ran killable, not its own: the script goes on after it.
 - AIS-6: A script's entry in the header table has 16 bytes: the id (4 characters), the offset of its code, a string number
   in `stat_txt.tbl` (1-based) and its flags. The first 4 bytes of the file are the offset of the header table. The table ends
   with an id of 0.
@@ -85,7 +85,7 @@ the workspace is only for a project.
   (for example a `wait`), and `attack_do`.
 - AIS-32: Start town builds as `wait 1`, `start_town`, `defaultbuild_off`, `default_min 0`, `wait 1`.
 - AIS-33: A script ends with `stop` when its last command does not end the flow.
-- AIS-33a: Build step (count, unit, priority, then) reads "Build <unit> up to <count> in this town, priority <priority>, then
+- AIS-33a: Build step (count, unit, priority, then) reads "Build <count> <unit> in this town, priority <priority>, then
   <then>" and builds as `build count unit priority`, then by its Then choice: wait until started (`wait_buildstart count
   unit`, the default), wait until done (`wait_build count unit`) or continue (nothing more). The count is the total that the
   town has, the ones it has included, not more of them. A new Build step is 1 Supply Depot, priority 80, wait until started.
@@ -213,6 +213,11 @@ the workspace is only for a project.
   shows its scripts as blocks. The script header says to run it with run_aiscript in a trigger Comment
   (`run_aiscript <ID> <player> <area>`, the player as the game numbers it: Player 1 is 0); the CRIG list has the command.
   No game-scripts setting (the game's scripts stay in the game's files). A StarCraft map still needs a project.
+- AIS-65: The panel under the blocks shows the selected block's doc (`ai::blockDoc`, from
+  tools/ai_help/ai_block_docs.json): what it does, a "Waits:" line and a "Watch out:" line, wrapped. Its Help link opens
+  the AI script blocks help page at the block: a command's section (its name with _ as -), `block-<key>` for a block,
+  and an If's condition command's section. tools/ai_help_pages.py makes the page and src/data/ai_block_docs.inc from
+  the same file; `--check` fails when either is old.
 - AIS-61: A new Attack block has a Wait of 500 frames in Before the attack, as the game's scripts have between attack_prepare and
   attack_do, so the units gather first (a game script's Attack keeps its own blocks).
 - AIS-I1: The base file's code is kept byte for byte. The game's scripts still work after a build with `keepGame`.
@@ -253,6 +258,8 @@ the workspace is only for a project.
 - `apps/editor/core/views_ai_scripts.inc`: the workspace's model and view.
 - `apps/editor/sdl_ai_scripts.inc`: the SDL host and the `--aiscripts` demo.
 - `website/help/ai-scripts.html`: the help page.
+- `tools/ai_help/ai_block_docs.json`, `tools/ai_help_pages.py`: the block docs; they make
+  `website/help/ai-script-blocks.html` and `src/data/ai_block_docs.inc`.
 
 ## Tests
 

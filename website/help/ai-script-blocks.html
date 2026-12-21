@@ -1,0 +1,854 @@
+<h1 id="ai-script-blocks">AI script blocks</h1>
+<p>This page tells what each block of the <a href="ai-scripts.html">AI Scripts workspace</a> does, what each value is for, and whether the script waits at the block. Select a block in the workspace to see the same text under the blocks.</p>
+<h2 id="how-to-read-this-page">How to read this page</h2>
+<ul>
+<li>The line in <em>italics</em> is the block as it reads in a script. <em>[name]</em> shows where each value goes.</li>
+<li><strong>Waits</strong> tells whether the script stops at the block. Most blocks only give the computer an order: the script goes on at once, and the town does the work later.</li>
+<li>A count is a total of the town (the units it has included), not a number of new units.</li>
+<li>Times show in seconds at Fastest speed. The game keeps them in frames: 24 frames are about 1 second.</li>
+</ul>
+<h2 id="blocks-that-hold-blocks">Blocks that hold blocks</h2>
+<p>These blocks hold other blocks, or stand for a usual group of the game's commands.</p>
+<h3 id="block-if">If</h3>
+<p><em>If <em>[condition]</em></em></p>
+<p>When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.</p>
+<ul>
+<li><strong>unit</strong> (unit)</li>
+</ul>
+<p><strong>Waits</strong>: No: the condition is checked once, when the script gets to the If.</p>
+<p><strong>Watch out</strong>: An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.</p>
+<h3 id="block-repeat">Repeat</h3>
+<p><em>Repeat</em></p>
+<p>Runs the blocks in Do again and again.</p>
+<p><strong>Waits</strong>: Only by the blocks in it. The blocks after the Repeat never run.</p>
+<p><strong>Watch out</strong>: Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.</p>
+<h3 id="block-every">Repeat every</h3>
+<p><em>Repeat every <em>[time]</em></em></p>
+<p>Runs the blocks in Do, waits for the time, and runs them again.</p>
+<ul>
+<li><strong>time</strong> (time): The time between two runs, in game frames. 24 frames are about 1 second at Fastest speed. The editor shows seconds.</li>
+</ul>
+<p><strong>Waits</strong>: Yes: for the time after each run. The blocks after it never run.</p>
+<p><strong>Watch out</strong>: To run other blocks at the same time, put this block in an In parallel block.</p>
+<h3 id="block-parallel">In parallel</h3>
+<p><em>In parallel</em></p>
+<p>Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.</p>
+<p><strong>Waits</strong>: No: the script goes on with the next block at once.</p>
+<p><strong>Watch out</strong>: The new thread ends after its last block. The game has room for about 100 threads.</p>
+<h3 id="block-race">By enemy race</h3>
+<p><em>By enemy race</em></p>
+<p>Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="block-attack">Attack</h3>
+<p><em>Attack with</em></p>
+<p>Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.</p>
+<p><strong>Waits</strong>: Yes: until the group is ready and attacks. A Wait in Before the attack waits too.</p>
+<p><strong>Watch out</strong>: An attack has at most 64 units. When the AI can never train the units, the script stops here for ever. Do not start it in the first 16 frames of the game.</p>
+<h3 id="block-starttown">Start town</h3>
+<p><em>Start town</em></p>
+<p>The usual start of a town script: it waits 1 frame, starts the town, stops the default build, sets the default defense force to 0 and waits 1 frame.</p>
+<p><strong>Waits</strong>: Yes: 2 frames in all.</p>
+<p><strong>Watch out</strong>: Run the script with Run AI script at location, with a location over the computer's base (Needs a location: Yes). The town's center is the location's center.</p>
+<h3 id="block-label">Label</h3>
+<p><em>Label <em>[name]</em></em></p>
+<p>Gives a name to this place in the script. The jump commands (Go to, Run and come back, ...) go to it.</p>
+<p><strong>Waits</strong>: No: it does nothing when the script gets to it.</p>
+<h3 id="block-step">Build step</h3>
+<p><em>Build <em>[count]</em> <em>[unit]</em> in this town, priority <em>[priority]</em>, then <em>[then]</em></em></p>
+<p>Adds a request to the town: build the unit until the town has that count. Then, by its last value, the script waits until they have started, waits until they are done, or continues.</p>
+<ul>
+<li><strong>count</strong> (number): The total that the town must have. Finished ones, ones under construction and queued ones count. It is not this many more.</li>
+<li><strong>unit</strong> (unit): The unit or building to build.</li>
+<li><strong>priority</strong> (priority): The priority of the request. A request with a higher number gets the money first.</li>
+<li><strong>then</strong> (choice): Wait until started: the script stops until the town has that count started. Wait until done: the script stops until the town has that count finished. Continue: the script goes on at once.</li>
+</ul>
+<p><strong>Waits</strong>: By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.</p>
+<p><strong>Watch out</strong>: Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever.</p>
+<h3 id="block-buildorder">Build order</h3>
+<p><em>Build order</em></p>
+<p>Runs its Build steps and other blocks in order.</p>
+<p><strong>Waits</strong>: Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.</p>
+<p><strong>Watch out</strong>: A Build step with Continue does not hold the next step: the town gets all of those requests at once.</p>
+<h2 id="conditions">Conditions of If</h2>
+<p>An If block checks one of these. Each is also a command of its own (a jump), in its group below.</p>
+<ul>
+<li><a href="#notowns-jump"><em>If the AI has no <em>[unit]</em></em></a></li>
+<li><a href="#random-jump"><em>If a chance of <em>[chance]</em>/256</em></a></li>
+<li><a href="#time-jump"><em>If <em>[minutes]</em> game minutes have passed</em></a></li>
+<li><a href="#region-size"><em>If the town has fewer than <em>[number]</em> × 32 regions</em></a></li>
+<li><a href="#groundmap-jump"><em>If the enemy can be reached by ground</em></a></li>
+<li><a href="#rush"><em>If rush <em>[kind]</em> is seen</em></a></li>
+<li><a href="#resources-jump"><em>If the AI has <em>[minerals]</em> minerals and <em>[gas]</em> gas</em></a></li>
+<li><a href="#enemyowns-jump"><em>If the enemy has <em>[unit]</em></em></a></li>
+<li><a href="#enemyresources-jump"><em>If the enemy has <em>[minerals]</em> minerals and <em>[gas]</em> gas</em></a></li>
+<li><a href="#if-dif"><em>If the difficulty is <em>[compare]</em> <em>[number]</em></em></a></li>
+<li><a href="#if-owned"><em>If the AI has <em>[unit]</em></em></a></li>
+<li><a href="#try-townpoint"><em>If the AI has exactly <em>[count]</em> expansions</em></a></li>
+</ul>
+<h2 id="group-flow">Flow</h2>
+<p>Waits, jumps and threads: the order in which the script runs its lines.</p>
+<h3 id="goto">goto</h3>
+<p><em>Go to <em>[block]</em></em></p>
+<p>The script goes on at the block. The lines after this one do not run.</p>
+<ul>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at the block at once.</p>
+<p><strong>Watch out</strong>: A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.</p>
+<h3 id="notowns-jump">notowns_jump</h3>
+<p><em>If it has no <em>[unit]</em>, go to <em>[block]</em></em></p>
+<p>When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.</p>
+<ul>
+<li><strong>unit</strong> (unit): The unit type to look for.</li>
+<li><strong>block</strong> (block): The label where the script goes on when the player has none.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="wait">wait</h3>
+<p><em>Wait <em>[time]</em></em></p>
+<p>The script stops on this line for the time, then goes on with the next line.</p>
+<ul>
+<li><strong>time</strong> (time): The time in game frames. 24 frames are about 1 second at Fastest speed. The editor shows seconds.</li>
+</ul>
+<p><strong>Waits</strong>: Yes: until the time is over.</p>
+<p><strong>Watch out</strong>: Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.</p>
+<h3 id="stop">stop</h3>
+<p><em>Stop</em></p>
+<p>Ends this thread of the script. Other threads go on.</p>
+<p><strong>Waits</strong>: No: the thread ends here.</p>
+<p><strong>Watch out</strong>: The lines after it do not run, unless a jump goes to them.</p>
+<h3 id="debug">debug</h3>
+<p><em>Show <em>[text]</em>, then go to <em>[block]</em></em></p>
+<p>Shows the text, then the script goes on at the block.</p>
+<ul>
+<li><strong>text</strong> (text): The text to show.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at the block at once.</p>
+<p><strong>Watch out</strong>: The lines after it do not run.</p>
+<h3 id="random-jump">random_jump</h3>
+<p><em>With chance <em>[chance]</em>/256, go to <em>[block]</em></em></p>
+<p>The script goes on at the block by chance. Else it goes on with the next line.</p>
+<ul>
+<li><strong>chance</strong> (chance): The chance in 256: 128 is about half of the time.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="time-jump">time_jump</h3>
+<p><em>After <em>[minutes]</em> minutes, go to <em>[block]</em></em></p>
+<p>When the game time is at least N minutes, the script goes on at the block. Else it goes on with the next line.</p>
+<ul>
+<li><strong>minutes</strong> (number): The game minutes from the start of the game. A game minute is 960 frames (the game's clock moves once every 16 frames), about 40 seconds at Fastest.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the time is checked once, when the script gets to this line.</p>
+<p><strong>Watch out</strong>: It does not wait for the time. To wait for it, put it in a loop with a Wait.</p>
+<h3 id="race-jump">race_jump</h3>
+<p><em>Enemy Terran: <em>[terran]</em>, Zerg: <em>[zerg]</em>, Protoss: <em>[protoss]</em></em></p>
+<p>The script goes on at one of the 3 blocks, by the race of the enemy.</p>
+<ul>
+<li><strong>terran</strong> (block): The label for a Terran enemy.</li>
+<li><strong>zerg</strong> (block): The label for a Zerg enemy.</li>
+<li><strong>protoss</strong> (block): The label for a Protoss enemy.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The lines after it do not run.</p>
+<h3 id="region-size">region_size</h3>
+<p><em>If the town has fewer than <em>[number]</em> × 32 regions, go to <em>[block]</em></em></p>
+<p>When the town has fewer ground regions than the number × 32, the script goes on at the block. Else it goes on with the next line.</p>
+<ul>
+<li><strong>number</strong> (number): The size to compare with, in units of 32 regions.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Use it in a town script.</p>
+<h3 id="groundmap-jump">groundmap_jump</h3>
+<p><em>If the enemy is reachable by ground, go to <em>[block]</em></em></p>
+<p>When the AI can get to the enemy by ground, the script goes on at the block. Else it goes on with the next line.</p>
+<ul>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="call">call</h3>
+<p><em>Run <em>[block]</em> and come back</em></p>
+<p>The script runs the block until Return, then goes on with the line after this one.</p>
+<ul>
+<li><strong>block</strong> (block): The label of the block to run.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at the block at once.</p>
+<p><strong>Watch out</strong>: The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread.</p>
+<h3 id="return">return</h3>
+<p><em>Return</em></p>
+<p>The script goes back to the return place of the last Run and come back, and clears it.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place.</p>
+<h3 id="multirun">multirun</h3>
+<p><em>Also run <em>[block]</em></em></p>
+<p>Starts a new thread of the script at the block. This thread goes on too.</p>
+<ul>
+<li><strong>block</strong> (block): The label where the new thread starts.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The game has room for about 100 threads. End the new thread with Stop or a loop that waits.</p>
+<h3 id="rush">rush</h3>
+<p><em>If rush <em>[kind]</em> is seen, go to <em>[block]</em></em></p>
+<p>When the AI sees that combination of enemy units and buildings, the script goes on at the block.</p>
+<ul>
+<li><strong>kind</strong> (number): The number of the rush combination to look for.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="resources-jump">resources_jump</h3>
+<p><em>If it has <em>[minerals]</em> minerals and <em>[gas]</em> gas, go to <em>[block]</em></em></p>
+<p>When the AI has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.</p>
+<ul>
+<li><strong>minerals</strong> (number): The minerals that the AI must have.</li>
+<li><strong>gas</strong> (number): The gas that the AI must have.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="enemyowns-jump">enemyowns_jump</h3>
+<p><em>If the enemy has <em>[unit]</em>, go to <em>[block]</em></em></p>
+<p>When an enemy has a unit of that type, the script goes on at the block. Else it goes on with the next line.</p>
+<ul>
+<li><strong>unit</strong> (unit): The unit type to look for.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="enemyresources-jump">enemyresources_jump</h3>
+<p><em>If the enemy has <em>[minerals]</em> minerals and <em>[gas]</em> gas, go to <em>[block]</em></em></p>
+<p>When the enemy has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.</p>
+<ul>
+<li><strong>minerals</strong> (number): The minerals that the enemy must have.</li>
+<li><strong>gas</strong> (number): The gas that the enemy must have.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="if-dif">if_dif</h3>
+<p><em>If the difficulty is <em>[compare]</em> <em>[number]</em>, go to <em>[block]</em></em></p>
+<p>Compares the AI difficulty with the number. When the comparison is true, the script goes on at the block.</p>
+<ul>
+<li><strong>compare</strong> (comparison): Less than or more than.</li>
+<li><strong>number</strong> (number): The difficulty to compare with.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town.</p>
+<h3 id="kill-thread">kill_thread</h3>
+<p><em>End the threads that let it</em></p>
+<p>Stops all threads that ran Let other threads end this one, for all players. Each one ends when its current wait is over.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: It does not end the thread that runs it. To end this thread, use Stop.</p>
+<h3 id="killable">killable</h3>
+<p><em>Let other threads end this one</em></p>
+<p>Lets End this thread stop this thread. End this thread in any thread of any player stops it.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The thread ends when its current wait is over.</p>
+<h3 id="if-owned">if_owned</h3>
+<p><em>If it has <em>[unit]</em>, go to <em>[block]</em></em></p>
+<p>When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.</p>
+<ul>
+<li><strong>unit</strong> (unit): The unit type to look for.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h2 id="group-town">Town</h2>
+<p>Start and run the town: the base that the script manages.</p>
+<h3 id="start-town">start_town</h3>
+<p><em>Start the town</em></p>
+<p>Starts the town: the AI gets workers, mines and builds what the town's requests ask for.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town.</p>
+<h3 id="start-areatown">start_areatown</h3>
+<p><em>Start the area town</em></p>
+<p>Starts the town of an area town (an expansion), like Start the town.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="expand">expand</h3>
+<p><em>Expand <em>[number]</em>, with <em>[block]</em></em></p>
+<p>When the player has that number of towns or fewer, it starts a new town at an expansion. The block runs as a new thread: the new town's script.</p>
+<ul>
+<li><strong>number</strong> (number): The largest number of towns that the player can have now for this expansion.</li>
+<li><strong>block</strong> (block): The label of the new town's script.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Nothing happens when no place is found. Nothing happens when the player has 5000 minerals and 3000 gas or more, except in a campaign AI.</p>
+<h3 id="capt-expand">capt_expand</h3>
+<p><em>Defend the regions around the base</em></p>
+<p>Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="transports-off">transports_off</h3>
+<p><em>Stop managing transports</em></p>
+<p>The AI stops managing transports until Manage transports.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="check-transports">check_transports</h3>
+<p><em>Manage transports</em></p>
+<p>The AI makes and uses transports, for drops and expansions.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Set the number of transports with At most [count] [unit].</p>
+<h3 id="farms-notiming">farms_notiming</h3>
+<p><em>Supply buildings at the cap only</em></p>
+<p>The town builds supply buildings only when the AI is at its supply limit.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="farms-timing">farms_timing</h3>
+<p><em>Supply buildings in time</em></p>
+<p>The town builds supply buildings before the AI gets to its supply limit.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="start-campaign">start_campaign</h3>
+<p><em>Start the campaign AI</em></p>
+<p>Starts the campaign AI for this player.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: After it, Expansion attacks [number] does not work.</p>
+<h3 id="get-oldpeons">get_oldpeons</h3>
+<p><em>Take <em>[count]</em> workers from the main base</em></p>
+<p>Moves workers from the main base to this town. The main base trains new workers in their place.</p>
+<ul>
+<li><strong>count</strong> (number): How many workers to move.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Use it in the script of an expansion town.</p>
+<h3 id="panic">panic</h3>
+<p><em>When minerals get low, expand with <em>[block]</em></em></p>
+<p>When the minerals in the AI's bases get low, the AI expands with the block.</p>
+<ul>
+<li><strong>block</strong> (block): The label of the new town's script.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once. The AI checks the minerals later.</p>
+<p><strong>Watch out</strong>: The game can crash when a free resource area of the map has no resources.</p>
+<h3 id="allies-watch">allies_watch</h3>
+<p><em>Expand at resource area <em>[area]</em> with <em>[block]</em></em></p>
+<p>The AI expands at that resource area, with the block as the script of the new town.</p>
+<ul>
+<li><strong>area</strong> (number): The number of the resource area. Below 9: a start location.</li>
+<li><strong>block</strong> (block): The label of the new town's script.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: When another player has the resource area, nothing happens.</p>
+<h3 id="try-townpoint">try_townpoint</h3>
+<p><em>If exactly <em>[count]</em> expansions, go to <em>[block]</em></em></p>
+<p>When the AI has exactly that number of expansions, the script goes on at the block. Else it goes on with the next line.</p>
+<ul>
+<li><strong>count</strong> (number): The number of expansions (towns) to compare with.</li>
+<li><strong>block</strong> (block): The label where the script goes on.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: It does not jump when the AI has fewer or more expansions.</p>
+<h2 id="group-build-and-research">Build and research</h2>
+<p>What the town builds, trains and researches.</p>
+<h3 id="build">build</h3>
+<p><em>Build <em>[count]</em> <em>[building]</em>, priority <em>[priority]</em></em></p>
+<p>Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.</p>
+<ul>
+<li><strong>count</strong> (number): The total that the town must have. Finished ones, ones under construction and queued ones count. A Lair or Hive counts as a Hatchery. It is not this many more.</li>
+<li><strong>building</strong> (unit): The building (or worker, or Overlord) to build.</li>
+<li><strong>priority</strong> (priority): The priority of the request. A request with a higher number gets the money first.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once. Add Wait for [count] [building] after it to wait.</p>
+<p><strong>Watch out</strong>: Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.</p>
+<h3 id="upgrade">upgrade</h3>
+<p><em>Upgrade <em>[upgrade]</em> to level <em>[level]</em>, priority <em>[priority]</em></em></p>
+<p>Adds a request to the town: research the upgrade up to the level. The request is met at that level.</p>
+<ul>
+<li><strong>level</strong> (number): The level to get to. An upgrade in research counts as its next level.</li>
+<li><strong>upgrade</strong> (upgrade): The upgrade to research.</li>
+<li><strong>priority</strong> (priority): The priority of the request. A request with a higher number gets the money first.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Each Upgrade adds its own request. The town has room for 100 requests. The town needs the building that researches the upgrade. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it.</p>
+<h3 id="tech">tech</h3>
+<p><em>Research <em>[tech]</em>, priority <em>[priority]</em></em></p>
+<p>Adds a request to the town: research the technology. The request is met when the research is done or in progress.</p>
+<ul>
+<li><strong>tech</strong> (technology): The technology to research.</li>
+<li><strong>priority</strong> (priority): The priority of the request. A request with a higher number gets the money first.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Each Research adds its own request. The town has room for 100 requests. The town needs the building that researches the technology. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it.</p>
+<h3 id="wait-build">wait_build</h3>
+<p><em>Wait for <em>[count]</em> <em>[building]</em></em></p>
+<p>The script stops until the town has that count of the building, finished. All of the town's units of that type count, not only the ones of one request.</p>
+<ul>
+<li><strong>count</strong> (number): The total of finished ones to wait for.</li>
+<li><strong>building</strong> (unit): The building (or worker, or Overlord) to wait for.</li>
+</ul>
+<p><strong>Waits</strong>: Yes: until the town has that count finished. While it has too few, it checks again every 30 frames.</p>
+<p><strong>Watch out</strong>: It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here for ever.</p>
+<h3 id="wait-buildstart">wait_buildstart</h3>
+<p><em>Wait for <em>[count]</em> <em>[unit]</em> started</em></p>
+<p>The script stops until the town has that count of the unit, started. Finished ones, ones under construction and queued ones count.</p>
+<ul>
+<li><strong>count</strong> (number): The total to wait for, the ones the town has included.</li>
+<li><strong>unit</strong> (unit): The unit or building to wait for.</li>
+</ul>
+<p><strong>Waits</strong>: Yes: until that count has started. While it has too few, it checks again every 30 frames.</p>
+<p><strong>Watch out</strong>: It does not ask for a build: put Build before it. When the town can never start them, the script stops here for ever.</p>
+<h3 id="defaultbuild-off">defaultbuild_off</h3>
+<p><em>Stop the default build</em></p>
+<p>Stops the default build: the AI trains only what the script asks for.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="default-build">default_build</h3>
+<p><em>Default build</em></p>
+<p>When the AI has a lot of money and no other requests, it trains units of its race again and again.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: It uses money that your script can need. Most scripts stop it with Stop the default build.</p>
+<h3 id="wait-force">wait_force</h3>
+<p><em>Train and wait for <em>[count]</em> <em>[unit]</em></em></p>
+<p>The AI trains the unit until it has that count, and the script stops until that count is finished.</p>
+<ul>
+<li><strong>count</strong> (number): The total of finished ones that the player must have. The two Siege Tank modes count together.</li>
+<li><strong>unit</strong> (unit): The unit to train.</li>
+</ul>
+<p><strong>Waits</strong>: Yes: until the player has that count finished. While it has too few, it checks again every 30 frames.</p>
+<p><strong>Watch out</strong>: When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here for ever.</p>
+<h3 id="player-need">player_need</h3>
+<p><em>Need <em>[count]</em> <em>[building]</em></em></p>
+<p>Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.</p>
+<ul>
+<li><strong>count</strong> (number): The total that the AI must have in all of its towns, the ones it has included.</li>
+<li><strong>building</strong> (unit): The building to keep.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Like Build, each Need adds its own request, and no command removes it. Use it in a town script.</p>
+<h3 id="do-morph">do_morph</h3>
+<p><em>Train <em>[unit]</em> up to <em>[count]</em></em></p>
+<p>Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.</p>
+<ul>
+<li><strong>count</strong> (number): The total that the player must have, the ones it has included.</li>
+<li><strong>unit</strong> (unit): The unit to train.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="wait-upgrades">wait_upgrades</h3>
+<p><em>Wait for the upgrades to start</em></p>
+<p>For a campaign AI: the script stops until all upgrade and research requests are met.</p>
+<p><strong>Waits</strong>: In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Use it after Start the campaign AI. In other scripts it does nothing.</p>
+<h3 id="define-max">define_max</h3>
+<p><em>At most <em>[count]</em> <em>[unit]</em></em></p>
+<p>Sets the largest count of the unit that the AI makes.</p>
+<ul>
+<li><strong>count</strong> (number): The largest count.</li>
+<li><strong>unit</strong> (unit): The unit.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: A wait for more than this count never ends. It also sets the number of transports for Manage transports.</p>
+<h3 id="train">train</h3>
+<p><em>Train <em>[count]</em> <em>[unit]</em></em></p>
+<p>Asks the AI to train the unit until the player has that count. The script stops until they exist, finished or not.</p>
+<ul>
+<li><strong>count</strong> (number): The total that the player must have, finished or not, in all towns. It is not this many more.</li>
+<li><strong>unit</strong> (unit): The unit to train.</li>
+</ul>
+<p><strong>Waits</strong>: Yes: until the player has that count, finished or not. While it has too few, it checks again every 30 frames.</p>
+<p><strong>Watch out</strong>: The building that trains them, and what it needs, must be there or built before it. Else the script stops here for ever.</p>
+<h3 id="wait-train">wait_train</h3>
+<p><em>Wait for <em>[count]</em> <em>[unit]</em></em></p>
+<p>The script stops until the AI has that count of the unit.</p>
+<ul>
+<li><strong>count</strong> (number): The total to wait for, the ones it has included.</li>
+<li><strong>unit</strong> (unit): The unit to wait for.</li>
+</ul>
+<p><strong>Waits</strong>: Yes: until the AI has that count.</p>
+<p><strong>Watch out</strong>: It does not ask for training. When no other line trains the unit, the script stops here for ever.</p>
+<h2 id="group-attack">Attack</h2>
+<p>The attack group: its units, when it gathers and when it attacks.</p>
+<h3 id="attack-clear">attack_clear</h3>
+<p><em>Clear the attack group</em></p>
+<p>Clears the attack group, so that a new attack can start.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="attack-add">attack_add</h3>
+<p><em>Add <em>[count]</em> <em>[unit]</em> to the attack</em></p>
+<p>Adds units to the attack group. The AI trains the ones it does not have.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to add.</li>
+<li><strong>unit</strong> (unit): The unit to add.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: An attack has at most 64 units. Clear the attack group before you add the units of a new attack.</p>
+<h3 id="attack-prepare">attack_prepare</h3>
+<p><em>Prepare the attack</em></p>
+<p>Starts the attack: the AI trains and gathers the attack group, then attacks.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Do not use it in the first 16 frames of the game. Add units to the attack before it.</p>
+<h3 id="attack-do">attack_do</h3>
+<p><em>Attack</em></p>
+<p>The AI trains and gathers the attack group, then attacks.</p>
+<p><strong>Waits</strong>: Yes: until the attack is under way (the group has a target and stops gathering). It checks again every 30 frames.</p>
+<p><strong>Watch out</strong>: While the attack is held, it waits too. When the AI can never train the units, the script stops here for ever.</p>
+<h3 id="send-suicide">send_suicide</h3>
+<p><em>Send all units to attack (<em>[kind]</em>)</em></p>
+<p>Sends all of the AI's units to attack the enemy.</p>
+<ul>
+<li><strong>kind</strong> (number): 0: a strategic attack. 1: a random attack.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: All units go, also the units that defend the base.</p>
+<h3 id="nuke-rate">nuke_rate</h3>
+<p><em>Launch a nuke every <em>[minutes]</em> minutes</em></p>
+<p>The AI launches a nuke every N minutes.</p>
+<ul>
+<li><strong>minutes</strong> (number): The game minutes between two nukes. A game minute is 960 frames (the game's clock moves once every 16 frames), about 40 seconds at Fastest.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The AI needs a Ghost and a Nuclear Silo with a nuke.</p>
+<h3 id="clear-combatdata">clear_combatdata</h3>
+<p><em>Clear the combat data</em></p>
+<p>Clears the AI's data about past fights.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="harass-factor">harass_factor</h3>
+<p><em>Harass factor <em>[number]</em></em></p>
+<p>Makes the attack groups larger when the enemy is strong.</p>
+<ul>
+<li><strong>number</strong> (number): The enemy strength for each extra part of the attack group. A larger number gives smaller groups.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The attack group gets at most 3 times larger.</p>
+<h3 id="eval-harass">eval_harass</h3>
+<p><em>Attack; if stronger, go to <em>[block]</em></em></p>
+<p>Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script goes on at the block.</p>
+<ul>
+<li><strong>block</strong> (block): The label where the script goes on when the attack group is stronger.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it.</p>
+<h3 id="target-expansion">target_expansion</h3>
+<p><em>Attack an expansion</em></p>
+<p>Starts an attack on an enemy expansion, with the units that the AI has now.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks [number].</p>
+<h3 id="set-attacks">set_attacks</h3>
+<p><em>Expansion attacks <em>[number]</em></em></p>
+<p>Sets how many attacks Attack an expansion can make.</p>
+<ul>
+<li><strong>number</strong> (number): The number of expansion attacks.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: It does not work after Start the campaign AI.</p>
+<h3 id="prep-down">prep_down</h3>
+<p><em>Add all <em>[unit]</em> but <em>[keep]</em> (at least <em>[min]</em>) to the attack</em></p>
+<p>Adds all of the AI's units of that type to the attack group, but keeps some at home.</p>
+<ul>
+<li><strong>keep</strong> (number): How many of the units stay at home.</li>
+<li><strong>min</strong> (number): The smallest number to add. The AI trains more when it has too few.</li>
+<li><strong>unit</strong> (unit): The unit to add.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: An attack has at most 64 units.</p>
+<h3 id="easy-attack">easy_attack</h3>
+<p><em>On easy, add <em>[count]</em> <em>[unit]</em> to the attack</em></p>
+<p>Like Add [count] [unit] to the attack, but only when the AI difficulty is 0.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to add.</li>
+<li><strong>unit</strong> (unit): The unit to add.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: The difficulty is 0 only when the AI never started a town. In a town script, it does nothing.</p>
+<h3 id="wait-finishattack">wait_finishattack</h3>
+<p><em>Wait for the attack to end</em></p>
+<p>The script stops while an attack of the AI is still active.</p>
+<p><strong>Waits</strong>: Yes: until no attack is active.</p>
+<h3 id="quick-attack">quick_attack</h3>
+<p><em>Quick attack</em></p>
+<p>The current attack starts within about 5 seconds.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Do not use it in the first seconds of the game.</p>
+<h3 id="fake-nuke">fake_nuke</h3>
+<p><em>Reset the nuke timer</em></p>
+<p>Resets the nuke timer: the next nuke of Launch a nuke every [minutes] minutes comes later.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="create-nuke">create_nuke</h3>
+<p><em>Make a nuke</em></p>
+<p>Puts a nuke in a free Nuclear Silo of the AI.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Made for campaign scripts. The AI needs an empty Nuclear Silo.</p>
+<h3 id="nuke-pos">nuke_pos</h3>
+<p><em>Nuke (<em>[x]</em>, <em>[y]</em>)</em></p>
+<p>The AI launches a nuke at a position on the map.</p>
+<ul>
+<li><strong>x</strong> (number): The position from the left edge of the map, in pixels (32 pixels are 1 tile).</li>
+<li><strong>y</strong> (number): The position from the top edge of the map, in pixels (32 pixels are 1 tile).</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Made for campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke.</p>
+<h2 id="group-defense">Defense</h2>
+<p>The units that defend the town and what they defend against.</p>
+<h3 id="wait-secure">wait_secure</h3>
+<p><em>Wait for a defense unit</em></p>
+<p>The script stops until the AI trains a unit from the defense build lists.</p>
+<p><strong>Waits</strong>: Yes: until the AI trains a defense unit.</p>
+<p><strong>Watch out</strong>: With empty defense build lists, the script can stop here for ever.</p>
+<h3 id="build-bunkers">build_bunkers</h3>
+<p><em>Build Bunkers</em></p>
+<p>The town builds up to 3 Bunkers around the base.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Terran only. Use it after Start the town.</p>
+<h3 id="wait-bunkers">wait_bunkers</h3>
+<p><em>Wait for the Bunkers</em></p>
+<p>The script stops until the Bunkers of Build Bunkers are done.</p>
+<p><strong>Waits</strong>: Yes: until the Bunkers are done.</p>
+<p><strong>Watch out</strong>: Use it after Build Bunkers.</p>
+<h3 id="defensebuild-gg">defensebuild_gg</h3>
+<p><em>Defense against ground attacks on ground: build <em>[count]</em> <em>[unit]</em></em></p>
+<p>Adds units that the AI trains to defend its ground units from enemy ground units.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to train.</li>
+<li><strong>unit</strong> (unit): The unit to train.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defensebuild-ag">defensebuild_ag</h3>
+<p><em>Defense against air attacks on ground: build <em>[count]</em> <em>[unit]</em></em></p>
+<p>Adds units that the AI trains to defend its ground units from enemy air units.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to train.</li>
+<li><strong>unit</strong> (unit): The unit to train. It must attack air units.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defensebuild-ga">defensebuild_ga</h3>
+<p><em>Defense against ground attacks on air: build <em>[count]</em> <em>[unit]</em></em></p>
+<p>Adds units that the AI trains to defend its air units from enemy ground units.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to train.</li>
+<li><strong>unit</strong> (unit): The unit to train.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defensebuild-aa">defensebuild_aa</h3>
+<p><em>Defense against air attacks on air: build <em>[count]</em> <em>[unit]</em></em></p>
+<p>Adds units that the AI trains to defend its air units from enemy air units.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to train.</li>
+<li><strong>unit</strong> (unit): The unit to train. It must attack air units.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defenseuse-gg">defenseuse_gg</h3>
+<p><em>Defense against ground attacks on ground: use <em>[count]</em> <em>[unit]</em></em></p>
+<p>Adds units that the AI sends when enemy ground units attack its ground units.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to send.</li>
+<li><strong>unit</strong> (unit): The unit to send.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defenseuse-ag">defenseuse_ag</h3>
+<p><em>Defense against air attacks on ground: use <em>[count]</em> <em>[unit]</em></em></p>
+<p>Adds units that the AI sends when enemy air units attack its ground units.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to send.</li>
+<li><strong>unit</strong> (unit): The unit to send. It must attack air units.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defenseuse-ga">defenseuse_ga</h3>
+<p><em>Defense against ground attacks on air: use <em>[count]</em> <em>[unit]</em></em></p>
+<p>Adds units that the AI sends when enemy ground units attack its air units.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to send.</li>
+<li><strong>unit</strong> (unit): The unit to send.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defenseuse-aa">defenseuse_aa</h3>
+<p><em>Defense against air attacks on air: use <em>[count]</em> <em>[unit]</em></em></p>
+<p>Adds units that the AI sends when enemy air units attack its air units.</p>
+<ul>
+<li><strong>count</strong> (number): How many of the unit to send.</li>
+<li><strong>unit</strong> (unit): The unit to send. It must attack air units.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defenseclear-gg">defenseclear_gg</h3>
+<p><em>Clear the defense against ground attacks on ground</em></p>
+<p>Clears the defense lists for enemy ground units that attack the AI's ground units.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defenseclear-ag">defenseclear_ag</h3>
+<p><em>Clear the defense against air attacks on ground</em></p>
+<p>Clears the defense lists for enemy air units that attack the AI's ground units.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defenseclear-ga">defenseclear_ga</h3>
+<p><em>Clear the defense against ground attacks on air</em></p>
+<p>Clears the defense lists for enemy ground units that attack the AI's air units.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="defenseclear-aa">defenseclear_aa</h3>
+<p><em>Clear the defense against air attacks on air</em></p>
+<p>Clears the defense lists for enemy air units that attack the AI's air units.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="default-min">default_min</h3>
+<p><em>Default defense force <em>[number]</em></em></p>
+<p>Sets the default defense force for the regions that the AI defends.</p>
+<ul>
+<li><strong>number</strong> (number): The force that the AI wants in each defended region.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="max-force">max_force</h3>
+<p><em>Max force <em>[number]</em> for each defended region</em></p>
+<p>Sets the largest force that the AI sends to defend each region.</p>
+<ul>
+<li><strong>number</strong> (number): The largest force for one defended region.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="build-turrets">build_turrets</h3>
+<p><em>Build Missile Turrets</em></p>
+<p>The town builds up to 6 Missile Turrets around the base.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Terran only. Use it after Start the town.</p>
+<h3 id="wait-turrets">wait_turrets</h3>
+<p><em>Wait for the Missile Turrets</em></p>
+<p>The script stops until the Missile Turrets of Build Missile Turrets are done.</p>
+<p><strong>Waits</strong>: Yes: until the Missile Turrets are done.</p>
+<p><strong>Watch out</strong>: Use it after Build Missile Turrets.</p>
+<h3 id="place-guard">place_guard</h3>
+<p><em>Guard with <em>[unit]</em> at place <em>[place]</em></em></p>
+<p>The town keeps one unit as a guard at a place of the town.</p>
+<ul>
+<li><strong>unit</strong> (unit): The unit that guards.</li>
+<li><strong>place</strong> (number): 0: the town's center. 1: the mineral line. 2 and up: a geyser.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Use it in a town script.</p>
+<h3 id="guard-resources">guard_resources</h3>
+<p><em>Guard the resources with <em>[unit]</em></em></p>
+<p>The AI sends units of that type to guard its resource places, one to each place.</p>
+<ul>
+<li><strong>unit</strong> (unit): The unit that guards.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="creep">creep</h3>
+<p><em>Tower placement <em>[number]</em></em></p>
+<p>Sets where the AI puts its towers.</p>
+<ul>
+<li><strong>number</strong> (number): The placement of the towers. The game's scripts use 3 or 4.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="implode">implode</h3>
+<p><em>Implode</em></p>
+<p>Changes the state of the AI's regions: a region at a dead end gets a new defense state.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="guard-all">guard_all</h3>
+<p><em>Guard all regions with units</em></p>
+<p>The AI guards all regions that have its units.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="help-iftrouble">help_iftrouble</h3>
+<p><em>Ask allies for help</em></p>
+<p>When enemies attack the AI, it asks its allies for help.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h2 id="group-at-the-location">At the location</h2>
+<p>Commands that use the location of Run AI script at location.</p>
+<h3 id="player-enemy">player_enemy</h3>
+<p><em>Players at the location become enemies</em></p>
+<p>The players that have units at the location become enemies of the AI.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location.</p>
+<h3 id="player-ally">player_ally</h3>
+<p><em>Players at the location become allies</em></p>
+<p>The players that have units at the location become allies of the AI.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location.</p>
+<h3 id="move-dt">move_dt</h3>
+<p><em>Move the Dark Templar to the location</em></p>
+<p>Moves all Dark Templar of the AI to the location.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training.</p>
+<h3 id="enter-bunker">enter_bunker</h3>
+<p><em>Units at the location enter Bunkers</em></p>
+<p>The AI's infantry at the location go into Bunkers at the location.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location.</p>
+<h3 id="value-area">value_area</h3>
+<p><em>Defend the location's region</em></p>
+<p>The AI defends the region of the location.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location. When enemy units are in the region already, nothing happens.</p>
+<h3 id="set-gencmd">set_gencmd</h3>
+<p><em>Set the location as the patrol target</em></p>
+<p>Sets the location as the target of Units at the location patrol.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location.</p>
+<h3 id="make-patrol">make_patrol</h3>
+<p><em>Units at the location patrol</em></p>
+<p>The AI's units at the location patrol to the location of Set the location as the patrol target.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location. Set the patrol target first.</p>
+<h3 id="enter-transport">enter_transport</h3>
+<p><em>Units at the location board transports</em></p>
+<p>The AI's units at the location go into the nearest transport.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location.</p>
+<h3 id="exit-transport">exit_transport</h3>
+<p><em>Transports at the location unload</em></p>
+<p>The AI's transports at the location unload their units.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location.</p>
+<h3 id="nuke-location">nuke_location</h3>
+<p><em>Nuke the location</em></p>
+<p>The AI launches a nuke at the location.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location. The AI needs a Ghost and a Nuclear Silo with a nuke.</p>
+<h3 id="harass-location">harass_location</h3>
+<p><em>Harass the location</em></p>
+<p>The AI attacks the location.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location.</p>
+<h3 id="junkyard-dog">junkyard_dog</h3>
+<p><em>Units at the location wander</em></p>
+<p>The AI's units at the location wander around and attack the enemies near them.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location.</p>
+<h3 id="disruption-web">disruption_web</h3>
+<p><em>Disruption Web at the location</em></p>
+<p>A Corsair of the AI casts Disruption Web at the location.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location. The AI needs a Corsair and the Disruption Web research.</p>
+<h3 id="recall-location">recall_location</h3>
+<p><em>Recall the units at the location</em></p>
+<p>An Arbiter of the AI recalls the AI's units at the location to the Arbiter.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Works only in a script that a trigger runs with Run AI script at location. The AI needs an Arbiter (not Danimoth) and the Recall research.</p>
+<h2 id="group-other">Other</h2>
+<p>Other commands.</p>
+<h3 id="switch-rescue">switch_rescue</h3>
+<p><em>Become rescuable</em></p>
+<p>The AI becomes a rescuable, passive player.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="fatal-error">fatal_error</h3>
+<p><em>Stop the game with an error</em></p>
+<p>Stops the game with the error "Illegal AI script executed".</p>
+<p><strong>Waits</strong>: No: the game ends.</p>
+<p><strong>Watch out</strong>: The game stops for all players.</p>
+<h3 id="scout-with">scout_with</h3>
+<p><em>Scout with <em>[unit]</em></em></p>
+<p>Nothing: the game does not use this command.</p>
+<ul>
+<li><strong>unit</strong> (unit): The unit (not used).</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: It does not make the AI scout.</p>
+<h3 id="give-money">give_money</h3>
+<p><em>Give money when low</em></p>
+<p>When the AI's resources get low, it gets 2000 minerals and 2000 gas.</p>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Made for campaign scripts.</p>
+<h3 id="sharedvision-on">sharedvision_on</h3>
+<p><em>Get the vision of <em>[player]</em></em></p>
+<p>The player shares its vision with the AI.</p>
+<ul>
+<li><strong>player</strong> (player): The player that shares its vision.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="sharedvision-off">sharedvision_off</h3>
+<p><em>Stop the vision of <em>[player]</em></em></p>
+<p>The player stops sharing its vision with the AI.</p>
+<ul>
+<li><strong>player</strong> (player): The player that stops sharing its vision.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="set-randomseed">set_randomseed</h3>
+<p><em>Random seed <em>[number]</em></em></p>
+<p>Sets the random seed of the game.</p>
+<ul>
+<li><strong>number</strong> (number): The new random seed.</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<h3 id="create-unit">create_unit</h3>
+<p><em>Make <em>[unit]</em> at (<em>[x]</em>, <em>[y]</em>)</em></p>
+<p>Makes a unit for the AI at a position on the map.</p>
+<ul>
+<li><strong>unit</strong> (unit): The unit to make.</li>
+<li><strong>x</strong> (number): The position from the left edge of the map, in pixels (32 pixels are 1 tile).</li>
+<li><strong>y</strong> (number): The position from the top edge of the map, in pixels (32 pixels are 1 tile).</li>
+</ul>
+<p><strong>Waits</strong>: No: the script goes on at once.</p>
+<p><strong>Watch out</strong>: Made for campaign scripts.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>The StarDraft 2 developers wrote this page from the game's own scripts (aiscript.bin and bwscript.bin), OpenBW's game code (what each command does and whether it waits), PyMS (PyAI), and the community's AI command reference (by Nekron, Neiv and Heinermann).</p>

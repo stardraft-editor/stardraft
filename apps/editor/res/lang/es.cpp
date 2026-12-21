@@ -4645,6 +4645,13 @@ constexpr UiText kRows[] = {
     {L"Run with run_aiscript in a Comment", L"Ejecutar con run_aiscript en un comentario"},
     {L"In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location", L"En un comentario de trigger: run_aiscript, este ID, el jugador (Jugador 1 es 0) y la ubicaci\u00F3n"},
     {L"Select a block to see what it does. Save puts the scripts into the map.", L"Selecciona un bloque para ver qu\u00E9 hace. Guardar pone los scripts en el mapa."},
+    {L"Then", L"Despu\u00E9s"},
+    {L"wait until started", L"esperar a que empiece"},
+    {L"wait until done", L"esperar a que termine"},
+    {L"continue", L"continuar"},
+    {L"Waits: ", L"Espera: "},
+    {L"Watch out: ", L"Atenci\u00F3n: "},
+    {L"Open this block's help", L"Abrir la ayuda de este bloque"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

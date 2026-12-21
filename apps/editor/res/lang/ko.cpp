@@ -4673,6 +4673,13 @@ constexpr UiText kRows[] = {
     {L"Run with run_aiscript in a Comment", L"\uC8FC\uC11D\uC758 run_aiscript\uB85C \uC2E4\uD589"},
     {L"In a trigger Comment: run_aiscript, this ID, the player (Player 1 is 0) and the location", L"\uD2B8\uB9AC\uAC70 \uC8FC\uC11D\uC5D0: run_aiscript, \uC774 ID, \uD50C\uB808\uC774\uC5B4(\uD50C\uB808\uC774\uC5B4 1\uC740 0), \uB85C\uCF00\uC774\uC158"},
     {L"Select a block to see what it does. Save puts the scripts into the map.", L"\uBE14\uB85D\uC744 \uC120\uD0DD\uD558\uBA74 \uD558\uB294 \uC77C\uC744 \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC800\uC7A5\uD558\uBA74 \uC2A4\uD06C\uB9BD\uD2B8\uAC00 \uB9F5\uC5D0 \uB4E4\uC5B4\uAC11\uB2C8\uB2E4."},
+    {L"Then", L"\uADF8\uB2E4\uC74C"},
+    {L"wait until started", L"\uC2DC\uC791\uB420 \uB54C\uAE4C\uC9C0 \uB300\uAE30"},
+    {L"wait until done", L"\uC644\uB8CC\uB420 \uB54C\uAE4C\uC9C0 \uB300\uAE30"},
+    {L"continue", L"\uACC4\uC18D"},
+    {L"Waits: ", L"\uB300\uAE30: "},
+    {L"Watch out: ", L"\uC8FC\uC758: "},
+    {L"Open this block's help", L"\uC774 \uBE14\uB85D\uC758 \uB3C4\uC6C0\uB9D0 \uC5F4\uAE30"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }
