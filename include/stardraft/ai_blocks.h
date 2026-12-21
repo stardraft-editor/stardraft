@@ -88,6 +88,10 @@ struct Doc {
 
 // Blocks to the game's commands. Problems: a jump to no Label, two Labels with one name, a value too large.
 bool compile(const Doc& d, Script& out, std::vector<std::string>& problems);
+// The same, with the commands that each block of the script's top list makes: for each, its ranges of command indexes
+// (in the order of the script's blocks; In parallel: also its thread's commands after the script's end).
+using CommandRanges = std::vector<std::vector<std::pair<size_t, size_t>>>;
+bool compile(const Doc& d, Script& out, std::vector<std::string>& problems, CommandRanges* ranges);
 // A script of the game (decoded) as blocks: a Label at each of its blocks, its commands as they are, then the usual
 // shapes as the blocks that hold them: Start town, Build step (build and wait_buildstart of one unit and count),
 // Attack (attack_clear, the commands, attack_prepare, attack_do), and Build order (3 or more Build steps in a row, with

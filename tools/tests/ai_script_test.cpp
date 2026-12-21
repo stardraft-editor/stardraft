@@ -122,6 +122,31 @@ int main(int argc, char** argv) {
         else if (sameBytes + 3 > int(all.size()) || failed < 5) check(false, s.id + ": as blocks it compiles to other bytes" + (pr.empty() ? std::string() : ": " + pr.front()));
     }
     check(sameBytes == int(all.size()), "each game script as blocks compiles to the same bytes (" + std::to_string(sameBytes) + ")");
+    // (the code pane: listing has each command with its bytes, as many as codeSize; each command belongs to at most one top
+    // block, and the commands of a top block are in its ranges)
+    int listed = 0;
+    for (const ai::Script& s : all) {
+        ai::Script c;
+        std::vector<std::string> pr;
+        ai::CommandRanges ranges;
+        const ai::Doc d = ai::fromScript(s);
+        ai::compile(d, c, pr, &ranges);
+        const auto lines = ai::listing(c);
+        size_t bytes = 0, at = 0, commands = 0;
+        bool ok = ranges.size() == d.body.size();
+        for (const auto& l : lines) ok = ok && l.offset == at && !l.bytes.empty() && l.bytes[0] == l.command->op, at += l.bytes.size(), bytes += l.bytes.size();
+        for (const auto& b : c.blocks) commands += b.commands.size();
+        std::vector<int> owners(lines.size(), 0);
+        for (const auto& rs : ranges)
+            for (const auto& [r0, r1] : rs) {
+                ok = ok && r0 < r1 && r1 <= lines.size();
+                for (size_t i = r0; i < r1 && i < lines.size(); ++i) ++owners[i];
+            }
+        for (int o : owners) ok = ok && o <= 1;
+        if (ok && bytes == ai::codeSize(c) && lines.size() == commands) ++listed;
+        else if (listed + 3 > int(all.size())) check(false, s.id + ": the listing or the block ranges do not match the code");
+    }
+    check(listed == int(all.size()), "each game script's listing has its code size and its blocks' ranges do not overlap (" + std::to_string(listed) + ")");
     // (no game script has a loop without a wait; the shapes the blocks show)
     int loops = 0, orders = 0, attacks = 0, steps = 0, towns = 0;
     std::function<void(const std::vector<ai::Node>&)> count = [&](const std::vector<ai::Node>& l) {

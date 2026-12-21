@@ -166,12 +166,14 @@ struct Emit {
         std::vector<std::string> to;  // the block parameters' labels
     };
     std::vector<Item> items;
+    size_t commands = 0;  // (the items that are commands)
     int next = 0;
     bool badLabel = false;  // (a label's name starts with @: the names of the places compile makes)
     std::vector<std::pair<std::string, const std::vector<Node>*>> later;  // In parallel: the thread's blocks, after the rest
     std::string fresh() { return "@" + std::to_string(++next); }
     void mark(const std::string& l) { items.push_back({true, l, {}, {}}); }
     void cmd(uint8_t op, std::vector<uint32_t> args, std::vector<std::string> to = {}, std::string text = {}) {
+        ++commands;
         Item i;
         i.cmd.op = op, i.cmd.args = std::move(args), i.cmd.text = std::move(text), i.to = std::move(to);
         items.push_back(std::move(i));
@@ -192,6 +194,7 @@ struct Emit {
         };
         switch (n.kind) {
         case K::Command: {
+            ++commands;
             Item i;
             i.cmd.op = n.op, i.cmd.args = n.args, i.cmd.text = n.text, i.to = n.labels;
             items.push_back(std::move(i));
@@ -322,20 +325,32 @@ void checkUnreachable(const std::vector<Node>& l, const std::string& who, std::v
 }
 }  // namespace
 
-bool compile(const Doc& d, Script& out, std::vector<std::string>& problems) {
+bool compile(const Doc& d, Script& out, std::vector<std::string>& problems) { return compile(d, out, problems, nullptr); }
+bool compile(const Doc& d, Script& out, std::vector<std::string>& problems, CommandRanges* ranges) {
     out = {};
     out.id = d.id, out.name = d.name, out.flags = d.flags | (usesLocation(d.body) ? 1u : 0u);
     const std::string who = (d.id.empty() ? std::string("(no id)") : d.id) + ": ";
     checkRepeats(d.body, who, problems);
     checkUnreachable(d.body, who, problems);
     Emit e;
-    e.list(d.body);
+    std::vector<size_t> owner;  // (each later thread's top block)
+    if (ranges) ranges->assign(d.body.size(), {});
+    for (size_t i = 0; i < d.body.size(); ++i) {
+        const size_t a = e.commands, t = e.later.size();
+        e.node(d.body[i]);
+        if (ranges && e.commands > a) (*ranges)[i].push_back({a, e.commands});
+        owner.resize(e.later.size(), i);
+        (void)t;
+    }
     if (e.badLabel) problems.push_back(who + "a label's name cannot start with @");
     e.end();  // (the end of the script: stop, not the next script's code)
     for (size_t k = 0; k < e.later.size(); ++k) {  // (In parallel: each thread's blocks, then stop; a thread in a thread too)
         e.mark(e.later[k].first);
+        const size_t a = e.commands;
         e.list(*e.later[k].second);
         e.end();
+        if (ranges && owner[k] < ranges->size() && e.commands > a) (*ranges)[owner[k]].push_back({a, e.commands});
+        owner.resize(e.later.size(), owner[k]);
     }
     // (blocks: a new one at each label; the first one where the script starts)
     std::map<std::string, size_t> blockOf;

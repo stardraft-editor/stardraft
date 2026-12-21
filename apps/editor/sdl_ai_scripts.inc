@@ -84,6 +84,41 @@ void sdlAiScriptsDemo(const std::string& arg) {
             p.scripts.push_back(std::move(d));
         });
     }
+    if (arg.rfind("order", 0) == 0) {  // order[:block]: a plain Terran build order (Build steps), then attack waves
+        aiEdit(L"Demo", [&](ai::Project& p) {
+            ai::Doc d;
+            d.id = "S002", d.name = "Terran build order";
+            d.body.push_back(ai::makeNode(K::StartTown));
+            ai::Node order = ai::makeNode(K::BuildOrder);
+            auto step = [&](uint32_t count, uint32_t unit, uint32_t prio) {
+                ai::Node n = ai::makeNode(K::BuildStep);
+                n.args = {count, unit, prio};
+                order.lists[0].push_back(n);
+            };
+            const bool blood = arg.find("blood") != std::string::npos;  // (order-blood: Cosmonarchy's Bloodsummon)
+            const uint32_t worker = blood ? 677 : 7, unit1 = blood ? 617 : 0, unit2 = blood ? 625 : 34;
+            if (blood) d.name = "Bloodsummon build order";
+            step(9, worker, 80);
+            step(1, blood ? 618 : 109, 80);  // Grimoire, Supply Depot
+            step(11, worker, 80);
+            step(1, blood ? 681 : 111, 80);  // Skin Shed, Barracks
+            step(1, blood ? 684 : 110, 80);  // Fomite, Refinery
+            step(14, worker, 80);
+            step(2, blood ? 681 : 111, 80);
+            step(1, blood ? 685 : 112, 60);  // Cenotaph, Academy
+            step(2, blood ? 666 : 109, 60);  // Atrium, Supply Depot
+            d.body.push_back(order);
+            ai::Node t1 = ai::makeCommand(0x4C), t2 = ai::makeCommand(0x4C);
+            t1.args = {12, unit1}, t2.args = {4, unit2};
+            d.body.push_back(t1), d.body.push_back(t2);
+            ai::Node att = ai::makeNode(K::Attack);
+            ai::Node a1 = ai::makeCommand(0x0C), a2 = ai::makeCommand(0x0C);
+            a1.args = {12, unit1}, a2.args = {4, unit2};
+            att.lists[0] = {a1, a2};
+            d.body.push_back(att);
+            p.scripts.push_back(std::move(d));
+        });
+    }
     if (arg.rfind("game:", 0) == 0 && gState.ed)  // game:<id>[:block]: a copy of that game script
         for (const ai::Entry& e : gAi.gameEntries)
             if (e.id == arg.substr(5, 4)) {

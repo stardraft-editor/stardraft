@@ -218,6 +218,14 @@ the workspace is only for a project.
   the AI script blocks help page at the block: a command's section (its name with _ as -), `block-<key>` for a block,
   and an If's condition command's section. tools/ai_help_pages.py makes the page and src/data/ai_block_docs.inc from
   the same file; `--check` fails when either is old.
+- AIS-66: The </> button at the right of the script's settings shows or hides the code pane (the setting
+  Layout/AiScriptCode). It shows the script as the game reads it (`ai::listing`): under each block's label ("start",
+  the user's labels, "L<n>" for the places that compile makes), one line per command with its offset from the script's
+  start (hex), its first 6 bytes (then "…"), its name and its values (a jump: its label). A jump's bytes are its target's
+  offset in this listing, not in the built file. The commands of the selected block of the top list are marked (In
+  parallel: its thread's too, `compile`'s CommandRanges); the problems are under the lines. The listing is made again
+  only after an edit or another script. Same for EUD projects and Cosmonarchy maps. Test: `ai_script_test` (each game
+  script's listing and ranges).
 - AIS-61: A new Attack block has a Wait of 500 frames in Before the attack, as the game's scripts have between attack_prepare and
   attack_do, so the units gather first (a game script's Attack keeps its own blocks).
 - AIS-I1: The base file's code is kept byte for byte. The game's scripts still work after a build with `keepGame`.

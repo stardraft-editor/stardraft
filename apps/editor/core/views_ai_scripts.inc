@@ -271,6 +271,10 @@ public:
         mouse_ = e.pt;
         if (e.kind == draw::MouseKind::Wheel) {
             if (e.pt.x < sideW()) return true;
+            if (codeW_ && e.pt.x >= width() - codeW_) {
+                codeScroll_ = std::max(0, std::min(codeScroll_ - int(e.wheel * float(scale(60))), std::max(0, codeH_ - height())));
+                return invalidate(), true;
+            }
             scroll_ = std::max(0, std::min(scroll_ - int(e.wheel * float(scale(60))), std::max(0, contentH_ - viewH_)));
             invalidate();
             return true;
@@ -384,6 +388,16 @@ private:
     Drag drag_;
     int scroll_ = 0, contentH_ = 0, viewH_ = 0;
     bool issuesOpen_ = false;  // (Check for issues)
+    int codeW_ = 0, codeScroll_ = 0, codeH_ = 0;  // the code pane: its width (0: hidden), scroll and content height
+    struct CodeCache {
+        std::string text;  // (the project's text that it was made from: aiscripts.json's)
+        int sel = -1;
+        const ai::Doc* doc = nullptr;
+        ai::Script s;
+        ai::CommandRanges ranges;
+        std::vector<ai::ListingLine> lines;  // (pointers into s)
+        std::vector<std::string> problems;
+    } code_;
     int issuesPlayer_ = -1;    // (its player, 0 to 7; -1: the first computer player)
     std::vector<ai::Node> clip_;
 
@@ -1011,16 +1025,20 @@ private:
     }
 
     void paintScript(draw::Canvas& c) {
-        const int x0 = sideW() + scale(24), w = width() - x0 - scale(24);
+        ai::Doc* d = doc();
+        const int area = width() - sideW();
+        codeW_ = d && gDock.aiCode ? std::min(area / 2, std::max(scale(380), area * 2 / 5)) : 0;
+        const int right = width() - codeW_;
+        const int x0 = sideW() + scale(24), w = right - x0 - scale(24);
         const int infoH = scale(170);
         viewH_ = height() - infoH;
-        ai::Doc* d = doc();
+        if (codeW_) paintCode(c, *d, {right, 0, width(), height()});
         if (!d) {
             c.text({x0, scale(24), x0 + w, scale(48)}, tr(L"No AI scripts yet. Make one with New script, or Copy a game script to change it."), kDim, draw::kLeft | draw::kMiddle);
             return;
         }
         slots_.clear();
-        c.pushClip({sideW(), 0, width(), viewH_});
+        c.pushClip({sideW(), 0, right, viewH_});
         int y = scale(16) - scroll_;
         // The name (large; a click renames it), then the ID and the settings as chips.
         {
@@ -1074,8 +1092,12 @@ private:
                 hit(r, [] {}, tr(L"Start town and the commands at the location use the location"));
                 x = r.right + scale(12);
             }
+            const draw::Rect tr_{x0 + w - scale(28), y - scale(1), x0 + w, y + scale(27)};
+            kitpaint::drawButtonFace(c, tr_, L"", kitpaint::Tone::Normal, gDock.aiCode ? kitpaint::ButtonState::Down : hot(tr_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            c.icon(tr_, int(UiIcon::Code), gDock.aiCode ? kTrigBlue : kDim, scale(16));
+            hit(tr_, [this] { gDock.aiCode = !gDock.aiCode, codeScroll_ = 0, saveDock(), invalidate(); }, gDock.aiCode ? tr(L"Hide the code") : tr(L"Show the code"));
             const std::wstring cl = tr(L"Check for issues");
-            const draw::Rect cr{x0 + w - c.measure(cl) - scale(24), y, x0 + w, y + scale(26)};
+            const draw::Rect cr{tr_.left - scale(8) - c.measure(cl) - scale(24), y, tr_.left - scale(8), y + scale(26)};
             kitpaint::drawButtonFace(c, cr, cl, kitpaint::Tone::Normal, issuesOpen_ ? kitpaint::ButtonState::Down : hot(cr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
             hit(cr, [this] { issuesOpen_ = !issuesOpen_, invalidate(); }, tr(L"Show the blocks that can stop the computer"));
             y += scale(36);
@@ -1095,7 +1117,95 @@ private:
         if (drag_.moved && drag_.dropOk)
             for (const Slot& s : slots_)
                 if (s.list == drag_.dropList && s.index == drag_.dropIndex) kitpaint::drawDropLine(c, s.x, s.x + s.w, s.y);
-        paintInfo(c, {sideW(), viewH_, width(), height()});
+        paintInfo(c, {sideW(), viewH_, right, height()});
+    }
+    // The code pane: the script's commands as the game reads them, one line each (offset, bytes, command and values),
+    // under the label of each block; the commands of the selected block (of the script's top list) are marked.
+    void paintCode(draw::Canvas& c, const ai::Doc& d, draw::Rect r) {
+        c.fill(r, kPanel);
+        c.fill({r.left, r.top, r.left + 1, r.bottom}, kBorder);
+        // (the compiled script, again only after an edit or another script: paint runs at each mouse move)
+        const std::string& now = gAi.at < gAi.steps.size() ? gAi.steps[gAi.at].first : std::string();
+        if (code_.text != now || code_.sel != gAi.sel || code_.doc != &d || now.empty()) {
+            code_.text = now, code_.sel = gAi.sel, code_.doc = &d;
+            code_.problems.clear();
+            ai::compile(d, code_.s, code_.problems, &code_.ranges);
+            code_.lines = ai::listing(code_.s);
+        }
+        const ai::Script& s = code_.s;
+        const std::vector<ai::ListingLine>& lines = code_.lines;
+        const std::vector<std::string>& problems = code_.problems;
+        // the commands that the selected block of the top list makes (In parallel: its thread's too)
+        static const std::vector<std::pair<size_t, size_t>> none;
+        const auto& marks = sel_.list.empty() && sel_.index >= 0 && sel_.index < int(code_.ranges.size()) ? code_.ranges[size_t(sel_.index)] : none;
+        auto marked = [&](size_t i) {
+            for (const auto& [m0, m1] : marks)
+                if (i >= m0 && i < m1) return true;
+            return false;
+        };
+        // (the places that compile names: "@start", "@3")
+        auto labelText = [](const std::string& l) { return l == "@start" ? std::string("start") : l.size() > 1 && l[0] == '@' ? "L" + l.substr(1) : l; };
+        const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
+        const int lineH = scale(20), cw = std::max(1, c.measure(L"0"));
+        const int xo = r.left + scale(16), xb = xo + 6 * cw, xn = xb + 3 * 6 * cw + cw;
+        c.pushClip(r);
+        int y = r.top + scale(12) - codeScroll_;
+        {
+            const std::wstring head = widen(d.id) + L"  " + std::to_wstring(ai::codeSize(s)) + (ai::codeSize(s) == 1 ? L" byte" : L" bytes");
+            c.text({xo, y, r.right - scale(12), y + lineH}, head, kDim, draw::kLeft | draw::kMiddle);
+            y += lineH + scale(6);
+        }
+        size_t block = size_t(-1);
+        for (size_t i = 0; i < lines.size(); ++i) {
+            const ai::ListingLine& l = lines[i];
+            if (l.block != block) {
+                block = l.block;
+                if (i) y += scale(4);
+                c.text({xo, y, r.right, y + lineH}, widen(labelText(s.blocks[block].label) + ":"), kTrigAmber, draw::kLeft | draw::kMiddle);
+                y += lineH;
+            }
+            if (y + lineH >= r.top && y <= r.bottom) {
+                if (marked(i)) {
+                    c.fill({r.left + 1, y, r.right, y + lineH}, kAccent, 30);
+                    c.fill({r.left + 1, y, r.left + scale(3), y + lineH}, kAccent);
+                }
+                wchar_t off[8];
+                swprintf(off, 8, L"%04zX", l.offset);
+                c.text({xo, y, xb, y + lineH}, off, kFaint, draw::kLeft | draw::kMiddle);
+                std::wstring hex;
+                for (size_t k = 0; k < l.bytes.size() && k < 6; ++k) {
+                    wchar_t h[4];
+                    swprintf(h, 4, L"%02X ", l.bytes[k]);
+                    hex += h;
+                }
+                if (l.bytes.size() > 6) hex.back() = L'\x2026';
+                c.text({xb, y, xn, y + lineH}, hex, kDim, draw::kLeft | draw::kMiddle);
+                const ai::CommandInfo* ci = ai::command(l.command->op);
+                const std::wstring name = ci ? widen(ci->name) : L"op" + std::to_wstring(l.command->op);
+                int x = xn;
+                c.text({x, y, r.right, y + lineH}, name, kTrigBlue, draw::kLeft | draw::kMiddle);
+                x += c.measure(name) + cw;
+                if (ci)
+                    for (size_t k = 0; k < ci->params.size() && k < l.command->args.size(); ++k) {
+                        const bool jump = ci->params[k].type == ai::Param::Block;
+                        const uint32_t a = l.command->args[k];
+                        const std::wstring v = jump ? widen(a < s.blocks.size() ? labelText(s.blocks[a].label) : std::string("?"))
+                                               : ci->params[k].type == ai::Param::Text ? L"\"" + widen(l.command->text) + L"\""
+                                                                                       : std::to_wstring(a);
+                        c.text({x, y, r.right - scale(8), y + lineH}, v, jump ? kTrigAmber : kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+                        x += c.measure(v) + cw;
+                    }
+            }
+            y += lineH;
+        }
+        for (const std::string& p : problems) {
+            c.text({xo, y + scale(6), r.right - scale(12), y + scale(6) + lineH}, widen(p), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+            y += lineH;
+        }
+        codeH_ = y + codeScroll_ + scale(24) - r.top;
+        if (const int most = std::max(0, codeH_ - r.height()); codeScroll_ > most) codeScroll_ = most, invalidate();  // (a shorter script)
+        c.popClip();
+        c.setFont(prev);
     }
     void setFlag(uint32_t bit, draw::Rect r, const wchar_t* what) {
         ai::Doc* d = doc();

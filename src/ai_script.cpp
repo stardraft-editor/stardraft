@@ -522,6 +522,37 @@ size_t spaceLeft(const Bytes& base, const std::vector<Script>& scripts, size_t l
     return left;
 }
 
+std::vector<ListingLine> listing(const Script& s) {
+    std::vector<size_t> at(s.blocks.size());
+    for (size_t bi = 0, p = 0; bi < s.blocks.size(); ++bi) {
+        at[bi] = p;
+        Script one;
+        one.blocks.push_back(s.blocks[bi]);
+        p += codeSize(one);
+    }
+    std::vector<ListingLine> out;
+    size_t p = 0;
+    for (size_t bi = 0; bi < s.blocks.size(); ++bi)
+        for (const Command& c : s.blocks[bi].commands) {
+            ListingLine l;
+            l.offset = p, l.block = bi, l.command = &c;
+            l.bytes.push_back(c.op);
+            if (const CommandInfo* ci = command(c.op))
+                for (size_t k = 0; k < ci->params.size(); ++k) {
+                    const Param pt = ci->params[k].type;
+                    const uint32_t a = k < c.args.size() ? c.args[k] : 0;
+                    const uint32_t v = pt == Param::Block ? (a < at.size() ? uint32_t(at[a]) : 0) : a;
+                    if (pt == Param::Text) l.bytes.insert(l.bytes.end(), c.text.begin(), c.text.end()), l.bytes.push_back(0);
+                    else if (paramSize(pt) == 1) l.bytes.push_back(uint8_t(v));
+                    else if (paramSize(pt) == 2) put16(l.bytes, v);
+                    else put32(l.bytes, v);
+                }
+            p += l.bytes.size();
+            out.push_back(std::move(l));
+        }
+    return out;
+}
+
 bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, std::string& err, size_t limit) {
     if (const auto problems = check(scripts); !problems.empty()) return err = problems.front(), false;
     const std::vector<Entry> baseEntries = readEntries(base);

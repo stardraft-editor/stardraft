@@ -103,6 +103,7 @@ void loadDock() {
     number(L"DataListWidth", gDock.dataListW, kMinSideW, kMaxSideW);
     number(L"MinimapHeight", gDock.minimapH, 0, 4000);
     get(L"TriggerCode", gDock.triggerCode);
+    get(L"AiScriptCode", gDock.aiCode);
     number(L"TriggerCodeWidth", gDock.triggerCodeW, 0, 4000);
     number(L"UnitNames", gDock.unitNames, 0, 3);
     number(L"Volume", gDock.volume, 0, 100);
@@ -141,6 +142,7 @@ void saveDock() {
     put(L"LogHeight", gDock.logH);
     put(L"GridWidth", gDock.gridW), put(L"GridHeight", gDock.gridH), put(L"GridX", gDock.gridX), put(L"GridY", gDock.gridY);
     put(L"TriggerCode", gDock.triggerCode);
+    put(L"AiScriptCode", gDock.aiCode);
     put(L"TriggerCodeWidth", gDock.triggerCodeW);
     put(L"ScriptPreview", gDock.scriptPreview);
     put(L"RecentList", gDock.recentList);

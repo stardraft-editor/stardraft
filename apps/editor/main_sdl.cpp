@@ -818,6 +818,9 @@ int main(int argc, char** argv) {
             stardraft::cmbw::parseRecolorLine(next(), recolorPreview().value);
             recolorPreview().keep = true;
         } else if (a == "--cmbwstart") gCmbwForced = true;  // the mod installed, the start page (its Cosmonarchy map card), for a snapshot
+        else if (a == "--cmbwfolder") {  // <folder>: the mod's data from this Cosmonarchy folder (Prerelease, Release or their parent), for a snapshot
+            if (const fs::path in = stardraft::cmbw::installIn(fs::u8path(next())); !in.empty()) stardraft::cmbw::useInstall(in);
+        }
         else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
         else if (a == "--collablock") gCollabShotLocked = true;  // the open map's triggers are locked as in a collaborative session, for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot

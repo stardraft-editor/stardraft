@@ -97,6 +97,16 @@ bool decode(const Bytes& file, const Entry& e, Script& out, std::string& err);
 // The same for a game script (from the file that has its code).
 bool decodeGame(const GameData& data, const Entry& e, Script& out, std::string& err);
 
+// A script's code as the game reads it, one line per command: its offset from the script's start, its bytes (a jump:
+// the offset of its block in this listing) and its block (index in Script::blocks).
+struct ListingLine {
+    size_t offset = 0;
+    Bytes bytes;
+    size_t block = 0;
+    const Command* command = nullptr;
+};
+std::vector<ListingLine> listing(const Script& s);
+
 // A script's size in bytes.
 size_t codeSize(const Script& s);
 
