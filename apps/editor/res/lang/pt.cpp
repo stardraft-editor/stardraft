@@ -4657,6 +4657,17 @@ constexpr UiText kRows[] = {
     {L"Off: only a map that has layers shows Map layers", L"Desativado: s\u00F3 um mapa com camadas mostra Camadas do mapa"},
     {L"Map layers for all maps", L"Camadas do mapa em todos os mapas"},
     {L"Map layers are off. Turn them on in Options > Program options > Map.", L"As camadas do mapa est\u00E3o desativadas. Ative-as em Op\u00E7\u00F5es > Op\u00E7\u00F5es do programa > Mapa."},
+    {L"Settings and boost searches\u2026", L"Configura\u00E7\u00F5es e pesquisas de melhorias\u2026"},
+    {L"Settings\u2026", L"Configura\u00E7\u00F5es\u2026"},
+    {L"Mine gas", L"Extrair g\u00E1s"},
+    {L"Vespene", L"Vespeno"},
+    {L"Workers per base", L"Trabalhadores por base"},
+    {L"Mineral workers", L"Trabalhadores de minerais"},
+    {L"Gas workers for each base", L"Trabalhadores de g\u00E1s para cada base"},
+    {L"Extra workers mine the nearest gas source of each base", L"Trabalhadores extras extraem a fonte de g\u00E1s mais pr\u00F3xima de cada base"},
+    {L"%ls gas/min", L"%ls g\u00E1s/min"},
+    {L"Last trips (frames) %ls", L"\u00DAltimas viagens (quadros) %ls"},
+    {L"%ls minerals and %ls gas a minute", L"%ls minerais e %ls g\u00E1s por minuto"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

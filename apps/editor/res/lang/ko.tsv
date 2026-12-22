@@ -4688,3 +4688,14 @@ Show for all maps	모든 맵에서 표시
 Off: only a map that has layers shows Map layers	끄면 레이어가 있는 맵에서만 맵 레이어를 표시합니다
 Map layers for all maps	모든 맵에서 맵 레이어 표시
 Map layers are off. Turn them on in Options > Program options > Map.	맵 레이어가 꺼져 있습니다. 옵션 > 프로그램 옵션 > 맵에서 켜세요.
+Settings and boost searches…	설정과 최적화 검색…
+Settings…	설정…
+Mine gas	가스 채취
+Vespene	베스핀 가스
+Workers per base	기지당 일꾼
+Mineral workers	광물 일꾼
+Gas workers for each base	각 기지의 가스 일꾼
+Extra workers mine the nearest gas source of each base	추가 일꾼이 각 기지에서 가장 가까운 가스를 채취합니다
+%ls gas/min	가스 %ls/분
+Last trips (frames) %ls	최근 왕복(프레임) %ls
+%ls minerals and %ls gas a minute	분당 광물 %ls, 가스 %ls

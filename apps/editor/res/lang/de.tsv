@@ -4660,3 +4660,14 @@ Show for all maps	Für alle Karten anzeigen
 Off: only a map that has layers shows Map layers	Aus: nur eine Karte mit Ebenen zeigt Kartenebenen
 Map layers for all maps	Kartenebenen für alle Karten
 Map layers are off. Turn them on in Options > Program options > Map.	Kartenebenen sind ausgeschaltet. Unter Optionen > Programmoptionen > Karte einschalten.
+Settings and boost searches…	Einstellungen und Boost-Suchen…
+Settings…	Einstellungen…
+Mine gas	Vespingas abbauen
+Vespene	Vespingas
+Workers per base	Arbeiter pro Basis
+Mineral workers	Mineralarbeiter
+Gas workers for each base	Vespingas-Arbeiter für jede Basis
+Extra workers mine the nearest gas source of each base	Zusätzliche Arbeiter bauen die nächste Vespingasquelle jeder Basis ab
+%ls gas/min	%ls Vespingas/Min.
+Last trips (frames) %ls	Letzte Wege (Frames) %ls
+%ls minerals and %ls gas a minute	%ls Mineralien und %ls Vespingas pro Minute

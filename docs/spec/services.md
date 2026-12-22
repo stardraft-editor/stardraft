@@ -424,6 +424,12 @@ SVC-80: The simulation plays a game of the open map live on the map, including i
 the bar's speed. While the bar shows, the commands that change the map are gray, and the map shows the game and not the map.
 Cancel or Esc ends it and the map shows again.
 
+SVC-125: The play bar is at the bottom middle of the map: Play or Pause, what runs and its time, Slower and Faster with the speed between
+them, "..." and Close. "..." has Restart, Skip to end (when the simulation has an end), the settings, who fights whom (combat) and Report
+feedback. Report shows, highlighted, only when there are results: the simulation ended, or the mining (which has no end) measured for a
+game minute; before that the mining's "..." has Show report. Report, the speed, "..." and Close have their places: none moves when
+Report comes or when the simulation ends (the bar gets wider to the left for the result). Test: `map-sim-bar`.
+
 SVC-81: Mining works at the map's bases (start locations and placed depots), at most 8 at a time. The default is Player 1's start
 location. Workers are 1 to 8 for each mineral field or 1 to 60 for each base. Fields do not run out. The
 measure starts after a 30-second warm-up. Placed buildings stay on the map and the workers go around them.

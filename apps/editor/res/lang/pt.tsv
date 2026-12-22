@@ -4660,3 +4660,14 @@ Show for all maps	Mostrar em todos os mapas
 Off: only a map that has layers shows Map layers	Desativado: só um mapa com camadas mostra Camadas do mapa
 Map layers for all maps	Camadas do mapa em todos os mapas
 Map layers are off. Turn them on in Options > Program options > Map.	As camadas do mapa estão desativadas. Ative-as em Opções > Opções do programa > Mapa.
+Settings and boost searches…	Configurações e pesquisas de melhorias…
+Settings…	Configurações…
+Mine gas	Extrair gás
+Vespene	Vespeno
+Workers per base	Trabalhadores por base
+Mineral workers	Trabalhadores de minerais
+Gas workers for each base	Trabalhadores de gás para cada base
+Extra workers mine the nearest gas source of each base	Trabalhadores extras extraem a fonte de gás mais próxima de cada base
+%ls gas/min	%ls gás/min
+Last trips (frames) %ls	Últimas viagens (quadros) %ls
+%ls minerals and %ls gas a minute	%ls minerais e %ls gás por minuto

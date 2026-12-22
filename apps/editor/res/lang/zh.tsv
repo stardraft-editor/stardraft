@@ -4660,3 +4660,14 @@ Show for all maps	对所有地图显示
 Off: only a map that has layers shows Map layers	关闭时，只有包含图层的地图才显示地图图层
 Map layers for all maps	对所有地图显示地图图层
 Map layers are off. Turn them on in Options > Program options > Map.	地图图层已关闭。请在选项 > 程序选项 > 地图中打开。
+Settings and boost searches…	设置和优化搜索…
+Settings…	设置…
+Mine gas	采集瓦斯
+Vespene	瓦斯
+Workers per base	每个基地的工人
+Mineral workers	采矿工人
+Gas workers for each base	每个基地的瓦斯工人
+Extra workers mine the nearest gas source of each base	额外的工人采集每个基地最近的瓦斯
+%ls gas/min	%ls 瓦斯/分钟
+Last trips (frames) %ls	最近往返(帧) %ls
+%ls minerals and %ls gas a minute	每分钟 %ls 矿物和 %ls 瓦斯

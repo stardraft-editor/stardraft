@@ -4657,6 +4657,17 @@ constexpr UiText kRows[] = {
     {L"Off: only a map that has layers shows Map layers", L"\u5173\u95ED\u65F6\uFF0C\u53EA\u6709\u5305\u542B\u56FE\u5C42\u7684\u5730\u56FE\u624D\u663E\u793A\u5730\u56FE\u56FE\u5C42"},
     {L"Map layers for all maps", L"\u5BF9\u6240\u6709\u5730\u56FE\u663E\u793A\u5730\u56FE\u56FE\u5C42"},
     {L"Map layers are off. Turn them on in Options > Program options > Map.", L"\u5730\u56FE\u56FE\u5C42\u5DF2\u5173\u95ED\u3002\u8BF7\u5728\u9009\u9879 > \u7A0B\u5E8F\u9009\u9879 > \u5730\u56FE\u4E2D\u6253\u5F00\u3002"},
+    {L"Settings and boost searches\u2026", L"\u8BBE\u7F6E\u548C\u4F18\u5316\u641C\u7D22\u2026"},
+    {L"Settings\u2026", L"\u8BBE\u7F6E\u2026"},
+    {L"Mine gas", L"\u91C7\u96C6\u74E6\u65AF"},
+    {L"Vespene", L"\u74E6\u65AF"},
+    {L"Workers per base", L"\u6BCF\u4E2A\u57FA\u5730\u7684\u5DE5\u4EBA"},
+    {L"Mineral workers", L"\u91C7\u77FF\u5DE5\u4EBA"},
+    {L"Gas workers for each base", L"\u6BCF\u4E2A\u57FA\u5730\u7684\u74E6\u65AF\u5DE5\u4EBA"},
+    {L"Extra workers mine the nearest gas source of each base", L"\u989D\u5916\u7684\u5DE5\u4EBA\u91C7\u96C6\u6BCF\u4E2A\u57FA\u5730\u6700\u8FD1\u7684\u74E6\u65AF"},
+    {L"%ls gas/min", L"%ls \u74E6\u65AF/\u5206\u949F"},
+    {L"Last trips (frames) %ls", L"\u6700\u8FD1\u5F80\u8FD4(\u5E27) %ls"},
+    {L"%ls minerals and %ls gas a minute", L"\u6BCF\u5206\u949F %ls \u77FF\u7269\u548C %ls \u74E6\u65AF"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

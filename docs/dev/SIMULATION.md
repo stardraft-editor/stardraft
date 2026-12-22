@@ -81,7 +81,8 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   panel's number box takes a typed number (Enter sets it; leaving the box drops it, since a new number starts the
   mining again) or steps with minus/plus and the mouse wheel.
   While a search or a skip runs, the workers, the races and the bases wait (their controls are not available).
-- **The bar**: a new game waits at its start until Play (the Play button has a ring: Space plays it, and pauses it);
+- **The bar**: a new game waits at its start until Play (the filled button: Space plays it, and pauses it). The bar is at the
+  bottom of the map (SVC-125);
   a new game of the bar's own settings keeps the play as it was. Tools > Simulation has each simulation and the bar's
   commands (Play or pause, Restart, Skip to the end, Slower, Faster, Simulation settings, Close
   the simulation). Mining and Rush use their tool windows while open; Hide or the window close button leaves the
@@ -89,8 +90,8 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   the existing window and its position. Rush's window (`sdl_rush_panel.inc`) contains race and unit selection,
   A-to-B routes, Set endpoints (two map clicks; Esc cancels), endpoint centering, a live results
   summary, speed, Measure/Pause, Copy report and Hide. Player vision is directly in the window.
-  Combat retains its existing bar and settings menu. Mining has no end: its Skip to
-  the end is Report, which shows the numbers so far and the mining goes on. The guides are a ghost of each worker, a
+  Combat has its settings in the bar's "..." menu. Mining has no end: Report shows
+  the numbers so far and the mining goes on. The guides are a ghost of each worker, a
   turn-back mark for cargo, and each cycle's two commands as numbered arrows (the rest of the first command's way
   dotted).
 

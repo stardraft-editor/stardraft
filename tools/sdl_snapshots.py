@@ -6423,7 +6423,16 @@ SCRIPTS["simpanel"] = """command edit.simulate.mining
 simstep 300
 simstate
 """
-# A new game waits for Play: the bar with Play in its ring (Space plays it), the game at 0:00.
+# The bar (SVC-125): Report shows once the mining has results; its "..." menu.
+SCRIPTS["simbar"] = """command edit.simulate.mining
+click 880,134
+simstep 2400
+wait 100
+simstate
+click 1001,914:Pick0
+wait 200
+"""
+# A new game waits for Play: the bar with Play filled (Space plays it), the game at 0:00.
 SCRIPTS["simwaits"] = """command edit.simulate.mining
 wait 500
 """
@@ -6564,6 +6573,7 @@ history
 """
 CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "map"),
           ("map-sim-mining", ["--script", "{script:simmining}"], "map"),
+          ("map-sim-bar", ["--script", "{script:simbar}"], "map"),
           ("map-sim-mining-gas", ["--settings", "{simgassettings}", "--script", "{script:simgas}"], "map"),
           ("map-sim-mining-zoom", ["--script", "{script:simminingzoom}"], "map"),
           ("map-sim-mining-panel", ["--script", "{script:simpanel}"], "map"),
@@ -6593,6 +6603,7 @@ def check_sim_step(want_end):
     return check
 CHECKS.update({
     "map-sim-mining": check_sim_step(False),
+    "map-sim-bar": lambda o: check_sim_step(False)(o) or (None if "sim-bar: report=1" in o and "menu: Restart" in o and "menu: Report feedback on simulation" in o else "no Report on the bar, or no menu from its ..."),
     "map-sim-mining-gas": lambda o: check_sim_step(False)(o) or (None if re.search(r"^sim-gas-value: \S+ [1-9][\d.]* gas/min \| .* \d+ / \d+ / \d+", o, re.M) else "no gas income and trips over the gas building"),
     "map-sim-mining-zoom": check_sim_step(False),
     "map-sim-mining-panel": check_sim_step(False),

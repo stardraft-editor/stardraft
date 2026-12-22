@@ -1344,38 +1344,40 @@ void simSeek(int frame) {
 // 6 Skip to the end, 7 the settings (mining's workers, rush distance's race, a combat's alliances), 8 Report feedback,
 // 10 Play or Pause.
 constexpr float kSimSpeeds[] = {0.25f, 0.5f, 1, 2, 4, 8, 16, 32, 64};
+// Whether the bar has the highlighted Report button: the simulation ended, or the mining (which has no end) has
+// measured for a game minute after its 30-second warm-up.
+constexpr int kSimResultsFrame = 720 + 1429;
+bool simResultsReady() {
+    if (!gSim.shown || !gSim_) return false;  // (the layout is asked for with no simulation too)
+    if (gSim.done) return true;
+    if (gSim.combat || gSim.rush || simSkipRunning() || simEngine().lastFrame() != 0) return false;
+    return simEngine().frame() >= kSimResultsFrame;
+}
+// The bar, at the bottom middle of the map: Play or Pause, what runs and its time, the speed between Slower and Faster,
+// Report when there are results, "..." (the rest: simBarMenu) and Close.
 struct SimBarLayout {
-    draw::Rect bar, chip, text, first, second, third, minus, plus, skip, play, gear, feedback, track, trackHit;
+    draw::Rect bar, text, close, report, again, minus, speed, plus, play, more, track, trackHit;
 };
 SimBarLayout simLayout(draw::Rect r) {
     SimBarLayout l;
     if (gSim.shown && !gSim.combat && gSimPanel.open) return l;
-    const int h = scale(40), pad = scale(5), ib = h - 2 * pad, gap = scale(2), tw = scale(gSim.done ? 64 : 46);
-    const int w = std::min(int(r.right - r.left) - scale(16), scale(gSim.done ? 460 : 520)), x = (r.left + r.right - w) / 2, y = r.top + scale(10);
-    auto left = [&](draw::Rect of, int width) { return draw::Rect{of.left - gap - width, y + pad, of.left - gap, y + pad + ib}; };
-    l.bar = {x, y, x + w, y + h};
-    l.first = {l.bar.right - pad - ib, y + pad, l.bar.right - pad, y + pad + ib};  // Cancel / Close
-    if (gSim.done) {
-        l.second = left(l.first, tw);  // Report
-        l.third = left(l.second, ib);  // Restart
-    } else {
-        l.skip = left(l.first, ib);    // Skip to the end
-        l.third = left(l.skip, ib);    // Restart
-        l.plus = left(l.third, ib);    // +
-        l.second = left(l.plus, tw);   // the speed
-        l.minus = left(l.second, ib);  // -
-    }
-    if (!gSim.done) l.play = left(l.minus, ib);  // Play or Pause
-    draw::Rect firstButton = gSim.done ? l.third : l.play;
-    l.gear = left(firstButton, ib), firstButton = l.gear;  // (the settings: mining's workers, rush's race, a combat's alliances)
-    // Rush distance and combat: the fog of war, Report feedback and the info are in the gear's drop-down; mining (its
-    // gear opens a panel) has Report feedback and the info icon on the bar.
-    const bool menuGear = gSim.combat || gSim.rush;
-    if (!menuGear) {
-        l.feedback = left(firstButton, ib), firstButton = l.feedback;           // Report feedback
-        l.chip = {x + pad, y + pad, x + pad + ib, y + pad + ib};  // the info icon
-    }
-    l.text = {menuGear ? x + pad + scale(10) : l.chip.right + scale(6), y, firstButton.left - scale(8), y + h};
+    const bool report = simResultsReady();
+    const int h = scale(44), pad = scale(6), ib = h - 2 * pad, gap = scale(2);
+    const int w = std::min(int(r.right - r.left) - scale(16), scale(440)), x0 = (r.left + r.right - w) / 2;
+    const int x = gSim.done ? std::max(int(r.left) + scale(8), x0 - scale(150)) : x0;  // (the end: more room for the result; the buttons stay)
+    const int y = r.bottom - scale(16) - h;
+    auto left = [&](draw::Rect of, int width, int space) { return draw::Rect{of.left - space - width, y + pad, of.left - space, y + pad + ib}; };
+    l.bar = {x, y, x0 + w, y + h};
+    l.play = {x + pad, y + pad, x + pad + ib, y + pad + ib};  // (at the end: Play again)
+    if (gSim.done) l.again = l.play, l.play = {};
+    l.close = {l.bar.right - pad - ib, y + pad, l.bar.right - pad, y + pad + ib};
+    l.more = left(l.close, ib, gap);
+    draw::Rect first = l.more;
+    l.plus = left(first, ib, scale(6));
+    l.speed = left(l.plus, scale(46), 0);
+    first = l.minus = left(l.speed, ib, 0);
+    if (report) first = l.report = left(first, scale(76), scale(6));  // (before the speed: no button moves when it comes)
+    l.text = {x + pad + ib + scale(10), y, first.left - scale(8), y + h};
     if (!gSim.shown || !gSim_ || gSim.combat || gSim.rush || simEngine().lastFrame() == 0) return l;  // (no timeline: no end)
     const int inset = h / 2;
     l.track = {x + inset, l.bar.bottom - scale(4), l.bar.right - inset, l.bar.bottom - scale(2)};
@@ -1471,8 +1473,6 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
     const float round = float((l.bar.bottom - l.bar.top) / 2);
     c.roundBox(l.bar, kPanel, kBorderStrong, round);  // (the floating cards' border)
     sim::Simulator& e = simEngine();
-    // The info icon (its tooltip: an early preview).
-    if (!l.chip.empty()) c.icon(l.chip, int(UiIcon::Info), gSim.hot == 3 ? kText : kDim, scale(16));
     // What runs and the game time; at the end the result.
     if (gRushDrag && gSim.rush) {
         c.text(l.text, gRushDrag == 1 ? tr(L"Release to start from here") : tr(L"Release to go here"), kAccent, draw::kMiddle | draw::kEllipsis);
@@ -1524,22 +1524,28 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
         const bool lit = face(id, b, primary);
         c.text(b, label, primary ? kOnText : lit ? kText : kDim, draw::kCenter | draw::kMiddle);
     };
-    iconButton(2, l.third, gSim.done ? UiIcon::Play : UiIcon::ToStart);  // (at the end: Play runs it again from the start)
-    if (!l.feedback.empty()) iconButton(8, l.feedback, UiIcon::Feedback);
-    iconButton(7, l.gear, UiIcon::Settings);
     if (gSim.done) {
-        textButton(1, l.second, L"Report", true);
+        iconButton(2, l.again, UiIcon::Play);  // (it runs again from the start)
     } else {
-        // Play while it waits (with the keyboard's ring: Space plays it), Pause while it runs.
+        // Play while it waits: the bar's filled button (Space plays it). Pause while it runs.
         const bool canPlay = gSim.combat || gSim.rush || simMiningHasBases();
-        if (!gSim.playing && canPlay) c.roundBox(l.play, draw::kNone, kAccent, float((l.play.bottom - l.play.top) / 2));
-        c.icon(l.play, int(gSim.playing ? UiIcon::Pause : UiIcon::Play), canPlay && (face(10, l.play, false) || !gSim.playing) ? kText : kDim, scale(16));
-        iconButton(4, l.minus, UiIcon::Remove);
-        c.text(l.second, simSpeedText(gSim.speed), kText, draw::kCenter | draw::kMiddle);
-        iconButton(5, l.plus, UiIcon::Add);
-        iconButton(6, l.skip, !gSim.combat && !gSim.rush && e.lastFrame() == 0 ? UiIcon::Data : UiIcon::ToEnd);  // (no end: the report)
+        const bool primary = !gSim.playing && canPlay;
+        if (canPlay) face(10, l.play, primary);
+        c.icon(l.play, int(gSim.playing ? UiIcon::Pause : UiIcon::Play), primary ? kOnText : canPlay ? kText : kDim, scale(16));
     }
-    iconButton(0, l.first, UiIcon::Close);
+    {  // The speed: dim at the slowest and the fastest, and at the end.
+        const bool slowest = gSim.done || gSim.speed <= kSimSpeeds[0], fastest = gSim.done || gSim.speed >= kSimSpeeds[std::size(kSimSpeeds) - 1];
+        c.icon(l.minus, int(UiIcon::Slower), slowest ? kFaint : face(4, l.minus, false) ? kText : kDim, scale(16));
+        c.text(l.speed, simSpeedText(gSim.speed), gSim.done ? kFaint : kText, draw::kCenter | draw::kMiddle);
+        c.icon(l.plus, int(UiIcon::Faster), fastest ? kFaint : face(5, l.plus, false) ? kText : kDim, scale(16));
+    }
+    if (!l.report.empty()) textButton(1, l.report, tr(L"Report"), true);
+    {  // "...": three dots
+        const draw::Color ink = face(7, l.more, false) ? kText : kDim;
+        const int d = std::max(2, scale(3)), step = scale(6), cx = (l.more.left + l.more.right) / 2, cy = (l.more.top + l.more.bottom) / 2;
+        for (int k = -1; k <= 1; ++k) c.roundBox({cx + k * step - d / 2, cy - d / 2, cx + k * step - d / 2 + d, cy - d / 2 + d}, ink, draw::kNone, float(d) / 2);
+    }
+    iconButton(0, l.close, UiIcon::Close);
 }
 
 // The bar's Report feedback: the text box starts with short facts about the game (under a line, so the user writes
@@ -1579,12 +1585,10 @@ std::wstring simDiagnostics() {
     return t;
 }
 
-// The info icon's tip (it shows at once: the icon is there for it; sdl_tips.inc), also the last line of the gear's
-// drop-down (rush distance and combat: no icon).
+// The last line of the bar's "..." menu.
 const wchar_t* const kSimInfoTip = L"Experimental: results can differ from the game.";
 
-// The end of the gear's drop-down (rush distance and combat, which have no such buttons on the bar): Report feedback,
-// then the info.
+// The end of the "..." menu: Report feedback, then the info.
 void simMenuEnd(std::vector<stardraft::kit::MenuItem>& items) {
     items.push_back(stardraft::kit::MenuItem{}), items.back().separator = true;
     items.push_back(stardraft::kit::MenuItem{});
@@ -1593,14 +1597,10 @@ void simMenuEnd(std::vector<stardraft::kit::MenuItem>& items) {
     items.push_back(stardraft::kit::MenuItem{}), items.back().label = kSimInfoTip, items.back().enabled = false;
 }
 
-// The combat's settings (the bar's gear): who fights whom; a pick saves it and starts the fight again with the same
-// units.
-void simCombatSettingsMenu() {
-    if (!gRoot || !gHost) return;
+// The combat's settings: who fights whom; a pick saves it and starts the fight again with the same units.
+void simCombatSettingsItems(std::vector<stardraft::kit::MenuItem>& items) {
     const int now = simAlliances();
-    std::vector<stardraft::kit::MenuItem> items;
     items.push_back(stardraft::kit::MenuItem{}), items.back().label = L"Who fights whom", items.back().enabled = false;
-    items.push_back(stardraft::kit::MenuItem{}), items.back().separator = true;
     const std::pair<int, const wchar_t*> kinds[] = {{kComputersAllied, L"Computers together, each human alone"},
                                                     {kHumansVsComputers, L"Humans against computers"},
                                                     {kMapForces, L"The map's forces"},
@@ -1615,11 +1615,8 @@ void simCombatSettingsMenu() {
             shellPost([] { simKeepPlay([] { simulateCombatOf(gSimCombatSelection); }); });  // (again, the same units)
         };
     }
-    simMenuEnd(items);
-    ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
-    kit_sdl::ImguiCanvas measure(list, nullptr);
-    stardraft::kit::Menu::popup(*gRoot, gHost->mouse(*gRoot), items, stardraft::kit::Menu::measure(items, &measure), {});
 }
+
 
 // The rush distance's settings (the bar's gear): the workers' race, as Program options > Simulate mining has it (Races);
 // a pick saves it and starts the rush again with it.
@@ -1670,49 +1667,37 @@ void simRushPickUnit() {
     if (!runListPick(v, gHost->mouse(*gRoot)) || v.result().empty()) return;
     simRushSetUnit(std::atoi(v.result().c_str()));
 }
-void simRushSettingsMenu(draw::View* anchor = nullptr) {
-    if (!gRoot || !gHost) return;
-    int races = 0;
-    prefs::number(L"SimRaces", races, 0, 3);
-    const int unit = simRushUnit();
-    using stardraft::kit::MenuItem;
-    std::vector<MenuItem> items;
-    auto header = [&](const wchar_t* t) {
-        if (!items.empty()) items.push_back(MenuItem{}), items.back().separator = true;
-        items.push_back(MenuItem{}), items.back().label = t, items.back().enabled = false;
-    };
-    // The race of the units first: the unit's list has that race's units first. A new race that does not have the
-    // picked unit (another race's unit): the worker.
-    header(L"Race");
-    for (int k = 0; k < 4; ++k) {
-        items.push_back(MenuItem{});
-        items.back().label = kSimRaceNames[k], items.back().radio = true, items.back().checked = k == races;
-        items.back().run = [k] {
-            prefs::setNumber(L"SimRaces", k);
-            shellPost([] { simRushAgain(); });  // (again with the new race; simRushStart takes its worker for another race's unit)
-        };
-    }
-    // The unit (its name on the row): a click opens the list of units.
-    items.push_back(MenuItem{}), items.back().separator = true;
-    {
-        static const int kWorkers[4] = {-1, 7, 64, 41};  // (SCV, Probe, Drone)
-        const std::wstring name = unit >= 0 ? simUnitName(unit) : races == 0 ? std::wstring(tr(L"Worker of the race")) : simUnitName(kWorkers[races]);
-        wchar_t t[256];
-        std::swprintf(t, 256, tr(L"Unit: %ls"), name.c_str());
-        items.push_back(MenuItem{});
-        items.back().label = std::wstring(t) + L"\x2026";
-        items.back().run = [] { shellPost([] { simRushPickUnit(); }); };
-    }
-    simMenuEnd(items);
-    ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
-    kit_sdl::ImguiCanvas measure(list, nullptr);
-    draw::View& from = anchor ? *anchor : static_cast<draw::View&>(*gRoot);
-    stardraft::kit::Menu::popup(from, gHost->mouse(from), items, stardraft::kit::Menu::measure(items, &measure), {});
-}
-
 #include "sdl_rush_panel.inc"
 
 void simPlayPause();  // (below: Play or Pause)
+bool simCommandEnabled(int id);
+void simCommand(int id);
+// The bar's "..." menu: what is not needed at each moment.
+void simBarMenu() {
+    if (!gRoot || !gHost || !gSim.shown) return;
+    using stardraft::kit::MenuItem;
+    std::vector<MenuItem> items;
+    auto add = [&](const wchar_t* label, std::function<void()> run) {
+        items.push_back(MenuItem{});
+        items.back().label = tr(label);
+        items.back().run = [run] { shellPost(run); };
+    };
+    auto line = [&] { items.push_back(MenuItem{}), items.back().separator = true; };
+    const bool mining = !gSim.combat && !gSim.rush;
+    add(L"Restart", [] { simCommand(ID_SIM_RESTART); });
+    if (simCommandEnabled(ID_SIM_SKIP)) add(L"Skip to end", [] { simCommand(ID_SIM_SKIP); });
+    if (!simResultsReady() && mining && simEngine().lastFrame() == 0) add(L"Show report", [] { simShowReport(); });
+    line();
+    if (gSim.combat) simCombatSettingsItems(items);
+    else add(mining ? L"Settings and boost searches\x2026" : L"Settings\x2026", [] { simCommand(ID_SIM_SETTINGS); });
+    simMenuEnd(items);
+    ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
+    kit_sdl::ImguiCanvas measure(list, nullptr);
+    const stardraft::kit::MenuLayout layout = stardraft::kit::Menu::measure(items, &measure);
+    // Over the button, its right edge at the bar's end (the bar is at the bottom of the map).
+    const SimBarLayout l = simLayout({0, 0, gRoot->map.width(), gRoot->map.height()});
+    stardraft::kit::Menu::popup(gRoot->map, {l.bar.right - layout.size.x, l.bar.top - scale(6) - layout.size.y}, items, layout, {});
+}
 bool simBarMouse(const draw::MouseEvent& e, draw::Rect r) {
     if (simRushPickMouse(e)) return true;
     const SimBarLayout l = simLayout(r);
@@ -1754,14 +1739,14 @@ bool simBarMouse(const draw::MouseEvent& e, draw::Rect r) {
             gRushDragGrip = {float(e.pt.x) - (float(gRushDragFrom.first) - gState.camX) * zoom, float(e.pt.y) - (float(gRushDragFrom.second) - gState.camY) * zoom};
             return gRushDrag = n, simRedraw(), true;
         }
-    const int over = e.kind == draw::MouseKind::Leave ? -1 : hit(l.first) ? 0 : (gSim.done && hit(l.second)) ? 1 : hit(l.third) ? 2 : hit(l.chip) ? 3
-                     : hit(l.minus) ? 4 : hit(l.plus) ? 5 : hit(l.skip) ? 6 : hit(l.gear) ? 7 : hit(l.feedback) ? 8 : hit(l.play) ? 10 : -1;
+    const int over = e.kind == draw::MouseKind::Leave ? -1 : hit(l.close) ? 0 : hit(l.report) ? 1 : hit(l.again) ? 2
+                     : hit(l.minus) ? 4 : hit(l.plus) ? 5 : hit(l.more) ? 7 : hit(l.play) ? 10 : -1;
     if (over != gSim.hot) gSim.hot = over, simRedraw();
     if (e.kind == draw::MouseKind::Up && e.button == 0 && gSim.pressed >= 0) {
         const int was = gSim.pressed;
         gSim.pressed = -1;
         simRedraw();
-        if (was != over || was == 3) return true;  // (let go elsewhere, or on the info icon: nothing)
+        if (was != over) return true;  // (let go elsewhere: nothing)
         if (was == 2) {
             const bool again = gSim.done;
             simSeek(0);
@@ -1770,12 +1755,9 @@ bool simBarMouse(const draw::MouseEvent& e, draw::Rect r) {
         else if (was == 10) simPlayPause();
         else if (was == 0) gSimPanel.open = false, simClose();
         else if (was == 1) shellPost([] { simShowReport(); });
+        else if ((was == 4 || was == 5) && gSim.done) {}  // (it ended: nothing to speed up)
         else if (was == 4 || was == 5) simStepSpeed(was == 4 ? -1 : 1), simRedraw();
-        else if (was == 6 && !gSim.combat && !gSim.rush && simEngine().lastFrame() == 0) shellPost([] { simShowReport(); });
-        else if (was == 6) simSkipToEnd();
-        else if (was == 7 && !gSim.combat) gSimPanel.open = !gSimPanel.open, simRedraw();
-        else if (was == 7) shellPost([] { gSim.combat ? simCombatSettingsMenu() : simRushSettingsMenu(); });
-        else if (was == 8) shellPost([] { showFeedbackFilledSdl(L"the simulation", simDiagnostics()); });
+        else if (was == 7) shellPost([] { simBarMenu(); });
         return true;
     }
     const bool in = hit(l.bar);
@@ -1791,16 +1773,13 @@ bool simBarMouse(const draw::MouseEvent& e, draw::Rect r) {
     return true;
 }
 
-bool simTipIsQuick(const std::wstring& tip) { return tip == tr(kSimInfoTip); }
-
-// The bar's tooltips: the info icon (what the simulation is) and the buttons.
+// The bar's tooltips.
 std::wstring simBarTip(draw::Point pt, draw::Rect r) {
     if (!gSim.shown) return {};
     const SimBarLayout l = simLayout(r);
     auto in = [&](draw::Rect b) { return pt.x >= b.left && pt.x < b.right && pt.y >= b.top && pt.y < b.bottom; };
-    if (in(l.chip)) return tr(kSimInfoTip);
     if (const int n = in(l.bar) ? 0 : simRushMarkerAt(pt.x, pt.y)) return n == 1 ? tr(L"The start point (drag it)") : tr(L"The end point (drag it)");
-    if (in(l.third)) return gSim.done ? tr(L"Play again from start") : tr(L"Restart");
+    if (in(l.again)) return tr(L"Play again from start");
     const bool mining = !gSim.combat && !gSim.rush;
     if (in(l.play)) {
         if (mining && !simMiningHasBases())
@@ -1809,11 +1788,10 @@ std::wstring simBarTip(draw::Point pt, draw::Rect r) {
     }
     if (in(l.minus)) return tr(L"Slower");
     if (in(l.plus)) return tr(L"Faster");
-    if (in(l.skip)) return mining && simEngine().lastFrame() == 0 ? tr(L"Show report") : tr(L"Skip to end");
-    if (in(l.gear)) return gSim.combat ? tr(L"Who fights whom") : gSim.rush ? tr(L"Units, start and end") : tr(L"Settings and boost searches");
-    if (in(l.feedback)) return tr(L"Report feedback on simulation");
-    if (in(l.second)) return gSim.done ? tr(L"Show report") : tr(L"Speed");
-    if (in(l.first)) return gSim.done ? tr(L"Close") : tr(L"Cancel simulation");
+    if (in(l.report)) return tr(L"Show report");
+    if (in(l.more)) return tr(L"More");
+    if (in(l.speed)) return tr(L"Speed");
+    if (in(l.close)) return gSim.done ? tr(L"Close") : tr(L"Cancel simulation");
     return {};
 }
 
@@ -1842,7 +1820,7 @@ void simCommand(int id) {
     case ID_SIM_SLOWER: case ID_SIM_FASTER: simStepSpeed(id == ID_SIM_SLOWER ? -1 : 1), simRedraw(); break;
     case ID_SIM_SETTINGS:
         if (!gSim.combat) gSimPanel.open = true, simRedraw();
-        else shellPost([] { gSim.combat ? simCombatSettingsMenu() : simRushSettingsMenu(); });
+        else shellPost([] { simBarMenu(); });
         break;
     case ID_SIM_CLOSE: gSimPanel.open = false, simClose(); break;
     default: break;
@@ -2141,6 +2119,8 @@ void simWorkbenchTrace() {
     std::printf("\n");
     for (const SimMapLabel& label : gSimMapLabels)
         if (!label.detail.empty()) std::printf("sim-gas-value: %.0f,%.0f %s | %s\n", label.x, label.y, label.text.c_str(), label.detail.c_str());
+    if (const SimBarLayout l = simLayout({0, 0, gRoot->map.width(), gRoot->map.height()}); !l.bar.empty())
+        std::printf("sim-bar: report=%d more=%d,%d\n", int(!l.report.empty()), int(l.more.left + l.more.right) / 2 + int(gRoot->map.origin().x), int(l.more.top + l.more.bottom) / 2 + int(gRoot->map.origin().y));
     if (gSim.rush) std::printf("sim-rush-ui: points=%d vision=%d routes=%zu\n",int(gRushPoints.on),int(gSim.fog!=-1),simEngine().rushResult().size());
     if (gSim.rush)
         for (const sim::RushRoute& r : gSimRoutes)
@@ -2203,7 +2183,6 @@ void simWorkbenchTrace() { std::printf("sim-workbench: unavailable\n"); }
 void simPaintBar(draw::Canvas&, draw::Rect) {}
 bool simBarMouse(const draw::MouseEvent&, draw::Rect) { return false; }
 std::wstring simBarTip(draw::Point, draw::Rect) { return {}; }
-bool simTipIsQuick(const std::wstring&) { return false; }
 bool simKey(const draw::KeyEvent&) { return false; }
 bool simCommandEnabled(int) { return false; }
 void simCommand(int) {}

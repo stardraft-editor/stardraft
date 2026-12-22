@@ -373,8 +373,8 @@ public:
     SimMiningPanelView() {
         play.setTone(kit::Tone::Primary);
         play.onClick = [] { if (gSim.done) { simSkipJoin(); simSeek(0); } simPlayPause(); };
-        slower.setGlyph(kit::IconGlyph::ofIcon(int(UiIcon::Remove))), slower.setStyle(kit::IconStyle::Face);
-        faster.setGlyph(kit::IconGlyph::ofIcon(int(UiIcon::Add))), faster.setStyle(kit::IconStyle::Face);
+        slower.setGlyph(kit::IconGlyph::ofIcon(int(UiIcon::Slower))), slower.setStyle(kit::IconStyle::Face);
+        faster.setGlyph(kit::IconGlyph::ofIcon(int(UiIcon::Faster))), faster.setStyle(kit::IconStyle::Face);
         slower.onClick = [] { simStepSpeed(-1); simRedraw(); };
         faster.onClick = [] { simStepSpeed(1); simRedraw(); };
         restart.setText(L"Restart"), restart.onClick = [] { simSkipJoin(); simSeek(0); };

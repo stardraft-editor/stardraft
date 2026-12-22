@@ -4660,3 +4660,14 @@ Show for all maps	Показывать для всех карт
 Off: only a map that has layers shows Map layers	Выключено: слои карты видны только у карты со слоями
 Map layers for all maps	Слои карты для всех карт
 Map layers are off. Turn them on in Options > Program options > Map.	Слои карты выключены. Включите их в Параметры > Параметры программы > Карта.
+Settings and boost searches…	Настройки и поиск ускорений…
+Settings…	Настройки…
+Mine gas	Добывать газ
+Vespene	Веспен
+Workers per base	Рабочих на базу
+Mineral workers	Рабочие на минералах
+Gas workers for each base	Рабочие на газе для каждой базы
+Extra workers mine the nearest gas source of each base	Дополнительные рабочие добывают ближайший газ у каждой базы
+%ls gas/min	%ls газа/мин
+Last trips (frames) %ls	Последние рейсы (кадры) %ls
+%ls minerals and %ls gas a minute	%ls минералов и %ls газа в минуту
