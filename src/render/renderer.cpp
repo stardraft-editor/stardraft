@@ -915,7 +915,8 @@ void Renderer::Impl::uploadSdAtlas() {
     }
     const uint32_t w = uint32_t(sdAtlasW), h = uint32_t(sdAtlasH), cols = uint32_t(sdCols);
     std::vector<uint8_t> px(size_t(w) * h * 4, 0);
-    for (size_t m = 0; m < ts.megatiles.size(); ++m) {
+    const size_t n = std::min(ts.megatiles.size(), size_t(cols) * (h / 32));  // (never more than the atlas has room for)
+    for (size_t m = 0; m < n; ++m) {
         const uint32_t ox = uint32_t(m % cols) * 32, oy = uint32_t(m / cols) * 32;
         for (int k = 0; k < 16; ++k) {
             const uint32_t ref = ts.megatiles[m][k];
@@ -1352,11 +1353,12 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
     stats = {};
     if (pagesFull) freePages();
     frameBudgetMs = loadBudgetMs;
-    if (colorDirty) colorDirty = false, recolorArt();  // (setColorMap: the SD tiles and sprites in the new colors)
     if (tilesetDirty) {  // (a map's first frame: the terrain at once, the sprites from the next frames)
         reloadTileset();
         if (loadBudgetMs < 1e6) frameStart = Clock::now(), frameBudgetMs = std::min(loadBudgetMs, 8.0);
     }
+    // (setColorMap: the SD tiles and sprites in the new colors; after the tileset: the SD atlas has this tileset's size)
+    if (colorDirty) colorDirty = false, recolorArt();
     takeHdTiles(loadBudgetMs >= 1e6);
     takeImages(frameStart);
     if (hdReading.valid()) ++stats.imagesPending;  // (the HD tiles still reading: the program paints again, as for the sprites)
