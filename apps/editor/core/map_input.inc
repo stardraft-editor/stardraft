@@ -1096,7 +1096,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         if (app.terrainSelOp) {  // Shift: the tiles go into the selection; Ctrl: out of it (a click: one tile)
             terrainSelCombine(terrainSelectRect(wx, wy), app.terrainSelOp == 1);
             app.terrainSelOp = 0;
-            const size_t n = terrainSelTiles().size();
+            const size_t n = terrainSelCount();
             setMessage(app, n ? L"Selected " + std::to_wstring(n) + (n == 1 ? L" tile" : L" tiles") +
                                     L". Shift+drag adds tiles. Ctrl+drag removes tiles. To save the tiles as custom terrain, right-click the selection."
                               : std::wstring(L"Cleared the terrain selection"));

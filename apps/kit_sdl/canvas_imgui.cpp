@@ -814,9 +814,9 @@ SDL_GPUTexture* uploadRgba(SDL_GPUDevice* device, int w, int h, const uint8_t* r
     dst.texture = tex, dst.w = uint32_t(w), dst.h = uint32_t(h), dst.d = 1;
     SDL_UploadToGPUTexture(copy, &src, &dst, false);
     SDL_EndGPUCopyPass(copy);
-    SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
-    SDL_WaitForGPUFences(device, true, &fence, 1);
-    SDL_ReleaseGPUFence(device, fence);
+    // (no wait: the commands run in the order they are submitted, so the draws after this one see the pixels, and SDL
+    // keeps the buffer until the copy is done; a wait here held the frame once for each new picture)
+    SDL_SubmitGPUCommandBuffer(cmd);
     SDL_ReleaseGPUTransferBuffer(device, buf);
     return tex;
 }

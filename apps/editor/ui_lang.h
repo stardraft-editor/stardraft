@@ -32,10 +32,16 @@ inline const std::unordered_map<std::wstring_view, const wchar_t*>& uiTable(UiLa
         for (const UiText& e : rows) m.emplace(e.en, e.text);
         return m;
     };
-    static const auto ko = make(langTableKo()), es = make(langTableEs()), ru = make(langTableRu()), zh = make(langTableZh()), fr = make(langTableFr()),
-                      pt = make(langTablePt()), de = make(langTableDe());
-    return lang == UiLang::Korean ? ko : lang == UiLang::Spanish ? es : lang == UiLang::Russian ? ru : lang == UiLang::Chinese ? zh
-         : lang == UiLang::French ? fr : lang == UiLang::Portuguese ? pt : de;
+    // (each table is made the first time its language is used: a start makes one, not all seven)
+    switch (lang) {
+    case UiLang::Korean: { static const auto m = make(langTableKo()); return m; }
+    case UiLang::Spanish: { static const auto m = make(langTableEs()); return m; }
+    case UiLang::Russian: { static const auto m = make(langTableRu()); return m; }
+    case UiLang::Chinese: { static const auto m = make(langTableZh()); return m; }
+    case UiLang::French: { static const auto m = make(langTableFr()); return m; }
+    case UiLang::Portuguese: { static const auto m = make(langTablePt()); return m; }
+    default: { static const auto m = make(langTableDe()); return m; }
+    }
 }
 
 // The translation of an English text (a pointer into the tables, or the text itself: it stays valid as long as it was).

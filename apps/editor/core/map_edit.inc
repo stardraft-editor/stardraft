@@ -319,6 +319,16 @@ std::vector<std::pair<int, int>> terrainSelTiles() {
             if (terrainSelHas(x, y)) out.push_back({x, y});
     return out;
 }
+// How many tiles the terrain selection has (the status bar asks at each mouse move).
+size_t terrainSelCount() {
+    const AppState& app = appState();
+    if (!app.hasTerrainSel || !app.ed) return 0;
+    const Rect& r = app.terrainSel;
+    size_t n = 0;
+    for (int y = std::max(0, r.top / 32); y <= std::min(int(app.ed->height()) - 1, (r.bottom - 1) / 32); ++y)
+        for (int x = std::max(0, r.left / 32); x <= std::min(int(app.ed->width()) - 1, (r.right - 1) / 32); ++x) n += terrainSelHas(x, y);
+    return n;
+}
 void setTerrainSelTiles(const std::vector<std::pair<int, int>>& tiles);
 // A paste on a layer is one copy, and then it is the selection under Move: it shows what was placed, and a drag moves it.
 void terrainPastedOnLayer(const std::vector<std::pair<int, int>>& tiles) {

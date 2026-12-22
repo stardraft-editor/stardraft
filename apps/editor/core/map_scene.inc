@@ -416,40 +416,54 @@ constexpr uint32_t outlineColor(bool copy, bool erase) {
 uint32_t boxSelectLine() { return shellCtrlOrShiftDown() ? kOutlineAdd : kOutlineSelect; }
 uint32_t boxSelectFill() { return (boxSelectLine() & 0xFFFFFF00u) | 0x20u; }
 
-// Outline of the diamonds whose four corners are all in `corners`; single corners as small diamonds.
-void diamondOutline(render::Scene& s, const std::set<std::pair<int, int>>& set, uint32_t rgba) {
+// Outline of the diamonds whose four corners are all in `corners`; single corners as small diamonds. (A grid over the
+// corners' box, not sets: Ctrl+A on a 256 x 256 map has 17,000 corners, and the outline is drawn each frame.)
+void diamondOutline(render::Scene& s, const std::vector<std::pair<int, int>>& corners, uint32_t rgba) {
+    if (corners.empty()) return;
     auto line = [&](float x0, float y0, float x1, float y1) {
         render::RectDraw r;
         r.x0 = x0, r.y0 = y0, r.x1 = x1, r.y1 = y1, r.rgba = rgba, r.thickness = 2, r.line = true;
         s.rects.push_back(r);
     };
-    auto in = [&](int x, int y) { return set.count({x, y}) != 0; };
+    int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+    for (auto [x, y] : corners) x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
+    --x0, --y0, ++x1, ++y1;  // (a clear edge around it: a diamond's center has its corners in the box)
+    const int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    enum : uint8_t { Corner = 1, Diamond = 2 };
+    std::vector<uint8_t> grid(size_t(w) * size_t(h), 0);
+    auto at = [&](int x, int y) -> uint8_t { return x < x0 || y < y0 || x > x1 || y > y1 ? 0 : grid[size_t(y - y0) * size_t(w) + size_t(x - x0)]; };
+    for (auto [x, y] : corners) grid[size_t(y - y0) * size_t(w) + size_t(x - x0)] = Corner;
     // Diamond centers have x + y even; corners L, T, R, B at (x-1,y), (x,y-1), (x+1,y), (x,y+1).
-    std::set<std::pair<int, int>> diamonds;
-    for (auto [cx, cy] : set)
-        for (auto [dx, dy] : {std::pair{1, 0}, std::pair{-1, 0}, std::pair{0, 1}, std::pair{0, -1}}) {
-            int x = cx + dx, y = cy + dy;
-            if (in(x - 1, y) && in(x, y - 1) && in(x + 1, y) && in(x, y + 1)) diamonds.insert({x, y});
+    bool any = false;
+    for (int y = y0 + 1; y < y1; ++y)
+        for (int x = x0 + 1; x < x1; ++x)
+            if ((at(x - 1, y) & Corner) && (at(x, y - 1) & Corner) && (at(x + 1, y) & Corner) && (at(x, y + 1) & Corner))
+                grid[size_t(y - y0) * size_t(w) + size_t(x - x0)] |= Diamond, any = true;
+    for (int x = x0; x <= x1; ++x)
+        for (int y = y0; y <= y1; ++y) {
+            const uint8_t v = at(x, y);
+            const float cxp = x * 64.0f, cyp = y * 32.0f;
+            if (!any && (v & Corner)) {
+                line(cxp - 32, cyp, cxp, cyp - 16), line(cxp, cyp - 16, cxp + 32, cyp), line(cxp + 32, cyp, cxp, cyp + 16), line(cxp, cyp + 16, cxp - 32, cyp);
+                continue;
+            }
+            if (!(v & Diamond)) continue;
+            const float l = (x - 1) * 64.0f, r = (x + 1) * 64.0f, t = (y - 1) * 32.0f, bt = (y + 1) * 32.0f;
+            // Each edge only where the diamond across it is not part of the footprint.
+            if (!(at(x - 1, y - 1) & Diamond)) line(l, cyp, cxp, t);
+            if (!(at(x + 1, y - 1) & Diamond)) line(cxp, t, r, cyp);
+            if (!(at(x + 1, y + 1) & Diamond)) line(r, cyp, cxp, bt);
+            if (!(at(x - 1, y + 1) & Diamond)) line(cxp, bt, l, cyp);
         }
-    for (auto [x, y] : diamonds) {
-        const float l = (x - 1) * 64.0f, r = (x + 1) * 64.0f, cxp = x * 64.0f, t = (y - 1) * 32.0f, bt = (y + 1) * 32.0f, cyp = y * 32.0f;
-        // Each edge only where the diamond across it is not part of the footprint.
-        if (!diamonds.count({x - 1, y - 1})) line(l, cyp, cxp, t);
-        if (!diamonds.count({x + 1, y - 1})) line(cxp, t, r, cyp);
-        if (!diamonds.count({x + 1, y + 1})) line(r, cyp, cxp, bt);
-        if (!diamonds.count({x - 1, y + 1})) line(cxp, bt, l, cyp);
-    }
-    if (diamonds.empty())
-        for (auto [cx, cy] : set) {
-            const float x = cx * 64.0f, y = cy * 32.0f;
-            line(x - 32, y, x, y - 16), line(x, y - 16, x + 32, y), line(x + 32, y, x, y + 16), line(x, y + 16, x - 32, y);
-        }
+}
+void diamondOutline(render::Scene& s, const std::set<std::pair<int, int>>& corners, uint32_t rgba) {
+    diamondOutline(s, std::vector<std::pair<int, int>>(corners.begin(), corners.end()), rgba);
 }
 
 // A brush's diamonds at its place and at each copy (sets: the brush's first): each copy's outline (grey), then the
 // brush's over them (white; Erase: red and a duller red).
 void diamondOutlines(render::Scene& s, const std::vector<std::vector<std::pair<int, int>>>& sets, bool erase) {
-    for (size_t k = sets.size(); k-- > 0;) diamondOutline(s, std::set<std::pair<int, int>>(sets[k].begin(), sets[k].end()), outlineColor(k != 0, erase));
+    for (size_t k = sets.size(); k-- > 0;) diamondOutline(s, sets[k], outlineColor(k != 0, erase));
 }
 
 // The outline of a set of tiles (x, y in tiles): lines on the tile edges between a tile of the set and one that is not
@@ -583,7 +597,7 @@ size_t terrainSelScene(render::Scene& s, float wx, float wy) {
     if (!dragging && !app.terrainSelMask.empty()) {  // a selection of any form (Shift, Ctrl, the Lasso, the Magic wand)
         if (iso) {
             const auto corners = ed.copyCorners(app.terrainSel, Editor::SelectShape::Rect, [](int x, int y) { return terrainSelHas(x, y); });
-            diamondOutline(s, std::set<std::pair<int, int>>(corners.begin(), corners.end()), kSelLine);
+            diamondOutline(s, corners, kSelLine);
         } else {
             tileOutline(s, terrainSelTiles(), kSelLine);
         }
@@ -593,7 +607,7 @@ size_t terrainSelScene(render::Scene& s, float wx, float wy) {
     if (iso) {  // the outline of the diamonds whose corners are in it (on the diamonds' edges)
         if (dragging) exactShape(kSelLine);
         const auto corners = ed.cornersInShape(r, selectShape());
-        diamondOutline(s, std::set<std::pair<int, int>>(corners.begin(), corners.end()), dragging ? kSelLineFaint : kSelLine);
+        diamondOutline(s, corners, dragging ? kSelLineFaint : kSelLine);
     } else if (selectShape() == Editor::SelectShape::Rect) {
         outline(s, r, kSelLine, 1.5f);
     } else {  // a diamond or an ellipse: the outline of the tiles in it (on the tile edges)
@@ -891,7 +905,7 @@ render::Scene buildScene() {
                 keepAnim(moved);
                 continue;
             }
-            red = !app.allowIllegalUnits && !checkPlacement(ed.placementContext(&others), moved).empty();
+            red = !app.allowIllegalUnits && !placementOk(ed.placementContext(&others), moved);
             addUnitSprites(s, moved, 0, 0, 1, red, true);
             continue;
         }

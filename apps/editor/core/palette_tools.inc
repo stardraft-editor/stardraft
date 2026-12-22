@@ -106,7 +106,7 @@ std::wstring unitsListOwner(int owner);  // (units_list.inc)
 std::wstring unitRangesText(const Unit& u);  // (map_scene.inc)
 // The status bar's selection: one unit or doodad, what it is (its name, owner, place, and a unit's hit points, shields
 // and energy where they are not full, a resource's amount, its ranges); more: how many.
-std::vector<std::pair<int, int>> terrainSelTiles();  // (map_edit.inc)
+size_t terrainSelCount();  // (map_edit.inc)
 std::wstring selectionStatus(const AppState& app) {
     if (!app.ed) return L"";
     const Editor& ed = *app.ed;
@@ -117,7 +117,7 @@ std::wstring selectionStatus(const AppState& app) {
         const Rect& r = app.terrainSel;
         const int w = int(r.right - r.left) / 32, h = int(r.bottom - r.top) / 32;
         std::wstring out = std::to_wstring(w) + L" x " + std::to_wstring(h) + tr(L" tiles selected");
-        if (!app.terrainSelMask.empty()) out += L"  \x00b7  " + std::to_wstring(terrainSelTiles().size()) + tr(L" in the selection");
+        if (!app.terrainSelMask.empty()) out += L"  \x00b7  " + std::to_wstring(terrainSelCount()) + tr(L" in the selection");
         return out;
     }
     const bool doodads = app.mode == Mode::Doodads || (ed.selection().empty() && !app.selDoodads.empty());

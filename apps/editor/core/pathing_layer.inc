@@ -97,14 +97,14 @@ void pathingLayerPoll(bool wait = false) {
             gPathing.shown = -1;  // (the problems of the new check are in another order)
             app.dirty = true;
         }
-        if (gPathing.result && gPathing.resultFor == &ed && gPathing.resultRev == ed.revision()) return;
+        if (gPathing.result && gPathing.resultFor == &ed && gPathing.resultRev == ed.stateId()) return;
         const Tileset& ts = ed.tileset();
         if (!gPathing.tileset || gPathing.tilesetOf != &ts || gPathing.tilesetEra != ed.era()) {
             auto slim = std::make_shared<Tileset>();
             slim->groups = ts.groups, slim->megatiles = ts.megatiles, slim->minitileFlags = ts.minitileFlags, slim->era = ts.era;
             gPathing.tileset = slim, gPathing.tilesetOf = &ts, gPathing.tilesetEra = ed.era();
         }
-        gPathing.jobFor = &ed, gPathing.jobRev = ed.revision();
+        gPathing.jobFor = &ed, gPathing.jobRev = ed.stateId();  // (not revision(): a selection changes that, and the pathing stays)
         gPathing.job = std::async(std::launch::async, [terrain = ed.terrain(), units = ed.units(), tileset = gPathing.tileset,
                                                        boxes = pathingUnitBoxes(ed.unitTypes())] {
             auto r = std::make_shared<PathingLayerResult>();
@@ -778,7 +778,7 @@ std::string pathingStateLine() {
              std::to_string(res->nodes.size()) + " nodes: high " + std::to_string(grades[3]) + ", low " + std::to_string(grades[2]) + ", info " +
              std::to_string(grades[1]) + ", " + std::to_string(res->boxes.size()) + " unit sizes";
     }
-    if (appState().hasTerrainSel) s += "; terrain selection " + std::to_string(terrainSelTiles().size()) + " tiles";
+    if (appState().hasTerrainSel) s += "; terrain selection " + std::to_string(terrainSelCount()) + " tiles";
     if (appState().ed) {
         char cam[64];
         std::snprintf(cam, sizeof cam, "; camera %.0f,%.0f; undo steps %zu", appState().camX, appState().camY, appState().ed->undoSteps());

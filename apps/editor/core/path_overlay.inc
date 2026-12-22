@@ -92,14 +92,14 @@ void pathOverlayPoll(bool wait = false) {
             gPath.hoverPath = gPath.hoverBase = -1;
             appState().dirty = true;
         }
-        if (gPath.result && gPath.resultFor == &ed && gPath.resultRev == ed.revision() && gPath.resultSize == gPath.size) return;
+        if (gPath.result && gPath.resultFor == &ed && gPath.resultRev == ed.stateId() && gPath.resultSize == gPath.size) return;
         const Tileset& ts = ed.tileset();
         if (!gPath.tileset || gPath.tilesetOf != &ts || gPath.tilesetEra != ed.era()) {
             auto slim = std::make_shared<Tileset>();
             slim->groups = ts.groups, slim->megatiles = ts.megatiles, slim->minitileFlags = ts.minitileFlags, slim->era = ts.era;
             gPath.tileset = slim, gPath.tilesetOf = &ts, gPath.tilesetEra = ed.era();
         }
-        gPath.jobFor = &ed, gPath.jobRev = ed.revision(), gPath.jobSize = gPath.size;
+        gPath.jobFor = &ed, gPath.jobRev = ed.stateId(), gPath.jobSize = gPath.size;  // (not revision(): a selection changes that)
         PathingOptions opt;
         opt.unitSize = gPath.size;
         // (a mod's map sets resource areas itself: start locations of players 9 and up, resources of Player 12)

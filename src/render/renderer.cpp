@@ -305,9 +305,9 @@ struct Renderer::Impl {
     std::vector<Batch> batches;
     std::vector<GpuRect> rects, underRects;
     uint16_t exactTeam = 0;  // (a bit per owner)
-    // setColorMap: the change of the SD art's colors, and its key; colorDirty: the art's colors again (recolorArt). The SD
-    // art keeps each pixel's color as an id into srcColors (a few hundred: the palette's, the glows'), so a change only
-    // looks up outColors again and uploads the pixels: no picture is made again.
+    // setColorMap: the change of the SD art's colors, and its key; colorDirty: the art's colors again (recolorArt). The
+    // sprites' frames keep each pixel's color as an id into srcColors (a few hundred: the palette's, the glows'), so a
+    // change only looks up outColors again and uploads the pixels; the tiles are drawn again from their palette indices.
     std::function<void(uint8_t&, uint8_t&, uint8_t&)> colorMap;
     uint64_t colorKey = 0;
     bool colorDirty = false;
@@ -328,13 +328,6 @@ struct Renderer::Impl {
         if (id == kNoColor) return void(d[0] = d[1] = d[2] = d[3] = 0);
         const Rgb& c = outColors[id];
         d[0] = c.r, d[1] = c.g, d[2] = c.b, d[3] = 255;
-    }
-    std::vector<uint16_t> sdIds;  // the SD atlas's pixels (sdAtlas's size)
-    uint32_t sdIdsW = 0, sdIdsH = 0;
-    void uploadSdAtlas() {
-        std::vector<uint8_t> px(size_t(sdIdsW) * sdIdsH * 4);
-        for (size_t i = 0; i < sdIds.size(); ++i) putColor(&px[i * 4], sdIds[i]);
-        uploadTexture(sdAtlas, sdIdsW, sdIdsH, px.data(), px.size(), true);
     }
     void recolorArt();
     std::vector<AtlasPage> pages;
@@ -375,6 +368,7 @@ struct Renderer::Impl {
     bool uploadTexture(SDL_GPUTexture* tex, uint32_t w, uint32_t h, const void* bytes, size_t size, bool genMips);
     void reloadTileset();
     void buildSdAtlas();
+    void uploadSdAtlas();
     bool buildHdAtlas();
     // The HD megatiles are read on a worker (76 ms for a 256 x 256 map's tileset, in its first frame before): the SD
     // atlas draws until they are there; then the HD atlas is made from them (finishHdAtlas, at the start of a frame).
@@ -752,21 +746,35 @@ bool Renderer::Impl::atlasFrame(ImageTex& t, int id, size_t frame) {
                   std::vector<uint16_t>(size_t(w) * h, kNoColor)};
     pg.x += w, pg.shelf = std::max(pg.shelf, h);
     const std::string* extra = unitSprites->extraPath(id);
+    // A pixel's color follows from its palette index alone: each index of the frame is looked up once.
+    struct IndexColor {
+        uint16_t id = kNoColor;
+        bool known = false, team = false;
+    };
+    std::array<IndexColor, 256> colors{};
+    auto colorOf = [&](uint8_t idx) -> const IndexColor& {
+        IndexColor& c = colors[idx];
+        if (c.known) return c;
+        bool team = !extra && idx >= 8 && idx < 16;
+        // Team pixels: white player's ramp gives a neutral grey the shader can tint. Glows: their
+        // colour over black from the tileset's remap table.
+        Rgb glow{};
+        const bool glowing = t.glow >= 0 ? unitSprites->glowColorOf(t.glow, idx, *tileset, glow) : unitSprites->glowColor(id, idx, *tileset, glow);
+        if (glowing) team = false;
+        c.id = colorId(glowing ? glow : tileset->palette[team ? unitSprites->remapRow(idx, t.row >= 0 ? t.row : 6) : idx]);
+        c.known = true, c.team = team;
+        return c;
+    };
     for (int y = 0; y < fr.height; ++y)
         for (int x = 0; x < fr.width; ++x) {
             const uint8_t idx = fr.pixels[size_t(y) * fr.width + x];
             if (!idx) continue;
-            bool team = !extra && idx >= 8 && idx < 16;
-            // Team pixels: white player's ramp gives a neutral grey the shader can tint. Glows: their
-            // colour over black from the tileset's remap table.
-            Rgb glow{};
-            const bool glowing = t.glow >= 0 ? unitSprites->glowColorOf(t.glow, idx, *tileset, glow) : unitSprites->glowColor(id, idx, *tileset, glow);
-            if (glowing) team = false;
-            out.team = out.team || team;
+            const IndexColor& c = colorOf(idx);
+            out.team = out.team || c.team;
             const size_t o = size_t(y + 1) * w + x + 1;
-            up.ids[o] = colorId(glowing ? glow : tileset->palette[team ? unitSprites->remapRow(idx, t.row >= 0 ? t.row : 6) : idx]);
-            putColor(&up.rgba[o * 4], up.ids[o]);
-            if (team && t.row < 0) up.mask[o] = 255;  // (a row's own shades: nothing to tint)
+            up.ids[o] = c.id;
+            putColor(&up.rgba[o * 4], c.id);
+            if (c.team && t.row < 0) up.mask[o] = 255;  // (a row's own shades: nothing to tint)
         }
     out.u0 = float(up.x + 1), out.v0 = float(up.y + 1), out.u1 = out.u0 + fr.width, out.v1 = out.v0 + fr.height;
     out.page = up.page;
@@ -888,24 +896,40 @@ void Renderer::Impl::buildSdAtlas() {
     uint32_t cols = uint32_t(std::ceil(std::sqrt(double(n))));
     uint32_t rows = uint32_t((n + cols - 1) / cols);
     uint32_t w = cols * 32, h = rows * 32;
-    sdIds.assign(size_t(w) * h, kNoColor), sdIdsW = w, sdIdsH = h;
-    for (size_t m = 0; m < n; ++m) {
-        uint32_t ox = uint32_t(m % cols) * 32, oy = uint32_t(m / cols) * 32;
-        for (int k = 0; k < 16; ++k) {
-            uint32_t ref = ts.megatiles[m][k];
-            size_t mini = ref >> 1;
-            bool flip = ref & 1;
-            if (mini >= ts.minitiles.size()) continue;
-            for (int y = 0; y < 8; ++y)
-                for (int x = 0; x < 8; ++x) {
-                    sdIds[size_t(oy + (k / 4) * 8 + y) * w + ox + (k % 4) * 8 + x] = colorId(ts.palette[ts.minitiles[mini][y * 8 + (flip ? 7 - x : x)]]);
-                }
-        }
-    }
     sdAtlas = createTexture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h, mipCount(w, h),
                             SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
-    uploadSdAtlas();
     sdAtlasW = float(w), sdAtlasH = float(h), sdCols = float(cols);
+    uploadSdAtlas();
+}
+
+// The SD tiles' pixels in the colors of the color map now. Each pixel is a palette index: the 256 colors are looked up
+// once, not for each pixel (a tileset has millions: a look-up for each took 40 ms of a map's first frame).
+void Renderer::Impl::uploadSdAtlas() {
+    if (!sdAtlas) return;
+    const Tileset& ts = *tileset;
+    std::array<std::array<uint8_t, 4>, 256> colors;
+    for (size_t i = 0; i < colors.size(); ++i) {
+        Rgb c = ts.palette[i];
+        if (colorMap) colorMap(c.r, c.g, c.b);
+        colors[i] = {c.r, c.g, c.b, 255};
+    }
+    const uint32_t w = uint32_t(sdAtlasW), h = uint32_t(sdAtlasH), cols = uint32_t(sdCols);
+    std::vector<uint8_t> px(size_t(w) * h * 4, 0);
+    for (size_t m = 0; m < ts.megatiles.size(); ++m) {
+        const uint32_t ox = uint32_t(m % cols) * 32, oy = uint32_t(m / cols) * 32;
+        for (int k = 0; k < 16; ++k) {
+            const uint32_t ref = ts.megatiles[m][k];
+            const size_t mini = ref >> 1;
+            const bool flip = ref & 1;
+            if (mini >= ts.minitiles.size()) continue;
+            const auto& src = ts.minitiles[mini];
+            for (int y = 0; y < 8; ++y) {
+                uint8_t* d = &px[(size_t(oy + (k / 4) * 8 + y) * w + ox + (k % 4) * 8) * 4];
+                for (int x = 0; x < 8; ++x, d += 4) std::memcpy(d, colors[src[y * 8 + (flip ? 7 - x : x)]].data(), 4);
+            }
+        }
+    }
+    uploadTexture(sdAtlas, w, h, px.data(), px.size(), true);
 }
 
 bool Renderer::Impl::buildHdAtlas() {
@@ -1037,7 +1061,7 @@ void Renderer::Impl::recolorArt() {
         if (colorMap) colorMap(m.r, m.g, m.b);
         outColors[i] = m;
     }
-    if (sdAtlas && !sdIds.empty()) uploadSdAtlas();
+    if (tileset) uploadSdAtlas();
     for (const auto& list : placed)
         for (const PageUpload& f : list) {
             PageUpload up{f.page, f.x, f.y, f.w, f.h, std::vector<uint8_t>(f.ids.size() * 4), f.mask, {}};
@@ -1070,7 +1094,7 @@ void Renderer::releaseMapData() {
     r.freeImages();
     for (SDL_GPUTexture** t : {&r.sdAtlas, &r.hdAtlas, &r.hdDown, &r.tileIndex, &r.overlayIndex, &r.gradeSource})
         if (*t) SDL_ReleaseGPUTexture(r.device, *t), *t = nullptr;
-    r.gradeW = r.gradeH = 0, r.sdIds.clear(), r.sdIds.shrink_to_fit();
+    r.gradeW = r.gradeH = 0;
     r.tileIndexW = r.tileIndexH = 0, r.overlayIndexW = r.overlayIndexH = 0;
     r.data = nullptr, r.unitSprites = nullptr, r.tileset = nullptr, r.era = 0xFFFF;
     r.loadedTileset = nullptr, r.loadedEra = 0xFFFF, r.loadedTilesetSize = 0, r.tilesetDirty = true;
