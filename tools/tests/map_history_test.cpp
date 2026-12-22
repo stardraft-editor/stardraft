@@ -3,7 +3,7 @@
 // the names of the snapshots; the timeline's walk to and fro (stardraft/history_walk.h) and its look (HistoryLook); the
 // seeds: the same map seed gives the same edits; and that Build's map has no history.
 //
-// usage: map_history_test <install dir> <scratch dir> [edits]
+// usage: map_history_test <install dir> <scratch dir> [edits [round]]   (round: 0 to 3, the random edits of that one alone)
 
 #include <chrono>
 #include <cstdio>
@@ -111,8 +111,8 @@ static const char* randomEdit(Editor& ed, std::mt19937& rng) {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 3) return std::fprintf(stderr, "usage: map_history_test <install dir> <scratch dir> [edits]\n"), 2;
-    const int edits = argc > 3 ? std::atoi(argv[3]) : 200;
+    if (argc < 3) return std::fprintf(stderr, "usage: map_history_test <install dir> <scratch dir> [edits [round]]\n"), 2;
+    const int edits = argc > 3 ? std::atoi(argv[3]) : 200, only = argc > 4 ? std::atoi(argv[4]) : -1;
     const fs::path dir = argv[2];
     fs::create_directories(dir);
     std::string err;
@@ -243,6 +243,7 @@ int main(int argc, char** argv) {
 
     // Random edits: after each one the state the history must give back; undos and redos between, a save and an open.
     for (unsigned round = 0; round < 4; ++round) {
+        if (only >= 0 && only != int(round)) continue;
         std::mt19937 rng(100 + round);
         auto ed = std::make_unique<Editor>(data);
         ed->newMap(round == 1 ? 96 : 64, 64, uint16_t(round == 2 ? 4 : 0), 1, err);
@@ -291,7 +292,7 @@ int main(int argc, char** argv) {
                 counts = counts && now <= from && from - now <= std::min(n, can);
                 undos += from - now;
                 if (rng() % 2) {
-                    ed->redo(n);
+                    ed->redo(std::min(n, can));  // (not the steps that an undo before this one left)
                     counts = counts && ed->history()->size() == from;
                     labelled = labelled && labelsAgree();  // (a name comes back with its entry)
                 }
