@@ -227,9 +227,14 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
         setMessage(fs::path(path).filename().wstring() + L" is open already");
         return;
     }
-    const bool cmbw = !project && openAsCmbw(fs::path(path));
+    bool asksStarCraft();  // (cmbw.inc: File > Reopen as a StarCraft map)
+    bool cmbwInstalled();
     bool shellGameDataOk();  // (sdl_start.inc)
-    if (!cmbw && !shellGameDataOk()) {  // (only the mod's files: a StarCraft map cannot open)
+    const bool starCraft = asksStarCraft();
+    bool cmbw = !project && openAsCmbw(fs::path(path));
+    const bool onlyMod = !project && !cmbw && !starCraft && !shellGameDataOk() && cmbwInstalled();
+    if (onlyMod) cmbw = true;  // (only the mod's files: a StarCraft map opens with them)
+    if (!cmbw && !shellGameDataOk()) {  // (only the mod's files: a project's map, or one asked for as StarCraft's, cannot open)
         fail(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."));
         return;
     }
@@ -250,7 +255,8 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     loadingEnd();
     addRecent(gRecentMaps, path);
     shellMapOpened(path);
-    setMessage(L"Opened " + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")");
+    setMessage(L"Opened " + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")" +
+               (onlyMod ? tr(L" as a Cosmonarchy map: the StarCraft folder is not set") : L""));
     if (app.ed->isProtectedMap()) {  // (map_protection.h: view only, as in Chkdraft)
         setMessage(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from"));
         shellLogLine(std::wstring(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from")) + L" (" +

@@ -81,6 +81,8 @@ CASES += [
     ("start-recent-grid", ["--settings", "{recentgrid:4}"], "data"),
     # The start page's scmscx.com search box (SHL-146, network): the words as typed, the suggestions in the pop-out.
     ("start-scmscx-search", ["--settings", "{recentgrid:1}", "--check", "startsearch:bottleneck"], "data"),
+    # MOD-25: with only the mod set up, a StarCraft map from the search opens with the mod's files (GitHub 375).
+    ("start-scmscx-modonly", ["--noinstall", "--pickmod", "{cmbwinstall}", "--check", "startsearch:bottleneck|0"], "cmbw"),
     ("start-recent-row", ["--settings", "{recentgrid:1}"], "data"),
     # A trackpad's scroll as macOS gives it (--wheel ...:precise:mac: in tenths of points, on any system): the start page
     # moves by its exact distance (3 tenths of 10 points: 30 px), not by notches; the momentum after the fingers lift
@@ -5543,6 +5545,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-revealers-place": lambda o: None if "command edit.revealers.place: ran (yes)" in o else "the place command did not run",
           "map-decorate-card": lambda o: None if re.search(r"decorate: preview [1-9]\d* \(map has", o) else "no preview on the map",
           "map-decorate-cancel": check_decorate_cancel,
+          "start-scmscx-modonly": lambda o: None if "start search: the map opened" in o else "the map did not open with the mod's files",
           "start-scmscx-search": lambda o: None if re.search(r'start search "bottleneck": [1-8] suggestions, pop-out shown', o) else "no suggestions in the pop-out",
           "map-select-ground": lambda o: None if re.search(r"select terrain high ground: [1-9]\d* tiles, selection on", o) else "no high ground selected",
           "map-select-terrain-menu": lambda o: None if re.search(r"menu: picked High Plating[\s\S]*select terrain High Plating: 9\d\d tiles, selection on", o) else "the menu's High Plating did not select its tiles",

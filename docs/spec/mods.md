@@ -67,7 +67,8 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 
 - MOD-25: With the mod installed, a map opens as a Cosmonarchy map, in this order of tests: File > Reopen as sets it; a snapshot's
   `--cmbw`; the program knows the map from before; the map is in the mod's install folder or in the `Maps` folder beside it;
-  the map has the mod's signs. Else it opens as a StarCraft map.
+  the map has the mod's signs. Else it opens as a StarCraft map. When only the mod is set up (no StarCraft folder), it opens as a
+  Cosmonarchy map, and the status bar says so; File > Reopen as a StarCraft map asks for the folder. Test: `start-scmscx-modonly` (network).
 - MOD-26: The signs (`cmbw::mapSigns`) are: a unit with an id of 228 or more (in UNIT or THG2); a sprite with an id of 517 or more
   (in THG2); tiles of tile groups past the game's tileset (only with the mod installed); a trigger Comment that is on and has
   a line with a CRIG command whose name has a `_`. A map has the signs when it has any unit, any sprite, any command line,

@@ -106,6 +106,7 @@ void cmbwRememberMap(const fs::path& path, bool cmbw) {
     }
 }
 int gCmbwOpenAs = -1;  // (File > Reopen as: the next map that opens is a Cosmonarchy map, 1, or a StarCraft map, 0)
+bool asksStarCraft() { return gCmbwOpenAs == 0; }
 // Whether the map at `path` opens as a Cosmonarchy map (with the mod installed): File > Reopen as; as known before (a
 // save, or that command, kept it); in the mod's own folder; the map shows it (stardraft::cmbw::mapSigns: the mod's
 // units, sprites, tiles or commands). Else a StarCraft map. (Only a choice is kept, not what the map shows: that is
