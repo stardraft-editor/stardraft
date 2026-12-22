@@ -4675,6 +4675,21 @@ constexpr UiText kRows[] = {
     {L"That map has no establishing shot", L"\u8BE5\u5730\u56FE\u6CA1\u6709\u5B9A\u573A\u955C\u5934"},
     {L"Imported the map settings", L"\u5DF2\u5BFC\u5165\u5730\u56FE\u8BBE\u7F6E"},
     {L"This map is protected. Its settings cannot be imported.", L"\u6B64\u5730\u56FE\u53D7\u4FDD\u62A4\uFF0C\u65E0\u6CD5\u5BFC\u5165\u5176\u8BBE\u7F6E\u3002"},
+    {L"&Map history\u2026", L"\u5730\u56FE\u5386\u53F2(&M)\u2026"},
+    {L"Map history", L"\u5730\u56FE\u5386\u53F2"},
+    {L"Keep history", L"\u4FDD\u7559\u5386\u53F2"},
+    {L"Delete the history of this map?", L"\u5220\u9664\u6B64\u5730\u56FE\u7684\u5386\u53F2\uFF1F"},
+    {L"Export snapshot\u2026", L"\u5BFC\u51FA\u5FEB\u7167\u2026"},
+    {L"Export snapshot", L"\u5BFC\u51FA\u5FEB\u7167"},
+    {L"Restore", L"\u6062\u590D"},
+    {L"Restore entry %d", L"\u6062\u590D\u6761\u76EE %d"},
+    {L"Restore the start", L"\u6062\u590D\u5230\u5F00\u5934"},
+    {L"Restored entry %d", L"\u5DF2\u6062\u590D\u6761\u76EE %d"},
+    {L"Restored the start", L"\u5DF2\u6062\u590D\u5230\u5F00\u5934"},
+    {L"Changed in another program", L"\u5728\u5176\u4ED6\u7A0B\u5E8F\u4E2D\u66F4\u6539"},
+    {L"This is the open map. Select another file.", L"\u8FD9\u662F\u5DF2\u6253\u5F00\u7684\u5730\u56FE\u3002\u8BF7\u9009\u62E9\u5176\u4ED6\u6587\u4EF6\u3002"},
+    {L"The history is damaged", L"\u5386\u53F2\u5DF2\u635F\u574F"},
+    {L"The history is from a newer version of StarDraft", L"\u5386\u53F2\u6765\u81EA\u66F4\u65B0\u7248\u672C\u7684 StarDraft"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

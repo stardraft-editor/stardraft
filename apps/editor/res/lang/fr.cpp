@@ -4674,6 +4674,21 @@ constexpr UiText kRows[] = {
     {L"That map has no establishing shot", L"Cette carte n'a pas de plan d'ensemble"},
     {L"Imported the map settings", L"Param\u00E8tres de la carte import\u00E9s"},
     {L"This map is protected. Its settings cannot be imported.", L"Cette carte est prot\u00E9g\u00E9e. Ses param\u00E8tres ne peuvent pas \u00EAtre import\u00E9s."},
+    {L"&Map history\u2026", L"Historique de la &carte\u2026"},
+    {L"Map history", L"Historique de la carte"},
+    {L"Keep history", L"Garder l'historique"},
+    {L"Delete the history of this map?", L"Supprimer l'historique de cette carte ?"},
+    {L"Export snapshot\u2026", L"Exporter l'instantan\u00E9\u2026"},
+    {L"Export snapshot", L"Exporter l'instantan\u00E9"},
+    {L"Restore", L"Restaurer"},
+    {L"Restore entry %d", L"Restaurer l'entr\u00E9e %d"},
+    {L"Restore the start", L"Restaurer le d\u00E9but"},
+    {L"Restored entry %d", L"Entr\u00E9e %d restaur\u00E9e"},
+    {L"Restored the start", L"D\u00E9but restaur\u00E9"},
+    {L"Changed in another program", L"Modifi\u00E9 dans un autre programme"},
+    {L"This is the open map. Select another file.", L"C'est la carte ouverte. S\u00E9lectionnez un autre fichier."},
+    {L"The history is damaged", L"L'historique est endommag\u00E9"},
+    {L"The history is from a newer version of StarDraft", L"L'historique vient d'une version plus r\u00E9cente de StarDraft"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

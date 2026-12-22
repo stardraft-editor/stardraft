@@ -105,6 +105,7 @@ const stardraft::Command* tableCommand(int id) {
 bool sdlDataUndo(bool redo, const std::wstring& done = {});  // (sdl_data.inc: undo and redo in the Data workspace)
 void sdlUndoSteps(bool redo, size_t steps);  // (sdl_history.inc: Undo, Redo and the undo history's jumps)
 void sdlShowUndoHistory();
+void sdlShowMapHistory();
 
 void sdlExportMapImage();  // (sdl_map_image.inc: File > Export map image)
 void sdlClassicToggleCode();  // (sdl_map_pages.inc: the Classic triggers page's code pane)
@@ -142,6 +143,7 @@ bool sdlRuns(int id) {
     case ID_EDIT_UNDO:
     case ID_EDIT_REDO:
     case ID_EDIT_HISTORY:
+    case ID_MAP_HISTORY:
     case ID_WS_MAP:
     case ID_WS_DATA:
     case ID_WS_TRIGGERS:
@@ -269,7 +271,7 @@ bool sdlRuns(int id) {
 bool simBarShown();  // (sdl_simulation.inc)
 bool simCommandEnabled(int id);  // (sdl_simulation.inc)
 bool simLocksCommand(int id) {
-    return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_CREATE_MIRRORED || id == ID_EDIT_HISTORY || id == ID_EDIT_SNAPGRID || (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_EDIT_TERRAINUNITS || id == ID_EDIT_TERRAINDOODADS ||
+    return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_CREATE_MIRRORED || id == ID_EDIT_HISTORY || id == ID_MAP_HISTORY || id == ID_EDIT_SNAPGRID || (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_EDIT_TERRAINUNITS || id == ID_EDIT_TERRAINDOODADS ||
            (id >= ID_MODE_TERRAIN && id <= ID_MODE_SPRITES) || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK ||
            (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4) || (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 17) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) || id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SCEN_PLAYERS ||
            (id >= ID_MEASURE_AREA && id <= ID_MEASURE_AREA_CLEAR) || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP;
@@ -1291,7 +1293,7 @@ void sdlPinchShot(const std::string& spec) {
 // enabled (a gray item: "(WRONG)").
 void sdlCommandShot(const std::string& name) {
     static const std::pair<const char*, int> kNames[] = {{"view.towns", ID_VIEW_TOWNS}, {"view.animate", ID_OPT_ANIMATE}, {"view.animateSprites", ID_OPT_ANIMATESPRITES}, {"options.dragobjects", ID_OPT_DRAGOBJECTS}, {"craftmode", ID_OPT_FUNMODE}, {"view.log", ID_VIEW_LOG}, {"scen.check", ID_SCEN_CHECK},
-                                                         {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO}, {"edit.history", ID_EDIT_HISTORY},
+                                                         {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO}, {"edit.history", ID_EDIT_HISTORY}, {"edit.mapHistory", ID_MAP_HISTORY},
                                                          {"project.open", ID_PROJ_OPEN}, {"project.frommap", ID_PROJ_FROMMAP}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
                                                          {"file.exit", ID_FILE_EXIT}, {"file.scmscx", ID_FILE_SCMSCX},{"file.save", ID_FILE_SAVE}, {"tab.next", ID_TAB_NEXT}, {"options.restart", ID_OPT_RESTART},
                                                          {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap units to the grid)
@@ -1636,6 +1638,7 @@ void commandSdl(int id) {
         [[fallthrough]];
     case ID_EDIT_REDO: sdlUndoSteps(id == ID_EDIT_REDO, 1); return;  // (sdl_history.inc: the workspace's own steps)
     case ID_EDIT_HISTORY: sdlShowUndoHistory(); return;
+    case ID_MAP_HISTORY: sdlShowMapHistory(); return;
     case ID_WS_ASSETS: setWorkspace(Workspace::Files); return;  // Assets is part of Files
     case ID_SCEN_PROPS: setWorkspace(Workspace::Properties); return;
     case ID_SCEN_PLAYERS: {  // (Map properties at its Players and forces tab: one place for the page, the rail's Properties on)

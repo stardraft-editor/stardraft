@@ -173,6 +173,11 @@ translates events and shows windows.
   edits give the same map, on every system. The program gives each map a random seed when it opens; a map with a
   history keeps its seed and its count, and each entry says which seeds its edit took. Pictures that move (sprites, Immersive
   mode) and the creep that the view draws are not edits and take none.
+- VIEW-89: Edit > Map history shows the entries, the newest first, with their numbers and times, and a picture of the map
+  after the chosen one (the terrain, units and start locations, as the minimap has them). Keep history turns the map's
+  history on or off; off asks first when there are entries, and so does on when the file has a history that this version
+  cannot read. Restore (Enter) is gray on the newest entry and in a shared session. Export snapshot asks for a file and
+  keeps the window open. Participants of a shared map have no Map history.
 
 ### Map properties, players and forces
 
@@ -292,7 +297,8 @@ translates events and shows windows.
 - Minimap: `core/views_minimap.inc`.
 - Undo: `src/editor.cpp` (pushUndo, undo, redo), `src/editor_history.cpp` (names), `core/undo_history.inc`,
   `apps/editor/sdl_history.inc`.
-- Map history: `include/stardraft/map_history.h`, `src/map_history.cpp` (the log and its file), `src/editor_map_history.cpp`
+- Map history: `apps/editor/core/views_map_history.inc` (the window), `apps/editor/sdl_history.inc`,
+  `include/stardraft/map_history.h`, `src/map_history.cpp` (the log and its file), `src/editor_map_history.cpp`
   (what it covers, restore, export), `include/stardraft/edit_random.h` (the seeds' numbers).
 - Pages: `core/views_map_props.inc`, `views_players.inc`, `views_map_strings.inc`, `views_resize.inc`,
   `map_resize_mode.inc`, `views_map_pages.inc`, `src/strings.cpp`.
@@ -335,6 +341,8 @@ Other files of this area:
 - Snapshot cases (`tools/sdl_snapshots.py`): `map-wheel-zoom`, `map-wheel-smooth`, `map-trackpad-pan`,
   `map-trackpad-ctrl-zoom`, `map-pinch`, `map-brush-pinch`, `map-smartzoom`, `map-midpan`, `map-key-esc`,
   `map-key-arrows`, `map-key-undo`, `map-undo-midstroke`, `map-undo-saved`, `map-undo-selection`, `map-undo-history`,
+  `map-dialog-history`, `map-dialog-history-off`, `map-dialog-history-older`, `map-history`, `map-history-restore`,
+  `map-history-restore-undo` (VIEW-89),
   `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,
   `map-dialog-resize`, `map-dialog-resize-drag`, `map-dialog-resize-keys`, `map-resize-apply`, `map-resize-undo`,
   `map-props-players`, `map-players-races`, `map-data-strings`, `map-save-start-dialog`, `map-save-start-place`,

@@ -245,6 +245,7 @@ bool Editor::takeScenario(const Editor& edited, int shiftX, int shiftY) {
     reload();
     if (era_ != oldEra) setProtectedTiles({});
     else keepProtectedMoved(kept, oldW, oldH, shiftX, shiftY);
+    (void)nextSeed();  // (the copy's: the next edit takes others)
     commit(true);
     return true;
 }

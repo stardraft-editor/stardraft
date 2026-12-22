@@ -1361,6 +1361,14 @@ CASES += [
     # (the map is the map after that step), a pick of the newest step goes forward again; then Ctrl+Z says the step's
     # name in the status bar. The script's "history" lines give the list, the steps to redo and the map's hash.
     ("map-undo-history", ["--script", "{script:undohistory}"], "map"),
+    # Edit > Map history: Keep history on, edits of units and terrain, then the window with its entries, an
+    # older one chosen; Enter restores it (a new entry, one undo step); Ctrl+Z takes that entry out again.
+    ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
+    ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
+    ("map-dialog-history-older", ["--dialog", "maphistory:3"], "map"),
+    ("map-history", ["--script", "{script:maphistory}", "--check", "maphistory"], "map"),
+    ("map-history-restore", ["--script", "{script:maphistory}", "--key", "Down", "--key", "Down", "--key", "Enter", "--check", "maphistory"], "map"),
+    ("map-history-restore-undo", ["--script", "{script:maphistory}", "--key", "Down", "--key", "Down", "--key", "Enter", "--key", "Ctrl+Z", "--check", "maphistory"], "map"),
     # The same in the Data workspace (Hit points, then Shield enable twice: three steps of the Marine) and in the
     # Triggers workspace (a new trigger, an action added, its amount, the action deleted): the list has those steps,
     # and a jump back and forward gives the entry and the trigger as after that step.
@@ -2072,6 +2080,21 @@ key Ctrl+A
 type Undo title
 command edit.undo
 wait 700
+""",
+    "maphistory": """command edit.mapHistory
+key Space
+key Esc
+mode units
+key Ctrl+A
+key Del
+mode terrain
+click pal=Solar Array
+key B
+drag 480,610-700,740
+drag 480,410-700,500
+key Ctrl+Z
+drag 900,410-1000,500
+command edit.mapHistory
 """,
     "undohistory": """mode units
 click 1386,429
@@ -5267,6 +5290,17 @@ def check_import_settings(*wants):
     return check
 
 
+def check_map_history(entries, steps):
+    """Edit > Map history (--check maphistory): so many entries, one for each undo step."""
+    def check(output):
+        m = re.search(r"^map history: on \[(.*)\] \d+ units, (\d+) undo steps, modified", output, re.M)
+        if not m:
+            return "no history on the map"
+        n = len(m.group(1).split("; "))
+        return None if (n, int(m.group(2))) == (entries, steps) else f"{n} entries, {m.group(2)} undo steps: {m.group(1)}"
+    return check
+
+
 def check_est(want):
     """The establishing shot's page shown, the place of its text (1 Top, 6 Lower left) and each page's first line."""
     def check(output):
@@ -5639,6 +5673,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,
+          "map-history": check_map_history(3, 3),
+          "map-history-restore": check_map_history(4, 4),
+          "map-history-restore-undo": check_map_history(3, 3),
           "map-import-settings": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),
           "map-import-settings-undo": check_import_settings('title "Challenger"', "players 6/5/0/0 6/5/0/1 0/2/0/2 0/1/0/3 ", "; 0 undo steps"),
           "map-import-settings-file": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),

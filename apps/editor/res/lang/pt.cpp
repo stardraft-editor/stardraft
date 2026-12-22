@@ -4675,6 +4675,21 @@ constexpr UiText kRows[] = {
     {L"That map has no establishing shot", L"Esse mapa n\u00E3o tem plano geral"},
     {L"Imported the map settings", L"Configura\u00E7\u00F5es do mapa importadas"},
     {L"This map is protected. Its settings cannot be imported.", L"Este mapa est\u00E1 protegido. As configura\u00E7\u00F5es dele n\u00E3o podem ser importadas."},
+    {L"&Map history\u2026", L"Hist\u00F3rico do &mapa\u2026"},
+    {L"Map history", L"Hist\u00F3rico do mapa"},
+    {L"Keep history", L"Manter hist\u00F3rico"},
+    {L"Delete the history of this map?", L"Excluir o hist\u00F3rico deste mapa?"},
+    {L"Export snapshot\u2026", L"Exportar instant\u00E2neo\u2026"},
+    {L"Export snapshot", L"Exportar instant\u00E2neo"},
+    {L"Restore", L"Restaurar"},
+    {L"Restore entry %d", L"Restaurar a entrada %d"},
+    {L"Restore the start", L"Restaurar o in\u00EDcio"},
+    {L"Restored entry %d", L"Entrada %d restaurada"},
+    {L"Restored the start", L"In\u00EDcio restaurado"},
+    {L"Changed in another program", L"Alterado em outro programa"},
+    {L"This is the open map. Select another file.", L"Este \u00E9 o mapa aberto. Selecione outro arquivo."},
+    {L"The history is damaged", L"O hist\u00F3rico est\u00E1 danificado"},
+    {L"The history is from a newer version of StarDraft", L"O hist\u00F3rico \u00E9 de uma vers\u00E3o mais nova do StarDraft"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

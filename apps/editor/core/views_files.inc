@@ -251,6 +251,7 @@ private:
     static std::wstring fileKind(const std::string& name) {
         if (name == kLayersFile || name == kLayersBaseFile || name == kLayersCheckFile) return L"Layers";
         if (name == kNotesFile) return L"Notes";
+        if (name == kHistoryFile) return L"Map history";
         if (name == kMapSettingsFile) return L"Map settings";
         if (name == kExportListFile) return L"Export settings";
         const size_t dot = name.rfind('.');

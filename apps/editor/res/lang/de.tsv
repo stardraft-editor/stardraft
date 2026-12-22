@@ -4678,3 +4678,19 @@ Title and description	Titel und Beschreibung
 That map has no establishing shot	Diese Karte hat keine Totale
 Imported the map settings	Karteneinstellungen importiert
 This map is protected. Its settings cannot be imported.	Diese Karte ist geschützt. Ihre Einstellungen können nicht importiert werden.
+# Edit > Map history
+&Map history…	&Kartenverlauf…
+Map history	Kartenverlauf
+Keep history	Verlauf behalten
+Delete the history of this map?	Den Verlauf dieser Karte löschen?
+Export snapshot…	Schnappschuss exportieren…
+Export snapshot	Schnappschuss exportieren
+Restore	Wiederherstellen
+Restore entry %d	Eintrag %d wiederherstellen
+Restore the start	Anfang wiederherstellen
+Restored entry %d	Eintrag %d wiederhergestellt
+Restored the start	Anfang wiederhergestellt
+Changed in another program	In einem anderen Programm geändert
+This is the open map. Select another file.	Das ist die geöffnete Karte. Wählen Sie eine andere Datei.
+The history is damaged	Der Verlauf ist beschädigt
+The history is from a newer version of StarDraft	Der Verlauf stammt aus einer neueren Version von StarDraft

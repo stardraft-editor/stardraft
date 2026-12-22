@@ -4677,3 +4677,19 @@ Title and description	Titre et description
 That map has no establishing shot	Cette carte n'a pas de plan d'ensemble
 Imported the map settings	Paramètres de la carte importés
 This map is protected. Its settings cannot be imported.	Cette carte est protégée. Ses paramètres ne peuvent pas être importés.
+# Edit > Map history
+&Map history…	Historique de la &carte…
+Map history	Historique de la carte
+Keep history	Garder l'historique
+Delete the history of this map?	Supprimer l'historique de cette carte ?
+Export snapshot…	Exporter l'instantané…
+Export snapshot	Exporter l'instantané
+Restore	Restaurer
+Restore entry %d	Restaurer l'entrée %d
+Restore the start	Restaurer le début
+Restored entry %d	Entrée %d restaurée
+Restored the start	Début restauré
+Changed in another program	Modifié dans un autre programme
+This is the open map. Select another file.	C'est la carte ouverte. Sélectionnez un autre fichier.
+The history is damaged	L'historique est endommagé
+The history is from a newer version of StarDraft	L'historique vient d'une version plus récente de StarDraft

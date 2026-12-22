@@ -140,6 +140,7 @@ MenuModel buildMenuModel() {
     MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo"),
                    menuItem(ID_EDIT_REDO, L"&Redo"),
                    menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026"),
+                   menuItem(ID_MAP_HISTORY, L"&Map history\x2026"),
                    menuSeparator(),
                    menuItem(ID_EDIT_CUT, L"Cu&t"),
                    menuItem(ID_EDIT_COPY, L"&Copy"),

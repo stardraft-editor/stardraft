@@ -124,7 +124,7 @@ bool commandPortable(AppState& app, int id) {
 bool mapCommand(int id) {
     if (id == ID_WS_HELP) return false;  // (Help: also with no map open, in its window: sdl_help.inc sdlShowHelp)
     if (id == ID_CREATE_MIRRORED) return true;
-    return id == ID_FILE_SAVE || id == ID_FILE_SAVEAS || id == ID_FILE_EXPORTIMAGE || id == ID_FILE_EXPORTMAP || (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_EDIT_SNAPGRID ||
+    return id == ID_FILE_SAVE || id == ID_FILE_SAVEAS || id == ID_FILE_EXPORTIMAGE || id == ID_FILE_EXPORTMAP || id == ID_MAP_HISTORY || (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_EDIT_SNAPGRID ||
            (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_SYMMETRY_OPTIONS || (id >= ID_VIEW_LOCATIONS && id <= ID_PATHSIZE_LARGE) || (id >= ID_MODE_TERRAIN && id <= ID_MODE_SPRITES) ||
            (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK || id == ID_PIE_PALETTE || (id >= ID_PROJ_COMPILE && id <= ID_PROJ_FROMMAP) ||
            (id >= ID_WS_MAP && id <= ID_WS_AISCRIPTS) || (id >= ID_DOCK_MINI_LEFT && id <= ID_DOCK_TOOLS_RIGHT) || id == ID_SCEN_PLAYERS ||

@@ -655,6 +655,7 @@ void terrainMoveScene(render::Scene& s) {
         std::string error;
         if ((tileDx || tileDy) && (!iso || ed.canPaintTerrain()) && copy.openChk(ed.chk(), error)) {
             shapeCopySettings(copy, ed);
+            copy.copySeed(ed);  // (the release gives the same tiles)
             copy.setMirrors(0), copy.setTurns(1);
             if (mapLayersHaveStack(ed)) mapLayersMovePreview(copy, ed, cells, iso, rx, ry, tileDx, tileDy);
             else if (iso ? copySelectedTerrainOf(copy, app, r) : copySelectedTiles(copy)) terrainMoveApply(copy, cells, iso, rx, ry, r.left / 32 + tileDx, r.top / 32 + tileDy);
@@ -1325,6 +1326,7 @@ render::Scene buildScene() {
                 std::string error;
                 if (copy.openChk(ed.chk(), error)) {
                     shapeCopySettings(copy, ed);
+                    copy.copySeed(ed);  // (the click gives the same tiles)
                     copy.setTerrainCopies(ed.terrainCopies());
                     copy.pasteTerrain(int(wx), int(wy), app.correction);
                     const std::vector<uint16_t>&a = ed.terrain().tiles, &c = copy.terrain().tiles;

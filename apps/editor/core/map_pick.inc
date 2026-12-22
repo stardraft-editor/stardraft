@@ -222,7 +222,7 @@ void mapPickScene(render::Scene& s) {
 // The commands that do nothing during a pick (VIEW-77): the edits, the modes, the players, the tools.
 bool mapPickBlocks(int id) {
     if (!gMapPick.active) return false;
-    return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_EDIT_RENAME || id == ID_EDIT_SNAPGRID || id == ID_QUICKPICK ||
+    return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_EDIT_RENAME || id == ID_MAP_HISTORY || id == ID_EDIT_SNAPGRID || id == ID_QUICKPICK ||
            id == ID_PIE_PALETTE || id == ID_CREATE_MIRRORED || (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) ||
            (id >= ID_MODE_TERRAIN && id <= ID_MODE_SPRITES) || id == ID_MODE_LAYERS || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) ||
            (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || id == ID_TERRAIN_KIND_NEXT ||

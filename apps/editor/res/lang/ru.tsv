@@ -4678,3 +4678,19 @@ Title and description	Название и описание
 That map has no establishing shot	В этой карте нет общего плана
 Imported the map settings	Настройки карты импортированы
 This map is protected. Its settings cannot be imported.	Эта карта защищена. Её настройки нельзя импортировать.
+# Edit > Map history
+&Map history…	Журнал &карты…
+Map history	Журнал карты
+Keep history	Вести журнал
+Delete the history of this map?	Удалить журнал этой карты?
+Export snapshot…	Экспорт снимка…
+Export snapshot	Экспорт снимка
+Restore	Восстановить
+Restore entry %d	Восстановить запись %d
+Restore the start	Восстановить начало
+Restored entry %d	Восстановлена запись %d
+Restored the start	Восстановлено начало
+Changed in another program	Изменено в другой программе
+This is the open map. Select another file.	Это открытая карта. Выберите другой файл.
+The history is damaged	Журнал повреждён
+The history is from a newer version of StarDraft	Журнал создан в более новой версии StarDraft

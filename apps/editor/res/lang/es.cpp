@@ -4675,6 +4675,21 @@ constexpr UiText kRows[] = {
     {L"That map has no establishing shot", L"Ese mapa no tiene plano general"},
     {L"Imported the map settings", L"Ajustes del mapa importados"},
     {L"This map is protected. Its settings cannot be imported.", L"Este mapa est\u00E1 protegido. Sus ajustes no se pueden importar."},
+    {L"&Map history\u2026", L"Historial del &mapa\u2026"},
+    {L"Map history", L"Historial del mapa"},
+    {L"Keep history", L"Guardar historial"},
+    {L"Delete the history of this map?", L"\u00BFEliminar el historial de este mapa?"},
+    {L"Export snapshot\u2026", L"Exportar instant\u00E1nea\u2026"},
+    {L"Export snapshot", L"Exportar instant\u00E1nea"},
+    {L"Restore", L"Restaurar"},
+    {L"Restore entry %d", L"Restaurar la entrada %d"},
+    {L"Restore the start", L"Restaurar el inicio"},
+    {L"Restored entry %d", L"Entrada %d restaurada"},
+    {L"Restored the start", L"Inicio restaurado"},
+    {L"Changed in another program", L"Cambiado en otro programa"},
+    {L"This is the open map. Select another file.", L"Este es el mapa abierto. Seleccione otro archivo."},
+    {L"The history is damaged", L"El historial est\u00E1 da\u00F1ado"},
+    {L"The history is from a newer version of StarDraft", L"El historial es de una versi\u00F3n m\u00E1s nueva de StarDraft"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

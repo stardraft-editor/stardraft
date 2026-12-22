@@ -398,6 +398,7 @@ struct MapDialogShot {
     std::unique_ptr<MapImageView> image;  // mapimage: File > Export map image (core/map_image.inc)
     std::unique_ptr<MapImageProgressView> progress;  // mapimage-progress: its progress window, at part 3 of 16
     std::unique_ptr<RevealersView> revealers;        // revealers: Tools > Place map revealers
+    std::unique_ptr<MapHistoryView> history;         // maphistory[:<n>]: Edit > Map history (off; n: some edits, entry n chosen)
     std::unique_ptr<DecoratePanel> decorate;         // decorate: the Decorate card's content (the default options)
     std::unique_ptr<RecolorView> recolor;            // recolor[:<line>[|stop]]: Tools > Cosmonarchy > Recolor preview (that line's values, a stop chosen)
     std::unique_ptr<ResizeView> resize;
@@ -482,6 +483,23 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
     if (name == "revealers") {
         s.revealers = std::make_unique<RevealersView>();
         s.size = revealersDialogSetup(s.dlg, *s.revealers), s.view = &s.dlg;
+        return true;
+    }
+    if (name == "maphistory" || name.rfind("maphistory:", 0) == 0) {
+        const bool edits = name.size() > 11;
+        if (edits) {
+            const int w = ed.width() * 32, h = ed.height() * 32;
+            const uint16_t ground = mapPropsFirstTerrain(ed.era());
+            ed.setKeepHistory(true);
+            for (int k = 0; k < 6; ++k) ed.paintTerrain(w * (k + 1) / 7, h / 2, ground, 3 + k), ed.history();
+            for (int k = 0; k < 4; ++k) ed.placeUnit(0, uint8_t(k), w * (k + 1) / 7, h / 2), ed.history();
+            for (int k = 0; k < 3; ++k) ed.select(k, k > 0);
+            ed.deleteSelection(), ed.history();
+            ed.paintTerrain(w / 2, h / 4, ground, 12);
+        }
+        s.history = std::make_unique<MapHistoryView>(ed, true);
+        s.size = mapHistoryDialogSetup(s.dlg, *s.history), s.view = &s.dlg;
+        if (edits) s.history->choose(std::atoi(name.c_str() + 11));
         return true;
     }
     if (name == "decorate") {

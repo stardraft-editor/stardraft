@@ -2,6 +2,23 @@
 // model and the steps' names are core/undo_history.inc). The history is the program's list picker (a pop-out under the
 // top bar's Undo icon); a pick undoes or redoes all the steps to it at once.
 
+// The program after the map went to another state (Undo, Redo, a restore from its history); `change` does it. The layers, the
+// selection and the palette follow.
+void sdlMapStateChange(const std::function<void()>& change) {
+    Editor& ed = *gState.ed;
+    const std::vector<Doodad> doodads = ed.doodads();
+    const std::vector<MapSprite> sprites = ed.sprites();
+    const auto pins = ed.mapValue("DoodadPins");  // (a step of the pinned doodads: the palette shows them again)
+    change();
+    mapLayersSync();  // (the layers as the step left them)
+    keepItemSelection(gState, doodads, sprites);
+    gState.terrainRev = 0;
+    rebuildList(gState);
+    if (ed.mapValue("DoodadPins") != pins) shellPaletteRebuilt(), shellPaletteChanged();
+    gState.dirty = true;
+    updateTitle();
+}
+
 // `steps` steps back (redo: forward) in the workspace that shows, as that many Ctrl+Z (Ctrl+Y) do: the Data workspace's
 // steps, the Triggers workspace's, else the map's. The status bar says the step's name ("Undo: Add 3 units"), or the
 // number of steps.
@@ -41,20 +58,12 @@ void sdlUndoSteps(bool redo, size_t steps) {
     const size_t can = redo ? ed.redoSteps() : ed.undoSteps();
     if (!can) return;
     const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
-    const std::vector<Doodad> doodads = ed.doodads();
-    const std::vector<MapSprite> sprites = ed.sprites();
-    const auto pins = ed.mapValue("DoodadPins");  // (a step of the pinned doodads: the palette shows them again)
-    if (redo) ed.redo(steps);
-    else ed.undo(steps);
     void collabAfterUndo();  // (sdl_collab.inc: in a collaborative session, the others' terrain cells stay)
-    collabAfterUndo();
-    mapLayersSync();  // (the layers as the step left them)
-    keepItemSelection(gState, doodads, sprites);
-    gState.terrainRev = 0;
-    rebuildList(gState);
-    if (ed.mapValue("DoodadPins") != pins) shellPaletteRebuilt(), shellPaletteChanged();
-    gState.dirty = true;
-    updateTitle();
+    sdlMapStateChange([&] {
+        if (redo) ed.redo(steps);
+        else ed.undo(steps);
+        collabAfterUndo();
+    });
     setMessage(historyMessage(redo, std::min(steps, can), name));
 }
 
@@ -79,4 +88,59 @@ void sdlShowUndoHistory() {
     const int to = std::atoi(v.result().c_str()), now = std::atoi(current.c_str());
     if (to == now) return;
     sdlUndoSteps(to > now, size_t(std::abs(to - now)));
+}
+
+// Export snapshot in Map history: the map after entry n in a new file.
+void sdlExportSnapshot(int n) {
+    Editor& ed = *gState.ed;
+    ShellFilePick p;
+    p.title = tr(L"Export snapshot");
+    p.filters = {{tr(L"StarCraft maps (*.scx, *.scm)"), L"*.scx;*.scm"}};
+    p.fileName = ed.path().empty() ? std::wstring() : ed.path().stem().wstring() + L" " + std::to_wstring(n) + ed.path().extension().wstring();
+    p.defaultExtension = L"scx";
+    p.save = true;
+    const fs::path file = shellPickFile(p);
+    if (file.empty()) return;
+    std::error_code same;
+    if (!ed.path().empty() && fs::equivalent(file, ed.path(), same)) return shellWarningBox(tr(L"This is the open map. Select another file."), tr(L"Export snapshot"));
+    std::string error;
+    ed.setModSaves(cmbwMode());  // (as File > Export map)
+    if (!ed.exportHistory(size_t(n), file, error)) return shellWarningBox(tr(L"Could not export the map: ") + widen(error), tr(L"Export snapshot"));
+    setMessage(tr(L"Exported ") + file.filename().wstring());
+}
+
+// Edit > Map history (core/views_map_history.inc).
+void sdlShowMapHistory() {
+    if (!gRoot || !gState.ed || !gState.ed->isOpen()) return;
+    if (gState.ed->inStroke()) return;
+    mapLayersSync();  // (the last edit is in its layer, with its undo step)
+    typingFlush();
+    bool collabMapShared();  // (sdl_collab.inc)
+    int n = -1;
+    {
+        MapHistoryView view(*gState.ed, !collabMapShared());
+        stardraft::kit::Dialog dlg;
+        const draw::Point size = mapHistoryDialogSetup(dlg, view);
+        dlg.stepped = [&](int) { sdlExportSnapshot(view.chosen()); };
+        const bool restore = dlg.run(*gRoot, tr(L"Map history"), size) == kMapHistoryRestore;
+        updateTitle();  // (Keep history: the map is modified)
+        if (!restore) return;
+        n = view.chosen();
+    }
+    if (n < 0) return;
+    bool ok = false;
+    std::string error;
+    sdlMapStateChange([&] { ok = gState.ed->restoreHistory(size_t(n), error); });
+    if (!ok) return shellWarningBox(tr(L"The history is damaged"), tr(L"Map history"));
+    setMessage(n ? historyText(L"Restored entry %d", n) : tr(L"Restored the start"));
+}
+
+// --check maphistory (after the inputs): the entries of the map's history, the oldest first, and what is on the map.
+void sdlMapHistoryCheck() {
+    if (!gState.ed || !gState.ed->isOpen()) return void(std::printf("map history: no map\n"));
+    const MapHistory* h = gState.ed->history();
+    std::string names;
+    for (size_t n = 1; h && n <= h->size(); ++n) names += (n > 1 ? "; " : "") + narrow(historyText(widen(h->entry(n).name).c_str(), h->entry(n).count));
+    std::printf("map history: %s [%s] %zu units, %zu undo steps, %s\n", h ? "on" : "off", names.c_str(), gState.ed->units().size(), gState.ed->undoSteps(),
+                gState.ed->modified() ? "modified" : "saved");
 }

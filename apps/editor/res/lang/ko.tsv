@@ -4706,3 +4706,19 @@ Title and description	제목과 설명
 That map has no establishing shot	그 맵에는 설정 샷이 없습니다
 Imported the map settings	맵 설정을 가져왔습니다
 This map is protected. Its settings cannot be imported.	이 맵은 보호되어 있습니다. 설정을 가져올 수 없습니다.
+# Edit > Map history
+&Map history…	맵 기록(&M)…
+Map history	맵 기록
+Keep history	기록 유지
+Delete the history of this map?	이 맵의 기록을 삭제할까요?
+Export snapshot…	스냅샷 내보내기…
+Export snapshot	스냅샷 내보내기
+Restore	복원
+Restore entry %d	항목 %d 복원
+Restore the start	시작 상태 복원
+Restored entry %d	항목 %d(으)로 복원함
+Restored the start	시작 상태로 복원함
+Changed in another program	다른 프로그램에서 변경됨
+This is the open map. Select another file.	열려 있는 맵입니다. 다른 파일을 선택하세요.
+The history is damaged	기록이 손상되었습니다
+The history is from a newer version of StarDraft	더 새로운 버전의 StarDraft에서 만든 기록입니다

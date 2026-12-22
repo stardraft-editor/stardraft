@@ -4678,3 +4678,19 @@ Title and description	Título e descrição
 That map has no establishing shot	Esse mapa não tem plano geral
 Imported the map settings	Configurações do mapa importadas
 This map is protected. Its settings cannot be imported.	Este mapa está protegido. As configurações dele não podem ser importadas.
+# Edit > Map history
+&Map history…	Histórico do &mapa…
+Map history	Histórico do mapa
+Keep history	Manter histórico
+Delete the history of this map?	Excluir o histórico deste mapa?
+Export snapshot…	Exportar instantâneo…
+Export snapshot	Exportar instantâneo
+Restore	Restaurar
+Restore entry %d	Restaurar a entrada %d
+Restore the start	Restaurar o início
+Restored entry %d	Entrada %d restaurada
+Restored the start	Início restaurado
+Changed in another program	Alterado em outro programa
+This is the open map. Select another file.	Este é o mapa aberto. Selecione outro arquivo.
+The history is damaged	O histórico está danificado
+The history is from a newer version of StarDraft	O histórico é de uma versão mais nova do StarDraft

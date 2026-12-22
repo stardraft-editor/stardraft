@@ -153,6 +153,8 @@ public:
     uint64_t mapSeed() const { return mapSeed_; }
     uint32_t seedDraws() const { return seedDraws_; }
     void setMapSeed(uint64_t seed, uint32_t draws = 0) { mapSeed_ = seed, seedDraws_ = draws; }
+    // A copy of `ed` that shows or makes an edit: it takes the seeds that `ed` would take next (takeScenario: they are used).
+    void copySeed(const Editor& ed) { setMapSeed(ed.mapSeed_, ed.seedDraws_); }
     // How long the last open's steps took (ms), for measuring.
     const std::vector<std::pair<const char*, double>>& openSteps() const { return openSteps_; }
     // Called after each step of open() with its name and time (ms): the program's loading view.

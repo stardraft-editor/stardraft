@@ -4678,3 +4678,19 @@ Title and description	标题和描述
 That map has no establishing shot	该地图没有定场镜头
 Imported the map settings	已导入地图设置
 This map is protected. Its settings cannot be imported.	此地图受保护，无法导入其设置。
+# Edit > Map history
+&Map history…	地图历史(&M)…
+Map history	地图历史
+Keep history	保留历史
+Delete the history of this map?	删除此地图的历史？
+Export snapshot…	导出快照…
+Export snapshot	导出快照
+Restore	恢复
+Restore entry %d	恢复条目 %d
+Restore the start	恢复到开头
+Restored entry %d	已恢复条目 %d
+Restored the start	已恢复到开头
+Changed in another program	在其他程序中更改
+This is the open map. Select another file.	这是已打开的地图。请选择其他文件。
+The history is damaged	历史已损坏
+The history is from a newer version of StarDraft	历史来自更新版本的 StarDraft

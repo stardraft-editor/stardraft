@@ -643,7 +643,9 @@ void mapLayersBeforeResize(Editor& ed, int w, int h, int era, int shiftX, int sh
     Editor& copy = shapeCopy(ed.gameData());
     std::string error;
     LayerStack none;
-    if (!copy.openChk(ed.chk(), error) || !copy.composeLayers(s.base, none) || !copy.resizeMap(uint16_t(w), uint16_t(h), uint16_t(era), shiftX, shiftY, fill, error)) {
+    const bool opened = copy.openChk(ed.chk(), error);
+    copy.copySeed(ed);
+    if (!opened || !copy.composeLayers(s.base, none) || !copy.resizeMap(uint16_t(w), uint16_t(h), uint16_t(era), shiftX, shiftY, fill, error)) {
         s.resized.on = true, s.resized.w = -1;  // (the Background cannot follow, as a damaged file: the layers flatten, also with the same size)
         return;
     }
@@ -680,6 +682,7 @@ bool mapLayersMoveTerrain(Editor& ed, const std::vector<std::pair<int, int>>& ce
     std::string error;
     if (!copy.openChk(ed.chk(), error)) return false;
     shapeCopySettings(copy, ed);
+    copy.copySeed(ed);
     copy.setMirrors(0), copy.setTurns(1);
     LayerStack stack = s.stack;
     Bytes base = s.base;
@@ -688,6 +691,7 @@ bool mapLayersMoveTerrain(Editor& ed, const std::vector<std::pair<int, int>>& ce
     AppState& app = shellState();
     app.selDoodads.clear(), app.selSprites.clear(), ed.clearSelection();  // (the lists change)
     ed.beginLayerEdit();
+    (void)ed.nextSeed();  // (the copy's: the next edit takes others)
     s.stack = std::move(stack), s.base = std::move(base);
     layersCompose(ed);
     ed.endLayerEdit(true, layersFiles(baseChanged));

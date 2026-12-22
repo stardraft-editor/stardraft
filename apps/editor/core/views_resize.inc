@@ -81,8 +81,9 @@ inline ResizePreview makeResizePreview(const Editor& ed, const ResizeValues& v) 
     p.v = v, p.revision = ed.revision(), p.serial = ++serials;
     Editor& copy = resizeCopy(ed.gameData());
     gResizeCopySerial = 0;
-    if (!copy.openChk(ed.chk(), p.error) ||
-        !copy.resizeMap(uint16_t(v.w), uint16_t(v.h), ed.era(), v.shiftX, v.shiftY, v.fill, p.error))
+    if (!copy.openChk(ed.chk(), p.error)) return p;
+    copy.copySeed(ed);
+    if (!copy.resizeMap(uint16_t(v.w), uint16_t(v.h), ed.era(), v.shiftX, v.shiftY, v.fill, p.error))
         return p;
     gResizeCopySerial = p.serial;
     static std::vector<uint32_t> megatiles;  // (the colors of the copy's tileset; the minimap's are the same)

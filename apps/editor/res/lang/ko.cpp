@@ -4703,6 +4703,21 @@ constexpr UiText kRows[] = {
     {L"That map has no establishing shot", L"\uADF8 \uB9F5\uC5D0\uB294 \uC124\uC815 \uC0F7\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"},
     {L"Imported the map settings", L"\uB9F5 \uC124\uC815\uC744 \uAC00\uC838\uC654\uC2B5\uB2C8\uB2E4"},
     {L"This map is protected. Its settings cannot be imported.", L"\uC774 \uB9F5\uC740 \uBCF4\uD638\uB418\uC5B4 \uC788\uC2B5\uB2C8\uB2E4. \uC124\uC815\uC744 \uAC00\uC838\uC62C \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
+    {L"&Map history\u2026", L"\uB9F5 \uAE30\uB85D(&M)\u2026"},
+    {L"Map history", L"\uB9F5 \uAE30\uB85D"},
+    {L"Keep history", L"\uAE30\uB85D \uC720\uC9C0"},
+    {L"Delete the history of this map?", L"\uC774 \uB9F5\uC758 \uAE30\uB85D\uC744 \uC0AD\uC81C\uD560\uAE4C\uC694?"},
+    {L"Export snapshot\u2026", L"\uC2A4\uB0C5\uC0F7 \uB0B4\uBCF4\uB0B4\uAE30\u2026"},
+    {L"Export snapshot", L"\uC2A4\uB0C5\uC0F7 \uB0B4\uBCF4\uB0B4\uAE30"},
+    {L"Restore", L"\uBCF5\uC6D0"},
+    {L"Restore entry %d", L"\uD56D\uBAA9 %d \uBCF5\uC6D0"},
+    {L"Restore the start", L"\uC2DC\uC791 \uC0C1\uD0DC \uBCF5\uC6D0"},
+    {L"Restored entry %d", L"\uD56D\uBAA9 %d(\uC73C)\uB85C \uBCF5\uC6D0\uD568"},
+    {L"Restored the start", L"\uC2DC\uC791 \uC0C1\uD0DC\uB85C \uBCF5\uC6D0\uD568"},
+    {L"Changed in another program", L"\uB2E4\uB978 \uD504\uB85C\uADF8\uB7A8\uC5D0\uC11C \uBCC0\uACBD\uB428"},
+    {L"This is the open map. Select another file.", L"\uC5F4\uB824 \uC788\uB294 \uB9F5\uC785\uB2C8\uB2E4. \uB2E4\uB978 \uD30C\uC77C\uC744 \uC120\uD0DD\uD558\uC138\uC694."},
+    {L"The history is damaged", L"\uAE30\uB85D\uC774 \uC190\uC0C1\uB418\uC5C8\uC2B5\uB2C8\uB2E4"},
+    {L"The history is from a newer version of StarDraft", L"\uB354 \uC0C8\uB85C\uC6B4 \uBC84\uC804\uC758 StarDraft\uC5D0\uC11C \uB9CC\uB4E0 \uAE30\uB85D\uC785\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

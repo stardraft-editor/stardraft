@@ -1432,6 +1432,7 @@ bool sdlCollabLocks(int id) {
     case ID_SCEN_CLASSIC:
     case ID_SCEN_CLASSICTRIG:
     case ID_FILE_SAVE:  // (the map is the host's: Save as keeps a copy)
+    case ID_MAP_HISTORY:
         return true;
     default: return (id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || (id >= ID_GO_TRIGGERS && id <= ID_GO_DATA) || (id >= ID_RAIL_KEY + 1 && id < ID_RAIL_KEY + 9);
     }
