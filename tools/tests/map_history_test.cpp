@@ -691,28 +691,67 @@ int main(int argc, char** argv) {
             return true;
         };
         for (int x = 10; x <= 80; ++x) dab(x, 10 + x / 4, 1);  // a stroke to the right
-        std::vector<uint32_t> order = brushOrder(before, after, W, 0);
+        std::vector<uint32_t> order = brushOrder(before, after, W, 0).tiles;
         check(all(order), "a stroke: each of its tiles once");
         check(order.front() % W <= 10 && order.back() % W >= 80, "from the end that is near the last edit to the other one");
         int back = 0;
         for (size_t i = 1; i < order.size(); ++i) back = std::max(back, int(order[i - 1] % W) - int(order[i] % W));
         check(back <= 4, "without a jump back: " + std::to_string(back));
-        order = brushOrder(before, after, W, W * H - 1);
+        order = brushOrder(before, after, W, W * H - 1).tiles;
         check(all(order) && order.front() % W >= 80, "the last edit at its other end: the other way");
         dab(20, 50, 2);  // a second part
-        order = brushOrder(before, after, W, 0);
+        order = brushOrder(before, after, W, 0).tiles;
         size_t turns = 0;
         for (size_t i = 1; i < order.size(); ++i) turns += (order[i - 1] / W >= 48) != (order[i] / W >= 48);
         check(all(order) && turns == 1, "two parts: one after the other");
         after = before;
         for (int y = 0; y < H; y += 4)
             for (int x = 0; x < W; x += 4) after[size_t(y) * W + size_t(x)] = 9;
-        check(all(brushOrder(before, after, W, 0)), "many small parts: each tile once");
+        check(all(brushOrder(before, after, W, 0).tiles), "many small parts: each tile once");
         std::fill(after.begin(), after.end(), uint16_t(9));
         const auto t0 = std::chrono::steady_clock::now();
         const std::vector<uint16_t> large(256 * 256, 1), larger(256 * 256, 2);
-        check(brushOrder(large, larger, 256, 0).size() == large.size() && std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(500), "a whole map of 256 x 256");
-        check(brushOrder(before, before, W, 0).empty() && brushOrder(before, large, W, 0).empty(), "no change, or two sizes: none");
+        check(brushOrder(large, larger, 256, 0).tiles.size() == large.size() && std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(500), "a whole map of 256 x 256");
+        check(brushOrder(before, before, W, 0).tiles.empty() && brushOrder(before, large, W, 0).tiles.empty(), "no change, or two sizes: none");
+        // A thick stroke: its front is a diamond's, so the tiles of its middle come before those of its edges.
+        after = before;
+        for (int x = 10; x <= 80; ++x) dab(x, 30, 6);
+        const LayOrder thick = brushOrder(before, after, W, 30 * W);
+        std::vector<size_t> place(after.size(), 0);
+        for (size_t k = 0; k < thick.tiles.size(); ++k) place[thick.tiles[k]] = k;
+        check(all(thick.tiles) && place[30 * W + 50] < place[25 * W + 50] && place[30 * W + 50] < place[35 * W + 50], "a thick stroke: the middle first");
+        check(thick.ends.size() > 10 && thick.ends.back() == thick.tiles.size() && std::is_sorted(thick.ends.begin(), thick.ends.end()), "in steps");
+    }
+
+    // The way that the brush went is in the entry of a stroke, and in the file.
+    {
+        std::vector<uint32_t> steps{0, 0, 5, 4, 70000, 1}, read;
+        check(unpackHistorySteps(packHistorySteps(steps), read) && read == steps, "steps, packed and read");
+        Editor ed(data);
+        ed.newMap(64, 64, 0, 2, err);
+        ed.setKeepHistory(true);
+        const std::vector<uint16_t> start = ed.terrain().tiles;
+        const auto stroke = [&](const std::vector<int>& xs, int y, uint16_t t) {
+            ed.beginTerrainStroke();
+            for (int x : xs) ed.paintTerrain(x * 32, y * 32, t, 2);
+            ed.endTerrainStroke();
+        };
+        stroke({50, 44, 38, 32, 26, 20, 14}, 20, 3);  // to the left
+        const std::vector<uint16_t> one = ed.terrain().tiles;
+        const fs::path file = dir / "laid.scx";
+        check(ed.save(file, err), "saved " + err);
+        Editor again(data);
+        check(again.open(file, err) && again.history() && again.history()->size() == 1, "and opened");
+        const LayOrder o = strokeOrder(start, one, again.history()->entry(1).laid);
+        check(o.ends.size() >= 5 && o.ends.size() <= 7 && o.tiles.front() % 64 > 40 && o.tiles.back() % 64 < 24, "a stroke to the left comes to the left");
+        check(o.tiles.size() == size_t(std::count_if(start.begin(), start.end(), [&, i = size_t(0)](uint16_t t) mutable { return t != one[i++]; })), "all of its tiles");
+        check(strokeOrder(one, start, {}).tiles.empty() && strokeOrder(start, start, again.history()->entry(1).laid).tiles.empty(), "none, or another change: not known");
+        ed.placeUnit(0, 0, 500, 1500);
+        check(ed.history()->entry(2).laid.empty(), "an edit after it has none");
+        ed.undo(), ed.undo(), ed.redo();
+        check(ed.history()->size() == 1 && !ed.history()->entry(1).laid.empty(), "undo and redo: it stays");
+        ed.paintTerrain(20 * 32, 50 * 32, 3, 2);
+        check(ed.history()->size() == 2 && ed.history()->entry(2).laid.empty(), "one dab: none");
     }
 
     // Build: euddraft gets a map without the history (and StarDraft's other files).

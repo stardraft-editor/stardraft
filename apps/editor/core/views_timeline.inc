@@ -25,7 +25,7 @@ struct TimelineState {
     float speed = 0;       // 0: the playback's own choice
     uint64_t clock = 0;    // the time of the last frame
     double spent = 0, length = kTimelineEntryMs;  // of the entry that shows: the time that went by, its time
-    std::vector<uint32_t> order;  // its tiles in the order that they come (empty: all are there)
+    stardraft::LayOrder order;  // its tiles in the order that they come (empty: all are there)
     std::vector<uint16_t> tiles;  // the terrain with all of them
     size_t laid = 0;              // how many are there
     uint32_t brush = 0;           // the last tile of the entry before
@@ -106,7 +106,7 @@ std::wstring timelineSpeedText(float s) { return (s < 1 ? std::wstring(L"0.5") :
 void timelineNow() {
     TimelineState& t = gTimeline;
     if (const AppState& app = shellState(); app.ed && app.ed->looking()) return;  // (in the middle of a frame's drawing)
-    t.want = -1, t.playing = false, t.order.clear();
+    t.want = -1, t.playing = false, t.order = {};
     if (t.at < 0) return;
     t.at = -1, t.look.clear();
     shellMenusChanged(), timelineRepaint();
@@ -118,7 +118,7 @@ bool timelineShow(int n, bool edit) {
     if (!h || n < 0) return false;
     const bool past = timelinePast();
     std::string error;
-    t.order.clear();
+    t.order = {};
     const HistoryState* s = t.walk.at(*h, std::min(size_t(n), h->size()), error);
     if (!s || !t.look.set(*shellState().ed, *s, edit && past, error)) {
         t.at = 0, timelineNow();
@@ -152,14 +152,16 @@ void timelineSeek(int n, bool edit = false) {
 // The part `f` (0 to 1) of the entry's tiles is there.
 void timelineLay(double f) {
     TimelineState& t = gTimeline;
-    if (t.order.empty()) return;
-    const size_t n = std::min(t.order.size(), size_t(std::ceil(f * double(t.order.size()))));
+    const std::vector<uint32_t>& order = t.order.tiles;
+    if (order.empty()) return;
+    const size_t steps = t.order.ends.size(), step = std::min(steps, size_t(std::ceil(f * double(steps))));
+    const size_t n = step ? t.order.ends[step - 1] : 0;
     if (n > t.laid) {
         std::vector<uint16_t> tiles = t.look.terrain().tiles;
-        for (; t.laid < n; ++t.laid) tiles[t.order[t.laid]] = t.tiles[t.order[t.laid]];
-        t.look.setTiles(std::move(tiles), n == t.order.size());
+        for (; t.laid < n; ++t.laid) tiles[order[t.laid]] = t.tiles[order[t.laid]];
+        t.look.setTiles(std::move(tiles), n == order.size());
     }
-    if (t.laid >= t.order.size()) t.order.clear();
+    if (t.laid >= order.size()) t.order = {};
 }
 void timelinePause() {
     if (!std::exchange(gTimeline.playing, false)) return;
@@ -178,12 +180,15 @@ bool timelineEnter(int n, double ms) {
     t.length = ms;
     const TerrainLayer& to = t.look.terrain();
     if (!shellState().funMode || from.width != to.width || era != t.look.era()) return true;  // (another tileset: other tiles)
-    std::vector<uint32_t> order = stardraft::brushOrder(from.tiles, to.tiles, to.width, t.brush);
-    if (order.empty()) return true;
-    t.brush = order.back();
+    const MapHistory* h = timelineHistory();
+    stardraft::LayOrder order;
+    if (h && n > 0 && size_t(n) <= h->size()) order = stardraft::strokeOrder(from.tiles, to.tiles, h->entry(size_t(n)).laid);
+    if (order.tiles.empty()) order = stardraft::brushOrder(from.tiles, to.tiles, to.width, t.brush);
+    if (order.tiles.empty()) return true;
+    t.brush = order.tiles.back();
     const bool same = std::equal(doodads.begin(), doodads.end(), t.look.doodads().begin(), t.look.doodads().end(),
                                  [](const Doodad& a, const Doodad& b) { return a.id == b.id && a.x == b.x && a.y == b.y; });
-    if (same) t.length = timelineLayTime(ms, order.size());
+    if (same) t.length = timelineLayTime(ms, order.tiles.size());
     if (t.length <= ms) return true;  // (a doodad with its tiles, a dab, no time for it)
     t.order = std::move(order), t.tiles = to.tiles, t.laid = 0;
     t.look.setTiles(from.tiles, false);

@@ -733,6 +733,7 @@ void Editor::dropLastUndo() {
 
 void Editor::endStrokeStep() {
     const bool took = inStroke_ && strokeStep_;
+    endLaying();
     inStroke_ = strokeStep_ = false;
     strokeTilesBefore_.clear();  // (a terrain stroke's: endTerrainStroke used them)
     if (!took || undo_.empty()) return;
@@ -804,7 +805,7 @@ void Editor::commit(bool terrain) {
     state_ = nextRevision();
     revision_ = nextRevision();
     editDraws_ = seedDraws_;
-    if (terrain) reloadTerrain();
+    if (terrain) reloadTerrain(), layTiles();
 }
 
 // --- Protected terrain ---------------------------------------------------------------------------
@@ -1151,6 +1152,7 @@ void Editor::beginTerrainStroke() {
     strokeAsked_ = strokeVariant_ = 0;
     isom_.beginStroke();
     strokeTilesBefore_ = terrain_.tiles;
+    beginLaying();
     if (!terrainMask_.empty()) maskGround_ = isom_;
 }
 
@@ -1222,6 +1224,7 @@ void Editor::beginStroke() {
     if (inStroke_) return;
     beginEdit();
     inStroke_ = strokeStep_ = true;
+    beginLaying();
 }
 
 // A stroke that placed or painted nothing leaves no undo step (issue #29).

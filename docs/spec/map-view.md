@@ -203,7 +203,9 @@ translates events and shows windows.
   An entry has 0.25 seconds at speed 1, and a speed is 0.5 to 64. Until the user picks one, it is the lowest speed of 1 or
   more that takes at most 75 seconds. A drag on the track holds the playback until the release.
 - VIEW-94: With Immersive mode on, the playback shows each entry with the sounds and effects of the edit. An entry that
-  changed 12 tiles or more, but no doodad, size or tileset, comes tile by tile in the order that a brush lays them, and
+  changed 12 tiles or more, but no doodad, size or tileset, comes as the brush laid it: a stroke
+  in the steps and the direction that it was painted in (FMT-94). A change with no such record (a fill, a paste, one dab, a
+  history from before the record) comes from one end to the other, with a front in the shape of the isometric brush. It
   has 1 to 4 times the time of VIEW-93 by the number of its tiles. An entry with less than 40 ms comes at once, and at
   more than 50 entries a second some are passed over.
 - VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,

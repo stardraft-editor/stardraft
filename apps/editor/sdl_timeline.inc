@@ -79,7 +79,7 @@ void sdlTimelineCheck() {
     std::string names;
     for (size_t n = 0; n <= h->size(); ++n)
         if (!h->label(n).empty()) names += (names.empty() ? "" : ", ") + std::to_string(n) + " " + h->label(n);
-    const std::string lay = gTimeline.order.empty() ? "" : ", tile " + std::to_string(gTimeline.laid) + " of " + std::to_string(gTimeline.order.size());
+    const std::string lay = gTimeline.order.tiles.empty() ? "" : ", tile " + std::to_string(gTimeline.laid) + " of " + std::to_string(gTimeline.order.tiles.size());
     std::printf("timeline: %d of %zu, %s, %s%s, %zu units (now %zu), %zu tiles not as now, %dx%d; names: %s\n", at, h->size(), ed.looking() ? "past" : "now",
                 gTimeline.playing ? "playing" : "paused", lay.c_str(), ed.units().size(), units, other, ed.width(), ed.height(), names.c_str());
 }

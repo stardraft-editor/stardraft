@@ -55,8 +55,16 @@ private:
     size_t readable_ = 0;    // the states before this one do not read
 };
 
-// The tiles that a change of the terrain laid (their places in the row-major grid), in the order that a brush lays them: from
-// the end of them that is nearest to the tile `last` on, one part after the other. Two terrains of different sizes: none.
-std::vector<uint32_t> brushOrder(const std::vector<uint16_t>& from, const std::vector<uint16_t>& to, int width, uint32_t last);
+// The tiles that a change of the terrain laid (their places in the row-major grid), in the order that they come, in steps:
+// what the brush laid at once. ends[k]: how many of them are there after step k.
+struct LayOrder {
+    std::vector<uint32_t> tiles;
+    std::vector<uint32_t> ends;
+};
+// As the stroke laid them (HistoryEntry::laid). None: the history does not know, or it does not fit the two terrains.
+LayOrder strokeOrder(const std::vector<uint16_t>& from, const std::vector<uint16_t>& to, const Bytes& laid);
+// As a brush would lay them: from the end of them that is nearest to the tile `last` on, with a front in the shape of the
+// isometric brush, one part after the other. Two terrains of different sizes: none.
+LayOrder brushOrder(const std::vector<uint16_t>& from, const std::vector<uint16_t>& to, int width, uint32_t last);
 
 }  // namespace stardraft

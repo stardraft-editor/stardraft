@@ -240,11 +240,11 @@ bool readState(Reader& r, HistoryState& s) {
 }
 
 // An entry's fields: a tag, its size, its bytes. A field that this version does not know is left out.
-enum class Field : uint8_t { Kind = 1, Time = 2, Name = 3, Count = 4, Seeds = 5, Restored = 6, Before = 7, Back = 8, Label = 9 };
+enum class Field : uint8_t { Kind = 1, Time = 2, Name = 3, Count = 4, Seeds = 5, Restored = 6, Before = 7, Back = 8, Label = 9, Laid = 10 };
 Bytes writeEntry(const HistoryEntry& e) {
     Writer out;
     const auto field = [&](Field f, const Writer& v) { out.u8(uint8_t(f)), out.data(v.b); };
-    Writer kind, time, name, count, seeds, restored, before, back, label;
+    Writer kind, time, name, count, seeds, restored, before, back, label, laid;
     kind.u8(uint8_t(e.kind)), field(Field::Kind, kind);
     time.u64(uint64_t(e.time)), field(Field::Time, time);
     name.bytes(reinterpret_cast<const uint8_t*>(e.name.data()), e.name.size()), field(Field::Name, name);
@@ -254,6 +254,7 @@ Bytes writeEntry(const HistoryEntry& e) {
     before.u64(e.before), field(Field::Before, before);
     back.bytes(e.back.data(), e.back.size()), field(Field::Back, back);
     if (!e.label.empty()) label.bytes(reinterpret_cast<const uint8_t*>(e.label.data()), e.label.size()), field(Field::Label, label);
+    if (!e.laid.empty()) laid.bytes(e.laid.data(), e.laid.size()), field(Field::Laid, laid);
     return std::move(out.b);
 }
 bool readEntry(const Bytes& data, HistoryEntry& e) {
@@ -274,6 +275,7 @@ bool readEntry(const Bytes& data, HistoryEntry& e) {
         case Field::Before: e.before = x.u64(), hasBefore = true; break;
         case Field::Back: e.back = v, hasBack = true; break;
         case Field::Label: e.label.assign(v.begin(), v.end()); break;
+        case Field::Laid: e.laid = v; break;
         default: break;
         }
         if (!x.ok) return false;
@@ -381,6 +383,33 @@ bool applyHistoryChange(HistoryState& state, const Bytes& change) {
             ordered.parts.push_back({key, std::move(p->data), gap});
         }
         state = std::move(ordered);
+    }
+    return r.ok;
+}
+
+// Each step as its difference from the one before it (zigzag): tiles next to each other come at about the same time.
+Bytes packHistorySteps(const std::vector<uint32_t>& steps) {
+    Writer w;
+    int64_t last = 0;
+    for (uint32_t s : steps) {
+        const int64_t d = int64_t(s) - last;
+        w.num(uint64_t(d) << 1 ^ uint64_t(d >> 63));
+        last = s;
+    }
+    return pack(w.b);
+}
+
+bool unpackHistorySteps(const Bytes& packed, std::vector<uint32_t>& steps) {
+    steps.clear();
+    Bytes raw;
+    if (!unpack(packed, raw)) return false;
+    Reader r(raw);
+    uint64_t at = 0;
+    while (!r.done()) {
+        const uint64_t z = r.num();
+        at += (z >> 1) ^ (~(z & 1) + 1);  // (wraps as the sum does: checked below)
+        if (!r.ok || at > UINT32_MAX) return false;
+        steps.push_back(uint32_t(at));
     }
     return r.ok;
 }

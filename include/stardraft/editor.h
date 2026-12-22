@@ -1526,6 +1526,15 @@ private:
     // Takes back the last undo step when the edit it was for changed nothing; the redo steps come back too.
     void dropLastUndo();
     void endStrokeStep();  // the end of a stroke: drops its undo step when the stroke changed nothing
+    // When the stroke laid each tile, for the history's entry (HistoryEntry::laid): its start, each change of the terrain, its end.
+    void beginLaying();
+    void layTiles();
+    void endLaying();
+    std::vector<uint16_t> layFrom_;   // the terrain at the stroke's start (empty: no history, no stroke)
+    std::vector<uint32_t> laySteps_;  // for each tile: the step that changed it first, from 1 on (0: none)
+    uint32_t layStep_ = 0;
+    Bytes laid_;               // the last stroke's, and the map's state after it
+    uint64_t laidState_ = 0;
     // The history: an entry for what changed since the last one (the start of each step, an undo, a save: so an entry is
     // a whole step); `chk`: the map before the step that starts.
     void recordHistory(const Chk& chk);

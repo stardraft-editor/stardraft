@@ -47,6 +47,7 @@ struct HistoryEntry {
     uint32_t restored = 0;              // Restore: the number of the entry gone back to (0: the start)
     uint64_t before = 0;                // the hash of the state before it
     Bytes back;                         // the change from the state after it to the state before it (packed)
+    Bytes laid;                         // a stroke: when the brush laid each tile that it changed (packHistorySteps; empty: not known)
 };
 
 class MapHistory {
@@ -96,6 +97,9 @@ private:
 // The change that makes `to` from `from`, and the way to apply it.
 Bytes historyChange(const HistoryState& from, const HistoryState& to);
 bool applyHistoryChange(HistoryState& state, const Bytes& change);
+// The step (0: the first) of each tile that a stroke changed, in the tiles' order on the map.
+Bytes packHistorySteps(const std::vector<uint32_t>& steps);
+bool unpackHistorySteps(const Bytes& packed, std::vector<uint32_t>& steps);
 // A state in one piece, packed quickly.
 Bytes packHistoryState(const HistoryState& state);
 bool unpackHistoryState(const Bytes& packed, HistoryState& state);

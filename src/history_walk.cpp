@@ -1,6 +1,8 @@
 #include "stardraft/history_walk.h"
 
 #include <algorithm>
+#include <array>
+#include <cstdlib>
 #include <chrono>
 
 namespace stardraft {
@@ -105,44 +107,89 @@ bool HistoryWalk::prepare(const MapHistory& h, double ms) {
     }
 }
 
-std::vector<uint32_t> brushOrder(const std::vector<uint16_t>& from, const std::vector<uint16_t>& to, int width, uint32_t last) {
+LayOrder strokeOrder(const std::vector<uint16_t>& from, const std::vector<uint16_t>& to, const Bytes& laid) {
+    LayOrder out;
+    std::vector<uint32_t> steps, cells;
+    if (laid.empty() || from.size() != to.size() || !unpackHistorySteps(laid, steps)) return out;
+    for (size_t i = 0; i < to.size(); ++i)
+        if (from[i] != to[i]) cells.push_back(uint32_t(i));
+    if (cells.empty() || cells.size() != steps.size()) return out;
+    std::vector<uint32_t> by(cells.size());
+    for (size_t k = 0; k < by.size(); ++k) by[k] = uint32_t(k);
+    std::stable_sort(by.begin(), by.end(), [&](uint32_t a, uint32_t b) { return steps[a] < steps[b]; });
+    for (size_t k = 0; k < by.size(); ++k) {
+        if (k && steps[by[k]] != steps[by[k - 1]]) out.ends.push_back(uint32_t(k));
+        out.tiles.push_back(cells[by[k]]);
+    }
+    out.ends.push_back(uint32_t(out.tiles.size()));
+    return out;
+}
+
+LayOrder brushOrder(const std::vector<uint16_t>& from, const std::vector<uint16_t>& to, int width, uint32_t last) {
+    LayOrder out;
     std::vector<uint32_t> cells;
-    if (width <= 0 || from.size() != to.size()) return cells;
+    if (width <= 0 || from.size() != to.size()) return out;
     std::vector<uint8_t> left(to.size(), 0);
     for (size_t i = 0; i < to.size(); ++i)
         if (from[i] != to[i]) cells.push_back(uint32_t(i)), left[i] = 1;
-    if (cells.size() < 2) return cells;
+    if (cells.empty()) return out;
     const size_t count = cells.size();
     const int height = int(to.size() / size_t(width));
+    const auto xOf = [&](uint32_t i) { return int(i % uint32_t(width)); };
+    const auto yOf = [&](uint32_t i) { return int(i / uint32_t(width)); };
     const auto way = [&](uint32_t a, uint32_t b) {
-        const int64_t dx = int64_t(a % uint32_t(width)) - int64_t(b % uint32_t(width)), dy = int64_t(a / uint32_t(width)) - int64_t(b / uint32_t(width));
+        const int64_t dx = xOf(a) - xOf(b), dy = yOf(a) - yOf(b);
         return dx * dx + dy * dy;
+    };
+    const auto nearest = [&](uint32_t p) {
+        return *std::min_element(cells.begin(), cells.end(), [&](uint32_t a, uint32_t b) { return way(a, p) < way(b, p); });
     };
     const auto farthest = [&](uint32_t p) {
         return *std::max_element(cells.begin(), cells.end(), [&](uint32_t a, uint32_t b) { return way(a, p) < way(b, p); });
     };
     const uint32_t one = farthest(last), other = farthest(one);  // (its two ends)
     uint32_t at = way(one, last) < way(other, last) ? one : other;
-    std::vector<uint32_t> out;
-    out.reserve(count);
+    // The middle of that end, not its corner: the mean of the tiles as near to it as the change is thick.
+    const int64_t thick = int64_t(count) / std::max({1, std::abs(xOf(one) - xOf(other)), std::abs(yOf(one) - yOf(other))});
+    int64_t sx = 0, sy = 0, n = 0;
+    for (uint32_t i : cells)
+        if (way(i, at) <= thick * thick) sx += xOf(i), sy += yOf(i), ++n;
+    at = nearest(uint32_t(sy / n) * uint32_t(width) + uint32_t(sx / n));
+
+    // Each part from `at` on by the way through its tiles, where a tile down is as far as two to the side (the diamond).
+    constexpr int kFarthest = 6;  // (the way over a gap of one tile: 2 to the side and 2 down)
+    constexpr int kStep = 2;      // the way that a step goes on
+    out.tiles.reserve(count);
+    std::array<std::vector<uint32_t>, kFarthest + 1> front;  // (by the way modulo its size)
     for (int part = 1;; ++part) {
-        // The part that `at` is in: a gap of one tile does not end it.
-        size_t head = out.size();
-        out.push_back(at), left[at] = 0;
-        for (; head < out.size(); ++head) {
-            const int x = int(out[head] % uint32_t(width)), y = int(out[head] / uint32_t(width));
-            for (int ny = std::max(0, y - 2); ny <= std::min(height - 1, y + 2); ++ny)
-                for (int nx = std::max(0, x - 2); nx <= std::min(width - 1, x + 2); ++nx)
-                    if (const size_t i = size_t(ny) * size_t(width) + size_t(nx); left[i]) left[i] = 0, out.push_back(uint32_t(i));
+        front[0].push_back(at);
+        size_t waiting = 1;
+        for (int d = 0; waiting; ++d) {
+            std::vector<uint32_t>& here = front[size_t(d) % front.size()];
+            for (size_t k = 0; k < here.size(); ++k) {
+                const uint32_t c = here[k];
+                --waiting;
+                if (!left[c]) continue;
+                left[c] = 0, out.tiles.push_back(c);
+                const int x = xOf(c), y = yOf(c);
+                for (int ny = std::max(0, y - 2); ny <= std::min(height - 1, y + 2); ++ny)
+                    for (int nx = std::max(0, x - 2); nx <= std::min(width - 1, x + 2); ++nx)
+                        if (const size_t i = size_t(ny) * size_t(width) + size_t(nx); left[i])
+                            front[size_t(d + std::abs(nx - x) + 2 * std::abs(ny - y)) % front.size()].push_back(uint32_t(i)), ++waiting;
+            }
+            here.clear();
+            if ((d % kStep == kStep - 1 || !waiting) && out.tiles.size() > (out.ends.empty() ? 0 : out.ends.back())) out.ends.push_back(uint32_t(out.tiles.size()));
         }
-        if (out.size() == count) return out;
+        if (out.tiles.size() == count) return out;
         std::erase_if(cells, [&](uint32_t i) { return !left[i]; });  // (those that are left)
         if (part == 64) {  // (many small parts: the rest row by row)
-            out.insert(out.end(), cells.begin(), cells.end());
+            for (size_t k = 0; k < cells.size(); ++k) {
+                out.tiles.push_back(cells[k]);
+                if (k + 1 == cells.size() || yOf(cells[k + 1]) != yOf(cells[k])) out.ends.push_back(uint32_t(out.tiles.size()));
+            }
             return out;
         }
-        last = out.back();
-        at = *std::min_element(cells.begin(), cells.end(), [&](uint32_t a, uint32_t b) { return way(a, last) < way(b, last); });
+        at = nearest(out.tiles.back());
     }
 }
 

@@ -140,6 +140,31 @@ void Editor::recordHistory(const Chk& chk) {
     addHistory({}, chk);
 }
 
+void Editor::beginLaying() {
+    layFrom_.clear();
+    if (history_) layFrom_ = terrain_.tiles, laySteps_.assign(layFrom_.size(), 0), layStep_ = 0;
+}
+
+void Editor::layTiles() {
+    if (!inStroke_ || layFrom_.empty() || layFrom_.size() != terrain_.tiles.size()) return;
+    bool any = false;
+    for (size_t i = 0; i < layFrom_.size(); ++i)
+        if (!laySteps_[i] && terrain_.tiles[i] != layFrom_[i]) laySteps_[i] = layStep_ + 1, any = true;
+    layStep_ += any;
+}
+
+void Editor::endLaying() {
+    laid_.clear();
+    if (layFrom_.size() == terrain_.tiles.size() && layStep_ > 1) {  // (a stroke of one step says nothing)
+        std::vector<uint32_t> steps;
+        for (size_t i = 0; i < layFrom_.size(); ++i)
+            if (terrain_.tiles[i] != layFrom_[i]) steps.push_back(laySteps_[i] ? laySteps_[i] - 1 : layStep_ - 1);
+        if (!steps.empty()) laid_ = packHistorySteps(steps);
+    }
+    laidState_ = laid_.empty() ? 0 : state_;
+    layFrom_.clear();
+}
+
 void Editor::addHistory(HistoryEntry e, const Chk& chk) {
     HistoryState now = historyState(chk);
     if (e.name.empty()) {
@@ -147,6 +172,7 @@ void Editor::addHistory(HistoryEntry e, const Chk& chk) {
         e.name = n.text, e.count = n.count;
     }
     e.time = int64_t(std::time(nullptr));
+    if (e.kind == HistoryEntry::Kind::Edit && laidState_ == state_) e.laid = laid_;
     e.seedFrom = historyDraws_, e.seedTo = std::max(historyDraws_, editDraws_);
     if (history_->add(std::move(e), std::move(now))) {
         historyDraws_ = std::max(historyDraws_, editDraws_);
