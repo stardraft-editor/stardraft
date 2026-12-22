@@ -4671,3 +4671,10 @@ Extra workers mine the nearest gas source of each base	额外的工人采集每�
 %ls gas/min	%ls 瓦斯/分钟
 Last trips (frames) %ls	最近往返(帧) %ls
 %ls minerals and %ls gas a minute	每分钟 %ls 矿物和 %ls 瓦斯
+Import from map…	从地图导入…
+Import from map	从地图导入
+Another map…	其他地图…
+Title and description	标题和描述
+That map has no establishing shot	该地图没有定场镜头
+Imported the map settings	已导入地图设置
+This map is protected. Its settings cannot be imported.	此地图受保护，无法导入其设置。

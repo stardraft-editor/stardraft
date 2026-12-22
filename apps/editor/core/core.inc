@@ -100,6 +100,7 @@
 #include "views_map_pages.inc"
 #include "views_map_props.inc"
 #include "views_est.inc"  // a Cosmonarchy map's establishing shot (Map properties' last part)
+#include "views_import_settings.inc"  // Map properties > Import from map
 #include "views_resize.inc"  // Map properties > Crop or extend: the new size and offset on a picture of the map (its preview)
 #include "map_resize_mode.inc"  // Edit > Resize map: the map's edges dragged on the map (after views_resize.inc: its rules)
 #include "views_players.inc"

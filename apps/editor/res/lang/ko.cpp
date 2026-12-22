@@ -4696,6 +4696,13 @@ constexpr UiText kRows[] = {
     {L"%ls gas/min", L"\uAC00\uC2A4 %ls/\uBD84"},
     {L"Last trips (frames) %ls", L"\uCD5C\uADFC \uC655\uBCF5(\uD504\uB808\uC784) %ls"},
     {L"%ls minerals and %ls gas a minute", L"\uBD84\uB2F9 \uAD11\uBB3C %ls, \uAC00\uC2A4 %ls"},
+    {L"Import from map\u2026", L"\uB9F5\uC5D0\uC11C \uAC00\uC838\uC624\uAE30\u2026"},
+    {L"Import from map", L"\uB9F5\uC5D0\uC11C \uAC00\uC838\uC624\uAE30"},
+    {L"Another map\u2026", L"\uB2E4\uB978 \uB9F5\u2026"},
+    {L"Title and description", L"\uC81C\uBAA9\uACFC \uC124\uBA85"},
+    {L"That map has no establishing shot", L"\uADF8 \uB9F5\uC5D0\uB294 \uC124\uC815 \uC0F7\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"Imported the map settings", L"\uB9F5 \uC124\uC815\uC744 \uAC00\uC838\uC654\uC2B5\uB2C8\uB2E4"},
+    {L"This map is protected. Its settings cannot be imported.", L"\uC774 \uB9F5\uC740 \uBCF4\uD638\uB418\uC5B4 \uC788\uC2B5\uB2C8\uB2E4. \uC124\uC815\uC744 \uAC00\uC838\uC62C \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

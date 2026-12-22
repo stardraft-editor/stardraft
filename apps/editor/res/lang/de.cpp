@@ -4668,6 +4668,13 @@ constexpr UiText kRows[] = {
     {L"%ls gas/min", L"%ls Vespingas/Min."},
     {L"Last trips (frames) %ls", L"Letzte Wege (Frames) %ls"},
     {L"%ls minerals and %ls gas a minute", L"%ls Mineralien und %ls Vespingas pro Minute"},
+    {L"Import from map\u2026", L"Aus Karte importieren\u2026"},
+    {L"Import from map", L"Aus Karte importieren"},
+    {L"Another map\u2026", L"Andere Karte\u2026"},
+    {L"Title and description", L"Titel und Beschreibung"},
+    {L"That map has no establishing shot", L"Diese Karte hat keine Totale"},
+    {L"Imported the map settings", L"Karteneinstellungen importiert"},
+    {L"This map is protected. Its settings cannot be imported.", L"Diese Karte ist gesch\u00FCtzt. Ihre Einstellungen k\u00F6nnen nicht importiert werden."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

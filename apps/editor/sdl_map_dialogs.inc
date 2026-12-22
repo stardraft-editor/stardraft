@@ -400,7 +400,8 @@ struct MapDialogShot {
     std::unique_ptr<RevealersView> revealers;        // revealers: Tools > Place map revealers
     std::unique_ptr<DecoratePanel> decorate;         // decorate: the Decorate card's content (the default options)
     std::unique_ptr<RecolorView> recolor;            // recolor[:<line>[|stop]]: Tools > Cosmonarchy > Recolor preview (that line's values, a stop chosen)
-    std::unique_ptr<ResizeView> resize;              // resize: Map properties > Crop or extend (the map's size, no offset)
+    std::unique_ptr<ResizeView> resize;
+    std::unique_ptr<ImportSettingsView> importMap;              // resize: Map properties > Crop or extend (the map's size, no offset)
     stardraft::kit::Dialog dlg;
     draw::View* view = nullptr;
     draw::Point size;
@@ -500,6 +501,13 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
         s.size = RecolorView::size(), s.view = s.recolor.get();
         (void)ed;
         if (gSilent) std::printf("recolor: \"%s\" stop %zu of %zu\n", s.recolor->lineText().c_str(), s.recolor->selectedStop() + 1, s.recolor->value().stops.size());
+        return true;
+    }
+    if (name == "importmap") {  // (Map properties > Import from map)
+        s.importMap = std::make_unique<ImportSettingsView>(ed);
+        s.importMap->setDialog(&s.dlg);
+        s.dlg.setContent(*s.importMap), s.dlg.setInsets({0, 0, 0, 0, 0, 0});
+        s.size = ImportSettingsView::size(), s.view = &s.dlg;
         return true;
     }
     if (name == "resize") {

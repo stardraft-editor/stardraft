@@ -286,6 +286,14 @@ except that layers are flattened into the sections.
 
 ### Map protection
 
+- OBJ-110: Map properties > Import from map takes settings from another open map (with its edits that are not saved) or from a map
+  file: the title and description, the players and forces, and for a Cosmonarchy BW map the establishing shot with its
+  pictures and fonts (the map's own shot and its files go). A part that the other map does not have is gray. The ticks
+  are kept. All in one undo step. A StarCraft map keeps its own race where the other map has one that only the mod
+  has. Between a StarCraft and a Cosmonarchy BW map, a color from number 12 stays as it was (the two have other colors
+  there). An import with no change takes no undo step. A protected map cannot be the source. Tests: `map-import-settings`, `cmbw-import-settings`, `editor_test`.
+- OBJ-111: A change of the title, the description or a force's name changes only that text: a string that another field uses
+  too stays, and the field gets one of its own. An empty text takes no string. Test: `editor_test`.
 - OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
   copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
 - OBJ-92: Protected terrain (View > Map content > Protected terrain) is a set of tiles that no terrain edit changes. It is

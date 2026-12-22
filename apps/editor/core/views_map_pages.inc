@@ -36,6 +36,9 @@ public:
     virtual int titleCode() { return -1; }
     virtual void toggleTitleCode() {}
     virtual void titleCodeMenu(draw::View&, draw::Point) {}
+    // A button at the title's right (Map properties: Import from map...); "": none.
+    virtual std::wstring titleAction() { return {}; }
+    virtual void runTitleAction() {}
     // A line at the title's right (a lock before it): why the page is read-only now ("" none).
     virtual std::wstring notice() { return {}; }
 };
@@ -51,6 +54,9 @@ public:
         revert_.setText(L"Revert");
         revert_.setTip(L"Revert the changes that are not applied");
         revert_.onClick = [this] { host_.revert(); };
+        action_.onClick = [this] { host_.runTitleAction(); };
+        add(action_, {0, 0, 0, 0});
+        action_.setVisible(false);
         add(apply_, {0, 0, 0, 0});
         add(revert_, {0, 0, 0, 0});
         apply_.setVisible(false), revert_.setVisible(false);
@@ -85,6 +91,13 @@ public:
             const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
             c.text({pad, 0, width() - pad, scale(56)}, title, kText, draw::kMiddle | draw::kEllipsis);
             c.setFont(of);
+        }
+        const std::wstring action = host_.titleAction();
+        if (action_.visible() != !action.empty()) action_.setVisible(!action.empty());
+        if (!action.empty()) {
+            if (action != actionText_) action_.setText(actionText_ = action);
+            const int bw = action_.preferredWidth(c), bh = scale(stardraft::kit::kButtonH), top = (scale(56) - bh) / 2;
+            action_.setFrame({width() - pad - bw, top, width() - pad, top + bh});
         }
         code_[0] = code_[1] = {};
         if (const int code = host_.titleCode(); code >= 0) {
@@ -226,6 +239,8 @@ private:
     int hotKind_ = -1;                  // Form or Table under the mouse
     std::vector<draw::Rect> titleRects_;  // the pages in the title's place (titleTabs), as the last paint drew them
     int hotTitle_ = -1;
+    stardraft::kit::Button action_;     // titleAction
+    std::wstring actionText_;
     draw::Rect code_[2];                // </> and its arrow, as the last paint drew them (empty: none)
     int hotCode_ = -1;                  // which of them is under the mouse
 };

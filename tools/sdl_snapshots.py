@@ -518,6 +518,8 @@ CASES += [
     # text's place) that leaves page 2 shown, a page dragged over the other, a page deleted and brought back with Undo.
     ("cmbw-est-pages", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
                         "--click", "150,290", "--check", "est", "{cmbwmap}"], "cmbw"),
+    # OBJ-110: Import from map takes the establishing shot with its picture and font from the mod's campaign map.
+    ("cmbw-import-settings", ["--cmbw", "--size", "1600x1000", "--script", "{script:cmbwimportsettings}", "--check", "mapsettings", "{crigmap}"], "cmbw"),
     ("cmbw-est-page-kept", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
                             "--click", "150,290", "--click", "150,370", "--click", "1048,481", "--check", "est", "{cmbwmap}"], "cmbw"),
     ("cmbw-est-page-move", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
@@ -1040,6 +1042,11 @@ CASES += [
     # Crop or extend from the page (its button beside the size), the same drags, Left, then Enter (Change size):
     # the map is 192 x 128, the units that stay moved by the offset, and the preview at OK is the minimap of the map
     # after the change. Then Ctrl+Z takes the change back in one step.
+    # Import from map (OBJ-110, Discord feedback #441): Blood Bath is open, then Challenger, whose Properties page takes the
+    # title, the players and forces of Blood Bath; Ctrl+Z; and from a file.
+    ("map-import-settings", ["--size", "1600x1000", "--script", "{script:importsettings}", "--check", "mapsettings", "{maps}/(4)Blood Bath.scm"], "map"),
+    ("map-import-settings-undo", ["--size", "1600x1000", "--script", "{script:importsettings}", "--key", "Ctrl+Z", "--check", "mapsettings", "{maps}/(4)Blood Bath.scm"], "map"),
+    ("map-import-settings-file", ["--size", "1600x1000", "--workspace", "props", "--pick", "{maps}/(4)Blood Bath.scm", "--click", "1520,127", "--key", "Enter", "--check", "mapsettings", "{maps}/(2)Challenger.scm"], "map"),
     ("map-resize-apply", ["--workspace", "props", "--click", "945,286", "--drag", "499,498-700,480", "--drag", "300,300-200,200",
                           "--key", "Left", "--key", "Enter", "--check", "resize"], "map"),
     ("map-resize-undo", ["--workspace", "props", "--click", "945,286", "--drag", "499,498-700,480", "--key", "Enter", "--key", "Ctrl+Z"], "map"),
@@ -1821,6 +1828,20 @@ SCRIPTS = {
     # Terrain copied in one map pastes in another map of the same tileset (GitHub #146): Orbital Relay (Space Platform)
     # opens; Ctrl+V there pastes the first map's terrain (a map of another tileset: a message says why not), and a click
     # puts it.
+    "importsettings": """open {maps}/(2)Challenger.scm
+workspace props
+wait 200
+click 1520,127
+key Enter
+wait 300
+""",
+    "cmbwimportsettings": """open {cmbwmap}
+workspace props
+wait 300
+click 1520,127
+key Enter
+wait 500
+""",
     "terraincrossmap": """mode terrain
 key V
 drag 520,640-600,700
@@ -5237,6 +5258,15 @@ def check_players_askosi(output):
     return None
 
 
+def check_import_settings(*wants):
+    """None when the map's settings (--check mapsettings) have each text of wants."""
+    def check(output):
+        line = next((l for l in output.splitlines() if l.startswith("settings: ")), "")
+        gone = [w for w in wants if w not in line]
+        return f"{line or 'no settings line'}: not {gone}" if gone else None
+    return check
+
+
 def check_est(want):
     """The establishing shot's page shown, the place of its text (1 Top, 6 Lower left) and each page's first line."""
     def check(output):
@@ -5609,6 +5639,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,
+          "map-import-settings": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),
+          "map-import-settings-undo": check_import_settings('title "Challenger"', "players 6/5/0/0 6/5/0/1 0/2/0/2 0/1/0/3 ", "; 0 undo steps"),
+          "map-import-settings-file": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),
+          "cmbw-import-settings": check_import_settings('title "Clenched Fist"', '"Dominion Armed Forces" "Sigmaris Insurgency"', "rez\\est.txt:", ".pcx:", "; 1 undo steps"),
           "cmbw-est-pages": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
           "cmbw-est-page-kept": check_est("page=2/2 place=1 pages=MAP TITLE|NEW PAGE"),
           "cmbw-est-text": check_est("page=1/1 place=6 pages=MAP TITLE X"),

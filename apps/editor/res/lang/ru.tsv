@@ -4671,3 +4671,10 @@ Extra workers mine the nearest gas source of each base	Дополнительн�
 %ls gas/min	%ls газа/мин
 Last trips (frames) %ls	Последние рейсы (кадры) %ls
 %ls minerals and %ls gas a minute	%ls минералов и %ls газа в минуту
+Import from map…	Импорт из карты…
+Import from map	Импорт из карты
+Another map…	Другая карта…
+Title and description	Название и описание
+That map has no establishing shot	В этой карте нет общего плана
+Imported the map settings	Настройки карты импортированы
+This map is protected. Its settings cannot be imported.	Эта карта защищена. Её настройки нельзя импортировать.

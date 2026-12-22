@@ -4671,3 +4671,10 @@ Extra workers mine the nearest gas source of each base	Zusätzliche Arbeiter bau
 %ls gas/min	%ls Vespingas/Min.
 Last trips (frames) %ls	Letzte Wege (Frames) %ls
 %ls minerals and %ls gas a minute	%ls Mineralien und %ls Vespingas pro Minute
+Import from map…	Aus Karte importieren…
+Import from map	Aus Karte importieren
+Another map…	Andere Karte…
+Title and description	Titel und Beschreibung
+That map has no establishing shot	Diese Karte hat keine Totale
+Imported the map settings	Karteneinstellungen importiert
+This map is protected. Its settings cannot be imported.	Diese Karte ist geschützt. Ihre Einstellungen können nicht importiert werden.

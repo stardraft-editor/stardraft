@@ -683,7 +683,31 @@ void sdlClassicToggleCode() {
     saveDock();
     sdlClassicLayoutChanged();
 }
+// --check mapsettings: what Import from map takes (the title, the players' types, races, forces and colors, the forces' names,
+// the establishing shot's files), and the undo steps.
+void sdlMapSettingsCheck() {
+    if (!gState.ed || !gState.ed->isOpen()) return (void)std::printf("settings: no map\n");
+    const Editor& ed = *gState.ed;
+    std::string players, forces, shot;
+    for (int p = 0; p < 8; ++p) {
+        const Editor::Player pl = ed.player(p);
+        players += " " + std::to_string(int(pl.controller)) + "/" + std::to_string(int(pl.race)) + "/" + std::to_string(pl.force) + "/" + std::to_string(int(pl.color.id));
+    }
+    for (int f = 0; f < 4; ++f) forces += " \"" + ed.force(f).name + "\"";
+    for (const ArchiveFile& f : ed.archiveFiles())
+        if (f.name.rfind("est\\", 0) == 0 || f.name == "rez\\est.txt") shot += " " + f.name + ":" + std::to_string(f.data.size());
+    std::printf("settings: title \"%s\"; players%s; forces%s; shot%s; %zu undo steps\n", ed.scenarioName().c_str(), players.c_str(), forces.c_str(),
+                shot.empty() ? " none" : shot.c_str(), workspaceHistory().done.size());
+}
+
 void gSdlMapPages_scrollTop();  // (below: the new tab's part from its top)
+// Import from map: what is typed on the page goes in first; then the page shows the map again.
+void mapPageFlush();
+void sdlImportSettings() {
+    if (!gRoot || !docOpen()) return;
+    mapPageFlush();
+    if (importSettingsRun(*gRoot)) sdlMapPageReload();
+}
 class SdlPageFrameHost final : public MapPagesHost {
 public:
     std::wstring title() override { return gSdlPage.kind >= 0 ? kSdlTitles[gSdlPage.kind] : L""; }
@@ -696,6 +720,8 @@ public:
     int titleCode() override { return gSdlPage.kind == kSdlClassicTrig && gSdlPage.classicTrig && !sdlDynamicShown() ? int(gDock.ctCode) : -1; }
     void toggleTitleCode() override { sdlClassicToggleCode(); }
     void titleCodeMenu(draw::View& from, draw::Point at) override { sdlTrigLayoutMenu(from, at, true); }
+    std::wstring titleAction() override { return gSdlPage.kind == kSdlProps && gSdlPage.ready ? std::wstring(tr(L"Import from map\x2026")) : std::wstring(); }
+    void runTitleAction() override { shellPost([] { sdlImportSettings(); }); }
     std::wstring notice() override { return gSdlPage.kind == kSdlClassicTrig ? collabTriggersNotice() : std::wstring(); }
     void showTitleTab(int k) override {
         sdldyn::gTab = k == 1 ? 1 : 0;

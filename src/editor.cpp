@@ -3930,19 +3930,62 @@ std::string Editor::scenarioDescription() const {
     return id ? strings_.get(id) : std::string();
 }
 
+// The id for a field's new text (its id now: `id`): the same string when only this field uses it, else one of its own, so that
+// no other text changes with it; 0 for no text. `uses`: how many fields use each id (stringUseCounts), kept up to date.
+uint32_t Editor::putString(uint32_t id, const std::string& text, std::map<uint32_t, int>& uses) {
+    if (id && strings_.get(id) == text && !text.empty()) return id;
+    if (id && uses[id] <= 1) {
+        strings_.set(id, text);
+        if (!text.empty()) return id;
+    }
+    if (id) --uses[id];
+    if (text.empty()) return 0;
+    uint32_t to = 1;  // (an empty string that a field still uses is not free)
+    while (to <= strings_.size() && (!strings_.get(to).empty() || uses[to] > 0)) ++to;
+    strings_.set(to, text);
+    ++uses[to];
+    return to;
+}
+std::map<uint32_t, int> Editor::stringUseCounts() const {
+    std::map<uint32_t, int> out;
+    for (const StringUse& u : mapStringUses()) ++out[u.id];
+    return out;
+}
+
 void Editor::setScenarioText(const std::string& name, const std::string& description) {
     if (name == scenarioName() && description == scenarioDescription()) return;
     beginEdit();
     uint16_t ids[2] = {sprpString(chk_, 0), sprpString(chk_, 1)};
     const std::string* texts[2] = {&name, &description};
-    for (int i = 0; i < 2; ++i) {
-        if (ids[i]) strings_.set(ids[i], *texts[i]);
-        else if (!texts[i]->empty()) ids[i] = uint16_t(strings_.add(*texts[i]));
-    }
+    auto uses = stringUseCounts();
+    for (int i = 0; i < 2; ++i) ids[i] = uint16_t(putString(ids[i], *texts[i], uses));
     strings_.write(chk_);
     Bytes d;
     appendU16(d, ids[0]), appendU16(d, ids[1]);
     chk_.set("SPRP", std::move(d));
+    commit(false);
+}
+
+void Editor::importSettings(SettingsImport in) {
+    finishFiles();
+    bool changes = (in.title && *in.title != scenarioName()) || (in.description && *in.description != scenarioDescription());
+    for (size_t p = 0; p < std::min<size_t>(in.players.size(), 12); ++p) changes |= !(in.players[p] == player(int(p)));
+    for (size_t f = 0; f < std::min<size_t>(in.forces.size(), 4); ++f) changes |= !(in.forces[f] == force(int(f)));
+    for (const ArchiveFile& f : in.files) {
+        const ArchiveFile* had = archiveFile(f.name);
+        changes |= !had || had->data != f.data;
+    }
+    for (const std::string& g : in.gone) changes |= archiveFile(g) != nullptr;
+    if (!changes) return;  // (the map has them all: no undo step)
+    std::vector<std::string> paths = in.gone;
+    for (const ArchiveFile& f : in.files) paths.push_back(f.name);
+    if (!in.gone.empty()) paths.push_back(kExportListFile);
+    pushUndo(chk_, paths);
+    fillStep_ = true;  // (the parts below take no undo step of their own)
+    if (in.title || in.description) setScenarioText(in.title.value_or(scenarioName()), in.description.value_or(scenarioDescription()));
+    if (!in.players.empty() || !in.forces.empty()) setPlayersAndForces(in.players, in.forces);
+    setArchiveFiles(std::move(in.files), in.gone);
+    fillStep_ = false;
     commit(false);
 }
 
@@ -5365,10 +5408,9 @@ void Editor::setPlayersAndForces(const std::vector<Player>& players, const std::
         side[p] = uint8_t(players[p].race);
         if (p < 8) forc[p] = uint8_t(std::clamp(players[p].force, 0, 3));
     }
+    auto uses = stringUseCounts();
     for (size_t f = 0; f < std::min<size_t>(forces.size(), 4); ++f) {
-        uint16_t str = uint16_t(forc[8 + 2 * f] | forc[9 + 2 * f] << 8);
-        if (str) strings_.set(str, forces[f].name);
-        else if (!forces[f].name.empty()) str = uint16_t(strings_.add(forces[f].name));
+        const uint16_t str = uint16_t(putString(uint32_t(forc[8 + 2 * f] | forc[9 + 2 * f] << 8), forces[f].name, uses));
         forc[8 + 2 * f] = uint8_t(str), forc[9 + 2 * f] = uint8_t(str >> 8);
         forc[16 + f] = forces[f].flags;
     }

@@ -4699,3 +4699,10 @@ Extra workers mine the nearest gas source of each base	추가 일꾼이 각 기�
 %ls gas/min	가스 %ls/분
 Last trips (frames) %ls	최근 왕복(프레임) %ls
 %ls minerals and %ls gas a minute	분당 광물 %ls, 가스 %ls
+Import from map…	맵에서 가져오기…
+Import from map	맵에서 가져오기
+Another map…	다른 맵…
+Title and description	제목과 설명
+That map has no establishing shot	그 맵에는 설정 샷이 없습니다
+Imported the map settings	맵 설정을 가져왔습니다
+This map is protected. Its settings cannot be imported.	이 맵은 보호되어 있습니다. 설정을 가져올 수 없습니다.

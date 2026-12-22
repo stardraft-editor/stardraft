@@ -4668,6 +4668,13 @@ constexpr UiText kRows[] = {
     {L"%ls gas/min", L"%ls \u74E6\u65AF/\u5206\u949F"},
     {L"Last trips (frames) %ls", L"\u6700\u8FD1\u5F80\u8FD4(\u5E27) %ls"},
     {L"%ls minerals and %ls gas a minute", L"\u6BCF\u5206\u949F %ls \u77FF\u7269\u548C %ls \u74E6\u65AF"},
+    {L"Import from map\u2026", L"\u4ECE\u5730\u56FE\u5BFC\u5165\u2026"},
+    {L"Import from map", L"\u4ECE\u5730\u56FE\u5BFC\u5165"},
+    {L"Another map\u2026", L"\u5176\u4ED6\u5730\u56FE\u2026"},
+    {L"Title and description", L"\u6807\u9898\u548C\u63CF\u8FF0"},
+    {L"That map has no establishing shot", L"\u8BE5\u5730\u56FE\u6CA1\u6709\u5B9A\u573A\u955C\u5934"},
+    {L"Imported the map settings", L"\u5DF2\u5BFC\u5165\u5730\u56FE\u8BBE\u7F6E"},
+    {L"This map is protected. Its settings cannot be imported.", L"\u6B64\u5730\u56FE\u53D7\u4FDD\u62A4\uFF0C\u65E0\u6CD5\u5BFC\u5165\u5176\u8BBE\u7F6E\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

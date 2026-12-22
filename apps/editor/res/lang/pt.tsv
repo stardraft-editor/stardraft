@@ -4671,3 +4671,10 @@ Extra workers mine the nearest gas source of each base	Trabalhadores extras extr
 %ls gas/min	%ls gás/min
 Last trips (frames) %ls	Últimas viagens (quadros) %ls
 %ls minerals and %ls gas a minute	%ls minerais e %ls gás por minuto
+Import from map…	Importar de um mapa…
+Import from map	Importar de um mapa
+Another map…	Outro mapa…
+Title and description	Título e descrição
+That map has no establishing shot	Esse mapa não tem plano geral
+Imported the map settings	Configurações do mapa importadas
+This map is protected. Its settings cannot be imported.	Este mapa está protegido. As configurações dele não podem ser importadas.

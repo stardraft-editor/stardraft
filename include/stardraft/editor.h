@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -879,6 +880,7 @@ public:
         Race race = Race::UserSelect;
         int force = 0;  // 0-3
         PlayerColor color;
+        bool operator==(const Player&) const = default;
     };
     static constexpr int kColorIds = 22;
     static uint32_t colorIdRgb(int id);       // the game's color `id` as 0xRRGGBB (Red, Blue, ..., Black)
@@ -895,6 +897,7 @@ public:
     struct Force {
         std::string name;
         uint8_t flags = 0;
+        bool operator==(const Force&) const = default;
     };
     Player player(int p) const;  // p 0 to 11 (8-11: the controller and the race)
     Force force(int f) const;
@@ -915,6 +918,16 @@ public:
     // of tileset in Map properties maps it (terrainRole in editor.cpp).
     static std::vector<uint16_t> tilesetTerrainMap(uint16_t from, uint16_t to, uint16_t fill);
     void setScenarioText(const std::string& name, const std::string& description);  // one undo step
+    // Settings taken from another map, all in one undo step: the title and description (nullopt: this map's stay), the
+    // players and forces (empty: they stay), files that go into the archive (an establishing shot's) and files that leave it.
+    struct SettingsImport {
+        std::optional<std::string> title, description;
+        std::vector<Player> players;
+        std::vector<Force> forces;
+        std::vector<ArchiveFile> files;
+        std::vector<std::string> gone;
+    };
+    void importSettings(SettingsImport in);
     // A new size and tileset; one undo step. Terrain, units, doodads, sprites and locations move by (shiftX, shiftY)
     // tiles; what is then outside the map goes. shiftX is made even and (shiftX / 2 + shiftY) even, as the terrain's
     // diamonds need. A new tileset takes for each terrain the one of the same name, else `fill`; it also fills new
@@ -1470,7 +1483,9 @@ private:
     size_t undoLimit_ = SIZE_MAX;  // (setUndoLimit)
     std::deque<Snapshot> lastRedo_;  // the redo steps the last undo step cleared (until the next change)
     size_t undoBytes_ = 0;
-    bool fillStep_ = false;  // (withHandTiles holds the fill's undo step: beginEdit and dropLastUndo leave it)
+    uint32_t putString(uint32_t id, const std::string& text, std::map<uint32_t, int>& uses);
+    std::map<uint32_t, int> stringUseCounts() const;
+    bool fillStep_ = false;  // (withHandTiles or importSettings holds the undo step: beginEdit, setArchiveFiles and dropLastUndo leave it)
     bool inStroke_ = false, strokeStep_ = false;  // strokeStep_: the stroke's start took an undo step
     uint16_t strokeAsked_ = 0, strokeVariant_ = 0;  // (brushTerrain: the stroke's terrain and the variant it took)
     static uint64_t nextRevision();

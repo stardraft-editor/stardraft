@@ -1090,7 +1090,7 @@ void Editor::setArchiveFiles(std::vector<ArchiveFile> files, const std::vector<s
         for (const std::string& n : gone) paths.push_back(n), listed = list.erase(n) > 0 || listed;
         if (listed) paths.push_back(kExportListFile);
     }
-    pushUndo(chk_, paths);
+    if (!fillStep_) pushUndo(chk_, paths);  // (else a part of importSettings' step)
     std::erase_if(files_, [&](const ArchiveFile& f) { return std::find(gone.begin(), gone.end(), f.name) != gone.end(); });
     if (listed) storeExportList(files_, list);
     for (ArchiveFile& n : files) {

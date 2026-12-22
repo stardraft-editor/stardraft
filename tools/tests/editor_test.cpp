@@ -1290,6 +1290,71 @@ static void soundFileSteps(const GameData& data, const char* map) {
     CHECK(!has(a) && !has(b) && !plays(a) && e.archiveFiles().size() == files0, "sound files: undo to the start");
 }
 
+// Settings of another map (OBJ-110, Discord feedback #441): the title, the players and forces and the files go in as one undo
+// step, a file that the map had goes, and a part that is not given stays.
+static void importSettingsStep(const GameData& data, const char* map) {
+    std::string err;
+    Editor e(data);
+    if (!e.open(map, err)) {
+        CHECK(false, "import settings: the map opens");
+        return;
+    }
+    e.setArchiveFiles({{"est\\old.pcx", Bytes{1, 2}}});
+    const std::string title = e.scenarioName(), text = e.scenarioDescription(), force = e.force(1).name;
+    const auto controller = e.player(2).controller;
+    const auto other = controller == Editor::Controller::Computer ? Editor::Controller::Human : Editor::Controller::Computer;
+    Editor::SettingsImport in;
+    in.title = "Imported title";
+    for (int p = 0; p < 12; ++p) in.players.push_back(e.player(p));
+    for (int f = 0; f < 4; ++f) in.forces.push_back(e.force(f));
+    in.players[2].controller = other, in.forces[1].name = "Imported force";
+    in.files.push_back({"rez\\est.txt", Bytes{'x'}});
+    in.gone.push_back("est\\old.pcx");
+    auto taken = [&] {
+        return e.scenarioName() == "Imported title" && e.scenarioDescription() == text && e.player(2).controller == other && e.force(1).name == "Imported force" &&
+               e.archiveFile("rez\\est.txt") && !e.archiveFile("est\\old.pcx");
+    };
+    e.importSettings(in);
+    CHECK(taken(), "import settings: the parts are in the map, and the description stays");
+    e.undo();
+    CHECK(e.scenarioName() == title && e.player(2).controller == controller && e.force(1).name == force && !e.archiveFile("rez\\est.txt") &&
+              e.archiveFile("est\\old.pcx"), "import settings: one undo brings all of it back");
+    e.redo();
+    CHECK(taken(), "import settings: redo");
+    e.undo();
+    e.setScenarioText("After", text);
+    e.undo();
+    CHECK(e.scenarioName() == title && e.archiveFile("est\\old.pcx"), "import settings: a later edit has an undo step of its own");
+    // The map's own settings again: no change, so no undo step (the undo below takes back the edit before it).
+    e.setScenarioText("Before", text);
+    Editor::SettingsImport same;
+    same.title = e.scenarioName(), same.description = e.scenarioDescription();
+    for (int p = 0; p < 12; ++p) same.players.push_back(e.player(p));
+    for (int f = 0; f < 4; ++f) same.forces.push_back(e.force(f));
+    e.importSettings(same);
+    e.undo();
+    CHECK(e.scenarioName() == title, "import settings: no undo step with no change");
+    // An empty description, with force names after it: its string is not given to a force (OBJ-111).
+    Editor::SettingsImport empty;
+    empty.title = "", empty.description = "";
+    for (int f = 0; f < 4; ++f) empty.forces.push_back({"New force " + std::to_string(f + 1), 0});
+    e.importSettings(empty);
+    CHECK(e.scenarioName().empty() && e.scenarioDescription().empty() && e.force(0).name == "New force 1" && e.force(3).name == "New force 4",
+          "import settings: an empty title and description stay empty");
+    // Two fields with one string: a change of one leaves the other.
+    Chk shared = e.chk();
+    Bytes forc = shared.find("FORC")->data;
+    forc[10] = forc[8], forc[11] = forc[9];
+    CHECK(forc[8] || forc[9], "import settings: force 1 has a string");
+    shared.set("FORC", std::move(forc));
+    Editor two(data);
+    CHECK(two.openChk(shared, err), "import settings: the map with a shared string opens");
+    Editor::Force one = two.force(0);
+    one.name = "Only force 1";
+    two.setForce(0, one);
+    CHECK(two.force(0).name == "Only force 1" && two.force(1).name == "New force 1", "a force's name leaves another force with the same string");
+}
+
 // Map revealers (Discord feedback #125; Edit > Tools): players 1 and 2 on a new 64 x 64 map get a revealer at the middle of
 // each 8-tile square (64 each), a second run adds none, one undo step each for place and remove all, and a hidden
 // revealer is not picked.
@@ -2506,6 +2571,7 @@ int main(int argc, char** argv) {
     }
     if (argc > 4 && std::string(argv[4]) == "sounds") {  // only the sound file checks
         soundFileSteps(data, argv[2]);
+        importSettingsStep(data, argv[2]);
         return failures ? 1 : 0;
     }
     if (argc > 4 && std::string(argv[4]) == "ellipse") {  // only the ellipse outline check
@@ -3489,6 +3555,7 @@ int main(int argc, char** argv) {
     placementOptions(data, argv[2]);
     townHallDistance(types);
     soundFileSteps(data, argv[2]);
+    importSettingsStep(data, argv[2]);
     placementRules(data, argv[2]);
     // A small brush (size 1) painted in many quick strokes on each tileset: the tiles fit their neighbors as in
     // Blizzard's maps (they have none that do not). A few spots can stay where no piece and no corner change fits.
