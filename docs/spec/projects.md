@@ -82,7 +82,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-30: Before the steps, Build writes the text that the user is typing in the map pages, the Briefing and the Data
   workspace into their data. A value in the Data workspace that is not a number stops the build.
 - PRJ-31: A protected map is not built.
-- PRJ-113: A project's map with a history (VIEW-82) is not what euddraft gets, because the built map would give each
+- PRJ-113: A project's map with a history (VIEW-96) is not what euddraft gets, because the built map would give each
   earlier state of the map to the players. euddraft gets a copy without StarDraft's own files (`generated/<map>`).
 - PRJ-32: The build uses the triggers, tables and strings as the editor has them open. When a file did not load in the
   editor (a broken `triggers.json` or .dat file), Build reads the file again. A triggers file that still does not load

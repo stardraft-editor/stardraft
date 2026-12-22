@@ -225,14 +225,17 @@ void dataPasteEntry(int u) {
     if (saved) setMessage(L"Pasted " + entryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + entryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)" + dataBadValuesText(bad));
 }
 
+// Every entry that the menu of `u` acts on (dataMenuEntries), in one undo step.
 void dataResetEntry(int u) {
     DatTable* t = curTable();
     if (!t) return;
-    for (const auto& f : t->schema().fields)
-        if (f.covers(u)) t->reset(f, u);
+    const std::vector<int> es = dataMenuEntries(u);
+    for (int e : es)
+        for (const auto& f : t->schema().fields)
+            if (f.covers(e)) t->reset(f, e);
     const bool saved = dataSaved();
     dataPanesChanged();
-    if (saved) setMessage(L"Reset " + entryName(t->schema().name, u) + L" to the game's values");
+    if (saved) setMessage(L"Reset " + (es.size() > 1 ? std::to_wstring(es.size()) + L" entries" : entryName(t->schema().name, u)) + L" to the game's values");
 }
 
 // Edit > Copy and Edit > Paste (Ctrl+C, Ctrl+V) in the Data workspace: the open entry's values.
@@ -247,7 +250,9 @@ MenuModel dataEntryMenuModel(int u) {
     const DatTable* t = curTable();
     if (!t) return m;
     bool changed = false;
-    for (const auto& f : t->schema().fields) changed |= f.covers(u) && t->changed(f, u);
+    const std::vector<int> all = dataMenuEntries(u);
+    for (int e : all)
+        for (const auto& f : t->schema().fields) changed |= f.covers(e) && t->changed(f, e);
     auto item = [&m](int id, const std::wstring& label, const std::wstring& shortcut, bool enabled) {
         MenuItem it;
         it.id = id, it.label = label, it.shortcut = shortcut, it.grayed = !enabled;
@@ -264,15 +269,15 @@ MenuModel dataEntryMenuModel(int u) {
         item(5, tr(L"Paste &everything") + (dataCanPasteAll(u) ? tr(L" of ") + entryName("units", gDatClip.entry) : std::wstring()) + tr(L" (values, display, buttons)"), L"",
              dataCanPasteAll(u));
     separator();
-    item(3, L"&Reset to game values", L"", changed);
+    item(3, all.size() > 1 ? L"&Reset " + std::to_wstring(all.size()) + L" entries to game values" : std::wstring(L"&Reset to game values"), L"", changed);
     separator();
     {  // (the list's selected entries, when u is one of them)
         const std::vector<int> es = dataMenuEntries(u);
-        bool all = true;
-        for (int e : es) all &= dataPinned(dataState().datTab, e);
+        bool pinned = true;
+        for (int e : es) pinned &= dataPinned(dataState().datTab, e);
         const std::wstring n = es.size() > 1 ? L" " + std::to_wstring(es.size()) + tr(L" entries") : L"";
-        item(4, all ? L"Un&pin" + n : L"&Pin" + n + L" to the top", L"", true);
-        if (es.size() == 1 && all) {  // (a pinned entry: its place in the pinned entries)
+        item(4, pinned ? L"Un&pin" + n : L"&Pin" + n + L" to the top", L"", true);
+        if (es.size() == 1 && pinned) {  // (a pinned entry: its place in the pinned entries)
             item(6, L"Move &up", L"", pinCanMove(dataPins(dataState().datTab), u, -1, dataState().shown));
             item(7, L"Move &down", L"", pinCanMove(dataPins(dataState().datTab), u, 1, dataState().shown));
         }

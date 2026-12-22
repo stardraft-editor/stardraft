@@ -506,6 +506,10 @@ CASES += [
     # one). The map's right-click menu has "Select unit here..." (item 11): its list, Down and Enter select the second.
     ("map-stack-list", ["--mode", "units", "--script", "{script:stacklist}"], "map"),
     ("map-stack-cycle", ["--mode", "units", "--script", "{script:stackcycle}"], "map"),
+    # OBJ-114: Hide in a new location's menu (item 15).
+    ("map-location-hide", ["--mode", "locations", "--drag", "500,300-900,700", "--rclick", "600,400:15", "--check", "hiddenlocs"], "map"),
+    # OBJ-112: the same unit's menu, Create location (item 19).
+    ("map-unit-create-location", ["--mode", "units", "--script", "{script:unitlocation}", "--check", "ui"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
     # While the Marine is picked for placing, Alt+click on the stack is the pipette (no list, no new unit).
     ("map-stack-pipette", ["--mode", "units", "--script", "{script:stackpipette}"], "map"),
@@ -1073,7 +1077,7 @@ CASES += [
     # The Triggers workspace of a new project: On map start > New trigger, Add action (the block picker: Set
     # resources), its amount typed in the value's pop-out (800), Delete, then Undo twice (the block, then its amount).
     ("data-triggers-edits", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169",
-                             "--click", "460,371", "--type", "Set resources", "--key", "Enter", "--click", "827,376",
+                             "--click", "460,371", "--type", "Set resources in fields", "--key", "Enter", "--click", "827,376",
                              "--type", "800", "--key", "Enter", "--key", "Del", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "data"),
     # Quick add in the Triggers workspace (roadmap R61): a new trigger, then Q in the pane, "game speed" and Enter add
     # Set the game speed to its actions.
@@ -1836,6 +1840,42 @@ SCRIPTS = {
     # Terrain copied in one map pastes in another map of the same tileset (GitHub #146): Orbital Relay (Space Platform)
     # opens; Ctrl+V there pastes the first map's terrain (a map of another tileset: a message says why not), and a click
     # puts it.
+    "watchtabs": """open {maps}/(2)Bottleneck.scm
+open {maps}/(2)Road War.scm
+click 60,43
+wait 100
+""",
+    # The map gets a history and is saved, before another program writes its file again with no history.
+    "watchhistory": """command edit.mapHistory
+key Space
+key Esc
+mode locations
+drag 500,300-900,700
+command file.save
+""",
+    "trigfinduses": """click 200,110:Menu0
+wait 100
+key Enter
+wait 100
+click 200,158:Menu0
+wait 100
+key Enter
+wait 100
+click 460,371
+type run a trigger
+key Enter
+wait 100
+click 460,378
+wait 200
+key Enter
+wait 200
+click 200,134:Menu10
+wait 200
+key Down
+key Enter
+wait 200
+key Down
+""",
     "importsettings": """open {maps}/(2)Challenger.scm
 workspace props
 wait 200
@@ -2142,7 +2182,7 @@ history
     "trigundohistory": """click 433,169
 history
 click 460,371
-type Set resources
+type Set resources in fields
 key Enter
 history
 click 827,376
@@ -2202,6 +2242,7 @@ stats
     # A stack of three Marines at 700,650 (map-stack-list, map-stack-cycle, map-stack-menu).
     "stacklist": STACK_PLACE + "click 700,650:Alt\nkey Down\nkey Enter\nclick 700,650:Alt\nkey Down\nkey Shift+Enter\n",
     "stackcycle": STACK_PLACE + "click 700,650\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650\ndrag 700,650-640,680\n",
+    "unitlocation": STACK_PLACE + "click 700,650:Menu19\n",
     "stackmenu": STACK_PLACE + "click 700,650:Menu12\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
     # (map-palette-float: the window is at 360,114 of the main window: High Platform's row, Dock, the first tile)
@@ -4736,6 +4777,23 @@ def check_release_token(output):
 MULTI = ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169", "--key", "Enter", "--wait", "100",
              "--click", "460,371", "--type", "game speed", "--key", "Enter", "--click", "460,420", "--type", "victory", "--key", "Enter",
              "--click", "460,468", "--type", "defeat", "--key", "Enter", "--click", "460,516", "--type", "draw", "--key", "Enter"]
+# TRG-154, TRG-192: "play wav" finds Play a sound; the sound's play button plays it; a comment of two lines.
+# TRG-194: the first and third of three triggers dragged together to the next category; copied and pasted after themselves.
+CASES += [("data-triggers-tree-multi", MULTI[:10] + ["--click", "200,158", "--key", "Ctrl+D", "--wait", "50", "--key", "Ctrl+D", "--wait", "50", "--click", "200,158",
+           "--click", "200,206:Ctrl", "--drag", "200,206-200,228", "--wait", "100", "--key", "Ctrl+C", "--key", "Ctrl+V", "--wait", "100", "--check", "trignames"], "data"),
+          # TRG-195: Find in triggers of a trigger in Definitions: the second row, with the list still open.
+          ("data-triggers-find-uses", ["--newproject", "{newdir}", "--workspace", "triggers", "--script", "{script:trigfinduses}", "--check", "trigblocks"], "data"),
+          # SHL-148: a map file that another program changed.
+          # The first of three tabs: it stays the first, and the others stay as they are.
+          ("map-file-watch-tabs", ["--script", "{script:watchtabs}", "--check", "filewatch:{maps}/(4)Blood Bath.scm", "{watchmap}"], "map"),
+          # The first and third of three triggers, the third dragged to its own place: 2, 1, 3.
+          ("data-triggers-tree-gap", MULTI[:10] + ["--click", "200,158", "--key", "Ctrl+D", "--wait", "50", "--key", "Ctrl+D", "--wait", "50", "--click", "200,158",
+           "--click", "200,206:Ctrl", "--drag", "200,206-200,197", "--wait", "100", "--check", "trignames"], "data"),
+          ("map-file-watch-history", ["--script", "{script:watchhistory}", "--check", "filewatch:{maps}/(4)Blood Bath.scm", "--check", "maphistory", "{watchmap}"], "map"),
+          ("map-file-watch", ["--check", "filewatch:{maps}/(4)Blood Bath.scm", "{watchmap}"], "map")]
+CASES += [("data-triggers-sound-comment", MULTI[:10] + ["--click", "460,371", "--type", "play wav", "--key", "Enter", "--click", "470,378", "--wait", "200",
+           "--type", "blastcan", "--key", "Enter", "--wait", "100", "--click", "530,378", "--click", "440,160", "--type", "One", "--key", "Enter", "--type", "Two",
+           "--key", "Tab", "--wait", "100", "--check", "trigblocks"], "data")]
 CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--key", "Del", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-drag", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--drag", "1200,377-1200,540", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-copy", MULTI + ["--click", "1200,377", "--click", "1200,426:Shift", "--key", "Ctrl+C", "--click", "1200,524", "--key", "Ctrl+V",
@@ -4892,6 +4950,19 @@ workspace map
 click 500,928
 roundtrip {out}/timelinesize.scx
 """
+# A hidden location (OBJ-114) that an earlier state does not have stays hidden.
+SCRIPTS["timelinehidden"] = SCRIPTS["timeline"] + """mode locations
+drag 500,300-900,700
+rclick 600,400:15
+click 500,928
+key End
+"""
+# The Locations list has the locations of now: its menu only says that a restore is needed.
+SCRIPTS["timelinelocmenu"] = SCRIPTS["timeline"] + """mode locations
+drag 500,300-900,700
+click 500,928
+rclick 200,495
+"""
 # Immersive mode: the strokes come tile by tile.
 SCRIPTS["timelineimmersive"] = SCRIPTS["timeline"] + "command craftmode\nclick 88,928\n" + "wait 50\n" * 20
 # With an earlier state: the brush and the keys of the edits do nothing.
@@ -4972,6 +5043,8 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-decorate", ["{script:timelinedecorate}"]),
     ("map-timeline-tab", ["{script:timelinetab}"]),
     ("map-timeline-size", ["{script:timelinesize}"]),
+    ("map-timeline-location-menu", ["{script:timelinelocmenu}"]),
+    ("map-timeline-hidden-location", ["{script:timelinehidden}", "--check", "hiddenlocs"]),
     # Map only (F11) has the strip while an earlier state shows; Close takes the strip away.
     ("map-timeline-maponly", ["{script:timeline}", "--click", "88,928", "--wait", "1300", "--key", "F11"]),
     ("map-timeline-close", ["{script:timeline}", "--click", "500,928", "--click", "1578,928"]),
@@ -5486,7 +5559,8 @@ def timeline_checks():
     here = now % (17, 17, 4, 4)
     also = lambda check, more: lambda output: check(output) or more(output)
     mode = lambda output: None if re.findall(r"^  state: .* mode=(\w+)", output, re.M)[-1:] == ["Doodads"] else "the click did not go to the Doodads button"
-    said = lambda output: None if "Restore this snapshot to edit it" in output and "New layer" not in output else "a new layer, or no message"
+    said = lambda output: None if "Restore this snapshot to edit it" in output and "New layer" not in output and "menu: Rename" not in output else \
+        "a new layer, a menu, or no message"
     return {
         "map-timeline-off": check_timeline("no history", 0),
         "map-timeline": check_timeline(here),
@@ -5512,9 +5586,12 @@ def timeline_checks():
         "map-timeline-held": check_timeline(past % (5, "paused", 0, changed)),
         "map-timeline-gray": also(check_timeline(past % (5, "paused", 0, changed)), check_timeline_gray),
         "map-timeline-layers": also(check_timeline(past % (5, "paused", 0, changed)), said),
+        "map-timeline-location-menu": also(check_timeline((past % (6, "paused", 0, 4254)).replace("of 17", "of 18"), 18), said),
         "map-timeline-decorate": check_timeline(now % (18, 18, 4, 4), 18),
         "map-timeline-tab": also(check_timeline("hidden", 0), mode),
         "map-timeline-size": check_timeline((past % (6, "paused", 0, changed)).replace("of 17", "of 18"), 18),
+        "map-timeline-hidden-location": lambda o: check_timeline(now % (18, 18, 4, 4), 18)(o) or (
+            None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data", o, re.M) else "the location is not hidden"),
         "map-timeline-maponly": check_timeline(past % (4, "playing", 0, changed)),
         "map-timeline-close": check_timeline("hidden"),
     }
@@ -5895,6 +5972,16 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-history": check_map_history(3, 3),
           "map-history-restore": check_map_history(4, 4),
           "map-history-restore-undo": check_map_history(3, 3),
+          "map-location-hide": lambda o: None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data", o, re.M) else "the location is not hidden",
+          "data-triggers-tree-multi": lambda o: None if "names: On map start: New trigger 2; On every trigger cycle: New trigger, New trigger 2, New trigger 2 2 2, New trigger 2 2;" in o else "not the order",
+          "data-triggers-find-uses": lambda o: None if "blocks: act.runtrigger*" in o else "the use is not selected",
+          "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",
+          "data-triggers-tree-gap": lambda o: None if "names: On map start: New trigger 2, New trigger, New trigger 2 2;" in o else "not 2, 1, 3",
+          "map-file-watch-history": lambda o: None if re.search(r"^map history: on \[Add 1 location; Changed in another program\] \d+ units, 0 undo steps, modified", o, re.M) else
+              next((l for l in o.splitlines() if l.startswith("map history")), "no map history line"),
+          "map-file-watch": lambda o: None if 'filewatch: unchanged stays, first check waits, then "Blood Bath", 1 tabs, message "Another program changed' in o else "not read again",
+          "map-unit-create-location": lambda o: None if re.search(r"^ui after: .* locations=2 ", o, re.M) else "no second location",
+          "data-triggers-sound-comment": lambda o: None if 'trigger comment "One\nTwo"; 1 plays, last "sound\\bullet\\blastcan.wav"' in o.replace("\r", "") else "the comment or the play is not there",
           "map-import-settings": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),
           "map-import-settings-undo": check_import_settings('title "Challenger"', "players 6/5/0/0 6/5/0/1 0/2/0/2 0/1/0/3 ", "; 0 undo steps"),
           "map-import-settings-file": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),
@@ -7318,7 +7405,10 @@ def main():
                 with open(mapperfile, "wb") as f:
                     f.write(bytes(int(x) for x in re.findall(r"(\d+),", body)))
             write_once(mapperfile, write_mapper)
-        paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        watchmap = os.path.join(a.out, f"{name}-watch-map.scm")  # (the case writes over it)
+        if a.install and any("{watchmap}" in x for x in args) and os.path.exists(os.path.join(maps, "(2)Challenger.scm")):
+            shutil.copyfile(os.path.join(maps, "(2)Challenger.scm"), watchmap)
+        paths = dict(watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmissing=campaignmissing)

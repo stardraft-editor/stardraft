@@ -246,6 +246,7 @@ MenuModel buildMenuModel() {
         MenuModel layers;
         menuCommands(layers, "View/Layers");
         layers.push_back(menuItem(ID_VIEW_LOCATIONS, L"&Locations"));
+        layers.push_back(menuItem(ID_VIEW_HIDDENLOCS, L"&Hidden locations"));
         view.push_back(menuPopup(L"Map conten&t", layers));
     }
     view.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));  // (the units' idle animations on the map)

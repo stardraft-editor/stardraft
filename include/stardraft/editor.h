@@ -1213,6 +1213,10 @@ public:
     bool canKeepHistory() const;   // (not a protected map, and not a .chk: it has no other files)
     void setKeepHistory(bool on);  // off: the entries go (from the file at the next save); no undo step
     const MapHistory* history();   // with the last edit in it (null: off); not for keeping: an edit changes it
+    // The history as the map's file has it (empty: off), and one for a map that has none: another program wrote the open
+    // map's file again and left the history out. What that program changed is an entry.
+    Bytes historyFile();
+    void takeHistory(const Bytes& file);
     // Why the history in the map's file does not read ("": it reads, or there is none). Save leaves that file as it is.
     const std::string& historyProblem() const { return historyProblem_; }
     // The user's name for the map as after entry n, a snapshot (empty: none). In the file at the next save; no undo step.

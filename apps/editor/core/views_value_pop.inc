@@ -23,6 +23,7 @@ struct ValuePopSpec {
     bool insertValues = false;    // a text with values: an "Insert value" button
     bool lobbyColors = false;     // (with colorsOnly) the mission objectives: the lobby's colors
     bool colorsOnly = false;      // the game's text with its colors, as rich text (no values; braces are braces)
+    bool lines = false;           // words of several lines (a description): Enter makes a line, OK or Tab applies
     bool code = false;            // epScript: a box of several lines in the code font (Enter: a new line; OK applies)
     std::string initial;
     // A property block's .dat value: shown in a picture with the value it would have (set, add or subtract).
@@ -135,7 +136,11 @@ inline std::vector<ValueSuggestion> valuePopSuggestions(const ValuePopSpec& spec
             break;
         default: break;
         }
-        if (!node->comment.empty()) s.about = widen(node->comment) + (s.about.empty() ? L"" : L"  \x00B7  " + s.about);
+        if (!node->comment.empty()) {
+            std::wstring note = widen(node->comment);  // (its lines on one)
+            std::replace(note.begin(), note.end(), L'\n', L' ');
+            s.about = note + (s.about.empty() ? L"" : L"  \x00B7  " + s.about);
+        }
         vars.push_back(s);
     }
     if (!vars.empty()) {
@@ -418,12 +423,13 @@ public:
             text_->onChange = [this] { refresh(); };
             add(*text_, {0, 0, 0, 0});
         } else {
-            field_.setMultiline(spec.code);
+            field_.setMultiline(spec.code || spec.lines);
             if (spec.code) field_.setFont({draw::Face::Mono, 0});
             field_.setText(widen(spec.initial));
-            field_.model().selectAll();
+            if (spec.lines) field_.model().setCaret(field_.text().size());  // (Enter makes a line: it must not replace the text)
+            else field_.model().selectAll();
             field_.onChange = [this] { refresh(); };
-            if (!spec.code) field_.onEnter = [this] { accept(); };
+            if (!spec.code && !spec.lines) field_.onEnter = [this] { accept(); };
             field_.onEscape = [this] { finish(false); };
             field_.beforeKey = [this](const draw::KeyEvent& e) { return soundKey(e); };
             field_.afterInput = [this] {
@@ -480,7 +486,7 @@ public:
     // The window's outer size (its border is the host's).
     draw::Point outerSize() const {
         using namespace valuePopLayout;
-        const int boxRows = spec_.code ? 8 : 1;
+        const int boxRows = spec_.code ? 8 : spec_.lines ? 5 : 1;
         int h = scale(kPad) + scale(kTitleH) + (spec_.help.empty() ? 0 : scale(kHelpH));
         if (rich_) h += scale(kBoxH) * 6 + scale(4) + scale(kToolsH) + scale(6);
         else h += scale(kBoxH) * boxRows + scale(6) + scale(kHintH);
@@ -517,7 +523,8 @@ public:
             if (spec_.insertValues) gTE.textValuesOut = values_;
         } else {
             result_ = narrow(field_.text());
-            if (spec_.code) std::erase(result_, '\r');  // the lines as \n
+            if (spec_.code || spec_.lines) std::erase(result_, '\r');  // the lines as \n
+            if (spec_.lines) result_.erase(result_.find_last_not_of(" \n") + 1);  // (no empty lines at the end; only those: no text)
         }
         accepted_ = true;
         finish(true);
@@ -536,7 +543,7 @@ public:
             if (accepted_) advance_ = (e.mods & draw::kShift) ? -1 : 1;
             return true;
         }
-        if (e.key == draw::Key::Enter && !rich_ && !spec_.code) return accept(), true;
+        if (e.key == draw::Key::Enter && !rich_ && !spec_.code && !spec_.lines) return accept(), true;
         if (listH_ && (e.key == draw::Key::Down || e.key == draw::Key::Up)) {  // the suggestions: the next row to put in
             const int step = e.key == draw::Key::Down ? 1 : -1;
             for (int i = sel_ + step; i >= 0 && i < int(rows_.size()); i += step)
@@ -609,7 +616,7 @@ private:
             text_->setFrame({pad, y, w - pad, y + th});
             y += th + scale(6);
         } else {
-            const int rows = spec_.code ? 8 : 1;
+            const int rows = spec_.code ? 8 : spec_.lines ? 5 : 1;
             field_.setFrame({pad, y, w - pad - 2, y + eh * rows});
             y += eh * rows + scale(6);
             hintRect_ = {pad, y, w - pad, y + scale(kHintH)};

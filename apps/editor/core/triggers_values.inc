@@ -579,7 +579,7 @@ void trigEditComment() {
     ValuePopSpec spec;
     spec.type = "Text";
     spec.title = L"Comment";
-    spec.initial = n->comment;
+    spec.initial = n->comment, spec.lines = true;
     const draw::Point at{gTP.comment.left, gTP.comment.bottom};
     std::string out;
     if (!trigPopValue(spec, at, out) || out == n->comment) return;
@@ -693,7 +693,7 @@ void trigEditVariableField(TrigVarHit h) {
             spec.title = L"Text", spec.type = "Text", spec.constantOnly = false, spec.colorsOnly = true, spec.initial = v->variable.initial;
     } else {
         spec.title = L"Description";
-        spec.type = "Text", spec.initial = v->comment;
+        spec.type = "Text", spec.initial = v->comment, spec.lines = true;
     }
     std::string out;
     if (!trigPopValue(spec, {h.r.left, h.r.bottom + scale(4)}, out)) return;

@@ -216,6 +216,7 @@ struct TrigPaneState {
     TrigParamHit focus, hover;  // the value Tab is on, the one under the mouse (ref.index -1: none)
     TrigBlockRef hoverRow;      // the block under the mouse
     std::vector<TrigRowButton> rowButtons;
+    std::vector<std::pair<RECT, std::string>> sounds;  // a sound value's play button, and its file (a click plays it, or stops it)
     // Problems, shown when the mouse is on a block's mark or on a red value: where, what, and how bad.
     struct Tip {
         RECT r;
@@ -326,6 +327,7 @@ public:
     virtual void loadProjectData() = 0;                                     // the project's data edits (once)
     virtual std::wstring gameString(int id) = 0;                            // stat_txt.tbl string `id` (1-based), as the project has it
     virtual const std::vector<Button>& buttonSet(int set) = 0;              // a button set, as the project has it
+    virtual void toggleSound(const std::string& name) = 0;  // plays the sound file, or stops it while it plays
     virtual draw::Image entryIcon(const std::string& dat, uint32_t v) = 0;  // a .dat entry's icon (empty: none)
     // The pane's windows.
     virtual void layoutCheck() = 0;  // the info strip shows or hides (the layout follows when it changed)
@@ -795,6 +797,11 @@ public:
         return true;
     }
 
+    const std::string* soundAt(POINT pt) const {
+        for (const auto& [r, name] : gTP.sounds)
+            if (PtInRect(&r, pt)) return &name;
+        return nullptr;
+    }
     draw::Cursor cursor(draw::Point p) override {
         const POINT pt{p.x, p.y};
         if (gTP.dragging) return draw::Cursor::SizeAll;
@@ -803,6 +810,7 @@ public:
         if (PtInRect(&gTP.title, pt) || PtInRect(&gTP.comment, pt) || PtInRect(&gTP.once, pt) || PtInRect(&gTP.codeToggle, pt) || PtInRect(&gTP.codeMenu, pt)) return draw::Cursor::Hand;
         for (const auto& [r, topic] : gTP.issueHelp)
             if (PtInRect(&r, pt)) return draw::Cursor::Hand;
+        if (soundAt(pt)) return draw::Cursor::Hand;
         for (const auto& b : gTP.addButtons)
             if (PtInRect(&b.first, pt)) return draw::Cursor::Hand;
         for (const auto& l : gTP.lines)
@@ -897,6 +905,10 @@ private:
                 host_.infoChanged();
                 return;
             }
+        if (const std::string* s = soundAt(pt)) {
+            const std::string name = *s;
+            return host_.toggleSound(name);
+        }
         for (const auto& p : gTP.params)
             if (PtInRect(&p.r, pt)) {
                 const TrigParamHit hit = p;
@@ -960,7 +972,7 @@ private:
         if (!l) return host_.addWithPicker({{}, 1}, -1);
         if (l->ref.index < 0 || !PtInRect(&l->r, pt)) return;  // on the block's row only (a container: its header, not its body)
         auto on = [&](const auto& hits) { return std::any_of(hits.begin(), hits.end(), [&](const auto& h) { return PtInRect(&h.r, pt); }); };
-        if (on(gTP.rowButtons) || on(gTP.folds) || on(gTP.params)) return;  // its buttons, fold, values: their own clicks
+        if (on(gTP.rowButtons) || on(gTP.folds) || on(gTP.params) || soundAt(pt)) return;  // its buttons, fold, values: their own clicks
         if (l->container) return;  // an If or a loop: its blocks would go (replace the blocks in it instead)
         const TrigBlockRef ref = l->ref;
         const std::string id = host_.pickBlock(trigListIsCondition(*t, ref.list), {});
@@ -1211,6 +1223,14 @@ private:
                             }
                             chipIssues = trigIssuesOf(&cc, p);
                             put(label, linkColor(dd, cc, p), true, hitTop, hitPath, false);
+                            if (const TriggerType* tt = triggerType(vtype); tt && tt->picker == TriggerPicker::Sound && !v.empty()) {  // its play button
+                                const int bw = scale(20);
+                                if (x > x0 && x + bw > x0 + width) x = x0, y += lineH;
+                                const RECT b{x, y, x + bw, y + lineH};
+                                if (paintIt) glyph(c, b, UiIcon::Play, hot(b) ? kTrigBlue : kDim);
+                                if (record) gTP.sounds.push_back({b, v});
+                                x += bw + scale(2);
+                            }
                         }
                         i = end + 1;
                         continue;
@@ -1368,19 +1388,30 @@ private:
         y += scale(44);
     }
 
+    static std::vector<std::wstring> commentLines(const std::wstring& s) {
+        std::vector<std::wstring> out;
+        std::wistringstream in(s);
+        for (std::wstring l; std::getline(in, l);) out.push_back(l);
+        if (out.empty()) out.push_back({});
+        return out;
+    }
+
     // The trigger's comment under its name (roadmap R62): what the trigger does, in the author's words. None: "Add a
     // comment", dim. A click edits it.
     void drawComment(draw::Canvas& c, const TriggerNode& t, int x0, int w, int& y) {
         y -= scale(8);
-        const std::wstring shown = t.comment.empty() ? std::wstring(tr(L"Add comment")) : widen(t.comment);
-        const int tw = std::min(c.measure(shown), w - scale(30));
-        RECT r{x0, y, x0 + tw, y + scale(24)};
+        const std::vector<std::wstring> shown = commentLines(t.comment.empty() ? std::wstring(tr(L"Add comment")) : widen(t.comment));
+        const int lineH = scale(20), h = scale(24) + (int(shown.size()) - 1) * lineH;
+        int tw = 0;
+        for (const auto& l : shown) tw = std::max(tw, std::min(c.measure(l), w - scale(30)));
+        RECT r{x0, y, x0 + tw, y + h};
         const bool over = hot(r);
-        text(c, r, shown, over ? kTrigBlue : t.comment.empty() ? kFaint : kDim, draw::kMiddle | draw::kEllipsis);
+        for (size_t k = 0; k < shown.size(); ++k)
+            text(c, {r.left, y + int(k) * lineH, r.right, y + int(k) * lineH + scale(24)}, shown[k], over ? kTrigBlue : t.comment.empty() ? kFaint : kDim, draw::kMiddle | draw::kEllipsis);
         RECT pen{r.right + scale(6), y, r.right + scale(22), y + scale(24)};
         glyph(c, pen, UiIcon::Edit, over ? kTrigBlue : kFaint);
         gTP.comment = {r.left, r.top, pen.right, r.bottom};
-        y += scale(32);
+        y += h + scale(8);
     }
 
     // Run once (TRG-181): a check box at the right of the trigger's name, ending at `right`. Not in On map start: those
@@ -1442,7 +1473,13 @@ private:
                 row(L"Player " + std::to_wstring(p + 1), shown, 10 + p, true);
             }
         }
-        row(L"Description", v.comment.empty() ? L"\x2014" : widen(v.comment), 3, true);
+        {  // (a description of several lines: a row for each, all of them its link)
+            const auto lines = commentLines(v.comment.empty() ? std::wstring(L"\x2014") : widen(v.comment));
+            for (size_t k = 0; k < lines.size(); ++k) {
+                row(k ? L"" : L"Description", lines[k], 3, true);
+                if (k + 1 < lines.size()) y -= scale(8);
+            }
+        }
         y += scale(8);
         for (const auto& i : gTE.issues)
             if (i.node == &v) {
@@ -1476,7 +1513,7 @@ private:
     void paintAt(draw::Canvas& c) {
         host_.layoutCheck();
         const RECT rc{0, 0, width(), height()};
-        gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.rowButtons.clear(), gTP.tips.clear();
+        gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.rowButtons.clear(), gTP.sounds.clear(), gTP.tips.clear();
         gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
         if (gTE.project) gTP.codeToggle = {rc.right - scale(64), scale(10), rc.right - scale(34), scale(40)}, gTP.codeMenu = {rc.right - scale(34), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane

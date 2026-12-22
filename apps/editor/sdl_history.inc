@@ -133,6 +133,7 @@ void sdlRestoreSnapshot(int n) {
 
 // Export snapshot: the map after entry n in a new file.
 void sdlExportSnapshot(int n) {
+    if (!gState.ed) return;
     Editor& ed = *gState.ed;
     ShellFilePick p;
     p.title = tr(L"Export snapshot");
@@ -141,7 +142,7 @@ void sdlExportSnapshot(int n) {
     p.defaultExtension = L"scx";
     p.save = true;
     const fs::path file = shellPickFile(p);
-    if (file.empty()) return;
+    if (file.empty() || gState.ed.get() != &ed) return;  // (another program changed the map's file meanwhile: read again)
     std::error_code same;
     if (!ed.path().empty() && fs::equivalent(file, ed.path(), same)) return shellWarningBox(tr(L"This is the open map. Select another file."), tr(L"Export snapshot"));
     std::string error;

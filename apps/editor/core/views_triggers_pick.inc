@@ -20,14 +20,75 @@ const char* const kRecentCategory = "\x01Recent";
 // Other words that find a block (TRG-154): the words people type for it that are not in its title. A typed word that is
 // one of them puts the block first, before the titles that start with it.
 std::wstring blockAliases(const std::string& id) {
-    if (id == "cond.anyof") return L"or either";
-    return L"";
+    // The classic triggers' names (StarEdit's) of the blocks with another title.
+    static const std::map<std::string, const wchar_t*> words = {
+        {"cond.anyof", L"or|either"},
+        {"cond.bring", L"bring"},
+        {"cond.command", L"command"},
+        {"cond.commandmost", L"command the most"},
+        {"cond.commandmostat", L"command the most at"},
+        {"cond.commandleast", L"command the least"},
+        {"cond.commandleastat", L"command the least at"},
+        {"cond.kills", L"kill"},
+        {"cond.leastkills", L"least kills"},
+        {"cond.accumulate", L"accumulate"},
+        {"cond.leastresources", L"least resources"},
+        {"cond.elapsed", L"elapsed time"},
+        {"cond.opponents", L"opponents"},
+        {"act.killunitat", L"kill unit at location"},
+        {"act.removeunitat", L"remove unit at location"},
+        {"act.giveunits", L"give units to player"},
+        {"act.order", L"order"},
+        {"act.modifyhp", L"modify unit hit points"},
+        {"act.modifyshields", L"modify unit shield points"},
+        {"act.modifyenergy", L"modify unit energy"},
+        {"act.modifyresource", L"modify unit resource amount"},
+        {"act.modifyhangar", L"modify unit hangar count"},
+        {"act.invincibility", L"set invincibility"},
+        {"act.doodadstate", L"set doodad state"},
+        {"act.setresources", L"set resources"},
+        {"act.setscore", L"set score"},
+        {"act.setdeaths", L"set deaths"},
+        {"act.alliance", L"set alliance status"},
+        {"act.showtext", L"display text message"},
+        {"act.playsound", L"play wav"},
+        {"act.centerview", L"center view"},
+        {"act.timer", L"set countdown timer"},
+        {"act.unpausetimer", L"unpause timer"},
+        {"act.setswitch", L"set switch"},
+        {"act.movelocation", L"move location"},
+        {"act.ai", L"run ai script"},
+        {"act.aiat", L"run ai script at location"},
+        {"act.unpausegame", L"unpause game"},
+        {"act.nextscenario", L"set next scenario"},
+    };
+    const auto it = words.find(id);
+    return it == words.end() ? L"" : it->second;
 }
-inline bool aliasWord(const std::wstring& aliases, const std::wstring& w) {
+// How the typed text meets a block's other words (each one, or a phrase, between |): 2 it is one of them, 1 one starts with it.
+inline int aliasMatch(const std::wstring& aliases, const std::wstring& typed) {
+    int best = 0;
     std::wistringstream in(aliases);
-    for (std::wstring a; in >> a;)
-        if (a == w) return true;
-    return false;
+    for (std::wstring a; std::getline(in, a, L'|');) best = std::max(best, a == typed ? 2 : a.rfind(typed, 0) == 0 ? 1 : 0);
+    return best;
+}
+
+// The blocks the user has selected in the picker, or added (the setting SeenBlocks, by id): the others have a dot (TRG-193),
+// on a new install all of them, and after an update the new ones.
+inline std::set<std::string>& seenBlocks() {
+    static std::set<std::string> seen = [] {
+        std::set<std::string> s;
+        if (std::vector<std::wstring> l; prefs::list(L"SeenBlocks", l))
+            for (const auto& id : l) s.insert(narrow(id));
+        return s;
+    }();
+    return seen;
+}
+void markBlockSeen(const std::string& id) {
+    if (id.empty() || !seenBlocks().insert(id).second || gSettingsOff) return;
+    std::vector<std::wstring> l;
+    for (const auto& s : seenBlocks()) l.push_back(widen(s));
+    prefs::setList(L"SeenBlocks", l);
 }
 
 // The category each picker (actions, conditions) last showed, while StarDraft runs.
@@ -67,7 +128,7 @@ public:
 
         search_.setPlaceholder(condition ? L"Search conditions" : L"Search actions");
         search_.field().setPlain(true);  // (the native edit had no frame: the row's icon and the line under it are its look)
-        search_.onChange = [this] { fill(); };
+        search_.onChange = [this] { fill(true); };
         cats_.setRowHeight(blockPickLayout::kCatRowH);
         cats_.setCount(int(categories_.size()));
         cats_.paintRow = [this](draw::Canvas& c, int i, draw::Rect r, stardraft::kit::RowState s) { paintCategory(c, i, nativeRow(cats_, r), s); };
@@ -77,7 +138,10 @@ public:
         };
         blocks_.setRowHeight(blockPickLayout::kBlockRowH);
         blocks_.paintRow = [this](draw::Canvas& c, int i, draw::Rect r, stardraft::kit::RowState s) { paintBlock(c, i, nativeRow(blocks_, r), s); };
-        blocks_.onSelect = [this] { invalidate(); };
+        blocks_.onSelect = [this] {
+            if (const int i = blocks_.cursor(); i >= 0 && i < int(shown_.size())) markBlockSeen(shown_[size_t(i)]->id);
+            invalidate();
+        };
         blocks_.onActivate = [this](int) { choose(); };
         add_.setText(condition ? L"Add condition" : L"Add action");
         add_.setTone(stardraft::kit::Tone::Primary);  // (the native default button)
@@ -222,7 +286,7 @@ private:
         return out;
     }
     // The selected category's blocks, or the ones that have all the typed words.
-    void fill() {
+    void fill(bool best = false) {  // (best: a typed search selects its first row, else the selected block stays)
         const int cat = cats_.cursor();
         const std::string category = cat > 0 && cat < int(categories_.size()) ? categories_[size_t(cat)] : "";
         gLastBlockCategory[condition_] = category;  // opens there next time
@@ -240,11 +304,14 @@ private:
             for (const auto& w : ws) ok &= hay.find(w) != std::wstring::npos;
             if (ok) shown_.push_back(&d);
         }
-        if (!ws.empty()) {  // best first: the title starts with what was typed, then contains it, then the rest
+        if (!ws.empty()) {  // best first: another name of the block is what was typed, the title starts with it, another name does, the title has it
+            std::wstring typed;
+            for (const auto& w : ws) typed += (typed.empty() ? L"" : L" ") + w;
             auto rank = [&](const TriggerDef* d) {
                 std::wstring title = widen(d->title);
                 std::transform(title.begin(), title.end(), title.begin(), ::towlower);
-                return aliasWord(blockAliases(d->id), ws[0]) ? 0 : title.rfind(ws[0], 0) == 0 ? 1 : title.find(ws[0]) != std::wstring::npos ? 2 : 3;
+                const int alias = aliasMatch(blockAliases(d->id), typed);
+                return alias == 2 ? 0 : title.rfind(ws[0], 0) == 0 ? 1 : alias ? 2 : title.find(ws[0]) != std::wstring::npos ? 3 : 4;
             };
             std::stable_sort(shown_.begin(), shown_.end(), [&](const TriggerDef* a, const TriggerDef* b) { return rank(a) < rank(b); });
         }
@@ -253,7 +320,7 @@ private:
                 return std::find(gRecentBlocks.begin(), gRecentBlocks.end(), a->id) < std::find(gRecentBlocks.begin(), gRecentBlocks.end(), b->id);
             });
         int sel = 0;
-        for (size_t i = 0; i < shown_.size(); ++i)
+        for (size_t i = 0; i < shown_.size() && !best; ++i)
             if (shown_[i]->id == selId) sel = int(i);
         blocks_.setCount(0);  // (a new list: the old rows' selection goes)
         blocks_.setCount(int(shown_.size()));
@@ -281,9 +348,18 @@ private:
         c.text(r, name, s.selected ? kAccent : kText, draw::kLeft | draw::kMiddle);
         if (cn != kRecentCategory) {  // how many blocks it has, small and dim at the right
             const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
-            c.text(r, std::to_wstring(counts_[size_t(i)]), kDim, draw::kRight | draw::kMiddle);
+            const std::wstring count = std::to_wstring(counts_[size_t(i)]);
+            c.text(r, count, kDim, draw::kRight | draw::kMiddle);
+            if (std::any_of(TriggerDef::all().begin(), TriggerDef::all().end(), [&](const TriggerDef& d) {
+                    return !d.value && d.condition == condition_ && d.tier != "replaced" && d.tier != "hidden" && (cn.empty() || d.category == cn) && !seenBlocks().count(d.id);
+                }))
+                unseenDot(c, r.right - c.measure(count) - scale(12), (r.top + r.bottom) / 2);
             c.setFont(of);
         }
+    }
+    static void unseenDot(draw::Canvas& c, int x, int y) {
+        const int d = scale(3);
+        c.ellipse({x - d, y - d, x + d, y + d}, kAccent, draw::kNone);
     }
     // A block: its title (the typed words in the accent), then the sentence with its values' types in place.
     void paintBlock(draw::Canvas& c, int i, draw::Rect row, stardraft::kit::RowState s) {
@@ -291,6 +367,7 @@ private:
         rowGround(c, row, s.selected);
         const draw::Rect r{row.left + scale(12), row.top, row.right - scale(10), row.bottom};
         const TriggerDef& def = *shown_[size_t(i)];
+        if (!seenBlocks().count(def.id)) unseenDot(c, r.right - scale(6), r.top + scale(14));
         drawMatched(c, {r.left, r.top + scale(4), r.right, r.top + scale(24)}, widen(def.title), words(), kText);  // (on the pill too)
         std::wstring sentence;
         for (size_t k = 0; k < def.sentence.size();) {

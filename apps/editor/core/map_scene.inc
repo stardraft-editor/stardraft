@@ -934,7 +934,7 @@ render::Scene buildScene() {
             moveX = to.left - app.locStart.left, moveY = to.top - app.locStart.top;
         }
         for (int i = 0; i < ed.locationCount(); ++i) {
-            if (!ed.locationUsed(i)) continue;
+            if (!ed.locationUsed(i) || !locationShows(ed, i)) continue;
             Rect r = ed.locationRect(i);
             const bool sel = active && ed.locationSelected(i), main = sel && ed.selectedLocation() == i;
             if (sel && app.drag == Drag::LocMove) r = {r.left + moveX, r.top + moveY, r.right + moveX, r.bottom + moveY};
@@ -949,6 +949,13 @@ render::Scene buildScene() {
             if (boxShows) {
                 s.rects.push_back({float(r.left), float(r.top), float(r.right), float(r.bottom), inv ? (active ? 0xFF404030u : 0xFF404018u) : active ? 0x2060FF30u : 0x2060FF18u, true});
                 outline(s, r, sel ? 0xFFD040FFu : inv ? (active ? 0xFF5050E0u : 0xFF505080u) : (active ? 0x5080FFE0u : 0x5080FF80u), sel ? 2.0f : 1.0f);
+                // A small + at its center (OBJ-113), when the box has room for it on the screen.
+                const float arm = 5 / app.zoom, thin = 0.5f / app.zoom, cx = float(r.left + r.right) / 2, cy = float(r.top + r.bottom) / 2;
+                if (float(r.right - r.left) > 4 * arm && float(r.bottom - r.top) > 4 * arm) {
+                    const uint32_t col = sel ? 0xFFD040FFu : inv ? (active ? 0xFF5050E0u : 0xFF505080u) : active ? 0x5080FFE0u : 0x5080FF80u;
+                    s.rects.push_back({cx - arm, cy - thin, cx + arm, cy + thin, col, true});
+                    s.rects.push_back({cx - thin, cy - arm, cx + thin, cy + arm, col, true});
+                }
             }
             {
                 MapText t;

@@ -229,6 +229,7 @@ void trigFind(std::optional<TriggerObjectRef> only, const std::wstring& name) {
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::Search;
     gQuickCustom.rows = trigFindRows;
+    gQuickCustom.keep = only.has_value();  // (the uses: one after the other)
     gQuickCustom.run = [](int v) {
         if (v < 0 || v >= int(gTrigFindTargets.size())) return;
         const TrigFindTarget t = gTrigFindTargets[size_t(v)];
@@ -302,6 +303,7 @@ inline void ctFind(CtPageHost& h, int location = -1) {
         }
         return out;
     };
+    gQuickCustom.keep = location >= 0;
     gQuickCustom.run = [&h](int v) {
         if (v < 0 || v >= int(gCtFindTargets.size())) return;
         const CtFindTarget t = gCtFindTargets[size_t(v)];

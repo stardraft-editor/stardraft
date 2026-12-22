@@ -306,6 +306,12 @@ public:
     const TriggerNode* at(const std::vector<int>& path) const;
     std::vector<int> move(const std::vector<int>& from, const std::vector<int>& parent, int index);
     void remove(const std::vector<int>& path);
+    // Several nodes (the categories stay). topPaths: the ones not inside another of them, in the tree's order. moveAll: they
+    // go together, in that order, to `index` of `parent` (as move takes it); their new paths, or none when `parent` is in one
+    // of them or takes no nodes.
+    static std::vector<std::vector<int>> topPaths(std::vector<std::vector<int>> paths);
+    std::vector<std::vector<int>> moveAll(const std::vector<std::vector<int>>& paths, const std::vector<int>& parent, int index);
+    void removeAll(const std::vector<std::vector<int>>& paths);
 
     // Every variable, by name.
     std::map<std::string, const TriggerNode*> variables() const;
@@ -371,11 +377,12 @@ int triggerListSize(const TriggerVariable& v, const std::map<std::string, const 
 std::vector<std::string> triggerChatLines(const std::string& code);
 
 // --- Map objects in values (Find in triggers from the map, TRG-139) ---------------------------------------------
-// A map object that values can name: a location (its slot, 0-based) or a placed unit (its serial).
+// What values can name: a location (its slot, 0-based), a placed unit (its serial), a variable or a trigger (its name).
 struct TriggerObjectRef {
-    enum class Kind { Location, Unit } kind = Kind::Location;
+    enum class Kind { Location, Unit, Variable, Trigger } kind = Kind::Location;
     int location = -1;
     uint32_t serial = 0;
+    std::string name;  // a variable, or a trigger in Definitions
 };
 // The block's own values (and those of its value blocks) that name the object: a location value with the number
 // slot + 1, a one-unit value "@<serial>". The blocks in its lists are not its values.

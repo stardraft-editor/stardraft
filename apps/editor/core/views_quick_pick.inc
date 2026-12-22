@@ -25,6 +25,7 @@ struct QuickPickCustom {
     std::function<std::vector<PaletteUnit>()> rows;
     UiIcon icon = UiIcon::Search;
     std::function<void(int)> run;
+    bool keep = false;  // the list stays open after a pick, at the window's right (for this one time: the next list closes)
     // Each typed word is found as it is written (not its letters apart, as the names' fuzzy match): rows whose words
     // are long texts (the help's sections). The row that has it nearer the start of its words comes first.
     bool exact = false;
@@ -266,6 +267,8 @@ public:
     // The picker closed (a pick, Escape, a click outside): the keys go back where they were. `v` is the picked row's
     // value (-1: none); the host runs quickPickRun after it.
     virtual void closed(int v) = 0;
+    // A pick that leaves the picker open (Find in triggers' uses: each row in turn). True: the host ran it.
+    virtual bool ranOpen(int) { return false; }
 };
 
 // The search field: in the grid of pictures, Left and Right move the choice (onArrow takes them), not the caret.
@@ -590,7 +593,11 @@ private:
         else if (i >= top_ + visibleRows()) setTop((i / nc - visibleLines() + 1) * nc);
         invalidate();
     }
-    void choose() { finish(sel_ >= 0 && sel_ < int(shown_.size()) ? shown_[size_t(sel_)].value : -1); }
+    void choose() {
+        const int v = sel_ >= 0 && sel_ < int(shown_.size()) ? shown_[size_t(sel_)].value : -1;
+        if (v >= 0 && host_ && host_->ranOpen(v)) return invalidate();
+        finish(v);
+    }
     void finish(int v) {
         if (done_ || !host_) return;
         done_ = true;

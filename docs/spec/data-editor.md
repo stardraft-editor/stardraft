@@ -71,7 +71,8 @@ at its start.
   buttons for Paste everything.
 - DAT-21: Paste everything (units) also gives the copied unit's status panel, wireframes and button set to the target.
   A function or wireframe that is the target's own is not stored as a change.
-- DAT-22: Reset to game values puts the stock value back in every field of the entry.
+- DAT-22: Reset to game values puts the stock value back in every field of the entry. On one of several selected entries it
+  resets all of them (the item says how many), in one undo step.
 - DAT-23: A double click on an SFX data row plays or stops its sound.
 
 ### The form

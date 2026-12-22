@@ -446,6 +446,22 @@ int main(int argc, char** argv) {
         check(back.open(file, err) && back.history()->size() == 3 && back.history()->entry(3).kind == HistoryEntry::Kind::Outside, "an entry says so");
         check(back.restoreHistory(2, err) && nowOf(back).sameContent(mine), "and the map goes back to before it");
         check(back.chk().sections.front().name == SectionName("XTRA"), "the sections that the history does not cover stay");
+        // It writes the open map's file again with no history: the map read again takes the open one's.
+        std::vector<ArchiveFile> without = files;
+        std::erase_if(without, [](const ArchiveFile& f) { return f.name == kHistoryFile; });
+        check(writeMap(file, chk.serialize(), without, err), "it leaves the history out");
+        Editor again(data);
+        check(again.open(file, err) && !again.keepsHistory(), "the file has none");
+        again.takeHistory(ed.historyFile());
+        check(again.keepsHistory() && again.modified() && again.history()->size() == 3 && again.history()->entry(3).kind == HistoryEntry::Kind::Outside,
+              "the open map's history goes on");
+        check(again.restoreHistory(2, err) && nowOf(again).sameContent(mine), "back to before that program");
+        const uint64_t marks = again.history()->revision();
+        again.takeHistory(ed.historyFile());
+        check(again.history()->revision() == marks, "a map with a history keeps its own");
+        Editor off(data);
+        off.newMap(64, 64, 0, 1, err);
+        check(off.historyFile().empty(), "no history: nothing to take");
         // Damaged, and of a newer version: the map opens with no history, and the file stays.
         for (ArchiveFile& f : files)
             if (f.name == kHistoryFile) f.data[4] = 99;

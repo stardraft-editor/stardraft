@@ -1198,7 +1198,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c.rfind("filewatch:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(scmscxStartCheck(c, out) || sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1633,7 +1633,26 @@ int main(int argc, char** argv) {
             if (hasCheck("dynamic")) sdlDynamicCheck();  // (after the inputs: the Dynamic triggers page, the map saved and opened again)
             if (hasCheck("clipboard")) std::printf("clipboard: \"%s\"\n", gClipboardArg.c_str());
             if (hasCheck("ui")) std::printf("ui after: %s\n", sdlShotUi().c_str());  // (after the right clicks: what they opened)  // (after the inputs and right clicks: Copy position, Copy edges)
+            for (const std::string& c : checkArgs)
+                if (c.rfind("filewatch:", 0) == 0) fileWatchTest(c.substr(10));
             if (hasCheck("mapsettings")) sdlMapSettingsCheck();  // (after the inputs)
+            if (hasCheck("trignames")) {
+                std::string s = "names:";
+                for (const TriggerNode& r : gTE.set.roots) {
+                    if (r.children.empty()) continue;
+                    s += " " + r.name + ":";
+                    for (size_t k = 0; k < r.children.size(); ++k) s += (k ? ", " : " ") + r.children[k].name;
+                    s += ";";
+                }
+                std::printf("%s\n", s.c_str());
+            }
+            if (hasCheck("hiddenlocs") && gState.ed) {
+                const std::set<int>& hidden = hiddenLocations(*gState.ed);
+                const auto kept = gState.ed->mapValue("HiddenLocations");
+                const auto* list = kept ? std::get_if<std::vector<std::string>>(&*kept) : nullptr;
+                std::printf("hidden locations: %zu hidden, %d of them show, %zu in the map's data\n", hidden.size(),
+                            int(std::count_if(hidden.begin(), hidden.end(), [](int i) { return locationShows(*gState.ed, i); })), list ? list->size() : size_t(0));
+            }
             if (hasCheck("trigblocks")) sdlTrigBlocksCheck();  // (after the inputs)
             if (hasCheck("triggerslocked")) sdlCollabLockCheck();  // (after the inputs: a shared map's triggers, sdl_collab.inc)
             if (hasCheck("dataform")) sdlDataFormCheck();  // (the last paint's parts)
@@ -1693,6 +1712,7 @@ int main(int argc, char** argv) {
             const bool managed = !gMcpSession.empty();
             sdlWindowsShown(testRun || managed);  // (skip startup prompts in a managed editor)
             if (!testRun && !managed) sdlHelpOnlineStart();
+            sdlFileWatchTick();
             if (!testRun && !managed) sdlUpdatesAtStart();
             if (!managed) sendPendingFeedback();
             if (managed && !mcpStart()) return std::fprintf(stderr, "Could not initialize the MCP editor session\n"), 1;

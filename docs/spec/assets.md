@@ -36,7 +36,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   map, and "Game WAV" or "Game OGG" for a reference. A name that neither the map nor the game has shows "Missing" in red.
 - AST-7: The remove cross at the row's end (shown under the mouse) removes the file, or the reference, as one undo step.
   The status line says how many briefings still use the sound.
-- AST-8: Import sounds... opens the system's file dialog. Each file must decode (WAV by SDL, OGG by stb_vorbis). It is put
+- AST-8: Import sounds... is over the list of the map's sounds, at the search's right. It opens the system's file dialog. Each file must decode (WAV by SDL, OGG by stb_vorbis). It is put
   into the map as `staredit\wav\<file name>`. All files of one import are one undo step. The first one is selected. A
   file that does not decode is named in the status bar and is left out.
 - AST-9: An import whose dialog answers after another map came to the front puts nothing into any map and says so.

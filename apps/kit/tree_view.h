@@ -103,6 +103,8 @@ protected:
         int arrowLeft, iconLeft, textLeft;
     };
     virtual void paintRow(draw::Canvas& c, const RowLook& row);
+    // The drag takes other nodes with the dragged one: it can end where the dragged one is.
+    virtual bool dragTakesMore() const { return false; }
 
 private:
     struct Row {

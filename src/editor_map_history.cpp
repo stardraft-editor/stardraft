@@ -196,6 +196,20 @@ void Editor::storeHistory() {
     setQuietArchiveFile(kHistoryFile, history_->serialize());
 }
 
+Bytes Editor::historyFile() {
+    if (!history_) return {};
+    storeHistory();
+    const ArchiveFile* f = archiveFile(kHistoryFile);
+    return f ? f->data : Bytes{};
+}
+
+void Editor::takeHistory(const Bytes& file) {
+    if (file.empty() || history_ || !historyProblem_.empty() || !canKeepHistory()) return;
+    openHistory(file);
+    if (history_) modified_ = true, savedState_ = 0, revision_ = nextRevision();  // (its file does not have it)
+    else historyProblem_.clear();
+}
+
 bool Editor::historyChk(const HistoryState& s, Chk& out) const {
     out = chk_;
     putSections(out, s);

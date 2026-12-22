@@ -86,6 +86,8 @@ translates events and shows windows.
   of its width (its strip or header) stay on the screen, so the mouse can always take it again. A palette window that
   opens (or comes back) is on the screen whole, as far as it fits; a card keeps its place, and a smaller window moves
   it in only that far.
+- VIEW-82: Program options > Overlays has Transparency (0 to 90 %, 0 by default): the terrain overlays, their tint in the
+  palettes and the unit collision boxes are that much more see-through.
 
 ### Camera and zoom
 
@@ -149,7 +151,7 @@ translates events and shows windows.
 
 ### Map history and seeds
 
-- VIEW-82: A map can keep a history: a log of its edits in the map's own file (FMT-94). It is off by default and set for
+- VIEW-96: A map can keep a history: a log of its edits in the map's own file (FMT-94). It is off by default and set for
   each map (`Editor::setKeepHistory`). It starts with the map as it is when it goes on. Off removes the entries; the
   next save writes a file without them. A protected map and a `.chk` file cannot keep one.
 - VIEW-83: An entry is one undo step that changed the size, the tileset, the terrain (ISOM, MTXM, TILE), the units, the
@@ -167,7 +169,8 @@ translates events and shows windows.
   map does not change. An older state is only looked at until one of the two is chosen.
 - VIEW-87: When the map file opens and what the history covers is not as at its last save, another program changed it:
   one entry "Changed in another program" holds the difference, and the way back goes on past it. When the map's layers
-  then go because they are of the map before that change, they go from the newest state too, with no entry.
+  then go because they are of the map before that change, they go from the newest state too, with no entry. When the
+  open map loads again (SHL-148) and its file has no history now, it keeps the one that it had.
 - VIEW-88: Each random edit of the map (the sprays, Jumble, the fills with several picks, new variants, Remix, Decorate,
   random mineral fields, the next one of several picks, the tile variants of the isometric tools) takes a seed from
   `Editor::nextSeed`: the map's seed mixed with the number of the seeds taken before. The same map seed and the same
@@ -362,7 +365,7 @@ Other files of this area:
 ## Tests
 
 - `tools/tests/editor_test.cpp` (undo, resize, start locations, strings), `strings_test.cpp`, `new_map_test.cpp`.
-- `tools/tests/map_history_test.cpp` (VIEW-82 to VIEW-88, VIEW-90, VIEW-94: random edits with each tool, back and forward
+- `tools/tests/map_history_test.cpp` (VIEW-83 to VIEW-88, VIEW-90, VIEW-94, VIEW-96: random edits with each tool, back and forward
   byte for byte, undo between, save and open, another program's change, the same seed twice, names, the walk and the look,
   a brush's order).
 - `tools/tests/dat_preview_test.cpp` (VIEW-72, VIEW-76: the fields and the graphics key), `dat_test.cpp` (the selection
@@ -376,10 +379,11 @@ Other files of this area:
   `map-history-restore-undo` (VIEW-89), `map-timeline`, `map-timeline-off`, `map-timeline-close`, `map-timeline-maponly`,
   `map-timeline-decorate` (VIEW-91), `map-timeline-past`, `map-timeline-drag`, `map-timeline-wheel`, `map-timeline-way`,
   `map-timeline-keys`, `map-timeline-esc`, `map-timeline-held`, `map-timeline-gray`, `map-timeline-layers`,
-  `map-timeline-tab`, `map-timeline-size` (VIEW-92), `map-timeline-play`, `map-timeline-pause`, `map-timeline-end`,
-  `map-timeline-last`, `map-timeline-speed` (VIEW-93), `map-timeline-immersive`, `map-timeline-tileset` (VIEW-94),
-  `map-timeline-menu`, `map-timeline-map-menu`, `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo`
-  (VIEW-90, VIEW-95),
+  `map-timeline-location-menu`, `map-timeline-hidden-location`, `map-timeline-tab`, `map-timeline-size` (VIEW-92),
+  `map-timeline-play`, `map-timeline-pause`, `map-timeline-end`, `map-timeline-last`, `map-timeline-speed` (VIEW-93),
+  `map-timeline-immersive`, `map-timeline-tileset` (VIEW-94), `map-timeline-menu`, `map-timeline-map-menu`,
+  `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo` (VIEW-90, VIEW-95), `map-file-watch-history`
+  (VIEW-87),
   `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,
   `map-dialog-resize`, `map-dialog-resize-drag`, `map-dialog-resize-keys`, `map-resize-apply`, `map-resize-undo`,
   `map-props-players`, `map-players-races`, `map-data-strings`, `map-save-start-dialog`, `map-save-start-place`,

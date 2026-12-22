@@ -2140,6 +2140,58 @@ H1: 00
         withBlock.argBlocks[1] = {tile};
         check(!triggerCallUses(withBlock, loc), "a value block with no location is not a use");
 
+        // The uses of a variable and of a trigger in Definitions; each kind of value (a number, a sum, a text, a value in a text).
+        {
+            TriggerSet s;
+            s.roots[0].children.push_back(TriggerSet::newVariable("gold", TriggerVariable::Kind::Number));
+            s.roots[0].children.push_back(TriggerSet::newVariable("golden", TriggerVariable::Kind::Number));
+            s.roots[0].children.push_back(TriggerSet::newTrigger("Reward"));
+            TriggerNode tr = TriggerSet::newTrigger("T");
+            TriggerCall sum = TriggerCall::make(*TriggerDef::find("act.setloc"));
+            sum.args = {"4", "gold * 2", "3"};
+            TriggerCall not_ = TriggerCall::make(*TriggerDef::find("act.setloc"));
+            not_.args = {"4", "golden", "3"};
+            TriggerCall text = TriggerCall::make(*TriggerDef::find("act.showtext"));
+            text.args[size_t(TriggerDef::find("act.showtext")->param("text"))] = "gold: {gold + 1}";
+            TriggerCall words = text;
+            words.args[size_t(TriggerDef::find("act.showtext")->param("text"))] = "gold";
+            TriggerCall run = TriggerCall::make(*TriggerDef::find("act.runtrigger"));
+            run.args[0] = "Reward";
+            tr.actions = {sum, not_, text, words, run};
+            s.roots[1].children.push_back(tr);
+            TriggerObjectRef var, trig;
+            var.kind = TriggerObjectRef::Kind::Variable, var.name = "gold";
+            trig.kind = TriggerObjectRef::Kind::Trigger, trig.name = "Reward";
+            check(triggerUsesOf(s, var).size() == 2, "the variable gold has 2 uses (a sum, a text's value): " + std::to_string(triggerUsesOf(s, var).size()));
+            check(triggerUsesOf(s, trig).size() == 1, "the trigger Reward has 1 use");
+            const int n = s.renameVariable("gold", "money");
+            check(n == 2 && s.roots[1].children[0].actions[2].args[size_t(TriggerDef::find("act.showtext")->param("text"))] == "gold: {money + 1}",
+                  "a rename changes the variable in a text's value, not the words");
+        }
+        // Several nodes moved together: no gaps, in their order (2, 3 and 5 before 1 is 2, 3, 5, 1, 4).
+        {
+            TriggerSet s;
+            for (const char* n : {"1", "2", "3", "4", "5"}) s.roots[1].children.push_back(TriggerSet::newTrigger(n));
+            auto order = [&](int root) {
+                std::string o;
+                for (const auto& c : s.roots[size_t(root)].children) o += c.name;
+                return o;
+            };
+            const auto moved = s.moveAll({{1, 4}, {1, 1}, {1, 2}}, {1}, 0);
+            check(order(1) == "23514" && moved == std::vector<std::vector<int>>{{1, 0}, {1, 1}, {1, 2}}, "2, 3 and 5 moved before 1: " + order(1));
+            s.moveAll({{1, 0}, {1, 3}}, {1}, 3);
+            check(order(1) == "35214", "2 and 1 moved to the place after 5: " + order(1));
+            TriggerNode folder = TriggerSet::newFolder("F");
+            folder.children.push_back(TriggerSet::newTrigger("in"));
+            s.roots[1].children.push_back(folder);
+            check(s.moveAll({{1, 5}, {1, 0}}, {1, 5}, 0).empty() && s.roots[1].children.size() == 6, "a folder does not go into itself");
+            const auto into = s.moveAll({{1, 0}, {1, 1}}, {1, 5}, -1);
+            check(into == std::vector<std::vector<int>>{{1, 3, 1}, {1, 3, 2}} && s.at({1, 3})->children.size() == 3, "two go into a folder after them");
+            check(TriggerSet::topPaths({{1, 3, 0}, {1, 3}, {1, 0}}) == std::vector<std::vector<int>>{{1, 0}, {1, 3}}, "a node in a chosen folder goes with it");
+            s.removeAll({{1, 3}, {1, 0}, {1, 3, 0}});
+            check(s.roots[1].children.size() == 2, "a folder and a trigger removed together");
+        }
+
         int x = -1, y = -1;
         check(parseMapPoint("1024, 512", x, y) && x == 1024 && y == 512, "\"1024, 512\" is a point");
         check(parseMapPoint("  (32 64) ", x, y) && x == 32 && y == 64, "\"(32 64)\" is a point");
