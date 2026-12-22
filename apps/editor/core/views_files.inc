@@ -493,12 +493,21 @@ void FilesPage::paint(draw::Canvas& c) {
     // The map's sounds: its files, and the game sounds it names.
     y = kitpaint::drawSectionHeader(c, x0, colRight, y, rowH, L"Map sounds");
     const auto mine = mapSounds();
+    // Import sounds and Rename: over the list, at the search's right, so that they show with any number of sounds.
+    const bool canRename = !selected_.empty() && mapEditor() && mapEditor()->archiveFile(selected_);
+    const int importW = c.measure(L"Import sounds\x2026") + scale(20), renameW = c.measure(L"Rename") + scale(20);
+    const int buttonsW = importW + (canRename ? scale(8) + renameW : 0);
+    int bx = x0;
     if (!mine.empty()) {  // (the search: when the map has sounds)
-        place(mapSearch_, {x0, y, x0 + std::min(scale(320), colW), y + scale(24)});
-        y += scale(32);
+        place(mapSearch_, {x0, y, x0 + std::clamp(colW - buttonsW - scale(8), scale(80), scale(320)), y + scale(24)});
+        bx = mapSearch_.frame().right + scale(8);
     } else {
         hide(mapSearch_);
     }
+    place(importBtn_, {bx, y, bx + importW, y + scale(24)});
+    if (canRename) place(renameBtn_, {bx + importW + scale(8), y, bx + importW + scale(8) + renameW, y + scale(24)});
+    else hide(renameBtn_);
+    y += scale(32);
     kitpaint::drawTableHeader(c, {x0, y, colRight, y + rowH}, cols);
     y += rowH;
     const std::wstring mf = lowerText(mapFilter_);
@@ -516,20 +525,7 @@ void FilesPage::paint(draw::Canvas& c) {
         c.text({x0 + scale(50), y, colRight, y + rowH}, L"No map sound has the search text", kDim, draw::kMiddle | draw::kEllipsis);
         y += rowH;
     }
-    y += scale(8);  // the table's end
-    {
-        const int bh = std::min(rowH, scale(24)), top = y + (rowH - bh) / 2;
-        const std::wstring importText = L"Import sounds\x2026";
-        const int ax = x0 + c.measure(importText) + scale(20);
-        place(importBtn_, {x0, top, ax, top + bh});
-        if (!selected_.empty() && mapEditor() && mapEditor()->archiveFile(selected_)) {
-            const int rx = ax + scale(8);
-            place(renameBtn_, {rx, top, rx + c.measure(L"Rename") + scale(20), top + bh});
-        } else {
-            hide(renameBtn_);
-        }
-    }
-    y += rowH + scale(18);
+    y += scale(26);  // the table's end
 
     // The project's music tracks and dot images (an EUD project only).
     if (activeProject()) {

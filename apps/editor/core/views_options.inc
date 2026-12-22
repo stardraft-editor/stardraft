@@ -314,6 +314,8 @@ public:
         std::vector<stardraft::kit::DropdownItem> forms;
         for (const wchar_t* n : optionsview::kUnitNameForms) forms.push_back({n});
         unitNames_.setItems(forms);
+        transparency_.onChange = [this](int v) { setOverlayTransparency(v), invalidate(); };
+        add(transparency_, {0, 0, 0, 0}), transparency_.setVisible(false);
         slider_.setRange(0, 100), slider_.setStep(1);
         slider_.onChange = [this](int v) { host_.setVolume(v), invalidate(); };
         add(slider_, {0, 0, 0, 0}), slider_.setVisible(false);
@@ -586,7 +588,7 @@ private:
     ShortcutsView shortcuts_;  // Keyboard shortcuts: the whole tab
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
-    stardraft::kit::Slider slider_;
+    stardraft::kit::Slider slider_, transparency_{0, kOverlayTransparencyMax, 0, 5};  // (the volume; the overlays' transparency in %)
     stardraft::kit::TextField limit_[2], detail_, folder_, install_, cmbw_, overrideFile_, passagesFile_, collabName_, collabServer_;
     std::wstring collabNameValue_, collabServerValue_;  // (the saved values: Escape gives them back)
     std::vector<int> langChoices_;     // the choice index of each language dropdown item
@@ -684,6 +686,7 @@ void OptionsView::sync(const OptionsValues& v) {
     detailValue_ = v.detailedTiles;
     if (!detail_.hasFocus() && detail_.text() != std::to_wstring(v.detailedTiles)) detail_.setText(std::to_wstring(v.detailedTiles));
     if (slider_.value() != v.volume) slider_.setValue(v.volume);
+    if (transparency_.value() != overlayTransparency()) transparency_.setValue(overlayTransparency());
     auto pick = [](stardraft::kit::Dropdown& d, const int* values, size_t n, int value) {
         int at = -1;
         for (size_t i = 0; i < n; ++i)
@@ -941,6 +944,16 @@ void OptionsView::paint(draw::Canvas& c) {
 
     // Overlay colors: the colors of View > Display (the ground, building and tiles overlays), each its own.
     if (shown & optionsview::kOverlayColors) {
+        header(L"Overlays");
+        {
+            const int gap = scale(stardraft::kit::kButtonGap);
+            label(L"Transparency");
+            const draw::Rect box{fx, fieldTop(y), std::min<int>(colRight - scale(48), fx + scale(200)), fieldTop(y) + fieldH};
+            place(transparency_, box, true);
+            c.text({box.right + gap, box.top, box.right + gap + scale(48), box.bottom}, std::to_wstring(overlayTransparency()) + L"%", kText, draw::kMiddle);
+            parts_["overlaytransparency"] = box;
+            y += rowH + pad;
+        }
         header(L"Overlay colors");
         for (int k = 0; k < kOcCount; ++k) {
             label(kOverlayColors[k].name);

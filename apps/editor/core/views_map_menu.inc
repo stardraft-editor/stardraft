@@ -238,7 +238,7 @@ int selectTerrainKind(int kind, int sameX = -1, int sameY = -1) {
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
        ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
-       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE };
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE, ID_MAPMENU_UNITLOCATION };
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
 // Drawing areas (sdl_collab.inc): only the host of a session has people to give an area; a member's protected tiles
@@ -608,6 +608,7 @@ MenuModel mapMenuModel(float wx, float wy) {
     if (gMapMenuUnit >= 0 || gMapMenuSprite >= 0) {  // (a unit's, or a sprite's: its owner, place and Disabled)
         m.push_back(menuSeparator());
         if (gMapMenuUnit >= 0 && unitFindInTriggers()) item(ID_MAPMENU_FINDUNIT, L"&Find in triggers\x2026", L"", true);  // (OBJ-100)
+        if (gMapMenuUnit >= 0) item(ID_MAPMENU_UNITLOCATION, L"Create loca&tion", L"", true);  // (OBJ-112)
         item(ID_MAPMENU_PROPS, L"P&roperties\x2026", L"", true);
     }
     if (gMapMenuLocation >= 0) {  // the location's own menu after these
@@ -694,6 +695,19 @@ void mapMenuPick(int pick) {
         TriggerObjectRef o;
         o.kind = TriggerObjectRef::Kind::Unit, o.serial = u.serial;
         return shellFindInTriggers(o, unitDisplayName(u.type) + L" (" + std::wstring(tr(L"Player ")) + std::to_wstring(u.owner + 1) + L")");
+    }
+    if (pick == ID_MAPMENU_UNITLOCATION && app.ed && gMapMenuUnit >= 0 && gMapMenuUnit < int(app.ed->units().size())) {  // (OBJ-112)
+        const Unit& u = app.ed->units()[size_t(gMapMenuUnit)];
+        Rect box = app.ed->unitBox(u);
+        if (u.type < app.ed->unitTypes().size()) {  // (its collision box, also for a building: unitBox is the placement box there)
+            const UnitType& t = app.ed->unitTypes()[u.type];
+            box = {u.x - t.sizeLeft, u.y - t.sizeUp, u.x + t.sizeRight + 1, u.y + t.sizeDown + 1};
+        }
+        const int i = app.ed->createLocation(box);
+        if (i < 0) return setMessage(L"Could not create the location: all location slots are in use");
+        rebuildList(app);
+        app.dirty = true;
+        return setMessage(L"Created " + widen(app.ed->locationName(i)));
     }
     if (pick == ID_MAPMENU_PATHNODE) return pathingSelectNodeTiles(gMapMenuPathX, gMapMenuPathY);
     if (pick == ID_MAPMENU_PROPS && gMapMenuUnit >= 0) showUnitProperties(gMapMenuUnit);

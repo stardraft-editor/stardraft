@@ -86,6 +86,8 @@ translates events and shows windows.
   of its width (its strip or header) stay on the screen, so the mouse can always take it again. A palette window that
   opens (or comes back) is on the screen whole, as far as it fits; a card keeps its place, and a smaller window moves
   it in only that far.
+- VIEW-82: Program options > Overlays has Transparency (0 to 90 %, 0 by default): the terrain overlays, their tint in the
+  palettes and the unit collision boxes are that much more see-through.
 
 ### Camera and zoom
 

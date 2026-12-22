@@ -23,3 +23,4 @@ full-stop | apps/editor/core/views_toolstrip.inc | 'Not available: no terrain is
 error-words | apps/editor/sdl_overlays_panel.inc | 'Invalid area for town halls' | the owner's wording for the Overlays card row (2026-12-06)
 error-words | apps/editor/sdl_overlays_panel.inc | 'Invalid area for resources' | the owner's wording for the Overlays card row (2026-12-06)
 word:please | src/data/trigger_blocks.inc | 'a player types a chat line that ends with "please": give the help only to a player who asks nicely.' | the chat text of the example (the word that the player types), not filler
+term:scenario | apps/editor/core/views_triggers_pick.inc | 'set next scenario' | the classic action's own name, as a search word; it does not show

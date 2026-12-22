@@ -294,6 +294,9 @@ except that layers are flattened into the sections.
   there). An import with no change takes no undo step. A protected map cannot be the source. Tests: `map-import-settings`, `cmbw-import-settings`, `editor_test`.
 - OBJ-111: A change of the title, the description or a force's name changes only that text: a string that another field uses
   too stays, and the field gets one of its own. An empty text takes no string. Test: `editor_test`.
+- OBJ-112: A unit's menu on the map has Create location: a new location as large as the unit's collision box, at the
+  unit. The mode and the selection stay.
+- OBJ-113: Each location has a small + at its center, when the location has room for it on the screen.
 - OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
   copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
 - OBJ-92: Protected terrain (View > Map content > Protected terrain) is a set of tiles that no terrain edit changes. It is
@@ -358,6 +361,7 @@ except that layers are flattened into the sections.
 - Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `views_revealers_dialog.inc`,
   `map_edit.inc`.
 - Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor.cpp` (placeDoodad, moveDoodads, pruneDoodads).
+- Import from map (OBJ-110): `apps/editor/core/views_import_settings.inc`, `Editor::importSettings` in `src/editor.cpp`.
 - Decorate's card (OBJ-105, OBJ-106): `apps/editor/core/views_decorate.inc`, `apps/editor/sdl_decorate_card.inc`.
 - Sprites: `include/stardraft/sprites.h`, `src/sprites.cpp`, `apps/editor/core/views_sprite_props.inc`.
 - Locations: `include/stardraft/locations.h`, `src/locations.cpp`, `src/editor.cpp` and `src/editor_triggers.cpp` (createLocation, editLocation),

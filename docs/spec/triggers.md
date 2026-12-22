@@ -147,8 +147,12 @@ Users:
 - TRG-38: Blocks of the tiers `hidden` and `replaced` are not offered in the block picker or the quick picker. The
   timing blocks (After a delay, Every so often, Sequence, Pause) are hidden for now.
 - TRG-154: A block can have other words that find it in the block picker and Quick add (`blockAliases`): the words
-  people type for it that are not in its title. Any of these has "or" and "either". In the block picker a typed word
-  that is one of them puts the block first.
+  people type for it that are not in its title. Any of these has "or" and "either"; a block with another title than its
+  classic condition or action has the classic name ("bring" finds Units at a location, "play wav" Play a sound). In the block picker the block
+  whose other name is the whole typed text is first, and typing selects the first row.
+- TRG-192: A sound value of a project's trigger has a play button at its right. A click plays the sound; a click while it
+  plays stops it. A trigger's comment and a variable's description can have several lines (Enter makes a line, OK
+  applies), and show on as many.
 - TRG-39: A value has one type. The type decides the picker, the check and the help (`TriggerPicker`). A value with a
   type that has no clear picker shows purple, and the checker gives an Info for it.
 - TRG-40: A number value can be a value block instead (a value from the game, such as a unit's hit points). Files with

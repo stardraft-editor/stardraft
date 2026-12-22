@@ -72,6 +72,7 @@ struct SdlTrigPaneHost final : TrigPaneHost {
     void loadProjectData() override { dataLoadForProject(); }
     std::wstring gameString(int id) override { return statString(id); }
     const std::vector<Button>& buttonSet(int set) override { return dataExtras().buttons.set(set); }
+    void toggleSound(const std::string& name) override { previewToggleSdl(name); }
     draw::Image entryIcon(const std::string& dat, uint32_t v) override { return datHasIcons(dat) ? sdlDataImage(dataRefPicture(dat, v)) : draw::Image{}; }
     void layoutCheck() override {  // (the pane asks as it paints: the strip is placed after the frame)
         if (gSdlTrigInfo.shown() != (trigInfoHeight() > 0)) shellPost(sdlTriggersPlace);
@@ -515,4 +516,5 @@ void sdlTrigBlocksCheck() {
         return s;
     };
     if (t) std::printf("blocks: %s\n", say(say, t->actions, {{}, 1}).c_str());
+    if (t) std::printf("trigger comment \"%s\"; %d plays, last \"%s\"\n", t->comment.c_str(), gSoundAsks, gSoundAsked.c_str());
 }

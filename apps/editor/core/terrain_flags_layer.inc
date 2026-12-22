@@ -60,9 +60,31 @@ uint32_t overlayRgb(int k) {
     }
     return gOverlayColors.rgb[std::clamp(k, 0, kOcCount - 1)];
 }
+// How much more see-through than usual the overlays are, in % (Program options > Overlays; VIEW-82): 0, the default value, is
+// their own opacity.
+constexpr int kOverlayTransparencyMax = 90;
+int gOverlayTransparency = -1;  // (-1: not read yet)
+int overlayTransparency() {
+    if (gOverlayTransparency < 0) gOverlayTransparency = 0, prefs::number(L"OverlayTransparency", gOverlayTransparency, 0, kOverlayTransparencyMax);
+    return gOverlayTransparency;
+}
+uint8_t overlayAlpha(uint8_t alpha) { return uint8_t(alpha * (100 - overlayTransparency()) / 100); }
 // The overlay's RGBA (0xRRGGBBAA) of color k with that opacity.
-uint32_t overlayRgba(int k, uint8_t alpha) { return (overlayRgb(k) << 8) | alpha; }
+uint32_t overlayRgba(int k, uint8_t alpha) { return (overlayRgb(k) << 8) | overlayAlpha(alpha); }
 void shellPaletteRebuilt();
+void setOverlayTransparency(int percent) {
+    percent = std::clamp(percent, 0, kOverlayTransparencyMax);
+    if (percent == overlayTransparency()) return;
+    if (!gSettingsOff) {
+        if (percent) prefs::setNumber(L"OverlayTransparency", percent);
+        else prefs::remove(L"OverlayTransparency");
+    }
+    gOverlayTransparency = percent;
+    ++gOverlayColorRev;
+    gTerrainFlags.key = -1;
+    appState().dirty = true;
+    shellPaletteRebuilt();
+}
 // A new color for k (the default value: the setting goes); the map and the Tiles list show it at once.
 void setOverlayRgb(int k, uint32_t rgb) {
     if (k < 0 || k >= kOcCount) return;
@@ -229,7 +251,7 @@ void makeTerrainFlagsShapes(const Editor& ed) {
 bool terrainFlagsMinitile(const Tileset& ts, uint16_t v, int k, draw::Color& color, uint8_t& alpha) {
     if (gTerrainFlags.view == TerrainFlagsView::Off) return false;
     const uint8_t a = gLightTheme ? 0x70 : 0x60;
-    auto rgb = [&](uint32_t rgba, uint8_t al) { color = draw::Color(((rgba >> 24) & 0xFF) | ((rgba >> 8) & 0xFF00) | ((rgba << 8) & 0xFF0000)), alpha = al; return true; };
+    auto rgb = [&](uint32_t rgba, uint8_t al) { color = draw::Color(((rgba >> 24) & 0xFF) | ((rgba >> 8) & 0xFF00) | ((rgba << 8) & 0xFF0000)), alpha = overlayAlpha(al); return true; };
     const int mega = ts.megatileFor(v);
     if (gTerrainFlags.view == TerrainFlagsView::Buildable) {
         const TileGroup* g = ts.groupFor(v);
