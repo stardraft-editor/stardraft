@@ -178,6 +178,9 @@ translates events and shows windows.
   history on or off; off asks first when there are entries, and so does on when the file has a history that this version
   cannot read. Restore (Enter) is gray on the newest entry and in a shared session. Export snapshot asks for a file and
   keeps the window open. Participants of a shared map have no Map history.
+- VIEW-90: An entry, and the start, can have a name of the user's: a snapshot. The name goes into the map's file with its
+  entry. Naming is no undo step, but the map counts as modified. An undo takes the name out with its entry, and Redo
+  brings it back.
 
 ### Map properties, players and forces
 
@@ -299,7 +302,8 @@ translates events and shows windows.
   `apps/editor/sdl_history.inc`.
 - Map history: `apps/editor/core/views_map_history.inc` (the window), `apps/editor/sdl_history.inc`,
   `include/stardraft/map_history.h`, `src/map_history.cpp` (the log and its file), `src/editor_map_history.cpp`
-  (what it covers, restore, export), `include/stardraft/edit_random.h` (the seeds' numbers).
+  (what it covers, restore, export, a state in the map's place: `HistoryLook`), `include/stardraft/history_walk.h`,
+  `src/history_walk.cpp` (its states to and fro), `include/stardraft/edit_random.h` (the seeds' numbers).
 - Pages: `core/views_map_props.inc`, `views_players.inc`, `views_map_strings.inc`, `views_resize.inc`,
   `map_resize_mode.inc`, `views_map_pages.inc`, `src/strings.cpp`.
 - Recolor and Immersive mode: `core/views_recolor.inc`, `core/fun_mode.inc`.
@@ -332,8 +336,8 @@ Other files of this area:
 ## Tests
 
 - `tools/tests/editor_test.cpp` (undo, resize, start locations, strings), `strings_test.cpp`, `new_map_test.cpp`.
-- `tools/tests/map_history_test.cpp` (VIEW-82 to VIEW-88: random edits with each tool, back and forward byte for byte, undo
-  between, save and open, another program's change, the same seed twice).
+- `tools/tests/map_history_test.cpp` (VIEW-82 to VIEW-88, VIEW-90: random edits with each tool, back and forward byte for
+  byte, undo between, save and open, another program's change, the same seed twice, names, the walk and the look).
 - `tools/tests/dat_preview_test.cpp` (VIEW-72, VIEW-76: the fields and the graphics key), `dat_test.cpp` (the selection
   circle and Unit Direction from the edits). Snapshot cases `map-edited-graphics-on`, `map-edited-graphics-off`,
   `map-edited-graphics-remake` (`--check editedgraphics`: the marker, the kept unit's graphics, no reload after a hit

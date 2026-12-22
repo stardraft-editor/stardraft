@@ -41,6 +41,7 @@ struct HistoryEntry {
     int64_t time = 0;    // seconds since 1970 (UTC)
     std::string name;    // English, as an undo step's (Editor::StepName): "Add %d units"
     int count = -1;      // the number for the name's %d (-1: none)
+    std::string label;   // the user's name for the map after it, a snapshot (UTF-8; empty: none)
     uint32_t seedFrom = 0, seedTo = 0;  // the edit's seeds: the map seed's draws from .. to - 1 (Editor::nextSeed)
     uint32_t restored = 0;              // Restore: the number of the entry gone back to (0: the start)
     uint64_t before = 0;                // the hash of the state before it
@@ -54,6 +55,9 @@ public:
     // The entries: 1 to size(), the oldest first; state n is the map after entry n, state 0 the map at the start.
     size_t size() const { return count_; }
     const HistoryEntry& entry(size_t n) const { return entries_[n - 1]; }
+    // The user's name for state n (empty: none). setLabel: false when there is no state n, or that is its name already.
+    const std::string& label(size_t n) const { return n ? entries_[n - 1].label : startLabel_; }
+    bool setLabel(size_t n, const std::string& text);
     // The map after the newest entry.
     const HistoryState& tip() const { return tip_; }
     // One more entry: the map is `now`. The entries that an undo left (moveTo) go. False: nothing changed (no entry).
@@ -63,6 +67,10 @@ public:
     bool moveTo(size_t n, HistoryState now);
     // State n. `from` (state `fromN`, n or later): the way back starts there, not at the newest state.
     bool stateAt(size_t n, HistoryState& out, std::string& error, const HistoryState* from = nullptr, size_t fromN = 0) const;
+    // The hash that state n has.
+    uint64_t hashAt(size_t n) const { return n < entries_.size() ? entries_[n].before : tailHash_; }
+    // Another number after each change of the entries (of every history: no two have the same one).
+    uint64_t revision() const { return revision_; }
 
     // The map's seed and how many seeds its edits took (Editor::nextSeed).
     uint64_t mapSeed = 0;
@@ -73,15 +81,20 @@ public:
     static bool parse(const Bytes& data, MapHistory& out, std::string& error, bool* newer = nullptr);
 
 private:
-    uint64_t hashOf(size_t n) const { return n < entries_.size() ? entries_[n].before : tailHash_; }
+    void changed();
     std::vector<HistoryEntry> entries_;  // (past count_: taken back by an undo)
     size_t count_ = 0;
     HistoryState tip_;
+    std::string startLabel_;
     uint64_t tailHash_ = 0;  // the state after the last of entries_
+    uint64_t revision_ = 0;
 };
 
-// The change that makes `to` from `from`, and the way to apply it (the tests).
+// The change that makes `to` from `from`, and the way to apply it.
 Bytes historyChange(const HistoryState& from, const HistoryState& to);
 bool applyHistoryChange(HistoryState& state, const Bytes& change);
+// A state in one piece, packed quickly.
+Bytes packHistoryState(const HistoryState& state);
+bool unpackHistoryState(const Bytes& packed, HistoryState& state);
 
 }  // namespace stardraft

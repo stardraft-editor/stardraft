@@ -1,6 +1,8 @@
 #include "stardraft/map_history.h"
 
 #include <algorithm>
+#include <atomic>
+#include <cstddef>
 #include <cstring>
 #include <string_view>
 #include <unordered_map>
@@ -13,7 +15,7 @@ namespace {
 
 constexpr uint32_t kMagic = 0x49484453;  // "SDHI"
 constexpr uint16_t kVersion = 1;
-constexpr uint32_t kSeedChunk = 0x44454553, kTipChunk = 0x20504954, kEntryChunk = 0x52544E45;  // "SEED", "TIP ", "ENTR"
+constexpr uint32_t kSeedChunk = 0x44454553, kTipChunk = 0x20504954, kEntryChunk = 0x52544E45, kStartChunk = 0x54525453;  // "SEED", "TIP ", "ENTR", "STRT"
 constexpr size_t kMaxPart = 64u << 20, kMaxState = 256u << 20;  // (a damaged file does not take the memory)
 
 struct Writer {
@@ -83,12 +85,12 @@ struct Reader {
 };
 
 // Compressed when that is smaller: u8 1, the size before (num), zlib's bytes; else u8 0, the bytes.
-Bytes pack(const Bytes& raw) {
+Bytes pack(const Bytes& raw, int level = 6) {
     Writer w;
     if (raw.size() > 64) {
         uLongf n = compressBound(uLong(raw.size()));
         Bytes z(n);
-        if (compress2(z.data(), &n, raw.data(), uLong(raw.size()), 6) == Z_OK && n + 8 < raw.size()) {
+        if (compress2(z.data(), &n, raw.data(), uLong(raw.size()), level) == Z_OK && n + 8 < raw.size()) {
             w.u8(1), w.num(raw.size()), w.bytes(z.data(), n);
             return w.b;
         }
@@ -204,7 +206,7 @@ bool applyDelta(const Bytes& from, const Bytes& delta, Bytes& out) {
             const uint64_t z = r.num();
             const uint64_t at = uint64_t(expect) + ((z >> 1) ^ (~(z & 1) + 1));  // (wraps as the sum does: checked below)
             if (!r.ok || at > from.size() || n > from.size() - at) return false;
-            out.insert(out.end(), from.begin() + ptrdiff_t(at), from.begin() + ptrdiff_t(at + n));
+            out.insert(out.end(), from.begin() + std::ptrdiff_t(at), from.begin() + std::ptrdiff_t(at + n));
             expect = size_t(at + n);
         }
     }
@@ -236,11 +238,11 @@ bool readState(Reader& r, HistoryState& s) {
 }
 
 // An entry's fields: a tag, its size, its bytes. A field that this version does not know is left out.
-enum class Field : uint8_t { Kind = 1, Time = 2, Name = 3, Count = 4, Seeds = 5, Restored = 6, Before = 7, Back = 8 };
+enum class Field : uint8_t { Kind = 1, Time = 2, Name = 3, Count = 4, Seeds = 5, Restored = 6, Before = 7, Back = 8, Label = 9 };
 Bytes writeEntry(const HistoryEntry& e) {
     Writer out;
     const auto field = [&](Field f, const Writer& v) { out.u8(uint8_t(f)), out.data(v.b); };
-    Writer kind, time, name, count, seeds, restored, before, back;
+    Writer kind, time, name, count, seeds, restored, before, back, label;
     kind.u8(uint8_t(e.kind)), field(Field::Kind, kind);
     time.u64(uint64_t(e.time)), field(Field::Time, time);
     name.bytes(reinterpret_cast<const uint8_t*>(e.name.data()), e.name.size()), field(Field::Name, name);
@@ -249,6 +251,7 @@ Bytes writeEntry(const HistoryEntry& e) {
     if (e.kind == HistoryEntry::Kind::Restore) restored.num(e.restored), field(Field::Restored, restored);
     before.u64(e.before), field(Field::Before, before);
     back.bytes(e.back.data(), e.back.size()), field(Field::Back, back);
+    if (!e.label.empty()) label.bytes(reinterpret_cast<const uint8_t*>(e.label.data()), e.label.size()), field(Field::Label, label);
     return std::move(out.b);
 }
 bool readEntry(const Bytes& data, HistoryEntry& e) {
@@ -268,6 +271,7 @@ bool readEntry(const Bytes& data, HistoryEntry& e) {
         case Field::Restored: e.restored = uint32_t(x.num()); break;
         case Field::Before: e.before = x.u64(), hasBefore = true; break;
         case Field::Back: e.back = v, hasBack = true; break;
+        case Field::Label: e.label.assign(v.begin(), v.end()); break;
         default: break;
         }
         if (!x.ok) return false;
@@ -370,25 +374,52 @@ bool applyHistoryChange(HistoryState& state, const Bytes& change) {
     return r.ok;
 }
 
+Bytes packHistoryState(const HistoryState& state) {
+    Writer w;
+    writeState(w, state);
+    return pack(w.b, 1);
+}
+
+bool unpackHistoryState(const Bytes& packed, HistoryState& state) {
+    Bytes raw;
+    if (!unpack(packed, raw)) return false;
+    Reader r(raw);
+    return readState(r, state);
+}
+
+void MapHistory::changed() {
+    static std::atomic<uint64_t> last{0};
+    revision_ = ++last;
+}
+
 void MapHistory::start(HistoryState now) {
-    entries_.clear(), count_ = 0;
+    entries_.clear(), count_ = 0, startLabel_.clear();
     tip_ = std::move(now), tailHash_ = tip_.hash();
+    changed();
+}
+
+bool MapHistory::setLabel(size_t n, const std::string& text) {
+    if (n > count_ || label(n) == text) return false;
+    (n ? entries_[n - 1].label : startLabel_) = text;
+    return true;
 }
 
 bool MapHistory::add(HistoryEntry e, HistoryState now) {
     if (now.sameContent(tip_)) return false;
-    e.before = hashOf(count_);
+    e.before = hashAt(count_);
     e.back = historyChange(now, tip_);
     entries_.resize(count_);
     entries_.push_back(std::move(e));
     count_ = entries_.size();
     tip_ = std::move(now), tailHash_ = tip_.hash();
+    changed();
     return true;
 }
 
 bool MapHistory::moveTo(size_t n, HistoryState now) {
-    if (n > entries_.size() || now.hash() != hashOf(n)) return false;
+    if (n > entries_.size() || now.hash() != hashAt(n)) return false;
     count_ = n, tip_ = std::move(now);
+    changed();
     return true;
 }
 
@@ -403,7 +434,7 @@ bool MapHistory::stateAt(size_t n, HistoryState& out, std::string& error, const 
     }
     for (; at > n; --at)
         if (!applyHistoryChange(out, entries_[at - 1].back)) return error = "The history is damaged at entry " + std::to_string(at), false;
-    if (out.hash() != hashOf(n)) return error = "The history is damaged before entry " + std::to_string(n + 1), false;
+    if (out.hash() != hashAt(n)) return error = "The history is damaged before entry " + std::to_string(n + 1), false;
     return true;
 }
 
@@ -416,6 +447,7 @@ Bytes MapHistory::serialize() const {
     chunk(kSeedChunk, seed.b);
     writeState(tip, tip_);
     chunk(kTipChunk, pack(tip.b));
+    if (!startLabel_.empty()) chunk(kStartChunk, Bytes(startLabel_.begin(), startLabel_.end()));
     for (size_t k = 0; k < count_; ++k) chunk(kEntryChunk, writeEntry(entries_[k]));
     return std::move(w.b);
 }
@@ -445,6 +477,8 @@ bool MapHistory::parse(const Bytes& data, MapHistory& out, std::string& error, b
             ok = unpack(chunk, raw);
             Reader x(raw);
             ok = ok && readState(x, out.tip_), hasTip = true;
+        } else if (tag == kStartChunk) {
+            out.startLabel_.assign(chunk.begin(), chunk.end());
         } else if (tag == kEntryChunk) {
             HistoryEntry e;
             ok = readEntry(chunk, e);
@@ -454,6 +488,7 @@ bool MapHistory::parse(const Bytes& data, MapHistory& out, std::string& error, b
     }
     if (!hasTip) return error = "The history is damaged", false;
     out.count_ = out.entries_.size(), out.tailHash_ = out.tip_.hash();
+    out.changed();
     return true;
 }
 

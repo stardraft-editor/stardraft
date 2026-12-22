@@ -135,6 +135,8 @@ struct DecorateOptions {
     int samples = 8;         // places tried in each square when `where` is not Anywhere (the best one that fits wins)
 };
 
+class HistoryLook;  // (below)
+
 class Editor {
 public:
     explicit Editor(const GameData& data);
@@ -1212,6 +1214,8 @@ public:
     const MapHistory* history();   // with the last edit in it (null: off); not for keeping: an edit changes it
     // Why the history in the map's file does not read ("": it reads, or there is none). Save leaves that file as it is.
     const std::string& historyProblem() const { return historyProblem_; }
+    // The user's name for the map as after entry n, a snapshot (empty: none). In the file at the next save; no undo step.
+    bool nameSnapshot(size_t n, const std::string& name);
     // The map as after entry n (0: the start), a new entry of its own and one undo step. False: `error`, or the map is there.
     bool restoreHistory(size_t n, std::string& error);
     // The map as after entry n to a file of its own, as exportFlattened writes one. The open map stays as it is.
@@ -1221,6 +1225,10 @@ public:
     // state in this map's scenario. False: the state is no map.
     HistoryState historyState(const Chk& chk) const;
     bool historyChk(const HistoryState& s, Chk& out) const;
+    // The reads above (terrain(), units(), locations()...) give a state of the history, and `look` holds the map: for the
+    // drawing of one frame, on the UI thread (HistoryLook::On). Nothing may change the map until a second call.
+    void swapLook(HistoryLook& look);
+    bool looking() const { return looking_; }
 
     struct TerrainClip {
         std::vector<CornerValue> corners;  // relative to (0, 0) = the copied area's first corner
@@ -1524,6 +1532,8 @@ private:
     std::string historyProblem_;
     std::map<uint64_t, size_t> historyAt_;           // the map's state (state_) -> the history's
     uint32_t historyDraws_ = 0, editDraws_ = 0;      // seedDraws_ after the newest entry's step, and after the last edit
+    friend class HistoryLook;
+    bool looking_ = false;  // (swapLook)
     void clearHistory() { history_.reset(), historyAt_.clear(), historyProblem_.clear(), mapSeed_ = 0, seedDraws_ = historyDraws_ = editDraws_ = 0; }
     void undoOne();  // one step back (forward) without the reload: undo(n) and redo(n) reload once at the end
     void redoOne();
@@ -1548,6 +1558,63 @@ private:
     std::vector<std::pair<const char*, double>> openSteps_;
     mutable std::unique_ptr<SettingDefaults> settingDefaults_;
     mutable bool settingDefaultsTried_ = false;
+};
+
+// A state of the map's history (HistoryState) in the place of the map, for what draws the map (the timeline).
+class HistoryLook {
+public:
+    // The state to show in `ed`. `edit`: the one that shows now after an edit (Immersive mode shows what changed), else
+    // another map. False: `error`, and it has no state.
+    bool set(const Editor& ed, const HistoryState& s, bool edit, std::string& error);
+    void clear() { *this = {}; }
+    bool has() const { return has_; }
+    const TerrainLayer& terrain() const { return terrain_; }
+    const std::vector<Doodad>& doodads() const { return doodads_; }
+    // Other tiles in it (a change that comes in one part after the other).
+    void setTiles(std::vector<uint16_t> tiles);
+
+    // The look is on for the life of this object (`look` with no state, or null: the map stays).
+    class On {
+    public:
+        On(Editor& ed, HistoryLook* look) : ed_(ed), look_(look && look->has() && !ed.looking() ? look : nullptr) { swap(); }
+        ~On() { swap(); }
+        On(const On&) = delete;
+        On& operator=(const On&) = delete;
+
+    private:
+        void swap() {
+            if (look_) ed_.swapLook(*look_);
+        }
+        Editor& ed_;
+        HistoryLook* look_;
+    };
+
+private:
+    friend class Editor;
+    bool has_ = false;
+    uint64_t base_ = 0;  // the map's revision that the sections that no history covers are from
+    // What the editor's members of the same names hold (swapLook).
+    Chk chk_;
+    uint16_t width_ = 0, height_ = 0, era_ = 0;
+    TerrainLayer terrain_;
+    std::vector<Unit> units_;
+    std::vector<Location> locations_;
+    std::vector<Doodad> doodads_;
+    std::vector<MapSprite> sprites_;
+    StringTable strings_;
+    std::vector<int> selection_, selectedLocations_;
+    int selectedLocation_ = -1;
+    std::vector<uint8_t> protected_;
+    size_t protectedCount_ = 0;
+    uint64_t protectedRevision_ = 0, revision_ = 0, terrainRevision_ = 0, loadMark_ = 0, state_ = 0, colorRowsRevision_ = 0;
+    bool isomOk_ = false;
+    struct Art {  // a state of another tileset than the map's
+        uint16_t era = 0;
+        Tileset tileset;
+        DoodadTypes doodadTypes;
+    };
+    std::unique_ptr<Art> art_;
+    bool otherArt_ = false;
 };
 
 }  // namespace stardraft

@@ -150,7 +150,8 @@ A `.chk` map has no archive and no map data.
 FMT-94: `stardraft\history.bin` is the map's history (VIEW-82): `SDHI`, a u16 version (1), then chunks, each a
 four-letter tag, a u32 size and its data. `SEED`: the map's seed (u64) and the number of seeds taken (u32). `TIP `: the
 parts of the map that the history covers, as at the last save. `ENTR`, one for each entry, the oldest first: fields (a
-tag byte, a size, the value) with the kind, the time (UTC), the name, its number, the seeds, a hash of the state before
+tag byte, a size, the value) with the kind, the time (UTC), the name, its number, the user's name for it (VIEW-90; the
+start's is the chunk `STRT`), the seeds, a hash of the state before
 the edit, and the change from the state after the edit to the state before it. A part has a name (`chk:UNIT`,
 `map:protected`, `map:names`, `file:<path>`), so more parts can be covered later. Changes are runs of copied and new bytes,
 compressed with zlib. A chunk or field that is not known is skipped. A file of a newer version, or a damaged one, is

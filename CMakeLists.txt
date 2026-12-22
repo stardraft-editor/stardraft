@@ -248,6 +248,7 @@ add_library(stardraft
     src/symmetry_copies.cpp
     src/editor_history.cpp
     src/editor_map_history.cpp
+    src/history_walk.cpp
     src/map_history.cpp
     src/collab.cpp
     src/editor_selection.cpp

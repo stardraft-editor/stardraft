@@ -1,6 +1,7 @@
 // The map's history (stardraft/map_history.h, src/editor_map_history.cpp): random edits with every tool of the map
 // editor, back to each entry and forward again byte for byte, saved and opened in between, changed by another program;
-// and the seeds: the same map seed gives the same edits.
+// the names of the snapshots; the timeline's walk to and fro (stardraft/history_walk.h) and its look (HistoryLook); and the
+// seeds: the same map seed gives the same edits.
 //
 // usage: map_history_test <install dir> <scratch dir> [edits]
 
@@ -12,6 +13,7 @@
 
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
+#include "stardraft/history_walk.h"
 #include "stardraft/map_history.h"
 
 using namespace stardraft;
@@ -24,6 +26,34 @@ static void check(bool ok, const std::string& what) {
 }
 
 static HistoryState nowOf(const Editor& ed) { return ed.historyState(ed.chk()); }
+
+// The editor's reads while the state shows are the state's, and the map's again after it.
+static bool looksRight(Editor& ed, HistoryLook& look, const HistoryState& s, bool edit, std::string& err) {
+    const HistoryState map = nowOf(ed);
+    const uint64_t revision = ed.revision(), terrain = ed.terrainRevision(), mark = ed.loadMark();
+    if (!look.set(ed, s, edit, err)) return false;
+    bool ok = true;
+    {
+        const HistoryLook::On on(ed, &look);
+        const HistoryState shown = nowOf(ed);
+        for (const HistoryPart& p : s.parts)
+            if (p.key.rfind("file:", 0) != 0 && p.key != "map:names") ok = ok && shown.find(p.key) && *shown.find(p.key) == p.data;
+        const Bytes* dim = s.find("chk:DIM ");
+        ok = ok && dim && ed.width() == ((*dim)[0] | (*dim)[1] << 8) && ed.terrain().tiles.size() == size_t(ed.width()) * ed.height();
+        ok = ok && ed.units().size() == readUnits(ed.chk()).size() && ed.tileset().era == ed.era() && ed.looking() && ed.selection().empty();
+        ok = ok && ed.hasProtectedTiles() == (s.find("map:protected") != nullptr) && ed.revision() != revision && ed.stateId();
+        std::vector<std::string> names(ed.locations().size());
+        if (const Bytes* b = s.find("map:names"))
+            for (size_t at = 0; at + 4 <= b->size();) {
+                const size_t i = (*b)[at] | (*b)[at + 1] << 8, n = (*b)[at + 2] | (*b)[at + 3] << 8;
+                if (i < names.size()) names[i].assign(b->begin() + long(at + 4), b->begin() + long(at + 4 + n));
+                at += 4 + n;
+            }
+        for (size_t i = 0; i < names.size(); ++i) ok = ok && ed.strings().get(ed.locations()[i].nameString) == names[i];
+        ok = ok && ed.history() && ed.keepsHistory();
+    }
+    return ok && !ed.looking() && nowOf(ed).sameContent(map) && ed.revision() == revision && ed.terrainRevision() == terrain && ed.loadMark() == mark;
+}
 
 // One random edit with the tool that `rng` picks; the numbers of its own come from the map's seeds, as in the program.
 static const char* randomEdit(Editor& ed, std::mt19937& rng) {
@@ -168,10 +198,39 @@ int main(int argc, char** argv) {
         ed->setMapSeed(1000 + round);
         ed->setKeepHistory(true);
         std::vector<HistoryState> want{nowOf(*ed)};
+        std::vector<std::string> labels{""};
         size_t undos = 0, saves = 0;
-        bool names = true, counts = true;
+        bool names = true, counts = true, labelled = true, walked = true, looked = true;
+        HistoryWalk walk;
+        HistoryLook look;
+        std::mt19937 seeks(300 + round);  // (of their own: the edits stay the same ones)
+        const auto labelsAgree = [&] {
+            const MapHistory* h = ed->history();
+            bool same = h->size() + 1 == labels.size();
+            for (size_t n = 0; same && n < labels.size(); ++n) same = h->label(n) == labels[n];
+            return same;
+        };
         const fs::path file = dir / ("history-" + std::to_string(round) + ".scx");
         for (int k = 0; k < edits; ++k) {
+            // The timeline: some places at random, one after the other, or none for a while; a name for one of them.
+            if (seeks() % 6 == 0) {
+                const MapHistory* h = ed->history();
+                size_t at = seeks() % (h->size() + 1);
+                for (int m = 0; m < 4; ++m) {
+                    const HistoryState* s = walk.at(*h, at, err);
+                    walked = walked && s && s->sameContent(want[at]);
+                    if (s && m < 2) looked = looked && looksRight(*ed, look, *s, m == 1, err);
+                    if (seeks() % 2) walk.prepare(*h, 0.2);
+                    at = seeks() % 3 ? std::min(at + 1, h->size()) : seeks() % (h->size() + 1);
+                }
+                if (seeks() % 2) {
+                    const std::string name = seeks() % 4 ? "Snapshot " + std::to_string(k) : std::string();
+                    const bool changes = labels[at] != name;
+                    const size_t steps = ed->undoSteps();
+                    labelled = labelled && ed->nameSnapshot(at, name) == changes && ed->undoSteps() == steps && (!changes || ed->modified());
+                    labels[at] = name;
+                }
+            }
             const unsigned what = rng() % 20;
             if (what == 0 && ed->canUndo()) {
                 const size_t n = 1 + rng() % 4, from = ed->history()->size();
@@ -183,8 +242,9 @@ int main(int argc, char** argv) {
                 if (rng() % 2) {
                     ed->redo(n);
                     counts = counts && ed->history()->size() == from;
+                    labelled = labelled && labelsAgree();  // (a name comes back with its entry)
                 }
-                want.resize(ed->history()->size() + 1);
+                want.resize(ed->history()->size() + 1), labels.resize(want.size());
                 counts = counts && want.back().sameContent(nowOf(*ed));
             } else if (what == 1) {
                 check(ed->save(file, err), "a save after edit " + std::to_string(k) + " " + err);
@@ -192,6 +252,8 @@ int main(int argc, char** argv) {
                 ed = std::make_unique<Editor>(data);
                 check(ed->open(file, err) && ed->keepsHistory(), "opens with its history " + err);
                 counts = counts && ed->history()->size() + 1 == want.size() && !ed->modified() && ed->seedDraws() == draws && ed->mapSeed() == 1000 + round;
+                labelled = labelled && labelsAgree();
+                look.clear();
                 ++saves;
             } else if (what == 2) {  // (an edit of the map's texts: no entry, and the history does not take it back)
                 const size_t before = ed->history()->size();
@@ -213,10 +275,14 @@ int main(int argc, char** argv) {
                 }
                 if (changed) names = names && !h->entry(h->size()).name.empty() && h->entry(h->size()).name != "Change the map";
             }
+            labels.resize(want.size());
         }
         const std::string r = "round " + std::to_string(round) + ": ";
         check(counts, r + "the entries go with the undos and redos, and stay through saves");
         check(names, r + "each entry has a name");
+        check(labelled && labelsAgree(), r + "the snapshots' names stay with their entries");
+        check(walked, r + "the timeline's states are the ones of then " + err);
+        check(looked, r + "the map shows them, and is as before after it " + err);
         check(ed->save(file, err), r + "the save");
         ed = std::make_unique<Editor>(data);
         check(ed->open(file, err) && ed->history() && ed->history()->size() + 1 == want.size(), r + "the file has every entry");
@@ -228,6 +294,23 @@ int main(int argc, char** argv) {
         HistoryState at = h->tip();
         for (size_t n = h->size() + 1; n-- > 0;) back = back && h->stateAt(n, at, err, &at, std::min(n + 1, h->size())) && at.sameContent(want[n]);
         for (size_t n = 0; n <= h->size(); n += 1 + h->size() / 40) forward = forward && h->stateAt(n, at, err) && at.sameContent(want[n]);
+        // The timeline over all of it: ready first, then from the start to the end and to random places.
+        {
+            HistoryWalk all2;
+            int parts = 0;
+            while (all2.prepare(*h, 1) && parts < 100000) ++parts;
+            bool ok = parts < 100000;
+            for (size_t n = 0; n <= h->size(); ++n) {
+                const HistoryState* s = all2.at(*h, n, err);
+                ok = ok && s && s->sameContent(want[n]);
+            }
+            for (int k = 0; k < 40; ++k) {
+                const size_t n = rng() % (h->size() + 1);
+                const HistoryState* s = all2.at(*h, n, err);
+                ok = ok && s && s->sameContent(want[n]);
+            }
+            check(ok && !all2.at(*h, h->size() + 1, err) && all2.held() < 32 + 3 + h->size() / 32, r + "the timeline from the start to the end and to random places");
+        }
         check(back, r + "back step by step to the start, byte for byte " + err);
         check(forward, r + "forward again to the newest state");
         // The map itself: restore the start, a middle one and the newest again.
@@ -237,7 +320,7 @@ int main(int argc, char** argv) {
             const bool ok = ed->restoreHistory(n, err);
             HistoryState now = nowOf(*ed);
             // (a location's name that another text took the string of: the name is right, its id is another one)
-            all = all && ok && now.find("map:names") == nullptr == (want[n].find("map:names") == nullptr);
+            all = all && ok && (now.find("map:names") == nullptr) == (want[n].find("map:names") == nullptr);
             for (const HistoryPart& p : want[n].parts) {
                 const Bytes* b = now.find(p.key);
                 if (p.key != "chk:MRGN") {
@@ -307,6 +390,33 @@ int main(int argc, char** argv) {
         newer.placeUnit(0, 0, 300, 300);
         Bytes kept;
         check(newer.save(file, err) && readMapFile(file, kept, err, kHistoryFile) && kept[4] == 99, "a save leaves that history as it is");
+    }
+
+    // A state of another tileset and size shows with that tileset; a damaged entry stops the way back there.
+    {
+        Editor ed(data);
+        ed.newMap(64, 64, 0, 1, err);
+        ed.setKeepHistory(true);
+        ed.placeUnit(0, 0, 500, 500);
+        const HistoryState then = nowOf(ed);
+        check(ed.resizeMap(96, 64, 4, 0, 0, 1, err) && ed.era() == 4, "another tileset and size " + err);
+        HistoryLook look;
+        check(looksRight(ed, look, then, false, err) && look.terrain().width == 64 && ed.tileset().era == 4, "the state of before shows in its own tileset " + err);
+        for (int k = 0; k < 80; ++k) ed.placeUnit(uint16_t(k % 5), 0, 100 + 20 * k, 900);
+        MapHistory bad;
+        Bytes file = ed.history()->serialize();
+        const size_t size = ed.history()->size();
+        // (the back field of an entry in the middle: a byte of its packed change)
+        const Bytes& back = ed.history()->entry(size / 2).back;
+        const auto it = std::search(file.begin(), file.end(), back.begin(), back.end());
+        if (it != file.end()) *(it + long(back.size() / 2)) ^= 0x55;
+        HistoryWalk walk;
+        std::string why;
+        check(it != file.end() && MapHistory::parse(file, bad, err) && walk.at(bad, size / 2 + 3, why), "a damaged entry: the states after it");
+        check(!walk.at(bad, size / 2 - 3, why) && !why.empty(), "not the ones before it: " + why);
+        int parts = 0;
+        while (walk.prepare(bad, 1) && parts < 10000) ++parts;
+        check(parts < 10000 && walk.at(bad, size, why), "and the walk goes on");
     }
 
     // On and off.

@@ -114,13 +114,22 @@ void Editor::setKeepHistory(bool on) {
     revision_ = nextRevision();
 }
 
+bool Editor::nameSnapshot(size_t n, const std::string& name) {
+    if (!history_ || inStroke_) return false;
+    recordHistory(chk_);
+    if (!history_->setLabel(n, name)) return false;
+    modified_ = true, savedState_ = 0;
+    revision_ = nextRevision();
+    return true;
+}
+
 const MapHistory* Editor::history() {
     recordHistory(chk_);
     return history_.get();
 }
 
 void Editor::recordHistory(const Chk& chk) {
-    if (!history_ || inStroke_) return;
+    if (!history_ || inStroke_ || looking_) return;
     if (const auto it = historyAt_.find(state_); it != historyAt_.end() && it->second == history_->size()) return;
     addHistory({}, chk);
 }
@@ -219,6 +228,73 @@ bool Editor::historyChk(const HistoryState& s, Chk& out) const {
         }
     }
     return true;
+}
+
+void Editor::swapLook(HistoryLook& l) {
+    using std::swap;
+    swap(chk_, l.chk_), swap(width_, l.width_), swap(height_, l.height_), swap(era_, l.era_);
+    swap(terrain_, l.terrain_), swap(units_, l.units_), swap(locations_, l.locations_), swap(doodads_, l.doodads_);
+    swap(sprites_, l.sprites_), swap(strings_, l.strings_);
+    swap(selection_, l.selection_), swap(selectedLocations_, l.selectedLocations_), swap(selectedLocation_, l.selectedLocation_);
+    swap(protected_, l.protected_), swap(protectedCount_, l.protectedCount_), swap(protectedRevision_, l.protectedRevision_);
+    swap(revision_, l.revision_), swap(terrainRevision_, l.terrainRevision_), swap(loadMark_, l.loadMark_), swap(state_, l.state_);
+    swap(colorRowsRevision_, l.colorRowsRevision_), swap(isomOk_, l.isomOk_);
+    if (l.otherArt_) swap(tileset_, l.art_->tileset), swap(doodadTypes_, l.art_->doodadTypes);
+    looking_ = !looking_;
+}
+
+bool HistoryLook::set(const Editor& ed, const HistoryState& s, bool edit, std::string& error) {
+    if (ed.looking()) return false;
+    const bool fresh = !has_ || base_ != ed.revision();
+    if (fresh) chk_ = ed.chk(), base_ = ed.revision();
+    const Bytes* names = s.find(kNamesPart);
+    putSections(chk_, s);
+    uint16_t w = 0, h = 0;
+    has_ = readDimensions(chk_, w, h) && w && h;
+    if (!has_) return error = "The history is damaged", false;
+    const uint16_t era = readEra(chk_);
+    otherArt_ = era != ed.era();
+    if (otherArt_ && (!art_ || art_->era != era)) {
+        art_ = std::make_unique<Art>();
+        art_->era = era;
+        if (!art_->tileset.load(ed.data_, era, error)) return art_.reset(), otherArt_ = has_ = false;
+        if (ed.modTerrainsOverride_) art_->tileset.modTerrains = *ed.modTerrainsOverride_;
+        if (ed.groupLimit_ && art_->tileset.groups.size() > ed.groupLimit_) art_->tileset.groups.resize(ed.groupLimit_);
+        std::string none;
+        art_->doodadTypes.load(ed.data_, art_->tileset, era, none);
+    }
+    TerrainLayer t = readTerrain(chk_, "MTXM");
+    if (fresh || era != era_ || t.width != terrain_.width || t.tiles != terrain_.tiles) terrain_ = std::move(t), terrainRevision_ = Editor::nextRevision();
+    width_ = w, height_ = h, era_ = era;
+    units_ = readUnits(chk_), doodads_ = readDoodads(chk_), sprites_ = readSprites(chk_);
+    // The locations with their names of then: a name that is not the string's now is one more string.
+    locations_ = readLocations(chk_), strings_ = ed.strings();
+    if (names)
+        for (size_t at = 0; at + 4 <= names->size();) {
+            const size_t i = (*names)[at] | (*names)[at + 1] << 8, n = (*names)[at + 2] | (*names)[at + 3] << 8;
+            at += 4;
+            if (i >= locations_.size() || n > names->size() - at) break;
+            const std::string text(names->begin() + long(at), names->begin() + long(at + n));
+            at += n;
+            if (strings_.get(locations_[i].nameString) == text || strings_.size() >= 0xFFFF) continue;
+            locations_[i].nameString = uint16_t(strings_.size() + 1);
+            strings_.set(locations_[i].nameString, text);
+        }
+    const Bytes* mask = s.find(kProtectedPart);
+    std::vector<uint8_t> cells = mask && mask->size() == size_t(w) * h ? *mask : std::vector<uint8_t>{};
+    if (fresh || cells != protected_) {
+        protected_ = std::move(cells), protectedCount_ = size_t(std::count(protected_.begin(), protected_.end(), uint8_t(1)));
+        protectedRevision_ = Editor::nextRevision();
+    }
+    revision_ = Editor::nextRevision(), state_ = Editor::nextRevision();
+    if (!edit || !loadMark_) loadMark_ = Editor::nextRevision();
+    return true;
+}
+
+void HistoryLook::setTiles(std::vector<uint16_t> tiles) {
+    if (!has_ || tiles.size() != terrain_.tiles.size() || tiles == terrain_.tiles) return;
+    terrain_.tiles = std::move(tiles);
+    terrainRevision_ = Editor::nextRevision(), revision_ = Editor::nextRevision();
 }
 
 bool Editor::restoreHistory(size_t n, std::string& error) {
