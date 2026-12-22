@@ -15,8 +15,9 @@ void HistoryWalk::follow(const MapHistory& h) {
         keptBytes_ -= k.second.packed.size();
         return true;
     });
-    while (!near_.empty() && gone(nearFrom_ + near_.size() - 1, near_.back().hash)) near_.pop_back();
-    if (!near_.empty() && gone(nearFrom_, near_.front().hash)) near_.clear();
+    size_t stay = 0;  // (each one is looked at: another way can lead to the same newest state)
+    while (stay < near_.size() && !gone(nearFrom_ + stay, near_[stay].hash)) ++stay;
+    near_.erase(near_.begin() + long(stay), near_.end());
     back_ = {}, backAt_ = kNone, readable_ = 0;
 }
 

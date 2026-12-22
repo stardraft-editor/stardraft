@@ -4789,7 +4789,9 @@ CASES += [("data-triggers-tree-multi", MULTI[:10] + ["--click", "200,158", "--ke
           # The first and third of three triggers, the third dragged to its own place: 2, 1, 3.
           ("data-triggers-tree-gap", MULTI[:10] + ["--click", "200,158", "--key", "Ctrl+D", "--wait", "50", "--key", "Ctrl+D", "--wait", "50", "--click", "200,158",
            "--click", "200,206:Ctrl", "--drag", "200,206-200,197", "--wait", "100", "--check", "trignames"], "data"),
-          ("map-file-watch-history", ["--script", "{script:watchhistory}", "--check", "filewatch:{maps}/(4)Blood Bath.scm", "--check", "maphistory", "{watchmap}"], "map"),
+          # Two changes: the history that the map kept at the first load is no reason to ask at the second.
+          ("map-file-watch-history", ["--script", "{script:watchhistory}", "--check", "filewatch:{maps}/(4)Blood Bath.scm", "--check", "filewatch:{map}",
+           "--check", "maphistory", "{watchmap}"], "map"),
           ("map-file-watch", ["--check", "filewatch:{maps}/(4)Blood Bath.scm", "{watchmap}"], "map")]
 CASES += [("data-triggers-sound-comment", MULTI[:10] + ["--click", "460,371", "--type", "play wav", "--key", "Enter", "--click", "470,378", "--wait", "200",
            "--type", "blastcan", "--key", "Enter", "--wait", "100", "--click", "530,378", "--click", "440,160", "--type", "One", "--key", "Enter", "--type", "Two",
@@ -5977,7 +5979,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-find-uses": lambda o: None if "blocks: act.runtrigger*" in o else "the use is not selected",
           "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",
           "data-triggers-tree-gap": lambda o: None if "names: On map start: New trigger 2, New trigger, New trigger 2 2;" in o else "not 2, 1, 3",
-          "map-file-watch-history": lambda o: None if re.search(r"^map history: on \[Add 1 location; Changed in another program\] \d+ units, 0 undo steps, modified", o, re.M) else
+          "map-file-watch-history": lambda o: None if re.search(r"^map history: on \[Add 1 location; Changed in another program; Changed in another program\] \d+ units, 0 undo steps, modified", o, re.M) else
               next((l for l in o.splitlines() if l.startswith("map history")), "no map history line"),
           "map-file-watch": lambda o: None if 'filewatch: unchanged stays, first check waits, then "Blood Bath", 1 tabs, message "Another program changed' in o else "not read again",
           "map-unit-create-location": lambda o: None if re.search(r"^ui after: .* locations=2 ", o, re.M) else "no second location",

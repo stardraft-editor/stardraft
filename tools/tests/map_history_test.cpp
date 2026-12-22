@@ -455,7 +455,9 @@ int main(int argc, char** argv) {
         again.takeHistory(ed.historyFile());
         check(again.keepsHistory() && again.modified() && again.history()->size() == 3 && again.history()->entry(3).kind == HistoryEntry::Kind::Outside,
               "the open map's history goes on");
+        check(again.onlyHistoryTaken() && !ed.onlyHistoryTaken(), "it is the only change");
         check(again.restoreHistory(2, err) && nowOf(again).sameContent(mine), "back to before that program");
+        check(!again.onlyHistoryTaken(), "an edit is one more");
         const uint64_t marks = again.history()->revision();
         again.takeHistory(ed.historyFile());
         check(again.history()->revision() == marks, "a map with a history keeps its own");
@@ -498,6 +500,31 @@ int main(int argc, char** argv) {
         int parts = 0;
         while (walk.prepare(bad, 1) && parts < 10000) ++parts;
         check(parts < 10000 && walk.at(bad, size, why), "and the walk goes on");
+    }
+
+    // Another way to the same newest state: the walk does not keep the state between them.
+    {
+        Editor ed(data);
+        ed.newMap(64, 64, 0, 1, err);
+        ed.setKeepHistory(true);
+        ed.placeUnit(0, 0, 500, 500), ed.history();
+        HistoryWalk walk;
+        const auto move = [&](int dx, int dy) { ed.select(0, false), ed.moveSelection(dx, dy), ed.history(); };
+        const auto right = [&] {
+            const MapHistory& h = *ed.history();
+            bool ok = h.size() == 3;
+            for (size_t n = 1; ok && n <= 3; ++n) {
+                HistoryState s;
+                const HistoryState* w = nullptr;
+                ok = h.stateAt(n, s, err) && (w = walk.at(h, n, err)) && w->sameContent(s);
+            }
+            return ok;
+        };
+        move(32, 0), move(0, 32);
+        bool ok = right();
+        ed.undo(2), move(0, 32), move(32, 0);
+        ok = ok && right();
+        check(ok, "another way to the same newest state " + err);
     }
 
     // An earlier state's tiles that are not from its isometric terrain (not the map's of now), and its number: another one

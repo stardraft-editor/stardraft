@@ -205,9 +205,11 @@ Bytes Editor::historyFile() {
 
 void Editor::takeHistory(const Bytes& file) {
     if (file.empty() || history_ || !historyProblem_.empty() || !canKeepHistory()) return;
+    const bool saved = !modified_;
     openHistory(file);
-    if (history_) modified_ = true, savedState_ = 0, revision_ = nextRevision();  // (its file does not have it)
-    else historyProblem_.clear();
+    if (!history_) return historyProblem_.clear();
+    modified_ = true, savedState_ = 0, revision_ = nextRevision();  // (its file does not have it)
+    if (saved) takenRevision_ = revision_;
 }
 
 bool Editor::historyChk(const HistoryState& s, Chk& out) const {

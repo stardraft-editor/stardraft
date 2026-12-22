@@ -526,7 +526,7 @@ the cards' border: the remix's progress at the top middle, 10 px in; the live si
 
 SHL-148: The open map's file is compared with its time and size every 2 seconds. When another program changed it and it stays
 the same for two checks, the map loads again in its tab, at the same place, with its history (VIEW-87). With unsaved
-changes the program asks first, one time for each change. A project's map and a shared map are not watched. Code: `apps/editor/core/file_watch.inc`.
+changes the program asks first, one time for each change (not when the only one is a history that an earlier load kept). A project's map and a shared map are not watched. Code: `apps/editor/core/file_watch.inc`.
 
 SHL-123: Tab and Shift+Tab go through each part that a click uses, in the order of the screen: the menu bar, the top bar,
 the document tabs, the rail, the left side bar from the top down, the map, the right side bar, the Log's bar. Enter and

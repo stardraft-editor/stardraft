@@ -1217,6 +1217,7 @@ public:
     // map's file again and left the history out. What that program changed is an entry.
     Bytes historyFile();
     void takeHistory(const Bytes& file);
+    bool onlyHistoryTaken() const { return modified_ && takenRevision_ == revision_; }  // (no other change since the open or the last save)
     // Why the history in the map's file does not read ("": it reads, or there is none). Save leaves that file as it is.
     const std::string& historyProblem() const { return historyProblem_; }
     // The user's name for the map as after entry n, a snapshot (empty: none). In the file at the next save; no undo step.
@@ -1535,6 +1536,7 @@ private:
     void amendHistory();
     static StepName historyStepName(const HistoryState& before, const HistoryState& after);
     std::unique_ptr<MapHistory> history_;  // (null: off)
+    uint64_t takenRevision_ = 0;           // (takeHistory's; 0: none)
     std::string historyProblem_;
     std::map<uint64_t, size_t> historyAt_;           // the map's state (state_) -> the history's
     uint32_t historyDraws_ = 0, editDraws_ = 0;      // seedDraws_ after the newest entry's step, and after the last edit

@@ -110,6 +110,7 @@ size_t terrainSelCount();  // (map_edit.inc)
 std::wstring selectionStatus(const AppState& app) {
     if (!app.ed) return L"";
     const Editor& ed = *app.ed;
+    if (ed.looking()) return tr(L"Nothing selected");  // (an earlier state on the timeline: the selection is of the map of now)
     wchar_t buf[256];
     // (Terrain: the terrain selection's box, and the tiles in it when it is not a whole box; GitHub #240)
     if (app.mode == Mode::Terrain) {

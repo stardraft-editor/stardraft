@@ -35,6 +35,7 @@ void fileWatchNote() {
 }
 
 bool collabMapShared();
+void mapLayersSync();
 extern int gCmbwOpenAs;
 // Reads the open tab's file again into a tab in its place, at the same place of the map and in the same workspace.
 void reloadActiveMap() {
@@ -47,6 +48,7 @@ void reloadActiveMap() {
     const Mode mode = app.mode;
     gCmbwOpenAs = modTab() ? 1 : 0;
     std::string error;
+    mapLayersSync();  // (the last edit is in its layer, with its entry)
     const stardraft::Bytes history = app.ed->historyFile();
     openMap(path.wstring(), false, false, &error);
     gCmbwOpenAs = -1;
@@ -110,7 +112,8 @@ void fileWatchSeen(const fs::path& path, fs::file_time_type time, uintmax_t size
     }
     d.fileTime = time, d.fileSize = size;  // (asked once)
     typingFlush();
-    if (docHasWork(gActive) && !shellAskYesNo(tr(L"Another program changed ") + app.ed->path().filename().wstring() + tr(L". Load it again? Your unsaved changes will be lost."),
+    const bool work = docHasWork(gActive) && (!app.ed->onlyHistoryTaken() || docMapPagesChanged(gActive));  // (a history that was kept at a load is kept again)
+    if (work && !shellAskYesNo(tr(L"Another program changed ") + app.ed->path().filename().wstring() + tr(L". Load it again? Your unsaved changes will be lost."),
                                               tr(L"Map changed on the disk"), tr(L"Load again"), tr(L"Keep my changes")))
         return;
     reloadActiveMap();
