@@ -96,6 +96,13 @@ Users:
   triggers as text (TRG-176), read-only. A drag of a panel's edge changes its size; the places and the sizes are kept in the
   settings. View > Triggers > Trigger code pane (Ctrl+K, X) works on the three pages. Tests: `map-classictrig-code`,
   `map-classictrig-layout`.
+- TRG-189: The details of a classic action have its text in place, in a game text box of several lines (Enter makes a line; the
+  Preview in the game's colors and Raw, the color swatches, the alignment), not in a one-line field. What is typed goes into the
+  map half a second after the last key, as one undo step, or at once when another row or trigger is selected, at Save and
+  Undo. Set mission objectives has the lobby's colors (the Briefing's and the map title's), on the EUD triggers and Dynamic
+  triggers pages too; the other actions have the colors of the game's messages. A Cosmonarchy map's Comment has its commands
+  there, so its text opens in the pop-out. Tests: `map-classictrig-text`, `map-classictrig-objectives`, `cmbw-classictrig-text`,
+  `cmbw-classictrig-objectives`.
 - TRG-187: Create unit with properties (classic): its properties show by name ("50% hit points, invincible"), and a click on
   them opens the EUD block's list (TRG-156); the change goes into the map when the list closes. The map keeps 64 sets of
   properties (UPRP, UPUS: `UnitPropSlots`) and the action has the number of one: a set with these values is shared, a set

@@ -447,7 +447,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
     // A text the game shows (mission objectives, a transmission, a leaderboard's label, a player's name): its colors
     // and lines in the rich box (Preview and Raw), as Display text has them.
     if (p.type == "Text" && (d->id == "act.objectives" || d->id == "act.transmission" || d->id == "act.playername" || d->id.rfind("act.lb.", 0) == 0))
-        spec.colorsOnly = true;
+        spec.colorsOnly = true, spec.lobbyColors = d->id == "act.objectives";
     if (!triggerTypeClear(spec.type)) spec.help = L"No clear type yet (" + widen(spec.type) + L"). Type it as a number.";
     if (p.type == "Index") {
         const TriggerNode* list = trigIndexList(*d, *call);

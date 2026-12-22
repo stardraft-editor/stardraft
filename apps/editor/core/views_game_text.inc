@@ -20,7 +20,7 @@ struct GameTextLook {
 inline GameTextLook gameTextLook(TextPalette p, unsigned char code, draw::Color normal) {
     if (code <= 2) return {normal};  // (none, 01 normal, 02 pale blue: the box's normal color)
     if (p == TextPalette::Game) {
-        if (code == 0x1A) return {draw::rgb(64, 64, 110)};  // almost black in the game: dark, but readable here
+        if (code == 0x1A && !modTab()) return {draw::rgb(64, 64, 110)};  // almost black in the game: dark, but readable here
         const draw::Color c = gameTextColor(code, normal);
         return c != 0xFFFFFFFF ? GameTextLook{c} : GameTextLook{normal, false, true};
     }

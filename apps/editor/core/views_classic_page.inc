@@ -28,7 +28,8 @@ public:
     // The number pop-out (core/views_classic_value.inc): true (Set) with the digits in `out`.
     virtual bool editNumber(const std::wstring& title, const std::wstring& label, const std::wstring& current, std::wstring& out) = 0;
     // The text pop-out: true (Set) with the new text in `text`.
-    virtual bool editText(const std::wstring& title, const std::wstring& label, std::string& text) = 0;
+    virtual bool editText(const std::wstring& title, const std::wstring& label, std::string& text, bool lobby = false) = 0;
+    virtual void typed() = 0;  // a key in a text of the editor changed the model: it goes into the map when the typing stops
     // The block dialog (core/views_classic_batch.inc, runBatchDialog): the button that closed it.
     // `bh` is the page's (CtBatchProgram); the host runs the dialog with gCtBatchView as its `shown`.
     virtual int editBlock(BatchHost& bh, ClassicBatch& b, bool editing) = 0;
@@ -198,12 +199,22 @@ inline std::wstring ctEntryTitle(CtModel& m, bool condition) {
 
 int ctCrigHeight(CtModel& m);  // (below: a Cosmonarchy map's Comment action, its CRIG rows; 0: none)
 // The editor's height: a title row and the rows of values (two values in a row; a text takes a row).
+// Whether the selected action's text is typed in the editor itself: a box of several lines (TRG-189). A Cosmonarchy map's
+// Comment has its commands there (CrigView): its text opens in the pop-out.
+inline bool ctTextInPlace(const ClassicAction* a) { return a && !(modTab() && a->type == kCtCommentType); }
+// The text box's least height (its label over it, the box, two rows of color swatches) and its most, in 96-dpi pixels.
+constexpr int kCtTextBoxH = 96 + 4 + 2 * kGameTextRowH, kCtTextBoxMaxH = kCtTextBoxH + 120;
 inline int ctEditorHeight(CtModel& m, int step, int gap) {
     const ClassicCondition* c = ctModelCondition(m);
     const ClassicAction* a = ctModelAction(m);
     const ClassicDef* def = c ? classicConditionDef(c->type) : a && a->type != kClassicBlockType ? classicActionDef(a->type) : nullptr;
     const int rows = def ? int(def->params.size()) : 0;
-    return step * (2 + std::max(1, rows)) + gap + ctCrigHeight(m);  // (the title, the type and its buttons, a row per value: the right column's)
+    int texts = 0;
+    if (def && ctTextInPlace(a))
+        for (const ClassicParam& p : def->params)
+            if (p.kind == ClassicKind::Text) texts += scale(kCtTextBoxH) + gap;
+    if (texts) texts += scale(48);  // (the help under it)
+    return step * (2 + std::max(1, rows)) + gap + texts + ctCrigHeight(m);  // (the title, the type and its buttons, a row per value: the right column's)
 }
 
 // Sets value `i` of the selected entry.
@@ -249,7 +260,7 @@ inline void ctSetText(CtPageHost& h, int i, const std::string& text) {
     uint32_t v = 0;
     const uint32_t old = a ? classicValue(*a, p.field) : 0;
     if (text.empty()) v = 0;
-    else if (old && m.ownStrings.count(old)) m.strings.set(old, text), v = old;
+    else if (old && m.ownStrings.count(old)) m.textsChanged |= m.strings.get(old) != text, m.strings.set(old, text), v = old;
     else {
         for (uint32_t id = 1; id <= m.strings.size() && !v; ++id)
             if (m.strings.get(id) == text) v = id;
@@ -257,6 +268,15 @@ inline void ctSetText(CtPageHost& h, int i, const std::string& text) {
         else m.ownStrings.insert(v = m.strings.add(text));
     }
     ctSetValue(h, i, v);
+}
+
+// A text typed in the editor: the lists show it at once; it goes into the map when the typing stops (one undo step).
+inline void ctTypeText(CtPageHost& h, int i, const std::string& text) {
+    CtModel& m = h.model();
+    m.hold++;
+    ctSetText(h, i, text);
+    m.hold--;
+    h.typed();
 }
 
 // A number value: the range the field keeps (a count up to 255, a unit up to 65535, never a variable's value).
@@ -267,6 +287,8 @@ inline uint32_t ctClampNumber(const ClassicParam& p, unsigned long long n) {
     return std::min<uint32_t>(v, kCtVariable - 1);
 }
 
+// Whether the action's text shows in the lobby's colors, not in those of the messages: Set mission objectives.
+inline bool ctLobbyText(const ClassicAction* a) { return a && a->type == 12; }
 // The pop-out of a number or a text value of the selected entry (parameter i), with Set and Cancel. Set sets the value.
 inline void ctValuePopout(CtPageHost& h, int i) {
     CtModel& m = h.model();
@@ -284,7 +306,7 @@ inline void ctValuePopout(CtPageHost& h, int i) {
         return;
     }
     std::string text = m.strings.get(v);
-    if (!h.editText(ctKindLabel(p.kind, p.name), ctKindLabel(p.kind, p.name), text)) return;
+    if (!h.editText(ctKindLabel(p.kind, p.name), ctKindLabel(p.kind, p.name), text, ctLobbyText(a))) return;
     ctSetText(h, i, text);
     h.buildEditor();
 }
@@ -1310,6 +1332,7 @@ public:
         std::function<void(uint8_t bit, bool on)> flag;  // 2: Turn off, 4: Always show
         std::function<void(int param, const draw::View& field)> value;
         std::function<void(int param, int dir)> step;  // the wheel over a value's field (ctStepValue)
+        std::function<void(int param, const std::string& text)> text;  // a key in a text's box: its text now
     };
     explicit CtEditorView(Callbacks cb) : cb_(std::move(cb)) {
         title.setFont(kitpaint::titleFontDesc());  // the page's title font (ui::titleFont)
@@ -1361,7 +1384,7 @@ public:
     // The selected entry of the page's model (ctBuildEditor of the native page).
     void show(CtPageHost& h) {
         CtModel& m = h.model();
-        for (Value& v : values_) remove(*v.label), remove(*v.field);
+        for (Value& v : values_) remove(*v.label), remove(v.box ? static_cast<draw::View&>(*v.box) : *v.field);
         for (Value& v : values_) retired_.push_back(std::move(v));  // (a field's click may be the one that runs: it goes at the next paint)
         values_.clear();
         ClassicCondition* c = ctModelCondition(m);
@@ -1429,6 +1452,19 @@ public:
             Value val;
             val.param = i, val.text = p.kind == ClassicKind::Text;
             val.label = std::make_unique<stardraft::kit::Label>(ctKindLabel(p.kind, p.name), stardraft::kit::LabelTone::Dim);
+            if (val.text && ctTextInPlace(a)) {
+                val.box = std::make_unique<GameTextView>(ctTextSpec(ctLobbyText(a)));
+                GameTextView* box = val.box.get();
+                box->setColors(ctTextNormal(ctLobbyText(a)), draw::rgb(0x11, 0x11, 0x11));  // (the game's colors on its dark ground)
+                box->setBytes(m.strings.get(v));
+                box->onChange = [this, i, box] {
+                    if (cb_.text) cb_.text(i, box->bytes());
+                };
+                add(*val.label, {0, 0, 0, 0});
+                add(*val.box, {0, 0, 0, 0});
+                values_.push_back(std::move(val));
+                continue;
+            }
             val.field = std::make_unique<CtPickButton>();
             val.field->setText(ctEditorValueText(h, p, v, varDepth));
             CtPickButton* f = val.field.get();
@@ -1456,7 +1492,8 @@ private:
         int param = -1;
         bool text = false;
         std::unique_ptr<stardraft::kit::Label> label;
-        std::unique_ptr<CtPickButton> field;
+        std::unique_ptr<CtPickButton> field;  // the value's list or pop-out
+        std::unique_ptr<GameTextView> box;    // a text typed in place (no field then)
     };
     // The parts at their places (the native page's: ctLayout and ctBuildEditor), from the view's top left corner.
     void place() {
@@ -1489,6 +1526,13 @@ private:
             const int x = col * colW;
             const int w = v.text ? std::min(width() - labelW - (wide ? scale(kTextCut) : 0), scale(kTextMaxW)) : pickW;
             put(*v.label, x, y, labelW, rowH);
+            if (v.box) {  // (beside its label when wide, else under it, as wide as the editor; as tall as there is room for)
+                const int top = wide ? y : y + scale(24), help2 = scale(48);
+                const int h = std::clamp(height() - top - 2 * gap - help2, scale(kCtTextBoxH), scale(kCtTextBoxMaxH));
+                put(*v.box, wide ? labelW : 0, top, wide ? w : std::min(width(), scale(kTextMaxW)), h);
+                y = top + h + gap;
+                continue;
+            }
             put(*v.field, x + labelW, y, w, rowH);
             if (!wide || ++col == 2 || v.text) col = 0, y += step;
         }

@@ -375,6 +375,7 @@ struct CtModel {
     StringTable strings;
     UnitPropSlots props, propsBefore;       // the unit properties (Create unit with properties), and as the map has them
     std::set<uint32_t> ownStrings;          // strings this page made (a text typed again changes them in place)
+    bool textsChanged = false;              // one of them changed in place since the map took the triggers (their ids are the same)
     std::vector<ClassicAiScript> ai;
     std::vector<ClassicTrigger> before;     // the map's triggers when the page read them (a change is a difference from these)
     std::vector<int> shown;                 // the triggers in the list
@@ -645,7 +646,7 @@ inline std::wstring ctPlayersText(const ClassicTrigger& t, const ClassicNames& n
     return s.empty() ? std::wstring(tr(L"No players")) : s;
 }
 // The change's check: a trigger differs from the map's when the page read them.
-inline bool ctModelChanged(const CtModel& m) { return m.trig.triggers != m.before || m.props != m.propsBefore; }
+inline bool ctModelChanged(const CtModel& m) { return m.textsChanged || m.trig.triggers != m.before || m.props != m.propsBefore; }
 
 // Apply: TRIG (and the new strings) as one undo step (Editor::setClassicTriggers). The values the page does not know
 // (EUD values, the bytes after the last trigger, the flags) stay as they are. The result: kCtApplyRefused (the map is not

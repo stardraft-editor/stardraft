@@ -90,17 +90,22 @@ constexpr int kDialogW = 495, kDialogH = 352;
 constexpr int kLabelY = 8, kLabelH = 20, kFieldY = 32, kFieldH = 200, kContentW = 465, kBoxH = 96;
 }  // namespace textLayout
 
-inline GameTextSpec ctTextSpec() {
+// `lobby`: the mission objectives, which the game draws in the lobby's colors (TRG-189).
+inline GameTextSpec ctTextSpec(bool lobby = false) {
     GameTextSpec spec;
-    spec.palette = TextPalette::Game, spec.multiline = true, spec.align = true, spec.crlf = true;  // (the map's lines end with CR LF)
+    spec.palette = lobby ? TextPalette::Scenario : TextPalette::Game, spec.multiline = true, spec.align = true, spec.crlf = true;  // (the map's lines end with CR LF)
     return spec;
 }
 
+// The color of a text with no code (pale blue, a shade of its own in the lobby of Cosmonarchy).
+inline draw::Color ctTextNormal(bool lobby) { return lobby ? briefingTextColor(2, 0) : gameTextColor(2, 0); }
+
 class CtTextView final : public draw::View {
 public:
-    CtTextView(const std::wstring& label, const std::string& bytes) : text_(ctTextSpec()) {
+    CtTextView(const std::wstring& label, const std::string& bytes, bool lobby = false) : text_(ctTextSpec(lobby)) {
         label_.setText(label);
         label_.setTone(stardraft::kit::LabelTone::Dim);
+        text_.setColors(ctTextNormal(lobby), draw::rgb(0x11, 0x11, 0x11));
         text_.setBytes(bytes);
         add(label_, {0, 0, 0, 0});
         add(text_, {0, 0, 0, 0});
@@ -147,8 +152,8 @@ inline void ctTextDialogParts(stardraft::kit::Dialog& dlg, CtTextView& view) {
 
 // Runs the text pop-out from `from`: kValueOk (`text` holds the new text as the game's bytes, its lines ending with
 // CR LF) or kValueCancel.
-inline int runTextDialog(draw::View& from, const std::wstring& title, const std::wstring& label, std::string& text, CtTextView*& shown) {
-    CtTextView view(label, text);
+inline int runTextDialog(draw::View& from, const std::wstring& title, const std::wstring& label, std::string& text, CtTextView*& shown, bool lobby = false) {
+    CtTextView view(label, text, lobby);
     stardraft::kit::Dialog dlg;
     ctTextDialogParts(dlg, view);
     shown = &view;

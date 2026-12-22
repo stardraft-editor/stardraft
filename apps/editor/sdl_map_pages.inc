@@ -64,7 +64,7 @@ struct SdlClassicTrigCopy final : SdlCopy {
         return r != kCtApplyRefused;
     }
     void rebase() override {
-        if (d) d->before = d->trig.triggers, d->propsBefore = d->props;
+        if (d) d->before = d->trig.triggers, d->propsBefore = d->props, d->textsChanged = false;
     }
 };
 
@@ -587,6 +587,7 @@ bool sdlLoadKind(int kind, MapPageCopies& c) {
                     break;
                 }
         if (was && d->sel < 0 && wasAt < n) d->sel = wasAt;
+        if (k.d && n == wasCount && d->sel == wasAt) d->kind = k.d->kind, d->entry = k.d->entry;  // (and its row: an undo of a typed text)
         k.keepSel = -1, k.keepCount = 0, k.keepTrig.reset();
         k.d = d, k.revision = rev, k.changed = false;
         return true;
@@ -952,6 +953,13 @@ void sdlMapPageStopTyping() {
     if (draw::Host* h = sdlPageHost(); h && gSdlPage.typingTimer) h->cancelTimer(gSdlPage.typingTimer);
     gSdlPage.typingTimer = 0;
     gSdlPage.typing = false;
+}
+
+// A text still being typed goes into the map now (another row is selected: the next text is an undo step of its own).
+void sdlMapPageTypingDone() {
+    if (!gSdlPage.ready || !gSdlPage.typing) return;
+    sdlMapPageStopTyping();
+    sdlMapPageCommit();
 }
 
 // Apply: the size and tileset (their button), as one undo step; then the page shows the map again.

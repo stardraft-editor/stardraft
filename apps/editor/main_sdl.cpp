@@ -1216,7 +1216,7 @@ int main(int argc, char** argv) {
                 if (kind == "number") {
                     spec.type = "Number", spec.title = L"Amount   0\x2013" L"100", spec.min = 0, spec.max = 100, spec.initial = "25", spec.inRepeat = true;
                 } else if (kind == "colors") {
-                    spec.type = "Text", spec.colorsOnly = true, spec.title = L"Mission objectives";
+                    spec.type = "Text", spec.colorsOnly = spec.lobbyColors = true, spec.title = L"Mission objectives";
                     spec.initial = "\x13\x04" "Destroy\x01 the \x06" "enemy base\x01.\nKeep {your} hero alive.";
                 } else if (kind == "text") {
                     spec.type = "Text", spec.title = L"Output file", spec.initial = "build/bneck.scx";

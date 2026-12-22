@@ -1053,7 +1053,8 @@ private:
                 }
             }
             std::string text = val.var ? std::string() : val.v;
-            if (!gSdlTrigHost.editText(title, label, text)) return false;
+            const DynCall* call = callAt(p);
+            if (!gSdlTrigHost.editText(title, label, text, call && call->id == "act.objectives")) return false;
             std::erase(text, '\r');
             if (!val.var && text == val.v) return false;
             val = {text, false};

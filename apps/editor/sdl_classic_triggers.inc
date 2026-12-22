@@ -7,6 +7,8 @@
 // program's is the game text editor with its colors.
 
 void sdlMapPageChanged();  // (sdl_map_pages.inc: the page's change goes into the map)
+void sdlMapPageTypingDone();
+void sdlMapPageTyped();    // (the same: a typed text, when the typing stops)
 
 class SdlClassicTrigPage;
 SdlClassicTrigPage* gSdlTrigPage = nullptr;  // the page that shows (its model is the copy's)
@@ -99,6 +101,7 @@ public:
     void queryCleared() override;
     bool pageShown() override;
     void editAsText(int i) override;
+    void typed() override;
     void changed() override;
     void invalidate() override;
     void message(const std::wstring& text) override { setMessage(text); }
@@ -161,15 +164,15 @@ public:
         }
         return gRoot && runValueDialog(*gRoot, title, label, current, out, gSdlCtValueView) == kValueOk;
     }
-    bool editText(const std::wstring& title, const std::wstring& label, std::string& text) override {
+    bool editText(const std::wstring& title, const std::wstring& label, std::string& text, bool lobby = false) override {
         if (gPopShot.wanted) {
-            auto view = std::make_unique<CtTextView>(label, text);
+            auto view = std::make_unique<CtTextView>(label, text, lobby);
             auto dlg = std::make_unique<stardraft::kit::Dialog>();
             ctTextDialogParts(*dlg, *view);
             sdlCtShotDialog(std::move(dlg), std::move(view), title, {scale(textLayout::kDialogW), scale(textLayout::kDialogH)});
             return false;
         }
-        return gRoot && runTextDialog(*gRoot, title, label, text, gSdlCtTextView) == kValueOk;
+        return gRoot && runTextDialog(*gRoot, title, label, text, gSdlCtTextView, lobby) == kValueOk;
     }
     int editBlock(BatchHost& bh, ClassicBatch& b, bool editing) override { return gRoot ? runBatchDialog(*gRoot, bh, b, editing, gCtBatchView) : kBatchCancel; }
     // The kit's menu (its item runs after the menu has closed, so after this returns).
@@ -261,6 +264,7 @@ public:
         refit();
         editor_.show(gSdlTrigHost);
         entries_.invalidate();
+        if (!m_.hold) sdlMapPageTypingDone();  // (last: the page can be made again)
     }
 
     // The page's parts at its size (core: ctPageLayout; the head's parts are in its coordinates, from 0).
@@ -418,6 +422,7 @@ private:
             ctValueClick(gSdlTrigHost, param, field, {0, 0, field.width(), field.height()});
             sdlMapPageChanged();
         };
+        cb.text = [](int param, const std::string& text) { ctTypeText(gSdlTrigHost, param, text); };
         cb.step = [](int param, int dir) {  // (the selected entry's value, as the wheel over its chip)
             const CtModel& m = gSdlTrigHost.model();
             ctStepValue(gSdlTrigHost, m.kind, m.entry, param, dir);
@@ -467,6 +472,7 @@ void SdlCtPageHost::changed() {
     updateHeader();
     if (!gSdlTrigPage->model().hold) sdlMapPageChanged();
 }
+void SdlCtPageHost::typed() { sdlMapPageTyped(); }
 void SdlCtPageHost::invalidate() {
     if (gSdlTrigPage) gSdlTrigPage->invalidateLists();
 }
@@ -612,6 +618,21 @@ void sdlClassicRowsCheck() {
                 else if (ch == '\n') ch = '/';
             std::printf("written comment %d: %s\n", i, text.c_str());
         }
+    {  // the selected action's text as the map has it now
+        const Editor& ed = *gState.ed;
+        const int at = ctMapTriggerIndex(m, m.sel);
+        const ClassicTriggers& map = ed.classicTriggers();
+        std::string text;
+        if (m.kind == 1 && m.entry >= 0 && at >= 0 && at < int(map.triggers.size()) && m.entry < map.triggers[size_t(at)].actionCount())
+            text = ed.strings().get(map.triggers[size_t(at)].actions[size_t(m.entry)].text);
+        std::string shown;
+        for (const char ch : text) {
+            char code[8];
+            std::snprintf(code, sizeof code, "<%02X>", unsigned(static_cast<unsigned char>(ch)));
+            shown += static_cast<unsigned char>(ch) < 32 ? std::string(code) : std::string(1, ch);
+        }
+        std::printf("map: entry %d of kind %d, text %s\n", m.entry, m.kind, shown.c_str());
+    }
     std::printf("%s\n", gSdlTrigPage->layoutCheck().c_str());
 }
 

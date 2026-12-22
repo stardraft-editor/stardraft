@@ -8,9 +8,17 @@
 
 enum class TextPalette { Game, Scenario };
 
+// A Cosmonarchy map: the mod's text files have other colors for some codes (MOD-106).
+bool modTab();  // (core/cmbw.inc)
+
 // The game's text colors (as StarCraft: Remastered draws them; codes 01 and 02: the text's own color, pale blue).
 // 0xFFFFFFFF: not a color.
 inline draw::Color gameTextColor(unsigned char c, draw::Color normal) {
+    if (modTab()) switch (c) {  // (the mod's game\tfontgam.pcx)
+        case 0x1A: return draw::rgb(244, 228, 144);  // pale yellow (almost black in the game)
+        case 0x1C: return draw::rgb(100, 144, 252);  // light blue
+        case 0x1D: return draw::rgb(144, 184, 148);  // greygreen
+        }
     switch (c) {
     case 1: return normal;                       // use default
     case 2: return draw::rgb(184, 184, 232);     // pale blue
@@ -42,6 +50,13 @@ inline draw::Color gameTextColor(unsigned char c, draw::Color normal) {
 // pale blue, 03 green, 04 light green, 05 gray, 06 white, 07 red; 0B and 14 make the text after them invisible.
 constexpr draw::Color kInvisibleText = 0xFFFFFFFE;
 inline draw::Color briefingTextColor(unsigned char c, draw::Color normal) {
+    if (modTab()) switch (c) {  // (the mod's glue\dynamic\tfont.pcx: its lobby)
+        case 0: case 2: case 0x1A: return draw::rgb(164, 180, 248);
+        case 3: return draw::rgb(76, 196, 40);
+        case 4: return draw::rgb(180, 252, 116);
+        case 5: return draw::rgb(88, 88, 88);
+        case 7: return draw::rgb(252, 0, 0);
+        }
     switch (c) {
     case 1: return normal;
     case 0: case 2: case 0x1A: return draw::rgb(184, 184, 232);  // pale blue
@@ -68,7 +83,15 @@ inline const std::vector<TextSwatch>& textSwatches(TextPalette p) {
         {0x1C, L"Dark cyan (Player 12)"}, {0x1D, L"Gray-green"}, {0x1E, L"Blue-gray"}, {0x1F, L"Turquoise"}};
     static const std::vector<TextSwatch> scenario = {{1, L"Normal"}, {2, L"Pale blue"}, {3, L"Green"}, {4, L"Light green"}, {5, L"Gray"},
                                                      {6, L"White"}, {7, L"Red"}, {0x0B, L"Hidden (the game does not show this text)"}};
-    return p == TextPalette::Game ? game : scenario;
+    static const std::vector<TextSwatch> mod = [] {  // (Cosmonarchy's: code 1A is a color to read, 1C is light)
+        std::vector<TextSwatch> s = game;
+        for (size_t i = 0; i < s.size(); ++i)
+            if (s[i].code == 0x1C) s[i].name = L"Light blue";
+        const auto pink = std::find_if(s.begin(), s.end(), [](const TextSwatch& x) { return x.code == 0x1B; });
+        s.insert(pink, {0x1A, L"Pale yellow"});
+        return s;
+    }();
+    return p != TextPalette::Game ? scenario : modTab() ? mod : game;
 }
 
 // Draws `raw` (UTF-8 with the game's control bytes) in `r`, line by line, in the canvas's font; returns the height used.

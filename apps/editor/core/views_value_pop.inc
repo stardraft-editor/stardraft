@@ -21,6 +21,7 @@ struct ValuePopSpec {
     bool* wantsMap = nullptr;     // set: a "Select on the map..." button (a block's point, TRG-137), which closes the pop-out and sets it
     bool pointPaste = false;      // a point's x or y: "x, y" (Copy position) is taken too, and sets both
     bool insertValues = false;    // a text with values: an "Insert value" button
+    bool lobbyColors = false;     // (with colorsOnly) the mission objectives: the lobby's colors
     bool colorsOnly = false;      // the game's text with its colors, as rich text (no values; braces are braces)
     bool code = false;            // epScript: a box of several lines in the code font (Enter: a new line; OK applies)
     std::string initial;
@@ -403,7 +404,7 @@ public:
         using namespace valuePopLayout;
         if (rich_) {
             GameTextSpec gs;
-            gs.palette = TextPalette::Game, gs.multiline = true, gs.align = true;
+            gs.palette = spec.lobbyColors ? TextPalette::Scenario : TextPalette::Game, gs.multiline = true, gs.align = true;
             gs.values = spec.insertValues;  // (a plain string with colors: its braces are words)
             text_ = std::make_unique<GameTextView>(gs);
             text_->setColors(draw::rgb(184, 184, 232), draw::rgb(0x11, 0x11, 0x11));

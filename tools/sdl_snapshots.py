@@ -1082,6 +1082,20 @@ CASES += [
                               "--drag", "1152,500-1250,500", "--check", "classicrows"], "map"),
     ("map-classictrig-layout", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,127",
                                 "--click", "1573,127:Pick1", "--click", "1573,127:Pick4", "--check", "classicrows"], "map"),
+    # TRG-189: an action's text is typed in the details, on several lines; the objectives have the lobby's colors (the second
+    # line: green, code 03 there); the code pane shows the bytes. On a Cosmonarchy map too.
+    ("map-classictrig-text", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "display text",
+                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,498", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+                "--check", "classicrows"], "map"),
+    ("map-classictrig-objectives", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "objectives",
+                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,522", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+                "--check", "classicrows"], "map"),
+    ("cmbw-classictrig-text", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "display text",
+                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,498", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+                "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+    ("cmbw-classictrig-objectives", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "objectives",
+                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,522", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+                "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # TRG-187: Create unit with properties: Invincible and Cloaked turned on in the list of its properties, by name.
     ("map-classictrig-props", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit with",
                                "--key", "Enter", "--click", "1300,382", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
@@ -3652,6 +3666,12 @@ def check_dynamic_tour(output):
     return None
 
 
+def check_classic_text(output, action, code):
+    """An action's text typed in the details (TRG-189), with a pause: two lines, the second with a color code, in the page and in the map."""
+    if '"act one\\r\\n\\x0%stwo more"' % code in output and action + "(" in output and "text act one<0D><0A><0%s>two more" % code in output: return None
+    return "the page or the map does not have the two lines and the color: " + " ".join(re.findall(r"^(?:map|layout): .*", output, re.M))
+
+
 def check_classic_edits(output):
     """None when the trigger was added and turned off (on the page and in the map), and Undo turned it on in both."""
     s = states(output)
@@ -5616,6 +5636,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits,
           "map-classictrig-code": lambda o: None if re.search(r"^layout: details right, code right, sizes 3\d\dx\d+, text Trigger\(", o, re.M) else "the code pane is not at the right, 98 px narrower",
           "map-classictrig-layout": lambda o: None if re.search(r"^layout: details bottom, code bottom, .* text Trigger\(", o, re.M) else "the details and the code are not at the bottom",
+          "map-classictrig-text": lambda o: check_classic_text(o, "Display Text Message", "4"), "cmbw-classictrig-text": lambda o: check_classic_text(o, "Display Text Message", "4"),
+          "map-classictrig-objectives": lambda o: check_classic_text(o, "Set Mission Objectives", "3"), "cmbw-classictrig-objectives": lambda o: check_classic_text(o, "Set Mission Objectives", "3"),
           "map-classictrig-props": lambda o: None if "with the properties [cloaked, invincible]" in o else "the action does not show the properties picked", "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",

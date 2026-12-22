@@ -130,6 +130,9 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   map. A made file has a mark in its PCX header: any other FONTCOLOR file is the mapper's own and stays, also for the next pages that take
   it over with the same picture, and a file of the map that is not a made one is never replaced (the font gets another name). A page
   whose picture cannot be read keeps its font. Font files are not in the Picture list. Tests: `cmbw-est-colors`, `cmbw-est-own-font`, `cmbw_test`.
+- MOD-106: On a Cosmonarchy map, the game text editors and previews have the mod's colors: in messages 1A is pale yellow (almost
+  black in the game), 1C is light blue and 1D is a lighter gray-green (`game\tfontgam.pcx`), and the lobby's colors are those of
+  `glue\dynamic\tfont.pcx`. The swatches have 1A only there.
 - MOD-100: The pages are thumbnails at the left of the preview, each with its picture, its number and the first line of its text. A click
   shows a page, a drag (or Alt+Up and Alt+Down) moves it, and the x on the page under the mouse (or Delete) deletes it; the last page
   stays. Tests: `cmbw-est-pages`, `cmbw-est-page-move`, `cmbw-est-page-delete`.
