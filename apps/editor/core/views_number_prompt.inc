@@ -7,7 +7,8 @@
 
 class NumberPromptView final : public draw::View {
 public:
-    static constexpr int kRowH = 34, kTop = 15, kLabelW = 120, kFieldW = 96, kPad = 14, kButtonW = 88, kButtonH = 30;
+    static constexpr int kRowH = stardraft::kit::kFormRowH, kLabelW = 120, kFieldW = 96, kPad = stardraft::kit::kDialogPad, kTop = kPad;
+    static constexpr int kButtonW = stardraft::kit::kButtonMinW, kButtonH = stardraft::kit::kButtonH, kGap = stardraft::kit::kButtonGap;
     explicit NumberPromptView(std::vector<NumberAsk>& asks)
         : asks_(asks), ok_(tr(L"OK"), stardraft::kit::Tone::Primary, [this] { commit(); }),
           cancel_(tr(L"Cancel"), stardraft::kit::Tone::Normal, [this] { close(kPromptCancel); }), bad_(asks.size(), false) {
@@ -29,7 +30,7 @@ public:
         add(cancel_, {0, 0, 0, 0});
     }
     // The dialog's size at 100 %.
-    static draw::Point sizeFor(size_t n) { return {385, kTop + int(n) * kRowH + 12 + kButtonH + 15}; }
+    static draw::Point sizeFor(size_t n) { return {385, kTop + int(n) * kRowH + kGap + kButtonH + kPad}; }
     void setDialog(stardraft::kit::Dialog* d) { dlg_ = d; }
     void close(int result) {
         if (dlg_) dlg_->close(result);
@@ -44,9 +45,9 @@ public:
         if (!focused_ && host() && !fields_.empty()) focused_ = true, fields_[0]->focus(), fields_[0]->model().selectAll(), fields_[0]->invalidate();
         c.fill({0, 0, width(), height()}, kBg);
         for (size_t i = 0; i < asks_.size(); ++i) {
-            const int y = scale(kTop + int(i) * kRowH), h = scale(28);
+            const int y = scale(kTop + int(i) * kRowH), h = scale(stardraft::kit::kFieldH);
             const NumberAsk& a = asks_[i];
-            c.text({scale(kPad), y, scale(kPad + kLabelW), y + h}, a.label, kText, draw::kMiddle | draw::kEllipsis);
+            kitpaint::drawFieldLabel(c, {scale(kPad), y, scale(kPad + kLabelW), y + h}, a.label, false);
             const int ux = scale(kPad + kLabelW + kFieldW + 8);
             if (!a.unit.empty()) c.text({ux, y, ux + scale(70), y + h}, a.unit, kDim, draw::kMiddle);
             const std::wstring range = text(a.min, a.decimals) + tr(L" to ") + text(a.max, a.decimals);
@@ -55,11 +56,11 @@ public:
     }
     void resized() override {
         for (size_t i = 0; i < fields_.size(); ++i) {
-            const int y = kTop + int(i) * kRowH + 1;
-            fields_[i]->setFrame({scale(kPad + kLabelW), scale(y), scale(kPad + kLabelW + kFieldW), scale(y + 26)});
+            const int y = kTop + int(i) * kRowH;
+            fields_[i]->setFrame({scale(kPad + kLabelW), scale(y), scale(kPad + kLabelW + kFieldW), scale(y + stardraft::kit::kFieldH)});
         }
-        const int by = kTop + int(fields_.size()) * kRowH + 12;
-        ok_.setFrame({width() - scale(kPad + 2 * kButtonW + 10), scale(by), width() - scale(kPad + kButtonW + 10), scale(by + kButtonH)});
+        const int by = kTop + int(fields_.size()) * kRowH + kGap;
+        ok_.setFrame({width() - scale(kPad + 2 * kButtonW + kGap), scale(by), width() - scale(kPad + kButtonW + kGap), scale(by + kButtonH)});
         cancel_.setFrame({width() - scale(kPad + kButtonW), scale(by), width() - scale(kPad), scale(by + kButtonH)});
     }
 

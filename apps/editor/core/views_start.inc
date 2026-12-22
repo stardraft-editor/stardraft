@@ -100,7 +100,7 @@ public:
     }
     void paint(draw::Canvas& c) override {
         const stardraft::kit::Theme& th = stardraft::kit::theme();
-        c.roundBox({0, 0, width(), height()}, th.bg, th.borderHot, float(scale(6)));
+        kitpaint::drawBox(c, {0, 0, width(), height()}, th.bg, th.borderHot);
         if (!status.empty())
             c.text({scale(14), scale(4), width() - scale(14), scale(36)}, status, statusBad ? th.warn : th.dim, draw::kMiddle | draw::kEllipsis);
         for (int i = 0; i < count(); ++i) {
@@ -428,25 +428,25 @@ public:
         const int galleryW = std::max(scale(140), std::min(cw, avail));
         // List, Row or Grid: the three buttons at the right of the heading (gDock.recentList and gDock.recentRows, kept
         // in the settings). Row: one row of cards that pages sideways; Grid: up to 4 rows of them.
-        const int toggleB = rowH - scale(4), toggleW = items.empty() ? 0 : 3 * toggleB + scale(16);
+        const int toggleB = rowH - scale(4), toggleW = items.empty() ? 0 : 3 * toggleB + scale(8);
         if (!items.empty()) {
             void saveDock();  // (dock_prefs.inc)
             for (int k = 0; k < 3; ++k) {
                 const bool list = k == 0;
                 const int rows = k == 2 ? 4 : 1;
                 const bool on = list ? gDock.recentList : !gDock.recentList && (gDock.recentRows > 1) == (rows > 1);
-                const int right = x1 + galleryW - (2 - k) * (toggleB + scale(4));
+                const int right = x1 + galleryW - (2 - k) * toggleB;
                 const Rect button{right - toggleB, hdrTop, right, hdrBottom};
-                if (on || hot(button)) c.roundBox(button, on ? kCtlHot : kCtl, on ? kBorderHot : kBorder, float(scale(4)));
+                const draw::Color ink = kitpaint::drawSegmentFace(c, button, k == 0, k == 2, on, hot(button));
                 const int is = scale(16), cx = (button.left + button.right) / 2, cy = (button.top + button.bottom) / 2;
                 if (k == 1) {  // (one row of cards: three small boxes side by side)
                     const int bw = scale(4), gap = scale(2), total = 3 * bw + 2 * gap, top = cy - scale(3);
                     for (int b = 0; b < 3; ++b) {
                         const int bx = cx - total / 2 + b * (bw + gap);
-                        c.fill({bx, top, bx + bw, top + scale(6)}, on ? kText : kDim);
+                        c.fill({bx, top, bx + bw, top + scale(6)}, ink);
                     }
                 } else
-                    c.icon({cx - is / 2, cy - is / 2, cx + is / 2, cy + is / 2}, int(list ? UiIcon::AlignLeft : UiIcon::Grid), on ? kText : kDim, is);
+                    c.icon({cx - is / 2, cy - is / 2, cx + is / 2, cy + is / 2}, int(list ? UiIcon::AlignLeft : UiIcon::Grid), ink, is);
                 surface_.add({button, nullptr, [this, list, rows] {
                                   if (gDock.recentList == list && (list || gDock.recentRows == rows)) return;
                                   gDock.recentList = list, recentOffset_ = 0;
@@ -518,7 +518,7 @@ public:
                     const Rect button = direction < 0 ? prev : next;
                     const bool enabled = direction < 0 ? recentOffset_ > 0 : recentOffset_ + page < recentTotal_;
                     c.roundBox(button, hot(button) && enabled ? kCtlHot : kCtl, kBorder, float(scale(4)));
-                    c.text(button, direction < 0 ? L"\x2039" : L"\x203A", enabled ? kText : kFaint, kMiddle | kCenter);
+                    c.icon(button, int(direction < 0 ? UiIcon::Back : UiIcon::Forward), enabled ? kText : kFaint, scale(16));
                     if (enabled) surface_.add({button, nullptr, [this, direction] { shiftRecent(direction * recentVisible_); },
                                                  direction < 0 ? L"Previous maps" : L"Next maps", Cursor::Hand});
                 }
@@ -534,7 +534,7 @@ public:
                 const int col = slot % columns, top = y + slot / columns * (tileH + galleryGap);
                 const Rect r{x1 + col * (thumbW + galleryGap), top, x1 + col * (thumbW + galleryGap) + thumbW, top + tileH};
                 const bool over = hot(r), focused = recentFocus_ == position && hasFocus();
-                c.roundBox(r, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder, float(scale(6)));
+                kitpaint::drawBox(c, r, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder);
                 surface_.add({r, nullptr, recentActions_[size_t(position)], fs::path(it.path).make_preferred().wstring(), Cursor::Hand});
                 recentCards_.push_back({r, it.project, it.index});
                 const Rect picture{r.left + scale(8), r.top + scale(8), r.right - scale(8), r.top + imageH};

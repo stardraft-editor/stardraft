@@ -374,19 +374,6 @@ private:
     int hot_ = -1;
 };
 
-// The list picker's answer: the row picked, or -1 (Cancel, or the window closed).
-int sdlPickFromList(const std::vector<std::wstring>& rows, int checked, const std::wstring& title) {
-    if (!gRoot || rows.empty()) return -1;
-    kit::Dialog dlg;
-    SdlPickList list(dlg, rows, checked);
-    dlg.setContent(list);
-    dlg.setButtons({{shellTr(L"Cancel"), 1, false, true}});
-    const int h = std::min(list.preferredHeight(), scale(12 * 28));
-    list.setSize(scale(260), list.preferredHeight());
-    dlg.run(*gRoot, title, draw::Point{scale(260) + scale(32), h + scale(96)});
-    return list.picked;
-}
-
 // --- The page's views -----------------------------------------------------------------------------------------------
 
 // The Map properties view with its title and description: kit text fields in the boxes the core's view gives them. The

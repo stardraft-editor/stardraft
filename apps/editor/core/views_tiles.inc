@@ -356,8 +356,6 @@ void stampsPanelSync() {
 }
 void tilesPanelClearSearch() { gTilesPanel->search().setText(L""); }
 void tilesPanelShowAllFilter() { gTilesPanel->filter().setValue(0); }
-// The search box's text (its change rebuilds the grid).
-void tilesSetSearch(const std::wstring& t) { gTilesPanel->search().setText(t); }
 
 // The filter box for the map's tileset: all tiles, the favorites; each terrain type of Isometric mode that has tiles,
 // with its sub-categories under it (that terrain alone, then its edges with each other terrain); the doodads' tiles,

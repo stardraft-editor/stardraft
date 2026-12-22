@@ -5,13 +5,13 @@
 // The dialog's results (what its buttons return).
 constexpr int kPromptOk = 1, kPromptCancel = 2;
 
-// The layout is the old native dialog's (its template, 220 x 56 dialog units at Segoe UI 9 pt: 7 x 15 base units, so a
-// dialog unit is 1.75 px across and 1.875 px down at 100 %), in pixels at 100 % from the window's client area. Its
-// buttons were 30 px high (16 dialog units), so they are the view's own, not the Dialog's (28 px).
+// The layout, in pixels at 100 %: the kit's dialog sizes (apps/kit/theme.h), as the number form (views_number_prompt.inc).
 namespace promptLayout {
-constexpr int kW = 385, kH = 105;                            // 220 x 56
-constexpr int kFieldX = 14, kFieldY = 15, kFieldW = 357, kFieldH = 26;  // 8, 8, 204 x 14
-constexpr int kOkX = 186, kCancelX = 284, kButtonY = 60, kButtonW = 88, kButtonH = 30;  // 106 and 162, 32; 50 x 16
+constexpr int kPad = stardraft::kit::kDialogPad, kW = 385;
+constexpr int kFieldX = kPad, kFieldY = kPad, kFieldW = kW - 2 * kPad, kFieldH = stardraft::kit::kFieldH;
+constexpr int kButtonW = stardraft::kit::kButtonMinW, kButtonH = stardraft::kit::kButtonH, kButtonY = kFieldY + kFieldH + kPad;
+constexpr int kCancelX = kW - kPad - kButtonW, kOkX = kCancelX - stardraft::kit::kButtonGap - kButtonW;
+constexpr int kH = kButtonY + kButtonH + kPad;
 constexpr size_t kMaxText = 511;                             // (the old dialog's 512-character buffer)
 }  // namespace promptLayout
 

@@ -83,14 +83,14 @@ void DataTabsView::paint(draw::Canvas& c) {
         const auto [boxL, boxR] = layout.boxes[size_t(i)];
         const draw::Rect r{boxL, 0, boxR, top};
         const bool on = i == cur, hot = i == hot_;
-        if (on || hot) c.fill(r, on ? kBg : kCtl);
+        if (hot && !on) c.fill(r, kRowHot);  // (the chosen tab: its line only, as each page's tabs)
         if (on) c.fill({r.left, r.bottom - scale(2), r.right, r.bottom}, kAccent);
         if (host_.tabChangedCount(i) > 0) {  // edited: a green dot
             const int rr = scale(3), cx = r.right - scale(6), cy = r.top + scale(9);
             c.ellipse({cx - rr, cy - rr, cx + rr, cy + rr}, kGood, draw::kNone);
         }
-        if (layout.showIcons) c.icon({r.left + scale(10), r.top, r.left + scale(10) + scale(16), r.bottom}, host_.tabIcon(i), on ? kAccent : kDim, scale(16));
-        c.text({r.left + scale(10) + iw, r.top, r.right, r.bottom}, name, on ? kAccent : kText, draw::kMiddle);
+        if (layout.showIcons) c.icon({r.left + scale(10), r.top, r.left + scale(10) + scale(16), r.bottom}, host_.tabIcon(i), on ? kAccent : hot ? kText : kDim, scale(16));
+        c.text({r.left + scale(10) + iw, r.top, r.right, r.bottom}, name, on ? kAccent : hot ? kText : kDim, draw::kMiddle);
         c.setFont(smallFont);
         c.text({r.left + scale(14) + iw + nameW, r.top + scale(1), r.right, r.bottom}, count, kDim, draw::kMiddle);
         c.setFont(uiFont);
@@ -99,11 +99,11 @@ void DataTabsView::paint(draw::Canvas& c) {
     for (int k = 0; k < 2; ++k) {
         kinds_[k] = {};
         if (kind < 0) continue;
-        const int right = w - scale(84) - (1 - k) * (kindW + scale(4));
+        const int right = w - scale(84) - (1 - k) * kindW;
         kinds_[k] = {right - kindW, scale(4), right, top - scale(4)};
         const bool hot = draw::Rect(kinds_[k]).contains(hotPt_), on = k == kind;
-        if (on || hot) c.roundBox(kinds_[k], on ? kSel : kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
-        c.icon(kinds_[k], int(k ? UiIcon::Grid : UiIcon::AlignLeft), on ? kAccent : hot ? kText : kDim, scale(16));
+        const draw::Color ink = kitpaint::drawSegmentFace(c, kinds_[k], k == 0, k == 1, on, hot);
+        c.icon(kinds_[k], int(k ? UiIcon::Grid : UiIcon::AlignLeft), ink, scale(16));
     }
     for (int k = 0; k < 2; ++k) {
         nav_[k] = {w - scale(68) + k * scale(32), scale(3), w - scale(40) + k * scale(32), top - scale(3)};

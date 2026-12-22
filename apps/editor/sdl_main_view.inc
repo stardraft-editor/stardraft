@@ -275,7 +275,6 @@ void simFrame();
 void collabCursorsPaint(draw::Canvas& c, draw::Rect view);  // (sdl_collab.inc)
 void remixBarPaint(draw::Canvas& c, draw::Rect view);       // (core/remix_tool.inc: the bar of a remix being made)
 bool remixBarMouse(const draw::MouseEvent& e, draw::Rect view);
-void areaMeasurePaint(draw::Canvas& c, draw::Rect view);    // (sdl_area_measure.inc)
 bool collabMapClick(int x, int y);                          // (sdl_collab.inc)
 bool collabChatKey(const draw::KeyEvent& e, bool typing);    // (sdl_collab.inc: cursor chat)
 bool collabChatText(const std::string& utf8);

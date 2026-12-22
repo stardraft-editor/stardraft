@@ -152,7 +152,6 @@ bool sdlSessionReopen() {
     }
     return opened;
 }
-void sdlEnsureGameData();  // (main_sdl.cpp: the StarCraft install looked for when the plugin is unloaded)
 // StarDraft 2 starts again (its open maps and projects open again) and this one ends; false when it could not start.
 bool restartProcessSdl() {
     {

@@ -537,8 +537,9 @@ std::wstring trigIssueText(const std::vector<const TriggerIssue*>& issues, COLOR
 const COLORREF& kTrigValue = kGood;  // a value from the game, in a sentence
 // Values inside values: each depth its own color, so where one ends is clear.
 COLORREF trigValueColor(int depth) {
-    const COLORREF colors[] = {kGood, RGB(96, 200, 210), RGB(220, 184, 104), RGB(214, 140, 200)};
-    return colors[size_t(std::max(0, depth - 1)) % 4];
+    const COLORREF dark[] = {kGood, RGB(96, 200, 210), RGB(220, 184, 104), RGB(214, 140, 200)};
+    const COLORREF light[] = {kGood, RGB(0, 112, 124), RGB(140, 98, 0), RGB(158, 52, 138)};  // (4.5:1 on white: SHL-I10)
+    return (gLightTheme ? light : dark)[size_t(std::max(0, depth - 1)) % 4];
 }
 
 // --- The pane's hit areas ----------------------------------------------------------------------------------------

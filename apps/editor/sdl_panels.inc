@@ -17,11 +17,6 @@ Mode gPal3Mode = Mode::Terrain;                      // ... and the mode it show
 // lists show none.)
 void pickLocationElsewhere(int v, bool add);
 // A pick in another mode's list in the side bar: its panel (the side bar's of that mode) is the active one, and picks.
-void pickInOtherMode(PanelState* panel, int v, bool add) {
-    if (panel && panel->mode == Mode::Locations) return pickLocationElsewhere(v, add);
-    if (panel) activatePanel(panel);
-    pickUnit(gState, v, add);
-}
 bool paletteShiftPick(AppState& app, const std::vector<PaletteRow>& rows, int row, bool ctrl);  // (core/palette_view.inc)
 // A click in the second or third palette with its keys: Ctrl adds to the pick, Shift picks a range (as the first palette).
 void pickInOtherModeMods(PanelState* panel, std::vector<PaletteRow> rows, int row, int v, unsigned mods) {
@@ -202,7 +197,6 @@ bool panelPictureBudget(bool start) {
 // The View menu (core/palette_view.inc: paletteMenuModel) of the palette `pal` at `at` of `from`: on its item of `row`
 // (-1: none), a doodad of a project gets Pin to the top or Unpin first. A view item changes the view of the palette's
 // mode (saved in the settings).
-void palettePanelsViewOf(Mode m);  // (sdl_palette_panels.inc)
 void paletteMenuSdl(PaletteGridView& pal, draw::View& from, draw::Point at, int row, PalettePanelView* panel) {
     const int value = row >= 0 && row < int(pal.rows.size()) ? pal.rows[size_t(row)].value : -1;
     const Mode mode = pal.mode;

@@ -109,11 +109,11 @@ public:
         for (int k = 0; k < 2; ++k) {
             kinds_[k] = {};
             if (kind < 0) continue;
-            const int kw = scale(28), right = width() - pad - (1 - k) * (kw + scale(4)), top = scale(56) + scale(6);
+            const int kw = scale(28), right = width() - pad - (1 - k) * kw, top = scale(56) + scale(6);
             kinds_[k] = {right - kw, top, right, headH - scale(6)};
             const bool hot = hotKind_ == k, on = k == kind;
-            if (on || hot) c.roundBox(kinds_[k], on ? kSel : kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
-            c.icon(kinds_[k], int(k ? UiIcon::Grid : UiIcon::AlignLeft), on ? kAccent : hot ? kText : kDim, scale(16));
+            const draw::Color ink = kitpaint::drawSegmentFace(c, kinds_[k], k == 0, k == 1, on, hot);
+            c.icon(kinds_[k], int(k ? UiIcon::Grid : UiIcon::AlignLeft), ink, scale(16));
         }
         c.fill({0, headH - 1, width(), headH}, kBorder);
         // The bar: a line over it; what the page has; Apply and Revert at the right.

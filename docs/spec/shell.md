@@ -515,7 +515,7 @@ presses the cancel button, and the letter after "&" presses a button.
 SHL-121: A core view asks through `shellAskYesNo`, `shellErrorBox` and `shellAskSaveChanges`. Only the host calls
 `msgbox::ask`.
 
-SHL-122: A floating card (Display, Symmetry options, Mining simulation, Measure, a trigger value's pick) is a child of
+SHL-122: A floating card (Display, Symmetry options, Mining simulation, Rush distance, Measure, a trigger value's pick) is a child of
 the main window over the map. Its header has the title and a close button, and moves the card inside the map's area. Esc
 closes it. It does not dock and keeps its place while the program runs. All cards have the same look: the content has a
 12 px margin, and its groups have the forms' section heading (the name, and a line under it). A card shows first at the

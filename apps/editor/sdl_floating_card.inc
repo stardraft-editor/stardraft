@@ -75,6 +75,7 @@ public:
     }
     bool key(const draw::KeyEvent& e) override {
         if (!e.down || e.key != draw::Key::Escape) return false;
+        if (hasFocus() && content_.key(e)) return true;  // (the content's own Esc first: Rush distance's pick of the ends)
         closeCard();
         return true;
     }

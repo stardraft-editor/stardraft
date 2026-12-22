@@ -623,31 +623,3 @@ struct UnitPropsWindow {
 };
 
 void collabHold(bool on);  // (sdl_collab.inc: a collaborative editing session's others' edits wait while it is on)
-inline int runUnitPropsDialog(draw::View& from, Editor& ed, const std::vector<int>& units, const Unit& first, draw::Image icon, bool project,
-                              UnitPropsView*& shown, std::function<void(draw::Canvas&, draw::Rect)> paintIcon = {}, int* next = nullptr,
-                              const UnitPropsWindow* win = nullptr) {
-    // (the window holds the units by their places in the list: others' edits of a shared map wait until it closes)
-    struct Hold {
-        Hold() { collabHold(true); }
-        ~Hold() { collabHold(false); }
-    } hold;
-    UnitPropsView view(ed, first, units, icon, project);
-    view.paintIcon = std::move(paintIcon);
-    stardraft::kit::Dialog dlg;
-    draw::Point size = unitPropsDialogSetup(dlg, view);
-    if (win) {
-        dlg.setResizable(true);
-        if (win->placed) dlg.setPlace(win->place);
-        if (win->size.x > 0 && win->size.y > 0) size = win->size;
-        dlg.closing = win->closing;
-    }
-    shown = &view;
-    const int r = dlg.run(from, tr(L"Unit properties"), size);
-    shown = nullptr;
-    if (r == kUnitPropsPick && next) *next = view.nextUnit();
-    if (r == kUnitPropsOk || r == kUnitPropsEditType) {  // (the units selected now: Ctrl+clicks in the Units list too)
-        const std::vector<int> now = ed.selection().empty() ? units : ed.selection();
-        unitPropsApply(ed, now, first, view.values(), modTab(), now == units);
-    }
-    return r;
-}

@@ -66,7 +66,7 @@ public:
                 auto& image=*item.image;const int top=r.top+scale(3),h=scale(23),left=r.left+scale(3),w=r.width()-scale(6);
                 const int crop=std::max(1,std::min(image.height(),image.width()*h/std::max(1,w))),y=(image.height()-crop)/2;
                 c.bitmap(image,{0,y,image.width(),y+crop},{left,top,left+w,top+h},true,enabled_?255:90);
-            }else if(!i)c.text({r.left,r.top+scale(2),r.right,r.top+scale(25)},L"\u21a9",enabled_?kAccent:kDim,draw::kMiddle|draw::kCenter);
+            }else if(!i)c.icon({r.left,r.top+scale(2),r.right,r.top+scale(25)},int(UiIcon::Undo),enabled_?kAccent:kDim,scale(16));
             else c.fill({r.left+scale(3),r.top+scale(3),r.right-scale(3),r.top+scale(26)},kBg);
             c.text({r.left+scale(2),r.top+scale(26),r.right-scale(2),r.bottom-scale(1)},i?item.label:tr(L"Inherit"),enabled_?kText:kDim,draw::kCenter|draw::kMiddle|draw::kEllipsis);
             if(selected&&hasFocus())c.roundBox({r.left+1,r.top+1,r.right-1,r.bottom-1},draw::kNone,kAccent,float(scale(2)));
@@ -79,7 +79,7 @@ class SymmetryOptionsPanel final : public draw::View {
     kit::Dropdown copies_;
     SymmetryTerrainGrid defaults_, terrain_;
     kit::CheckBox enabled_;
-    kit::Button previous_, next_, applyRaw_;
+    kit::Button applyRaw_;
     kit::TextField defaultRaw_, copyRaw_;
     SymmetryGeometryView geometry_;
     bool changingGeometry_ = false;
@@ -147,7 +147,6 @@ class SymmetryOptionsPanel final : public draw::View {
     bool mapReady() const { return gState.ed && gState.ed->isOpen(); }
     void controls(bool ready) {
         copies_.setEnabled(ready);defaults_.setEnabled(ready);terrain_.setEnabled(ready);
-        for(auto* v:{&previous_,&next_})v->setEnabled(ready);
         enabled_.setEnabled(ready);
         defaultRaw_.setReadOnly(!ready);
         defaultRaw_.setTabStop(ready);
@@ -181,8 +180,6 @@ class SymmetryOptionsPanel final : public draw::View {
         terrain_.setValue(terrainIndex(at==options.choices.end() ? -1 : at->terrain));
         enabled_.setEnabled(copies_.value()>0);
         terrain_.setEnabled(copies_.value()>0 && enabled_.on());
-        previous_.setEnabled(copies_.value()>0);
-        next_.setEnabled(copies_.value()+1<int(transforms_.size()));
         updateRawFields();
         invalidate();
     }
@@ -206,15 +203,11 @@ public:
     static int split() { return scale(340); }  // the Copies column's width (the geometry); then Selected copy and All copies
     SymmetryOptionsPanel() {
         enabled_.setLabel(tr(L"Place this copy"));
-        previous_.setText(L"\u2039");next_.setText(L"\u203a");
-        previous_.setTip(tr(L"Select previous copy"));next_.setTip(tr(L"Select next copy"));
         copies_.setTip(tr(L"Select a symmetry copy to change its terrain or placement"));
         copies_.searchable=true;
         copies_.listInWindow=false;
         copies_.onChange=[this](int){selected();};
         geometry_.onPick=[this](int i){copies_.setValue(i);selected();};
-        previous_.onClick=[this]{copies_.setValue(std::max(0,copies_.value()-1));selected();};
-        next_.onClick=[this]{copies_.setValue(std::min(int(transforms_.size())-1,copies_.value()+1));selected();};
         defaults_.onChange=[this](int){apply(true);};
         terrain_.onChange=[this](int){apply(false);};enabled_.onChange=[this](bool){apply(false);};
         geometry_.onChange = [this](int mirrors, int turns, CopyOptions options) {
@@ -231,8 +224,7 @@ public:
         copyRaw_.setMaxLength(5);
         applyRaw_.setText(tr(L"Apply tile IDs"));
         applyRaw_.onClick = defaultRaw_.onEnter = copyRaw_.onEnter = [this] { applyRawTiles(); };
-        for (auto* v : std::initializer_list<draw::View*>{&copies_, &defaults_, &terrain_, &enabled_, &previous_,
-                &next_, &defaultRaw_, &copyRaw_, &applyRaw_, &geometry_})
+        for (auto* v : std::initializer_list<draw::View*>{&copies_, &defaults_, &terrain_, &enabled_, &defaultRaw_, &copyRaw_, &applyRaw_, &geometry_})
             add(*v, {});
         geometry_.setVisible(false);
     }
@@ -276,9 +268,7 @@ public:
     void resized() override {
         const int x0 = split() + scale(13), right = width() - scale(12);
         geometry_.setFrame({0, scale(38), split(), height() - scale(8)});
-        copies_.setFrame({x0, scale(44), right - scale(72), scale(70)});
-        previous_.setFrame({right - scale(64), scale(44), right - scale(34), scale(70)});
-        next_.setFrame({right - scale(30), scale(44), right, scale(70)});
+        copies_.setFrame({x0, scale(44), right, scale(70)});
         enabled_.setFrame({x0, scale(78), x0 + scale(140), scale(102)});
         terrain_.setFrame({x0, scale(104), right, scale(200)});
         defaults_.setFrame({x0, scale(266), right, scale(362)});
@@ -336,8 +326,8 @@ public:
         const auto key=p.selectedKey_;
         ed.setTurns(4);p.refresh();test(p.transforms_.size()>2&&p.selectedKey_==key);
         p.copies_.setValue(1);p.selected();
-        p.previous_.onClick();test(p.copies_.value()==0&&!p.enabled_.enabled()&&!p.terrain_.enabled());
-        p.next_.onClick();test(p.copies_.value()==1);
+        p.geometry_.onPick(0);test(p.copies_.value()==0&&!p.enabled_.enabled()&&!p.terrain_.enabled());
+        p.geometry_.onPick(1);test(p.copies_.value()==1);
         ed.setCopyOptions(options);ed.setMirrors(mirrors);ed.setTurns(turns);p.refresh();test(p.transforms_.size()==ed.availableCopies().size());
         if(gActivePanel)panelStore(*gActivePanel);
         test(ed.chk().serialize()==bytes&&ed.revision()==revision);

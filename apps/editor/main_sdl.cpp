@@ -429,8 +429,6 @@ bool writeSnapshot(SDL_GPUDevice* device, SDL_GPUTexture* tex, int w, int h, con
 }  // namespace
 bool shellOpenGameData() { return openGameDataNow(); }  // (core/views_passages.inc)
 
-void sdlEnsureGameData() { ensureGameData(); }  // (sdl_options.inc)
-
 // The graphics driver and the video card in use, for the Log and Program options > Graphics ("Vulkan, NVIDIA GeForce
 // GTX 770"; "" before the device).
 std::wstring sdlGraphicsInUse() {

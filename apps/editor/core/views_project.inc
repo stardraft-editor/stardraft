@@ -437,8 +437,7 @@ int ProjectPageView::paintMusic(draw::Canvas& c, int y, int x0, int labelW, int 
     hits_.push_back({box, [this] { host_.chooseMusic(); }, L"Plays again and again for every player (euddraft's bgmplayer)", draw::Cursor::Hand});
     if (m.hasFile) {  // the close button: no background music
         const draw::Rect x = kitpaint::square({box.right + scale(4), box.top, box.right + scale(4 + stardraft::kit::kIconBox), box.bottom});
-        const bool overX = hot(x);
-        c.icon(x, int(UiIcon::Close), overX ? kBad : kDim, scale(14));
+        kitpaint::drawIconFace(c, x, UiIcon::Close, kitpaint::Tone::Danger, false, hot(x));
         hits_.push_back({x, [this] { host_.clearMusic(); }, L"No background music", draw::Cursor::Hand});
     }
     return y + rowH + scale(4);

@@ -9,11 +9,11 @@ The rules for the UI and its text are in PRINCIPLES.md. This file lists the cont
 specs in `docs/spec/` (shell.md, map-view.md and the others) are checked against the code: where this file and a
 spec do not agree, the spec gives the current behavior.
 
-## Measurement windows
+## Measurement cards
 
-Tools > Simulate melee mining and Simulate rush distance open nonmodal `WindowKind::Tool` windows, using the
-existing control kit. Their native title bars move and resize them. Hide or the window close button leaves the
-measurement running and shows the compact simulation bar; Simulation settings reopens the window.
+Tools > Simulate melee mining and Simulate rush distance open floating cards over the map (`FloatingCard`,
+`sdl_floating_card.inc`). The header moves a card. Its close button (or Esc) leaves the measurement running and shows
+the compact simulation bar; Simulation settings reopens the card.
 
 - Mining simulation (`sdl_mining_panel.inc`): worker minus/plus and typed count, race dropdown, patch-label choice,
   player-colored base checkboxes, playback and report buttons. Each compact boost row has its own budget number
@@ -74,7 +74,7 @@ a title. Numbers in fields are right-aligned in the monospace font (the Data for
 | A value on a range | `ui::sliderFace`; native trackbars: answer `NM_CUSTOMDRAW` with `ui::trackbarCustomDraw`. |
 | A dropdown | `ui::pickBox` (painted); native combo boxes get the same look from `darkControl`; owner-drawn ones (player colors) are drawn in full by `paintOwnerCombo`. |
 | A button that opens a menu ("View") | A push button whose name ends in U+25BE: it is drawn with the kit's chevron. |
-| A fold | The chevrons (Segoe MDL2 E76C right, E70D down) through `ui::glyph`. |
+| A fold | The chevrons of the icon set (`UiIcon::ChevronRight`, `UiIcon::ChevronDown`) through `kitpaint::drawGlyph`. |
 | A warning or "all right" line | `UiIcon::Warning` in `kWarn`, `UiIcon::Check` in `kGood`, then the text in the same color. |
 | A scroll bar | The system one with the theme (`darkControl(w, L"DarkMode_Explorer")`, also for painted pages); `ui::scrollFace` for lists that page by rows. |
 | The status bar | Flat: `kPanel`, a hairline on top and between the parts (`StatusView::paint`). The map's parts show in Map only; the message shows in the log line. |
@@ -86,7 +86,7 @@ a title. Numbers in fields are right-aligned in the monospace font (the Data for
 | Button | `ui::button`, `ui::buttonFace`, `ui::buttonsRight` | Dialogs (Convert map to project, Unit properties, Location properties, rename), the map pages' Apply and Revert, the New page, the start page, pop-outs (value, button, block picker), the Project page, the triggers' empty category ("New trigger", ...), the Data list's Changed/All, the map's View. Tones: Normal; Primary for what a dialog or form is for (OK, Create, New trigger); Danger. Native push buttons: the default button is Primary. |
 | Segmented choice | `ui::buttonFace` (the chosen one Primary), joined | The map's modes in the top tool bar (Terrain, Units, Doodads, Sprites, Locations); Isometric and Rectangle at the top of the Terrain tool strip; the Generate map page's Players, Symmetry, Water place and geysers. |
 | Slider | `ui::sliderFace`, `ui::trackbarCustomDraw` | The New map page's values (each with a number box at its left: `NewPageView::numberRow`). |
-| Number box | `ui::fieldBox` and the chevrons (`numberArrows`, `ui::glyph` E70E and E70D) | The tool strip's Size and Density (Terrain, and the sprays of Units and Doodads): the name, then the value in a field with up and down arrows at its right. The arrows and the mouse wheel step through the values (Size: 1, 2, ... 16, then 18 to 32; Density: 1 to 100%, in steps of 5); click the value to type a number (Enter or leaving the box sets it, into the range, Size to a whole number; Esc cancels; Up and Down step). Density is how much of the brush one spray puts down, each spray of a held spray too: that part of the terrain corners, rects or tiles, or one unit, doodad or sprite for that part of its tiles. Units, doodads and sprites go only where they fit, thus fewer can land; the status bar shows how many. The default value is 25% for Terrain and 10% for the others. The Data form's numbers have the same arrows. The simulation bar's mining panel has the same number box (`SimNumberBox`, sdl_mining_panel.inc) for the workers and each boost search's search time. |
+| Number box | `kitpaint::drawFieldBox` and the chevrons (`drawNumberArrows`) | The tool strip's Size and Density (Terrain, and the sprays of Units and Doodads): the name, then the value in a field with up and down arrows at its right. The arrows and the mouse wheel step through the values (Size: 1, 2, ... 16, then 18 to 32; Density: 1 to 100%, in steps of 5); click the value to type a number (Enter or leaving the box sets it, into the range, Size to a whole number; Esc cancels; Up and Down step). Density is how much of the brush one spray puts down, each spray of a held spray too: that part of the terrain corners, rects or tiles, or one unit, doodad or sprite for that part of its tiles. Units, doodads and sprites go only where they fit, thus fewer can land; the status bar shows how many. The default value is 25% for Terrain and 10% for the others. The Data form's numbers have the same arrows. The simulation bar's mining panel has the same number box (`SimNumberBox`, sdl_mining_panel.inc) for the workers and each boost search's search time. |
 | Link | `ui::link` (`linkButton`) | Only to another entity (PRINCIPLES.md, "Buttons for actions, links for entities"). To change: these are actions and become quiet buttons with sentence case. A command inside text or under a list: "+ action", "+ button", "+ file", "+ new script", "Reset", "Make a list", "Copy button from set...". Quiet tone (dim) for second commands ("Rename", "Remove the list") and the triggers' "+ condition" / "+ action". |
 | Icon button | `ui::iconButton` (Bare or Boxed), `ui::iconFace` | Boxed: players and tool bars (the image player, the sound player, briefing playback, damage steps). Bare: beside fields (open an entry, another string), in table rows (play). |
 | Row actions | `ui::rowActions`, `ui::rowActionRect` + `ui::iconFace` | On the row under the mouse (or the selected one), at its right edge: Classic triggers (a trigger: turn off, duplicate, delete; a condition or action: turn off, move out, move in, duplicate, delete; a block: edit the block), trigger blocks (turn off, duplicate, delete), briefing actions (the same), buttons of a set (earlier, later, remove), scripts (open in your editor, show in folder, earlier, later, remove; a linked file: Remove link), files in memory, requirements and map sounds (remove), game sounds (add), Classic triggers (triggers: duplicate, delete; conditions and actions: turn off, duplicate, delete). Each has a tooltip. |
@@ -419,7 +419,7 @@ captures it (kit_1.png, kit_2.png, ...).
 
 ## Feedback
 
-`kFeedback` (yellow) and `kFeedbackGlyph` (Segoe MDL2 E939): the menu item "Report feedback on ..." (`feedbackBitmap()`
+`kFeedback` (yellow) and `UiIcon::Feedback`: the menu item "Report feedback on ..." (`feedbackBitmap()`
 gives the glyph for menus), Help > Report feedback and the feedback dialog. Use them together, and only for feedback.
 
 ## Themes and the accent color

@@ -283,8 +283,8 @@ public:
             const draw::Rect k = dir > 0 ? p.up : p.down;
             const bool can = enabled_ && (dir > 0 ? value_ < hi : value_ > lo), over = can && hotPart_ == dir;
             if (over) c.roundBox(k, kCtlHot, draw::kNone, float(scale(2)));
-            if (horizontal) c.text(k, dir > 0 ? L"+" : L"\u2212", !can ? kFaint : over ? kText : kDim, draw::kCenter | draw::kMiddle);
-            else c.icon(k, int(dir > 0 ? UiIcon::ChevronUp : UiIcon::ChevronDown), !can ? kFaint : over ? kText : kDim, scale(16));
+            const UiIcon sign = horizontal ? (dir > 0 ? UiIcon::Add : UiIcon::Remove) : dir > 0 ? UiIcon::ChevronUp : UiIcon::ChevronDown;
+            c.icon(k, int(sign), !can ? kFaint : over ? kText : kDim, scale(16));
         }
     }
     bool mouse(const draw::MouseEvent& e) override {
@@ -358,7 +358,8 @@ void simMiningRestart() {
 }
 class SimMiningPanelView final : public draw::View {
 public:
-    kit::Button kind[2], metric[2], search[3], play, slower, faster, restart, copy, hide;
+    kit::Button kind[2], metric[2], search[3], play, restart, copy;
+    kit::IconButton slower, faster;
     SimNumberBox workers, budget[3];
     kit::Dropdown races;
     SimEyeCheck guides[3];
@@ -368,14 +369,14 @@ public:
     SimMiningPanelView() {
         play.setTone(kit::Tone::Primary);
         play.onClick = [] { if (gSim.done) { simSkipJoin(); simSeek(0); } simPlayPause(); };
-        slower.setText(L"−"), faster.setText(L"+");
+        slower.setGlyph(kit::IconGlyph::ofIcon(int(UiIcon::Remove))), slower.setStyle(kit::IconStyle::Face);
+        faster.setGlyph(kit::IconGlyph::ofIcon(int(UiIcon::Add))), faster.setStyle(kit::IconStyle::Face);
         slower.onClick = [] { simStepSpeed(-1); simRedraw(); };
         faster.onClick = [] { simStepSpeed(1); simRedraw(); };
         restart.setText(L"Restart"), restart.onClick = [] { simSkipJoin(); simSeek(0); };
         copy.setText(L"Copy report"), copy.setTip(tr(L"Copy the measured mining results as a table for a spreadsheet"));
         copy.onClick = [] { simMakeReport(); if (gHost) gHost->setClipboardText(narrow(gSim.report)); };
-        hide.setText(L"Hide"), hide.onClick = [] { gSimPanel.open = false; simRedraw(); };
-        for (auto* b : {&play, &slower, &faster, &restart, &copy, &hide}) add(*b, {});
+        for (draw::View* b : std::initializer_list<draw::View*>{&play, &slower, &faster, &restart, &copy}) add(*b, {});
 
         const wchar_t* const kinds[2] = {L"Per field", L"Per base"};
         const wchar_t* const kindTips[2] = {L"A number of workers for each mineral field of a base", L"A number of workers for each base"};
@@ -504,9 +505,7 @@ public:
         const int W = width(), H = height();
         c.fill({0, 0, W, H}, kPanel);
         for (int k = 0; k < 3; ++k) if (!cards_[k].empty()) {
-            c.roundBox(cards_[k], kCtl, kBorder, float(scale(6)));
-            const draw::Color colors[] = {draw::rgb(238,199,82), draw::rgb(99,201,174), draw::rgb(182,151,234)};
-            c.fill({cards_[k].left, cards_[k].top + scale(7), cards_[k].left + scale(3), cards_[k].bottom - scale(7)}, colors[k]);
+            kitpaint::drawBox(c, cards_[k], kCtl, kBorder);
         }
         c.text(speed_, simSpeedText(gSim.speed), kText, draw::kCenter | draw::kMiddle);
         c.text(clock_, simClock(simSkipRunning() ? gSimSkipFrame.load() : simEngine().frame()), kDim, draw::kMiddle);
@@ -628,7 +627,6 @@ private:
         y += scale(kBaseRowH) * std::max(1, (n + 2) / 3) + scale(8);
         const int footerY = y;
         place(copy, {x0,footerY,x0+scale(110),footerY+bh});
-        if (hide.visible()) hide.setVisible(false);  // (the card's close button closes it: no Hide button)
         y += scale(38);
         if (modTab()) {  // (a Cosmonarchy BW map: no boost searches)
             for (int k = 0; k < 3; ++k) {
@@ -664,7 +662,6 @@ FloatingCard gSimMiningCard{L"Mining simulation", gSimPanelView, [] {
     simRedraw();
 }};
 bool gSimRushWindowOpen = false;
-draw::Point gSimMiningWindowAt{}, gSimRushWindowAt{};
 void simRushControlsFrame();
 void simHideRushControls();
 void simInvalidateRushControls();
@@ -691,9 +688,7 @@ void simMiningControlsFrame() {
     const int full = SimMiningPanelView::heightFor(int(gSimBaseEntries.size()), std::chrono::steady_clock::now() < gSimShareUntil, !modTab());
     if (!gSimMiningWindowOpen) {
         gSimMiningWindowOpen = true;
-        const auto map = gRoot->map.frame();
-        gSimMiningWindowAt = {map.left + scale(16), map.top + scale(16)};
-        const int room = std::max(scale(280), map.height() - FloatingCard::headerH() - scale(48));
+        const int room = std::max(scale(280), gRoot->map.frame().height() - FloatingCard::headerH() - scale(48));
         gSimMiningCard.show({scale(540), std::min(full + scale(8), room)});
     }
     gSimPanelView.setContentHeight(full);

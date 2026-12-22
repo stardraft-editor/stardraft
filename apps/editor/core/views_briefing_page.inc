@@ -954,7 +954,7 @@ private:
     void paintWindow(draw::Canvas& c, draw::Rect r) {
         const BriefingState s = briefingStateAt(timeline_, t);
         c.fill(r, draw::rgb(10, 11, 13));
-        c.roundBox(r, draw::kNone, kBorder, float(scale(6)));
+        kitpaint::drawBox(c, r, draw::kNone, kBorder);
         const double k = r.width() / 640.0;
         auto at = [&](int x0, int y0, int x1, int y1) { return draw::Rect{r.left + int(x0 * k), r.top + int(y0 * k), r.left + int(x1 * k), r.top + int(y1 * k)}; };
         // The game's font: about 14 px on its 480-line screen, lines 19 px apart.
@@ -1038,7 +1038,7 @@ private:
             const draw::Rect lr = first ? draw::Rect{x + scale(4), ty + scale(4), x + w, ty + scale(20)}
                                   : last ? draw::Rect{x - w, ty + scale(4), x - scale(4), ty + scale(20)}
                                          : draw::Rect{x - w / 2, ty + scale(4), x + w / 2, ty + scale(20)};
-            c.text(lr, briefTime(ms), kDim, draw::kMiddle | (first ? draw::kLeft : last ? draw::kRight : draw::kCenter));
+            c.text(lr, briefTime(ms), kitpaint::kPictureDim, draw::kMiddle | (first ? draw::kLeft : last ? draw::kRight : draw::kCenter));
         }
         const int ph = xAt(t);
         c.line(ph, r.top + scale(3), ph, r.bottom - scale(3), draw::rgb(240, 240, 240), 2);

@@ -244,7 +244,7 @@ public:
         c.fill({0, 0, width(), h}, kBg);
         if (!appState().ed || !appState().ed->isOpen()) return;
         if (rows_.empty() && !search_.text().empty()) {
-            c.text({scale(8), topH(), w - scale(8), topH() + scale(28)}, tr(L"No match"), kDim, draw::kCenter | draw::kMiddle);
+            c.text({scale(8), topH(), w - scale(8), topH() + scale(28)}, tr(L"None"), kDim, draw::kMiddle);
             return;
         }
         if (rows_.empty()) {  // how to make it: as short as it can be

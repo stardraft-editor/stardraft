@@ -367,7 +367,6 @@ inline bool ctCanMoveRow(const ClassicTrigger& t, int i, bool in) {
 // --- The page's model (both programs): the triggers as the page edits them, the list, and the trigger-level commands ---
 // The groups of the filter: players 1-8, all players, forces 1-4.
 constexpr int kCtGroups[] = {0, 1, 2, 3, 4, 5, 6, 7, 17, 18, 19, 20, 21};
-constexpr int kCtGroupCount = int(std::size(kCtGroups));
 
 // The page's working copy of the map's triggers, the selection and the list. The Windows page and the SDL page each hold
 // one; the commands below change it, and the host says what the program shows (the list, the header, the map).
@@ -1126,14 +1125,6 @@ private:
         c.text({x, y, w, y + scale(stardraft::kit::kRowH)}, L"None", kDim, draw::kMiddle);
         return y + scale(stardraft::kit::kRowH);
     }
-    // A section heading (its name and a line to the right edge); returns the y under it.
-    static int sectionHeader(draw::Canvas& c, int y, int w, const wchar_t* name) {
-        const int rowH = scale(stardraft::kit::kRowH);
-        c.text({0, y, w, y + rowH}, name, kDim, draw::kMiddle);  // (dim, then a line to the right edge: as the lists' headings)
-        const int mid = y + rowH / 2;
-        c.fill({c.measure(tr(name)) + scale(8), mid, w, mid + 1}, kBorder);
-        return y + rowH;
-    }
     // A UI icon, centered in its box.
     static void glyphText(draw::Canvas& c, draw::Rect r, UiIcon g, draw::Color col, int px) {
         (void)px;
@@ -1287,7 +1278,7 @@ private:
         for (int kind = 0; kind < 2; ++kind) {
             const int list = kind + 1;
             rows_[list].clear();
-            y = sectionHeader(c, y, w, kind ? L"Actions" : L"Conditions");
+            y = kitpaint::drawSectionHeader(c, 0, w, y, rowH, kind ? L"Actions" : L"Conditions");
             const int count = t ? (kind ? t->actionCount() : t->conditionCount()) : 0;
             if (!count && !t) y = noneRow(c, scale(10), y, w);  // (a trigger: its add row says it)
             int hiddenEnd = -1;  // the children of a collapsed block are not shown: up to this row

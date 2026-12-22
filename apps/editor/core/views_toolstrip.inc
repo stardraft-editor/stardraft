@@ -6,7 +6,6 @@
 
 // (The kit's headers come before core.inc, outside its namespace: main.cpp and core_check.cpp include text_field.h.)
 constexpr int kStripRadius = 4;         // every box (the kit's kRadius)
-constexpr double kStripPi = 3.14159265358979323846;
 
 void setTerrainRect(bool rect);
 bool objectSprayOn();

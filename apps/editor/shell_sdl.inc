@@ -181,11 +181,6 @@ int sdlMenuPick(draw::View& from, draw::Point at, const std::vector<std::wstring
 bool shellPopupMenuAt(draw::View& from, draw::Point at, std::vector<kit::MenuItem> items, const std::wstring& on, kit::MenuOptions opts) {
     return sdlPopupMenu(from, at, std::move(items), on, std::move(opts));
 }
-// A context menu at the mouse (the Tiles panel's favorites), with Report feedback: the item from 1, 0 for none.
-int shellContextMenu(const std::vector<std::wstring>& items) {
-    if (!gRoot || !gHost) return 0;
-    return sdlMenuPick(*gRoot, gHost->mouse(*gRoot), items, -1, true) + 1;
-}
 // The same at `at` of `from` (a view of another window: the menu opens in that window).
 int shellContextMenuAt(draw::View& from, draw::Point at, const std::vector<std::wstring>& items) {
     return sdlMenuPick(from, at, items, -1, true) + 1;
@@ -892,7 +887,6 @@ void shellClosePopout(stardraft::draw::View& content) {
     auto* frame = dynamic_cast<PopoutFrameView*>(content.parent());
     gHost->closeWindow(frame ? static_cast<stardraft::draw::View&>(*frame) : content);
 }
-bool shellUiIconMask(int, int, std::vector<uint8_t>&) { return false; }  // (the SDL canvas draws icons from its own atlases)
 
 // Build and the Log (core/project_build.inc): the question in the core message box, as the Windows program's
 // MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 (the warning icon; the second button has the focus; Escape, or no window, is No).

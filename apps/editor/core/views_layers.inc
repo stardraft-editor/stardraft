@@ -55,7 +55,7 @@ public:
                 nameLeft += scale(18);
             }
             const std::wstring name = r >= 0 ? widen(layer->name) : tr(L"Background");
-            c.text({nameLeft, y, nameRight, y + rowH}, name, !layer->visible || layer->linkedTo ? kDim : r == s.active ? kOnText : kText,
+            c.text({nameLeft, y, nameRight, y + rowH}, name, !layer->visible || layer->linkedTo ? kDim : kitpaint::rowText(r == s.active),
                    draw::kMiddle | draw::kEllipsis);
             if (layer->linkedTo)  // (a linked duplicate: always locked, it follows its original)
                 kitpaint::drawIconFace(c, lock, UiIcon::Lock, kitpaint::Tone::Quiet, false, false);

@@ -1044,7 +1044,6 @@ private:
 // title row and its values (a label and a field; two in a row, a text takes a row).
 namespace ctLayoutPx {
 constexpr int kSearchCut = 92, kCountW = 84, kCountDown = 4;  // the search is the column less 92; the count's 84 px at the right, 4 px down
-constexpr int kFilterLabelW = 150;                            // "Show the triggers of"
 constexpr int kEditTitleW = 360, kEditTitleH = 28;            // the editor's title ("Action 1 of 2")
 constexpr int kTypeX = 370, kTypeW = 200, kTurnOffX = 580, kTurnOffW = 110, kAlwaysX = 700, kAlwaysW = 140, kTitleRowDown = 2;
 constexpr int kValueLabelW = 110, kValueW = 260, kValueColGap = 24, kTextMaxW = 560, kTextCut = 16;

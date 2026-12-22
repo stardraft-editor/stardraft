@@ -1,11 +1,13 @@
-// Rush Distance's movable tool window. It uses the same live engine, routes and map markers as the toolbar.
+// Rush distance: a floating card over the map (sdl_floating_card.inc), as the Mining simulation. It uses the same live
+// engine, routes and map markers as the simulation bar.
 int gRushPicking = 0;
 RushPoints gRushPickDraft;
 
 class SimRushPanelView final : public draw::View {
 public:
     kit::Dropdown races;
-    kit::Button unit, pick, swap, endpoint[2], play, pause, slower, faster, copy, hide;
+    kit::Button unit, pick, swap, endpoint[2], play, pause, copy;
+    kit::IconButton slower, faster;
     kit::CheckBox vision;
     std::vector<sim::RushRoute> routes;
     SimRushPanelView() {
@@ -50,15 +52,15 @@ public:
             if (!gSim.playing) simPlayPause();
         };
         pause.onClick = [] { simPlayPause(); };
-        slower.setText(L"\u2212"), faster.setText(L"+");
+        slower.setGlyph(kit::IconGlyph::ofIcon(int(UiIcon::Remove))), slower.setStyle(kit::IconStyle::Face);
+        faster.setGlyph(kit::IconGlyph::ofIcon(int(UiIcon::Add))), faster.setStyle(kit::IconStyle::Face);
         slower.onClick = [] { simStepSpeed(-1); simRedraw(); };
         faster.onClick = [] { simStepSpeed(1); simRedraw(); };
         copy.setText(L"Copy report"), copy.onClick = [] {
             simMakeReport(); if (gHost) gHost->setClipboardText(narrow(gSim.report));
         };
-        hide.setText(L"Hide"), hide.onClick = [] { gSimPanel.open = false; simRedraw(); };
         for (draw::View* v : std::initializer_list<draw::View*>{&races,&unit,&pick,&swap,&vision,&endpoint[0],&endpoint[1],
-                              &play,&pause,&slower,&faster,&copy,&hide}) add(*v,{});
+                              &play,&pause,&slower,&faster,&copy}) add(*v,{});
     }
     void sync() {
         int race = 0; prefs::number(L"SimRaces",race,0,3);
@@ -85,7 +87,7 @@ public:
         layout();
     }
     void layout() {
-        const int p=scale(16), right=width()-p, h=scale(28), gap=scale(8);
+        const int p=FloatingCard::pad(), right=width()-p, h=scale(28), gap=scale(8);
         const int half=(right-p-gap)/2;
         for(int k=0;k<2;++k) endpoint[k].setFrame({p+k*(half+gap),scale(30),p+k*(half+gap)+half,scale(62)});
         pick.setFrame({p,scale(72),p+scale(130),scale(100)});
@@ -99,17 +101,17 @@ public:
         speed_={right-scale(92),y,right-scale(28),y+h};
         faster.setFrame({right-scale(28),y,right,y+h});
         summary_={p,scale(198),right,scale(268)};
-        const int foot=std::max(scale(284),height()-p-h), bw=(right-p-3*gap)/4;
-        kit::Button* buttons[]={&play,&pause,&copy,&hide};
-        for(int k=0;k<4;++k) buttons[k]->setFrame({p+k*(bw+gap),foot,p+k*(bw+gap)+bw,foot+h});
+        const int foot=std::max(scale(284),height()-p-h), bw=(right-p-2*gap)/3;
+        kit::Button* buttons[]={&play,&pause,&copy};
+        for(int k=0;k<3;++k) buttons[k]->setFrame({p+k*(bw+gap),foot,p+k*(bw+gap)+bw,foot+h});
     }
     void resized() override { layout(); }
     void paint(draw::Canvas& c) override {
         c.fill({0,0,width(),height()},kPanel);
-        const int p=scale(16),right=width()-p,half=(right-p-scale(8))/2;
+        const int p=FloatingCard::pad(),right=width()-p,half=(right-p-scale(8))/2;
         for(int k=0;k<2;++k) {
             const int x=p+k*(half+scale(8));
-            c.text({x,scale(6),x+half,scale(28)},k==0?L"A · From":L"B · To",k==0?draw::rgb(52,199,89):draw::rgb(255,99,85),draw::kMiddle);
+            c.text({x,scale(6),x+half,scale(28)},k==0?L"A · From":L"B · To",kText,draw::kMiddle);  // (the pins' colors: the bar at each button)
             const auto f=endpoint[k].frame();
             c.fill({f.left,f.top+scale(6),f.left+scale(3),f.bottom-scale(6)},k==0?draw::rgb(52,199,89):draw::rgb(255,99,85));
         }
@@ -121,7 +123,7 @@ public:
             gRushPicking == 2 ? tr(L"Click the destination on the map. Esc cancels.") :
             tr(L"Drag A or B to adjust the route. Times use Fastest speed.");
         c.text(note_,text,kDim,draw::kMiddle|draw::kEllipsis);
-        c.roundBox(summary_,kCtl,kBorder,float(scale(6)));
+        kitpaint::drawBox(c,summary_,kCtl,kBorder);
         const int col=(summary_.width()-scale(24))/3;
         const sim::RushRoute* route=routes.empty()?nullptr:&routes.front();
         wchar_t seconds[48];std::swprintf(seconds,48,L"%.2f s",route?route->frames*.042:0);
@@ -137,11 +139,7 @@ public:
         }
     }
     bool key(const draw::KeyEvent& e) override {
-        if(e.down && e.key==draw::Key::Escape) {
-            if(gRushPicking) gRushPicking=0;
-            else gSimPanel.open=false;
-            simRedraw();return true;
-        }
+        if(e.down && e.key==draw::Key::Escape && gRushPicking) {gRushPicking=0;simRedraw();return true;}  // (else the card's: it closes)
         if(e.down && e.key==draw::Key::Space && !e.mods) {simPlayPause();return true;}
         return false;
     }
@@ -149,22 +147,24 @@ public:
 private:
     draw::Rect speed_,note_,summary_;
 } gSimRushPanel;
+FloatingCard gSimRushCard{L"Rush distance", gSimRushPanel, [] {
+    gSimRushWindowOpen = false;
+    gRushPicking = 0;
+    gSimPanel.open = false;
+    simRedraw();
+}};
 
 void simInvalidateRushControls() { gSimRushPanel.invalidate(); }
 void simHideRushControls() {
     if (gSimRushPanel.races.listOpen()) gSimRushPanel.races.closeList();
-    if (gSimRushWindowOpen && gHost) gHost->closeWindow(gSimRushPanel);
+    if (gSimRushWindowOpen) gSimRushCard.hide();
     gSimRushWindowOpen=false; gRushPicking=0;
 }
 void simRushControlsFrame() {
     if (!gRoot || !gHost || !gSim.shown || !gSim.rush || !gSimPanel.open) return simHideRushControls();
     if (!gSimRushWindowOpen) {
         gSimRushWindowOpen=true;
-        const auto m=gRoot->map.frame();
-        const int x=std::max(scale(16),m.left+scale(24)),y=m.top+scale(50);
-        gSimRushWindowAt={x,y};
-        gHost->openWindow(*gRoot,gSimRushPanel,{draw::WindowKind::Tool,{x,y,x+scale(540),y+scale(328)},tr(L"Rush distance")},
-            [] {gSimRushWindowOpen=false;gRushPicking=0;gSimPanel.open=false;simRedraw();});
+        gSimRushCard.show({scale(540), scale(328)});
     }
     gSimRushPanel.sync();
 }

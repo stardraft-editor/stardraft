@@ -318,14 +318,14 @@ struct TabsView final : stardraft::draw::View {
                 const int d = scale(8), cx = (cr.left + cr.right) / 2, cy = (cr.top + cr.bottom) / 2;
                 c.ellipse({cx - d / 2, cy - d / 2, cx - d / 2 + d + 1, cy - d / 2 + d + 1}, active ? kText : kDim, stardraft::draw::kNone);
             } else {
-                c.text(cr, L"\x00D7", i == gTabHotClose ? kText : kDim, center);
+                c.icon(cr, int(UiIcon::Close), i == gTabHotClose ? kText : kDim, scale(16));
             }
             if (pageTab) gPageTabHit = {r, shellPageTabClosable() ? cr : RECT{}};
             else gTabHits.push_back({r, cr});
             x += w + 1;
         }
         gNewTabHit = {x, 0, x + scale(30), h};
-        c.text(gNewTabHit, L"+", kDim, center);
+        c.icon(gNewTabHit, int(UiIcon::Add), kDim, scale(16));
         if (keys.shows(*this, itemCount())) paintFocusOutline(c, itemRect(keys.at));
     }
 

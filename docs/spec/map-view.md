@@ -81,7 +81,7 @@ translates events and shows windows.
   (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
   mode. The View menu's overlays submenu and the card are named Display.
 
-- VIEW-81: A floating palette window or a floating card (Display, Symmetry options, Mining simulation, Measure) may
+- VIEW-81: A floating palette window or a floating card (Display, Symmetry options, Mining simulation, Rush distance, Measure) may
   go partly off the screen (a card: partly out of the map's area, in the window) where the user moves it. Its top and 96 px
   of its width (its strip or header) stay on the screen, so the mouse can always take it again. A palette window that
   opens (or comes back) is on the screen whole, as far as it fits; a card keeps its place, and a smaller window moves

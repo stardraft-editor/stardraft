@@ -25,6 +25,8 @@ A list of things to pick (units, doodads, sprites, terrains, tiles, custom terra
 - **The state of a list** (its view, its order, its closed headings) belongs to its panel. A second panel of the same
   list keeps its own state.
 - **Headings:** a chevron, the name and a line to the right edge. A click closes or opens the heading.
+- **A row's look** is kitpaint::drawListRow and rowText, in each list and tree (the Triggers trees too): the selected fill, a
+  bar at its left and the accent's text.
 - **Selection:** a click selects one item, Shift+click selects a range, Ctrl+click adds or removes one item.
 - **An empty list** shows "None", or one or two dim lines that tell how to add the first item.
 
@@ -99,7 +101,8 @@ On the map, outside the area selection tools:
   rectangle) is only for a surface that the kit cannot make yet. Then it has the kit's hover, focus and tooltip.
 - **An action** is a button, **an entity** is a link (PRINCIPLES.md, "Buttons for actions, links for entities").
 - **A segmented choice** (a few values, one chosen) is joined: the segments touch, with a line between them
-  (kit::Button::setJoined; the tool strip's Isometric | Rectangle | Tile | Custom). Not buttons with gaps. Use it also
+  (kit::Button::setJoined; the tool strip's Isometric | Rectangle | Tile | Custom; painted in a view:
+  kitpaint::drawSegmentFace, as the start page's List | Row | Grid and the pages' Form | Table). Not buttons with gaps. Use it also
   in place of a dropdown when the values are few and short (Measure area's Outline | Mark tiles | Remove tiles).
 - **Show or hide** (an overlay, a layer, a boost's guides) is the eye: UiIcon::Show in the accent when it shows,
   UiIcon::ShowOff when it does not (the Layer List, the Overlays card, the Mining simulation). Not a check box and not a
@@ -110,7 +113,8 @@ On the map, outside the area selection tools:
 
 ## Panels over the map
 
-A panel that the user keeps open while working on the map (Overlays, Symmetry options, the Mining simulation, Measure area)
+A panel that the user keeps open while working on the map (Overlays, Symmetry options, the Mining simulation, Rush distance,
+Measure area)
 is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
 
 - **A card in the main window**, over the map. It has no system title bar and no system close button. Its header has
@@ -136,6 +140,9 @@ is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
 
 ## Pages and forms
 
+- **Text on a game picture** (the Data diagrams, the command card, a game text's field): the ground is dark in both themes,
+  so the text has kitpaint::kPictureText or kPictureDim, not the theme's kText and kDim. A legend beside the picture is on
+  the page: the theme's colors.
 - **Page tabs** (Map properties, Map data, the Data workspace, Program options, Assets): the name (and its icon), and
   the chosen tab has a line under it. No fill; a hovered tab has the hover fill. The panels' icon tabs (the Map
   panel's Terrain, Doodads, ...) are another control: a box of icons, the chosen one filled.

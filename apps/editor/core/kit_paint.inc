@@ -252,6 +252,26 @@ inline void drawChipFace(draw::Canvas& c, draw::Rect r, bool over, bool dim = fa
     drawBox(c, r, fill, line);
 }
 
+// Text on a ground that stays dark in both themes (the game's pictures, the command card: SHL-103): the dark theme's text
+// colors. The theme's own kText and kDim are dark in the light theme, so they cannot be read there.
+constexpr draw::Color kPictureText = draw::rgb(224, 224, 224), kPictureDim = draw::rgb(148, 148, 148);
+constexpr draw::Color kGameTextGround = draw::rgb(17, 17, 17);  // the ground of the game's text colors
+
+// One segment of a segmented choice painted in a view (docs/dev/PATTERNS.md, "Buttons and icons"; a widget:
+// kit::Button::setJoined): `first` and `last` have the round corners, a line stands between two segments. Returns the
+// color of its icon or text.
+inline draw::Color drawSegmentFace(draw::Canvas& c, draw::Rect r, bool first, bool last, bool on, bool over) {
+    const int beyond = scale(stardraft::kit::kRadius) + 1;  // (the box is wider on the inner sides; the clip cuts it)
+    draw::Rect b = r;
+    if (!first) b.left -= beyond;
+    if (!last) b.right += beyond;
+    c.pushClip(r);
+    drawBox(c, b, on ? kSel : over ? kCtlHot : kCtl, on ? kAccentLine : kBorder);
+    if (!last) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);
+    c.popClip();
+    return on ? kAccent : over ? kText : kDim;
+}
+
 // --- Rows -------------------------------------------------------------------------------------------------------
 // A list row's background: selected (fill and a bar on the left), under the mouse, or none.
 inline void drawListRow(draw::Canvas& c, draw::Rect r, bool selected, bool over) {

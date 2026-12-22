@@ -151,14 +151,14 @@ inline draw::Rect stepBoxMinus(draw::Rect r) { return {r.left, r.top, r.left + (
 inline draw::Rect stepBoxPlus(draw::Rect r) { return {r.right - (r.bottom - r.top), r.top, r.right, r.bottom}; }
 inline void paintStepBox(draw::Canvas& c, draw::Rect r, const std::wstring& text, int hot, int down, bool atMin, bool atMax, bool focus = false) {
     kitpaint::drawFieldBox(c, r, focus ? kitpaint::Field::Focus : hot ? kitpaint::Field::Hot : kitpaint::Field::Normal);
-    auto end = [&](int part, draw::Rect b, const wchar_t* sign, bool off) {  // (the signs as the simulation bar's speed has them)
+    auto end = [&](int part, draw::Rect b, UiIcon sign, bool off) {
         const draw::Rect in{b.left + scale(2), b.top + scale(2), b.right - scale(2), b.bottom - scale(2)};
         if (!off && down == part) c.roundBox(in, kCtlDown, draw::kNone, float(scale(stardraft::kit::kRadius)));
         else if (!off && hot == part) c.roundBox(in, kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
-        c.text(b, sign, off ? kFaint : hot == part ? kText : kDim, draw::kCenter | draw::kMiddle);
+        c.icon(b, int(sign), off ? kFaint : hot == part ? kText : kDim, scale(16));
     };
-    end(1, stepBoxMinus(r), L"\x2212", atMin);
-    end(2, stepBoxPlus(r), L"+", atMax);
+    end(1, stepBoxMinus(r), UiIcon::Remove, atMin);
+    end(2, stepBoxPlus(r), UiIcon::Add, atMax);
     c.text({stepBoxMinus(r).right, r.top, stepBoxPlus(r).left, r.bottom}, text, kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
 }
 

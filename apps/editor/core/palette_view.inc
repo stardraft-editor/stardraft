@@ -452,7 +452,6 @@ void paletteMaskToggle(AppState& app, int value) {
 // Cosmonarchy tileset has 50 and more).
 int pieRadius(int n = 0) { return scale(std::max(190, int(n * 40 / (2 * 3.14159265358979323846)))); }
 int pieHole() { return scale(46); }
-int pieSize(int n = 0) { return 2 * pieRadius(n) + scale(8); }
 
 // The slice in the direction (dx, dy) from the middle, of `n` slices (-1: inside the hole). The first slice is centered on
 // the top; they go clockwise.

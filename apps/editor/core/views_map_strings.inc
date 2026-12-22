@@ -249,7 +249,7 @@ public:
         list_.onDrop = [this](int from, int slot) { drop(from, slot); };
         list_.onMove = [this](int d) { move(d); };
         list_.onDelete = [this] { deleteString(); };
-        list_.setEmptyHint(L"No strings");
+        list_.setEmptyHint(L"None");
         editor_.onChange = [this] { typed(); };
         editor_.onFocusLost = [this] { commitText(); };
         editor_.setColors(draw::rgb(184, 184, 232), draw::rgb(0x11, 0x11, 0x11));

@@ -479,14 +479,6 @@ void simFog(render::Scene& s) {
             x = end;
         }
 }
-// The players whose scouts walk (the rush's start locations), in their order.
-std::vector<int> simFogPlayers() {
-    std::vector<int> out;
-    for (const sim::RushRoute& r : simSkipRunning() ? gSimRoutes : simEngine().rushResult())
-        if (r.from >= 0 && std::find(out.begin(), out.end(), r.from) == out.end()) out.push_back(r.from);
-    std::sort(out.begin(), out.end());
-    return out;
-}
 
 // The live game's images in place of the map's units and sprites (core/map_scene.inc: gLiveScene).
 void simScene(render::Scene& s) {
@@ -1153,7 +1145,8 @@ bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool 
     gSim.last = std::chrono::steady_clock::now(), gSim.due = 0;
     gLiveScene = simScene, gLiveMinimap = simMinimap, gLiveCreep = simCreep;
     gSimCreep.clear(), gSimCreepChanges = ~0ull;
-    if (gRoot) gRoot->map.focus();  // (a search box of a panel lets go of the keyboard)
+    // (a search box of a panel lets go of the keyboard; a rush that its card starts again leaves it on the card)
+    if (gRoot && !(rush && gSimKeepPlay)) gRoot->map.focus();
     simHold();
     simRedraw();
     return true;
@@ -1479,7 +1472,7 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
     auto face = [&](int id, draw::Rect b, bool primary) {
         const float rr = float((b.bottom - b.top) / 2);
         const bool down = gSim.pressed == id && gSim.hot == id, over = gSim.hot == id && gSim.pressed < 0;
-        if (primary) c.roundBox(b, over && !down ? kAccentBright : kAccent, draw::kNone, rr);
+        if (primary) c.roundBox(b, kAccentFill, over && !down ? kAccentBright : draw::kNone, rr);
         else if (down) c.roundBox(b, kCtlDown, draw::kNone, rr);
         else if (over) c.roundBox(b, kCtlHot, draw::kNone, rr);
         return over || down;
@@ -1487,7 +1480,7 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
     auto iconButton = [&](int id, draw::Rect b, UiIcon icon) { c.icon(b, int(icon), face(id, b, false) ? kText : kDim, scale(16)); };
     auto textButton = [&](int id, draw::Rect b, const std::wstring& label, bool primary) {
         const bool lit = face(id, b, primary);
-        c.text(b, label, primary ? draw::rgb(255, 255, 255) : lit ? kText : kDim, draw::kCenter | draw::kMiddle);
+        c.text(b, label, primary ? kOnText : lit ? kText : kDim, draw::kCenter | draw::kMiddle);
     };
     iconButton(2, l.third, gSim.done ? UiIcon::Play : UiIcon::ToStart);  // (at the end: Play runs it again from the start)
     if (!l.feedback.empty()) iconButton(8, l.feedback, UiIcon::Feedback);
@@ -1499,9 +1492,9 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
         const bool canPlay = gSim.combat || gSim.rush || simMiningHasBases();
         if (!gSim.playing && canPlay) c.roundBox(l.play, draw::kNone, kAccent, float((l.play.bottom - l.play.top) / 2));
         c.icon(l.play, int(gSim.playing ? UiIcon::Pause : UiIcon::Play), canPlay && (face(10, l.play, false) || !gSim.playing) ? kText : kDim, scale(16));
-        textButton(4, l.minus, L"\x2212", false);
+        iconButton(4, l.minus, UiIcon::Remove);
         c.text(l.second, simSpeedText(gSim.speed), kText, draw::kCenter | draw::kMiddle);
-        textButton(5, l.plus, L"+", false);
+        iconButton(5, l.plus, UiIcon::Add);
         iconButton(6, l.skip, !gSim.combat && !gSim.rush && e.lastFrame() == 0 ? UiIcon::Data : UiIcon::ToEnd);  // (no end: the report)
     }
     iconButton(0, l.first, UiIcon::Close);

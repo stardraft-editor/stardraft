@@ -2630,19 +2630,17 @@ bool DynTree::mouse(const draw::MouseEvent& e) {
 }
 
 void DynTree::paintRow(draw::Canvas& c, const RowLook& row) {
-    if (row.selected || row.hot || row.dragged) TrigTreeView::paintSelectionBox(c, row.box, row.selected || row.dragged, row.selected && hasFocus());
-    if (!row.node.children.empty()) TrigTreeView::paintChevron(c, row.arrowLeft, row.box.top, row.node.expanded);
+    TrigTreeView::paintRowGround(c, row);
     const int sz = scale(16), top = row.box.top + (row.box.height() - sz) / 2;
     const bool category = row.node.icon == int(UiIcon::Log);
     const int k = category && row.node.data >= kCatData ? -1 : int(row.node.data);
     const bool code = row.node.icon == int(UiIcon::Code);
-    const COLORREF ic = category ? RGB(150, 150, 150) : code ? kDim : row.node.icon == int(UiIcon::Triggers) ? kAccent : kGood;
+    const COLORREF ic = category || code ? kDim : row.node.icon == int(UiIcon::Triggers) ? kAccent : kGood;
     c.icon({row.iconLeft, top, row.iconLeft + sz, top + sz}, row.node.icon, ic, sz);
     const int level = k >= 0 ? v_.issueAt({k, 0, {}, -1}, true) : 0;
     const int right = row.box.right - (level ? scale(28) : scale(6));
-    const COLORREF text = row.selected ? (gLightTheme ? RGB(0, 0, 0) : RGB(255, 255, 255)) : kText;
     const draw::Font old = c.setFont(c.font({draw::Face::Ui, 0, category}));
-    c.text({row.textLeft, row.box.top, right, row.box.bottom}, row.node.label, text, draw::kMiddle | draw::kLeft | draw::kEllipsis);
+    c.text({row.textLeft, row.box.top, right, row.box.bottom}, row.node.label, kitpaint::rowText(row.selected), draw::kMiddle | draw::kLeft | draw::kEllipsis);
     c.setFont(old);
     if (level)
         c.icon({right + scale(4), top, right + scale(4) + sz, top + sz}, int(level == 2 ? UiIcon::Error : UiIcon::Warning), level == 2 ? kBad : kWarn, sz);

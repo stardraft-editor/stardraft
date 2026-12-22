@@ -58,13 +58,15 @@ inline bool over(DataPicturesHost& host, draw::Rect r) {
     return host.pictureMouse(p) && r.contains(p);
 }
 
-// A square button with an icon: on (the accent's box), or a box under the mouse.
-inline void glyphButton(draw::Canvas& c, DataPicturesHost& host, draw::Rect r, UiIcon icon, bool on, std::function<void()> click, const std::wstring& tip) {
+// A square button with an icon: on (the accent's box), or a box under the mouse. `onPicture`: on a picture's dark ground.
+inline void glyphButton(draw::Canvas& c, DataPicturesHost& host, draw::Rect r, UiIcon icon, bool on, std::function<void()> click, const std::wstring& tip,
+                        bool onPicture = false) {
     r = kitpaint::square(r);
     const bool hot = over(host, r);
     if (on) kitpaint::drawBox(c, r, kSel, kAccentLine);
-    else if (hot) kitpaint::drawBox(c, r, kCtlHot, draw::kNone);
-    kitpaint::drawGlyph(c, r, kitpaint::Ico(icon), on ? kAccentBright : hot ? kText : kDim, 14);
+    else if (hot) kitpaint::drawBox(c, r, onPicture ? draw::rgb(52, 52, 56) : kCtlHot, draw::kNone);
+    const draw::Color rest = onPicture ? kitpaint::kPictureDim : kDim, lit = onPicture ? kitpaint::kPictureText : kText;
+    kitpaint::drawGlyph(c, r, kitpaint::Ico(icon), on ? kAccentBright : hot ? lit : rest, 14);
     host.pictureArea(r, std::move(click), nullptr, tip, draw::Cursor::Hand);
 }
 
@@ -240,7 +242,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     // The animations: a list beside the stage (narrow: under the bar).
     const int lx = narrow ? x : st.right + scale(12), listTop = narrow ? by + bs + scale(8) : y;
     const int listBottom = narrow ? listTop + scale(8) + anims * rowH : barTop;
-    box(c, {lx, listTop, lx + listW, listBottom}, draw::rgb(22, 22, 25));
+    box(c, {lx, listTop, lx + listW, listBottom}, kCtl);  // (a list, not a picture: the theme's ground)
     int ly = listTop + scale(4);
     for (int a = 0; a < 28; ++a) {
         if (a > 0 && !sp.animOffset(image, a)) continue;
@@ -301,9 +303,9 @@ int paintTimeline(draw::Canvas& c, DataPicturesHost& host, int image, int x, int
         c.line(X(t), by + bh, X(t), by + bh + scale(4), draw::rgb(90, 90, 96));
         const std::wstring sec = std::to_wstring(t / 24) + L" s";
         if (X(t) + scale(2) + c.measure(sec) > loopsLeft) continue;
-        c.text({X(t) + scale(2), by + bh + scale(2), X(t) + scale(40), cr.bottom - scale(2)}, std::to_wstring(t / 24) + L" s", kDim, draw::kMiddle);
+        c.text({X(t) + scale(2), by + bh + scale(2), X(t) + scale(40), cr.bottom - scale(2)}, std::to_wstring(t / 24) + L" s", kitpaint::kPictureDim, draw::kMiddle);
     }
-    if (!ends) c.text({x1 - scale(60), by + bh + scale(2), x1, cr.bottom - scale(2)}, L"\x2192 loops", kDim, draw::kMiddle | draw::kRight);
+    if (!ends) c.text({x1 - scale(60), by + bh + scale(2), x1, cr.bottom - scale(2)}, L"\x2192 loops", kitpaint::kPictureDim, draw::kMiddle | draw::kRight);
     const int px = X(std::min(gImagePlayer.ticks, n - 1));
     c.line(px, cr.top + scale(4), px, by + bh + scale(2), draw::rgb(255, 255, 255), scale(2));
     host.pictureArea({x0, cr.top, x1, cr.bottom}, nullptr,
@@ -336,7 +338,7 @@ int paintPortrait(draw::Canvas& c, int e, int x, int y, int w, draw::Rect* shown
     int total = 0;
     for (const auto& v : list) total += int(v.frames.size());
     if (!total) {
-        c.text(r0, path.empty() ? L"No portrait file" : !ready ? L"Loading the portrait\x2026" : L"The portrait's video cannot be read", kDim,
+        c.text(r0, path.empty() ? L"No portrait file" : !ready ? L"Loading the portrait\x2026" : L"The portrait's video cannot be read", kitpaint::kPictureDim,
                draw::kCenter | draw::kMiddle);
         return h;
     }

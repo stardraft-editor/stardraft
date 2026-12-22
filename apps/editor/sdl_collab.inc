@@ -1114,7 +1114,7 @@ struct SessionView final : draw::View {
         header(shellTr(L"Recent changes"));
         const double now = clockNow();
         if (gActivity.empty()) {
-            c.text({pad, y, w - pad, y + sbh}, shellTr(L"None"), kFaint, draw::kMiddle);
+            c.text({pad, y, w - pad, y + sbh}, shellTr(L"None"), kDim, draw::kMiddle);
             y += sbh;
         }
         for (size_t i = 0; i < gActivity.size() && i < 5; ++i) {

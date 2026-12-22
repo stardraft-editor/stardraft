@@ -58,12 +58,6 @@ void macTidy(std::vector<MacMenuItem>& items) {
     items = std::move(out);
 }
 
-MacMenuItem macSeparator() {
-    MacMenuItem s;
-    s.separator = true;
-    return s;
-}
-
 // A recent list as the system's items (as recentItems: "None" when it is empty).
 std::vector<MacMenuItem> macRecent(bool projects) {
     const std::vector<std::wstring>& list = projects ? gRecentProjects : gRecentMaps;

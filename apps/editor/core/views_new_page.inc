@@ -184,9 +184,6 @@ const Step kBases[] = {{L"Blank", 6, L"One terrain on the whole map"},
                        {L"Remix", 3, L"A new map that looks like another map"},
                        {L"Copy a map", 7, L"The size, tileset, terrain and doodads of a map that you have"}};
 const UiIcon kBaseIcons[] = {UiIcon::New, UiIcon::Terrain, UiIcon::DatImages, UiIcon::Remix, UiIcon::Copy};  // (Remix: the Remix brush's icon)
-// Features (the left column, for Blank and Noise): where the bases or areas are.
-const Step kLayouts[] = {{L"Scenario", 4, L"No player parts"},
-                         {L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"}};
 // The base of a kind: Noise (0) or Blank (6) for the features' kinds, else the kind.
 inline int wayOf(int kind, bool blank = false) { return kind == 3 || kind == 5 ? kind : blank ? 6 : 0; }
 // A layer's sizes (MeleeSettings::Layer::size): the tips; the page draws them as dots of growing size.
@@ -207,7 +204,6 @@ const Step kImageRules[] = {{L"Own colors", 4, L"The image's three main color gr
                             {L"RGB", 3, L"The strongest of red, green and blue: red is high ground, green is ground, blue is water"}};
 const Step kImageClear[] = {{L"Ground", 0, L"The image's transparent parts are ground"}, {L"Null", 1, L"The image's transparent parts are null tiles (no terrain)"}};
 const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the map"}, {L"Crop", 1, L"The middle square of the image"}};
-const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
 // Remix: the terrain of the result (MeleeSettings::remixIsom).
 const Step kRemixTerrain[] = {{L"Isometric", 0, L"Terrain that the terrain brush can edit, in the map's look"},
                               {L"Map's tiles", 1, L"The map's own tiles, also those that are not isometric terrain. No isometric terrain."}};

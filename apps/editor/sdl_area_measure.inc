@@ -93,7 +93,7 @@ private:
         for (int i = 0; i < 3; ++i) {
             const draw::Rect r = resultRect(i);
             const bool shown = gAreaMeasure.mode == i, over = hover_ == i;
-            c.roundBox(r, over ? kRowHot : kCtl, shown ? kAccent : kBorder, float(scale(6)));
+            kitpaint::drawBox(c, r, over ? kCtlHot : kCtl, shown ? kAccent : kBorder);
             wchar_t v[32];
             std::swprintf(v, 32, L"%.2f", any ? values[i] : 0.0);
             const int mid = (r.top + r.bottom) / 2;

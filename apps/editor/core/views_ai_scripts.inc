@@ -930,6 +930,8 @@ private:
     }
     void deleteScript(int i) {
         if (i < 0 || i >= int(gAi.proj.scripts.size())) return;
+        const ai::Doc& gone = gAi.proj.scripts[size_t(i)];
+        setMessage(L"Deleted " + widen(gone.name.empty() ? gone.id : gone.name));  // (before the edit: a problem of its save shows)
         aiEdit(L"Delete a script", [&](ai::Project& p) { p.scripts.erase(p.scripts.begin() + i); });
         sel_ = {};
         invalidate();
@@ -947,8 +949,8 @@ private:
             const ai::Doc& d = gAi.proj.scripts[size_t(i)];
             const draw::Rect r{scale(6), y, w - scale(6), y + scale(40)};
             const bool on = i == gAi.sel, over = hot(r);
-            if (on || over) c.roundBox(r, on ? kSel : kCtlHot, on ? kAccent : kBorderHot, float(scale(4)));
-            c.text({r.left + scale(8), r.top + scale(2), r.right - scale(30), r.top + scale(21)}, widen(d.name.empty() ? std::string("(no name)") : d.name), kText,
+            kitpaint::drawListRow(c, r, on, over);
+            c.text({r.left + scale(8), r.top + scale(2), r.right - scale(30), r.top + scale(21)}, widen(d.name.empty() ? std::string("(no name)") : d.name), kitpaint::rowText(on),
                    draw::kLeft | draw::kMiddle | draw::kEllipsis);
             bool bad = false;
             for (const std::string& p : gAi.problems) bad = bad || p.rfind(d.id + ":", 0) == 0;
@@ -958,17 +960,12 @@ private:
             if (over || on) {
                 const draw::Rect del{r.right - scale(28), r.top + scale(8), r.right - scale(4), r.top + scale(32)};
                 kitpaint::drawIconFace(c, del, UiIcon::Delete, kitpaint::Tone::Danger, false, hot(del));
-                hit(del, [this, i] {
-                    if (gRoot && msgbox::ask(*gRoot, tr(L"Delete the script"), tr(L"Delete the script? Undo brings it back."), {tr(L"Delete"), tr(L"Cancel")},
-                                             msgbox::Icon::Warning) != 0)
-                        return;
-                    deleteScript(i);
-                }, tr(L"Delete the script"));
+                hit(del, [this, i] { deleteScript(i); }, tr(L"Delete the script"));  // (no question: Undo brings it back, UX-42)
             }
             y += scale(44);
         }
         if (gAi.proj.scripts.empty()) {
-            c.text({scale(14), y, w, y + scale(24)}, tr(L"None"), kFaint, draw::kLeft | draw::kMiddle);
+            c.text({scale(14), y, w, y + scale(24)}, tr(L"None"), kDim, draw::kLeft | draw::kMiddle);
             y += scale(30);
         }
         y += scale(6);

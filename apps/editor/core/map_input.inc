@@ -180,7 +180,6 @@ void selectItemAt(AppState& app, std::vector<int>& sel, int hit, unsigned mods, 
 // slowly at first (4 sprays a second), then faster, up to 20 a second after 1.5 seconds. The view's timer calls
 // sprayHoldTick with the time since the last call; the self-test calls it with its own times. The press and hold
 // is one undo step (the stroke that mouseDown starts and mouseUp ends).
-constexpr UINT_PTR kSprayTimer = 78;
 float gRerollX = -1e9f, gRerollY = -1e9f;  // where the brush last redrew its own terrain (new variants) in this stroke
 float gPaintX = 0, gPaintY = 0;             // where the brush last painted in this stroke (a fast move paints the way between)
 std::vector<std::pair<int, int>> gPaintCorners;  // the ISOM corners the brush last painted (a move that keeps them paints nothing)

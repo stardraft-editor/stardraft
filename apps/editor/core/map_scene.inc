@@ -216,7 +216,6 @@ draw::Rect oldGraphicsMarkRect(const OldGraphicsMark& m, draw::Rect view) {
     const int x = view.left + int(std::lround((m.x - app.camX) * app.zoom)), y = view.top + int(std::lround((m.y - app.camY) * app.zoom));
     return {x - size / 2, y - size / 2, x - size / 2 + size, y - size / 2 + size};
 }
-int mapUnitImage(const Unit& u) { return spritesFor(u).imageFor(u.type); }
 
 // --- Unit animation ----------------------------------------------------------------------------------
 

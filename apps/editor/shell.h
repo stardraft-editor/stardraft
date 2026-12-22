@@ -112,9 +112,6 @@ std::wstring shellFilterText();
 bool shellViewShown();
 // The tool strip shows the active mode's tools again.
 void shellToolsChanged();
-// A context menu of `items` at the mouse (a right click's; the Win32 menu ends with Report feedback). Returns the picked
-// entry's number from 1, or 0 when none is picked.
-int shellContextMenu(const std::vector<std::wstring>& items);
 // The owner (player) combo box shows player i.
 void shellOwnerSelect(int i);
 // The palette is drawn again (its selection or the player's colors changed).
@@ -255,9 +252,6 @@ std::wstring shellInstallFolderText();
 // the window shows.
 void shellRunPopout(stardraft::draw::View& content, int x, int y, int w, int h, stardraft::draw::View* focus, const std::function<void()>& opened);
 void shellClosePopout(stardraft::draw::View& content);
-// A UI icon's coverage (0..255, `size` x `size`, rows from the top) at the atlas size `size` (16, 24 or 32). False when
-// the program cannot read the atlas here (the caller then draws with Canvas::icon).
-bool shellUiIconMask(int size, int icon, std::vector<uint8_t>& out);
 
 // --- Build and the Log (core/project_build.inc, core/views_log.inc) ---
 // A question with two answers, as a warning: true when the first (`yes`) is chosen. The second is the default (Enter).

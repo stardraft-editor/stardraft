@@ -539,8 +539,6 @@ static void layersCapture(Editor& ed, bool live) {
     layersPanelChanged();
 }
 
-bool mapLayersOn() { return gMapLayers.on; }
-
 // The status bar's words on the current layer: with layers in the map, always; none: nothing.
 std::wstring mapLayersStatusText() {
     const MapLayersState& s = gMapLayers;

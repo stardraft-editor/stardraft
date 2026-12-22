@@ -27,11 +27,6 @@ fs::path mapPrefsFile(const fs::path& map) {
     std::snprintf(hex, sizeof hex, "%08x", h);
     return settings.parent_path() / "Maps" / (stem + "-" + hex) / "map.json";
 }
-// The active tab's map's file ("": none).
-fs::path activeMapPrefsFile() {
-    AppState& app = shellState();
-    return docOpen() && app.ed ? mapPrefsFile(app.ed->path()) : fs::path();
-}
 
 // The doodad pins of the active tab: its map's data ("DoodadPins"). canPinDoodads: the map has an archive to keep them
 // (not a .chk, not a protected map).

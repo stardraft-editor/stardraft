@@ -296,7 +296,7 @@ inline int pathing(draw::Canvas& c, DataPicturesHost& host, int u, int x, int y,
     gridHover(c, host, {ox, oy, ox + int(cells * 8 * z), oy + int(cells * 8 * z)}, float(ox), float(oy), 8 * z, L"1 walk tile: 8 x 8 px");
     wchar_t b[96];
     std::swprintf(b, 96, L"gap: %d x %d walk tiles", nw, nh);
-    c.text({cr.left + scale(8), cr.bottom - scale(26), cr.right - scale(8), cr.bottom - scale(6)}, b, kDim, draw::kMiddle | draw::kCenter);
+    c.text({cr.left + scale(8), cr.bottom - scale(26), cr.right - scale(8), cr.bottom - scale(6)}, b, kitpaint::kPictureDim, draw::kMiddle | draw::kCenter);
     wchar_t tip[220];
     std::swprintf(tip, 220,
                   L"The unit size is rounded up to walk tiles (8 pixels each). Going up or down, the unit needs a gap of %d walk tiles (%d pixels). Going left or right, it needs a gap of %d walk tiles (%d pixels).",
@@ -368,19 +368,19 @@ inline int damage(draw::Canvas& c, DataPicturesHost& host, int wpn, int x, int y
     const bool shortHeads = cellW < scale(72);  // the sizes' first letters in narrow cells
     const wchar_t* sizes[3] = {shortHeads ? L"S" : L"Small", shortHeads ? L"M" : L"Medium", shortHeads ? L"L" : L"Large"};
     for (int s = 0; s < 3; ++s)
-        c.text({x + labelW + s * cellW, y + scale(4), x + labelW + (s + 1) * cellW - scale(10), y + headH}, sizes[s], kDim, draw::kMiddle | draw::kRight);
+        c.text({x + labelW + s * cellW, y + scale(4), x + labelW + (s + 1) * cellW - scale(10), y + headH}, sizes[s], kitpaint::kPictureDim, draw::kMiddle | draw::kRight);
     const double top = hitDamage(wpn, levels, 3, 0) * hits;
     const bool hd = hotAny(host, {"Damage Amount", "Damage Bonus", "Damage Factor", "Weapon Type"});
     for (int lv = 0; lv <= levels; ++lv) {
         const int ry = y + headH + lv * rowH;
-        c.text({x + scale(10), ry, x + labelW, ry + rowH}, lv ? L"+" + std::to_wstring(lv) : std::wstring(L"base"), kDim, draw::kMiddle);
+        c.text({x + scale(10), ry, x + labelW, ry + rowH}, lv ? L"+" + std::to_wstring(lv) : std::wstring(L"base"), kitpaint::kPictureDim, draw::kMiddle);
         for (int s = 0; s < 3; ++s) {
             const double d = hitDamage(wpn, lv, s + 1, gDamageArmor) * hits;
             const draw::Rect cell{x + labelW + s * cellW + scale(4), ry + scale(3), x + labelW + (s + 1) * cellW - scale(4), ry + rowH - scale(3)};
             c.fill({cell.left, cell.top, cell.left + int(cell.width() * std::min(1.0, d / std::max(top, 0.5))), cell.bottom}, draw::rgb(235, 90, 80), hd ? 90 : 55);
             wchar_t b[48];
             std::swprintf(b, 48, L"%g", d);
-            c.text({cell.left, cell.top, cell.right - scale(6), cell.bottom}, b, kText, draw::kMiddle | draw::kRight);
+            c.text({cell.left, cell.top, cell.right - scale(6), cell.bottom}, b, kitpaint::kPictureText, draw::kMiddle | draw::kRight);
             wchar_t tip[160];
             std::swprintf(tip, 160, L"%g per attack (%d hit%ls). About %.1f per second.", d, hits, hits == 1 ? L"" : L"s", d * 24.0 / cooldown);
             host.pictureEdit(cell, nullptr, nullptr, tip, draw::Cursor::Arrow, {"Damage Amount", "Damage Bonus", "Damage Factor", "Weapon Type"});
@@ -388,12 +388,12 @@ inline int damage(draw::Canvas& c, DataPicturesHost& host, int wpn, int x, int y
     }
     // The target's armor: - and +.
     const int ay = cr.bottom - scale(36), bs = scale(26);
-    c.text({x + scale(10), ay, x + labelW + scale(40), ay + bs}, L"armor " + std::to_wstring(gDamageArmor), kDim, draw::kMiddle);
+    c.text({x + scale(10), ay, x + labelW + scale(40), ay + bs}, L"armor " + std::to_wstring(gDamageArmor), kitpaint::kPictureDim, draw::kMiddle);
     int bx = x + labelW + scale(48);
     DataPicturesHost* hp = &host;
-    glyphButton(c, host, {bx, ay, bx + bs, ay + bs}, UiIcon::Remove, false, [hp] { gDamageArmor = std::max(0, gDamageArmor - 1), hp->pictureRepaint(); }, L"Less armor");
+    glyphButton(c, host, {bx, ay, bx + bs, ay + bs}, UiIcon::Remove, false, [hp] { gDamageArmor = std::max(0, gDamageArmor - 1), hp->pictureRepaint(); }, L"Less armor", true);
     bx += bs + scale(6);
-    glyphButton(c, host, {bx, ay, bx + bs, ay + bs}, UiIcon::Add, false, [hp] { gDamageArmor = std::min(20, gDamageArmor + 1), hp->pictureRepaint(); }, L"More armor");
+    glyphButton(c, host, {bx, ay, bx + bs, ay + bs}, UiIcon::Add, false, [hp] { gDamageArmor = std::min(20, gDamageArmor + 1), hp->pictureRepaint(); }, L"More armor", true);
     return ch;
 }
 
@@ -584,7 +584,7 @@ inline int speed(draw::Canvas& c, DataPicturesHost& host, int fl, int x, int y, 
     }
     wchar_t b[128];
     std::swprintf(b, 128, L"%d frames to top speed  \x00B7  %.2f px/frame  \x00B7  %d frames for 8 tiles", toTop, speed / 256.0, n);
-    c.text({gx0, gy1 + scale(6), gx1, g.bottom - scale(4)}, b, kDim, draw::kMiddle | draw::kEllipsis);
+    c.text({gx0, gy1 + scale(6), gx1, g.bottom - scale(4)}, b, kitpaint::kPictureDim, draw::kMiddle | draw::kEllipsis);
     return ch;
 }
 
@@ -627,9 +627,9 @@ inline int turn(draw::Canvas& c, DataPicturesHost& host, int fl, int x, int y, i
     wchar_t b[128];
     if (step > 0) std::swprintf(b, 128, L"turns back in a curve %.1f tiles wide, in %d frames", (maxY - minY) / 32, frames);
     else std::swprintf(b, 128, L"does not turn");
-    c.text({ax0, ay1 + scale(6), ax1, p.bottom - scale(4)}, b, kDim, draw::kMiddle | draw::kEllipsis);
+    c.text({ax0, ay1 + scale(6), ax1, p.bottom - scale(4)}, b, kitpaint::kPictureDim, draw::kMiddle | draw::kEllipsis);
     // What the picture is: a caption at the top, and a ring where the path starts.
-    c.text({p.left + scale(10), p.top + scale(6), p.right - scale(10), p.top + scale(24)}, L"The path when the unit turns back at top speed", kDim,
+    c.text({p.left + scale(10), p.top + scale(6), p.right - scale(10), p.top + scale(24)}, L"The path when the unit turns back at top speed", kitpaint::kPictureDim,
            draw::kLeft | draw::kEllipsis);
     if (!pts.empty()) ringAt(c, pts.front().x, pts.front().y, scale(4), scale(4), lit(draw::rgb(240, 180, 70), ht));
     host.pictureEdit(p, nullptr, nullptr,
@@ -718,11 +718,11 @@ inline int soundPlayer(draw::Canvas& c, DataPicturesHost& host, int sfx, int x, 
             c.line(lx, mid - a, lx, mid + a + 1, done ? kAccent : draw::rgb(70, 76, 86), std::max(1, (wx1 - wx0) / n - 1));
         }
     } else {
-        c.text({wx0, cr.top, wx1, cr.bottom}, path.empty() ? L"no file" : L"Could not read the sound file", kDim, draw::kMiddle);
+        c.text({wx0, cr.top, wx1, cr.bottom}, path.empty() ? L"no file" : L"Could not read the sound file", kitpaint::kPictureDim, draw::kMiddle);
     }
     wchar_t b[64];
     std::swprintf(b, 64, L"%.2f / %.2f s", played * seconds, seconds);
-    c.text({wx1 + scale(10), cr.top, cr.right - scale(12), cr.bottom}, b, kDim, draw::kMiddle | draw::kRight);
+    c.text({wx1 + scale(10), cr.top, cr.right - scale(12), cr.bottom}, b, kitpaint::kPictureDim, draw::kMiddle | draw::kRight);
     return h + scale(6) + volumeRow(c, host, x, y + h + scale(6), scale(120), x + cw);  // the volume, under the player
 }
 
@@ -976,7 +976,7 @@ int paintDataDiagrams(draw::Canvas& c, DataPicturesHost& host, const std::string
         if (!datValue("flingy", "Speed", e)) {
             const draw::Rect g{x, y, x + std::min(w, scale(400)), y + scale(44)};
             ground(c, g);
-            c.text(g, L"does not move", kDim, draw::kCenter | draw::kMiddle);
+            c.text(g, L"does not move", kitpaint::kPictureDim, draw::kCenter | draw::kMiddle);
             return y + scale(44);
         }
         const int cw = std::max(kMinPic, std::min(w, scale(560))), ch = scale(180);

@@ -325,7 +325,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
     const int gap = scale(4);
     const draw::Rect card{x, y, x + 3 * cell + 4 * gap, y + 3 * cell + 4 * gap};
     c.fill(card, draw::rgb(14, 14, 16));
-    c.roundBox(card, draw::kNone, kBorder, float(scale(6)));
+    kitpaint::drawBox(c, card, draw::kNone, kBorder);
     for (int p = 1; p <= 9; ++p) {
         draw::Rect cr{x + gap + (p - 1) % 3 * (cell + gap), y + gap + (p - 1) / 3 * (cell + gap), 0, 0};
         cr.right = cr.left + cell, cr.bottom = cr.top + cell;
@@ -338,7 +338,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
             const int shown = sel ? xs.button : here[0];
             if (const draw::Image icon = sdlDataImage(dataRefPicture("icons", bs[size_t(shown)].icon)))
                 c.fitted(icon, {cr.left + scale(5), cr.top + scale(5), cr.right - scale(5), cr.bottom - scale(5)});
-            else c.text(cr, std::to_wstring(shown), sel ? kAccent : kText, draw::kMiddle | draw::kCenter);
+            else c.text(cr, std::to_wstring(shown), sel ? kAccent : kitpaint::kPictureText, draw::kMiddle | draw::kCenter);
             if (here.size() > 1) {  // more than one button here: the game shows the first whose condition holds; a dot each, in order
                 const int d = scale(5), dg = scale(3), w = int(here.size()) * (d + dg) - dg;
                 for (size_t j = 0; j < here.size(); ++j) {
@@ -347,7 +347,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
                 }
             }
         } else if (hot) {
-            c.text(cr, L"+", kDim, draw::kMiddle | draw::kCenter);
+            kitpaint::drawGlyph(c, cr, UiIcon::Add, kitpaint::kPictureDim);
         }
         std::wstring tip;
         if (!here.empty()) {
@@ -557,8 +557,8 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             sdlx::fieldLabel(c, l, y, which ? L"Tooltip when grayed" : L"Tooltip", (sb && (which ? sb->disabledString != s : sb->enabledString != s)) || strChanged);
             const draw::Rect box{l.x0 + l.labelW, y + scale(2), l.colRight - scale(30), y + l.rowH - scale(2)};
             const bool hot = sdlFormHot(box);
-            c.fill(box, hot ? draw::rgb(36, 39, 44) : kCtl);  // (the game's text colors read on a dark ground only)
-            c.roundBox(box, draw::kNone, strChanged ? kGoodLine : kBorder, float(scale(6)));
+            // (the game's text colors read on a dark ground only)
+            kitpaint::drawBox(c, box, kitpaint::kGameTextGround, strChanged ? kGoodLine : hot ? kBorderHot : kBorder);
             const draw::Rect tb{box.left + scale(8), box.top, box.right - scale(8), box.bottom};
             if (hasString) {
                 const std::string& raw = x.strings.text(s - 1);
@@ -580,7 +580,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                             },
                             L"Edit the text (string " + std::to_wstring(s) + L"; every button that uses it changes)", true);
             } else {
-                c.text(tb, L"None", kDim, draw::kMiddle);
+                c.text(tb, L"None", kitpaint::kPictureDim, draw::kMiddle);
             }
             const draw::Rect pick{box.right + scale(6), y + scale(2), l.colRight, y + l.rowH - scale(2)};
             kitpaint::drawGlyph(c, pick, UiIcon::Dropdown, sdlFormHot(pick) ? kAccent : kDim);  // a list: another string

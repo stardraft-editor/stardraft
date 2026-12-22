@@ -69,7 +69,7 @@ int NewPageView::mapCards(draw::Canvas& c, int x, int y, int right) {
         const bool over = hot(seen), first = i == 0;
         const bool otherTileset = !first && sampleMapEra(maps[i]) != sampleMapEra(maps[0]);  // (a reference map of another tileset)
         const bool unused = !first && (otherTileset || settings.remixIsom);  // (Isometric uses no reference maps)
-        c.roundBox(r, over ? kCtlHot : kCtl, first ? kAccent : over ? kBorderHot : kBorder, float(scale(6)));
+        kitpaint::drawBox(c, r, over ? kCtlHot : kCtl, first ? kAccent : over ? kBorderHot : kBorder);
         const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + pad + imgH};
         c.fill(pic, kBg);
         if (draw::Bitmap* image = host_.mapPicture(maps[i]); image && image->width() > 0 && image->height() > 0) {
@@ -91,7 +91,7 @@ int NewPageView::mapCards(draw::Canvas& c, int x, int y, int right) {
             const draw::Rect rm{pic.right - is - scale(2), pic.top + scale(2), pic.right - scale(2), pic.top + is + scale(2)};
             if (rm.left >= strip.left && rm.right <= strip.right) {
                 c.roundBox(rm, hot(rm) ? kCtlHot : kCtl, kBorder, float(scale(4)));
-                c.icon(rm, int(UiIcon::Close), hot(rm) ? kAccent : kDim, scale(14));
+                c.icon(rm, int(UiIcon::Close), hot(rm) ? kBad : kDim, scale(16));
                 hitAdd(rm, [this, f = maps[i]] {
                     auto& v = settings.learnFrom;
                     const bool front = !v.empty() && v.front() == f;
@@ -148,7 +148,7 @@ int NewPageView::imageCard(draw::Canvas& c, int x, int y, int right) {
     const int cardW = scale(168), pad = scale(6), imgH = scale(118), lineH = scale(20);
     const draw::Rect r{x, y, std::min(right, x + cardW), y + pad + imgH + scale(4) + 2 * lineH + pad};
     const bool over = hot(r);
-    c.roundBox(r, over ? kCtlHot : kCtl, kAccent, float(scale(6)));
+    kitpaint::drawBox(c, r, over ? kCtlHot : kCtl, kAccent);
     const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + pad + imgH};
     c.fill(pic, kBg);
     if (imageBmp_.width() > 0 && imageBmp_.height() > 0) {
