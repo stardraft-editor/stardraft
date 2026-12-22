@@ -537,7 +537,8 @@ restart, the files of `Reopen`; the last session's tabs (when on); the last proj
 shows.
 
 SHL-126: A second program with a map or project gives it to the first one through the single-instance channel and ends. An
-invite link comes alone: any other argument with it ends the program with code 2.
+invite link comes alone: any other argument with it ends the program with code 2. A managed editor (`--mcp-session`,
+SVC-118) never gives its map to another program and never takes one.
 
 SHL-127: The start steps record their time (`startMark`) for the `perf:` output. Only the start records them.
 

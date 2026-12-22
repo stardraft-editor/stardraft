@@ -63,19 +63,19 @@ std::vector<std::string> Settings::names(const std::string& prefix) const {
 
 // A change reads the file again first: another StarDraft may have saved values since, and they stay.
 bool Settings::set(const std::string& name, Value value) {
-    reload();
+    if (!readOnly_) reload();
     auto it = values_.find(name);
     if (it != values_.end() && it->second == value) return true;
     values_[name] = std::move(value);
     foreign_.erase(name);
-    return save();
+    return readOnly_ || save();
 }
 
 bool Settings::remove(const std::string& name) {
-    reload();
+    if (!readOnly_) reload();
     const bool had = values_.erase(name) + foreign_.erase(name) > 0;
     if (!had) return true;
-    return save();
+    return readOnly_ || save();
 }
 
 bool Settings::save() {

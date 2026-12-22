@@ -64,6 +64,18 @@ int main(int argc, char** argv) {
         Settings s(file);
         check(!s.has("Language") && s.has("Layout/Volume"), "the removal is in the file");
     }
+    {  // read-only (a managed editor, SVC-123): the user's values are read, changes stay in the run, the file is not written
+        std::ifstream in(file, std::ios::binary);
+        const std::string before((std::istreambuf_iterator<char>(in)), {});
+        in.close();
+        Settings s(file);
+        s.setReadOnly(true);
+        check(s.number("Layout/Volume") == 80, "read-only: the file's values are read");
+        check(s.set("Layout/Volume", int64_t(5)) && s.number("Layout/Volume") == 5, "read-only: a change stays in the run");
+        check(s.set("New", std::string("x")) && s.remove("Layout/Volume") && !s.has("Layout/Volume"), "read-only: set and remove work");
+        std::ifstream again(file, std::ios::binary);
+        check(std::string((std::istreambuf_iterator<char>(again)), {}) == before, "read-only: the file is not written");
+    }
     {  // two programs with the file: each change keeps what the other saved
         Settings a(file), b(file);
         a.set("Theme", int64_t(1));

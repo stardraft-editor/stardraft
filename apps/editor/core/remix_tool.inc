@@ -14,13 +14,7 @@ struct RemixStroke {
 };
 RemixStroke gRemixStroke;
 
-struct RemixJobResult {
-    bool ok = false, isom = false, joined = false;
-    std::string error;
-    std::vector<CornerValue> corners;    // Isometric: the corners of the area and their terrains
-    std::vector<Editor::TileAt> cells;   // the other kinds: the tiles that change
-    int changed = 0;
-};
+// (RemixJobResult, remixJob, remixRun: stardraft/remix_run.h, shared with stardraft-cli's remix_terrain op)
 std::future<RemixJobResult> gRemixJob;
 const Editor* gRemixJobFor = nullptr;
 uint64_t gRemixJobRevision = 0;
@@ -90,11 +84,6 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
         for (int x = 0; x < w; ++x)
             if (mask[size_t(y) * size_t(w) + size_t(x)]) gRemixArea.push_back({x, y});
     if (gRemixArea.empty()) return;
-    if (isom) {  // (tiles placed over an ISOM that does not show them: an isometric fill would make them again from that ISOM)
-        int x0 = w, y0 = h, x1 = -1, y1 = -1;
-        for (const auto& [x, y] : gRemixArea) x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
-        if (!remixIsomShowsTiles(ed.chk(), ed.tileset(), x0 - 2, y0 - 2, x1 - x0 + 5, y1 - y0 + 5)) isom = false;
-    }
     RemixFillParams fp;
     const RemixTool ref = remixHasRef() ? remixRef() : RemixTool{0, 0, w, h};  // (no reference: the whole map)
     gRemixLastRef = ref;
@@ -103,42 +92,10 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
     gRemixJobFor = &ed, gRemixJobRevision = ed.revision();
     gRemixStop = std::make_shared<std::atomic<bool>>(false);
     gRemixProgress = std::make_shared<RemixProgress>();
-    if (isom) {
-        const IsomGrid& g = ed.isomGrid();
-        const int cols = g.rectCols(), rows = g.rectRows();
-        std::vector<uint16_t> corners = remixKnownCorners(g, *ed.isomTable());
-        // (a map of the game's terrains whose tiles were placed over an ISOM that does not show them: the reference
-        // learns from the corners made from its tiles, remixTileCorners; a copy of the map for the thread)
-        std::optional<Chk> chk;
-        if (ed.isomTable() == IsomTerrainTable::forEra(ed.era())) chk = ed.chk();
-        gRemixJob = std::async(std::launch::async, [corners = std::move(corners), chk = std::move(chk), ts = ed.tileset(), cols, rows, w, h, mask = std::move(mask), seed,
-                                                    fp, stop = gRemixStop, prog = gRemixProgress] {
-            RemixJobResult r;
-            r.isom = true;
-            RemixFillIsomResult o;
-            const size_t W = size_t(cols) + 3;
-            auto at = [&](int x, int y) { return corners[size_t(y + 1) * W + size_t(x + 1)]; };
-            const std::vector<uint16_t> refCorners = chk ? remixTileCorners(*chk, ts, fp.refX, fp.refY, fp.refW, fp.refH) : std::vector<uint16_t>{};
-            r.ok = remixFillIsom(at, cols, rows, nullptr, w, h, mask, seed, fp, o, r.error, stop.get(), refCorners, prog.get());
-            r.corners = std::move(o.corners), r.changed = o.changed, r.joined = o.joined;
-            return r;
-        });
-    } else {
-        std::vector<uint16_t> tiles = ed.terrain().tiles;
-        tiles.resize(size_t(w) * size_t(h), 0);
-        gRemixJob = std::async(std::launch::async, [tiles = std::move(tiles), ts = ed.tileset(), w, h, mask = std::move(mask), seed, fp, stop = gRemixStop,
-                                                                          prog = gRemixProgress] {
-            RemixJobResult r;
-            std::vector<uint16_t> made = tiles;
-            RemixFillResult o;
-            r.ok = remixFill(made, w, h, mask, ts, seed, fp, o, r.error, stop.get(), prog.get());
-            for (int y = 0; y < h && r.ok; ++y)
-                for (int x = 0; x < w; ++x)
-                    if (const size_t i = size_t(y) * size_t(w) + size_t(x); mask[i] && made[i] != tiles[i]) r.cells.push_back({x, y, made[i]});
-            r.changed = int(r.cells.size());
-            return r;
-        });
-    }
+    // (a copy of what the fill reads, for the thread: remix_run.h)
+    gRemixJob = std::async(std::launch::async, [job = remixJob(ed, std::move(mask), seed, fp, isom), stop = gRemixStop, prog = gRemixProgress] {
+        return remixRun(job, stop.get(), prog.get());
+    });
     setMessage(tr(L"Remix: making the terrain. Esc stops it."));
     app.dirty = true;
 }

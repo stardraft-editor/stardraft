@@ -156,6 +156,7 @@
 #include "stardraft/terrain_mirror.h"
 #include "stardraft/creep.h"
 #include "stardraft/map_gen.h"  // the Melee generator (core/views_new_page.inc, sdl_new_page.inc)
+#include "stardraft/remix_run.h"  // the Remix brush's fill (core/remix_tool.inc)
 #include "stardraft/terrain_gen.h"  // the New page's previews (core/views_new_page.inc)
 #include "stardraft/terrain_stamp.h"  // the user's terrain stamps (core/stamps.inc)
 #include "stardraft/bridges.h"  // the Terrain tool strip's Bridge (core/terrain_shapes.inc)
@@ -881,6 +882,7 @@ int main(int argc, char** argv) {
     if (restartPid) restartWaitFor(restartPid);  // (before the pipe: the old program still listens; core/documents.inc)
     // (an update's old program file goes once the graphics device is made, below: until then it can go back)
     // (--noactivate: the test pipe, shell_sdl_win.inc's pipeName; a snapshot never sends or listens)
+    if (!gMcpSession.empty() && !mcpSessionCheck()) return 1;  // (a managed editor: its session folder and key, sdl_mcp.inc)
     if (gMcpSession.empty() && sdlSendToOpenProgram(mapArg, testRun && !gNoActivate)) return 0;
     if (gNoActivate) SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0");
 #if defined(STARDRAFT_XDG)
@@ -1055,7 +1057,10 @@ int main(int argc, char** argv) {
             else std::printf("passages: %s\n", err.c_str());
         }  // (Program options' Cosmonarchy folder: core/cmbw.inc)
         gSettingsOff = gSilent;  // (snapshots and tests: the defaults, and nothing saved)
-        gMapPrefsOn = !gSilent || settingsArg;  // (the maps' own files: a snapshot's next to its --settings file, core/map_prefs.inc)
+        // (an editor that an agent drives, --mcp-session: the user's settings, read; nothing saved, no recent list or
+        // last session of its own: sdl_mcp.inc)
+        if (!gMcpSession.empty()) gSettingsOff = true, prefs::store().setReadOnly(true);
+        gMapPrefsOn = (!gSilent || settingsArg) && gMcpSession.empty();  // (the maps' own files: a snapshot's next to its --settings file, core/map_prefs.inc; a managed editor writes none)
         // A settings file that is not JSON (a hand edit): the Log says so; its first save keeps a copy of it.
         if (const std::string& bad = prefs::store().readError(); !bad.empty()) shellLogError(widen(bad));
         cleanUnsavedProjects();  // the unsaved projects' folders of programs that ended (core/documents.inc; not in a test run)
@@ -1122,9 +1127,9 @@ int main(int argc, char** argv) {
             std::printf("campaign: the open map is %s\n", campaignHere().map >= 0 ? ("map " + std::to_string(campaignHere().map + 1)).c_str() : "not in it");
         bool openLast = false;  // Program options > Open the last project on start (as the Win32 program)
         if (restartPid) restartReopen();  // what the old program had open (the setting Reopen: core/documents.inc)
-        else if (mapArg.empty() && dropArg.empty() && !gSilent && sdlSessionReopen()) {
+        else if (mapArg.empty() && dropArg.empty() && !gSilent && gMcpSession.empty() && sdlSessionReopen()) {
             // (Program options > Open last session's tabs on start: they are open)
-        } else if (mapArg.empty() && dropArg.empty() && !gSilent && prefs::flag(L"OpenLastProject", openLast) && openLast && !gRecentProjects.empty()) {
+        } else if (mapArg.empty() && dropArg.empty() && !gSilent && gMcpSession.empty() && prefs::flag(L"OpenLastProject", openLast) && openLast && !gRecentProjects.empty()) {
             std::error_code ec;
             if (fs::exists(gRecentProjects.front(), ec)) openAny(gRecentProjects.front());
         }

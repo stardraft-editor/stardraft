@@ -15,7 +15,7 @@ from mcp.types import Tool, ToolAnnotations
 from PIL import Image, ImageDraw, ImageFont
 
 from catalog import STRING
-from editor_api import map_path
+from editor_api import confine, map_path
 
 TILE_RECT = {
     "type": "array", "minItems": 4, "maxItems": 4,
@@ -281,7 +281,7 @@ def make_handoff(temp, saved, raw, before, after):
 
 async def run_repair(backend, arguments):
     source = map_path(backend.workspace, arguments["map"])
-    out = (backend.workspace / arguments["out"]).resolve()
+    out = confine(backend.workspace, arguments["out"])
     if source.suffix.lower() not in {".scx", ".scm"} or not source.is_file():
         raise ValueError("Choose a saved .scm or .scx map.")
     if out.exists():

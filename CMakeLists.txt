@@ -263,6 +263,7 @@ add_library(stardraft
     src/media.cpp
     src/map_gen.cpp
     src/terrain_learn.cpp
+    src/remix_run.cpp
     src/terrain_gen.cpp
     src/terrain_stamp.cpp
     src/passages.cpp

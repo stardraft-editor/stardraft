@@ -32,13 +32,8 @@ Json remixSelection(Editor& ed, const Json& op) {
     auto cells = selectionTiles(ed, op);
     std::erase_if(cells, [&](const auto& cell) { return ed.tileProtected(cell.first, cell.second); });
     if (cells.empty()) fail("the selected terrain is protected");
-    int left = width, top = height, right = 0, bottom = 0;
     std::vector<uint8_t> mask(size_t(width) * height);
-    for (const auto& [x, y] : cells) {
-        mask[size_t(y) * width + x] = 1;
-        left = std::min(left, x), top = std::min(top, y);
-        right = std::max(right, x), bottom = std::max(bottom, y);
-    }
+    for (const auto& [x, y] : cells) mask[size_t(y) * width + x] = 1;
     RemixFillParams params;
     params.refW = width;
     params.refH = height;
@@ -53,36 +48,12 @@ Json remixSelection(Editor& ed, const Json& op) {
         if (params.refW < 8 || params.refH < 8) fail("reference needs at least 8 x 8 tiles");
     }
     const auto before = ed.terrain().tiles;
-    std::string error;
-    // The editor falls back to Tiles when the displayed tiles disagree with the ISOM around the selection.
-    const bool isom = mode != "tiles" && ed.canPaintTerrain() && ed.isomTable() &&
-        remixIsomShowsTiles(ed.chk(), ed.tileset(), left - 2, top - 2, right - left + 5, bottom - top + 5);
-    bool joined = false;
-    if (isom) {
-        const IsomGrid& grid = ed.isomGrid();
-        const int cols = grid.rectCols(), rows = grid.rectRows();
-        const auto known = remixKnownCorners(grid, *ed.isomTable());
-        const auto at = [&](int x, int y) { return known[size_t(y + 1) * (size_t(cols) + 3) + size_t(x + 1)]; };
-        const auto reference = ed.isomTable() == IsomTerrainTable::forEra(ed.era())
-            ? remixTileCorners(ed.chk(), ed.tileset(), params.refX, params.refY, params.refW, params.refH)
-            : std::vector<uint16_t>{};
-        RemixFillIsomResult result;
-        if (!remixFillIsom(at, cols, rows, nullptr, width, height, mask, seed, params, result, error, nullptr, reference))
-            fail(error);
-        if (result.changed) ed.setTerrainCorners(result.corners);
-        joined = result.joined;
-    } else {
-        auto after = before;
-        after.resize(mask.size());
-        RemixFillResult result;
-        if (!remixFill(after, width, height, mask, ed.tileset(), seed, params, result, error)) fail(error);
-        std::vector<Editor::TileAt> changed;
-        for (const auto& [x, y] : cells) {
-            const size_t i = size_t(y) * width + x;
-            if (after[i] != (i < before.size() ? before[i] : 0)) changed.push_back({x, y, after[i]});
-        }
-        if (!changed.empty()) ed.placeTileValues(changed);
-    }
+    // (the Remix brush's fill: remix_run.h)
+    const RemixJobResult result = remixRun(remixJob(ed, std::move(mask), seed, params, mode != "tiles"));
+    if (!result.ok) fail(result.error);
+    const bool isom = result.isom, joined = result.joined;
+    if (isom && result.changed) ed.setTerrainCorners(result.corners);
+    if (!isom && !result.cells.empty()) ed.placeTileValues(result.cells);
     const auto& after = ed.terrain().tiles;
     int changed = 0;
     for (size_t i = 0; i < after.size(); ++i)

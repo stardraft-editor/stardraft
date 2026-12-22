@@ -357,6 +357,60 @@ SVC-76: A release's zip has `stardraft-cli.exe` beside `StarDraft 2.exe`, and an
 SVC-77: What the editor does that is not map or project data (options, themes, language, help, updates, layout) is not in the
 CLI.
 
+SVC-113: The terrain operations `remix_terrain` (the Remix brush's fill of an area, by `seed`, `mode` auto, tiles or
+isometric, and an optional `reference` rectangle), `protect_terrain` and `set_fog` work on an `area` with a `shape`, as the
+editor's selection does. `remix_terrain` and the Remix brush make the same terrain from the same seed (one fill:
+`stardraft/remix_run.h`). Protected tiles are not changed; an area with only protected tiles is an error. `get <map> fog`
+and `get <map> terrain-protection` give a grid of each tile.
+
+SVC-114: `apply --stage <file>` also writes the map's CHK after the edit to that file (not with `--dry-run` or when nothing
+changed). The agent server uses it to give a live batch to the editor (SVC-118).
+
+SVC-115: `pathing-repair <map> <empty staging folder> <options.json>` looks for tile edits near the start locations that
+join the mining regions that a base's resources split, and writes the repaired map, its plan and its checks in the
+staging folder. The source map does not change. The search stops at its deadline and says which splits it did not join.
+
+### Agent interface (MCP)
+
+SVC-116: `tools/mcp/server.py` is a local MCP server over stdio. It offers the CLI's commands (through `serve`), the SCMSCX
+archive's map search and download, the pathing repair, and, with `--editor-api-exe`, a managed editor. It sends no
+desktop input: it never clicks, types, moves the mouse or takes the focus.
+
+SVC-117: Each file or folder an agent names is inside the server's workspace (`--workspace`), after `..` and links
+resolve: in the arguments and in the operations that name files (`copy_players`, `link_script`, `set_output`,
+`add_map`, and from the project's or campaign's folder `add_script`, `set_section`, a campaign's `source`, `output` and
+`set_output`). A network path, a device path or a file stream is refused. A download is HTTPS only, with no user name in
+the address, connects directly (not through a proxy) to public addresses only (the address connected to is checked, also
+after a redirect), at most 64 MiB, and never replaces a different file. `project_build` (it runs the project's plugins) is offered only with `--allow-build`.
+
+SVC-118: The managed editor is `StarDraft 2 --mcp-session <folder>`. The server makes the folder (new, empty, its own)
+and a random 256-bit key. It gives the key and the workspace in the editor's environment (`STARDRAFT_MCP_KEY`,
+`STARDRAFT_MCP_ROOT`), never on the command line; the editor takes them out of its environment at once. The editor does
+not start a session for a folder that is not absolute, is a link, is not empty, is not the user's own or lets other
+users write in it, or with no key or workspace (it ends with code 1).
+
+SVC-119: The session is files in the folder: the server writes `request.json` through a rename; the editor renames it to
+`working.json`, answers in `response.json` (written beside it, then renamed) and removes `working.json`. A response that
+could not be written is written again before the next request. `ready.json` says the protocol (3). The editor looks
+every 125 ms, on its main thread.
+
+SVC-120: Each request has the session's key, compared in a time that does not depend on where it differs. A request with
+a wrong key gets an error; after three, the session stops answering (the editor stays open). A request of more than
+2 MB, one that is not one JSON object, or one nested too deep gets an error.
+
+SVC-121: The files of a request (a snapshot, a staged batch, a render) are in the session folder, or in a folder in it,
+with plain names, and never the session's own files. A map that the session opens or saves is a `.scm`, `.scx` (or, to
+open, `.chk`) in the workspace. A save never writes over another file (only over the map's own file), never saves a
+project's map (it is saved with its project), a protected map, a shared map as a guest or a Cosmonarchy BW map.
+
+SVC-122: Only the commands on the session's list run (undo and redo, the View menu's options, the theme, Tint icons,
+Diagnostics, the simulation's play controls). A request waits while the user is in a dialog, a drag, an open list or a brush stroke.
+
+SVC-123: The managed editor reads the user's settings and writes none: an option it changes stays in that run. It keeps
+no recent files, no last session and no files of its maps' own settings, does not open the last session or the last
+project at its start, does not ask questions at its start,
+does not check for updates and does not send waiting feedback. It is not the program that the next map opens in.
+
 ### Simulation
 
 SVC-78: The simulation is experimental (`STARDRAFT_SIMULATION`). Tools > Simulation (experimental) has mining, rush distance and combat and the
@@ -446,6 +500,8 @@ its own files.
 - SVC-I10: The simulation is rules and public data only: its combat engine was written from plain-language rules and the public
   layouts of the game's files, with no code of another engine.
 - SVC-I11: Every release meets its KPI targets, or `targets.json` accepts the miss for that version with a reason.
+- SVC-I12: An agent reaches only what the user gave it: the files in its workspace, the session's own folder, and the
+  listed editor commands. It cannot type, click or read the screen.
 
 ## Deliberate tradeoffs
 
@@ -486,7 +542,8 @@ its own files.
 | Feedback | `apps/editor/core/feedback_send.inc`, `apps/editor/core/views_feedback.inc`, `apps/editor/core/views_screenshot.inc`, `apps/editor/sdl_options.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/shell_sdl_win.inc` (Whole screen), `.github/workflows/discord-issues.yml` |
 | Feedback screenshots host | `tools/feedback-shots/README.md`, `tools/feedback-shots/worker/wrangler.toml`, `tools/feedback-shots/worker/src/index.js` |
 | Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/common/websocket.h`, `websocket_win32.cpp`, `websocket_mac.mm`, `websocket_posix.cpp`, `websocket_proto.h`, `tools/collab-relay/` |
-| CLI | `apps/cli/main.cpp` and its `.inc` files, `apps/cli/SKILL.md`, `docs/dev/CLI.md` |
+| CLI | `apps/cli/main.cpp` and its `.inc` files, `apps/cli/pathing_repair.cpp`, `apps/cli/SKILL.md`, `docs/dev/CLI.md`, `include/stardraft/remix_run.h`, `src/remix_run.cpp` |
+| Agent interface | `tools/mcp/` (`server.py`, `editor_api.py`, `catalog.py`, `pathing_repair.py`, `smoke_test.py`), `apps/editor/sdl_mcp.inc`, `apps/editor/sdl_mcp_actions.inc`, `docs/dev/agent-interface.md`, `docs/skills/stardraft-pathing-repair/` |
 | Simulation | `tools/sim/`, `tools/map_lab/`, `third_party/map-simulation/`, `apps/editor/sdl_simulation.inc`, `apps/editor/sdl_mining_panel.inc`, `apps/editor/sdl_rush_panel.inc`, `apps/cli/simulate.inc`, `docs/dev/SIMULATION.md` |
 | KPIs | `tools/kpi.py`, `docs/dev/kpi/`, `docs/dev/KPI.md` |
 | Harness | `tools/sdl_snapshots.py`, `tools/sdl_window_test.py`, `apps/editor/main_sdl.cpp` (the options), `apps/editor/sdl_soak.inc`, `apps/editor/sdl_files.inc` (`openPlaybackSdl`) |
@@ -498,6 +555,8 @@ Other files of this area:
 - `apps/cli/map_parts.inc`: CLI: classic triggers, briefings and unit, upgrade and technology settings.
 - `apps/cli/project.inc`: CLI: EUD projects.
 - `apps/cli/tools.inc`: CLI: the pathing check, campaigns and the search in classic triggers.
+- `apps/cli/terrain.inc`: CLI: the operations on a terrain area (remix, protection, fog).
+- `apps/cli/pathing_repair.h`: CLI: the pathing repair's search (`pathing-repair`).
 - `apps/cli/triggers.inc`: CLI: the EUD triggers of a project.
 - `apps/common/http.h`: one HTTPS request (crash reports, feedback, the update check).
 - `apps/editor/sdl_shot_state.inc`: a snapshot's input lines.
@@ -523,6 +582,10 @@ Other files of this area:
 - `--check crashes`, `--check settings`, `--check update`, and `--update-test <zip>` print what the next start does.
 - `tools/kpi.py gate <version>` (KPI targets), `tools/ci/pdb_check.py` (the symbols match the program).
 - `build.yml` builds `stardraft_cli` and runs `stardraft-cli ops`.
+- `tools/mcp/smoke_test.py --cli <cli> [--install <game>]` (the server's tools, and the paths and downloads it refuses);
+  `--editor-api-exe <editor>` also tests the managed editor in a small window that never takes the focus: the session's
+  refusals at its start, live batches, render, save, the listed commands, the key, the paths, broken requests, and that
+  its settings file does not change.
 
 ## Open questions
 

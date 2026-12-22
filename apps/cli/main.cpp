@@ -48,6 +48,7 @@
 #include "stardraft/map_gen.h"
 #include "stardraft/terrain_gen.h"
 #include "stardraft/terrain_learn.h"
+#include "stardraft/remix_run.h"
 #include "stardraft/settings.h"
 #include "stardraft/mods/cmbw.h"  // (feedback: the plugin's install folder)
 #include "pathing_repair.h"

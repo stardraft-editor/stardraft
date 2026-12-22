@@ -35,6 +35,10 @@ public:
     bool set(const std::string& name, Value value);
     bool remove(const std::string& name);
     const std::string& lastError() const { return error_; }
+    // On: changes stay in this run (the file is neither read again nor written). For a program that must not change
+    // the user's settings, such as an editor that an agent drives.
+    void setReadOnly(bool on) { readOnly_ = on; }
+    bool readOnly() const { return readOnly_; }
 
     // The file's text for these values (sorted by name), and the values in a text; false for a text that is not a
     // JSON object. `foreign`: the values of other kinds (a fraction, true, an object, a list with other items, as a
@@ -52,7 +56,7 @@ private:
     std::filesystem::path file_;
     std::map<std::string, Value> values_;
     std::map<std::string, std::string> foreign_;  // the values of other kinds, as their JSON text (kept unchanged)
-    bool unreadable_ = false;
+    bool unreadable_ = false, readOnly_ = false;
     std::string error_, readError_;
 };
 

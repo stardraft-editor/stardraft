@@ -36,7 +36,7 @@ bool mcpCanInvoke(std::string_view name) {
         name == "view.psiPower" || name == "view.hitboxes" || name == "view.resourceDepot" || name == "view.resourceNode" ||
         name.starts_with("view.layer.") || name.starts_with("view.pathing.") || name.starts_with("view.flags.") ||
         name == "options.theme.light" || name == "options.theme.dark" || name == "options.tintIcons" ||
-        name == "options.diagnostics" || name == "options.manyStartLocations" ||
+        name == "options.diagnostics" ||
         name == "sim.play" || name == "sim.slower" || name == "sim.faster" || name == "sim.close";
 }
 
@@ -127,6 +127,8 @@ constexpr const char* kMcpWorkspaces[] = {
     "properties", "players", "classic_triggers", "classic_settings",
 };
 constexpr const char* kMcpModes[] = {"terrain", "units", "doodads", "locations", "sprites", "layers"};
+static_assert(std::size(kMcpWorkspaces) == size_t(Workspace::ClassicSettings) + 1, "a name for each workspace (core/ids.inc)");
+static_assert(std::size(kMcpModes) == size_t(Mode::Layers) + 1, "a name for each mode (core/ids.inc)");
 
 std::string mcpView(const stardraft::Json& request) {
     const auto* workspace = request.get("workspace");

@@ -260,6 +260,22 @@ the Marine, with decimals), as the editor does (`datShownScale` in `include/star
 range, a bad name or a bad entry stops the command: nothing is saved. The files are the ones the editor reads
 (`dat/<table>.dat`, `dat/strings.json`), so a Build of the project in the editor uses them.
 
+## Terrain areas, fog and protection
+
+`remix_terrain` makes new terrain in an area like the Remix brush, from the map's terrain or a `reference` rectangle:
+`{"op": "remix_terrain", "area": [256, 256, 768, 640], "seed": 7, "mode": "auto"}` (`tiles` or `isometric` choose
+the way). The same seed gives the same terrain as the brush. `protect_terrain` (with `"protected": false` to take it
+off) and `set_fog` (`players`, `unexplored`) take the same `area` and `shape`. `get <map> fog` and
+`get <map> terrain-protection` give a grid of each tile.
+
+`apply --stage <file>` also writes the map's CHK after the edit to that file.
+
+## Pathing repair
+
+`pathing-repair <map> <empty staging folder> <options.json>` looks for tile edits near the start locations that join
+the mining regions that a base's resources split. It writes the repaired map, its plan and its checks in the staging
+folder, and does not change the map. See `docs/dev/agent-interface.md` for the options.
+
 ## serve
 
 `serve` reads one request for each line on stdin and writes one JSON answer for each line on stdout. A request is

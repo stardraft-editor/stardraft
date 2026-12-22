@@ -2,7 +2,28 @@
 
 The Python server in `tools/mcp` exposes the headless CLI and, with `--editor-api-exe`, an opt-in native session in
 StarDraft 2. Use compatible local builds of the CLI and editor. The native session runs through StarDraft's own
-commands and renderer, without injecting desktop input.
+commands and renderer, without injecting desktop input. The rules are in `docs/spec/services.md` (SVC-113 to SVC-123).
+
+## Security
+
+The server gives an agent only what the user gave it:
+
+- **The workspace.** Every file or folder an agent names, also in an operation (`copy_players`, `link_script`,
+  `set_output`, `add_map`, `add_script`, `set_section`), is inside `--workspace` after `..` and links resolve. Network and device
+  paths and file streams are refused. Put the maps the agent may read in the workspace.
+- **Downloads.** HTTPS only, no credentials in the address, a direct connection (a system proxy is not used) to public
+  addresses only (also after a redirect), at most 64 MiB, and never over a different file.
+- **Code.** `project_build` runs euddraft and the project's plugins, so it is offered only with `--allow-build`.
+- **The editor session.** The server makes a new private folder and a random key, and gives the key and the workspace
+  in the editor's environment, not on its command line. Each request carries the key; three wrong keys end the
+  session. The editor reads and writes a request's files only in the session folder, opens and saves maps only in the
+  workspace, never writes over another file, and runs only listed commands. It waits while you use a dialog, drag or
+  paint.
+- **Your settings.** The managed editor reads your settings but writes none, keeps no recent files or last session,
+  does not open your last session or project, and does not check for updates or send feedback.
+- **No desktop input.** No tool clicks, types, moves the mouse, takes the focus or captures the screen.
+
+Run `tools/mcp/smoke_test.py` to test the server; add `--editor-api-exe` for the editor session and its attack cases.
 
 | Workflow | MCP tools |
 | --- | --- |

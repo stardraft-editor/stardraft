@@ -144,6 +144,13 @@ The ladder maps (Jungle, the median): 7 terrains, the largest 34 % of the map; a
   `seed`.
 - Jungle: a ramp needs High Dirt beside Dirt. Paint Dirt, then High Dirt on it, then `place_ramp`.
 
+## Terrain areas
+
+- `remix_terrain` makes terrain like the map's (or a `reference` rectangle's) in an `area`, as the Remix brush does:
+  `{"op": "remix_terrain", "area": [256, 256, 768, 640], "seed": 7}`. Another `seed` gives another result.
+- `protect_terrain` keeps an area's tiles from later terrain edits; `set_fog` sets the fog of war of `players`.
+- `get <map> fog` and `get <map> terrain-protection` show them for each tile.
+
 ## EUD projects
 
 `project-new <parent> <name> <map>` makes a project. `project`, `project-apply` (scripts, flags), `project-triggers`

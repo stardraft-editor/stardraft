@@ -3,13 +3,19 @@
 import asyncio
 import filecmp
 import hashlib
+import ipaddress
 import json
+import os
 import re
+import secrets
+import shutil
+import socket
 from pathlib import Path
 import subprocess
 import tempfile
 from urllib.parse import quote, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from http.client import HTTPSConnection
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 
 from mcp.types import Tool, ToolAnnotations
 
@@ -103,8 +109,40 @@ EDITOR_TOOLS = {entry.name: entry for entry in (
 )}
 
 
+def confine(workspace: Path, value: str) -> Path:
+    """The path inside the workspace that a tool argument names (relative to it, or absolute inside it).
+
+    The agent's arguments never reach a file outside the workspace: no "..", no link or junction that leads out, no
+    network (\\\\server) or device (\\\\?\\, \\\\.\\) path, no alternate data stream ("file:stream")."""
+    if not isinstance(value, str) or not value or "\0" in value:
+        raise ValueError("Give a path inside the workspace.")
+    raw = value.replace("\\", "/")
+    if raw.startswith("//"):
+        raise ValueError("Network and device paths are not allowed. Use a path inside the workspace.")
+    root = workspace.resolve()
+    path = (root / value).resolve()
+    if path != root and not path.is_relative_to(root):
+        raise ValueError(f"The path {value!r} is outside the workspace.")
+    drive_free = str(path)[len(path.drive):]
+    if ":" in drive_free:
+        raise ValueError("Alternate data streams are not allowed.")
+    walk = root
+    for part in path.relative_to(root).parts:
+        walk = walk / part
+        if walk.is_symlink() or (os.name == "nt" and walk.exists() and _is_junction(walk)):
+            raise ValueError(f"The path {value!r} goes through a link.")
+    return path
+
+
+def _is_junction(path: Path) -> bool:
+    try:
+        return bool(os.lstat(path).st_file_attributes & 0x400)  # FILE_ATTRIBUTE_REPARSE_POINT
+    except (OSError, AttributeError):
+        return False
+
+
 def map_path(workspace: Path, value: str) -> Path:
-    path = (workspace / value).resolve()
+    path = confine(workspace, value)
     if path.suffix.lower() not in MAP_SUFFIXES:
         raise ValueError("Use a .scm, .scx or .chk map path.")
     return path
@@ -112,8 +150,40 @@ def map_path(workspace: Path, value: str) -> Path:
 
 def require_https(url: str):
     target = urlsplit(url)
-    if target.scheme != "https" or not target.hostname or target.username is not None:
+    if target.scheme != "https" or not target.hostname or target.username is not None or target.password is not None:
         raise ValueError("Use a direct HTTPS URL without embedded credentials.")
+    # (no download from this computer or the local network: every address the name has is a public one)
+    try:
+        port = target.port or 443
+        addresses = {info[4][0] for info in socket.getaddrinfo(target.hostname, port, proto=socket.IPPROTO_TCP)}
+    except (OSError, ValueError) as error:
+        raise ValueError(f"Cannot resolve {target.hostname}.") from error
+    for address in addresses:
+        require_public(address)
+
+
+def require_public(address: str):
+    ip = ipaddress.ip_address(address.split("%")[0])
+    if not ip.is_global or ip.is_multicast:
+        raise ValueError("Downloads from this computer or a private network are not allowed.")
+
+
+class PublicHttpsConnection(HTTPSConnection):
+    """An HTTPS connection that checks the address it connected to (a name can resolve to another address after the
+    check in require_https: DNS rebinding)."""
+
+    def connect(self):
+        super().connect()
+        try:
+            require_public(self.sock.getpeername()[0])
+        except ValueError:
+            self.sock.close()
+            raise
+
+
+class PublicHttpsHandler(HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(PublicHttpsConnection, req, context=self._context)
 
 
 class HttpsRedirect(HTTPRedirectHandler):
@@ -124,7 +194,8 @@ class HttpsRedirect(HTTPRedirectHandler):
 
 def https_get(url: str, accept: str):
     require_https(url)
-    opener = build_opener(HttpsRedirect())
+    # (a direct connection: the address checked is the server's; through a proxy it would be the proxy's)
+    opener = build_opener(ProxyHandler({}), HttpsRedirect(), PublicHttpsHandler())
     request = Request(url, headers={"User-Agent": "StarDraft-MCP/0.2", "Accept": accept})
     return opener.open(request, timeout=30)
 
@@ -198,23 +269,37 @@ def fetch_map(staged: Path, url: str | None = None, archive_id: str | None = Non
 
 
 def publish_map(staged: Path, path: Path) -> bool:
+    """Puts the staged file at `path` (new; an identical file there is reused). Never replaces a different file."""
     try:
-        path.hardlink_to(staged)
+        try:
+            path.hardlink_to(staged)
+        except OSError as error:
+            if isinstance(error, FileExistsError):
+                raise
+            with staged.open("rb") as source, path.open("xb") as target:  # (another drive: a copy, still never over a file)
+                shutil.copyfileobj(source, target)
         return False
     except FileExistsError:
-        if path.is_file() and filecmp.cmp(staged, path, shallow=False):
+        if path.is_file() and not path.is_symlink() and filecmp.cmp(staged, path, shallow=False):
             return True
         raise ValueError(f"A different file already exists at {path}.")
 
 
 class EditorSession:
-    def __init__(self, executable: Path, workspace: Path, install: str | None):
+    """The managed editor: a StarDraft started with --mcp-session <a new private folder>.
+
+    The editor gets the session's key and the workspace in its environment (STARDRAFT_MCP_KEY, STARDRAFT_MCP_ROOT),
+    never on its command line. Each request carries the key; the files of a request are in the session folder."""
+
+    def __init__(self, executable: Path, workspace: Path, install: str | None, extra_args: tuple[str, ...] = ()):
         self.executable = executable
         self.workspace = workspace
         self.install = install
+        self.extra_args = extra_args
         self.lock = asyncio.Lock()
         self.process: subprocess.Popen | None = None
         self.directory: tempfile.TemporaryDirectory | None = None
+        self.key = ""
         self.pending = False
 
     def close(self):
@@ -241,12 +326,14 @@ class EditorSession:
         if self.process is None or self.process.poll() is not None:
             self.close()
             self.directory = tempfile.TemporaryDirectory(prefix="stardraft-editor-")
-            args = [self.executable, "--mcp-session", self.directory.name]
+            self.key = secrets.token_hex(32)
+            args = [str(self.executable), "--mcp-session", self.directory.name, *self.extra_args]
             if self.install:
                 args.extend(["--install", self.install])
+            env = {**os.environ, "STARDRAFT_MCP_KEY": self.key, "STARDRAFT_MCP_ROOT": str(self.workspace.resolve())}
             try:
                 self.process = subprocess.Popen(
-                    args, cwd=self.executable.parent, stdin=subprocess.DEVNULL,
+                    args, cwd=self.executable.parent, stdin=subprocess.DEVNULL, env=env,
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 )
             except OSError:
@@ -258,9 +345,14 @@ class EditorSession:
         except TimeoutError as error:
             raise ValueError("The editor did not start a native MCP session. "
                              "Check --editor-api-exe and use a build with --mcp-session support.") from error
-        if ready.get("protocol") != 2:
+        if ready.get("protocol") != 3:
             raise ValueError("The editor uses an unsupported MCP bridge protocol.")
         return folder
+
+    async def folder(self) -> Path:
+        """The session folder (the editor started): the files of a request go here."""
+        async with self.lock:
+            return await self.start()
 
     async def request(self, command: str, arguments: dict) -> dict:
         async with self.lock:
@@ -280,8 +372,9 @@ class EditorSession:
                     args["path"] = path
                 else:
                     args["map"] = path
+            args.pop("key", None)
             staging = folder / "request.tmp"
-            staging.write_text(json.dumps({"command": command, **args}, ensure_ascii=False), encoding="utf-8")
+            staging.write_text(json.dumps({"command": command, **args, "key": self.key}, ensure_ascii=False), encoding="utf-8")
             staging.replace(incoming)
             self.pending = True
             try:

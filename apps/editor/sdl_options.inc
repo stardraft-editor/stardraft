@@ -136,7 +136,7 @@ std::vector<std::wstring> sdlOpenFiles() {
 // The quit keeps what is open (the setting LastSession), for Program options > Open last session's tabs on start
 // (GitHub feedback #270). Not a test run: it has no session of the user.
 void sdlSessionWrite() {
-    if (!gSilent) prefs::setList(L"LastSession", sdlOpenFiles());
+    if (!gSilent && !prefs::store().readOnly()) prefs::setList(L"LastSession", sdlOpenFiles());
 }
 // The last session's maps and projects open again (the ones that are there still); false when the option is off or
 // nothing opened.
