@@ -21,12 +21,14 @@ const std::pair<Editor::Race, const wchar_t*> kRaces[] = {{Editor::Race::Zerg, L
                                                          {Editor::Race::UserSelect, L"User select"},
                                                          {Editor::Race::Random, L"Random"},
                                                          {Editor::Race::Inactive, L"Inactive"}};
-// A Cosmonarchy map's races (core/cmbw.inc modTab): the game's and Askosi (race 69, which the mod's lobby and AI read).
+// A Cosmonarchy map's races (core/cmbw.inc modTab): the game's, Askosi and Bloodsummon (races 69 and 70, which the mod's
+// lobby and AI read).
 const std::vector<std::pair<Editor::Race, const wchar_t*>>& playerRaces() {
     static const std::vector<std::pair<Editor::Race, const wchar_t*>> game(std::begin(kRaces), std::end(kRaces));
     static const std::vector<std::pair<Editor::Race, const wchar_t*>> mod = [] {
         auto v = game;
-        v.push_back({Editor::Race(69), L"Askosi"});  // (the last: by its number)
+        v.push_back({Editor::Race(69), L"Askosi"});  // (the last ones: by their numbers)
+        v.push_back({Editor::Race(70), L"Bloodsummon"});
         return v;
     }();
     return modTab() ? mod : game;

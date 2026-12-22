@@ -5,6 +5,9 @@
 
 // A picker's value that is a block's variable: kCtVariable plus the block's depth (a field that holds it, not a value).
 constexpr uint32_t kCtVariable = 0xFFFF0000u;
+// A sound file of the map that no string names yet, as a picker's value: kCtSoundFile + its place among those
+// (ctSoundFileChoices).
+constexpr uint32_t kCtSoundFile = 0xFFFE0000u;
 
 // One part of a sentence: a run of words, a value chip (`param`: the index of the parameter it shows), or the EUD tag.
 enum class CtPart { Word, Chip, Eud };
@@ -94,6 +97,15 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
     std::vector<const ClassicBatch*> scope;
     if constexpr (std::is_same_v<E, ClassicAction>)
         if (kind == 1 && t) scope = ctScopeOf(*t, index);
+    {  // a campaign's outcome row (ClassicNames::conditionSentence, actionSentence): its sentence; the editor has its values
+        std::string s;
+        if constexpr (std::is_same_v<E, ClassicAction>) s = env.names.actionSentence ? env.names.actionSentence(e) : std::string();
+        else s = env.names.conditionSentence ? env.names.conditionSentence(e) : std::string();
+        if (!s.empty()) {
+            word(widen(s) + L".");
+            return out;
+        }
+    }
     if (!def) {
         std::string s;
         if constexpr (std::is_same_v<E, ClassicAction>) s = classicActionText(e, env.names, &scope);
@@ -135,7 +147,7 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
 
 // The right-click menus of the page (classic_triggers.inc builds them with the program's menu and runs the command of the
 // pick; the same commands as the rows' buttons and the keys). A text's tab is its shortcut. An item with id 0 is a separator.
-enum : int { kCtmToggle = 1, kCtmDuplicate, kCtmDelete, kCtmCopy, kCtmPaste, kCtmIn, kCtmOut, kCtmBlock, kCtmHeading, kCtmCrigText };
+enum : int { kCtmToggle = 1, kCtmDuplicate, kCtmDelete, kCtmCopy, kCtmPaste, kCtmIn, kCtmOut, kCtmBlock, kCtmHeading, kCtmCrigText, kCtmText };
 struct CtMenuItem {
     int id = 0;
     std::wstring text;
@@ -151,7 +163,8 @@ inline std::vector<CtMenuItem> ctTriggerMenuItems(bool off, bool canPaste) {
             {kCtmCopy, L"Copy\tCtrl+C"},
             {kCtmPaste, L"Paste\tCtrl+V", canPaste},
             {0, L""},
-            {kCtmHeading, L"Add a heading\x2026"}};
+            {kCtmHeading, L"Add heading\x2026"},
+            {kCtmText, L"Edit as text\x2026"}};
 }
 // What an entry's menu depends on: a condition or an action, a block (its edit replaces the turn off), the turn off state,
 // a Cosmonarchy command (CRIG: Edit as text, its line as typed text), the moves (actions only), and whether the clipboard
@@ -167,7 +180,7 @@ struct CtEntryMenuState {
 };
 inline std::vector<CtMenuItem> ctEntryMenuItems(const CtEntryMenuState& s) {
     std::vector<CtMenuItem> items;
-    if (s.block) items.push_back({kCtmBlock, L"Edit the block\x2026"});
+    if (s.block) items.push_back({kCtmBlock, L"Edit block\x2026"});
     else items.push_back({kCtmToggle, s.off ? L"Turn on" : L"Turn off"});
     if (s.crig) items.push_back({kCtmCrigText, L"Edit as text\x2026"});
     if (s.isAction) {
@@ -185,11 +198,12 @@ inline std::vector<CtMenuItem> ctEntryMenuItems(const CtEntryMenuState& s) {
 // The list's model (the Triggers page on both systems): a trigger's line, its search text and the rows a search shows.
 // `n` gives the names of the map (the page passes its own; the same text on Windows and SDL).
 
-// A trigger's line in the list: its conditions, then (dim) its actions (`actions`: the actions' line).
-inline std::wstring ctTriggerLineOf(const ClassicTrigger& t, bool actions, const ClassicNames& n) {
+// A trigger's line in the list: its conditions, then (dim) its actions (`actions`: the actions' line). It stops after
+// `limit` characters (the list shows only the start); the search takes the whole trigger.
+inline std::wstring ctTriggerLineOf(const ClassicTrigger& t, bool actions, const ClassicNames& n, size_t limit = 300) {
     std::string s;
     const int count = actions ? t.actionCount() : t.conditionCount();
-    for (int i = 0; i < count && s.size() < 300; ++i) {
+    for (int i = 0; i < count && s.size() < limit; ++i) {
         if (actions) {
             const ClassicAction& a = t.actions[size_t(i)];
             const std::vector<const ClassicBatch*> scope = ctScopeOf(t, i);
@@ -257,7 +271,7 @@ inline std::wstring ctCrigReadable(const ClassicCrig& c) {
 }
 
 inline std::wstring ctSearchTextOf(const ClassicTrigger& t, const ClassicNames& n) {
-    std::wstring s = ctTriggerLineOf(t, false, n) + L" " + ctTriggerLineOf(t, true, n);
+    std::wstring s = ctTriggerLineOf(t, false, n, SIZE_MAX) + L" " + ctTriggerLineOf(t, true, n, SIZE_MAX);
     for (int i = 0; i < t.conditionCount(); ++i)  // (a command row: its sentence too, beside its line)
         if (t.conditions[size_t(i)].crig) s += L" " + ctCrigReadable(*t.conditions[size_t(i)].crig.p);
     for (int i = 0; i < t.actionCount(); ++i)
@@ -285,17 +299,44 @@ inline std::vector<std::wstring> ctSearchWords(std::wstring q) {
     return words;
 }
 
+// The search texts of the triggers, kept while the search is typed (ctSearchTextOf reads every sentence of a trigger).
+// A trigger's text is made again when the trigger changes; all of them when the map's strings change.
+struct CtSearchCache {
+    uint64_t strings = 0;                // the strings' fingerprint (ctStringsPrint)
+    std::vector<ClassicTrigger> trig;    // the triggers the texts are of
+    std::vector<std::wstring> text;
+};
+
+inline uint64_t ctStringsPrint(const StringTable& st) {
+    uint64_t h = 1469598103934665603ull;
+    for (uint32_t id = 1; id <= uint32_t(st.size()); ++id) {
+        for (unsigned char ch : st.get(id)) h = (h ^ ch) * 1099511628211ull;
+        h = (h ^ 0xFF) * 1099511628211ull;
+    }
+    return h;
+}
+
 // The rows of the list: the indices of the triggers that run for `filter` (-1: every player) and have every word of
-// the query, in the map's order.
+// the query, in the map's order. `cache`: the search texts kept from the last search (or null).
 inline std::vector<int> ctShownTriggers(const std::vector<ClassicTrigger>& triggers, int filter, const std::wstring& query,
-                                        const ClassicNames& n) {
+                                        const ClassicNames& n, CtSearchCache* cache = nullptr) {
     const std::vector<std::wstring> words = ctSearchWords(query);
     std::vector<int> shown;
     for (int i = 0; i < int(triggers.size()); ++i) {
         const ClassicTrigger& t = triggers[size_t(i)];
         if (filter >= 0 && !t.runsFor(filter)) continue;
         if (!words.empty()) {
-            const std::wstring hay = ctSearchTextOf(t, n);
+            std::wstring made;
+            const std::wstring* text = &made;
+            if (cache) {
+                if (cache->trig.size() != triggers.size()) cache->trig.resize(triggers.size()), cache->text.assign(triggers.size(), std::wstring());
+                if (cache->text[size_t(i)].empty() || !(cache->trig[size_t(i)] == t))
+                    cache->trig[size_t(i)] = t, cache->text[size_t(i)] = ctSearchTextOf(t, n) + L" ";  // (never empty once made)
+                text = &cache->text[size_t(i)];
+            } else {
+                made = ctSearchTextOf(t, n);
+            }
+            const std::wstring& hay = *text;
             if (!std::all_of(words.begin(), words.end(), [&](const std::wstring& w) { return hay.find(w) != std::wstring::npos; })) continue;
         }
         shown.push_back(i);
@@ -346,6 +387,7 @@ struct CtModel {
     std::set<int> collapsed;                // the action rows of collapsed blocks (by row; cleared when the trigger changes)
     std::set<uint32_t> folded;              // the folded headings (by their comment's string: it stays when triggers move)
     std::set<int> markedEntries;            // the conditions (or actions: `kind`) chosen with Ctrl or Shift click (roadmap R23)
+    CtSearchCache search;                   // the triggers' search texts (ctShownTriggers)
     int markedOf = -1, entryAnchor = -1;    // the trigger they belong to (other: none), the row a Shift click reaches from
     int markedKind = 0;                     // their kind (conditions 0, actions 1); cleared when the triggers change
     int hold = 0;                           // > 0: the changes of a batch (a paste of several triggers) go into the map once, at the end
@@ -384,7 +426,10 @@ inline void ctModelLoad(CtModel& m, Editor& ed) {
 // The list's rows: the triggers that run for the player shown and have every word of the query, in the map's order.
 inline void ctModelFill(CtModel& m, CtModelHost& h) {
     m.markedEntries.clear();  // (the rows' numbers change with the triggers: a move, a delete, an undo)
-    m.shown = ctShownTriggers(m.trig.triggers, m.filter, m.query, h.names());
+    if (!m.query.empty()) {  // (the strings changed: every text is made again)
+        if (const uint64_t print = ctStringsPrint(m.strings); print != m.search.strings) m.search = CtSearchCache{}, m.search.strings = print;
+    }
+    m.shown = ctShownTriggers(m.trig.triggers, m.filter, m.query, h.names(), &m.search);
     if (m.query.empty() && m.filter < 0 && !m.folded.empty()) {  // the triggers under a folded heading (a search shows them all)
         std::vector<int> kept;
         bool hide = false;
@@ -606,7 +651,8 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
     for (uint32_t id : m.ownStrings) {
         bool used = false;
         for (const ClassicTrigger& t : m.trig.triggers) {
-            for (int i = 0; i < t.actionCount() && !used; ++i) used = t.actions[size_t(i)].text == id || (t.actions[size_t(i)].crig && t.actions[size_t(i)].crig->text == id);
+            for (int i = 0; i < t.actionCount() && !used; ++i)
+                used = t.actions[size_t(i)].text == id || t.actions[size_t(i)].wav == id || (t.actions[size_t(i)].crig && t.actions[size_t(i)].crig->text == id);
             for (int i = 0; i < t.conditionCount() && !used; ++i) used = t.conditions[size_t(i)].crig && t.conditions[size_t(i)].crig->text == id;
         }
         if (!used) m.strings.set(id, "");
@@ -622,7 +668,7 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
         message = L"Classic triggers: no change";
         return kCtApplyUnchanged;
     }
-    message = L"Set the classic triggers";
+    message = L"Set classic triggers";
     return kCtApplySet;
 }
 
@@ -641,7 +687,62 @@ inline bool ctPickerIsList(ClassicKind k) {
     }
 }
 
-inline bool ctIsChoiceOf(Editor& ed, const std::vector<ClassicAiScript>& ai, ClassicKind k, uint32_t v) {
+// The sound files in the map that the WAV list does not name (TRG-182), in the map's order, then the game's sounds: each
+// with the id of a string of `strings` that has its path (the names of a map have no case), else kCtSoundFile + k (k
+// counts those). `game`: the entry is a game sound.
+struct CtSoundChoice {
+    uint32_t value;
+    std::string path;
+    bool game = false;
+};
+inline std::vector<CtSoundChoice> ctSoundFileChoices(Editor& ed, const StringTable& strings) {
+    auto lower = [](std::string s) {
+        for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        return s;
+    };
+    std::set<std::string> seen;
+    for (uint32_t id : ed.soundStrings()) seen.insert(lower(strings.get(id)));
+    std::map<std::string, uint32_t> named;  // a sound path's string (the first)
+    for (uint32_t id = 1; id <= strings.size(); ++id)
+        if (const std::string& t = strings.get(id); isSoundName(t)) named.emplace(lower(t), id);
+    std::vector<CtSoundChoice> out;
+    uint32_t k = 0;
+    for (const ArchiveFile& f : ed.archiveFiles()) {
+        if (!isSoundName(f.name)) continue;
+        const std::string l = lower(f.name);
+        if (!seen.insert(l).second) continue;
+        const auto it = named.find(l);
+        out.push_back({it != named.end() ? it->second : kCtSoundFile + k++, f.name});
+    }
+    for (const std::string& g : gameSounds()) {
+        const std::string l = lower(g);
+        if (!seen.insert(l).second) continue;
+        const auto it = named.find(l);
+        out.push_back({it != named.end() ? it->second : kCtSoundFile + k++, g, true});
+    }
+    return out;
+}
+
+// Is `path` one of the game's sounds (without case)? The set is made again when the list changes (another game data).
+inline bool ctIsGameSound(const std::string& path) {
+    static const std::vector<std::string>* of = nullptr;
+    static size_t count = 0;
+    static std::set<std::string> lowered;
+    const std::vector<std::string>& g = gameSounds();
+    auto lower = [](std::string s) {
+        for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        return s;
+    };
+    if (of != &g || count != g.size()) {
+        lowered.clear();
+        for (const std::string& s : g) lowered.insert(lower(s));
+        of = &g, count = g.size();
+    }
+    return lowered.count(lower(path)) != 0;
+}
+
+// `text`: the value's string (a sound: a string that names a sound file of the map is a choice too).
+inline bool ctIsChoiceOf(Editor& ed, const std::vector<ClassicAiScript>& ai, ClassicKind k, uint32_t v, const std::string& text = {}) {
     switch (k) {
     case ClassicKind::Unit: return v <= 232 || (modTab() && v < ed.unitTypes().size() && !ed.unitTypes()[uint16_t(v)].name.empty());
     case ClassicKind::Location: {
@@ -652,7 +753,8 @@ inline bool ctIsChoiceOf(Editor& ed, const std::vector<ClassicAiScript>& ai, Cla
     case ClassicKind::Sound: {
         if (v == 0) return true;
         const auto s = ed.soundStrings();
-        return std::find(s.begin(), s.end(), v) != s.end();
+        if (std::find(s.begin(), s.end(), v) != s.end()) return true;
+        return isSoundName(text) && (ed.archiveFile(text) || ctIsGameSound(text));  // (a file of the map or of the game: no case)
     }
     case ClassicKind::AiScript: return std::any_of(ai.begin(), ai.end(), [&](const ClassicAiScript& s) { return s.id == v; });
     default: {
@@ -826,7 +928,6 @@ public:
     bool mouse(const draw::MouseEvent& e) override {
         switch (e.kind) {
         case draw::MouseKind::Move:
-            wheelRest_.moved(e.pt, scale(6));
             if (drag_.from >= 0 && grip_.move(*this, e.pt)) {  // a row dragged: its place follows, and the list scrolls at its edges
                 drag_.to = toIndex(drag_.list, e.pt.y);
                 const int edge = scale(20);
@@ -837,7 +938,6 @@ public:
             else if (const draw::Rect over = hoverRectAt(e.pt); over != hoverRect_) hoverRect_ = over, invalidate();  // the hover moved to another part
             return true;
         case draw::MouseKind::Leave:
-            wheelRest_.left();
             if (hoverRect_.right > hoverRect_.left || hoverRect_.bottom > hoverRect_.top) hoverRect_ = {}, invalidate();
             return true;
         case draw::MouseKind::Down: {
@@ -878,11 +978,11 @@ public:
                 setMessage(L"Zoom " + std::to_wstring(z) + L"%");
                 return true;
             }
-            // Over a value chip after a rest (draw::WheelRest; a scroll past a chip changes nothing): its value steps (as a
-            // dropdown's: away from the user, the one before); a part of a notch waits.
+            // Over a value chip when the wheel's gesture allows it (draw::wheelMayStep; a scroll past a chip changes
+            // nothing): its value steps (as a dropdown's: away from the user, the one before); a part of a notch waits.
             if (!triggers_ && !e.horizontal && !(e.mods & draw::kCtrl))
                 for (const Chip& ch : chips_)
-                    if (ch.r.contains(e.pt) && wheelRest_.allows(e)) {
+                    if (ch.r.contains(e.pt) && draw::wheelStep(e)) {
                         wheelAcc_ += e.wheel;
                         while (wheelAcc_ >= 1) wheelAcc_ -= 1, host_.chipStep(ch.kind, ch.i, ch.pi, -1);
                         while (wheelAcc_ <= -1) wheelAcc_ += 1, host_.chipStep(ch.kind, ch.i, ch.pi, 1);
@@ -890,9 +990,7 @@ public:
                     }
             wheelAcc_ = 0;
             {
-                const int was = scroll_;
                 scrollTo(scroll_ - int(std::lround(draw::wheelDistance(e, float(scale(26)) * 3.0f))));
-                if (scroll_ != was) wheelRest_.scrolled = true, wheelRest_.held = false;  // (a chip may have come under the pointer, which did not rest on it)
             }
             return true;
         default: return false;
@@ -1102,7 +1200,7 @@ private:
         rows_[0].clear();
         int y = -scroll_;
         const ClassicNames n = host_.names();
-        addRow(c, {scale(10), y + scale(2), w - scale(10), y + scale(32)}, L"Add a trigger", [this] { host_.addTrigger(); },
+        addRow(c, {scale(10), y + scale(2), w - scale(10), y + scale(32)}, L"Add trigger", [this] { host_.addTrigger(); },
                L"Add a trigger after the selected one (T)", true, L"T");
         y += scale(38);
         if (host_.shown().empty()) y = noneRow(c, scale(10), y, w);
@@ -1126,7 +1224,7 @@ private:
                 const draw::Rect arrow{scale(4), r.top, textX, r.bottom};
                 const bool folded = host_.headingFolded(i);
                 c.icon(arrow, int(folded ? UiIcon::ChevronRight : UiIcon::ChevronDown), kitpaint::rowText(lit), scale(12));
-                hit(arrow, [this, i] { host_.foldHeading(i); }, folded ? L"Show the triggers under the heading" : L"Fold the triggers under the heading");
+                hit(arrow, [this, i] { host_.foldHeading(i); }, folded ? L"Show triggers under heading" : L"Fold triggers under heading");
                 int under = 0;
                 for (int j = i + 1; j < int(host_.triggers().size()) && !ctIsHeading(host_.triggers()[size_t(j)]); ++j) ++under;
                 const std::string note = n.string ? n.string(t.actions[0].text) : std::string();
@@ -1222,14 +1320,14 @@ private:
                     const draw::Rect column{0, r.top, indent + scale(14), r.bottom};
                     const draw::Rect glyphBox{indent, r.top, indent + scale(14), r.bottom};
                     glyphText(c, glyphBox, shut ? UiIcon::ChevronRight : UiIcon::ChevronDown, kitpaint::rowText(sel), scale(12));
-                    hit(column, [this, i] { host_.toggleCollapsed(i); }, shut ? L"Show the actions of the block" : L"Hide the actions of the block",
+                    hit(column, [this, i] { host_.toggleCollapsed(i); }, shut ? L"Show actions of block" : L"Hide actions of block",
                         draw::Cursor::Hand);
                 }
                 // The row's actions: a block (edit, turn on or off, duplicate, delete); an action (turn on or off, move out
                 // and move in when it can go out of or into a For each block, duplicate, delete); a condition (turn on or
                 // off, duplicate, delete).
                 std::vector<CtAction> acts;
-                if (isBlock) acts.push_back({UiIcon::Edit, L"Edit the block", [this, i] { host_.editBlock(i); }});
+                if (isBlock) acts.push_back({UiIcon::Edit, L"Edit block", [this, i] { host_.editBlock(i); }});
                 acts.push_back({UiIcon::Power, off ? L"Turn on" : L"Turn off", [this, kind, i] { host_.toggleEntry(kind, i); }, stardraft::kit::Tone::Quiet, off, !isBlock});
                 if (const bool canOut = kind && ctCanMoveRow(*t, i, false), canIn = kind && ctCanMoveRow(*t, i, true); canOut || canIn) {
                     acts.push_back({UiIcon::Back, L"Move out (Ctrl+Left)", [this, i] { host_.moveRow(i, false); }, stardraft::kit::Tone::Normal, false, canOut});
@@ -1256,11 +1354,11 @@ private:
                 // (a mod's command rows: full when their Comments would make 64 actions)
                 const bool full = kind ? stardraft::cmbw::crigActionCount(*t) >= kClassicActions : count >= kClassicConditions;
                 const draw::Rect lr{scale(10), y, w - scale(10), y + scale(30)};
-                std::wstring text = kind ? L"Add an action\x2026" : L"Add a condition\x2026";
+                std::wstring text = kind ? L"Add action\x2026" : L"Add condition\x2026";
                 std::wstring tip = full ? (kind ? L"A trigger has at most 64 actions" : L"A trigger has at most 16 conditions") : L"";
                 if (kind && !full && host_.entryKind() == 1 && host_.entryIndex() >= 0 && host_.entryIndex() < count &&
                     t->actions[size_t(host_.entryIndex())].type == kClassicBlockType) {
-                    text = tr(L"Add an action to For each ") + widen(t->actions[size_t(host_.entryIndex())].batch->name) + L"\x2026";
+                    text = tr(L"Add action to For each ") + widen(t->actions[size_t(host_.entryIndex())].batch->name) + L"\x2026";
                     tip = L"Add an action inside the block (the end of its actions)";
                 }
                 addRow(c, lr, text, [this, kind, lr] { host_.addClick(kind, lr); }, tip.empty() ? (kind ? L"Add an action (A)" : L"Add a condition (C)") : tip,
@@ -1292,7 +1390,6 @@ private:
     };
     std::vector<Chip> chips_;
     float wheelAcc_ = 0;
-    draw::WheelRest wheelRest_;
     int scroll_ = 0, height_ = 0, laid_ = -1;
 };
 
@@ -1311,7 +1408,7 @@ public:
     };
     explicit CtHeadView(Callbacks cb)
         : turnOff(L"", false, std::move(cb.turnOff)),
-          deleteTrig(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Delete)), stardraft::kit::IconStyle::Bare, L"Delete the trigger", std::move(cb.deleteTrig),
+          deleteTrig(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Delete)), stardraft::kit::IconStyle::Bare, L"Delete trigger", std::move(cb.deleteTrig),
                      stardraft::kit::Tone::Danger),
           comment(L"", std::move(cb.comment), stardraft::kit::Tone::Quiet) {
         title.setFont(kitpaint::titleFontDesc());  // the page's title font (ui::titleFont: 1.5 times the UI size)

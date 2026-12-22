@@ -32,6 +32,7 @@
 #include "stardraft/layers.h"
 #include "stardraft/locations.h"
 #include "stardraft/map_file.h"
+#include "stardraft/settings.h"
 #include "stardraft/sprites.h"
 #include "stardraft/strings.h"
 #include "stardraft/terrain.h"
@@ -68,6 +69,22 @@ inline int snapOnMap(float v, int g, int o, int size) {
     return c >= 0 && c < size ? c : int(v);
 }
 
+// The game that a save writes the map for (Editor::mapFormat). Remastered: StarCraft: Remastered (VER 206, or 64 for a
+// StarCraft map; the strings in STR or STRx). Classic: the 1.16.1 game (VER 205, or 63 for a StarCraft map; the strings
+// in STR, at most kClassicStrMax bytes). Only the version and the strings change: the terrain and the other data stay as
+// they are (a Remastered tile or color can show wrong in the 1.16.1 game).
+enum class MapFormat : uint8_t { Remastered, Classic };
+constexpr size_t kClassicStrMax = 0xFFFF;  // the 1.16.1 game's STR: 16-bit offsets
+// The format of a scenario's VER: 206 or 64 Remastered; 205, 63, 59 or 57 (the older versions) Classic; others
+// Remastered.
+MapFormat mapFormatOf(const Chk& chk);
+// The scenario's VER for the format. Classic: 206 -> 205, 64 -> 63. Remastered: 205 -> 206, 63 -> 64 (59 and 57, the
+// original game's, stay: Remastered reads them). Other versions stay as they are.
+void setMapFormatVersion(Chk& chk, MapFormat format);
+// The scenario's strings for the format: Classic writes them as STR (false, with nothing changed: still STRx, when they
+// need more than kClassicStrMax bytes there); Remastered leaves them as they are.
+bool setMapFormatStrings(Chk& chk, MapFormat format);
+
 enum class Arrange { Left, Center, Right, Top, Middle, Bottom, SpreadH, SpreadV, Row, Column, Grid, Circle };  // (Editor::arrangeSelection)
 
 struct Rect {
@@ -95,6 +112,27 @@ constexpr int kMaxTurns = 64;
 constexpr size_t kMaxSymmetricPlaces = 1024;  // (64 brushes, each anchor: 8 brushes and 32 anchors paint 256 places)
 const char* symmetryName(Symmetry s);
 
+// Decorate's placement (roadmap R37). The edges are the borders between walkable and unwalkable tiles of the terrain
+// before Decorate (a tile is walkable when 8 or more of its 16 minitiles are, VF4 0x1).
+enum class DecorateWhere : uint8_t {
+    Anywhere,
+    NearEdges,      // a doodad's tiles are at most edgeTiles from an edge; the place nearest to one wins
+    AwayFromEdges,  // every tile of the doodad is walkable and at least edgeTiles from an edge; the farthest place wins
+    Unwalkable,     // every tile of the doodad is on unwalkable tiles
+};
+const char* decorateWhereName(DecorateWhere w);  // "anywhere", "near-edges", "away-from-edges", "unwalkable"
+bool decorateWhereFromName(const std::string& name, DecorateWhere& w);
+struct DecorateOptions {
+    int spacingTiles = 6;  // one doodad at most in each square of this many tiles
+    uint32_t seed = 1;
+    DecorateWhere where = DecorateWhere::Anywhere;
+    int edgeTiles = 2;       // NearEdges: at most this far from an edge; AwayFromEdges: at least this far
+    int clearStarts = 0;     // tiles kept clear round each start location (beyond its own 4 x 3 tiles)
+    int clearResources = 0;  // tiles kept clear round each resource (minerals and geysers)
+    int tries = 4;           // doodads tried in each square
+    int samples = 8;         // places tried in each square when `where` is not Anywhere (the best one that fits wins)
+};
+
 class Editor {
 public:
     explicit Editor(const GameData& data);
@@ -114,6 +152,12 @@ public:
     bool newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain, std::string& error);
     // New badlands map with generated terrain (see terrain_gen.h).
     bool generateMap(const struct TerrainGenParams& params, std::string& error);
+    // A new map with these tiles (MTXM and TILE; row-major, width * height) and no ISOM (made from the tiles when the
+    // isometric brush needs it): the Learned generator's map (terrain_learn.h).
+    bool newMapFromTiles(uint16_t width, uint16_t height, uint16_t era, const std::vector<uint16_t>& tiles, std::string& error);
+    // The Melee generator's last step (map_gen.cpp): the map's units are `units`, and the map's edits so far are its first
+    // state (no undo steps; the map is new and not saved).
+    void finishGenerated(const std::vector<Unit>& units);
     // Writes a .scm/.scx archive (keeping the other archive files) or a raw .chk.
     bool save(const std::filesystem::path& path, std::string& error);
     const std::filesystem::path& path() const { return path_; }
@@ -147,6 +191,7 @@ public:
     const Tileset& tileset() const { return tileset_; }
     const UnitTypes& unitTypes() const { return types_; }
     const DoodadTypes& doodadTypes() const { return doodadTypes_; }
+    size_t spriteTypes() const { return unitSprites_.spriteTypes(); }  // (sprites.dat entries)
     // (its units drawn in the players' colors: the map's COLR or CRGB color numbers as tunit.pcx rows)
     UnitSprites& unitSprites() {
         syncColorRows();
@@ -203,6 +248,9 @@ public:
     // One spray: `percent` of the brush's corners at the pixel, chosen at random, each once; with several terrains, each
     // corner one of them in turn (at least one corner).
     void sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terrains, const Brush& brush, int percent, uint32_t seed);
+    // Fill (and fillTerrainMix) see the terrain as the tiles show it: first, where tiles placed by hand do not come from
+    // the ISOM, its corners take the terrain of those tiles (adoptHandTiles); a fill that changes nothing leaves the ISOM
+    // as it was.
     bool fillTerrain(int px, int py, uint16_t terrain);
     // The ISOM corners inside the polygon `points` (map pixels; the last point joins the first) get the terrain, at every
     // symmetric position, and the terrain around them is fitted to it (as the brush's). One undo step, or part of an
@@ -260,6 +308,9 @@ public:
     bool copyTerrain(const Rect& area, bool withUnits, bool withDoodads, SelectShape shape = SelectShape::Rect,
                      const std::function<bool(int, int)>& tileIn = nullptr);
     // The ISOM corners of the terrain at the pixel that are reachable from it along the diamonds' edges (one terrain).
+    // Select terrain (the map's menu): every corner of terrain `t`; the terrain at a pixel (0: none, or no isometric grid).
+    std::vector<std::pair<int, int>> terrainCornersOf(uint16_t t) const { return isomOk_ ? isom_.cornersOfTerrain(t) : std::vector<std::pair<int, int>>{}; }
+    uint16_t terrainAtPixel(int px, int py) const { return isomOk_ ? isom_.terrainAtPixel(px, py) : 0; }
     std::vector<std::pair<int, int>> terrainRegionCorners(int px, int py) const { return isomOk_ ? isom_.floodCorners(px, py) : std::vector<std::pair<int, int>>{}; }
     std::pair<int, int> terrainCopyOrigin() const { return terrainCopyOrigin_; }  // (the corner the last copyTerrain's offsets are from)
     bool hasTerrainClipboard() const { return !terrainClip_.corners.empty(); }
@@ -275,6 +326,9 @@ public:
     int mirrorTerrainClipboard(bool upDown);
     // Corners a terrain paste at (px, py) would set (the unmirrored copy), for previews.
     std::vector<std::pair<int, int>> terrainPasteCorners(int px, int py) const;
+    // The corners that a terrain paste at (px, py) sets, as it sets them: the paste's first, then each copy's (mirror
+    // images and turns), for the outlines of the paste and its copies.
+    std::vector<std::vector<std::pair<int, int>>> terrainPasteCornerSets(int px, int py) const;
     // Paste with the clipboard's top-left corner snapped near (px, py). The clipboard's units obey the placement
     // options as placing does: with "units anywhere" they go where they were copied to; else each unit that does
     // not fit moves to the nearest spot where it fits (`correct`) or is not pasted.
@@ -295,8 +349,9 @@ public:
     // --- Protected terrain ------------------------------------------------------------------------
     // Protected tiles (one per tile, 1: protected; empty: none) keep their tiles (MTXM and TILE) through every terrain
     // edit: the brush, spray, fill, replace, paste, the tiles of Rectangle mode, reroll and Copy terrain. An edit of the
-    // ISOM keeps the ISOM corners of the protected tiles' rects as they are and fits the terrain around them. The map
-    // file does not have them: the editor keeps them in the map's project (setProtectedTiles when the map opens).
+    // ISOM keeps the ISOM corners of the protected tiles' rects as they are and fits the terrain around them. The game
+    // does not read them: they are in the map's data ("ProtectedTerrain", mapValue), written by each save and read by
+    // the open.
     bool tileProtected(int tx, int ty) const {
         return tx >= 0 && ty >= 0 && tx < int(width_) && ty < int(height_) && protected_.size() == size_t(width_) * height_ &&
                protected_[size_t(ty) * width_ + size_t(tx)];
@@ -310,6 +365,23 @@ public:
     void setProtectedTiles(std::vector<uint8_t> mask);
     // Changes when the mask changes (also by undo and redo).
     uint64_t protectedRevision() const { return protectedRevision_; }
+
+    // --- The map's data (kMapSettingsFile, stardraft\map.json in the map archive) -----------------------------------
+    // What StarDraft keeps about the map that the game does not read, so that it goes with the map file (another folder,
+    // another computer, a repository): "ProtectedTerrain" (the protected tiles: each save writes them), "DoodadPins"
+    // (the doodads pinned to the top of the Doodads palette), "Mod" (the game the map is for). Not the program's
+    // settings: those stay on the computer. A .chk map has no archive, so it has no map data. The open reads it at once
+    // (it does not wait for the map's other files).
+    std::optional<Settings::Value> mapValue(const std::string& name) const;
+    // Sets a value (nullopt: removes it). undoStep: one undo step (the map is changed); else no edit (as a save writes).
+    void setMapValue(const std::string& name, std::optional<Settings::Value> value, bool undoStep);
+    // The protected tiles that a save writes in place of protectedTiles (a shared map's guest: the host's, not the
+    // drawing areas that lock tiles for it; include/stardraft/collab.h). nullopt: protectedTiles.
+    void setProtectedTilesForSave(std::optional<std::vector<uint8_t>> mask) { saveProtected_ = std::move(mask); }
+    // The protected tiles as the map's data has them: "<width>,<height>:<first>+<count>,..." (runs, by index row by
+    // row); "": none. FromText: false for a text that is no mask of this size.
+    static std::string protectedTilesText(const std::vector<uint8_t>& mask, int width, int height);
+    static bool protectedTilesFromText(const std::string& text, int width, int height, std::vector<uint8_t>& mask);
 
     // --- Fog of war at the game start (CHK MASK) ---------------------------------------------------
     // One byte per tile (width x height, row by row): bit p set (p 0 to 7: Player 1 to 8) = the tile is unexplored
@@ -367,7 +439,7 @@ public:
     void setCopyOptions(CopyOptions o) { copyOptions_ = std::move(o); }
     double symmetryAspect() const { return height_ ? double(width_) / height_ : 1.0; }
     std::vector<CopyTransform> availableCopies() const {
-        return copyTransforms(mirrors_, turns_, copyOptions_.direct, copyOptions_.mirroredRotations, copyOptions_.opposite, symmetryAspect(), isoTurns_);
+        return copyTransforms(mirrors_, turns_, copyOptions_.direct, copyOptions_.mirroredRotations, copyOptions_.opposite, symmetryAspect(), turnScale_);
     }
     Symmetry symmetry() const;
     void setMirrors(int mask) { mirrors_ = mask & Mirror::All; }
@@ -379,12 +451,21 @@ public:
     // How the turns go (the tool strip's Isometric / Tile rotation and Stable / Precise rotation;
     // docs/superpowers/specs/2026-11-23-symmetry-rotation-design.md). Isometric: the offset from the center turns with
     // its height counted twice, so a diamond (64 x 32) goes to a diamond; Tile: in the map's proportions (as before).
-    void setIsoTurns(bool on) { isoTurns_ = on; }
-    bool isoTurns() const { return isoTurns_; }
+    // The turns' scale (the menu's Tile, Isometric and Map rotation): 0 Map (the map's proportions; a new Editor's), 1
+    // Isometric (2:1, a diamond to a diamond), 2 Tile (1:1, a plain turn). setIsoTurns: Isometric, or Map.
+    enum TurnScale { TurnMap = 0, TurnIsometric = 1, TurnTile = 2 };
+    void setTurnScale(int s) { turnScale_ = std::clamp(s, 0, 2); }
+    int turnScale() const { return turnScale_; }
+    void setIsoTurns(bool on) { turnScale_ = on ? TurnIsometric : TurnMap; }
+    bool isoTurns() const { return turnScale_ == TurnIsometric; }
     // Stable: with turns, the point first goes to the middle of its cell (the caller's `cell`), then turns; Precise: the
     // point turns as it is. Each copy then uses the cell under it. The point itself stays first, as it is.
     void setStableTurns(bool on) { stableTurns_ = on; }
     bool stableTurns() const { return stableTurns_; }
+    // The exact pointer (pixels) for Precise in the tile tools (symmetryCells): the brush tile under it goes to the tile
+    // under the pointer's turned place. The app sets it before it paints or shows the brush; clear: the brush's middle.
+    void setSymmetryPointer(double px, double py) { symmetryPointer_ = std::pair{px, py}; }
+    void clearSymmetryPointer() { symmetryPointer_.reset(); }
     // The cell that Stable puts a point in the middle of: none, a diamond (the nearest corner: (64 x, 32 y), x + y odd), a
     // tile (32 x 32), a pair of tiles (64 x 32, as Rectangle's).
     enum class SymmetryCell { None, Isom, Tile, TilePair };
@@ -423,14 +504,31 @@ public:
         int x, y, terrain, rawTile;
     };
     std::vector<SymmetryTarget> symmetryTargets(int px, int py) const;
+    // A shape's points at the shape and at each copy (its points turned and mirrored; Isometric and Map stretch them), with
+    // each copy's own terrain and tile (-1: the shape's) and its anchor (map px). The shape itself first. Nothing is left out
+    // (no map's edge).
+    struct SymmetricShape {
+        std::vector<std::pair<int, int>> pts;
+        int terrain, rawTile;
+        int ax = 0, ay = 0;
+    };
+    std::vector<SymmetricShape> symmetricShapes(const std::vector<std::pair<int, int>>& pts) const;
     std::vector<TileAt> symmetricRawTiles(int tx, int ty, uint16_t value) const;
     // The points a terrain brush paints at (a StarEdit brush is centered on its lattice point first; see editor.cpp).
     std::vector<std::pair<int, int>> terrainSymmetricPoints(int px, int py, const Brush& brush) const;
+    // The Isometric brush's corners at the brush and at each of its copies (each copy: the brush as it is).
+    std::vector<std::pair<int, int>> symmetricBrushCorners(int px, int py, const Brush& brush) const;
+    // The same, one set for the brush and each copy (the brush's first).
+    std::vector<std::vector<std::pair<int, int>>> symmetricBrushCornerSets(int px, int py, const Brush& brush) const { return symmetricBrushCornerSets(px, py, brush, nullptr); }
     // Rotate brush (the Tile, Custom and Rectangle tools): the copies of `cells` (cells of cw x ch pixels, on a map of
-    // cols x rows of them) at each copy of the symmetry, round the middle of the cells' box (Stable: the middle of its
-    // cell). rotate: each copy turned and mirrored, each of its cells reading the cell it comes from (no holes); else
-    // moved only. The cells themselves are not in the result; each cell is in it once at most.
-    std::vector<TileAt> symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell cell) const;
+    // cols x rows of them) at each copy of the symmetry, round the middle of the cells' box (Stable: on the grid, so the
+    // copies change only when the cells move; Precise with setSymmetryPointer: the cell under the pointer goes to the cell
+    // under the pointer's place, so the pointer's spot in its cell can move a copy). rotate: each copy turned or mirrored with no stretch (Isometric and the map's
+    // proportions move the copies only), a slanted copy as many cells as `cells`; else moved only. The copies' middles
+    // round the same way on both sides of the anchor. The cells themselves are not in the result; each cell is in it once
+    // at most. sources: each result cell's cell in `cells` (its index); terrains: its copy's terrain (-1: the brush's).
+    std::vector<TileAt> symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell cell,
+                                      std::vector<int>* sources = nullptr, std::vector<int>* terrains = nullptr, std::vector<int>* copies = nullptr) const;  // (copies: each cell's copy, 1 on)
 
     // --- Units ----------------------------------------------------------------------------------
     PlacementContext placementContext(const std::vector<Unit>* units = nullptr) const;
@@ -473,6 +571,9 @@ public:
     // Replace every unit of type `from` (only selected ones if `selectionOnly`) with type `to`,
     // keeping owner and applicable properties; returns how many were replaced. One undo step.
     int replaceUnits(uint16_t from, uint16_t to, bool selectionOnly);
+    // The selected mineral fields (Mineral Field Type 1 to 3, units 176 to 178) each get one of the three types at random
+    // (another look; the same size and resources); returns how many. One undo step (OBJ-103).
+    int randomizeMineralFields(uint32_t seed);
     // Give the selected units to player `owner` (0..11); the ones that stay neutral (staysNeutral) keep their owner; the
     // owner is valid from then on. Returns how many changed. One undo step.
     int setSelectionOwner(uint8_t owner);
@@ -572,7 +673,10 @@ public:
     // Decorate the terrain (roadmap R37): doodads (a random pick from `ids`) over `area` (px), one in each square of
     // `spacingTiles` tiles where one fits its tiles and its terrain (doodadScatterFits) and overlaps no doodad. One undo
     // step; returns how many.
-    int decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid = {});
+    // `tries`: doodads tried in each cell (more: fewer cells without one, where few doodads fit the tiles).
+    int decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid = {}, int tries = 4);
+    // The same with Decorate's options (DecorateOptions: the placement, the places kept clear).
+    int decorate(const std::vector<uint16_t>& ids, Rect area, const DecorateOptions& options, const std::vector<Rect>& avoid = {});
     // Map Revealers (Discord feedback #125; unit kMapRevealerUnit): one for each player in `owners` (0 to 7) at the middle
     // of each square of `spacingTiles` tiles over the whole map (the squares' centers, clamped to the map). A place where
     // that player has a revealer already is skipped. Revealers have no placement rules: they go where the grid puts them
@@ -593,8 +697,13 @@ public:
     // View > Layers > Map revealers off: the revealers are not picked (unitAt, unitsAt, selectRect, selectAll) while hidden.
     // (Hiding them drops the revealers from the selection; a change is a new revision, so the lists are made again.)
     void setMapRevealersHidden(bool hidden);
-    // Whether unit `i` can be picked: false for a hidden map revealer. The map keeps it either way.
-    bool pickable(int unit) const { return !(revealersHidden_ && units_[size_t(unit)].type == kMapRevealerUnit); }
+    // Display > Start locations off: as the revealers, the start locations are not picked while hidden (VIEW-79).
+    void setStartLocationsHidden(bool hidden);
+    // Whether unit `i` can be picked: false for a hidden map revealer or start location. The map keeps it either way.
+    bool pickable(int unit) const {
+        const uint16_t t = units_[size_t(unit)].type;
+        return !(revealersHidden_ && t == kMapRevealerUnit) && !(startsHidden_ && t == 214);
+    }
     // Options > Doodads > Move to the nearest place where it fits: the center (px) nearest (x, y), within `radiusTiles`
     // tiles, where doodad `id` fits (on the map, not on another doodad, dddata.bin when `checkTerrain`), or nullopt.
     std::optional<std::pair<int, int>> nearestDoodadFit(uint16_t id, int x, int y, bool checkTerrain, int radiusTiles = 8) const;
@@ -656,6 +765,9 @@ public:
     // `flags` >= 0: the THG2 flags too (a sprite or a unit's sprite); -1: as they are.
     int replaceSprites(const std::vector<int>& indices, uint16_t id, int flags = -1);
     int placeSprites(const std::vector<ItemAt>& items);
+    // Pasted doodads or sprites with their symmetry copies (each item's mirror images and turns, as a placed one has them):
+    // the items first (they win where a copy meets them), then the copies. No symmetry: the items.
+    std::vector<ItemAt> symmetricItems(const std::vector<ItemAt>& items) const;
     // Remove a doodad: its tiles give way to the terrain under it (TILE), its overlay sprite goes too.
     // One undo step.
     bool deleteDoodad(int index);
@@ -732,10 +844,19 @@ public:
     Bytes gameSlots() const;
     Bytes editorSlots() const;  // the slots the Players page shows (OWNR; IOWN's when the map has none, and its Computer)
     bool slotsSaved() const;    // whether the map's OWNR is gameSlots already
-    Bytes savedChk() const;  // the scenario.chk that a save writes (OWNR: gameSlots)
-    // Saves for a game on the 1.16.1 engine (a mod such as Cosmonarchy BW): a Remastered map (VER 206) is always written
-    // as a Brood War map (205), the version that game opens.
-    void setBroodWarSaves(bool on) { broodWarSaves_ = on; }
+    Bytes savedChk() const;  // the scenario.chk that a save writes (OWNR: gameSlots; the version and strings of mapFormat)
+    // The game that a save writes the map for: from the VER of the map when it opens (mapFormatOf), then as the program
+    // sets it (File > Reopen as, Save as, the New page; a mod on the 1.16.1 engine such as Cosmonarchy BW: Classic). The
+    // working scenario does not change: only what a save (savedChk) writes. A Classic save writes the strings in STR when
+    // they fit (kClassicStrMax), else in STRx as they are.
+    MapFormat mapFormat() const { return format_; }
+    void setMapFormat(MapFormat f) { format_ = f; }
+    // On: a Classic save is refused when the strings do not fit STR (the program's File > Save and Save as of a map that
+    // is not a project's). Off (the default): they stay in STRx.
+    void setClassicStringsRequired(bool on) { classicStringsRequired_ = on; }
+    // On: a save for a mod on the 1.16.1 engine (Cosmonarchy BW): only VER 206 -> 205, the strings as they are (the
+    // format is not used).
+    void setModSaves(bool on) { modSaves_ = on; }
     // Players 1-8 (index 0-7): who controls the slot (IOWN, the editor's copy; OWNR when the map has no IOWN), the race (SIDE) and the
     // force (FORC). Players 9-12 (index 8-11): the slot and the race only (no force, no color). Forces 1-4: a name (a
     // map string) and their properties. A byte with no name here stays as it is (Controller(9), Race(69)).
@@ -813,6 +934,8 @@ public:
     bool takeScenario(const Editor& edited, int shiftX = 0, int shiftY = 0);
     // --- Map layers (layers.h) -------------------------------------------------------------------
     const IsomGrid& isomGrid() const { return isom_; }
+    // The map's terrain table: a mod's (the game's with the mod's terrains), else the game's of the tileset; null: none.
+    const IsomTerrainTable* isomTable() const { return modTable_ ? modTable_.get() : IsomTerrainTable::forEra(era_); }
     // The map's terrain and objects are made again: the Background (`base`, as layerBaseNow gives it) with its objects,
     // then each visible layer, from the bottom up, with the terrain fitted to it as a brush's. What is outside of the map
     // is left out, and each object's `shown` says whether it is on the map. Where the corners stay, the terrain's tiles
@@ -830,6 +953,10 @@ public:
     TerrainLayer layerTileSection() const { return readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM"); }
     // The map's terrain without its doodads' tiles, for the Background file.
     Bytes layerBaseNow() const;
+    // The Background file `base` with the tiles that this map shows where the Background shows (no layer's terrain or
+    // placed tile there): a map saved before the layers took a tile's variations has them on the map only, and the next
+    // flattening would take them away. A null or protected tile, and a hidden Background, give nothing.
+    Bytes layerBaseShown(const Bytes& base, const LayerStack& stack) const;
     // An edit with no layer tools (stardraft-cli's ops) changed the map from `before` (the map as opened, with its
     // archive files) to this one. With layers: the changes go into the Background, as the editor's edits do with the
     // Background active, and the map is made again from the layers; `files` gets the layer files again. Stale layers
@@ -866,6 +993,9 @@ public:
     // files set not to go (keepInExport) stay out: `leftOut`, and of them `leftOutInUse`, those the map names.
     bool exportFlattened(const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut = nullptr,
                          std::vector<std::string>* leftOutInUse = nullptr);
+    // What exportFlattened writes, without writing it: the scenario and the other files.
+    bool exportContent(Bytes& chk, std::vector<ArchiveFile>& files, std::string& error, std::vector<std::string>* leftOut = nullptr,
+                       std::vector<std::string>* leftOutInUse = nullptr);
     // Does File > Export keep this file? By default yes, but not StarDraft's own files. The layers and the list itself
     // never go (canKeepInExport). The setting is a file of the map; one undo step.
     bool keepInExport(const std::string& name) const;
@@ -929,7 +1059,8 @@ public:
     // A file of the map archive by its path (a briefing's sound), or nullptr.
     const ArchiveFile* archiveFile(const std::string& name) const;
     // Adds (or replaces) files in the map archive, such as a briefing's sound; saved with the map. One undo step.
-    void setArchiveFiles(std::vector<ArchiveFile> files);
+    // `gone`: files that go in the same undo step.
+    void setArchiveFiles(std::vector<ArchiveFile> files, const std::vector<std::string>& gone = {});
     bool removeArchiveFile(const std::string& name);      // one undo step
     bool removeArchiveFiles(const std::vector<std::string>& names);  // the ones that are there, all in one undo step
     // A new path for a file; the briefings that play it use the new path. One undo step. False: no such file, or
@@ -951,6 +1082,9 @@ public:
     // for the next player in the game without one (humans first) at the spot farthest from the start locations.
     // Returns how many were placed.
     int placeStartLocations();
+    // Player p (0-7) runs triggers in the game, one undo step: a Computer player, with a start location when it owns no
+    // unit (the game leaves out a computer slot with no units: gameSlots). False: no spot fits a start location.
+    bool makeTriggerRunner(int p);
 
     // --- Classic settings (roadmap L.3) ---------------------------------------------------------------------
     // Unit settings (UNIx and UNIS, PUNI), upgrade settings (UPGx and UPGS, PUPx and UPGR) and tech settings (TECx and
@@ -1013,6 +1147,9 @@ public:
     // `steps`: that many steps at once (the undo history's jump), with one reload of the map at the end; the map is
     // then as after the same number of single undos (redos). More steps than there are: all of them.
     void undo(size_t steps = 1);
+    // Takes the last step back as if it had not been made: no redo step for it, and the redo steps from before it
+    // come back (a preview that was never kept: the Decorate card's). Only right after that step's own pushUndo.
+    void undoWithoutRedo();
     void redo(size_t steps = 1);
     // The name of an undo step, found from the map before and after it: what changed ("Add %d units", "Change the
     // terrain (%d tiles)"); `count` is the number for the text's %d (-1: the text has no %d). k = 0 is the step that
@@ -1092,7 +1229,9 @@ private:
     TileClip tileClip_;
     int mirrors_ = 0;  // Mirror:: flags
     int turns_ = 1;    // the turns (setTurns)
-    bool isoTurns_ = false, stableTurns_ = false;  // setIsoTurns, setStableTurns
+    int turnScale_ = 0;            // setTurnScale
+    bool stableTurns_ = false;  // setStableTurns
+    std::optional<std::pair<double, double>> symmetryPointer_;  // setSymmetryPointer
     int symmetryX_ = -1, symmetryY_ = -1;  // setSymmetryCenter (-1: the map's middle)
     std::vector<std::pair<int, int>> moreAnchors_;  // addSymmetryAnchor
     uint64_t loadMark_ = 0, openMark_ = 0;
@@ -1128,6 +1267,10 @@ private:
     // margin: how far past the map's edges a place may be (terrain: a brush or a copy there still reaches the map).
     // cell: Stable's cell (setStableTurns).
     std::vector<SymmetricPlace> symmetricPlaces(int px, int py, int margin = 0, SymmetryCell cell = SymmetryCell::None) const;
+    void tieAwayFromAnchor(std::vector<SymmetricPlace>& places, const Brush& brush) const;  // (terrainSymmetricPoints)
+    void pastePlaces(int px, int py, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const;  // (pasteTerrain)
+    std::vector<SymmetricPlace> brushPlaces(int px, int py, const Brush& brush) const;  // (the Isometric brush's places)
+    std::vector<std::vector<std::pair<int, int>>> symmetricBrushCornerSets(int px, int py, const Brush& brush, std::vector<SymmetricPlace>* places) const;
     void turnMatrix(int k, double m[4]) const;
     void mirrorMatrix(int which, double m[4]) const;
 
@@ -1135,6 +1278,8 @@ private:
     std::vector<uint8_t> protected_;
     size_t protectedCount_ = 0;
     uint64_t protectedRevision_ = 0;
+    Bytes openMapData_;  // the map's data as the open read it (mapValue while the other files are being read)
+    std::optional<std::vector<uint8_t>> saveProtected_;  // setProtectedTilesForSave
     void protectedChanged();  // (the count and the revision again)
     // A rect (rx, ry) of the ISOM with a protected tile.
     bool rectProtected(int rx, int ry) const { return tileProtected(rx * 2, ry) || tileProtected(rx * 2 + 1, ry); }
@@ -1184,6 +1329,14 @@ public:
     // first time; null: it did not load.
     const Tileset* templateTileset(uint8_t era);
 private:
+    // In the area that a fill at (px, py) reaches by the ISOM: the corners next to tiles that the ISOM does not give get
+    // the terrain that the tiles show (IsomGrid::rebuildFromTiles of the tiles round them): the game's tilesets only
+    // (not a mod's terrain table). Returns the number of corners changed.
+    int adoptHandTiles(int px, int py);
+    // f with adoptHandTiles first; when f changes nothing, the ISOM as it was before.
+    bool withHandTiles(int px, int py, const std::function<bool()>& f);
+    bool fillTerrainIsom(int px, int py, uint16_t terrain);
+    bool fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& terrains, int patch, uint32_t seed);
     uint32_t nextFreeSerial(const std::vector<Unit>& units) const;
     Unit correctedOrSame(Unit u, bool correct, const std::vector<Unit>& against) const;
     // Where a unit put at u's position goes by the placement options: as is (units anywhere, or it fits), else the
@@ -1195,7 +1348,8 @@ private:
     int moveUnitsTo(const std::vector<int>& sel, std::vector<Unit> to);
 
     const GameData& data_;
-    bool broodWarSaves_ = false;  // (setBroodWarSaves)
+    MapFormat format_ = MapFormat::Remastered;  // (mapFormat)
+    bool classicStringsRequired_ = false, modSaves_ = false;  // (setClassicStringsRequired, setModSaves)
     std::filesystem::path path_;
     mutable std::vector<ArchiveFile> files_;
     // The archive's files while they are read (after open); filesError_: why they could not be (save refuses then).
@@ -1238,17 +1392,18 @@ private:
     DoodadTypes doodadTypes_;
     UnitSprites unitSprites_;
     bool allowIllegalUnits_ = false;
-    bool revealersHidden_ = false;
+    bool revealersHidden_ = false, startsHidden_ = false;
     int unitLimit_ = 0;
     bool allowStacking_ = false;
     bool resourceDistance_ = true;
     bool manyStartLocations_ = true;
     bool keepDoodads_ = true;
     int doodadsRemovedByTerrain_ = 0;
-    // Per doodad: are all its tiles still in MTXM?
+    // Per doodad: are all its tiles still in MTXM? (1: yes; 2: yes, but the terrain under it does not fit it; 0: no)
     std::vector<uint8_t> doodadsIntact() const;
     // Doodads intact before an edit whose tiles it replaced: with `keep` (a terrain brush: Isometric, Rectangle, and
-    // keepDoodads) each stays and its tiles go back over the new terrain (TILE keeps the new terrain under it: deleting
+    // keepDoodads) each stays where the new terrain still fits it (doodadFits; one that did not fit before stays too) and
+    // its tiles go back over the new terrain (TILE keeps the new terrain under it: deleting
     // the doodad shows it; feedback: doodads have priority over terrain edits); else (a tile placed: Tile, Custom) it is
     // removed.
     int pruneDoodads(const std::vector<uint8_t>& intactBefore, bool keep);
@@ -1312,6 +1467,7 @@ private:
     size_t undoLimit_ = SIZE_MAX;  // (setUndoLimit)
     std::deque<Snapshot> lastRedo_;  // the redo steps the last undo step cleared (until the next change)
     size_t undoBytes_ = 0;
+    bool fillStep_ = false;  // (withHandTiles holds the fill's undo step: beginEdit and dropLastUndo leave it)
     bool inStroke_ = false, strokeStep_ = false;  // strokeStep_: the stroke's start took an undo step
     uint16_t strokeAsked_ = 0, strokeVariant_ = 0;  // (brushTerrain: the stroke's terrain and the variant it took)
     static uint64_t nextRevision();

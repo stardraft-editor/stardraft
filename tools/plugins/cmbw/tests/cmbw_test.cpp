@@ -44,7 +44,106 @@ int main(int argc, char** argv) {
         Tileset t;
         CHECK(t.load(data, 0, err) && !t.modTerrains.empty(), "the mod author's terrain rules give the Badlands its mod terrains");
     }
-    cmbw::useBuiltinTerrains(true);  // (the checks below are of the old rows, their repairs and files)
+    {  // Fill reads tiles placed by hand (TER-26): a mod terrain's tiles copied onto its ground (the ISOM stays the ground's)
+        // count as that terrain. A fill on them fills the patch only; a fill round them leaves them as it leaves the same
+        // patch painted with the brush (a terrain whose border with the fill's is wide can be all border then).
+        int tried = 0, onPatch = 0, round = 0;
+        Tileset ts;
+        ts.load(data, 0, err);
+        for (const Tileset::ModTerrain& mt : ts.modTerrains) {
+            if (tried >= 6 || mt.foreign() || mt.variantOf || mt.groundTemplate || mt.ground >= Tileset::kModTerrainIds || !mt.fill) continue;
+            uint16_t other = 0;  // (a game terrain that a fill can put on the ground)
+            for (uint16_t y = 1; y < 24 && !other; ++y) {
+                Editor plain(data);
+                if (y != mt.ground && plain.newMap(64, 64, 0, mt.ground, err) && plain.fillTerrain(200, 200, y) && plain.terrainAt(200, 200) == y) other = y;
+            }
+            if (!other) continue;
+            Editor painted(data), a(data), c(data);
+            if (!painted.newMap(64, 64, 0, mt.ground, err) || !a.newMap(64, 64, 0, mt.ground, err) || !c.newMap(64, 64, 0, mt.ground, err)) continue;
+            painted.paintBrush(1024, 1024, mt.id, Brush{Brush::Diamond, 5.0f});
+            if (painted.terrainAt(1024, 1024) != mt.id) continue;
+            ++tried;
+            for (Editor* e : {&a, &c})
+                e->editTerrainSections([&](Chk& k) {
+                    if (const Section* s = painted.chk().find("TILE")) k.set("TILE", Bytes(s->data));
+                    if (const Section* s = painted.chk().find("MTXM")) k.set("MTXM", Bytes(s->data));
+                });
+            if (a.terrainAt(1024, 1024) != mt.ground) continue;  // (the ISOM under the copied tiles is the ground's)
+            a.fillTerrain(1024, 1024, other);
+            const bool okPatch = a.terrainAt(1024, 1024) == other && a.terrainAt(200, 200) == mt.ground;
+            c.fillTerrain(200, 200, other);
+            painted.fillTerrain(200, 200, other);
+            const bool okRound = c.terrainAt(200, 200) == other && c.terrainAt(1024, 1024) == painted.terrainAt(1024, 1024);
+            onPatch += okPatch, round += okRound;
+            if (!okPatch || !okRound)
+                std::printf("      %s on %u, filled with %u: on the patch %u (far %u), round it %u (painted %u)\n", mt.name.c_str(), unsigned(mt.ground),
+                            unsigned(other), unsigned(a.terrainAt(1024, 1024)), unsigned(a.terrainAt(200, 200)), unsigned(c.terrainAt(1024, 1024)),
+                            unsigned(painted.terrainAt(1024, 1024)));
+        }
+        std::printf("      hand-placed mod terrains: %d tried, fill on the patch %d, fill round it %d\n", tried, onPatch, round);
+        CHECK(tried > 0 && onPatch == tried, "Fill on a mod terrain's hand-placed tiles fills the patch only (TER-26)");
+        CHECK(tried > 0 && round == tried, "Fill round a mod terrain's hand-placed tiles leaves them as painted ones (TER-26)");
+    }
+    {  // A game terrain's tiles placed by hand on a mod's map, below a mod terrain painted with the brush: they count as
+        // the game's terrain (TER-26). A fill on them fills them only, not the ground round them.
+        Tileset ts;
+        ts.load(data, 0, err);
+        const Tileset::ModTerrain* mt = nullptr;
+        for (const Tileset::ModTerrain& m : ts.modTerrains)
+            if (!mt && !m.foreign() && !m.variantOf && !m.groundTemplate && m.ground < Tileset::kModTerrainIds && m.fill) mt = &m;
+        std::vector<uint16_t> others;  // (game terrains that a fill can put on the ground)
+        for (uint16_t y = 1; mt && y < 24 && others.size() < 2; ++y) {
+            Editor plain(data);
+            if (y != mt->ground && plain.newMap(64, 64, 0, mt->ground, err) && plain.fillTerrain(200, 200, y) && plain.terrainAt(200, 200) == y) others.push_back(y);
+        }
+        bool ok = false;
+        if (mt && others.size() == 2) {
+            Editor tiles(data), e(data);
+            tiles.newMap(64, 64, 0, mt->ground, err), e.newMap(64, 64, 0, mt->ground, err);
+            for (Editor* x : {&tiles, &e}) x->paintBrush(1024, 640, mt->id, Brush{Brush::Diamond, 3.0f});
+            tiles.paintBrush(1024, 1240, others[0], Brush{Brush::Diamond, 3.0f});
+            e.editTerrainSections([&](Chk& k) {
+                if (const Section* s = tiles.chk().find("TILE")) k.set("TILE", Bytes(s->data));
+                if (const Section* s = tiles.chk().find("MTXM")) k.set("MTXM", Bytes(s->data));
+            });
+            e.fillTerrain(1024, 1240, others[1]);
+            ok = e.terrainAt(1024, 1240) == others[1] && e.terrainAt(200, 200) == mt->ground && e.terrainAt(1024, 640) == mt->id;
+            std::printf("      %s painted, %u placed by hand, filled with %u: the patch %u, far %u, the mod terrain %u\n", mt->name.c_str(), unsigned(others[0]),
+                        unsigned(others[1]), unsigned(e.terrainAt(1024, 1240)), unsigned(e.terrainAt(200, 200)), unsigned(e.terrainAt(1024, 640)));
+        }
+        CHECK(ok, "Fill on a game terrain's hand-placed tiles on a mod's map fills them only (TER-26)");
+    }
+    {  // A terrain with another tileset's template (Desert's Asphalt (Dirt)) beside Tar (Dirt): the Tar's shore keeps its tiles.
+        // Each rect with a Tar corner has the tiles of the same corners with no Asphalt near; and Asphalt painted beside, the
+        // rects of only Dirt have Dirt's tiles.
+        Editor shore(data), both(data);
+        CHECK(shore.newMap(64, 64, 5, 1, err) && both.newMap(64, 64, 5, 1, err), "new Desert maps for the shore check");
+        uint16_t asphalt = 0;
+        for (const auto& m : both.tileset().modTerrains)
+            if (m.name == "Asphalt (Dirt)" && m.foreign()) asphalt = m.id;
+        CHECK(asphalt != 0, "the rules have Desert's Asphalt (Dirt), from another tileset's template");
+        const int solid = solidTileGroup(both.tileset(), 1);
+        int rects = 0, flat = 0, wrong = 0;
+        for (int gap = 4; gap <= 9 && asphalt; ++gap) {
+            for (Editor* e : {&shore, &both}) e->paintBrush(1024, 1024, 1, Brush{Brush::Diamond, 64.0f}), e->paintBrush(800, 1024, 3, Brush{Brush::Diamond, 3.0f});
+            both.paintBrush(800 + gap * 64, 1024, asphalt, Brush{Brush::Diamond, 3.0f});
+            const IsomGrid& g = both.isomGrid();
+            const TerrainLayer t = readTerrain(both.chk(), "TILE"), t0 = readTerrain(shore.chk(), "TILE");
+            for (int ry = 0; ry < 64; ++ry)
+                for (int rx = 0; rx < 32; ++rx) {
+                    const int par = (rx + ry) & 1, ay = par ? ry + 1 : ry, by = par ? ry : ry + 1;
+                    int tar = 0, dirt = 0, all = 0;
+                    for (const auto& [x, y] : std::initializer_list<std::pair<int, int>>{{rx - 1, ay}, {rx, ay - 1}, {rx, ay + 1}, {rx + 1, ay}, {rx, by}, {rx + 1, by - 1}, {rx + 1, by + 1}, {rx + 2, by}})
+                        if (const uint16_t c = g.terrainAt(x, y)) ++all, tar += c == 3, dirt += c == 1;
+                    const int group = t.tiles[size_t(ry) * 64 + size_t(rx) * 2] >> 4;
+                    const bool isDirt = group == solid || group == solid + 1;
+                    if (tar && tar + dirt < all) ++rects, flat += isDirt && (t0.tiles[size_t(ry) * 64 + size_t(rx) * 2] >> 4) != group;
+                    if (dirt == all) wrong += !isDirt;
+                }
+        }
+        std::printf("      %d shore rects beside Asphalt, %d flat, %d Dirt rects with other tiles\n", rects, flat, wrong);
+        CHECK(rects > 0 && !flat && !wrong, "Asphalt (Dirt) beside a Tar shore: the shore stays, Dirt is Dirt");
+    }
     {  // The recolor CRIG (src/mods/cmbw_recolor.cpp): its line both ways and the plugin's math (no map needed).
         cmbw::RecolorValue v;
         CHECK(cmbw::parseRecolorLine("recolor (1 0.8 0.8 1 0.5 ) +2s", v) && v.seconds == 2 &&
@@ -69,51 +168,6 @@ int main(int argc, char** argv) {
         const auto dark = rgb({{0, 0, 0, 1, 1}, {1, 1, 1, 1, 1}}, 10, 10, 10), bright = rgb({{0, 0, 0, 1, 1}, {1, 1, 1, 1, 1}}, 250, 250, 250);
         CHECK(dark[0] <= 1 && bright[0] >= 248, "recolor: two stops are a gradient from the darkest colors to the brightest");
     }
-    // CMBW_NULLS=<era>:<terrain name> (CMBW_OVERRIDE=<a .isom file>): that terrain's pieces with no tiles (Null) or half
-    // (Partial), with the override file and without it.
-    if (const char* q = std::getenv("CMBW_NULLS")) {
-        const std::string s = q, name = s.substr(s.find(':') + 1);
-        const int era = std::atoi(s.c_str());
-        for (const int pass : {0, 1, 2}) {  // (0: the plain rows, not repaired; 1: as the program has them; 2: with the file)
-            const bool on = pass == 2;
-            const char* file = std::getenv("CMBW_OVERRIDE");
-            if (on && !file) break;
-            cmbw::skipRepairedRules(pass == 0);
-            cmbw::useTerrainOverride(on ? std::filesystem::u8path(file) : std::filesystem::path());
-            Tileset t;
-            if (!t.load(data, uint16_t(era), err)) return std::printf("%s\n", err.c_str()), 1;
-            for (const Tileset::ModTerrain& m : t.modTerrains)
-                if (m.name == name) {
-                    int nulls = 0, partial = 0;
-                    for (const auto& p : m.pieces)
-                        nulls += terrainrules::stateOf(p) == terrainrules::PieceState::Null, partial += terrainrules::stateOf(p) == terrainrules::PieceState::Partial;
-                    std::printf("%s, %s: id %d, %zu pieces, %d null, %d partial; null rects:", name.c_str(), pass == 0 ? "plain rows" : on ? "with the file" : "built in", m.id,
-                                m.pieces.size(), nulls, partial);
-                    for (const auto& p : m.pieces)
-                        if (terrainrules::stateOf(p) == terrainrules::PieceState::Null) std::printf(" %d", p[0]);
-                    std::printf("\n");
-                }
-            if (on) {  // (the file's own: whether it applies to this tileset, and its terrain of that name)
-                terrainrules::Rules r;
-                std::string why;
-                if (!terrainrules::load(std::filesystem::u8path(file), r, err)) return std::printf("%s\n", err.c_str()), 1;
-                for (const terrainrules::TilesetRules& ts : r.tilesets) {
-                    if (ts.era != era) continue;
-                    std::printf("file: era %d, %u groups (tileset %zu), fingerprint %s\n", era, ts.groups, t.groups.size(),
-                                ts.fingerprint == terrainrules::fingerprint(t) ? "same" : "differs");
-                    for (const terrainrules::Terrain& x : ts.terrains)
-                        if (x.t.name == name) {
-                            int nulls = 0;
-                            for (const auto& p : x.t.pieces) nulls += terrainrules::stateOf(p) == terrainrules::PieceState::Null;
-                            std::printf("file: %s id %d, %zu pieces, %d null\n", name.c_str(), x.t.id, x.t.pieces.size(), nulls);
-                        }
-                }
-            }
-        }
-        cmbw::useTerrainOverride({}), cmbw::skipRepairedRules(false);
-        return 0;
-    }
-
     // The learned terrains: badlands group 1665 is High Dirt (5) and its border with 8 (src/mods/cmbw_isom.inc).
     Tileset badlands;
     CHECK(badlands.load(data, 0, err), "the mod's badlands tileset loads");
@@ -384,34 +438,6 @@ int main(int argc, char** argv) {
         if (!ts.modTerrains.empty()) CHECK(crossed == 0, "no mod terrain takes another mod terrain's tiles as its stand-in's");
     }
     {
-        // The mod terrains of all tilesets keep their ids (saved maps' ISOM has them: a new row goes after the last of its
-        // tileset, and a new terrain goes into kPinned too), and each of their set's blocks gives pieces (a block that
-        // gives none: its groups have no tiles, the mod renumbered them).
-        struct Pinned {
-            uint16_t era, id;
-            const char* name;
-        };
-        static const Pinned kPinned[] = {
-#include "cmbw_pinned_ids.inc"
-        };
-        int moved = 0, unpinned = 0, empty = 0;
-        for (uint16_t era = 0; era < 8; ++era) {
-            Tileset t;
-            if (!t.load(data, era, err)) continue;
-            for (const Tileset::ModTerrain& m : t.modTerrains) {
-                const Pinned* p = nullptr;
-                for (const Pinned& q : kPinned)
-                    if (q.era == era && m.name == q.name) p = &q;
-                if (!p) ++unpinned, std::printf("      not pinned: {%u, %u, \"%s\"},\n", unsigned(era), unsigned(m.id), m.name.c_str());
-                else if (p->id != m.id) ++moved, std::printf("      %s: id %u, pinned %u\n", m.name.c_str(), unsigned(m.id), unsigned(p->id));
-                if (m.emptyBlocks) ++empty, std::printf("      %s: %d blocks without pieces\n", m.name.c_str(), m.emptyBlocks);
-            }
-            for (const Pinned& q : kPinned)
-                if (q.era == era && std::none_of(t.modTerrains.begin(), t.modTerrains.end(), [&](const auto& m) { return m.name == q.name; }))
-                    ++moved, std::printf("      %s: pinned, but not made\n", q.name);
-        }
-        CHECK(moved == 0 && unpinned == 0, "the mod terrains keep their ids (tools/plugins/cmbw/tests/cmbw_pinned_ids.inc)");
-        CHECK(empty == 0, "each block of each mod terrain's set gives pieces");
         // The neighbor table is the one the maps give now (cmbw_neighbors --inc again after adding or changing terrains).
         const fs::path maps = fs::path(argv[1]).parent_path() / "Starcraft" / "Maps" / "CMBW-Root" / "CMBW-maps";
         if (fs::is_directory(maps)) {
@@ -1029,6 +1055,10 @@ int main(int argc, char** argv) {
         CHECK(cmbw::crigRenameLocation("kill Base 1 men 5 false", "Base", "Gate \"A\"") == "kill Base 1 men 5 false" &&
                   cmbw::crigRenameLocation("kill Base 1 men 5 false", "Base", "North\tGate") == "kill \"North\tGate\" 1 men 5 false",
               "a renamed location: a new name with a quote leaves the lines; one with a tab is quoted");
+        CHECK(cmbw::crigLineUsesLocation("kill \"Old Zone\" 1 men 5 false", "old zone") && cmbw::crigLineUsesLocation("exit_if camera Base", "Base") &&
+                  cmbw::crigLineUsesLocation("set_start_location 1 Base", "base") && !cmbw::crigLineUsesLocation("set_start_location 1 (32 64)", "Base") &&
+                  !cmbw::crigLineUsesLocation("The Base is safe", "Base") && !cmbw::crigLineUsesLocation("kill Base 1 men 5 false", "Gate"),
+              "a CRIG line uses a location as an area or a position (any case, quoted), not in a note (TRG-139)");
         Editor ed(data);
         std::string e;
         if (ed.open(argv[2], e)) {

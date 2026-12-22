@@ -32,6 +32,32 @@ ClassicNames sdlTrigNames(const SdlClassicTrigModel& m) {
     n.switchName = [](uint32_t s) { return gState.ed->switchName(int(s)); };
     n.force = [](uint32_t f) { return gState.ed->force(int(f)).name; };
     n.ai = &m.ai;
+    // A map of the open campaign: its outcome rows by their names (docs/dev/campaign-outcomes.md). The file keeps the
+    // game's rows: Deaths on a decision's counter, and Set next scenario with a map's name and outcome letters.
+    if (campaignHere().map >= 0) {
+        n.conditionSentence = [](const ClassicCondition& c) -> std::string {
+            const stardraft::CampaignDecision* d = c.type == 15 && c.comparison == 10 ? gCampaign.decisionOf(c.unit, c.player) : nullptr;
+            if (!d || c.amount == 0 || c.amount > d->outcomes.size()) return {};
+            return "The outcome of \"" + d->name + "\" is \"" + d->outcomes[c.amount - 1] + "\"";
+        };
+        n.actionSentence = [&m](const ClassicAction& a) -> std::string {
+            if (a.type != 41 || !a.text) return {};
+            std::string letters;
+            const int j = gCampaign.nextMap(m.strings.get(a.text), letters);
+            if (j < 0) return {};
+            const auto stem = gCampaign.mapFile(size_t(j)).stem().u8string();
+            std::string s = "Go to " + std::string(stem.begin(), stem.end());
+            const std::vector<int>& mine = campaignHere().sets;
+            std::string parts;
+            for (size_t i = 0; i < letters.size() && i < mine.size(); ++i) {
+                const stardraft::CampaignDecision& d = gCampaign.decisions[size_t(mine[i])];
+                const size_t o = size_t(letters[i] - 'A');
+                if (o >= d.outcomes.size()) return {};
+                parts += std::string(parts.empty() ? "" : " and ") + "outcome \"" + d.outcomes[o] + "\" of \"" + d.name + "\"";
+            }
+            return s + (parts.empty() ? "" : " with " + parts) + " after the victory";
+        };
+    }
     return n;
 }
 
@@ -66,6 +92,8 @@ public:
     void selectTrigger(int i) override;
     void updateHeader() override;
     void queryCleared() override;
+    bool pageShown() override;
+    void editAsText(int i) override;
     void changed() override;
     void invalidate() override;
     void message(const std::wstring& text) override { setMessage(text); }
@@ -99,9 +127,16 @@ public:
     }
     bool pickMany(const std::wstring& title, std::vector<ListPickItem> items, std::set<std::string>& checked, const std::wstring& okText,
                   const draw::View& from, draw::Point at) override {
+        const draw::Point o = from.origin();
+        if (gPopShot.wanted) {  // (a snapshot: the picker shows in the picture, sdl_popshot.inc)
+            auto v = std::make_unique<ListPickView>(title, std::move(items), "");
+            v->setMulti(checked, okText);
+            const draw::Point size = v->outerSize();
+            popShotTake(std::move(v), {o.x + at.x, o.y + at.y}, size);
+            return false;
+        }
         ListPickView v(title, std::move(items), "");
         v.setMulti(checked, okText);
-        const draw::Point o = from.origin();
         if (!runListPick(v, {o.x + at.x, o.y + at.y})) return false;
         checked = v.checked();
         return true;
@@ -324,6 +359,7 @@ private:
 
 ClassicNames SdlCtPageHost::names() { return gSdlTrigPage ? sdlTrigNames(gSdlTrigPage->model()) : ClassicNames{}; }
 CtModel& SdlCtPageHost::model() { return gSdlTrigPage->model(); }
+bool SdlCtPageHost::pageShown() { return gSdlTrigPage != nullptr; }
 void SdlCtPageHost::filled() {
     if (!gSdlTrigPage) return;
     const CtModel& m = gSdlTrigPage->model();
@@ -369,7 +405,8 @@ void SdlCtPageHost::entriesLaid() {
 void SdlCtPageHost::menu(const draw::View& from, draw::Point at, const std::vector<CtMenuItem>& items, std::function<void(int)> run) {
     std::vector<stardraft::kit::MenuItem> kitItems = sdlTrigMenuItems(items, run);
     // Report feedback at the end, as the Windows menus (sdl_menus.inc); the width is at least the page's menu width.
-    sdlAddFeedbackItem(kitItems, sdlFeedbackOn(const_cast<draw::View&>(from), at, L"the Classic triggers page"));
+    sdlAddFeedbackItem(kitItems, sdlFeedbackOn(const_cast<draw::View&>(from), at, L"the Classic triggers page"), nullptr,
+                       const_cast<draw::View*>(&from), at);
     ImDrawList list(ImGui::GetDrawListSharedData());
     kit_sdl::ImguiCanvas measure(list, nullptr);
     stardraft::kit::MenuLayout layout = stardraft::kit::Menu::measure(kitItems, &measure);
@@ -390,6 +427,38 @@ void sdlClassicTrigPopShot(const std::string& spec) {
         else ctValuePopout(gSdlTrigHost, param);
     });
 }
+// Edit as text (the trigger list's menu, Edit > Edit triggers as text): the text window (core/views_classic_text.inc) with
+// the map's triggers, the caret at trigger `at`. The page's change goes into the map first; after the window the page
+// reads the map again (its reload timer: the map's revision is newer). A shared map's triggers: read only.
+CtClassicTextView* gSdlCtClassicText = nullptr;  // the window while it is open
+bool gSdlCtTextShot = false;                     // --classictext: the window goes into the snapshot (sdl_popshot.inc)
+void sdlClassicEditTextAt(int at) {
+    if (!gSdlTrigPage || !gRoot || !gState.ed) return;
+    sdlMapPageApply();
+    at = ctMapTriggerIndex(gSdlTrigPage->model(), at);
+    const bool readOnly = collabTriggersLocked();
+    if (gSdlCtTextShot) {  // (a snapshot: the window in the picture, as it opens)
+        const Editor& ed = *gState.ed;
+        auto view = std::make_unique<CtClassicTextView>();
+        const ClassicTextNames names = ctTextNames(*gState.ed, gSdlTrigPage->model().ai);
+        int line = 1;
+        view->field().setText(ctTriggersText(*gState.ed, names, at, line));
+        const size_t count = ed.classicTriggers().triggers.size();
+        view->setNote(std::to_wstring(count) + (count == 1 ? tr(L" trigger") : tr(L" triggers")) + L".", false);
+        gSdlCtClassicText = view.get();
+        auto dlg = std::make_unique<stardraft::kit::Dialog>();
+        ctClassicTextParts(*dlg, *view, readOnly);
+        if (at >= 0) view->goToLine(line);
+        sdlCtShotDialog(std::move(dlg), std::move(view), tr(L"Classic triggers as text"), {scale(820), scale(600)});
+        return;
+    }
+    ctRunClassicText(*gRoot, at, readOnly, gSdlTrigPage->model().ai, gSdlCtClassicText);
+}
+void sdlClassicEditText() {
+    if (gSdlTrigPage) sdlClassicEditTextAt(gSdlTrigPage->model().sel);
+}
+void SdlCtPageHost::editAsText(int i) { shellPost([i] { sdlClassicEditTextAt(i); }); }
+
 // Q on the Classic triggers page from the Edit menu: Quick add (core/views_trigger_quick.inc).
 // (each needs the page: the workspace can be Classic triggers a moment without it, as a save question closes it)
 void sdlClassicQuickAdd() {
@@ -397,6 +466,23 @@ void sdlClassicQuickAdd() {
 }
 void sdlClassicFind() {  // Edit > Find in triggers (core/views_trigger_quick.inc)
     if (gSdlTrigPage) ctFind(gSdlTrigHost);
+}
+// A location's or a unit's Find in triggers (core/views_map_menu.inc, OBJ-100): the map's trigger page with only the
+// triggers that use it (a project: the Triggers workspace; a classic map: the Classic triggers page, not Dynamic triggers).
+namespace sdldyn {
+extern int gTab;
+}
+void shellFindInTriggers(const TriggerObjectRef& o, const std::wstring& name) {
+    if (projectMode()) {
+        setWorkspace(Workspace::Triggers);
+        if (gWorkspace == Workspace::Triggers) trigFind(o, name);
+        return;
+    }
+    if (o.kind != TriggerObjectRef::Kind::Location) return;
+    sdldyn::gTab = 0;  // (the classic triggers' page: Dynamic triggers has no Find)
+    setWorkspace(Workspace::ClassicTriggers);
+    if (gWorkspace == Workspace::ClassicTriggers) sdlDynamicTabSync();
+    if (gWorkspace == Workspace::ClassicTriggers && gSdlTrigPage) ctFind(gSdlTrigHost, o.location);
 }
 // T, C or A on the page (`what` 0, 1, 2): Add a trigger, or the Add a condition or action link's picker.
 void sdlClassicAdd(int what) {
@@ -408,6 +494,7 @@ void sdlClassicAdd(int what) {
 // --check classicrows: the selected trigger's conditions and actions as their rows say them (a value chip in brackets),
 // and the TRIG the page would write (a Cosmonarchy map's command rows back in their Comments): each Comment's text.
 void sdlClassicRowsCheck() {
+    if (!gState.ed) return (void)std::printf("classic rows: no map open (WRONG)\n");  // (the map did not open: the names need it)
     CtModel& m = gSdlTrigHost.model();
     const ClassicTrigger* t = ctModelSelected(m);
     if (!t) return (void)std::printf("classic rows: no trigger\n");
@@ -438,6 +525,36 @@ void sdlClassicRowsCheck() {
                 else if (ch == '\n') ch = '/';
             std::printf("written comment %d: %s\n", i, text.c_str());
         }
+}
+
+// --check classictext: the text window's program part on the open map (core/views_classic_text.inc): the map's text
+// applied again changes nothing, a trigger added in the text is set (one undo step, which undo takes back), and an error
+// keeps the triggers and gives its line. "(WRONG)" on a line that is not as it should be.
+void sdlClassicTextCheck() {
+    if (!gState.ed || !gSdlTrigPage) return (void)std::printf("classic text: no map open (WRONG)\n");
+    Editor& ed = *gState.ed;
+    const ClassicTextNames names = ctTextNames(ed, gSdlTrigPage->model().ai);
+    const size_t count = ed.classicTriggers().triggers.size();
+    CtClassicTextView v;
+    int line = 0;
+    const std::wstring text = ctTriggersText(ed, names, -1, line);
+    v.field().setText(text);
+    const uint64_t rev = ed.revision();
+    const bool same = ctApplyTriggerText(v, ed, names) && ed.revision() == rev;
+    std::printf("classic text: %zu triggers, %zu lines; applied again: %s %s\n", count, size_t(std::count(text.begin(), text.end(), L'\n')),
+                narrow(v.note()).c_str(), same ? "(yes)" : "(WRONG)");
+    v.field().setText(text + L"Trigger(\"Player 1\"){\nConditions:\n\tAlways();\n\nActions:\n\tDisplay Text Message(Always Display, \"From text\");\n}\n");
+    const bool added = ctApplyTriggerText(v, ed, names);
+    const ClassicTriggers after = ed.classicTriggers();
+    const bool right = added && after.triggers.size() == count + 1 && after.triggers.back().actions[0].type == 9 &&
+                       ed.strings().get(after.triggers.back().actions[0].text) == "From text";
+    std::printf("classic text: a trigger added: %s %s\n", narrow(v.note()).c_str(), right ? "(yes)" : "(WRONG)");
+    ed.undo();
+    std::printf("classic text: undo: %zu triggers %s\n", ed.classicTriggers().triggers.size(), ed.classicTriggers().triggers.size() == count ? "(yes)" : "(WRONG)");
+    v.field().setText(L"Trigger(\"Player 1\"){\nConditions:\n\tBring(\"Player 1\", \"Terran Marin\", \"Anywhere\", At least, 1);\nActions:\n}\n");
+    const uint64_t before = ed.revision();
+    const bool failed = !ctApplyTriggerText(v, ed, names) && ed.revision() == before && narrow(v.note()).rfind("Line 3: ", 0) == 0;
+    std::printf("classic text: an error: %s %s\n", narrow(v.note()).c_str(), failed ? "(yes)" : "(WRONG)");
 }
 
 void sdlClassicTrigSelect(const std::string& spec) {

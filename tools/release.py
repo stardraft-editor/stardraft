@@ -10,7 +10,10 @@ the same way each time, after the owner approves the scope and the release notes
                                 --measure: only the captures.
     check <version>             All checks: the version, the push account, the newest Cosmonarchy terrain rules
                                 (tools/plugins/cmbw/fetch_mapper_rules.py: the file changes when the mod author's is
-                                newer; publish commits it with the changelog), the working tree, the
+                                newer; publish commits it with the changelog), the newest Cosmonarchy trigger comment
+                                commands (CRIGs: tools/plugins/cmbw/cmbw_update.py --crigs pulls Cosmonarchy-GPTP's
+                                development branch and makes src/mods/cmbw_crigs.inc again; publish commits it; a new command with
+                                no help in cmbw_crig_docs.inc is a warning), the working tree, the
                                 changelog section and its pictures, the UI text, the translation tables, the quality
                                 KPIs (tools/kpi.py gate: record <version> first; docs/dev/KPI.md), the build.
     publish <version> --yes     check, then commit the changelog and its pictures ("Changelog <version>"); the
@@ -503,6 +506,8 @@ def cmd_ci_check(args):
 
 
 MAPPER_RULES = "src/mods/cmbw_mapper_rules.inc"  # (the Cosmonarchy terrain rules: tools/plugins/cmbw/fetch_mapper_rules.py)
+CRIGS = "src/mods/cmbw_crigs.inc"  # (the Cosmonarchy trigger comment commands: tools/plugins/cmbw/cmbw_update.py --crigs)
+CRIG_WORDS = "src/mods/cmbw_crig_words.inc"  # (their enum arguments' words, made with them)
 
 
 def cmd_check(args, quiet_build=False):
@@ -531,15 +536,27 @@ def cmd_check(args, quiet_build=False):
         problems.append("the Cosmonarchy terrain rules: " + (mapper.stdout + mapper.stderr).strip().splitlines()[-1])
     else:
         print("Cosmonarchy terrain rules: " + mapper.stdout.strip())
+    # The Cosmonarchy trigger comment commands (CRIGs) from the newest development branch of Cosmonarchy-GPTP, each release (the
+    # mod adds commands often; publish commits the table with the changelog). The build below has them.
+    crigs = subprocess.run([sys.executable, "-I", "tools/plugins/cmbw/cmbw_update.py", "--crigs"], cwd=ROOT, capture_output=True, text=True)
+    out = (crigs.stdout + crigs.stderr).strip()
+    if crigs.returncode:
+        problems.append("the Cosmonarchy trigger comment commands: " + (out.splitlines()[-1] if out else "cmbw_update.py --crigs failed"))
+    else:
+        print("Cosmonarchy trigger comment commands:\n" + out)
+        for line in out.splitlines():
+            if "no help in cmbw_crig_docs.inc" in line:
+                warnings.append("a new Cosmonarchy trigger comment command has no help: " + line.strip())
     # The working tree: only the changelog, this version's pictures and the terrain rules may be open (publish commits them)
-    if git("rev-parse", "--abbrev-ref", "HEAD") != "master":
-        problems.append("not on master")
-    allowed = ("docs/user/CHANGELOG.md", f"docs/user/images/{version}/", f"tools/shots/{version}.json", MAPPER_RULES)
+    # (any branch or worktree: publish pushes HEAD to master; it must have all of GitHub's master, below)
+    allowed = ("docs/user/CHANGELOG.md", f"docs/user/images/{version}/", f"tools/shots/{version}.json", MAPPER_RULES, CRIGS, CRIG_WORDS)
     for line in git("status", "--porcelain").splitlines():
         path = line[3:].strip().strip('"')
         if not path.startswith(allowed) and not line.startswith("??"):
             problems.append(f"a change that is not committed: {path}")
     git("fetch", "--quiet", "origin", "master", check=False)
+    if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0") and merge_docs_only_master():
+        print("merged GitHub's master (roadmap and website commits only)")
     if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0"):
         problems.append("GitHub's master has commits that are not here: git pull --ff-only")
     # The section and its pictures
@@ -592,7 +609,7 @@ def cmd_publish(args):
     tag = f"v{version}"
     open_paths = [l[3:].strip().strip('"') for l in git("status", "--porcelain", "--", "docs/user/CHANGELOG.md",
                                                          f"docs/user/images/{version}", f"tools/shots/{version}.json",
-                                                         f"docs/dev/kpi/{version}.json", "docs/dev/KPI.md", MAPPER_RULES).splitlines()]
+                                                         f"docs/dev/kpi/{version}.json", "docs/dev/KPI.md", MAPPER_RULES, CRIGS, CRIG_WORDS).splitlines()]
     commit = []
     if open_paths:
         commit.append(["git", "add", "--", *open_paths])
@@ -633,9 +650,12 @@ def cmd_publish(args):
 
 
 def publish_tag(version, tag, env, dry):
-    steps = [["git", "tag", tag], ["git", *push_git_args(), "push", "--atomic", "origin", "master", tag]]
-    # master can move during the build: look again just before the tag
+    steps = [["git", "tag", tag], ["git", *push_git_args(), "push", "--atomic", "origin", "HEAD:refs/heads/master", tag]]
+    # master can move during the build: look again just before the tag (roadmap and website commits only: merged; then
+    # the Release run builds the merge itself, as the preflight's files are of the commit before it)
     git("fetch", "--quiet", "origin", "master", check=False)
+    if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0") and merge_docs_only_master():
+        print("merged GitHub's master (roadmap and website commits only)")
     if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0"):
         raise Fail("GitHub's master has new commits: git pull --rebase, then publish again")
     pushed_at = time.time()
@@ -717,8 +737,8 @@ def failed_summary(run_id, env):
 
 PLATFORM_TRIES = 3  # the preflight's tries of another system's failed jobs before that system is left out
 BAD_CONCLUSIONS = ("failure", "cancelled", "timed_out", "startup_failure")
-# The jobs that only report (continue-on-error) or run elsewhere: their result does not count.
-PREFLIGHT_IGNORED = {"wine", "linux-data"}
+# The jobs that only report (continue-on-error): their result does not count.
+PREFLIGHT_IGNORED = {"wine"}
 
 
 def platform_var(job):
@@ -774,11 +794,30 @@ def bad_jobs(run_id, env):
         return []
 
 
+# The files that other sessions change on master while a release is made (the roadmap and its Korean on the website):
+# such commits are merged into the release by check, and are no reason to record the KPIs again (tools/kpi.py gate).
+DOCS_ONLY = ("docs/project/", "website/build.py", "website/ko/")
+
+
+def merge_docs_only_master():
+    """origin/master's new commits change only DOCS_ONLY files: merge them into HEAD (no conflict). True when merged."""
+    files = git("diff", "--name-only", "HEAD...origin/master", check=False).split()
+    if not files or any(not f.startswith(DOCS_ONLY) for f in files):
+        return False
+    r = subprocess.run(["git", "merge", "--no-edit", "--quiet", "origin/master"], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        subprocess.run(["git", "merge", "--abort"], cwd=ROOT, capture_output=True)
+        return False
+    return True
+
+
 def preflight(version, env, dry):
     """The commit to release, built and tested by build.yml on the branch release-check/<version> before any tag: a
     break of the Windows build that this computer's build does not see stops the release with its errors, and nothing
-    is tagged. Only its Windows job is waited for: then the run is cancelled (the other systems are master's run's,
-    after the release: add_other_systems; their runners are free for it). The branch is deleted after."""
+    is tagged. Only its Windows jobs (windows, windows-targets) are waited for: then the run is cancelled (the other
+    systems are master's run's, after the release: add_other_systems; their runners are free for it). It builds as the
+    release's version (tools/ci/version_name.sh), so the tag's Release run takes its files at once (tested_run.py) and
+    does not wait for master's build. The branch is deleted after."""
     sha = git("rev-parse", "HEAD")
     branch = f"release-check/{version}"
     push = ["git", *push_git_args(), "push", "--force", "origin", f"HEAD:refs/heads/{branch}"]
@@ -793,11 +832,13 @@ def preflight(version, env, dry):
             raise Fail(f"no preflight build for {branch} after 5 minutes: gh run list --workflow build.yml --branch {branch}")
         print(f"preflight build {run_id}: https://github.com/{REPO}/actions/runs/{run_id} (its Windows job: about 15 minutes)")
         conclusion = wait_job(run_id, "windows", env)
+        if conclusion == "success":  # (the Release run needs both Windows jobs of one run)
+            conclusion = wait_job(run_id, "windows-targets", env)
         if conclusion != "success":
             run(["gh", "run", "cancel", str(run_id), "--repo", REPO], env=env, check=False)
             raise Fail(f"the preflight build's Windows job: {conclusion}; nothing is tagged.\n{failed_summary(run_id, env)}\n"
                        f"Fix it, commit, then publish {version} --yes again.")
-        print("preflight build: Windows passed (the run's other jobs are cancelled)")
+        print("preflight build: Windows passed (the run's other jobs are cancelled; the Release run takes its files)")
         run(["gh", "run", "cancel", str(run_id), "--repo", REPO], env=env, check=False)
     finally:
         run(["git", *push_git_args(), "push", "origin", f":refs/heads/{branch}"], env=env, check=False)

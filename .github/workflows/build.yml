@@ -4,8 +4,7 @@
 # The jobs: windows (StarDraft 2.exe, CMake target stardraft_editor: built with MSVC and Ninja, snapshotted, then all the
 # other targets), linux and linux-clang (the library, the tools and the tests with GCC and with Clang, and the editor's
 # snapshots), linux-appimage (the AppImage), macos (the app and its disk image). Most tests need a StarCraft:
-# Remastered install, so they are not run here (.github/workflows/data.yml: a self-hosted runner with the game data,
-# off by default; a workflow of its own, so that a release never waits for that runner).
+# Remastered install, so they are not run here: no workflow has the game data (docs/dev/DEVELOPING.md).
 # The heavy extras (flatpak, linux-appimage-run, wine) run on port/kit, tags and runs by hand, and on a push to master
 # only for a release's commit or a change to what they build (the job extras; .github/workflows/nightly.yml runs them
 # each night for master's newest commit when no run had them). The release test of the macOS app (release-test-macos):
@@ -44,6 +43,10 @@ on:
       - 'tools/preview_notes.md'
   workflow_dispatch:
   workflow_call:  # (release.yml: a tag whose commit has no good run here)
+    inputs:
+      no_macos:  # (an alpha: the Windows and Linux jobs; no macOS, no heavy extras)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -83,7 +86,7 @@ jobs:
       - name: Check the specs
         run: python -I tools/spec_check.py
 
-      # The help pages (docs/help): each link goes to a page and a place that are there, and each .dat field has its
+      # The help pages (website/help): each link goes to a page and a place that are there, and each .dat field has its
       # place (tools/help_build.py). The build makes the pages for the program with the same checks.
       - name: Check the help pages
         run: python -I tools/help_build.py --check
@@ -418,11 +421,26 @@ jobs:
           build-gcc/kit_test
           build-gcc/pathing_regions_test
           build-gcc/creep_test
+          build-gcc/classic_text_test
           build-gcc/dat_preview_test
           build-gcc/import_ee2_test
           build-gcc/import_ee3_classic_test
           build-gcc/import_ee3_blocks_test
           build-gcc/media_test "$RUNNER_TEMP/media_test"
+
+      # Shared maps on Linux (apps/common/websocket_posix.cpp): the WebSocket client through the Node relay (a ping and
+      # its pong, a room, messages of each frame length both ways), then a secure connection to the public relay (TLS
+      # with the system's libssl; the network can fail, so it does not stop the build).
+      - name: Check the WebSocket client
+        run: |
+          node tools/collab-relay/relay.mjs --port 18788 > "$RUNNER_TEMP/relay.log" 2>&1 &
+          relay=$!
+          for i in $(seq 1 50); do curl -s -o /dev/null http://127.0.0.1:18788/ && break; sleep 0.2; done
+          build-gcc/websocket_test http://127.0.0.1:18788
+          kill $relay
+      - name: Check a secure WebSocket connection
+        continue-on-error: true
+        run: build-gcc/websocket_test --open wss://collab.stardraft.app/relay
 
       # stardraft-next (the new shell's spike) with no window: a snapshot of each workspace, Korean and Chinese typed
       # into a field. The pictures are kept with the run.
@@ -648,6 +666,7 @@ jobs:
   # of master only when they passed, tools/ci/tested_run.py, else it builds the commit again with them) or a change to
   # what they build or start (the packaging, the CMake files, the renderer, this file).
   extras:
+    if: ${{ !inputs.no_macos }}  # (an alpha's release: no heavy extras)
     runs-on: ubuntu-24.04
     outputs:
       run: ${{ steps.which.outputs.run }}
@@ -756,6 +775,7 @@ jobs:
           upload-artifact: true
 
   macos:
+    if: ${{ !inputs.no_macos }}  # (an alpha's release: no macOS)
     runs-on: macos-15  # arm64, Xcode's clang and libc++
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -837,6 +857,7 @@ jobs:
           build/pathing_regions_test
           build/map_preview_test "$RUNNER_TEMP/map_preview_test"
           build/creep_test
+          build/classic_text_test
           build/dat_preview_test
           build/import_ee2_test
           build/import_ee3_classic_test

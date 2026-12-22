@@ -44,13 +44,13 @@ struct RemakeCounts {
 
 // What the steps before euddraft found and made.
 struct BuildReport {
-    std::string failedStep;                     // "media", "triggers", "dat", "remake", "save" or "map" when prepareBuild failed
+    std::string failedStep;                     // "media", "triggers", "dat", "aiscripts", "remake", "save" or "map" when prepareBuild failed
     std::vector<std::string> triggerErrors;     // "Trigger \"name\": message" for each error of the checker
     bool codeGenerated = false;                 // the triggers' code was made: triggerSet and triggerLines are set
     TriggerSet triggerSet;                      // the triggers the code is made from (triggerLines point into its nodes: keep the report where it is)
     std::vector<TriggerCodeLine> triggerLines;  // the generated code's lines and their blocks (the trigger code map)
     bool triggersFromFile = false;              // the triggers were read from triggers.json
-    std::vector<std::string> datNotes;          // sounds of sfxdata.dat that the build does not apply
+    std::vector<std::string> datNotes;          // .dat changes that the build leaves out (they stop the map), and bad values
     bool remakeOn = false;                      // the project makes preplaced units' new graphics
     RemakeCounts remake;
     int freeProperties = 0;                     // the free unit properties the remake plan used
@@ -65,6 +65,20 @@ const std::vector<std::string>& gameSoundFiles(const GameData& data);
 TriggerMapInfo triggerMapInfo(const Editor& ed);
 // The same, with the project's music tracks and dot images (media.json).
 TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media);
+// The same for a project, as Build checks its triggers: with the project's media (media.json) and AI scripts
+// (aiscripts.json; a file that does not load: none).
+TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, const ProjectMedia& media);
+// The unit types that the game's Create units does not make (TriggerMapInfo::unitNotMade), from the units.dat that the
+// built map runs with: the game's, with the project's edits (`unitsDat`, EudProject::datFile("units"); no file: no
+// edits). A file that does not load leaves `m` as it is.
+void applyProjectUnitFlags(TriggerMapInfo& m, const GameData& data, const std::filesystem::path& unitsDat);
+
+// The project's AI scripts file (aiscripts.json; stardraft/ai_blocks.h).
+std::filesystem::path aiScriptsFileOf(const EudProject& pr);
+// The ids of the game's AI scripts that the map's triggers run: the classic triggers' Run AI script (at location), the
+// project's triggers (triggers.json) and the names of game scripts in the project's .eps and .py files. For the AI
+// scripts' "Game scripts: automatic" (aiscript::Keep::Auto).
+std::vector<std::string> gameAiScriptsRun(const EudProject& pr, const Editor& ed);
 
 // The project's triggers file (triggers.json).
 std::filesystem::path triggersFileOf(const EudProject& pr);

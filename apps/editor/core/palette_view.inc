@@ -171,11 +171,11 @@ MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort
                            int mask = -1) {
     MenuModel m;
     if (mask >= 0) {  // (a terrain's row: its mask item, as Alt+click; mask 1: it is in the mask)
-        m.push_back(menuItem(kPalMask, mask ? L"Remove from the &mask" : L"Add to the &mask", L"Alt+click"));
+        m.push_back(menuItem(kPalMask, mask ? L"Remove from &mask" : L"Add to &mask", L"Alt+click"));
         m.push_back(menuSeparator());
     }
     if (pin >= 0) {
-        m.push_back(menuItem(kPalPin, pin ? L"Un&pin" : L"&Pin to the top"));
+        m.push_back(menuItem(kPalPin, pin ? L"Un&pin" : L"&Pin to top"));
         if (pin) {  // (a pinned doodad: its place in the pinned doodads; pinMove: up -1, down 1)
             m.push_back(menuItem(kPalPinUp, L"Move &up", {}, (pinMoves & 1) != 0));
             m.push_back(menuItem(kPalPinDown, L"Move &down", {}, (pinMoves & 2) != 0));
@@ -300,13 +300,12 @@ std::vector<PaletteRow> paletteRows(const std::vector<PaletteUnit>& units, Mode 
 // The View menu's pin state for the item `value` of `mode`: -1 no pin item (not a doodad, or no place to keep pins: a map
 // not saved yet), 0 Pin, 1 Unpin.
 int palettePinState(Mode mode, int value) {
-    if (mode != Mode::Doodads || value < 0 || !canPinDoodads()) return -1;  // (the project's, else the map's file: map_prefs.inc)
+    if (mode != Mode::Doodads || value < 0 || !canPinDoodads()) return -1;  // (the map's data: map_prefs.inc)
     const std::vector<uint16_t> pins = doodadPinsNow();
     return std::find(pins.begin(), pins.end(), uint16_t(value)) != pins.end() ? 1 : 0;
 }
 
-// Pins a doodad to the top of the Doodads palette, or unpins it; kept at once in the project, else in the map's own file
-// (map_prefs.inc); a map not saved yet has no pins.
+// Pins a doodad to the top of the Doodads palette, or unpins it: one undo step in the map's data (map_prefs.inc).
 void doodadPinToggle(int value) {
     if (value < 0 || !canPinDoodads()) return;
     std::vector<uint16_t> pins = doodadPinsNow();
@@ -314,8 +313,7 @@ void doodadPinToggle(int value) {
     const bool was = it != pins.end();
     if (was) pins.erase(it);
     else pins.push_back(uint16_t(value));
-    std::string err;
-    if (!setDoodadPinsNow(pins, err)) shellErrorBox(widen(err), shellTr(activeProject() ? L"Could not save the project" : L"Could not save the map's settings"));
+    setDoodadPinsNow(pins);
     setMessage(shellTr(was ? L"Unpinned " : L"Pinned to the top: ") + paletteItemName(value));
     shellPaletteRebuilt();
     shellPaletteChanged();
@@ -366,8 +364,7 @@ void doodadPinMoveBy(int value, int steps, const std::vector<uint16_t>& shown) {
     bool moved = false;
     for (int k = 0; k < std::abs(steps); ++k) moved |= pinMove(pins, uint16_t(value), steps > 0 ? 1 : -1, shown);
     if (!moved) return;
-    std::string err;
-    if (!setDoodadPinsNow(pins, err)) shellErrorBox(widen(err), shellTr(activeProject() ? L"Could not save the project" : L"Could not save the map's settings"));
+    setDoodadPinsNow(pins);
     shellPaletteRebuilt();
     shellPaletteChanged();
 }
@@ -377,8 +374,7 @@ void doodadPinMove(int value, int dir, const std::vector<uint16_t>& shown) {
     if (value < 0 || !canPinDoodads()) return;
     std::vector<uint16_t> pins = doodadPinsNow();
     if (!pinMove(pins, uint16_t(value), dir, shown)) return;
-    std::string err;
-    if (!setDoodadPinsNow(pins, err)) shellErrorBox(widen(err), shellTr(activeProject() ? L"Could not save the project" : L"Could not save the map's settings"));
+    setDoodadPinsNow(pins);
     shellPaletteRebuilt();
     shellPaletteChanged();
 }

@@ -23,6 +23,11 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (trigUndo(redo, steps)) setMessage(historyMessage(redo, std::min(steps, can), name));
         return;
     }
+    if (gWorkspace == Workspace::AiScripts) {  // the AI scripts workspace's own steps (core/views_ai_scripts.inc)
+        const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
+        if (aiUndo(redo, steps)) setMessage(historyMessage(redo, steps, name)), gSdlAiScripts.invalidate();
+        return;
+    }
     if (gWorkspace == Workspace::Files && mediaUndoFirst(redo)) {  // the music tracks' and dot images' steps (core/media_model.inc)
         for (size_t k = 0; k < steps && mediaUndoFirst(redo); ++k) mediaUndo(redo);
         gFilesPage.invalidate();
@@ -38,6 +43,7 @@ void sdlUndoSteps(bool redo, size_t steps) {
     const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
     const std::vector<Doodad> doodads = ed.doodads();
     const std::vector<MapSprite> sprites = ed.sprites();
+    const auto pins = ed.mapValue("DoodadPins");  // (a step of the pinned doodads: the palette shows them again)
     if (redo) ed.redo(steps);
     else ed.undo(steps);
     void collabAfterUndo();  // (sdl_collab.inc: in a collaborative session, the others' terrain cells stay)
@@ -46,6 +52,7 @@ void sdlUndoSteps(bool redo, size_t steps) {
     keepItemSelection(gState, doodads, sprites);
     gState.terrainRev = 0;
     rebuildList(gState);
+    if (ed.mapValue("DoodadPins") != pins) shellPaletteRebuilt(), shellPaletteChanged();
     gState.dirty = true;
     updateTitle();
     setMessage(historyMessage(redo, std::min(steps, can), name));
@@ -62,7 +69,7 @@ void sdlShowUndoHistory() {
     if (h.done.empty() && h.redo.empty()) return setMessage(L"There are no steps to undo or redo");
     std::string current;
     std::vector<ListPickItem> items = historyItems(h, current);
-    ListPickView v(tr(L"Search the steps"), std::move(items), current);
+    ListPickView v(tr(L"Search steps"), std::move(items), current);
     draw::Point at{scale(8), scale(40)};
     if (gRoot) {  // under the Undo icon (core/views_topbar.inc: the fourth icon, after the file group)
         const draw::Point o = gRoot->topBar.origin();

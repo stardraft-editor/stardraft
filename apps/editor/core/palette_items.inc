@@ -43,7 +43,7 @@ struct PaletteUnit {
     std::wstring section, label, hay;
     std::wstring group, groupSection;  // (a mod's unit: its main category, "Terran units", and its section there; empty: none)
     int groupOrder = 0;
-    uint8_t mark = 0;  // a custom row's state (Find a command): kQuickMarkOption (a check box), kQuickMarkOn, kQuickMarkGray
+    uint8_t mark = 0;  // a custom row's state (Find command): kQuickMarkOption (a check box), kQuickMarkOn, kQuickMarkGray
 };
 constexpr uint8_t kQuickMarkOption = 1, kQuickMarkOn = 2, kQuickMarkGray = 4;
 

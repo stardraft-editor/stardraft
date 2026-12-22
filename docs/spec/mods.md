@@ -24,7 +24,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   the start. A new folder is used after a restart.
 - MOD-4: In a test run or a snapshot run, the mod counts as installed only with `--cmbw` or `--cmbwstart`, so that the run is the same on every computer.
 - MOD-5: With the mod installed, File > New has a "Cosmonarchy map" item first, the start page has a Cosmonarchy card, File
-  has "Reopen as", and Tools has a Cosmonarchy submenu. Without it, none of these exist.
+  > Reopen as has "Cosmonarchy map" (SHL-144), and Tools has a Cosmonarchy submenu. Without it, none of these exist.
 - MOD-6: The mods line of a feedback report and of a crash report says "Cosmonarchy BW (CMBW) installed" or "not installed".
   It names the install folder by its last part only (Cosmonarchy, Prerelease or Release), never the whole path.
 
@@ -49,7 +49,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-15: A Cosmonarchy map is never a project, and a project's map always has the game's data (see projects.md, PRJ-74).
   The mod's maps use no EUD.
 - MOD-16: On a Cosmonarchy map the unit limit is 4095 and the owner list has 249 entries. The message names "the limit of Cosmonarchy BW".
-- MOD-17: A save of a Cosmonarchy map writes a Brood War map (the mod runs on the 1.16.1 engine and does not open Remastered maps).
+- MOD-17: A save of a Cosmonarchy map writes VER 205 for 206 (the mod runs on the 1.16.1 engine and does not open Remastered maps); the strings stay as they are (FMT-25).
 - MOD-18: A window title of a Cosmonarchy map ends with " - Cosmonarchy BW".
 - MOD-19: A collaborative session records the map's mod ("cmbw"), and members open the map with the mod's data.
 - MOD-20: A unit's ranges are worked out from the mod's tables (`units.datex`, `weapons.datex`; its turret's weapons when it
@@ -75,10 +75,13 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-27: A tile that the map's tileset has in StarCraft: Remastered (its `.cv5`) is not the mod's, because Remastered's newer
   tile groups are past 1.16.1's too.
 - MOD-28: The program keeps only a choice, never what the map shows: a Reopen or a save remembers the kind of the map (the settings
-  `CosmonarchyMaps` and `StarCraftMaps`: full paths, lower case, 2000 at most, the newest first). The signs are looked at again at each open, so that a better test fixes a map that an older test got wrong.
+  `CosmonarchyMaps` and `StarCraftMaps`: full paths, lower case, 2000 at most, the newest first). A save with the mod
+  installed also writes it in the map's data (`Mod`: `cmbw` or `none`, FMT-93), so a moved map or one from another
+  computer opens as the same kind; the settings come first. The signs are looked at again at each open, so that a better test fixes a map that an older test got wrong.
 - MOD-29: A project's map is never tested for the mod.
-- MOD-30: File > Reopen as Cosmonarchy map (or as Classic map) is for a map with a file, not a project. It shows only the other
-  kind. It asks the save question, opens the file in a new tab with the other game data, and closes the old tab.
+- MOD-30: File > Reopen as Cosmonarchy map (or as a StarCraft: Remastered or StarCraft 1.16.1 map, SHL-144) is for a map with
+  a file, not a project. Only the items of another kind than the tab's are on. It asks the save question, opens the file in
+  a new tab with the other game data, and closes the old tab.
 - MOD-31: When the mod's data does not open on Reopen, the map opens as a StarCraft map and the status bar says so.
 - MOD-32: A save remembers the kind of the map when the mod is installed.
 - MOD-33: File > New > Cosmonarchy map makes a 128 x 128 Badlands map with the mod's units, in a tab of its own.
@@ -101,18 +104,39 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-41: Each command has a title ("set_race" is "Set race") and a help text from the mod's Scenario Setup page. New lines get a value for each argument that the command needs.
 - MOD-42: A location that is renamed changes in each command line that uses it as a location (any case; a name with a space is quoted).
   Other lines stay.
-- MOD-43: Tools > Cosmonarchy > Check the CRIG commands lists the lines that the game skips and the values that the Classic
+- MOD-43: Tools > Cosmonarchy > Check CRIG commands lists the lines that the game skips and the values that the Classic
   triggers page marks, in one list. The dialog shows at most 30 lines.
 - MOD-44: A line that the game skips is a line whose first word has a `_` and is one letter off a command's name. Turned-off Comments are left out.
 - MOD-45: Values are checked loosely, because the game reads them loosely (the mod's maps were used to decide what to mark). Only these are marked: a location that the
-  map does not have, a unit id that is no unit, an order id that is no order, a value that is not true or false, a flag that is not 0 or 1.
+  map does not have, a unit id that is no unit, an order id that is no order, a value that is not true or false, a flag that is not 0 or 1,
+  and a word of an enum argument that is not one of its words (MOD-99).
 - MOD-46: A line that starts with a capital letter is a note, and its values are not marked.
+- MOD-99: The commands and their arguments come from Cosmonarchy-GPTP's development branch (`cmbw_crigs.inc`), and the words of
+  each enum argument from its enum there (`cmbw_crig_words.inc`, snake_case; the game also takes the names as written, any case,
+  and numbers). Both are made again for each release (`tools/release.py check`). A value that takes a number (a number, a quota,
+  an amount) lists the map's variables as `$name` (the names that its `var`, `bank_link_var` and `campaign_link_var` lines set).
 - MOD-47: Before a save of a Cosmonarchy map, the lines that the game skips ask "Save anyway" or "Cancel". The value problems are not part of this question.
 
 ### Establishing shot and recolor
 
 - MOD-48: The establishing shot is `rez\est.txt` in the map: pages with a picture (BACKGROUND, an 8-bit PCX of 1920 x 1080), text at a
   place, a display time, and a fade time. Map properties has its editor, only for a Cosmonarchy map. Each change is one undo step.
+  The text is edited in the game text editor and saved with the color codes' control characters, never as a typed-out `<04>`; a text that
+  has typed-out codes opens with them as codes. The preview shows the text in its colors.
+- MOD-100: The pages are thumbnails at the left of the preview, each with its picture, its number and the first line of its text. A click
+  shows a page, a drag (or Alt+Up and Alt+Down) moves it, and the x on the page under the mouse (or Delete) deletes it; the last page
+  stays. Tests: `cmbw-est-pages`, `cmbw-est-page-move`, `cmbw-est-page-delete`.
+- MOD-101: The page shown stays after a change of the shot, an undo and a redo; only Add page (the new page) and Delete page (the page
+  before) go to another one. A moved page stays shown. Each open map has its own page. Test: `cmbw-est-page-kept`.
+- MOD-102: A page without a BACKGROUND shows the picture of the page before it. When pages move or go, each page still shows the picture
+  that it showed (but a page that showed none takes the picture of the page before it). A deleted page's picture goes from the map in the same undo step when no other page has it.
+- MOD-103: The text's place is a grid of nine parts: the part under the mouse shows the text there in the preview, a click keeps it. A click
+  on the text in the preview puts the keys in the page's text box; on a page without a picture, a click on the preview imports one.
+- MOD-104: Right of the preview, as the other parts of Map properties (a label column and fields): the shown page's rows (Picture: a
+  list of the map's PCX pictures, "Same as page n" and Import picture...; Text: the game text editor in the page; Text place; Display
+  time: a list of times, or typed seconds) with Delete page on its heading, then All pages (Fade time, typed seconds too) with Delete
+  establishing shot on its heading. The typed text goes into the map when its box loses the keys, and before another change, a Save, a Build, an Undo or a tab switch;
+  the page waits with its reload while the box has them. Tests: `cmbw-est-text`, `cmbw-est-text-undo`.
 - MOD-49: A page keeps the COMMENT lines and the tags that the editor does not know, as they are. The file is written with CR LF line ends.
 - MOD-50: A PNG becomes an 8-bit PCX of the game's size (1920 x 1080) with 256 colors chosen by median cut.
 - MOD-51: The recolor commands (`recolor`, `recolor_loop_add`) have 1 to 16 stops (dark to bright) of 5 numbers each (red, green, blue, gamma,
@@ -142,11 +166,19 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-62: Tools > Cosmonarchy > Mod terrain mapper edits the rules: the list of terrains, the example painted with the real brush, the target rect, a checklist of the
   template's rects, the tileset's tiles, Load and Save for `.isom` files. Closing with changes asks Save, Do not save or Cancel.
   Its texts are terse and technical (not STE100).
-- MOD-63: The old rows (built-in rows, repaired rules, the mod team's rules) are only for the research tools and `cmbw_test`
-  (`useBuiltinTerrains(true)`). The program does not change them.
+- MOD-71: The mapper's New terrain keeps the template picked. When the Border needs another border of this tileset with the same shapes (one at
+  the Border's level), the rects pair with the picked border's by their shapes: the variants, the Template tiles, Rectangle match and Match by
+  offset show the picked border's tiles. A template of another tileset with no border of its shapes here gets a stand-in on the Border
+  itself when the Border is a game terrain with borders on it, so that the canvas puts no other ground between the Border and the terrain.
+- MOD-72: The rects beside a terrain show the Border's own inside tiles, on the canvas and on a map. The template's ground and the
+  stand-in's walls do not show there. This is also true when the Border is a terrain of the rules, when the template is another
+  tileset's, and when the Border is at another level than the template's ground (Duplicate with offset: Asphalt (Dirt) on High Dirt).
+- MOD-74: A rect takes a piece that the rules have for that rect, on a map as on the mapper's canvas. Only a rect with no piece of its own
+  takes another piece of the terrain, the one whose edges meet the tiles around it.
+- MOD-73: A question of the mapper (Rename) opens over the mapper's window, and the mapper has the focus after it.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
-- MOD-66: Tools > Cosmonarchy > Try to repair the ISOM makes the map's ISOM again from its tiles. It is one undo step, and the tiles stay.
+- MOD-66: Tools > Cosmonarchy > Repair ISOM makes the map's ISOM again from its tiles. It is one undo step, and the tiles stay.
 - MOD-67: Tools > Cosmonarchy > Ramp and bridge mapper edits the mod's ramps and bridges (`.scpass`). It is hidden in public builds (`STARDRAFT_PUBLIC_BUILD`) until it is reviewed.
   The mod's passages are in use only while a Cosmonarchy tab is active.
 
@@ -154,7 +186,8 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 
 - MOD-68: The Classic triggers page of a Cosmonarchy map has no Upgrades tab. Unit ids above 232 are units when the mod's table names them.
 - MOD-69: The Files workspace names its sound section "Cosmonarchy BW and game sounds".
-- MOD-70: The Players page of a Cosmonarchy map has the game's races and Askosi (race 69, which the mod's lobby and AI read). The mod's
+- MOD-70: The Players page of a Cosmonarchy map has the game's races, Askosi and Bloodsummon (races 69 and 70, which the mod's lobby
+  and AI read). The mod's
   player colors have names (`colorNames`): a map's COLR byte is the row of the mod's `game\tunit.pcx`.
 
 ## Invariants
@@ -197,7 +230,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `src/mods/*.inc`: generated tables (`cmbw_mapper_rules`, `cmbw_isom`, `cmbw_isom_pieces`, `cmbw_neighbors`, `cmbw_unit_tiers`, `cmbw_crigs`, ...) and hand-written ones (`cmbw_crig_docs`).
 - `apps/editor/core/cmbw.inc`: install, detection, Reopen as, settings, game data, Tools > Cosmonarchy commands.
 - `apps/editor/core/views_isom_rules.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
-- `tools/plugins/cmbw/`: the research probes (`-Dcmbw_probes=ON`), `cmbw_update.py`, `fetch_mapper_rules.py`, `cmbw_test`.
+- `tools/plugins/cmbw/`: the probes that make the learned tables (`-Dcmbw_probes=ON`), `cmbw_update.py`, `fetch_mapper_rules.py`, `cmbw_test`.
 - `docs/dev/cmbw-update.md` (a mod update, a new terrain row), `docs/dev/cmbw-resource-areas.md` (on hold).
 - Not part of this area: `apps/editor/core/map_mod_mark.inc` is the mark for the modifier keys (Shift, Ctrl, Alt) next to the mouse, not mod support.
 
@@ -206,12 +239,10 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `tools/plugins/cmbw/tests/cmbw_test.cpp` (`cmbw_test <install> <Cosmonarchy map> <scratch dir> [Remastered install]`): the mod author's rules give terrains,
   recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
-  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-file`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
+  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`.
 - The probes in `tools/plugins/cmbw/probes/` are research tools, not tests, except those that `docs/dev/cmbw-update.md` names for a mod update.
 
 ## Open questions
 
 - MOD-22 gives the rule as `docs/dev/cmbw-resource-areas.md` and `src/pathing.cpp` state it (owner 11 is Player 12; the area limit is `kAreaLimit`). Its details were read only in part.
-- The code does not say what happens to the setting `CosmonarchyMaps` when the user moves a map file: the key is the full path.
-- `cmbw_creator_rules.inc` and `cmbw_repaired_rules_*.inc` are used only with `useBuiltinTerrains(true)`; the code does not say whether they will be removed.

@@ -28,7 +28,7 @@ std::wstring feedbackWorkspaceName(Workspace w) {
     if (w == Workspace::Help && gHelpFeedbackName)
         if (std::wstring n = gHelpFeedbackName(); !n.empty()) return n;
     static const wchar_t* ws[] = {L"the Map workspace", L"the Data workspace", L"the Triggers workspace", L"the Assets workspace",
-                                  L"the Project page", L"the Briefing workspace", L"the Assets workspace", L"the Help pages", L"the Properties page",
+                                  L"the Project page", L"the Briefing workspace", L"the Assets workspace", L"the Help pages", L"the AI scripts workspace", L"the Properties page",
                                   L"the Players page", L"the Classic triggers page", L"the Map data page"};
     return size_t(w) < std::size(ws) ? ws[size_t(w)] : L"StarDraft 2";
 }
@@ -54,14 +54,121 @@ std::vector<SentFeedback> sentFeedback() {
     return out;
 }
 
-// Sends one waiting feedback file (line 1: the title; then the body); deleted when it arrived.
-bool sendFeedbackFile(const std::filesystem::path& file) {
+// The screenshots' host (tools/feedback-shots/worker): a POST of a PNG with the issues token gives its address.
+constexpr const char* kFeedbackShotsUrl = "https://shots.stardraft.app/";
+// The largest PNG the host takes.
+constexpr size_t kFeedbackShotMaxBytes = 3u * 1024 * 1024;
+
+// The screenshot of a feedback file: the PNG next to it, with the same name.
+std::filesystem::path feedbackShotFile(const std::filesystem::path& file) {
+    std::filesystem::path p = file;
+    return p.replace_extension(".png");
+}
+
+// Writes `p` as the PNG `file`, made smaller until the host takes it (kFeedbackShotMaxBytes). False: no file.
+bool feedbackWriteShot(const std::filesystem::path& file, FeedbackPicture p) {
+    std::error_code ec;
+    for (int tries = 0; tries < 8 && !p.empty(); ++tries) {
+        if (!stardraft::writePngFile(file, p.w, p.h, p.rgba)) break;
+        const uintmax_t size = std::filesystem::file_size(file, ec);
+        if (!ec && size <= kFeedbackShotMaxBytes) return true;
+        feedbackPictureShrink(p, std::max(64, int(std::max(p.w, p.h) * 0.75)));
+    }
+    std::filesystem::remove(file, ec);
+    return false;
+}
+
+// An upload's result: the address (Uploaded), a failure to try again at the next start (Later: no answer, a server
+// error, too many uploads), or a refusal that the next try gets too (Refused: the feedback then goes without it).
+enum class ShotUpload { Uploaded, Later, Refused };
+
+// Uploads the PNG `png`; `url` is its address when it was uploaded.
+ShotUpload feedbackUploadShot(const std::filesystem::path& png, std::string& url) {
+    std::ifstream in(png, std::ios::binary);
+    std::string bytes(std::istreambuf_iterator<char>(in), {});
+    if (bytes.size() < 8 || bytes.size() > kFeedbackShotMaxBytes || bytes.compare(0, 8, "\x89PNG\r\n\x1a\n") != 0) return ShotUpload::Refused;
+    std::string reply;
+    stardraft::platform::HttpRequest q;
+    q.url = kFeedbackShotsUrl, q.method = "POST", q.accept = "application/json", q.contentType = "image/png";
+    q.token = issueToken();
+    q.body = std::move(bytes);
+    const stardraft::platform::HttpReply r = stardraft::platform::httpRequest(q, &reply);
+    if (r.status >= 400 && r.status < 500 && r.status != 408 && r.status != 429) return ShotUpload::Refused;  // (a token the host does not know, a PNG it does not take)
+    if (r.status != 201 || !r.complete) return ShotUpload::Later;
+    const size_t a = reply.find("\"url\":\"");
+    if (a == std::string::npos) return ShotUpload::Later;
+    url = reply.substr(a + 7, reply.find('"', a + 7) - a - 7);
+    // (only an address of the host, of letters, digits and the path's parts: it goes in the issue's text as it is)
+    if (url.rfind(kFeedbackShotsUrl, 0) != 0 || url.size() > 200) return ShotUpload::Refused;
+    for (char ch : url)
+        if (!std::isalnum(static_cast<unsigned char>(ch)) && !std::strchr(":/._-", ch)) return ShotUpload::Refused;
+    return ShotUpload::Uploaded;
+}
+
+// The feedback files that a thread sends now (or that the dialog's Send still writes): no other thread sends them.
+std::mutex gSendingMutex;
+std::set<std::filesystem::path>& feedbackSending() {
+    static std::set<std::filesystem::path> s;
+    return s;
+}
+// Takes `file` for this thread: false when another has it.
+bool feedbackClaim(const std::filesystem::path& file) {
+    std::lock_guard<std::mutex> lock(gSendingMutex);
+    return feedbackSending().insert(file).second;
+}
+void feedbackRelease(const std::filesystem::path& file) {
+    std::lock_guard<std::mutex> lock(gSendingMutex);
+    feedbackSending().erase(file);
+}
+
+bool sendFeedbackClaimed(const std::filesystem::path& file);
+
+// Sends one waiting feedback file (line 1: the title; then the body); deleted when it arrived. `claimed`: this thread
+// has it already (feedbackClaim); else it takes it, and a file that another thread sends is left to that thread.
+bool sendFeedbackFile(const std::filesystem::path& file, bool claimed = false) {
+    if (!claimed && !feedbackClaim(file)) return false;
+    const bool sent = sendFeedbackClaimed(file);
+    feedbackRelease(file);
+    return sent;
+}
+
+// A screenshot next to the file is uploaded first: its address goes in the file's text (above the "---" line) and the
+// PNG is deleted, so that a second try does not upload it again. A PNG that the host refuses is deleted, and the
+// feedback goes without it.
+bool sendFeedbackClaimed(const std::filesystem::path& file) {
     if (issueToken().empty()) return false;
     std::ifstream in(file, std::ios::binary);
     std::string title, body;
     std::getline(in, title);
     body.assign(std::istreambuf_iterator<char>(in), {});
+    const bool read = in.good() || in.eof();
     in.close();
+    if (!read || title.empty()) return false;
+    std::error_code ec;
+    if (const std::filesystem::path png = feedbackShotFile(file); std::filesystem::exists(png, ec)) {
+        std::string url;
+        const ShotUpload up = feedbackUploadShot(png, url);
+        if (up == ShotUpload::Later) return false;
+        if (up == ShotUpload::Uploaded) {
+            // (only the picture's name: the team opens it with the read key, SVC-112; nobody else can see it)
+            std::string name = url.substr(url.rfind('/') + 1);
+            if (name.size() > 4 && name.compare(name.size() - 4, 4, ".png") == 0) name.resize(name.size() - 4);
+            const std::string line = "Screenshot: " + name + "\n\n";
+            const size_t info = body.rfind("\n---\nOn: ");
+            if (info == std::string::npos) body += "\n" + line;
+            else body.insert(info + 1, line);
+            // (a new file, then put in the old one's place: a program that ends in the middle keeps the old one)
+            std::filesystem::path tmp = file;
+            tmp.replace_extension(".tmp");
+            std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+            out << title << "\n" << body;
+            out.close();
+            if (!out) return false;
+            std::filesystem::rename(tmp, file, ec);
+            if (ec) return std::filesystem::remove(tmp, ec), false;
+        }
+        std::filesystem::remove(png, ec);
+    }
     std::string reply;
     stardraft::platform::HttpRequest q;
     q.url = "https://api.github.com/repos/" + narrow(kIssueRepo) + "/issues", q.method = "POST", q.accept = "application/vnd.github+json";
@@ -82,7 +189,6 @@ bool sendFeedbackFile(const std::filesystem::path& file) {
         std::lock_guard<std::mutex> lock(gSentMutex);
         std::ofstream(feedbackFolder() / "sent.tsv", std::ios::binary | std::ios::app) << number << '\t' << page << '\t' << title << '\n';
     }
-    std::error_code ec;
     std::filesystem::remove(file, ec);
     return true;
 }
@@ -102,7 +208,8 @@ void sendPendingFeedback() {
 }
 
 // Writes the feedback to a file (it waits there if it cannot go now); returns the file. `where`: the workspace;
-// `build`: "built <date>"; `system`: the system and its version.
+// `build`: "built <date>"; `system`: the system and its version. The file is taken (feedbackClaim) for the dialog's
+// Send: feedbackSend writes its screenshot and gives it back.
 std::filesystem::path feedbackWriteFile(const std::wstring& on, const std::wstring& typed, const std::wstring& where, const std::string& build,
                                         const std::string& system) {
     const auto now = std::chrono::system_clock::now();
@@ -115,6 +222,7 @@ std::filesystem::path feedbackWriteFile(const std::wstring& on, const std::wstri
     std::error_code ec;
     std::filesystem::create_directories(feedbackFolder(), ec);
     const std::filesystem::path file = feedbackFolder() / (std::string(stamp) + ".txt");
+    feedbackClaim(file);  // (before it is on disk: a thread that sends the waiting feedback leaves it)
     std::string body = narrow(typed);
     std::erase(body, '\r');
     const std::string summary = narrow(feedbackShort(typed));
@@ -145,9 +253,13 @@ void feedbackSentResult(bool sent) {
 // The dialog's Send: `file` (feedbackWriteFile's) goes on a thread; the dialog shows the spinner, then the result.
 // `stillOpen` (on the UI thread, after the send) gives the dialog that sent it while it is open, else null: the result
 // then goes only to the status bar.
-void feedbackSend(FeedbackView& v, const std::filesystem::path& file, std::function<FeedbackView*()> stillOpen) {
+// `shot`: the screenshot (or null), written as the PNG next to the file (feedbackShotFile) on the thread that sends.
+void feedbackSend(FeedbackView& v, const std::filesystem::path& file, std::function<FeedbackView*()> stillOpen, const FeedbackPicture* shot = nullptr) {
+    auto picture = shot && !shot->empty() ? std::make_shared<const FeedbackPicture>(*shot) : nullptr;
     // A build made here has no token: it cannot send, so the note says where the feedback is.
     if (issueToken().empty()) {
+        if (picture) feedbackWriteShot(feedbackShotFile(file), *picture);
+        feedbackRelease(file);
         v.sending(L"");
         v.done(false, 0, L"");
         v.showStatus(L"This build cannot send feedback. The feedback is in " + file.wstring() + L".");
@@ -155,8 +267,9 @@ void feedbackSend(FeedbackView& v, const std::filesystem::path& file, std::funct
     }
     v.sending(L"Sending your feedback\x2026");
     setMessage(L"Sending the feedback\x2026");
-    std::thread([file, stillOpen] {
-        const bool sent = sendFeedbackFile(file);
+    std::thread([file, stillOpen, picture] {
+        if (picture) feedbackWriteShot(feedbackShotFile(file), *picture);  // (here: a large picture takes a while)
+        const bool sent = sendFeedbackFile(file, true);
         long number = 0;
         std::wstring page;
         if (sent)

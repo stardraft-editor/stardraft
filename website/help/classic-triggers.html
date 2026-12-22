@@ -1,0 +1,1166 @@
+<h1 id="classic-triggers">Classic triggers</h1>
+<p>This page tells what each condition and action of the Classic triggers page does, what each value is for, and how maps use it. These are the triggers of StarEdit: each map can have them, and each player in the game runs them.</p>
+<h2 id="how-triggers-run">How triggers run</h2>
+<ul>
+<li>A trigger belongs to one or more players. A trigger for a force or for All players runs one time for each player in it. That player is the <strong>current player</strong>.</li>
+<li>The game checks the triggers about each 2 seconds (each 12 frames at the Fastest speed). It checks the triggers of Player 1 first, then Player 2, and so on.</li>
+<li>When all the conditions of a trigger are true, its actions run. A trigger runs one time only, unless it has Preserve trigger.</li>
+<li>Wait holds up the other triggers of the same player until it is complete.</li>
+<li>In each value, <em>[name]</em> shows where the value goes in the trigger's sentence.</li>
+</ul>
+<h2 id="conditions">Conditions</h2>
+<h3 id="condition-accumulate">Accumulate</h3>
+<p><em><em>[player]</em> accumulates <em>[cmp]</em> <em>[n]</em> <em>[resource]</em>.</em></p>
+<p>True when the player has the set amount of minerals, gas or both now, as the comparison says.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.</li>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (a number): The amount to compare with, from 0 up.</li>
+<li><strong>[resource]</strong> (minerals, gas, minerals and gas): Minerals, gas, or minerals and gas.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give a reward when the player has a set amount of minerals.</li>
+<li>Sell an upgrade: when the player has enough minerals, subtract them and give the upgrade.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 accumulates at least 500 minerals: the player can pay. Change the resources of Player 1: subtract 500 minerals.</p>
+<p><strong>Watch out:</strong> Set resources changes the amount that this condition reads.</p>
+<h3 id="condition-always">Always</h3>
+<p><em>Always.</em></p>
+<p>Always true. A trigger with only this condition runs at each check.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Start a trigger at the start of the map.</li>
+<li>Run a part of the map that needs no condition.</li>
+</ul>
+<p><strong>Example:</strong> Always: the trigger runs. Show this text to the current player: Good work.</p>
+<p><strong>Watch out:</strong> A trigger with only Always and no Preserve trigger action runs one time. The game checks the triggers each 2 game seconds (about 1.3 real seconds at the Fastest speed). Wait makes them run sooner.</p>
+<h3 id="condition-bring">Bring</h3>
+<p><em><em>[player]</em> brings <em>[cmp]</em> <em>[n]</em> <em>[unit]</em> to <em>[location]</em>.</em></p>
+<p>True when the set number of units of the unit type is in the location. A unit counts when any part of it is in the location. The location's elevation settings (low, middle, high ground and air) decide which units it holds.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.</li>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (a number): The number of units to compare with, from 0 up.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location to check. Location 64 is Anywhere: it checks the whole map.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Check that units reached a goal area for a mission end.</li>
+<li>Wait for a group of units to stand in a place before a cutscene starts.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the player reached the exit. Give victory.</p>
+<h3 id="condition-command">Command</h3>
+<p><em><em>[player]</em> commands <em>[cmp]</em> <em>[n]</em> <em>[unit]</em>.</em></p>
+<p>True when the player owns the set number of units of the unit type, as the comparison says. Command counts unfinished buildings too.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.</li>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (a number): The number of units to compare with, from 0 up.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Start the next part of the map when the player has enough soldiers.</li>
+<li>Check that a player built a number of one building type.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 commands at least 5 Terran Marine: the player has a squad ready. Set 'Switch 1'.</p>
+<h3 id="condition-command-the-least">Command the least</h3>
+<p><em>The current player commands the least <em>[unit]</em>.</em></p>
+<p>True when the current player owns fewer of the unit type.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give help to the player with the fewest workers.</li>
+<li>Send a warning to the player with the smallest army.</li>
+</ul>
+<p><strong>Example:</strong> The current player commands the least Terran SCV: this player has the fewest workers. Show this text to the current player: Good work.</p>
+<h3 id="condition-command-the-least-at">Command the least at</h3>
+<p><em>The current player commands the least <em>[unit]</em> at <em>[location]</em>.</em></p>
+<p>True when the current player owns fewer of the unit type inside the location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location to check. Location 64 is Anywhere: it checks the whole map.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Find the player with the weakest defence at a town.</li>
+<li>Help the player who holds the fewest units at a shrine.</li>
+</ul>
+<p><strong>Example:</strong> The current player commands the least Zerg Hydralisk at Shrine: this player holds the least at the shrine. Set 'Switch 3'.</p>
+<h3 id="condition-command-the-most">Command the most</h3>
+<p><em>The current player commands the most <em>[unit]</em>.</em></p>
+<p>True when the current player owns more of the unit type.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give a reward to the player with the largest army.</li>
+<li>Decide which player leads in workers.</li>
+</ul>
+<p><strong>Example:</strong> The current player commands the most Terran SCV: this player has the largest number of workers. Set 'Switch 2'.</p>
+<h3 id="condition-command-the-most-at">Command the most at</h3>
+<p><em>The current player commands the most <em>[unit]</em> at <em>[location]</em>.</em></p>
+<p>True when the current player has more of the unit type inside the location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location to check. Location 64 is Anywhere: it checks the whole map.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Decide who holds a town at the end of a round.</li>
+<li>Reward the player with the most units at a shrine.</li>
+</ul>
+<p><strong>Example:</strong> The current player commands the most Zerg Hydralisk at Shrine: this player holds the shrine. Set 'Switch 3'.</p>
+<h3 id="condition-countdown-timer">Countdown timer</h3>
+<p><em>The countdown timer is <em>[cmp]</em> <em>[n]</em>.</em></p>
+<p>True when the countdown timer compares with the set time as the comparison says. The timer counts down in game seconds. Use it to end a timed part of the map.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (seconds): The time in game seconds. Use a whole number from 0 up.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Check that a timed mission ran out of time.</li>
+<li>Start an event when the timer has about 30 seconds left.</li>
+</ul>
+<p><strong>Example:</strong> The countdown timer is at most 0 seconds: the time is up. Give defeat to the player who did not finish.</p>
+<p><strong>Watch out:</strong> Exactly can miss a value, because a trigger check can skip it. Use at least or at most.</p>
+<h3 id="condition-deaths">Deaths</h3>
+<p><em><em>[player]</em> has <em>[cmp]</em> <em>[n]</em> deaths of <em>[unit]</em>.</em></p>
+<p>True when the player has lost the set number of units of the unit type, as the comparison says. It counts the units of the player that died.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.</li>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (a number): The number of deaths to compare with, from 0 up.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Count how many units a player lost, for a mission goal.</li>
+<li>Start an event after a set number of units died.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 has at least 3 deaths of Terran Marine: the player lost three marines. Show this text to the current player: Good work.</p>
+<p><strong>Watch out:</strong> A unit type that the map never kills can hold a value. Set deaths changes this count, so it works as a counter.</p>
+<h3 id="condition-elapsed-time">Elapsed time</h3>
+<p><em>The elapsed game time is <em>[cmp]</em> <em>[n]</em>.</em></p>
+<p>True when the elapsed game time compares with the set time, as the comparison says. The time counts from the start of the game, in game seconds.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (seconds): The time in game seconds. Use a whole number from 0 up.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Start an event after a set time in the game.</li>
+<li>Show a hint when a player has played for three minutes.</li>
+</ul>
+<p><strong>Example:</strong> The elapsed game time is at least 180 seconds: three minutes passed. Show this text to the current player: Good work.</p>
+<p><strong>Watch out:</strong> Exactly can miss a value, because a trigger check can skip it. Use at least or at most.</p>
+<h3 id="condition-highest-score">Highest score</h3>
+<p><em>The current player has the highest score: <em>[score]</em>.</em></p>
+<p>True when the current player has the highest score of the score type, of all players.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[score]</strong> (total, units, buildings, units and buildings, kills, razings, kills and razings, custom): The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Decide the winner of a score race.</li>
+<li>Show a message to the player who leads on points.</li>
+</ul>
+<p><strong>Example:</strong> The current player has the highest score: total. Give victory.</p>
+<h3 id="condition-kill">Kill</h3>
+<p><em><em>[player]</em> kills <em>[cmp]</em> <em>[n]</em> <em>[unit]</em>.</em></p>
+<p>True when the player has killed the set number of units of the unit type, as the comparison says. It counts the kills of the player, not the deaths of the player's units.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.</li>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (a number): The number of kills to compare with, from 0 up.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Check that a player killed enough enemy units for a mission goal.</li>
+<li>Show a message after a player kills a set number of workers.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 kills at least 10 Zerg Zergling: the player killed ten zerglings. Give victory.</p>
+<p><strong>Watch out:</strong> To count the deaths of a unit type, use Deaths. Kill counts kills only.</p>
+<h3 id="condition-least-kills">Least kills</h3>
+<p><em>The current player has the least kills of <em>[unit]</em>.</em></p>
+<p>True when the current player has fewer kills of the unit type.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give help to the player with the fewest kills of one type.</li>
+<li>Show a hint to the player who killed the least.</li>
+</ul>
+<p><strong>Example:</strong> The current player has the least kills of Protoss Zealot: this player killed the fewest zealots. Show this text to the current player: Good work.</p>
+<h3 id="condition-least-resources">Least resources</h3>
+<p><em>The current player has the least <em>[resource]</em>.</em></p>
+<p>True when the current player has less of the resource, at the time of the check.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[resource]</strong> (minerals, gas, minerals and gas): Minerals, gas, or minerals and gas.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give a bonus to the poorest player.</li>
+<li>Send a hint to the player with the least gas.</li>
+</ul>
+<p><strong>Example:</strong> The current player has the least gas: this player is the poorest in gas. Change the resources of Player 1: add 100 minerals.</p>
+<h3 id="condition-lowest-score">Lowest score</h3>
+<p><em>The current player has the lowest score: <em>[score]</em>.</em></p>
+<p>True when the current player has a lower score of the score type.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[score]</strong> (total, units, buildings, units and buildings, kills, razings, kills and razings, custom): The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give help to the player who is behind on points.</li>
+<li>Start a catch-up event for the player with the lowest score.</li>
+</ul>
+<p><strong>Example:</strong> The current player has the lowest score: total. Show this text to the current player: Good work.</p>
+<h3 id="condition-mission-briefing">Mission briefing</h3>
+<p><em>Mission briefing.</em></p>
+<p>True while the mission briefing of the map runs, before the game starts.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Play a sound during the mission briefing.</li>
+<li>Change a text in the briefing before the game starts.</li>
+</ul>
+<p><strong>Example:</strong> Mission briefing: the briefing is shown. Play a sound for the player.</p>
+<h3 id="condition-most-kills">Most kills</h3>
+<p><em>The current player has the most kills of <em>[unit]</em>.</em></p>
+<p>True when the current player has more kills of the unit type.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Reward the player who killed the most enemy units of one type.</li>
+<li>Show a message to the leader in a kill race.</li>
+</ul>
+<p><strong>Example:</strong> The current player has the most kills of Protoss Zealot: this player is the best killer of zealots. Show this text to the current player: Good work.</p>
+<h3 id="condition-most-resources">Most resources</h3>
+<p><em>The current player has the most <em>[resource]</em>.</em></p>
+<p>True when the current player has more of the resource, at the time of the check.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[resource]</strong> (minerals, gas, minerals and gas): Minerals, gas, or minerals and gas.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Reward the player with the most minerals.</li>
+<li>Start a bonus for the richest player.</li>
+</ul>
+<p><strong>Example:</strong> The current player has the most minerals: this player is the richest. Set 'Switch 4'.</p>
+<h3 id="condition-never">Never</h3>
+<p><em>Never.</em></p>
+<p>Never true. A trigger with this condition never runs.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Keep a trigger in the map without it running.</li>
+<li>Turn off a trigger while you test the map.</li>
+</ul>
+<p><strong>Example:</strong> Never: the trigger does not run. Show this text to the current player: Good work.</p>
+<h3 id="condition-opponents">Opponents</h3>
+<p><em><em>[player]</em> has <em>[cmp]</em> <em>[n]</em> opponents in the game.</em></p>
+<p>True when the player has the set number of opponents still in the game, as the comparison says.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.</li>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (a number): The number of opponents to compare with, from 0 up.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>End the game when the player has no opponents left.</li>
+<li>Start a final stage when only one opponent is left.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 has exactly 0 opponents in the game: no enemy is left. Give victory.</p>
+<h3 id="condition-score">Score</h3>
+<p><em><em>[player]</em> has a score of <em>[cmp]</em> <em>[n]</em> (<em>[score]</em>).</em></p>
+<p>True when the player has the set score of the score type, as the comparison says.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.</li>
+<li><strong>[score]</strong> (total, units, buildings, units and buildings, kills, razings, kills and razings, custom): The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.</li>
+<li><strong>[cmp]</strong> (at least, at most, exactly): How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.</li>
+<li><strong>[n]</strong> (a number): The score to compare with, from 0 up.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>End the game when a player reaches a set score.</li>
+<li>Show a message when a player's score passes a limit.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 has a score of at least 1000 (total): the player reached the goal. Give victory.</p>
+<h3 id="condition-switch">Switch</h3>
+<p><em><em>[switch]</em> is <em>[state]</em>.</em></p>
+<p>True when the switch is set (set) or not set (not set). Switches are on and off flags that triggers read and change.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[switch]</strong> (1-256, or the switch's name): The switch to check: Switch 1 to Switch 256.</li>
+<li><strong>[state]</strong> (set, not set): Set (the switch is on) or not set (the switch is off).</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Link two triggers: one sets a switch, the other waits for it.</li>
+<li>Remember that a part of the map was done.</li>
+</ul>
+<p><strong>Example:</strong> Switch 1 is set: the first part of the map was done. Show this text to the current player: Good work.</p>
+<h2 id="actions">Actions</h2>
+<h3 id="action-center-view">Center view</h3>
+<p><em>Center the view of the current player on <em>[location]</em>.</em></p>
+<p>Moves the camera of the current player to the center of the location. Other players do not move.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location to show. The view goes to the center of the location. With Anywhere (location 64), it goes to the center of the map.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show the player a new area before a fight.</li>
+<li>Move the view to a goal after a message.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Bridge: a marine stands on the bridge. Center the view of the current player on Bridge.</p>
+<h3 id="action-comment">Comment</h3>
+<p><em>Comment: <em>[text]</em></em></p>
+<p>Adds a comment to the trigger. The game does nothing with it.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[text]</strong> (the text): The comment text. It is for the mapper only.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Explain what a trigger does for other mappers.</li>
+<li>Mark a part of the triggers that needs work.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Comment: 'Start of the first part.'</p>
+<p><strong>Watch out:</strong> Players do not see a comment.</p>
+<h3 id="action-create-unit">Create unit</h3>
+<p><em>Create <em>[count]</em> <em>[unit]</em> at <em>[location]</em> for <em>[player]</em>.</em></p>
+<p>Creates a number of units of the unit type at the location, for the player.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to create, from 1 up. A map has at most 1700 units.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to create.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units appear.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that owns the new units.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Create the units of a wave of an attack.</li>
+<li>Place the start units of a player when the map begins.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Create 4 Terran Marine at Start for Player 1.</p>
+<p><strong>Watch out:</strong> A map has at most 1700 units. Units created after that are not made.</p>
+<h3 id="action-create-unit-with-properties">Create unit with properties</h3>
+<p><em>Create <em>[count]</em> <em>[unit]</em> at <em>[location]</em> for <em>[player]</em>, with the properties <em>[props]</em>.</em></p>
+<p>Creates units with the properties of one unit properties slot of the map.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to create, from 1 up. A map has at most 1700 units.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to create.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units appear.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player that owns the new units.</li>
+<li><strong>[props]</strong> (a number): The slot number of the map's unit properties. Each slot has its own properties.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Create units with more hit points or a special state.</li>
+<li>Create a set of units that need the same properties.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Create 2 Terran Marine at 'Start' for Player 1, with the properties 1.</p>
+<p><strong>Watch out:</strong> A map has at most 1700 units. Units created after that are not made.</p>
+<h3 id="action-defeat">Defeat</h3>
+<p><em>End the game in defeat for the current player.</em></p>
+<p>Ends the game in defeat for the current player.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>End the map when the player loses the main base.</li>
+<li>End a level when the timer runs out.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 has at least 1 deaths of Terran Command Center: the player lost the base. Give defeat.</p>
+<h3 id="action-disable-debug-mode">Disable debug mode</h3>
+<p><em>Turn off the debug mode.</em></p>
+<p>Turns off the debug mode. This action has no effect in the released game.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Old maps have it. New maps do not need it.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Turn off the debug mode.</p>
+<h3 id="action-display-text-message">Display text message</h3>
+<p><em>Show this text to the current player: <em>[text]</em></em></p>
+<p>Shows the text to the current player only, in the message area of the screen.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[text]</strong> (the text): The text that the player reads. Other players do not see it.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give a hint about the next goal.</li>
+<li>Tell the player what happened.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show this text to the current player: Find the exit.</p>
+<p><strong>Watch out:</strong> Display text message shows to the current player only. To show a text to all players, use a trigger that runs for each player.</p>
+<h3 id="action-draw">Draw</h3>
+<p><em>End the game in a draw for all players that are not allied.</em></p>
+<p>Ends the game in a draw for all players.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>End a map in a draw when no side can win.</li>
+<li>End a map in a draw at a set time.</li>
+</ul>
+<p><strong>Example:</strong> The elapsed game time is at least 1800 seconds: the time is up with no winner. End the game in a draw.</p>
+<h3 id="action-enable-debug-mode">Enable debug mode</h3>
+<p><em>Turn on the debug mode.</em></p>
+<p>Turns on the debug mode. This action has no effect in the released game.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Old maps have it. New maps do not need it.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Turn on the debug mode.</p>
+<h3 id="action-give-units-to-player">Give units to player</h3>
+<p><em>Give <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em> to <em>[to]</em>.</em></p>
+<p>Gives a number of units of the unit type inside the location to another player.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to give, or All for every such unit inside the location.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to give, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who owns the units now.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units stand.</li>
+<li><strong>[to]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who gets the units.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give a captured base to a player.</li>
+<li>Hand the units of a defeated player to an ally.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Give all Terran Marine of Player 2 at 'Exit' to Player 1.</p>
+<h3 id="action-kill-unit">Kill unit</h3>
+<p><em>Kill all <em>[unit]</em> of <em>[player]</em>.</em></p>
+<p>Kills all units of the unit type that the player owns.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to kill, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose units die.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Remove a set of enemy units when a part of the map ends.</li>
+<li>Kill the units of a player that left the game.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Kill all Terran Marine of Player 2.</p>
+<h3 id="action-kill-unit-at-location">Kill unit at location</h3>
+<p><em>Kill <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em>.</em></p>
+<p>Kills a number of units of the unit type that the player owns inside the location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to kill, or All to kill every such unit inside the location.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to kill, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose units die.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units must stand.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Kill the units in a trap area.</li>
+<li>Remove the defenders of a base at a set place.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Kill all Zerg Zergling of Player 2 at 'Trap'.</p>
+<h3 id="action-leader-board-control-at-location">Leader board (control at location)</h3>
+<p><em>Show the leader board for the most control of <em>[unit]</em> at <em>[location]</em>. Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the players by the units of the type that they control at a location. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count for control.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units count.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player holds the most units at a town.</li>
+<li>Show a race for a shrine.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the most control of Zerg Hydralisk at Shrine. Label: 'Shrine'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leader-board-control">Leader board (control)</h3>
+<p><em>Show the leader board for the most control of <em>[unit]</em>. Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the players by the units of the type that they control. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count for control.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player holds the most of one unit type.</li>
+<li>Show a score race in a multiplayer map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the most control of Terran Marine. Label: 'Marine control'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leader-board-kills">Leader board (kills)</h3>
+<p><em>Show the leader board for the most kills of <em>[unit]</em>. Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the players by the kills of the unit type. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count for kills.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player killed the most units of one type.</li>
+<li>Show a kill race in a multiplayer map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the most kills of Protoss Zealot. Label: 'Zealot kills'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leader-board-points">Leader board (points)</h3>
+<p><em>Show the leader board for the most points (<em>[score]</em>). Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the players by one score type. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[score]</strong> (total, units, buildings, units and buildings, kills, razings, kills and razings, custom): The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player has the most points.</li>
+<li>Show a points race in a multiplayer map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the most points (total). Label: 'Points'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leader-board-resources">Leader board (resources)</h3>
+<p><em>Show the leader board for the most <em>[resource]</em>. Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the players by the minerals, gas or both that they have now. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[resource]</strong> (minerals, gas, minerals and gas): Minerals, gas, or minerals and gas.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player gathered the most minerals.</li>
+<li>Show a gas race.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the most minerals. Label: 'Minerals'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leaderboard-greed">Leaderboard (greed)</h3>
+<p><em>Show the greed leader board: the player nearest to <em>[n]</em> minerals and gas.</em></p>
+<p>Shows the greed leader board. It ranks the players by how near they are to a goal amount of minerals and gas that they have now.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[n]</strong> (a number): The goal: the amount of minerals and gas together.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show a race to gather a set amount of resources.</li>
+<li>Show a resource race in a multiplayer map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the greed leader board: the player nearest to 5000 minerals and gas.</p>
+<h3 id="action-leaderboard-computer-players">Leaderboard computer players</h3>
+<p><em><em>[state]</em> the computer players in the leader board.</em></p>
+<p>Turns on, turns off or toggles whether the leader board calculations count the computer players.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[state]</strong> (Turn on, Turn off, Toggle): Turn on, turn off or toggle.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Count only human players in a race.</li>
+<li>Include the computers in a leader board race.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Turn off the computer players in the leader board.</p>
+<h3 id="action-leaderboard-goal-control-at-location">Leaderboard goal (control at location)</h3>
+<p><em>Show the leader board for the player nearest to control of <em>[n]</em> <em>[unit]</em> at <em>[location]</em>. Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the player who is nearest to the goal of units controlled at a location. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[n]</strong> (a number): The goal: the number of units that the player controls.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count for control.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units count.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player is nearest to holding 5 units at a town.</li>
+<li>Show a goal race for a shrine.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the player nearest to control of 5 Zerg Hydralisk at Shrine. Label: 'Shrine'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leaderboard-goal-control">Leaderboard goal (control)</h3>
+<p><em>Show the leader board for the player nearest to control of <em>[n]</em> <em>[unit]</em>. Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the player who is nearest to the goal of units that the player controls. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[n]</strong> (a number): The goal: the number of units that the player controls.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count for control.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player is nearest to holding 10 workers.</li>
+<li>Show a goal race in a multiplayer map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the player nearest to control of 10 Terran SCV. Label: 'Workers'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leaderboard-goal-kills">Leaderboard goal (kills)</h3>
+<p><em>Show the leader board for the player nearest to <em>[n]</em> kills of <em>[unit]</em>. Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the player who is nearest to the goal of kills of the unit type. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[n]</strong> (a number): The goal: the number of kills.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to count for kills.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player is nearest to a set number of kills.</li>
+<li>Show a kill goal in a multiplayer map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the player nearest to 20 kills of Protoss Zealot. Label: 'Zealot kills'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leaderboard-goal-points">Leaderboard goal (points)</h3>
+<p><em>Show the leader board for the player nearest to <em>[n]</em> points (<em>[score]</em>). Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the player who is nearest to the goal of one score type. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[n]</strong> (a number): The goal: the number of points.</li>
+<li><strong>[score]</strong> (total, units, buildings, units and buildings, kills, razings, kills and razings, custom): The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player is nearest to a set score.</li>
+<li>Show a points goal in a multiplayer map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the player nearest to 500 points (total). Label: 'Points goal'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-leaderboard-goal-resources">Leaderboard goal (resources)</h3>
+<p><em>Show the leader board for the player nearest to <em>[n]</em> <em>[resource]</em>. Label: <em>[text]</em></em></p>
+<p>Shows a leader board that ranks the players by how near they are to a goal amount of minerals, gas or both that they have now. The label is the name on the board.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[n]</strong> (a number): The goal: the amount of the resource.</li>
+<li><strong>[resource]</strong> (minerals, gas, minerals and gas): Minerals, gas, or minerals and gas.</li>
+<li><strong>[text]</strong> (the text): The label on the leader board.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show which player is nearest to a set amount of minerals.</li>
+<li>Show a gas goal in a multiplayer map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show the leader board for the player nearest to 1000 minerals. Label: 'Minerals goal'.</p>
+<p><strong>Watch out:</strong> Leader board actions show one leader board at a time.</p>
+<h3 id="action-minimap-ping">Minimap ping</h3>
+<p><em>Show a minimap ping to the current player at <em>[location]</em>.</em></p>
+<p>Shows a minimap ping to the current player only, at the location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the ping shows.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Point the player to the next goal on the minimap.</li>
+<li>Show an enemy attack on the minimap.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Show a minimap ping to the current player at Base.</p>
+<h3 id="action-modify-unit-energy">Modify unit energy</h3>
+<p><em>Set the energy of <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em> to <em>[percent]</em>.</em></p>
+<p>Sets the energy of a number of units of the unit type inside the location to a percentage of their maximum.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to change, or All for every such unit inside the location.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to change, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who owns the units.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units stand.</li>
+<li><strong>[percent]</strong> (0-100): The new energy, as a percentage of the maximum.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Start a scene with a spellcaster that has little energy.</li>
+<li>Give a hero full energy at a set time.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Set the energy of all Terran Medic of Player 1 at Base to 100%.</p>
+<h3 id="action-modify-unit-hangar-count">Modify unit hangar count</h3>
+<p><em>Add at most <em>[n]</em> to the hangar of <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em>.</em></p>
+<p>Adds at most a number of interceptors or scarabs to the hangar of a number of units of the unit type inside the location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[n]</strong> (a number): The most number of interceptors or scarabs to add.</li>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to change, or All for every such unit inside the location.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to change: a unit with a hangar, such as a carrier or a reaver.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who owns the units.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units stand.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Fill the hangar of a carrier at the start of a battle.</li>
+<li>Add a number of scarabs to reavers before a fight.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Add at most 4 to the hangar of all Protoss Carrier of Player 1 at Base.</p>
+<p><strong>Watch out:</strong> Carriers get interceptors. Reavers get scarabs.</p>
+<h3 id="action-modify-unit-hit-points">Modify unit hit points</h3>
+<p><em>Set the hit points of <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em> to <em>[percent]</em>.</em></p>
+<p>Sets the hit points of a number of units of the unit type inside the location to a percentage of their maximum.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to change, or All for every such unit inside the location.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to change, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who owns the units.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units stand.</li>
+<li><strong>[percent]</strong> (0-100): The new hit points, as a percentage of the maximum.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Damage a building at the start of a scene.</li>
+<li>Repair units when a player reaches a healing point.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Set the hit points of all Terran Bunker of Player 1 at Base to 50%.</p>
+<h3 id="action-modify-unit-resource-amount">Modify unit resource amount</h3>
+<p><em>Set the resources of <em>[count]</em> resource sources of <em>[player]</em> at <em>[location]</em> to <em>[n]</em>.</em></p>
+<p>Sets the amount of resources that a number of resource sources of the player have inside the location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of resource sources to change, or All for every source inside the location.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who owns the resource sources.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the resource sources stand.</li>
+<li><strong>[n]</strong> (a number): The new amount of resources of each source.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Make a mine run out at a set time.</li>
+<li>Give a base a rich set of minerals.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Set the resources of all resource sources of Player 1 at Mine to 1500.</p>
+<h3 id="action-modify-unit-shield-points">Modify unit shield points</h3>
+<p><em>Set the shields of <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em> to <em>[percent]</em>.</em></p>
+<p>Sets the shields of a number of units of the unit type inside the location to a percentage of their maximum.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to change, or All for every such unit inside the location.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to change, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who owns the units.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units stand.</li>
+<li><strong>[percent]</strong> (0-100): The new shield points, as a percentage of the maximum.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Weaken a shielded unit before a battle.</li>
+<li>Recharge a Protoss unit after a scene.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Set the shields of all Protoss Zealot of Player 1 at Base to 25%.</p>
+<h3 id="action-move-location">Move location</h3>
+<p><em>Move <em>[dest]</em> to the center of <em>[unit]</em> of <em>[player]</em> at <em>[location]</em>.</em></p>
+<p>Centers a location on a unit of the type and the player that stands inside the location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[dest]</strong> (a location number or name (Anywhere: 64)): The location to move.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type of the unit that the location centers on.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose unit the location centers on.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the unit must stand.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Follow a moving unit with a location for a later trigger.</li>
+<li>Place a location on a unit that the player moves.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Move Exit to the center of Terran Marine of Player 1 at Start.</p>
+<h3 id="action-move-unit">Move unit</h3>
+<p><em>Move <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em> to <em>[dest]</em>.</em></p>
+<p>Moves a number of units of the unit type that the player owns from a location to another location. The units appear at the other location at once: they do not walk.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to move, or All for every such unit inside the location.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to move, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose units move.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units now stand.</li>
+<li><strong>[dest]</strong> (a location number or name (Anywhere: 64)): The location where the units go.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Bring an army to a battle area.</li>
+<li>Move the units of a player out of a closed area.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Move all Terran Marine of Player 1 at 'Start' to 'Battle'.</p>
+<p><strong>Watch out:</strong> Use Order to send the units with a move, patrol or attack order.</p>
+<h3 id="action-mute-unit-speech">Mute unit speech</h3>
+<p><em>Mute the unit sounds for the current player.</em></p>
+<p>Mutes the unit sounds that do not come from a trigger, for the current player only.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Keep quiet during a cutscene.</li>
+<li>Remove unit chatter before a long message.</li>
+</ul>
+<p><strong>Example:</strong> Always: the cutscene starts. Mute the unit speech for the current player.</p>
+<h3 id="action-order">Order</h3>
+<p><em>Order all <em>[unit]</em> of <em>[player]</em> at <em>[location]</em>: <em>[order]</em> to <em>[dest]</em>.</em></p>
+<p>Gives the units of the type and the player inside the location an order to go to another location: move, patrol or attack.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to order, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose units get the order.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units now stand.</li>
+<li><strong>[order]</strong> (move, patrol, attack): Move, patrol or attack.</li>
+<li><strong>[dest]</strong> (a location number or name (Anywhere: 64)): The location where the units go.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Send an army to attack a base.</li>
+<li>Move the units of a player to a shelter at the end of a part of the map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Order all Terran Marine of Player 1 at Start: attack to Enemy Base.</p>
+<h3 id="action-pause-game">Pause game</h3>
+<p><em>Pause the game.</em></p>
+<p>Pauses the game in a single-player game. In a multiplayer game it does nothing. Unpause game continues the game.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Pause the game for a cutscene.</li>
+<li>Stop the game while a message is read.</li>
+</ul>
+<p><strong>Example:</strong> Mission briefing: the briefing ends. Pause the game.</p>
+<h3 id="action-pause-timer">Pause timer</h3>
+<p><em>Pause the countdown timer.</em></p>
+<p>Pauses the countdown timer. The time stays the same until the timer is unpaused.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Stop the time limit during a cutscene.</li>
+<li>Hold the timer while a player reads a message.</li>
+</ul>
+<p><strong>Example:</strong> Always: the cutscene starts. Pause the countdown timer.</p>
+<h3 id="action-play-wav">Play WAV</h3>
+<p><em>Play <em>[sound]</em>.</em></p>
+<p>Plays a sound file for the current player only. Other players do not hear it.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[sound]</strong> (a sound file's path in the map): The sound file to play. Pick the file in the editor.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Play a sound effect when a part of the map starts.</li>
+<li>Play a warning sound for one player.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the player reached the exit. Play 'victory.wav'.</p>
+<h3 id="action-preserve-trigger">Preserve trigger</h3>
+<p><em>Preserve the trigger.</em></p>
+<p>Keeps the trigger in the game after it runs. The trigger can then run again when its conditions are true.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Count events that happen many times, such as kills of a unit.</li>
+<li>Repeat a message each time a player enters an area.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: a marine reached the exit. Give victory. Preserve the trigger.</p>
+<p><strong>Watch out:</strong> Without this action, a trigger runs one time only.</p>
+<h3 id="action-remove-unit">Remove unit</h3>
+<p><em>Remove all <em>[unit]</em> of <em>[player]</em>.</em></p>
+<p>Removes all units of the unit type that the player owns from the map.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to remove, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose units are removed.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Clear away the units of a player at the end of a part of the map.</li>
+<li>Remove a building that a scene does not need.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Remove all Terran Marine of Player 2.</p>
+<h3 id="action-remove-unit-at-location">Remove unit at location</h3>
+<p><em>Remove <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em>.</em></p>
+<p>Removes a number of units of the unit type that the player owns inside the location from the map.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[count]</strong> (a number, or "all"): The number of units to remove, or All to remove every such unit inside the location.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to remove, or a group: Any unit, Men, Buildings or Factories.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose units are removed.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units must stand.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Remove the units of a player that stand in a set area.</li>
+<li>Clear a cutscene area before a scene starts.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Remove all Terran SCV of Player 2 at Scene.</p>
+<h3 id="action-run-ai-script">Run AI script</h3>
+<p><em>Run the AI script <em>[ai]</em>.</em></p>
+<p>Runs an AI script from the game's list. The script controls the computer players that use it.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[ai]</strong> (the script's four letters ("TMCu") or its name): The AI script, from the game's list of scripts.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Make a computer player use a set plan.</li>
+<li>Start a computer attack at the start of a map.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Run the AI script 'Attack'.</p>
+<h3 id="action-run-ai-script-at-location">Run AI script at location</h3>
+<p><em>Run the AI script <em>[ai]</em> at <em>[location]</em>.</em></p>
+<p>Runs an AI script from the game's list at a location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[ai]</strong> (the script's four letters ("TMCu") or its name): The AI script, from the game's list of scripts.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the script runs.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Send a computer attack to a place on the map.</li>
+<li>Start a script that needs a location.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Run the AI script 'Attack' at 'Exit'.</p>
+<h3 id="action-set-alliance-status">Set alliance status</h3>
+<p><em>Set <em>[player]</em> to <em>[alliance]</em> for the current player.</em></p>
+<p>Sets the alliance status of the player for the current player only: enemy, ally or allied victory.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose alliance status changes.</li>
+<li><strong>[alliance]</strong> (enemy, ally, allied victory): Enemy, ally, or allied victory.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Make two players allies at the start of a scene.</li>
+<li>Turn an ally into an enemy after a betrayal.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Set Player 2 to ally for the current player.</p>
+<h3 id="action-set-countdown-timer">Set countdown timer</h3>
+<p><em>Change the countdown timer: <em>[modifier]</em> <em>[n]</em>.</em></p>
+<p>Changes the countdown timer: it sets the time to the value, adds to it or subtracts from it.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[modifier]</strong> (set to, add, subtract): Set to, add or subtract.</li>
+<li><strong>[n]</strong> (seconds): The time in game seconds.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Start a timed mission with a time limit.</li>
+<li>Add extra time when a player reaches a checkpoint.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Change the countdown timer: set to 300 seconds.</p>
+<h3 id="action-set-deaths">Set deaths</h3>
+<p><em>Change the deaths of <em>[unit]</em> for <em>[player]</em>: <em>[modifier]</em> <em>[n]</em>.</em></p>
+<p>Changes the death count of the unit type for the player: it sets the count, adds to it or subtracts from it.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type whose deaths change.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose deaths change.</li>
+<li><strong>[modifier]</strong> (set to, add, subtract): Set to, add or subtract.</li>
+<li><strong>[n]</strong> (a number): The number of deaths, from 0 up.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Count events with a unit type that never dies, as a counter.</li>
+<li>Reset a counter so that a trigger can run again.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Change the deaths of Terran Ghost for Player 1: set to 0.</p>
+<p><strong>Watch out:</strong> Set deaths on a unit type that never dies is the classic counter. The Deaths condition reads the count.</p>
+<h3 id="action-set-doodad-state">Set doodad state</h3>
+<p><em><em>[state]</em> the doodad state of <em>[unit]</em> of <em>[player]</em> at <em>[location]</em>.</em></p>
+<p>Turns on, turns off or toggles the doodad state of a doodad of the unit type and the player, inside the location.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[state]</strong> (Turn on, Turn off, Toggle): Turn on, turn off or toggle.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The doodad unit type to change.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who owns the doodad.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the doodad stands.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Open or close a door at a set time.</li>
+<li>Switch a bridge or a gate in a scene.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Turn on the doodad state of Terran Door of Player 1 at Gate.</p>
+<h3 id="action-set-invincibility">Set invincibility</h3>
+<p><em><em>[state]</em> the invincibility of <em>[unit]</em> of <em>[player]</em> at <em>[location]</em>.</em></p>
+<p>Turns on, turns off or toggles the invincibility of units of the unit type and the player, inside the location. An invincible unit cannot take damage.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[state]</strong> (Turn on, Turn off, Toggle): Turn on, turn off or toggle.</li>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type to change.</li>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player who owns the units.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location where the units stand.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Keep a key unit alive for a scene.</li>
+<li>Make a guard unit invincible during a cutscene.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Turn on the invincibility of Terran Marine of Player 1 at Guard.</p>
+<h3 id="action-set-mission-objectives">Set mission objectives</h3>
+<p><em>Set the mission objectives to: <em>[text]</em></em></p>
+<p>Sets the text of the mission objectives.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[text]</strong> (the text): The text of the objectives.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Tell the player the goal of the map.</li>
+<li>Change the goal when a new stage starts.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Set the mission objectives to: Reach the exit.</p>
+<h3 id="action-set-next-scenario">Set next scenario</h3>
+<p><em>Load <em>[text]</em> after this game.</em></p>
+<p>Sets the next scenario of a campaign. It loads after this game is won.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[text]</strong> (the text): The name of the next scenario file.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Link two maps of a campaign.</li>
+<li>Load the next level after a victory.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Load 'level2' after this game. Give victory.</p>
+<p><strong>Watch out:</strong> Set next scenario works only in campaign maps.</p>
+<h3 id="action-set-resources">Set resources</h3>
+<p><em>Change the resources of <em>[player]</em>: <em>[modifier]</em> <em>[n]</em> <em>[resource]</em>.</em></p>
+<p>Changes the minerals, gas or both that the player has now: it sets the amount, adds to it or subtracts from it.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose resources change.</li>
+<li><strong>[modifier]</strong> (set to, add, subtract): Set to, add or subtract.</li>
+<li><strong>[n]</strong> (a number): The amount of resources, from 0 up.</li>
+<li><strong>[resource]</strong> (minerals, gas, minerals and gas): Minerals, gas, or minerals and gas.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give a player a reward of minerals.</li>
+<li>Take gas from a player as a penalty.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Change the resources of Player 1: add 500 minerals.</p>
+<p><strong>Watch out:</strong> Accumulate reads the amount that this action changes.</p>
+<h3 id="action-set-score">Set score</h3>
+<p><em>Change the score of <em>[player]</em>: <em>[modifier]</em> <em>[n]</em> points (<em>[score]</em>).</em></p>
+<p>Changes the score of the player for one score type: it sets the score, adds to it or subtracts from it.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (1-12, or a group: Current player, Foes, Allies, Neutral players, All players, Force 1-4): The player whose score changes.</li>
+<li><strong>[modifier]</strong> (set to, add, subtract): Set to, add or subtract.</li>
+<li><strong>[n]</strong> (a number): The number of points, from 0 up.</li>
+<li><strong>[score]</strong> (total, units, buildings, units and buildings, kills, razings, kills and razings, custom): The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give points to a player for a goal.</li>
+<li>Take points from a player for a loss.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Change the score of Player 1: add 100 points (total).</p>
+<h3 id="action-set-switch">Set switch</h3>
+<p><em><em>[action]</em> <em>[switch]</em>.</em></p>
+<p>Sets, clears, toggles or randomizes a switch.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[action]</strong> (Set, Clear, Toggle, Randomize): Set, Clear, Toggle or Randomize.</li>
+<li><strong>[switch]</strong> (1-256, or the switch's name): The switch to change: Switch 1 to Switch 256.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Mark that a part of the map is done.</li>
+<li>Reset a switch so a trigger can run again.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Set 'Switch 1'.</p>
+<h3 id="action-talking-portrait">Talking portrait</h3>
+<p><em>Show <em>[unit]</em> talking to the current player for <em>[ms]</em>.</em></p>
+<p>Shows the portrait of a unit to the current player only, as if the unit talks. It stays for the set time.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type whose portrait shows.</li>
+<li><strong>[ms]</strong> (milliseconds): The time in milliseconds that the portrait stays.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Let a commander talk to the player in a scene.</li>
+<li>Show a hero that gives an order.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show Terran Marine talking to the current player for 4000 ms.</p>
+<h3 id="action-transmission">Transmission</h3>
+<p><em>Send a transmission to the current player from <em>[unit]</em> at <em>[location]</em>. Play <em>[sound]</em>. Duration: <em>[modifier]</em> <em>[duration]</em>. Text: <em>[text]</em></em></p>
+<p>Shows a transmission to the current player only. A unit speaks from a location, with a sound and a text. The duration changes how long the transmission lasts.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (a unit type id or name, or any unit, men, buildings, factories): The unit type that sends the transmission.</li>
+<li><strong>[location]</strong> (a location number or name (Anywhere: 64)): The location that the transmission comes from.</li>
+<li><strong>[sound]</strong> (a sound file's path in the map): The sound file to play with the transmission, or none.</li>
+<li><strong>[modifier]</strong> (set to, add, subtract): How the duration changes the time: set to, add or subtract.</li>
+<li><strong>[duration]</strong> (milliseconds): The time in milliseconds, used with the modifier.</li>
+<li><strong>[text]</strong> (the text): The text that the player reads.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Give a story message from a commander unit.</li>
+<li>Warn the player about an attack with a sound and a text.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Send a transmission to the current player from Terran Marine at 'Exit'. Play none. Duration: set to 5000 ms. Text: Mission complete.</p>
+<p><strong>Watch out:</strong> A transmission shows to the current player only. Other players do not see it.</p>
+<h3 id="action-unmute-unit-speech">Unmute unit speech</h3>
+<p><em>Unmute the unit sounds for the current player.</em></p>
+<p>Unmutes the unit sounds that do not come from a trigger, for the current player only.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Turn the unit sounds back on after a cutscene.</li>
+<li>Restore the sounds when the player takes control again.</li>
+</ul>
+<p><strong>Example:</strong> Always: the cutscene ends. Unmute the unit speech for the current player.</p>
+<h3 id="action-unpause-game">Unpause game</h3>
+<p><em>Unpause the game.</em></p>
+<p>Unpauses the game.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Start the game again after a pause for a cutscene.</li>
+<li>Resume play after a message.</li>
+</ul>
+<p><strong>Example:</strong> Always: the cutscene ends. Unpause the game.</p>
+<h3 id="action-unpause-timer">Unpause timer</h3>
+<p><em>Unpause the countdown timer.</em></p>
+<p>Unpauses the countdown timer. The time counts down again.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Start the time limit again after a cutscene.</li>
+<li>Resume the timer after a pause.</li>
+</ul>
+<p><strong>Example:</strong> Always: the cutscene ends. Unpause the countdown timer.</p>
+<h3 id="action-victory">Victory</h3>
+<p><em>End the game in victory for the current player.</em></p>
+<p>Ends the game in victory for the current player.</p>
+<p><strong>Uses</strong></p>
+<ul>
+<li>End the map when the player reaches the goal.</li>
+<li>End a campaign level when the player wins the last fight.</li>
+</ul>
+<p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: the player reached the exit. Give victory.</p>
+<h3 id="action-wait">Wait</h3>
+<p><em>Wait <em>[ms]</em>.</em></p>
+<p>Stops the actions of this trigger for the set time, in milliseconds. The next actions run after the time.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[ms]</strong> (milliseconds): The time to wait, in milliseconds.</li>
+</ul>
+<p><strong>Uses</strong></p>
+<ul>
+<li>Show a message, wait, then show the next message.</li>
+<li>Wait before a unit appears.</li>
+</ul>
+<p><strong>Example:</strong> Always: the map starts. Show this text to the current player: Wave 1. Wait 3000 ms. Show this text to the current player: Wave 2.</p>
+<p><strong>Watch out:</strong> Wait blocks the other triggers of the same player until it ends. Keep the time short.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>The triggers, their values and their order come from the program's trigger library. The wording, the values and the
+order of the classic triggers follow StarEdit and the community's trigger documentation. The game's behavior was checked
+in StarCraft: Remastered. Tell us when a part of this page is not correct (Send feedback about this page).</p>
+

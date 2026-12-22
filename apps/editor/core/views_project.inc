@@ -318,7 +318,7 @@ void ProjectPageView::paint(draw::Canvas& c) {
     const draw::Rect tog = kitpaint::square({pageW - scale(48), scale(10), pageW - scale(16), scale(42)});
     const bool on = host_.previewOn();
     kitpaint::drawIconFace(c, tog, UiIcon::Code, kitpaint::Tone::Normal, on, hot(tog));
-    hits_.push_back({tog, [this] { host_.togglePreview(); }, on ? L"Hide the script's code" : L"Show the selected script's code", draw::Cursor::Hand});
+    hits_.push_back({tog, [this] { host_.togglePreview(); }, on ? L"Hide script's code" : L"Show selected script's code", draw::Cursor::Hand});
 
     int y = scale(16) - scroll_;
     const ProjectHost::Files f = host_.files();
@@ -392,14 +392,12 @@ int ProjectPageView::paintBuild(draw::Canvas& c, int y, int x0, int labelW, int 
          L"unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or "
          L"the game does not make it."},
         {BO::DebugBuild, L"Debug build",
-         L"The triggers check each list index that the game calculates. An index out of range shows a message on the screen, and the "
-         L"triggers use the first item. Turn it off for the map that you release."},
+         L"Checks each list index in the game and shows a message when one is out of range. Turn it off for a release."},
         {BO::TraceBuild, L"Trace build (epTrace)",
          L"The scripts record each line that they run, and Build writes a trace file beside the map. epTrace reads it while the map "
          L"plays in StarCraft and shows which lines use the most time. The map runs more slowly: turn it off for the map that you release."},
         {BO::Freeze, L"Freeze protection",
-         L"euddraft's freeze: the built map's file is protected, so that map editors cannot open it and take its triggers. Your "
-         L"project's own files stay as they are."},
+         L"Protects the built map so that map editors cannot open it. Your project files do not change."},
     };
     for (const Option& op : options) {
         const bool set = host_.buildOption(op.o);
@@ -455,10 +453,10 @@ int ProjectPageView::paintMemory(draw::Canvas& c, int y, int x0, int labelW, int
         kitpaint::drawListRow(c, r, false, hot(r));
         c.text({r.left + scale(6), r.top, r.right - scale(200), r.bottom}, files[i].file, kText, draw::kPathEllipsis | draw::kMiddle);
         c.text({r.right - scale(200), r.top, r.right - scale(40), r.bottom}, L"at " + files[i].at, kDim, draw::kRight | draw::kMiddle);
-        paintRowActions(c, r, {{UiIcon::Close, L"Remove from the list", [this, i] { host_.removeMemoryFile(i); }, true}}, false);
+        paintRowActions(c, r, {{UiIcon::Close, L"Remove from list", [this, i] { host_.removeMemoryFile(i); }, true}}, false);
         ly += rowH;
     }
-    smallButton(c, x0 + labelW, ly, rowH, L"Add a file\x2026", [this] { host_.addMemoryFile(); },
+    smallButton(c, x0 + labelW, ly, rowH, L"Add file\x2026", [this] { host_.addMemoryFile(); },
                 L"Loads a file's bytes into the game's memory when the map starts (euddraft's dataDumper)");
     return ly + rowH + scale(12);
 }
@@ -542,7 +540,7 @@ int ProjectPageView::paintScripts(draw::Canvas& c, int y, int x0, int rowH, int 
     }
     y += scale(4);
     const int ax = smallButton(c, x0, y, rowH, L"New script", [this] { host_.newScript(); });
-    smallButton(c, ax + scale(8), y, rowH, L"Link a file\x2026", [this] { host_.linkScript(); },
+    smallButton(c, ax + scale(8), y, rowH, L"Link file\x2026", [this] { host_.linkScript(); },
                 L"Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.");
     return y + rowH + scale(24);
 }
@@ -579,7 +577,7 @@ int ProjectPageView::paintTrace(draw::Canvas& c, int y, int x0, int labelW, int 
             c.text(r, std::to_wstring(t.total) + L" samples on " + std::to_wstring(t.lineCount) + L" lines  \x00B7  " + t.reportTime, kDim,
                    draw::kMiddle | draw::kEllipsis);
         if (t.hasReport)
-            smallButton(c, colRight - c.measure(L"Open the report") - scale(20), y, rowH, L"Open the report", [this] { host_.openReport(); },
+            smallButton(c, colRight - c.measure(L"Open report") - scale(20), y, rowH, L"Open report", [this] { host_.openReport(); },
                         L"Open the report in Notepad, which shows how often epTrace found each script line running");
     }
     y += rowH + scale(4);

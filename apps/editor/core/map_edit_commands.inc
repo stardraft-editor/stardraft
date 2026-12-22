@@ -47,6 +47,7 @@ std::wstring issueNewUrl();  // core/feedback_send.inc: the repository's new iss
 // file, as it is after its save question (an untitled map saved then has its new name). False: canceled.
 bool closeAllDocs(std::vector<std::wstring>* reopen = nullptr) {
     AppState& app = shellState();
+    mapPickCancel(true);  // (a trigger value's pick on the map stops first: its mode, layers and workspace come back)
     while (!gDocs.empty()) {
         int i = gActive >= 0 ? gActive : 0;
         activateDoc(i);
@@ -162,7 +163,7 @@ void pasteMapCopy(AppState& app) {
             return setMessage(dd ? L"Nothing copied: select doodads and press Ctrl+C" : L"Nothing copied: select sprites and press Ctrl+C");
         if (dd && app.doodadClipEra != app.ed->era())  // (another map's: its tileset's doodads)
             return setMessage(L"The copied doodads are " + std::wstring(kTilesetNames[app.doodadClipEra & 7]) +
-                              L" doodads. You can paste them only in a map of that tileset.");
+                              L" doodads. They paste only into a map of that tileset.");
         app.toolByMode[int(app.mode)] = 0;
         app.palette = -1, shellPaletteChosen().clear();
         app.pastingItems = true;
@@ -186,7 +187,7 @@ void pasteMapCopy(AppState& app) {
         if (app.terrainRect ? !app.ed->hasTileClipboard() : !app.ed->hasTerrainClipboard()) {
             if (otherTileset)
                 return setMessage(L"The copied terrain is " + std::wstring(kTilesetNames[gTerrainCopy.era & 7]) +
-                                  L" terrain. You can paste it only in a map of that tileset.");
+                                  L" terrain. It pastes only into a map of that tileset.");
             if (!(app.terrainRect ? app.ed->hasTerrainClipboard() : app.ed->hasTileClipboard()))
                 return setMessage(L"Nothing copied: select terrain with the Select tool and press Ctrl+C");
             setTerrainRect(!app.terrainRect);
@@ -288,7 +289,7 @@ void copyMapSelection(AppState& app) {
         setMessage(L"Copied " + std::to_wstring(items.size()) + (dd ? L" doodads" : L" sprites"));
     } else if (app.mode == Mode::Locations) {
         const std::vector<int> locs = app.ed->selectedLocations();
-        if (locs.empty()) return setMessage(L"Select a location first");
+        if (locs.empty()) return setMessage(L"Select location first");
         app.locationClip.clear();
         for (int l : locs) app.locationClip.push_back(locationCopyOf(*app.ed, l));
         setMessage(L"Copied " + locationsText(*app.ed, locs));
@@ -330,7 +331,7 @@ void cutMapSelection(AppState& app) {
     app.ed->endStroke();
     app.ed->takeUnitsRemovedByTerrain();  // (the next paint's message counts only what it removes)
     mapLayersSync();  // (on a layer: NULL in its place, at once; core/map_layers.inc)
-    setMessage(mapLayersOnLayer() ? L"Cut the terrain: what is under the layer shows in its place (one undo step)"
+    setMessage(mapLayersOnLayer() ? L"Cut the terrain"
                                   : L"Cut the terrain: " + std::to_wstring(n) + L" null tiles in its place (one undo step)");
     app.dirty = true;
 }
@@ -656,7 +657,7 @@ bool commandMapEdit(AppState& app, int id) {
         for (auto& d : gDocs)
             if (d.ed) d.ed->setAllowStacking(app.allowStacking);
         if (app.ed) app.ed->setAllowStacking(app.allowStacking);
-        setMessage(app.allowStacking ? L"Units: can be on top of others" : L"Units: cannot be on top of others (air units also)");
+        setMessage(app.allowStacking ? L"Units: stacking on" : L"Units: stacking off");
         break;
     case ID_OPT_ANIMATE:
         app.animate = !app.animate;
@@ -678,8 +679,8 @@ bool commandMapEdit(AppState& app, int id) {
             if (d.ed) d.ed->setAllowIllegalUnits(app.allowIllegalUnits);
         if (app.ed) app.ed->setAllowIllegalUnits(app.allowIllegalUnits);
         setMessage(id == ID_OPT_ILLEGAL ? L"Units: place anywhere (terrain edits do not move them)"
-                   : id == ID_OPT_STRICT ? L"Units: place only where it fits"
-                                         : L"Units: move to the nearest place where it fits");
+                   : id == ID_OPT_STRICT ? L"Units: place only where valid"
+                                         : L"Units: move to nearest valid place");
         break;
     case ID_EDIT_DOODADCHECK: app.doodadCheck = !app.doodadCheck, app.doodadNearest = false; break;
     case ID_EDIT_SNAPLOC: command(ID_SNAP_LOCATIONS); return true;
@@ -689,8 +690,8 @@ bool commandMapEdit(AppState& app, int id) {
     case ID_DOODAD_ANYWHERE:
         app.doodadCheck = id != ID_DOODAD_ANYWHERE, app.doodadNearest = id == ID_DOODAD_NEAREST;
         setMessage(id == ID_DOODAD_ANYWHERE ? L"Doodads: place anywhere on the map (no terrain check)"
-                   : id == ID_DOODAD_NEAREST ? L"Doodads: move to the nearest place where it fits"
-                                             : L"Doodads: place only where it fits");
+                   : id == ID_DOODAD_NEAREST ? L"Doodads: move to nearest valid place"
+                                             : L"Doodads: place only where valid");
         break;
     case ID_TOOL_KEY:
     case ID_TOOL_KEY + 1:
@@ -750,9 +751,11 @@ bool commandMapEdit(AppState& app, int id) {
 bool dataTableViewOn();  // (core/data_table.inc: the Data workspace shows its Table view)
 extern bool gClassicTableOn;  // (classic_table.inc: Map data's Form | Table)
 bool collabMinimapShown();  // (sdl_collab.inc: View > Collaborators on the minimap)
+bool collabFlashesShown();  // (sdl_collab.inc: View > Collaborators' changes)
 int mapMenuCheck(int id) {
     const AppState& app = shellState();
     if (id == ID_COLLAB_MINIMAP) return collabMinimapShown();
+    if (id == ID_COLLAB_FLASHES) return collabFlashesShown();
     if (id == ID_SNAP_UNITS) return app.snapUnits;
     if (id == ID_SNAP_SPRITES) return app.snapSprites;
     if (id == ID_SNAP_LOCATIONS) return app.snapLocations;
@@ -804,19 +807,22 @@ int mapMenuCheck(int id) {
 bool trigCanUndo(bool redo);  // core/views_triggers_pane.inc
 bool dataCanUndo(bool redo);  // core/data_model.inc
 bool mediaCanUndo(bool redo);  // core/media_model.inc
+bool aiScriptsCanUndo(bool redo);  // (sdl_ai_scripts.inc)
 bool mapMenuGrayed(int id) {
     const AppState& app = shellState();
     if (id == ID_EDIT_UNDO || id == ID_EDIT_REDO) {  // a step to undo (or redo) in the workspace that shows
         const bool redo = id == ID_EDIT_REDO;
         if (gWorkspace == Workspace::Triggers) return !trigCanUndo(redo);
         if (gWorkspace == Workspace::Data) return !dataCanUndo(redo);
+        if (gWorkspace == Workspace::AiScripts) return !aiScriptsCanUndo(redo);
         if (gWorkspace == Workspace::Files && mediaCanUndo(redo)) return false;  // (the music tracks' and dot images' steps)
         if (!redo && gWorkspace == Workspace::Map && areaMeasureCanUndo()) return false;  // (Measure area's selection steps)
         return !(app.ed && app.ed->isOpen() && (redo ? app.ed->canRedo() : app.ed->canUndo()));
     }
     if (id == ID_EDIT_HISTORY) return mapMenuGrayed(ID_EDIT_UNDO) && mapMenuGrayed(ID_EDIT_REDO);  // (no step either way)
     if (id == ID_EDIT_PASTE) {
-        if (gWorkspace == Workspace::Triggers || gWorkspace == Workspace::Briefing || gWorkspace == Workspace::Data || gWorkspace == Workspace::ClassicSettings)
+        if (gWorkspace == Workspace::Triggers || gWorkspace == Workspace::Briefing || gWorkspace == Workspace::Data || gWorkspace == Workspace::ClassicSettings ||
+            gWorkspace == Workspace::AiScripts)
             return false;
         const bool open = app.ed && app.ed->isOpen();
         // Every kind of copy (a gray item also stops Ctrl+V): units, terrain, tiles, locations, doodads, sprites (#83).

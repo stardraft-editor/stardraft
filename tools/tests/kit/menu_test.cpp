@@ -327,6 +327,49 @@ KIT_TEST(menu_click_runs_item_and_closes_chain) {
     host.runTimers();
 }
 
+// A menu taller than MenuOptions::maxHeight with a list (the symmetry options' copies): only the list is shorter and
+// scrolls (the wheel, the keys); the items before and after it stay in view and work.
+KIT_TEST(menu_list_scrolls_in_a_short_menu) {
+    draw::View root;
+    FakeHost host(root);
+    CloseMenus closeMenus{host};
+    RecordingCanvas c;
+    std::vector<std::string> ran;
+    std::vector<kit::MenuItem> items = {entry(L"Head", [&] { ran.push_back("head"); }), sep()};
+    for (int i = 0; i < 20; ++i) items.push_back(entry(L"L" + std::to_wstring(i), [&, i] { ran.push_back("L" + std::to_string(i)); }));
+    items.push_back(sep());
+    items.push_back(entry(L"Tail", [&] { ran.push_back("tail"); }));
+    kit::MenuOptions o;
+    o.listFirst = 2, o.listCount = 20, o.maxHeight = 300;
+    kit::Menu::popup(root, {10, 10}, items, c, o);
+    // (688 px of rows made 300 high: Head 5 to 35, the list's band 44 to 256, Tail 265 to 295)
+    CHECK(win(host, 0).height() == 300);
+    auto shown = [&](const char* label) { return countOps(host.paintWindow(0), "text ", std::string("'") + label + "'") > 0; };
+    CHECK(shown("Head") && shown("Tail") && shown("L0") && shown("L7"));
+    CHECK(!shown("L8") && !shown("L19"));  // (under the band: not painted)
+    win(host, 0).mouse([] { MouseEvent e = ev(MouseKind::Wheel, 20, 100); e.wheel = -10; return e; }());
+    CHECK(shown("Head") && shown("Tail") && shown("L19"));  // the list's end; the rest of the menu did not move
+    CHECK(!shown("L0"));
+    host.press(Key::Home);
+    host.press(Key::Down);  // L0: the list scrolls back to it
+    CHECK(highlighted(host, 0, items) == 2 && shown("L0") && !shown("L19"));
+    host.press(Key::End);
+    host.press(Key::Up);  // L19: the list scrolls to its end
+    CHECK(shown("L19") && !shown("L0"));
+    win(host, 0).mouse(ev(MouseKind::Down, 20, 240));  // L19's row, at the band's bottom (226 to 256)
+    win(host, 0).mouse(ev(MouseKind::Up, 20, 240));
+    CHECK(ran.size() == 1 && ran[0] == "L19");
+    host.runTimers();
+    // A menu that fits: no list of its own (as before).
+    o.maxHeight = 2000;
+    kit::Menu::popup(root, {10, 10}, items, c, o);
+    CHECK(win(host, 0).height() == 688 && shown("L19") && shown("L0"));
+    win(host, 0).mouse(ev(MouseKind::Down, 20, 680));  // Tail (658 to 688)
+    win(host, 0).mouse(ev(MouseKind::Up, 20, 680));
+    CHECK(ran.size() == 2 && ran[1] == "tail");
+    host.runTimers();
+}
+
 KIT_TEST(menu_click_on_command_runs_it) {
     draw::View root;
     FakeHost host(root);
@@ -516,4 +559,36 @@ KIT_TEST(menu_bar_paints_names) {
     bar.setMenus({{L"File", {}}, {L"Edit", {}}});
     const auto c = host.paint();
     CHECK((c.texts() == std::vector<std::string>{"File", "Edit"}));
+}
+
+// A menu taller than its window (the host makes it as high as the screen's work area: a small screen at a large scale,
+// feedback #350): its rows scroll. End shows the last row, the wheel scrolls, and the rows outside are not drawn.
+KIT_TEST(menu_taller_than_its_window_scrolls) {
+    draw::View root;
+    FakeHost host(root);
+    CloseMenus closeMenus{host};
+    RecordingCanvas c;
+    std::vector<kit::MenuItem> items;
+    std::vector<std::string> ran;
+    for (int i = 0; i < 20; ++i) items.push_back(entry(L"Item " + std::to_wstring(i), [&ran, i] { ran.push_back(std::to_string(i)); }));
+    CHECK(kit::Menu::popup(root, {10, 10}, items, c));
+    win(host, 0).setFrame({0, 0, 240, 200});  // (20 rows: 610 px; the window: 200)
+    auto shown = [&] { return host.paintWindow(0).texts(); };
+    CHECK(shown().front() == "Item 0");
+    CHECK(shown().size() < 10);  // only the rows in the window
+    host.press(Key::End);
+    const auto atEnd = shown();
+    CHECK(!atEnd.empty() && atEnd.back() == "Item 19");  // End scrolls the last row into view
+    host.press(Key::Enter);
+    CHECK(ran.size() == 1 && ran[0] == "19");
+    CHECK(kit::Menu::popup(root, {10, 10}, items, c));
+    win(host, 0).setFrame({0, 0, 240, 200});
+    MouseEvent w = ev(MouseKind::Wheel, 100, 100);
+    w.wheel = -2;  // two notches toward the user: down
+    win(host, 0).mouse(w);
+    CHECK(shown().front() != "Item 0");
+    w.wheel = 10;  // back to the top (and no further)
+    win(host, 0).mouse(w);
+    CHECK(shown().front() == "Item 0");
+    host.runTimers();
 }

@@ -546,6 +546,12 @@ public:
         if (onGround) onGround(v);
     }
     void setSummary(std::wstring s) { summary_ = std::move(s), invalidate(); }
+    const std::wstring& summary() const { return summary_; }
+    bool pickTest(const ArchetypeThumb& a) {  // (a snapshot's: that template picked)
+        for (size_t k = 0; k < all_.size(); ++k)
+            if (all_[k].era == a.era && all_[k].ground == a.ground && all_[k].terrain == a.terrain) return pick(int(k)), true;
+        return false;
+    }
     void setGroundTest(int v) {  // (a snapshot's: the border picked as by hand)
         ground_.setValue(v), groundSet_ = true;
         if (onGround) onGround(v);
@@ -1257,7 +1263,7 @@ private:
         if (i != sel_) selectValue(i);
         const std::wstring was = widen(rules().terrains[size_t(i)].t.name);
         std::wstring name = was;
-        if (!shellPromptText(L"Terrain name", name)) return;
+        if (!shellPromptText(L"Terrain name", name, this)) return;
         name.erase(0, name.find_first_not_of(L' ')), name.erase(name.find_last_not_of(L' ') + 1);  // (no spaces around it)
         if (name.empty() || name == was) return;
         if (!remember()) return;
@@ -1726,7 +1732,7 @@ private:
         const int level = levelOf(g);
         if (t.t.foreign()) {
             const isomrules::ArchetypeThumb a{int(t.t.templateEra & 7), t.t.templateGround, t.t.templateTerrain};
-            const int i = standInFor(a, level);
+            const int i = standInFor(a, level, g);
             if (i < 0) return L"No stand-in at this border's level: the template stays";
             const auto [sg, st] = stdPairs_[size_t(i)];
             t.t.standIn = st, t.t.groundTemplate = g == sg ? 0 : sg;
@@ -3335,11 +3341,11 @@ private:
         const std::vector<stardraft::terrainrules::TemplateRect> own = stardraft::terrainrules::templateRects(tplTs(tp->t), tg, tt);
         std::map<uint16_t, uint16_t> baseGroup;  // (a rect here -> the base's rect: its left group)
         int pairedByShape = -1;
-        if (tp->baseEra >= 0 && tp->baseEra != int(era()) && !tp->t.foreign()) {
+        if (baseApart(*tp) && !tp->t.foreign()) {
             stardraft::Tileset other;
             std::string err;
-            if (!loadTileset(other, tp->baseEra, true, err)) return setMessage(L"Base tileset: " + widen(err));
-            baseGroup = baseRectsOf(own, stardraft::terrainrules::templateRects(other, tp->baseGround, tp->baseTerrain), &pairedByShape);
+            if (tp->baseEra != int(era()) && !loadTileset(other, tp->baseEra, true, err)) return setMessage(L"Base tileset: " + widen(err));
+            baseGroup = baseRectsOf(own, stardraft::terrainrules::templateRects(tp->baseEra == int(era()) ? tileset_ : other, tp->baseGround, tp->baseTerrain), &pairedByShape);
         } else
             for (const auto& r : own) baseGroup.emplace(r.group, r.group);
         const auto sb = baseGroup.find(sample[0]);
@@ -3705,6 +3711,115 @@ public:
         return L"no rect with game tiles";
     }
 
+    // The snapshot's <terrain>!dupon=<border>[=<offset>]: Duplicate with offset of the selected terrain on that bordering
+    // terrain (its name as the Border list has it), as the window makes it, and what its canvas shows (canvasText).
+    std::string duplicateTest(const std::wstring& border, int d) {
+        for (size_t k = 0; k < groundIds_.size() && k < ground_.items().size(); ++k)
+            if (ground_.items()[k].label == border) {
+                createDuplicate(sel_, groundIds_[k], d, L"Copy (" + border + L")");
+                return canvasText() + "\n" + mapText();
+            }
+        return "no border " + narrow(border);
+    }
+    // The snapshot's <era>/newon=<tileset>:<template terrain>:<its ground>:<border>: the terrain that the New terrain page
+    // makes from that template on that border, and its canvas.
+    std::string newOnTest(int tileset, const std::wstring& terrain, const std::wstring& under, const std::wstring& border) {
+        const IsomTerrainTable* tt = IsomTerrainTable::forEra(uint16_t(tileset));
+        showNewPage();
+        for (const auto& a : isomrules::templatesOf(tileset)) {
+            if (!tt || widen(tt->terrainName(a.terrain)) != terrain || widen(tt->terrainName(a.ground)) != under) continue;
+            if (!newPage_.pickTest(a)) return "the page does not have it";
+            for (size_t k = 0; k < groundIds_.size() && k < ground_.items().size(); ++k)
+                if (ground_.items()[k].label == border) newPage_.setGroundTest(int(k)), pageRecheck();
+            const std::string summary = narrow(newPage_.summary());
+            pageCreate();
+            return summary + "\n" + narrow(status_) + "\n" + canvasText();
+        }
+        return "no template " + narrow(terrain) + " on " + narrow(under);
+    }
+    // The canvas's shape painted on a map with the rules as they are: the rects whose tiles are no variant of the rect that
+    // the canvas has there (the map brush and the canvas must agree).
+    std::string mapText() {
+        const auto* t = terrain();
+        std::string err;
+        const GameData* data = t ? cmbwGameData(err) : nullptr;
+        if (!data) return "no terrain";
+        uint16_t root = t->t.ground;
+        for (int n = 0; n < 16 && root >= stardraft::Tileset::kModTerrainIds; ++n)
+            if (const int r = indexOfId(root); r >= 0) root = rules().terrains[size_t(r)].t.ground;
+            else break;
+        constexpr int W = 40, H = 54, cx = W * 16, cy = 15 * 32;  // (as build)
+        Editor ed(*data);
+        if (!ed.newMap(W, H, era(), root, err)) return err;
+        std::vector<isomrules::ModTerrain> all;
+        for (const auto& x : rules().terrains) all.push_back(x.t);
+        ed.useModTerrains(all);
+        std::srand(1);
+        ed.paintBrush(cx, cy, root, Brush{Brush::Diamond, 64.0f});
+        ed.paintBrush(cx, cy, t->t.ground, Brush{Brush::Diamond, 56.0f});
+        std::vector<std::pair<int, int>> shape = shapeOf(family_);
+        const auto thin = thinShowcase();
+        shape.insert(shape.end(), thin.begin(), thin.end());
+        for (const auto& sp : shape) {
+            const auto [x, y] = spotAt(sp);
+            ed.paintBrush(cx + x, cy + y, t->t.id, spotBrush(sp.first));
+        }
+        const stardraft::TerrainLayer l = stardraft::readTerrain(ed.chk(), "TILE");
+        auto groupsOf = [&](uint16_t a, uint16_t b) {  // (the rects that the rules have the pair for)
+            std::string g;
+            for (const auto& q : t->t.pieces)
+                if (q[1] == a && q[2] == b) g += " " + std::to_string(q[0]);
+            return g.empty() ? std::string(" none") : g;
+        };
+        int n = 0, wrong = 0;
+        std::string list;
+        for (const Place& p : places_) {
+            if (p.piece < 0 || p.piece >= int(t->t.pieces.size())) continue;
+            const uint16_t g = t->t.pieces[size_t(p.piece)][0], a = l.tiles[size_t(p.ty) * W + p.tx], b = l.tiles[size_t(p.ty) * W + p.tx + 1];
+            ++n;
+            if (std::none_of(t->t.pieces.begin(), t->t.pieces.end(), [&](const auto& q) { return q[0] == g && q[1] == a && q[2] == b; }))
+                if (++wrong <= 12) list += " (" + std::to_string(p.tx) + "," + std::to_string(p.ty) + " rect " + std::to_string(g) + ": " + std::to_string(a) + " " + std::to_string(b) + ", of" + groupsOf(a, b) + ")";
+        }
+        return "map: " + t->t.name + ": " + std::to_string(n) + " rects, " + std::to_string(wrong) + " not of their rect" + list;
+    }
+    std::string canvasesText() {  // (canvasText and mapText of each terrain of the rules)
+        std::string s;
+        for (size_t i = 0; i < rules().terrains.size(); ++i)
+            if (!rules().terrains[i].t.variantOf) selectValue(int(i)), s += canvasText() + "\n" + mapText() + "\n";
+        return s;
+    }
+    // The canvas's tiles that are not the terrain's: how many are the Border's inside, and how many are others, with the
+    // game terrains that they are of (a canvas with others shows ground that is no part of the terrain).
+    std::string canvasText() {
+        const auto* t = terrain();
+        if (!t) return "no terrain";
+        std::set<uint16_t> mine, ground;
+        for (const auto& p : t->t.pieces) mine.insert(p[1]), mine.insert(p[2]);
+        if (const int g = t->t.ground < stardraft::Tileset::kModTerrainIds ? stardraft::solidTileGroup(tileset_, t->t.ground) : -1; g >= 0)
+            for (int v = g * 16; v < g * 16 + 32; ++v) ground.insert(uint16_t(v));
+        for (const auto& o : rules().terrains)
+            if (o.t.id == t->t.ground)
+                for (const auto& p : o.t.pieces) ground.insert(p[1]), ground.insert(p[2]);
+        const IsomTerrainTable* game = IsomTerrainTable::forEra(uint16_t(era()));
+        std::map<uint16_t, std::string> names;
+        for (const auto& [g, a, b] : tileset_.groupTerrains)
+            if (game) names[uint16_t(g)] = std::string(game->terrainName(a)) + (b ? std::string("/") + game->terrainName(b) : std::string());
+        int own = 0, in = 0, null = 0;
+        std::map<std::string, int> others;
+        for (uint16_t v : ids_) {
+            if (v == kNullId || v <= 1) ++null;
+            else if (mine.count(v)) ++own;
+            else if (ground.count(v)) ++in;
+            else ++others[std::to_string(v >> 4) + " " + names[uint16_t(v >> 4)]];
+        }
+        const auto [tg, tt] = stardraft::terrainrules::templateOf(tileset_, t->t);
+        if (t->t.foreign()) game = IsomTerrainTable::forEra(uint16_t(t->t.templateEra & 7));
+        std::string s = "canvas: " + t->t.name + (t->t.foreign() ? ", foreign" : "") + ", template " + (game ? std::string(game->terrainName(tt)) + " on " + game->terrainName(tg) : "") + ": " +
+                        std::to_string(own) + " own, " + std::to_string(in) + " border, " + std::to_string(null) + " null, others:";
+        for (const auto& [n, k] : others) s += " [" + n + "] x" + std::to_string(k);
+        return s + (others.empty() ? " none" : "");
+    }
+
 private:
     void closeNewPage() {
         pageOn_ = false;
@@ -3730,8 +3845,11 @@ private:
     // ground a level up, as High Grass on High Dirt).
     // A stand-in for template a of another tileset (no border of its shapes here): this tileset's border, its ground at
     // `level` (-1: any), with the most of a's rect shapes (corners only, not the cliff rows: the map's own pass makes those
-    // shapes where the stand-in has them), then the fewest others; -1: none.
-    int standInFor(const isomrules::ArchetypeThumb& a, int level) const {
+    // shapes where the stand-in has them), then the fewest others; -1: none. border: the Border, a game terrain (0: none):
+    // only borders on it when it has any. A stand-in on another ground of that level (High Snow for Dirt) has no twin of
+    // the Border (another tileset's template has none), so the canvas put that ground between the Border and the terrain:
+    // game tiles round it that are no rect of the template (Asphalt on Dirt from Badlands, on Ice World's Dirt).
+    int standInFor(const isomrules::ArchetypeThumb& a, int level, uint16_t border = 0) const {
         isomrules::ModTerrain probe;
         probe.templateEra = uint8_t(a.era), probe.templateGround = a.ground, probe.templateTerrain = a.terrain;
         auto shapes = [](const std::vector<stardraft::terrainrules::TemplateRect>& rs) {
@@ -3740,9 +3858,12 @@ private:
             return out;
         };
         const std::set<std::string> want = shapes(stardraft::terrainrules::templateRects(tplTs(probe), a.ground, a.terrain));
+        const bool onBorder = border && border < stardraft::Tileset::kModTerrainIds &&
+                              std::any_of(stdPairs_.begin(), stdPairs_.end(), [&](const auto& pr) { return pr.first == border; });
         int best = -1, bestHave = -1, bestMore = 0;
         for (size_t i = 0; i < stdPairs_.size(); ++i) {
             if (level >= 0 && levelOf(stdPairs_[i].first) != level) continue;
+            if (onBorder && stdPairs_[i].first != border) continue;
             const std::set<std::string> has = shapes(stardraft::terrainrules::templateRects(tileset_, stdPairs_[i].first, stdPairs_[i].second));
             int have = 0;
             for (const auto& s : want) have += has.count(s) ? 1 : 0;
@@ -3800,7 +3921,7 @@ private:
         pickTpl_ = tplFor(a, level), pickForeign_ = false;
         std::wstring s = L"Template: " + borderTitle(a.era, a.ground, a.terrain);
         if (pickTpl_ < 0 && tplFor(a) < 0 && (a.era != int(era()) || isomrules::reversedTemplate(a))) {  // (no border of its shapes here: its own tileset's tiles, a stand-in here)
-            pickTpl_ = standInFor(a, level), pickForeign_ = pickTpl_ >= 0;
+            pickTpl_ = standInFor(a, level, border), pickForeign_ = pickTpl_ >= 0;
             if (pickTpl_ < 0) return newPage_.setSummary(s);
             return newPage_.setSummary(s + L"  \x00b7  " + isomrules::tilesetTitle(a.era) + L"'s rects (none like it in " + isomrules::tilesetTitle(int(era())) +
                                        L"); stand-in " + stdName(pickTpl_));
@@ -3870,11 +3991,14 @@ private:
                     for (int sub = 0; bg >= 0 && sub < 16; ++sub) n += bts.megatileFor(uint16_t(bg * 16 + sub)) > 0 ? 1 : 0;
                     return n;
                 };
+                // (the border picked itself, or another of its shapes: this tileset's at the Border's level (Water on
+                // Dirt picked, on Snow: Rocky Snow on Snow), each rect then counts the picked border's rect of its shape)
+                const bool same = here && g == pickThumb_.ground && t == pickThumb_.terrain;
                 const auto own = stardraft::terrainrules::templateRects(tileset_, g, t);
-                const auto map = here ? std::map<uint16_t, uint16_t>{} : baseRectsOf(own, stardraft::terrainrules::templateRects(bts, pickThumb_.ground, pickThumb_.terrain));
+                const auto map = same ? std::map<uint16_t, uint16_t>{} : baseRectsOf(own, stardraft::terrainrules::templateRects(bts, pickThumb_.ground, pickThumb_.terrain));
                 for (const auto& r : own) {
                     const auto it = map.find(r.group);
-                    variants[r.group] = count(here ? int(r.group) : it != map.end() ? int(it->second) : -1);
+                    variants[r.group] = count(same ? int(r.group) : it != map.end() ? int(it->second) : -1);
                 }
                 if (const int sg = stardraft::solidTileGroup(tileset_, t), bs = stardraft::solidTileGroup(bts, pickThumb_.terrain); sg >= 0 && bs >= 0)
                     variants[uint16_t(sg)] = count(bs), variants[uint16_t(sg + 1)] = count(bs + 1);
@@ -4147,7 +4271,7 @@ private:
     static constexpr int kCheckRow = 32;  // (a checklist row's height, before scaling)
     // The template of the shown terrain (or the standard border): its rects by role, its family.
     void updateTemplate() {
-        tmpl_.clear(), family_ = isomrules::Family::Other, tmplPair_ = {0, 0}, checkScroll_ = 0;
+        tmpl_.clear(), family_ = isomrules::Family::Other, tmplPair_ = {0, 0}, checkScroll_ = 0, baseRolesKey_ = 0;  // (the rects' pairs with the base's: again)
         if (const auto* t = terrain()) tmplPair_ = stardraft::terrainrules::templateOf(tileset_, t->t);
         else if (std_ >= 0 && std_ < int(stdPairs_.size())) tmplPair_ = stdPairs_[size_t(std_)];
         else return;
@@ -4180,8 +4304,8 @@ private:
     // this tileset's game tiles.
     void drawTemplate(draw::Canvas& c, uint16_t group, draw::Rect left, draw::Rect right) {
         const auto* t = terrain();
-        if (t && t->baseEra >= 0 && t->baseEra != int(era())) {
-            if (const stardraft::Tileset* bts = baseTileset(t->baseEra)) {
+        if (t && baseApart(*t)) {
+            if (const stardraft::Tileset* bts = t->baseEra == int(era()) ? &tileset_ : baseTileset(t->baseEra)) {
                 const uint64_t key = uint64_t(t->baseEra) << 32 | uint64_t(t->baseGround) << 16 | t->baseTerrain;
                 if (const uint64_t k2 = key ^ (uint64_t(t->t.id) << 48); k2 != baseRolesKey_) {  // (this terrain's rects -> the base's)
                     baseRolesKey_ = k2, baseOf_ = baseRectsOf(tmpl_, stardraft::terrainrules::templateRects(*bts, t->baseGround, t->baseTerrain));
@@ -4190,14 +4314,7 @@ private:
                 int bg = found != baseOf_.end() ? int(found->second) : -1;
                 if (const int sg = insideGroup(t->t); bg < 0 && sg >= 0 && (group == sg || group == sg + 1))  // (an inside row: the base's inside)
                     if (const int bs = stardraft::solidTileGroup(*bts, t->baseTerrain); bs >= 0) bg = bs;
-                auto tile = [&](uint32_t g, draw::Rect r) {
-                    c.fill(r, 0x000000);
-                    const uint16_t v = bg >= 0 ? stardraft::terrainrules::gameTile(*bts, g) : 0;
-                    if (!v) return;
-                    auto& b = baseChips_[v];
-                    if (!b) b = isomrules::tilesBitmap(*bts, {v}, 1, 1);
-                    if (b) c.bitmap(*b, {0, 0, b->width(), b->height()}, r);
-                };
+                auto tile = [&](uint32_t g, draw::Rect r) { drawFrom(c, bts, bg >= 0 ? stardraft::terrainrules::gameTile(*bts, g) : 0, r); };
                 tile(uint32_t(bg), left), tile(uint32_t(bg) + 1, right);
                 return;
             }
@@ -4278,6 +4395,12 @@ private:
     // template would put its own rects in).
     void normalizeOf(isomrules::ModTerrain& m) const {
         if (tplReady(m)) stardraft::terrainrules::normalize(tplTs(m), m);
+    }
+    // A base border apart from the template: another tileset's, or another border of this tileset (the one picked on New
+    // terrain, when the template is this tileset's border of its shapes at the Border's level: Water on Dirt picked, Rocky
+    // Snow on Snow its template on Snow); its rects pair with the template's by their shapes (baseRectsOf).
+    bool baseApart(const stardraft::terrainrules::Terrain& t) const {
+        return t.baseEra >= 0 && (t.baseEra != int(era()) || stardraft::terrainrules::templateOf(tileset_, t.t) != std::pair<uint16_t, uint16_t>{t.baseGround, t.baseTerrain});
     }
     // Another tileset's tiles (a base border's), loaded on the worker the first time; null until then.
     const stardraft::Tileset* baseTileset(int e) {
@@ -4493,8 +4616,8 @@ private:
         const auto* t = terrain();
         matchCells_.clear(), matchRows_.clear(), matchTs_ = nullptr;
         if (!t) return;
-        const bool other = t->baseEra >= 0 && t->baseEra != int(era());
-        const stardraft::Tileset* bts = other ? baseTileset(t->baseEra) : &tileset_;
+        const bool other = baseApart(*t);
+        const stardraft::Tileset* bts = other && t->baseEra != int(era()) ? baseTileset(t->baseEra) : &tileset_;
         if (!bts) return;
         matchTs_ = bts;
         const uint16_t bg0 = other ? t->baseGround : tmplPair_.first, bt0 = other ? t->baseTerrain : tmplPair_.second;

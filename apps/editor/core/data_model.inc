@@ -322,17 +322,16 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
 }
 
 // A field a map cannot change, and why ("" when it can). From the offset table of the EUD book
-// (armoha.github.io/eud-book/offset_table.html): the fields marked "Read Only" there; Sound File of a sound the game
-// loads before the map's code runs (Preload); and fields with no address in memory.
-std::wstring datFieldReadOnly(const std::string& dat, const DatField& f, int entry) {
+// (armoha.github.io/eud-book/offset_table.html): the fields marked "Read Only" there; the fields
+// that stop the map (DatTable::stopsMap); and fields with no address in memory.
+std::wstring datFieldReadOnly(const std::string& dat, const DatField& f) {
     static const std::set<std::pair<std::string, std::string>> readOnly = {
         {"sprites", "Health Bar"},     {"sprites", "Sel.Circle Image"}, {"sprites", "Sel.Circle Offset"}, {"images", "GRP File"},
         {"images", "Shield Overlay"},  {"images", "Attack Overlay"},    {"images", "Damage Overlay"},    {"images", "Special Overlay"},
         {"images", "Landing Dust Overlay"}, {"images", "Lift-Off Overlay"}};
     if (readOnly.count({dat, f.name})) return L"Read-only. A change to this value has no effect in StarCraft: Remastered.";
-    if (const DatTable* t = datTable(datTabOf(dat)); t && t->pointerField(f) && t->soundPreloaded(entry))
-        return L"Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a "
-               L"change to the file has no effect.";
+    if (const DatTable* t = datTable(datTabOf(dat)); t && t->stopsMap(f))
+        return L"Read-only. A change to this value stops the map in StarCraft: Remastered.";
     if (!f.memory) return L"Read-only. The address of this value in the game memory is not known.";
     return L"";
 }
@@ -379,8 +378,33 @@ int datValue(const std::string& dat, const std::string& name, int e, int fallbac
     return t && f && f->covers(e) ? int(t->value(*f, e)) : fallback;
 }
 
-// The values a dropdown offers, in its order.
-std::vector<ListPickItem> dataDropdownItems(const DatField& f) {
+// Why a value was not set (dataApplyValue).
+std::wstring dataBadValueText(const DatField& f, uint32_t v) {
+    return datLabel(f.name) + L" " + std::to_wstring(v) + tr(L" is not set: it can crash the game or break the unit");
+}
+
+std::vector<ListPickItem> dataAllDropdownItems(const DatField& f);
+
+// How many values were not set because they crash the game, for the end of a status text ("" for 0).
+std::wstring dataBadValuesText(int n) {
+    if (!n) return L"";
+    return L"; " + std::to_wstring(n) + (n == 1 ? tr(L" is not set: it can crash the game or break the unit") : tr(L" are not set: they can crash the game or break the unit"));
+}
+
+// The values a dropdown offers, in its order, without those that crash the game (DatSchema::badValue). The entry's value
+// now (`current`) stays in the list.
+std::vector<ListPickItem> dataDropdownItems(const DatField& f, uint32_t current) {
+    std::vector<ListPickItem> items = dataAllDropdownItems(f);
+    for (const DatSchema& sc : DatSchema::all())
+        if (!sc.fields.empty() && &f >= sc.fields.data() && &f < sc.fields.data() + sc.fields.size())
+            std::erase_if(items, [&](const ListPickItem& it) {
+                const uint32_t v = uint32_t(std::stoul(it.value));
+                return v != current && sc.badValue(f, v);
+            });
+    return items;
+}
+
+std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
     std::vector<ListPickItem> items;
     const std::string dat = fieldRefDat(f);
     if (!f.valueNames.empty()) {

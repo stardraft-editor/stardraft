@@ -1,0 +1,109 @@
+<h1 id="portraits-portdata-dat">Portraits (portdata.dat)</h1>
+<p>portdata.dat has the portraits: the animations of a unit's face in the console. The game has 110 portraits. Each portrait has an idle animation and a talking animation. The Data workspace shows 220 entries:</p>
+<ul>
+<li>entries 0 to 109 are the idle animations of portraits 0 to 109;</li>
+<li>entries 110 to 219 are the talking animations of portraits 0 to 109.</li>
+</ul>
+<p>The <a href="units-dat.html#portrait">Portrait</a> field of units.dat gives a unit its portrait (0 to 109).</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<h2 id="fields-by-address">Fields by address</h2>
+<p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
+<table>
+<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size</th><th>Entries</th><th>SC:R support</th></tr>
+<tr><td>0x655C58</td><td>208445</td><td><a href="#portrait-file">Portrait File</a></td><td>u32</td><td>0 to 219</td><td>A write goes to a separate copy</td></tr>
+<tr><td>0x655E10</td><td>208555</td><td><a href="#smk-change">SMK Change</a></td><td>u8</td><td>0 to 219</td><td>Not supported</td></tr>
+<tr><td>0x656038</td><td>208693</td><td><a href="#unknown1">Unknown1</a></td><td>u8</td><td>0 to 219</td><td>Not supported</td></tr>
+</table>
+<h2 id="fields">Fields</h2>
+<h3 id="portrait-file">Portrait File</h3>
+<blockquote><p>Address: 0x655C58 &middot; EPD: 208445</p><p>Size: u32 x 220 &middot; SC:R: A write goes to a separate copy (see EUD)</p><p>Stores: a portdata.tbl string.</p></blockquote>
+<p>Idle Dir and Talking Dir: the portdata.tbl string index for the SMK path and filename, in the MPQ <code>portrait\</code> directory. The filenames should be formatted as to have the same filename suffixed with a number, starting with 0. The portdata.tbl string is to be the filename without the number suffix, onto which the game will be appending a randomly generated number to shuffle between the different portrait animations.</p>
+<p>The game is restricted to a range of 4 SMKs per idle and talking portrait; SMKs whose filenames are suffixed with numbers above 4 will not appear.</p>
+<ul>
+<li>Special values: 0 is no string. The game then makes the file name from a name that does not exist. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>A bad value: a string number past the end of portdata.tbl gives an empty name, so no clip opens and the portrait shows no video. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value.</li>
+<li>A bad value: in patch 1.17, the game loads portdata.dat again for each game. When it makes the console, it turns each string number into a pointer to the name text. A value that a map writes after that is read as an address.</li>
+<li><strong>EUD:</strong> A map's EUD write goes to a separate copy, not to the value that the game uses: the change has no effect. (The EUD whitelist lists the field as writable.) <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game reads both columns with the portrait ID P (0 to 109): the idle clip is entry P, the talking clip is entry 110 + P. The game does not check the upper limit: the idle clip of a portrait ID of 110 or more reads the talking column, and its talking clip reads data after the table.</li>
+<li>The clip file is "portrait\" + the name + one digit + ".smk". Idle clips use the digits 0 to 3; talking clips use 0 to 2 only. When a file does not open, the game tries the next lower digit, down to 0: so the file with 0 must be there.</li>
+<li>A talking clip is a random one of 0 to 2. When the pick is equal to a stored value, it becomes (pick + 2) mod 3. The stored value is one less than the clip that started last (-1 after clip 0), so the rule does not stop a repeat of the last clip. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>With the portrait option "still", the game uses only clip 0. With "off", no clip opens. Only "animated" picks clips.</li>
+</ul>
+<h3 id="smk-change">SMK Change</h3>
+<blockquote><p>Address: 0x655E10 &middot; EPD: 208555</p><p>Size: u8 x 220 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a number (0 to 255).</p></blockquote>
+<p>In StarCraft: Remastered, a change stops the map with the EUD error. Thus it is read-only in the Data workspace.</p>
+<p>The field name comes from EUD Editor 2. The StarCraft DAT page of Darkened Fantasies gives each portrait four values, Idle Change 0 to 3: The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
+<ul>
+<li>entries 0 to 109 of this field are Idle Change 0 of portraits 0 to 109;</li>
+<li>entries 110 to 219 of this field are Idle Change 1 of portraits 0 to 109, not values of the talking animations.</li>
+</ul>
+<p>The other two values, Idle Change 2 and 3, are in <a href="#unknown1">Unknown1</a>.</p>
+<p>Idle Change 0 defines how likely the first idle portrait (index 0) will play. If the next random number (between 0-99) is higher than this value, one of the other idle animations will play. Which animation will play depends on the value of the random number and the other Idle Change fields.</p>
+<p>Idle Change 1, 2 and 3: each of these values help determine which idle animation will play. Let R be the random number, C be the value of Idle Change 0, and N be 0:</p>
+<ol>
+<li>While R is greater than C, increment N by 1 and add the value of IdleChange[N] to C. <strong>The game:</strong> The idle roll is 0 to 100 (not 0 to 99). The game adds the weights from idle clip 0 up; the first clip whose total reaches the roll plays.</li>
+<li>If N is greater than 3, animation index 0 is played. Otherwise animation index N is played. <strong>The game:</strong> When the four weights together are less than the roll, clip 0 plays.</li>
+</ol>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The talking clips do not use these values: they are random.</li>
+</ul>
+<h3 id="unknown1">Unknown1</h3>
+<blockquote><p>Address: 0x656038 &middot; EPD: 208693</p><p>Size: u8 x 220 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a number (0 to 255).</p></blockquote>
+<p>In StarCraft: Remastered, a change stops the map with the EUD error. Thus it is read-only in the Data workspace.</p>
+<p>This field has Idle Change 2 and Idle Change 3 (see <a href="#smk-change">SMK Change</a>):</p>
+<ul>
+<li>entries 0 to 109 of this field are Idle Change 2 of portraits 0 to 109;</li>
+<li>entries 110 to 219 of this field are Idle Change 3 of portraits 0 to 109.</li>
+</ul>
+<p>Thus entries 110 to 219 are not values of the talking animations.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The same as <a href="#smk-change">SMK Change</a>, for idle clips 2 and 3.</li>
+</ul>
+<h2 id="hardcoded-behavior-by-portrait">Hardcoded behavior by portrait</h2>
+<p>The game's code treats the portraits below differently from the others. No portdata.dat value can give these behaviors to another portrait, or take them away. A link is a behavior that more than one portrait has: its full explanation and the list of all its portraits are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>
+<p>All portraits also follow these ID rules: only portraits 0 to 109 have data (see <a href="#portrait-file">Portrait file</a>). The value 65535 in a unit's <a href="units-dat.html#portrait">Portrait</a> means no portrait: the panel hides.</p>
+<p>Each heading starts with the entry's number: #034 is entry 34.</p>
+<h3 id="017-terran-advisor">#017 Terran Advisor</h3>
+<ul>
+<li><a href="#race-default-portrait" title="The portrait panel starts with the portrait of the player's race, before a unit shows:"><em>Race Default Portrait</em></a> (Terran).</li>
+</ul>
+<h3 id="038-overmind">#038 Overmind</h3>
+<ul>
+<li><a href="#race-default-portrait" title="The portrait panel starts with the portrait of the player's race, before a unit shows:"><em>Race Default Portrait</em></a> (Zerg) and has a <a href="#campaign-portrait-swap" title="In the campaign, the game replaces the portrait by its ID:"><em>Campaign Portrait Swap</em></a>: after mission 31, the game shows the portrait of unit 152 (Daggoth).</li>
+</ul>
+<h3 id="060-protoss-advisor">#060 Protoss Advisor</h3>
+<ul>
+<li><a href="#race-default-portrait" title="The portrait panel starts with the portrait of the player's race, before a unit shows:"><em>Race Default Portrait</em></a> (Protoss) and has a <a href="#campaign-portrait-swap" title="In the campaign, the game replaces the portrait by its ID:"><em>Campaign Portrait Swap</em></a>: from mission 28, the game shows the portrait of unit 78 (Fenix (Dragoon)).</li>
+</ul>
+<h3 id="082-flag-p1">#082 Flag P1</h3>
+<ul>
+<li><a href="#player-flag-portrait" title="A unit with portrait 82 shows the flag of its owner's slot:"><em>Player Flag Portrait</em></a>: a unit with this portrait shows the flag of its owner.</li>
+</ul>
+<h3 id="083-to-089-and-106-to-109-flag-p2-to-p12">#083 to #089 and #106 to #109 (Flag P2 to P12)</h3>
+<ul>
+<li>Portraits are <a href="#player-flag-portrait" title="A unit with portrait 82 shows the flag of its owner's slot:"><em>Player Flag Portraits</em></a>: the game picks them by the player, not by the unit.</li>
+</ul>
+<h2 id="behaviors">Behaviors</h2>
+<p>Each behavior below is the same rule for every portrait in its list. The game's code names the portraits by ID, so a .dat value cannot add a portrait to the list or remove one.</p>
+<h3 id="race-default-portrait">Race Default Portrait</h3>
+<p>The portrait panel starts with the portrait of the player's race, before a unit shows: Zerg 38, Terran 17, Protoss 60.</p>
+<p>Applies to: 17, 38, 60.</p>
+<h3 id="campaign-portrait-swap">Campaign Portrait Swap</h3>
+<p>In the campaign, the game replaces the portrait by its ID: 38 becomes the portrait of unit 152 (Daggoth) when the mission number is above 31; 60 becomes the portrait of unit 78 (Fenix (Dragoon)) when the mission number is 28 or more. The test is on the portrait ID, so each unit with portrait 38 or 60 gets the swap.</p>
+<p>Applies to: 38, 60.</p>
+<h3 id="player-flag-portrait">Player Flag Portrait</h3>
+<p>A unit with portrait 82 shows the flag of its owner's slot: slot 0 to 7 gives 82 + slot (82 to 89, Flag P1 to P8), slot 8 to 11 gives 98 + slot (106 to 109, Flag P9 to P12). When the game moves the player slots (a remap), it uses remap + 98.</p>
+<p>A portrait that the game shows with no unit, for example from the Trigger action Transmission, keeps portrait 82 (Flag P1) for every player. The talking portraits of unit and advisor sounds have a unit, so they use the color of the unit's player.</p>
+<p>Applies to: 82 to 89, 106 to 109.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from the other sources and from the game's data.</li>
+<li>What a map can change in StarCraft: Remastered: the SC:R EUD whitelist (<a href="https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A">https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A</a>) and eudplib (<a href="https://github.com/armoha/eudplib">https://github.com/armoha/eudplib</a>, MIT license).</li>
+</ul>

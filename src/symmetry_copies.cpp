@@ -11,7 +11,7 @@ std::string CopyTransform::key() const {
     for (double v : {a, b, c, d}) s += (s.empty() ? "" : ",") + std::to_string(std::lround(v * 1000000));
     return s;
 }
-std::vector<CopyTransform> copyTransforms(int mirrors, int turns, bool direct, bool mirroredRotations, bool opposite, double aspect, bool isoTurns) {
+std::vector<CopyTransform> copyTransforms(int mirrors, int turns, bool direct, bool mirroredRotations, bool opposite, double aspect, int turnScale) {
     turns = std::clamp(turns, 1, 64);
     std::vector<CopyTransform> out;
     std::set<std::string> seen;
@@ -22,7 +22,7 @@ std::vector<CopyTransform> copyTransforms(int mirrors, int turns, bool direct, b
     };
     for (int k = 0; k < turns; ++k) {
         const double a = 6.283185307179586 * k / turns;
-        const double r = isoTurns ? 2.0 / aspect : 1.0;
+        const double r = turnScale == 1 ? 2.0 / aspect : turnScale == 2 ? 1.0 / aspect : 1.0;  // (in the map's proportions)
         add({std::cos(a), -r * std::sin(a), std::sin(a) / r, std::cos(a)});
     }
     if (mirroredRotations && turns > 1) {

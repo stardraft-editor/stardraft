@@ -234,4 +234,47 @@ bool placeDoodad(Chk& chk, const DoodadType& type, const Tileset& ts, int tileX,
     return true;
 }
 
+DoodadTraits doodadTraits(const DoodadType& type, const Tileset& ts) {
+    DoodadTraits t;
+    int walk = 0, minis = 0;
+    bool unbuildable = false;
+    for (int r = 0; r < type.height; ++r) {
+        const size_t g = size_t(type.firstGroup) + size_t(r);
+        if (g >= ts.groups.size()) break;
+        const TileGroup& group = ts.groups[g];
+        for (int c = 0; c < type.width && c < 16; ++c) {
+            const uint16_t m = group.megatiles[size_t(c)];
+            if (!m) continue;  // (no tile of the doodad there: the terrain under it stays)
+            unbuildable = unbuildable || (group.buildability & Tileset::kUnbuildable);
+            t.cover = t.cover || (group.buildability & Tileset::kProvidesCover);
+            if (size_t(m) >= ts.minitileFlags.size()) continue;
+            for (uint16_t f : ts.minitileFlags[m]) {
+                ++minis;
+                walk += (f & Tileset::kWalkable) ? 1 : 0;
+                t.blocksView = t.blocksView || (f & 0x8);
+            }
+        }
+    }
+    t.buildable = !unbuildable;
+    t.walk = walk == minis ? DoodadTraits::WalkAll : walk ? DoodadTraits::WalkPart : DoodadTraits::WalkNone;
+    t.overlay = type.overlaySprite != 0;
+    t.overlayUnit = t.overlay && type.overlayUnit;
+    return t;
+}
+
+bool doodadPasses(const DoodadType& type, const DoodadTraits& t, const DoodadFilter& f) {
+    auto ok = [](TraitWant w, bool has) { return w == TraitWant::Any || (w == TraitWant::Only) == has; };
+    return (f.walk & t.walk) && ok(f.buildable, t.buildable) && ok(f.blocksView, t.blocksView) && ok(f.cover, t.cover) &&
+           ok(f.overlay, t.overlay) && ok(f.overlayUnit, t.overlayUnit) && (f.maxWidth <= 0 || type.width <= f.maxWidth) &&
+           (f.maxHeight <= 0 || type.height <= f.maxHeight);
+}
+
+std::vector<uint16_t> filterDoodads(const DoodadTypes& types, const Tileset& ts, const std::vector<uint16_t>& from,
+                                    const DoodadFilter& filter) {
+    std::vector<uint16_t> out;
+    for (uint16_t id : from)
+        if (const DoodadType* t = types.find(id); t && doodadPasses(*t, doodadTraits(*t, ts), filter)) out.push_back(id);
+    return out;
+}
+
 }  // namespace stardraft

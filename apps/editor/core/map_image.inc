@@ -8,10 +8,6 @@
 // picture of a 256 x 256 map at full size needs one texture of 1024 x 1024 pixels on the GPU. The export draws one
 // part at a time while a progress window shows (MapImageProgressView, runMapImageJob): the window stays live, and
 // Cancel stops the export (the file that was there before stays).
-//
-// The New page's larger preview (NewPreviewView): the map of the page's choices in the tileset's tiles, in the art that
-// View > graphics selects (HD2 tiles for the HD art, else the game's tiles), drawn without the GPU (the library's
-// renderTerrain and renderHdTerrain); Export writes it as a PNG at the scale selected (writeTerrainPng).
 
 // --- The options and the area ----------------------------------------------------------------------------------------
 
@@ -185,7 +181,7 @@ inline draw::Point mapImageSize(const MapImageOptions& o) {
     return {std::max(0, w), std::max(0, h)};
 }
 
-// The terrain of the picture: with the doodads' tiles (MTXM), or without them (TILE, as View > Modes > Doodads off).
+// The terrain of the picture: with the doodads' tiles (MTXM), or without them (TILE, as View > Map content > Doodads off).
 inline TerrainLayer mapImageTerrain(const Editor& ed, bool doodads) {
     if (doodads || !ed.chk().has("TILE")) return ed.terrain();
     return readTerrain(ed.chk(), "TILE");
@@ -209,7 +205,7 @@ inline render::Scene mapImageScene(const MapImageOptions& o, float x, float y, f
         for (float gx = std::ceil((x0 - ox) / gw) * gw + ox; gx <= x1; gx += gw) s.rects.push_back({gx, y0, gx + t, y1, 0xFFFFFF30u, true});
         for (float gy = std::ceil((y0 - oy) / gh) * gh + oy; gy <= y1; gy += gh) s.rects.push_back({x0, gy, x1, gy + t, 0xFFFFFF30u, true});
     }
-    // The doodads' overlays go with the doodads, the other map sprites with the sprites (as View > Modes).
+    // The doodads' overlays go with the doodads, the other map sprites with the sprites (as View > Map content).
     std::set<std::tuple<uint16_t, uint16_t, uint32_t>> overlays;
     for (const Doodad& dd : ed.doodads())
         if (const DoodadType* t = ed.doodadTypes().find(dd.id); t && t->overlaySprite) overlays.insert({dd.x, dd.y, t->overlayKey()});
@@ -375,7 +371,7 @@ public:
             auto label = [&](uint16_t t) {  // (its name, and its subtitle as the palette shows it: Mineral Field (Type 2))
                 return widen(types[t].name) + (types[t].subtitle.empty() ? L"" : L" (" + widen(types[t].subtitle) + L")");
             };
-            std::vector<stardraft::kit::DropdownItem> items{{tr(L"Add a unit\x2026"), -1, -1}};
+            std::vector<stardraft::kit::DropdownItem> items{{tr(L"Add unit\x2026"), -1, -1}};
             for (uint16_t t = 0; t < types.size(); ++t)
                 if (!types[t].name.empty()) items.push_back({label(t), -1, int(t)}), addTypes_.push_back(t);
             add_.setItems(std::move(items));
@@ -624,123 +620,4 @@ inline void exportMapImage(draw::View& from) {
     }
     setMessage(tr(L"Exported the map image ") + file.filename().wstring() + L" (" + std::to_wstring(sz.x) + L" x " + std::to_wstring(sz.y) + L" " +
                tr(L"pixels") + L")");
-}
-
-// --- Terrain pictures without the GPU (the New page) -----------------------------------------------------------------
-
-// The terrain at `px` pixels a tile: from the HD tiles when `hd` has them, else from the tileset's own tiles. `px` is
-// 64 (HD only), 32, 16, 8, 4, 2 or 1.
-inline Image terrainPicture(const Tileset& ts, const HdTiles* hd, const TerrainLayer& t, int px) {
-    if (hd && hd->tileSize > 0 && !hd->tiles.empty() && px <= hd->tileSize) return renderHdTerrain(ts, *hd, t, std::max(1, hd->tileSize / px));
-    return renderTerrain(ts, t, std::max(1, 32 / std::min(32, px)));
-}
-
-// The terrain as a PNG at `px` pixels a tile, written a band of tile rows at a time (a large map at full size does
-// not need the whole picture in memory).
-inline bool writeTerrainPng(const fs::path& file, const Tileset& ts, const HdTiles* hd, const TerrainLayer& t, int px, std::string& err) {
-    if (!(hd && hd->tileSize >= px) && px > 32) px = 32;
-    PngWriter png;
-    if (t.width == 0 || t.height == 0 || !png.open(file, t.width * px, t.height * px)) return err = "The file cannot be written.", false;
-    const int band = std::max(1, 1024 / px);  // tile rows in each band
-    for (int y = 0; y < t.height; y += band) {
-        TerrainLayer part;
-        part.width = t.width, part.height = uint16_t(std::min(band, t.height - y));
-        part.tiles.assign(t.tiles.begin() + ptrdiff_t(y) * t.width, t.tiles.begin() + ptrdiff_t(y + part.height) * t.width);
-        const Image img = terrainPicture(ts, hd, part, px);
-        if (img.width != t.width * px || !png.addRows(img.rgba.data(), img.height)) return err = "The file cannot be written.", false;
-    }
-    if (!png.finish()) return err = "The file cannot be written.", false;
-    return true;
-}
-
-// --- The New page's larger preview -----------------------------------------------------------------------------------
-
-constexpr int kNewPreviewExport = 1, kNewPreviewClose = 2;
-inline int gNewPreviewPx = 8;  // the scale of the larger preview's Export (the last one selected in this session)
-
-// The picture of the map (the New page's choices) as large as the dialog, and the scale of Export under it.
-class NewPreviewView final : public draw::View {
-public:
-    // `hd`: the HD2 tiles of the tileset (null or empty: the game's tiles). `info`: the line under the picture.
-    NewPreviewView(const Tileset& ts, const HdTiles* hd, TerrainLayer terrain, std::wstring info)
-        : ts_(ts), hd_(hd && !hd->tiles.empty() ? hd : nullptr), terrain_(std::move(terrain)), info_(std::move(info)) {
-        label_.setText(tr(L"Scale")), label_.setTone(stardraft::kit::LabelTone::Dim);
-        add(label_, {0, 0, 0, 0});
-        std::vector<stardraft::kit::DropdownItem> items;
-        for (const MapImageScale& s : kMapImageScales)
-            if (s.px != 64 || hd_) items.push_back({tr(s.name), -1, -1}), scales_.push_back(s.px);
-        scale_.setItems(std::move(items));
-        const auto at = std::find(scales_.begin(), scales_.end(), gNewPreviewPx);
-        scale_.setValue(at == scales_.end() ? int(std::find(scales_.begin(), scales_.end(), 8) - scales_.begin()) : int(at - scales_.begin()));
-        scale_.onChange = [this](int i) {
-            if (i >= 0 && i < int(scales_.size())) gNewPreviewPx = scales_[size_t(i)];
-        };
-        add(scale_, {0, 0, 0, 0});
-    }
-    int exportPx() const {
-        const int i = scale_.value();
-        return i >= 0 && i < int(scales_.size()) ? scales_[size_t(i)] : 8;
-    }
-    // The pixels a tile of the picture on the screen (after the first paint), and its size.
-    int shownPx = 0;
-    draw::Point pictureSize() const { return {bitmap_.width(), bitmap_.height()}; }
-    bool hdArt() const { return hd_ != nullptr; }
-
-    std::wstring feedbackName(draw::Point) override { return tr(L"Larger preview"); }
-    void resized() override {
-        const int y = height() - scale(24);
-        label_.setFrame({0, y, scale(56), height()});
-        scale_.setFrame({scale(64), y, scale(64 + 300), height()});
-    }
-    void paint(draw::Canvas& c) override {
-        c.fill({0, 0, width(), height()}, kBg);
-        const draw::Rect pv{0, 0, width(), height() - scale(36)};
-        c.fill(pv, RGB(0, 0, 0));  // (a picture of the game: dark in both themes)
-        if (!made_) make(std::min(pv.width(), pv.height()));
-        if (bitmap_.width() > 0 && bitmap_.height() > 0) {
-            const double k = std::min(double(pv.width()) / bitmap_.width(), double(pv.height()) / bitmap_.height());
-            const int bw = int(bitmap_.width() * k), bh = int(bitmap_.height() * k);
-            const int x = (pv.width() - bw) / 2, y = (pv.height() - bh) / 2;
-            c.bitmap(bitmap_, {0, 0, bitmap_.width(), bitmap_.height()}, {x, y, x + bw, y + bh}, true);
-        }
-        c.roundBox(pv, draw::kNone, kBorder, float(scale(2)));
-        c.text({scale(64 + 300 + 16), height() - scale(24), width(), height()}, info_, kDim, draw::kMiddle | draw::kEllipsis);
-    }
-
-private:
-    // The picture at the smallest scale that has at least `side` pixels on the long side (the canvas makes it smaller).
-    void make(int side) {
-        made_ = true;
-        const int tiles = std::max<int>(terrain_.width, terrain_.height), maxPx = hd_ ? 64 : 32;
-        int px = 1;
-        while (px < maxPx && tiles * px < side) px *= 2;
-        shownPx = px;
-        const Image img = terrainPicture(ts_, hd_, terrain_, px);
-        bitmap_.resize(img.width, img.height);
-        bitmap_.opaque = true;
-        if (!img.rgba.empty()) std::memcpy(bitmap_.pixels(), img.rgba.data(), std::min(img.rgba.size(), size_t(img.width) * img.height * 4));
-        for (int i = 0; i < img.width * img.height; ++i) bitmap_.pixels()[i] |= 0xFF000000u;
-        bitmap_.changed();
-    }
-
-    const Tileset& ts_;
-    const HdTiles* hd_;
-    TerrainLayer terrain_;
-    std::wstring info_;
-    stardraft::kit::Label label_;
-    stardraft::kit::Dropdown scale_;
-    std::vector<int> scales_;
-    draw::Bitmap bitmap_;
-    bool made_ = false;
-};
-
-// The larger preview's dialog around `view`: Export and Close. Returns the window's size: `room` (the main window's
-// size) less a margin.
-inline draw::Point newPreviewDialogSetup(stardraft::kit::Dialog& dlg, NewPreviewView& view, draw::Point room) {
-    dlg.setContent(view);
-    std::vector<stardraft::kit::DialogButton> buttons;
-    buttons.push_back({tr(L"Export\x2026"), kNewPreviewExport, false, false, false, 0});
-    buttons.push_back({tr(L"Close"), kNewPreviewClose, true, true, false, 0});
-    dlg.setButtons(std::move(buttons));
-    return {std::clamp(room.x - scale(80), scale(480), scale(1200)), std::clamp(room.y - scale(80), scale(420), scale(1000))};
 }

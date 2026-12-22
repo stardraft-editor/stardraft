@@ -5,9 +5,9 @@ The *Tag:* of each item names its area: EUD, Terrain, UMS (triggers without EUD)
 interface and experience), Capability (a new thing StarDraft 2 can do), Mods or Platform.
 
 Each item has a title that names the feature, then one or two short sentences that tell what the feature is. The
-website (https://stardraft-editor.github.io, made by build.py in stardraft-editor/stardraft-editor.github.io) shows
+website (https://stardraft.app, made by website/build.py, which has their Korean in KO_ROADMAP) shows
 only these, and the sentence under each section heading. The next paragraph tells the problem that the feature solves,
-and other notes. A push of this file updates the website (the Roadmap workflow).
+and other notes. A push of this file updates the website (the Website workflow).
 
 Until the 1.0 release, the work is stabilization (fixes), so the roadmap has no Now section.
 
@@ -15,6 +15,50 @@ Until the 1.0 release, the work is stabilization (fixes), so the roadmap has no 
 
 Make StarDraft 2 a more powerful creation suite.
 
+- [ ] **R71 Ramp fixes.** *Tag:* Terrain.
+  The ramps that StarDraft 2 makes (the Ramp brush, Terrain > Custom ramps, map generation and symmetry) have the
+  correct tiles on each tileset, are walkable from the low ground to the high ground, and have no places where units get
+  stuck. Before 1.0.
+
+  Mappers report ramps where units get stuck: a ramp is a narrow way, and a single minitile that units cannot walk on
+  is enough. A mirrored ramp must face the other way (feedback #165), and a ramp must follow the cliff edge
+  (#273).
+- [x] **R70 Unit vision overlay.** *Tag:* Capability.
+  Cover the map with fog of war and cut out the area that the units can see. A list in the Overlays card selects the
+  player: All players (the default) or one player.
+
+  The Fog of war overlay (R32) shows the sight of the Units palette's player only. To see the vision of all the
+  players, or of a different player, mappers must change the palette's player. The overlay can use R32's sight
+  calculation (sight circles, Shared vision, ground units do not see higher ground).
+
+  Done (2026-12-13): the Overlays card's Fog of war row has a player drop-down (All players by default). Ground units'
+  sight stops at higher ground and at tiles that block vision, and the edges of the sight are soft.
+- [ ] **R69 Display options for each map.** *Tag:* UI.
+  Each map has its own display: the overlays, the grid and Map content of the Display card. A change in one map does
+  not change the other open maps, and a map opens again with the display that it had (kept by StarDraft 2, not in the
+  map file).
+
+  The display is the same for all maps: an overlay turned on for one map shows in every map's tab, and mappers must
+  turn overlays on and off when they go from one map to another.
+- [ ] **R66 Custom terrain export and import.** *Tag:* Terrain.
+  Export custom terrain as .scterrain files to share it, and import the files of other mappers. Import finds the
+  duplicates, by the tiles and by the name, and offers to skip, rename or replace them.
+
+  Custom terrain is in the user's folder, one file for each item (TER-60). To share it, mappers must find the files and
+  copy them by hand. A second copy of the same tiles, or different tiles with a name that is already used, gives
+  duplicates.
+- [ ] **R68 Middle button in the Tiles list.** *Tag:* UI.
+  Hold the middle button to move the Tiles list, as in the map: the tiles follow the mouse (Drag map) or move toward
+  it (Pan map), as Program options > Middle button hold says.
+
+  The Tiles list moves only with the wheel and the scroll bars (Shift+wheel to the side). In a zoomed list, a tile
+  far away takes many wheel steps, and the middle button works differently in the map and in the list.
+- [ ] **R67 Ground where moved terrain was.** *Tag:* Terrain.
+  A terrain move fills the place that it leaves with the tileset's standard ground (Dirt on most tilesets), not with
+  null tiles. An option keeps the null tiles.
+
+  Today a move of tiles leaves null tiles (black) where the tiles were (TER-30), except in Isometric. Mappers must
+  paint ground over them by hand.
 - [ ] **R36 Clickable build errors.** *Tag:* EUD.
   Click a build error in the Log to open its trigger and block in the Triggers workspace.
 
@@ -278,6 +322,32 @@ Exploring how to enable the next evolution of StarCraft creations.
   Find a map on [scmscx.com](https://scmscx.com), and open it in StarDraft 2.
 
   To edit a map from scmscx.com, mappers must download it and then open the file.
+- [ ] **R65 Map history and versions.** *Tag:* Capability.
+  Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
+  time machine, and keep named versions that you can export one at a time or all together.
+
+  To go back to an earlier map, mappers must keep copies of the file by hand, and the undo history is gone when the
+  map closes. The history is in the map file (CHK), compressed so that the file stays small, and each map edit is
+  deterministic, so that the same changes always make the same map.
+
+  Requirement: no edit can have random or non-deterministic results. A tool that uses random values (Spray, Fill's
+  Mix, Jumble, the isometric brush's tile variants, the map generator) must keep its seed in the history, or the map
+  cannot be made again from the history. An edit whose result depends on something outside the map (the program's
+  version, the settings, the time) must keep its result instead.
+
+  From the feedback (2026-10-17, the "undo-redo" post: ayylmao, TheNitesWhoSay, In Fact Did): keep every edit in one log,
+  show the versions as a tree, and when the mapper edits after going back, start a branch instead of deleting the
+  later edits; a list of the recent changes to select from. From "Holding onto Bad Map State" (2026-11-16): mappers
+  also edit their maps in other editors (SCMDraft 2), so when the map file was changed outside StarDraft 2, the history
+  must see it and start again from the map as it is, instead of going back to an old state.
+  Immersive mode (placing terrain and units with animations and sounds) can play the history back as a time-lapse of
+  how the map was made.
+
+  From #feedback-and-bugs (2026-12-09), two threads that Milestone keeps apart for now but that use the same history:
+  "Backup system for Map version management" (김택천): a local backup of the map's earlier versions, as a folder or
+  repository, as in git, with no branches necessary; finding an old version of a map is the problem today. "Step by step
+  playback" (Btyb88): record each terrain edit and play it back as a replay of how the map was made (Milestone: rewind
+  and play, export as a video, together with Immersive mode).
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
   Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
 

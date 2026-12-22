@@ -751,19 +751,19 @@ namespace LangUMS
 
             EmitInstruction(new IRSubCountdownInstruction(regId, isLiteral), instructions, fnCall, aliases);
         }
-        else if (fnName == "pause_countdown()")
+        else if (fnName == "pause_countdown")
         {
             EmitInstruction(new IRPauseCountdownInstruction(false), instructions, fnCall, aliases);
         }
-        else if (fnName == "unpause_countdown()")
+        else if (fnName == "unpause_countdown")
         {
             EmitInstruction(new IRPauseCountdownInstruction(true), instructions, fnCall, aliases);
         }
-        else if (fnName == "mute_unit_speech()")
+        else if (fnName == "mute_unit_speech")
         {
             EmitInstruction(new IRMuteUnitSpeechInstruction(false), instructions, fnCall, aliases);
         }
-        else if (fnName == "unmute_unit_speech()")
+        else if (fnName == "unmute_unit_speech")
         {
             EmitInstruction(new IRMuteUnitSpeechInstruction(true), instructions, fnCall, aliases);
         }

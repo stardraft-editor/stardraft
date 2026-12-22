@@ -146,11 +146,11 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
                             h.reqs().set(k, entry, requirementWithoutStep(h.reqs().list(k, entry), i));
                             h.edited();
                         },
-                        L"Remove the step");
+                        L"Remove step");
             y += l.rowH;
         }
         const int ay = y;
-        h.linkButton(l.x0, y, l.rowH, L"Add a step", [&h, k, entry, ay] {
+        h.linkButton(l.x0, y, l.rowH, L"Add step", [&h, k, entry, ay] {
             requirementPickOp(h, {scale(18), ay, scale(218), ay + scale(26)}, 0xFF03, [&h, k, entry](RequirementOp n) {
                 h.reqs().set(k, entry, requirementWithNewStep(h.reqs().list(k, entry), n));
                 h.edited();

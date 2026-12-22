@@ -210,6 +210,10 @@ public:
     }
     // Corners connected to the corner nearest (px, py) that have the same terrain.
     std::vector<std::pair<int, int>> floodCorners(int px, int py) const;
+    // Every corner of terrain `t` (the whole map, as floodCorners' rule without the reach); the terrain of the corner at
+    // a pixel (0: none).
+    std::vector<std::pair<int, int>> cornersOfTerrain(uint16_t t) const;
+    uint16_t terrainAtPixel(int px, int py) const;
     // Corners inside a pixel rectangle (left, top, right, bottom; right/bottom exclusive).
     std::vector<std::pair<int, int>> cornersInRect(int left, int top, int right, int bottom) const;
 
@@ -234,6 +238,10 @@ public:
     // tileFromIsom with the map's table: in the rect of a mod's terrain, the mod's pieces for the rect of its template
     // (and the template's tiles) are from the ISOM too.
     bool tileFromIsom(const Chk& chk, const struct TerrainLayer& tile, int tx, int ty) const;
+    // The corners get these terrains with the tiles as they are (tiles placed by hand over an ISOM of other terrain: the
+    // ISOM is made to show them): the ISOM section is written again, no rect's tiles are made again. A corner whose
+    // diamonds would get no valid shape keeps its terrain. Returns the number of corners changed.
+    int adoptCorners(Chk& chk, const std::vector<CornerValue>& corners);
     // New variants for the mod's pieces in `rects` and the two rows above and below each (a wall's rows): their pieces
     // placed again as a store places them, from another seed (`salt`), so the rows of a block keep one variant. The
     // tiles changed.
@@ -286,6 +294,9 @@ private:
     // terrain core of that tileset makes for the template there (on a map of that tileset around them, the terrain as the
     // template's terrain, all else as its ground). The map's own pass has put the stand-in's tiles there before.
     void putForeign(Chk& chk, const std::vector<uint8_t>& rects) const;
+    // The inside tiles of a ground (a game terrain, or a mod terrain by its fill, also one whose template is another
+    // tileset's) for a rect of that parity: a random one by h. False: it has none.
+    bool groundTiles(uint16_t ground, int parity, uint32_t h, uint16_t& l, uint16_t& r) const;
     bool foreignTag(uint16_t tag) const { return tag && tag <= foreign_.size() && foreign_[tag - 1u]; }
     // The copy of the map the terrain core works on: the game's tiles in place of the mod's pieces in the rects of a mod's
     // terrain (DIM, ERA, TILE, MTXM).

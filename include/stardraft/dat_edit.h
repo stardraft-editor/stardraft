@@ -59,6 +59,13 @@ struct DatSchema {
     uint32_t fileSize = 0;
     std::vector<std::string> sections;  // section names, in order
     std::vector<DatField> fields;       // in file order
+    // StarCraft: Remastered does not give a map this memory: a read or a write stops the map with the EUD error (measured
+    // in 1.23.10.13515: all of sfxdata.dat, and portdata.dat but Portrait File).
+    bool stopsMap(const DatField& f) const { return name == "sfxdata" || (name == "portdata" && f.name != "Portrait File"); }
+    // A value that crashes the game when it is used, or with which the game cannot make the unit (tried in the game test tool):
+    // Explosion Type 19, 20, 23 and above 24, Sight Range above 11, an Iscript ID that iscript.bin does not have, and a
+    // Graphics (units.dat), Sprite (flingy.dat) or Image File past the end of its table.
+    bool badValue(const DatField& f, uint32_t v) const;
     // nullptr if unknown.
     static const DatSchema* find(const std::string& name);
     static const std::vector<DatSchema>& all();
@@ -97,27 +104,22 @@ public:
     bool saveEdits(const std::filesystem::path& file, std::string& error) const;
     bool editsFailed() const { return editsFailed_; }  // the last loadEdits did not load the file
 
-    // epScript: one masked SetMemoryX per dword holding changed bytes, run once at map start. sfxdata.dat Sound
-    // File: a pointer to a copy of the file name (see soundPreloaded).
+    // epScript: one masked SetMemoryX per dword holding changed bytes, run once at map start. Without the fields that
+    // stop a map (stopsMap).
     std::string editsScript() const;
-    // One message per changed sfxdata.dat Sound File that editsScript leaves out (a file past the end of
-    // sfxdata.tbl, or a Preload sound).
-    std::vector<std::string> unappliedSoundFiles() const;
+    int writtenCount() const;  // the changed values that editsScript writes
+    // Build's notes: one message per field with changed values that editsScript leaves out, or with a bad value.
+    std::vector<std::string> editNotes() const;
+    // A bad value (DatSchema::badValue) that is not the game's own for the entry: the editor and the CLI do not set it.
+    bool badValue(const DatField& f, int entry, uint32_t v) const { return schema_->badValue(f, v) && v != stock(f, entry); }
+    bool stopsMap(const DatField& f) const { return schema_->stopsMap(f); }
 
     const DatField* field(const std::string& name) const;
-    // A value the game keeps as a pointer to a string, not as the .dat's index (sfxdata.dat Sound File).
-    bool pointerField(const DatField& f) const;
-    // sfxdata.dat: the game loads the sound before the map's code runs (the Preload flag, as the game has it), so a
-    // change to its Sound File has no effect.
-    bool soundPreloaded(int entry) const;
-    // sfxdata.tbl's strings (sfxdata only): Sound File n is fileNames()[n - 1].
-    const std::vector<std::string>& fileNames() const { return names_; }
 
 private:
     static uint32_t read(const Bytes& b, const DatField& f, int entry);
     const DatSchema* schema_ = nullptr;
     Bytes stock_, data_;
-    std::vector<std::string> names_;
     bool editsFailed_ = false;  // the project's file did not load
 };
 

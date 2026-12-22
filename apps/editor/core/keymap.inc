@@ -1,7 +1,7 @@
 // The keymap (roadmap R57; portable, core.inc): the one source of the menu commands' keys. Its defaults are the table
 // kDefaultKeys below, by command id; the user's changes (Program options > Keyboard shortcuts) are differences from
 // them, kept in the settings as Keys/<id> (a list of key texts; empty: no key) with Keys/Version. The menus, the keys
-// (sdl_menus.inc: shortcutRun), Find a command, the tooltips (tipKey), the key hints and the help page read it.
+// (sdl_menus.inc: shortcutRun), Find command, the tooltips (tipKey), the key hints and the help page read it.
 // The keys that do not change are kFixedKeys (they run) and kOtherFixedKeys (the map's and the window's own keys):
 // a key of one of them cannot be recorded (Keymap::clashes).
 
@@ -17,9 +17,9 @@ struct ProgramKey {
 };
 constexpr ProgramKey kFixedKeys[] = {
     {"Ctrl+Tab", ID_TAB_NEXT, false, L"Next tab"}, {"Ctrl+Shift+Tab", ID_TAB_PREV, false, L"Next tab"},
-    {"Ctrl+Shift+T", ID_GO_TRIGGERS, false, L"Pages of the tab"}, {"Ctrl+Shift+B", ID_GO_BRIEFING, false, L"Pages of the tab"},
-    {"Ctrl+Shift+Enter", ID_GO_PROPS, false, L"Pages of the tab"}, {"Ctrl+Shift+A", ID_GO_ASSETS, false, L"Pages of the tab"},
-    {"Ctrl+Shift+D", ID_GO_DATA, false, L"Pages of the tab"}, {"Ctrl+Shift+M", ID_CREATE_MIRRORED, false, L"Create mirrored version"},
+    {"Ctrl+Shift+T", ID_GO_TRIGGERS, false, L"Tab pages"}, {"Ctrl+Shift+B", ID_GO_BRIEFING, false, L"Tab pages"},
+    {"Ctrl+Shift+Enter", ID_GO_PROPS, false, L"Tab pages"}, {"Ctrl+Shift+A", ID_GO_ASSETS, false, L"Tab pages"},
+    {"Ctrl+Shift+D", ID_GO_DATA, false, L"Tab pages"}, {"Ctrl+Shift+M", ID_CREATE_MIRRORED, false, L"Create mirrored version"},
     // (before the tools' letters: on the Classic triggers page only)
     {"T", ID_CT_ADD_TRIGGER, false, L"Classic triggers"}, {"C", ID_CT_ADD_CONDITION, false, L"Classic triggers"},
     {"A", ID_CT_ADD_ACTION, false, L"Classic triggers"},
@@ -42,7 +42,7 @@ constexpr ProgramKey kFixedKeys[] = {
     {"Alt+6", ID_MIRROR_KEY + 6, true, L"Symmetry"},
 #ifdef __APPLE__  // macOS: Cmd+` (with Shift: back) is the next tab; Cmd+, is the application menu's Settings
     {"Ctrl+`", ID_TAB_NEXT, false, L"Next tab"}, {"Ctrl+Shift+`", ID_TAB_PREV, false, L"Next tab"},
-    {"Ctrl+,", ID_OPT_WINDOW, false, L"Keys of the system"},
+    {"Ctrl+,", ID_OPT_WINDOW, false, L"System keys"},
 #endif
     // The zoom (sdl_main_view.inc: MainView::key takes Ctrl with - + = in the Map workspace first)
     {"Ctrl++", ID_VIEW_ZOOMIN, false, L"Zoom"}, {"Ctrl+=", ID_VIEW_ZOOMIN, false, L"Zoom"}, {"Ctrl+-", ID_VIEW_ZOOMOUT, false, L"Zoom"},
@@ -67,18 +67,18 @@ constexpr OtherFixedKey kOtherFixedKeys[] = {
     {"-", L"Players"}, {"Shift+-", L"Players"}, {"+", L"Zoom"}, {"Shift++", L"Zoom"}, {"Ctrl+Shift++", L"Zoom"},
     {"Ctrl+Shift+=", L"Zoom"}, {"Ctrl+Shift+-", L"Zoom"},
     // (a text field takes these with no modifier: a one-key shortcut on them would run while it types)
-    {"Backspace", L"Keys of the window"}, {"Home", L"Keys of the window"}, {"End", L"Keys of the window"},
-    {"PgUp", L"Keys of the window"}, {"PgDn", L"Keys of the window"},
+    {"Backspace", L"Window keys"}, {"Home", L"Window keys"}, {"End", L"Window keys"},
+    {"PgUp", L"Window keys"}, {"PgDn", L"Window keys"},
     {"R", L"Turn and mirror"}, {"Shift+R", L"Turn and mirror"}, {"Shift+M", L"Turn and mirror"},
-    {"Left", L"Move the selection"}, {"Right", L"Move the selection"}, {"Up", L"Move the selection"}, {"Down", L"Move the selection"},
-    {"Shift+Left", L"Move the selection"}, {"Shift+Right", L"Move the selection"}, {"Shift+Up", L"Move the selection"},
-    {"Shift+Down", L"Move the selection"}, {"Ctrl+Left", L"Move the selection"}, {"Ctrl+Right", L"Move the selection"},
-    {"Ctrl+Up", L"Move the selection"}, {"Ctrl+Down", L"Move the selection"},
-    {"Esc", L"Keys of the window"}, {"Tab", L"Keys of the window"}, {"Shift+Tab", L"Keys of the window"}, {"Enter", L"Keys of the window"},
-    {"F10", L"Keys of the window"}, {"Alt+F4", L"Keys of the window"},
+    {"Left", L"Move selection"}, {"Right", L"Move selection"}, {"Up", L"Move selection"}, {"Down", L"Move selection"},
+    {"Shift+Left", L"Move selection"}, {"Shift+Right", L"Move selection"}, {"Shift+Up", L"Move selection"},
+    {"Shift+Down", L"Move selection"}, {"Ctrl+Left", L"Move selection"}, {"Ctrl+Right", L"Move selection"},
+    {"Ctrl+Up", L"Move selection"}, {"Ctrl+Down", L"Move selection"},
+    {"Esc", L"Window keys"}, {"Tab", L"Window keys"}, {"Shift+Tab", L"Window keys"}, {"Enter", L"Window keys"},
+    {"F10", L"Window keys"}, {"Alt+F4", L"Window keys"},
 #ifdef __APPLE__  // (the application menu's and the Window menu's keys: macOS takes them first)
-    {"Ctrl+Q", L"Keys of the system"}, {"Ctrl+M", L"Keys of the system"}, {"Ctrl+H", L"Keys of the system"},
-    {"Ctrl+Alt+H", L"Keys of the system"},
+    {"Ctrl+Q", L"System keys"}, {"Ctrl+M", L"System keys"}, {"Ctrl+H", L"System keys"},
+    {"Ctrl+Alt+H", L"System keys"},
 #endif
 };
 
@@ -97,11 +97,11 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_FILE_EXPORTIMAGE, "file.exportImage"}, {ID_COLLAB_SHARE, "file.collab.invite"}, {ID_COLLAB_JOIN, "file.collab.join"},
     {ID_FILE_CLOSE, "file.close"}, {ID_FILE_CLOSEALL, "file.closeAll"}, {ID_FILE_EXIT, "file.exit"},
     {ID_EDIT_UNDO, "edit.undo"}, {ID_EDIT_REDO, "edit.redo"}, {ID_EDIT_HISTORY, "edit.history"}, {ID_EDIT_CUT, "edit.cut"},
-    {ID_EDIT_COPY, "edit.copy"}, {ID_EDIT_PASTE, "edit.paste"}, {ID_EDIT_DUPLICATE, "edit.duplicate"}, {ID_TRIG_FIND, "edit.findInTriggers"},
+    {ID_EDIT_COPY, "edit.copy"}, {ID_EDIT_PASTE, "edit.paste"}, {ID_EDIT_DUPLICATE, "edit.duplicate"}, {ID_TRIG_FIND, "edit.findInTriggers"}, {ID_CT_TEXT, "edit.triggersAsText"},
     {ID_EDIT_DELETE, "edit.delete"}, {ID_EDIT_SELECTALL, "edit.selectAll"}, {ID_EDIT_RENAME, "edit.renameLocation"},
     {ID_SCEN_CHECK, "tools.checkMap"}, {ID_GRID_CUSTOM, "view.grid.custom"}, {ID_VIEW_TOWNS, "view.townAreas"},
     {ID_OPT_ANIMATE, "view.animateUnits"}, {ID_OPT_ANIMATESPRITES, "view.animateSprites"}, {ID_QUICKPICK, "view.quickPicker"},
-    {ID_PIE_PALETTE, "view.piePalette"}, {ID_COMMANDS, "view.findCommand"}, {ID_COLLAB_MINIMAP, "view.collabMinimap"}, {ID_VIEW_LOG, "view.log"},
+    {ID_PIE_PALETTE, "view.piePalette"}, {ID_COMMANDS, "view.findCommand"}, {ID_COLLAB_MINIMAP, "view.collabMinimap"}, {ID_COLLAB_FLASHES, "view.collabChanges"}, {ID_VIEW_LOG, "view.log"},
     {ID_DATA_ENTRY, "view.data.entry"}, {ID_DATA_TABLE, "view.data.table"}, {ID_VIEW_TRIGCODE, "view.triggers.codePane"},
     {ID_VIEW_KIT, "view.controlKit"},
     {ID_WS_MAP, "workspace.map"}, {ID_WS_DATA, "workspace.data"}, {ID_WS_TRIGGERS, "workspace.triggers"}, {ID_WS_BRIEFING, "workspace.briefing"},
@@ -151,7 +151,10 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"mode.units", kMap, {"Ctrl+U"}}, {"mode.sprites", kMap, {"Ctrl+R"}}, {"mode.terrain.next", kMap, {"Ctrl+Alt+T"}},
     {"mode.terrain.isometric", kAll, {"Ctrl+Alt+1"}}, {"mode.terrain.rectangle", kAll, {"Ctrl+Alt+2"}}, {"mode.terrain.tile", kAll, {"Ctrl+Alt+3"}},
     {"mode.terrain.custom", kAll, {"Ctrl+Alt+4"}},
-    {"layer.new", kAll, {"Ctrl+Alt+N"}}, {"layer.hide", kAll, {"Ctrl+Alt+H"}}, {"layer.lock", kAll, {"Ctrl+Alt+L"}}, {"layer.merge", kAll, {"Ctrl+Alt+E"}},
+    {"layer.new", kAll, {"Ctrl+Alt+N"}}, {"layer.lock", kAll, {"Ctrl+Alt+L"}}, {"layer.merge", kAll, {"Ctrl+Alt+E"}},
+#ifndef __APPLE__  // (macOS: Cmd+Option+H is the system's Hide others, which takes it first: Hide or show has no default key there)
+    {"layer.hide", kAll, {"Ctrl+Alt+H"}},
+#endif
     {"layer.duplicatelinked", kAll, {"Ctrl+Alt+D"}}, {"layer.selectall", kAll, {"Ctrl+Alt+A"}}, {"layer.up", kAll, {"Alt+PgUp"}},
     {"layer.down", kAll, {"Alt+PgDn"}}, {"layer.moveup", kAll, {"Alt+Shift+PgUp"}}, {"layer.movedown", kAll, {"Alt+Shift+PgDn"}},
 #ifdef STARDRAFT_SIMULATION
@@ -167,7 +170,7 @@ constexpr DefaultKey kDefaultKeys[] = {
 #endif
     {"view.data.table", kAll, {"Ctrl+E"}}, {"help.docs", kAll, {"F1"}},
     // The two-key shortcuts (sdl_menus.inc: the first key, then the second: one letter or digit, with no Shift): Ctrl+K
-    // the View menu's (View > Modes, View > Floating palettes and the newer View items: Ctrl+Shift+L), Ctrl+J the
+    // the View menu's (View > Map content, View > Floating palettes and the newer View items: Ctrl+Shift+L), Ctrl+J the
     // Options menu's, Ctrl+Shift+K the others' (File, Tools, Help).
     {"project.open", kAll, {"Ctrl+Shift+K, O"}}, {"project.fromMap", kAll, {"Ctrl+Shift+K, M"}}, {"file.importProject", kAll, {"Ctrl+Shift+K, I"}},
     {"project.addScript", kAll, {"Ctrl+Shift+K, S"}}, {"project.openFolder", kAll, {"Ctrl+Shift+K, F"}},
@@ -179,6 +182,7 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"view.grid.custom", kAll, {"Ctrl+K, 6"}},
     {"view.townAreas", kAll, {"Ctrl+K, T"}}, {"view.pathing.regions", kAll, {"Ctrl+K, P"}}, {"view.pathing.areas", kAll, {"Ctrl+K, A"}},
     {"view.pathing.problems", kAll, {"Ctrl+Shift+L, V"}}, {"view.flags.walkable", kAll, {"Ctrl+K, W"}}, {"view.flags.height", kAll, {"Ctrl+K, H"}},
+    {"view.flags.sightHeight", kAll, {"Ctrl+Shift+L, H"}},
     {"view.flags.blocksview", kAll, {"Ctrl+K, B"}}, {"view.flags.buildable", kAll, {"Ctrl+K, G"}}, {"view.flags.isom", kAll, {"Ctrl+K, F"}},
     {"view.overlays.window", kAll, {"Ctrl+K, Z"}}, {"view.ranges", kAll, {"Ctrl+K, R"}}, {"view.ranges.sight", kAll, {"Ctrl+K, V"}},
     {"view.ranges.acquisition", kAll, {"Ctrl+K, Q"}}, {"view.ranges.ground", kAll, {"Ctrl+K, Y"}}, {"view.ranges.air", kAll, {"Ctrl+K, J"}},
@@ -194,6 +198,7 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"view.data.entry", kAll, {"Ctrl+K, L"}}, {"view.triggers.codePane", kAll, {"Ctrl+K, X"}},
     {"tools.checkMap", kAll, {"Ctrl+Shift+K, C"}}, {"scen.checkPathing", kAll, {"Ctrl+Shift+K, H"}},
     {"edit.decorate.few", kAll, {"Ctrl+Shift+K, 1"}}, {"edit.decorate.some", kAll, {"Ctrl+Shift+K, 2"}}, {"edit.decorate.many", kAll, {"Ctrl+Shift+K, 3"}},
+    {"edit.decorate.options", kAll, {"Ctrl+Shift+K, 4"}},
     {"edit.revealers.place", kAll, {"Ctrl+Shift+K, R"}}, {"edit.revealers.removeAll", kAll, {"Ctrl+Shift+K, E"}},
     {"edit.cmbw.repairIsom", kAll, {"Ctrl+Shift+K, Y"}}, {"scen.cmbw.checkComments", kAll, {"Ctrl+Shift+K, K"}},
     {"options.units.snap", kAll, {"Ctrl+J, 1"}}, {"options.units.snapBuildings", kAll, {"Ctrl+J, B"}}, {"options.units.placeFits", kAll, {"Ctrl+J, F"}},

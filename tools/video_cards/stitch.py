@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_cards  # noqa: E402
 
 W, H, FPS = 1600, 1016, 30
-TITLE_S, FEATURE_S, END_S, FADE = 3.2, 1.8, 3.0, 0.35
+TITLE_S, FEATURE_S, END_S, FADE = 4.2, 1.8, 3.0, 0.35
 
 
 def captions(clip):
@@ -53,12 +53,6 @@ def main():
         p.error("--version, --category or --feature is needed")
     title_s = FEATURE_S if a.feature else TITLE_S
     with tempfile.TemporaryDirectory() as tmp:
-        if a.feature:
-            title = make_cards.render("feature", os.path.join(tmp, "title.png"), category=a.feature, number=a.number,
-                                      text=a.line, label=a.label)
-        else:
-            title = make_cards.render("title", os.path.join(tmp, "title.png"), version=a.version, items=a.items,
-                                      category=a.category, number=a.number)
         inputs, chains, labels, n = [], [], [], 0
 
         def add_input(args):
@@ -67,10 +61,21 @@ def main():
             n += 1
             return n - 1
 
-        # the title card: there from the first frame (a video's preview is its first frame), with a slow push in
-        i = add_input(["-loop", "1", "-t", f"{title_s}", "-i", title])
-        chains.append(f"[{i}:v]scale={W * 2}:{H * 2},zoompan=z='1+0.035*on/({title_s}*{FPS})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-                      f":d=1:s={W}x{H}:fps={FPS},fade=t=out:st={title_s - FADE}:d={FADE},setsar=1[s0]")
+        if a.feature:
+            # a feature's card: there from the first frame (a video's preview is its first frame), with a slow push in
+            title = make_cards.render("feature", os.path.join(tmp, "title.png"), category=a.feature, number=a.number,
+                                      text=a.line, label=a.label)
+            i = add_input(["-loop", "1", "-t", f"{title_s}", "-i", title])
+            chains.append(f"[{i}:v]scale={W * 2}:{H * 2},zoompan=z='1+0.035*on/({title_s}*{FPS})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                          f":d=1:s={W}x{H}:fps={FPS},fade=t=out:st={title_s - FADE}:d={FADE},setsar=1[s0]")
+        else:
+            # the title card, animated (make_cards.title_frames): the logo comes into focus, then the texts fade up
+            frames = os.path.join(tmp, "title")
+            os.makedirs(frames)
+            pattern = make_cards.title_frames(frames, title_s, FPS, version=a.version, items=a.items, category=a.category,
+                                              number=a.number)
+            i = add_input(["-framerate", str(FPS), "-i", pattern])
+            chains.append(f"[{i}:v]scale={W}:{H},fps={FPS},fade=t=out:st={title_s - FADE}:d={FADE},setsar=1[s0]")
         labels.append("[s0]")
         for k, clip in enumerate(a.clips, 1):
             caps = captions(clip)

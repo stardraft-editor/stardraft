@@ -1,0 +1,76 @@
+# The macOS disk image of a release from its tested build's app, when that build's macos job made the app
+# (stardraft-editor-macos-<sha>: stardraft-macos.tar.gz) but stopped before the disk image (a check that failed after
+# the app was built and its tests passed). Run by hand with the tag: the app of the tag's master build goes into a
+# signed and notarized disk image (tools/ci/mac_dist.sh, the build's own step, with the tag's commit's files), which
+# goes on the release. Nothing is built again.
+name: macOS disk image from the tested build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag (v0.9.5)
+        required: true
+
+permissions:
+  contents: write  # the disk image on the release
+  actions: read    # the build's files
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    steps:
+      - name: The tag's build
+        id: build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          sha=$(gh api "repos/$REPO/commits/$TAG" --jq .sha)
+          build=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?head_sha=$sha&event=push&per_page=100" \
+            --jq '[.workflow_runs[] | select(.head_branch == "master")][0].id // empty')
+          if [ -z "$build" ]; then echo "::error::$TAG: no master build of $sha"; exit 1; fi
+          if gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' | grep -q 'macos-arm64\.dmg$'; then
+            echo "::error::$TAG has its disk image"; exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "run=$build" >> "$GITHUB_OUTPUT"
+          echo "$TAG: $sha, build $build"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.build.outputs.sha }}
+
+      - name: The app of the build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ steps.build.outputs.run }}
+          SHA: ${{ steps.build.outputs.sha }}
+        run: |
+          gh run download "$RUN" --repo "$REPO" -n "stardraft-editor-macos-$SHA" -D app-files
+          gh run download "$RUN" --repo "$REPO" -n "build-version-macos-$SHA" -D version-files
+          mkdir -p build
+          tar -C build -xzf app-files/stardraft-macos.tar.gz
+          ls build/stardraft.app/Contents/MacOS
+          cat version-files/* || true
+
+      - name: Make the disk image
+        env:
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p dist
+          bash tools/ci/mac_dist.sh build/stardraft.app "dist/StarDraft-${TAG#v}-macos-arm64.dmg"
+
+      - name: On the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" dist/*.dmg --repo "$REPO"

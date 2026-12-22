@@ -31,6 +31,22 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
             if (gFogTool.shape == 0) add(L"Alt+wheel", L"Brush size", draw::kAlt);
             break;
         }
+        if (tool == TMeasureLine) {  // (core/area_measure.inc)
+            add(L"Esc", L"Clear");
+            break;
+        }
+        if (isMeasureTool(tool)) {
+            add(tool == TMeasurePoly ? L"Ctrl+click" : L"Ctrl+drag", L"Take tiles out", draw::kCtrl);
+            if (tool == TMeasurePoly) add(L"Enter", L"Close polygon");
+            add(L"Esc", L"Clear");
+            if (tool == TMeasure) add(L"Alt+wheel", L"Brush size", draw::kAlt);
+            break;
+        }
+        if (isRemixTool(tool)) {  // (core/remix_tool.inc)
+            if (remixBusy()) add(L"Esc", L"Stop remix");
+            add(L"Alt+wheel", L"Brush size", draw::kAlt);
+            break;
+        }
         if (tool == TLine || tool == TPolygon) add(L"Shift", L"Lock angle", draw::kShift);
         else if (tool == TRect || tool == TRectFill) add(L"Shift", L"Square", draw::kShift);
         else if (tool == TEllipse || tool == TEllipseFill) add(L"Shift", L"Circle", draw::kShift);
@@ -73,7 +89,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     case Mode::Locations:
         if (tool == LErase) break;
         add(L"Shift+drag", L"Inverted location", draw::kShift);
-        add(L"Alt+drag", L"Select in a box", draw::kAlt);
+        add(L"Alt+drag", L"Select in box", draw::kAlt);
         if (!app.ed->selectedLocations().empty()) add(L"Shift+click", L"Add or remove", draw::kShift);
         break;
     default: break;

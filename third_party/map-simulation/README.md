@@ -15,6 +15,10 @@ incremental spatial ordering and allocation-free overlap checks. Navigation
 geometry is warmed before parallel mining searches. These changes retain the
 simulation rules, search candidates and validation horizons.
 
+Gas harvesting was added later (StarDraft pull request 372): the refinery queue,
+the exit from the refinery and the return of gas. The same change makes a unit
+skip at most one nearby waypoint in each update.
+
 Cargo/cycle search performance also uses bounded memoization of complete pure
 route queries, conservative walkable-tile checks, immutable visibility footprints,
 and decoded image-only animation blocks. Other animation blocks use the full VM;

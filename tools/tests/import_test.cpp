@@ -1,4 +1,4 @@
-// File > Import a project (stardraft/project_import.h): the .NET BinaryFormatter reader (nrbf.h) on streams that the
+// File > Import project (stardraft/project_import.h): the .NET BinaryFormatter reader (nrbf.h) on streams that the
 // test writes, then imports of an EUD Editor 3 project (.e3s, written here with EUD Editor 3's class and member names),
 // an EUD Editor 2 project (.e2s) and a euddraft project (.eds) into new projects: each part, the scripts and their
 // folders, a script with macros from EUD Editor 3's build folder, and the report. With a samples folder, each .e3s and
@@ -232,6 +232,11 @@ static void e3sTest(const GameData& data, const char* map, const fs::path& dir) 
               fs::exists(pr.folder() / "TriggerEditor" / "readme"),
           "e3s: the scripts in their module folders, and the text file");
     CHECK(fs::exists(pr.folder() / "TriggerEditor" / "TriggerEditor" / "TETools.eps"), "e3s: EUD Editor 3's library, which main imports");
+    {  // dotTool.eps reads a picture's dots through the list's value (the array's EPD): no second EPD
+        const std::string dotTool = readFile(pr.folder() / "TriggerEditor" / "TriggerEditor" / "dotTool.eps");
+        CHECK(dotTool.find("const arrepd = dD.GetData(id)+3;") != std::string::npos && dotTool.find("= EPD(arr)") == std::string::npos,
+              "e3s: the library's dotTool.eps reads the dots with no second EPD");
+    }
     CHECK(!fs::exists(pr.folder() / "scripts" / "main.eps"), "e3s: no new main.eps beside the old project's own main");
     const auto names = pr.scripts();
     CHECK(std::find(names.begin(), names.end(), "TriggerEditor/main.eps") != names.end() && names.size() == 1, "e3s: only the main script is in the .eds");

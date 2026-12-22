@@ -121,7 +121,11 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   so Play music track is allowed in a Run local block.
 - AST-40: Draw dot image makes units (every dot is a unit that has a nuke dot's color). Every computer makes the same
   units, so the checker refuses it in a Run local block.
-- AST-41: A dot takes the nearest of the 21 colors (the squared RGB distance; the first of equal ones).
+- AST-65: The drawing reads a picture's dots through the value that the list of pictures keeps for it. That value is the
+  EPD of the picture's array, so the code adds to it and does not call `EPD` on it again. The copy of EUD Editor 3's
+  dotTool.eps that an import writes (AST-43) gets the same change.
+- AST-41: A dot takes the nearest of the 21 colors (the squared RGB distance; the first of equal ones). A pixel with
+  an alpha below 128 is the background (white): it makes no dot.
 - AST-42: Build stops and names the track or the picture when its file cannot be read, decoded or written.
 - AST-43: An imported project whose scripts call EUD Editor 3's BGMPlayer or dotTool by name keeps its module names: its scripts
   folder (`ee3Folder`) gets `BGMFlexible.eps`, `dotData.eps` and `sd_mpqadd.py` too.
@@ -203,7 +207,8 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 - **Dot images have fewer than 1000 pixels** (AST-28). EUD Editor 3 refuses more, and a bigger picture makes too many
   units for the game.
 - **The music parts and the dot colors follow EUD Editor 3** (AST-37, AST-38, AST-41). Maps and scripts made with that
-  program keep working (AST-43). Gave up: a cleaner music format of our own.
+  program keep working (AST-43). One difference: a transparent pixel makes no dot (AST-41), where that program
+  counts its hidden color. An import and Build use the same rule. Gave up: a cleaner music format of our own.
 - **A removed file goes to the trash, not to nothing** (AST-31). Gave up: disk space until the project closes.
 - **Add by reference** (AST-16). The map names a game sound and does not hold it. Gave up: the map's independence from the
   game's files.

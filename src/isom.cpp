@@ -837,6 +837,20 @@ std::vector<std::pair<int, int>> IsomGrid::floodCorners(int px, int py) const {
     return out;
 }
 
+std::vector<std::pair<int, int>> IsomGrid::cornersOfTerrain(uint16_t t) const {
+    std::vector<std::pair<int, int>> out;
+    for (int y = -1; y <= rectRows_ + 1; ++y)
+        for (int x = -1; x <= rectCols_ + 1; ++x)
+            if (isCorner(x, y) && corner(x, y) == t) out.push_back({x, y});
+    return out;
+}
+
+uint16_t IsomGrid::terrainAtPixel(int px, int py) const {
+    int sx, sy;
+    cornerAtPixel(px, py, sx, sy);
+    return isCorner(sx, sy) ? corner(sx, sy) : 0;
+}
+
 std::vector<std::pair<int, int>> IsomGrid::cornersInRect(int left, int top, int right, int bottom) const {
     std::vector<std::pair<int, int>> out;
     for (int y = std::max(-1, top / 32 - 1); y <= std::min(rectRows_ + 1, bottom / 32 + 1); ++y)
@@ -1244,6 +1258,30 @@ Chk IsomGrid::gameCopy(const Chk& chk) const {
     return copy;
 }
 
+int IsomGrid::adoptCorners(Chk& chk, const std::vector<CornerValue>& corners) {
+    if (!table_) return 0;
+    int n = 0;
+    for (const CornerValue& c : corners) {
+        if (!isCorner(c.x, c.y) || corner(c.x, c.y) == c.terrain || !table_->isTerrain(c.terrain)) continue;
+        const uint16_t old = corner(c.x, c.y);
+        corner(c.x, c.y) = c.terrain;
+        bool valid = true;  // (each diamond round the corner: a shape for its four corners)
+        const int centers[4][2] = {{c.x - 1, c.y}, {c.x + 1, c.y}, {c.x, c.y - 1}, {c.x, c.y + 1}};
+        for (const auto& d : centers)
+            if (inGrid(d[0], d[1]) && !table_->shapeFor(cornersOf(d[0], d[1]))) valid = false;
+        corner(c.x, c.y) = old;
+        if (!valid) continue;
+        setCorner(c.x, c.y, c.terrain);
+        ++n;
+    }
+    if (!n) return 0;
+    encodeDirty();  // (the section's values of the diamonds changed; their tiles stay)
+    std::fill(diamondDirty_.begin(), diamondDirty_.end(), 0);
+    std::fill(dirtyRects_.begin(), dirtyRects_.end(), 0);
+    writeIsom(chk, false);
+    return n;
+}
+
 int IsomGrid::rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rects, uint32_t salt) const {
     if (!table_ || !table_->hasExtras() || !tileset_ || rects.empty()) return 0;
     const TerrainLayer before = readTerrain(chk, "TILE");
@@ -1517,6 +1555,9 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                 // (a border rect whose game tiles are another border's, as where a stand-in needs a strip of its ground's
                 // template between it and the ground and an inner corner has no room for it: a piece of the rect's own
                 // shape; a solid rect (the ground under a cliff) keeps the ground)
+                // (the rules have a piece for the rect itself: it stays, the seam pass below does not change it; the map shows
+                // what the Mod terrain mapper's canvas shows)
+                if (it != by.end() && !it->second.empty()) tagOf[size_t(ry) * rectCols_ + rx] = 0;
                 if ((it == by.end() || it->second.empty()) && tiles_ && gl != gr && !onlyTag)
                     for (uint16_t g : tiles_->groups((rx + ry) & 1, gl, gr))
                         if (auto o = by.find(g); o != by.end() && !o->second.empty()) {
@@ -1550,32 +1591,44 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                     if (next == it->second.end()) next = std::find(it->second.begin(), it->second.end(), std::pair<uint16_t, uint16_t>{uint16_t(ul + 16), uint16_t(ur + 16)});
                     const auto [pl, pr] = (top < ry || paired) && next != it->second.end() ? *next : pickPiece(it->second, tile, rx, ry, h);
                     l = ml = pl, r = mr = pr;
-                } else if (onlyTag) {  // (no piece for that tileset's tiles: the stand-in's stay)
-                    continue;
-                } else if (uint16_t gt = 0, gtag = 0; ground && table_->modTerrain(ground, gt, gtag) && !foreignTag(gtag)) {  // (a mod terrain: its fill)
+                } else if (onlyTag) {
+                    // (no piece for that tileset's tiles: the stand-in's stay. Where that tileset has only its ground, the
+                    // ground's own tiles: a stand-in's wall stands lower than the template's edge (Outpost's under
+                    // Badlands' Asphalt on Ice World), or has another level's ground)
+                    const Tileset::ModTerrain& m = tileset_->modTerrains[onlyTag - 1u];
                     const int par = (rx + ry) & 1;
-                    const auto& gs = tiles_->groups(par, gt, gt);
-                    for (size_t n = 0; n < gs.size() && gtag && gtag <= pieces_.size(); ++n)
-                        if (auto f = pieces_[gtag - 1u].find(gs[(h + n) % gs.size()]); f != pieces_[gtag - 1u].end() && !f->second.empty()) {
-                            const auto [pl, pr] = f->second[(h >> 8) % uint32_t(f->second.size())];
-                            l = ml = pl, r = mr = pr;
-                            break;
-                        }
-                } else if (ground) {
-                    const int par = (rx + ry) & 1;
-                    const auto& gs = tiles_->groups(par, ground, ground);  // (a game terrain's solid shape is its id)
-                    if (!gs.empty() && size_t(gs[0]) + 1 < tileset_->groups.size()) {
-                        const uint16_t g = gs[h % gs.size()], k = uint16_t((h >> 8) % 4);  // (one of its first variants)
-                        const uint16_t sub = tileset_->groups[g].megatiles[k] && tileset_->groups[g + 1u].megatiles[k] ? k : 0;
-                        l = ml = uint16_t(g << 4 | sub), r = mr = uint16_t((g + 1) << 4 | sub);
+                    // (only where no other terrain is in the rect: a shore beside it keeps its tiles)
+                    const int ay = par ? ry + 1 : ry, by2 = par ? ry : ry + 1;
+                    bool alone = true;
+                    for (const auto& [x, y] : std::initializer_list<std::pair<int, int>>{{rx - 1, ay}, {rx, ay - 1}, {rx, ay + 1}, {rx + 1, ay}, {rx, by2}, {rx + 1, by2 - 1}, {rx + 1, by2 + 1}, {rx + 2, by2}}) {
+                        const uint16_t c = terrainAt(x, y);
+                        alone = alone && (!c || c == m.id || c == m.ground);
                     }
+                    if (!alone) continue;
+                    const auto& theirs = via->groups(par, m.templateGround, m.templateGround);
+                    if (std::find(theirs.begin(), theirs.end(), uint16_t(l >> 4)) == theirs.end()) continue;
+                    static const std::vector<uint16_t> kNone;
+                    const auto& here = m.ground < Tileset::kModTerrainIds ? tiles_->groups(par, m.ground, m.ground) : kNone;
+                    if (std::find(here.begin(), here.end(), uint16_t(tile.tiles[k] >> 4)) != here.end()) continue;  // (it has them)
+                    if (!groundTiles(m.ground, par, h, l, r)) continue;
+                    ml = l, mr = r;
+                } else if (ground && groundTiles(ground, (rx + ry) & 1, h, l, r)) {
+                    ml = l, mr = r;
                 }
+            } else if (pieceSalt_ && foreignTag(tag)) {  // (rerollPieces: the ground's tiles there stay)
+                continue;
+            } else if (templ && ground && !onlyTag && gl == gr && foreignTag(tag)) {
+                // (beside a terrain with another tileset's template: the ground's own tiles, not the stand-in's ground (Dirt
+                // round Asphalt on High Dirt); its own pass then puts its pieces over them)
+                uint32_t h = uint32_t(2 * rx) * 73856093u ^ uint32_t(ry) * 19349663u;
+                h ^= h >> 13, h *= 0x5bd1e995u, h ^= h >> 15;
+                if (groundTiles(ground, (rx + ry) & 1, h, l, r)) ml = l, mr = r;
             }
             tile.tiles[k] = l, tile.tiles[k + 1] = r, mtxm.tiles[k] = ml, mtxm.tiles[k + 1] = mr;
         }
-    // Seams: a mod terrain's piece whose edges do not meet the tiles around it (a thin slice or an inner corner its set has
-    // no piece for: a block's lower row under the ground) takes the piece of that terrain whose edges meet them best, when
-    // it is much better (from the top down, so a rect's upper neighbor is final).
+    // Seams: a mod terrain's piece that is not the rect's own (a thin slice or an inner corner its set has no piece for: a
+    // block's lower row under the ground) and whose edges do not meet the tiles around it takes the piece of that terrain
+    // whose edges meet them best, when it is much better (from the top down, so a rect's upper neighbor is final).
     if (tileset_) {
         auto pixel = [&](uint16_t value, int px, int py) -> const Rgb* {
             const int mg = tileset_->megatileFor(value);
@@ -1691,6 +1744,31 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
     for (uint16_t v : tile.tiles) appendU16(t, v);
     for (uint16_t v : mtxm.tiles) appendU16(m, v);
     chk.set("TILE", std::move(t)), chk.set("MTXM", std::move(m));
+}
+
+bool IsomGrid::groundTiles(uint16_t ground, int parity, uint32_t h, uint16_t& l, uint16_t& r) const {
+    if (uint16_t gt = 0, gtag = 0; table_->modTerrain(ground, gt, gtag)) {  // (a mod terrain: its fill)
+        if (!gtag || gtag > pieces_.size()) return false;
+        const IsomTiles* tl = tiles_;
+        if (foreignTag(gtag)) {  // (its pieces are for its template's tileset)
+            if (!templateTileset_ || gtag > tileset_->modTerrains.size()) return false;
+            const Tileset::ModTerrain& m = tileset_->modTerrains[gtag - 1u];
+            const Tileset* ft = templateTileset_(m.templateEra);
+            tl = ft ? IsomTiles::forTileset(*ft) : nullptr, gt = m.templateTerrain;
+        }
+        if (!tl) return false;
+        const auto& gs = tl->groups(parity, gt, gt);
+        for (size_t n = 0; n < gs.size(); ++n)
+            if (auto f = pieces_[gtag - 1u].find(gs[(h + n) % gs.size()]); f != pieces_[gtag - 1u].end() && !f->second.empty())
+                return std::tie(l, r) = f->second[(h >> 8) % uint32_t(f->second.size())], true;
+        return false;
+    }
+    const auto& gs = tiles_->groups(parity, ground, ground);  // (a game terrain's solid shape is its id)
+    if (gs.empty() || size_t(gs[0]) + 1 >= tileset_->groups.size()) return false;
+    const uint16_t g = gs[h % gs.size()], k = uint16_t((h >> 8) % 4);  // (one of its first variants)
+    const uint16_t sub = tileset_->groups[g].megatiles[k] && tileset_->groups[g + 1u].megatiles[k] ? k : 0;
+    l = uint16_t(g << 4 | sub), r = uint16_t((g + 1) << 4 | sub);
+    return true;
 }
 
 void IsomGrid::putForeign(Chk& chk, const std::vector<uint8_t>& rects) const {
@@ -1898,6 +1976,10 @@ bool IsomGrid::tileFromIsom(const Chk& chk, const TerrainLayer& tile, int tx, in
                 for (const auto& [l, r] : it->second)
                     if ((half ? r : l) == v) return true;
     if (uint16_t gt = 0, gtag = 0; ground && table_->modTerrain(ground, gt, gtag)) {  // (the ground's own tiles where the set has no piece)
+        if (foreignTag(gtag))  // (its groups are another tileset's: any piece of it)
+            for (const auto& [g, list] : pieces_[gtag - 1u])
+                for (const auto& [l, r] : list)
+                    if ((half ? r : l) == v) return true;
         for (uint16_t g : tiles_->groups(par, gt, gt)) {
             if (!gtag || gtag > pieces_.size()) break;
             if (auto f = pieces_[gtag - 1u].find(g); f != pieces_[gtag - 1u].end())

@@ -156,11 +156,11 @@ else()
     target_link_libraries(ogg_vorbis PRIVATE m)
 endif()
 
-# The help pages (docs/help/*.md) in the program: tools/help_build.py makes generated/help_pages.cpp from them (and
-# checks their links: a broken link stops the build). With no Python the program has no pages (Help > Documentation
-# then opens the web pages).
+# The help pages (website/help/*.html, and old Markdown pages in docs/help until they are made HTML) in the program:
+# tools/help_build.py makes generated/help_pages.cpp from them (and checks their links: a broken link stops the build).
+# With no Python the program has no pages (Help > Documentation then opens the web pages).
 find_package(Python3 COMPONENTS Interpreter)
-file(GLOB STARDRAFT_HELP_PAGES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/docs/help/*.md)
+file(GLOB STARDRAFT_HELP_PAGES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/website/help/*.html ${CMAKE_SOURCE_DIR}/docs/help/*.md)
 set(STARDRAFT_HELP_CPP ${CMAKE_BINARY_DIR}/generated/help_pages.cpp)
 if(Python3_Interpreter_FOUND)
     add_custom_command(OUTPUT ${STARDRAFT_HELP_CPP}
@@ -200,8 +200,11 @@ add_library(stardraft
     src/chk.cpp
     src/classic_settings.cpp
     src/classic_triggers.cpp
+    src/classic_text.cpp
     src/dynamic_triggers.cpp
     src/dynamic_blocks.cpp
+    src/ai_script.cpp
+    src/ai_blocks.cpp
     src/portraits.cpp
     src/smacker.cpp
     src/briefing.cpp
@@ -249,6 +252,7 @@ add_library(stardraft
     src/editor_selection.cpp
     src/new_map.cpp
     src/campaign.cpp
+    src/campaign_build.cpp
     src/project_import.cpp
     src/nrbf.cpp
     src/import_ee2_triggers.cpp
@@ -257,6 +261,8 @@ add_library(stardraft
     src/import_ee3_macros.cpp
     src/import_ee3_media.cpp
     src/media.cpp
+    src/map_gen.cpp
+    src/terrain_learn.cpp
     src/terrain_gen.cpp
     src/terrain_stamp.cpp
     src/passages.cpp
@@ -269,6 +275,8 @@ add_library(stardraft
     src/commands.cpp
     src/process.cpp)
 target_include_directories(stardraft PUBLIC include PRIVATE src ${stb_SOURCE_DIR} ${dr_libs_SOURCE_DIR})
+# (src/collab.cpp compresses a shared map's welcome with StormLib's own zlib, which the storm library has in it)
+set_source_files_properties(src/collab.cpp PROPERTIES INCLUDE_DIRECTORIES ${stormlib_SOURCE_DIR}/src/zlib)
 # IsomTerrain (third_party/IsomTerrain, MIT): its IsomApi.h, unchanged, is the isometric terrain core
 # (src/isom_core.cpp); its includes find StarDraft's stand-ins for Chkdraft's headers beside it.
 target_include_directories(stardraft PRIVATE third_party/IsomTerrain/IsomTerrain)
@@ -338,6 +346,8 @@ add_executable(import_ee3_macros_test tools/tests/import_ee3_macros_test.cpp)  #
 target_link_libraries(import_ee3_macros_test PRIVATE stardraft)
 add_executable(import_ee3_media_test tools/tests/import_ee3_media_test.cpp)  # EUD Editor 3's dot images and BGM player
 target_link_libraries(import_ee3_media_test PRIVATE stardraft)
+add_executable(nrbf_roundtrip_test tools/tests/nrbf_roundtrip_test.cpp)  # reads an NRBF (.e3s) file and prints its leaves
+target_link_libraries(nrbf_roundtrip_test PRIVATE stardraft)
 add_executable(media_test tools/tests/media_test.cpp)  # the project's music tracks and dot images (media.h)
 target_link_libraries(media_test PRIVATE stardraft)
 target_compile_definitions(media_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
@@ -352,6 +362,9 @@ target_link_libraries(cmbw_test PRIVATE stardraft)
 add_executable(strings_test tools/tests/strings_test.cpp)  # the map string table's editor: moves renumber every use
 target_link_libraries(strings_test PRIVATE stardraft)
 
+add_executable(classic_text_test tools/tests/classic_text_test.cpp)  # classic triggers as SCMDraft's text: write, read, errors
+target_link_libraries(classic_text_test PRIVATE stardraft)
+
 add_executable(classic_trigger_test tools/tests/classic_trigger_test.cpp)
 target_link_libraries(classic_trigger_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes
 
@@ -360,6 +373,9 @@ target_link_libraries(dynamic_triggers_test PRIVATE stardraft)
 target_compile_definitions(dynamic_triggers_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_executable(dynamic_blocks_test tools/tests/dynamic_blocks_test.cpp)  # dynamic triggers' blocks: file, text, build, errors on blocks
 target_link_libraries(dynamic_blocks_test PRIVATE stardraft)
+target_compile_definitions(dynamic_blocks_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_executable(ai_script_test tools/tests/ai_script_test.cpp)
+target_link_libraries(ai_script_test PRIVATE stardraft)
 
 add_executable(new_map_test tools/tests/new_map_test.cpp)
 target_link_libraries(new_map_test PRIVATE stardraft)
@@ -377,71 +393,26 @@ target_link_libraries(ramp_test PRIVATE stardraft)
 add_executable(layers_test tools/tests/layers_test.cpp)  # map layers: the file, moves, merges, flattening
 target_link_libraries(layers_test PRIVATE stardraft)
 
+add_executable(campaign_test tools/tests/campaign_test.cpp)  # campaign outcomes: the copies of the maps, their first trigger, the next map rows
+target_link_libraries(campaign_test PRIVATE stardraft)
+
 add_executable(tools_test tools/tests/tools_test.cpp)
 target_link_libraries(tools_test PRIVATE stardraft)
 
 add_executable(gen_test tools/tests/gen_test.cpp)
 target_link_libraries(gen_test PRIVATE stardraft)
-# The Cosmonarchy BW probes: studies of the mod's data and maps (terrain, scripts, CRIG commands, pictures), for
-# developers (tools/plugins/cmbw/cmbw_report.py runs cmbw_report). -Dcmbw_probes=ON builds them.
+add_executable(melee_gen_test tools/tests/melee_gen_test.cpp)  # the Melee map generator: layouts, pins, maps against the corpus numbers
+target_link_libraries(melee_gen_test PRIVATE stardraft)
+add_executable(learned_gen_test tools/tests/learned_gen_test.cpp)  # learned terrain: tile rules from maps, the wave function collapse fill
+target_link_libraries(learned_gen_test PRIVATE stardraft)
+# The Cosmonarchy BW probes that make src/mods/cmbw_isom.inc, cmbw_isom_pieces.inc and cmbw_neighbors.inc from the
+# mod's maps (docs/dev/cmbw-update.md). -Dcmbw_probes=ON builds them.
 option(cmbw_probes "Build the Cosmonarchy BW probes (tools/plugins/cmbw/probes)" OFF)
 if(cmbw_probes)
     add_executable(cmbw_isom_learn tools/plugins/cmbw/probes/cmbw_isom_learn.cpp)  # isometric rules for a mod's new tile groups, from its maps
     target_link_libraries(cmbw_isom_learn PRIVATE stardraft)
-    add_executable(cmbw_brushes tools/plugins/cmbw/probes/cmbw_brushes.cpp)  # the mod's SCMDraft brushes of a tileset
-    target_link_libraries(cmbw_brushes PRIVATE stardraft)
-    add_executable(cmbw_group_match tools/plugins/cmbw/probes/cmbw_group_match.cpp)  # the game tiles a mod's tiles look like (recolored copies)
-    target_link_libraries(cmbw_group_match PRIVATE stardraft)
-    add_executable(cmbw_rect_shapes tools/plugins/cmbw/probes/cmbw_rect_shapes.cpp)  # the isometric rects of a range of tile groups
-    target_link_libraries(cmbw_rect_shapes PRIVATE stardraft)
-    add_executable(cmbw_sheet tools/plugins/cmbw/probes/cmbw_sheet.cpp)  # columns of game and mod rects side by side
-    target_link_libraries(cmbw_sheet PRIVATE stardraft)
-    add_executable(cmbw_render_tiles tools/plugins/cmbw/probes/cmbw_render_tiles.cpp)  # a grid of tile values as a picture
-    target_link_libraries(cmbw_render_tiles PRIVATE stardraft)
-    add_executable(cmbw_min_isom tools/plugins/cmbw/probes/cmbw_min_isom.cpp)  # the smallest shape that uses every group of a border
-    target_link_libraries(cmbw_min_isom PRIVATE stardraft)
-    add_executable(cmbw_rules_export tools/plugins/cmbw/probes/cmbw_rules_export.cpp)  # the built-in terrain rules as a .sdterrain file, round trip
-    target_link_libraries(cmbw_rules_export PRIVATE stardraft)
-    add_executable(cmbw_unused_groups tools/plugins/cmbw/probes/cmbw_unused_groups.cpp)  # the mod tile groups no row or map uses: runs, a sheet
-    target_link_libraries(cmbw_unused_groups PRIVATE stardraft)
-    add_executable(cmbw_draft_fix tools/plugins/cmbw/probes/cmbw_draft_fix.cpp)  # repair passes over the mod terrain drafts, a repaired .sdterrain
-    target_link_libraries(cmbw_draft_fix PRIVATE stardraft)
-    add_executable(cmbw_std_kinds tools/plugins/cmbw/probes/cmbw_std_kinds.cpp)  # the game borders of each tileset as the rules kinds (field / path / wall) see them
-    target_link_libraries(cmbw_std_kinds PRIVATE stardraft)
-    add_executable(cmbw_unit_sections tools/plugins/cmbw/probes/cmbw_unit_sections.cpp)  # the unit palette's sections and their units
-    target_link_libraries(cmbw_unit_sections PRIVATE stardraft)
-    add_executable(cmbw_map_eras tools/plugins/cmbw/probes/cmbw_map_eras.cpp)  # a folder's maps by tileset
-    target_link_libraries(cmbw_map_eras PRIVATE stardraft)
-    add_executable(cmbw_paint_one tools/plugins/cmbw/probes/cmbw_paint_one.cpp)  # one stroke of a mod terrain on its ground
-    target_link_libraries(cmbw_paint_one PRIVATE stardraft)
-    add_executable(cmbw_stroke_bench tools/plugins/cmbw/probes/cmbw_stroke_bench.cpp)  # each mod terrain's strokes: times, corners changed far away
-    target_link_libraries(cmbw_stroke_bench PRIVATE stardraft)
-    add_executable(cmbw_report tools/plugins/cmbw/probes/cmbw_report.cpp)  # how each mod terrain is made and what its set lacks: the report for the mod team
-    target_link_libraries(cmbw_report PRIVATE stardraft)
-    add_executable(cmbw_group_maps tools/plugins/cmbw/probes/cmbw_group_maps.cpp)  # which maps use a set's tile groups
-    target_link_libraries(cmbw_group_maps PRIVATE stardraft)
-    add_executable(cmbw_tile_at tools/plugins/cmbw/probes/cmbw_tile_at.cpp)  # a map's tiles and ISOM terrains around a place
-    target_link_libraries(cmbw_tile_at PRIVATE stardraft)
     add_executable(cmbw_neighbors tools/plugins/cmbw/probes/cmbw_neighbors.cpp)  # which wall variants stand beside each other on the maps
     target_link_libraries(cmbw_neighbors PRIVATE stardraft)
-    add_executable(cmbw_set_status tools/plugins/cmbw/probes/cmbw_set_status.cpp)  # which brush sets are terrains in the isometric list
-    target_link_libraries(cmbw_set_status PRIVATE stardraft)
-    add_executable(cmbw_seam_measure tools/plugins/cmbw/probes/cmbw_seam_measure.cpp)  # the seam check and today's rules against the maps' tile pairs
-    target_link_libraries(cmbw_seam_measure PRIVATE stardraft)
-    add_executable(cmbw_reskin_check tools/plugins/cmbw/probes/cmbw_reskin_check.cpp)  # each mod tile's minitile flags against the game tile of its rect
-    target_link_libraries(cmbw_reskin_check PRIVATE stardraft)
-    add_executable(cmbw_reskin_show tools/plugins/cmbw/probes/cmbw_reskin_show.cpp)  # a mod terrain beside a game border that may be its source, piece by piece
-    target_link_libraries(cmbw_reskin_show PRIVATE stardraft)
-    add_executable(cmbw_neighbor_check tools/plugins/cmbw/probes/cmbw_neighbor_check.cpp)  # the maps' neighbouring mod tiles against the pairs their template makes
-    target_link_libraries(cmbw_neighbor_check PRIVATE stardraft)
-    add_executable(cmbw_neighbor_repair tools/plugins/cmbw/probes/cmbw_neighbor_repair.cpp)  # moves mod tiles to the rects their neighbours on the maps fit; a rules file to look at
-    target_link_libraries(cmbw_neighbor_repair PRIVATE stardraft)
-    add_executable(cmbw_isom_copies tools/plugins/cmbw/probes/cmbw_isom_copies.cpp)  # the mod tiles that copy a game border tile (most pixels the same): the base of copy-based rules
-    target_link_libraries(cmbw_isom_copies PRIVATE stardraft)
-    add_executable(cmbw_auto_match tools/plugins/cmbw/probes/cmbw_auto_match.cpp)  # Rectangle match by a program: template tiles to the mod tiles that look most like them
-    target_link_libraries(cmbw_auto_match PRIVATE stardraft)
-    add_executable(cmbw_auto_rows tools/plugins/cmbw/probes/cmbw_auto_rows.cpp)  # which game rect each set's groups stand for on the maps
-    target_link_libraries(cmbw_auto_rows PRIVATE stardraft)
 endif()
 add_executable(scmdbr_probe tools/probes/scmdbr_probe.cpp)  # what an SCMDraft brush file (.scmdbrh) holds
 target_link_libraries(scmdbr_probe PRIVATE storm)
@@ -611,8 +582,8 @@ else()
         target_sources(stardraft_platform PRIVATE apps/common/websocket_mac.mm)
         set_source_files_properties(apps/common/websocket_mac.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
         target_link_libraries(stardraft_platform PUBLIC "-framework Foundation")
-    else()
-        target_sources(stardraft_platform PRIVATE apps/common/websocket_none.cpp)
+    else()  # (shared maps: a socket of the system and the system's libssl, loaded at run time: websocket_posix.cpp)
+        target_sources(stardraft_platform PRIVATE apps/common/websocket_posix.cpp)
     endif()
 endif()
 if(UNIX AND NOT APPLE)  # Linux and the BSDs: the XDG folders, the desktop portal, notifications, recently used files,
@@ -630,6 +601,13 @@ add_executable(platform_test tools/tests/platform_test.cpp)
 # Shared maps: two programs through a relay (needs Node and the game's files; not run by GitHub): collab_test <relay.mjs>
 add_executable(collab_test tools/tests/collab_test.cpp)
 target_link_libraries(collab_test PRIVATE stardraft_platform)
+# A scripted second person in a shared map, for demo videos (tools/collab_demo_peer.cpp): collab_demo_peer <StarCraft folder> <script> --clipboard
+add_executable(collab_demo_peer tools/collab_demo_peer.cpp)
+target_link_libraries(collab_demo_peer PRIVATE stardraft_platform)
+# The WebSocket client: the protocol's parts with no network; with a relay's address, this system's client through it
+# (CI's Linux job starts relay.mjs): websocket_test [<relay address>]
+add_executable(websocket_test tools/tests/websocket_test.cpp)
+target_link_libraries(websocket_test PRIVATE stardraft_platform)
 target_link_libraries(platform_test PRIVATE stardraft_platform)
 
 # --- A map's picture without a window or a GPU (apps/quicklook/map_preview.cpp): the minimap's colors, the units and the
@@ -773,8 +751,7 @@ endif()
 # before it is offered. STARDRAFT_COLLAB (on): the feature is in the program: stardraft:// invite links are registered
 # (Windows; macOS's Info.plist URL type) and open the session, so a user of the build can be invited. Off: none of it.
 # Its entry points (the File menu's items, the Invite button, Join session on the Start page, the Collaboration tab in
-# Program options, View > Collaborators on the minimap) are only in the builds that are not public (core/ids.inc
-# kCollabUi): a release's user cannot host, and a guest gets the session's controls while in it.
+# Program options, View > Collaborators on the minimap) are in every build that has it (core/ids.inc collabUi, TRD-13).
 option(STARDRAFT_COLLAB "Collaborative editing (off: the feature is not in the program)" ON)
 if(STARDRAFT_COLLAB)
     set(STARDRAFT_PLIST_URL_TYPES "<key>CFBundleURLTypes</key>

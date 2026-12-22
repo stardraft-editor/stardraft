@@ -17,7 +17,8 @@ translates events and shows windows.
 
 ### Modes and tools
 
-- VIEW-1: There are six modes, in this order in the mode bar: Terrain, Units, Doodads, Locations, Sprites, Map layers.
+- VIEW-1: There are six modes, in this order in the mode bar: Terrain, Units, Doodads, Sprites, Locations, Map layers.
+  Map layers shows only for some maps (OBJ-109).
   A click picks the mode on the release, while the mouse is still on the segment. The segment shows an icon and a
   name, or the icon alone when the names do not fit.
 - VIEW-2: Ctrl+T, Ctrl+U, Ctrl+G, Ctrl+R and Ctrl+L pick Terrain, Units, Doodads, Sprites and Locations mode. They work in
@@ -29,7 +30,7 @@ translates events and shows windows.
   Sprites: Place, Spray, Erase. Locations: Select, Erase. Map layers: Move layer.
 - VIEW-4: V, B, A and F pick the tools Select, Brush (place), Spray and Fill. E picks Erase in every mode.
 - VIEW-5: Terrain mode has four kinds, in this order: Isometric, Rectangle, Tile, Custom. Ctrl+Alt+T goes to the next one.
-- VIEW-6: View > Modes shows or hides a kind of object (terrain, doodads, sprites, units, map revealers, creep, protected
+- VIEW-6: View > Map content shows or hides a kind of object (terrain, doodads, sprites, units, map revealers, creep, protected
   terrain); locations have View > Show locations (off by default). A click in a mode whose kind is hidden edits
   nothing and the status bar says so.
 - VIEW-7: A press that is an undo step (a stroke) ends where it is when the mode or the tab changes. The step is kept.
@@ -48,13 +49,14 @@ translates events and shows windows.
 - VIEW-11: The left button uses the tool. The left and the right button never move the map.
 - VIEW-12: While you place, paste or paint, a right click stops it and goes back to Select. In Select, a right click opens
   the map's menu; the thing under the mouse is selected first when it is not selected.
-- VIEW-13: The middle button held moves the map. With Options > Middle mouse click and hold > Pan map, the camera moves
+- VIEW-13: The middle button held moves the map. With Options > Middle button hold > Pan map, the camera moves
   toward the mouse, faster the farther the mouse is from where the button went down, with no move inside 8 pixels
   (speed is 6 times the distance beyond that, in screen pixels a second). With Drag map (the default value), the map follows the mouse.
 - VIEW-14: Alt+click is the pipette: the item under the mouse becomes the pick (terrain, tile, unit kind and player,
   doodad; in Locations mode a copy to paste). On two or more units it opens the stack list.
-- VIEW-15: Esc works in steps. First it stops a trigger's unit pick, then a stroke or a shape, then it goes back to Select
-  with nothing picked, and in Select it clears the selection. A stroke ended by Esc is one undo step.
+- VIEW-15: Esc works in steps. First it stops a trigger value's selection on the map (TRG-135), then a stroke or a
+  shape, then it goes back to Select with nothing picked, and in Select it clears the selection. A stroke ended by Esc
+  is one undo step.
 - VIEW-16: A held Spray tool sprays once on the click, then 4 times a second, then faster, up to 20 times a second after 1.5
   seconds. The press and hold is one undo step.
 - VIEW-17: The cursor shows resize arrows on the edges and corners of the selected location, the move cursor over a
@@ -65,6 +67,25 @@ translates events and shows windows.
 - VIEW-19: Alt+wheel changes the active brush by one size (the sizes of the size list). With a doodad picked and no spray,
   it picks the next or previous doodad. In Terrain mode with no brush, it gives the tile under the mouse its next or
   previous variation. Otherwise it does nothing; Alt+wheel never zooms.
+- VIEW-77: While a trigger's value is selected on the map (TRG-135), a card at the top of the map names the value and
+  its block, with Cancel. Only the camera works: the wheel, the middle button, the minimap, the arrows (they move the
+  view) and the zoom keys. The tools, the edit keys and the mode, player and tool keys do nothing; the map's edit, mode
+  and player commands are gray. The cursor is the hand over what a click selects, else No. A right click stops the
+  pick, as Esc.
+- VIEW-78: The map's menu has Copy position in every mode (not Map layers): the menu's map point in pixels as "x, y"
+  (on a unit: the unit's place). With more than one unit, doodad or sprite selected in its mode, it copies the place
+  of each, one "x, y" for each line. The status bar says what was copied.
+
+- VIEW-79: What the map shows (View > Map content, and Map content on the Display card): Terrain, Doodads, Sprites, Units,
+  Start locations, Locations, all on by default. Start locations off: the start locations are not drawn or picked
+  (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
+  mode. The View menu's overlays submenu and the card are named Display.
+
+- VIEW-81: A floating palette window or a floating card (Display, Symmetry options, Mining simulation, Measure) may
+  go partly off the screen (a card: partly out of the map's area, in the window) where the user moves it. Its top and 96 px
+  of its width (its strip or header) stay on the screen, so the mouse can always take it again. A palette window that
+  opens (or comes back) is on the screen whole, as far as it fits; a card keeps its place, and a smaller window moves
+  it in only that far.
 
 ### Camera and zoom
 
@@ -102,7 +123,7 @@ translates events and shows windows.
 - VIEW-34: A click on the minimap glides the view there. A drag moves the view at once. A right click opens the dock's
   menu. Alt+click makes a ping for the others in a shared session.
 - VIEW-35: The arrow keys on the focused minimap move the view by a quarter of its size. The minimap is one Tab stop.
-- VIEW-36: View > Show minimap shows or hides it. It is shown by default.
+- VIEW-36: View > Minimap shows or hides it. It is shown by default.
 
 ### Undo and redo
 
@@ -121,7 +142,7 @@ translates events and shows windows.
   checked. A pick undoes or redoes every step to it at once, with one reload. It shows at most 300 steps on each side.
 - VIEW-45: A step's name comes from the sections that changed: "Move a string", "Change the map size", "Change the
   tileset", "Change the terrain (%d tiles)", "Add 3 units", "Delete 1 doodad", "Move 2 sprites", "Change 1 location",
-  "Change the players and forces", "Change the triggers", "Change the fog of war", "Protect the terrain (%d tiles)", and
+  "Change the players and forces", "Change triggers", "Change the fog of war", "Protect the terrain (%d tiles)", and
   "Change the map" when none fits. Edits have no name text at their call site.
 - VIEW-46: In a shared session, an undo keeps the terrain cells that the others changed.
 - VIEW-47: A step that changes archive files (layers, sound files, notes) holds those files too, so undo restores them.
@@ -234,6 +255,8 @@ translates events and shows windows.
 
 - Input and camera: `apps/editor/core/map_input.inc`, `map_commands.inc`, `map_edit_commands.inc`, `map_scene.inc`,
   `map_image.inc`, `apps/editor/sdl_main_view.inc`, `core/map_mod_mark.inc`.
+- Select on map (VIEW-77): `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc` (the card),
+  `sdl_main_view.inc` (its keys), `sdl_menus.inc` (`mapPickBlocks`: the gray commands).
 - Modes and tools: `core/modes.inc`, `views_modebar.inc`, `views_toolstrip.inc`, `views_palette.inc`, `palette_view.inc`,
   `palette_tools.inc`, `views_pick_pie.inc`, `views_quick_pick.inc`, `views_search.inc`.
 - Minimap: `core/views_minimap.inc`.
@@ -281,7 +304,8 @@ Other files of this area:
   `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,
   `map-dialog-resize`, `map-dialog-resize-drag`, `map-dialog-resize-keys`, `map-resize-apply`, `map-resize-undo`,
   `map-props-players`, `map-players-races`, `map-data-strings`, `map-save-start-dialog`, `map-save-start-place`,
-  `map-save-start-anyway`, `map-save-start-cancel`, `map-mode-unselect`, `map-terrain-off-map`.
+  `map-save-start-anyway`, `map-save-start-cancel`, `map-mode-unselect`, `map-terrain-off-map`, `map-menu-copypos`
+  (VIEW-78), `data-trig-pickunit-hidden` and `map-classictrig-pickloc-esc` (VIEW-15, VIEW-77).
 
 ## Open questions
 

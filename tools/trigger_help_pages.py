@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Makes the help pages of the triggers: website/help/classic-triggers.html (the conditions and actions of the Classic
+triggers page) and website/help/eud-triggers.html (the blocks of the Triggers workspace of an EUD project).
+
+usage: python -I tools/trigger_help_pages.py [--cli <stardraft-cli.exe>] [--check]   (in the repository folder)
+  --cli    the command line program that gives the triggers (default: build/Release/stardraft-cli.exe)
+  --check  only tell: exit code 1 when a page is not the one these sources make (nothing is written)
+
+The sources:
+  - the triggers and their values, from the program: `stardraft-cli trigger-types` (classic) and
+    `stardraft-cli trigger-blocks` (EUD: the block library, src/data/trigger_blocks.inc, with each value's type);
+  - the texts of the classic triggers: tools/trigger_help/classic_trigger_docs.json (what each does, its values, uses,
+    an example and notes), by the trigger's number;
+  - the texts of the EUD blocks' values: tools/trigger_help/trigger_param_docs_conditions.json and
+    trigger_param_docs_actions.json (block id -> value name -> text). The blocks' own texts (what each does, the example
+    and what to watch out for) are in the block library (src/data/trigger_blocks.inc).
+Change those files, then run this again: do not edit the pages by hand. Only the standard library."""
+import argparse
+import html
+import json
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "tools", "trigger_help")
+HELP = os.path.join(ROOT, "website", "help")
+CLASSIC_PAGE = os.path.join(HELP, "classic-triggers.html")
+EUD_PAGE = os.path.join(HELP, "eud-triggers.html")
+
+
+def esc(s):
+    return html.escape(s, quote=False)
+
+
+def load(name):
+    with open(os.path.join(DATA, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def cli(exe, command):
+    out = subprocess.run([exe, command], capture_output=True, check=True).stdout.decode("utf-8")
+    j = json.loads(out)
+    if not j.get("ok", True):
+        sys.exit("%s %s failed: %s" % (exe, command, out[:300]))
+    return j
+
+
+def sentence_html(sentence):
+    """The sentence with each value's place as its name in brackets: "[player] has [cmp] [n] [unit]"."""
+    out, i = [], 0
+    while i < len(sentence):
+        if sentence[i] == "{":
+            end = sentence.find("}", i)
+            if end > i:
+                out.append("<em>[" + esc(sentence[i + 1:end]) + "]</em>")
+                i = end + 1
+                continue
+        out.append(esc(sentence[i]))
+        i += 1
+    return "".join(out)
+
+
+def first_upper(s):
+    return s[:1].upper() + s[1:]
+
+
+def sentence_end(s):
+    s = s.strip()
+    return s if s.endswith((".", "!", "?", ":")) else s + "."
+
+
+CREDITS = """<h2 id="sources-and-credits">Sources and credits</h2>
+<p>The triggers, their values and their order come from the program's trigger library. The wording, the values and the
+order of the classic triggers follow StarEdit and the community's trigger documentation. The game's behavior was checked
+in StarCraft: Remastered. Tell us when a part of this page is not correct (Send feedback about this page).</p>
+"""
+
+
+# --- Classic triggers ------------------------------------------------------------------------------------------------
+
+def classic_page(types, docs):
+    out = ['<h1 id="classic-triggers">Classic triggers</h1>',
+           '<p>This page tells what each condition and action of the Classic triggers page does, what each value is for, '
+           'and how maps use it. These are the triggers of StarEdit: each map can have them, and each player in the game '
+           'runs them.</p>',
+           '<h2 id="how-triggers-run">How triggers run</h2>',
+           '<ul>',
+           '<li>A trigger belongs to one or more players. A trigger for a force or for All players runs one time for each '
+           'player in it. That player is the <strong>current player</strong>.</li>',
+           '<li>The game checks the triggers about each 2 seconds (each 12 frames at the Fastest speed). It checks the '
+           'triggers of Player 1 first, then Player 2, and so on.</li>',
+           '<li>When all the conditions of a trigger are true, its actions run. A trigger runs one time only, unless it has '
+           'Preserve trigger.</li>',
+           '<li>Wait holds up the other triggers of the same player until it is complete.</li>',
+           '<li>In each value, <em>[name]</em> shows where the value goes in the trigger\'s sentence.</li>',
+           '</ul>']
+    for part, title, key in (("conditions", "Conditions", "conditions"), ("actions", "Actions", "actions")):
+        out.append('<h2 id="%s">%s</h2>' % (part, title))
+        defs = sorted(types[key], key=lambda d: d["type"])
+        for d in defs:
+            doc = docs[key].get(str(d["id"]))
+            if doc is None:
+                sys.exit("tools/trigger_help/classic_trigger_docs.json: no text for %s %d (%s)" % (key, d["id"], d["type"]))
+            out.append('<h3 id="%s-%s">%s</h3>' % (part[:-1], anchor(d["type"]), esc(d["type"])))
+            out.append("<p><em>%s</em></p>" % sentence_html(d["sentence"]))
+            out.append("<p>%s</p>" % esc(doc["does"]))
+            if d["params"]:
+                out.append("<p><strong>Values</strong></p>")
+                out.append("<ul>")
+                for p in d["params"]:
+                    text = doc["args"].get(p["name"])
+                    if not text:
+                        sys.exit("tools/trigger_help/classic_trigger_docs.json: %s %d has no text for the value %s" % (key, d["id"], p["name"]))
+                    out.append("<li><strong>[%s]</strong> (%s): %s</li>" % (esc(p["name"]), esc(p["values"]), esc(text)))
+                out.append("</ul>")
+            if doc.get("uses"):
+                out.append("<p><strong>Uses</strong></p>")
+                out.append("<ul>")
+                out.extend("<li>%s</li>" % esc(u) for u in doc["uses"])
+                out.append("</ul>")
+            if doc.get("example"):
+                out.append("<p><strong>Example:</strong> %s</p>" % esc(doc["example"]))
+            if doc.get("notes"):
+                out.append("<p><strong>Watch out:</strong> %s</p>" % esc(doc["notes"]))
+    out.append(CREDITS)
+    return "\n".join(out) + "\n"
+
+
+def anchor(text):
+    """tools/help_build.py: anchor."""
+    import re
+    return "-".join(re.findall(r"[A-Za-z0-9]+", text)).lower()
+
+
+# --- EUD triggers ----------------------------------------------------------------------------------------------------
+
+KINDS = [("condition", "Conditions", "A condition is true or false. A trigger runs its actions when its conditions are true."),
+         ("action", "Actions", "An action does something in the game: it creates units, changes values, shows text."),
+         ("value", "Values", "A value block gives a number from the game. Put it in a number value of another block.")]
+
+
+def effect_texts(b):
+    """apps/editor/core/views_triggers_help.inc: blockEffectTexts."""
+    e = set(b["effects"])
+    names = [p["name"] for p in b["params"]]
+    out = []
+    if "local" in e:
+        out.append("Only the player on this computer sees or hears it.")
+    if "cp" in e:
+        out.append("It acts for the player that you select. The current player has a value only in For each player." if "who" in names
+                   else "It acts for the current player. Put it in For each player.")
+    if "blocking" in e:
+        out.append("It holds up the other triggers of the player until it is complete.")
+    if "memory" in e:
+        out.append("It reads or writes game memory at an address.")
+    if "unitloop" in e:
+        out.append("It goes through units, up to 1,700 each time it runs.")
+    if "theunit" in e:
+        out.append('Inside it, "the unit" is the unit that the loop handles now.')
+    if "counter" in e:
+        out.append("Inside it, counter is the round number (0 is the first), the number, or the index of the item.")
+    if "curplayer" in e:
+        out.append("Inside it, the current player is the player that the current run is for.")
+    if "differs" in e:
+        out.append("Its value is not the same on each computer. Use it only for what a player sees or hears.")
+    return out
+
+
+def default_text(p):
+    d = p.get("default", "")
+    if d == "" or p["type"].startswith("ValueOf:"):
+        return ""
+    for c in p.get("choices", []):
+        if c["code"] == d:
+            return c["label"]
+    if p["type"] == "Location" and d == "64":
+        return "Anywhere"
+    if p["type"] in ("Number", "Count", "Seconds", "Milliseconds", "Percent", "Index", "Switch"):
+        return d
+    return ""
+
+
+def value_kind(p):
+    kind = p.get("label") or ("a value of the property's type" if p["type"].startswith("ValueOf:") else p["type"])
+    parts = [kind]
+    if "min" in p and p["max"] >= p["min"]:
+        parts.append("%d to %d" % (p["min"], p["max"]))
+    d = default_text(p)
+    if d:
+        parts.append("default: " + d)
+    return ", ".join(parts)
+
+
+def eud_page(data, pdocs):
+    blocks = data["blocks"]
+    out = ['<h1 id="eud-triggers">EUD triggers</h1>',
+           '<p>This page tells what each block of the Triggers workspace of an EUD project does, what each value is for, '
+           'and gives an example. Press F1 with a block selected to see its help in the program.</p>',
+           '<h2 id="how-to-read-this-page">How to read this page</h2>',
+           '<ul>',
+           '<li>The line in <em>italics</em> is the block as it reads in a trigger. <em>[name]</em> shows where each value '
+           'goes.</li>',
+           '<li>Each value has its kind (a player, a number, a location), its range and its default value.</li>',
+           '<li>A block marked <strong>advanced</strong> changes game memory or needs care. Test the map in the game.</li>',
+           '<li>The classic conditions and actions are blocks here too. Their pages are in '
+           '<a href="classic-triggers.html">Classic triggers</a>.</li>',
+           '</ul>']
+    for kind, title, intro in KINDS:
+        cats = [c["category"] for c in data["categories"] if c["kind"] == kind]
+        mine = [b for b in blocks if b["kind"] == kind]
+        if not mine:
+            continue
+        out.append('<h2 id="%ss">%s</h2>' % (kind, title))
+        out.append("<p>%s</p>" % esc(intro))
+        for cat in cats + sorted({b["category"] for b in mine} - set(cats)):
+            in_cat = [b for b in mine if b["category"] == cat]
+            if not in_cat:
+                continue
+            out.append("<p><strong>%s</strong>: %s.</p>" % (esc(cat), ", ".join(
+                '<a href="#%s">%s</a>' % (block_anchor(b), esc(b["title"])) for b in in_cat)))
+        for cat in cats + sorted({b["category"] for b in mine} - set(cats)):
+            for b in [b for b in mine if b["category"] == cat]:
+                out.extend(block_html(b, pdocs.get(b["id"], {})))
+    out.append(CREDITS)
+    return "\n".join(out) + "\n"
+
+
+def block_anchor(b):
+    return anchor(b["id"])
+
+
+def block_html(b, pdoc):
+    out = ['<h3 id="%s">%s</h3>' % (block_anchor(b), esc(b["title"]))]
+    out.append("<p><em>%s</em></p>" % sentence_html(first_upper(b["sentence"])))
+    if b["tier"] == "advanced":
+        out.append("<p><strong>Advanced.</strong> %s</p>" % esc(b["docs"]))
+    else:
+        out.append("<p>%s</p>" % esc(b["docs"]))
+    if b["params"]:
+        out.append("<p><strong>Values</strong></p>")
+        out.append("<ul>")
+        for p in b["params"]:
+            text = pdoc.get(p["name"])
+            if not text:
+                sys.exit("tools/trigger_help/trigger_param_docs_*.json: %s has no text for the value %s" % (b["id"], p["name"]))
+            out.append("<li><strong>[%s]</strong> (%s): %s</li>" % (esc(p["name"]), esc(value_kind(p)), esc(text)))
+        out.append("</ul>")
+    if b["lists"]:
+        out.append("<p><strong>It holds:</strong> %s.</p>" % esc(", ".join(
+            l["title"] + (" (conditions)" if l["condition"] else " (actions)") for l in b["lists"])))
+    effects = effect_texts(b)
+    if effects:
+        out.append("<p>%s</p>" % esc(" ".join(effects)))
+    if b["example"]:
+        out.append("<p><strong>Example:</strong> %s</p>" % esc(sentence_end(b["example"])))
+    if b["pitfalls"]:
+        out.append("<p><strong>Watch out:</strong> %s</p>" % esc(sentence_end(b["pitfalls"])))
+    return out
+
+
+# --- Main ------------------------------------------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cli", default=os.path.join(ROOT, "build", "Release", "stardraft-cli.exe"))
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    classic = classic_page(cli(a.cli, "trigger-types"), load("classic_trigger_docs.json"))
+    pdocs = {}
+    for name in ("trigger_param_docs_conditions.json", "trigger_param_docs_actions.json"):
+        pdocs.update(load(name))
+    eud = eud_page(cli(a.cli, "trigger-blocks"), pdocs)
+    changed = []
+    for path, text in ((CLASSIC_PAGE, classic), (EUD_PAGE, eud)):
+        old = open(path, "rb").read().decode("utf-8").replace("\r\n", "\n") if os.path.exists(path) else None  # (a checkout may have CRLF)
+        if old != text:
+            changed.append(os.path.relpath(path, ROOT))
+            if not a.check:
+                with open(path, "wb") as f:
+                    f.write(text.encode("utf-8"))
+    if a.check:
+        print("not up to date: " + ", ".join(changed) if changed else "up to date")
+        return 1 if changed else 0
+    print("written: " + ", ".join(changed) if changed else "unchanged")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

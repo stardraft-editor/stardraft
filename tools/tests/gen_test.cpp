@@ -174,6 +174,60 @@ int main(int argc, char** argv) {
             if (sym == GenSymmetry::Both)
                 writePng((fs::path(argv[2]) / (ts + "_sym4.png")).string().c_str(), renderTerrain(tileset, readTerrain(c), 4));
         }
+        // Terrain layers (TER-114): each layer gets about its amount, in its own sizes; no layer, no terrain; valid ISOM.
+        {
+            uint16_t sea = 0, high = 0, patch = 0;
+            for (const auto& g : roles) {
+                if (g.role == GenTerrain::Sea) sea = g.id;
+                if (g.role == GenTerrain::High) high = g.id;
+                if (g.role == GenTerrain::Patch && g.depth == 1 && !g.blocky && !patch && g.walkable) patch = g.id;
+            }
+            TerrainGenParams q;
+            q.seed = 4242;
+            if (sea) q.layers.push_back({sea, 0.15f, 48, 0.4f});
+            if (high) q.layers.push_back({high, 0.12f, 96, 0.3f}), q.layers.push_back({high, 0.06f, 12, 0.6f});
+            if (patch) q.layers.push_back({patch, 0.08f, 12, 0.5f});
+            std::vector<float> got;
+            q.got = &got;
+            Chk c;
+            double t;
+            const bool made = gen(q, c, t);
+            IsomGrid g = load(c);
+            check(made && g.invalidDiamonds() == 0, ts + ": layers give valid ISOM (" + std::to_string(int(t)) + " ms)");
+            auto share = [&](uint16_t id) { return id && id < got.size() ? got[id] : 0.0f; };
+            std::printf("      layers: sea %.1f%% (15), high %.1f%% (18), patch %.1f%% (8)\n", 100 * share(sea), 100 * share(high), 100 * share(patch));
+            if (sea) check(share(sea) > 0.08f && share(sea) < 0.24f, ts + ": a sea layer of 15% gives 8 to 24% of the map");
+            if (high) check(share(high) > 0.09f, ts + ": two high ground layers give much high ground");
+            if (patch) check(share(patch) > 0.02f, ts + ": a patch layer gives its patches");
+            bool others = false;
+            for (const auto& r : roles)
+                if (r.id != sea && r.id != high && r.id != patch && r.id != roles[0].id && share(r.id) > 0.01f) others = true;
+            check(!others, ts + ": a terrain with no layer gets (almost) nothing");
+            writePng((fs::path(argv[2]) / (ts + "_layers.png")).string().c_str(), renderTerrain(tileset, readTerrain(c), 4));
+            Chk c2;
+            gen(q, c2, t);
+            check(c.find("ISOM")->data == c2.find("ISOM")->data, ts + ": layers: the same seed gives the same map");
+            TerrainGenParams b;
+            b.seed = 5, b.layers.push_back({0, 0, 24, 0});
+            b.got = &got;
+            Chk cb;
+            gen(b, cb, t);
+            check(share(roles[0].id) > 0.99f, ts + ": a layer with no terrain (Blank) gives the ground alone");
+            // A layer of a terrain on the high ground, with no high ground layer: high ground only round its shapes.
+            uint16_t onHigh = 0;
+            for (const auto& r : roles)
+                if (high && r.parent == high && r.role == GenTerrain::Patch && !onHigh) onHigh = r.id;
+            if (onHigh) {
+                TerrainGenParams h;
+                h.seed = 77, h.layers.push_back({onHigh, 0.08f, 24, 0.4f});
+                h.got = &got;
+                Chk ch;
+                const bool ok = gen(h, ch, t);
+                std::printf("      child layer: high %.1f%%, child %.1f%%\n", 100 * share(high), 100 * share(onHigh));
+                check(ok && load(ch).invalidDiamonds() == 0 && share(onHigh) > 0.02f && share(high) + share(onHigh) < 0.6f,
+                      ts + ": a layer on the high ground with no high ground layer gives its shapes, not all high ground");
+            }
+        }
         (void)table;
     }
 

@@ -207,7 +207,7 @@ public:
     SymmetryOptionsPanel() {
         enabled_.setLabel(tr(L"Place this copy"));
         previous_.setText(L"\u2039");next_.setText(L"\u203a");
-        previous_.setTip(tr(L"Select the previous copy"));next_.setTip(tr(L"Select the next copy"));
+        previous_.setTip(tr(L"Select previous copy"));next_.setTip(tr(L"Select next copy"));
         copies_.setTip(tr(L"Select a symmetry copy to change its terrain or placement"));
         copies_.searchable=true;
         copies_.listInWindow=false;
@@ -244,7 +244,7 @@ public:
             geometry_.setVisible(false);
             if(editor_){editor_=nullptr;signature_.clear();invalidate();}return;
         }
-        const auto signature=std::to_string(gState.mode==Mode::Terrain?gState.palette:-1)+":"+std::to_string(ed->mirrors())+":"+std::to_string(ed->turns())+":"+std::to_string(ed->isoTurns())+":"+copyOptionsText(ed->copyOptions());
+        const auto signature=std::to_string(gState.mode==Mode::Terrain?gState.palette:-1)+":"+std::to_string(ed->mirrors())+":"+std::to_string(ed->turns())+":"+std::to_string(ed->turnScale())+":"+copyOptionsText(ed->copyOptions());
         if(editor_==ed&&era_==ed->era()&&signature_==signature)return;
         controls(true);
         if(editor_!=ed||era_!=ed->era()) {
@@ -292,7 +292,7 @@ public:
         c.fill({0,0,width(),height()},kPanel);
         const int x0 = split() + scale(13), right = width() - scale(12);
         c.fill({split(), scale(12), split() + 1, height() - scale(12)}, kBorder);
-        c.text({scale(12), scale(12), split() - scale(12), scale(38)}, tr(L"Copies"), kText, draw::kMiddle);
+        kitpaint::drawSectionHeader(c, scale(12), split() - scale(12), scale(12), scale(26), tr(L"Copies"));  // (the cards' group heading)
         const int third = (right - x0 - scale(16)) / 3;
         c.text({x0, scale(372), x0 + third, scale(392)}, tr(L"Default tile ID"), kDim, draw::kMiddle);
         c.text({x0 + third + scale(8), scale(372), x0 + 2 * third + scale(8), scale(392)}, tr(L"Copy tile ID"), kDim, draw::kMiddle);
@@ -300,8 +300,8 @@ public:
         paintCopyCount(c, x0, right);
     }
     void paintTerrain(draw::Canvas& c, int x0, int right) {
-        c.text({x0,scale(12),right,scale(38)},tr(L"Selected copy"),kText,draw::kMiddle);
-        c.text({x0,scale(212),right,scale(238)},tr(L"All copies"),kText,draw::kMiddle);
+        kitpaint::drawSectionHeader(c, x0, right, scale(12), scale(26), tr(L"Selected copy"));
+        kitpaint::drawSectionHeader(c, x0, right, scale(212), scale(26), tr(L"All copies"));
         c.text({x0,scale(242),x0+scale(140),scale(264)},tr(L"Default terrain"),kDim,draw::kMiddle);
         if(editor_){
             c.text({x0+scale(140),scale(242),right,scale(264)},defaults_.items()[size_t(defaults_.value())].label,kText,draw::kMiddle|draw::kRight|draw::kEllipsis);
@@ -312,7 +312,7 @@ public:
         int enabled=0;
         if(editor_)for(const auto& t:transforms_){const auto& o=editor_->copyOptions();const auto at=std::find_if(o.choices.begin(),o.choices.end(),[&](const auto& c){return c.key==t.key();});enabled+=at==o.choices.end()||at->enabled;}
         const auto source=editor_&&gState.mode==Mode::Terrain&&gState.palette>0?widen(editor_->terrainName(uint16_t(gState.palette)))+L" \u00b7 ":std::wstring();
-        c.text({x0+scale(90),scale(212),right,scale(238)},editor_?source+std::to_wstring(enabled)+L" / "+std::to_wstring(transforms_.size())+tr(L" copies placed"):tr(L"Open a map"),kDim,draw::kMiddle|draw::kRight|draw::kEllipsis);
+        c.text({x0+scale(90),scale(212),right,scale(238)},editor_?source+std::to_wstring(enabled)+L" / "+std::to_wstring(transforms_.size())+tr(L" copies placed"):tr(L"Open map"),kDim,draw::kMiddle|draw::kRight|draw::kEllipsis);
     }
     static bool check(std::string& out) {
         if(!gState.ed||!gState.ed->isOpen()){out="symmetry-options: open a map (WRONG)\n";return true;}
@@ -374,7 +374,7 @@ void symmetryOptionsFrame() {
     if(!gSymmetryOptions.open&&gRoot){
         gSymmetryOptions.open = true;
         const auto size = SymmetryOptionsPanel::preferredSize();
-        gSymmetryCard.show(size, {scale(16), scale(16)});  // (a card over the map, at its top left the first time)
+        gSymmetryCard.show(size);  // (a card over the map, at its top left the first time)
         if(gNoBoxes)std::printf("symmetry-options: opened\n");
     }
 }
@@ -419,11 +419,11 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
         return tr(t.a * t.d - t.b * t.c < 0 ? L"Mirror + rotate " : L"Rotate ") + std::to_wstring(angle) + L"°";
     };
     std::vector<Item> items;
-    // The rotation (the brushes that go round the center): how the copies turn. Only with more than one brush.
-    if (ed->turns() > 1) {
-        auto choice = [&](const wchar_t* label, bool on, std::function<void()> run) {
+    // The rotation (the brushes that go round the center): how the copies turn. Also with one brush: set before the turns.
+    {
+        auto choice = [&](const wchar_t* label, const wchar_t* tip, bool on, std::function<void()> run) {
             Item it;
-            it.label = tr(label), it.radio = true, it.checked = on;
+            it.label = tr(label), it.tip = tr(tip), it.radio = true, it.checked = on;
             it.run = [run] {
                 run();
                 shellToolsChanged();
@@ -431,19 +431,27 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
             };
             items.push_back(std::move(it));
         };
-        const bool iso = ed->isoTurns(), stable = ed->stableTurns();
-        choice(L"Isometric rotation", iso, [] { gState.ed->setIsoTurns(true), setMessage(L"Isometric rotation"); });
-        choice(L"Tile rotation", !iso, [] { gState.ed->setIsoTurns(false), setMessage(L"Tile rotation"); });
+        const int scale = ed->turnScale();
+        const bool stable = ed->stableTurns();
+        choice(L"Tile · 1:1 rotation", L"The copies rotate around the anchor on a circle", scale == Editor::TurnTile,
+               [] { gState.ed->setTurnScale(Editor::TurnTile), setMessage(L"Tile: 1:1 rotation"); });
+        choice(L"Isometric · 2:1 rotation", L"The copies rotate around an ellipse with a 2 to 1 width to height ratio", scale == Editor::TurnIsometric,
+               [] { gState.ed->setTurnScale(Editor::TurnIsometric), setMessage(L"Isometric: 2:1 rotation"); });
+        choice(L"Map · X:Y rotation", L"The copies rotate around an ellipse matching the map's width to height ratio", scale == Editor::TurnMap,
+               [] { gState.ed->setTurnScale(Editor::TurnMap), setMessage(L"Map: X:Y rotation"); });
         items.push_back(Item{.separator = true});
-        choice(L"Rotate around the cell's middle", stable, [] { gState.ed->setStableTurns(true), setMessage(L"Rotate around the cell's middle"); });
-        choice(L"Rotate around the pointer", !stable, [] { gState.ed->setStableTurns(false), setMessage(L"Rotate around the pointer"); });
+        choice(L"Stable · Rotate the brush position", L"Rotates the snapped brush position", stable,
+               [] { gState.ed->setStableTurns(true), setMessage(L"Stable: rotates the snapped brush position"); });
+        choice(L"Precise · Rotate the cursor position", L"Rotates the cursor position, then snaps each copy", !stable,
+               [] { gState.ed->setStableTurns(false), setMessage(L"Precise: rotates the cursor position, then snaps each copy"); });
         if (gState.mode == Mode::Terrain && gState.terrainRect) {  // (Tile, Custom and Rectangle)
             items.push_back(Item{.separator = true});
             Item turn;
-            turn.label = tr(L"Rotate the brush's tiles"), turn.checked = rotateBrushOn();
+            turn.label = tr(L"Brush rotation"), turn.checked = rotateBrushOn();
+            turn.tip = tr(L"The copies rotate the brush around the anchor and flip it across the mirrors");
             turn.run = [] {
                 gState.rotateBrush ^= rotateBrushBit();
-                setMessage(rotateBrushOn() ? L"Rotate the brush's tiles: on" : L"Rotate the brush's tiles: off");
+                setMessage(rotateBrushOn() ? L"Brush rotation: on" : L"Brush rotation: off");
                 shellToolsChanged();
                 gState.dirty = true;
             };
@@ -455,6 +463,12 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
         if (!items.empty()) shellPopupMenuAt(from, at, std::move(items), L"the symmetry options", {});
         return;
     }
+    // The copies are a list of their own: in a menu taller than the window (many brushes), only the list is shorter,
+    // and it scrolls; the rotation above it and the choices for all copies under it stay in view.
+    kit::MenuOptions opts;
+    const draw::View* window = &from;
+    while (window->parent()) window = window->parent();
+    opts.listFirst = int(items.size()), opts.listCount = int(copies.size()) - 1, opts.maxHeight = window->height();
     for (size_t i = 1; i < copies.size(); ++i) {
         const std::string key = copies[i].key();
         const auto at = choiceOf(key);
@@ -488,7 +502,7 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
     }
     items.push_back(Item{.separator = true});
     Item defaults;
-    defaults.label = tr(L"Default terrain of the copies");
+    defaults.label = tr(L"Default terrain for copies");
     defaults.enabled = copies.size() > 1;
     defaults.sub = terrainItems(options.terrain, L"Same as the brush", [](CopyOptions& o, int id) { o.terrain = id; });
     items.push_back(std::move(defaults));
@@ -514,7 +528,7 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
     more.label = tr(L"More symmetry options…"), more.checked = gSymmetryOptionsVisible;
     more.run = [] { toggleSymmetryOptions(); };
     items.push_back(std::move(more));
-    shellPopupMenuAt(from, at, std::move(items), L"the symmetry options", {});
+    shellPopupMenuAt(from, at, std::move(items), L"the symmetry options", std::move(opts));
 }
 bool symmetryOptionsCheck(const std::string& name,std::string& out){return name=="symmetry-options"&&SymmetryOptionsPanel::check(out);}
 bool symmetrySourceProfilesCheck(const std::string& name,std::string& out) {

@@ -1,13 +1,42 @@
-// The Overlays card (View > Overlays > Show overlay options, the tool bar's eye): a floating card over the map
+// The Overlays card (View > Display > Display options, the tool bar's eye): a floating card over the map
 // (sdl_floating_card.inc: its header moves it; its x, the eye again or Esc close it). Every overlay of the map is a row with an eye (open: on), in groups by what they answer: the ground (where units can
 // walk, its height, what blocks the line of sight, what gives cover), building (where buildings and creep can go),
 // movement (the pathing, the ranges of the selected units, the psi power), the map (the town areas, the fog of war, the
-// resource distance) and the tiles (doodads' tiles, tiles outside the isometric terrain). An overlay that is on has dots: the colors
+// resource distance), the tiles (doodads' tiles, tiles outside the isometric terrain). The grid is first (its size: the drop-down). An overlay that is on has dots: the colors
 // that the overlay shows (Program options > Overlays, or its own fixed colors). Each eye runs the overlay's own command, so the
 // card, the menu and the keys show the same state; the terrain views are one at a time (a new one replaces the one on).
 // The mouse on a row shows that overlay on the map at once (a preview, gone when the mouse leaves); a click keeps it.
 // A row with a detail (Pathing problems: the unit) shows it under its label only while the overlay is on: a drop-down
 // whose menu sets it (the "detail only when active" pattern).
+void command(int id);  // (sdl_main_view.inc: a menu command by its id)
+// The grid's size as the Grid row's drop-down shows it: "32 pixels (tile)", "64 x 32 pixels (2 x 1 tiles)", "40 x 24 pixels".
+std::wstring gridSizeText() {
+    for (const GridPreset& g : kGridPresets)
+        if (g.px == gDock.gridW && g.h() == gDock.gridH && !gDock.gridX && !gDock.gridY)
+            return std::to_wstring(g.px) + (g.py ? L" x " + std::to_wstring(g.py) : std::wstring()) + tr(L" pixels") +
+                   (*g.tiles ? L" (" + std::wstring(tr(g.tiles)) + L")" : std::wstring());
+    return std::to_wstring(gDock.gridW) + L" x " + std::to_wstring(gDock.gridH) + tr(L" pixels");
+}
+// The Grid row's drop-down: the sizes of View > Grid (the one in use checked), then Custom... (width, height, offset).
+std::vector<kit::MenuItem> gridSizeMenu() {
+    std::vector<kit::MenuItem> items;
+    for (int k = 0; k < int(std::size(kGridPresets)); ++k) {
+        const GridPreset& g = kGridPresets[k];
+        kit::MenuItem it;
+        it.label = std::to_wstring(g.px) + (g.py ? L" x " + std::to_wstring(g.py) : std::wstring()) + tr(L" pixels") +
+                   (*g.tiles ? L" (" + std::wstring(tr(g.tiles)) + L")" : std::wstring());
+        it.radio = true, it.checked = g.px == gDock.gridW && g.h() == gDock.gridH && !gDock.gridX && !gDock.gridY;
+        it.run = [k] { command(ID_GRID_SIZE + k); };
+        items.push_back(std::move(it));
+    }
+    items.push_back(kit::MenuItem{}), items.back().separator = true;
+    kit::MenuItem custom;
+    custom.label = tr(L"Custom\x2026");
+    custom.run = [] { command(ID_GRID_CUSTOM); };
+    items.push_back(std::move(custom));
+    return items;
+}
+
 // The drop-down's items: each unit box, All unit sizes, then Show low-risk nodes.
 std::vector<kit::MenuItem> pathingProblemsMenu() {
     std::vector<kit::MenuItem> items;
@@ -36,6 +65,25 @@ std::vector<kit::MenuItem> pathingProblemsMenu() {
     return items;
 }
 
+// The Fog of war row's drop-down: All players, then Players 1 to 8 (the one in use checked).
+std::vector<kit::MenuItem> fogViewMenu() {
+    std::vector<kit::MenuItem> items;
+    for (int p = -1; p < 8; ++p) {
+        kit::MenuItem it;
+        if (p < 0) it.label = tr(L"All players");
+        else {
+            wchar_t buf[48];
+            std::swprintf(buf, 48, tr(L"Player %d"), p + 1);
+            it.label = buf;
+        }
+        it.radio = true, it.checked = gFogView == p;
+        it.run = [p] { fogSetView(p); };
+        items.push_back(std::move(it));
+        if (p < 0) items.push_back(kit::MenuItem{}), items.back().separator = true;
+    }
+    return items;
+}
+
 namespace {
 struct OverlayRow {
     const wchar_t* label;
@@ -45,6 +93,7 @@ struct OverlayRow {
     std::vector<uint32_t> fixed = {};  // the colors it draws with that are not settings (0xRRGGBB): its dots too
     std::function<std::wstring()> detail = {};  // the drop-down's text while the overlay is on (none: no drop-down)
     std::function<std::vector<kit::MenuItem>()> detailMenu = {};  // its menu
+    int indent = 0;  // (a row under another: Start locations under Units)
     static int detailH() { return scale(34); }
     bool showsDetail(bool preview) const { return detail && on() && !preview; }  // (a preview: none, the card keeps its height)
     int height(int rowH, bool preview = false) const { return rowH + (showsDetail(preview) ? detailH() : 0); }
@@ -62,7 +111,7 @@ std::function<bool()> overlayChecked(const char* id) {
         return c && c->isChecked();
     };
 }
-// The ranges row (any kind of View > Overlays > Unit vision and ranges): off keeps the kinds that were on, and on gives
+// The ranges row (any kind of View > Display > Unit vision and ranges): off keeps the kinds that were on, and on gives
 // them back (else all), so that a preview leaves the user's own choice as it was.
 int gOverlayRangesKept = 0;
 std::vector<OverlayGroup> overlayGroups() {
@@ -70,8 +119,17 @@ std::vector<OverlayGroup> overlayGroups() {
         return OverlayRow{label, overlayCommand(id), overlayChecked(id), std::move(colors), std::move(fixed)};
     };
     return {
+        // (the grid first, in a group with no heading: its size from the drop-down while it shows)
+        {L"", {OverlayRow{L"Grid", overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); },
+                          [] { return gridSizeMenu(); }}}},
+        // (what the map shows: the layers of View > Map content, on by default; VIEW-79)
+        {L"Map content",
+         {cmd(L"Terrain", "view.layer.terrain"), cmd(L"Doodads", "view.layer.doodads"), cmd(L"Sprites", "view.layer.sprites"),
+          cmd(L"Units", "view.layer.units"), OverlayRow{L"Start locations", overlayCommand("view.layer.starts"), overlayChecked("view.layer.starts"), {}, {}, {}, {}, 1},
+          cmd(L"Locations", "view.locations")}},
         {L"Ground",
          {cmd(L"Walkable", "view.flags.walkable", {kOcUnwalkable}), cmd(L"Height", "view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
+          cmd(L"Sight height", "view.flags.sightHeight", {kOcLow, kOcMiddle, kOcHigh, kOcBlocksView}),
           cmd(L"Blocks vision", "view.flags.blocksview", {kOcBlocksView}), cmd(L"Provides cover", "view.flags.cover", {kOcCover})}},
         {L"Building", {cmd(L"Buildable", "view.flags.buildable", {kOcBuildable, kOcUnbuildable}), cmd(L"Creep", "view.flags.creep", {kOcCreep})}},
         {L"Movement",
@@ -85,7 +143,9 @@ std::vector<OverlayGroup> overlayGroups() {
           cmd(L"Unit collision boxes", "view.hitboxes", {kOcHitbox}), cmd(L"Psi power", "view.psiPower", {}, {0x60D0FF, 0xF04040})}},
         {L"Map",
          {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
-          cmd(L"Fog of war", "view.fog", {}, {0x101010}), cmd(L"Invalid area for town halls", "view.resourceDepot", {}, {0xE04030}),
+          OverlayRow{L"Fog of war", overlayCommand("view.fog"), overlayChecked("view.fog"), {}, {0x101010}, [] { return fogViewText(); },
+                     [] { return fogViewMenu(); }},  // (core/fog_layer.inc: the player, All players by default)
+          cmd(L"Invalid area for town halls", "view.resourceDepot", {}, {0xE04030}),
           cmd(L"Invalid area for resources", "view.resourceNode", {}, {0xE0A020})}},
         {L"Tiles", {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom})}},
     };
@@ -98,15 +158,19 @@ class OverlaysPanel final : public draw::View {
     std::vector<draw::Rect> details_;  // each row's drop-down (empty: none)
     std::vector<std::wstring> detailTexts_;  // the drop-downs' texts that show
     draw::Rect offRect_{};
+    // (a card taller than the map's area: the rows scroll, by the wheel or the bar at the right)
+    stardraft::kit::ScrollBar bar_;
+    int scroll_ = 0;
     int hover_ = -1;  // the row under the mouse (-1: none; rows_.size(): Turn off all)
     // A preview: the row under the mouse shows its overlay on the map while the mouse is on it; the overlays as they
     // were come back when it leaves. A click keeps the preview's state (the overlay stays on).
     bool previewing_ = false;
     std::vector<bool> before_;
     std::vector<bool> shown_;
-    static int pad() { return scale(14); }
+    static int pad() { return FloatingCard::pad(); }
     static int topPad() { return scale(4); }
-    static int headerH() { return scale(28); }
+    static int headerH() { return scale(32); }
+    static int headerH(const OverlayGroup& g) { return *g.name ? headerH() : scale(6); }  // (a group with no heading: a small gap)
     static int rowH() { return scale(30); }
     std::vector<std::wstring> detailTexts() const {
         std::vector<std::wstring> v;
@@ -146,6 +210,8 @@ class OverlaysPanel final : public draw::View {
 
 public:
     OverlaysPanel() {
+        add(bar_, {0, 0, 0, 0});
+        bar_.onScroll = [this](int p) { scroll_ = p, invalidate(); };
         groups_ = overlayGroups();
         for (OverlayGroup& g : groups_)
             for (OverlayRow& r : g.rows) rows_.push_back(&r);
@@ -160,9 +226,9 @@ public:
         int rows = 0, groups = 0;
         for (const OverlayGroup& g : overlayGroups()) {
             for (const OverlayRow& r : g.rows) rows += r.height(rowH());
-            ++groups;
+            groups += headerH(g);
         }
-        return {scale(268), topPad() + groups * headerH() + rows + scale(10) + scale(kit::kButtonH) + pad()};
+        return {scale(268), topPad() + groups + rows + scale(10) + scale(kit::kButtonH) + pad()};
     }
     // The rows follow the overlays (a change in the menu, a key, a terrain view that replaced another).
     void refresh() {
@@ -181,11 +247,15 @@ public:
         const int W = width(), H = height();
         c.fill({0, 0, W, H}, kPanel);
         rects_.clear(), details_.clear();
-        int y = topPad();
+        const int full = currentSize().y;
+        scroll_ = std::clamp(scroll_, 0, std::max(0, full - H));
+        bar_.setFrame({W - scale(stardraft::kit::kScrollBarW), 0, W, H});
+        bar_.setRange(full, H), bar_.setPos(scroll_);
+        int y = topPad() - scroll_;
         size_t i = 0;
         for (const OverlayGroup& g : groups_) {
-            c.text({pad(), y + scale(8), W - pad(), y + headerH()}, tr(g.name), kFaint, draw::kMiddle);
-            y += headerH();
+            if (*g.name) kitpaint::drawSectionHeader(c, pad(), W - pad(), y + scale(4), scale(24), tr(g.name));  // (the cards' group heading)
+            y += headerH(g);
             for (const OverlayRow& r : g.rows) {
                 const bool preview = hover_ == int(i) && previewing_;
                 const draw::Rect rr{scale(6), y, W - scale(6), y + r.height(rowH(), preview)};
@@ -194,8 +264,9 @@ public:
                 // (a preview: the eye shows the overlay as off; a click keeps it on)
                 const bool on = r.on() && !(over && previewing_);
                 const std::wstring label = tr(r.label);
-                c.text({pad(), y, W - scale(72), y + rowH()}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
-                int dx = pad() + c.measure(label) + scale(8);
+                const int lx = pad() + r.indent * scale(16);
+                c.text({lx, y, W - scale(72), y + rowH()}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+                int dx = lx + c.measure(label) + scale(8);
                 const int d = scale(8);
                 std::vector<uint32_t> dots;  // (the dots: only while the overlay shows on the map, a preview too)
                 for (int k : r.colors) dots.push_back(overlayRgb(k));
@@ -224,8 +295,8 @@ public:
     }
 };
 OverlaysPanel gOverlays;
-// The card that holds it (sdl_floating_card.inc): its close button or Esc close it as View > Overlays does.
-FloatingCard gOverlaysCard{L"Overlays", gOverlays, [] {
+// The card that holds it (sdl_floating_card.inc): its close button or Esc close it as View > Display does.
+FloatingCard gOverlaysCard{L"Display", gOverlays, [] {
     gOverlays.closing();
     gOverlaysVisible = false;
     shellMenusChanged();
@@ -233,6 +304,12 @@ FloatingCard gOverlaysCard{L"Overlays", gOverlays, [] {
 }};
 
 bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
+    if (e.kind == draw::MouseKind::Wheel && !e.horizontal) {
+        const int before = scroll_;
+        scroll_ = std::clamp(scroll_ - int(std::lround(draw::wheelDistance(e, float(rowH() * 3)))), 0, std::max(0, currentSize().y - height()));
+        if (scroll_ != before) hover_ = -1, endPreview(), invalidate();
+        return true;
+    }
     if (e.kind == draw::MouseKind::Leave) {
         hover_ = -1;
         endPreview();
@@ -280,6 +357,7 @@ void toggleOverlaysWindow() {  // (gOverlaysVisible: core/menu_model.inc)
     if (gOverlaysVisible) {
         gOverlays.refresh();
         gOverlaysCard.show(OverlaysPanel::preferredSize());
+        if (shellViewShown()) shellRelayout();  // (its place in the map's area now: a wheel or a click at once reaches it)
         if (gNoBoxes) std::printf("overlays: opened\n");
     } else {
         gOverlays.closing();

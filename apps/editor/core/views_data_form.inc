@@ -70,16 +70,18 @@ void paintDataBool(draw::Canvas& c, const DataFieldRow& fr, uint32_t v, bool ro,
 }
 
 // A flag field's grid under its value, on the Canvas: each flag's check box and name (green when it differs from the
-// game, lit when the mouse is over it). Each flag's click area goes to `hit(area, bit)`. Returns the grid's height.
-int paintDataFlags(draw::Canvas& c, const DatField& f, const DatTable& t, int u, uint32_t v, int x0, int labelW, int y, int colW,
+// game, lit when the mouse is over it, faint and with no click area when read only). Each flag's click area goes to
+// `hit(area, bit)`. Returns the grid's height.
+int paintDataFlags(draw::Canvas& c, const DatField& f, const DatTable& t, int u, uint32_t v, bool ro, int x0, int labelW, int y, int colW,
                    const DataFormScale& s, const std::function<bool(draw::Rect)>& hot, const std::function<void(draw::Rect, int)>& hit) {
     const int cols = dataFlagCols(colW, labelW, s);
     for (size_t b = 0; b < f.flags.size(); ++b) {
         const DataFlagCell fc = dataFlagCell(x0, labelW, y, cols, b, s);
         const bool set = (v >> b) & 1, bmod = ((t.stock(f, u) >> b) & 1) != set;
-        kitpaint::drawCheckMark(c, fc.check, set, hot(fc.cell), true);
-        c.text(fc.text, widen(f.flags[b]), bmod ? kGood : set || hot(fc.cell) ? kText : kDim, draw::kMiddle | draw::kEllipsis);
-        hit(fc.cell, int(b));
+        const bool lit = !ro && hot(fc.cell);
+        kitpaint::drawCheckMark(c, fc.check, set, lit, !ro);
+        c.text(fc.text, widen(f.flags[b]), ro ? kFaint : bmod ? kGood : set || lit ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+        if (!ro) hit(fc.cell, int(b));
     }
     return dataFlagGridHeight(f.flags.size(), cols, s);
 }
@@ -139,6 +141,10 @@ struct DataFormPart {
     draw::Rect r;
 };
 
+// core/data_model.inc
+std::wstring dataBadValueText(const DatField& f, uint32_t v);
+std::wstring dataBadValuesText(int n);
+
 class DataFormViewHost {
 public:
     virtual ~DataFormViewHost() = default;
@@ -188,7 +194,7 @@ public:
     virtual void commitEdit() = 0;                                  // the number entry's value goes in
     virtual void beginEdit(int field, draw::Rect box) = 0;          // the number entry on a value box
     virtual void dropdown(const DatField& f, draw::Rect box) = 0;   // a dropdown's list, under its box
-    virtual std::vector<ListPickItem> dropdownItems(const DatField& f) = 0;
+    virtual std::vector<ListPickItem> dropdownItems(const DatField& f, uint32_t current) = 0;
     virtual void valueSet() = 0;                                    // after a value's change: the program saves it (an undo step) and repaints
     virtual void paintNow() = 0;                                    // the form's paint now (its click areas follow the last paint)
     virtual void goTo(const std::string& dat, int entry) = 0;       // a reference: open that entry
@@ -213,8 +219,9 @@ public:
     }
     // A field's value on the open entry (kept inside what the field can hold), saved with its undo step.
     void setValue(const DatField& f, uint32_t v) {
-        if (DatTable* t = host_.editTable()) dataApplyValue(*t, f, host_.entry(), v);
-        else return;
+        DatTable* t = host_.editTable();
+        if (!t) return;
+        if (!dataApplyValue(*t, f, host_.entry(), v)) return host_.status(dataBadValueText(f, v));
         host_.valueSet();
     }
     // Tab (delta 1) and Shift+Tab (-1) in the number entry on `field`'s value box: its value goes in, and the entry goes
@@ -277,7 +284,6 @@ private:
     bool pressed_ = false;  // a press on a program's part: the mouse is captured until it goes up
     int lastField_ = -1;    // the field that was clicked last (its index; F1's page when the mouse is on no field)
     int hoverField_ = -1;   // the field whose row is under the mouse (-1: none)
-    std::chrono::steady_clock::time_point lastScroll_{};
 };
 
 inline void DataFormView::paint(draw::Canvas& c) {
@@ -302,7 +308,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
     } else if (!tp) {
         c.text({x0, scale(40), rc.right - x0, rc.bottom},
                host_.projectOpen() ? L"Could not read the .dat file of the game" :
-                                     L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Make this map a project makes one. "
+                                     L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. "
                                      L"File > Project > Open project opens one.",
                kDim, draw::kWrap);
     } else {
@@ -333,7 +339,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
             const int right = link(lx, ly, scale(22), L"Rename", [this, sid, renameLink] { host_.rename(sid, renameLink); },
                                    L"Change the name that the game shows. Each entry that uses this string gets the new name.");
             link(right + scale(16), ly, scale(22), L"String " + std::to_wstring(sid), [this, sid] { host_.openString(sid); },
-                 L"Open this string in the Strings tab");
+                 L"Open in Strings tab");
             y += scale(14);
         }
         int rightTop = y;  // where the right column is free
@@ -393,7 +399,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     labelText.right = hi.left - scale(4);
                 }
                 c.text(labelText, datLabel(f.name), !has || ro ? kFaint : mod ? kGood : kDim, draw::kMiddle | draw::kEllipsis);
-                if (!ro) hits_.push_back({fr.label, f.index, -3});
+                hits_.push_back({fr.label, f.index, -3});  // (read only too: the right-click menu has Copy and Reset)
                 // A yes/no value: a checkbox (click: 0 or 1).
                 if (has && fieldIsBool(dat, f)) {
                     notOnMap(f, mod, y);
@@ -454,9 +460,12 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 }
                 y += rowH;
                 // Flags: a grid of checkboxes under the value.
-                if (has && !f.flags.empty())
-                    y += paintDataFlags(c, f, t, u, v, x0, labelW, y, colW, s, hotRect,
+                if (has && !f.flags.empty()) {
+                    const int gridTop = y;
+                    y += paintDataFlags(c, f, t, u, v, ro, x0, labelW, y, colW, s, hotRect,
                                         [this, &f](draw::Rect cell, int b) { hits_.push_back({cell, f.index, b}); });
+                    if (ro) host_.area({x0, gridTop, colRight, y}, nullptr, readOnlyWhy, draw::Cursor::No);
+                }
             }
             if (y > fieldsTop) parts_.push_back({"fields " + std::to_string(si), {x0, fieldsTop, colRight, y}});
             if (twoCol) y = std::max(y, widgetsBottom);
@@ -597,15 +606,16 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
     if (host_.widgetWheel(e.pt, e.wheel)) return;
     host_.commitEdit();
     const int delta = int(std::lround(e.wheel * 120));  // (the system's wheel units)
-    // Over a dropdown: the wheel steps through its values (up: the one above in the list). Not while the form scrolls: a
-    // dropdown that comes under the mouse then does not change. Over a number: one up or down (Shift: 10).
-    const auto now = std::chrono::steady_clock::now();
-    if (now - lastScroll_ > std::chrono::milliseconds(500))
+    // Over a dropdown: the wheel steps through its values (up: the one above in the list). Over a number: one up or down
+    // (Shift: 10). Only when the wheel's gesture allows it (draw::wheelMayStep): a dropdown or a number that a scroll of
+    // the form brings under the mouse does not change.
+    if (draw::wheelMayStep(e))
         for (const auto& h : hits_) {
             if (h.bit == -1 && h.r.contains(e.pt)) {
                 const DatField* f = field(h.field);
                 const DatTable* t = host_.table();
                 if (!f || !t || !fieldIsNumber(t->schema().name, *f)) continue;
+                draw::noteWheelStepped();
                 const int64_t step = ((e.mods & draw::kShift) ? 10 : 1) * (delta > 0 ? 1 : -1) * int64_t(fieldShownScale(*f));
                 setValue(*f, uint32_t(std::clamp<int64_t>(int64_t(t->value(*f, host_.entry())) + step, 0, int64_t(f->maxValue()))));
                 return;
@@ -614,7 +624,8 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
             const DatField* f = field(h.field);
             const DatTable* t = host_.table();
             if (!f || !t) break;
-            const std::vector<ListPickItem> items = host_.dropdownItems(*f);
+            draw::noteWheelStepped();
+            const std::vector<ListPickItem> items = host_.dropdownItems(*f, t->value(*f, host_.entry()));
             const std::string cur = std::to_string(t->value(*f, host_.entry()));
             int i = -1;
             for (size_t k = 0; k < items.size(); ++k)
@@ -626,7 +637,6 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
             }
             return;
         }
-    lastScroll_ = now;
     if (e.exact) return scrollTo(host_.scroll() - int(e.panY));  // (macOS's trackpad: its own distance)
     scrollTo(host_.scroll() - delta * scale(26) * 3 / 120);
 }

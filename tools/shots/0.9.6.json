@@ -1,0 +1,26 @@
+{
+  "runs": [
+    {
+      "map": "Maps/(2)Bottleneck.scm",
+      "cases": ["map-decorate-card", "map-select-terrain-menu", "dialog-screenshot", "help-index"]
+    },
+    {
+      "map": "Maps/campaign/(1)Enslavers01.scm",
+      "cases": ["map-view-fog", "map-classictext"]
+    }
+  ],
+  "shots": [
+    {"run": 1, "from": "map-view-fog.png", "to": "fog-of-war.png", "crop": [344, 280, 976, 490],
+     "alt": "Fog of war overlay on a campaign map: what all players see when the game starts"},
+    {"run": 1, "from": "map-classictext.png", "to": "triggers-as-text.png", "crop": [390, 200, 822, 632],
+     "alt": "Classic triggers as text, with line numbers, Import file and Export file"},
+    {"run": 0, "from": "map-decorate-card.png", "to": "decorate-terrain.png", "crop": [360, 114, 710, 546],
+     "alt": "Decorate terrain: a card over the map with filters for the doodads and a live preview"},
+    {"run": 0, "from": "map-select-terrain-menu.png", "to": "select-terrain.png", "crop": [405, 98, 854, 854],
+     "alt": "Select terrain: every tile of one terrain on the map is selected"},
+    {"run": 0, "from": "dialog-screenshot.png", "to": "feedback-screenshot.png", "crop": [0, 0, 672, 510],
+     "alt": "Report feedback: draw on a screenshot before you send it"},
+    {"run": 0, "from": "help-index.png", "to": "help-window.png", "crop": [0, 0, 1040, 740],
+     "alt": "The help window, with the side bar's tree of pages and headings"}
+  ]
+}

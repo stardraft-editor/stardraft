@@ -235,7 +235,7 @@ struct VariationsView : draw::View {
     bool hoverTip() const override { return true; }
     std::wstring tip(draw::Point pt) override {
         if (resizable() && pt.y < edgeH()) return shellTr(L"Drag to make Variations taller or shorter");
-        if (pt.y < titleH()) return shellTr(open() ? L"Hide the variations" : L"Show the variations");
+        if (pt.y < titleH()) return shellTr(open() ? L"Hide variations" : L"Show variations");
         const int k = at(selectionPiece(), pt);
         if (k < 0) return {};
         wchar_t m[160];

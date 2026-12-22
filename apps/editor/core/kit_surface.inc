@@ -393,7 +393,7 @@ inline int title(draw::Canvas& c, Surface& s, int x, int y, int right, draw::Ima
                  std::function<void()> reset = nullptr) {
     const kitpaint::TitleLayout t = kitpaint::drawTitle(c, x, y, right, icon, false, UiIcon{}, text, sub, changed);
     if (t.hasLine && changed && reset)
-        link(c, s, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), L"Put back the game's values");
+        link(c, s, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), L"Reset to game values");
     return t.next;
 }
 

@@ -311,7 +311,9 @@ void testLeftOut() {
                       "button set (the buttons' order), which is not read here;"},
                 "button set");
     expectLines(eps, {"    EUDPlayerLoop()();", "        if () {", "        }", "    EUDEndPlayerLoop();"}, "player loop of a force");
-    expectLines(eps, {"    dwwrite(0x65FD00 + 9808 + 19 * 4, DValue);"}, "a value not set");
+    // An unset value the code uses: an epScript comment instead of the placeholder (which does not build).
+    check(eps.find("dwwrite(0x65FD00 + 9808 + 19 * 4, DValue)") == std::string::npos, "a value not set: no placeholder code");
+    check(eps.find("// EUD Editor 2 action SetDatfile") != std::string::npos, "a value not set: written as a comment");
     check(hasProblem(problems, "SetButton"), "problem: SetButton");
     check(hasProblem(problems, "ChangeStarText"), "problem: ChangeStarText");
     check(hasProblem(problems, "forces"), "problem: forces");
@@ -533,6 +535,27 @@ void testSamples(const std::filesystem::path& folder, const std::filesystem::pat
 
 }  // namespace
 
+void testUnusedValues() {
+    // ChatAnnouncement lists a Player value its code never reads: left unset, it must not be reported as a placeholder.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {act("ChatAnnouncement", vals({"Player", "Hi"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("chatAnnouncement") != std::string::npos, "unused value: the action is written");
+    check(problems.empty(), "unused value: an unset value the code does not use is not a problem (" + std::to_string(problems.size()) + ")");
+}
+
+void testUnsetUsedValue() {
+    // SetUpgrade with its Upgrade value never set: the code would keep a placeholder, so it becomes an epScript comment.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {act("SetUpgrade", vals({"0", "Upgrade", "0", "1", "0"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("SetMemoryEPD(") == std::string::npos, "unset used value: no placeholder code is written");
+    check(eps.find("// EUD Editor 2 action SetUpgrade") != std::string::npos, "unset used value: written as a comment");
+    check(hasProblem(problems, "its value Upgrade is not set"), "unset used value: reported");
+}
+
 int main(int argc, char** argv) {
     std::filesystem::path samples, out;
     if (argc > 3) out = argv[3];
@@ -544,6 +567,8 @@ int main(int argc, char** argv) {
     testEmpty();
     testElements();
     testFunctions();
+    testUnusedValues();
+    testUnsetUsedValue();
     testClassic();
     testLeftOut();
     testWithData();

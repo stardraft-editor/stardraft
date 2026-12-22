@@ -148,7 +148,7 @@ std::wstring trigStepName(const TriggerSet& a, const TriggerSet& b) {
             if (std::is_permutation(x.begin(), x.end(), y.begin(), y.end())) return historyText(L"Move %s", -1, widen(y[diff[0]].name));
         }
     }
-    return historyText(L"Change the triggers");
+    return historyText(L"Change triggers");
 }
 
 // --- The Data workspace's steps -------------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ std::wstring trigStepName(const TriggerSet& a, const TriggerSet& b) {
 std::wstring dataStepName(const DataEditStep& s) {
     std::wstring what;
     if (s.tab >= 0 && s.tab < dataTabCount()) what = dataEntryName(gDataListProgram, s.tab, s.entry) + L" (" + tr(tabTitle(s.tab)) + L")";
-    if (what.empty()) return historyText(L"Change the data");
+    if (what.empty()) return historyText(L"Change data");
     const DatTable* t = s.extra ? nullptr : datTable(s.tab);
     if (t && s.before.size() == t->bytes().size() && s.after.size() == s.before.size()) {
         DatTable a = *t, b = *t;
@@ -187,8 +187,10 @@ size_t dataMapStepsShown(bool redo) {
 
 // The history of the workspace that shows: the same steps, in the same order, as Ctrl+Z and Ctrl+Y take them there.
 // Data: the Players steps of the map first (Data's Undo takes them first), then the Data steps.
+UndoHistory aiScriptsHistory();  // (sdl_ai_scripts.inc)
 UndoHistory workspaceHistory() {
     UndoHistory h;
+    if (gWorkspace == Workspace::AiScripts) return aiScriptsHistory();
     if (gWorkspace == Workspace::Triggers) {
         if (!trigCanUndo(false) && !trigCanUndo(true)) return h;
         const auto& st = gTrigHist.steps;
@@ -230,7 +232,9 @@ std::vector<ListPickItem> historyItems(const UndoHistory& h, std::string& curren
 
 // The name of the step that Undo (redo: Redo) takes next in the workspace that shows ("" when there is none), for the
 // status bar ("Undo: Add 3 units").
+std::wstring aiScriptsStepName(bool redo);  // (sdl_ai_scripts.inc)
 std::wstring workspaceNextStep(bool redo) {
+    if (gWorkspace == Workspace::AiScripts) return aiScriptsStepName(redo);
     if (gWorkspace == Workspace::Triggers) {
         if (!trigCanUndo(redo)) return {};
         const auto& st = gTrigHist.steps;

@@ -5,11 +5,11 @@ term:pick | src/data/trigger_blocks.inc | 'Picks a whole number in the range. Th
 dash | apps/editor/main_sdl.cpp | 'Amount   0–100' | the sample title of a snapshot (--dialog valuepop:number), not a UI text
 range | apps/editor/main_sdl.cpp | 'Amount   0–100' | the sample title of a snapshot (--dialog valuepop:number), not a UI text
 word:enable | apps/editor/core/data_pictures.inc | 'Enable' | the name of an iscript animation
+last-stop | apps/editor/core/project_page.inc | '. The map keeps them' | a part of a status that the next part continues (". The project's map ..."); the whole status ends with a full stop
 error-words | apps/editor/core/map_commands.inc | 'Invalid resource &depot' | the name of the view (Invalid resource depot, Invalid resource node), not an error text
 error-words | apps/editor/core/map_commands.inc | 'Invalid resource &node' | the name of the view (Invalid resource depot, Invalid resource node), not an error text
 term:erase | apps/editor/core/map_input.inc | 'Could not erase: the map has no isometric terrain data' | the verb of the Erase tool (the tool's name)
 term:erase | apps/editor/core/map_input.inc | 'Erased' | the verb of the Erase tool (the tool's name)
-term:erase | apps/editor/core/palette_tools.inc | "Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's si" | the verb of the Erase tool (the tool's name)
 last-stop | apps/editor/core/releases.inc | ').\n\nThe release before the update is in its place again' | a part of a text: the next part continues the sentence
 error-words | apps/editor/core/resource_zones.inc | 'Invalid resource depot: the box of a town hall or a start location must not reach into the red areas' | the name of the view (Invalid resource depot, Invalid resource node), not an error text
 error-words | apps/editor/core/resource_zones.inc | 'Invalid resource node: the box of a resource must not reach into the orange areas' | the name of the view (Invalid resource depot, Invalid resource node), not an error text
@@ -22,3 +22,4 @@ word:enabled | apps/editor/core/views_map_strings.inc | 'Skip tutorial enabled' 
 full-stop | apps/editor/core/views_toolstrip.inc | 'Not available: no terrain is selected.' | the second sentence of a tooltip (the first is the tool's tip)
 error-words | apps/editor/sdl_overlays_panel.inc | 'Invalid area for town halls' | the owner's wording for the Overlays card row (2026-12-06)
 error-words | apps/editor/sdl_overlays_panel.inc | 'Invalid area for resources' | the owner's wording for the Overlays card row (2026-12-06)
+word:please | src/data/trigger_blocks.inc | 'a player types a chat line that ends with "please": give the help only to a player who asks nicely.' | the chat text of the example (the word that the player types), not filler

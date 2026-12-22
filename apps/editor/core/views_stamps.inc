@@ -168,7 +168,25 @@ public:
         view_.setFrame({width() - btnW, 0, width(), rowH});
         sort_.setFrame({width() - btnW - pad - rowH, 0, width() - btnW - pad, rowH});
         search_.setFrame({0, 0, std::max(0, width() - btnW - 2 * pad - rowH), rowH});
+        // (the picked custom terrain stays where it was in the view: its cell moves when the columns change; #355)
+        const int was = pickedRow(), viewH = std::max(0, height() - topH());
+        const int offset = was >= 0 ? rects_[size_t(was)].top - scroll_ : 0;
+        const bool showed = was >= 0 && rects_[size_t(was)].bottom - scroll_ > 0 && offset < viewH;
         layout();
+        if (const int now = pickedRow(); showed && now >= 0) {
+            scrollTo(rects_[size_t(now)].top - offset);
+            if (rects_[size_t(now)].bottom - scroll_ > viewH) scrollTo(rects_[size_t(now)].bottom - viewH);
+            if (rects_[size_t(now)].top < scroll_) scrollTo(rects_[size_t(now)].top);
+        }
+    }
+    // The row (or cell) of the picked custom terrain, -1: none (or not laid out yet).
+    int pickedRow() const {
+        if (!data || data->stampName.empty()) return -1;
+        const auto& list = stampsList();
+        for (size_t i = 0; i < rows_.size() && i < rects_.size(); ++i)
+            if (!rows_[i].heading && rows_[i].index >= 0 && rows_[i].index < int(list.size()) && widen(list[size_t(rows_[i].index)].name) == data->stampName)
+                return int(i);
+        return -1;
     }
     // The rows again (the files, the sort, a heading closed): their places, the scroll kept where it can be.
     void layout() {

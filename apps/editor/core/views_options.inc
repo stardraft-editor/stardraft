@@ -30,12 +30,13 @@ struct OptionsValues {
     int unitNames = 0;        // how lists name a unit with a custom name (0 to 3)
     int unitLimit[2] = {3400, 1700};  // standard maps, EUD projects
     bool openLast = false;
-    bool openSession = false;  // Open the last session's tabs on start
+    bool openSession = false;  // Open last session's tabs on start
     bool tintIcons = false;   // Appearance: the units' icons in the accent color, not the game's yellow (TintIcons)
     bool diagnostics = false; // Graphics and diagnostics: the frames a second and the memory in use in the status bar (ShowDiagnostics)
     bool immersive = false;   // Appearance: Immersive mode (FunMode: core/fun_mode.inc)
     bool immersiveUnlocked = false;  // ... its option is unlocked (a hidden extra); else it shows "Locked", disabled
     bool smoothZoom = true, smoothPan = true;  // Map > Map view: the zoom and the jumps glide (view.smoothZoom, view.smoothPan)
+    bool mapLayers = false;   // Map > Map view: Map layers for a map without layers too (options.mapLayers)
     bool keyHints = false;    // Appearance > Status bar: the tool's keys (view.keyHints)
     bool askStartLocations = true;  // Saving maps: a save asks when the map has no start locations (AskStartLocations)
     bool manyStartLocations = false;  // Placing units: more than one start location for each player (ManyStartLocations)
@@ -109,18 +110,16 @@ struct Tab {
 // (by what they are about: the program's start, language and sound; how it looks and draws; the input; the maps; the
 // simulation; the plugins; the folders; the updates and crash reports)
 inline const Tab kTabs[] = {
-    {L"General", kStart | kLanguage | kReset},
+    {L"General", kStart | kLanguage | kMouse | kUpdates | kReset},
     {L"Appearance", kAppearance | kGraphics},
-    {L"Mouse", kMouse},
     {L"Keyboard shortcuts", kKeyboard},  // (one view that fills the tab: core/views_shortcuts.inc)
     {L"Map", kMapView | kUnitNames | kUnitLimit},
     {L"Overlays", kOverlayColors},
     {L"Plugins", kPlugins},
-#if (!defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB) && (!defined(STARDRAFT_PUBLIC_BUILD) || !STARDRAFT_PUBLIC_BUILD)  // (no tab: ids.inc kCollabUi)
+#if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (the Collaboration tab: in every build with the feature)
     {L"Collaboration", kCollab},
 #endif
     {L"Folders", kWorkingFolder | kStarCraftFolder},
-    {L"Updates", kUpdates},
 };
 constexpr int kTabCount = int(sizeof kTabs / sizeof kTabs[0]);
 
@@ -181,7 +180,10 @@ public:
         auto in = [&](draw::Rect b) { return e.pt.x >= b.left && e.pt.x < b.right && e.pt.y >= b.top && e.pt.y < b.bottom; };
         const int part = e.kind == draw::MouseKind::Leave ? 0 : in(stepBoxMinus(r)) ? 1 : in(stepBoxPlus(r)) ? 2 : in(r) ? 3 : 0;
         if (part != hot_) hot_ = part, invalidate();
-        if (e.kind == draw::MouseKind::Wheel && e.wheel != 0) return step(e.wheel > 0 ? 1 : -1), true;
+        if (e.kind == draw::MouseKind::Wheel && e.wheel != 0) {  // (when the wheel's gesture allows it: draw::wheelMayStep)
+            if (!draw::wheelStep(e)) return false;
+            return step(e.wheel > 0 ? 1 : -1), true;
+        }
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0 && (part == 1 || part == 2)) {
             down_ = part, invalidate();
             step(part == 1 ? -1 : 1);
@@ -217,7 +219,6 @@ private:
 
 class OptionsView final : public draw::View {
 public:
-    bool scrollsContent() const override { return true; }  // (its rows scroll: a dropdown in them waits for a rest)
     explicit OptionsView(OptionsHost& host) : host_(host) {
         lightSeg_[0].setText(L"Dark"), lightSeg_[0].setTip(L"Dark theme (default)");
         lightSeg_[1].setText(L"Light"), lightSeg_[1].setTip(L"Light theme");
@@ -226,7 +227,7 @@ public:
         middleSeg_[0].setText(L"Drag map"), middleSeg_[0].setTip(L"The map moves with the mouse");
         middleSeg_[1].setText(L"Pan map"), middleSeg_[1].setTip(L"The farther the mouse is from where you pressed, the faster the map moves toward it (default)");
         crashSeg_[0].setText(L"Ask"), crashSeg_[0].setTip(L"Ask at the next start after a crash (default)");
-        crashSeg_[1].setText(L"Send"), crashSeg_[1].setTip(L"Send an anonymous report after a crash: the version, Windows, the video card, where it crashed and the last log lines; no maps");
+        crashSeg_[1].setText(L"Send"), crashSeg_[1].setTip(L"Send an anonymous report after a crash. It has the last log lines, no maps.");
         crashSeg_[2].setText(L"Do not send"), crashSeg_[2].setTip(L"The reports stay on this computer");
         for (int i = 0; i < 2; ++i) {
             lightSeg_[i].onClick = [this, i] { host_.command(i ? ID_THEME_LIGHT : ID_THEME_DARK); };
@@ -240,7 +241,7 @@ public:
         gpuSeg_[3].setText(L"Software"), gpuSeg_[3].setTip(L"Software drawing (WARP): slow, but it does not use the video card");
         for (int i = 0; i < 4; ++i) gpuSeg_[i].onClick = [this, i] { host_.command(ID_GPU_DRIVER + kGpuValue[i]); };
         for (auto* b : allButtons()) add(*b, {0, 0, 0, 0}), b->setVisible(false);
-        lastProject_.setLabel(L"Open the last project on start");
+        lastProject_.setLabel(L"Open last project on start");
         tintIcons_.setLabel(L"In the accent color");
         tintIcons_.setTip(L"The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow");
         tintIcons_.onChange = [this](bool) { host_.command(ID_OPT_TINTICONS); };
@@ -254,17 +255,20 @@ public:
         smoothPan_.setLabel(L"Smooth pan");
         smoothPan_.setTip(L"A jump to a place on the map glides there");
         smoothPan_.onChange = [this](bool) { host_.command(ID_VIEW_SMOOTHPAN); };
+        mapLayers_.setLabel(L"Show for all maps");
+        mapLayers_.setTip(L"Off: only a map that has layers shows Map layers");
+        mapLayers_.onChange = [this](bool) { host_.command(ID_OPT_MAPLAYERS); };
         keyHints_.setLabel(L"Show key hints");
-        keyHints_.setTip(L"The keys of the tool that is on, in the middle of the status bar");
+        keyHints_.setTip(L"Show the active tool's keys in the status bar");
         keyHints_.onChange = [this](bool) { host_.command(ID_VIEW_KEYHINTS); };
         lastProject_.onChange = [this](bool) { host_.command(ID_OPT_LASTPROJECT); };
-        lastSession_.setLabel(L"Open the last session's tabs on start");
+        lastSession_.setLabel(L"Open last session's tabs on start");
         lastSession_.setTip(L"The maps and projects that were open when StarDraft 2 closed open again");
         lastSession_.onChange = [this](bool) { host_.command(ID_OPT_LASTSESSION); };
         askStart_.setLabel(L"Ask about missing start locations");
         askStart_.setTip(L"Before a save: a map that StarCraft will not start (players without start locations) asks to place them");
         askStart_.onChange = [this](bool) { host_.command(ID_OPT_ASKSTARTLOC); };
-        manyStarts_.setLabel(L"Many start locations for each player");
+        manyStarts_.setLabel(L"Allow extra start locations");
         manyStarts_.setTip(L"Off: a new start location for a player moves the start location that the player has");
         manyStarts_.onChange = [this](bool) { host_.command(ID_OPT_MANYSTARTS); };
         // The terrain rules override: on, the maps opened from then on use only its terrains, not the mod author's
@@ -276,14 +280,14 @@ public:
         passages_.setTip(L"The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool");
         passages_.onChange = [this](bool) { host_.command(ID_OPT_PASSAGES); };
         updates_.setLabel(L"Look for updates");
-        updates_.setTip(L"At start and one time each hour (release builds only)");
+        updates_.setTip(L"At start and once each hour");
         updates_.onChange = [this](bool) { host_.command(ID_OPT_UPDATECHECK); };
         previews_.setLabel(L"Daily alpha builds");  // (the alpha track: releases.inc newest, .github/workflows/alpha.yml)
         previews_.setTip(L"The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.");
         previews_.onChange = [this](bool) { host_.command(ID_OPT_PREVIEWS); };
         for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
                         static_cast<draw::View*>(&updates_), static_cast<draw::View*>(&previews_), static_cast<draw::View*>(&smoothZoom_), static_cast<draw::View*>(&smoothPan_),
-                        static_cast<draw::View*>(&keyHints_)})
+                        static_cast<draw::View*>(&keyHints_), static_cast<draw::View*>(&mapLayers_)})
             add(*c, {0, 0, 0, 0}), c->setVisible(false);
         language_.onChange = [this](int i) {
             if (i >= 0 && i < int(langChoices_.size())) host_.command(ID_OPT_LANG + langChoices_[size_t(i)]);
@@ -361,13 +365,13 @@ public:
         passagesFile_.setReadOnly(true), passagesFile_.setTabStop(false);
         add(folder_, {0, 0, 0, 0}), add(install_, {0, 0, 0, 0}), add(cmbw_, {0, 0, 0, 0}), add(overrideFile_, {0, 0, 0, 0}), add(passagesFile_, {0, 0, 0, 0});
         folder_.setVisible(false), install_.setVisible(false), cmbw_.setVisible(false), overrideFile_.setVisible(false), passagesFile_.setVisible(false);
-        browse_.setText(L"Browse\x2026"), browse_.setTip(L"Select the folder for new projects");
+        browse_.setText(L"Browse\x2026"), browse_.setTip(L"Select folder for new projects");
         browse_.onClick = [this] { host_.browseWorkingFolder(); };
         defaultFolder_.setText(L"Default"), defaultFolder_.setTip(L"Documents\\StarDraft");
         defaultFolder_.onClick = [this] { host_.useDefaultWorkingFolder(); };
         installBrowse_.setText(L"Browse\x2026"), installBrowse_.setTip(L"Select the StarCraft: Remastered folder");
         installBrowse_.onClick = [this] { host_.command(ID_OPT_INSTALL); };
-        cmbwBrowse_.setText(L"Browse\x2026"), cmbwBrowse_.setTip(L"Select the Cosmonarchy BW folder");
+        cmbwBrowse_.setText(L"Browse\x2026"), cmbwBrowse_.setTip(L"Select Cosmonarchy BW folder");
         cmbwBrowse_.onClick = [this] { host_.command(ID_OPT_CMBWFOLDER); };
         overrideBrowse_.setText(L"Browse\x2026"), overrideBrowse_.setTip(L"Select a terrain rules file (*.isom)");
         overrideBrowse_.onClick = [this] { host_.command(ID_OPT_TERRAINOVERRIDEFILE); };
@@ -380,20 +384,20 @@ public:
         bar_.onScroll = [this](int pos) { scrollTo(pos); };  // (the scroll bar: shown when the content is taller than its room)
         add(bar_, {0, 0, 0, 0});
         bar_.setVisible(false);
-        reset_.setText(L"Reset all program settings\x2026"), reset_.setTone(stardraft::kit::Tone::Danger);
-        reset_.setTip(L"Give every program setting its default value and restart (a question first)");
+        reset_.setText(L"Reset all settings\x2026"), reset_.setTone(stardraft::kit::Tone::Danger);
+        reset_.setTip(L"Reset all settings and restart");
         reset_.onClick = [this] { host_.command(ID_OPT_RESETALL); };
-        maps_.setText(L"Open maps with StarDraft 2"), maps_.setTip(L"Make StarDraft 2 the program that opens .scm and .scx maps");
+        maps_.setText(L"Set as default app"), maps_.setTip(L"Make StarDraft 2 the program that opens .scm and .scx maps");
         maps_.onClick = [this] { host_.command(ID_OPT_MAPSDEFAULT); };
         close_.setText(L"Close"), close_.setTone(stardraft::kit::Tone::Primary);
         close_.onClick = [this] { host_.close(); };
         for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
-        // The tabs (showTabStrip): fixed pages, in the order of kTabs.
-        std::vector<stardraft::kit::Tab> tabs;
-        for (const optionsview::Tab& t : optionsview::kTabs) tabs.push_back({t.name});
-        strip_.setTabs(std::move(tabs));
-        strip_.movable = false, strip_.fitText = true;
-        strip_.onSelect = [this](int i) { setTab(i); };
+        // The tabs (showTabStrip): fixed pages, in the order of kTabs, as a list at the left side.
+        strip_.label = [](int i) { return tr(optionsview::kTabs[i].name); };
+        strip_.setCount(optionsview::kTabCount);
+        strip_.onSelect = [this] {
+            if (strip_.cursor() >= 0) setTab(strip_.cursor());
+        };
         add(strip_, {0, 0, 0, 0}), strip_.setVisible(false);
         add(shortcuts_, {0, 0, 0, 0}), shortcuts_.setVisible(false);
     }
@@ -405,7 +409,7 @@ public:
     // window's close button closes it). -1: every section and Close (the tests' whole page).
     void setTab(int t) {
         t = t >= 0 && t < optionsview::kTabCount ? t : -1;
-        if (t >= 0) strip_.select(t);
+        if (t >= 0 && strip_.cursor() != t) strip_.selectOnly(t);
         if (t == tab_) return;
         tab_ = t, scroll_ = 0, tabHeight_ = 0;
         if (t < 0 || (optionsview::kTabs[t].sections & optionsview::kKeyboard)) shortcuts_.refresh();  // (the menus' commands now)
@@ -414,8 +418,10 @@ public:
     // The Keyboard shortcuts tab's view (the tests type into its search and click its parts).
     ShortcutsView& shortcuts() { return shortcuts_; }
     int tab() const { return tab_; }
-    // Windows and Linux: the tabs in a strip at the top, above the tab's sections, with Close in the footer (a tab is
-    // shown: setTab). Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and the one before.
+    // True: `v` is the list of tabs (the tests' focus lines name it).
+    bool isTabList(const draw::View* v) const { return v == &strip_; }
+    // Windows and Linux: the tabs in a list at the left side, the tab's sections at its right, with Close in the footer
+    // (a tab is shown: setTab). Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and the one before.
     void showTabStrip(bool on) {
         if (on == stripOn_) return;
         stripOn_ = on, scroll_ = 0;
@@ -462,8 +468,8 @@ public:
     }
     // Tab through the options in the order of the rows, also to the ones that are scrolled out of view: the content
     // scrolls to show the next one (the window's Tab knows only the shown ones). After the last option: Close (the
-    // window's Tab); from Close: the first option (Shift+Tab: the last). With the tab strip: from Close the strip, from
-    // the strip the first option. false: the window's Tab does it.
+    // window's Tab); from Close: the first option (Shift+Tab: the last). With the list of tabs: from Close the list, from
+    // the list the first option (Shift+Tab: Close). false: the window's Tab does it.
     bool tabScroll(bool back) {
         const int n = int(tabOrder_.size());
         if (n == 0) return false;
@@ -472,11 +478,15 @@ public:
             if (focusIn(*tabOrder_[size_t(k)].first)) i = k;
         int j;
         if (i >= 0) j = i + (back ? -1 : 1);
-        else if (close_.hasFocus() && stripOn_ && !back) return false;  // (the window's Tab goes round to the tab strip)
+        else if (close_.hasFocus() && stripOn_ && !back) return focusPart(strip_);  // (round to the list of tabs)
         else if (close_.hasFocus()) j = back ? n - 1 : 0;
-        else if (stripOn_ && strip_.hasFocus() && !back) j = 0;
-        else return false;
+        else if (stripOn_ && strip_.hasFocus()) {
+            if (back) return focusPart(close_);
+            j = 0;
+        } else return false;
         while (j >= 0 && j < n && !tabOrder_[size_t(j)].first->focusable()) j += back ? -1 : 1;  // (a read-only path, a gray button)
+        if (stripOn_ && j < 0) return focusPart(strip_);  // (before the first option: the list of tabs)
+        if (stripOn_ && j >= n) return focusPart(close_);  // (after the last option: Close)
         if (j < 0 || j >= n) return false;
         auto [v, r] = tabOrder_[size_t(j)];
         const int pad = scale(stardraft::kit::kDialogPad);
@@ -486,6 +496,11 @@ public:
         if (!v->visible()) v->setVisible(true);  // (the next paint places it where the scroll shows it)
         v->focus();
         if (v->hasFocus()) v->tabbedTo(back);
+        invalidate();
+        return true;
+    }
+    bool focusPart(draw::View& v) {
+        v.focus();
         invalidate();
         return true;
     }
@@ -564,10 +579,10 @@ private:
     stardraft::kit::Button lightSeg_[3], middleSeg_[2], crashSeg_[3], gpuSeg_[4];  // (lightSeg_[2]: Automatic, with systemTheme)
     stardraft::kit::Button browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
-    stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_;
+    stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_, mapLayers_;
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
     stardraft::kit::CheckBox fileTerrains_;
-    stardraft::kit::TabStrip strip_;
+    stardraft::kit::ListView strip_;  // the tabs, a list at the left side
     ShortcutsView shortcuts_;  // Keyboard shortcuts: the whole tab
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
@@ -591,7 +606,7 @@ private:
     int tabHeight_ = 0;     // the height that onTabHeight got last
     int scroll_ = 0;        // the content's scroll position (px)
     int height_ = 0;        // the content's full height (px), at the last paint
-    int contentTop_ = 0;    // the top of the content (under the tab strip), at the last paint
+    int contentTop_ = 0;    // the top of the content, at the last paint
     int contentBottom_ = 0; // the bottom of the content (above the footer), at the last paint
     bool lightShown_ = false, lightKnown_ = false;
     bool uiBuilt_ = false;
@@ -636,7 +651,7 @@ void OptionsView::sync(const OptionsValues& v) {
         immersive_.setTip(v.immersiveUnlocked ? L"Edits on the map make sounds, particles and pops" : L"A hidden extra unlocks this option");
     }
     lastProject_.setOn(v.openLast), lastSession_.setOn(v.openSession), tintIcons_.setOn(v.tintIcons), diagnostics_.setOn(v.diagnostics), askStart_.setOn(v.askStartLocations), manyStarts_.setOn(v.manyStartLocations), updates_.setOn(v.checkUpdates), previews_.setOn(v.previews);
-    smoothZoom_.setOn(v.smoothZoom), smoothPan_.setOn(v.smoothPan), keyHints_.setOn(v.keyHints);
+    smoothZoom_.setOn(v.smoothZoom), smoothPan_.setOn(v.smoothPan), keyHints_.setOn(v.keyHints), mapLayers_.setOn(v.mapLayers);
     // The languages offered (rebuilt when they change), the chosen one.
     if (langChoices_.size() != v.languages.size() || !std::equal(langChoices_.begin(), langChoices_.end(), v.languages.begin(), [](int a, const auto& b) {
             return a == b.first;
@@ -694,10 +709,11 @@ void OptionsView::paint(draw::Canvas& c) {
     const bool tabbed = tab_ >= 0, settings = tabbed && !stripOn_;  // (settings: macOS's Settings window, no footer)
     const unsigned shown = tabbed ? optionsview::kTabs[tab_].sections : optionsview::kAllSections;
     const int footerH = settings ? 0 : pad + btnH + pad;
-    const int stripH = stripOn_ ? scale(32) : 0;
-    contentTop_ = stripOn_ ? pad + stripH : 0;
+    const int stripW = stripOn_ ? scale(170) : 0;  // (the list of tabs at the left side)
+    contentTop_ = 0;
     contentBottom_ = std::max(contentTop_, H - footerH);
-    const int x0 = pad, labelW = scale(210), colRight = W - pad, fx = x0 + labelW;
+    const int divX = pad + stripW + pad;  // (the list's edge, a pad, the divider, a pad, the content)
+    const int x0 = stripOn_ ? divX + pad : pad, labelW = scale(210), colRight = W - pad, fx = x0 + labelW;
     int y = contentTop_ + pad - scroll_;
     parts_.clear();
     accentRects_.clear();
@@ -741,14 +757,17 @@ void OptionsView::paint(draw::Canvas& c) {
         }
     };
     auto checkRow = [&](int rowY, stardraft::kit::ChoiceBox& cb, const std::string& part, int indent = 0) {
-        const draw::Rect cr{x0 + indent, rowY, x0 + indent + scale(24) + c.measure(cb.label()), rowY + rowH};  // as ui::check: the box and the label
+        const draw::Rect cr{fx + indent, rowY, fx + indent + scale(24) + c.measure(cb.label()), rowY + rowH};  // as ui::check: the box and the label, in the value column
         place(cb, cr, true);
         parts_[part] = cr;
     };
     placed_.clear();
     tabOrder_.clear();
-    if (stripOn_) place(strip_, {pad, pad, colRight, pad + stripH}, true, H);
-    c.pushClip({0, contentTop_, W, contentBottom_});  // the content scrolls under the tab strip, above the footer
+    if (stripOn_) {
+        place(strip_, {pad, pad, pad + stripW, contentBottom_ - pad}, true, H);
+        c.fill({divX, pad, divX + 1, contentBottom_ - pad}, kBorder);
+    }
+    c.pushClip({0, contentTop_, W, contentBottom_});  // the content scrolls above the footer
 
     // Start.
     if (shown & optionsview::kStart) {
@@ -792,15 +811,15 @@ void OptionsView::paint(draw::Canvas& c) {
         }
         y += rowH;
         if (v.restartDue) {  // (only while the chosen language waits for a restart: Restart now is beside it)
-            note(fx, y - scale(4), L"The new language shows after a restart");
+            note(fx, y, L"The new language shows after a restart");
             y += scale(20);
         }
         // The volume: its name and value, a slider.
         {
             const int rowH = scale(stardraft::kit::kRowH);  // a dense row, as the Data form's volume row
             const int right = std::min<int>(colRight, fx + scale(260));
-            c.text({x0, y, x0 + labelW - scale(48), y + rowH}, L"Volume", kDim, draw::kMiddle);
-            c.text({x0 + labelW - scale(56), y, x0 + labelW - scale(4), y + rowH}, std::to_wstring(v.volume) + L"%", kText, draw::kMiddle | draw::kRight);
+            c.text({x0, y, fx - scale(stardraft::kit::kButtonGap), y + rowH}, L"Volume", kDim, draw::kMiddle);
+            c.text({fx - scale(56) - scale(stardraft::kit::kButtonGap), y, fx - scale(stardraft::kit::kButtonGap), y + rowH}, std::to_wstring(v.volume) + L"%", kText, draw::kMiddle | draw::kRight);
             const int x1 = std::max(fx + scale(8) + scale(60), right - scale(8));
             const draw::Rect area{fx + scale(8) - scale(8), y, x1 + scale(8), y + rowH};
             place(slider_, area, true);
@@ -872,7 +891,7 @@ void OptionsView::paint(draw::Canvas& c) {
             label(L"Graphics");
             segmented(y, gpuSeg_, 4, "graphics");
             y += rowH;
-            note(fx, y - scale(4), shellTr(L"In use") + L": " + v.gpuInUse);  // (the driver and card: their names; a new choice shows here after a restart)
+            note(fx, y, shellTr(L"In use") + L": " + v.gpuInUse);  // (the driver and card: their names; a new choice shows here after a restart)
             y += scale(20);
         }
         label(L"Diagnostics");
@@ -884,19 +903,10 @@ void OptionsView::paint(draw::Canvas& c) {
         y += rowH + pad;
     }
 
-    // Reset: every program setting back to its default value, then StarDraft 2 starts again (a question first).
-    if (shown & optionsview::kReset) {
-        header(L"Reset");
-        smallAt(reset_, x0, y, "reset");
-        y += rowH;
-        note(x0, y - scale(4), L"Your maps, projects and recent lists stay as they are");
-        y += scale(20) + pad;
-    }
-
     // Mouse: what holding the middle button does on the map (the middle button is the only one that moves it).
     if (shown & optionsview::kMouse) {
         header(L"Mouse");
-        label(L"Middle mouse click and hold");
+        label(L"Middle button hold");
         segmented(y, middleSeg_, 2, "middle");
         y += rowH + pad;
     }
@@ -922,10 +932,14 @@ void OptionsView::paint(draw::Canvas& c) {
             parts_[part] = cr;
             y += rowH;
         }
-        y += pad;
+        label(L"Map layers");
+        const draw::Rect lr{fx, y, fx + scale(24) + c.measure(mapLayers_.label()), y + rowH};
+        place(mapLayers_, lr, true);
+        parts_["maplayers"] = lr;
+        y += rowH + pad;
     }
 
-    // Overlay colors: the colors of View > Overlays (the ground, building and tiles overlays), each its own.
+    // Overlay colors: the colors of View > Display (the ground, building and tiles overlays), each its own.
     if (shown & optionsview::kOverlayColors) {
         header(L"Overlay colors");
         for (int k = 0; k < kOcCount; ++k) {
@@ -960,7 +974,7 @@ void OptionsView::paint(draw::Canvas& c) {
             parts_[k == 0 ? "unitlimit.classic" : "unitlimit.eud"] = box;
             y += rowH;
         }
-        note(x0, y - scale(4), L"StarCraft without mods takes at most 3400 units in a map.");
+        note(x0, y, L"StarCraft without mods takes at most 3400 units in a map.");
         y += scale(20) + pad;
         header(L"Saving maps");
         checkRow(y, askStart_, "askstartlocations");
@@ -979,7 +993,7 @@ void OptionsView::paint(draw::Canvas& c) {
         parts_["workfolder"] = field;
         parts_["browse.workfolder"] = browse_.frame(), parts_["default.workfolder"] = defaultFolder_.frame();
         y += rowH;
-        note(x0, y - scale(4), L"New projects go into this folder. A project that you open from another folder stays where it is.");
+        note(x0, y, L"New projects go into this folder. A project that you open from another folder stays where it is.");
         y += scale(20) + pad;
     }
 
@@ -993,7 +1007,7 @@ void OptionsView::paint(draw::Canvas& c) {
         place(installBrowse_, {colRight - bw, by, colRight, by + btnH}, true);
         parts_["install"] = {colRight - bw, by, colRight, by + btnH};
         y += rowH;
-        note(x0, y - scale(4),
+        note(x0, y,
              !v.installNext.empty() ? L"After a restart: " + v.installNext : std::wstring(L"A new folder is used after a restart"));
         y += scale(20) + pad;
     }
@@ -1002,7 +1016,7 @@ void OptionsView::paint(draw::Canvas& c) {
     if (shown & optionsview::kUpdates) {
         header(L"Updates and crash reports");
         {
-            const draw::Rect cr{x0, y, x0 + scale(24) + c.measure(updates_.label()), y + rowH};  // as ui::check
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(updates_.label()), y + rowH};  // as ui::check, in the value column
             place(updates_, cr, true);
             parts_["updatecheck"] = cr;
             smallAt(check_, cr.right + scale(16), y, "check");
@@ -1017,19 +1031,26 @@ void OptionsView::paint(draw::Canvas& c) {
         y += pad;
     }
 
-    // Plugins: an early preview (a line says so); Cosmonarchy BW, found or not, and its settings: the mod's folder
-    // (core/cmbw.inc; found: the start page makes its maps, and its maps open with its data).
+    // Reset: every program setting back to its default value, then StarDraft 2 starts again (a question first).
+    if (shown & optionsview::kReset) {
+        header(L"Reset");
+        smallAt(reset_, x0, y, "reset");
+        y += rowH;
+        note(x0, y, L"Your maps, projects and recent lists stay as they are");
+        y += scale(20) + pad;
+    }
+
+    // Plugins: Cosmonarchy BW, found or not, and its settings: the mod's folder (core/cmbw.inc; found: the start page
+    // makes its maps, and its maps open with its data).
     if (shown & optionsview::kPlugins) {
         header(L"Plugins");
-        c.text({x0, y, colRight, y + scale(20)}, L"Early feature preview: report the issues that you find", kText, draw::kMiddle | draw::kEllipsis);
-        y += scale(20) + scale(6);
         c.text({x0, y, colRight, y + rowH}, L"Cosmonarchy BW (CMBW)", kText, draw::kMiddle | draw::kEllipsis);
         y += rowH;
-        note(x0 + scale(24), y - scale(4), v.cmbwFound ? L"Found: the start page makes CMBW maps, and CMBW maps open with its data"
+        note(x0, y, v.cmbwFound ? L"Found: the start page makes CMBW maps, and CMBW maps open with its data"
                                                        : L"Not found: select its folder to make and open CMBW maps");
         y += scale(20);
         {  // (the mod's settings)
-            c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"Cosmonarchy folder", kDim, draw::kMiddle | draw::kEllipsis);
+            c.text({x0, y, x0 + labelW, y + rowH}, L"Cosmonarchy folder", kDim, draw::kMiddle | draw::kEllipsis);
             const int cw = cmbwBrowse_.preferredWidth(c);
             const draw::Rect cf{fx, fieldTop(y), colRight - cw - gap, fieldTop(y) + fieldH};
             place(cmbw_, cf, true);
@@ -1037,36 +1058,36 @@ void OptionsView::paint(draw::Canvas& c) {
             place(cmbwBrowse_, {colRight - cw, cy, colRight, cy + btnH}, true);
             parts_["cmbwfolder"] = {colRight - cw, cy, colRight, cy + btnH};
             y += rowH;
-            note(fx, y - scale(4),
+            note(fx, y,
                  !v.cmbwNext.empty() ? L"After a restart: " + v.cmbwNext
                  : v.cmbwOpen        ? std::wstring(L"Crown Launcher's Cosmonarchy folder, or Prerelease or Release. A new folder is used after a restart.")
                                      : std::wstring(L"Crown Launcher's Cosmonarchy folder, or Prerelease or Release"));
             y += scale(20);
             // ISOM terrains: the mod author's terrain rules (built in, the newest at each release); the override, with its
             // file and Browse under it, replaces them (the maps opened from then on).
-            checkRow(y, fileTerrains_, "plugin.override", scale(24));
+            checkRow(y, fileTerrains_, "plugin.override");
             y += rowH;
             const int ow = overrideBrowse_.preferredWidth(c);
-            const draw::Rect of{x0 + scale(48), fieldTop(y), colRight - ow - gap, fieldTop(y) + fieldH};
+            const draw::Rect of{fx, fieldTop(y), colRight - ow - gap, fieldTop(y) + fieldH};
             place(overrideFile_, of, true);
             const int oy = buttonTop(y);
             place(overrideBrowse_, {colRight - ow, oy, colRight, oy + btnH}, true);
             parts_["overridefile"] = {colRight - ow, oy, colRight, oy + btnH};
             y += rowH;
-            note(x0 + scale(48), y - scale(4), L"Maps opened after a change use it");
+            note(fx, y, L"Maps opened after a change use it");
             y += scale(20);
             // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
             // hidden with the tools: ids.inc).
-            if (kRampBridgeTools) {
-                checkRow(y, passages_, "plugin.passages", scale(24));
+            if (kBridgeTools) {
+                checkRow(y, passages_, "plugin.passages");
                 y += rowH;
                 const int pw = passagesBrowse_.preferredWidth(c);
-                place(passagesFile_, {x0 + scale(48), fieldTop(y), colRight - pw - gap, fieldTop(y) + fieldH}, true);
+                place(passagesFile_, {fx, fieldTop(y), colRight - pw - gap, fieldTop(y) + fieldH}, true);
                 const int py = buttonTop(y);
                 place(passagesBrowse_, {colRight - pw, py, colRight, py + btnH}, true);
                 parts_["passagesfile"] = {colRight - pw, py, colRight, py + btnH};
                 y += rowH;
-                note(x0 + scale(48), y - scale(4), L"The Ramp brush and the Bridge tool use its ramps and bridges at once");
+                note(fx, y, L"The Ramp brush and the Bridge tool use its ramps and bridges at once");
                 y += scale(20);
             } else {
                 for (draw::View* v : {static_cast<draw::View*>(&passages_), static_cast<draw::View*>(&passagesFile_), static_cast<draw::View*>(&passagesBrowse_)})
@@ -1083,13 +1104,13 @@ void OptionsView::paint(draw::Canvas& c) {
         place(collabName_, {fx, fieldTop(y), std::min<int>(colRight, fx + scale(240)), fieldTop(y) + fieldH}, true);
         parts_["collabname"] = collabName_.frame();
         y += rowH;
-        note(fx, y - scale(4), L"The name that the other people in a session see");
+        note(fx, y, L"The name that the other people in a session see");
         y += scale(20);
         label(L"Server");
         place(collabServer_, {fx, fieldTop(y), colRight, fieldTop(y) + fieldH}, true);
         parts_["collabserver"] = collabServer_.frame();
         y += rowH;
-        note(fx, y - scale(4), L"For new sessions. The default value is collab.stardraft.app.");
+        note(fx, y, L"For new sessions. The default value is collab.stardraft.app.");
         y += scale(20) + pad;
     }
 

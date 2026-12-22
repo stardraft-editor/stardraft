@@ -11,6 +11,7 @@
 #include <deque>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <span>
 #include <tuple>
@@ -761,9 +762,18 @@ RampPlan planRampWith(const Editor& ed, const std::map<int, Fit>& fits, std::spa
 
 }  // namespace
 
-RampPlan planRamp(const Editor& ed, const std::vector<std::pair<int, int>>& stroke) { return planRampWith(ed, fitsOn(ed), stroke); }
+std::recursive_mutex& rampsMutex() {
+    static std::recursive_mutex m;
+    return m;
+}
+
+RampPlan planRamp(const Editor& ed, const std::vector<std::pair<int, int>>& stroke) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
+    return planRampWith(ed, fitsOn(ed), stroke);
+}
 
 std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     std::vector<RampPlan> out;
     std::set<std::pair<int, int>> taken;
     const std::map<int, Fit> fits = fitsOn(ed);
@@ -926,6 +936,7 @@ Reshape findReshape(const Editor& ed, const std::map<int, Fit>& fits, int sx, in
 }  // namespace
 
 int reshapeForRamps(Editor& ed, const std::vector<std::pair<int, int>>& stroke, const std::vector<RampPlan>& ramps) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     if (!ed.canPaintTerrain()) return 0;
     const std::map<int, Fit> fits = fitsOn(ed);
     if (fits.empty()) return 0;
@@ -1029,9 +1040,13 @@ std::vector<std::pair<int, int>> rampBrushStroke(const std::vector<std::pair<int
     return out;
 }
 
-bool rampsAvailable(const Editor& ed) { return !fitsOn(ed).empty() || !rampDoodads(ed).empty(); }
+bool rampsAvailable(const Editor& ed) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
+    return !fitsOn(ed).empty() || !rampDoodads(ed).empty();
+}
 
 std::vector<uint16_t> rampDoodads(const Editor& ed) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     if (gameKitsOn(ed)) return {};
     // (once for each tileset: by its doodads' count and its groups')
     static std::map<std::tuple<int, size_t, size_t>, std::vector<uint16_t>> cache;
@@ -1054,6 +1069,7 @@ std::vector<uint16_t> rampDoodads(const Editor& ed) {
 }
 
 std::vector<std::pair<int, int>> rampTilesUnder(const Editor& ed, const std::vector<std::pair<int, int>>& stroke) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     const int era = ed.era() & 7, w = ed.width(), h = ed.height();
     // (a mod's tileset, where the game's kits' tiles are other tiles: the passages' ramps' tiles)
     const bool game = gameKitsOn(ed);
@@ -1167,6 +1183,7 @@ std::vector<RampOnMap> rampsIn(int era, int w, int h, const std::vector<uint16_t
 }
 
 int refitRamps(Editor& ed, const std::vector<uint16_t>& before) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     if (!rampRefitOn()) return 0;
     const int era = ed.era() & 7, w = ed.width(), h = ed.height();
     const std::vector<uint16_t>& now = ed.terrain().tiles;

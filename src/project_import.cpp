@@ -1131,9 +1131,13 @@ bool applyData(const Model& m, const ImportChoices& c, const GameData& data, Eud
         StatTxt s;
         if (!s.load(data, err)) rep.notImported.push_back("the texts of stat_txt.tbl: " + err);
         else {
-            int n = 0;
-            for (const auto& [i, text] : m.strings)
+            int n = 0, past = 0;
+            for (const auto& [i, text] : m.strings) {
                 if (i >= 0 && i < s.count()) s.set(i, text), ++n;
+                else ++past;  // a string index that stat_txt.tbl does not have: StarCraft never shows it
+            }
+            if (past) rep.notImported.push_back(count(size_t(past), "text", "texts") + " of EUD Editor 2's strings: the string number is past the end of stat_txt.tbl ("
+                                                + std::to_string(s.count()) + " strings), so they are left out");
             if (n && !s.saveEdits(pr.folder() / "dat" / "strings.json", err)) return error = err, false;
             if (n) rep.imported.push_back(count(size_t(n), "text", "texts") + " of stat_txt.tbl");
         }
@@ -1226,8 +1230,14 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
                     rep.imported.push_back("the file " + f.path + " (the dot images or the BGM player)");
                 }
             if (m.libraryUsed)
-                for (const Ee3LibraryFile& f : kEe3Library)
-                    if (!writeText(dir / "TriggerEditor" / "TriggerEditor" / f.name, f.text, error)) return false;
+                for (const Ee3LibraryFile& f : kEe3Library) {
+                    // dotTool.eps: the list of pictures keeps each array as its EPD, so EPD() on it is a second conversion
+                    // and the drawing reads a wrong address. The written copy adds to the list's value (as media.cpp).
+                    std::string text = f.text;
+                    const std::string twice = "const arrepd = EPD(arr)+3;";
+                    if (const size_t at = text.find(twice); at != std::string::npos) text.replace(at, twice.size(), "const arrepd = dD.GetData(id)+3;");
+                    if (!writeText(dir / "TriggerEditor" / "TriggerEditor" / f.name, text, error)) return false;
+                }
             const size_t n = m.scripts.size();
             rep.imported.push_back(std::to_string(n) + (n == 1 ? " script" : " scripts") + " in the folder TriggerEditor (the main one: " +
                                    (m.scripts.front().main ? m.scripts.front().path : std::string("none")) + ")");

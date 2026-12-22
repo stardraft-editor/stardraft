@@ -136,7 +136,7 @@ void showLocationEdit(int loc) {
 // one when it is under the mouse, else the smallest there); in Units, with nothing to place, the unit's. True when it
 // opens one (after the click's event: the dialog's loop does not run inside the map's mouse event).
 bool mapDoubleClickSdl(int x, int y) {
-    if (areaMeasureKey(draw::Key::Enter)) return true;
+    if (areaMeasurePolyClose()) return true;  // (Measure polygon: it closes)
     if (!gState.ed || !gState.ed->isOpen()) return false;
     if (shapeDoubleClick()) return true;  // (Terrain's Polygon: it closes and is filled)
     float wx, wy;
@@ -162,7 +162,7 @@ bool mapDoubleClickSdl(int x, int y) {
 
 // Enter on the map (the Windows map's VK_RETURN): the selected location's or unit's properties. True when it opens one.
 bool mapEnterSdl() {
-    if (areaMeasureKey(draw::Key::Enter)) return true;
+    if (areaMeasurePolyClose()) return true;  // (Measure polygon: it closes)
     if (!gState.ed || !gState.ed->isOpen() || gState.drag != Drag::None) return false;
     Editor& ed = *gState.ed;
     if (gState.mode == Mode::Locations && ed.locationUsed(ed.selectedLocation())) {
@@ -184,7 +184,7 @@ draw::Image sdlDataImage(DataPicture p);
 bool shellPickStackUnit(std::vector<ListPickItem> items, const std::string& current, int sx, int sy, std::string& out, unsigned& mods) {
     if (!gRoot || items.empty()) return false;
     const draw::Point o = gRoot->map.origin();
-    ListPickView v(tr(L"Search the units here"), std::move(items), current);
+    ListPickView v(tr(L"Search units here"), std::move(items), current);
     v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(it.iconDat, uint32_t(it.icon))); };
     if (!runListPick(v, {o.x + sx, o.y + sy})) return false;
     out = v.result(), mods = v.pickMods();
@@ -196,7 +196,7 @@ bool shellPickStackUnit(std::vector<ListPickItem> items, const std::string& curr
 bool shellPickPathingProblem(std::vector<ListPickItem> items, std::string& out) {
     if (!gRoot || items.empty()) return false;
     const draw::Point o = gRoot->map.origin();
-    ListPickView v(tr(L"Search the pathing problems"), std::move(items), "");
+    ListPickView v(tr(L"Search pathing problems"), std::move(items), "");
     if (!runListPick(v, {o.x + scale(16), o.y + scale(16)})) return false;
     out = v.result();
     return true;
@@ -235,9 +235,9 @@ std::vector<kit::MenuItem> mapMenuKit(const MenuModel& items) {
 // mode's selection); else the map's menu opens at the mouse for what is under it. On a symmetry anchor (Terrain, with
 // mirrors or turns): its menu, with each tool.
 void mapRightClickSdl(draw::View& map, draw::Point at) {
-    if (areaMeasureRight()) return;
+    if (areaMeasureRight()) return;  // (Measure polygon: its last corner goes)
     if (!gState.ed || !gState.ed->isOpen() || gState.drag != Drag::None) return;
-    if (trigUnitPickActive()) return trigCancelUnitPick();  // (cancelStep: a unit pick for a trigger stops first)
+    if (mapPickActive()) return mapPickCancel(true);  // (a trigger value's pick: no menu; a right click stops it, as Esc)
     float wx, wy;
     toWorld(at.x, at.y, wx, wy);
     const bool onAnchor = gState.mode == Mode::Terrain && !gState.terrainPasting && gTiles->stamp.empty() && (gState.ed->mirrors() || gState.ed->turns() > 1) &&
@@ -250,12 +250,18 @@ void mapRightClickSdl(draw::View& map, draw::Point at) {
     }
     const MenuModel model = mapMenuModel(wx, wy);
     if (model.empty() && gState.mode == Mode::Layers) return;  // (no layers in the map: no menu)
-    const std::vector<kit::MenuItem> items = mapMenuKit(model);
+    std::vector<kit::MenuItem> items = mapMenuKit(model);
     gState.dirty = true;
     map.invalidate();
     // (Report feedback, as on Windows; on a terrain selection: the menu's own, on the selected terrain, in its place)
     const bool own = std::any_of(model.begin(), model.end(), [](const MenuItem& it) { return it.id == ID_MAPMENU_FEEDBACKSEL; });
     if (own) {
+        // (Help on <the tool>: just before the menu's own Report feedback, in its group)
+        for (size_t i = 0; i < model.size() && i < items.size(); ++i)  // (mapMenuKit: one kit item for each model item)
+            if (model[i].id == ID_MAPMENU_FEEDBACKSEL) {
+                sdlInsertHelpItem(items, sdlFeedbackOn(map, at, L"the map"), i, &map, at);
+                break;
+            }
         ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own, as sdlPopupMenu)
         kit_sdl::ImguiCanvas measure(list, nullptr);
         kit::Menu::popup(map, at, items, kit::Menu::measure(items, &measure), {});
@@ -384,7 +390,6 @@ void showQuickPickerSdl(bool replace, bool open) {
 // with the location's name; quick: the quick picker of the mode (--mode); resize: Crop or extend at the map's size.
 class RecolorView;
 RecolorView* gRecolorShown = nullptr;  // (--check recolor: the Recolor preview's snapshot)
-draw::View* areaMeasureShot(draw::Point&);
 
 struct MapDialogShot {
     std::unique_ptr<UnitPropsView> unit;
@@ -393,6 +398,7 @@ struct MapDialogShot {
     std::unique_ptr<MapImageView> image;  // mapimage: File > Export map image (core/map_image.inc)
     std::unique_ptr<MapImageProgressView> progress;  // mapimage-progress: its progress window, at part 3 of 16
     std::unique_ptr<RevealersView> revealers;        // revealers: Tools > Place map revealers
+    std::unique_ptr<DecoratePanel> decorate;         // decorate: the Decorate card's content (the default options)
     std::unique_ptr<RecolorView> recolor;            // recolor[:<line>[|stop]]: Tools > Cosmonarchy > Recolor preview (that line's values, a stop chosen)
     std::unique_ptr<ResizeView> resize;              // resize: Map properties > Crop or extend (the map's size, no offset)
     stardraft::kit::Dialog dlg;
@@ -418,7 +424,7 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
         s.size = unitPropsDialogSetup(s.dlg, *s.unit), s.view = &s.dlg;
         return true;
     }
-    if ((name == "unitslist" || name.rfind("unitslist:", 0) == 0) && !ed.units().empty()) {  // the window with the Units list (View > Units list): the first selected unit
+    if ((name == "unitslist" || name.rfind("unitslist:", 0) == 0) && !ed.units().empty()) {  // the window with the Units list (View > Unit list): the first selected unit
         // unitslist:move=<unit>:<before>: a move in the map's order first (one undo step, as a drop in the list gives it).
         if (name.find("move=") != std::string::npos) {
             int from = -1, before = -1;
@@ -477,6 +483,12 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
         s.size = revealersDialogSetup(s.dlg, *s.revealers), s.view = &s.dlg;
         return true;
     }
+    if (name == "decorate") {
+        s.decorate = std::make_unique<DecoratePanel>();
+        s.decorate->set(DecorateSettings{}, &ed, decorateBaseDoodads());
+        s.size = DecoratePanel::preferredSize(), s.view = s.decorate.get();
+        return true;
+    }
     if (name == "recolor" || name.rfind("recolor:", 0) == 0) {
         std::string line = name.size() > 8 ? name.substr(8) : std::string();
         size_t stop = 0;
@@ -489,10 +501,6 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
         (void)ed;
         if (gSilent) std::printf("recolor: \"%s\" stop %zu of %zu\n", s.recolor->lineText().c_str(), s.recolor->selectedStop() + 1, s.recolor->value().stops.size());
         return true;
-    }
-    if (name == "area-measure") {
-        s.view = areaMeasureShot(s.size);
-        return s.view != nullptr;
     }
     if (name == "resize") {
         ResizeValues v;

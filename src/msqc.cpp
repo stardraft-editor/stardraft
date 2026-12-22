@@ -114,6 +114,8 @@ int msqcVirtualKey(const std::string& name) {
     return -1;
 }
 
+// What the plugin fills is an EUDArray(8), not a PVariable: the plugin knows a PVariable by the type of Player 1's own
+// list, which is no list when Player 1 is not a human ("name 'msqc_...' is not defined": the build stops).
 std::string msqcDeclarations(const std::string& code) {
     const auto used = usedInputs(code);
     const auto here = usedHere(code);
@@ -143,7 +145,7 @@ std::string msqcDeclarations(const std::string& code) {
         // Each player's own mouse on the map (screen place + mouse place), and whether it moved since the last cycle;
         // MSQC sends it when it moved (as x, y), and the place each player had last is kept.
         o += "var msqc_localMouseX = 0;\nvar msqc_localMouseY = 0;\nvar msqc_moved = 0;\n"
-             "const msqc_MouseX = PVariable();\nconst msqc_MouseY = PVariable();\n"
+             "const msqc_MouseX = EUDArray(8);\nconst msqc_MouseY = EUDArray(8);\n"
              "const msqc_MouseXNow = PVariable();\nconst msqc_MouseYNow = PVariable();\n";
         for (const char* n : {"msqc_localMouseX", "msqc_localMouseY", "msqc_moved", "msqc_MouseX", "msqc_MouseY"})
             o += std::string("const _ns_") + n + " = EUDRegisterObjectToNamespace(\"" + n + "\", " + n + ");\n";
@@ -159,7 +161,7 @@ std::string msqcDeclarations(const std::string& code) {
     }
     for (const auto& u : used) {
         const std::string v = "msqc_" + u.kind + "_" + u.token;
-        o += "const " + v + " = PVariable();\nconst _ns_" + v + " = EUDRegisterObjectToNamespace(\"" + v + "\", " + v + ");\n";
+        o += "const " + v + " = EUDArray(8);\nconst _ns_" + v + " = EUDRegisterObjectToNamespace(\"" + v + "\", " + v + ");\n";
     }
     o += "function msqc_player(p) {  // CurrentPlayer as the player it is\n    if (p == 13) return getcurpl();\n    return p;\n}\n";
     return o;
@@ -175,6 +177,14 @@ std::vector<std::string> msqcLinesFor(const std::string& code) {
         out.push_back(u.kind + "(" + name + ")" + (key ? "; NotTyping" : "") + " : msqc_" + u.kind + "_" + u.token + ", 1");
     }
     if (usesMouse(code)) out.push_back("msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY");
+    // The chat blocks: which texts the line that this computer's player typed in the last cycle fits, and the numbers after
+    // a text (a cycle with nothing new gives -1), to each player's place.
+    for (int k = 1; code.find("var msqc_chatSent" + std::to_string(k) + " ") != std::string::npos; ++k)
+        out.push_back("msqc_chatSent" + std::to_string(k) + ".Exactly(1) : msqc_Chat" + std::to_string(k) + ", 1");
+    for (int k = 1; code.find("var msqc_chatNumSent" + std::to_string(k) + " ") != std::string::npos; ++k) {
+        const std::string n = std::to_string(k);
+        out.push_back("msqc_chatNumSend" + n + ".Exactly(1); val, msqc_chatNumSent" + n + " : msqc_ChatNum" + n);
+    }
     for (int k = 1; code.find("var msqc_share" + std::to_string(k) + "_local") != std::string::npos; ++k) {
         const std::string s = "msqc_share" + std::to_string(k);
         out.push_back(s + "_send.Exactly(1); xy, " + s + "_local : " + s + "_recv");
@@ -185,6 +195,23 @@ std::vector<std::string> msqcLinesFor(const std::string& code) {
 bool msqcGeneratedLine(const std::string& line) {
     const size_t colon = line.find(':');
     return colon != std::string::npos && line.find("msqc_", colon) != std::string::npos;
+}
+
+std::vector<std::string> msqcSection(const std::vector<std::string>& had, const std::string& code) {
+    static const std::string debugOff = "QCDebug : false";
+    std::vector<std::string> out;
+    bool ownDebug = false;
+    for (const auto& l : had) {
+        if (msqcGeneratedLine(l) || l == debugOff) continue;
+        std::string key = l.substr(0, l.find_first_of(":="));
+        key.erase(0, key.find_first_not_of(" \t"));
+        key.erase(key.find_last_not_of(" \t") + 1);
+        ownDebug |= key == "QCDebug" || key == "QCSafety";
+        out.push_back(l);
+    }
+    for (const auto& l : msqcLinesFor(code)) out.push_back(l);
+    if (!out.empty() && !ownDebug) out.insert(out.begin(), debugOff);
+    return out;
 }
 
 }  // namespace stardraft

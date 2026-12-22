@@ -1,6 +1,7 @@
 build/
 /StarDraft-latest.exe
 /.issues-token
+/.shots-read-key
 out/
 *.tmp
 __pycache__/

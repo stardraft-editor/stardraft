@@ -11,7 +11,6 @@ void startMark(const char* what);
 void updateTitle();
 void activateDoc(int i);
 void openMap(const std::wstring& path, bool switchToOpen = true, bool project = false);
-void protectedTerrainSync();  // (core/protected_layer.inc)
 int findOpenProject(const std::filesystem::path& folder);
 bool classicCommandInProject(int id);  // core/map_edit_commands.inc: the project's map has that classic data (L.4)
 
@@ -36,11 +35,6 @@ struct Doc {
     std::shared_ptr<MapPageCopies> mapPages;  // the map pages' working copies (map_pages.inc)
     int key = ++gDocKeys;  // the tab's own number while it is open (its place in gDocs changes): its palette panels
     Workspace workspace = Workspace::Map;  // the workspace or map page the tab was on when it went to the back: it comes back to it
-    // Its protected terrain's place (its project's file or its map's settings: core/protected_layer.inc), whether it was
-    // read from there, and the revision of the mask that is kept there.
-    std::filesystem::path protectPlace;
-    bool protectLoaded = false;
-    uint64_t protectRev = 0;
 };
 std::vector<Doc> gDocs;
 int gUntitledCount = 0;
@@ -75,6 +69,7 @@ bool projectOnlyCommand(int id) {
     case ID_WS_DATA:
     case ID_WS_TRIGGERS:
     case ID_WS_PROJECT:
+    case ID_WS_AISCRIPTS:
     case ID_VIEW_TRIGCODE:
     case ID_DATA_TABLE:
     case ID_DATA_ENTRY: return true;
@@ -85,7 +80,12 @@ bool projectOnlyCommand(int id) {
 bool classicOnlyCommand(int id) { return id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG; }
 
 // True when the command is there in the mode of the active tab.
+bool modTab();
+// Cosmonarchy maps' own AI scripts (scripts\mapscript.bin, views_ai_scripts.inc): off until the mod runs them again.
+inline constexpr bool kModMapScripts = false;
+inline bool modMapScripts() { return kModMapScripts && modTab(); }
 bool commandInMode(int id) {
+    if (id == ID_WS_AISCRIPTS && modMapScripts()) return true;  // (a Cosmonarchy map keeps AI scripts of its own: views_ai_scripts.inc)
     if (projectOnlyCommand(id)) return projectMode();
     // Map data (the unit, upgrade and tech settings) is for classic maps only; a project's map keeps those sections.
     if (id == ID_SCEN_CLASSIC) return classicMode();
@@ -95,9 +95,12 @@ bool commandInMode(int id) {
 
 // The menu commands that updateMenus enables or grays by mode. A classic-only command goes here too.
 constexpr int kModeCommands[] = {ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCRIPT, ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS, ID_PROJ_SETTINGS,
-                                 ID_WS_DATA,      ID_WS_TRIGGERS, ID_WS_PROJECT,     ID_VIEW_TRIGCODE, ID_DATA_TABLE,   ID_DATA_ENTRY,  ID_SCEN_CLASSIC, ID_SCEN_CLASSICTRIG};
+                                 ID_WS_DATA,      ID_WS_TRIGGERS, ID_WS_PROJECT,     ID_WS_AISCRIPTS, ID_VIEW_TRIGCODE, ID_DATA_TABLE,   ID_DATA_ENTRY,  ID_SCEN_CLASSIC, ID_SCEN_CLASSICTRIG};
 // Is the command enabled in a tab of that mode (the self-test checks the menus with it)?
-bool commandForMode(int id, bool project) { return classicOnlyCommand(id) ? !project : !projectOnlyCommand(id) || project; }
+bool commandForMode(int id, bool project) {
+    if (id == ID_WS_AISCRIPTS && !project && modMapScripts()) return true;  // (as commandInMode)
+    return classicOnlyCommand(id) ? !project : !projectOnlyCommand(id) || project;
+}
 
 // --- Commands --------------------------------------------------------------------------------------
 
@@ -126,7 +129,6 @@ void openProject(const std::filesystem::path& edsOrFolder) {
     openMap(pr->inputMap().wstring(), false, true);  // a tab of its own, also when the map is open by itself
     if (gDocs.size() < before || gActive < 0 || !app.ed || app.ed->path() != pr->inputMap()) return;  // the map did not open
     gDocs[size_t(gActive)].project = pr;
-    protectedTerrainSync();  // (its protected terrain, from the project: core/protected_layer.inc)
     updateTitle();
     removeRecent(gRecentMaps, pr->inputMap());  // listed as the project, not as a map
     addRecent(gRecentProjects, pr->folder());
@@ -235,7 +237,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
     // (the loading view over the workspace: each step with its time, as it is done)
     loadingStart(tr(L"Opening the map\x2026"), fs::path(path).filename().wstring());
     shellWaitCursor();
-    const GameData& data = *loadingTimed(tr(L"Loading game data (CASC/MPQ)\x2026"), 0.15f, [&]() -> const GameData* { return project ? &app.data : &gameDataForMap(cmbw); });
+    const GameData& data = *loadingTimed(tr(L"Loading the game data\x2026"), 0.15f, [&]() -> const GameData* { return project ? &app.data : &gameDataForMap(cmbw); });
     auto ed = std::make_unique<Editor>(data);
     loadingSteps(*ed, 0.15f, 0.85f);
     std::string err;
@@ -245,9 +247,8 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
         return;
     }
     ed->onOpenStep = nullptr;
-    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), true), 0; });  // (in place of the start page or a tab with no work: addDocument)
+    loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), true), 0; });  // (in place of the start page or a tab with no work: addDocument)
     loadingEnd();
-    if (!project) protectedTerrainSync();  // (its protected terrain, from its settings; a project's: openProject)
     addRecent(gRecentMaps, path);
     shellMapOpened(path);
     setMessage(L"Opened " + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")");
@@ -359,8 +360,10 @@ bool gReplacePage = false;  // addDocument puts the map in the active tab (the N
 
 // Opens `ed` in a new tab. Opening a file (`replaceBlank`) instead takes the place of the active tab
 // when that is the untouched blank map the editor starts with.
+void mapPickCancel(bool back);  // (core/map_pick.inc)
 void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     AppState& app = appState();
+    mapPickCancel(true);  // (a trigger value's pick on the map stops first: its tab gets its workspace and mode back)
     mapPageClose();  // a map page shows the new map's values only after it opens again
     // The untouched start: a blank map, or the new project nobody worked in yet (its folder goes).
     const EudProject* activePr = gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].project.get() : nullptr;

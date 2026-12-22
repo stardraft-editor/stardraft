@@ -65,7 +65,7 @@ void mapResizeStart() {
     void shellPaletteChanged();
     shellPaletteChanged();
     app.dirty = true;
-    setMessage(L"Resize map: drag the edges or the corners; drag inside to move the map's content. Enter: change the size. Esc: cancel.");
+    setMessage(L"Resize map: drag an edge or a corner, or drag inside to move the content. Enter applies, Esc cancels.");
 }
 
 // The box the view can go to (clampCamera): the rectangle. False: the mode is off.

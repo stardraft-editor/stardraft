@@ -1,8 +1,33 @@
 // SPDX-License-Identifier: MIT
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <mapeditor/simulation/world.h>
 namespace mapeditor::simulation {
+namespace {
+Point refineryExitAim(Point refinery, Point depot, int facing, PixelBox exits) {
+  // Project a line toward the depot, offset to one side of the refinery.
+  // Intersect it with the perimeter for the center of this worker's footprint.
+  const Point perpendicular = directionVector(facing - 64);
+  const Point offset{fixedProduct(perpendicular.x, 32),
+                     fixedProduct(perpendicular.y, 32)};
+  Point start{std::clamp(refinery.x + offset.x, exits.left, exits.right),
+              std::clamp(refinery.y + offset.y, exits.top, exits.bottom)};
+  const Point end{depot.x + offset.x, depot.y + offset.y};
+  if (exits.contains(end))
+    return end;
+  const Point delta{end.x - start.x, end.y - start.y};
+  if (end.y < exits.top || end.y > exits.bottom) {
+    const int edge = end.y < exits.top ? exits.top : exits.bottom;
+    const Point intersection{start.x + delta.x * (edge - start.y) / delta.y, edge};
+    if (exits.contains(intersection))
+      return intersection;
+  }
+  const int edge = end.x < exits.left ? exits.left : exits.right;
+  return {edge, start.y + delta.y * (edge - start.x) / delta.x};
+}
+} // namespace
+
 bool World::interruptHarvest(UnitState &worker, UnitCommand command) {
   if (!worker.gathering)
     return false;
@@ -13,6 +38,8 @@ bool World::interruptHarvest(UnitState &worker, UnitCommand command) {
     worker.overlapDirectRoute = true;
   if (worker.order == 88 || worker.order == 89 || worker.order == 151)
     return true;
+  if (worker.order == 82 || worker.order == 83)
+    releaseResource(worker);
   bool working = worker.order == 87;
   bool queued = worker.order == 86 && worker.orderState == 2;
   worker.order = working ? 88 : queued ? 89 : 151;
@@ -35,7 +62,9 @@ void World::harvest(UnitHandle handle, UnitHandle patch, HarvestOrder order,
       !(definitions_->units[worker->type].flags & 8) || !mineral ||
       mineral->dead ||
       (order == HarvestOrder::Gas
-           ? mineral->type != 188
+           ? mineral->type != 188 &&
+                 (!isGasBuilding(mineral->type) || !mineral->completed ||
+                  mineral->owner != worker->owner)
            : mineral->type < 176 || mineral->type > 178 ||
                  mineral->resources <= 0))
     throw std::invalid_argument("Invalid harvesting command");
@@ -87,6 +116,8 @@ void World::harvest(UnitHandle handle, UnitHandle patch, HarvestOrder order,
     return;
   }
   if (worker->gathering) {
+    if (worker->order == 82 || worker->order == 83)
+      releaseResource(*worker);
     worker->pendingHarvest = patch;
     worker->target = {};
     worker->targetPosition = {};
@@ -137,26 +168,100 @@ bool World::returnCargo(UnitHandle handle, bool queued, UnitHandle depot) {
   worker->orderState = worker->orderTimer = 0;
   return true;
 }
-void World::releaseMineral(UnitState &worker) {
+void World::releaseResource(UnitState &worker) {
   auto *patch = get(worker.mineral);
   if (!patch || patch->dead)
     return;
   if (patch->gatherer != worker.handle) {
-    std::erase(patch->mineralQueue, worker.handle);
+    std::erase(patch->harvestQueue, worker.handle);
     return;
   }
   patch->gatherer = {};
-  while (!patch->mineralQueue.empty()) {
-    auto handle = patch->mineralQueue.front();
-    patch->mineralQueue.pop_front();
+  const bool gas = isGasBuilding(patch->type);
+  while (!patch->harvestQueue.empty()) {
+    auto handle = patch->harvestQueue.front();
+    patch->harvestQueue.pop_front();
     auto *next = get(handle);
-    if (!next || next->dead || next->order != 86 || next->orderState != 2)
+    if (!next || next->dead || next->order != (gas ? 82 : 86) ||
+        next->orderState != 2 || (gas && next->mineral != patch->handle))
       continue;
     patch->gatherer = handle;
-    next->order = 87;
+    next->order = gas ? 83 : 87;
     next->orderState = next->orderTimer = 0;
     break;
   }
+}
+void World::finishGasGathering(UnitState &worker) {
+  const int id = worker.handle.index;
+  auto *refinery = get(worker.mineral);
+  const auto &type = definitions_->units[worker.type];
+  if (refinery && !refinery->dead) {
+    const auto *depot = get(resourceDepot(worker));
+    const auto blockers = bodies(id);
+    const Placement placement(map_->terrain, map_->regions, blockers);
+    int facing = worker.motion->facing();
+    PlacementRequest request{worker.position, type.bounds, false,
+                             std::uint32_t(id), worker.position};
+    std::optional<Point> exit;
+    if (depot) {
+      const auto gas = refinery->position;
+      const auto &shape = definitions_->units[refinery->type].bounds;
+      const PixelBox perimeter{gas.x - shape.left - type.bounds.right - 1,
+                               gas.y - shape.top - type.bounds.bottom - 1,
+                               gas.x + shape.right + type.bounds.left + 1,
+                               gas.y + shape.bottom + type.bounds.top + 1};
+      facing = heading({depot->position.x - gas.x, depot->position.y - gas.y});
+      request.origin = refineryExitAim(gas, depot->position, facing, perimeter);
+      request.origin.x = std::clamp(request.origin.x, 0, map_->terrain.width() * 32 - 1);
+      request.origin.y = std::clamp(request.origin.y, 0, map_->terrain.height() * 32 - 1);
+      exit = placement.find(request, true, perimeter);
+    }
+    if (!exit)
+      exit = placement.find(request, true);
+    if (!exit) {
+      worker.gasExitFrame = frame_ + 18;
+      return;
+    }
+    worker.position = worker.moveTargetPosition = *exit;
+    worker.moveTargetUnit = {};
+    // The new footprint was checked at placement. An escape at the entry
+    // point must not keep the worker waiting for an obsolete route.
+    worker.collisionPending = worker.collisionRouteReset = false;
+    worker.collisionWait = 0;
+    worker.collisionObstacle = worker.slideObstacle = {};
+    worker.escapingOverlap = worker.overlapOrderChanged = false;
+    worker.overlapStopPending = worker.overlapStopRecovery = false;
+    worker.overlapFreshOrder = worker.overlapResumeDirect = false;
+    worker.overlapRegion.reset();
+    worker.routeContinuesAtWaypoint = false;
+    worker.motion.emplace(*exit, facing, definitions_->flingies[type.graphics]);
+    worker.sprite.setHeading(facing);
+    spriteRows_.move(worker.sprite.sceneKey, *exit);
+  }
+  hidden_.remove(id);
+  const auto insertion =
+      visible_.empty() ? visible_.end() : std::next(visible_.begin());
+  visible_.insert(insertion, id);
+  worker.visible = true;
+  worker.gasExitFrame = 0;
+  moveSpatial(worker, true);
+  if (!refinery || refinery->dead) {
+    interruptHarvest(worker, {definitions_->units[worker.type].returnIdle, {}, {}});
+    return;
+  }
+  releaseResource(worker);
+  worker.cargo = 1;
+  worker.cargoAmount = refinery->resources > 0 ? 8 : 2;
+  setResources(refinery->handle, std::max(0, refinery->resources - 8));
+  const int image = worker.type == 7 ? 403 : worker.type == 41 ? 401 : 399;
+  worker.cargoImage = worker.sprite.attach(
+      image, definitions_->resources(), random_,
+      [&](const auto &i, const auto &layer) { return effect(worker.handle, i, layer); });
+  worker.target = {};
+  // The collision reset runs on the first visible frame, even when the
+  // periodic order scheduler has just reassigned the worker's timer.
+  worker.order = 151;
+  worker.orderState = worker.orderTimer = 0;
 }
 void World::moveForHarvest(UnitState &worker, UnitHandle target,
                            int planningFrames) {
@@ -315,7 +420,8 @@ void World::processHarvest(UnitState &worker) {
     break;
   case 81: {
     auto *resource = get(worker.mineral);
-    if (!resource || resource->dead || resource->type != 188)
+    if (!resource || resource->dead ||
+        (resource->type != 188 && !isGasBuilding(resource->type)))
       throw std::runtime_error("Gas approach target loss is not implemented yet");
     beginGathering();
     if (worker.orderState == 0) {
@@ -324,10 +430,58 @@ void World::processHarvest(UnitState &worker) {
       moveForHarvest(worker, worker.mineral, finishingExternalArrival ? 1 : 0);
       worker.orderState = 3;
     } else if (samePoint(worker.position, worker.moveTargetPosition)) {
+      if (resource->type == 188 || worker.immovable) {
+        worker.motion->settle();
+        interruptHarvest(worker,
+                         {definitions_->units[worker.type].returnIdle, {}, {}});
+        break;
+      }
+      // Another worker can join the queue after movement but before our
+      // arrival order runs. Resolve that overlap before becoming a blocker.
+      if (!clearOverlap(worker, worker.position)) {
+        worker.collisionPending = true;
+        worker.collisionWait = 1;
+        worker.orderTimer = 0;
+        break;
+      }
       worker.motion->settle();
-      interruptHarvest(worker,
-                       {definitions_->units[worker.type].returnIdle, {}, {}});
+      change(worker.cargo & 1 ? 84 : 82);
     }
+    break;
+  }
+  case 82: {
+    auto *refinery = get(worker.mineral);
+    if (!refinery || refinery->dead || !isGasBuilding(refinery->type) ||
+        !refinery->completed || refinery->owner != worker.owner) {
+      interruptHarvest(worker, {definitions_->units[worker.type].returnIdle, {}, {}});
+      break;
+    }
+    if (worker.orderState == 2)
+      break;
+    if (const auto *current = get(refinery->gatherer); current && !current->dead) {
+      refinery->harvestQueue.push_back(worker.handle);
+      worker.orderState = 2;
+      break;
+    }
+    refinery->gatherer = worker.handle;
+    change(83);
+    break;
+  }
+  case 83: {
+    const auto *refinery = get(worker.mineral);
+    if (!refinery || refinery->dead || !isGasBuilding(refinery->type) ||
+        !refinery->completed || refinery->owner != worker.owner ||
+        refinery->gatherer != worker.handle) {
+      interruptHarvest(worker, {definitions_->units[worker.type].returnIdle, {}, {}});
+      break;
+    }
+    // The 37-frame extraction timer first advances on the entry frame.
+    worker.gasExitFrame = frame_ + 36;
+    worker.visible = false;
+    discardPath(worker);
+    spatial_.remove(worker.handle.index);
+    visible_.remove(worker.handle.index);
+    hidden_.push_back(worker.handle.index);
     break;
   }
   case 85:
@@ -403,7 +557,7 @@ void World::processHarvest(UnitState &worker) {
     if (worker.orderState == 2)
       break;
     if (get(patch->gatherer) && patch->gatherer != worker.handle) {
-      patch->mineralQueue.push_back(worker.handle);
+      patch->harvestQueue.push_back(worker.handle);
       worker.orderState = 2;
       worker.orderTimer = 0;
       break;
@@ -435,7 +589,7 @@ void World::processHarvest(UnitState &worker) {
       setResources(worker.mineral, patch->resources - amount);
       worker.cargo = 2;
       worker.cargoAmount = amount;
-      releaseMineral(worker);
+      releaseResource(worker);
       animate(8);
       worker.cargoImage = worker.sprite.attach(
           amount == 8 ? 397 : 398, definitions_->resources(), random_,
@@ -450,7 +604,7 @@ void World::processHarvest(UnitState &worker) {
   }
   case 88:
   case 89:
-    releaseMineral(worker);
+    releaseResource(worker);
     worker.order = 151;
     worker.orderState = 0;
     break;
@@ -550,7 +704,8 @@ void World::processHarvest(UnitState &worker) {
       startReturn(worker.order);
       break;
     }
-    if (samePoint(worker.position, worker.moveTargetPosition)) {
+    if (samePoint(worker.position, worker.moveTargetPosition) &&
+        !(worker.order == 84 && worker.immovable)) {
       if (auto *depot = get(worker.target);
           depot &&
           (depot->type == 131 || depot->type == 132 || depot->type == 133)) {
@@ -566,9 +721,10 @@ void World::processHarvest(UnitState &worker) {
           weights[side] += 25;
       }
       const bool gas = !(worker.cargo & 2) && (worker.cargo & 1);
-      if (gas)
+      if (gas) {
+        deliveredGas_.at(worker.owner) += worker.cargoAmount;
         economy_.credit(worker.owner, {0, worker.cargoAmount});
-      else {
+      } else {
         deliveredMinerals_.at(worker.owner) += worker.cargoAmount;
         economy_.credit(worker.owner, {worker.cargoAmount, 0});
       }

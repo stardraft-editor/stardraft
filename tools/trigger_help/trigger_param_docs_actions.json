@@ -1,0 +1,670 @@
+{
+  "act.foreachplayer": {
+    "players": "The players to loop through. Each player in the group that is still in the game runs the actions one time, and is the current player during that run."
+  },
+  "act.repeat": {
+    "n": "How many times the actions run, 1 to 10000. The counter is the round number, and the first round is 0."
+  },
+  "act.foreachunit": {
+    "unit": "The unit type to find. Each matching unit on the map runs the actions, and is the unit inside them.",
+    "player": "The player whose units the loop checks. All players checks every unit. One player is faster, because only that player's units are checked."
+  },
+  "act.foreachnewunit": {
+    "unit": "The unit type to find among the new units. Each matching new unit runs the actions, and is the unit inside them.",
+    "player": "The player whose new units the loop checks. All players checks the new units of every player."
+  },
+  "act.forrange": {
+    "from": "The first whole number of the loop. The counter starts at this number.",
+    "to": "The last whole number of the loop. This number is included."
+  },
+  "act.while": {
+    "limit": "The most times the actions run, 1 to 100000. The loop stops at this limit, even if its conditions are still true."
+  },
+  "act.foreachitem": {
+    "list": "The list to go through. The counter is the item number, starting at 0. A player array runs the loop 8 times."
+  },
+  "act.foreachselected": {
+    "player": "The player whose selected units the loop uses. Up to 12 units run the actions. The current player is the default."
+  },
+  "act.foreachplayerof": {
+    "kind": "The kind of player to find: human, computer, neutral, rescuable or open. The game sets these kinds after the lobby.",
+    "race": "Only players of this race run the actions. Any means all races.",
+    "force": "Only players in this force run the actions. Any means all forces."
+  },
+  "act.createunit": {
+    "n": "How many units to create, 1 to 255.",
+    "unit": "The unit type to create.",
+    "where": "The location where the units appear. The units appear around its center, where there is space. The default is Anywhere.",
+    "player": "The player that owns the new units. A mineral field or a geyser always belongs to Player 12."
+  },
+  "act.createunitprops": {
+    "n": "How many units to create, 1 to 255.",
+    "unit": "The unit type to create.",
+    "where": "The location where the units appear. The units appear around its center, where there is space. The default is Anywhere.",
+    "player": "The player that owns the new units. A mineral field or a geyser always belongs to Player 12.",
+    "props": "The start values of the new units, such as hit points, shields, energy and states."
+  },
+  "act.killunitat": {
+    "count": "How many matching units to kill. 0 means all of them.",
+    "unit": "The unit type to kill.",
+    "player": "The player whose units are killed.",
+    "where": "The location where the units must be. Anywhere means the whole map."
+  },
+  "act.removeunitat": {
+    "count": "How many matching units to remove. 0 means all of them.",
+    "unit": "The unit type to remove.",
+    "player": "The player whose units are removed.",
+    "where": "The location where the units must be. Anywhere means the whole map."
+  },
+  "act.giveunits": {
+    "count": "How many matching units to give. 0 means all of them.",
+    "unit": "The unit type to give.",
+    "player": "The player who owns the units now.",
+    "where": "The location where the units must be. Anywhere means the whole map.",
+    "to": "The player who receives the units."
+  },
+  "act.moveunit": {
+    "count": "How many matching units to move. 0 means all of them.",
+    "unit": "The unit type to move.",
+    "player": "The player whose units move.",
+    "from": "The location where the units are now. Anywhere means the whole map.",
+    "to": "The location that the units move to."
+  },
+  "act.order": {
+    "unit": "The unit type to give the order to.",
+    "player": "The player whose units get the order.",
+    "from": "The location where the units must be to get the order. Anywhere means the whole map.",
+    "order": "The order to give: move, patrol or attack.",
+    "to": "The location that the order goes to."
+  },
+  "act.modifyhp": {
+    "count": "How many matching units change. 0 means all of them.",
+    "unit": "The unit type to change.",
+    "player": "The player whose units change.",
+    "where": "The location where the units must be. Anywhere means the whole map.",
+    "pct": "The new hit points as a percentage of the maximum, 0 to 100."
+  },
+  "act.modifyshields": {
+    "count": "How many matching units change. 0 means all of them.",
+    "unit": "The unit type to change.",
+    "player": "The player whose units change.",
+    "where": "The location where the units must be. Anywhere means the whole map.",
+    "pct": "The new shields as a percentage of the maximum, 0 to 100."
+  },
+  "act.modifyenergy": {
+    "count": "How many matching units change. 0 means all of them.",
+    "unit": "The unit type to change.",
+    "player": "The player whose units change.",
+    "where": "The location where the units must be. Anywhere means the whole map.",
+    "pct": "The new energy as a percentage of the maximum, 0 to 100."
+  },
+  "act.modifyresource": {
+    "count": "How many mineral fields and geysers to change. 0 means all of them.",
+    "player": "The player that owns the fields. Neutral players is the default.",
+    "where": "The location where the fields must be. Anywhere means the whole map.",
+    "n": "The amount of minerals or gas that each field holds. The default is 1500."
+  },
+  "act.modifyhangar": {
+    "n": "The number of interceptors or scarabs to add to each unit's hangar, 0 to 8.",
+    "count": "How many matching units change. 0 means all of them.",
+    "unit": "The unit type with a hangar, such as a carrier or a reaver.",
+    "player": "The player whose units change.",
+    "where": "The location where the units must be. Anywhere means the whole map."
+  },
+  "act.invincibility": {
+    "state": "Turn invincibility on, off, or the other way. Invincible units take no damage.",
+    "unit": "The unit type to change.",
+    "player": "The player whose units change.",
+    "where": "The location where the units must be. Anywhere means the whole map."
+  },
+  "act.doodadstate": {
+    "unit": "The type of door or trap to change.",
+    "player": "The player whose doodads change. All players is the default.",
+    "where": "The location where the doodads must be. Anywhere means the whole map.",
+    "state": "The new state of the door or trap: on, off, or the other way."
+  },
+  "act.unitkill": {
+    "unit": "The unit to kill. Use a unit from a loop, the last created unit, or a unit variable."
+  },
+  "act.unitvital": {
+    "mod": "Increase or decrease the value. An increase stops at the unit's maximum. A decrease stops at 0; a unit with no hit points dies.",
+    "unit": "The unit to change.",
+    "vital": "What to change: hit points, shields or energy.",
+    "n": "The amount to increase or decrease the value by."
+  },
+  "act.unitorder": {
+    "unit": "The unit that gets the order.",
+    "order": "The order to give, such as stop, hold position, burrow or siege mode. The unit must be able to do it."
+  },
+  "act.unitorderat": {
+    "unit": "The unit that gets the order.",
+    "order": "The order to give at the location, such as move, attack move, patrol or a spell on an area.",
+    "where": "The location of the order. The unit goes to the middle of this location."
+  },
+  "act.unitorderxy": {
+    "unit": "The unit that gets the order.",
+    "order": "The order to give at the point, such as move, attack move, patrol or a spell on an area.",
+    "x": "The horizontal position of the point, in pixels. One tile is 32 pixels.",
+    "y": "The vertical position of the point, in pixels. One tile is 32 pixels."
+  },
+  "act.unitorderunit": {
+    "unit": "The unit that gets the order.",
+    "order": "The order to give on the target, such as attack, follow, repair, load into a transport or a spell on a unit.",
+    "target": "The unit that the order goes to."
+  },
+  "act.unitgive": {
+    "unit": "The unit to give.",
+    "player": "The player who receives the unit."
+  },
+  "act.unitinvincible": {
+    "unit": "The unit to change.",
+    "state": "Make the unit invincible or not invincible. Invincible units take no damage."
+  },
+  "act.unitlocation": {
+    "where": "The location to move. Its center goes to the unit.",
+    "unit": "The unit that the center of the location goes to."
+  },
+  "act.unitsethp": {
+    "unit": "The unit whose hit points change.",
+    "n": "The new hit points, as whole points. For example, 40 is 40 hit points."
+  },
+  "act.setresources": {
+    "mod": "Add, subtract or set the amount. A subtraction does not go below 0.",
+    "n": "The amount of minerals or gas to add, subtract or set.",
+    "res": "The resource to change: minerals, gas or both.",
+    "player": "The player whose resources change."
+  },
+  "act.setscore": {
+    "mod": "Add, subtract or set the score.",
+    "n": "The amount to add, subtract or set.",
+    "score": "The score to change. Custom is a free score for your use.",
+    "player": "The player whose score changes."
+  },
+  "act.setdeaths": {
+    "mod": "Add, subtract or set the death count.",
+    "n": "The amount to add, subtract or set.",
+    "unit": "The unit type whose death count changes.",
+    "player": "The player whose death count changes."
+  },
+  "act.alliance": {
+    "player": "The group of players that the stance is set toward. Foes is the default.",
+    "status": "The stance: ally, enemy or allied victory.",
+    "who": "The player whose stance changes. The current player is the default."
+  },
+  "act.unitallow": {
+    "player": "The player who can or cannot make the unit type. The current player is the default.",
+    "state": "Whether the player can make the unit type or cannot make it.",
+    "unit": "The unit type to allow or stop. Units in training are not stopped."
+  },
+  "act.sharevision": {
+    "state": "Turn shared vision on or off.",
+    "player": "The player who shares the vision. The current player is the default.",
+    "other": "The player who receives the vision."
+  },
+  "act.brightness": {
+    "n": "The screen brightness, 0 to 31. 31 is the usual brightness, and 0 is black.",
+    "to": "The player who sees the change. All players is the default."
+  },
+  "act.damagemult": {
+    "dtype": "The damage type of the weapons to change: explosive, concussive, normal or ignore armor.",
+    "size": "The unit size that takes the damage: small, medium, large or independent.",
+    "pct": "The part of the damage that units of this size take, 0 to 1000 percent. 100 is the full damage."
+  },
+  "act.showtext": {
+    "text": "The text to show. Use {value} to insert a number, a variable or a game value. Type {{ or }} to show a brace.",
+    "where": "Where the text shows: as a chat message, or on one of the lines 1 to 11. Line 12 is the center of the screen.",
+    "to": "The players who see the text. All players is the default."
+  },
+  "act.text.set": {
+    "var": "The text variable to write. Each player has their own copy, so only the current player's copy changes.",
+    "text": "The new text, with values as in Display text. A text that is longer than the variable spoils other texts of the map."
+  },
+  "act.text.add": {
+    "text": "The text to add at the end, with values as in Display text. A text that is longer than the variable spoils other texts of the map.",
+    "var": "The text variable to add to. Only the current player's copy changes."
+  },
+  "act.text.clear": {
+    "var": "The text variable to empty. Only the current player's copy changes."
+  },
+  "act.clearmessages": {
+    "to": "The players whose message lines are cleared. All players is the default. Line 12 keeps its text."
+  },
+  "act.objectives": {
+    "text": "The text to show in the Objectives menu.",
+    "to": "The players who get the objectives text. All players is the default."
+  },
+  "act.playsound": {
+    "sound": "The sound file to play. It is a WAV file stored in the map.",
+    "to": "The players who hear the sound. All players is the default."
+  },
+  "act.portrait": {
+    "unit": "The unit type whose portrait talks, for the current player.",
+    "ms": "How long the portrait talks, in milliseconds. The default is 3000."
+  },
+  "act.transmission": {
+    "unit": "The unit type whose portrait talks. The unit flashes on the minimap.",
+    "where": "The location where the unit flashes on the minimap.",
+    "ms": "How long the transmission lasts, in milliseconds. Set it to the length of the sound. The other triggers of the player wait until this time ends.",
+    "sound": "The sound that plays with the transmission.",
+    "text": "The text that shows with the transmission."
+  },
+  "act.centerview": {
+    "where": "The location to center the view on.",
+    "to": "The players whose view moves. All players is the default."
+  },
+  "act.camerafollow": {
+    "unit": "The unit that the camera centers on.",
+    "where": "The location that moves to the unit. The camera then centers on this location.",
+    "to": "The players whose camera follows the unit. The current player is the default."
+  },
+  "act.scrolllock": {
+    "mode": "Turn scroll lock on or off. On stops screen scrolling at the edge and with the arrow keys. Off restores the scroll speeds of the player's options.",
+    "to": "The players whose scrolling changes. All players is the default."
+  },
+  "act.gamespeed": {
+    "pct": "The game speed in percent. 200 is two times as fast, 50 is half as fast, and 100 is the speed that the players selected."
+  },
+  "act.ping": {
+    "where": "The location to flash on the minimap.",
+    "to": "The players who see the ping. All players is the default."
+  },
+  "act.lb.control": {
+    "label": "The title of the leaderboard.",
+    "unit": "The unit type that players are ranked by, using the units they own."
+  },
+  "act.lb.controlat": {
+    "label": "The title of the leaderboard.",
+    "unit": "The unit type that is counted at the location.",
+    "where": "The location where the units are counted for each player."
+  },
+  "act.lb.kills": {
+    "label": "The title of the leaderboard.",
+    "unit": "The unit type whose kills are counted."
+  },
+  "act.lb.resources": {
+    "label": "The title of the leaderboard.",
+    "res": "The resource that players are ranked by: minerals, gas or both."
+  },
+  "act.lb.score": {
+    "label": "The title of the leaderboard.",
+    "score": "The score that players are ranked by."
+  },
+  "act.lb.greed": {
+    "n": "The goal, in minerals plus gas, that the leaderboard shows the progress toward."
+  },
+  "act.lb.goalkills": {
+    "label": "The title of the leaderboard.",
+    "unit": "The unit type whose kills are counted.",
+    "n": "The goal number of kills. The leaderboard counts down to it."
+  },
+  "act.lb.goalscore": {
+    "label": "The title of the leaderboard.",
+    "score": "The score that players are ranked by.",
+    "n": "The goal score. The leaderboard counts down to it."
+  },
+  "act.lb.computers": {
+    "state": "Show computer players on the leaderboard (on) or hide them (off)."
+  },
+  "act.timer": {
+    "mod": "Set the countdown timer to the time, or add or subtract time from it.",
+    "s": "The number of seconds."
+  },
+  "act.wait": {
+    "ms": "The time to wait, in milliseconds. The other triggers of the player stop while the game waits."
+  },
+  "act.setswitch": {
+    "action": "What to do with the switch: turn it on, turn it off, flip it, or randomize it.",
+    "sw": "The switch to change, 1 to 256."
+  },
+  "act.setvar": {
+    "mod": "Set the variable to the value, or add the value to it or subtract the value from it.",
+    "value": "The number to set, add or subtract. It can be a variable or an expression.",
+    "var": "The number variable to change. It can also be an array value or the value of the current player."
+  },
+  "act.setflag": {
+    "flag": "The flag variable to change. A flag is either on or off.",
+    "state": "Turn the flag on, off, or the other way."
+  },
+  "act.random": {
+    "var": "The number variable that gets the random number.",
+    "lo": "The lowest number that can be picked.",
+    "hi": "The highest number that can be picked. Each computer picks the same number."
+  },
+  "act.setunitvar": {
+    "unit": "The unit to keep. It comes from For each unit, from a unit selected on the map, or from another variable.",
+    "var": "The unit variable that keeps the unit."
+  },
+  "act.movelocation": {
+    "where": "The location that moves onto the unit.",
+    "unit": "The unit type to find inside the area. The location moves onto a unit of this type.",
+    "player": "The player who owns the unit to find.",
+    "area": "The location that limits the search. Only units inside this area are found."
+  },
+  "act.ai": {
+    "script": "The AI script to run for the computer player, such as Terran Custom Level.",
+    "who": "The computer player that runs the AI. The current player is the default."
+  },
+  "act.aiat": {
+    "script": "The AI script to run. It uses the location, for example Set Generic Command Target.",
+    "where": "The location that the AI script uses.",
+    "who": "The computer player that runs the AI. The current player is the default."
+  },
+  "act.comment": {
+    "text": "The note for the people who read the trigger. It does nothing in the game."
+  },
+  "act.victory": {
+    "who": "The player who wins. The current player is the default. You can also choose Player 1 to Player 8, all players, or a force."
+  },
+  "act.defeat": {
+    "who": "The player who loses. The current player is the default. You can also choose Player 1 to Player 8, all players, or a force."
+  },
+  "act.setmemory": {
+    "mod": "Set the memory to the value, or add the value to it or subtract the value from it.",
+    "n": "The 4-byte value to write, as a number.",
+    "addr": "The memory address to write, usually in hex, such as 0x58A364. A wrong address can crash the game."
+  },
+  "act.raw": {
+    "code": "The epScript code to run, as written. Use it only when no other block does what you need."
+  },
+  "act.unitprop": {
+    "unit": "The unit to change.",
+    "prop": "The property to change, such as hit points, shields, energy, owner, or a state such as burrowed or invincible.",
+    "mod": "Set the property to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value, as players see it. For example, 40 is 40 hit points."
+  },
+  "act.prop.unittype": {
+    "type": "The unit type whose stats change. The change applies to all units of this type, for all players.",
+    "prop": "The stat to change, such as hit points, armor, weapons, costs, sight, or flags such as Hero or Detector.",
+    "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value of the stat."
+  },
+  "act.prop.weapon": {
+    "weapon": "The weapon to change, from weapons.dat. The change applies to all units that use the weapon.",
+    "prop": "The stat to change, such as damage, cooldown, range, splash, or the targets that the weapon can attack.",
+    "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value of the stat."
+  },
+  "act.prop.upgrade": {
+    "upgrade": "The upgrade to change, from upgrades.dat.",
+    "prop": "The stat to change, such as the cost for each level, the research time, or the number of levels.",
+    "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value of the stat."
+  },
+  "act.prop.tech": {
+    "tech": "The technology to change, from techdata.dat.",
+    "prop": "The stat to change, such as the research cost, the research time, or the energy cost to use it.",
+    "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value of the stat."
+  },
+  "act.prop.flingy": {
+    "flingy": "The movement entry to change, from flingy.dat. Units and projectiles move with it.",
+    "prop": "The movement stat to change, such as top speed, acceleration, or turning.",
+    "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value of the stat."
+  },
+  "act.prop.sprite": {
+    "sprite": "The sprite entry to change, from sprites.dat.",
+    "prop": "The sprite stat to change, such as whether the sprite is visible.",
+    "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value of the stat."
+  },
+  "act.prop.image": {
+    "image": "The image entry to change, from images.dat.",
+    "prop": "The image stat to change, such as values for turning, clicking, or drawing.",
+    "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value of the stat."
+  },
+  "act.prop.order": {
+    "order": "The order entry to change, from orders.dat.",
+    "prop": "The order stat to change, such as whether players can queue or interrupt the order, or the weapon or technology it uses.",
+    "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
+    "value": "The new value of the stat."
+  },
+  "act.listset": {
+    "list": "The list to change, or a player array.",
+    "index": "The item to change, counted from 0. A list of 10 has items 0 to 9. The game does not check an index that it calculates while it runs.",
+    "mod": "Set the item to the value, or add the value to it or subtract the value from it.",
+    "value": "The number to set, add or subtract."
+  },
+  "act.setkills": {
+    "mod": "Add, subtract or set the kill count.",
+    "n": "The amount to add, subtract or set.",
+    "unit": "The unit type whose kill count changes.",
+    "player": "The player whose kill count changes. Kills reads this count."
+  },
+  "act.lb.goalcontrol": {
+    "label": "The title of the leaderboard.",
+    "unit": "The unit type that players own. Players are ranked by how many they own.",
+    "n": "The goal number of units. The leaderboard shows how far each player is from it."
+  },
+  "act.lb.goalcontrolat": {
+    "label": "The title of the leaderboard.",
+    "unit": "The unit type that is counted at the location.",
+    "where": "The location where the units are counted for each player.",
+    "n": "The goal number of units. The leaderboard shows how far each player is from it."
+  },
+  "act.lb.goalresources": {
+    "label": "The title of the leaderboard.",
+    "res": "The resource that players are ranked by: minerals, gas or both.",
+    "n": "The goal amount of the resource for the leaderboard."
+  },
+  "act.nextscenario": {
+    "text": "The name of the map that loads after this map ends, as in a campaign."
+  },
+  "act.wireframe": {
+    "unit": "The unit type whose wireframe changes.",
+    "to": "The unit type whose wireframe the unit shows. The picture in the selection panel comes from this type."
+  },
+  "act.playername": {
+    "player": "The player whose name changes.",
+    "text": "The new name. It shows in chat and on the leaderboard."
+  },
+  "act.unitcolor": {
+    "unit": "The unit to color.",
+    "player": "The player whose color the unit shows. The owner of the unit does not change."
+  },
+  "act.setloc": {
+    "where": "The location to move.",
+    "x": "The horizontal position of the location, in pixels. One tile is 32 pixels.",
+    "y": "The vertical position of the location, in pixels. One tile is 32 pixels."
+  },
+  "act.locmouse": {
+    "where": "The location to move. It keeps its size.",
+    "player": "The player whose mouse position is used. The current player is the default. Until the mouse moves, the location is at 0, 0."
+  },
+  "act.addloc": {
+    "where": "The location to move. It keeps its size.",
+    "x": "The pixels to move along the x axis. A negative value moves it left.",
+    "y": "The pixels to move along the y axis. A negative value moves it up."
+  },
+  "act.polarloc": {
+    "where": "The location to move. It keeps its size.",
+    "d": "The distance to move, in pixels. One tile is 32 pixels.",
+    "a": "The direction, 0 to 255. 0 is up, 64 is right, 128 is down and 192 is left."
+  },
+  "act.upgrade": {
+    "mod": "Set the upgrade level to the value, or add levels to it or subtract levels from it.",
+    "n": "The number of levels, 0 to 255. Do not set a level above the maximum level of the upgrade.",
+    "upgrade": "The upgrade to change, such as armor, weapons, or speed.",
+    "player": "The player whose upgrade level changes. The current player is the default."
+  },
+  "act.tech": {
+    "tech": "The technology to give or take away, such as stim packs or lockdown.",
+    "state": "Researched gives the technology to the player. Not researched takes it away.",
+    "player": "The player who gets or loses the technology. The current player is the default."
+  },
+  "act.prop.player": {
+    "player": "The player whose value changes. The current player is the default.",
+    "prop": "The value to change, such as minerals, gas, supply, the supply limit, scores, or colors.",
+    "mod": "Set the value to the new value, or add it to or subtract it from the current value.",
+    "value": "The new value."
+  },
+  "act.killall": {
+    "unit": "The unit type to kill.",
+    "player": "The player whose units are killed. Units are killed anywhere on the map."
+  },
+  "act.removeall": {
+    "unit": "The unit type to remove.",
+    "player": "The player whose units are removed, with no death and no score. Units are removed anywhere on the map."
+  },
+  "act.unitclearq": {
+    "unit": "The building or unit whose build queue is cleared. Research and upgrades are not in this queue."
+  },
+  "act.runtrigger": {
+    "trigger": "The trigger from Definitions to run now. Its actions run only if its conditions are true."
+  },
+  "act.setdeathsx": {
+    "mod": "Set the death count to the value, or add the value to it or subtract the value from it.",
+    "n": "The value to write, at the position of the masked bits. For example, 256 (0x100) is 1 in the second byte.",
+    "unit": "The unit type whose death count changes.",
+    "player": "The player whose death count changes.",
+    "mask": "The bits to change. Only the bits that are set in the mask change."
+  },
+  "act.setmemoryx": {
+    "mod": "Set the memory bits to the value, or add the value to it or subtract the value from it.",
+    "n": "The value to write into the bits of the mask.",
+    "addr": "The memory address to write, usually in hex. A wrong address crashes the game.",
+    "mask": "The bits to change. Only the bits that are set in the mask change."
+  },
+  "act.createunitvar": {
+    "unit": "The unit type to create.",
+    "where": "The location where the unit appears. The unit appears around its center, where there is space.",
+    "player": "The player that owns the new unit.",
+    "var": "The unit variable that keeps the new unit. If there is no space, the variable holds an empty slot."
+  },
+  "act.btnreplace": {
+    "set": "The button set to change. Every unit that uses the set has the new button.",
+    "index": "The place of the button to replace in the set. A number past the last button adds a new button.",
+    "button": "The button to put in the place. Its icon, place, when it shows, action and tooltips come from this value."
+  },
+  "act.unitbuttons": {
+    "unit": "The unit type that shows the buttons.",
+    "set": "The button set that the unit type shows from now on."
+  },
+  "act.settbl": {
+    "string": "The number of the game text to change, from stat_txt.tbl.",
+    "text": "The new text. It must not be longer than the old text. Values in it are read when the block runs.",
+    "lang": "The language of the computers that get the new text. Any means every computer."
+  },
+  "act.unitremove": {
+    "unit": "The unit to remove. It leaves the game with no death, no death animation and no sound."
+  },
+  "act.dilateloc": {
+    "where": "The location to make larger or smaller.",
+    "x": "The pixels to add to the left and right sides. A negative number makes the location smaller.",
+    "y": "The pixels to add to the top and bottom sides. A negative number makes the location smaller."
+  },
+  "act.srand": {
+    "n": "The seed number. The same seed gives the same random numbers."
+  },
+  "act.share": {
+    "value": "The number to send, 0 to 65535. Each computer sends its value to every other computer.",
+    "into": "The player array that keeps the values. Each computer puts its value at the place of its player."
+  },
+  "act.qgc.rightclick": {
+    "player": "The player who gives the right-click, from that player's computer. It acts on what this player has selected.",
+    "x": "The horizontal position on the map of the right-click, in pixels.",
+    "y": "The vertical position on the map of the right-click, in pixels."
+  },
+  "act.qgc.select": {
+    "player": "The player who selects the unit, from that player's computer. It acts on what this player has selected.",
+    "unit": "The unit to select for the player."
+  },
+  "act.qgc.train": {
+    "player": "The player who trains the unit, from that player's computer. It acts on what this player has selected.",
+    "unit": "The unit type to train in the selected building."
+  },
+  "act.qgc.ping": {
+    "player": "The player who pings the minimap, from that player's computer.",
+    "x": "The horizontal position of the ping on the map.",
+    "y": "The vertical position of the ping on the map."
+  },
+  "act.qgc.pause": {
+    "player": "The player who pauses the game, from that player's computer. Players can pause only a few times."
+  },
+  "act.qgc.resume": {
+    "player": "The player who resumes the paused game, from that player's computer."
+  },
+  "act.attackfx": {
+    "attacker": "The unit type that fires. It is created at the first location, and it attacks the target unit. Both units are removed after 2 game frames.",
+    "player": "The player that owns the firing unit and the target unit.",
+    "src": "The location where the firing unit is created.",
+    "target": "The unit type that is hit. It is created at the second location.",
+    "dst": "The location where the target unit is created."
+  },
+  "act.unitbuild": {
+    "unit": "The worker that builds. It must be an SCV, a Drone or a Probe.",
+    "building": "The building type to build.",
+    "where": "The location where the building is placed, at its middle."
+  },
+  "act.unitmorph": {
+    "unit": "The unit to morph. It must be a Larva, an Egg or a Cocoon. Other units do nothing.",
+    "type": "The unit type to morph into."
+  },
+  "act.unittrain": {
+    "unit": "The building or unit that trains the unit type.",
+    "type": "The unit type to train. The block does not check that the unit can train it."
+  },
+  "act.unithotkey": {
+    "unit": "The unit to put in the control group.",
+    "player": "The player whose control group changes.",
+    "group": "The control group, 0 to 9. It is the number key.",
+    "slot": "The place in the group, 0 to 11. The unit replaces the unit in this place."
+  },
+  "act.setcurplayer": {
+    "player": "The player to make the current player. Actions after this block act for this player until the trigger ends."
+  },
+  "act.camerapan": {
+    "from": "The location where the view starts the pan.",
+    "dest": "The location where the view ends the pan.",
+    "s": "The time of the pan, in game seconds.",
+    "where": "The location that moves along the way. The view follows it.",
+    "to": "The players who see the pan. All players is the default."
+  },
+  "act.camerashake": {
+    "center": "The location at the center of the shake. The view returns to it.",
+    "s": "The time of the shake, in game seconds.",
+    "px": "The size of the shake, in pixels, 1 to 64.",
+    "where": "The location that moves during the shake. The view follows it.",
+    "to": "The players who see the shake. All players is the default."
+  },
+  "act.musicplay": {
+    "sound": "The sound in the map to play as music.",
+    "s": "The length of the sound in seconds. The music plays again after this time.",
+    "to": "The players who hear the music. All players is the default."
+  },
+  "act.trackplay": {
+    "track": "The music track of the project to play.",
+    "to": "The players who hear the track. All players is the default."
+  },
+  "act.trackstop": {
+    "to": "The players whose music track stops. All players is the default."
+  },
+  "act.trackpause": {
+    "to": "The players whose music track pauses. All players is the default."
+  },
+  "act.trackresume": {
+    "to": "The players whose music track resumes. All players is the default."
+  },
+  "act.dotdraw": {
+    "image": "The dot image of the project to draw. Each dot is one unit.",
+    "where": "The location where the drawing starts. The dots go row by row from here.",
+    "player": "The player who owns the drawn units. The units of this type that the player owns are removed first.",
+    "unit": "The unit type for the dots. Use a type that is only for drawing.",
+    "px": "The distance between the dots, in pixels, 1 to 64."
+  },
+  "act.setunitvartarget": {
+    "unit": "The unit whose order target is kept.",
+    "var": "The unit variable that keeps the target. It gets no unit when the order has no unit target."
+  },
+  "act.rotateloc": {
+    "where": "The location to turn. It keeps its size and its distance from the center.",
+    "center": "The location that is the center of the turn.",
+    "a": "The turn, 0 to 255. 64 is a quarter turn clockwise."
+  },
+  "act.unitname": {
+    "unit": "The unit type to rename.",
+    "text": "The new name. It shows where the game shows the unit's name, such as under the wireframe.",
+    "lang": "The language of the computers that get the name. Every language is the default."
+  }
+}

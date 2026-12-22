@@ -302,6 +302,8 @@ void applyDataOp(DataEdits& d, const Json& op) {
         if (entry < 0 || entry >= t.schema().entries || !f->covers(entry)) fail("\"" + f->name + "\" has no entry " + std::to_string(entry));
         if (name == "reset_field") {
             t.reset(*f, entry);
+        } else if (t.stopsMap(*f)) {
+            fail("\"" + f->name + "\" of " + t.schema().name + " is read-only: a change to it stops the map in StarCraft: Remastered");
         } else {
             uint32_t v = 0;
             const Json& value = need(op, "value");
@@ -317,6 +319,7 @@ void applyDataOp(DataEdits& d, const Json& op) {
                     if (lower(f->valueNames[k]) == lower(value.s)) v = uint32_t(k), found = true;
                 if (!found) fail("\"" + f->name + "\" has no value \"" + value.s + "\"");
             }
+            if (t.badValue(*f, entry, v)) fail("\"" + f->name + "\" " + std::to_string(v) + " can crash the game or break the unit: set another value");
             t.set(*f, entry, v);
         }
         d.changedTables.insert(t.schema().name);

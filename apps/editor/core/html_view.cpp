@@ -375,8 +375,8 @@ std::string HtmlView::themeCss() {
     return "html, body { background: transparent; color: " + text + "; font-family: sans-serif; font-size: 15px; line-height: 1.5; margin: 0; padding: 0; }\n"
            "h1, h2, h3, h4, h5, h6 { font-weight: bold; line-height: 1.25; margin: 20px 0 10px 0; }\n"
            "h1 { font-size: 26px; padding-bottom: 6px; border-bottom: 1px solid " + border + "; }\n"
-           "h2 { font-size: 21px; padding-bottom: 4px; border-bottom: 1px solid " + border + "; }\n"
-           "h3 { font-size: 18px; } h4 { font-size: 15px; } h5 { font-size: 14px; } h6 { font-size: 13px; color: " + dim + "; }\n"
+           "h2 { font-size: 22px; margin-top: 40px; padding-bottom: 6px; border-bottom: 2px solid " + border + "; }\n"
+           "h3 { font-size: 18px; margin-top: 28px; padding-top: 14px; border-top: 1px solid " + border + "; } h2 + h3 { border-top: 0; padding-top: 0; } h4 { font-size: 15px; } h5 { font-size: 14px; } h6 { font-size: 13px; color: " + dim + "; }\n"
            "body > :first-child, .markdown-heading:first-child h1, .markdown-heading:first-child h2 { margin-top: 0; }\n"
            "p, ul, ol, dl, table, pre, blockquote, details { margin: 0 0 12px 0; }\n"
            "ul, ol { padding-left: 26px; } li { margin: 2px 0; } li > p { margin: 0; } ul ul, ol ol, ul ol, ol ul { margin: 0; }\n"
@@ -386,6 +386,8 @@ std::string HtmlView::themeCss() {
            "pre { background-color: " + block + "; border: 1px solid " + border + "; border-radius: 4px; padding: 10px 12px; white-space: pre; overflow: hidden; line-height: 1.4; }\n"
            "pre code, pre tt { background-color: transparent; padding: 0; border-radius: 0; }\n"
            "blockquote { color: " + dim + "; border-left: 3px solid " + border + "; padding: 0 12px; margin-left: 0; margin-right: 0; }\n"
+           "blockquote p { margin: 0; }\n"
+           "h3 + blockquote { font-size: 13px; margin-top: -4px; }\n"
            "table { border-collapse: collapse; } th, td { border: 1px solid " + border + "; padding: 5px 10px; }\n"
            "th { font-weight: bold; background-color: " + head + "; }\n"
            "hr { border: 0; border-top: 1px solid " + border + "; height: 0; margin: 16px 0; }\n"
@@ -533,7 +535,10 @@ draw::Cursor HtmlView::cursor(draw::Point p) { return linkAt(p) >= 0 ? draw::Cur
 
 std::wstring HtmlView::tip(draw::Point p) {
     const int i = linkAt(p);
-    return i >= 0 ? wide(links_[size_t(i)].url) : std::wstring();
+    if (i < 0) return {};
+    // A link's title when it has one (a help page's keyword link: a short explanation), else its address.
+    const Link& l = links_[size_t(i)];
+    return wide(l.title.empty() ? l.url : l.title);
 }
 
 int HtmlView::linkAt(draw::Point p) const {
@@ -565,7 +570,7 @@ std::vector<Link> HtmlView::findLinks() const {
         const litehtml::position p = placement(a);
         if (p.width <= 0 || p.height <= 0) continue;  // (not shown: GitHub's heading anchors)
         const char* href = a->get_attr("href", "");
-        out.push_back({m.rect(p), href[0] == '#' ? std::string(href) : resolveUrl(m.base, href)});
+        out.push_back({m.rect(p), href[0] == '#' ? std::string(href) : resolveUrl(m.base, href), a->get_attr("title", "")});
     }
     return out;
 }

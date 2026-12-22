@@ -1,17 +1,16 @@
-# Each day: the daily alpha build. When master's newest commit is not the last alpha's and its Build push run passed,
-# that commit gets the tag v<next version>-alpha.<yyyymmdd> (the next version: the newest release's, its last number
-# + 1: v0.9.3 gives v0.9.4-alpha.20261207), and Release (release.yml) runs on the tag: it builds and tests the commit as
+# Every 3 hours: the alpha build. When master's newest commit is not the last alpha's and its Build push run passed,
+# that commit gets the tag v<next version>-alpha.<yyyymmddhhmm> (UTC; the next version: the newest release's, its last
+# number + 1: v0.9.3 gives v0.9.4-alpha.202612071517), and Release (release.yml) runs on the tag: it builds and tests the commit as
 # that version and makes the pre-release "StarDraft 2 - <tag> (build <commit>)" with the files of all three systems
 # (tools/ci/release_make.ps1). Program options > Updates > Daily alpha builds offers it (core/releases.inc newest).
 # (A tag pushed with GITHUB_TOKEN starts no workflow: Release is started by hand, workflow_dispatch on the tag.)
-# Then the alphas past the 7 newest go, with their tags and their symbols (symbols-<tag>).
-# A run by hand (Actions > Daily alpha > Run workflow) makes one now (when master has a new commit), also on a day
-# that has one: its tag's number then ends in the time (v0.9.4-alpha.202612071530).
-name: Daily alpha
+# Then the alphas past the 16 newest go, with their tags and their symbols (symbols-<tag>).
+# A run by hand (Actions > Alpha > Run workflow) makes one now (when master has a new commit).
+name: Alpha
 
 on:
   schedule:
-    - cron: '17 5 * * *'  # (05:17 UTC)
+    - cron: '17 */3 * * *'  # (every 3 hours, at 17 past: 00:17, 03:17 ... UTC)
   workflow_dispatch:
 
 permissions:
@@ -31,7 +30,7 @@ jobs:
           ref: master
           fetch-depth: 0  # (the tags)
 
-      - name: Tag master's newest commit as the day's alpha
+      - name: Tag master's newest commit as an alpha
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -41,7 +40,7 @@ jobs:
           # Build run: the one before it).
           sha=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?branch=master&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
           if [ -z "$sha" ] || ! git merge-base --is-ancestor "$sha" HEAD; then
-            echo "No passed Build push run on master: no alpha today" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "No passed Build push run on master: no alpha now" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           # The last alpha that came out (a release, not only a tag: an alpha whose Release run failed is made again).
@@ -54,21 +53,20 @@ jobs:
           stable=$(git tag -l 'v*' | grep -E '^v[0-9]+(\.[0-9]+){1,3}$' | sort -V | tail -n 1)
           base=${stable#v}
           next="${base%.*}.$(( ${base##*.} + 1 ))"
-          tag="v$next-alpha.$(date -u +%Y%m%d)"
-          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then tag="$tag$(date -u +%H%M)"; fi  # (a second one that day)
+          tag="v$next-alpha.$(date -u +%Y%m%d%H%M)"
           git tag "$tag" "$sha"
           git push origin "refs/tags/$tag"
           gh workflow run release.yml --ref "$tag"
           echo "Alpha $tag (${sha:0:7}): Release started" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Remove the alphas past the 7 newest
+      - name: Remove the alphas past the 16 newest
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           old=$(gh release list --limit 200 --json tagName,createdAt \
-                --jq '[.[] | select(.tagName | test("^v[0-9.]+-alpha[.][0-9]+$"))] | sort_by(.createdAt) | reverse | .[7:] | .[].tagName')
+                --jq '[.[] | select(.tagName | test("^v[0-9.]+-alpha[.][0-9]+$"))] | sort_by(.createdAt) | reverse | .[16:] | .[].tagName')
           for t in $old; do
             gh release delete "$t" --yes --cleanup-tag
             gh release delete "symbols-$t" --yes || true

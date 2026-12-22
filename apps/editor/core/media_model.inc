@@ -255,7 +255,7 @@ std::vector<std::string> mediaAddTracks(const std::vector<std::filesystem::path>
         out.push_back(file);
     }
     if (out.empty()) return out;
-    if (!mediaEdit(out.size() == 1 ? L"Add a music track" : L"Add music tracks", next, added)) {
+    if (!mediaEdit(out.size() == 1 ? L"Add music track" : L"Add music tracks", next, added)) {
         std::error_code ec;
         for (const std::string& f : added) std::filesystem::remove(mediaPath(f), ec);  // (refused: the copies go)
         return {};
@@ -301,7 +301,7 @@ std::vector<std::string> mediaAddImages(const std::vector<std::filesystem::path>
         out.push_back(file);
     }
     if (out.empty()) return out;
-    if (!mediaEdit(out.size() == 1 ? L"Add a dot image" : L"Add dot images", next, added)) {
+    if (!mediaEdit(out.size() == 1 ? L"Add dot image" : L"Add dot images", next, added)) {
         std::error_code ec;
         for (const std::string& f : added) std::filesystem::remove(mediaPath(f), ec);  // (refused: the files go)
         return {};
@@ -328,7 +328,7 @@ bool mediaRename(bool track, size_t i, const std::string& name) {
             return setMessage(track ? L"A music track of that name is in the project already" : L"A dot image of that name is in the project already"), false;
     const std::string old = cur;
     cur = name;
-    if (!mediaEdit(track ? L"Rename the music track" : L"Rename the dot image", next)) return false;
+    if (!mediaEdit(track ? L"Rename music track" : L"Rename dot image", next)) return false;
     m.undo.back().renamedFrom = old, m.undo.back().renamedTo = name, m.undo.back().renamedTrack = track;
     trigRenameMedia(track, old, name);
     setMessage(mediaText(track ? L"Renamed the music track to %s" : L"Renamed the dot image to %s", widen(name)));
@@ -342,7 +342,7 @@ bool mediaRemove(bool track, size_t i) {
     const std::string name = track ? next.tracks[i].name : next.images[i].name;
     if (track) next.tracks.erase(next.tracks.begin() + std::ptrdiff_t(i));
     else next.images.erase(next.images.begin() + std::ptrdiff_t(i));
-    if (!mediaEdit(track ? L"Remove the music track" : L"Remove the dot image", next)) return false;
+    if (!mediaEdit(track ? L"Remove music track" : L"Remove dot image", next)) return false;
     setMessage(mediaText(track ? L"Removed the music track %s" : L"Removed the dot image %s", widen(name)));
     return true;
 }

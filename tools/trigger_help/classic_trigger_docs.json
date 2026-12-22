@@ -1,0 +1,1021 @@
+{
+  "conditions": {
+    "1": {
+      "does": "True when the countdown timer compares with the set time as the comparison says. The timer counts down in game seconds. Use it to end a timed part of the map.",
+      "args": {
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The time in game seconds. Use a whole number from 0 up."
+      },
+      "uses": [
+        "Check that a timed mission ran out of time.",
+        "Start an event when the timer has about 30 seconds left."
+      ],
+      "example": "The countdown timer is at most 0 seconds: the time is up. Give defeat to the player who did not finish.",
+      "notes": "Exactly can miss a value, because a trigger check can skip it. Use at least or at most."
+    },
+    "2": {
+      "does": "True when the player owns the set number of units of the unit type, as the comparison says. Command counts unfinished buildings too.",
+      "args": {
+        "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The number of units to compare with, from 0 up.",
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
+      },
+      "uses": [
+        "Start the next part of the map when the player has enough soldiers.",
+        "Check that a player built a number of one building type."
+      ],
+      "example": "Player 1 commands at least 5 Terran Marine: the player has a squad ready. Set 'Switch 1'."
+    },
+    "3": {
+      "does": "True when the set number of units of the unit type is in the location. A unit counts when any part of it is in the location. The location's elevation settings (low, middle, high ground and air) decide which units it holds.",
+      "args": {
+        "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The number of units to compare with, from 0 up.",
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.",
+        "location": "The location to check. Location 64 is Anywhere: it checks the whole map."
+      },
+      "uses": [
+        "Check that units reached a goal area for a mission end.",
+        "Wait for a group of units to stand in a place before a cutscene starts."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the player reached the exit. Give victory."
+    },
+    "4": {
+      "does": "True when the player has the set amount of minerals, gas or both now, as the comparison says.",
+      "args": {
+        "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The amount to compare with, from 0 up.",
+        "resource": "Minerals, gas, or minerals and gas."
+      },
+      "uses": [
+        "Give a reward when the player has a set amount of minerals.",
+        "Sell an upgrade: when the player has enough minerals, subtract them and give the upgrade."
+      ],
+      "example": "Player 1 accumulates at least 500 minerals: the player can pay. Change the resources of Player 1: subtract 500 minerals.",
+      "notes": "Set resources changes the amount that this condition reads."
+    },
+    "5": {
+      "does": "True when the player has killed the set number of units of the unit type, as the comparison says. It counts the kills of the player, not the deaths of the player's units.",
+      "args": {
+        "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The number of kills to compare with, from 0 up.",
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
+      },
+      "uses": [
+        "Check that a player killed enough enemy units for a mission goal.",
+        "Show a message after a player kills a set number of workers."
+      ],
+      "example": "Player 1 kills at least 10 Zerg Zergling: the player killed ten zerglings. Give victory.",
+      "notes": "To count the deaths of a unit type, use Deaths. Kill counts kills only."
+    },
+    "6": {
+      "does": "True when the current player owns more of the unit type.",
+      "args": {
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
+      },
+      "uses": [
+        "Give a reward to the player with the largest army.",
+        "Decide which player leads in workers."
+      ],
+      "example": "The current player commands the most Terran SCV: this player has the largest number of workers. Set 'Switch 2'."
+    },
+    "7": {
+      "does": "True when the current player has more of the unit type inside the location.",
+      "args": {
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.",
+        "location": "The location to check. Location 64 is Anywhere: it checks the whole map."
+      },
+      "uses": [
+        "Decide who holds a town at the end of a round.",
+        "Reward the player with the most units at a shrine."
+      ],
+      "example": "The current player commands the most Zerg Hydralisk at Shrine: this player holds the shrine. Set 'Switch 3'."
+    },
+    "8": {
+      "does": "True when the current player has more kills of the unit type.",
+      "args": {
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
+      },
+      "uses": [
+        "Reward the player who killed the most enemy units of one type.",
+        "Show a message to the leader in a kill race."
+      ],
+      "example": "The current player has the most kills of Protoss Zealot: this player is the best killer of zealots. Show this text to the current player: Good work."
+    },
+    "9": {
+      "does": "True when the current player has the highest score of the score type, of all players.",
+      "args": {
+        "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom."
+      },
+      "uses": [
+        "Decide the winner of a score race.",
+        "Show a message to the player who leads on points."
+      ],
+      "example": "The current player has the highest score: total. Give victory."
+    },
+    "10": {
+      "does": "True when the current player has more of the resource, at the time of the check.",
+      "args": {
+        "resource": "Minerals, gas, or minerals and gas."
+      },
+      "uses": [
+        "Reward the player with the most minerals.",
+        "Start a bonus for the richest player."
+      ],
+      "example": "The current player has the most minerals: this player is the richest. Set 'Switch 4'."
+    },
+    "11": {
+      "does": "True when the switch is set (set) or not set (not set). Switches are on and off flags that triggers read and change.",
+      "args": {
+        "switch": "The switch to check: Switch 1 to Switch 256.",
+        "state": "Set (the switch is on) or not set (the switch is off)."
+      },
+      "uses": [
+        "Link two triggers: one sets a switch, the other waits for it.",
+        "Remember that a part of the map was done."
+      ],
+      "example": "Switch 1 is set: the first part of the map was done. Show this text to the current player: Good work."
+    },
+    "12": {
+      "does": "True when the elapsed game time compares with the set time, as the comparison says. The time counts from the start of the game, in game seconds.",
+      "args": {
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The time in game seconds. Use a whole number from 0 up."
+      },
+      "uses": [
+        "Start an event after a set time in the game.",
+        "Show a hint when a player has played for three minutes."
+      ],
+      "example": "The elapsed game time is at least 180 seconds: three minutes passed. Show this text to the current player: Good work.",
+      "notes": "Exactly can miss a value, because a trigger check can skip it. Use at least or at most."
+    },
+    "13": {
+      "does": "True while the mission briefing of the map runs, before the game starts.",
+      "args": {},
+      "uses": [
+        "Play a sound during the mission briefing.",
+        "Change a text in the briefing before the game starts."
+      ],
+      "example": "Mission briefing: the briefing is shown. Play a sound for the player."
+    },
+    "14": {
+      "does": "True when the player has the set number of opponents still in the game, as the comparison says.",
+      "args": {
+        "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The number of opponents to compare with, from 0 up."
+      },
+      "uses": [
+        "End the game when the player has no opponents left.",
+        "Start a final stage when only one opponent is left."
+      ],
+      "example": "Player 1 has exactly 0 opponents in the game: no enemy is left. Give victory."
+    },
+    "15": {
+      "does": "True when the player has lost the set number of units of the unit type, as the comparison says. It counts the units of the player that died.",
+      "args": {
+        "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The number of deaths to compare with, from 0 up.",
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
+      },
+      "uses": [
+        "Count how many units a player lost, for a mission goal.",
+        "Start an event after a set number of units died."
+      ],
+      "example": "Player 1 has at least 3 deaths of Terran Marine: the player lost three marines. Show this text to the current player: Good work.",
+      "notes": "A unit type that the map never kills can hold a value. Set deaths changes this count, so it works as a counter."
+    },
+    "16": {
+      "does": "True when the current player owns fewer of the unit type.",
+      "args": {
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
+      },
+      "uses": [
+        "Give help to the player with the fewest workers.",
+        "Send a warning to the player with the smallest army."
+      ],
+      "example": "The current player commands the least Terran SCV: this player has the fewest workers. Show this text to the current player: Good work."
+    },
+    "17": {
+      "does": "True when the current player owns fewer of the unit type inside the location.",
+      "args": {
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.",
+        "location": "The location to check. Location 64 is Anywhere: it checks the whole map."
+      },
+      "uses": [
+        "Find the player with the weakest defence at a town.",
+        "Help the player who holds the fewest units at a shrine."
+      ],
+      "example": "The current player commands the least Zerg Hydralisk at Shrine: this player holds the least at the shrine. Set 'Switch 3'."
+    },
+    "18": {
+      "does": "True when the current player has fewer kills of the unit type.",
+      "args": {
+        "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
+      },
+      "uses": [
+        "Give help to the player with the fewest kills of one type.",
+        "Show a hint to the player who killed the least."
+      ],
+      "example": "The current player has the least kills of Protoss Zealot: this player killed the fewest zealots. Show this text to the current player: Good work."
+    },
+    "19": {
+      "does": "True when the current player has a lower score of the score type.",
+      "args": {
+        "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom."
+      },
+      "uses": [
+        "Give help to the player who is behind on points.",
+        "Start a catch-up event for the player with the lowest score."
+      ],
+      "example": "The current player has the lowest score: total. Show this text to the current player: Good work."
+    },
+    "20": {
+      "does": "True when the current player has less of the resource, at the time of the check.",
+      "args": {
+        "resource": "Minerals, gas, or minerals and gas."
+      },
+      "uses": [
+        "Give a bonus to the poorest player.",
+        "Send a hint to the player with the least gas."
+      ],
+      "example": "The current player has the least gas: this player is the poorest in gas. Change the resources of Player 1: add 100 minerals."
+    },
+    "21": {
+      "does": "True when the player has the set score of the score type, as the comparison says.",
+      "args": {
+        "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "n": "The score to compare with, from 0 up.",
+        "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom."
+      },
+      "uses": [
+        "End the game when a player reaches a set score.",
+        "Show a message when a player's score passes a limit."
+      ],
+      "example": "Player 1 has a score of at least 1000 (total): the player reached the goal. Give victory."
+    },
+    "22": {
+      "does": "Always true. A trigger with only this condition runs at each check.",
+      "args": {},
+      "uses": [
+        "Start a trigger at the start of the map.",
+        "Run a part of the map that needs no condition."
+      ],
+      "example": "Always: the trigger runs. Show this text to the current player: Good work.",
+      "notes": "A trigger with only Always and no Preserve trigger action runs one time. The game checks the triggers each 2 game seconds (about 1.3 real seconds at the Fastest speed). Wait makes them run sooner."
+    },
+    "23": {
+      "does": "Never true. A trigger with this condition never runs.",
+      "args": {},
+      "uses": [
+        "Keep a trigger in the map without it running.",
+        "Turn off a trigger while you test the map."
+      ],
+      "example": "Never: the trigger does not run. Show this text to the current player: Good work."
+    }
+  },
+  "actions": {
+    "1": {
+      "does": "Ends the game in victory for the current player.",
+      "args": {},
+      "uses": [
+        "End the map when the player reaches the goal.",
+        "End a campaign level when the player wins the last fight."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the player reached the exit. Give victory."
+    },
+    "2": {
+      "does": "Ends the game in defeat for the current player.",
+      "args": {},
+      "uses": [
+        "End the map when the player loses the main base.",
+        "End a level when the timer runs out."
+      ],
+      "example": "Player 1 has at least 1 deaths of Terran Command Center: the player lost the base. Give defeat."
+    },
+    "3": {
+      "does": "Keeps the trigger in the game after it runs. The trigger can then run again when its conditions are true.",
+      "args": {},
+      "uses": [
+        "Count events that happen many times, such as kills of a unit.",
+        "Repeat a message each time a player enters an area."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: a marine reached the exit. Give victory. Preserve the trigger.",
+      "notes": "Without this action, a trigger runs one time only."
+    },
+    "4": {
+      "does": "Stops the actions of this trigger for the set time, in milliseconds. The next actions run after the time.",
+      "args": {
+        "ms": "The time to wait, in milliseconds."
+      },
+      "uses": [
+        "Show a message, wait, then show the next message.",
+        "Wait before a unit appears."
+      ],
+      "example": "Always: the map starts. Show this text to the current player: Wave 1. Wait 3000 ms. Show this text to the current player: Wave 2.",
+      "notes": "Wait blocks the other triggers of the same player until it ends. Keep the time short."
+    },
+    "5": {
+      "does": "Pauses the game in a single-player game. In a multiplayer game it does nothing. Unpause game continues the game.",
+      "args": {},
+      "uses": [
+        "Pause the game for a cutscene.",
+        "Stop the game while a message is read."
+      ],
+      "example": "Mission briefing: the briefing ends. Pause the game."
+    },
+    "6": {
+      "does": "Unpauses the game.",
+      "args": {},
+      "uses": [
+        "Start the game again after a pause for a cutscene.",
+        "Resume play after a message."
+      ],
+      "example": "Always: the cutscene ends. Unpause the game."
+    },
+    "7": {
+      "does": "Shows a transmission to the current player only. A unit speaks from a location, with a sound and a text. The duration changes how long the transmission lasts.",
+      "args": {
+        "unit": "The unit type that sends the transmission.",
+        "location": "The location that the transmission comes from.",
+        "sound": "The sound file to play with the transmission, or none.",
+        "modifier": "How the duration changes the time: set to, add or subtract.",
+        "duration": "The time in milliseconds, used with the modifier.",
+        "text": "The text that the player reads."
+      },
+      "uses": [
+        "Give a story message from a commander unit.",
+        "Warn the player about an attack with a sound and a text."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Send a transmission to the current player from Terran Marine at 'Exit'. Play none. Duration: set to 5000 ms. Text: Mission complete.",
+      "notes": "A transmission shows to the current player only. Other players do not see it."
+    },
+    "8": {
+      "does": "Plays a sound file for the current player only. Other players do not hear it.",
+      "args": {
+        "sound": "The sound file to play. Pick the file in the editor."
+      },
+      "uses": [
+        "Play a sound effect when a part of the map starts.",
+        "Play a warning sound for one player."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the player reached the exit. Play 'victory.wav'."
+    },
+    "9": {
+      "does": "Shows the text to the current player only, in the message area of the screen.",
+      "args": {
+        "text": "The text that the player reads. Other players do not see it."
+      },
+      "uses": [
+        "Give a hint about the next goal.",
+        "Tell the player what happened."
+      ],
+      "example": "Always: the map starts. Show this text to the current player: Find the exit.",
+      "notes": "Display text message shows to the current player only. To show a text to all players, use a trigger that runs for each player."
+    },
+    "10": {
+      "does": "Moves the camera of the current player to the center of the location. Other players do not move.",
+      "args": {
+        "location": "The location to show. The view goes to the center of the location. With Anywhere (location 64), it goes to the center of the map."
+      },
+      "uses": [
+        "Show the player a new area before a fight.",
+        "Move the view to a goal after a message."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Bridge: a marine stands on the bridge. Center the view of the current player on Bridge."
+    },
+    "11": {
+      "does": "Creates units with the properties of one unit properties slot of the map.",
+      "args": {
+        "count": "The number of units to create, from 1 up. A map has at most 1700 units.",
+        "unit": "The unit type to create.",
+        "location": "The location where the units appear.",
+        "player": "The player that owns the new units.",
+        "props": "The slot number of the map's unit properties. Each slot has its own properties."
+      },
+      "uses": [
+        "Create units with more hit points or a special state.",
+        "Create a set of units that need the same properties."
+      ],
+      "example": "Always: the map starts. Create 2 Terran Marine at 'Start' for Player 1, with the properties 1.",
+      "notes": "A map has at most 1700 units. Units created after that are not made."
+    },
+    "12": {
+      "does": "Sets the text of the mission objectives.",
+      "args": {
+        "text": "The text of the objectives."
+      },
+      "uses": [
+        "Tell the player the goal of the map.",
+        "Change the goal when a new stage starts."
+      ],
+      "example": "Always: the map starts. Set the mission objectives to: Reach the exit."
+    },
+    "13": {
+      "does": "Sets, clears, toggles or randomizes a switch.",
+      "args": {
+        "action": "Set, Clear, Toggle or Randomize.",
+        "switch": "The switch to change: Switch 1 to Switch 256."
+      },
+      "uses": [
+        "Mark that a part of the map is done.",
+        "Reset a switch so a trigger can run again."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Set 'Switch 1'."
+    },
+    "14": {
+      "does": "Changes the countdown timer: it sets the time to the value, adds to it or subtracts from it.",
+      "args": {
+        "modifier": "Set to, add or subtract.",
+        "n": "The time in game seconds."
+      },
+      "uses": [
+        "Start a timed mission with a time limit.",
+        "Add extra time when a player reaches a checkpoint."
+      ],
+      "example": "Always: the map starts. Change the countdown timer: set to 300 seconds."
+    },
+    "15": {
+      "does": "Runs an AI script from the game's list. The script controls the computer players that use it.",
+      "args": {
+        "ai": "The AI script, from the game's list of scripts."
+      },
+      "uses": [
+        "Make a computer player use a set plan.",
+        "Start a computer attack at the start of a map."
+      ],
+      "example": "Always: the map starts. Run the AI script 'Attack'."
+    },
+    "16": {
+      "does": "Runs an AI script from the game's list at a location.",
+      "args": {
+        "ai": "The AI script, from the game's list of scripts.",
+        "location": "The location where the script runs."
+      },
+      "uses": [
+        "Send a computer attack to a place on the map.",
+        "Start a script that needs a location."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Run the AI script 'Attack' at 'Exit'."
+    },
+    "17": {
+      "does": "Shows a leader board that ranks the players by the units of the type that they control. The label is the name on the board.",
+      "args": {
+        "unit": "The unit type to count for control.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player holds the most of one unit type.",
+        "Show a score race in a multiplayer map."
+      ],
+      "example": "Always: the map starts. Show the leader board for the most control of Terran Marine. Label: 'Marine control'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "18": {
+      "does": "Shows a leader board that ranks the players by the units of the type that they control at a location. The label is the name on the board.",
+      "args": {
+        "unit": "The unit type to count for control.",
+        "location": "The location where the units count.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player holds the most units at a town.",
+        "Show a race for a shrine."
+      ],
+      "example": "Always: the map starts. Show the leader board for the most control of Zerg Hydralisk at Shrine. Label: 'Shrine'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "19": {
+      "does": "Shows a leader board that ranks the players by the minerals, gas or both that they have now. The label is the name on the board.",
+      "args": {
+        "resource": "Minerals, gas, or minerals and gas.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player gathered the most minerals.",
+        "Show a gas race."
+      ],
+      "example": "Always: the map starts. Show the leader board for the most minerals. Label: 'Minerals'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "20": {
+      "does": "Shows a leader board that ranks the players by the kills of the unit type. The label is the name on the board.",
+      "args": {
+        "unit": "The unit type to count for kills.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player killed the most units of one type.",
+        "Show a kill race in a multiplayer map."
+      ],
+      "example": "Always: the map starts. Show the leader board for the most kills of Protoss Zealot. Label: 'Zealot kills'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "21": {
+      "does": "Shows a leader board that ranks the players by one score type. The label is the name on the board.",
+      "args": {
+        "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player has the most points.",
+        "Show a points race in a multiplayer map."
+      ],
+      "example": "Always: the map starts. Show the leader board for the most points (total). Label: 'Points'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "22": {
+      "does": "Kills all units of the unit type that the player owns.",
+      "args": {
+        "unit": "The unit type to kill, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player whose units die."
+      },
+      "uses": [
+        "Remove a set of enemy units when a part of the map ends.",
+        "Kill the units of a player that left the game."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Kill all Terran Marine of Player 2."
+    },
+    "23": {
+      "does": "Kills a number of units of the unit type that the player owns inside the location.",
+      "args": {
+        "count": "The number of units to kill, or All to kill every such unit inside the location.",
+        "unit": "The unit type to kill, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player whose units die.",
+        "location": "The location where the units must stand."
+      },
+      "uses": [
+        "Kill the units in a trap area.",
+        "Remove the defenders of a base at a set place."
+      ],
+      "example": "Always: the map starts. Kill all Zerg Zergling of Player 2 at 'Trap'."
+    },
+    "24": {
+      "does": "Removes all units of the unit type that the player owns from the map.",
+      "args": {
+        "unit": "The unit type to remove, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player whose units are removed."
+      },
+      "uses": [
+        "Clear away the units of a player at the end of a part of the map.",
+        "Remove a building that a scene does not need."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Remove all Terran Marine of Player 2."
+    },
+    "25": {
+      "does": "Removes a number of units of the unit type that the player owns inside the location from the map.",
+      "args": {
+        "count": "The number of units to remove, or All to remove every such unit inside the location.",
+        "unit": "The unit type to remove, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player whose units are removed.",
+        "location": "The location where the units must stand."
+      },
+      "uses": [
+        "Remove the units of a player that stand in a set area.",
+        "Clear a cutscene area before a scene starts."
+      ],
+      "example": "Always: the map starts. Remove all Terran SCV of Player 2 at Scene."
+    },
+    "26": {
+      "does": "Changes the minerals, gas or both that the player has now: it sets the amount, adds to it or subtracts from it.",
+      "args": {
+        "player": "The player whose resources change.",
+        "modifier": "Set to, add or subtract.",
+        "n": "The amount of resources, from 0 up.",
+        "resource": "Minerals, gas, or minerals and gas."
+      },
+      "uses": [
+        "Give a player a reward of minerals.",
+        "Take gas from a player as a penalty."
+      ],
+      "example": "Always: the map starts. Change the resources of Player 1: add 500 minerals.",
+      "notes": "Accumulate reads the amount that this action changes."
+    },
+    "27": {
+      "does": "Changes the score of the player for one score type: it sets the score, adds to it or subtracts from it.",
+      "args": {
+        "player": "The player whose score changes.",
+        "modifier": "Set to, add or subtract.",
+        "n": "The number of points, from 0 up.",
+        "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom."
+      },
+      "uses": [
+        "Give points to a player for a goal.",
+        "Take points from a player for a loss."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Change the score of Player 1: add 100 points (total)."
+    },
+    "28": {
+      "does": "Shows a minimap ping to the current player only, at the location.",
+      "args": {
+        "location": "The location where the ping shows."
+      },
+      "uses": [
+        "Point the player to the next goal on the minimap.",
+        "Show an enemy attack on the minimap."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Show a minimap ping to the current player at Base."
+    },
+    "29": {
+      "does": "Shows the portrait of a unit to the current player only, as if the unit talks. It stays for the set time.",
+      "args": {
+        "unit": "The unit type whose portrait shows.",
+        "ms": "The time in milliseconds that the portrait stays."
+      },
+      "uses": [
+        "Let a commander talk to the player in a scene.",
+        "Show a hero that gives an order."
+      ],
+      "example": "Always: the map starts. Show Terran Marine talking to the current player for 4000 ms."
+    },
+    "30": {
+      "does": "Mutes the unit sounds that do not come from a trigger, for the current player only.",
+      "args": {},
+      "uses": [
+        "Keep quiet during a cutscene.",
+        "Remove unit chatter before a long message."
+      ],
+      "example": "Always: the cutscene starts. Mute the unit speech for the current player."
+    },
+    "31": {
+      "does": "Unmutes the unit sounds that do not come from a trigger, for the current player only.",
+      "args": {},
+      "uses": [
+        "Turn the unit sounds back on after a cutscene.",
+        "Restore the sounds when the player takes control again."
+      ],
+      "example": "Always: the cutscene ends. Unmute the unit speech for the current player."
+    },
+    "32": {
+      "does": "Turns on, turns off or toggles whether the leader board calculations count the computer players.",
+      "args": {
+        "state": "Turn on, turn off or toggle."
+      },
+      "uses": [
+        "Count only human players in a race.",
+        "Include the computers in a leader board race."
+      ],
+      "example": "Always: the map starts. Turn off the computer players in the leader board."
+    },
+    "33": {
+      "does": "Shows a leader board that ranks the player who is nearest to the goal of units that the player controls. The label is the name on the board.",
+      "args": {
+        "n": "The goal: the number of units that the player controls.",
+        "unit": "The unit type to count for control.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player is nearest to holding 10 workers.",
+        "Show a goal race in a multiplayer map."
+      ],
+      "example": "Always: the map starts. Show the leader board for the player nearest to control of 10 Terran SCV. Label: 'Workers'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "34": {
+      "does": "Shows a leader board that ranks the player who is nearest to the goal of units controlled at a location. The label is the name on the board.",
+      "args": {
+        "n": "The goal: the number of units that the player controls.",
+        "unit": "The unit type to count for control.",
+        "location": "The location where the units count.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player is nearest to holding 5 units at a town.",
+        "Show a goal race for a shrine."
+      ],
+      "example": "Always: the map starts. Show the leader board for the player nearest to control of 5 Zerg Hydralisk at Shrine. Label: 'Shrine'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "35": {
+      "does": "Shows a leader board that ranks the players by how near they are to a goal amount of minerals, gas or both that they have now. The label is the name on the board.",
+      "args": {
+        "n": "The goal: the amount of the resource.",
+        "resource": "Minerals, gas, or minerals and gas.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player is nearest to a set amount of minerals.",
+        "Show a gas goal in a multiplayer map."
+      ],
+      "example": "Always: the map starts. Show the leader board for the player nearest to 1000 minerals. Label: 'Minerals goal'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "36": {
+      "does": "Shows a leader board that ranks the player who is nearest to the goal of kills of the unit type. The label is the name on the board.",
+      "args": {
+        "n": "The goal: the number of kills.",
+        "unit": "The unit type to count for kills.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player is nearest to a set number of kills.",
+        "Show a kill goal in a multiplayer map."
+      ],
+      "example": "Always: the map starts. Show the leader board for the player nearest to 20 kills of Protoss Zealot. Label: 'Zealot kills'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "37": {
+      "does": "Shows a leader board that ranks the player who is nearest to the goal of one score type. The label is the name on the board.",
+      "args": {
+        "n": "The goal: the number of points.",
+        "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.",
+        "text": "The label on the leader board."
+      },
+      "uses": [
+        "Show which player is nearest to a set score.",
+        "Show a points goal in a multiplayer map."
+      ],
+      "example": "Always: the map starts. Show the leader board for the player nearest to 500 points (total). Label: 'Points goal'.",
+      "notes": "Leader board actions show one leader board at a time."
+    },
+    "38": {
+      "does": "Centers a location on a unit of the type and the player that stands inside the location.",
+      "args": {
+        "dest": "The location to move.",
+        "unit": "The unit type of the unit that the location centers on.",
+        "player": "The player whose unit the location centers on.",
+        "location": "The location where the unit must stand."
+      },
+      "uses": [
+        "Follow a moving unit with a location for a later trigger.",
+        "Place a location on a unit that the player moves."
+      ],
+      "example": "Always: the map starts. Move Exit to the center of Terran Marine of Player 1 at Start."
+    },
+    "39": {
+      "does": "Moves a number of units of the unit type that the player owns from a location to another location. The units appear at the other location at once: they do not walk.",
+      "args": {
+        "count": "The number of units to move, or All for every such unit inside the location.",
+        "unit": "The unit type to move, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player whose units move.",
+        "location": "The location where the units now stand.",
+        "dest": "The location where the units go."
+      },
+      "uses": [
+        "Bring an army to a battle area.",
+        "Move the units of a player out of a closed area."
+      ],
+      "example": "Always: the map starts. Move all Terran Marine of Player 1 at 'Start' to 'Battle'.",
+      "notes": "Use Order to send the units with a move, patrol or attack order."
+    },
+    "40": {
+      "does": "Shows the greed leader board. It ranks the players by how near they are to a goal amount of minerals and gas that they have now.",
+      "args": {
+        "n": "The goal: the amount of minerals and gas together."
+      },
+      "uses": [
+        "Show a race to gather a set amount of resources.",
+        "Show a resource race in a multiplayer map."
+      ],
+      "example": "Always: the map starts. Show the greed leader board: the player nearest to 5000 minerals and gas."
+    },
+    "41": {
+      "does": "Sets the next scenario of a campaign. It loads after this game is won.",
+      "args": {
+        "text": "The name of the next scenario file."
+      },
+      "uses": [
+        "Link two maps of a campaign.",
+        "Load the next level after a victory."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Load 'level2' after this game. Give victory.",
+      "notes": "Set next scenario works only in campaign maps."
+    },
+    "42": {
+      "does": "Turns on, turns off or toggles the doodad state of a doodad of the unit type and the player, inside the location.",
+      "args": {
+        "state": "Turn on, turn off or toggle.",
+        "unit": "The doodad unit type to change.",
+        "player": "The player who owns the doodad.",
+        "location": "The location where the doodad stands."
+      },
+      "uses": [
+        "Open or close a door at a set time.",
+        "Switch a bridge or a gate in a scene."
+      ],
+      "example": "Always: the map starts. Turn on the doodad state of Terran Door of Player 1 at Gate."
+    },
+    "43": {
+      "does": "Turns on, turns off or toggles the invincibility of units of the unit type and the player, inside the location. An invincible unit cannot take damage.",
+      "args": {
+        "state": "Turn on, turn off or toggle.",
+        "unit": "The unit type to change.",
+        "player": "The player who owns the units.",
+        "location": "The location where the units stand."
+      },
+      "uses": [
+        "Keep a key unit alive for a scene.",
+        "Make a guard unit invincible during a cutscene."
+      ],
+      "example": "Always: the map starts. Turn on the invincibility of Terran Marine of Player 1 at Guard."
+    },
+    "44": {
+      "does": "Creates a number of units of the unit type at the location, for the player.",
+      "args": {
+        "count": "The number of units to create, from 1 up. A map has at most 1700 units.",
+        "unit": "The unit type to create.",
+        "location": "The location where the units appear.",
+        "player": "The player that owns the new units."
+      },
+      "uses": [
+        "Create the units of a wave of an attack.",
+        "Place the start units of a player when the map begins."
+      ],
+      "example": "Always: the map starts. Create 4 Terran Marine at Start for Player 1.",
+      "notes": "A map has at most 1700 units. Units created after that are not made."
+    },
+    "45": {
+      "does": "Changes the death count of the unit type for the player: it sets the count, adds to it or subtracts from it.",
+      "args": {
+        "unit": "The unit type whose deaths change.",
+        "player": "The player whose deaths change.",
+        "modifier": "Set to, add or subtract.",
+        "n": "The number of deaths, from 0 up."
+      },
+      "uses": [
+        "Count events with a unit type that never dies, as a counter.",
+        "Reset a counter so that a trigger can run again."
+      ],
+      "example": "Always: the map starts. Change the deaths of Terran Ghost for Player 1: set to 0.",
+      "notes": "Set deaths on a unit type that never dies is the classic counter. The Deaths condition reads the count."
+    },
+    "46": {
+      "does": "Gives the units of the type and the player inside the location an order to go to another location: move, patrol or attack.",
+      "args": {
+        "unit": "The unit type to order, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player whose units get the order.",
+        "location": "The location where the units now stand.",
+        "order": "Move, patrol or attack.",
+        "dest": "The location where the units go."
+      },
+      "uses": [
+        "Send an army to attack a base.",
+        "Move the units of a player to a shelter at the end of a part of the map."
+      ],
+      "example": "Always: the map starts. Order all Terran Marine of Player 1 at Start: attack to Enemy Base."
+    },
+    "47": {
+      "does": "Adds a comment to the trigger. The game does nothing with it.",
+      "args": {
+        "text": "The comment text. It is for the mapper only."
+      },
+      "uses": [
+        "Explain what a trigger does for other mappers.",
+        "Mark a part of the triggers that needs work."
+      ],
+      "example": "Always: the map starts. Comment: 'Start of the first part.'",
+      "notes": "Players do not see a comment."
+    },
+    "48": {
+      "does": "Gives a number of units of the unit type inside the location to another player.",
+      "args": {
+        "count": "The number of units to give, or All for every such unit inside the location.",
+        "unit": "The unit type to give, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player who owns the units now.",
+        "location": "The location where the units stand.",
+        "to": "The player who gets the units."
+      },
+      "uses": [
+        "Give a captured base to a player.",
+        "Hand the units of a defeated player to an ally."
+      ],
+      "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Give all Terran Marine of Player 2 at 'Exit' to Player 1."
+    },
+    "49": {
+      "does": "Sets the hit points of a number of units of the unit type inside the location to a percentage of their maximum.",
+      "args": {
+        "count": "The number of units to change, or All for every such unit inside the location.",
+        "unit": "The unit type to change, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player who owns the units.",
+        "location": "The location where the units stand.",
+        "percent": "The new hit points, as a percentage of the maximum."
+      },
+      "uses": [
+        "Damage a building at the start of a scene.",
+        "Repair units when a player reaches a healing point."
+      ],
+      "example": "Always: the map starts. Set the hit points of all Terran Bunker of Player 1 at Base to 50%."
+    },
+    "50": {
+      "does": "Sets the energy of a number of units of the unit type inside the location to a percentage of their maximum.",
+      "args": {
+        "count": "The number of units to change, or All for every such unit inside the location.",
+        "unit": "The unit type to change, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player who owns the units.",
+        "location": "The location where the units stand.",
+        "percent": "The new energy, as a percentage of the maximum."
+      },
+      "uses": [
+        "Start a scene with a spellcaster that has little energy.",
+        "Give a hero full energy at a set time."
+      ],
+      "example": "Always: the map starts. Set the energy of all Terran Medic of Player 1 at Base to 100%."
+    },
+    "51": {
+      "does": "Sets the shields of a number of units of the unit type inside the location to a percentage of their maximum.",
+      "args": {
+        "count": "The number of units to change, or All for every such unit inside the location.",
+        "unit": "The unit type to change, or a group: Any unit, Men, Buildings or Factories.",
+        "player": "The player who owns the units.",
+        "location": "The location where the units stand.",
+        "percent": "The new shield points, as a percentage of the maximum."
+      },
+      "uses": [
+        "Weaken a shielded unit before a battle.",
+        "Recharge a Protoss unit after a scene."
+      ],
+      "example": "Always: the map starts. Set the shields of all Protoss Zealot of Player 1 at Base to 25%."
+    },
+    "52": {
+      "does": "Sets the amount of resources that a number of resource sources of the player have inside the location.",
+      "args": {
+        "count": "The number of resource sources to change, or All for every source inside the location.",
+        "player": "The player who owns the resource sources.",
+        "location": "The location where the resource sources stand.",
+        "n": "The new amount of resources of each source."
+      },
+      "uses": [
+        "Make a mine run out at a set time.",
+        "Give a base a rich set of minerals."
+      ],
+      "example": "Always: the map starts. Set the resources of all resource sources of Player 1 at Mine to 1500."
+    },
+    "53": {
+      "does": "Adds at most a number of interceptors or scarabs to the hangar of a number of units of the unit type inside the location.",
+      "args": {
+        "n": "The most number of interceptors or scarabs to add.",
+        "count": "The number of units to change, or All for every such unit inside the location.",
+        "unit": "The unit type to change: a unit with a hangar, such as a carrier or a reaver.",
+        "player": "The player who owns the units.",
+        "location": "The location where the units stand."
+      },
+      "uses": [
+        "Fill the hangar of a carrier at the start of a battle.",
+        "Add a number of scarabs to reavers before a fight."
+      ],
+      "example": "Always: the map starts. Add at most 4 to the hangar of all Protoss Carrier of Player 1 at Base.",
+      "notes": "Carriers get interceptors. Reavers get scarabs."
+    },
+    "54": {
+      "does": "Pauses the countdown timer. The time stays the same until the timer is unpaused.",
+      "args": {},
+      "uses": [
+        "Stop the time limit during a cutscene.",
+        "Hold the timer while a player reads a message."
+      ],
+      "example": "Always: the cutscene starts. Pause the countdown timer."
+    },
+    "55": {
+      "does": "Unpauses the countdown timer. The time counts down again.",
+      "args": {},
+      "uses": [
+        "Start the time limit again after a cutscene.",
+        "Resume the timer after a pause."
+      ],
+      "example": "Always: the cutscene ends. Unpause the countdown timer."
+    },
+    "56": {
+      "does": "Ends the game in a draw for all players.",
+      "args": {},
+      "uses": [
+        "End a map in a draw when no side can win.",
+        "End a map in a draw at a set time."
+      ],
+      "example": "The elapsed game time is at least 1800 seconds: the time is up with no winner. End the game in a draw."
+    },
+    "57": {
+      "does": "Sets the alliance status of the player for the current player only: enemy, ally or allied victory.",
+      "args": {
+        "player": "The player whose alliance status changes.",
+        "alliance": "Enemy, ally, or allied victory."
+      },
+      "uses": [
+        "Make two players allies at the start of a scene.",
+        "Turn an ally into an enemy after a betrayal."
+      ],
+      "example": "Always: the map starts. Set Player 2 to ally for the current player."
+    },
+    "58": {
+      "does": "Turns off the debug mode. This action has no effect in the released game.",
+      "args": {},
+      "uses": [
+        "Old maps have it. New maps do not need it."
+      ],
+      "example": "Always: the map starts. Turn off the debug mode."
+    },
+    "59": {
+      "does": "Turns on the debug mode. This action has no effect in the released game.",
+      "args": {},
+      "uses": [
+        "Old maps have it. New maps do not need it."
+      ],
+      "example": "Always: the map starts. Turn on the debug mode."
+    }
+  }
+}

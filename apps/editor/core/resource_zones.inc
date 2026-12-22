@@ -1,4 +1,4 @@
-// View > Overlays > Invalid resource depot and Invalid resource node (GitHub feedback #181; SCMDraft's names): the ground
+// View > Display > Invalid resource depot and Invalid resource node (GitHub feedback #181; SCMDraft's names): the ground
 // where the placement rule of the resource distance (units.cpp: town halls and start locations keep 3 tiles between
 // their box and the boxes of resources, both ways) refuses a unit.
 //   - Invalid resource depot: around each resource (minerals, a geyser), its box grown by 3 tiles. The box of a town

@@ -164,6 +164,7 @@ static Json cmdProjectBuild(Session& s) {
         for (const std::string& m : report.triggerErrors) detail += "; " + m;
         fail("the build stopped before euddraft (" + detail + ")");
     }
+    for (const std::string& m : report.datNotes) warnings.items.push_back(jstr(m));
     Json log = jarr();
     const euddraft::BuildResult r = stardraft::compileBuild(pr, [&](const std::string& line) { log.items.push_back(jstr(line)); });
     Json errors = jarr();
@@ -253,10 +254,32 @@ static Json cmdCheck(Session& s) {
     if (fs::exists(stardraft::triggersFileOf(pr), ec) && !set.load(stardraft::triggersFileOf(pr), err)) {
         problems.items.push_back(Obj().add("kind", "triggers").add("problem", "the triggers file does not load: " + err));
     } else {
-        for (const TriggerIssue& i : set.check(stardraft::triggerMapInfo(ed))) {
+        stardraft::ProjectMedia media;  // (as Build checks them: with the project's music, dot images and AI scripts)
+        std::string mediaErr;
+        if (!media.load(stardraft::mediaFileOf(pr), mediaErr)) problems.items.push_back(Obj().add("kind", "media").add("problem", mediaErr));  // (Build stops there)
+        stardraft::TriggerMapInfo info = stardraft::projectTriggerMapInfo(ed, pr, media);
+        stardraft::applyProjectUnitFlags(info, s.data, pr.datFile("units"));
+        for (const TriggerIssue& i : set.check(info)) {
             if (i.level == TriggerIssue::Level::Info) continue;
             const Json item = Obj().add("kind", "triggers").add("trigger", i.node ? i.node->name : std::string()).add("problem", i.message);
             (i.level == TriggerIssue::Level::Error ? problems : warnings).items.push_back(item);
+        }
+    }
+    {  // (the AI scripts: their problems stop a build; the rules of thumb are warnings)
+        stardraft::aiscript::Project ais;
+        std::string aiErr;
+        Bytes game;
+        if (!ais.load(stardraft::aiScriptsFileOf(pr), aiErr)) problems.items.push_back(Obj().add("kind", "aiscripts").add("problem", aiErr));
+        else if (!ais.scripts.empty()) {
+            if (s.data.readFile("scripts\\aiscript.bin", game, aiErr))
+                for (const std::string& p : stardraft::aiscript::checkProject(ais, game)) problems.items.push_back(Obj().add("kind", "aiscripts").add("problem", p));
+            std::set<uint32_t> mapUnits;  // (what the map places for computer players)
+            for (const auto& u : ed.units())
+                if (u.owner < 8 && (ed.player(u.owner).controller == stardraft::Editor::Controller::Computer ||
+                                    ed.player(u.owner).controller == stardraft::Editor::Controller::GameComputer))
+                    mapUnits.insert(u.type);
+            for (const stardraft::aiscript::Advice& w : stardraft::aiscript::adviseProject(ais, stardraft::aiscript::adviseData(s.data), mapUnits))
+                warnings.items.push_back(Obj().add("kind", "aiscripts").add("problem", w.line()));
         }
     }
     return Obj().add("project", ustr(pr.file())).add("passed", problems.items.empty()).add("problems", problems).add("warnings", warnings);

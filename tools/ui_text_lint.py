@@ -308,8 +308,7 @@ TITLE_SURFACES = {"menu", "button", "title", "window.title", "msgbox.title", "se
 NO_STOP_SURFACES = {"menu", "button", "label", "section", "title", "window.title", "msgbox.title", "cue", "picker",
                     "tab", "column", "block.title", "block.category"}
 ONE_SENTENCE_SURFACES = {"status", "checker", "tooltip"}
-BANNED = ["allow", "allows", "allowed", "enable", "enables", "enabled", "may", "should", "whether", "automatically",
-          "approximately", "starts as", "can't", "unable", "please", "simply", "utilize", "in order to"]
+BANNED = ["may", "should", "whether", "starts as", "can't", "unable", "please", "simply", "utilize", "in order to"]
 UK = r"\b(colour\w*|behaviour\w*|centre\w*|grey\w*|cancelled|cancelling|licence|organis\w+|recognis\w+|initialis\w+|favourite\w*|analys(e|ed|ing))\b"
 FILLER = ["just", "successfully", "currently", "note that", "be able to", "basically", "very"]
 CONTRACTION = (r"(?i)\b\w+(n['’]t|['’](re|ll|ve|m|d))\b|\b(it|that|there|here|what|let|who|where)['’]s\b")
@@ -430,6 +429,24 @@ def warnings(r):
         w.append("passive")
     if r["surface"] != "block.sentence" and re.search(r"\b\w+(?: \w+)?, \w+(?: \w+)?,? (and|or) \w+", t):
         w.append("list-of-three")
+    # The criteria of docs/dev/PRINCIPLES.md, "Text": a name's words and form, one idea in a sentence.
+    s = r["surface"]
+    c = clean(t)
+    n = len(re.findall(r"[A-Za-z0-9']+", c))
+    if s in ("menu", "button", "label", "column", "section", "title", "msgbox.title") and n <= 9 and not re.search(r"[.:;]", c):
+        if n > (4 if s == "menu" else 3):
+            w.append("name-budget")
+        if re.search(r"\b(the|a|an)\b", c, re.I):
+            w.append("name-article")
+        if re.search(r"\b(that|which|where|when|can|is|are|does)\b", c):
+            w.append("name-clause")
+    elif not s.startswith("block.") and s not in ("nonui", "log"):
+        if ";" in t and "*." not in t:
+            w.append("semicolon")
+        if len(re.findall(r": ", t)) >= 2:
+            w.append("two-colons")
+        if n > 25 and s in ("tooltip", "status"):
+            w.append("sentence-budget")
     return w
 
 

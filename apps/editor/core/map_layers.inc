@@ -39,6 +39,7 @@ struct MapLayersState {
     const Editor* ed = nullptr;
     uint64_t loadMark = 0;  // Editor::loadMark when the map was last taken as it is
     uint64_t openMark = 0;  // Editor::openMark: a new open (not an undo) checks the layers' files again
+    bool baseTaken = false;     // the Background took tiles from the map as it was read: its file goes with the next step
     bool filesPending = false;  // the layers' files are still to be read
     bool liveDirty = false;     // a stroke's flattening changed the layers: its files go with the stroke's undo step at its end
     bool on = false;
@@ -102,6 +103,12 @@ static void layersRemember(Editor& ed) {
     gMapLayers.owners = gMapLayers.stack.owners();
 }
 
+// No layer, and a Background that shows and is not locked: the map needs no layers.
+static bool layersOnlyBackground() {
+    const LayerStack& stack = gMapLayers.stack;
+    return stack.layers.empty() && stack.background.visible && !stack.background.locked;
+}
+
 static void layersRead(Editor& ed) {
     MapLayersState& s = gMapLayers;
     const ArchiveFile* file = ed.archiveFile(kLayersFile);
@@ -119,6 +126,8 @@ static void layersRead(Editor& ed) {
             setMessage(L"Another program changed this map after its last save here: the layers are flattened into the map as it is");
         }
     }
+    // (only a plain Background, as an older version left it when the last layer was deleted: the map is that Background)
+    if (s.on && s.staleCheck && layersOnlyBackground()) ed.removeQuietArchiveFiles({kLayersFile, kLayersBaseFile, kLayersCheckFile}), s.on = false;
     if (s.staleCheck) s.checkedOpens.insert(ed.openMark());
     s.staleCheck = false;
     ed.noteAskedCorners(s.on);
@@ -126,7 +135,7 @@ static void layersRead(Editor& ed) {
         s.stack = {}, s.base.clear(), s.active = -1, s.picked.clear();
         return;
     }
-    s.base = base->data;
+    s.base = ed.layerBaseShown(base->data, s.stack), s.baseTaken = s.base != base->data;
     if (s.active >= int(s.stack.layers.size())) s.active = int(s.stack.layers.size()) - 1;
     std::erase_if(s.picked, [&](int i) { return i >= int(s.stack.layers.size()); });
     s.owners = s.stack.owners();
@@ -148,7 +157,7 @@ static void layersCompose(Editor& ed) {
 
 static std::vector<ArchiveFile> layersFiles(bool withBase) {
     std::vector<ArchiveFile> files{{kLayersFile, gMapLayers.stack.serialize()}};
-    if (withBase) files.push_back({kLayersBaseFile, gMapLayers.base});
+    if (withBase || std::exchange(gMapLayers.baseTaken, false)) files.push_back({kLayersBaseFile, gMapLayers.base});
     return files;
 }
 
@@ -192,7 +201,10 @@ static void layersEdit(const std::function<bool(Editor&)>& edit) {
     const LayerObjectLists before = layerObjectsOf(ed);
     const bool changed = edit(ed);
     if (changed) layersCompose(ed), layersKeepSelections(ed, before);
-    ed.endLayerEdit(changed, changed ? layersFiles(true) : std::vector<ArchiveFile>{});
+    if (changed && layersOnlyBackground()) {  // (the last layer went: the map has no layers)
+        ed.endLayerEdit(true, {}, {kLayersFile, kLayersBaseFile});
+        layersRead(ed);
+    } else ed.endLayerEdit(changed, changed ? layersFiles(true) : std::vector<ArchiveFile>{});
     if (changed) layersRemember(ed);
     ed.noteAskedCorners(gMapLayers.on);
     layersPanelChanged();
@@ -321,6 +333,7 @@ void mapLayersSync() {
     }
     if (!s.on || ed.inStroke()) return;  // (no layers: nothing to compare)
     if (ed.revision() == s.revision) {
+        ed.takeAskedCorners();  // (a tool that changed nothing, on protected tiles: not a part of the next edit)
         if (s.liveDirty) s.liveDirty = false, ed.amendLastStep(layersFiles(true)), layersRemember(ed);  // (a stroke that ended as the last flattening left it)
         return;
     }
@@ -397,7 +410,10 @@ static void layersCapture(Editor& ed, bool live) {
     // to the map as it shows: flattening fits that again, to what is under the layer. (A tool that notes nothing, such as a
     // shape's copy: what changed.) A tool that changed no tile takes no undo step.
     const std::map<std::pair<int, int>, uint16_t> fitted = changed;
+    // (No corner asked for or changed: the tiles are what the edit is, a variation or a tile of the same terrain too.)
+    bool tilesOnly = fitted.empty();
     if (const auto askedCorners = ed.takeAskedCorners(); !askedCorners.empty()) {
+        tilesOnly = false;
         changed.clear();
         for (const auto& [x, y] : askedCorners)
             if (const uint16_t terrain = ed.isomGrid().terrainAt(x, y)) changed[{x, y}] = terrain;
@@ -409,6 +425,8 @@ static void layersCapture(Editor& ed, bool live) {
     // (a tile the ISOM does not give: asked only for the tiles that changed, not the whole map's at each stroke step)
     const int sectionW = int(section.width);
     const auto notTerrain = [&](size_t k) { return !ed.tileIsFromIsom(section, int(k) % sectionW, int(k) / sectionW); };
+    bool backgroundTiles = false;  // (the Background's: variations, where it shows)
+    std::vector<std::pair<int, int>> repainted;  // (tiles made again by the terrain: a tile that the layer had placed there goes)
     if (ed.terrain().tiles.size() == s.tiles.size() && nowSection.size() == s.tileSection.size() && nowSection.size() == s.tiles.size()) {
         const int tw = int(ed.width());
         const std::vector<uint16_t>& nowTiles = ed.terrain().tiles;
@@ -417,16 +435,23 @@ static void layersCapture(Editor& ed, bool live) {
             if (doodadsChanged ? nowSection[k] == s.tileSection[k] : nowTiles[k] == s.tiles[k]) continue;
             if (kitTool) {  // (a bridge's or a ramp's tiles are its own, also beside the corners it changes; not the terrain's)
                 if (notTerrain(k)) placed[{int(k) % tw, int(k) / tw}] = nowTiles[k];
+                else repainted.push_back({int(k) % tw, int(k) / tw});
                 continue;
             }
             const int tx = int(k) % tw, ty = int(k) / tw, rx = tx / 2;
             bool nearChange = false;  // (an edge's tiles depend on the corners around them too)
             for (int cy = ty - 3; !nearChange && cy <= ty + 4; ++cy)
                 for (int cx = rx - 3; !nearChange && cx <= rx + 4; ++cx) nearChange = fitted.count({cx, cy}) > 0;
-            if ((!nearChange && notTerrain(k)) || !nowTiles[k]) placed[{tx, ty}] = nowTiles[k];  // (not the terrain's other variant; a null tile: a cut)
+            // (while the terrain is painted: not the terrain's other variant; a null tile: a cut)
+            // (under a doodad that stays: the ground, not its picture)
+            const uint16_t tile = doodadsChanged ? nowSection[k] : nowTiles[k];
+            if (!tile || (!nearChange && notTerrain(k))) placed[{tx, ty}] = tile;
+            else if (tilesOnly && s.active < 0) backgroundTiles = true, s.tileSection[k] = nowSection[k];  // (where a layer shows: they stay as they show)
+            else if (tilesOnly) placed[{tx, ty}] = tile;
+            else repainted.push_back({tx, ty});
         }
     }
-    if (changed.empty() && placed.empty() && !objectsChanged) {
+    if (changed.empty() && placed.empty() && !objectsChanged && !backgroundTiles) {
         if (!live && s.liveDirty) s.liveDirty = false, ed.amendLastStep(layersFiles(true));
         s.revision = ed.revision();
         return;
@@ -455,9 +480,9 @@ static void layersCapture(Editor& ed, bool live) {
     }
     // A locked layer does not change: the edit goes back.
     if (const MapLayer& activeLayer = s.active >= 0 && s.active < int(s.stack.layers.size()) ? s.stack.layers[size_t(s.active)] : s.stack.background;
-        !live && (activeLayer.locked || (s.active < 0 && !activeLayer.visible)) && (!changed.empty() || !placed.empty())) {
+        !live && (activeLayer.locked || (!activeLayer.visible && (s.active < 0 || (tilesOnly && !objectsChanged)))) && (!changed.empty() || !placed.empty() || backgroundTiles)) {
         if (stepTaken) ed.refuseLastEdit();
-        setMessage(activeLayer.locked ? L"The layer is locked: nothing changed" : L"The Background is hidden: nothing changed");
+        setMessage(activeLayer.locked ? L"The layer is locked: nothing changed" : s.active < 0 ? L"The Background is hidden: nothing changed" : L"The layer is hidden: nothing changed");
         return;
     }
     if (objectsChanged && live) {
@@ -473,10 +498,12 @@ static void layersCapture(Editor& ed, bool live) {
         s.stack = std::move(trial);
     }
     bool baseChanged = false;
+    if (backgroundTiles) s.base = ed.layerBaseShown(s.base, s.stack), baseChanged = true;
     if (!changed.empty() || !placed.empty()) {
         if (s.active >= 0 && s.active < int(s.stack.layers.size())) {
             MapLayer& layer = s.stack.layers[size_t(s.active)];
             for (const auto& [at, terrain] : changed) layer.corners[at] = terrain;
+            for (const auto& at : repainted) layer.tiles.erase(at);
             std::vector<std::pair<int, int>> nulls;
             for (const auto& [at, tile] : placed) {
                 if (tile) layer.tiles[at] = tile;
@@ -678,20 +705,36 @@ bool mapLayersActiveLocked() {
     return s.on && (l.locked || l.linkedTo);
 }
 
+// Whether Map layers shows (its mode, its commands, the Layer list): for a map that has layers, always; else only with
+// Program options > Map > Map layers. While the map's files are read, it stays as it was.
+static bool gMapLayersShown = false;
+bool mapLayersShown() { return gMapLayersOption || gMapLayersShown; }  // (the option: at once, before the first frame)
+void mapLayersShownUpdate() {
+    AppState& app = shellState();
+    const MapLayersState& s = gMapLayers;
+    const bool open = app.ed && app.ed->isOpen();
+    if (open && !gMapLayersOption && (s.ed != app.ed.get() || s.filesPending)) return;
+    const bool shown = gMapLayersOption || (open && s.on);
+    if (!shown && open && app.mode == Mode::Layers) setMode(Mode::Terrain);
+    if (shown == gMapLayersShown) return;
+    gMapLayersShown = shown;
+    shellRelayout(), shellMenusChanged(), shellStatusChanged();
+    app.dirty = true;
+}
+
 void mapLayersFrame() {
     AppState& app = shellState();
     mapLayersSync();
     MapLayersState& s = gMapLayers;
     if (app.ed && app.ed->isOpen() && s.on) s.activeOf[app.ed->path()] = s.active;
+    mapLayersShownUpdate();
 }
 
 // --- The panel's commands ---------------------------------------------------------------------------------------------
 
 // What to do with the layers to play the map. The panel's (?), and once by itself with the first new layer.
 void mapLayersInfo() {
-    shellInfoBox(L"Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\n"
-                 L"Layers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. "
-                 L"All layers that show become one map, and the layer data stays out of it.",
+    shellInfoBox(L"Map layers are experimental. Keep a copy of your map. Layers stay in this map file. File > Export map makes the map for StarCraft.",
                  L"Map layers (experimental)");
 }
 
@@ -863,7 +906,7 @@ void mapLayersRename(int row) {
     MapLayersState& s = gMapLayers;
     if (row < 0 || row >= int(s.stack.layers.size())) return;
     std::wstring name = widen(s.stack.layers[size_t(row)].name);
-    if (!shellPromptText(L"Rename the layer", name) || name.empty()) return;
+    if (!shellPromptText(L"Rename layer", name) || name.empty()) return;
     layersEdit([row, name](Editor&) {
         MapLayersState& m = gMapLayers;
         if (row >= int(m.stack.layers.size())) return false;
@@ -963,7 +1006,7 @@ void mapLayersMerge() {
 static bool layersHaveCurrent() {
     const MapLayersState& s = gMapLayers;
     if (s.on && s.active >= 0 && s.active < int(s.stack.layers.size())) return true;
-    setMessage(L"Select a layer first");
+    setMessage(L"Select layer first");
     return false;
 }
 // All the layers are selected (not the Background, which does not move): Move Layer moves them, and Merge merges them.

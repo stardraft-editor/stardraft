@@ -33,7 +33,7 @@ struct AppState {
     Brush::Shape otherBrushShape = Brush::Square;  // the other terrain tools' (Isometric or Rectangle) shape, GitHub #236
     Brush::Shape selectShapes[2] = {Brush::Square, Brush::Square};  // the terrain Select tool's shape: Isometric's, Rectangle's
     int toolByMode[kModeCount] = {};
-    int lastInGroup[7] = {0, TSpray, TLine, TBridge, TSelect, TBrush, TFog};  // the tool strip's groups (1 Spray, Jumble; 2 Line, Contour, Polygon; 3 Bridge, Ramp; 4 Select; 5 Brush, Erase; 6 Paint fog, Erase fog): the tool used last
+    int lastInGroup[8] = {0, TSpray, TLine, TBridge, TSelect, TBrush, TFog, TMeasure};  // the tool strip's groups (1 Spray, Jumble, Remix brush, Paint fog, Erase fog; 2 Line, Contour, Polygon; 3 Bridge, Ramp; 4 Select, Lasso, Magic wand, Measure; 5 Brush, Erase; 6 not used; 7 the Measure area shape used last): the tool used last
     int fillMix = 5;  // Fill with several picks (Terrain): how fine their patches are, 1 (large) to 10 (each diamond or tile)
     int sprayDensity = 10;  // the active panel's: how much of the brush one spray puts down, 1 to 100%
     uint32_t spraySeed = 1;
@@ -79,7 +79,7 @@ struct AppState {
     bool immersiveUnlocked() const { return funUnlocked || funMode; }  // (a mode that is on from before the lock: unlocked)
     bool randomFacing = true;        // Options > Units: units with a random units.dat facing each face their own way
     float lastValidDX = 0, lastValidDY = 0;  // offset of that spot from where the drag started
-    bool correction = false, doodadCheck = true, showLocations = false;  // units: Place only where it fits (the default)
+    bool correction = false, doodadCheck = true, showLocations = true;  // units: Place only where it fits (the default)
     bool doodadNearest = false;  // Options > Doodads > Move to the nearest place where it fits (with doodadCheck)
     bool keepDoodads = true;  // Options > Doodads > Keep doodads under painted terrain (Editor::setKeepDoodads)
     bool showGrid = false;

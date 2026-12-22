@@ -7,6 +7,7 @@ bool modeLayerHidden();
 void modeLayerHiddenMessage();
 bool mapCommand(int id);
 bool briefCommand(int id);
+bool aiScriptsCommand(int id);  // (sdl_ai_scripts.inc)
 void trigCopy(bool cut);
 void trigPaste();
 void trigDuplicate();
@@ -37,6 +38,7 @@ bool editInWorkspace(int id) {
     case Workspace::ClassicTriggers: return id == ID_QUICKPICK;  // (Q: Quick add, core/views_trigger_quick.inc)
     case Workspace::Help: return id == ID_QUICKPICK;  // (Q: the help's sections, sdl_help.inc)
     case Workspace::Triggers: return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_QUICKPICK;
+    case Workspace::AiScripts: return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE;
     case Workspace::Briefing:
         return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                id == ID_EDIT_SELECTALL;
@@ -48,10 +50,10 @@ void trigQuickAdd();
 void campaignNew();
 void campaignOpen();
 void campaignShow();
-void trigFind();
+void trigFind(std::optional<TriggerObjectRef> only = std::nullopt, const std::wstring& name = L"");  // (core/views_trigger_quick.inc; `only`: TRG-139)
 
 bool commandPortable(AppState& app, int id) {
-    // The active mode's layer is hidden (View > Modes): the edits of the map are refused.
+    // The active mode's layer is hidden (View > Map content): the edits of the map are refused.
     if (gWorkspace == Workspace::Map && modeLayerHidden() &&
         (id == ID_EDIT_SELECTALL || id == ID_EDIT_DELETE || id == ID_EDIT_CUT || id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE))
         return modeLayerHiddenMessage(), true;
@@ -70,6 +72,8 @@ bool commandPortable(AppState& app, int id) {
         else classicPasteSelected();
         return true;
     }
+    if (gWorkspace == Workspace::AiScripts && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE))
+        return aiScriptsCommand(id), true;
     if (gWorkspace == Workspace::Briefing && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                                               id == ID_EDIT_SELECTALL))
         return briefCommand(id), true;  // (nothing for the map, also when the page has nothing to do)
@@ -102,7 +106,7 @@ bool commandPortable(AppState& app, int id) {
         return true;
     }
     if (!commandInMode(id)) {  // a shortcut or a command of the other mode
-        setMessage(app, classicMode() ? L"This tab is a classic map. This command needs a project. File > Project > Make this map a project makes one."
+        setMessage(app, classicMode() ? L"This tab is a classic map. This command needs a project. File > Project > Convert map to project makes one."
                                  : L"This command is for classic maps only");
         return true;
     }
@@ -123,7 +127,7 @@ bool mapCommand(int id) {
     return id == ID_FILE_SAVE || id == ID_FILE_SAVEAS || id == ID_FILE_EXPORTIMAGE || id == ID_FILE_EXPORTMAP || (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_EDIT_SNAPGRID ||
            (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_SYMMETRY_OPTIONS || (id >= ID_VIEW_LOCATIONS && id <= ID_PATHSIZE_LARGE) || (id >= ID_MODE_TERRAIN && id <= ID_MODE_SPRITES) ||
            (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK || id == ID_PIE_PALETTE || (id >= ID_PROJ_COMPILE && id <= ID_PROJ_FROMMAP) ||
-           (id >= ID_WS_MAP && id <= ID_WS_HELP) || (id >= ID_DOCK_MINI_LEFT && id <= ID_DOCK_TOOLS_RIGHT) || id == ID_SCEN_PLAYERS ||
+           (id >= ID_WS_MAP && id <= ID_WS_AISCRIPTS) || (id >= ID_DOCK_MINI_LEFT && id <= ID_DOCK_TOOLS_RIGHT) || id == ID_SCEN_PLAYERS ||
            (id >= ID_MEASURE_AREA && id <= ID_MEASURE_AREA_CLEAR) || id == ID_SCEN_CHECK || id == ID_SCEN_PATHCHECK || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_VIEW_TRIGCODE || id == ID_DATA_TABLE || id == ID_DATA_ENTRY ||
            id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SIM_MINING || id == ID_SIM_COMBAT || id == ID_SIM_RUSH || id == ID_SIM_RUSHPOINTS || (id >= ID_DECORATE && id < ID_DECORATE + 3);
 }

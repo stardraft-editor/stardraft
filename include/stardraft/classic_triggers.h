@@ -240,6 +240,9 @@ struct ClassicNames {
     std::function<std::string(uint32_t)> switchName;  // 0-255
     std::function<std::string(uint32_t)> force;     // 0-3 ("" for the default name)
     const std::vector<ClassicAiScript>* ai = nullptr;
+    // A campaign's map (campaign.h): the sentence of a row that is an outcome row ("" for the others: the game's sentence).
+    std::function<std::string(const ClassicCondition&)> conditionSentence;
+    std::function<std::string(const ClassicAction&)> actionSentence;
 };
 std::string classicValueText(ClassicKind kind, uint32_t v, const ClassicNames& names);
 std::string classicConditionText(const ClassicCondition& c, const ClassicNames& names);
@@ -287,5 +290,16 @@ ClassicTriggers classicExpandBatches(const ClassicTriggers& t, StringTable& stri
 // False when a trigger with blocks needs a split and every switch is used by the map's triggers (the trigger is not
 // written then; the editor says so).
 bool classicCanExpand(const ClassicTriggers& t);
+
+// The uses of a location (slot `loc`, 0-based; TRG-139): a value of kind Location with the number loc + 1 (not a
+// field that holds a block's variable), a For each location block's values, and a mod's command row for which
+// `crigUses(line)` is true (a Cosmonarchy map: cmbw::crigLineUsesLocation with the location's name).
+struct ClassicUse {
+    int trigger = 0, kind = 0, entry = 0;  // kind 0: a condition, 1: an action
+};
+bool classicConditionUsesLocation(const ClassicCondition& c, int loc, const std::function<bool(const std::string&)>& crigUses = {});
+bool classicActionUsesLocation(const ClassicAction& a, int loc, const std::function<bool(const std::string&)>& crigUses = {});
+std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>& triggers, int loc,
+                                              const std::function<bool(const std::string&)>& crigUses = {});
 
 }  // namespace stardraft

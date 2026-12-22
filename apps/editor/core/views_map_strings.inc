@@ -234,7 +234,7 @@ public:
             gMapStrings.filter = v;
             fillList();
         };
-        add_.setTip(L"Add a string to the table");
+        add_.setTip(L"Add string to table");
         delete_.setTip(L"Delete the string when the map does not use it (Del)");
         up_.setTip(L"Give the string the id before it and change each use of it (Alt+Up)");
         down_.setTip(L"Give the string the id after it and change each use of it (Alt+Down)");
@@ -469,7 +469,7 @@ private:
         const Editor* ed = editor();
         // (more than STR holds: the table is STRx now, which StarCraft 1.16 and StarEdit do not open; Undo takes it back)
         if (ed && !wasExtended_ && ed->strings().extended())
-            setMessage(message + L". The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).");
+            setMessage(message + L". The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.");
         else
             setMessage(message);
         wasExtended_ = ed && ed->strings().extended();

@@ -1,4 +1,4 @@
-// View > Overlays > Unit collision boxes: each unit's collision box (units.dat's unit size: left, up, right and down of
+// View > Display > Unit collision boxes: each unit's collision box (units.dat's unit size: left, up, right and down of
 // its center), the box the game uses for where units can stand and for the pathing. Ground units, air units and
 // buildings, of every player; a building's box can be smaller than its placement box (its tiles).
 

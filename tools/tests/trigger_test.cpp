@@ -11,11 +11,14 @@
 #include <sstream>
 #include <string>
 
+#include "stardraft/dat_edit.h"
 #include "stardraft/editor.h"
 #include "stardraft/eptrace.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
 #include "stardraft/msqc.h"
+#include "stardraft/project_build.h"
+#include "stardraft/units.h"
 #include "stardraft/triggers.h"
 
 using namespace stardraft;
@@ -408,7 +411,7 @@ int main(int argc, char** argv) {
         ifLocale.lists[1] = {block("act.showtext", {"Annyeong", "chat", "current"})};
         local.lists[0].push_back(ifLocale);
         TriggerCall ifChat = make("act.if");
-        ifChat.lists[0] = {block("cond.chat", {"-help"}), block("cond.pname", {"P1", "\"Commander\""})};
+        ifChat.lists[0] = {block("cond.chat", {"P2", "-help"}), block("cond.pname", {"P1", "\"Commander\""})};
         ifChat.lists[1] = {block("act.showtext", {"Type -go to start", "chat", "all"})};
         TriggerCall newUnits = make("act.foreachnewunit");
                 newUnits.lists[0] = {block("act.groupadd", {"the unit", "zerglings"}), block("act.unitvital", {"1", "the unit", "0", "20"}),
@@ -440,14 +443,20 @@ int main(int argc, char** argv) {
             setP.argBlocks[1] = {tp};
             trains.lists[1].push_back(setT);
             trains.lists[1].push_back(setP);
+            TriggerCall setU = block("act.setvar", {"SetTo", "0", "gold"});  // (the tile group under a unit variable)
+            TriggerCall tu = make("val.tileatunit");
+            tu.args = {"group", "boss"};
+            setU.argBlocks.resize(setU.args.size());
+            setU.argBlocks[1] = {tu};
+            trains.lists[1].push_back(setU);
             // chat parsing and the music (roadmap R51)
             TriggerCall setC = block("act.setvar", {"SetTo", "0", "gold"});
             TriggerCall cn = make("val.chatnumber");
-            cn.args = {"\"-give \""};
+            cn.args = {"2", "1", "\"-Give \""};
             setC.argBlocks.resize(setC.args.size());
             setC.argBlocks[1] = {cn};
             TriggerCall chatIf = make("act.if");
-            chatIf.lists[0] = {block("cond.chatstarts", {"\"-give \""}), block("cond.chatcontains", {"\"gg\""})};
+            chatIf.lists[0] = {block("cond.chatstarts", {"getcurpl()", "\"-give \""}), block("cond.chatcontains", {"P1", "\"gg\""}), block("cond.chatends", {"P1", "\"gg\""}), block("cond.chatany", {"P1"})};
             chatIf.lists[1] = {setC, block("act.musicplay", {"music\\theme.wav", "95", "all"}), block("act.musicstop", {})};
             trains.lists[1].push_back(chatIf);
         }
@@ -456,7 +465,9 @@ int main(int argc, char** argv) {
         dx.args = {"64", "32"};
         setX.argBlocks.resize(setX.args.size());
         setX.argBlocks[1] = {dx};
-        t.actions = {local, ifChat, newUnits, group, humans, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}),
+        TriggerCall computers = block("act.foreachplayerof", {"5", "1", "0"});
+        computers.lists[0] = {block("act.donothing", {})};
+        t.actions = {local, ifChat, newUnits, group, humans, computers, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}),
                      block("act.srand", {"42"}), setX,
                      block("act.victory", {"P2"}), block("act.defeat", {"AllPlayers"}), make("act.ifthen")};
         t.actions.back().lists[1] = {block("act.srand", {"7"})};  // If (no Else): if (...) { ... }
@@ -581,6 +592,56 @@ int main(int argc, char** argv) {
             for (const auto& i : is) many += i.message.find("more than two {}") != std::string::npos;
             check(code.find("printAll(\"Wave {}\", 7);") != std::string::npos && many == 1, "and the code passes only those; more than two {} is an error");
         }
+        {  // Create units with properties: the block's properties go into the code (feedback #366: they were left out)
+            TriggerSet ts;
+            TriggerNode t = TriggerSet::newTrigger("props");
+            t.actions = {block("act.createunitprops", {"1", "Terran Civilian", "64", "P1", "invincible=true, hitpoint=50, bogus=3, shield=900"}),
+                         block("act.createunitprops", {"1", "Terran Civilian", "64", "P1", ""})};
+            ts.roots[1].children.push_back(t);
+            std::vector<TriggerIssue> is;
+            const std::string code = ts.generate({}, is);
+            check(code.find("UnitProperty(hitpoint=50, invincible=true)") != std::string::npos && code.find("UnitProperty())") != std::string::npos,
+                  "unit properties: the set ones in the code (unknown names and values out of range left out), none: UnitProperty()");
+            check(unitPropsText("UnitProperty(hitpoint=50, cloaked=True)") == "50% hit points, cloaked" && unitPropsText("hitpoint=100").empty() &&
+                      unitPropsCode("resource=100000") == "UnitProperty(resource=100000)",
+                  "unit properties: their text (defaults: none), and a value in the UnitProperty(...) form is read");
+        }
+        {  // Run once (TRG-181): once (conditions) in place of the if; Always: once { }; On map start: as before
+            TriggerSet ts;
+            TriggerNode t = TriggerSet::newTrigger("first gold");
+            t.once = true;
+            t.conditions = {block("cond.accumulate", {"P1", "AtLeast", "100", "Ore"})};
+            t.actions = {block("act.display", {"Hi", "P1"})};
+            TriggerNode a = TriggerSet::newTrigger("always once");
+            a.once = true;
+            a.actions = {block("act.display", {"Go", "P1"}), TriggerCall::make(*TriggerDef::find("act.camerashake"))};
+            TriggerNode s = TriggerSet::newTrigger("start once");
+            s.once = true;
+            s.conditions = {block("cond.accumulate", {"P1", "AtLeast", "5", "Ore"})};
+            s.actions = {block("act.display", {"Start", "P1"})};
+            ts.roots[2].children = {t, a};
+            ts.roots[1].children.push_back(s);
+            std::vector<TriggerIssue> is;
+            const std::string code = ts.generate({}, is);
+            auto fn = [&](const char* name) {  // the function's code, up to the next function
+                const size_t a = code.find(std::string("function ") + name + "()");
+                return a == std::string::npos ? std::string() : code.substr(a, code.find("\nfunction ", a + 1) - a);
+            };
+            const std::string f = fn("t_first_gold"), g = fn("t_always_once"), h = fn("t_start_once");
+            check(f.find("once (Accumulate(P1, AtLeast, 100, Ore)) {") != std::string::npos && f.find("if (") == std::string::npos &&
+                      g.find("once {") != std::string::npos && g.find("once {") < g.find("DisplayText(\"Go\")") &&
+                      h.find("if (Accumulate(") != std::string::npos && h.find("once (") == std::string::npos && h.find("once {") == std::string::npos,
+                  "Run once: once (conditions) for a cycle trigger, once { } with Always, no once in On map start");
+            check(std::any_of(is.begin(), is.end(), [](const TriggerIssue& i) { return i.call && i.message.find("with Run once") != std::string::npos; }),
+                  "Run once: a block that needs its trigger to run again warns (as in On map start)");
+            const std::string saved = ts.text();
+            TriggerSet back;
+            std::string err;
+            check(saved.find("\"once\": true") != std::string::npos && ts.save(dir / "once.json", err) && back.load(dir / "once.json", err) &&
+                      back.roots[2].children.size() == 2 && back.roots[2].children[0].once && back.roots[2].children[1].once &&
+                      back.roots[1].children.size() == 1 && back.roots[1].children[0].once,
+                  "Run once: saved as \"once\": true and read back");
+        }
         {
             TriggerSet ts;
             TriggerNode t = TriggerSet::newTrigger("to player 3");
@@ -590,6 +651,18 @@ int main(int argc, char** argv) {
             const std::string code = ts.generate({}, is);
             check(code.find("setcurpl(2);") != std::string::npos && code.find("DisplayText(\"Hi\");") != std::string::npos,
                   "a message to one player: shown as that player's (the current player set to them, and back)");
+        }
+        {
+            TriggerSet ts;
+            TriggerNode t = TriggerSet::newTrigger("give to current");
+            t.actions = {block("act.giveunits", {"1", "229", "P11", "64", "CurrentPlayer"}), block("act.giveunits", {"0", "229", "CurrentPlayer", "64", "P2"}),
+                         block("act.moveunit", {"0", "229", "CurrentPlayer", "64", "1"})};
+            ts.roots[1].children.push_back(t);
+            std::vector<TriggerIssue> is;
+            const std::string code = ts.generate({}, is);
+            check(code.find("GiveUnits(") != std::string::npos && code.find("MoveUnit(") != std::string::npos && code.find("cpTo") == std::string::npos &&
+                      code.find("setcurpl(CurrentPlayer)") == std::string::npos,
+                  "give units and move units: their \"to\" does not change the current player (setcurpl(CurrentPlayer) would make it 13)");
         }
         {  // Show text: a text with values in it
             const std::string text = "a {{b}} {x + 1} {#2} {=val.kills} z";
@@ -613,7 +686,7 @@ int main(int argc, char** argv) {
                   "the old text blocks become Show text: values in the text, where, who");
             std::vector<TriggerIssue> is;
             const std::string code = back.generate({}, is);
-            check(code.find("printAt(2, \"Gold: {} of {}\", v_gold, dwread_epd(") != std::string::npos && code.find("printAll(\"Hi {{there}}\");") != std::string::npos &&
+            check(code.find("printAt(2, \"Gold: {} of {}\", v_gold, dwread_epd(") != std::string::npos && code.find("printAll(\"Hi {there}\");") != std::string::npos &&
                       code.find("eprintf(\"Hurry\");") != std::string::npos,
                   "Show text's code: the text as a format, its values after it");
             TriggerCall nt = make("act.showtext");
@@ -745,7 +818,7 @@ int main(int argc, char** argv) {
               code.find(" + 0 + (2) * 24 + (3) * 24) {") != std::string::npos && code.find("Wait(") == std::string::npos,
           "a Sequence: three steps at 0, 2 and 5 seconds, without Wait");
     check(code.find("// The mineral cost per unit produced\nvar v_gold = 0;") != std::string::npos, "a variable's description is the comment above it");
-    check(code.find("const v_greeting = StringBuffer(218);  // greeting (text, at most 218 letters)") != std::string::npos &&
+    check(code.find("const v_greeting = StringBuffer(876);  // greeting (text, at most 218 letters)") != std::string::npos &&
               code.find("v_greeting.insert(0, \"Welcome, commander\");") != std::string::npos &&
               code.find("println(\"{:t}, {:s}!\", v_greeting.epd, (0x57EEEB + 36 * getcurpl()));") != std::string::npos,
           "a text variable (a StringBuffer with its default text), and a player's name, shown with {:t} and {:s}");
@@ -762,8 +835,28 @@ int main(int argc, char** argv) {
         std::vector<TriggerIssue> ti;
         const std::string tc = ts.generate(map, ti);
         const bool err = std::any_of(ti.begin(), ti.end(), [](const TriggerIssue& x) { return x.level == TriggerIssue::Level::Error && x.message.find("maximum length is 5") != std::string::npos; });
-        check(defaults && err && tc.find("const v_short = StringBuffer(5);") != std::string::npos,
+        check(defaults && err && tc.find("const v_short = StringBuffer(24);") != std::string::npos,
               "a text variable's maximum length (218 by default) sizes it; a longer default text is an error");
+        // A text that a block sets or adds: longer than the maximum length is an error; 5 letters of 5 are not.
+        TriggerSet ls;
+        TriggerNode lv = TriggerSet::newVariable("short", TriggerVariable::Kind::Text);
+        lv.variable.size = 5;
+        ls.roots[0].children.push_back(lv);
+        ls.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+        auto textBlock = [](const char* id, const std::string& text) {
+            TriggerCall b = make(id);
+            b.args[size_t(TriggerDef::find(id)->param("var"))] = "short";
+            b.args[size_t(TriggerDef::find(id)->param("text"))] = text;
+            return b;
+        };
+        TriggerNode lt = TriggerSet::newTrigger("long");
+        lt.actions = {textBlock("act.text.set", "abcdef"), textBlock("act.text.add", "abcd{n}{n}"), textBlock("act.text.set", "abcde"), textBlock("act.text.add", "abc{n}{short}")};
+        ls.roots[1].children.push_back(lt);
+        std::vector<TriggerIssue> li;
+        ls.generate(map, li);
+        int tooLong = 0;
+        for (const auto& x : li) tooLong += x.level == TriggerIssue::Level::Error && x.message.find("letters; the maximum length of short is 5") != std::string::npos;
+        check(tooLong == 2, "a text that is always longer than its text variable's maximum length is an error (" + std::to_string(tooLong) + " of 2)");
     }
     check(code.find("printAll(\"{:s} and {:s}\", GetTBLAddr(1), GetTBLAddr(11));") != std::string::npos &&
               !triggerExpression("tbl(0)", {}, 0).ok,
@@ -793,13 +886,31 @@ int main(int argc, char** argv) {
               "Run a trigger runs a trigger in Definitions");
         check(rs.renameTrigger("Give gold", "Give minerals") == 1 && rs.roots[0].children.back().name == "Give minerals" &&
                   rs.roots[1].children[0].actions.back().args[0] == "Give minerals",
-              "renaming a trigger in Definitions renames its Run a trigger blocks");
+              "renaming a trigger in Definitions renames its Run trigger blocks");
         rs.roots[0].children.back().actions.push_back(block("act.runtrigger", {"Give minerals"}));
         ri.clear();
         rs.generate(map, ri);
         check(hasIssue(ri, "This trigger runs itself through Run a trigger"), "a trigger that runs itself is an error");
     }
     check(code.find("pu_7 = cu;") != std::string::npos && code.find("v_boss = pu_7;") != std::string::npos, "a picked unit is found at map start");
+    {  // (Run AI script with a game script that the map's AI scripts leave out: an error; one they keep: none)
+        auto aiIssues = [&](const char* script, const char* keep) {
+            TriggerSet as;
+            TriggerNode t = TriggerSet::newTrigger("AI");
+            t.actions = {block("act.ai", {script})};
+            as.roots[1].children.push_back(t);
+            TriggerMapInfo m = map;
+            m.aiScripts = {"S001", "TMCu"}, m.aiKeep = keep;
+            std::vector<TriggerIssue> is;
+            as.generate(m, is);
+            return is;
+        };
+        check(hasIssue(aiIssues("Zerg Custom Level", "actions"), "leave out the game's script Zerg Custom Level") &&
+                  !hasIssue(aiIssues("Terran Custom Level", "none"), "leave out") &&  // (the project has TMCu: it replaces the game's)
+                  !hasIssue(aiIssues("Set Player to Enemy", "actions"), "leave out") && !hasIssue(aiIssues("Terran Custom Level", "melee"), "leave out") &&
+                  !hasIssue(aiIssues("Terran Custom Level", "all"), "leave out") && !hasIssue(aiIssues("Zerg Custom Level", "auto"), "leave out"),
+              "Run AI script with a game script that the map's AI scripts leave out is an error");
+    }
     {
         TriggerMapInfo twins = map;
         twins.units.push_back({8, 106, 0, 1024, 960});  // the same type, owner and position as unit #7
@@ -809,9 +920,9 @@ int main(int argc, char** argv) {
               "a picked unit with a twin at the same position is reported");
     }
     check(code.find("v_waves[rp1] = (rp1 * 10);") != std::string::npos, "Repeat's counter in an expression and an array target");
-    check(code.find("(v_boss.order == EncodeUnitOrder(\"Attack Unit\") && dwread(v_boss.ptr + 0x5C) == v_boss.ptr)") != std::string::npos, "a unit's order and its order target");
+    check(code.find("(v_boss.order == EncodeUnitOrder(\"Attack Unit\") && dwread(sd_unitPtr(v_boss) + 0x5C) == sd_unitPtr(v_boss))") != std::string::npos, "a unit's order and its order target");
     check(code.find("v_boss != 0 && v_boss.uniquenessIdentifier == v_boss_gen && v_boss.order == 0 && v_boss.lastAttackingPlayer == P2)") != std::string::npos &&
-              code.find("const ot = dwread(v_boss.ptr + 0x5C);") != std::string::npos && code.find("v_boss = CUnit.from_ptr(ot);") != std::string::npos,
+              code.find("const ot = dwread(sd_unitPtr(v_boss) + 0x5C);") != std::string::npos && code.find("v_boss = CUnit.from_ptr(ot);") != std::string::npos,
           "a unit killed by a player; a unit variable set to a unit's order target");
     check(code.find("(v_boss.hp <= 5120)") != std::string::npos && code.find("v_boss.hp += (v_gold) * 256;") != std::string::npos,
           "a unit's hit points: compared and changed in 1/256ths");
@@ -865,6 +976,34 @@ int main(int argc, char** argv) {
               code.find("bwrite(sd_techAddr(getcurpl(), EncodeTech(\"Stim Packs\")), 1);") != std::string::npos && code.find("import .sdlib.f_sd_upgradeAddr;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_upgradeAddr(pl, u)") != std::string::npos &&
               code.find("(bread(sd_techAddr(getcurpl(), EncodeTech(\"Stim Packs\"))) != 0)") != std::string::npos && code.find("(bread(sd_upgradeAddr(getcurpl(), EncodeUpgrade(\"Terran Infantry Weapons\"))) < 3)") != std::string::npos,
           "upgrades and technology: set, add, check (with their helper functions)");
+    {
+        const std::string lib = TriggerSet::helperLibrary();
+        // The game does not show an empty text, so the lines get a text that shows nothing (character 13).
+        check(lib.find("printAt(line, \"\\x0D\");") != std::string::npos && lib.find("printAllAt(line, \"\\x0D\");") != std::string::npos &&
+                  lib.find("printAt(line, \"\");") == std::string::npos,
+              "Clear the messages: each line gets a text that is not empty");
+        // Give this unit: the game's Give units on the one unit (cgive changes the owner only).
+        const TriggerDef* give = TriggerDef::find("act.unitgive");
+        check(give && give->code.empty() && lib.find("function sd_giveUnit(u: CUnit, pl)") != std::string::npos &&
+                  lib.find("if (Bring(old, Exactly, 1, t, 255)) GiveUnits(1, t, old, 255, pl);") != std::string::npos &&
+                  lib.find("if (pl == 13) pl = getcurpl();") != std::string::npos && lib.find("if (u.owner != pl) {") != std::string::npos,
+              "Give this unit: Give units at the unit's place, the owner only for a unit that is not taken");
+        // The camera for all players: CenterView is the last action of its trigger, and the current player comes back after it.
+        check(lib.find("function sd_centerViewAll(where) {") != std::string::npos &&
+                  lib.find("setcurpl(getuserplayerid());\n    CenterView(where);\n    setcurpl(cp);") != std::string::npos && lib.find("CenterViewAll(") == std::string::npos,
+              "Center the camera for all players: its own helper, not CenterViewAll");
+        // Transmission: eudplib puts the time into the action's own time, which counts only with Add (Set to takes
+        // the action's amount, 0: the portrait did not talk and the triggers were not held).
+        const TriggerDef* tx = TriggerDef::find("act.transmission");
+        check(tx && tx->code == "Transmission({unit}, {where}, {sound}, Add, {ms}, {text}, 4)" && tx->param("ms"),
+              "Transmission: the time is a value of the block, added to the action's time");
+        // No other unit changes owner (none goes to a spare player), a unit in a transport gets the owner and the color
+        // only, and the location's elevations are all on for the action and back after it.
+        check(lib.find("cgive(10)") == std::string::npos && lib.find("if ((u.statusFlags & 0x60) == 0) {") != std::string::npos &&
+                  lib.find("u.cgive(pl);\n        u.set_color(pl);") != std::string::npos && lib.find("dwwrite_epd(la + 4, l4 & 0xFFFF);") != std::string::npos &&
+                  lib.find("dwwrite_epd(la + 4, l4);") != std::string::npos,
+              "Give this unit: no other unit moves, a loaded unit, the location's elevations");
+    }
     check(code.find(", 0, 1, 20);") != std::string::npos && code.find(", 2, 0, 5);") != std::string::npos && code.find("import .sdlib.f_sd_vital;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_vital(u: CUnit") != std::string::npos &&
               TriggerSet::helperLibrary().find("function sd_maxEnergy(u: CUnit)") != std::string::npos,
           "a unit's hit points, shields or energy: increase (up to the most) and decrease (no hit points: dies)");
@@ -872,6 +1011,15 @@ int main(int argc, char** argv) {
               code.find("EncodeUnitOrder(\"Move\"), 512, 640, 0);") != std::string::npos && code.find("EncodeUnitOrder(\"Follow\")") != std::string::npos &&
               code.find("import .sdlib.f_sd_orderAt;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_order(u: CUnit") != std::string::npos,
           "one unit's order: none, at a location, at a point, on a unit");
+    {  // eudplib can give another unit's address when a unit variable's .ptr is read in two places
+        const std::string lib = TriggerSet::helperLibrary();
+        size_t reads = 0;
+        for (size_t at = 0; (at = lib.find("return u.ptr;", at)) != std::string::npos; ++at) ++reads;
+        const size_t group = lib.find("function sd_groupAdd(");
+        check(reads == 1 && code.find(".ptr") == std::string::npos && code.find("import .sdlib.f_sd_unitPtr;") != std::string::npos && code.find("sd_unitPtr(") != std::string::npos &&
+                  lib.substr(group, lib.find("\n}\n", group) - group).find("u.ptr") == std::string::npos,
+              "a unit's address is read in one place only (sd_unitPtr)");
+    }
     check(code.find("(getcurpl() < P5)") != std::string::npos, "the current player compared with a player (inside For each player)");
     check(code.find("0x02 >> plWho") != std::string::npos && code.find("0xFF >> plWho") != std::string::npos && code.find("Victory();") != std::string::npos &&
               code.find("Defeat();") != std::string::npos,
@@ -911,6 +1059,15 @@ int main(int argc, char** argv) {
                   code.find("import .sdlib.f_sd_unitHotkey;") != std::string::npos && lib.find("function sd_unitBuild(u: CUnit, b, loc)") != std::string::npos &&
                   lib.find("if (k == 41) o = 25;") != std::string::npos && lib.find("u.secondaryOrder = 38;") != std::string::npos,
               "TETools: a worker builds (its race's order), a larva morphs, a unit trains, a unit goes in a control group");
+        // In a game a human's slot has the type 2 and a computer's 1 (not the map's 6 and 5), and Force 1 is 1.
+        check(code.find("if (playerexist(pl1) && bread(0x57EEE8 + 36 * pl1) == 2) {") != std::string::npos &&
+                  code.find("bread(0x57EEE8 + 36 * pl1) == 1 && bread(0x57EEE9 + 36 * pl1) == 1 && bread(0x57EEEA + 36 * pl1) == 1) {") != std::string::npos,
+              "For each player of a kind: the player's type and force as a game has them");
+        // atan2_256 takes y, then x: up is 0 and right is 64, as StarCraft counts directions.
+        check(lib.find("atan2_256(dx, dy)") == std::string::npos && lib.find("(atan2_256(dy, dx) + a) % 256") != std::string::npos &&
+                  lib.find("return atan2_256(dy, dx);") != std::string::npos && TriggerDef::find("val.angle") &&
+                  TriggerDef::find("val.angle")->code == "atan2_256({b}.posY - {a}.posY, {b}.posX - {a}.posX)",
+              "directions: atan2_256 gets y before x (between units, between locations, a location turned)");
         check(code.find("sd_rotateLoc(1, 64, 8);") != std::string::npos && code.find("sd_attackFx($U(\"Terran Marine\"), 7, 1, $U(\"Terran Marine\"), 64);") != std::string::npos &&
                   code.find("v_gold = sd_countAt(P8, $U(\"Zerg Zergling\"), 64);") != std::string::npos && code.find("v_gold = sd_locDistance(1, 64);") != std::string::npos &&
                   code.find("v_gold = sd_pointDistance(0, 0, 96, 128);") != std::string::npos && code.find("v_gold = sd_locAngle(1, 64);") != std::string::npos &&
@@ -929,6 +1086,117 @@ int main(int argc, char** argv) {
         int warn = 0;
         for (const auto& i : is) warn += i.level == TriggerIssue::Level::Warning && (i.message.rfind("Only a Terran SCV", 0) == 0 || i.message.rfind("Only a Zerg Larva", 0) == 0);
         check(warn == 2, "TETools: a Command Center on the map cannot build or morph: a warning for each (" + std::to_string(warn) + " of 2)");
+        // An empty text for the chat lines is character 13 (an empty line), not an empty string.
+        {
+            TriggerSet es;
+            TriggerNode et = TriggerSet::newTrigger("empty text");
+            et.actions = {block("act.showtext", {"", "chat", "all"}), block("act.showtext", {"", "chat", "current"}), block("act.showtext", {"", "line5", "all"}),
+                          block("act.showtext", {"Hi", "chat", "all"})};
+            for (size_t k = 0; k < 3; ++k) et.actions[k].args[0].clear();  // block() gives an empty value its default
+            et.actions.push_back(block("act.objectives", {"x", "all"}));
+            et.actions.push_back(block("act.transmission", {"0", "64", "3000", "", ""}));
+            et.actions.push_back(block("act.nextscenario", {"x"}));
+            et.actions.push_back(block("act.lb.kills", {"x", "229"}));
+            et.actions[4].args[0].clear(), et.actions[6].args[0].clear(), et.actions[7].args[0].clear();
+            es.roots[1].children.push_back(et);
+            std::vector<TriggerIssue> eis;
+            const std::string ec = es.generate(map, eis);
+            check(ec.find("printAll(\"\\x0D\");") != std::string::npos && ec.find("println(\"\\x0D\");") != std::string::npos &&
+                      ec.find("printAllAt(5, \"\\x0D\");") != std::string::npos && ec.find("printAll(\"Hi\");") != std::string::npos,
+                  "An empty text for the chat lines: character 13");
+            check(ec.find("SetMissionObjectivesAll(0);") != std::string::npos && ec.find(", Add, 3000, 0, 4);") != std::string::npos && ec.find("SetNextScenario(0);") != std::string::npos && ec.find("LeaderBoardKills(") != std::string::npos &&
+                      ec.find("\"\"") == std::string::npos,
+                  "An empty text of the string table: string 0");
+        }
+        {  // Game data at its address (TRG-167): each block's code.
+            TriggerSet gs;
+            gs.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+            TriggerNode gt = TriggerSet::newTrigger("game data");
+            auto setTo = [&](const std::string& def, const std::vector<std::string>& args) {
+                TriggerCall s = block("act.setvar", {"SetTo", "0", "n"});
+                s.argBlocks[size_t(TriggerDef::find("act.setvar")->param("value"))] = {block(def.c_str(), args)};
+                return s;
+            };
+            TriggerCall iff = block("act.ifthen", {});
+            iff.lists[0] = {block("cond.unitallowed", {"P1", "7"}), block("cond.allied", {"P1", "P3"}), block("cond.sharesvision", {"P2", "P1"})};
+            TriggerCall each = block("act.foreachselected", {"P1"});
+            each.lists[0] = {block("act.unitkill", {"the unit"})};
+            gt.actions = {setTo("val.unitcountdone", {"0", "P1"}), setTo("val.playerstat", {"P2", "0x581EA4"}), setTo("val.countdown", {}), setTo("val.startx", {"P1"}),
+                          setTo("val.starty", {"P3"}), setTo("val.selcount", {"P1"}), setTo("val.damagemult", {"1", "2"}), iff, each,
+                          block("act.unitallow", {"P1", "0", "7"}), block("act.sharevision", {"Toggle", "P2", "P1"}), block("act.brightness", {"10", "all"}),
+                          block("act.brightness", {"0", "current"}), block("act.damagemult", {"2", "3", "50"})};
+            gs.roots[1].children.push_back(gt);
+            std::vector<TriggerIssue> gis;
+            const std::string gc = gs.generate(map, gis);
+            int gerr = 0;
+            for (const auto& i : gis) gerr += i.level == TriggerIssue::Level::Error;
+            auto has = [&](const char* s) { return gc.find(s) != std::string::npos; };
+            check(gerr == 0 && has("dwread_epd(EPD(0x584DE4) + 12 * $U(\"Terran Marine\") + 0)") && has("dwread_epd(EPD(0x581EA4) + 1)") && has("dwread(0x58D6F4)") && has("sd_startX(0)") &&
+                      has("sd_startY(2)") && has("sd_selCount(0)") && has("sd_damagePct(1, 2)"),
+                  "game data: finished units, a player's count, the countdown timer, a start location, the selection's size, a damage percent");
+            check(has("(bread(0x57F27C + 228 * 0 + $U(\"Terran SCV\")) != 0)") && has("(bread(0x58D634 + 12 * 0 + 2) != 0)") && has("(sd_sharesVision(1, 0) != 0)"),
+                  "game data: a player can make a unit type, is allied, shares vision");
+            check(has("bwrite(0x57F27C + 228 * 0 + $U(\"Terran SCV\"), 0);") && has("sd_shareVision(1, 0, 2);") && has("dwwrite(0x657A9C, 10);") && has("if (IsUserCP()) { dwwrite(0x657A9C, 0); }") &&
+                      has("sd_setDamagePct(2, 3, 50);") && has("const pl1 = 0;") && has("const sel1 = 0x6284E8 + 48 * pl1;") && has("if (pl1 > 7) si1 = 12;") && has("const cu1 = CUnit.from_ptr(sp1);") &&
+                      has("import .sdlib.f_sd_shareVision;") && has("import .sdlib.f_sd_selCount;") && has("import .sdlib.f_sd_setDamagePct;"),
+                  "game data: stop a unit type, share vision, the screen brightness, a damage percent, For each selected unit");
+            TriggerSet ps;  // the selections and start locations are for Player 1 to Player 8
+            ps.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+            TriggerNode pt = TriggerSet::newTrigger("player 9");
+            TriggerCall sel9 = block("act.ifthen", {});
+            sel9.lists[0] = {block("cond.unitselected", {"@1", "P9"})};
+            pt.actions = {setTo("val.selcount", {"P9"}), setTo("val.startx", {"P12"}), block("act.foreachselected", {"P10"}), sel9, setTo("val.selcount", {"P8"}), setTo("val.selcount", {"0x9"}), setTo("val.selcount", {"0x7"})};
+            ps.roots[1].children.push_back(pt);
+            std::vector<TriggerIssue> pis;
+            ps.generate(map, pis);
+            int p8 = 0;
+            for (const auto& i : pis) p8 += i.level == TriggerIssue::Level::Error && i.message.find("accepts Player 1 to Player 8") != std::string::npos;
+            check(p8 == 5, "game data: the selection and the start location accept Player 1 to Player 8 (" + std::to_string(p8) + " errors of 5)");
+            {  // a unit type's name, and the multiplayer condition
+                TriggerSet ns;
+                TriggerNode nt = TriggerSet::newTrigger("names");
+                TriggerCall nif = block("act.ifthen", {});
+                nif.lists[0] = {block("cond.multiplayer", {})};
+                nt.actions = {block("act.unitname", {"0", "Soldier", "any"}), block("act.unitname", {"7", "Arbeiter", "\"deDE\""}), nif};
+                ns.roots[1].children.push_back(nt);
+                std::vector<TriggerIssue> nis;
+                const std::string ncode = ns.generate(map, nis);
+                check(ncode.find(" + 1, 0, \"Soldier\"); bwrite(GetTBLAddr($U(\"Terran Marine\") + 1) + 7, 0);") != std::string::npos && ncode.find("if (LocalLocale == \"deDE\") {") != std::string::npos &&
+                          ncode.find(" + 1, 0, \"Arbeiter\");") != std::string::npos && ncode.find("MemoryX(0x57F0B4, AtLeast, 1, 0xFF)") != std::string::npos && nis.empty(),
+                      "Rename a unit type writes the unit type's game text; the multiplayer condition reads its flag (" + std::to_string(nis.size()) + " issues)");
+            }
+            TriggerSet us;  // the tile under a unit: the tile helper at the unit's place
+            us.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+            TriggerNode ut = TriggerSet::newTrigger("tile");
+            ut.actions = {setTo("val.tileatunit", {"group", "@1"}), setTo("val.tileatunit", {"tile", "@1"})};
+            us.roots[1].children.push_back(ut);
+            std::vector<TriggerIssue> uis;
+            const std::string ucode = us.generate(map, uis);
+            check(ucode.find(".posY, 1)") != std::string::npos && ucode.find(".posY, 0)") != std::string::npos && ucode.find("sd_tileAt(") != std::string::npos &&
+                      ucode.find("import .sdlib.f_sd_tileAt;") != std::string::npos,
+                  "The tile under a unit reads the tile or the tile group at the unit's place");
+            const std::string lib2 = TriggerSet::helperLibrary();
+            check(lib2.find("const sd_mapTiles = Db(sd_mapChk.getsection(\"MTXM\")") != std::string::npos && lib2.find("wread(sd_mapTiles + 2 * (ty * w + tx))") != std::string::npos &&
+                      lib2.find("0x5993C4") == std::string::npos,
+                  "The tile blocks read a copy of the map's tiles made at Build, not the game's tile memory");
+            check(lib2.find("function sd_sharesVision(giver, taker)") != std::string::npos && lib2.find("const at = 0x57F1EC + 4 * giver;\n    const bit = 1 << taker;") != std::string::npos &&
+                      lib2.find("return (dwread(0x57F1EC + 4 * giver) >> taker) & 1;") != std::string::npos && lib2.find("(from") == std::string::npos && lib2.find("function sd_selected(ptr, p)") != std::string::npos,
+                  "game data: the helpers (no parameter named from: a reserved word)");
+        }
+        // Create units: the game makes no unit of a type that StarEdit does not list (a trap, a larva); a mineral field is made.
+        TriggerSet made;
+        TriggerNode mt = TriggerSet::newTrigger("not made");
+        mt.actions = {block("act.createunit", {"1", "203", "64", "P1"}), block("act.createunit", {"1", "35", "64", "P1"}), block("act.createunit", {"1", "176", "64", "P1"}),
+                      block("act.createunit", {"1", "0", "64", "P1"})};
+        made.roots[1].children.push_back(mt);
+        std::vector<TriggerIssue> mis;
+        TriggerMapInfo flagged = map;  // as the game's units.dat: the trap and the larva are not in StarEdit's unit list
+        flagged.unitNotMade = std::vector<uint8_t>(228);
+        flagged.unitNotMade[203] = flagged.unitNotMade[35] = 1;
+        made.generate(flagged, mis);
+        int notMade = 0;
+        for (const auto& i : mis) notMade += i.level == TriggerIssue::Level::Warning && i.message.rfind("The game does not create this unit type", 0) == 0;
+        check(notMade == 2, "Create units: a warning for a unit type that the game does not create (" + std::to_string(notMade) + " of 2)");
     }
     check(code.find("PVariable(list($U(\"Terran Marine\"), $U(\"Zerg Zergling\"), $U(\"Protoss Zealot\"), 228, 228, 228, 228, 228))") != std::string::npos &&
               code.find("PVariable(list(1, 1, 1, 1, 1, 1, 1, 1))") != std::string::npos && code.find("[getcurpl()], ") != std::string::npos,
@@ -1013,7 +1281,7 @@ int main(int argc, char** argv) {
     check(hasIssue(found, "the other triggers of the player stop", TriggerIssue::Level::Warning), "checker: Wait");
     check(hasIssue(found, "no location Nowhere") && hasIssue(found, "Use a value from 1 to 255") && hasIssue(found, "no variable with the name gld"),
           "checker: unknown location, out of range, unknown variable");
-    check(hasIssue(found, "no clear type", TriggerIssue::Level::Info), "unclear types are reported");
+    check(!hasIssue(found, "no clear type"), "every block's values have a clear type (Create units with properties too)");
     check(hasIssue(found, "is not a number. Use set to") && hasIssue(found, "Use a value from 0 to 129"), "checker: adding to a yes/no, a weapon past the last");
     check(hasIssue(found, "Use an item of rounds from 0 to 9") && hasIssue(found, "MAX_WAVES is a constant. You cannot change it"),
           "checker: an index past a list's end (through a constant), changing a constant");
@@ -1086,6 +1354,10 @@ int main(int argc, char** argv) {
              TriggerIssue::Level::Warning},
             {"a memory write outside the known tables", [&](TriggerNode& t) { t.actions = {block("act.setmemory", {"SetTo", "1", "0x12345678"})}; },
              "outside the known tables", TriggerIssue::Level::Warning},
+            {"a write to the sounds of the game", [&](TriggerNode& t) { t.actions = {block("act.setmemory", {"SetTo", "1", "0x68C8C0"})}; },
+             "of sfxdata.dat. A read or a write there stops the map", TriggerIssue::Level::Warning},
+            {"a read of the sounds of the game", [&](TriggerNode& t) { t.conditions = {block("cond.memory", {"0x68DAA0", "Exactly", "0"})}; },
+             "of sfxdata.dat. A read or a write there stops the map", TriggerIssue::Level::Warning},
             {"what changes the game in Run local block",
              [&](TriggerNode& t) {
                  TriggerCall l = make("act.local");
@@ -1428,7 +1700,7 @@ int main(int argc, char** argv) {
     {
         std::vector<TriggerIssue> is;
         const std::string code = set.generate({}, is);
-        check(code.find("msqc_KeyDown_Q[msqc_player(CurrentPlayer)] >= 1") != std::string::npos && code.find("const msqc_KeyDown_Q = PVariable();") != std::string::npos &&
+        check(code.find("msqc_KeyDown_Q[msqc_player(CurrentPlayer)] >= 1") != std::string::npos && code.find("const msqc_KeyDown_Q = EUDArray(8);") != std::string::npos &&
                   code.find("EUDRegisterObjectToNamespace(\"msqc_MousePress_L\", msqc_MousePress_L)") != std::string::npos,
               "keys and mouse buttons: per-player variables the plugin knows by name");
         const auto lines = msqcLinesFor(code);
@@ -1436,15 +1708,35 @@ int main(int argc, char** argv) {
                                                 "KeyUp(SPACE); NotTyping : msqc_KeyUp_SPACE, 1", "MouseDown(R) : msqc_MouseDown_R, 1",
                                                 "MousePress(L) : msqc_MousePress_L, 1", "MouseUp(M) : msqc_MouseUp_M, 1",
                                                 "msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY",
+                                                "msqc_chatSent1.Exactly(1) : msqc_Chat1, 1",
+                                                "msqc_chatSent2.Exactly(1) : msqc_Chat2, 1",
+                                                "msqc_chatSent3.Exactly(1) : msqc_Chat3, 1",
+                                                "msqc_chatSent4.Exactly(1) : msqc_Chat4, 1",
+                                                "msqc_chatSent5.Exactly(1) : msqc_Chat5, 1",
+                                                "msqc_chatNumSend1.Exactly(1); val, msqc_chatNumSent1 : msqc_ChatNum1",
                                                 "msqc_share1_send.Exactly(1); xy, msqc_share1_local : msqc_share1_recv"},
               "and their [MSQC] lines (keys do not count while typing; the mouse's place when it moves)");
+        {  // the section: QCDebug off by default, and a line written by hand wins
+            using L = std::vector<std::string>;
+            const std::string key = "msqc_KeyDown_Q[0]";
+            const L gen = msqcLinesFor(key);
+            check(gen.size() == 1 && msqcSection({}, key) == L{"QCDebug : false", gen[0]}, "[MSQC]: QCDebug is off");
+            check(msqcSection(msqcSection({}, key), key) == msqcSection({}, key) && msqcSection(msqcSection({}, key), "").empty(),
+                  "[MSQC]: the same in the next build, and gone with the last input");
+            check(msqcSection({"QCDebug: true"}, key) == L{"QCDebug: true", gen[0]} && msqcSection({"QCSafety = 1"}, key) == L{"QCSafety = 1", gen[0]},
+                  "[MSQC]: a QCDebug line written by hand stays");
+            check(msqcSection({"E : Map Revealer, 1"}, "") == L{"QCDebug : false", "E : Map Revealer, 1"}, "[MSQC]: off for lines written by hand too");
+        }
         const auto chatLines = triggerChatLines(code);
         auto hasLine = [&](const char* l) { return std::find(chatLines.begin(), chatLines.end(), l) != chatLines.end(); };
-        check(chatLines.size() >= 2 && chatLines[0] == "__addr__ : sd_chat" && hasLine("-help : 2") && code.find("(sd_chat == 2)") != std::string::npos,
-              "chat commands: the [chatEvent] lines, and the number each sets");
-        check(hasLine("__patternAddr__ : sd_chatpat") && hasLine("^-give .*.*$ : 1") && hasLine("^.*gg.*$ : 2") && hasLine("__ptrAddr__ : sd_chatptr") &&
-                  hasLine("__lenAddr__ : sd_chatlen") && code.find("(sd_chatpat == 1)") != std::string::npos,
-              "chat parsing (roadmap R51): the patterns of Chat line starts with and contains, and the line's address and length");
+        check(chatLines == std::vector<std::string>{"__addr__ : sd_chat", "__ptrAddr__ : sd_chatptr", "__lenAddr__ : sd_chatlen"},
+              "chat: the [chatEvent] lines (the place and the length of the line of this computer's player)");
+        check(code.find("msqc_Chat1[1] >= 1)") != std::string::npos && code.find("msqc_Chat2[getcurpl()] >= 1)") != std::string::npos &&
+                  code.find("msqc_Chat5[0] >= 1)") != std::string::npos && code.find("msqc_ChatNumNow1[1]") != std::string::npos,
+              "chat: each condition and number reads its player's place");
+        check(code.find("sd_chatHas(sd_chatBuf, n, sd_chatText1, 5, 0)") != std::string::npos && code.find("sd_chatHas(sd_chatBuf, n, sd_chatText4, 2, 2)") != std::string::npos &&
+                  code.find("sd_chatWord1 = Db(u2utf8(\"-give \"))") != std::string::npos && code.find("sd_chatNumber(sd_chatBuf, n, sd_chatWord1, 6, 2)") != std::string::npos,
+              "chat: the texts in small letters, each compared its own way, and the second number after a text");
         check(code.find("msqc_keepMouse();") != std::string::npos && code.find("function beforeTriggerExec()") != std::string::npos,
               "the mouse's place: measured before MSQC sends, kept per player");
         check(msqcGeneratedLine(lines[0]) && !msqcGeneratedLine("KeyDown(A) : v_mine, 1"), "lines StarDraft writes are told from lines written by hand");
@@ -1581,6 +1873,34 @@ H1: 00
             for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) real.unitNames.push_back(ed.unitTypes()[i].name);
             for (const auto& u : ed.units()) real.units.push_back({u.serial, u.type, u.owner, u.x, u.y});
             for (int p = 0; p < 8; ++p) real.playerForce[p] = ed.player(p).force, real.playerActive[p] = true;
+            {  // Create units: the warning follows the project's units.dat (the map runs with it), not the game's.
+                TriggerMapInfo info = triggerMapInfo(ed);
+                const bool stock = info.unitNotMade.size() > 203 && info.unitNotMade[35] && info.unitNotMade[203] && !info.unitNotMade[0];
+                DatTable units;
+                std::string e3;
+                const DatSchema* us = DatSchema::find("units");
+                bool wrote = us && units.load(ed.gameData(), *us, e3);
+                if (wrote) {
+                    const DatField* av = units.field("Staredit Availability Flags");
+                    units.set(*av, 35, units.value(*av, 35) | UnitAvail::Palette);
+                    units.set(*av, 0, units.value(*av, 0) & ~uint32_t(UnitAvail::Palette));
+                    std::error_code dec;
+                    std::filesystem::create_directories(pr.datFile("units").parent_path(), dec);
+                    wrote = units.saveEdits(pr.datFile("units"), e3);
+                }
+                applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
+                TriggerSet cs;
+                TriggerNode ct = TriggerSet::newTrigger("edited units");
+                ct.actions = {block("act.createunit", {"1", "0", "64", "P1"}), block("act.createunit", {"1", "35", "64", "P1"}), block("act.createunit", {"1", "203", "64", "P1"})};
+                cs.roots[1].children.push_back(ct);
+                int warned = 0, onMarine = 0;
+                for (const auto& i : cs.check(info))
+                    if (i.message.rfind("The game does not create this unit type", 0) == 0) ++warned, onMarine += i.call == &cs.roots[1].children[0].actions[0];
+                std::error_code rec;
+                std::filesystem::remove(pr.datFile("units"), rec);
+                check(stock && wrote && warned == 2 && onMarine == 1 && !info.unitNotMade[35] && info.unitNotMade[0],
+                      "Create units: the warning reads the project's units.dat (a Marine taken out of the unit list, a Larva put in)");
+            }
             TriggerSet built = set;
             if (!real.units.empty()) built.roots[1].children[0].actions[1].args[0] = "@" + std::to_string(real.units[0].serial);
             std::vector<TriggerIssue> builtIssues;
@@ -1618,6 +1938,37 @@ H1: 00
                 if (!ok) std::printf("%s\n", dlog.c_str());
                 check(ok && debugEps.find("sd_idx(") != std::string::npos, "euddraft builds the debug build (indexes checked)");
             }
+            // Each chat block alone (the plugins' sections then have only its lines), and two texts with numbers.
+            for (const char* which : {"cond.chat", "cond.chatends", "cond.chatany", "val.chatnumber"}) {
+                TriggerSet cs;
+                TriggerNode t = TriggerSet::newTrigger("Chat");
+                const bool number = std::string(which) == "val.chatnumber";
+                for (const char* text : {"-one ", "-two "}) {
+                    TriggerCall act = block("act.setresources", {"Add", "50", "Ore", "P1"});
+                    if (number) {
+                        TriggerCall n = make(which);
+                        n.args = {"1", "0", text};
+                        const int at = TriggerDef::find("act.setresources")->param("n");
+                        check(at >= 0, "Set resources has an amount");
+                        if (at < 0) continue;
+                        act.argBlocks.resize(act.args.size()), act.argBlocks[size_t(at)] = {n};
+                        t.actions.push_back(act);
+                    } else {
+                        TriggerCall when = make("act.if");
+                        when.lists[0] = {std::string(which) == "cond.chatany" ? block(which, {"P1"}) : block(which, {"P1", text})}, when.lists[1] = {act};
+                        t.actions.push_back(when);
+                    }
+                }
+                cs.roots[2].children.push_back(t);
+                std::vector<TriggerIssue> ci;
+                std::string clog;
+                const std::string ceps = cs.generate(real, ci);
+                for (const auto& i : ci)
+                    if (i.level == TriggerIssue::Level::Error) std::printf("      error: %s\n", i.message.c_str());
+                const bool ok = buildWith(ceps, clog);
+                if (!ok) std::printf("%s\n%s\n", ceps.c_str(), clog.c_str());
+                check(ok, std::string("euddraft builds ") + which + " alone");
+            }
             {  // every template, in one set
                 TriggerSet ts;
                 for (const auto& tp : triggerTemplates()) ts.roots[size_t(tp.category)].children.push_back(tp.node);
@@ -1629,6 +1980,31 @@ H1: 00
                 const bool ok = te == 0 && buildWith(teps, tlog);
                 if (!ok) std::printf("%s\n", tlog.c_str());
                 check(ok, "euddraft builds the templates");
+            }
+            {  // Player 1 is a computer: the inputs, the shared values and the chat build too (MSQC knows a PVariable only when Player 1 is human)
+                Editor other(data);
+                std::string oe, olog;
+                EudProject op;
+                bool ok = other.open(argv[3], oe);
+                auto first = other.player(0);
+                auto second = other.player(1);
+                first.controller = Editor::Controller::Computer, second.controller = Editor::Controller::Human;
+                other.setPlayer(0, first), other.setPlayer(1, second);
+                const fs::path map = dir / "computer1.scx";
+                fs::remove_all(dir / "proj1");
+                ok = ok && other.save(map, oe) && EudProject::create(dir, "proj1", map, op, oe);
+                check(ok, "a map whose Player 1 is a computer " + oe);
+                if (ok) {
+                    fs::create_directories(op.folder() / "generated");
+                    std::ofstream(op.folder() / "generated" / "triggers.eps", std::ios::binary) << eps;
+                    std::ofstream(op.folder() / "generated" / "sdlib.eps", std::ios::binary) << TriggerSet::helperLibrary();
+                    op.addScript("generated/triggers.eps");
+                    op.setSectionLines("MSQC", msqcLinesFor(eps));
+                    op.setSectionLines("chatEvent", triggerChatLines(eps));
+                    ok = op.save(oe) && op.compile({}, [&](const std::string& line) { olog += line + "\n"; }).ok;
+                    if (!ok) std::printf("%s\n", olog.c_str());
+                    check(ok, "euddraft builds keys, shared values and chat on it");
+                }
             }
             {  // a mistake that only euddraft finds: its error line selects the block
                 TriggerSet bs = built;
@@ -1711,6 +2087,66 @@ H1: 00
                 check(pr.save(e2) && fs::exists(main), "the link is removed; the file stays");
             }
         }
+    }
+
+    // Select on map (TRG-137, TRG-139): the blocks' points, the uses of a location or a unit, the point's text.
+    {
+        int points = 0;
+        for (const TriggerDef& d : TriggerDef::all()) {
+            const bool has = d.pointX >= 0 || d.pointY >= 0;
+            points += has;
+            if (has)
+                check(d.pointX >= 0 && d.pointY >= 0 && d.params[size_t(d.pointX)].name == "x" && d.params[size_t(d.pointY)].name == "y",
+                      d.id + ": a point has its x and its y");
+        }
+        for (const char* id : {"act.unitorderxy", "act.setloc", "act.qgc.rightclick", "act.qgc.ping", "val.tileatxy"})
+            check(TriggerDef::find(id) && TriggerDef::find(id)->pointX >= 0, std::string(id) + " has a point");
+        for (const char* id : {"act.addloc", "act.dilateloc"})  // (distances, not points)
+            check(TriggerDef::find(id) && TriggerDef::find(id)->pointX < 0, std::string(id) + " has no point");
+        check(points == 5, "five blocks have a point (" + std::to_string(points) + ")");
+
+        TriggerSet set;
+        TriggerNode t = TriggerSet::newTrigger("Uses");
+        TriggerCall setloc = TriggerCall::make(*TriggerDef::find("act.setloc"));
+        setloc.args = {"3", "10", "20"};
+        TriggerCall order = TriggerCall::make(*TriggerDef::find("act.unitorderxy"));
+        order.args[0] = "@7";
+        TriggerCall other = TriggerCall::make(*TriggerDef::find("act.setloc"));
+        other.args = {"4", "3", "3"};  // (the number 3 in x and y: not a location)
+        t.actions = {setloc, order, other};
+        set.roots[1].children.push_back(t);
+        TriggerNode pp = TriggerSet::newVariable("bases", TriggerVariable::Kind::PerPlayer);
+        pp.variable.holds = "Location", pp.variable.playerValues = {"1", "3", "", "", "", "", "", ""};
+        TriggerNode hero = TriggerSet::newVariable("hero", TriggerVariable::Kind::Unit);
+        hero.variable.initial = "@7";
+        set.roots[0].children.push_back(pp);
+        set.roots[0].children.push_back(hero);
+        TriggerObjectRef loc;
+        loc.kind = TriggerObjectRef::Kind::Location, loc.location = 2;  // (location number 3)
+        TriggerObjectRef unit;
+        unit.kind = TriggerObjectRef::Kind::Unit, unit.serial = 7;
+        check(triggerCallUses(setloc, loc) && !triggerCallUses(other, loc) && !triggerCallUses(order, loc), "a location value with its number is a use; a number is not");
+        check(triggerCallUses(order, unit) && !triggerCallUses(setloc, unit), "a one-unit value @7 is a use of unit 7");
+        check(triggerVariableUses(pp.variable, loc) && triggerVariableUses(hero.variable, unit) && !triggerVariableUses(hero.variable, loc),
+              "a per-player location's values and a unit variable's default value are uses");
+        const auto locUses = triggerUsesOf(set, loc), unitUses = triggerUsesOf(set, unit);
+        check(locUses.size() == 2 && unitUses.size() == 2, "the uses of location 3 and unit 7: " + std::to_string(locUses.size()) + ", " + std::to_string(unitUses.size()));
+        check(!locUses.empty() && locUses[0].path == std::vector<int>{0, 0} && !locUses[0].call, "the variable is found in Definitions first");
+        // A value block in the value's place: its own values count.
+        TriggerCall withBlock = TriggerCall::make(*TriggerDef::find("act.setloc"));
+        withBlock.args[0] = "9";
+        if (withBlock.argBlocks.size() < 2) withBlock.argBlocks.resize(3);
+        TriggerCall tile = TriggerCall::make(*TriggerDef::find("val.tileatxy"));
+        withBlock.argBlocks[1] = {tile};
+        check(!triggerCallUses(withBlock, loc), "a value block with no location is not a use");
+
+        int x = -1, y = -1;
+        check(parseMapPoint("1024, 512", x, y) && x == 1024 && y == 512, "\"1024, 512\" is a point");
+        check(parseMapPoint("  (32 64) ", x, y) && x == 32 && y == 64, "\"(32 64)\" is a point");
+        check(parseMapPoint("7 8", x, y) && x == 7 && y == 8, "\"7 8\" is a point");
+        for (const char* bad : {"", "12", "-1, 5", "1, 2, 3", "1,,2", "a, b", "70000, 1", "1, 2,"})
+            check(!parseMapPoint(bad, x, y), std::string("\"") + bad + "\" is not a point");
+        check(mapPointText(5, 6) == "5, 6", "a point's text is \"x, y\"");
     }
     std::printf("%d failures\n", failures);
     return failures ? 1 : 0;

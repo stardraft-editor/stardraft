@@ -2,9 +2,13 @@
 
 #include <algorithm>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <set>
 
+#include "stardraft/ai_blocks.h"
+#include "stardraft/classic_triggers.h"
+#include "stardraft/dat_edit.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
 #include "stardraft/locations.h"
@@ -60,14 +64,18 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
         for (const auto& c : n.children) walk(c);
     };
     for (const auto& r : set.roots) walk(r);
-    // The [MSQC] section: the lines for the keys and buttons the triggers read; lines written by hand stay.
+    // The [MSQC] section: the lines for the keys, buttons and chat the triggers read; lines written by hand stay.
     auto setInputs = [&](const std::string& code) {
-        std::vector<std::string> lines;
-        for (const auto& l : pr.sectionLines("MSQC"))
-            if (!msqcGeneratedLine(l)) lines.push_back(l);
-        for (const auto& l : msqcLinesFor(code)) lines.push_back(l);
-        const auto chat = triggerChatLines(code);
-        if (lines == pr.sectionLines("MSQC") && chat == pr.sectionLines("chatEvent")) return true;
+        const std::vector<std::string> lines = msqcSection(pr.sectionLines("MSQC"), code);
+        // The [chatEvent] section is the triggers' when its address is sd_chat. One written by hand, or
+        // from an imported project, stays; the plugin has one address for all its lines, so the two cannot be together.
+        auto chat = triggerChatLines(code);
+        const auto hadChat = pr.sectionLines("chatEvent");
+        const bool ownChat = !hadChat.empty() && std::find(hadChat.begin(), hadChat.end(), "__addr__ : sd_chat") == hadChat.end();
+        if (ownChat && !chat.empty())
+            return err = "Build stopped: the project has its own [chatEvent] lines, and the triggers have chat blocks. Only one of them can read the chat. Remove the lines or the blocks, then build again.", false;
+        if (ownChat) chat = hadChat;
+        if (lines == pr.sectionLines("MSQC") && chat == hadChat) return true;
         pr.setSectionLines("MSQC", lines);
         pr.setSectionLines("chatEvent", chat);
         return pr.save(err);
@@ -75,7 +83,9 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     if (!any) return pr.writeGeneratedScript("triggers.eps", "", err) && setInputs("");
     std::vector<TriggerIssue> issues;
     std::vector<TriggerCodeLine> lines;
-    const std::string code = set.generate(triggerMapInfo(ed, media), issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
+    TriggerMapInfo info = projectTriggerMapInfo(ed, pr, media);
+    applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
+    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
     report.codeGenerated = true;
     report.triggerLines = lines;  // (the caller keeps the code map: a euddraft error in a line selects its block)
     int errors = 0;
@@ -118,6 +128,91 @@ bool writeExtrasEdits(EudProject& pr, const GameData& data, const BuildOpen& ope
            pr.writeGeneratedScript("buttons.eps", b.editsScript(), err) && pr.writeGeneratedScript("unit_display.eps", lk.editsScript(), err);
 }
 
+// The project's AI scripts (aiscripts.json, the AI scripts workspace): generated/aiscript.bin, the game's aiscript.bin
+// with the project's scripts, and the dataDumper line that copies it over the game's when the map starts. No scripts:
+// no file and no line.
+bool writeAiScripts(EudProject& pr, const Editor& ed, const GameData& data, std::string& err) {
+    aiscript::Project p;
+    if (!p.load(aiScriptsFileOf(pr), err)) return false;
+    p.used = gameAiScriptsRun(pr, ed);
+    const std::string rel = "generated/aiscript.bin";
+    std::vector<std::string> lines;
+    for (const std::string& l : pr.sectionLines("dataDumper"))
+        if (l.rfind(rel, 0) != 0) lines.push_back(l);
+    const std::filesystem::path out = pr.folder() / "generated" / "aiscript.bin";
+    std::error_code ec;
+    if (p.scripts.empty()) {
+        std::filesystem::remove(out, ec);
+        pr.setPlugin("dataDumper", !lines.empty(), lines);
+        return true;
+    }
+    Bytes game, bin;
+    if (!data.readFile("scripts\\aiscript.bin", game, err)) return err = "AI scripts: cannot read the game's aiscript.bin: " + err, false;
+    if (!aiscript::buildProject(p, game, bin, err)) {
+        if (aiscript::isRoomProblem(err)) err += ". Make a script shorter or delete one";
+        return err = "AI scripts: " + err, false;
+    }
+    std::filesystem::create_directories(out.parent_path(), ec);
+    std::ofstream f(out, std::ios::binary);
+    if (!f.write(reinterpret_cast<const char*>(bin.data()), std::streamsize(bin.size()))) return err = "AI scripts: cannot write " + rel, false;
+    lines.push_back(aiscript::dataDumperLine(rel));
+    pr.setPlugin("dataDumper", true, lines);
+    return true;
+}
+
+}  // namespace
+
+std::filesystem::path aiScriptsFileOf(const EudProject& pr) { return pr.folder() / "aiscripts.json"; }
+
+std::vector<std::string> gameAiScriptsRun(const EudProject& pr, const Editor& ed) {
+    std::set<std::string> ids;
+    // (the classic triggers: the action stores the script's 4 characters)
+    for (const ClassicTrigger& t : ed.classicTriggers().triggers)
+        for (const ClassicAction& a : t.actions)
+            if ((a.type == 15 || a.type == 16) && a.number) {
+                std::string id(4, ' ');
+                for (int i = 0; i < 4; ++i) id[size_t(i)] = char((a.number >> (8 * i)) & 0xFF);
+                ids.insert(id);
+            }
+    // (the project's triggers: a game script by its name)
+    TriggerSet set;
+    std::string err;
+    if (set.load(triggersFileOf(pr), err)) {
+        std::function<void(const std::vector<TriggerCall>&)> calls = [&](const std::vector<TriggerCall>& l) {
+            for (const TriggerCall& c : l) {
+                if ((c.def == "act.ai" || c.def == "act.aiat") && !c.args.empty()) ids.insert(aiscript::gameScriptId(c.args[0]));
+                for (const auto& sub : c.lists) calls(sub);
+            }
+        };
+        std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+            calls(n.conditions), calls(n.actions);
+            for (const TriggerNode& ch : n.children) walk(ch);
+        };
+        for (const TriggerNode& r : set.roots) walk(r);
+    }
+    // (the project's own code: a game script's name in quotes, as RunAIScript("Set Player to Enemy") has it)
+    std::error_code ec;
+    for (std::filesystem::recursive_directory_iterator it(pr.folder(), ec), end; !ec && it != end; it.increment(ec)) {
+        const std::filesystem::path& f = it->path();
+        if (f.extension() != ".eps" && f.extension() != ".py") continue;
+        if (f.lexically_normal() == (pr.folder() / "generated" / "triggers.eps").lexically_normal()) continue;
+        std::ifstream in(f, std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        if (text.find("RunAIScript") == std::string::npos) continue;
+        for (size_t at = text.find('"'); at != std::string::npos; at = text.find('"', at + 1)) {
+            const size_t e = text.find('"', at + 1);
+            if (e == std::string::npos) break;
+            const std::string s = text.substr(at + 1, e - at - 1), id = aiscript::gameScriptId(s);
+            if (id != s) ids.insert(id);
+            at = e;
+        }
+    }
+    // (an id of the project's own here does no harm: the project's script takes the place of a game script with it)
+    return {ids.begin(), ids.end()};
+}
+
+namespace {
+
 // The .dat edits: every table's edits saved, and generated/<name>.eps written for each that has some; then the extras.
 bool writeDatEdits(EudProject& pr, const GameData& data, const BuildOpen& open, BuildReport& report, std::string& err) {
     std::vector<std::unique_ptr<DatTable>> loaded;
@@ -143,7 +238,7 @@ bool writeDatEdits(EudProject& pr, const GameData& data, const BuildOpen& open, 
         } else if (!t->saveEdits(pr.datFile(t->schema().name), err)) {
             return false;
         }
-        for (std::string& m : t->unappliedSoundFiles()) report.datNotes.push_back(std::move(m));
+        for (std::string& m : t->editNotes()) report.datNotes.push_back(std::move(m));
         list.push_back(t);
     }
     return pr.writeGenerated(list, err) && writeExtrasEdits(pr, data, open, err);
@@ -233,7 +328,20 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         if (lower.size() > 4 && (lower.ends_with(".wav") || lower.ends_with(".ogg"))) m.sounds.push_back(f.name);
     }
     m.gameSounds = &gameSoundFiles(ed.gameData());
+    {  // (the game's AI scripts that need a location, by name; read once for each game data)
+        static uint64_t of = 0;
+        static std::vector<std::string> names;
+        if (of != ed.gameData().generation()) {
+            names.clear();
+            for (const ClassicAiScript& s : loadClassicAiScripts(ed.gameData()))
+                if (s.location) names.push_back(s.name);
+            of = ed.gameData().generation();
+        }
+        m.aiAtLocation = names;
+    }
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
+    // Create units makes only a type with "Unit Listing & Palette" (2) in its Staredit Availability Flags.
+    for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & UnitAvail::Palette) == 0);
     for (const auto& u : ed.units()) m.units.push_back({u.serial, u.type, u.owner, u.x, u.y});
     for (int p = 0; p < 8; ++p) {
         const auto pl = ed.player(p);
@@ -243,11 +351,34 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
     return m;
 }
 
+void applyProjectUnitFlags(TriggerMapInfo& m, const GameData& data, const std::filesystem::path& unitsDat) {
+    const DatSchema* schema = DatSchema::find("units");
+    DatTable table;
+    std::string error;
+    if (!schema || !table.load(data, *schema, error) || !table.loadEdits(unitsDat, error)) return;
+    const DatField* avail = table.field("Staredit Availability Flags");
+    if (!avail) return;
+    for (size_t i = 0; i < m.unitNotMade.size(); ++i) m.unitNotMade[i] = (table.value(*avail, int(i)) & UnitAvail::Palette) == 0;
+}
+
 TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media) {
     TriggerMapInfo m = triggerMapInfo(ed);
     for (const MusicTrack& t : media.tracks) m.musicTracks.push_back(t.name);
     for (const DotImage& d : media.images) m.dotImages.push_back(d.name);
     return m;
+}
+
+TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, const ProjectMedia& media) {
+    TriggerMapInfo info = triggerMapInfo(ed, media);
+    aiscript::Project ais;  // (the project's AI scripts: Run AI script may run them)
+    std::string aiErr;
+    if (ais.load(aiScriptsFileOf(pr), aiErr))
+        for (const aiscript::Doc& d : ais.scripts) {
+            info.aiScripts.push_back(d.id);
+            if ((d.flags & 1) || aiscript::usesLocation(d.body)) info.aiAtLocation.push_back(d.id);
+        }
+    if (!ais.scripts.empty()) info.aiKeep = aiscript::keepKey(ais.keep);
+    return info;
 }
 
 std::filesystem::path triggersFileOf(const EudProject& pr) { return pr.folder() / "triggers.json"; }
@@ -309,6 +440,7 @@ bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildO
     if (!media.load(mediaFileOf(pr), error) || !writeMediaCode(pr, media, report.media, error)) return report.failedStep = "media", false;
     if (!writeTriggerCode(pr, ed, media, open.triggers, report, error)) return report.failedStep = "triggers", false;
     if (!writeDatEdits(pr, data, open, report, error)) return report.failedStep = "dat", false;
+    if (!writeAiScripts(pr, ed, data, error)) return report.failedStep = "aiscripts", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;
     if ((ed.modified() || ed.path() != pr.inputMap() || !ed.slotsSaved()) && !ed.save(pr.inputMap(), error)) return report.failedStep = "save", false;
     // The map that euddraft gets: the project's map without the units that the remake code makes.

@@ -55,6 +55,8 @@ struct SdlClassicTrigCopy final : SdlCopy {
     bool differs() const override { return d && ctModelChanged(*d); }
     bool applyToMap() override {
         if (!d || !gState.ed) return false;
+        bool collabTriggersLocked();  // (sdl_collab.inc: a shared map's triggers are read-only; sdlMapPageCommit says so)
+        if (collabTriggersLocked()) return false;
         std::wstring message;
         const int r = ctModelApply(*d, *gState.ed, message);
         if (r == kCtApplySet) updateTitle();
@@ -106,6 +108,8 @@ void sdlPropsInvalidate();  // (the Map properties view is painted again: below,
 // (the page's own flow, below: the hosts and the frame call them)
 void sdlPageRelayoutParts();
 void sdlMapPageChanged();
+bool collabTriggersLocked();          // (sdl_collab.inc: the open map is shared: its triggers are read-only)
+std::wstring collabTriggersNotice();  // (the reason, in one line; "" when they are not)
 void sdlMapPageTyped();
 void sdlMapPageApply();
 void sdlMapPageApplyTerrain();
@@ -201,7 +205,7 @@ bool sdlPropsApplyAll(MapPropsValues& d) {
     }
     updateTitle();
     setMessage(resize ? L"Set the map properties: " + std::to_wstring(d.w) + L" x " + std::to_wstring(d.h) + L" " + kTilesetNames[d.era & 7]
-                      : std::wstring(L"Set the map properties"));
+                      : std::wstring(L"Set map properties"));
     return true;
 }
 
@@ -258,7 +262,7 @@ bool SdlPlayersCopy::applyToMap() {
     if (!d) return false;
     gState.ed->setPlayersAndForces(d->players, d->forces);
     updateTitle();
-    setMessage(L"Set the players and forces");
+    setMessage(L"Set players and forces");
     return true;
 }
 void SdlPlayersCopy::rebase() {
@@ -300,7 +304,7 @@ bool SdlClassicCopy::applyToMap() {
     if (kinds > 1) ed.endStroke();
     updateTitle();
     if (units) shellPaletteRebuilt();  // the custom names in the palette
-    setMessage(L"Set the map data");
+    setMessage(L"Set map data");
     return true;
 }
 void SdlClassicCopy::rebase() {
@@ -676,6 +680,12 @@ std::vector<int> sdlClassicTabsShown() {
         if (!(k == kClassicUpgrades && modTab())) out.push_back(k);
     return out;
 }
+// The tab bar's Map data tabs: the page's tabs, and in the Table view Weapons after Units (core/classic_table.inc).
+std::vector<int> sdlClassicBarTabs() {
+    std::vector<int> out = sdlClassicTabsShown();
+    if (gClassicTableOn) out.insert(out.begin() + 1, int(kClassicTableWeapons));
+    return out;
+}
 
 void gSdlMapPages_scrollTop();  // (below: the new tab's part from its top)
 class SdlPageFrameHost final : public MapPagesHost {
@@ -687,6 +697,7 @@ public:
         return {tr(L"Classic triggers"), tr(L"Dynamic triggers")};
     }
     int titleTab() override { return sdldyn::gTab; }
+    std::wstring notice() override { return gSdlPage.kind == kSdlClassicTrig ? collabTriggersNotice() : std::wstring(); }
     void showTitleTab(int k) override {
         sdldyn::gTab = k == 1 ? 1 : 0;
         sdlDynamicTabSync();
@@ -700,15 +711,16 @@ public:
             if (gSdlPage.est) out.push_back({L"Establishing shot", UiIcon::DatImages});
         }
         if (gSdlPage.kind == kSdlClassic)
-            for (int k : sdlClassicTabsShown()) out.push_back({kClassicTabNames[k], kClassicTabIcons[k]});
+            for (int k : sdlClassicBarTabs())
+                out.push_back(k == kClassicTableWeapons ? Tab{L"Weapons", UiIcon::DatWeapons} : Tab{kClassicTabNames[k], kClassicTabIcons[k]});
         if (gSdlPage.kind == kSdlClassic) out.push_back({L"Strings", UiIcon::DatStrings});  // (the last: the map's string table)
         return out;
     }
     int tab() override {  // (the tab's place in the ones that show)
         if (gSdlPage.kind == kSdlProps) return gSdlPropsTab;
-        const std::vector<int> shown = sdlClassicTabsShown();
+        const std::vector<int> shown = sdlClassicBarTabs();
         if (gSdlStringsTab) return int(shown.size());
-        const auto it = std::find(shown.begin(), shown.end(), gClassic ? gClassic->tab : 0);
+        const auto it = std::find(shown.begin(), shown.end(), gClassic ? classicTableTab() : 0);
         return it == shown.end() ? 0 : int(it - shown.begin());
     }
     void showTab(int k) override {
@@ -718,7 +730,7 @@ public:
             gSdlMapPages_scrollTop();
             return;
         }
-        const std::vector<int> shown = sdlClassicTabsShown();
+        const std::vector<int> shown = sdlClassicBarTabs();
         if (k == int(shown.size())) return sdlShowStringsTab();
         if (k >= 0 && k < int(shown.size())) sdlShowTab(shown[size_t(k)]);
     }
@@ -753,7 +765,7 @@ public:
             for (auto& v : gSdlPage.classic)
                 if (v) v->invalidate();
         }
-        if (sdlDynamicShown()) return gSdlPage.dynamic->setSize(w, std::max(h, gSdlPage.dynamic->contentHeight()));
+        if (sdlDynamicShown()) return gSdlPage.dynamic->setSize(w, h);  // (it fills the view: its parts scroll)
         if (gSdlPage.kind != kSdlClassicTrig || !gSdlPage.classicTrig) return;
         // (the scroll view places the parts after this: a relayout here would call this again, without end)
         gSdlPage.classicTrig->setSize(std::max(w, gSdlPage.classicTrig->preferredWidth()), std::max(h, gSdlPage.classicTrig->preferredHeight()));
@@ -901,6 +913,10 @@ void sdlMapPageCommit() {
     SdlCopy& c = *all->kinds[gSdlPage.kind];
     if (!c.differs()) return;
     if (c.revision != gState.ed->revision()) return sdlMapPageReload();  // the map changed (an undo): the page shows it
+    if (gSdlPage.kind == kSdlClassicTrig && collabTriggersLocked()) {  // (a shared map's triggers are read-only: the map's again)
+        setMessage(collabTriggersNotice());
+        return shellPost([] { sdlMapPageReload(); });
+    }
     if (c.applyToMap()) {
         c.rebase();
         c.revision = gState.ed->revision();
@@ -989,7 +1005,7 @@ bool sdlApplyResize(const ResizeValues& v, bool fromDialog) {
     const bool taken = fromDialog && resizeCopyHolds(gResizeRecord.preview, ed) && ed.takeScenario(resizeCopy(ed.gameData()), sx, sy);
     if (!taken && !ed.resizeMap(uint16_t(v.w), uint16_t(v.h), ed.era(), v.shiftX, v.shiftY, v.fill, err)) {
         mapLayersResizeFailed();
-        shellWarningBox(L"The map keeps its size: " + widen(err), fromDialog ? L"Crop or extend the map" : L"Resize map");
+        shellWarningBox(L"The map keeps its size: " + widen(err), fromDialog ? L"Crop or extend map" : L"Resize map");
         return false;
     }
     gResizeRecord.made = true, gResizeRecord.fromCopy = taken;
@@ -1020,15 +1036,20 @@ void sdlMapPageApply() {
 
 // The copy again from the map, and the views again (Revert, Reset, a change from outside).
 void sdlMapPageReload() {
+    // (not while a pop-out or dialog waits: its loop runs the page's timers, and a reload frees the views that wait for
+    // it; the reload timer reloads after it closes, as the copy's revision is still behind the map's)
+    if (gHost && gHost->modalOpen()) return;
     MapPageCopies* all = sdlOpenCopies();
     if (!all || gSdlPage.kind < 0) return;
     // (the same page again: it stays where it was scrolled to, as after an edit of its establishing shot)
     const int x = gSdlMapPages.scroll.scrollX(), y = gSdlMapPages.scroll.scrollY();
     gSdlPage.ready = false;
+    const EstShotView::Focus estFocus = gSdlPage.est ? gSdlPage.est->focusNow() : EstShotView::Focus{};
     sdlDropViews();
     sdlLoadKind(gSdlPage.kind, *all);
     if (gSdlPage.kind == kSdlProps) sdlLoadKind(kSdlPlayers, *all);  // (players and forces are on this page too)
     sdlMakeContent();
+    if (gSdlPage.est) gSdlPage.est->focusAgain(estFocus);  // (Alt+Down twice moves the shot's page two places)
     gSdlMapPages.scroll.scrollTo(x, y);
     if (draw::Host* h = sdlPageHost())  // (and again once the page has laid out its parts: their heights may come later)
         h->timer(30, [x, y] { gSdlMapPages.scroll.scrollTo(x, y); });
@@ -1038,6 +1059,14 @@ void sdlMapPageReload() {
 void sdlReloadIfStale() {
     MapPageCopies* all = sdlOpenCopies();
     if (!all || gSdlPage.ed != gState.ed.get() || gSdlPage.typing) return;
+    // (not while a pop-out or dialog of the page waits: its loop runs this timer, and a reload frees the views that
+    // wait for it; the next tick after it closes reloads)
+    if (gHost && gHost->modalOpen()) return;
+    if (stardraft::kit::Dropdown::anyListOpen()) return;  // (nor while a field's list is open: the reload would close it)
+    if (kitui::ItemDrag::sActive) return;                    // (nor during a drag)
+    if (gSdlPage.est && gSdlPage.est->typing()) return;     // (nor while the shot's text is typed: it goes in when the box loses the keys)
+    if (gSdlPage.est && gSdlPage.est->height() != gSdlPage.est->preferredHeight())  // (more pages while the page keeps another change: no reload)
+        gSdlPage.est->setSize(gSdlPage.est->width(), gSdlPage.est->preferredHeight()), sdlPageRelayoutParts();
     if (sdlStringsShown()) return;  // (the Strings tab reads the map itself; the other tabs read it again when they show)
     SdlCopy& c = *all->kinds[gSdlPage.kind];
     if (gSdlPage.kind == kSdlProps && gSdlPage.props && gState.ed->filesRead()) {  // (the notes follow the map also while the page keeps a change of the size)
@@ -1091,7 +1120,6 @@ void sdlMakeContent() {
         if (!projectMode()) {  // Dynamic triggers: classic maps only (TRG-112)
             gSdlPage.dynamic = std::make_unique<sdldyn::DynamicView>();
             sdldyn::DynamicView::gView = gSdlPage.dynamic.get();
-            gSdlPage.dynamic->onHeight = [] { sdlPageRelayoutParts(); };
             gSdlPage.dynamic->onCommitted = [](uint64_t before) {  // (the classic triggers did not change: no read again)
                 if (MapPageCopies* c = sdlOpenCopies(); c && c->kinds[kSdlClassicTrig]->revision == before)
                     c->kinds[kSdlClassicTrig]->revision = gState.ed->revision();
@@ -1115,7 +1143,7 @@ void sdlMakeContent() {
         gSdlPage.strings = std::make_unique<MapStringsView>();
         scroll.add(*gSdlPage.strings, draw::Rect(0, 0, 0, 0));
         if (gSdlStringsTab) sdlShowStringsTab();
-        else sdlShowTab(gClassic->tab);
+        else sdlShowTab(gClassicTableOn && gClassicWeaponsOn ? int(kClassicTableWeapons) : gClassic->tab);  // (the Weapons table stays)
         if (gClassicTableOn && std::exchange(gSdlClassicTableFocus, false)) gSdlPage.classicTable->focus();
         break;
     }
@@ -1145,9 +1173,14 @@ void sdlMapDataShowUnit(int type) {
     if (gSdlPage.classic[kClassicUnits]) gSdlPage.classic[kClassicUnits]->select(type);
 }
 
-// Map data: the tab that shows (the others are hidden).
+// Map data: the tab that shows (the others are hidden). Weapons (kClassicTableWeapons): the Table view's Weapons tab
+// (the form shows Units).
 void sdlShowTab(int k) {
     if (gSdlPage.kind != kSdlClassic || !gClassic) return;
+    // (the form of a weapon's unit keeps the Weapons tab for the Table view again; another tab of the form does not)
+    if (gClassicTableOn) gClassicWeaponsOn = k == kClassicTableWeapons;
+    else if (k != kClassicUnits) gClassicWeaponsOn = false;
+    if (k == kClassicTableWeapons) k = kClassicUnits;
     if (std::exchange(gSdlStringsTab, false)) {
         if (gSdlPage.strings) gSdlPage.strings->setVisible(false);
         // The Strings tab changed the map (a name's text or id): the tab shows the map's values again.
@@ -1183,7 +1216,7 @@ void sdlShowStringsTab() {
 void sdlClassicSetTable(bool on) {
     if (gSdlPage.kind != kSdlClassic || !gClassic || gSdlStringsTab) return;
     gClassicTableOn = on;
-    sdlShowTab(gClassic->tab);
+    sdlShowTab(on && gClassicWeaponsOn ? int(kClassicTableWeapons) : gClassic->tab);  // (the form of Weapons: Units)
     if (on && gSdlPage.classicTable) gSdlPage.classicTable->focus();
     else if (!on) gSdlMapPages.frame.focus();  // (the hidden table keeps no keys: a Delete there would change the map unseen)
     setMessage(on ? L"Opened the Table view: each entry of the tab is a row" : L"Opened the entry's form");
@@ -1333,7 +1366,7 @@ bool mapPagesConfirm() {
         if (all->kinds[k]->has() && all->kinds[k]->changed) names += (names.empty() ? L"" : L", ") + std::wstring(kNames[k]);
     if (names.empty()) return true;
     const std::wstring q = L"These pages have changes that are not applied: " + names + L".\n\nApply them to the map?";
-    const int r = shellAskUnapplied(q, L"Changes that are not applied");  // 0: Apply, 1: Do not apply, 2: Cancel
+    const int r = shellAskUnapplied(q, L"Unapplied changes");  // 0: Apply, 1: Do not apply, 2: Cancel
     if (r == 2) return false;
     for (int k = 0; k < kSdlPageCount; ++k) {
         SdlCopy& one = *all->kinds[k];

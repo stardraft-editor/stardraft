@@ -1,0 +1,15 @@
+<h1 id="measure-terrain-area">Measure terrain</h1>
+<p>In Terrain mode, the ruler measures a distance. It is in the group of the Select tool: right-click Select (or click the arrow in its corner), then click the ruler. Drag a line on the map: its length in tiles shows at its end. Hold <strong>Shift</strong> to put its ends on the grid and fill the tiles it goes through: the label then gives the number of tiles. The line stays until the next drag or <strong>Esc</strong>.</p>
+<p>To measure an area, select <strong>Tools &gt; Measure terrain area</strong>, then select a shape on the Measure card:</p>
+<ul>
+<li><strong>Brush</strong>: drag over the terrain to mark tiles. The brush is the tool strip's size, in tiles (W x H); Alt+wheel changes it.</li>
+<li><strong>Rectangle</strong>: drag a box. Its tiles are marked when you release the button.</li>
+<li><strong>Polygon</strong>: click the corners. Click the first corner, double-click or press Enter to mark the tiles in it. A right click takes the last corner away.</li>
+</ul>
+<p>Each new mark adds to the area. Hold <strong>Ctrl</strong> (Ctrl+drag, or Ctrl+click on a polygon's first corner) to take tiles out. The area can have parts that are not connected, and holes.</p>
+<h2 id="the-measure-card">The Measure card</h2>
+<p>While a Measure tool is in use, the Measure card shows the size of the marked area in Nexus areas (one Nexus is 4×3 tiles): <strong>All</strong>, <strong>Walkable</strong> and <strong>Buildable</strong>. Put the mouse on a result to show that area on the map; click it to keep it. Move the card by its header. <strong>Clear</strong> removes the marks.</p>
+<p>Walkable counts the 8-pixel minitiles from the tileset's VF4 data. Buildable uses the CV5 flags and does not count the bottom edge of the map that the game keeps free. Units and the areas near resources are not subtracted, and the result does not tell how many buildings fit in the shape.</p>
+<p><strong>Ctrl+Z</strong> takes back the last step while a Measure tool is in use. <strong>Esc</strong> takes away the polygon's corners, else clears the marks. The marks never change the map and are not in its undo history. Another tool hides them; a change of the map or another map clears them.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>Uses StarDraft's existing map data and editing APIs.</p>

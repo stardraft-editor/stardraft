@@ -1,0 +1,49 @@
+<h1 id="values-and-units">Values and units</h1>
+<p>The game keeps each value of its data as a whole number: the raw value. Many raw values count small units, for example frames or 1/256 pixels. The Data form shows the raw value in its box. When the raw value has a unit that is difficult to read, the form shows the converted value after the box (for example "= 15 s (fastest)").</p>
+<h2 id="frames">Frames and time</h2>
+<p>The game calculates in frames. At the game speed Fastest, one frame is 42 ms, so one second is 1000/42 frames (about 23.81). Use this ratio to change frames to time: frames x 42 / 1000 = seconds. Do not use 24: a long time is then wrong by almost 1%. The online game always uses Fastest.</p>
+<ul>
+<li>Raw value: frames.</li>
+<li>Converted value: seconds at Fastest (raw x 42 / 1000).</li>
+<li>Example: a build time of 360 frames is 15.12 seconds at Fastest (360 x 42 / 1000).</li>
+</ul>
+<h2 id="pixels">Pixels and tiles</h2>
+<p>A tile of the map is 32 by 32 pixels.</p>
+<ul>
+<li>Weapon ranges are in pixels. The form shows them in tiles too (raw / 32). Example: a range of 128 pixels is 4 tiles.</li>
+<li>Sight ranges and target acquisition ranges are in tiles. The form shows them in pixels too (raw x 32).</li>
+</ul>
+<h2 id="select-on-map">Select on map</h2>
+<p>A trigger's location, one unit, or point (x and y in pixels) can come from the map. In the value's list or pop-out, click "Select on map...". The map shows. Click the location, the unit or the point. Esc or Cancel keeps the value. Alt+click on a location gives the middle of the location for a point.</p>
+<ul>
+<li>Right-click the map, then Copy position: the point as "x, y". Paste it into the x or y of a point to set both.</li>
+<li>Right-click a location, then Copy edges: "left, top, right, bottom".</li>
+<li>Right-click a location (or a unit, in a project), then Find in triggers: the triggers that use it.</li>
+</ul>
+<h2 id="fractions">1/256 parts</h2>
+<p>Some values have more precision than a whole number. The game keeps them in 1/256 parts.</p>
+<ul>
+<li>Hit points: raw in 1/256 hit points. A Marine has 40 hit points: the raw value is 10240.</li>
+<li>Speed: raw in 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame, or about 95.24 pixels each second at Fastest (4 x 1000 / 42).</li>
+<li>Acceleration: raw in 1/256 pixels per frame, each frame.</li>
+<li>Halt distance: raw in 1/256 pixels.</li>
+</ul>
+<h2 id="angles">Directions and angles</h2>
+<p>The game divides a full turn into 256 parts. The values that are angles (attack angle, launch spin, turn speed) count these parts. The form shows them in degrees (raw x 360 / 256). Units face one of 32 directions (0 is up; the numbers go clockwise).</p>
+<h2 id="supply">Supply</h2>
+<p>The game counts supply in halves. A unit that takes 1 supply (a Marine) has the raw value 2. The form shows the supply (raw / 2).</p>
+<h2 id="unconfirmed">Unconfirmed</h2>
+<p>A fact with the mark <em>Unconfirmed</em> can be wrong. Use it with care, and test it in your map or mod before you depend on it. The mark has one or more of these causes:</p>
+<ul>
+<li>The sources do not agree. The page shows the fact that is most probably correct.</li>
+<li>Only one source gives the fact. No second source and no check of the game code support it.</li>
+<li>The fact comes from an older version of the game: the game code of patch 1.17, or notes for patch 1.16.1. StarCraft: Remastered (patch 1.23) can be different.</li>
+<li>The result is not known exactly. For example, a bad value can cause a crash, a wrong picture or nothing.</li>
+<li>Nobody has seen the fact in a game test.</li>
+</ul>
+<p>The help pages are mainly for StarCraft: Remastered (patch 1.23). When the sources do not agree, the page shows the fact with the best support. An exact description of the game code is better than a short note. A claim that the game's own default data contradicts is not used.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The units of the values: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data, and EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The StarDraft 2 developers wrote this page in their own words.</li>
+</ul>

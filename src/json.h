@@ -128,10 +128,19 @@ struct JsonParser {
         ++i;
         return out;
     }
+    // Arrays and objects inside each other, at most this deep: text from a file or a server cannot use up the stack
+    // (each level is a call of value()).
+    static constexpr int kMaxDepth = 200;  // (a dynamic-blocks file: 64 containers deep is JSON level 133)
+    int depth = 0;
     Json value() {
         Json v;
         ws();
-        if (i >= t.size()) return ok = false, v;
+        if (i >= t.size() || depth >= kMaxDepth) return ok = false, v;
+        struct Level {
+            int& d;
+            explicit Level(int& x) : d(x) { ++d; }
+            ~Level() { --d; }
+        } level{depth};
         if (t[i] == '{') {
             ++i;
             v.type = Json::Type::Object;

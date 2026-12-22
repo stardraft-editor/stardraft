@@ -59,15 +59,19 @@ at its start.
 - DAT-17: A click selects one entry. Ctrl+click adds or removes one. Shift+click (and Shift+Up, Shift+Down) selects the
   rows from the anchor. Ctrl+A selects every row. Up, Down, PageUp and PageDown move the selection by 1 and by 15.
 - DAT-18: Right-click on an entry opens its menu: Copy values, Paste values, Paste everything (units only), Reset to
-  the game's values (gray when nothing changed), and Pin to the top (Unpin). A pinned entry also has Move up and Move
+  the game's values (gray when nothing changed), and Pin to top (Unpin). A pinned entry also has Move up and Move
   down. With 2 or more selected entries, Pin works on all of them.
 - DAT-19: Pinned entries come first in their list, in the order they were pinned. They are stored in the user's
   settings (`DataPins/<table>`), not in the project. Test runs and snapshot runs do not read or write the pins.
 - DAT-20: Copy values takes every field that the entry has. Paste values goes to an entry of the same .dat only, and
-  skips fields that the target does not have. Ctrl+C and Ctrl+V do the same for the open entry.
+  skips fields that the target does not have. Ctrl+C and Ctrl+V do the same for the open entry. The clipboard is one
+  for all map tabs, and it is shared with the Map data page of a classic map: a unit, upgrade or technology copied on
+  one pastes its Map data values (hit points, shields, armor, build time, costs; the upgrade and technology costs,
+  times and energy) onto the other, in either way (Discord feedback #345). A copy from Map data has no display or
+  buttons for Paste everything.
 - DAT-21: Paste everything (units) also gives the copied unit's status panel, wireframes and button set to the target.
   A function or wireframe that is the target's own is not stored as a change.
-- DAT-22: Reset to the game's values puts the stock value back in every field of the entry.
+- DAT-22: Reset to game values puts the stock value back in every field of the entry.
 - DAT-23: A double click on an SFX data row plays or stops its sound.
 
 ### The form
@@ -83,8 +87,8 @@ at its start.
 - DAT-27: A dropdown shows the entry's picture, its name and its number. A reference list ends with "None" (the value
   equal to the entry count) when the field can hold that value. Choices come from the field's value names. Iscript ID
   lists the scripts of iscript.bin by name. Rank/Sublabel lists the game's titles ("Private" to "Admiral"). Icon and
-  Highlight list the command icons.
-- DAT-28: The mouse wheel over a dropdown steps through its values, but not while the form scrolls.
+  Highlight list the command icons. Graphics of units.dat, Sprite and Image File have no "None" (DAT-113).
+- DAT-28: The mouse wheel over a dropdown steps through its values, but not while the form scrolls (SHL-142).
 - DAT-29: An open button beside a reference jumps to the entry that it points to. An SFX reference also has a play
   button.
 - DAT-30: A number box takes a decimal number or hex (`0x`). A value above the field's maximum becomes the maximum.
@@ -101,16 +105,21 @@ at its start.
 - DAT-35: A value that differs from the game has a green label and a green value. A changed entry shows
   "changed · Reset" under its title. Reset puts the whole entry back.
 - DAT-36: A field that a map cannot change is read-only: it is gray, a click does nothing, and its tooltip says why.
-  These are: the fields marked read-only in the EUD book (the `readOnly` set in `core/data_model.inc`), the Sound File
-  of a sound that has the Preload flag, and a field with no known address in the game's memory.
-- DAT-37: Right-click on a field opens Copy, Paste and Reset to the game's value. Paste works for the same field of the
+  These are: the fields marked read-only in the EUD book (the `readOnly` set in `core/data_model.inc`), the fields that
+  stop the map (DAT-95), and a field with no known address in the game's memory. Its right-click menu has Copy and
+  Reset, not Paste. Pasting a whole entry leaves such fields as they are.
+- DAT-37: Right-click on a field opens Copy, Paste and Reset to game value. Paste works for the same field of the
   same .dat.
 - DAT-38: The row under the mouse shows a help icon at the label's end. A click on it, and F1, open the field's help
-  page (`docs/help/<dat>-dat.md`, anchor from the field's name). F1 uses the field under the mouse, else the field
-  clicked last.
+  page (`website/help/<dat>-dat.html`, anchor from the field's name). F1 uses the field under the mouse, else the field
+  clicked last. The right-click menu of a field in the form, and of a column's heading or cell in the Table view,
+  has "Help for <field>" when the field has a help page; it opens that page at the field.
 - DAT-39: A unit, weapon, upgrade, tech and order entry shows Rename and a link to its name string. Rename opens the
   game text pop-out for that stat_txt.tbl string. A unit's name string is its number plus 1. The others take the string
   from their Label field.
+- DAT-110: A unit that the map gives a name of its own (the map's unit settings, as maps from other editors have) shows
+  that name in the game. Its Rename changes that name in the map, as one undo step of the map, not the stat_txt.tbl
+  string; an empty name gives the game's name again (feedback #349).
 - DAT-40: Each change of a value is saved to the project at once. It is one undo step.
 - DAT-41: Labels and section names show in sentence case (`datLabel`). The schema's names stay as they are for code,
   CSV files and tests.
@@ -128,7 +137,15 @@ at its start.
 - DAT-45: Typing "+10", "-10", "*1.5" or "/2" changes each selected number by that step. The result is rounded and
   kept from 0 to the field's maximum.
 - DAT-46: A cell for a field that the entry does not use, or a read-only field, cannot change.
-- DAT-47: Delete puts the game's value back into the selected cells. Ctrl+D copies the top cell down.
+- DAT-113: A value that crashes the game, or with which the game cannot make the unit, is not set, and the status says
+  why. The lists show it only when the entry has it now, a paste and a CSV import leave it out, and the CLI
+  refuses it (`DatSchema::badValue`,
+  tried in the game test tool): Explosion Type 19, 20, 23 and above 24; Sight Range above 11; an Iscript ID that iscript.bin
+  does not have; a Graphics of units.dat, a Sprite or an Image File past the end of its table. An entry's own game value
+  is permitted (Mind Control, Feedback). A project that has such a value (from an older version or an import) keeps it
+  in the map, and Build's notes name the field and the entries.
+- DAT-47: Delete puts the game's value back into the selected cells, also into a read-only field. Ctrl+D copies
+  the top cell down.
 - DAT-48: Copy gives tab-separated text, as spreadsheets do. The menu can also copy with a row of column names, or as
   CSV. A paste whose first row names columns puts each column into the column it names.
 - DAT-49: Export CSV writes a UTF-8 file with a byte order mark. Import CSV finds the separator (tab, semicolon or
@@ -139,6 +156,17 @@ at its start.
   edited in the table.
 - DAT-52: The table's layout (hidden columns, column order and widths, sort) is stored in the project in
   `dat/table_view.json`, by CSV column name. The name column always shows, first.
+- DAT-111: The Map data page of a classic map has the Table view too (Form | Table, Ctrl+E), with the tabs Units,
+  Weapons, Upgrades and Technologies. Weapons is in the Table view only. Its rows are the weapons (100 in a map that is
+  not Brood War, else 130), and its columns are the values that the map holds for a weapon: Damage Amount and Damage
+  Bonus. The game uses the map's values of a weapon only for the units with their own settings, so a change to a weapon
+  gives its own settings to a unit that uses it. A weapon that no unit uses cannot change. A row's number opens the
+  form of the unit that holds the weapon's values.
+- DAT-112: The columns of the Map data tables have the names of the Data workspace's fields for the same values
+  (`hit_points`, `shield_amount`, `mineral_cost`, `research_time_base`, `damage_amount`, ...), and hit points are in the
+  same unit. Thus a CSV file or a copy with column names from a classic map goes into an EUD project's Data table with
+  no column left out, and back (Discord feedback #348). `--check classictable` lists each table's columns and finds
+  each in the Data table.
 
 ### References
 
@@ -163,7 +191,7 @@ at its start.
 - DAT-61: The editor is the game text editor: Preview (the text in the game's colors, lines aligned as the game aligns
   them) and Raw (the codes). The palette is the in-game one. The Strings page also has a "Game preview" box.
 - DAT-62: A button text has a hotkey and a type as its first two bytes. The Strings page shows them as fields (Hotkey,
-  Type: Command, Make a unit, Upgrade, Use a technology, Research a technology, Morph a unit) and the editor holds only
+  Type: Command, Make unit, Upgrade, Use technology, Research technology, Morph unit) and the editor holds only
   the text after them. A commit writes the old prefix first.
 - DAT-63: A bar shows how many bytes all the strings use and how many the game has room for. The game copies the
   rebuilt table over its own copy when it fits. When it is larger, the game points to the new table.
@@ -259,10 +287,10 @@ at its start.
   address, so the same edits give the same code.
 - DAT-93: The addresses are of StarCraft 1.16.1. euddraft maps them onto Remastered.
 - DAT-94: The code is for every computer, never a local block. A .dat edit is data that all players must share.
-- DAT-95: sfxdata.dat Sound File is a pointer in the game. A changed file name is written as a pointer to a copy of the
-  name in the map (or to the name of sound 0 for 0). A sound with the Preload flag keeps its file: the game loads it
-  before the map's code runs. A change that Build leaves out (Preload, or a file past the end of sfxdata.tbl) shows in
-  Build's notes.
+- DAT-95: StarCraft: Remastered stops a map that reads or writes all fields of sfxdata.dat, or SMK Change and Unknown1
+  of portdata.dat (measured in 1.23.10.13515). These fields are read-only, in the CLI too. A project that has changes to
+  them (from an older version or an import) builds without them, and Build's notes name the fields and the entries.
+  Reset takes the changes out.
 - DAT-96: The requirements are written as the whole block one time at map start, and every entry's offset every frame
   (`beforeTriggerExec`). Writing only the changed words, with the offsets one time, made a map that stopped the game
   when a unit was selected (feedback #239).
@@ -287,8 +315,8 @@ at its start.
 
 ### Help pages and text
 
-- DAT-105: Each .dat has a help page `docs/help/<dat>-dat.md`. The descriptions use the wording of the Darkened Fantasies
-  DAT page (credited), not ASD-STE100. `docs/help/values-and-units.md` explains the units.
+- DAT-105: Each .dat has a help page `website/help/<dat>-dat.html`. The descriptions use the wording of the Darkened Fantasies
+  DAT page (credited), not ASD-STE100. `website/help/values-and-units.html` explains the units.
 - DAT-106: Every field of the ten .dat files has its place on its page (`helpFieldTopic`). A field with a typo in the
   schema ("Resarch Time") finds its heading under the right spelling.
 - DAT-107: The game's text has two palettes. The in-game palette (messages, unit names, Strings) has the players' colors.
@@ -322,8 +350,8 @@ at its start.
   once stops the game. EUD Editor 3 does the same.
 - **The requirement lists and the button sets are built into the program** (DAT-65, DAT-70). The game keeps them in its
   code and memory, not in a file that StarDraft can read. Gave up: reading them from a mod.
-- **A Preload sound keeps its file** (DAT-95). The game loads the sound before the map's code runs. A change has no
-  effect, so the form shows it as read-only.
+- **The sounds are read-only** (DAT-95). One changed value in sfxdata.dat stops the whole map. Build leaves old changes
+  out and says so, and does not stop, because the rest of the project is good.
 - **Rules from game data** (TRD-6). Names of entries, icons, wireframes and portraits come from the game's files and
   tables, not from lists written for each case, except where the game's data does not hold them (entry names in
   `src/data/dat_names.inc`).
@@ -342,7 +370,7 @@ at its start.
 
 ## Code map
 
-- Library: `include/stardraft/dat_edit.h`, `src/dat_edit.cpp` (schema, table, masked writes, sfxdata pointer),
+- Library: `include/stardraft/dat_edit.h`, `src/dat_edit.cpp` (schema, table, masked writes, fields that stop a map),
   `src/data/dat_schema.inc` and `src/data/dat_names.inc` (generated), `include/stardraft/dat_extras.h`,
   `src/dat_extras.cpp` (strings, requirements, button sets, unit looks), `include/stardraft/dat_units.h`,
   `src/dat_units.cpp` (converted values, hit point scale), `include/stardraft/portraits.h`, `src/portraits.cpp`,
@@ -356,7 +384,7 @@ at its start.
   `views_data_button_pop.inc`, `views_data_display.inc`, `views_data_players.inc`, `views_data_pictures.inc`,
   `views_data_diagrams.inc`, `game_text_model.inc`, `views_game_text.inc`.
 - SDL program: `apps/editor/sdl_data.inc`, `sdl_data_extras.inc`.
-- Help: `docs/help/*-dat.md`, `docs/help/values-and-units.md`, `src/help.cpp` (`helpFieldTopic`).
+- Help: `website/help/*-dat.html`, `website/help/values-and-units.html`, `src/help.cpp` (`helpFieldTopic`).
 
 Other files of this area:
 
@@ -367,7 +395,7 @@ Other files of this area:
 
 - `tools/tests/dat_test.cpp`: every .dat loads; the Marine's values; masked and full-dword writes; save, load and remove of
   edits; strings, requirements, buttons and unit display (code, save, read back); ranks; wireframes; portdata and sfxdata
-  memory runs; Sound File pointers and Preload; project build with euddraft; the edited selection circle and Unit
+  memory runs; the fields that stop a map (no code, a note); project build with euddraft; the edited selection circle and Unit
   Direction.
 - `tools/tests/dat_preview_test.cpp`: the fields that the map view shows and does not show (DAT-109).
 - `tools/tests/help_test.cpp`: the pages, their links, the topic of each .dat field, the converted units.
@@ -379,6 +407,7 @@ Other files of this area:
   `data-undo-history`, `data-map-undo`, `data-map-undo-history`, `data-help-f1`, `data-help-icon`,
   `data-form-units-converted`, `data-form-flingy-converted`, `data-turn-nohandle`, `data-range-handles`,
   `data-picker-typing`, `data-text-caret`, `project-textpop-*`. `--check datatable` checks the Table view.
+  `--check classictable` checks the columns of Map data's Table view (DAT-112).
 
 ## Open questions
 

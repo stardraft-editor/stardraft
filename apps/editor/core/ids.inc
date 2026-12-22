@@ -2,13 +2,9 @@
 // were.
 
 // The Ramp and Bridge tools, the ramps that a terrain edit fits again, and Tools > Cosmonarchy > Ramp and bridge mapper:
-// in the builds that are not public (built here, master's builds, the hidden test build), hidden in release builds
-// (STARDRAFT_PUBLIC_BUILD, CMakeLists.txt) until they are reviewed.
-#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kRampBridgeTools = false;
-#else
-constexpr bool kRampBridgeTools = true;
-#endif
+// in every build (docs/spec/terrain.md TER-70). The switches stay, to hide them again in a build if necessary.
+constexpr bool kRampTools = true;
+constexpr bool kBridgeTools = true;
 
 // Immersive mode (Program options, core/fun_mode.inc): off in a build with -DSTARDRAFT_IMMERSIVE=OFF (a test build
 // without it): no option, nothing unlocks it, and its settings stay as they are in the settings file.
@@ -20,18 +16,12 @@ constexpr bool kImmersiveMode = true;
 
 // Collaborative editing (sdl_collab.inc): off in a build with -DSTARDRAFT_COLLAB=OFF: no stardraft:// links, nothing
 // of it. collabUi(): its entry points (the File menu's items, the Invite button, Join session, View > Collaborators on
-// the minimap) show; a public build (a release's) hides them until the About window's hidden extra is unlocked (as
-// Immersive mode: core/fun_mode.inc), and has no Collaboration tab in Program options. An invite link opens the session
-// in every build; a guest gets the session's controls while in it.
+// the minimap, the Collaboration tab in Program options) show in every build that has the feature (TRD-13).
+// An invite link opens the session in every build; a guest gets the session's controls while in it.
 #if defined(STARDRAFT_COLLAB) && !STARDRAFT_COLLAB
 constexpr bool kCollab = false;
 #else
 constexpr bool kCollab = true;
-#endif
-#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kCollabPublic = true;
-#else
-constexpr bool kCollabPublic = false;
 #endif
 inline bool gMapOnly = false;  // View > Map only (F11): the map in the whole window; Esc (or F11) shows the rest again
 bool collabUi();  // (core/fun_mode.inc)
@@ -50,10 +40,10 @@ enum : int {
     ID_EDIT_UNDO = 300, ID_EDIT_REDO, ID_EDIT_CUT, ID_EDIT_COPY, ID_EDIT_PASTE, ID_EDIT_DELETE, ID_EDIT_SELECTALL,
     ID_EDIT_CORRECTION, ID_EDIT_DOODADCHECK, ID_EDIT_SNAPLOC, ID_EDIT_RENAME, ID_EDIT_SNAPUNITS, ID_EDIT_DUPLICATE,
     ID_EDIT_HISTORY,  // Edit > Undo history (core/undo_history.inc)
-    ID_EDIT_SNAPGRID,  // Edit > Snap to the grid: the selected units, doodads or sprites (View > Grid size's grid)
+    ID_EDIT_SNAPGRID,  // Edit > Snap selection to the grid: the selected units, doodads or sprites (View > Grid size's grid)
     ID_EDIT_ARRANGE,  // + stardraft::Arrange (12 of them): Edit > Arrange, the selected units
     ID_VIEW_HD = 400, ID_VIEW_HD2, ID_VIEW_SD, ID_VIEW_CARBOT, ID_VIEW_LOCATIONS, ID_VIEW_ZOOMIN, ID_VIEW_ZOOMOUT, ID_VIEW_ZOOM100, ID_VIEW_FIT, ID_VIEW_GRID,
-    ID_VIEW_WALK, ID_VIEW_PATHS, ID_VIEW_TOWNS, ID_PATHSIZE_SMALL, ID_PATHSIZE_MEDIUM, ID_PATHSIZE_LARGE, ID_VIEW_KEYHINTS, ID_VIEW_SMOOTHZOOM, ID_VIEW_SMOOTHPAN, ID_VIEW_GAMEVIEW,  // the R24 overlays (path_overlay.inc)
+    ID_VIEW_WALK, ID_VIEW_PATHS, ID_VIEW_TOWNS, ID_PATHSIZE_SMALL, ID_PATHSIZE_MEDIUM, ID_PATHSIZE_LARGE, ID_VIEW_KEYHINTS, ID_VIEW_SMOOTHZOOM, ID_VIEW_SMOOTHPAN, ID_VIEW_GAMEVIEW, ID_OPT_MAPLAYERS,  // the R24 overlays (path_overlay.inc)
     ID_MODE_TERRAIN = 500, ID_MODE_UNITS, ID_MODE_DOODADS, ID_MODE_LOCATIONS, ID_MODE_SPRITES,
     ID_PLAYER_1 = 600,  // + player index, keys 1-9
     ID_QUICKPICK = 660,
@@ -61,11 +51,13 @@ enum : int {
     ID_CAMPAIGN_NEW = 663, ID_CAMPAIGN_OPEN, ID_CAMPAIGN_SHOW,  // File > Campaign (roadmap R25: core/views_campaign.inc)
     ID_GAME_MODE = 670,  // + 0 no plugin, 1 Cosmonarchy BW: Program options > Plugins (core/cmbw.inc gameMode)
     ID_CT_ADD_TRIGGER = 666, ID_CT_ADD_CONDITION, ID_CT_ADD_ACTION,  // T, C, A on the Classic triggers page: as its Add links
+    ID_CT_TEXT = 669,  // Edit > Edit triggers as text: the Classic triggers page's text window (core/views_classic_text.inc)
     ID_TRIG_FIND = 662,  // Edit > Find in triggers (Ctrl+Shift+F): the Triggers workspace and the Classic triggers page (roadmap R60)  // File > Quick open (Ctrl+Shift+O): an open tab, a recent project or map
     ID_PROJ_NEW = 700, ID_PROJ_OPEN, ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCRIPT, ID_PROJ_SETTINGS, ID_PROJ_FROMMAP, ID_PROJ_IMPORT,
     ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS,  // File > Project > Add music, Add dot images (the Assets workspace: core/media_model.inc)
     ID_FILE_SCMSCX,  // File > Import from SCMSCX: maps from scmscx.com (sdl_scmscx.inc)
     ID_WS_MAP = 720, ID_WS_DATA, ID_WS_TRIGGERS, ID_WS_ASSETS, ID_WS_PROJECT, ID_WS_BRIEFING, ID_WS_FILES, ID_WS_HELP,
+    ID_WS_AISCRIPTS,  // the AI scripts workspace (EUD projects: core/views_ai_scripts.inc); follows the Workspace order
     ID_DOCK_MINI_LEFT = 740, ID_DOCK_MINI_RIGHT, ID_DOCK_TOOLS_LEFT, ID_DOCK_TOOLS_RIGHT,
     ID_SCEN_PLAYERS = 760, ID_SCEN_CHECK, ID_OPT_INSTALL, ID_VIEW_LOG, ID_VIEW_TRIGCODE, ID_VIEW_KIT, ID_SCEN_REPLAY,
     ID_RECENT_MAP = 1200,      // + index, up to kRecentMax
@@ -86,13 +78,12 @@ enum : int {
     ID_OPT_RANDOMFACING,  // Options > Units > Randomize unit direction when placed (a check item)
     ID_OPT_ASKSTARTLOC,   // Program options > Saving maps > Ask about missing start locations (a check box)
     ID_OPT_MANYSTARTS,    // Options > Units > Many start locations for each player (a check item)
-    ID_OPT_DRAGOBJECTS,   // Options > Drag objects to move them (units, doodads, sprites, locations; GitHub #256)
+    ID_OPT_DRAGOBJECTS,   // Options > Drag to move objects (units, doodads, sprites, locations; GitHub #256)
     ID_OPT_FUNMODE,       // Immersive mode on or off (Program options > Appearance, locked until a hidden extra unlocks it; core/fun_mode.inc)
-    ID_OPT_LASTSESSION,   // Program options > Start > Open the last session's tabs on start (GitHub feedback #270)
+    ID_OPT_LASTSESSION,   // Program options > Start > Open last session's tabs on start (GitHub feedback #270)
     // The Options menu: Snap to the grid of units, sprites and locations, the place rule of doodads,
     // and the items that show a rule that does not change (always grayed).
     ID_SNAP_UNITS = 910, ID_SNAP_SPRITES, ID_SNAP_LOCATIONS, ID_DOODAD_FIT = 922, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE,
-    ID_FIXED_DOODAD_SNAP, ID_FIXED_DOODAD_STACK, ID_FIXED_SPRITE_PLACE, ID_FIXED_SPRITE_STACK, ID_FIXED_LOC_PLACE, ID_FIXED_LOC_STACK,
     ID_DOODAD_KEEP,  // Options > Doodads > Keep doodads under painted terrain (a check item)
     ID_PAL_LIST = 620, ID_PAL_ICONS, ID_PAL_SPRITES, ID_PAL_NORMAL, ID_PAL_LARGE,
     ID_PAL_SORT_CATEGORY = 625, ID_PAL_SORT_NAME, ID_PAL_SORT_NUMBER,  // the palette's View menu: its order (PaletteSort)
@@ -116,23 +107,25 @@ enum : int {
     ID_VIEW_RANGES = 975,  // View > Ranges > All ranges (of the selected units: GitHub feedback #109)
     ID_GO_TRIGGERS = 1100, ID_GO_BRIEFING, ID_GO_PROPS, ID_GO_ASSETS, ID_GO_DATA,  // Ctrl+Shift+T, B, Enter, A, D: the tab's page or workspace
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
-    ID_VIEW_MINIMAP = 976,  // View > Show minimap (GitHub feedback #127)
+    ID_VIEW_MINIMAP = 976,  // View > Minimap (GitHub feedback #127)
     ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
-    ID_PATHING_PROBLEMS = 1190,  // View > Overlays > Pathing > Pathing problems (core/pathing_layer.inc)
+    ID_PATHING_PROBLEMS = 1190,  // View > Display > Pathing > Pathing problems (core/pathing_layer.inc)
     ID_MAPMENU_PATHNODE = 1191,  // the map's menu on a marked pathing node: Select the tiles
+    ID_SELECT_TERRAIN = 1192,  // + Select terrain: a kind of tile, 0 to 7 (selectTerrainKind; the map's menu in Terrain; TER-125)
     ID_VIEW_MAPONLY = 1185,  // View > Map only: the map in the whole window, nothing else (Esc ends it: sdl_main_view.inc)
-    ID_LAYER = 990,         // + View > Modes: 0 terrain, 1 doodads, 2 sprites, 3 units, 4 pathing; 5, 6 pathing shows the regions, the connected areas
-    ID_DECORATE = 1040,  // + Edit > Decorate the terrain: 0 a few, 1 some, 2 many doodads (roadmap R37)
-    ID_LAYER_CREEP = 989,  // View > Modes > Creep (the start creep of the map's Zerg buildings: core/creep_layer.inc)
-    ID_LAYER_PROTECTED = 1048,  // View > Modes > Protected terrain (the tiles no terrain edit changes: core/protected_layer.inc)
-    ID_LAYER_REVEALERS = 988,  // View > Modes > Map revealers (the map's Map Revealer units: drawn and picked, or not)
+    ID_LAYER = 990,         // + View > Map content: 0 terrain, 1 doodads, 2 sprites, 3 units, 4 pathing; 5, 6 pathing shows the regions, the connected areas
+    ID_DECORATE = 1040,  // + Edit > Decorate terrain: 0 a few, 1 some, 2 many doodads (roadmap R37)
+    ID_DECORATE_OPTIONS = 1043,  // Tools > Decorate terrain > Options: the Decorate card (sdl_decorate_card.inc)
+    ID_LAYER_CREEP = 989,  // View > Map content > Creep (the start creep of the map's Zerg buildings: core/creep_layer.inc)
+    ID_LAYER_PROTECTED = 1048,  // View > Map content > Protected terrain (the tiles no terrain edit changes: core/protected_layer.inc)
+    ID_LAYER_REVEALERS = 988,  // View > Map content > Map revealers (the map's Map Revealer units: drawn and picked, or not)
     ID_MEASURE_AREA = 1500, ID_MEASURE_AREA_ALL, ID_MEASURE_AREA_WALK, ID_MEASURE_AREA_BUILD, ID_MEASURE_AREA_CLEAR,
     ID_REVEAL_PLACE = 1050, ID_REVEAL_REMOVE,  // Tools > Place map revealers, Remove all map revealers (Discord feedback #125)
     ID_SIM_MINING = 1070, ID_SIM_COMBAT,  // Tools > Simulate mining, Simulate combat (experimental: STARDRAFT_SIMULATION)
     ID_SIM_RUSH = 1072,                   // Tools > Simulate rush distance (experimental: STARDRAFT_SIMULATION)
     ID_SIM_RUSHPOINTS = 1073,             // Tools > Simulate rush distance between two points (experimental)
     // Tools > Simulation: the bar's Play or Pause, Restart, Skip to the end, Slower, Faster, Simulation settings,
-    // Simulation options, Close the simulation (sdl_simulation.inc: simCommand)
+    // Simulation options, Close simulation (sdl_simulation.inc: simCommand)
     ID_SIM_PLAY = 1082, ID_SIM_RESTART, ID_SIM_SKIP, ID_SIM_SLOWER, ID_SIM_FASTER, ID_SIM_SETTINGS, ID_SIM_OPTIONS, ID_SIM_CLOSE,
     ID_CMBW_REPAIRISOM = 1099,  // Tools > Cosmonarchy > Try to repair the ISOM (a Cosmonarchy map's tab only: core/cmbw.inc)
     ID_CMBW_PASSAGES = 1113, ID_OPT_PASSAGES, ID_OPT_PASSAGESFILE,  // Tools > Cosmonarchy > Ramp and bridge mapper (core/views_passages.inc); Program options > Plugins > Ramp and bridge mappings: on or off, Browse
@@ -141,18 +134,18 @@ enum : int {
     ID_CMBW_RECOLOR = 1106,  // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc)
     ID_FILE_NEWCLASSIC = 1109,  // File > New classic map (the New page of a classic map, as the start page's card)
     ID_CMBW_NEW = 1108,  // File > New Cosmonarchy map (the mod installed: the New page of such a map, sdl_new_page.inc)
-    ID_CMBW_OPEN = 1107,  // File > Reopen as > Cosmonarchy map (the mod installed: core/cmbw.inc cmbwReopenActive)
-    ID_CMBW_OPEN_CLASSIC = 1129,  // File > Reopen as > Classic map
+    ID_CMBW_OPEN = 1107,  // File > Reopen as > Cosmonarchy map (the mod installed: core/cmbw.inc reopenActiveAs)
+    ID_FILE_REOPEN_SCR = 1116, ID_FILE_REOPEN_SC,  // File > Reopen as > StarCraft: Remastered map, StarCraft 1.16.1 map
     ID_OPT_TERRAINOVERRIDE = 1110, ID_OPT_TERRAINOVERRIDEFILE,  // Program options > Plugins > Terrain rules override, and its Browse
     ID_OPT_CMBWFOLDER = 1097,  // Program options > Cosmonarchy folder's Browse (Cosmonarchy only: shell_sdl.inc)
     ID_CMBW_CHECKCOMMENTS = 1098,  // Tools > Cosmonarchy > Check the CRIG commands (a Cosmonarchy map's tab only: core/cmbw.inc)
-    ID_VIEW_UNITLIST = 1060,  // View > Units list (core/units_list.inc: the list of the Units mode's units, in its side bar)
-    ID_FOG = 1035,  // View > Overlays > Fog of war of the selected player (roadmap R32)
-    ID_RESOURCE_ZONES = 1046,  // + View > Overlays: 0 Invalid resource depot, 1 Invalid resource node (core/resource_zones.inc)
-    ID_OVERLAYS_OFF = 1037,  // View > Overlays > Turn off all overlays (the ranges too)
-    ID_COMMANDS = 1038,      // View > Find a command (Ctrl+P: the menus' items in a searchable list, sdl_menus.inc)
+    ID_VIEW_UNITLIST = 1060,  // View > Unit list (core/units_list.inc: the list of the Units mode's units, in its side bar)
+    ID_FOG = 1035,  // View > Display > Fog of war of the selected player (roadmap R32)
+    ID_RESOURCE_ZONES = 1046,  // + View > Display: 0 Invalid resource depot, 1 Invalid resource node (core/resource_zones.inc)
+    ID_OVERLAYS_OFF = 1037,  // View > Display > Turn off all overlays (the ranges too)
+    ID_COMMANDS = 1038,      // View > Find command (Ctrl+P: the menus' items in a searchable list, sdl_menus.inc)
     ID_PIE_PALETTE = 1039,   // View > Pie palette (Space held on the map; from the menu: until a click, sdl_main_view.inc)
-    ID_TERRAIN_FLAGS = 1030,  // + View > Overlays > Terrain flags: 0 walkable, 1 height, 2 blocks view, 3 buildable, 4 isometric terrain
+    ID_TERRAIN_FLAGS = 1030,  // + View > Display > Terrain flags: 0 walkable, 1 height, 2 blocks view, 3 buildable, 4 isometric terrain
     ID_SCEN_PATHCHECK = 997,  // Scenario > Check pathing (core/pathing_layer.inc)
     ID_RAIL_KEY = 1000,     // + n: Ctrl+1 to Ctrl+9, the n-th item of the side bar (the tab's mode: a classic map or a project)
     ID_CRASH_MODE = 980,   // + Options > Crash reports: 0 ask, 1 send, 2 do not send
@@ -160,7 +153,7 @@ enum : int {
     ID_MIDDLE_MODE = 984,  // + Options > Middle mouse click and hold: 0 pan the map (the default), 1 drag the map
     ID_OPT_MAPSDEFAULT = 986,  // Options > Maps: .scm and .scx open with StarDraft 2
     ID_OPT_RESTART = 987,      // Options > Language > Restart now: StarDraft 2 starts again in the chosen language
-    ID_OPT_RESETALL = 1045,    // Program options > General > Reset all program settings (a question, then a restart)
+    ID_OPT_RESETALL = 1045,    // Program options > General > Reset all settings (a question, then a restart)
     ID_FILE_EXPORTMAP = 231,  // File > Export map: the layers flattened (core/views_layers.inc)
     ID_MODE_LAYERS = 233,     // Mode > Map Layers
     ID_LAYER_CMD = 234,       // + 0 to 9: Mode > Layer (core/map_layers.inc)
@@ -169,16 +162,19 @@ enum : int {
     ID_DATA_ENTRY = 1081,  // View > Data > Entry view: the form of the open entry
     // File > Collaborative editing (sdl_collab.inc): invite, the invite links, the session window, end, leave, join, the server
     ID_COLLAB_SHARE = 1400, ID_COLLAB_COPYEDIT, ID_COLLAB_COPYVIEW, ID_COLLAB_PEOPLE, ID_COLLAB_NEWLINKS, ID_COLLAB_STOP, ID_COLLAB_LEAVE,
-    ID_COLLAB_JOIN, ID_COLLAB_SERVER, ID_COLLAB_MINIMAP,
+    ID_COLLAB_JOIN, ID_COLLAB_SERVER, ID_COLLAB_MINIMAP,  // (1400-1409: 1410 is ID_CREATE_MIRRORED)
+    ID_COLLAB_FLASHES = 1419,  // View > Collaborators' changes (sdl_collab.inc)
     ID_EDIT_RESIZEMAP = 1420,  // Edit > Resize map (core/map_resize_mode.inc)
     ID_VIEW_STARS = 1421,  // View > Graphics > Stars in space (core/stars_layer.inc)
-    ID_VIEW_PSI_POWER = 1422,  // View > Overlays > Psi power (core/psi_power.inc)
-    ID_TERRAIN_FLAGS_CREEP = 1600,  // View > Overlays > Creep: the tiles that can carry creep (core/terrain_flags_layer.inc)
-    ID_OVERLAYS_WINDOW = 1601,      // View > Overlays > Overlays window (sdl_overlays_panel.inc)
-    ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Overlays > Provides cover, Doodad tiles
-    ID_VIEW_HITBOXES = 1604,  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
+    ID_VIEW_PSI_POWER = 1422,  // View > Display > Psi power (core/psi_power.inc)
+    ID_TERRAIN_FLAGS_CREEP = 1600,  // View > Display > Creep: the tiles that can carry creep (core/terrain_flags_layer.inc)
+    ID_OVERLAYS_WINDOW = 1601,      // View > Display > Display options (sdl_overlays_panel.inc)
+    ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Display > Provides cover, Doodad tiles
+    ID_VIEW_HITBOXES = 1604,  // View > Display > Unit collision boxes (core/unit_hitboxes.inc)
     ID_OPT_ANIMATESPRITES = 1605,  // View > Animate sprites (core/map_scene.inc)
+    ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
+    ID_TERRAIN_FLAGS_SIGHT = 1608,  // View > Display > Sight height: the tiles' heights for vision (core/terrain_flags_layer.inc)
 };
 // View > Grid: the sizes of the map grid (GitHub feedback #87), then Custom (width, height and offsets).
 struct GridPreset {
@@ -206,14 +202,17 @@ constexpr Mode kModeOrder[kModeCount] = {Mode::Terrain, Mode::Units, Mode::Dooda
 // on its own. Right-click the minimap or a toolbar to move it. Kept in HKCU\Software\StarDraft\Layout.
 struct Dock {
     bool minimapRight = false;
-    bool minimapHidden = false;  // View > Show minimap off: its side has the panel only (GitHub feedback #127)
+    bool minimapHidden = false;  // View > Minimap off: its side has the panel only (GitHub feedback #127)
     bool toolsRight[kModeCount] = {false, true, false, false, false, false};  // units on the right, the rest on the left
     int tabOrder[kModeCount] = {0, 1, 2, 4, 3, 5};  // each mode's place in the side bars' tabs (by int(Mode); a drag of a tab changes it)
     int leftW = 280, rightW = 280, dataListW = 300;    // column widths, 96-dpi pixels; drag their edges
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
+    int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
+    bool aiCode = false;                               // the AI scripts workspace's code pane (the script's bytes) is shown
     bool scriptPreview = false;                        // the Project page's preview of the selected script is shown
-    int triggerZoom = 100;                             // the trigger pane's size, percent (Ctrl+mouse wheel)
     bool recentList = false;                           // the Start page lists the recent maps and projects as rows (else a grid of cards)
+    int recentRows = 1;                                // the cards' rows: 1, one row that pages sideways; 4, a full grid of up to 4 rows
+    int triggerZoom = 100;                             // the trigger pane's size, percent (Ctrl+mouse wheel)
     int unitWinX = 0, unitWinY = 0, unitWinW = 0, unitWinH = 0;  // the Unit properties window: its place (screen points) and size (pixels); W 0: none kept
     int volume = 100;                                  // every sound StarDraft plays, percent (Program options, an SFX entry)
     int unitNames = 2;  // how lists name a unit with a custom name: 0 game, 1 game (custom), 2 custom (game), 3 custom
@@ -223,6 +222,9 @@ struct Dock {
 };
 constexpr int kMinSideW = 200, kMaxSideW = 640;
 Dock gDock;
+bool gMapLayersOption = false;  // Program options > Map > Map layers: shown for a map without layers too
+bool mapLayersShown();          // (core/map_layers.inc)
+void mapLayersShownUpdate();
 RECT gDockRects[2] = {};  // the left and right columns, for right-clicks on their empty space
 RECT gSplitters[2] = {};  // the strips between the columns and the map: drag to resize
 int gSplitDrag = -1, gSplitGrab = 0;  // which strip is being dragged (0 left, 1 right), and where it was grabbed
@@ -234,13 +236,15 @@ static_assert(std::size(kDockSideNames) == kModeCount, "a dock side name for eac
 // The settings' name of each mode's place in the tabs (Dock::tabOrder; Mode order).
 constexpr const wchar_t* kDockOrderNames[] = {L"TerrainTabOrder", L"UnitsTabOrder", L"DoodadsTabOrder", L"LocationsTabOrder", L"SpritesTabOrder", L"MapLayersTabOrder"};
 static_assert(std::size(kDockOrderNames) == kModeCount, "a tab order name for each mode");
+// The modes that show in the mode bar (kModeOrder's first ones: Map layers is its last).
+inline int modesShown() { return mapLayersShown() ? kModeCount : kModeCount - 1; }
 // The modes in the order of the side bars' tabs (Dock::tabOrder; the mode bar's order for equal places).
 inline std::vector<Mode> dockTabOrder(const Dock& d) {
     std::vector<Mode> out(std::begin(kModeOrder), std::end(kModeOrder));
     std::stable_sort(out.begin(), out.end(), [&](Mode a, Mode b) { return d.tabOrder[int(a)] < d.tabOrder[int(b)]; });
     return out;
 }
-enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, Properties, Players, ClassicTriggers, ClassicSettings };
+enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, AiScripts, Properties, Players, ClassicTriggers, ClassicSettings };
 // The recent maps and the recent projects: kRecentMax of each are kept (the start page and the quick pick show them
 // all); a menu shows the newest kRecentMenu.
 constexpr int kRecentMax = 50, kRecentMenu = 15;

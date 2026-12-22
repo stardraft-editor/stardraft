@@ -9,7 +9,7 @@ namespace stardraft {
 
 namespace {
 
-constexpr double kFastest = 24.0;  // frames each second at Fastest
+constexpr double kFastest = 1000.0 / 42;  // frames each second at Fastest: one frame is 42 ms (about 23.81 frames)
 
 struct UnitRow {
     const char* dat;
@@ -17,7 +17,7 @@ struct UnitRow {
     DatUnit unit;
 };
 
-// The fields with a conversion. A change here: the field's help page (docs/help/<dat>-dat.md) says the same.
+// The fields with a conversion. A change here: the field's help page (website/help/<dat>-dat.html) says the same.
 const UnitRow kRows[] = {
     {"units", "Hit Points", {"1/256 hit points", "hit points", 1.0 / 256}},
     {"units", "Build Time", {"frames", "s (fastest)", 1.0 / kFastest}},

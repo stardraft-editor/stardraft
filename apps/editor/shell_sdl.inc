@@ -84,6 +84,12 @@ void shellLogLine(const std::wstring& line) {
     sdlRememberLogLine(line);
     if (logAdd(logState(), line, false)) gLogPane.changed();
 }
+// A line only in the open Log (logAdd's `quiet`): the status bar keeps its message.
+void sdlLogQuiet(const std::wstring& line) {
+    std::fprintf(stderr, "%s\n", narrow(line).c_str());
+    sdlRememberLogLine(line);
+    if (logAdd(logState(), line, false, true)) gLogPane.changed();
+}
 void shellLogError(const std::wstring& line) {
     std::fprintf(stderr, "%s\n", narrow(line).c_str());
     sdlRememberLogLine(line);
@@ -134,10 +140,12 @@ void shellPanelsChanged() {
     palettePanelsChanged();
     if (gFloatPalOpen) gFloatPalView.invalidate();
 }
+void sdlAreaMeasureFrame();  // (sdl_area_measure.inc)
 void shellToolsChanged() {
     if (gRoot) gRoot->topBar.invalidate();  // (its turn and mirror buttons)
     gToolStripView.invalidate(), gToolStripView2.invalidate(), gToolStripView3.invalidate();
     palettePanelsToolsChanged();
+    sdlAreaMeasureFrame();  // (a Measure tool picked or left: the Measure card shows or hides at once)
 }
 // A menu of `items` at `at` of `from` that waits for the pick (the Windows paintedMenu with TPM_RETURNCMD): the item's
 // index, or -1. feedback: "Report feedback on ..." at the end (the Windows popupMenu's context menus).
@@ -193,13 +201,18 @@ void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text);  /
 void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text, draw::View* owner);
 // The text on the system's clipboard; a test run (--clipboard <file>): that file's text, never the system's.
 std::string gClipboardArg;
+std::string gClipboardFile;  // --clipboard <file>: a Copy in a test or a demo also writes the text there (a demo's second program reads it)
 std::string shellClipboardText() {
     if (gSilent) return gClipboardArg;
     return gHost ? gHost->clipboardText() : std::string();
 }
 // Text to the system's clipboard; a test run: to the test's clipboard (shellClipboardText gives it back).
 void shellSetClipboardText(const std::string& utf8) {
-    if (gSilent) return void(gClipboardArg = utf8);
+    if (gSilent) {
+        gClipboardArg = utf8;
+        if (!gClipboardFile.empty()) std::ofstream(fs::u8path(gClipboardFile), std::ios::binary) << utf8;
+        return;
+    }
     if (gHost) gHost->setClipboardText(utf8);
 }
 // Report feedback on `on`, the box holding `text` already (Report feedback on the selected terrain: its tiles).
@@ -602,36 +615,48 @@ void shellChooseInstallFolder() {
                 {L"OK"}, msgbox::Icon::Info);
     shellLogLine(L"StarCraft folder set to " + dir.wstring() + L" (from the next start)");
 }
+// The mod's install in `picked`: the folder itself, its Prerelease or Release, or (the mod's Starcraft folder picked)
+// the same next to it. Empty: none.
+fs::path cmbwInstallNear(const fs::path& picked) {
+    if (picked.empty()) return {};
+    if (fs::path in = stardraft::cmbw::installIn(picked); !in.empty()) return in;
+    return stardraft::cmbw::installIn(picked.parent_path());
+}
+// The mod's data opens from `in` (also the StarCraft 1.16.1 MPQs in the Starcraft folder next to it); else err says why.
+bool cmbwFolderOpens(const fs::path& in, std::string& err) {
+    GameData probe;
+    return stardraft::cmbw::open(probe, in, err);
+}
+// A mod folder that opens (cmbwFolderOpens) is the mod's folder from now on (the setting CosmonarchyFolder). True: in
+// use now; false: from the next start (the mod's data is open or opening).
+bool useCmbwFolder(const fs::path& in) {
+    if (!gSilent) prefs::setText(L"CosmonarchyFolder", in.wstring());  // (tests never change the user's settings)
+    gOptionsView.invalidate();
+    if (gCmbwOpening) return gCmbwNext = in, false;
+    stardraft::cmbw::useInstall(in);
+    cmbwInstallChanged();
+    gCmbwPicked = true;
+    gStartView.modReady = cmbwInstalled(), gStartView.invalidate();
+    gMenusDirty = true;
+    gCmbwNext.clear();
+    setMessage(L"Set Cosmonarchy folder");
+    return true;
+}
 void shellChooseCmbwFolder() {
-    const std::wstring picked = shellPickFolder(shellTr(L"Select the Cosmonarchy BW folder"));
+    const std::wstring picked = shellPickFolder(shellTr(L"Select Cosmonarchy BW folder"));
     if (picked.empty() || !gRoot) return;
-    const fs::path in = stardraft::cmbw::installIn(fs::path(picked));
+    const fs::path in = cmbwInstallNear(fs::path(picked));
     if (in.empty()) {
         msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"), shellTr(L"That folder has no Cosmonarchy BW data (mpq\\arr\\units.datex)."), {L"OK"},
                     msgbox::Icon::Warning);
         return;
     }
-    {  // (the mod's data must open from it: also the StarCraft 1.16.1 MPQs in the Starcraft folder next to it)
-        GameData probe;
-        std::string err;
-        if (!stardraft::cmbw::open(probe, in, err)) {
-            msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"), shellTr(L"Could not read the game data in this folder:") + L"\r\n" + widen(err), {L"OK"},
-                        msgbox::Icon::Warning);
-            return;
-        }
-    }
-    if (!gSilent) prefs::setText(L"CosmonarchyFolder", in.wstring());  // (tests never change the user's settings)
-    gOptionsView.invalidate();
-    if (!gCmbwOpening) {  // (the mod's data is not open or opening yet: it opens from this folder)
-        stardraft::cmbw::useInstall(in);
-        cmbwInstallChanged();
-        gStartView.modReady = cmbwInstalled(), gStartView.invalidate();
-        gMenusDirty = true;
-        gCmbwNext.clear();
-        setMessage(L"Set the Cosmonarchy folder");
+    if (std::string err; !cmbwFolderOpens(in, err)) {
+        msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"), shellTr(L"Could not read the game data in this folder:") + L"\r\n" + widen(err), {L"OK"},
+                    msgbox::Icon::Warning);
         return;
     }
-    gCmbwNext = in;
+    if (useCmbwFolder(in)) return;
     msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"),
                 shellTr(L"The new folder applies after a restart:") + L"\r\n" + in.wstring() + L"\r\n" + shellTr(L"To use it now, restart StarDraft 2."),
                 {L"OK"}, msgbox::Icon::Info);
@@ -647,7 +672,7 @@ void shellUseTerrainOverride() {
 }
 void shellChooseTerrainOverride() {
     ShellFilePick d;
-    d.title = shellTr(L"Select a terrain rules file");
+    d.title = shellTr(L"Select terrain rules file");
     d.filters = {{L"Terrain rules (*.isom)", L"*.isom"}};
     if (!gTerrainOverride.empty()) d.initialDir = gTerrainOverride.parent_path();
     const fs::path picked = shellPickFile(d);
@@ -775,9 +800,9 @@ std::filesystem::path shellDocumentsFolder() {
     const fs::path home = homeFolder();
     return !home.empty() ? home / "Documents" : std::filesystem::path();
 }
-bool shellPromptText(const std::wstring& title, std::wstring& text) {
+bool shellPromptText(const std::wstring& title, std::wstring& text, stardraft::draw::View* owner) {
     TextPromptView* shown = nullptr;
-    return gRoot && runTextPrompt(*gRoot, title, text, true, shown);
+    return gRoot && runTextPrompt(owner && owner->host() ? *owner : *gRoot, title, text, true, shown);
 }
 bool shellAskNumbers(const std::wstring& title, std::vector<NumberAsk>& asks) { return gRoot && runNumberPrompt(*gRoot, title, asks); }
 // The value pop-out (core/views_value_pop.inc) 2 px under the field, in the main window; "A text of the game..." lists
@@ -799,9 +824,9 @@ bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const
     }
     return runValuePop(spec, at, out, nullptr, gameTexts);
 }
-bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text) {
+bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text, bool typedTags) {
     ValuePopSpec spec;
-    spec.type = "Text", spec.colorsOnly = true, spec.title = title, spec.initial = text;
+    spec.type = "Text", spec.colorsOnly = true, spec.title = title, spec.initial = typedTags ? gameTextTypedTags(text) : text;
     std::string out;
     if (!shellEditValue(v, field, spec, out) || out == text) return false;
     text = out;
@@ -813,14 +838,6 @@ bool shellDecodeImage(const std::vector<uint8_t>& file, int& width, int& height,
     if (!px) return false;
     rgba.assign(px, px + size_t(width) * size_t(height) * 4);
     stbi_image_free(px);
-    return true;
-}
-bool shellEditPlainLines(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text) {
-    ValuePopSpec spec;
-    spec.type = "Text", spec.code = true, spec.title = title, spec.initial = text;
-    std::string out;
-    if (!shellEditValue(v, field, spec, out) || out == text) return false;
-    text = out;
     return true;
 }
 bool shellEditValueBelow(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text) {

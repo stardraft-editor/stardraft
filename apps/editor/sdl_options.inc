@@ -133,7 +133,7 @@ std::vector<std::wstring> sdlOpenFiles() {
     }
     return files;
 }
-// The quit keeps what is open (the setting LastSession), for Program options > Open the last session's tabs on start
+// The quit keeps what is open (the setting LastSession), for Program options > Open last session's tabs on start
 // (GitHub feedback #270). Not a test run: it has no session of the user.
 void sdlSessionWrite() {
     if (!gSilent) prefs::setList(L"LastSession", sdlOpenFiles());
@@ -180,13 +180,13 @@ void restartProgramSdl() {
     });
 }
 
-// Program options > Reset all program settings: a question; then (each changed tab asked about, as a quit) every value
+// Program options > Reset all settings: a question; then (each changed tab asked about, as a quit) every value
 // of the settings file goes but the recent lists, this run saves nothing more (its values would come back), and
 // StarDraft 2 starts again with the default values.
 void resetSettingsSdl() {
     if (!gRoot || gNoBoxes) return;
-    if (msgbox::ask(*gRoot, shellTr(L"Reset all program settings"),
-                    shellTr(L"Give every program setting its default value, then restart? Your maps, projects and recent lists stay as they are."),
+    if (msgbox::ask(*gRoot, shellTr(L"Reset all settings"),
+                    shellTr(L"Reset all settings and restart? Your maps, projects and recent lists stay."),
                     {shellTr(L"&Reset and restart"), shellTr(L"Cancel")}, msgbox::Icon::Warning) != 0)
         return;
     confirmQuit([] {
@@ -226,7 +226,7 @@ bool sdlOptionsCommand(int id) {
     case ID_MIDDLE_MODE:
     case ID_MIDDLE_MODE + 1:
         prefs::setNumber(L"MiddleDrag", id == ID_MIDDLE_MODE + 1 ? 1 : 0);
-        setMessage(id == ID_MIDDLE_MODE + 1 ? L"Middle mouse click and hold drags the map" : L"Middle mouse click and hold pans the map");
+        setMessage(id == ID_MIDDLE_MODE + 1 ? L"Middle button hold drags the map" : L"Middle button hold pans the map");
         break;
     case ID_OPT_ASKSTARTLOC:
         flag = true;
@@ -309,7 +309,7 @@ public:
         v.tintIcons = tintIconsOn();
         v.diagnostics = diagnosticsOn();
         v.immersive = shellState().funMode, v.immersiveUnlocked = kImmersiveMode && shellState().immersiveUnlocked();
-        v.smoothZoom = shellState().smoothZoom, v.smoothPan = shellState().smoothPan, v.keyHints = shellState().keyHints;
+        v.smoothZoom = shellState().smoothZoom, v.smoothPan = shellState().smoothPan, v.keyHints = shellState().keyHints, v.mapLayers = gMapLayersOption;
         flag = true;
         prefs::flag(L"AskStartLocations", flag), v.askStartLocations = flag;
         flag = false;
@@ -365,14 +365,25 @@ public:
 OptionsProgramSdl gOptionsProgram;
 OptionsView gOptionsView(gOptionsProgram);
 
+// --click shortcut=<part> (sdl_menus.inc): the middle of a part of the Keyboard shortcuts tab (ShortcutsView::part), in
+// the dialog's pixels, as at the last paint. The clicks of the tests then do not depend on each system's text widths
+// or on the tab strip (none on macOS).
+bool sdlShortcutPartCenter(const std::string& part, int& x, int& y) {
+    const auto& s = gOptionsView.shortcuts();
+    draw::Rect r;
+    if (!s.visible() || !s.part(part, r)) return false;
+    x = s.frame().left + (r.left + r.right) / 2, y = s.frame().top + (r.top + r.bottom) / 2;
+    return true;
+}
+
 // Find command's rows of Program options (sdl_menus.inc): the options that are on or off, and the theme. Not the ones
 // that need a file or a folder, a number or a restart.
 std::vector<ProgramOptionRow> sdlProgramOptionRows() {
     OptionsValues v;
     gOptionsProgram.values(v);
     std::vector<ProgramOptionRow> out = {
-        {ID_OPT_LASTPROJECT, L"Open the last project on start", L"General", v.openLast},
-        {ID_OPT_LASTSESSION, L"Open the last session's tabs on start", L"General", v.openSession},
+        {ID_OPT_LASTPROJECT, L"Open last project on start", L"General", v.openLast},
+        {ID_OPT_LASTSESSION, L"Open last session's tabs on start", L"General", v.openSession},
         {ID_THEME_DARK, L"Theme: Dark", L"Appearance", !v.light && !v.themeAuto},
         {ID_THEME_LIGHT, L"Theme: Light", L"Appearance", v.light && !v.themeAuto},
         {ID_OPT_TINTICONS, L"Unit icons in the accent color", L"Appearance", v.tintIcons},
@@ -380,9 +391,10 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_DIAGNOSTICS, L"Show system diagnostics", L"Appearance", v.diagnostics},
         {ID_VIEW_SMOOTHZOOM, L"Smooth zoom", L"Map", v.smoothZoom},
         {ID_VIEW_SMOOTHPAN, L"Smooth pan", L"Map", v.smoothPan},
+        {ID_OPT_MAPLAYERS, L"Map layers for all maps", L"Map", v.mapLayers},
         {ID_OPT_ASKSTARTLOC, L"Ask about missing start locations", L"Map", v.askStartLocations},
-        {ID_OPT_MANYSTARTS, L"Many start locations for each player", L"Map", v.manyStartLocations},
-        {ID_OPT_UPDATECHECK, L"Look for updates", L"Updates", v.checkUpdates},
+        {ID_OPT_MANYSTARTS, L"Allow extra start locations", L"Map", v.manyStartLocations},
+        {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
     if (v.immersiveUnlocked) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
@@ -672,14 +684,73 @@ std::string sdlSystemName() {
     return stardraft::platform::systemName();  // (apps/common/crash_win32.cpp, crash_posix.cpp: the crash reports' too)
 }
 
+// The StarDraft window's picture for a feedback's screenshot: the main window's views drawn again off the screen (as a
+// snapshot draws them), so the dialogs over it are not in it. False: no picture.
+bool sdlWindowPicture(FeedbackPicture& out) {
+    if (!gHost || !gDevice || !gRoot || gRoot->width() <= 0 || gRoot->height() <= 0) return false;
+    const int w = gRoot->width(), h = gRoot->height();
+    // The window's own format (the host's renderer stays as it is), when it is one of 8 bits a channel; else RGBA.
+    SDL_GPUTextureFormat format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+    if (SDL_Window* win = gHost->sdlWindow(*gRoot)) {
+        const SDL_GPUTextureFormat f = SDL_GetGPUSwapchainTextureFormat(gDevice, win);
+        if (f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM || f == SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM || f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB ||
+            f == SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB)
+            format = f;
+    }
+    const bool bgra = format == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM || format == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB;
+    SDL_GPUTextureCreateInfo ti{};
+    ti.type = SDL_GPU_TEXTURETYPE_2D, ti.format = format;
+    ti.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    ti.width = uint32_t(w), ti.height = uint32_t(h), ti.layer_count_or_depth = 1, ti.num_levels = 1;
+    SDL_GPUTexture* tex = SDL_CreateGPUTexture(gDevice, &ti);
+    if (!tex) return false;
+    gHost->snapshot(*gRoot, tex, w, h, format);
+    SDL_GPUTransferBufferCreateInfo bi{};
+    bi.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, bi.size = uint32_t(w) * uint32_t(h) * 4;
+    SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(gDevice, &bi);
+    bool ok = false;
+    if (tb) {
+        SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(gDevice);
+        SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+        SDL_GPUTextureRegion src{};
+        src.texture = tex, src.w = uint32_t(w), src.h = uint32_t(h), src.d = 1;
+        SDL_GPUTextureTransferInfo dst{};
+        dst.transfer_buffer = tb;
+        SDL_DownloadFromGPUTexture(copy, &src, &dst);
+        SDL_EndGPUCopyPass(copy);
+        SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+        if (fence) SDL_WaitForGPUFences(gDevice, true, &fence, 1), SDL_ReleaseGPUFence(gDevice, fence);
+        if (const uint8_t* px = fence ? static_cast<const uint8_t*>(SDL_MapGPUTransferBuffer(gDevice, tb, false)) : nullptr) {
+            out.w = w, out.h = h;
+            out.rgba.assign(px, px + size_t(w) * size_t(h) * 4);
+            SDL_UnmapGPUTransferBuffer(gDevice, tb);
+            for (size_t i = 0; i + 3 < out.rgba.size(); i += 4) {
+                if (bgra) std::swap(out.rgba[i], out.rgba[i + 2]);
+                out.rgba[i + 3] = 255;
+            }
+            ok = true;
+        }
+        SDL_ReleaseGPUTransferBuffer(gDevice, tb);
+    }
+    SDL_ReleaseGPUTexture(gDevice, tex);
+    return ok;
+}
+
+// The whole screen's picture (all monitors), without the window `except` (Windows: shell_sdl_win.inc; elsewhere none).
+bool sdlScreenPicture(SDL_Window* except, FeedbackPicture& out);
+bool sdlScreenPictureAvailable();
+
 // The feedback dialog's part of the program: Send writes the file and sends it (core/feedback_send.inc), the links.
 class FeedbackProgramSdl final : public FeedbackHost {
 public:
     void send(FeedbackView& v, const std::wstring& typed) override {
-        const fs::path file = feedbackWriteFile(v.on(), typed, reportWorkspaceName(gWorkspace), narrow(shellBuildStamp()), sdlSystemName());
+        // (the New map page: its choices go with the feedback, so that the map of the report can be made again)
+        const std::wstring where = gNewOpen && gWorkspace == Workspace::Map ? newPageReportText() : std::wstring(reportWorkspaceName(gWorkspace));
+        const fs::path file = feedbackWriteFile(v.on(), typed, where, narrow(shellBuildStamp()), sdlSystemName());
         const FeedbackView* sentFrom = &v;  // the dialog that sent it (and its open): the result goes only there
         const unsigned serial = gFbSerial;
-        feedbackSend(v, file, [sentFrom, serial]() -> FeedbackView* { return gFbView && gFbView == sentFrom && gFbSerial == serial ? gFbView : nullptr; });
+        feedbackSend(v, file, [sentFrom, serial]() -> FeedbackView* { return gFbView && gFbView == sentFrom && gFbSerial == serial ? gFbView : nullptr; },
+                     v.screenshot());
         // The send goes on in the background: the dialog closes at once; the result is in the status bar, the issue's page in
         // the log. (A build that cannot send keeps the dialog open: it says where the feedback is.)
         if (!issueToken().empty()) close();
@@ -695,8 +766,18 @@ public:
     void cancelTimer(int id) override {
         if (gHost && id >= 0) gHost->cancelTimer(id);
     }
+    bool takeScreenshot(bool whole, FeedbackPicture& out) override {
+        const bool ok = whole ? sdlScreenPicture(gHost && gFbView ? gHost->sdlWindow(*gFbView) : nullptr, out) : sdlWindowPicture(out);
+        if (!ok) setMessage(tr(L"Could not take the screenshot"));
+        return ok;
+    }
+    bool wholeScreen() const override { return sdlScreenPictureAvailable(); }
+    draw::Point screenshotRoom() const override {
+        return gRoot && gRoot->width() > 0 ? draw::Point{gRoot->width(), gRoot->height()} : draw::Point{scale(1200), scale(800)};
+    }
 };
 FeedbackProgramSdl gFeedbackProgram;
+ScreenshotPaintView* gShotPaint = nullptr;  // (a snapshot's screenshot dialog: --dialog screenshot, --check screenshot)
 
 // Options > Report feedback: a modal dialog over the window, about `on` (the menu's name, or "StarDraft 2"). owner:
 // the root view of the window it opens over (a dialog or a pop-out that a right click was in); null: the main window.

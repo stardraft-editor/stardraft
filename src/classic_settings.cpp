@@ -4,6 +4,7 @@
 #include <functional>
 
 #include "byteio.h"
+#include "stardraft/dat_edit.h"
 #include "stardraft/game_data.h"
 
 namespace stardraft {
@@ -107,8 +108,10 @@ bool SettingDefaults::load(const GameData& data, std::string& error) {
         w = {ud[5892 + size_t(i)], ud[6348 + size_t(i)], uint8_t(kSettingWeapons), uint8_t(kSettingWeapons)};
         if (sub < U) w[2] = ud[5892 + sub], w[3] = ud[6348 + sub];
     }
-    for (int i = 0; i < kSettingWeapons; ++i)
+    for (int i = 0; i < kSettingWeapons; ++i) {
         units.weapons[size_t(i)] = {readU16(wd, 3640 + 2 * size_t(i)), readU16(wd, 3900 + 2 * size_t(i))};
+        weaponIcon[size_t(i)] = readU16(wd, 5200 + 2 * size_t(i));  // (weapons.dat: icon u16 @5200)
+    }
     // upgrades.dat: minerals, minerals factor, gas, gas factor, time, time factor (u16 each), icon u16 @854, max repeats u8 @1159.
     for (int i = 0; i < kSettingUpgrades; ++i) {
         UpgradeSettings::Upgrade& g = upgrades.upgrades[size_t(i)];
@@ -386,6 +389,75 @@ bool writeTechSettings(Chk& chk, const TechSettings& from, const TechSettings& t
         });
     }
     return changed;
+}
+
+bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSettings& techs, const SettingDefaults& defaults,
+                          const GameData& data, const std::function<std::filesystem::path(const std::string&)>& datFile, int& moved,
+                          std::string& error) {
+    moved = 0;
+    struct Table {
+        const char* dat;
+        DatTable t;
+        bool used = false;
+    };
+    Table tables[] = {{"units", {}}, {"weapons", {}}, {"upgrades", {}}, {"techdata", {}}};
+    for (Table& tb : tables) {
+        const DatSchema* s = DatSchema::find(tb.dat);
+        if (!s) return error = std::string("StarDraft does not know ") + tb.dat + ".dat", false;
+        if (!tb.t.load(data, *s, error) || !tb.t.loadEdits(datFile(tb.dat), error)) return false;
+    }
+    // Sets the fields of one entry; false when a field is not in the schema. An entry with a value that differs from
+    // the game's counts as moved.
+    auto put = [&](Table& tb, int entry, std::initializer_list<std::pair<const char*, uint32_t>> values) {
+        for (const auto& [name, v] : values) {
+            const DatField* f = tb.t.field(name);
+            if (!f) return error = std::string(tb.dat) + ".dat has no field " + name, false;
+            if (entry < f->first || entry > f->last) continue;
+            tb.t.set(*f, entry, v);
+        }
+        tb.used = true;
+        moved += tb.t.entryChanged(entry);
+        return true;
+    };
+    // The weapons of the units with their own settings (the game uses the weapon values of those units only).
+    std::array<bool, kSettingWeapons> ownWeapon{};
+    for (int u = 0; u < kSettingUnits; ++u)
+        if (!units.units[size_t(u)].useDefault)
+            for (uint8_t w : defaults.unitWeapons[size_t(u)])
+                if (w < kSettingWeapons) ownWeapon[w] = true;
+    for (int u = 0; u < kSettingUnits; ++u) {
+        UnitSettings::Unit& x = units.units[size_t(u)];
+        if (x.useDefault) continue;
+        if (!put(tables[0], u, {{"Hit Points", x.hitPoints}, {"Shield Amount", x.shields}, {"Armor", x.armor},
+                                {"Build Time", x.buildTime}, {"Mineral Cost", x.minerals}, {"Vespene Cost", x.gas}}))
+            return false;
+        const UnitSettings::Unit& d = defaults.units.units[size_t(u)];  // (the name stays: it needs the own settings)
+        x.hitPoints = d.hitPoints, x.shields = d.shields, x.armor = d.armor, x.buildTime = d.buildTime, x.minerals = d.minerals, x.gas = d.gas;
+    }
+    for (int w = 0; w < kSettingWeapons; ++w) {
+        UnitSettings::Weapon& x = units.weapons[size_t(w)];
+        if (!ownWeapon[size_t(w)] || x == defaults.units.weapons[size_t(w)]) continue;
+        if (!put(tables[1], w, {{"Damage Amount", x.damage}, {"Damage Bonus", x.bonus}})) return false;
+        x = defaults.units.weapons[size_t(w)];
+    }
+    for (int g = 0; g < kSettingUpgrades; ++g) {
+        UpgradeSettings::Upgrade& x = upgrades.upgrades[size_t(g)];
+        if (x.useDefault) continue;
+        if (!put(tables[2], g, {{"Mineral Cost Base", x.minerals}, {"Mineral Cost Factor", x.mineralsPerLevel}, {"Vespene Cost Base", x.gas},
+                                {"Vespene Cost Factor", x.gasPerLevel}, {"Research Time Base", x.time}, {"Research Time Factor", x.timePerLevel}}))
+            return false;
+        x = defaults.upgrades.upgrades[size_t(g)];
+    }
+    for (int t = 0; t < kSettingTechs; ++t) {
+        TechSettings::Tech& x = techs.techs[size_t(t)];
+        if (x.useDefault) continue;
+        if (!put(tables[3], t, {{"Mineral Cost", x.minerals}, {"Vespene Cost", x.gas}, {"Resarch Time", x.time}, {"Energy Required", x.energy}}))
+            return false;
+        x = defaults.techs.techs[size_t(t)];
+    }
+    for (Table& tb : tables)
+        if (tb.used && !tb.t.saveEdits(datFile(tb.dat), error)) return false;
+    return true;
 }
 
 }  // namespace stardraft

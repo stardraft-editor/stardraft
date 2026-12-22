@@ -179,6 +179,11 @@ int main(int argc, char** argv) {
         std::vector<uint8_t> colors;
         check(dotPixels(readText(f), w, h, colors, err) && w == 3 && h == 2 && colors == std::vector<uint8_t>{0, 11, 1, 20, 2, 18},
               "the picture's dot colors are the nearest of the 21 (EUD Editor 3's DotPaint)");
+        std::vector<uint8_t> clear = rgba;  // a transparent pixel is the background, whatever its color
+        clear[3] = 0, clear[4 * 3 + 3] = 100, clear[4 * 4 + 3] = 128;
+        const fs::path cf = dir / "dots" / "clear.png";
+        check(writePngFile(cf, 3, 2, clear) && dotPixels(readText(cf), w, h, colors, err) && colors == std::vector<uint8_t>{11, 11, 1, 11, 2, 18},
+              "a transparent pixel of a dot image is the background");
         std::vector<uint8_t> big(40 * 25 * 4, 255);
         std::string why;
         const bool refused = writePngFile(dir / "dots" / "big.png", 40, 25, big) && !dotPixels(readText(dir / "dots" / "big.png"), w, h, colors, why) && contains(why, "1000");
@@ -209,6 +214,8 @@ int main(int argc, char** argv) {
         check(fs::exists(gen / "music" / "1" / "st2.ogg") && readText(gen / "music" / "0" / "st0.ogg").compare(0, 4, "OggS") == 0, "the parts are Ogg Vorbis files");
         check(readText(gen / "sdmusic.eps") == musicPlayerText() && readText(gen / "sddots.eps") == dotDrawText() && readText(gen / "sd_mpqadd.py") == mpqAddText(),
               "the player, the drawing and the helper");
+        check(contains(dotDrawText(), "const arrepd = dD.GetData(id) + 3;") && !contains(dotDrawText(), "= EPD(arr)"),
+              "the drawing reads the dots through the list's value (the array's EPD), with no second EPD");
         const std::string dots = readText(gen / "dotData.eps");
         check(contains(dots, "EUDArray(list(1, 3, 2,0,11,1,20,2,18))  // Small") && contains(dots, "function GetData(id)"), "dotData.eps: each picture's size and colors");
         check(contains(mpqAddText(), "builtins") && !contains(mpqAddText(), "duplicate"), "the MPQ helper keeps the added names on builtins (both copies see them)");

@@ -51,7 +51,7 @@ public:
         std::vector<ListPickItem> items{{L"None", L"", ""}};
         for (const auto& w : mapSounds()) items.push_back({widen(w), gState.ed && gState.ed->archiveFile(w) ? L"Map" : L"Game", w});
         items.push_back({L"Import sounds\x2026", L"", "\x01"});
-        items.push_back({L"Select a game sound\x2026", L"", "\x02"});
+        items.push_back({L"Select game sound\x2026", L"", "\x02"});
         std::string picked;
         if (!pickOne(L"Sound", items, current, from, at, picked)) return false;
         if (picked == "\x01") {  // (the system's dialog answers later: the sounds come into the map, then the user picks one)

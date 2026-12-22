@@ -1,0 +1,51 @@
+<h1 id="map-properties-and-data">Map properties</h1>
+<p>These pages of a map hold the settings that are not on the map view: the title, size and tileset, the players and forces, the unit, upgrade and technology settings of a classic map, and the map's strings. The side bar opens them (see <a href="map-view.html#workspaces">Workspaces</a>).</p>
+<h2 id="map-properties">Map properties</h2>
+<p>The Properties item of the side bar opens the Map properties page.</p>
+<h3 id="title-and-description">Title and description</h3>
+<p>The title and the description are the text that the game shows when a player selects the map.</p>
+<h3 id="format">Format</h3>
+<p>The game that the map is saved for: StarCraft: Remastered, StarCraft 1.16.1, or Cosmonarchy BW when that mod is installed. To change it, use File &gt; Reopen as (see <a href="files.html#reopen-as">Files, saving and sharing</a>).</p>
+<h3 id="tileset">Tileset</h3>
+<p>The map's tileset (Jungle, Badlands and the others). A change applies at once, as one undo step. Each terrain changes to the terrain with the same name in the new tileset, else to one with the same role, else to the fill terrain. Doodads that the new tileset does not have go. The protected terrain is unprotected.</p>
+<h3 id="size">Size</h3>
+<p>The map's width and height in tiles. The list has 64, 96, 128, 192 and 256; you can also type a size from 16 to 256. To change the size, use Crop or extend or Resize on the map.</p>
+<ul>
+<li>Crop or extend shows a picture of the map after the change, with the new edges. Select where the old content goes (Center, a side or a corner). The text under the fields tells what the change deletes. OK makes the change as one undo step.</li>
+<li>Resize on the map, or Edit &gt; Resize map (Ctrl+Shift+R): see <a href="#resize-map">Resize map</a>.</li>
+</ul>
+<h3 id="notes">Notes</h3>
+<p>Your own notes about the map. The map file keeps them in its StarDraft data. The game does not show them.</p>
+<h2 id="resize-map">Resize map</h2>
+<p>Edit &gt; Resize map (Ctrl+Shift+R) shows a rectangle over the map with 8 handles. Drag a handle to change the size, or drag in the rectangle to move the content. What is outside the rectangle is dim. Enter makes the change as one undo step; Esc stops with no change. Each side is 16 to 256 tiles.</p>
+<ul>
+<li>Units, doodads and sprites outside the new map are deleted. Locations and the protected terrain move with the map.</li>
+<li>New ground gets the fill terrain of the tileset.</li>
+<li>The size cannot change while the map is shared in a collaborative session.</li>
+</ul>
+<h2 id="players-and-forces">Players and forces</h2>
+<p>The Players part of Map properties has the 12 players and the 4 forces. Each change is one undo step.</p>
+<ul>
+<li>Players 1 to 8 have a type (Human, Computer and the others), a race, a force and a color. Players 9 to 12 have a type and a race only.</li>
+<li>The color is one of the game's colors, Random, Player's choice, or a color of your own. The game uses a color of your own only in multiplayer games.</li>
+<li>Each force has a name and four settings: Random starts, Allies, Allied victory and Shared vision.</li>
+<li>A value that has no name in the program shows as Unknown with its number. The program keeps it.</li>
+</ul>
+<h3 id="what-the-game-needs-to-start">What the game needs to start</h3>
+<p>The page lists what StarCraft needs to start the map: two players or more, a human player, a start location for each player that has units, and two start locations or more. When you save a map that does not have the start locations, the program asks: Place them, Save anyway or Cancel. Place them puts the missing start locations near each player's units, as one undo step.</p>
+<p>When you save, a Computer player with no units and no start location becomes Inactive in the map file.</p>
+<h2 id="strings">Strings</h2>
+<p>Data &gt; Strings of a classic map lists the map's text strings with their number, their text and how many times the map uses them. Search and the filters (all, used, unused, same text) make the list shorter.</p>
+<ul>
+<li>Drag a string, or press Alt+Up or Alt+Down, to give it a new number. Every use in the map changes with it.</li>
+<li>Delete works only on a string that nothing uses. Add puts a new string in the first free number.</li>
+<li>The References panel lists the uses of the selected string. Click one to open it.</li>
+<li>Each change is one undo step.</li>
+</ul>
+<p>The briefing and the classic map data have their own pages: <a href="briefing.html">Briefing</a> and <a href="map-data.html">Map data (classic maps)</a>.</p>
+<h2 id="apply-and-revert">Apply and Revert</h2>
+<p>A page that has Apply and Revert shows a dot while it has changes that are not in the map. Apply puts them in the map as one undo step; Revert removes them. A page with no Apply puts each change in the map at once.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The StarDraft 2 developers wrote this page in their own words, from the program's pages and their rules (docs/spec/map-view.md, docs/spec/data-editor.md).</li>
+</ul>

@@ -14,9 +14,11 @@
 //  - Direct triggers: an event handler (`a() => { ... }`) whose actions all have values known when it compiles (no
 //    variables, no Wait, no calls of the program's functions) becomes plain classic triggers: one per handler (one per
 //    copy of a repeat template), its conditions and actions as written. It runs once, as a classic trigger does;
-//    `preserve();` in the handler (StarDraft's word) gives it Preserve trigger. Its owner: the player of a condition
-//    that names the current player (Bring, Accumulate, Command, Opponents), else the player of its current-player
-//    actions (print, center view, ...; all the same player), else Player 8. More actions than a trigger holds go on in
+//    `preserve();` in the handler (StarDraft's word) gives it Preserve trigger. `players(Player1, Force2);` (StarDraft's
+//    word) gives its players, as a classic trigger's (an action for the current player must then name exactly those
+//    players). Without it, its owner: the player of a condition that names the current player (Bring, Accumulate,
+//    Command, Opponents), else the player of its current-player actions (print, center view, ...; all the same
+//    player), else Player 8. More actions than a trigger holds go on in
 //    the next trigger, linked by a switch that the map does not use (Set at the end; its condition and Clear first).
 //    A handler that is not direct goes to the runner, and a warning says why.
 //  - The program runner (LangUMS's own code generation): everything else (main(), functions, variables, while, Wait).
@@ -72,7 +74,17 @@ struct DynamicTriggerResult {
     int directHandlers = 0;   // handlers compiled directly
     std::string ir;           // LangUMS's IR of the runner part (empty without a runner)
     std::vector<std::string> warnings;
+    int idleOwner = -1;         // the player (0-7) that owns triggers but is not in the game; -1: none
+    int idleOwnerWarning = -1;  // the index in warnings of the warning that says so
 };
+
+// Timers (the Start a timer action, the Timer ends condition): each is a death counter of Player 8 that a generated
+// trigger counts down once a trigger cycle. dynamicTimerCounters: the unit types whose Player 8 deaths a timer can be,
+// in order (LangUMS's unused unit types that the map's triggers and units do not use). A text with timers has the line
+// kDynamicTimersHeader; its compile adds the hyper triggers (a trigger cycle every 2 frames) when it has no runner.
+std::vector<int> dynamicTimerCounters(const Chk& chk);
+inline constexpr const char* kDynamicTimersHeader = "//! Timers: ";  // (the generator writes names and comments as "// ")
+inline constexpr int kDynamicTimerCyclesPerSecond = 12;  // trigger cycles of 2 frames (84 ms at Fastest)
 
 struct DynamicTriggerError {
     std::string message;

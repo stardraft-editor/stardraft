@@ -1,6 +1,7 @@
-// The Log (bottom of the window; View > Log, Ctrl+L): everything the status bar said, euddraft's build output and the
-// start-up checks, newest last. Collapsed it is one line: the latest message. It opens by itself on an error; a click on
-// its bar opens or closes it, and its top edge changes its height (gDock.logH). The model and its view are portable; the
+// The Log (bottom of the window; View > Log, Ctrl+M): everything the status bar said, euddraft's build output and the
+// start-up checks, newest last. Collapsed it is one line: the latest message. It opens by itself on an error. A drag on
+// its bar changes its height (gDock.logH), also from collapsed; below 12 pixels of lines it collapses. A click on the bar
+// opens or closes it; it opens to its height from before it closed, but at least 4 lines. The model and its view are portable; the
 // Windows program keeps its own panel (main.cpp's LogView, with the native edit) until the SDL program replaces it. The
 // host places the view (computeLayout's log slot, logPaneHeight).
 
@@ -10,17 +11,23 @@ struct LogState {
     std::chrono::steady_clock::time_point latestAt{};  // then (an older line shows dim: not a message from now)
     bool latestError = false, expanded = false;
     int errors = 0;
-    bool sizing = false;  // its top edge is dragged
-    int grabY = 0, grabH = 0;
+    bool sizing = false;  // the mouse is down on its bar: a drag changes the height
+    bool moved = false;   // the mouse moved after it went down (not a click)
+    bool wasExpanded = false;  // open when the mouse went down
+    int grabY = 0, grabH = 0, grabLogH = 0;
 };
+
+// 96-dpi pixels: the bar, and the open Log's least height (the bar and 12 pixels of lines; a drag below it collapses).
+constexpr int kLogBarH = 24, kLogMinH = kLogBarH + 12;
 LogState& logState() {
     static LogState s;
     return s;
 }
 
 // Adds a line with its time. False when it is not added: empty, or the same message again (an error is always added).
-// The newest half stays when the text gets long.
-bool logAdd(LogState& s, const std::wstring& line, bool error) {
+// The newest half stays when the text gets long. `quiet`: only in the open Log, not the latest message of its bar (a
+// fact for a report, such as the video card, that is not news for the user).
+bool logAdd(LogState& s, const std::wstring& line, bool error, bool quiet = false) {
     if (line.empty() || (!error && line == s.latest)) return false;
     if (s.text.size() > 400000) {
         const size_t cut = s.text.find(L'\n', s.text.size() / 2);
@@ -31,6 +38,7 @@ bool logAdd(LogState& s, const std::wstring& line, bool error) {
     wchar_t stamp[16] = L"", hm[8] = L"";
     if (t) std::swprintf(stamp, 16, L"%02d:%02d:%02d  ", t->tm_hour, t->tm_min, t->tm_sec), std::swprintf(hm, 8, L"%02d:%02d", t->tm_hour, t->tm_min);
     s.text += stamp + std::wstring(error ? L"ERROR  " : L"") + line + L"\n";
+    if (quiet && !error) return true;
     s.latest = line, s.latestError = error;
     s.latestTime = hm, s.latestAt = std::chrono::steady_clock::now();
     if (error) ++s.errors;
@@ -41,9 +49,9 @@ bool logAdd(LogState& s, const std::wstring& line, bool error) {
 // keeps at least 200 pixels (with the top bar, the tabs and the status bar above and below it).
 int logPaneHeight(int clientH, int topBarH, int tabsH, int statusH) {
     const LogState& s = logState();
-    if (!s.expanded) return scale(24);
+    if (!s.expanded) return scale(kLogBarH);
     const int room = clientH - topBarH - tabsH - statusH - scale(200);
-    return std::clamp(scale(gDock.logH), scale(80), std::max(scale(80), room));
+    return std::clamp(scale(gDock.logH), scale(kLogMinH), std::max(scale(kLogMinH), room));
 }
 
 // The Log's view: the bar (the toggle, "Log", the error count, the time and the latest line) and, open, the lines under
@@ -66,10 +74,13 @@ public:
         invalidate();
     }
     // Opens or closes the Log (the host places the panes again).
+    // Opened not by a drag (a click on the bar, View > Log, an error), it has its height from before it closed, but at
+    // least 4 lines.
     void setExpanded(bool on) {
         LogState& s = logState();
         if (s.expanded == on) return;
         s.expanded = on;
+        if (on && !s.sizing) gDock.logH = std::clamp(gDock.logH, fourLinesH(), 1200);
         text_.setVisible(on);
         if (on) text_.setText(s.text);
         shellRelayout();
@@ -123,46 +134,65 @@ public:
         switch (e.kind) {
         case draw::MouseKind::Move:
             if (s.sizing) {
-                const int h = s.grabH - (y - s.grabY);
-                const int logH = std::clamp(h * 96 / int(std::max(1u, shellDpi())), 80, 1200);
-                if (logH != gDock.logH) gDock.logH = logH, shellRelayout();
+                if (!s.moved && std::abs(y - s.grabY) < scale(3)) return true;  // (a click, not yet a drag)
+                s.moved = true;
+                const int h = (s.grabH - (y - s.grabY)) * 96 / int(std::max(1u, shellDpi()));
+                if (h < kLogMinH) {  // below the bar and 12 pixels of lines: collapsed
+                    setExpanded(false);
+                } else {
+                    const int logH = std::min(h, 1200);
+                    const bool changed = logH != gDock.logH;
+                    gDock.logH = logH;
+                    if (!s.expanded) setExpanded(true);
+                    else if (changed) shellRelayout();
+                }
             }
             return true;
         case draw::MouseKind::Down:
         case draw::MouseKind::DoubleClick:
             if (e.button != 0) return false;
             keyFocus_ = false;
-            if (s.expanded && e.pt.y < scale(5)) {  // the top edge: drag to change the height
-                s.sizing = true, s.grabY = y, s.grabH = height();
-                if (draw::Host* h = host()) h->capture(*this, true);
-            } else if (e.pt.y < scale(24)) {
-                setExpanded(!s.expanded);
+            if (e.pt.y < scale(kLogBarH)) {  // the bar: a drag changes the height, a click opens or closes the Log
+                s.sizing = true, s.moved = false, s.wasExpanded = s.expanded;
+                s.grabY = y, s.grabH = height(), s.grabLogH = gDock.logH;
                 // (the mouse stays here until it goes up: the up must not click the view the panel uncovers)
-                if (draw::Host* h = host()) h->capture(*this, true), headerDown_ = true;
+                if (draw::Host* h = host()) h->capture(*this, true);
             }
             return true;
         case draw::MouseKind::Up:
             if (e.button != 0) return false;
-            if (s.sizing || std::exchange(headerDown_, false))
+            if (s.sizing) {
+                const bool click = !s.moved;
+                endDrag();
                 if (draw::Host* h = host()) h->capture(*this, false);
+                if (click) setExpanded(!s.wasExpanded);
+            }
             return true;
         default: return false;
         }
     }
     draw::Cursor cursor(draw::Point p) override {
-        const LogState& s = logState();
-        return s.sizing || (s.expanded && p.y < scale(5)) ? draw::Cursor::SizeNS : draw::Cursor::Hand;
+        return logState().sizing || p.y < scale(kLogBarH) ? draw::Cursor::SizeNS : draw::Cursor::Arrow;
     }
-    bool headerDown_ = false;  // (a click on the header: the mouse is held until it goes up)
-    void captureLost() override {  // the drag ends (the mouse went up, or the system took the mouse)
-        LogState& s = logState();
-        headerDown_ = false;
-        if (s.sizing) s.sizing = false, gDock.logH = std::clamp(height() * 96 / int(std::max(1u, shellDpi())), 80, 1200), saveDock();
-    }
+    void captureLost() override { endDrag(); }  // the drag ends (the mouse went up, or the system took the mouse)
 
     stardraft::kit::TextField& lines() { return text_; }
 
 private:
+    // 96-dpi pixels: the bar and 4 lines of the text (the least height that a click or View > Log opens to).
+    int fourLinesH() const {
+        const int line = text_.lineHeight() > 0 ? text_.lineHeight() * 96 / int(std::max(1u, shellDpi())) : 16;
+        return kLogBarH + 2 + 4 * line + 6;
+    }
+    // The drag on the bar ends: open, the height is kept; collapsed, the height from before the drag stays (a click on the
+    // bar and View > Log open the Log to it).
+    void endDrag() {
+        LogState& s = logState();
+        if (!std::exchange(s.sizing, false) || !s.moved) return;
+        if (s.expanded) gDock.logH = std::clamp(height() * 96 / int(std::max(1u, shellDpi())), kLogMinH, 1200);
+        else gDock.logH = std::clamp(s.grabLogH, kLogMinH, 1200);
+        saveDock();
+    }
     // The latest line turns dim 10.5 seconds after it came (a message from before is not "now").
     void dimLater() {
         draw::Host* h = host();

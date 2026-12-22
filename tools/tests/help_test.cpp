@@ -37,6 +37,28 @@ int main() {
     for (const char* name : {"getting-started", "values-and-units", "units-dat", "weapons-dat", "flingy-dat", "sprites-dat", "images-dat", "upgrades-dat",
                              "techdata-dat", "orders-dat"})
         check(helpPage(name) != nullptr, std::string("the page ") + name + " is there");
+    // The index's groups: the side bar's headings, in the pages' order (a group for each item of the program's side bar; Getting started first, the memory pages last).
+    {
+        const std::vector<HelpGroup> groups = helpGroups();
+        check(!groups.empty() && groups.front().title == "Start here" && groups.front().firstPage == "getting-started",
+              "the first group is Start here, from Getting started (" + std::to_string(groups.size()) + " groups)");
+        bool memory = false, map = false, briefing = false;
+        for (const HelpGroup& g : groups) {
+            memory = memory || (g.title == "Reference" && g.firstPage == "cunit");
+            map = map || (g.title == "Map" && g.firstPage == "map-objects");
+            briefing = briefing || g.firstPage == "briefing";
+        }
+        check(memory, "a group Reference starts at CUnit");
+        check(map, "a group Map starts at Map tools");
+        check(!briefing, "Briefing (one page with the group's name) has no group heading");
+        size_t at = 0;
+        for (const HelpGroup& g : groups) {
+            size_t k = at;
+            while (k < pages.size() && pages[k].name != g.firstPage) ++k;
+            check(k < pages.size(), "the group " + g.title + " starts at a page after the group before it (" + g.firstPage + ")");
+            at = k;
+        }
+    }
     for (const HelpPage& p : pages) {
         check(!p.title.empty() && p.html.find("<h1") != std::string::npos, p.name + ": a title and an <h1>");
         if (p.name != "index") check(sectionHas(p, "sources-and-credits"), p.name + ": a Sources and credits section");
@@ -50,15 +72,15 @@ int main() {
     check(helpAnchor("Rank/Sublabel") == "rank-sublabel", "helpAnchor(Rank/Sublabel)");
     check(helpAnchor("Addon Horizontal (X) Position") == "addon-horizontal-x-position", "helpAnchor(Addon Horizontal (X) Position)");
     check(helpAnchor("  Sel.Circle Image ") == "sel-circle-image", "helpAnchor(Sel.Circle Image)");
-    HelpLink l = helpLinkTarget("https://stardraft-editor.github.io/stardraft/help/weapons-dat.html#damage-amount");
+    HelpLink l = helpLinkTarget("https://stardraft.app/help/weapons-dat.html#damage-amount");
     check(l.topic.page == "weapons-dat" && l.topic.anchor == "damage-amount" && l.url.empty(), "an online page's link opens the page in the program");
     l = helpLinkTarget("units-dat.html");
     check(l.topic.page == "units-dat" && l.topic.anchor.empty(), "a relative link opens the page");
     l = helpLinkTarget("https://armoha.github.io/eud-book/");
     check(l.topic.empty() && l.url == "https://armoha.github.io/eud-book/", "a link to another site goes to the browser");
-    l = helpLinkTarget("https://stardraft-editor.github.io/stardraft/help/no-such-page.html");
+    l = helpLinkTarget("https://stardraft.app/help/no-such-page.html");
     check(l.topic.empty() && !l.url.empty(), "a link to a page that is not there goes to the browser");
-    check(helpOnlineUrl("units-dat", "hit-points") == "https://stardraft-editor.github.io/stardraft/help/units-dat.html#hit-points", "the online address");
+    check(helpOnlineUrl("units-dat", "hit-points") == "https://stardraft.app/help/units-dat.html#hit-points", "the online address");
     const HelpTopic t = helpSplitTopic("units-dat#hit-points");
     check(t.page == "units-dat" && t.anchor == "hit-points", "a topic splits into its page and anchor");
 
@@ -100,20 +122,20 @@ int main() {
     };
     const Case cases[] = {
         {"units", "Hit Points", 10240, "= 40 hit points"},
-        {"units", "Build Time", 360, "= 15 s (fastest)"},
+        {"units", "Build Time", 360, "= 15.12 s (fastest)"},
         {"units", "Sight Range", 7, "= 224 pixels"},
         {"units", "Supply Required", 1, "= 0.5 supply"},
         {"units", "Supply Provided", 16, "= 8 supply"},
         {"weapons", "Maximum Range", 128, "= 4 tiles"},
         {"weapons", "Inner Splash Range", 10, "= 0.313 tiles"},
-        {"weapons", "Weapon Cooldown", 15, "= 0.625 s (fastest)"},
+        {"weapons", "Weapon Cooldown", 15, "= 0.63 s (fastest)"},
         {"weapons", "Attack Angle", 16, "= 22.5 degrees"},
-        {"flingy", "Speed", 1024, "= 96 pixels/s (fastest)"},
+        {"flingy", "Speed", 1024, "= 95.238 pixels/s (fastest)"},
         {"flingy", "Halt Distance", 512, "= 2 pixels"},
-        {"flingy", "Acceleration", 256, "= 576 pixels/s\xC2\xB2 (fastest)"},
-        {"flingy", "Turn Radius", 1, "= 33.75 degrees/s (fastest)"},
-        {"upgrades", "Research Time Base", 4000, "= 166.667 s (fastest)"},
-        {"techdata", "Resarch Time", 1200, "= 50 s (fastest)"},
+        {"flingy", "Acceleration", 256, "= 566.893 pixels/s\xC2\xB2 (fastest)"},
+        {"flingy", "Turn Radius", 1, "= 33.482 degrees/s (fastest)"},
+        {"upgrades", "Research Time Base", 4000, "= 168 s (fastest)"},
+        {"techdata", "Resarch Time", 1200, "= 50.4 s (fastest)"},
         {"units", "Armor", 1, ""},
         {"weapons", "Hit Points", 1, ""},
     };

@@ -16,8 +16,10 @@ void briefingStopSdl();  // (sdl_briefing.inc: the preview stops when the Briefi
 bool sdlWorkspacePage(Workspace w);  // (sdl_map_pages.inc: the page of a map page workspace opens; false: none does)
 void sdlProjectShown();  // (sdl_project.inc: the Project page reads the project's scripts again)
 void sdlTriggersShown();  // (sdl_triggers.inc: the project's triggers, and the tree made again)
+void sdlAiScriptsShown();  // (sdl_ai_scripts.inc: the project's AI scripts read again)
 void setWorkspace(Workspace w) {
     if (w == Workspace::Assets) w = Workspace::Files;  // Assets is part of Files
+    if (w != Workspace::Map && mapPickActive()) mapPickCancel(false);  // (another workspace: a trigger value's pick stops, TRG-135)
     if (w != Workspace::Map && newPageCovers()) return;  // (the New page or the start page holds the Map workspace)
     if (w != Workspace::Files) previewStopSdl();
     if (w != Workspace::Briefing) briefingStopSdl();
@@ -25,7 +27,7 @@ void setWorkspace(Workspace w) {
         if (w == Workspace::ClassicTriggers || w == Workspace::ClassicSettings)
             setMessage(w == Workspace::ClassicTriggers ? L"This project's map has no classic triggers. Use the Triggers workspace."
                                                        : L"The Map data page is for classic maps. In a project, use the Data workspace.");
-        else setMessage(L"This tab is a classic map. Data, Triggers and Project need a project. File > Project > Make this map a project makes one.");
+        else setMessage(L"This tab is a classic map. Data, Triggers and Project need a project. File > Project > Convert map to project makes one.");
         w = Workspace::Map;
     }
     // A map page: its view shows (made from the tab's working copy); another workspace: the page goes (the copy stays).
@@ -35,6 +37,7 @@ void setWorkspace(Workspace w) {
     // link takes a moment to wake up when sound begins).
     if (w == Workspace::Briefing || w == Workspace::Files) playbackDeviceSdl();
     if (w == Workspace::Project) sdlProjectShown();
+    if (w == Workspace::AiScripts) sdlAiScriptsShown();
     if (w == Workspace::Help) {  // (with no page yet: its contents, not an empty page)
         void sdlHelpWorkspaceShown();
         sdlHelpWorkspaceShown();
@@ -50,7 +53,9 @@ void setWorkspace(Workspace w) {
 // core/triggers_model.inc).
 void dataForgetProject(const EudProject* pr);
 void sdlDataForgetProject(const EudProject* pr);  // (sdl_data.inc: also the number entry)
+void aiForgetProject(const EudProject* pr);  // (core/views_ai_scripts.inc)
 void forgetProject(const EudProject* pr) {
+    aiForgetProject(pr);
     trigForgetProject(pr);
     sdlDataForgetProject(pr);
 }

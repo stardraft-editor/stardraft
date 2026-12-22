@@ -67,9 +67,27 @@ namespace LangUMS
             auto& search = pair.first;
             auto& replace = pair.second;
 
+            // StarDraft: whole words only, and not in a string ("..."): a #define of P does not change Player1.
+            auto wordChar = [](char c) { return std::isalnum((unsigned char)c) != 0 || c == '_'; };
             std::string::size_type pos = 0;
             while ((pos = outLine.find(search, pos)) != std::string::npos)
             {
+                auto quotes = 0;
+                for (std::string::size_type k = 0; k < pos; k++)
+                {
+                    if (outLine[k] == '"')
+                    {
+                        quotes++;
+                    }
+                }
+
+                auto end = pos + search.length();
+                if ((pos > 0 && wordChar(outLine[pos - 1])) || (end < outLine.length() && wordChar(outLine[end])) || quotes % 2 == 1)
+                {
+                    pos = end;
+                    continue;
+                }
+
                 outLine.replace(pos, search.length(), replace);
                 pos += replace.length();
             }

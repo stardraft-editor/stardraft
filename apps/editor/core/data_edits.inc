@@ -68,5 +68,11 @@ private:
     }
 };
 
-// A field's value on an entry of a table, kept inside what the field can hold.
-inline void dataApplyValue(DatTable& t, const DatField& f, int entry, uint32_t v) { t.set(f, entry, std::min(v, f.maxValue())); }
+// A field's value on an entry of a table, kept inside what the field can hold. False: a value that crashes the game
+// (DatSchema::badValue), not set.
+inline bool dataApplyValue(DatTable& t, const DatField& f, int entry, uint32_t v) {
+    v = std::min(v, f.maxValue());
+    if (t.badValue(f, entry, v)) return false;
+    t.set(f, entry, v);
+    return true;
+}

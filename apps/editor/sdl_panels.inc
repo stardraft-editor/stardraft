@@ -132,12 +132,12 @@ void otherRowsOwnerItems(const std::vector<kit::DropdownItem>& owners) {
 void sortTipsSdl() {
     for (OtherSearchRow* r : {&gSearchRow2, &gSearchRow3}) {
         r->sort.setGlyph(kit::IconGlyph::ofIcon(int(r->mode == Mode::Terrain ? UiIcon::Pie : UiIcon::Sort)));
-        r->sort.setTip(r->mode == Mode::Terrain ? std::wstring(tr(L"Terrain pie palette: the terrains in a circle; click one to paint with it (on the map: hold Space)"))
+        r->sort.setTip(r->mode == Mode::Terrain ? std::wstring(tr(L"Terrain pie palette (hold Space on the map)"))
                                                 : paletteSortTip(r->mode, gSortByMode[int(r->mode)]));
     }
     gSortBtnSdl.setTip(paletteSortTip(gState.mode, gSortByMode[int(gState.mode)]));
     gLocSortBtnSdl.setTip(paletteSortTip(Mode::Locations, gSortByMode[int(Mode::Locations)]));
-    gPieBtnSdl.setTip(tr(L"Terrain pie palette: the terrains in a circle; click one to paint with it (on the map: hold Space)"));
+    gPieBtnSdl.setTip(tr(L"Terrain pie palette (hold Space on the map)"));
 }
 // The lists after a change of an order: Locations' everywhere (the list, the other palettes), else the palettes.
 void sortChangedSdl(Mode mode) {
@@ -262,14 +262,14 @@ void shellStampsMenu(draw::View& from, draw::Point at, const TerrainStamp* s, co
         m.push_back(menuSeparator());
     }
     if (s && gState.ed) {  // (its tiles into the mask, or out of it: as Alt+click)
-        m.push_back(menuItem(kMask, tilesMaskHas(stampTilesOf(*s)) ? L"Remove from the &mask" : L"Add to the &mask", L"Alt+click"));
+        m.push_back(menuItem(kMask, tilesMaskHas(stampTilesOf(*s)) ? L"Remove from &mask" : L"Add to &mask", L"Alt+click"));
         m.push_back(menuSeparator());
     }
     if (onFolder && !modFolder) {
         m.push_back(menuItem(kRenameFolder, L"Rename folder\x2026"));
         m.push_back(menuItem(kDeleteFolder, L"Delete folder"));
     }
-    if (!modFolder) m.push_back(menuItem(kNewFolder, folder.empty() ? L"New folder\x2026" : L"New folder in this folder\x2026"));
+    if (!modFolder) m.push_back(menuItem(kNewFolder, folder.empty() ? L"New folder\x2026" : L"New folder here\x2026"));
     m.push_back(menuSeparator());
     if (s) m.push_back(menuItem(kCopyText, L"Copy as text"));
     m.push_back(menuItem(kImportText, L"Import from clipboard"));

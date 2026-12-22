@@ -28,6 +28,8 @@ public:
     // The size of the section that write() makes: STR, or STRx (a table that is STRx, or more than 65535 bytes in STR).
     size_t strBytes() const;
     bool extended() const { return extended_; }
+    // Off: write() makes STR when the strings fit it (a map for the 1.16.1 game, which does not read STRx).
+    void setExtended(bool on) { extended_ = on; }
 
 private:
     std::vector<std::string> strings_;  // strings_[i] is string id i + 1

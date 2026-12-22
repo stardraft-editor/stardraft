@@ -1,94 +1,7 @@
 // Protected terrain (core.inc): the map's tiles that no terrain edit changes (Editor::protectTiles). The terrain
-// selection's right-click menu protects and unprotects them; View > Modes > Protected terrain shows them over the map.
-// The map file does not have them: they are kept in the map's project (project.stardraft: "protectedterrain"), else in
-// the map's own settings (core/map_prefs.inc), as the map is saved (the map with no changes that are not saved: they
-// are kept for that map file), and they come back when the map opens.
-
-// The mask as text: "<width>,<height>:<first>+<count>,..." (runs of protected tiles, by index row by row); "": none.
-std::string protectedTerrainText(const Editor& ed) {
-    const std::vector<uint8_t>& m = ed.protectedTiles();
-    if (m.empty()) return {};
-    std::string out = std::to_string(ed.width()) + "," + std::to_string(ed.height()) + ":";
-    bool first = true;
-    for (size_t i = 0; i < m.size();) {
-        if (!m[i]) {
-            ++i;
-            continue;
-        }
-        size_t e = i;
-        while (e < m.size() && m[e]) ++e;
-        out += (first ? "" : ",") + std::to_string(i) + "+" + std::to_string(e - i);
-        first = false;
-        i = e;
-    }
-    return out;
-}
-
-// The mask of a text (protectedTerrainText) for a map of this size; false: not one (another size, not a mask).
-bool protectedTerrainFromText(const std::string& text, int width, int height, std::vector<uint8_t>& mask) {
-    int w = 0, h = 0, used = 0;
-    if (std::sscanf(text.c_str(), "%d,%d:%n", &w, &h, &used) < 2 || w != width || h != height || !used) return false;
-    mask.assign(size_t(w) * size_t(h), 0);
-    std::stringstream runs(text.substr(size_t(used)));
-    for (std::string run; std::getline(runs, run, ',');) {
-        unsigned long long at = 0, n = 0;
-        if (std::sscanf(run.c_str(), "%llu+%llu", &at, &n) != 2 || at > mask.size() || n > mask.size() - at) return false;
-        std::fill(mask.begin() + long(at), mask.begin() + long(at + n), uint8_t(1));
-    }
-    return true;
-}
-
-// Keeps the active tab's protected tiles in its place (its project, else its map's settings) when they changed and the
-// map has no changes that are not saved (so the kept tiles are always those of the map file), and
-// reads them from there when the tab first has a place (the map opened, or saved the first time with none protected).
-// Each frame (sdl: the frame's start), when a map or project opens, and when a tab closes (after its save question).
-void protectedTerrainSync() {
-    AppState& app = shellState();
-    if (gActive < 0 || gActive >= int(gDocs.size()) || !app.ed || !app.ed->isOpen() || gDocs[size_t(gActive)].page) return;
-    Doc& d = gDocs[size_t(gActive)];
-    Editor& ed = *app.ed;
-    EudProject* pr = d.project.get();
-    // (the map's settings file: worked out again only when the map's path changes, not each frame)
-    static fs::path prefsFor, prefsPlace;
-    static bool prefsOn = false, prefsSelfTest = false, prefsKnown = false;
-    if (!pr) {
-        if (!prefsKnown || prefsFor.native() != ed.path().native() || prefsOn != gMapPrefsOn || prefsSelfTest != gSelfTest) {
-            prefsKnown = true, prefsFor = ed.path(), prefsOn = gMapPrefsOn, prefsSelfTest = gSelfTest;
-            prefsPlace = mapPrefsFile(ed.path());
-        }
-    }
-    const fs::path& place = pr ? pr->file() : prefsPlace;
-    if (place.empty()) return;
-    // (nothing changed since the last frame: the same place, the same protected tiles, or changes not saved)
-    if (d.protectLoaded && (ed.protectedRevision() == d.protectRev || ed.modified()) && d.protectPlace.native() == place.native()) return;
-    if (!d.protectLoaded || d.protectPlace != place) {
-        if (!pr && !mapPrefsFromMap(ed)) return;  // (settings that came with the map: when its files are read, at a later frame)
-        d.protectLoaded = true, d.protectPlace = place;
-        if (!ed.hasProtectedTiles()) {  // (the kept tiles; with tiles protected already: they go to the new place)
-            std::string text;
-            if (pr) text = pr->protectedTerrain();
-            else if (const auto t = stardraft::Settings(place).text("ProtectedTerrain")) text = *t;
-            std::vector<uint8_t> mask;
-            if (!text.empty() && protectedTerrainFromText(text, ed.width(), ed.height(), mask)) ed.setProtectedTiles(std::move(mask));
-            d.protectRev = ed.protectedRevision();
-            return;
-        }
-        d.protectRev = 0;
-    }
-    if (ed.protectedRevision() == d.protectRev || ed.modified()) return;
-    d.protectRev = ed.protectedRevision();
-    const std::string text = protectedTerrainText(ed);
-    std::string err;
-    if (pr) {
-        if (pr->protectedTerrain() == text) return;
-        pr->setProtectedTerrain(text);
-        if (!gSelfTest && !pr->save(err)) shellLogLine(tr(L"Could not save the protected terrain: ") + widen(err));
-        return;
-    }
-    stardraft::Settings s(place);
-    if (!(text.empty() ? s.remove("ProtectedTerrain") : s.set("ProtectedTerrain", text)))
-        shellLogLine(tr(L"Could not save the protected terrain: ") + widen(s.lastError()));
-}
+// selection's right-click menu protects and unprotects them; View > Map content > Protected terrain shows them over the map.
+// The game does not read them: they are in the map's data in its archive (Editor::mapValue "ProtectedTerrain"), which
+// the open reads and each save writes, so they go with the map file.
 
 // The right-click menu of a terrain selection: Protect terrain, Unprotect terrain (its tiles).
 int protectedInSelection(const Editor& ed) {
@@ -105,12 +18,11 @@ void protectSelection(bool on) {
         if (const size_t at = t.find(L"%d"); at != std::wstring::npos) t.replace(at, 2, std::to_wstring(n));
         setMessage(t);
     }
-    protectedTerrainSync();
     shellMenusChanged();
     app.dirty = true;
 }
 
-// View > Modes > Protected terrain: a yellow fill over the protected tiles, put together into rectangles (the same run
+// View > Map content > Protected terrain: a yellow fill over the protected tiles, put together into rectangles (the same run
 // of tiles on rows one under the other: one rectangle). Made again when the mask or the theme changes. Only in Terrain
 // mode (the protection is for the terrain tools).
 struct ProtectedLayer {
@@ -162,11 +74,11 @@ void addProtectedLayer(const Editor& ed, render::Scene& s) {
     addRectsInView(s.rects, l.fills);  // (only those the view shows: core/map_edit.inc)
 }
 
-// View > Modes > Protected terrain.
+// View > Map content > Protected terrain.
 void toggleProtectedLayer() {
     gLayers.protectedTerrain = !gLayers.protectedTerrain;
     setMessage(gLayers.protectedTerrain ? std::wstring(tr(L"Protected terrain shows"))
-                                        : std::wstring(tr(L"Protected terrain is hidden (View > Modes shows it again)")));
+                                        : std::wstring(tr(L"Protected terrain is hidden (View > Map content shows it again)")));
     shellMenusChanged();
     shellState().dirty = true;
 }

@@ -1,4 +1,4 @@
-// View > Overlays > Psi power (SCMDraft shows it too): each building that needs power (units.dat: Requires Psi) gets a
+// View > Display > Psi power (SCMDraft shows it too): each building that needs power (units.dat: Requires Psi) gets a
 // dashed ellipse, light blue (the color of a Pylon's energy) when a Pylon of the same player powers it, red when none does.
 // The game's rule: a building has power when its center is in the psi field of one of its owner's Pylons: 16 x 10
 // tiles round the Pylon's center, with the corners cut (the mask that the Psi field range also draws, map_scene.inc).

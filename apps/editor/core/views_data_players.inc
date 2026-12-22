@@ -176,7 +176,7 @@ int paintMapPlayers(draw::Canvas& c, MapPlayersHost& h, const std::string& dat, 
         if (kind == 0) {
             const auto& a = s.units.availability[size_t(u)];
             const bool on = row < 0 || usesDefault ? a.global : a.player[size_t(row)];
-            check(colA, y, on, own, [apply, row, on] { apply(row, on ? 0 : 1); }, L"Can the player build this unit");
+            check(colA, y, on, own, [apply, row, on] { apply(row, on ? 0 : 1); }, L"Buildable");
         } else if (kind == 1) {
             const auto& l = s.upgrades.levels[size_t(u)];
             const int start = row < 0 || usesDefault ? l.defaultStart : l.start[size_t(row)], max = row < 0 || usesDefault ? l.defaultMax : l.max[size_t(row)];
@@ -186,8 +186,8 @@ int paintMapPlayers(draw::Canvas& c, MapPlayersHost& h, const std::string& dat, 
             const auto& t = s.techs.players[size_t(u)];
             const bool av = row < 0 || usesDefault ? t.defaultAvailable : t.available[size_t(row)];
             const bool re = row < 0 || usesDefault ? t.defaultResearched : t.researched[size_t(row)];
-            check(colA, y, av, own, [apply, row, av] { apply(row, av ? 0 : 1); }, L"Is the technology available to the player");
-            check(colB, y, re, own, [apply, row, re] { apply(row, 1 << 16 | (re ? 0 : 1)); }, L"Does the player start with it researched");
+            check(colA, y, av, own, [apply, row, av] { apply(row, av ? 0 : 1); }, L"Available");
+            check(colB, y, re, own, [apply, row, re] { apply(row, 1 << 16 | (re ? 0 : 1)); }, L"Researched at start");
         }
         y += rowH;
     }

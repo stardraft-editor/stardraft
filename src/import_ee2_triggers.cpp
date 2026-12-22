@@ -1006,10 +1006,13 @@ struct Gen {
             fail.clear();
             return comment(e, why);
         }
-        // Values that the editor never set (they still hold the name of their kind).
+        // Values that the editor never set (they still hold the name of their kind). Only a value whose place the
+        // code template uses can leave a placeholder in the code: EUD Editor 2 lists some values (for example
+        // ChatAnnouncement's Player) that its code never reads, and those do not break the build. Such an action
+        // becomes an epScript comment (it builds), reported as a problem.
         for (size_t i = 0; i < e.defs.size() && i < e.values.size(); ++i)
-            if (e.defs[i] != "None" && e.values[i] == e.defs[i])
-                problem(std::string(e.type == Act ? "action " : "condition ") + name + ": its value " + e.defs[i] + " is not set; the code has a placeholder there and does not build");
+            if (e.defs[i] != "None" && e.values[i] == e.defs[i] && std::string(e.ac->code).find("$" + e.defs[i] + "$") != std::string::npos)
+                return comment(e, "its value " + e.defs[i] + " is not set");
         return t;
     }
 

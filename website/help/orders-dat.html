@@ -1,0 +1,830 @@
+<h1 id="orders-orders-dat">Orders (orders.dat)</h1>
+<p>orders.dat has one entry for each order (189 entries). An order is what a unit does now: move, attack, gather, build, cast a spell, and more. A unit's idle and attack orders are in <a href="units-dat.html#comp-ai-idle">units.dat</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1) (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</p>
+<h2 id="fields-by-address">Fields by address</h2>
+<p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
+<table>
+<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size</th><th>Entries</th><th>SC:R support</th></tr>
+<tr><td>0x664A40</td><td>223671</td><td><a href="#unknown4">Unknown4</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x664B00</td><td>223719</td><td><a href="#use-weapon-targeting">Use weapon targeting</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x664BC0</td><td>223767</td><td><a href="#unknown12">Unknown12</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x664C80</td><td>223815</td><td><a href="#unknown11">Unknown11</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x664D40</td><td>223863</td><td><a href="#animation">Animation</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x664E00</td><td>223911</td><td><a href="#energy">Energy</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x664EC0</td><td>223959</td><td><a href="#highlight">Highlight</a></td><td>u16</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665040</td><td>224055</td><td><a href="#can-be-interrupted">Can be interrupted</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665100</td><td>224103</td><td><a href="#unknown7">Unknown7</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x6651C0</td><td>224151</td><td><a href="#unknown9">Unknown9</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665280</td><td>224199</td><td><a href="#label">Label</a></td><td>u16</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665400</td><td>224295</td><td><a href="#obscured-order">Obscured order</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x6654C0</td><td>224343</td><td><a href="#unknown10">Unknown10</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665580</td><td>224391</td><td><a href="#unknown17">Unknown17</a></td><td>u16</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665700</td><td>224487</td><td><a href="#can-be-queued">Can be queued</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x6657C0</td><td>224535</td><td><a href="#unknown5">Unknown5</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665880</td><td>224583</td><td><a href="#targeting">Targeting</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665940</td><td>224631</td><td><a href="#unknown2">Unknown2</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+<tr><td>0x665A00</td><td>224679</td><td><a href="#unknown3">Unknown3</a></td><td>u8</td><td>0 to 188</td><td>Read &amp; write</td></tr>
+</table>
+<h2 id="fields">Fields</h2>
+<h3 id="label">Label</h3>
+<blockquote><p>Address: 0x665280 &middot; EPD: 224199</p><p>Size: u16 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a stat_txt.tbl string.</p></blockquote>
+<p>Unused. References a stat_txt.tbl string index for the order name.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game never reads this field. A value has no effect.</li>
+</ul>
+<h3 id="use-weapon-targeting">Use weapon targeting</h3>
+<blockquote><p>Address: 0x664B00 &middot; EPD: 223719</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
+<p>The order will abide by the targeting rules set for the specified weapon ID by the <a href="#targeting">Targeting</a> field.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game tests only 0 or not 0.</li>
+<li>Not 0: the order is an attack on its target. The game checks the target with the target flags of the <a href="#targeting">Targeting</a> weapon. When the target becomes an ally, the unit drops it. When the computer AI picks a target for the unit, it counts the order's target as one candidate. The AI's harass list skips the unit.</li>
+<li>0: the game checks the target with the technology of the <a href="#energy">Energy</a> field.</li>
+</ul>
+<h3 id="can-be-interrupted">Can be interrupted</h3>
+<blockquote><p>Address: 0x665040 &middot; EPD: 224055</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
+<p>If set, the order can be removed from the shift-key queue by another order.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game tests only 0 or not 0.</li>
+<li>0: when the order starts, the unit cannot be interrupted. It stays on the order, and a new order starts only when the next order is 0 (Die).</li>
+<li>Not 0: a new order can remove this order from the end of the queue.</li>
+</ul>
+<h3 id="can-be-queued">Can be queued</h3>
+<blockquote><p>Address: 0x665700 &middot; EPD: 224487</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
+<p>If set, the order can be added to the shift-key queue.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game tests only 0 or not 0. A Shift command is queued only when the value is not 0.</li>
+<li>When the unit's current order is 2, 3, 23, 93, 152 or 175, the command replaces that order and is not queued, whatever this value is. See <a href="#shift-replaces" title="When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever Can be queued is."><em>Shift Replaces</em></a>.</li>
+<li>A player's queued (Shift) command is refused when the unit already has 8 queued orders. The same limit applies when the computer AI puts an order in front of a unit's queue. Orders that the game gives itself have no such limit. See <a href="#highlight">Highlight</a>.</li>
+<li>When 90% of the game's order places are in use, the game also refuses a player's queued (Shift) command.</li>
+</ul>
+<h3 id="targeting">Targeting</h3>
+<blockquote><p>Address: 0x665880 &middot; EPD: 224583</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p></blockquote>
+<p>Darkened Fantasies name: Weapon.</p>
+<p><a href="weapons-dat.html">Weapons.dat</a> index for various purposes related to the weapon's properties, with targeting orders.</p>
+<ul>
+<li>Special values: 130 is no weapon. For an order with <a href="#use-weapon-targeting">Use weapon targeting</a> set, 130 makes the click check use the own weapons of each selected unit. When no unit can act, the game shows the error but sends the order all the same.</li>
+<li>A bad value: 130 or more fails the target test. So a click spell with Use weapon targeting set always stops with an error, and the image script command <code>castspell</code> does nothing. The range test does not check the value: 130 or more reads past the end of the weapons.dat range data. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value.</li>
+</ul>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game reads it for the range test, the cooldown and the checks of a <a href="#113-to-186-spell-orders" title="The order casts a spell on a target."><em>Targeted Spell Order</em></a>, for the image script command castspell, and for the check of a clicked target.</li>
+<li>After a click spell, the unit waits for the weapon's <a href="weapons-dat.html#weapon-cooldown">Weapon cooldown</a> + a random -1 to +2 before it can cast again.</li>
+<li>Computer AI: just before a computer unit casts, the game checks the target by this weapon's ID, not by the order's ID. See the <a href="weapons-dat.html#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a> of weapons.dat. The check for Irradiate is in each case of that list: the AI does not cast these spells on an irradiated target. An earlier AI check, while the unit goes to the target, tests the order IDs 115, 120, 122, 143, 144, 146 and 147.</li>
+</ul>
+<h3 id="energy">Energy</h3>
+<blockquote><p>Address: 0x664E00 &middot; EPD: 223911</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="techdata-dat.html">techdata.dat</a> ID. 44 is none.</p></blockquote>
+<p><a href="techdata-dat.html">Techdata.dat</a> index to determine the energy cost to perform the order.</p>
+<ul>
+<li>A bad value: when the player gives the order, a value from 45 to 255 goes to the tech use check. The check refuses it (error 0x11), so no selected unit takes the order. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The value is a techdata.dat entry: the order costs that technology's energy. The value 44 means no technology: the game then checks the order's own requirements.</li>
+<li>A value above 44 gives a cost of 0. The player cannot give such an order: the technology check refuses it. While the order runs, the game skips the target check by technology.</li>
+<li>Orders 137 (Cast Recall) and 139 (Cast Scanner Sweep) do not read it. See <a href="#137-cast-recall-and-139-cast-scanner-sweep" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
+<li>Computer AI: the AI's spell checks use a fixed technology for each spell for the requirements, but they take the energy cost from this field of the order.</li>
+</ul>
+<h3 id="animation">Animation</h3>
+<blockquote><p>Address: 0x664D40 &middot; EPD: 223863</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a choice (the form names each one).</p></blockquote>
+<p>Iscript animation that will be played when performing the order. Effective only for the following spellcasting abilities:</p>
+<table>
+<tr><th>Order</th><th>Name</th></tr>
+<tr><td>113</td><td>Yamato Gun</td></tr>
+<tr><td>115</td><td>Lockdown</td></tr>
+<tr><td>119</td><td>Dark Swarm</td></tr>
+<tr><td>120</td><td>Parasite</td></tr>
+<tr><td>121</td><td>Spawn Broodlings</td></tr>
+<tr><td>122</td><td>EMP Shockwave</td></tr>
+<tr><td>142</td><td>Psionic Storm</td></tr>
+<tr><td>143</td><td>Irradiate</td></tr>
+<tr><td>144</td><td>Plague</td></tr>
+<tr><td>145</td><td>Consume</td></tr>
+<tr><td>146</td><td>Ensnare</td></tr>
+<tr><td>147</td><td>Stasis Field</td></tr>
+<tr><td>180</td><td>Restoration</td></tr>
+<tr><td>181</td><td>Disruption Web</td></tr>
+<tr><td>185</td><td>Optical Flare</td></tr>
+<tr><td>186</td><td>Maelstrom</td></tr>
+</table>
+<ul>
+<li>The value is an animation number of the image script, 0 to 27. Each script header type has 2 to 28 animations.</li>
+<li>A bad value: the game does not check the value against the caster's script. For an animation that the script does not have, the game reads a wrong start position (see <a href="images-dat.html#iscript-id">images.dat Iscript ID</a>), and a crash can occur.</li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>Each image of the caster needs <a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a> 1 for an animation other than 0 and 1: else the image does not play it.</li>
+</ul>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game plays it only when a click spell starts. See <a href="#113-to-186-spell-orders" title="The order casts a spell on a target."><em>Targeted Spell Order</em></a>. Other orders ignore it.</li>
+<li>In the default orders.dat, the 19 spell orders have 7 (CastSpell) and all other orders have 28, a number past the last animation. The game reads the field only for spell orders, so 28 has no effect there.</li>
+</ul>
+<h3 id="highlight">Highlight</h3>
+<blockquote><p>Address: 0x664EC0 &middot; EPD: 223959</p><p>Size: u16 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: an icon (cmdicons.grp frame). 65535 is none.</p></blockquote>
+<p>Frame index within cmdicons.grp that will appear highlighted while performing the order.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The value -1 (65535) means none. An order with -1 does not count in the limit of 8 queued orders of a unit.</li>
+</ul>
+<h3 id="obscured-order">Obscured order</h3>
+<blockquote><p>Address: 0x665400 &middot; EPD: 224295</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="orders-dat.html">orders.dat</a> ID.</p></blockquote>
+<p>Darkened Fantasies name: Obscured.</p>
+<p>When targeting a fog sprite, this is the orders.dat index for the order to be performed once the target becomes revealed. Effective only for the following orders:</p>
+<table>
+<tr><th>Order</th><th>Name</th></tr>
+<tr><td>009</td><td>Attack Obscured</td></tr>
+<tr><td>028</td><td>Use Ability (infest 2)</td></tr>
+<tr><td>035</td><td>Repair Obscured</td></tr>
+<tr><td>054</td><td>Attack Obscured (carrier)</td></tr>
+<tr><td>060</td><td>Attack Obscured (reaver)</td></tr>
+<tr><td>080</td><td>Move to Harvest Obscured</td></tr>
+<tr><td>114</td><td>Cast Yamato Gun Obscured</td></tr>
+</table>
+<ul>
+<li>Special values: 189 is no order. When the player clicks a unit under the fog of war with an order whose value is 189, the game drops the unit type of the fog image (it uses 228, none) before it checks the target.</li>
+<li>A bad value: the game does not check the value: the unit gets it as its next order when the fog target becomes a unit. With 190 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>Only the 7 orders in the table above change to their Obscured order: each one looks for its target within 96 pixels when the fog of war goes away. See <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a>. For each order, the game also reads the field when the player picks a target (see the special value 189).</li>
+<li>The value 8 (Attack) gives the unit its own Attack unit order of units.dat, and its turret gets its own Attack unit order too.</li>
+</ul>
+<h3 id="unknown2">Unknown2</h3>
+<blockquote><p>Address: 0x665940 &middot; EPD: 224631</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Unused.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game never reads this field. A value has no effect.</li>
+</ul>
+<h3 id="unknown3">Unknown3</h3>
+<blockquote><p>Address: 0x665A00 &middot; EPD: 224679</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Unused.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game never reads this field. A value has no effect.</li>
+</ul>
+<h3 id="unknown4">Unknown4</h3>
+<blockquote><p>Address: 0x664A40 &middot; EPD: 223671</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Darkened Fantasies name: Subunit Inheritance.</p>
+<p>If set, when the base unit performs this order, the subunit also will.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game tests only 0 or not 0. Not 0: the unit's turret (Subunit 1) gets the same order.</li>
+<li>When the order is the unit's own idle, Attack unit or Attack move order (units.dat), the turret always gets the matching order of its own unit type, whatever this value is.</li>
+</ul>
+<h3 id="unknown5">Unknown5</h3>
+<blockquote><p>Address: 0x6657C0 &middot; EPD: 224535</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Unused.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game never reads this field. A value has no effect.</li>
+</ul>
+<h3 id="unknown7">Unknown7</h3>
+<blockquote><p>Address: 0x665100 &middot; EPD: 224103</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Darkened Fantasies name: Can Be Lifted.</p>
+<p>Specific to orders that target a unit. If set, the "Lifted" (0x20) CUnit movement flag will be cleared.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game tests only 0 or not 0, and only for the first queued order. 0 sets the movement flag 0x20 for the move to the target; another value clears it.</li>
+</ul>
+<h3 id="unknown9">Unknown9</h3>
+<blockquote><p>Address: 0x6651C0 &middot; EPD: 224151</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Darkened Fantasies name: Disabling Keeps Target.</p>
+<p>When the unit becomes frozen by Lockdown, Stasis, or Maelstrom, the targeted unit will not be lost.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game tests only 0 or not 0. With 0, a unit that becomes disabled (Lockdown, Stasis Field, Maelstrom) loses its order target. With another value, it keeps the target.</li>
+</ul>
+<h3 id="unknown10">Unknown10</h3>
+<blockquote><p>Address: 0x6654C0 &middot; EPD: 224343</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Darkened Fantasies name: Can Be Obstructed.</p>
+<p>Specific to orders that target a unit via mouse click. If set, the attacker will move towards the target if it becomes obscured by the fog of war until it is back in sight and weapon range.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game reads it only when it calculates the target point of a command for the selected units. When the value is not 0 and a selected unit has bit 1 of its pathing flags, the game corrects the target point with the units' pathing. A right click always does this correction, whatever the value. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>: the exact effect.</li>
+</ul>
+<h3 id="unknown11">Unknown11</h3>
+<blockquote><p>Address: 0x664C80 &middot; EPD: 223815</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Darkened Fantasies name: Fleeable.</p>
+<p>If set, the unit will flee from an attacker it cannot retaliate against. Applies only to units that have the "Reacts" (0x20000) CUnit status flag set, which are not under Dark Swarm, and are not computer guard units that are not at their post.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game tests only 0 or not 0. A unit that is attacked flees (Move, order 6) only when its order has a value that is not 0.</li>
+</ul>
+<h3 id="unknown12">Unknown12</h3>
+<blockquote><p>Address: 0x664BC0 &middot; EPD: 223767</p><p>Size: u8 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Unused.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game never reads this field. A value has no effect.</li>
+</ul>
+<h3 id="unknown17">Unknown17</h3>
+<blockquote><p>Address: 0x665580 &middot; EPD: 224391</p><p>Size: u16 x 189 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<p>Darkened Fantasies name: DatReqs Index. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line with the mark <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a> can be wrong: see its meaning there.</p>
+<p>Intended to be set internally by the game, and should be left as 65535.</p>
+<p><strong>Hardcoded:</strong></p>
+<ul>
+<li>The game writes this field itself: it is the start of the order's requirements. 65535 makes the game find the start the first time that it checks the order. 0 means no requirements.</li>
+</ul>
+<h2 id="hardcoded-behavior-by-order">Hardcoded behavior by order</h2>
+<p>The game's code treats the orders below differently from the others. No orders.dat value can give these behaviors to another order, or take them away. A link is a behavior that more than one order has: its full explanation and the list of all its orders are under <a href="#behaviors">Behaviors</a>.</p>
+<p>All orders also follow these ID rules: each order runs at a fixed speed, as an <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a> or a <a href="#9-frame-order" title="The order's code runs once every 9 frames."><em>9-Frame Order</em></a>. The game gives many orders by their ID in fixed cases (for example, after a building lands or when a worker returns cargo): a change of an orders.dat entry does not change which order the game gives. The value 189 (past the last order) means "no order" in the game's order tables.</p>
+<p>Each heading starts with the entry's number: #034 is entry 34.</p>
+<h3 id="000-die">#000 Die</h3>
+<ul>
+<li><a href="#disabled-proof-order" title="The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad)."><em>Disabled-Proof Order</em></a>, it <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a> and it is a <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a>.</li>
+<li>No new order replaces Die: a unit on Die ignores every other order.</li>
+<li>In StarCraft: Remastered, when 90% of the game's order places are in use, the game refuses each new order, but not 0 Die and 151 Reset Collision (Harvester&amp;Mine).</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="001-stop">#001 Stop</h3>
+<ul>
+<li>An SCV on order 33 can get only this order. See <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a>.</li>
+</ul>
+<h3 id="002-guard">#002 Guard</h3>
+<ul>
+<li>Order has <a href="#shift-replaces" title="When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever Can be queued is."><em>Shift Replaces</em></a> and is an <a href="#ai-idle-order" title="For the computer AI, a unit is idle only on these orders:"><em>AI Idle Order</em></a>.</li>
+<li>When it runs, it changes to order 3 for a unit of a player that is not a computer. For a computer player's unit it changes to 156 (160 for a guard post unit; 3 for a hero with no computer AI data).</li>
+<li>Follow (49) changes to Guard when its target is an enemy that the unit can attack.</li>
+</ul>
+<h3 id="003-guard-player">#003 Guard (Player)</h3>
+<ul>
+<li>Order has <a href="#shift-replaces" title="When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever Can be queued is."><em>Shift Replaces</em></a>. A loaded unit on this order gets order 5 or 23. See <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+</ul>
+<h3 id="004-guard-subunit">#004 Guard (Subunit)</h3>
+<ul>
+<li>A turret whose target it cannot hit or see gets this order. A loaded unit on this order gets order 5 or 23.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="005-guard-bunker">#005 Guard (Bunker)</h3>
+<ul>
+<li>Order <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>. A unit in a bunker or transport gets this order, also when a rescue gives it to another player.</li>
+</ul>
+<h3 id="006-move">#006 Move</h3>
+<p><strong>Behaviors:</strong> <a href="#trigger-order" title="The Trigger action Order can give only these orders:"><em>Trigger Order</em></a></p>
+<ul>
+<li>When the Trigger action Order gives Move, Patrol or Attack Move to a burrowed unit, the unit unburrows first, and the order has no requirement check. The unburrow works only from order 116 or 117, or for a Lurker.</li>
+<li>After a building lands, a first queued Move or Follow makes it lift off again (order 72).</li>
+<li>The game gives Move when an attack is not possible: a Carrier or Reaver whose target it cannot attack, Stay In Range (21) on a target that it cannot attack, and an Infested Terran whose target it cannot attack. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>The AI uses Move to flee, and to send a unit to a region where it must defend a worker or a building (a Medic gets 177 Heal Move instead). A unit that cannot attack gets Move to the nearest enemy unit; a unit that can attack gets its attack order.</li>
+</ul>
+<h3 id="008-attack">#008 Attack</h3>
+<ul>
+<li>The game never gives order 8 to a unit from a command or a right click: the unit gets its own <a href="units-dat.html#attack-unit">Attack unit</a> order (unit target) or <a href="units-dat.html#attack-move">Attack move</a> order (place target) of units.dat, and its turret gets its own too. A unit whose result is 23 is skipped. A Medic gets 177 for 8 and 14.</li>
+<li>A Medic (34) gets Heal Move (177) for Attack and Attack Move.</li>
+</ul>
+<h3 id="009-attack-obscured">#009 Attack Obscured</h3>
+<p><strong>Behaviors:</strong> <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a></p>
+<h3 id="012-attack-ground-unused-and-013-hover-unused">#012 Attack Ground (Unused) and #013 Hover (Unused)</h3>
+<ul>
+<li>These orders do nothing: their code is empty.</li>
+</ul>
+<h3 id="014-attack-move">#014 Attack Move</h3>
+<ul>
+<li><a href="#trigger-order" title="The Trigger action Order can give only these orders:"><em>Trigger Order</em></a> . A Medic gets Heal Move (177) for it.</li>
+</ul>
+<h3 id="015-building-is-being-infested">#015 Building Is Being Infested</h3>
+<ul>
+<li><a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a> . Start Infest (29) gives it to the target building.</li>
+<li>When order 15 ends, the building gets the units.dat <a href="units-dat.html#construction-animation">Construction animation</a> of its new unit type as a new overlay, when the value is below 999. The game does not remove the older overlays, so a repeated infest (EUD) adds more overlays.</li>
+</ul>
+<h3 id="017-power-up-unused">#017 Power-Up (Unused)</h3>
+<ul>
+<li>It is the order of a power-up (unit 215, the flag) that is on its drop spot. A flag on this order gives vision to all 8 players. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>Order <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+</ul>
+<h3 id="019-attack-building">#019 Attack (Building)</h3>
+<ul>
+<li>Guard (Building) (18) gives this order on the target that it finds.</li>
+</ul>
+<h3 id="020-script-spider-mine">#020 Script (Spider Mine)</h3>
+<p><strong>Behaviors:</strong> <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a></p>
+<h3 id="022-attack-subunit">#022 Attack (Subunit)</h3>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="023-nothing-002-normal">#023 Nothing #002 (Normal)</h3>
+<ul>
+<li>It is the game's "no order": the order that runs the queue (every 9 frames it starts the next queued order). A right click whose result is 23 gives no order, and a unit that dies gets 23 as its background order.</li>
+<li>Order has <a href="#shift-replaces" title="When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever Can be queued is."><em>Shift Replaces</em></a>. A loaded unit on it does nothing.</li>
+<li>The Trigger action Order gives it for a value other than 0, 1 and 2. See <a href="#trigger-order" title="The Trigger action Order can give only these orders:"><em>Trigger Order</em></a>.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>A building is idle for the AI only when its background order is 23. The AI queues units and upgrades only in an idle building.</li>
+</ul>
+<h3 id="024-nothing-003-unused">#024 Nothing #003 (Unused)</h3>
+<ul>
+<li>It is the order of a Siege Tank's turret while the tank changes mode.</li>
+</ul>
+<h3 id="025-drone-start-build">#025 Drone Start Build</h3>
+<p><strong>Behaviors:</strong> <a href="#placement-order" title="A building placement is accepted only for these orders."><em>Placement Order</em></a> &middot; <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a></p>
+<h3 id="026-drone-build">#026 Drone Build</h3>
+<ul>
+<li>When the order stops because the unit is not at its target, or because the place or the cost fails, the game sets the vertical offset of the unit's shadow image (draw function 10) to 7 and gives order 150. For an air unit, the shadow then goes directly under the unit, and order 150 reads its units.dat <a href="units-dat.html#elevation-level">Elevation level</a> again.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>A computer's worker on this order counts as busy, and its build cost counts as reserved. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="027-cast-infest">#027 Cast Infest</h3>
+<ul>
+<li>A right click of a Queen or Matriarch on a building that it can infest gives this order. It changes to Start Infest (29) when the Queen reaches the target.</li>
+</ul>
+<h3 id="028-cast-infest-obscured">#028 Cast Infest Obscured</h3>
+<p><strong>Behaviors:</strong> <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a></p>
+<h3 id="029-start-infest">#029 Start Infest</h3>
+<ul>
+<li><a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a> and it <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+</ul>
+<h3 id="030-build-scv-031-build-probe-and-032-create-building-probe">#030 Build (SCV), #031 Build (Probe) and #032 Create Building (Probe)</h3>
+<ul>
+<li>Orders are <a href="#placement-order" title="A building placement is accepted only for these orders."><em>Placement Orders</em></a> and <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>No Target Commands</em></a>.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>The AI builds only with these worker types: SCV (7) gets 30, Drone (41) gets 25, Probe (64) gets 31. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>A computer's worker on order 30 or 31 has its build cost counted as reserved. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="033-is-building-scv">#033 Is Building (SCV)</h3>
+<ul>
+<li><a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a>: an SCV on this order can get only Stop (1).</li>
+<li><a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a> . An SCV on this order has no right-click action.</li>
+<li>The button that stops the construction shows only when all selected units run this order. The attack and build buttons of the SCV show only when at least one selected unit does not run it.</li>
+<li>In StarCraft: Remastered, an SCV on this order can get order 150 Reset Collision (2 Units) also when it already has 8 queued orders.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="034-repair-unit-scv">#034 Repair Unit (SCV)</h3>
+<ul>
+<li><a href="#right-click-check" title="When a player gives this order with a right click on a unit, the game checks the target."><em>Right-Click Check</em></a>: the target must be a finished, hurt Terran unit with the units.dat Mechanical flag.</li>
+<li>When a unit on this order or on order 70 becomes disabled, the order starts again from its first step.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="035-repair-unit-obscured-scv">#035 Repair Unit Obscured (SCV)</h3>
+<ul>
+<li><a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a> . Its click check accepts only units 106 to 127 (Terran buildings).</li>
+<li>Its click check ignores the units.dat flags.</li>
+</ul>
+<h3 id="036-place-add-on">#036 Place Add-On</h3>
+<p><strong>Behaviors:</strong> <a href="#placement-order" title="A building placement is accepted only for these orders."><em>Placement Order</em></a> &middot; <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a></p>
+<ul>
+<li>After a building lands, the game deletes the queued orders but keeps a queued Place Add-On.</li>
+</ul>
+<h3 id="037-build-add-on">#037 Build Add-On</h3>
+<ul>
+<li><a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a> . A building counts as building an add-on only while its background order is 37.</li>
+</ul>
+<h3 id="038-train">#038 Train</h3>
+<ul>
+<li><a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a> . When a building with background order 38 or 63 is destroyed, the unit in production dies.</li>
+</ul>
+<h3 id="039-rally-to-visible-unit-and-040-rally-to-ground-tile">#039 Rally to Visible Unit and #040 Rally to Ground Tile</h3>
+<ul>
+<li>Orders are <a href="#rally-order" title="The game never gives these orders to a unit."><em>Rally Orders</em></a>. The Set Rally Point button asks only for order 40.</li>
+</ul>
+<h3 id="041-zerg-birth">#041 Zerg Birth</h3>
+<ul>
+<li>A hatching unit gets this order. A cancelled Cocoon or Lurker Egg gets it too, and changes back.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="042-unit-morph">#042 Unit Morph</h3>
+<ul>
+<li>The Morph command skips a unit on this order. Only Larva (35) and Mutalisk (43) morph by the requirements; a Hydralisk (38) can morph only to the Lurker (103), with the technology Lurker Aspect (32).</li>
+<li>A burrowed Hydralisk with a queued Unit Morph unburrows first.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="043-building-morph">#043 Building Morph</h3>
+<ul>
+<li>The building morph command works only for units 130 to 152, and skips a unit on this order.</li>
+</ul>
+<h3 id="044-building-is-constructed-terran">#044 Building Is Constructed (Terran)</h3>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="045-zerg-build-self">#045 Zerg Build Self</h3>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="046-build-nydus-canal-exit">#046 Build (Nydus Canal Exit)</h3>
+<ul>
+<li><a href="#placement-order" title="A building placement is accepted only for these orders."><em>Placement Order</em></a> (the unit's own type) and a <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a>.</li>
+</ul>
+<h3 id="047-enter-nydus-canal">#047 Enter (Nydus Canal)</h3>
+<ul>
+<li>Follow (49) changes to this order when the target is a Nydus Canal (134) that the unit can go through.</li>
+</ul>
+<h3 id="048-building-is-constructed-protoss">#048 Building Is Constructed (Protoss)</h3>
+<p><strong>Behaviors:</strong> <a href="#disabled-proof-order" title="The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad)."><em>Disabled-Proof Order</em></a> &middot; <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="049-follow">#049 Follow</h3>
+<ul>
+<li>It is the right-click order for a friendly target. It changes by the target: to Guard (2) for an enemy, to Enter (Nydus Canal) (47) for a Nydus Canal, to Recharge Shields (Unit) (66) for a Shield Battery.</li>
+<li>A unit made by a building with a rally on one of its own units gets Follow; with a rally on a unit of another player, it gets Move.</li>
+</ul>
+<h3 id="050-to-062-carrier-and-reaver-orders">#050 to #062 (Carrier and Reaver orders)</h3>
+<ul>
+<li>Orders 50, 55, 56, 57, 58, 61 and 62 are Carrier and Reaver Orders. 57 and 62 are also <a href="#hold-position-order" title="The Hold Position command gives each unit a fixed order by its unit type:"><em>Hold Orders</em></a>.</li>
+<li>54 Attack Obscured (Carrier) and 60 Attack Obscured (Reaver) are <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Fog Target Orders</em></a>.</li>
+<li>The Carrier's Stop command gives Stop (Carrier) (52); the Reaver's gives Reaver Stop (7).</li>
+</ul>
+<ul>
+<li><strong>Carrier and Reaver Order:</strong> The game picks these orders by the unit type, not by orders.dat. The Reaver (83) and Warbringer (81) get the Reaver orders (61, 62); all other units get the Carrier orders (56, 57). A unit on hold position (57, 62) keeps its hold order when it attacks.</li>
+<li>The game also picks 50 (Carrier) or 58 (Reaver) by the unit type, and a unit on 55 keeps 55. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>Applies to: 50, 55, 56, 57, 58, 61, 62.</li>
+</ul>
+<h3 id="063-train-fighter">#063 Train Fighter</h3>
+<ul>
+<li><a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a> . The Build Fighter command gives it only to units 72, 81, 82 and 83.</li>
+<li>When a unit with background order 38 or 63 dies, the unit that it makes dies too. This is true also for a Carrier or a Reaver on 63, not only for a building.</li>
+</ul>
+<h3 id="065-move-attack-scarab">#065 Move&amp;Attack (Scarab)</h3>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="066-recharge-shields-unit">#066 Recharge Shields (Unit)</h3>
+<ul>
+<li>A Shield Battery keeps its target only while the target runs this order.</li>
+<li>A unit that the computer AI controls cannot recharge shields at a battery while it is on order 66 or 96, or while the first order in its queue is 66. A unit of a human player has no such limit.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="067-recharge-shields-global">#067 Recharge Shields (Global)</h3>
+<ul>
+<li>A building can give this order with a right click, also with no right-click action. See <a href="#rally-order" title="The game never gives these orders to a unit."><em>Rally Order</em></a>.</li>
+</ul>
+<h3 id="068-shield-battery-is-recharging">#068 Shield Battery Is Recharging</h3>
+<p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a></p>
+<h3 id="069-return-to-parent-interceptor">#069 Return To Parent (Interceptor)</h3>
+<ul>
+<li>Interceptors get it when their Carrier stops, has no target, or loses its hangar, and when they lose their target.</li>
+</ul>
+<h3 id="071-land-building">#071 Land (Building)</h3>
+<ul>
+<li><a href="#placement-order" title="A building placement is accepted only for these orders."><em>Placement Order</em></a> (the unit's own type) and a <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a>. The game gives it at once, with no cost check.</li>
+<li>A building on the ground that gets Land lifts off first (order 72).</li>
+<li>The Trigger actions Order and Move Unit skip a building on order 71 or 72.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="072-lift-off-building">#072 Lift Off (Building)</h3>
+<p><strong>Behaviors:</strong> <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a> &middot; <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<ul>
+<li>A map's "lifted" unit property works only when the requirements of order 72 allow it for the building.</li>
+<li>After a landing, the game destroys each unit under the building that is not an enemy and cannot move but can attack, and each burrowed unit that is not an enemy. When a unit that cannot move but can attack still stands under it, the building lifts off again (order 72).</li>
+</ul>
+<h3 id="073-lift-off-drone">#073 Lift Off (Drone)</h3>
+<p><strong>Behaviors:</strong> <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a></p>
+<h3 id="075-research-tech-and-076-research-upgrade">#075 Research Tech and #076 Research Upgrade</h3>
+<ul>
+<li>The Research and Upgrade commands give these orders; the computer AI gives them too. The computer AI counts a unit on them as a research or an upgrade that is under way.</li>
+<li>In StarCraft: Remastered, when a map (EUD) puts a finished building on order 76 with an upgrade, without a normal start of the upgrade, the game crashes when the upgrade time ends. In patch 1.17, such an order ends at once and changes no upgrade level. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="078-is-spawning-larva">#078 Is Spawning Larva</h3>
+<p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a></p>
+<h3 id="079-to-090-worker-orders">#079 to #090 (worker orders)</h3>
+<ul>
+<li>Orders 79, 81, 82, 83, 85, 86, 87, 88 and 89 are Harvest Orders.</li>
+<li>Orders 80 to 83 and 85 to 89 are <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>No Target Commands</em></a>. Enter/Exit Gas Mine (83) <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>. Move to Harvest Obscured (80) is a <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a>: its click check accepts only a resource or a refinery of the unit's race.</li>
+<li>Move to Harvest (79) has a <a href="#right-click-check" title="When a player gives this order with a right click on a unit, the game checks the target."><em>Right-Click Check</em></a>.</li>
+<li>A worker that carries minerals gets Return Minerals (90); one that carries gas gets Return Gas (84). <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+<li>The click check of 80 accepts only a Mineral Field (176 to 178) or the gas building of the worker's race: 149 Extractor, 110 Refinery or 157 Assimilator. It refuses a Vespene Geyser (188).</li>
+<li>When a worker on order 82 or 86 that waits for its turn is no longer disabled, or when a place at the resource opens, the game removes its queued order 89 and the worker starts to harvest again.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<ul>
+<li><strong>Harvest Order:</strong> The game treats these orders as "a harvest order is queued". Each harvest order also puts Reset Collision (Harvester&amp;Mine) (151) in front of the queue, so workers can pass through each other.</li>
+<li>A worker on order 82 (it waits to enter a gas building) still blocks other workers. Only a worker on Return Gas (84) can pass through it.</li>
+<li>Applies to: 79, 81, 82, 83, 85, 86, 87, 88, 89.</li>
+</ul>
+<h3 id="091-harvesting-interrupted-recharge-shields">#091 Harvesting Interrupted - Recharge Shields</h3>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="092-move-enter-transport">#092 Move/Enter Transport</h3>
+<ul>
+<li>A loaded unit on this order gets order 5 or 23. See <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>A Marine (0) on this order is not taken for a harass attack, and the AI leaves it alone when it is attacked.</li>
+</ul>
+<h3 id="093-idle-transport">#093 Idle (Transport)</h3>
+<p><strong>Behaviors:</strong> <a href="#shift-replaces" title="When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever Can be queued is."><em>Shift Replaces</em></a></p>
+<h3 id="094-load-unit-mobile-transport">#094 Load Unit (Mobile Transport)</h3>
+<ul>
+<li><a href="#right-click-check" title="When a player gives this order with a right click on a unit, the game checks the target."><em>Right-Click Check</em></a>: the target must be an own transport with space.</li>
+<li>A transport on order 94 or 111 is busy: units do not pick it to board. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<h3 id="096-load-unit-unknown">#096 Load Unit (Unknown)</h3>
+<ul>
+<li>Order <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>A computer unit on this order does not ask for a transport again. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<h3 id="097-idle-power-up">#097 Idle (Power-Up)</h3>
+<ul>
+<li>A power-up that is dropped or goes back to its flag spot gets this order. Order <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+</ul>
+<h3 id="098-siege-mode-and-099-tank-mode">#098 Siege Mode and #099 Tank Mode</h3>
+<ul>
+<li>The Siege command works only for units 5 and 23, and the Unsiege command only for units 30 and 25. Both need the technology Tank Siege Mode (5).</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>A computer's sieged tank (30) with no enemy in range unsieges (99) before it moves.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="102-script-spread-creep-spawn-larva">#102 Script (Spread Creep&amp;Spawn Larva)</h3>
+<ul>
+<li><a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a> . The Trigger action Move Unit gives it to a Zerg building that spreads creep.</li>
+</ul>
+<h3 id="105-move-and-merge-archon-and-183-dark-archon-meld">#105 Move and Merge Archon and #183 Dark Archon Meld</h3>
+<ul>
+<li>The commands work only with High Templar (67) for 105 and Dark Templar (61) for 183, with the technologies 23 and 28. Each unit targets the other. The merge works only when the partner runs the same order and targets this unit.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="106-completing-archon-summon">#106 Completing Archon Summon</h3>
+<ul>
+<li>Forming Order and has an <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a> (Archon 68 and Dark Archon 63).</li>
+<li>The status panel of the Archon shows the merge bar only while the unit runs this order (for the local player or in a replay).</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<ul>
+<li><strong>Forming Order:</strong> A unit on this order counts as not finished: it is not taken for a harass attack, and the computer AI does not move it or react when it is attacked.</li>
+<li>Applies to: 106 Completing Archon Summon, 150 Reset Collision (2 Units).</li>
+</ul>
+<h3 id="107-hold-position">#107 Hold Position</h3>
+<ul>
+<li><a href="#hold-position-order" title="The Hold Position command gives each unit a fixed order by its unit type:"><em>Hold Position Order</em></a> . A cloaked Ghost type (1, 16, 99, 100, 104) has an enemy tracking range of 0 unless it runs this order.</li>
+<li>When a unit finds a target, its turret gets the target only when the turret's order is its own units.dat <a href="units-dat.html#attack-unit">Attack unit</a> order or 107.</li>
+</ul>
+<h3 id="108-hold-position-queen-and-136-hold-position-suicide-units">#108 Hold Position (Queen) and #136 Hold Position (Suicide Units)</h3>
+<ul>
+<li>Orders are <a href="#hold-position-order" title="The Hold Position command gives each unit a fixed order by its unit type:"><em>Hold Orders</em></a>.</li>
+</ul>
+<h3 id="109-cloak-and-110-decloak">#109 Cloak and #110 Decloak</h3>
+<ul>
+<li>Orders are <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Orders</em></a>.</li>
+<li>Cloak does not replace the current order: the game keeps the current order in the queue and puts Cloak in front of it.</li>
+<li>When order 109 is given as a main order, the game also removes the "cannot be interrupted" state. The main order has no code for 109, so the unit does nothing until it gets a new order.</li>
+<li>When a cloaked unit has not enough energy, the game changes its background order to 23 only when that order is 109 Cloak.</li>
+</ul>
+<h3 id="111-unload-and-112-move-and-unload">#111 Unload and #112 Move and Unload</h3>
+<ul>
+<li>Move and Unload ends with Unload when the transport reaches its target. A transport can target itself with Move and Unload.</li>
+</ul>
+<h3 id="113-to-186-spell-orders">#113 to #186 (spell orders)</h3>
+<ul>
+<li>113, 115, 119, 120, 121, 122, 142, 143, 144, 145, 146, 147, 180, 181, 185 and 186 are Targeted Spell Orders.</li>
+<li>114 Cast Yamato Gun Obscured is a <a href="#obscured-target-order" title="A click on a unit under the fog of war (a fog sprite) gives one of these orders."><em>Obscured Target Order</em></a>.</li>
+<li>A Defiler (46) or Unclean One (52) can target itself with Cast Dark Swarm (119).</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>The AI gives each spell order only to a fixed unit type. See <a href="#ai-caster" title="The computer player gives each spell order to one unit type only:"><em>AI Caster</em></a>.</li>
+<li>113, 115, 119, 121, 122, 142, 143, 144, 146 and 147 are AI Spell Orders.</li>
+<li>115, 120, 122, 143, 144, 146 and 147 have the AI Recast Check.</li>
+<li>The Dark Archon's AI adds the energy of orders 182 and 186 to decide if it can cast Maelstrom.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<ul>
+<li><strong>Targeted Spell Order:</strong> The order casts a spell on a target. Only these orders use the <a href="#animation">Animation</a> field (played on the caster when the spell starts), and they use the <a href="#targeting">Targeting</a> weapon for the range and the cooldown.</li>
+<li>Applies to: 113, 115, 119, 120, 121, 122, 142, 143, 144, 145, 146, 147, 180, 181, 185, 186.</li>
+<li><strong>AI No-React Order:</strong> A computer unit that runs one of these orders does not react when it is attacked.</li>
+<li>Applies to: 113, 115, 119, 121, 122, 142, 143, 144, 146, 147.</li>
+<li><strong>AI Recast Check:</strong> A computer unit stops the spell when the target is missing or already has the effect: 143 irradiated, 144 plagued, 146 ensnared, 120 parasited, 115 and 147 disabled. Cast EMP Shockwave (122) stops when the target has less than 100 energy and less than 100 shields. See also the <a href="weapons-dat.html#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a> of weapons.dat.</li>
+<li>Applies to: 115, 120, 122, 143, 144, 146, 147.</li>
+</ul>
+<h3 id="116-burrow-117-idle-burrowed-and-118-unburrow">#116 Burrow, #117 Idle (Burrowed) and #118 Unburrow</h3>
+<ul>
+<li>A burrowed unit can get only Unburrow (118). See <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a>.</li>
+<li>A map's "burrowed" unit property gives order 117, only when Burrowing (technology 11) is allowed.</li>
+<li>The Burrow button shows only when a unit is not burrowed and not on order 116 or 118.</li>
+<li>The Unburrow command works only when the unit's current order is 116 Burrow or 117 Idle (Burrowed). A Lurker (103) can unburrow from any order.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>When a burrowed unit of a computer player starts its next queued order, the game first gives it Unburrow (118). This does not happen for the orders 0, 117, 118 and 156, for a Spider Mine (13), and for a Lurker (103) on the orders 2 and 11.</li>
+</ul>
+<h3 id="123-to-129-nuke-orders">#123 to #129 (nuke orders)</h3>
+<ul>
+<li>Orders are in the Nuke Order Range.</li>
+<li>Nuke Launch (125) has an <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a>, and it <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+<li>Nuke Track (Ghost) (129) is a <a href="#disabled-proof-order" title="The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad)."><em>Disabled-Proof Order</em></a> and has an <a href="#order-lock" title="While a unit runs this order, the game refuses other orders for it:"><em>Order Lock</em></a>.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a> &middot; <a href="#ai-caster" title="The computer player gives each spell order to one unit type only:"><em>AI Caster</em></a></p>
+<ul>
+<li><strong>Nuke Order Range:</strong> The game tests these orders as one range (123 to 129).</li>
+<li>A cloaked unit does not decloak by itself (computer players) while it runs one of them.</li>
+<li>The computer AI gives a Ghost (1) on one of them a threat of 1000.</li>
+<li>The AI's Spawn Broodlings takes a weak target only when it runs one of them.</li>
+</ul>
+<h3 id="131-cloaking-field">#131 Cloaking Field</h3>
+<p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a></p>
+<h3 id="133-right-click-action">#133 Right Click Action</h3>
+<ul>
+<li>A right click with no target gives it. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<h3 id="137-cast-recall-and-139-cast-scanner-sweep">#137 Cast Recall and #139 Cast Scanner Sweep</h3>
+<ul>
+<li>Orders have a Fixed Tech Cost.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#ai-caster" title="The computer player gives each spell order to one unit type only:"><em>AI Caster</em></a></p>
+<ul>
+<li><strong>Fixed Tech Cost:</strong> The order does not read its <a href="#energy">Energy</a> field: its energy cost always comes from a fixed technology.</li>
+<li>137 Cast Recall: technology 21 (Recall).</li>
+<li>139 Cast Scanner Sweep: technology 4 (Scanner Sweep).</li>
+</ul>
+<h3 id="149-kill-hallucination-on-spell">#149 Kill Hallucination on Spell</h3>
+<p><strong>Behaviors:</strong> <a href="#background-order" title="A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order)."><em>Background Order</em></a> &middot; <a href="#disabled-proof-order" title="The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad)."><em>Disabled-Proof Order</em></a></p>
+<h3 id="150-reset-collision-002-units">#150 Reset Collision (#002 Units)</h3>
+<ul>
+<li>Forming Order and it <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<ul>
+<li><strong>Forming Order:</strong> A unit on this order counts as not finished: it is not taken for a harass attack, and the computer AI does not move it or react when it is attacked.</li>
+<li>Applies to: 106 Completing Archon Summon, 150 Reset Collision (2 Units).</li>
+</ul>
+<h3 id="151-reset-collision-harvester-mine">#151 Reset Collision (Harvester&amp;Mine)</h3>
+<ul>
+<li>Each harvest order puts it in front of the queue. Order <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+<li>In StarCraft: Remastered, the game gives this order also when 90% of the game's order places are in use. See <a href="#000-die">0 Die</a>.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="152-patrol">#152 Patrol</h3>
+<ul>
+<li><a href="#trigger-order" title="The Trigger action Order can give only these orders:"><em>Trigger Order</em></a> and has <a href="#shift-replaces" title="When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever Can be queued is."><em>Shift Replaces</em></a>.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>A computer unit with a queued Patrol picks no target by itself.</li>
+</ul>
+<h3 id="153-to-155-capture-the-flag">#153 to #155 (capture the flag)</h3>
+<ul>
+<li>153 waits until the game time is 600, makes the flag (unit 215) and changes to 154.</li>
+<li>155 is a <a href="#placement-order" title="A building placement is accepted only for these orders."><em>Placement Order</em></a> (the unit's own type) only until the game time 600. Order is a <a href="#ignored-command" title="A player's command with this order does nothing for every unit:"><em>Ignored Command</em></a>.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="156-script-computer">#156 Script (Computer)</h3>
+<ul>
+<li><a href="#ai-idle-order" title="For the computer AI, a unit is idle only on these orders:"><em>AI Idle Order</em></a> and it <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+<li>A computer unit that ends its orders gets order 156, not the idle order of units.dat.</li>
+</ul>
+<h3 id="160-guard-post">#160 Guard Post</h3>
+<ul>
+<li><a href="#ai-idle-order" title="For the computer AI, a unit is idle only on these orders:"><em>AI Idle Order</em></a> for the casters of the AI scripts.</li>
+</ul>
+<h3 id="161-rescuable-passive-and-162-idle-neutral">#161 Rescuable Passive and #162 Idle (Neutral)</h3>
+<ul>
+<li>A unit of a rescuable player gets 161, a unit of a neutral player gets 162, when the unit is finished or given.</li>
+<li>161 <a href="#runs-in-transport" title="A unit in a transport or a bunker runs only these orders:"><em>Runs in Transport</em></a>.</li>
+</ul>
+<h3 id="163-return-to-base-computer">#163 Return To Base (Computer)</h3>
+<ul>
+<li>A computer's guard post unit that is away from its post goes back with this order. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>The AI also gives this order to a detector that it sends to an attacked unit.</li>
+</ul>
+<h3 id="165-self-destrucing">#165 Self Destrucing</h3>
+<ul>
+<li>The Scarabs of a Reaver get it when the Reaver stops.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="168-open-door-and-169-close-door">#168 Open Door and #169 Close Door</h3>
+<ul>
+<li>Only units 205 to 208 (the doors) get these orders, from Disable Doodad and Enable Doodad.</li>
+</ul>
+<h3 id="170-hide-trap-and-171-reveal-trap">#170 Hide Trap and #171 Reveal Trap</h3>
+<ul>
+<li>A hidden trap (167) that finds a target reveals itself (171), attacks, and hides again (170).</li>
+</ul>
+<h3 id="172-enable-doodad-and-173-disable-doodad">#172 Enable Doodad and #173 Disable Doodad</h3>
+<ul>
+<li>The Set Doodad State trigger action switches a doodad or a trap with these two orders. A doodad that the map marks as disabled starts disabled with no order.</li>
+</ul>
+<h3 id="174-warp-in-unused">#174 Warp In (Unused)</h3>
+<ul>
+<li><a href="#disabled-proof-order" title="The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad)."><em>Disabled-Proof Order</em></a> . A cloaking field skips a unit on this order.</li>
+<li>Order 174 makes the unit's main image again from the <a href="sprites-dat.html#image-file">Image file</a> of its sprite (sprites.dat) and plays animation 21 (Warp In). When the order ends, a unit with the units.dat Permanent Cloak flag (0x400000, a <a href="units-dat.html#special-ability-flags">Special ability flag</a>) cloaks.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="175-idle-medic">#175 Idle (Medic)</h3>
+<p><strong>Behaviors:</strong> <a href="#shift-replaces" title="When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever Can be queued is."><em>Shift Replaces</em></a></p>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>A computer's Medic (34) gets this order when its captain is not idle.</li>
+</ul>
+<h3 id="176-cast-heal-and-177-heal-move">#176 Cast Heal and #177 Heal Move</h3>
+<ul>
+<li>Heal Move (177) has a <a href="#right-click-check" title="When a player gives this order with a right click on a unit, the game checks the target."><em>Right-Click Check</em></a>: it needs the technology Healing (34) and a hurt unit with the units.dat Organic flag, on the ground and not a building.</li>
+<li>A Medic does not pick a unit that another Medic is healing.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="178-hold-position-heal">#178 Hold Position&amp;Heal</h3>
+<ul>
+<li><a href="#hold-position-order" title="The Hold Position command gives each unit a fixed order by its unit type:"><em>Hold Position Order</em></a> (the Medic). When it starts to heal, it queues Return To Idle After Heal (179), as 176 Cast Heal does. 177 Heal Move does not queue 179: when it finds a target, it changes to 176 Cast Heal and queues 177 again.</li>
+</ul>
+<p><strong>Behaviors:</strong> <a href="#every-frame-order" title="The order's code runs at each frame (when the unit is not disabled)."><em>Every-Frame Order</em></a></p>
+<h3 id="187-junk-yard-dog">#187 Junk Yard Dog</h3>
+<ul>
+<li>The unit attacks what it finds and then gets this order again.</li>
+</ul>
+<h3 id="188-fatal">#188 Fatal</h3>
+<ul>
+<li>Each new flingy (of a unit or a bullet) starts with this order.</li>
+</ul>
+<h2 id="behaviors">Behaviors</h2>
+<p>Each behavior below is the same rule for every order in its list. The game's code names the orders by ID, so a .dat value cannot add an order to the list or remove one.</p>
+<h3 id="every-frame-order">Every-Frame Order</h3>
+<p>The order's code runs at each frame (when the unit is not disabled). Orders 0, 48, 129 and 174 run first, also for a disabled unit (see <a href="#disabled-proof-order" title="The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad)."><em>Disabled-Proof Order</em></a>).</p>
+<p>Applies to: 0, 4, 22, 26, 30, 31, 33, 34, 41, 42, 44, 45, 48, 65, 66, 71, 72, 75, 76, 88, 89, 91, 98, 99, 105, 106, 124, 129, 130, 150, 151, 155, 165, 166, 174, 176, 177, 178, 179, 183.</p>
+<h3 id="9-frame-order">9-Frame Order</h3>
+<p>The order's code runs once every 9 frames. At each frame, the game takes 1 from the unit's order timer (CUnit offset 0x085). When the timer was already 0, the order runs and the timer becomes 8. So the timer shows 8, 7, 6, 5, 4, 3, 2, 1, 0, then 8 again. In the same step, the unit calls for help when it is attacked (computer players).</p>
+<p>Other changes of the timer change the time between two runs. Some set a longer wait: 75 frames for a worker of a human player with no place to return its cargo, and 15 frames for order 154. These changes make it shorter:</p>
+<ul>
+<li>When the unit starts its next queued order, the timer becomes 0: the new order runs at the next frame.</li>
+<li>When the unit wants to attack but its weapon is not ready, the timer becomes at most the weapon's cooldown - 1, so the order runs again when the weapon is ready.</li>
+<li>Every 150 frames, the game gives all units the timers 0 to 7 in turn, so that their orders do not all run at the same frame. Orders 12 and 13 have empty code. For 37 Zergling and 54 Devouring One, the game can set this timer to 0 at each frame, so their orders can run at each frame.</li>
+</ul>
+<p>This timer is not the timer of the spell effects (Stasis Field, Lockdown, Plague, Irradiate and others): they count down once every 8 frames, for each unit.</p>
+<p>Applies to: 1, 2, 3, 6, 7, 9 to 15, 17 to 21, 23, 25, 27, 28, 29, 32, 35, 36, 43, 46, 47, 49 to 62, 64, 67, 69, 70, 74, 77, 79 to 87, 90, 92 to 97, 100, 101, 103, 107, 108, 111 to 122, 125 to 128, 132 to 137, 139 to 148, 152, 153, 154, 156 to 164, 167 to 173, 175, 180, 181, 182, 184 to 187.</p>
+<h3 id="disabled-proof-order">Disabled-Proof Order</h3>
+<p>The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad). No other order runs for a disabled unit. In the background slot, only order 149 runs for a disabled unit.</p>
+<p>An unpowered building is disabled too: only these 4 orders run for it.</p>
+<p>Applies to: 0 Die, 48 Building Is Constructed (Protoss), 129 Nuke Track (Ghost), 174 Warp In (Unused); 149 Kill Hallucination on Spell (background).</p>
+<h3 id="background-order">Background Order</h3>
+<p>A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order). Only these ten orders do something in the background slot; any other order there does nothing. For units in a hangar or a transport, only 63, 109 and 110 run.</p>
+<p>Only 63, 109 and 110 run also for a unit in a bunker or in a gas building.</p>
+<p>Applies to: 37 Build Add-On, 38 Train, 63 Train Fighter, 68 Shield Battery Is Recharging, 78 Is Spawning Larva, 102 Script (Spread Creep&amp;Spawn Larva), 109 Cloak, 110 Decloak, 131 Cloaking Field, 149 Kill Hallucination on Spell.</p>
+<h3 id="runs-in-transport">Runs in Transport</h3>
+<p>A unit in a transport or a bunker runs only these orders:</p>
+<ul>
+<li>at each frame: 0, 17, 29, 83, 97, 125, 150, 151;</li>
+<li>every 9 frames: 5 Guard (Bunker), 96 Load Unit (Unknown), 156 Script (Computer), 161 Rescuable Passive.</li>
+</ul>
+<p>Orders 3, 4, 22 and 92 change to order 5 (in a bunker) or 23 (in a transport). Orders 23, 24, 162, 175 and 176 do nothing. Every other order does nothing while the unit is loaded.</p>
+<p>This is true for each hidden unit: a unit in a transport, in a bunker or in a gas building. A hidden unit that is not in a bunker gets 23 for the orders 3, 4, 22 and 92.</p>
+<p>Applies to: 0, 5, 17, 29, 83, 96, 97, 125, 150, 151, 156, 161.</p>
+<h3 id="ignored-command">Ignored Command</h3>
+<p>A player's command with this order does nothing for every unit: the game ignores it before it gives orders to the selected units. These are placement orders and orders that only the game gives.</p>
+<p>Applies to: 0, 15, 20, 25, 29, 30, 31, 32, 33, 36, 46, 71, 72, 73, 80, 81, 82, 83, 85, 86, 87, 88, 89, 155.</p>
+<h3 id="obscured-target-order">Obscured Target Order</h3>
+<p>A click on a unit under the fog of war (a fog sprite) gives one of these orders. Only these orders change to the order of the <a href="#obscured-order">Obscured order</a> field: when the fog of war goes away, the order looks for its target within 96 pixels, and the unit then gets the order of that field. The value 8 gives the unit's own Attack unit order of units.dat.</p>
+<p>The click checks of 35 and 80 test the target. The click check of each other order in this list accepts any target.</p>
+<p>Applies to: 9 Attack Obscured, 28 Cast Infest Obscured, 35 Repair Unit Obscured (SCV), 54 Attack Obscured (Carrier), 60 Attack Obscured (Reaver), 80 Move to Harvest Obscured, 114 Cast Yamato Gun Obscured.</p>
+<h3 id="placement-order">Placement Order</h3>
+<p>A building placement is accepted only for these orders.</p>
+<ul>
+<li>25, 30, 31, 32 and 36 (the build orders): when the unit type to build and the order are allowed.</li>
+<li>46, 71 and 155: only when the selected unit's own type is the unit type to place. 155 only until the game time 600.</li>
+</ul>
+<p>Applies to: 25, 30, 31, 32, 36, 46, 71, 155.</p>
+<h3 id="rally-order">Rally Order</h3>
+<p>The game never gives these orders to a unit. A right click that gives one of them sets the rally point of a building that can rally; for another unit, nothing happens. A building that is not finished can still get them. A building with no right-click action can still use them, and also 67 and 95.</p>
+<p>A unit cannot target itself with an order. The exceptions are 39 and 40 (the rally of a building), 112 Move and Unload (a transport), and 119 Cast Dark Swarm (a Defiler or Unclean One).</p>
+<p>Applies to: 39 Rally to Visible Unit, 40 Rally to Ground Tile.</p>
+<h3 id="shift-replaces">Shift Replaces</h3>
+<p>When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever <a href="#can-be-queued">Can be queued</a> is.</p>
+<p>Applies to: 2 Guard, 3 Guard (Player), 23 Nothing 2 (Normal), 93 Idle (Transport), 152 Patrol, 175 Idle (Medic).</p>
+<h3 id="order-lock">Order Lock</h3>
+<p>While a unit runs this order, the game refuses other orders for it:</p>
+<ul>
+<li>33 Is Building (SCV): an SCV can get only Stop (1).</li>
+<li>106 Completing Archon Summon: an Archon (68) or Dark Archon (63) can get no order.</li>
+<li>118 Unburrow: a burrowed unit can get only Unburrow (a Lurker is not refused).</li>
+<li>125 Nuke Launch: the unit ignores every command but Die.</li>
+<li>129 Nuke Track (Ghost): a Ghost type (1, 16, 99, 100, 104) can get no order.</li>
+</ul>
+<p>A unit that is not finished can get only the orders 39 and 40 (the rally). The right-click test of the cursor tests only the Archon (68) on order 106, but each right-click order then goes through the order check, which refuses the Archon and the Dark Archon (63) on 106.</p>
+<p>Applies to: 33, 106, 118, 125, 129.</p>
+<h3 id="hold-position-order">Hold Position Order</h3>
+<p>The Hold Position command gives each unit a fixed order by its unit type: Carrier (72) and Gantrithor (82) get 57; Reaver (83) and Warbringer (81) get 62; Queen (45) and Matriarch (49) get 108; Scourge (47) and Infested Terran (50) get 136; Medic (34) gets 178; all other units get 107.</p>
+<p>Applies to: 57, 62, 107, 108, 136, 178.</p>
+<h3 id="trigger-order">Trigger Order</h3>
+<p>The Trigger action Order can give only these orders: its value 0 gives Move (6), 1 gives Patrol (152), 2 gives Attack Move (14). Another value gives 23. A map cannot give another order with this action. After Move or Attack Move from this action, a computer's guard post unit gets the destination as its new post.</p>
+<p>Applies to: 6 Move, 14 Attack Move, 152 Patrol.</p>
+<h3 id="right-click-check">Right-Click Check</h3>
+<p>When a player gives this order with a right click on a unit, the game checks the target. A right click on the ground passes for 79 and 177. For every other order, the check accepts any target.</p>
+<ul>
+<li>34 Repair Unit (SCV): a finished, hurt Terran unit with the units.dat Mechanical flag.</li>
+<li>79 Move to Harvest: a mineral field, or an own refinery (units.dat Resource Container flag). A Vespene Geyser with no refinery is refused.</li>
+<li>94 Load Unit (Mobile Transport): an own transport with space.</li>
+<li>177 Heal Move: the technology Healing (34), and a hurt unit with the units.dat Organic flag, on the ground and not a building.</li>
+</ul>
+<p>Applies to: 34, 79, 94, 177.</p>
+<h3 id="ai-idle-order">AI Idle Order</h3>
+<p>For the computer AI, a unit is idle only on these orders: only then the AI can burrow or siege it, or use it as a caster for an AI script.</p>
+<p>Applies to: 2 Guard, 156 Script (Computer), 160 Guard Post (casters only).</p>
+<h3 id="ai-caster">AI Caster</h3>
+<p>The computer player gives each spell order to one unit type only: 113 Battlecruiser (12); 119 and 144 Defiler (46); 120, 121 and 146 Queen (45); 137 and 147 Arbiter (71); 142 and 148 High Templar (67); 115 and 126 Ghost (1); 122, 141 and 143 Science Vessel (9); 181 Corsair (60); 180 and 185 Medic (34); 182, 184 and 186 Dark Archon (63). Another unit with the same spell is not used by the AI.</p>
+<p>Applies to: 113, 115, 119, 120, 121, 122, 126, 137, 141, 142, 143, 144, 146, 147, 148, 180, 181, 182, 184, 185, 186.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The fields that a map can change: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data.</li>
+<li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from these other sources and from the game's data.</li>
+<li>What a map can change in StarCraft: Remastered: the SC:R EUD whitelist (<a href="https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A">https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A</a>) and eudplib (<a href="https://github.com/armoha/eudplib">https://github.com/armoha/eudplib</a>, MIT license).</li>
+</ul>

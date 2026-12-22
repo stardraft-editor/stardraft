@@ -2,7 +2,7 @@
 // the game's, so its palette has the mod's units and its map shows their graphics. Each tab is a Cosmonarchy map or a
 // StarCraft map. With the mod installed (cmbwInstalled), the start page has a Cosmonarchy map card, and a map that opens
 // is a Cosmonarchy map when it shows it or was one before (openAsCmbw); File > Reopen as Cosmonarchy map (or as StarCraft
-// map) opens the tab's map again as the other kind (cmbwReopenActive).
+// map) opens the tab's map again as the other kind (reopenActiveAs).
 
 bool gCmbwForced = false;  // (a snapshot's --cmbw: Cosmonarchy for the run)
 
@@ -18,8 +18,9 @@ bool cmbwMode() { return modTab(); }
 // The mod is installed (stardraft::cmbw::findInstall: Crown Launcher's folder, Program options' Cosmonarchy folder, ...).
 // Tests and snapshot runs: only with --cmbw (the same on every computer). -1: not looked for yet.
 int gCmbwInstalled = -1;
+bool gCmbwPicked = false;  // (the user picked the mod's folder in this run: the start page's banner, also in a snapshot)
 bool cmbwInstalled() {
-    if (gCmbwForced) return true;
+    if (gCmbwForced || gCmbwPicked) return true;
     if (gSettingsOff || gSelfTest) return false;
     if (gCmbwInstalled < 0) gCmbwInstalled = stardraft::cmbw::findInstall().empty() ? 0 : 1;
     return gCmbwInstalled == 1;
@@ -64,17 +65,35 @@ std::wstring cmbwMapKey(const fs::path& path) {
     for (wchar_t& c : s) c = wchar_t(std::towlower(c));
     return s;
 }
-// 1: a Cosmonarchy map, 0: a StarCraft map, -1: not known.
-int cmbwMapKnown(const fs::path& path) {
-    if (gSettingsOff || gSelfTest) return -1;
-    const std::wstring k = cmbwMapKey(path);
-    std::vector<std::wstring> l;
-    if (prefs::list(L"CosmonarchyMaps", l) && std::find(l.begin(), l.end(), k) != l.end()) return 1;
-    if (prefs::list(L"StarCraftMaps", l) && std::find(l.begin(), l.end(), k) != l.end()) return 0;
+// 1: a Cosmonarchy map, 0: a StarCraft map, -1: not known. This computer's lists first (the last save or File > Reopen
+// as here), then the map's data ("Mod": a save with the mod installed writes it, so it goes with the map to another
+// folder or computer). lookInMap false: only the lists (no archive read: the start page's pictures, as it paints).
+int cmbwMapKnown(const fs::path& path, bool lookInMap = true) {
+    if (!gSettingsOff && !gSelfTest) {
+        const std::wstring k = cmbwMapKey(path);
+        std::vector<std::wstring> l;
+        if (prefs::list(L"CosmonarchyMaps", l) && std::find(l.begin(), l.end(), k) != l.end()) return 1;
+        if (prefs::list(L"StarCraftMaps", l) && std::find(l.begin(), l.end(), k) != l.end()) return 0;
+    }
+    if (!lookInMap) return -1;
+    std::wstring ext = path.extension().wstring();
+    for (wchar_t& c : ext) c = wchar_t(std::towlower(c));
+    if (Bytes data; ext != L".chk" && [&] {
+            std::string err;
+            return readMapFile(path, data, err, stardraft::kMapSettingsFile);
+        }()) {
+        std::map<std::string, stardraft::Settings::Value> values;
+        if (stardraft::Settings::fromText(std::string(data.begin(), data.end()), values))
+            if (const auto it = values.find("Mod"); it != values.end())
+                if (const std::string* mod = std::get_if<std::string>(&it->second)) {
+                    if (*mod == "cmbw") return 1;
+                    if (*mod == "none") return 0;
+                }
+    }
     return -1;
 }
 void cmbwRememberMap(const fs::path& path, bool cmbw) {
-    if (gSettingsOff || gSelfTest || cmbwMapKnown(path) == int(cmbw)) return;
+    if (gSettingsOff || gSelfTest || cmbwMapKnown(path, false) == int(cmbw)) return;
     const std::wstring k = cmbwMapKey(path);
     for (const wchar_t* name : {L"CosmonarchyMaps", L"StarCraftMaps"}) {
         const bool mine = cmbw == (name[0] == L'C');
@@ -92,7 +111,7 @@ int gCmbwOpenAs = -1;  // (File > Reopen as: the next map that opens is a Cosmon
 // units, sprites, tiles or commands). Else a StarCraft map. (Only a choice is kept, not what the map shows: that is
 // looked at again each time, so a better look gets a map right that an older one took for the other kind.)
 bool openAsCmbw(const fs::path& path) {
-    if (gCmbwOpenAs >= 0) return std::exchange(gCmbwOpenAs, -1) == 1;  // (kept once it opened: cmbwReopenActive)
+    if (gCmbwOpenAs >= 0) return std::exchange(gCmbwOpenAs, -1) == 1;  // (kept once it opened: reopenActiveAs)
     if (gCmbwForced) return true;
     if (!cmbwInstalled()) return false;
     if (const int known = cmbwMapKnown(path); known >= 0) return known == 1;
@@ -137,7 +156,7 @@ void cmbwCheckCommentsCommand() {
     std::wstring text = std::wstring(tr(L"These CRIG commands in the trigger Comments have problems:")) + nl + nl;
     for (size_t i = 0; i < problems.size() && i < 30; ++i) text += bullet + widen(problems[i]) + nl;
     if (problems.size() > 30) text += bullet + std::to_wstring(problems.size() - 30) + L" more" + nl;
-    shellWarningBox(text, tr(L"Check the CRIG commands"));
+    shellWarningBox(text, tr(L"Check CRIG commands"));
 }
 
 void cmbwRepairIsomCommand() {
@@ -153,33 +172,44 @@ void cmbwRepairIsomCommand() {
 // Program options > Cosmonarchy folder: the mod's install that the data opened from (empty: not opened yet), and the one
 // chosen for the next start.
 fs::path gCmbwInUse, gCmbwNext;
-// File > Reopen as Cosmonarchy map (a StarCraft map's tab) or as StarCraft map (a Cosmonarchy map's): the save question
-// first, then the map's file opens in a new tab with the other game data (kept for the file), and the old tab closes.
+// File > Reopen as (a map with a file, not a project's): StarCraft: Remastered map (kind 0), StarCraft 1.16.1 map (1) or,
+// with the mod installed, Cosmonarchy map (2). The save question first, then the map's file opens in a new tab with the
+// game data of the kind (a Cosmonarchy map's is kept for the file), and the old tab closes. A StarCraft map gets the
+// format of the kind: the next save writes the map for that game (Editor::mapFormat).
 bool confirmDiscard();
 bool closeDocAsked(int i);
 void openMap(const std::wstring& path, bool switchToOpen, bool project);
-bool cmbwCanReopen() {
+bool mapCanReopen() {
     const AppState& app = shellState();
-    return cmbwInstalled() && app.ed && app.ed->isOpen() && !app.ed->path().empty() && !activeProject();
+    return app.ed && app.ed->isOpen() && !app.ed->path().empty() && !activeProject();
 }
-void cmbwReopenActive(bool toCmbw) {
-    if (!cmbwCanReopen() || modTab() == toCmbw || !confirmDiscard()) return;
+// The kind's item is on: the tab's map is another kind (a Cosmonarchy map, or a StarCraft map of the other format).
+bool reopenAsEnabled(int kind) {
+    if (!mapCanReopen()) return false;
+    if (kind == 2) return cmbwInstalled() && !modTab();
+    return modTab() || int(shellState().ed->mapFormat()) != (kind == 1 ? int(MapFormat::Classic) : int(MapFormat::Remastered));
+}
+void reopenActiveAs(int kind) {
+    if (!reopenAsEnabled(kind) || !confirmDiscard()) return;
     AppState& app = shellState();
     const fs::path path = app.ed->path();  // (a save under the question may have given it a new name)
     const int old = gActive;
     const Editor* was = app.ed.get();
+    const bool toCmbw = kind == 2;
     gCmbwOpenAs = toCmbw ? 1 : 0;
     openMap(path.wstring(), false, false);  // (a new tab: not the open one)
     gCmbwOpenAs = -1;
     if (app.ed.get() == was) return;  // (it did not open: the tab stays)
     const bool opened = modTab();  // (the mod's data may not have opened: then it is a StarCraft map again)
-    cmbwRememberMap(path, opened);
+    if (cmbwInstalled()) cmbwRememberMap(path, opened);
+    if (!toCmbw) app.ed->setMapFormat(kind == 1 ? MapFormat::Classic : MapFormat::Remastered);
     const int now = gActive;
     closeDocAsked(old);
     activateDoc(now > old ? now - 1 : now);
-    setMessage(path.filename().wstring() + (opened ? L" opened again as a Cosmonarchy BW map"
-                                           : toCmbw ? L" opened again as a StarCraft map: the Cosmonarchy BW data did not open (see the log)"
-                                                    : L" opened again as a StarCraft map"));
+    setMessage(path.filename().wstring() + (opened   ? tr(L" opened again as a Cosmonarchy BW map")
+                                           : toCmbw  ? tr(L" opened again as a StarCraft map: the Cosmonarchy BW data did not open (see the log)")
+                                           : kind == 1 ? tr(L" opened again as a StarCraft 1.16.1 map")
+                                                       : tr(L" opened again as a StarCraft: Remastered map")));
 }
 
 // The mods line of every report (feedback, crash reports): Cosmonarchy BW installed, with its install folder's name
@@ -297,14 +327,14 @@ void newCmbwMap() {
     std::string err;
     loadingStart(tr(L"Creating Cosmonarchy map\x2026"));
     shellWaitCursor();
-    const GameData* data = loadingTimed(tr(L"Loading game data (CASC/MPQ)\x2026"), 0.4f, [&] { return cmbwGameData(err); });
+    const GameData* data = loadingTimed(tr(L"Loading the game data\x2026"), 0.4f, [&] { return cmbwGameData(err); });
     auto ed = data ? std::make_unique<Editor>(*data) : nullptr;
-    if (!ed || !loadingTimed(tr(L"Creating MTXM and ISOM\x2026"), 0.85f, [&] { return ed->newMap(128, 128, 0, 2, err); })) {  // (Badlands dirt, the New page's first terrain)
+    if (!ed || !loadingTimed(tr(L"Making the terrain\x2026"), 0.85f, [&] { return ed->newMap(128, 128, 0, 2, err); })) {  // (Badlands dirt, the New page's first terrain)
         loadingEnd();
         shellErrorBox(widen(err), L"Could not create the Cosmonarchy map");
         return;
     }
-    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
+    loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
     loadingEnd();
     setMessage(L"Created a Cosmonarchy BW map: Badlands 128 x 128 (" + std::to_wstring(shellState().ed->unitTypes().size()) + L" unit types)");
 }

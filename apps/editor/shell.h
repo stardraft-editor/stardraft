@@ -207,7 +207,7 @@ std::wstring shellPickFolder(const std::wstring& title);
 std::wstring shellPickOutputFile(const std::wstring& name);
 // The user's Documents folder (new projects go into its StarDraft folder by default); empty when the system has none.
 std::filesystem::path shellDocumentsFolder();
-// A file from the system's open or save dialog (the Project page's Link a file, Add a script, the background music, a
+// A file from the system's open or save dialog (the Project page's Link a file, Add script, the background music, a
 // file to load into memory): the file, or empty when none is picked. The call waits for the answer.
 struct ShellFilePick {
     std::wstring title;
@@ -219,7 +219,7 @@ struct ShellFilePick {
 };
 std::filesystem::path shellPickFile(const ShellFilePick& pick);
 // A line of text typed in a small dialog with OK and Cancel (`text` holds what the field shows first). False: Cancel.
-bool shellPromptText(const std::wstring& title, std::wstring& text);
+bool shellPromptText(const std::wstring& title, std::wstring& text, stardraft::draw::View* owner = nullptr);  // (owner: a view of the window it opens over, which has the focus again after it; null: the main window)
 // The number form (core/views_number_prompt.inc): each number a row with its name, field, unit and range. OK: the values
 // in `asks`, true; Cancel: false.
 struct NumberAsk {
@@ -237,13 +237,11 @@ bool shellEditValueBelow(stardraft::draw::View& v, stardraft::draw::Rect field, 
 struct ValuePopSpec;
 bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const ValuePopSpec& spec, std::string& out);
 // A text the game shows (its bytes, with the color codes) in the value pop-out's game text mode (the colors, Preview
-// and Raw) under `field`. False: Cancel, or the same text.
-bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text);
+// and Raw) under `field`. False: Cancel, or the same text. `typedTags`: a "<04>" that `text` has typed out opens as the
+// color code (OK then changes the text).
+bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text, bool typedTags = false);
 // A PNG, JPEG or BMP file's picture as RGBA (rows from the top). False: not a picture it reads.
 bool shellDecodeImage(const std::vector<uint8_t>& file, int& width, int& height, std::vector<uint8_t>& rgba);
-// A plain text of several lines (no color codes, no preview) in the value pop-out under `field`. False: Cancel, or the
-// same text.
-bool shellEditPlainLines(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text);
 // Writes an error line to the log (the Windows log shows it in the error color).
 void shellLogError(const std::wstring& line);
 // A file's bytes as text in the system's code page (Windows: the ANSI code page, as the RichEdit read a script; the SDL

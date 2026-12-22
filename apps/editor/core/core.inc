@@ -34,6 +34,7 @@
 #include "path_overlay.inc"
 #include "area_measure.inc"
 #include "map_input.inc"
+#include "map_pick.inc"  // Select on the map: a trigger value's location, unit or point by a click on the map (TRG-135)
 #include "tool_hints.inc"  // the key hints at the bottom of the map: what the modifier keys do with the tool that is on
 #include "map_mod_mark.inc"  // the mark next to the mouse on the map while a modifier key changes what the tool does
 #include "views_rail.inc"
@@ -48,7 +49,7 @@
 #include "startup.inc"
 #include "names.inc"
 #include "palette_items.inc"
-#include "map_prefs.inc"  // each map's own settings in the user's folder (Maps next to the settings): doodad pins, panels
+#include "map_prefs.inc"  // each map's palette panels in the user's folder (Maps next to the settings); the doodad pins (map data)
 #include "palette_view.inc"  // the palette's views: list or grid, the View menu, the pins, the rows' places, the pie's terrains
 #include "stamps.inc"  // custom terrain: the user's own saved tiles (Terrain's Custom), its files, save, rename, delete
 #include "data_list.inc"
@@ -64,19 +65,20 @@
 #include "data_model.inc"
 #include "data_nav.inc"  // the Data workspace's pins, back and forward, clipboard, menus and entry pictures
 #include "data_pictures.inc"  // the Data pictures' model: the game's images, the image player, the timeline, the portraits
-#include "pathing_layer.inc"  // View > Overlays > Pathing, Scenario > Check pathing (the game's regions, the nooks and crannies)
-#include "terrain_flags_layer.inc"  // View > Overlays > Terrain flags (walkable, height, blocks view, buildable)
-#include "creep_layer.inc"  // View > Modes > Creep: the start creep of the map's Zerg buildings
+#include "pathing_layer.inc"  // View > Display > Pathing, Scenario > Check pathing (the game's regions, the nooks and crannies)
+#include "terrain_flags_layer.inc"  // View > Display > Terrain flags (walkable, height, blocks view, buildable)
+#include "creep_layer.inc"  // View > Map content > Creep: the start creep of the map's Zerg buildings
 #include "map_layers.inc"  // Map layers (a prototype): the active layer, flattening, the map's mouse
-#include "protected_layer.inc"  // Protected terrain: the menu, View > Modes > Protected terrain, kept in the project
+#include "protected_layer.inc"  // Protected terrain: the menu, View > Map content > Protected terrain, kept in the map's data
 #include "stars_layer.inc"  // View > Graphics > Stars in space: the game's parallax stars behind space (Space Platform)
 #include "map_scene.inc"
 #include "fun_mode.inc"  // Immersive mode (a hidden extra): sounds, particles and pops when the map is edited
-#include "psi_power.inc"  // View > Overlays > Psi power: the buildings with and without power from Pylons
-#include "unit_hitboxes.inc"  // View > Overlays > Unit collision boxes: each unit's collision box
-#include "resource_zones.inc"  // View > Overlays > Invalid resource depot, Invalid resource node (GitHub feedback #181)
-#include "fog_layer.inc"  // View > Overlays > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
-#include "map_image.inc"  // File > Export map image and the New page's larger preview: the options, the dialog, the terrain pictures
+#include "psi_power.inc"  // View > Display > Psi power: the buildings with and without power from Pylons
+#include "unit_hitboxes.inc"  // View > Display > Unit collision boxes: each unit's collision box
+#include "resource_zones.inc"  // View > Display > Invalid resource depot, Invalid resource node (GitHub feedback #181)
+#include "remix_tool.inc"  // Terrain's Remix brush (TER-115)
+#include "fog_layer.inc"  // View > Display > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
+#include "map_image.inc"  // File > Export map image: the options, the dialog
 #include "views_data_pictures.inc"  // the Data pictures on the Canvas: the image player, the timeline, the portrait (the SDL form's)
 #include "views_data_diagrams.inc"  // the Data diagrams on the Canvas: footprint, ranges, damage, speed, sprite, sound player, script code
 #include "game_text_model.inc"
@@ -113,6 +115,7 @@
 #include "views_palette.inc"  // the palette's list and grid (PaletteGridView) and the pie palette (PieView): the SDL program's
 #include "views_palette_float.inc"  // the floating palettes' window and its note in the side bar
 #include "views_classic_page.inc"
+#include "views_classic_text.inc"  // the Classic triggers as SCMDraft's text: the text window (Edit as text)
 #include "views_map_strings.inc"  // Data > Strings of a classic map: the map's string table (the move of a string renumbers its uses)
 #include "views_triggers_tree.inc"
 #include "views_triggers_pane.inc"
@@ -122,12 +125,13 @@
 #include "views_triggers_help.inc"  // the block help page, the code pane, the build errors' line map
 #include "views_value_pop.inc"
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
-#include "units_list.inc"  // View > Units list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
+#include "units_list.inc"  // View > Unit list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
 #include "views_unit_props.inc"
 #include "views_sprite_props.inc"  // Sprites mode: right-click a sprite > Properties
 #include "views_location_props.inc"
 #include "views_symmetry_copies.inc"
 #include "views_revealers_dialog.inc"  // Tools > Place map revealers: the players' dialog (Discord feedback #125)
+#include "views_decorate.inc"   // the Decorate card's content: the doodad filter, the doodads, the placement (roadmap R37)
 #include "views_text_prompt.inc"
 #include "views_number_prompt.inc"  // the number form: numbers with their ranges and units, OK and Cancel (shellAskNumbers)
 #include "views_map_menu.inc"
@@ -138,9 +142,11 @@
 #include "views_briefing_page.inc"  // the Briefing workspace's page (BriefingPageView; the SDL host is sdl_briefing.inc)
 #include "views_start.inc"
 #include "views_new_page.inc"
+#include "views_new_page_rows.inc"
 #include "views_new_page_paint.inc"
 #include "views_shortcuts.inc"  // Program options > Keyboard shortcuts (core/keymap.inc)
 #include "views_options.inc"
+#include "views_screenshot.inc"  // Report feedback's screenshot: the picture and the dialog that draws on it
 #include "views_feedback.inc"
 #include "feedback_send.inc"  // the feedback's files and sending (both programs' Send)
 #include "views_new_project.inc"
@@ -151,7 +157,7 @@
 #include "views_recolor.inc"     // Tools > Cosmonarchy > Recolor preview (the recolor CRIG's values on a part of the map)
 #include "views_about.inc"
 #include "views_changelog.inc"  // the release notes window (the top bar's Update, Help > What is new): the HTML view (html_view.h)
-#include "views_help.inc"  // the help window (Help > Documentation, F1): the pages of docs/help in the HTML view
+#include "views_help.inc"  // the help window (Help > Documentation, F1): the pages of website/help in the HTML view
 #include "views_tip.inc"
 #include "views_kit_gallery.inc"
 #include "title.inc"

@@ -52,8 +52,10 @@ constexpr FloatPaletteNames kFloatPalNames[kModeCount] = {
 // the map tab's own, kept with the map's panels, sdl_palette_panels.inc; nothing floats until the user pops it out. Their
 // gFloatPal[m] keeps the place last used, where the next one opens. The location list's window is the program's one.)
 bool paletteFloats(Mode m);
+// The panel of `m` is a tab of a side bar: not in a window of its own, and shown at all (Map layers can be hidden).
+inline bool paletteDocked(Mode m) { return !paletteFloats(m) && (m != Mode::Layers || mapLayersShown()); }
 // The item of a palette's context menus that floats it, or docks it while it floats.
-const wchar_t* floatPaletteMenuLabel(Mode m) { return paletteFloats(m) ? L"&Dock in the side bar" : L"Make &floating"; }
+const wchar_t* floatPaletteMenuLabel(Mode m) { return paletteFloats(m) ? L"&Dock in side bar" : L"Make &floating"; }
 
 // The settings of the palette of `m`.
 FloatPalette floatPaletteLoad(const stardraft::Settings& s, Mode m) {
@@ -101,17 +103,29 @@ void loadDock() {
     number(L"DataListWidth", gDock.dataListW, kMinSideW, kMaxSideW);
     number(L"MinimapHeight", gDock.minimapH, 0, 4000);
     get(L"TriggerCode", gDock.triggerCode);
+    get(L"AiScriptCode", gDock.aiCode);
+    number(L"TriggerCodeWidth", gDock.triggerCodeW, 0, 4000);
     number(L"UnitNames", gDock.unitNames, 0, 3);
     number(L"Volume", gDock.volume, 0, 100);
     get(L"ScriptPreview", gDock.scriptPreview);
     get(L"RecentList", gDock.recentList);
-    number(L"LogHeight", gDock.logH, 80, 1200);
+    number(L"RecentRows", gDock.recentRows, 1, 4);
+    number(L"LogHeight", gDock.logH, 36, 1200);  // (the bar and 12 pixels of lines: views_log.inc's kLogMinH)
     number(L"GridWidth", gDock.gridW, 1, 8192), number(L"GridHeight", gDock.gridH, 1, 8192);
     number(L"GridX", gDock.gridX, 0, 8191), number(L"GridY", gDock.gridY, 0, 8191);
     number(L"TriggerZoom", gDock.triggerZoom, 70, 200);
     number(L"UnitWinX", gDock.unitWinX, -20000, 20000), number(L"UnitWinY", gDock.unitWinY, -20000, 20000);
     number(L"UnitWinW", gDock.unitWinW, 0, 16000), number(L"UnitWinH", gDock.unitWinH, 0, 16000);
     for (int m = 0; m < kModeCount; ++m) gFloatPal[m] = floatPaletteLoad(prefs::store(), Mode(m));
+}
+
+// The Triggers workspaces' code pane width in pixels, in a workspace `w` pixels wide whose list ends at `listRight`:
+// the width that a drag of its edge gave (the flow keeps 240 px), else 2/5 of the workspace (at least 420 px, at most half).
+int scale(int v);  // (core/palette_tools.inc)
+int triggerCodeWidth(int w, int listRight) {
+    if (gDock.triggerCodeW <= 0) return std::min(w / 2, std::max(scale(420), w * 2 / 5));
+    const int lo = scale(240), hi = std::max(lo, w - listRight - scale(240));
+    return std::clamp(scale(gDock.triggerCodeW), lo, hi);
 }
 
 void saveDock() {
@@ -128,8 +142,11 @@ void saveDock() {
     put(L"LogHeight", gDock.logH);
     put(L"GridWidth", gDock.gridW), put(L"GridHeight", gDock.gridH), put(L"GridX", gDock.gridX), put(L"GridY", gDock.gridY);
     put(L"TriggerCode", gDock.triggerCode);
+    put(L"AiScriptCode", gDock.aiCode);
+    put(L"TriggerCodeWidth", gDock.triggerCodeW);
     put(L"ScriptPreview", gDock.scriptPreview);
     put(L"RecentList", gDock.recentList);
+    put(L"RecentRows", gDock.recentRows);
     put(L"TriggerZoom", gDock.triggerZoom);
     put(L"UnitWinX", gDock.unitWinX), put(L"UnitWinY", gDock.unitWinY), put(L"UnitWinW", gDock.unitWinW), put(L"UnitWinH", gDock.unitWinH);
     for (int m = 0; m < kModeCount; ++m) floatPaletteSave(prefs::store(), Mode(m), gFloatPal[m]);

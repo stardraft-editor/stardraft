@@ -32,9 +32,10 @@ TriggerNode* trigSelected() {
 
 void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
+void trigToggleOnce();   // the trigger's Run once (core/triggers_values.inc)
 void shellShowHelp(const std::string& topic);  // the help window at a topic ("trigger-checks#desync")
 
-// The part of the help page Trigger checks (docs/help/trigger-checks.md, roadmap R38) that tells about a problem, from
+// The part of the help page Trigger checks (website/help/trigger-checks.html, roadmap R38) that tells about a problem, from
 // its message: the checks' messages fall into the page's parts by their words.
 inline std::string trigIssueTopic(const std::string& message) {
     auto has = [&](const char* w) { return message.find(w) != std::string::npos; };
@@ -201,6 +202,7 @@ struct TrigPaneState {
     RECT heading[2]{};
     RECT title{};  // the trigger's or variable's name at the top (click to rename)
     RECT comment{};  // the trigger's comment under its name (click to edit; roadmap R62)
+    RECT once{};     // the trigger's Run once check box (TRG-181)
     std::vector<std::pair<RECT, std::string>> issueHelp;  // a block's problem mark and its help topic (click: the help)
     std::vector<std::pair<RECT, int>> addButtons;  // a category or folder: New trigger (0), template (1), folder (2), variable (3)
     RECT codeToggle{};  // </>: the code pane
@@ -342,8 +344,16 @@ bool trigIsPerPlayer(const std::string& v, const char* holds) {
     return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::PerPlayer && it->second->variable.holds == holds;
 }
 
+std::vector<std::pair<std::string, std::string>> aiProjectScripts();  // (core/views_ai_scripts.inc: name, ID)
 // How a value reads in a sentence (type: the value's type, which may follow a property).
 std::wstring trigValueText(const std::string& type, const std::string& v) {
+    if (type == "UnitProperties") {
+        const std::string text = unitPropsText(v);
+        return text.empty() ? L"(default properties)" : widen(text);
+    }
+    if (type == "AIScript" && v.size() == 4)  // (an AI script of the project: its name)
+        for (const auto& [name, id] : aiProjectScripts())
+            if (id == v) return widen(name);
     const TriggerType* t = triggerType(type);
     const Editor* ed = appState().ed.get();
     if (!t) return v.empty() ? L"(" + widen(type) + L")" : widen(v);
@@ -378,7 +388,11 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
         for (const auto& c : t->choices)
             if (c.code == v) return widen(c.label);
         return widen(v);
-    case TriggerPicker::Switch: return L"Switch " + widen(v);
+    case TriggerPicker::Switch: {
+        const int s = std::atoi(v.c_str());
+        const std::string n = appState().ed && s >= 1 && s <= 256 ? appState().ed->switchName(s - 1) : std::string();
+        return n.empty() ? L"Switch " + widen(v) : widen(n);
+    }
     case TriggerPicker::Text: return v.empty() ? L"(text)" : L"\"" + gameTextPlain(v) + L"\"";
     case TriggerPicker::Number: return type == "Count" && v == "0" ? L"all" : v.empty() ? L"0" : widen(v);
     case TriggerPicker::UnitRef: return v.empty() ? L"(a unit)" : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : widen(v);
@@ -401,6 +415,15 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
     case TriggerPicker::Unclear: return v.empty() ? L"(" + widen(t->label) + L")" : widen(v);
     default: return v.empty() ? L"(" + widen(t->label) + L")" : widen(v);
     }
+}
+
+// Code as the pane's chip shows it: its lines (no carriage returns; an empty last line left out).
+std::wstring trigCodeLines(const std::string& v) {
+    std::wstring out;
+    for (wchar_t ch : widen(v))
+        if (ch != L'\r') out += ch == L'\t' ? std::wstring(L"    ") : std::wstring(1, ch);
+    while (!out.empty() && out.back() == L'\n') out.pop_back();
+    return out;
 }
 
 const COLORREF &kTrigBlue = kAccent, &kTrigRed = kBad, &kTrigAmber = kWarn;
@@ -575,7 +598,10 @@ void drawBlockDocs(draw::Canvas& c, const TriggerDef* d, draw::Rect r) {
     const draw::Point sz = c.measureBox(text, r.width(), draw::kWrap);
     c.text({r.left, r.top, r.right, r.top + sz.y}, text, kText, draw::kWrap);
     r.top += sz.y + scale(6);
-    if (!d->pitfalls.empty()) c.text(r, L"\x26A0 " + widen(d->pitfalls), kWarn, draw::kWrap);
+    if (!d->pitfalls.empty()) {  // (the Warning icon at the left of the first line, from the atlas)
+        c.icon({r.left, r.top + scale(2), r.left + scale(16), r.top + scale(18)}, int(UiIcon::Warning), kWarn, scale(16));
+        c.text({r.left + scale(22), r.top, r.right, r.bottom}, widen(d->pitfalls), kWarn, draw::kWrap);
+    }
     c.setFont(of);
 }
 
@@ -721,7 +747,7 @@ public:
         if (gTP.dragging) return draw::Cursor::SizeAll;
         auto on = [&](const auto& hits) { return std::any_of(hits.begin(), hits.end(), [&](const auto& h) { return PtInRect(&h.r, pt) != 0; }); };
         if (on(gTP.params) || on(gTP.folds) || on(gTP.adds) || on(gTP.varHits) || on(gTP.rowButtons)) return draw::Cursor::Hand;
-        if (PtInRect(&gTP.title, pt) || PtInRect(&gTP.comment, pt) || PtInRect(&gTP.codeToggle, pt)) return draw::Cursor::Hand;
+        if (PtInRect(&gTP.title, pt) || PtInRect(&gTP.comment, pt) || PtInRect(&gTP.once, pt) || PtInRect(&gTP.codeToggle, pt)) return draw::Cursor::Hand;
         for (const auto& [r, topic] : gTP.issueHelp)
             if (PtInRect(&r, pt)) return draw::Cursor::Hand;
         for (const auto& b : gTP.addButtons)
@@ -802,6 +828,7 @@ private:
             if (PtInRect(&r, pt)) return shellShowHelp(topic);
         if (PtInRect(&gTP.title, pt)) return host_.editTitle();
         if (PtInRect(&gTP.comment, pt)) return trigEditComment();
+        if (PtInRect(&gTP.once, pt)) return trigToggleOnce();
         for (const auto& h : gTP.varHits)
             if (PtInRect(&h.r, pt)) return host_.editVariable(h);
         TriggerNode* t = trigSelected();
@@ -946,9 +973,27 @@ private:
             const std::vector<const TriggerIssue*> issues = link ? std::exchange(chipIssues, {}) : std::vector<const TriggerIssue*>{};
             const int iconW = icon ? scale(20) : 0;
             const bool glyphMark = bracket && (word == L"\x27E8" || word == L"\x27E9");  // a value block's bracket: room to click it
-            const int padX = chip ? scale(5) : glyphMark ? scale(4) : 0, w = cx + 2 * padX + iconW;
+            const int padX = chip ? scale(5) : glyphMark ? scale(4) : 0;
+            // Code of several lines (an epScript action): a chip as wide as the sentence on lines of its own, a line of
+            // the code on each row (at most kCodeRows; a line too long ends in an ellipsis). Another chip wider than the
+            // sentence is as wide as the sentence, its text ends in an ellipsis (feedback #354).
+            constexpr int kCodeRows = 12;
+            std::vector<std::wstring> rows;
+            if (chip && word.find(L'\n') != std::wstring::npos) {
+                size_t from = 0;
+                while (from <= word.size() && int(rows.size()) <= kCodeRows) {
+                    const size_t to = word.find(L'\n', from);
+                    rows.push_back(word.substr(from, to == std::wstring::npos ? std::wstring::npos : to - from));
+                    if (to == std::wstring::npos) break;
+                    from = to + 1;
+                }
+                if (int(rows.size()) > kCodeRows) rows.resize(size_t(kCodeRows)), rows.back() = L"\x2026";
+                if (x > x0) x = x0, y += lineH;
+            }
+            const int w = !rows.empty() ? width : chip ? std::min(cx + 2 * padX + iconW, width) : cx + 2 * padX + iconW;
             if (x > x0 && x + w > x0 + width) x = x0, y += lineH;
-            RECT r{x, y, x + w, y + lineH};
+            const int h = rows.empty() ? lineH : lineH + (int(rows.size()) - 1) * scale(18);
+            RECT r{x, y, x + w, y + h};
             if (dim) col = kFaint;
             if (paintIt) {
                 if (chip) {
@@ -961,7 +1006,12 @@ private:
                 if (icon) c.fitted(icon, {r.left + padX - scale(1), r.top + scale(3), r.left + padX + scale(17), r.bottom - scale(3)});
                 const RECT tr{r.left + padX + iconW, r.top, r.right - padX, r.bottom};
                 if (pencil) c.icon({tr.left, tr.top, tr.left + scale(16), tr.bottom}, int(UiIcon::Edit), col, scale(16)), lastText_ = col;
-                else text(c, tr, word, col, draw::kMiddle);
+                else if (!rows.empty())
+                    for (size_t k = 0; k < rows.size(); ++k) {
+                        const int ry = r.top + scale(2) + int(k) * scale(18);
+                        text(c, {tr.left, ry, tr.right, ry + scale(18)}, rows[k], col, draw::kMiddle | draw::kEllipsis);
+                    }
+                else text(c, tr, word, col, draw::kMiddle | (chip ? draw::kEllipsis : 0));
                 if (link && bracket && trigSameHit(gTP.hover, TrigParamHit{curRef, param, r, inner, bracket, putToken}))  // a value block under the mouse: underlined
                     c.line(tr.left, r.bottom - scale(4), tr.left + cx, r.bottom - scale(4), col);
             }
@@ -972,6 +1022,7 @@ private:
                 gTP.tips.push_back({r, tt, tc});
             }
             x += w + (chip ? scale(2) : 0);
+            if (!rows.empty()) y += h - lineH, x = x0 + width;  // (the next word goes on the line under the code)
         };
         auto linkColor = [&](const TriggerDef& dd, const TriggerCall& cc, int p) {
             bool error = false;
@@ -1073,7 +1124,9 @@ private:
                             const std::wstring label = dd.params[size_t(p)].type == "Index"         ? trigIndexText(dd, cc, v)
                                                        : dd.params[size_t(p)].type == "ButtonIndex" ? trigButtonIndexText(dd, cc, v, &chipIcon)
                                                        : dd.params[size_t(p)].type == "GameString"  ? trigGameStringText(v)
-                                                                                                    : trigValueText(vtype, v);
+                                                       : vtype != "UnitProperties" && triggerType(vtype) && triggerType(vtype)->picker == TriggerPicker::Code && !v.empty()
+                                                           ? trigCodeLines(v)
+                                                           : trigValueText(vtype, v);
                             if (const TriggerType* tt = triggerType(vtype); tt && trigIsNumberText(v) && v.size() <= 9 && gTrigPaneHost) {  // the entry's icon in the chip (a longer number is no entry: no icon)
                                 if (tt->picker == TriggerPicker::UnitType || tt->picker == TriggerPicker::UnitFilter) chipIcon = gTrigPaneHost->entryIcon("units", uint32_t(std::atoi(v.c_str())));
                                 else if (tt->picker == TriggerPicker::DatEntry) chipIcon = gTrigPaneHost->entryIcon(tt->of, uint32_t(std::atoi(v.c_str())));
@@ -1106,7 +1159,7 @@ private:
 
     // "Add a condition" / "Add an action" under a list: a row as wide as the blocks (the kit's add row).
     void drawAdd(draw::Canvas& c, const TrigListRef& ref, bool condition, int x, int w, int& y) {
-        const wchar_t* label = condition ? L"Add a condition" : L"Add an action";
+        const wchar_t* label = condition ? L"Add condition" : L"Add action";
         RECT r{x, y, x + w, y + scale(30)};
         const bool over = hot(r);
         kitpaint::drawAddRowFace(c, r, label, over);
@@ -1245,7 +1298,7 @@ private:
     // comment", dim. A click edits it.
     void drawComment(draw::Canvas& c, const TriggerNode& t, int x0, int w, int& y) {
         y -= scale(8);
-        const std::wstring shown = t.comment.empty() ? std::wstring(tr(L"Add a comment")) : widen(t.comment);
+        const std::wstring shown = t.comment.empty() ? std::wstring(tr(L"Add comment")) : widen(t.comment);
         const int tw = std::min(c.measure(shown), w - scale(30));
         RECT r{x0, y, x0 + tw, y + scale(24)};
         const bool over = hot(r);
@@ -1254,6 +1307,22 @@ private:
         glyph(c, pen, UiIcon::Edit, over ? kTrigBlue : kFaint);
         gTP.comment = {r.left, r.top, pen.right, r.bottom};
         y += scale(32);
+    }
+
+    // Run once (TRG-181): a check box at the right of the trigger's name, ending at `right`. Not in On map start: those
+    // triggers run once anyway.
+    void drawOnce(draw::Canvas& c, const TriggerNode& t, int right, int y) {
+        if (!gTE.sel.empty() && gTE.sel[0] == 1) return;
+        const std::wstring label = tr(L"Run once");
+        const int x0 = right - scale(24) - c.measure(label);
+        y += scale(5);
+        const RECT r{x0, y, right, y + scale(24)};
+        const bool over = hot(r);
+        kitpaint::drawCheckMark(c, {x0, y + scale(4), x0 + scale(16), y + scale(20)}, t.once, over, true);
+        text(c, {x0 + scale(24), y, r.right, r.bottom}, label, kText, draw::kMiddle);
+        gTP.once = r;
+        gTP.tips.push_back({r, t.once ? tr(L"The actions run one time in the game: the first time the conditions are true")
+                                      : tr(L"The actions run each time the conditions are true"), kBorderHot});
     }
 
     // The variable form: kind, size, starting value, description.
@@ -1334,12 +1403,9 @@ private:
         host_.layoutCheck();
         const RECT rc{0, 0, width(), height()};
         gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.rowButtons.clear(), gTP.tips.clear();
-        gTP.title = {}, gTP.comment = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
+        gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
-        if (gTE.project) {  // </> at the top right: the code pane
-            gTP.codeToggle = {rc.right - scale(44), scale(10), rc.right - scale(14), scale(40)};
-            glyph(c, gTP.codeToggle, UiIcon::Code, gDock.triggerCode ? kTrigBlue : kDim);
-        }
+        if (gTE.project) gTP.codeToggle = {rc.right - scale(44), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane
         const int x0 = scale(20), w = std::max(scale(100), int(rc.right) - 2 * x0);
         int y = scale(14) - gTE.scroll;
         TriggerNode* node = trigSelectedNode();
@@ -1374,11 +1440,13 @@ private:
         } else if (!t) {
             text(c, {x0, scale(40), rc.right - x0, rc.bottom}, gTE.project ? L"" : L"Triggers belong to an EUD project", kDim, draw::kWrap);
         } else {
-            drawTitle(c, widen(t->name), x0, w, y);
+            drawOnce(c, *t, x0 + w - scale(40), y);  // (on the title's line, at its right, left of </>)
+            drawTitle(c, widen(t->name), x0, w - scale(160), y);
             drawComment(c, *t, x0, w, y);
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {
-                text(c, {x0, y, x0 + w, y + scale(20)}, L"\x23F1 about " + std::to_wstring(cost) + L" actions each run", kTrigAmber, draw::kMiddle);
+                glyph(c, {x0, y, x0 + scale(16), y + scale(20)}, kitpaint::Ico(UiIcon::Warning), kTrigAmber, 16);
+                text(c, {x0 + scale(22), y, x0 + w, y + scale(20)}, L"About " + std::to_wstring(cost) + L" actions each run", kTrigAmber, draw::kMiddle);
                 y += scale(22);
                 y = drawCostFixes(c, *t, x0, w, y);  // what makes it cheaper, with Apply
             }
@@ -1402,6 +1470,11 @@ private:
             }
         }
         gTE.contentH = y + gTE.scroll;
+        // </> at the top right, over the blocks that scroll under it (drawn first, the blocks hid it)
+        if (gTE.project) {
+            roundRect(c, gTP.codeToggle, kBg, kBg);
+            glyph(c, gTP.codeToggle, UiIcon::Code, gDock.triggerCode ? kTrigBlue : kDim);
+        }
         // The problem under the mouse, at once (no tooltip delay): a box under the mark or value.
         {
             const draw::Point m = mousePt();

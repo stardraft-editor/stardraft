@@ -431,7 +431,8 @@ def cmd_gate(a):
         print(f"the KPIs of {a.version} are of {rec}, which is not in this branch: record {a.version} again")
         return 1
     changed = [f for f in git("diff", "--name-only", rec, "HEAD").stdout.split()
-               if not f.startswith(("docs/dev/kpi/", "docs/dev/KPI.md", "docs/user/", "tools/shots/"))]
+               if not f.startswith(("docs/dev/kpi/", "docs/dev/KPI.md", "docs/user/", "tools/shots/", "docs/project/",
+                                    "website/build.py", "website/ko/"))]  # (the roadmap: other sessions')
     if changed:
         print(f"the KPIs of {a.version} are of {rec}; the code changed after it ({', '.join(changed[:5])}"
               f"{', ...' if len(changed) > 5 else ''}): record {a.version} again")

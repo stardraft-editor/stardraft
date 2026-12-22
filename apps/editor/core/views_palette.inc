@@ -96,7 +96,26 @@ struct PaletteGridView : draw::View {
         return false;
     }
 
-    void resized() override { layout(); }
+    // A change of size keeps the picked item where it was in the view (its row moves when the columns change), so that
+    // it does not go out of view (feedback #355).
+    void resized() override {
+        const int was = pickedRow(), viewH = std::max(0, height() - paletteFooterHeight(view()));
+        const int offset = was >= 0 ? rects_[size_t(was)].top - scroll_ : 0;
+        const bool showed = was >= 0 && rects_[size_t(was)].bottom - scroll_ > 0 && offset < viewH;
+        layout();
+        if (const int now = pickedRow(); showed && now >= 0) scrollTo(rects_[size_t(now)].top - offset), reveal(rows[size_t(now)].value);
+    }
+    // The row of the picked item (as paint frames it: the palette's pick, or the selected location), -1: none.
+    int pickedRow() const {
+        const PanelScope scope(state);  // (its panel's picks, as paint reads them)
+        const AppState& app = shellState();
+        if (!app.ed) return -1;
+        const int pick = mode == Mode::Locations ? app.ed->selectedLocation() : second && state == nullptr ? -1 : app.palette;
+        if (pick < 0) return -1;
+        for (size_t i = 0; i < rows.size() && i < rects_.size(); ++i)
+            if (rows[i].value == pick) return int(i);
+        return -1;
+    }
     void paint(draw::Canvas& c) override {
         if (pictureBudget) pictureBudget(true);
         struct BudgetEnd {  // (at each way out of the paint: the pictures left come in a next frame)

@@ -1,7 +1,10 @@
 #include "stardraft/editor.h"
+#include "stardraft/media.h"
 #include "stardraft/isom_core.h"
+#include "stardraft/mods/terrain_rules.h"
 
 #include <climits>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <numeric>
@@ -48,6 +51,40 @@ std::string lower(std::string s) {
 
 Rect Rect::normalized() const {
     return {std::min(left, right), std::min(top, bottom), std::max(left, right), std::max(top, bottom)};
+}
+
+// --- Map format -----------------------------------------------------------------------------------------------------
+
+namespace {
+int chkVersion(const Chk& chk) {
+    const Section* ver = chk.find("VER ");
+    return ver && ver->data.size() >= 2 ? ver->data[0] | (ver->data[1] << 8) : -1;
+}
+const char* const kClassicStrError =
+    "The map needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter or save as a StarCraft: "
+    "Remastered map";
+}  // namespace
+
+MapFormat mapFormatOf(const Chk& chk) {
+    const int v = chkVersion(chk);
+    return v == 205 || v == 63 || v == 59 || v == 57 ? MapFormat::Classic : MapFormat::Remastered;
+}
+
+void setMapFormatVersion(Chk& chk, MapFormat format) {
+    const int v = chkVersion(chk);
+    int to = v;
+    if (format == MapFormat::Classic) to = v == 206 ? 205 : v == 64 ? 63 : v;
+    else to = v == 205 ? 206 : v == 63 ? 64 : v;  // (59 and 57 stay: Remastered reads them)
+    if (to != v) chk.set("VER ", Bytes{uint8_t(to & 0xFF), uint8_t(to >> 8)});
+}
+
+bool setMapFormatStrings(Chk& chk, MapFormat format) {
+    if (format != MapFormat::Classic || !chk.find("STRx")) return true;  // (STR always fits the 1.16.1 game)
+    StringTable strings = StringTable::read(chk);
+    strings.setExtended(false);
+    if (strings.strBytes() > kClassicStrMax) return false;
+    strings.write(chk);
+    return true;
 }
 
 Editor::Editor(const GameData& data) : data_(data) {}
@@ -97,6 +134,7 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     step("unit types and sprites");
 
     chk_ = std::move(chk);
+    format_ = mapFormatOf(chk_);
     files_.clear();
     filesError_.clear();
     unreadable_.clear();
@@ -114,7 +152,8 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     if (archive && protection.empty()) dynamicOpen(path);  // (the generated triggers go out of the map in memory)
     undo_.clear();
     redo_.clear();
-    protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    protected_.clear();  // (the map's data has them: read below)
+    openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
@@ -127,6 +166,15 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
         return false;
     }
     mapProtection_ = protection;
+    // The map's data now (its protected tiles are there before the first edit), not with the other files.
+    if (std::string err; archive && readMapFile(path, openMapData_, err, kMapSettingsFile)) {
+        std::vector<uint8_t> mask;
+        if (const auto v = mapValue("ProtectedTerrain"))
+            if (const std::string* text = std::get_if<std::string>(&*v); text && protectedTilesFromText(*text, width(), height(), mask))
+                setProtectedTiles(std::move(mask));
+    } else {
+        openMapData_.clear();
+    }
     open_ = true;
     modified_ = false;
     state_ = savedState_ = nextRevision();
@@ -145,6 +193,7 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
         unitDataLoaded_ = true;
     }
     chk_ = chk;
+    format_ = mapFormatOf(chk_);
     files_.clear();
     filesError_.clear();
     asArchive_ = true;
@@ -152,7 +201,8 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     dyn_ = {}, staleCount_ = 0;
     undo_.clear();
     redo_.clear();
-    protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    protected_.clear();
+    openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
@@ -208,13 +258,15 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
         unitDataLoaded_ = true;
     }
     chk_ = std::move(chk);
+    format_ = mapFormatOf(chk_);
     files_.clear();
     asArchive_ = true;
     path_.clear();
     dyn_ = {}, staleCount_ = 0;
     undo_.clear();
     redo_.clear();
-    protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    protected_.clear();
+    openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
@@ -280,6 +332,28 @@ bool Editor::generateMap(const TerrainGenParams& params, std::string& error) {
     return true;
 }
 
+bool Editor::newMapFromTiles(uint16_t width, uint16_t height, uint16_t era, const std::vector<uint16_t>& tiles, std::string& error) {
+    if (tiles.size() != size_t(width) * size_t(height)) return error = "The tiles do not fit the map's size", false;
+    if (!newMap(width, height, era, 1, error)) return false;
+    Bytes data(tiles.size() * 2);
+    for (size_t i = 0; i < tiles.size(); ++i) data[2 * i] = uint8_t(tiles[i] & 0xFF), data[2 * i + 1] = uint8_t(tiles[i] >> 8);
+    chk_.set("MTXM", data);
+    chk_.set("TILE", std::move(data));
+    chk_.remove("ISOM");
+    reload();
+    modified_ = true;
+    state_ = nextRevision();
+    return true;
+}
+
+void Editor::finishGenerated(const std::vector<Unit>& units) {
+    writeUnits(chk_, units);
+    reload();
+    undo_.clear(), redo_.clear();
+    modified_ = true;
+    state_ = nextRevision();
+}
+
 // The slots the Players page shows: the ones the game reads (OWNR), with a start location or not (the checks warn about
 // a player with units and no start location); IOWN's when the map has no OWNR.
 // A slot that OWNR has as Inactive and IOWN as a type (StarEdit's way for a player with no start location) has IOWN's
@@ -321,14 +395,22 @@ bool Editor::slotsSaved() const {
 
 Bytes Editor::savedChk() const {
     const Bytes game = gameSlots(), shown = editorSlots();
+    // The version and the strings of the map's format (mapFormat): changed in the copy that is written only.
+    // A mod's save (setModSaves): VER 206 -> 205 only, the strings as they are.
+    Chk version;
+    if (const Section* ver = chk_.find("VER ")) version.set("VER ", ver->data);
+    if (!modSaves_) setMapFormatVersion(version, format_);
+    else if (version.find("VER ") && version.find("VER ")->data == Bytes{206, 0}) version.set("VER ", Bytes{205, 0});
     const Section* ver = chk_.find("VER ");
-    const bool broodWar = broodWarSaves_ && ver && ver->data.size() >= 2 && (ver->data[0] | (ver->data[1] << 8)) == 206;  // (setBroodWarSaves)
+    const bool newVersion = ver && version.find("VER ")->data != ver->data;
+    const bool newStrings = format_ == MapFormat::Classic && !modSaves_ && chk_.find("STRx");
     // (not slotsSaved: the file may have the slots while the working copy has the page's)
     const Section* ownr = chk_.find("OWNR");
     const bool slotsThere = ownr && ownr->data.size() >= 12 && std::equal(game.begin(), game.end(), ownr->data.begin());
-    if (slotsThere && !broodWar) return chk_.serialize();
+    if (slotsThere && !newVersion && !newStrings) return chk_.serialize();
     Chk out = chk_;
-    if (broodWar) out.set("VER ", Bytes{205, 0});
+    if (newVersion) out.set("VER ", version.find("VER ")->data);
+    if (newStrings) setMapFormatStrings(out, format_);  // (strings that do not fit STR stay in STRx)
     if (slotsThere) return out.serialize();
     out.set("OWNR", game);
     Bytes iown = shown;  // (IOWN has the type that the game's slot does not have: the page shows it after a reopen)
@@ -343,6 +425,12 @@ Bytes Editor::savedChk() const {
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
+    if (format_ == MapFormat::Classic && classicStringsRequired_ && !modSaves_)  // (the strings in STR, as the 1.16.1 game reads them)
+        if (const Section* s = chk_.find("STRx")) {
+            Chk strings;
+            strings.set("STRx", s->data);
+            if (!setMapFormatStrings(strings, format_)) return error = kClassicStrError, false;
+        }
     finishFiles();
     // An EUD project's map has no dynamic triggers (TRG-112). A map that becomes one now (a project made from the open
     // map) keeps the generated triggers that the open took out: they go into the map as classic triggers (one undo
@@ -381,6 +469,10 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         error = filesError_ + " (saving would lose them)";
         return false;
     }
+    if (archive) {  // the protected tiles as they are now, in the map's data
+        const std::string text = protectedTilesText(saveProtected_ ? *saveProtected_ : protected_, width(), height());
+        setMapValue("ProtectedTerrain", text.empty() ? std::nullopt : std::optional<Settings::Value>(text), false);
+    }
     if (filesError_.empty() && archiveFile(kLayersFile)) {  // (what the layers made: another editor's save differs)
         const std::string check = terrainCheck();
         setQuietArchiveFile(kLayersCheckFile, Bytes(check.begin(), check.end()));
@@ -397,6 +489,13 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         files = files_;  // (a copy only then: a map's sounds can be large)
         if (toProject) state.eudProject = true, state.saved = true;
         else dynamicSave(raw, files_, files, archive, false, state);
+    }
+    if (format_ == MapFormat::Classic && !modSaves_ && (dynamic || madeClassic)) {  // (the generated triggers' strings: in STR too)
+        Chk c = Chk::parse(raw);
+        if (c.find("STRx")) {
+            if (setMapFormatStrings(c, format_)) raw = c.serialize();
+            else if (classicStringsRequired_) return error = kClassicStrError, false;
+        }
     }
     if (archive) {
         if (!writeMap(path, raw, dynamic ? files : files_, error)) return false;
@@ -596,7 +695,7 @@ void Editor::pushUndo(const Chk& chk, const std::vector<std::string>& files) {
 }
 
 void Editor::dropLastUndo() {
-    if (undo_.empty()) return;
+    if (fillStep_ || undo_.empty()) return;  // (withHandTiles holds the fill's step: it drops it itself)
     undoBytes_ -= std::min(undoBytes_, undo_.back().ownBytes);
     undo_.pop_back();
     redo_ = std::move(lastRedo_);
@@ -617,7 +716,7 @@ void Editor::endStrokeStep() {
 }
 
 void Editor::beginEdit() {
-    if (inStroke_) return;  // part of a stroke: its first edit took the snapshot
+    if (inStroke_ || fillStep_) return;  // part of a stroke (its first edit took the snapshot), or of a fill (withHandTiles)
     pushUndo(chk_);
 }
 
@@ -710,6 +809,85 @@ int Editor::protectTiles(const std::vector<std::pair<int, int>>& cells, bool on)
     return changed;
 }
 
+std::string Editor::protectedTilesText(const std::vector<uint8_t>& mask, int width, int height) {
+    if (mask.empty() || mask.size() != size_t(width) * size_t(height)) return {};
+    std::string out = std::to_string(width) + "," + std::to_string(height) + ":";
+    bool first = true;
+    for (size_t i = 0; i < mask.size();) {
+        if (!mask[i]) {
+            ++i;
+            continue;
+        }
+        size_t e = i;
+        while (e < mask.size() && mask[e]) ++e;
+        out += (first ? "" : ",") + std::to_string(i) + "+" + std::to_string(e - i);
+        first = false;
+        i = e;
+    }
+    return first ? std::string() : out;
+}
+
+bool Editor::protectedTilesFromText(const std::string& text, int width, int height, std::vector<uint8_t>& mask) {
+    int w = 0, h = 0, used = 0;
+    if (std::sscanf(text.c_str(), "%d,%d:%n", &w, &h, &used) < 2 || w != width || h != height || !used || w <= 0 || h <= 0) return false;
+    mask.assign(size_t(w) * size_t(h), 0);
+    size_t at = size_t(used);
+    while (at < text.size()) {
+        size_t end = text.find(',', at);
+        if (end == std::string::npos) end = text.size();
+        unsigned long long from = 0, n = 0;
+        if (std::sscanf(text.substr(at, end - at).c_str(), "%llu+%llu", &from, &n) != 2 || from > mask.size() || n > mask.size() - from) return false;
+        std::fill(mask.begin() + long(from), mask.begin() + long(from + n), uint8_t(1));
+        at = end + 1;
+    }
+    return true;
+}
+
+// --- The map's data ------------------------------------------------------------------------------
+
+namespace {
+std::map<std::string, Settings::Value> mapDataOf(const Bytes* data, std::map<std::string, std::string>* foreign = nullptr) {
+    std::map<std::string, Settings::Value> values;
+    if (data && !Settings::fromText(std::string(data->begin(), data->end()), values, foreign)) values.clear();
+    return values;
+}
+}  // namespace
+
+std::optional<Settings::Value> Editor::mapValue(const std::string& name) const {
+    // (an open's other files not read yet: the map's data as the open read it; no wait)
+    const bool read = filesRead();
+    const ArchiveFile* f = read ? archiveFile(kMapSettingsFile) : nullptr;
+    const std::map<std::string, Settings::Value> values = mapDataOf(f ? &f->data : read || openMapData_.empty() ? nullptr : &openMapData_);
+    const auto it = values.find(name);
+    if (it == values.end()) return std::nullopt;
+    return it->second;
+}
+
+void Editor::setMapValue(const std::string& name, std::optional<Settings::Value> value, bool undoStep) {
+    finishFiles();
+    std::map<std::string, std::string> foreign;
+    const ArchiveFile* f = archiveFile(kMapSettingsFile);
+    std::map<std::string, Settings::Value> values = mapDataOf(f ? &f->data : nullptr, &foreign);
+    bool changed = false;
+    for (const char* old : {"Panels", "SidePanels"})  // (an older save copied the program's palette panels in here)
+        changed |= values.erase(old) + foreign.erase(old) > 0;
+    const auto it = values.find(name);
+    if (!changed && (value ? it != values.end() && it->second == *value : it == values.end())) return;
+    if (value) values[name] = std::move(*value);
+    else values.erase(name);
+    foreign.erase(name);
+    const bool none = values.empty() && foreign.empty();
+    const std::string text = Settings::toText(values, &foreign);
+    if (undoStep) {
+        if (none) removeArchiveFile(kMapSettingsFile);
+        else setArchiveFiles({{kMapSettingsFile, Bytes(text.begin(), text.end())}});
+    } else if (none) {
+        removeQuietArchiveFiles({kMapSettingsFile});
+    } else {
+        setQuietArchiveFile(kMapSettingsFile, Bytes(text.begin(), text.end()));
+    }
+}
+
 std::vector<uint8_t> Editor::fogMask() const {
     std::vector<uint8_t> mask(size_t(width_) * height_, 0xFF);
     if (const Section* s = chk_.find("MASK")) std::copy_n(s->data.begin(), std::min(s->data.size(), mask.size()), mask.begin());
@@ -778,7 +956,7 @@ void Editor::restoreProtectedSnapshot(const std::shared_ptr<const std::vector<ui
 bool Editor::doodadOnProtected(const Doodad& d) const {
     const DoodadType* t = protectedCount_ ? doodadTypes_.find(d.id) : nullptr;
     if (!t) return false;
-    const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+    const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
     for (int y = ty; y < ty + int(t->height); ++y)
         for (int x = tx; x < tx + int(t->width); ++x)
             if (tileProtected(x, y)) return true;
@@ -835,7 +1013,7 @@ bool Editor::restoreProtected(const std::optional<ProtectedBefore>& before, bool
     for (const Doodad& d : doodads ? doodads_ : std::vector<Doodad>{}) {
         if (!doodadOnProtected(d)) continue;
         const DoodadType* t = doodadTypes_.find(d.id);
-        const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+        const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
         for (int y = std::max(0, ty); y < std::min(int(height_), ty + int(t->height)); ++y)
             for (int x = std::max(0, tx); x < std::min(int(width_), tx + int(t->width)); ++x) keep[size_t(y) * width_ + size_t(x)] = 1;
     }
@@ -880,6 +1058,14 @@ void Editor::undo(size_t steps) {
     loadMark_ = nextRevision();
     selection_ = selectionAfterRestore(before);
     modified_ = state_ != savedState_;
+}
+
+void Editor::undoWithoutRedo() {
+    if (undo_.empty() || inStroke_) return;
+    std::deque<Snapshot> keep = std::move(lastRedo_);  // (the redo steps that the step's pushUndo put aside)
+    lastRedo_.clear();
+    undo(1);
+    redo_ = std::move(keep);
 }
 
 void Editor::undoOne() {
@@ -1109,9 +1295,9 @@ std::pair<int, int> Editor::turnPoint(int px, int py, int k, std::pair<int, int>
     const double W = width_ * 32.0, H = height_ * 32.0;
     const double a = kTau * k / turns_, c = std::cos(a), s = std::sin(a);
     const auto [cx, cy] = center;
-    if (isoTurns_) {  // Isometric: the height counts twice (a diamond turns to a diamond)
-        const double u = px - cx, v = 2.0 * (py - cy);
-        return {int(std::lround(cx + u * c - v * s)), int(std::lround(cy + (u * s + v * c) / 2))};
+    if (turnScale_ != TurnMap) {  // Isometric: the height counts twice (a diamond turns to a diamond); Tile: 1:1
+        const double k2 = turnScale_ == TurnIsometric ? 2.0 : 1.0, u = px - cx, v = k2 * (py - cy);
+        return {int(std::lround(cx + u * c - v * s)), int(std::lround(cy + (u * s + v * c) / k2))};
     }
     const double u = (px - cx) / W, v = (py - cy) / H;  // from the center, in the map's proportions
     return {int(std::lround(cx + (u * c - v * s) * W)), int(std::lround(cy + (u * s + v * c) * H))};
@@ -1120,7 +1306,8 @@ std::pair<int, int> Editor::turnPoint(int px, int py, int k, std::pair<int, int>
 void Editor::turnMatrix(int k, double m[4]) const {
     constexpr double kTau = 6.283185307179586;
     const double a = kTau * k / turns_, c = std::cos(a), s = std::sin(a), r = double(width_) / height_;
-    if (isoTurns_) m[0] = c, m[1] = -2 * s, m[2] = s / 2, m[3] = c;
+    if (turnScale_ == TurnIsometric) m[0] = c, m[1] = -2 * s, m[2] = s / 2, m[3] = c;
+    else if (turnScale_ == TurnTile) m[0] = c, m[1] = -s, m[2] = s, m[3] = c;
     else m[0] = c, m[1] = -s * r, m[2] = s / r, m[3] = c;
 }
 
@@ -1225,6 +1412,41 @@ std::vector<Editor::SymmetricPlace> Editor::symmetricPlaces(int px, int py, int 
     return out;
 }
 
+// A shape's copies (the tile tools' Line and shapes): its points turned and mirrored as the symmetry has them (Isometric
+// or the map's proportions stretch them), the shape itself first, each copy with its own terrain and tile (copy options);
+// each anchor repeats them. No point is left out (the shape is drawn again from its points: a copy reaches as it reaches).
+std::vector<Editor::SymmetricShape> Editor::symmetricShapes(const std::vector<std::pair<int, int>>& pts) const {
+    const auto anchors = symmetryAnchors();
+    const auto [cx, cy] = anchors.front();
+    std::vector<SymmetricShape> out{{pts, -1, -1, cx, cy}};
+    const double w = width_ * 32.0, h = height_ * 32.0;
+    if (!w || !h || symmetrySuppressed_) return out;
+    const auto transforms = availableCopies();
+    if (transforms.size() == 1) return out;
+    for (const auto& [ax, ay] : anchors)
+        for (size_t k = 0; k < transforms.size(); ++k) {
+            if (k == 0 && ax == cx && ay == cy) continue;  // (the shape itself)
+            const auto& t = transforms[k];
+            int terrain = k ? copyOptions_.terrain : -1, rawTile = k ? copyOptions_.rawTile : -1;
+            if (k) {
+                const auto key = t.key();
+                const auto it = std::find_if(copyOptions_.choices.begin(), copyOptions_.choices.end(), [&](const CopyChoice& c) { return c.key == key; });
+                if (it != copyOptions_.choices.end()) {
+                    if (!it->enabled) continue;
+                    if (it->terrain >= 0) terrain = it->terrain;
+                    if (it->rawTile >= 0) rawTile = it->rawTile;
+                }
+            }
+            SymmetricShape copy{{}, terrain, rawTile, ax, ay};
+            for (const auto& [px, py] : pts) {
+                const double u = (px - cx) / w, v = (py - cy) / h;
+                copy.pts.push_back({int(std::lround(cx + (t.a * u + t.b * v) * w)) + ax - cx, int(std::lround(cy + (t.c * u + t.d * v) * h)) + ay - cy});
+            }
+            out.push_back(std::move(copy));
+        }
+    return out;
+}
+
 std::vector<std::pair<int, int>> Editor::symmetricPoints(int px, int py, SymmetryCell cell) const {
     std::vector<std::pair<int, int>> out;
     for (const SymmetricPlace& p : symmetricPlaces(px, py, 0, cell)) out.push_back({p.x, p.y});
@@ -1246,71 +1468,251 @@ std::vector<Editor::TileAt> Editor::symmetricRawTiles(int tx, int ty, uint16_t v
     return out;
 }
 
-// The points a terrain brush paints at. StarEdit's brush is first centered on its lattice point (a diamond or a corner),
-// so the mirror images are lattice points too and copy the brush exactly; with turns, only with Stable rotation (Precise:
-// the pointer turns as it is). The other brushes give Stable the diamond under the pointer.
+// The points a terrain brush paints at: the brush's own place first (brushPlaces), then its copies'.
 std::vector<std::pair<int, int>> Editor::terrainSymmetricPoints(int px, int py, const Brush& brush) const {
-    const bool snapped = brush.starEdit() && (stableTurns_ || turns_ <= 1);
-    if (snapped) {
-        const auto [x, y] = starEditCenter(px, py, int(brush.size));
-        px = x * 64, py = y * 32;
-    }
-    // (a place off the map still paints what reaches the map, with the center away from the middle)
     std::vector<std::pair<int, int>> out;
-    for (const SymmetricPlace& p : symmetricPlaces(px, py, int(std::max(brush.size, brush.height())) * 64, snapped ? SymmetryCell::None : SymmetryCell::Isom))
-        out.push_back({p.x, p.y});
+    for (const SymmetricPlace& p : brushPlaces(px, py, brush)) out.push_back({p.x, p.y});
     return out;
 }
 
-// Rotate brush's reverse method (see editor.h): each copy's box is the cells' box turned; each cell in it reads the cell
-// that its middle comes from, so a turned copy has no holes.
-std::vector<Editor::TileAt> Editor::symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell cell) const {
+// The Isometric brush's corners at the brush and at each of its copies (each copy: the brush as it is; the brush keeps its
+// shape, as the diamonds' 2:1 grid has no turned diamond of the same shape). places: the places, as the corner sets.
+std::vector<std::vector<std::pair<int, int>>> Editor::symmetricBrushCornerSets(int px, int py, const Brush& brush, std::vector<SymmetricPlace>* placesOut) const {
+    std::vector<std::vector<std::pair<int, int>>> out;
+    if (!isomOk_) return out;
+    auto places = brushPlaces(px, py, brush);
+    for (const SymmetricPlace& p : places) out.push_back(isom_.brushCorners(p.x, p.y, brush));
+    if (placesOut) *placesOut = std::move(places);
+    return out;
+}
+
+std::vector<std::pair<int, int>> Editor::symmetricBrushCorners(int px, int py, const Brush& brush) const {
+    std::vector<std::pair<int, int>> out;
+    for (const auto& set : symmetricBrushCornerSets(px, py, brush, nullptr)) out.insert(out.end(), set.begin(), set.end());
+    return out;
+}
+
+// A copy's place exactly where StarEdit's brush has no one nearest middle (a corner for an odd size, a diamond's middle
+// for an even one: four are as near; Tile or Map rotation): 1 pixel away from the anchor along the copy's main axis, so
+// both sides of the anchor take the one further out, each other's mirror image (it took the one above: feedback).
+void Editor::tieAwayFromAnchor(std::vector<SymmetricPlace>& places, const Brush& brush) const {
+    // (StarEdit's brush: an odd size needs a diamond's middle, an even one a corner; a brush of one corner needs a corner)
+    const bool oneCorner = !brush.starEdit() && std::max(brush.size, brush.height()) < 1;
+    if ((!brush.starEdit() && !oneCorner) || places.size() < 2) return;
+    const bool odd = brush.starEdit() && int(brush.size) % 2 == 1;
+    const auto [cx, cy] = symmetryAnchors().front();
+    const int ax = places[0].x, ay = places[0].y;  // (the brush's own place)
+    for (size_t i = 1; i < places.size(); ++i) {
+        SymmetricPlace& p = places[i];
+        if (((p.x % 64) + 64) % 64 || ((p.y % 32) + 32) % 32) continue;
+        const bool corner = ((p.x / 64 + p.y / 32) & 1) != 0;
+        if (corner != odd) continue;
+        // (away from this place's own anchor: an extra anchor's copy goes as its main copy does)
+        const double* m = p.m;
+        const int ox = int(p.x - std::lround(cx + m[0] * (ax - cx) + m[1] * (ay - cy)));
+        const int oy = int(p.y - std::lround(cy + m[2] * (ax - cx) + m[3] * (ay - cy)));
+        const int dx = p.x - ox - cx, dy = p.y - oy - cy;
+        if (std::abs(dx) * 32 >= std::abs(dy) * 64) {
+            if (dx) p.x += dx > 0 ? 1 : -1;
+        } else {
+            p.y += dy > 0 ? 1 : -1;
+        }
+    }
+}
+
+// The grid point nearest v, the grid measured from the anchor c: cell edges (edge) or cell middles (step apart). A value
+// halfway goes away from the anchor, so a point and its mirror image round the same way.
+static double snapFromAnchor(double v, double c, int step, bool edge) {
+    const double d = v - c, a = std::abs(d), sign = d < 0 ? -1.0 : 1.0;
+    if (edge) return c + sign * std::floor(a / step + 0.5) * step;
+    return c + sign * (std::floor(a / step) * step + step / 2.0);
+}
+
+// The Isometric brush's place and its copies' (each place: the brush's middle there; the brush's own first). StarEdit's
+// brush first goes to its own grid point (a diamond or a corner; with turns, only with Stable), so its copies copy it
+// exactly. Another brush with Stable turns goes to the nearest point of the 64 x 32 grid (a corner or a diamond's middle,
+// halves away from the anchor): the brush and its copies are made round the same kind of point, so each copy is the
+// brush's shape (it painted at the pointer and its copies round the corner nearest it: feedback). Precise: the pointer.
+// A place where StarEdit's brush has no one nearest point goes out from the anchor (tieAwayFromAnchor).
+std::vector<Editor::SymmetricPlace> Editor::brushPlaces(int px, int py, const Brush& brush) const {
+    if (brush.starEdit() && (stableTurns_ || turns_ <= 1)) {
+        const auto [x, y] = starEditCenter(px, py, int(brush.size));
+        px = x * 64, py = y * 32;
+    } else if (stableTurns_ && turns_ > 1 && !symmetrySuppressed_) {  // (suppressed: one copy painted on its own, as it is)
+        const auto [ax, ay] = symmetryAnchors().front();
+        const int ox = px, oy = py;
+        px = int(snapFromAnchor(px, ax, 64, true)), py = int(snapFromAnchor(py, ay, 32, true));
+        // A brush of one corner (smaller than 1): a corner, never a diamond's middle (four corners as near there: the copies
+        // would not pick alike). The corner nearest the pointer; one as near: away from the anchor along the main axis.
+        if (std::max(brush.size, brush.height()) < 1 && !(((px / 64 + py / 32) & 1))) {
+            const double fx = (ox - px) / 64.0, fy = (oy - py) / 32.0;
+            if (std::abs(fx) > std::abs(fy) || (std::abs(fx) == std::abs(fy) && std::abs(px - ax) * 32 >= std::abs(py - ay) * 64))
+                px += (fx > 0 || (fx == 0 && px >= ax)) ? 64 : -64;
+            else
+                py += (fy > 0 || (fy == 0 && py >= ay)) ? 32 : -32;
+        }
+    }
+    auto places = symmetricPlaces(px, py, int(std::max(brush.size, brush.height())) * 64, SymmetryCell::None);
+    tieAwayFromAnchor(places, brush);
+    return places;
+}
+
+// Rotate brush (see editor.h). For each copy: its place (the brush's middle turned and mirrored as the symmetry has it,
+// with Isometric or the map's proportions), the copy's shape (the brush turned or mirrored with no stretch: the plain turn
+// or mirror nearest the copy's own), its middle snapped to the grid from the anchor. A quarter turn or a mirror reads
+// each cell from the brush cell it comes from; another angle keeps the cells that the turned brush covers most, as many
+// as the brush has.
+std::vector<Editor::TileAt> Editor::symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell,
+                                                  std::vector<int>* sources, std::vector<int>* terrains, std::vector<int>* copies) const {
     std::vector<TileAt> out;
+    if (sources) sources->clear();
+    if (terrains) terrains->clear();
+    if (copies) copies->clear();
     if (cells.empty() || (!mirrors_ && turns_ <= 1 && !copyOptions_.opposite)) return out;
-    std::map<std::pair<int, int>, uint16_t> src;
+    std::map<std::pair<int, int>, int> src;  // (each cell's index in cells)
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
-    for (const TileAt& c : cells) {
-        src.emplace(std::pair{c.x, c.y}, c.value);
+    for (size_t i = 0; i < cells.size(); ++i) {
+        const TileAt& c = cells[i];
+        src.emplace(std::pair{c.x, c.y}, int(i));
         x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
     }
-    const int ax = (x0 + x1 + 1) * cw / 2, ay = (y0 + y1 + 1) * ch / 2;  // the middle of the box (pixels)
-    const bool stable = stableTurns_ && turns_ > 1;
-    const auto [sx, sy] = stable ? cellMiddle(ax, ay, cell) : std::pair{ax, ay};
-    const int margin = std::max((x1 - x0 + 1) * cw, (y1 - y0 + 1) * ch);
-    const auto places = symmetricPlaces(ax, ay, margin, cell);
+    const double W = double(x1 - x0 + 1) * cw, H = double(y1 - y0 + 1) * ch;
+    const bool full = cells.size() == size_t(x1 - x0 + 1) * size_t(y1 - y0 + 1);
+    // The point that turns: the middle of the brush (on the grid already: a cell's middle or edge, by its size).
+    const int ax = (x0 + x1 + 1) * cw / 2, ay = (y0 + y1 + 1) * ch / 2;
+    const int margin = int(std::max(W, H));
+    const auto places = symmetricPlaces(ax, ay, margin, SymmetryCell::None);
+    const auto [cx, cy] = symmetryAnchors().front();
+    const bool precise = !stableTurns_ && symmetryPointer_.has_value();
     std::set<std::pair<int, int>> taken;
     for (const TileAt& c : cells) taken.insert({c.x, c.y});
-    auto put = [&](int x, int y, uint16_t v) {
-        if (x >= 0 && y >= 0 && x < cols && y < rows && taken.insert({x, y}).second) out.push_back({x, y, v});
+    auto clean =[](double v) { return std::abs(v) < 1e-9 ? 0.0 : std::abs(v - 1) < 1e-9 ? 1.0 : std::abs(v + 1) < 1e-9 ? -1.0 : v; };
+    struct Pick {
+        int cover;
+        double dist, fromX, fromY;
+        int x, y;
     };
+    std::vector<Pick> picks;
     for (size_t k = 1; k < places.size(); ++k) {  // (place 0: the cells themselves)
         const SymmetricPlace& p = places[k];
-        const auto [qx, qy] = stable ? cellMiddle(p.x, p.y, cell) : std::pair{p.x, p.y};  // (Stable: the copy's middle on its cell too)
         const int rawTile = cw == 32 && ch == 32 ? p.rawTile : -1;
-        auto value = [rawTile](uint16_t original) { return rawTile >= 0 ? uint16_t(rawTile) : original; };
-        if (!rotate) {  // moved only: each cell's middle by the place's offset, to the cell under it
-            for (const TileAt& c : cells)
-                put(int(std::floor((c.x * cw + cw / 2.0 + qx - sx) / cw)), int(std::floor((c.y * ch + ch / 2.0 + qy - sy) / ch)), value(c.value));
+        // This place's anchor: its offset from the main one (whole cells: the anchors are on the diamonds' grid). The copy
+        // is made round the main anchor, then moved by it as it is: each extra anchor repeats the main pattern exactly.
+        const double* m = p.m;
+        const int moveX = int(p.x - std::lround(cx + m[0] * (ax - cx) + m[1] * (ay - cy))) / cw;
+        const int moveY = int(p.y - std::lround(cy + m[2] * (ax - cx) + m[3] * (ay - cy))) / ch;
+        auto put = [&](int x, int y, int from) {
+            x += moveX, y += moveY;
+            if (x < 0 || y < 0 || x >= cols || y >= rows || !taken.insert({x, y}).second) return;
+            out.push_back({x, y, rawTile >= 0 ? uint16_t(rawTile) : cells[size_t(from)].value});
+            if (sources) sources->push_back(from);
+            if (terrains) terrains->push_back(p.terrain);
+            if (copies) copies->push_back(int(k));
+        };
+        // The copy's shape: the plain turn (or mirror) nearest the place's own, which may be stretched 2:1 or to the map.
+        double r[4] = {1, 0, 0, 1};
+        if (rotate) {
+            const double* m = p.m;
+            if (m[0] * m[3] - m[1] * m[2] >= 0) {
+                const double a = std::atan2(m[2] - m[1], m[0] + m[3]);
+                r[0] = clean(std::cos(a)), r[1] = clean(-std::sin(a)), r[2] = clean(std::sin(a)), r[3] = clean(std::cos(a));
+            } else {
+                const double a = std::atan2(m[1] + m[2], m[0] - m[3]);
+                r[0] = clean(std::cos(a)), r[1] = clean(std::sin(a)), r[2] = clean(std::sin(a)), r[3] = clean(-std::cos(a));
+            }
+        }
+        // (r is orthogonal: its inverse is its transpose)
+        const double bw = std::abs(r[0]) * W + std::abs(r[1]) * H, bh = std::abs(r[2]) * W + std::abs(r[3]) * H;
+        const bool evenX = std::lround(bw / cw) % 2 == 0, evenY = std::lround(bh / ch) % 2 == 0;
+        // The copy's middle. Stable: the brush's middle's place, on the grid (it changes only when the brush moves).
+        // Precise: the pointer's exact place (scaled as the symmetry turns it), and the brush's middle at its own offset from
+        // the pointer, turned with the copy (no stretch). With Tile rotation that is the brush's middle's place (a turn is
+        // the same round any point); Isometric and Map stretch the place, so the pointer's spot can move the copy.
+        // The exact place of a point (no rounding to whole pixels: a place a third of a pixel past a cell's edge stays past
+        // it), round the main anchor (put moves it to this place's anchor).
+        auto place = [&](double x, double y) {
+            const auto fine = [](double v) { return std::round(v * 1e6) / 1e6; };  // (the turn's last bits: not a side of an edge)
+            return std::pair{fine(cx + m[0] * (x - cx) + m[1] * (y - cy)), fine(cy + m[2] * (x - cx) + m[3] * (y - cy))};
+        };
+        // Stable: the brush's middle (on the grid) turns, then the copy snaps: it changes only when the brush moves.
+        // Precise: the pointer turns as it is (the brush as if exactly on it), then the copy snaps: where the pointer is in
+        // its cell can move a copy (not at a quarter turn: the grid turns onto itself there).
+        auto [qx, qy] = place(ax, ay);
+        if (precise) {
+            const double px = std::clamp(symmetryPointer_->first, double(x0 * cw), double((x1 + 1) * cw));
+            const double py = std::clamp(symmetryPointer_->second, double(y0 * ch), double((y1 + 1) * ch));
+            std::tie(qx, qy) = place(px, py);
+        }
+        qx = snapFromAnchor(qx, cx, cw, evenX), qy = snapFromAnchor(qy, cy, ch, evenY);
+        const int tx0 = int(std::floor((qx - bw / 2) / cw)) - 1, tx1 = int(std::floor((qx + bw / 2) / cw)) + 1;
+        const int ty0 = int(std::floor((qy - bh / 2) / ch)) - 1, ty1 = int(std::floor((qy + bh / 2) / ch)) + 1;
+        auto back = [&](double px, double py) {  // (a point of the copy, in the brush)
+            const double dx = px - qx, dy = py - qy;
+            return std::pair{ax + r[0] * dx + r[2] * dy, ay + r[1] * dx + r[3] * dy};
+        };
+        auto cellAt = [&](double bx, double by) {
+            const auto it = src.find({int(std::floor(bx / cw)), int(std::floor(by / ch))});
+            return it == src.end() ? -1 : it->second;
+        };
+        const bool quarter = cw == ch && (r[0] == 0 || r[1] == 0);
+        if (quarter) {  // each cell reads the brush cell its middle comes from (exact)
+            for (int ty = ty0; ty <= ty1; ++ty)
+                for (int tx = tx0; tx <= tx1; ++tx) {
+                    const auto [bx, by] = back(tx * cw + cw / 2.0, ty * ch + ch / 2.0);
+                    if (const int from = cellAt(bx, by); from >= 0) put(tx, ty, from);
+                }
             continue;
         }
-        const double* m = p.m;
-        const double det = m[0] * m[3] - m[1] * m[2];
-        if (std::abs(det) < 1e-9) continue;
-        const double i0 = m[3] / det, i1 = -m[1] / det, i2 = -m[2] / det, i3 = m[0] / det;
-        // The copy's box: the source box's corners turned.
-        double bx0 = 1e18, by0 = 1e18, bx1 = -1e18, by1 = -1e18;
-        for (const auto& [cxp, cyp] : {std::pair{x0 * cw, y0 * ch}, {(x1 + 1) * cw, y0 * ch}, {x0 * cw, (y1 + 1) * ch}, {(x1 + 1) * cw, (y1 + 1) * ch}}) {
-            const double dx = cxp - sx, dy = cyp - sy, tx = qx + m[0] * dx + m[1] * dy, ty = qy + m[2] * dx + m[3] * dy;
-            bx0 = std::min(bx0, tx), by0 = std::min(by0, ty), bx1 = std::max(bx1, tx), by1 = std::max(by1, ty);
-        }
-        // Each cell of that box reads the cell that its middle comes from.
-        for (int ty = std::max(0, int(std::floor(by0 / ch))); ty <= std::min(rows - 1, int(std::floor(by1 / ch))); ++ty)
-            for (int tx = std::max(0, int(std::floor(bx0 / cw))); tx <= std::min(cols - 1, int(std::floor(bx1 / cw))); ++tx) {
-                const double dx = tx * cw + cw / 2.0 - qx, dy = ty * ch + ch / 2.0 - qy;
-                const double bx = sx + i0 * dx + i1 * dy, by = sy + i2 * dx + i3 * dy;
-                const auto it = src.find({int(std::floor(bx / cw)), int(std::floor(by / ch))});
-                if (it != src.end()) put(tx, ty, value(it->second));
+        // Another angle: each cell's cover (of 64 points), the cells covered most, as many as the brush has. A cell whose
+        // four corners are all in the (full) brush is covered; one whose corners are all past one of its edges is not.
+        picks.clear();
+        for (int ty = ty0; ty <= ty1; ++ty)
+            for (int tx = tx0; tx <= tx1; ++tx) {
+                int cover = -1;
+                if (full) {
+                    int in = 0, left = 0, right = 0, top = 0, bottom = 0;
+                    for (const auto& [ox, oy] : {std::pair{0, 0}, {cw, 0}, {0, ch}, {cw, ch}}) {
+                        const auto [bx, by] = back(tx * cw + ox, ty * ch + oy);
+                        const double lx = bx - x0 * cw, ly = by - y0 * ch;
+                        in += lx >= 0 && lx <= W && ly >= 0 && ly <= H;
+                        left += lx <= 0, right += lx >= W, top += ly <= 0, bottom += ly >= H;
+                    }
+                    if (in == 4) cover = 64;
+                    else if (left == 4 || right == 4 || top == 4 || bottom == 4) cover = 0;
+                }
+                if (cover < 0) {
+                    cover = 0;
+                    for (int sy = 0; sy < 8; ++sy)
+                        for (int sx = 0; sx < 8; ++sx) {
+                            const auto [bx, by] = back(tx * cw + (sx + 0.5) * cw / 8, ty * ch + (sy + 0.5) * ch / 8);
+                            cover += cellAt(bx, by) >= 0;
+                        }
+                }
+                if (!cover) continue;
+                const double mx = tx * cw + cw / 2.0, my = ty * ch + ch / 2.0;
+                picks.push_back({cover, std::hypot(mx - qx, my - qy), std::abs(mx - cx), std::abs(my - cy), tx, ty});
             }
+        const size_t n = std::min(picks.size(), cells.size());
+        std::nth_element(picks.begin(), picks.begin() + ptrdiff_t(n), picks.end(), [](const Pick& a, const Pick& b) {
+            if (a.cover != b.cover) return a.cover > b.cover;
+            if (std::abs(a.dist - b.dist) > 1e-6) return a.dist < b.dist;
+            if (std::abs(a.fromX - b.fromX) > 1e-6) return a.fromX < b.fromX;
+            if (std::abs(a.fromY - b.fromY) > 1e-6) return a.fromY < b.fromY;
+            return std::pair{a.y, a.x} < std::pair{b.y, b.x};
+        });
+        for (size_t i = 0; i < n; ++i) {  // each cell takes the brush cell under its middle (else the nearest one)
+            const Pick& c = picks[i];
+            const auto [bx, by] = back(c.x * cw + cw / 2.0, c.y * ch + ch / 2.0);
+            int from = cellAt(std::clamp(bx, x0 * cw + 0.5, (x1 + 1) * cw - 0.5), std::clamp(by, y0 * ch + 0.5, (y1 + 1) * ch - 0.5));
+            if (from < 0) {
+                double best = 1e300;
+                for (size_t j = 0; j < cells.size(); ++j) {
+                    const double d = std::hypot(cells[j].x * cw + cw / 2.0 - bx, cells[j].y * ch + ch / 2.0 - by);
+                    if (d < best) best = d, from = int(j);
+                }
+            }
+            put(c.x, c.y, from);
+        }
     }
     return out;
 }
@@ -1388,7 +1790,7 @@ void Editor::removeDoodads(const std::vector<int>& indices) {
         if (i < 0 || i >= int(doodads_.size())) continue;
         const Doodad d = doodads_[size_t(i)];
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             // Its tiles give way to the terrain underneath (TILE keeps it). A map whose TILE has the doodad's tiles too
             // (another editor wrote them there) or has no TILE: the ISOM's tiles (feedback: a deleted doodad left its
             // tiles, or null tiles, and other editors showed them).
@@ -1443,7 +1845,7 @@ std::vector<uint8_t> Editor::doodadsIntact() const {
         const Doodad& d = doodads_[i];
         const DoodadType* t = doodadTypes_.find(d.id);
         if (!t) continue;
-        const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+        const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
         bool intact = true;
         for (int r = 0; r < t->height && intact; ++r) {
             const size_t g = size_t(t->firstGroup) + r;
@@ -1454,7 +1856,8 @@ std::vector<uint8_t> Editor::doodadsIntact() const {
                 intact = (terrain_.tiles[size_t(y) * width_ + x] >> 4) == g;
             }
         }
-        out[i] = intact;
+        // (2: intact, but it does not fit the terrain under it: placed so on purpose, it is kept as before)
+        out[i] = intact ? (doodadFits(chk_, *t, tx, ty, true) ? 1 : 2) : 0;
     }
     return out;
 }
@@ -1463,14 +1866,23 @@ int Editor::pruneDoodads(const std::vector<uint8_t>& intactBefore, bool keep) {
     const std::vector<uint8_t> now = doodadsIntact();
     std::vector<int> gone, back;
     for (size_t i = 0; i < now.size() && i < intactBefore.size(); ++i)
-        if (intactBefore[i] && !now[i]) (keep && keepDoodads_ ? back : gone).push_back(int(i));
+        if (intactBefore[i] && !now[i]) {
+            // A doodad that fitted the terrain under it stays only where the new terrain still fits it (a tree in a
+            // painted lake goes).
+            bool stays = keep && keepDoodads_;
+            if (stays && intactBefore[i] == 1)
+                if (const DoodadType* t = doodadTypes_.find(doodads_[i].id))
+                    stays = doodadFits(chk_, *t, doodadTileStart(int(doodads_[i].x), t->width),
+                                       doodadTileStart(int(doodads_[i].y), t->height), true);
+            (stays ? back : gone).push_back(int(i));
+        }
     if (gone.empty() && back.empty()) return 0;
     if (!back.empty()) {  // their tiles go back over the new terrain
         TerrainLayer mtxm = readTerrain(chk_, "MTXM");
         for (int i : back) {
             const Doodad& d = doodads_[size_t(i)];
             const DoodadType* t = doodadTypes_.find(d.id);
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int r = 0; r < t->height; ++r) {
                 const size_t g = size_t(t->firstGroup) + r;
                 if (g >= tileset_.groups.size()) break;
@@ -1719,7 +2131,7 @@ int Editor::convertDoodadsToTerrain(const std::vector<int>& indices) {
         const Doodad d = doodads_[size_t(i)];
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
             // Its tiles (the ones that are still the doodad's) go into TILE too: placed tiles, as placeTiles does.
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int r = 0; r < t->height; ++r)
                 for (int c = 0; c < t->width; ++c) {
                     const int x = tx + c, y = ty + r;
@@ -1782,7 +2194,7 @@ int Editor::replaceDoodads(const std::vector<int>& indices, uint16_t id, bool ch
         if (!doodadOverlaps(*nt, tx, ty) && stardraft::placeDoodad(chk_, *nt, tileset_, tx, ty, d.owner, checkTerrain)) {
             ++n;
         } else if (const DoodadType* ot = doodadTypes_.find(d.id)) {  // the new one does not fit: the old one again
-            const int ox = (int(d.x) - ot->width * 16) / 32, oy = (int(d.y) - ot->height * 16) / 32;
+            const int ox = doodadTileStart(int(d.x), ot->width), oy = doodadTileStart(int(d.y), ot->height);
             if (stardraft::placeDoodad(chk_, *ot, tileset_, ox, oy, d.owner, false) && d.noOverlay) dropPlacedOverlay(chk_);
         }
         doodads_ = readDoodads(chk_);
@@ -1859,6 +2271,21 @@ bool Editor::deleteSprites(const std::vector<int>& indices) {
     sprites_ = readSprites(chk_);
     commit(false);
     return true;
+}
+
+std::vector<Editor::ItemAt> Editor::symmetricItems(const std::vector<ItemAt>& items) const {
+    std::vector<ItemAt> out, copies;
+    for (const ItemAt& it : items) {
+        const auto pts = symmetricPoints(it.x, it.y);
+        out.push_back(it);
+        for (size_t k = 1; k < pts.size(); ++k) {
+            ItemAt c = it;
+            c.x = pts[k].first, c.y = pts[k].second;
+            copies.push_back(c);
+        }
+    }
+    out.insert(out.end(), copies.begin(), copies.end());
+    return out;
 }
 
 int Editor::placeSprites(const std::vector<ItemAt>& items) {
@@ -1960,7 +2387,7 @@ void Editor::sprinkleModTiles(const TerrainLayer& before) {
     std::vector<uint8_t> underDoodad(size_t(width_) * height_, 0);
     for (const Doodad& d : doodads_)
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int r = 0; r < t->height; ++r)
                 for (int c = 0; c < t->width; ++c)
                     if (tx + c >= 0 && ty + r >= 0 && tx + c < width_ && ty + r < height_) underDoodad[size_t(ty + r) * width_ + tx + c] = 1;
@@ -2151,7 +2578,9 @@ bool Editor::applyTerrain(const std::vector<CornerValue>& asked, bool overPlaced
     // Whole diamonds of one terrain: the terrain core paints them as StarEdit's brush would.
     // The core makes the tiles of each diamond it paints again: other edits than the brush's (fill, replace) give it only
     // the diamonds whose terrain changes, so that the tiles placed in Rectangle mode stay where the terrain stays.
-    if (useCore() && terrainMask_.empty()) {
+    // (the core paints one terrain: an edit of several, as a Remix fill's, goes to the engine)
+    const bool oneTerrain = std::all_of(corners.begin(), corners.end(), [&](const CornerValue& c) { return c.terrain == corners.front().terrain; });
+    if (useCore() && terrainMask_.empty() && oneTerrain) {
         auto diamonds = wholeDiamonds(isom_, corners);
         const uint16_t terrain = corners.front().terrain;
         if (!overPlaced)
@@ -2329,13 +2758,8 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
                                                                           [](const CopyChoice& c) { return c.terrain >= 0; }))) {
         const bool ownStroke = !inStroke_;
         if (ownStroke) beginTerrainStroke();
-        const bool snapped = brush.starEdit() && (stableTurns_ || turns_ <= 1);
-        if (snapped) {
-            const auto center = starEditCenter(px, py, int(brush.size));
-            px = center.first * 64, py = center.second * 32;
-        }
-        const int margin = int(std::max(brush.size, brush.height())) * 64;
-        const auto places = symmetricPlaces(px, py, margin, snapped ? SymmetryCell::None : SymmetryCell::Isom);
+        auto places = brushPlaces(px, py, brush);
+        if (!places.empty()) px = places[0].x, py = places[0].y;  // (the brush's own place: Stable's grid point)
         struct Suppress {
             bool& flag;
             Suppress(bool& f) : flag(f) { flag = true; }
@@ -2360,16 +2784,16 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
     // StarEdit's own brush (a diamond of whole diamonds, as wide as high): the terrain core paints it as StarEdit does.
     // Near protected tiles: the corner path, which keeps them (applyTerrain).
     std::vector<CornerValue> corners;
-    for (auto [x, y] : terrainSymmetricPoints(px, py, brush))
-        for (auto [cx, cy] : isom_.brushCorners(x, y, brush)) corners.push_back({cx, cy, terrain});
+    for (auto [cx, cy] : symmetricBrushCorners(px, py, brush)) corners.push_back({cx, cy, terrain});
     bool nearProtected = false;
     if (protectedCount_ && !corners.empty()) {
         int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
         for (const auto& c : corners) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
         nearProtected = protectedNear(x0, y0, x1, y1, kProtectMargin);
     }
-    if (useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty()) noteCorners(corners);
-    if (useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty()) ok = applyCoreBrush(px, py, terrain, int(brush.size));
+    const bool coreBrush = useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty();
+    if (coreBrush) noteCorners(corners);
+    if (coreBrush) ok = applyCoreBrush(px, py, terrain, int(brush.size));
     else ok = applyTerrain(corners, true);
     if (own) endTerrainStroke();
     return ok;
@@ -2377,15 +2801,11 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
 
 bool Editor::brushAllTerrain(int px, int py, const Brush& brush, uint16_t terrain) const {
     if (!isomOk_) return false;
-    const bool snapped = brush.starEdit() && (stableTurns_ || turns_ <= 1);
-    if (snapped) {
-        const auto center = starEditCenter(px, py, int(brush.size));
-        px = center.first * 64, py = center.second * 32;
-    }
-    const int margin = int(std::max(brush.size, brush.height())) * 64;
-    for (const auto& p : symmetricPlaces(px, py, margin, snapped ? SymmetryCell::None : SymmetryCell::Isom))
-        for (auto [cx, cy] : isom_.brushCorners(p.x, p.y, brush))
-            if (isom_.isCorner(cx, cy) && !sameBrushTerrain(isom_.terrainAt(cx, cy), uint16_t(p.terrain < 0 ? terrain : p.terrain)))
+    std::vector<SymmetricPlace> places;
+    const auto sets = symmetricBrushCornerSets(px, py, brush, &places);
+    for (size_t i = 0; i < sets.size() && i < places.size(); ++i)
+        for (auto [cx, cy] : sets[i])
+            if (isom_.isCorner(cx, cy) && !sameBrushTerrain(isom_.terrainAt(cx, cy), uint16_t(places[i].terrain < 0 ? terrain : places[i].terrain)))
                 return false;
     return true;
 }
@@ -2422,8 +2842,7 @@ int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
     };
     // Rects under the brush (a corner touches the rects around it).
     std::set<std::pair<int, int>> rects;
-    for (auto [x, y] : terrainSymmetricPoints(px, py, brush))
-        for (auto [cx, cy] : isom_.brushCorners(x, y, brush))
+    for (auto [cx, cy] : symmetricBrushCorners(px, py, brush))
             for (int ry = cy - 1; ry <= cy; ++ry)
                 for (int rx = cx - 1; rx <= cx; ++rx)
                     if (rx >= 0 && ry >= 0 && rx * 2 < w && ry < h) rects.insert({rx, ry});
@@ -2629,26 +3048,26 @@ void Editor::sprayTerrain(int px, int py, uint16_t terrain, const Brush& brush, 
     std::mt19937 rng(seed);
     const double w = std::max(0.5, double(brush.size)) * 64, h = std::max(0.5, double(brush.height())) * 32;
     std::uniform_real_distribution<double> unit(-1, 1);
-    std::vector<std::pair<int, int>> dabsAt;
+    std::vector<std::pair<int, int>> offsets;  // (each dab from the brush's middle)
     for (int i = 0; i < dabs; ++i) {
         // Random point inside the brush shape, then a single-corner dab there.
         double dx, dy;
         do dx = unit(rng), dy = unit(rng);
         while (brush.shape == Brush::Diamond ? std::abs(dx) + std::abs(dy) > 1 : brush.shape == Brush::Circle && dx * dx + dy * dy > 1);
-        dabsAt.push_back({int(px + dx * w), int(py + dy * h)});
+        offsets.push_back({int(dx * w), int(dy * h)});
     }
-    // Reserve every source dab before copies, including overlaps between different dabs.
+    // The dabs round the brush's middle and round each copy's (moved, not turned: the Isometric brush keeps its shape).
+    // Every source dab first, including overlaps between different dabs.
+    const auto places = brushPlaces(px, py, brush);
     std::set<std::pair<int, int>> taken;
     std::vector<CornerValue> corners;
-    for (auto [x, y] : dabsAt)
-        for (auto [cx, cy] : isom_.brushCorners(x, y, Brush{Brush::Diamond, 0.5f}))
-            if (taken.insert({cx, cy}).second) corners.push_back({cx, cy, terrain});
-    for (auto [x, y] : dabsAt)
-        for (const auto& p : symmetricPlaces(x, y)) {
-            const uint16_t copyTerrain = p.terrain < 0 ? terrain : brushTerrain(p.x, p.y, uint16_t(p.terrain));
-            for (auto [cx, cy] : isom_.brushCorners(p.x, p.y, Brush{Brush::Diamond, 0.5f}))
-                if (taken.insert({cx, cy}).second) corners.push_back({cx, cy, copyTerrain});
-        }
+    for (size_t i = 0; i < places.size(); ++i) {
+        const auto& p = places[i];
+        const uint16_t t = i == 0 || p.terrain < 0 ? terrain : brushTerrain(p.x, p.y, uint16_t(p.terrain));
+        for (auto [ox, oy] : offsets)
+            for (auto [cx, cy] : isom_.brushCorners(p.x + ox, p.y + oy, Brush{Brush::Diamond, 0.5f}))
+                if (taken.insert({cx, cy}).second) corners.push_back({cx, cy, t});
+    }
     applyTerrain(corners);
     if (own) endTerrainStroke();
 }
@@ -2657,7 +3076,9 @@ void Editor::sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terra
     if (!isomOk_ || terrains.empty()) return;
     bool own = !inStroke_;
     if (own) beginTerrainStroke();
-    std::vector<std::pair<int, int>> all = isom_.brushCorners(px, py, brush);
+    const auto places = brushPlaces(px, py, brush);  // (each spot repeats round each copy's middle: moved, not turned)
+    if (places.empty()) return;
+    std::vector<std::pair<int, int>> all = isom_.brushCorners(places[0].x, places[0].y, brush);
     std::mt19937 rng(seed);
     std::shuffle(all.begin(), all.end(), rng);
     const size_t n = std::min(all.size(), size_t(std::max(1, int(std::ceil(double(all.size()) * std::clamp(percent, 1, 100) / 100.0)))));
@@ -2671,8 +3092,8 @@ void Editor::sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terra
         if (taken.count({ax, ay})) continue;
         const size_t k = done % terrains.size();
         const uint16_t t = brushTerrain(px, py, terrains[k]);
-        for (auto [x, y] : symmetricPoints(ax * 64, ay * 32))
-            for (auto [cx, cy] : isom_.brushCorners(x, y, Brush{Brush::Diamond, 0.5f}))
+        for (const auto& p : places)
+            for (auto [cx, cy] : isom_.brushCorners(p.x + ax * 64 - places[0].x, p.y + ay * 32 - places[0].y, Brush{Brush::Diamond, 0.5f}))
                 if (taken.insert({cx, cy}).second) each[k].push_back({cx, cy, t});
         ++done;
     }
@@ -2681,7 +3102,192 @@ void Editor::sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terra
     if (own) endTerrainStroke();
 }
 
+int Editor::adoptHandTiles(int px, int py) {
+    if (!isomOk_ || !IsomTerrainTable::forEra(era_)) return 0;
+    const int w = width_, h = height_;
+    // The tiles under the area that the fill reaches by the ISOM (and its symmetric copies): those that the ISOM did
+    // not give are tiles placed by hand.
+    int bx0 = w, by0 = h, bx1 = -1, by1 = -1;
+    for (const auto& p : symmetricPlaces(px, py, 0, SymmetryCell::Isom))
+        for (auto [cx, cy] : isom_.floodCorners(p.x, p.y))
+            bx0 = std::min(bx0, 2 * cx - 2), bx1 = std::max(bx1, 2 * cx + 1), by0 = std::min(by0, cy - 1), by1 = std::max(by1, cy);
+    bx0 = std::max(bx0, 0), by0 = std::max(by0, 0), bx1 = std::min(bx1, w - 1), by1 = std::min(by1, h - 1);
+    if (bx1 < bx0 || by1 < by0) return 0;
+    TerrainLayer layer = chk_.has("TILE") ? readTerrain(chk_, "TILE") : readTerrain(chk_, "MTXM");
+    layer.width = uint16_t(w), layer.height = uint16_t(h);
+    layer.tiles.resize(size_t(w) * h, 0);
+    std::vector<uint8_t> hand(size_t(w) * h, 0);
+    int hx0 = w, hy0 = h, hx1 = -1, hy1 = -1;
+    for (int ty = by0; ty <= by1; ++ty)
+        for (int tx = bx0; tx <= bx1; ++tx)
+            if (!isom_.tileFromIsom(chk_, layer, tx, ty))
+                hand[size_t(ty) * w + tx] = 1, hx0 = std::min(hx0, tx), hx1 = std::max(hx1, tx), hy0 = std::min(hy0, ty), hy1 = std::max(hy1, ty);
+    if (hx1 < 0) return 0;
+    // The ISOM made from the tiles of parts of the map round them (IsomGrid::rebuildFromTiles; the whole map takes too
+    // long for a click): the hand tiles in cells of 32 x 32 tiles, each cell's with 4 tiles more on each side; a part's
+    // corners have the map's parity (a column of rects is 2 tiles).
+    constexpr int kCell = 32;
+    const int cellsX = (w + kCell - 1) / kCell, cellsY = (h + kCell - 1) / kCell;
+    std::vector<std::array<int, 4>> boxes(size_t(cellsX) * cellsY, std::array<int, 4>{w, h, -1, -1});
+    for (int ty = hy0; ty <= hy1; ++ty)
+        for (int tx = hx0; tx <= hx1; ++tx)
+            if (hand[size_t(ty) * w + tx]) {
+                auto& b = boxes[size_t(ty / kCell) * cellsX + tx / kCell];
+                b[0] = std::min(b[0], tx), b[1] = std::min(b[1], ty), b[2] = std::max(b[2], tx), b[3] = std::max(b[3], ty);
+            }
+    // A mod's map: its terrains' pieces as the game's tiles that they take the place of (rebuildFromTiles knows the game's
+    // tiles only), and the mod terrains whose pieces they are (tags: modTerrains' index + 1; a set can share pieces with
+    // another). Not the pieces of a template of another tileset, nor a gap's null tiles (as IsomGrid::load).
+    struct Piece {
+        uint16_t game = 0;
+        std::vector<uint16_t> tags;
+    };
+    std::unordered_map<uint16_t, Piece> piece;
+    std::unordered_map<uint16_t, size_t> modOf;  // (a mod terrain's id -> its set)
+    const IsomTiles* gameTiles = modTable_ ? IsomTiles::forTileset(tileset_) : nullptr;
+    if (modTable_)
+        for (size_t k = 0; k < tileset_.modTerrains.size(); ++k) {
+            const Tileset::ModTerrain& m = tileset_.modTerrains[k];
+            modOf.emplace(m.id, k);
+            if (m.foreign()) continue;
+            for (size_t i = 0; i + m.gapPieces < m.pieces.size(); ++i) {
+                const auto& [g, l, r] = m.pieces[i];
+                for (const auto& [v, game] : {std::pair<uint16_t, int>{l, g}, std::pair<uint16_t, int>{r, g + 1}}) {
+                    // (a tile of a group that the game's ISOM places is the game's terrain, also in a set)
+                    if (v <= 1 || (v >> 4) == game || (gameTiles && !gameTiles->rectsOf(uint16_t((v >> 4) & ~1)).empty())) continue;
+                    Piece& pc = piece[v];
+                    if (pc.tags.empty()) pc.game = uint16_t(game << 4);
+                    if (std::find(pc.tags.begin(), pc.tags.end(), uint16_t(k + 1)) == pc.tags.end()) pc.tags.push_back(uint16_t(k + 1));
+                }
+            }
+        }
+    Chk part;  // (only what rebuildFromTiles reads: the tileset, the size and the tiles)
+    if (const Section* era = chk_.find("ERA ")) part.set("ERA ", Bytes(era->data));
+    std::vector<CornerValue> adopt;
+    for (const auto& box : boxes) {
+        if (box[2] < 0) continue;
+        int tx0 = std::max(0, box[0] - 4) & ~1, ty0 = std::max(0, box[1] - 4);
+        if (((tx0 / 2) + ty0) & 1) {
+            if (ty0 > 0) --ty0;
+            else tx0 -= 2;
+        }
+        int tx1 = std::min(w, box[2] + 5), ty1 = std::min(h, box[3] + 5);
+        if ((tx1 - tx0) & 1) tx1 = tx1 < w ? tx1 + 1 : tx1 - 1;
+        const int cw = tx1 - tx0, ch = ty1 - ty0;
+        if (cw < 2 || ch < 2) continue;
+        Bytes dim;
+        for (int v : {cw, ch}) dim.push_back(uint8_t(v & 255)), dim.push_back(uint8_t(v >> 8));
+        part.set("DIM ", std::move(dim));
+        Bytes tiles;
+        tiles.reserve(size_t(cw) * ch * 2);
+        for (int ty = ty0; ty < ty1; ++ty)
+            for (int tx = tx0; tx < tx1; ++tx) {
+                uint16_t t = layer.tiles[size_t(ty) * w + tx];
+                if (const auto it = piece.find(t); it != piece.end()) t = it->second.game;
+                tiles.push_back(uint8_t(t & 255)), tiles.push_back(uint8_t(t >> 8));
+            }
+        part.set("TILE", std::move(tiles));
+        IsomGrid made;
+        made.setTileset(&tileset_);
+        std::string err;
+        if (!made.rebuildFromTiles(part, err)) continue;
+        // (a corner where the tiles' terrain is another than the ISOM's: only next to a tile placed by hand, so that a
+        // corner that the tiles only guess keeps its terrain)
+        std::map<std::pair<int, int>, uint16_t> got;  // (a mod's map: the corners that pieces touch, as read)
+        std::vector<CornerValue> wait;                // (a mod's map: the corners that no piece touches)
+        for (int y = 0; y <= ch; ++y)
+            for (int x = 0; x <= cw / 2; ++x) {
+                const int mx = x + tx0 / 2, my = y + ty0;
+                if (!isom_.isCorner(mx, my) || !made.isCorner(x, y)) continue;
+                uint16_t t = made.terrainAt(x, y);
+                if (!t) continue;
+                bool near = false;  // (the tiles that touch the corner's diamonds: 4 across, 2 down)
+                std::map<uint16_t, int> tags;  // (a mod's map: the mod terrains of those tiles' pieces)
+                for (int ty = my - 1; ty <= my; ++ty)
+                    for (int tx = 2 * mx - 2; tx <= 2 * mx + 1; ++tx) {
+                        if (tx < 0 || ty < 0 || tx >= w || ty >= h) continue;
+                        near |= hand[size_t(ty) * w + tx] != 0;
+                        if (const auto it = piece.find(layer.tiles[size_t(ty) * w + tx]); it != piece.end())
+                            for (uint16_t tag : it->second.tags) ++tags[tag];
+                    }
+                if (!near) continue;
+                const uint16_t was = isom_.terrainAt(mx, my);
+                if (!tags.empty()) {
+                    // (the game terrain that the pieces stand for: the stand-in of a set is its mod terrain, the ground
+                    // of its template its ground; another game terrain stays. Sets can share pieces (variants, twins):
+                    // the ISOM's terrain when it is one of them, else the set of the most pieces here)
+                    std::vector<std::pair<int, uint16_t>> by;
+                    for (const auto& [k, n] : tags) by.push_back({-n, k});
+                    std::sort(by.begin(), by.end());
+                    uint16_t mod = 0, ground = 0;
+                    bool keep = false;
+                    for (const auto& [n, k] : by) {
+                        const Tileset::ModTerrain& m = tileset_.modTerrains[k - 1u];
+                        if (t == m.standIn) {
+                            keep |= was == m.id;
+                            if (!mod) mod = m.id;
+                        } else if (t == terrainrules::templateOf(tileset_, m).first) {  // (a mod ground: its template's game terrain)
+                            keep |= was == m.ground;
+                            if (!ground) ground = m.ground;
+                        }
+                    }
+                    t = keep ? was : mod ? mod : ground ? ground : t;
+                    got[{mx, my}] = t;
+                } else if (modTable_) {
+                    wait.push_back({mx, my, t});
+                    continue;
+                }
+                if (t != was) adopt.push_back({mx, my, t});
+            }
+        // (a mod's map: a mod terrain with its stand-in's tiles inside has no pieces there: the corners of its stand-in
+        // joined to it are it; the others keep the game terrain that the tiles show)
+        for (bool more = true; more && !wait.empty();) {
+            more = false;
+            for (auto it = wait.begin(); it != wait.end();) {
+                uint16_t to = 0;
+                for (const auto& [dx, dy] : {std::pair{-1, -1}, std::pair{1, -1}, std::pair{-1, 1}, std::pair{1, 1}})
+                    if (const auto g = got.find({it->x + dx, it->y + dy}); g != got.end())
+                        if (const auto m = modOf.find(g->second); m != modOf.end() && tileset_.modTerrains[m->second].standIn == it->terrain)
+                            to = g->second;
+                if (!to) {
+                    ++it;
+                    continue;
+                }
+                got[{it->x, it->y}] = to;
+                if (to != isom_.terrainAt(it->x, it->y)) adopt.push_back({it->x, it->y, to});
+                it = wait.erase(it), more = true;
+            }
+        }
+        for (const CornerValue& c : wait) {  // (the ISOM's mod terrain whose stand-in the tiles show stays)
+            const uint16_t was = isom_.terrainAt(c.x, c.y);
+            const auto m = modOf.find(was);
+            if (c.terrain != was && (m == modOf.end() || tileset_.modTerrains[m->second].standIn != c.terrain)) adopt.push_back(c);
+        }
+    }
+    return adopt.empty() ? 0 : isom_.adoptCorners(chk_, adopt);
+}
+
+bool Editor::withHandTiles(int px, int py, const std::function<bool()>& f) {
+    if (inStroke_ || fillStep_ || !isomOk_) return f();
+    const Bytes isomBefore = chk_.has("ISOM") ? chk_.find("ISOM")->data : Bytes{};
+    const IsomGrid gridBefore = isom_;
+    beginEdit();  // (one undo step: the ISOM made to show the tiles, and the fill)
+    fillStep_ = true;
+    const bool adopted = adoptHandTiles(px, py) > 0;
+    const bool done = f();
+    fillStep_ = false;
+    if (!done) {  // (nothing filled: no step, the ISOM as it was)
+        dropLastUndo();
+        if (adopted) chk_.set("ISOM", Bytes(isomBefore)), isom_ = gridBefore;
+    }
+    return done;
+}
+
 bool Editor::fillTerrain(int px, int py, uint16_t terrain) {
+    return withHandTiles(px, py, [&] { return fillTerrainIsom(px, py, terrain); });
+}
+
+bool Editor::fillTerrainIsom(int px, int py, uint16_t terrain) {
     if (!isomOk_) return false;
     if (protectedCount_) {  // (a fill that starts on protected terrain: nothing)
         int cx, cy;
@@ -2705,32 +3311,37 @@ bool Editor::fillTerrain(int px, int py, uint16_t terrain) {
 
 bool Editor::fillTerrainPolygon(const std::vector<std::pair<int, int>>& points, uint16_t terrain) {
     if (!isomOk_ || points.size() < 3) return false;
-    int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;
-    double sx = 0, sy = 0;
-    for (const auto& [x, y] : points) left = std::min(left, x), top = std::min(top, y), right = std::max(right, x), bottom = std::max(bottom, y), sx += x, sy += y;
-    auto inside = [&](double px, double py) {  // (even-odd)
+    // The corners inside a polygon (even-odd).
+    auto inside = [](const std::vector<std::pair<int, int>>& poly, double px, double py) {
         bool in = false;
-        for (size_t i = 0, j = points.size() - 1; i < points.size(); j = i++) {
-            const double xi = points[i].first, yi = points[i].second, xj = points[j].first, yj = points[j].second;
+        for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
+            const double xi = poly[i].first, yi = poly[i].second, xj = poly[j].first, yj = poly[j].second;
             if ((yi > py) != (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) in = !in;
         }
         return in;
     };
+    auto cornersIn = [&](const std::vector<std::pair<int, int>>& poly) {
+        int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;
+        for (const auto& [x, y] : poly) left = std::min(left, x), top = std::min(top, y), right = std::max(right, x), bottom = std::max(bottom, y);
+        std::vector<std::pair<int, int>> out;
+        for (int y = int(std::floor(top / 32.0)); y <= int(std::ceil(bottom / 32.0)); ++y)
+            for (int x = int(std::floor(left / 64.0)); x <= int(std::ceil(right / 64.0)); ++x)
+                if (isom_.isCorner(x, y) && inside(poly, x * 64.0, y * 32.0)) out.push_back({x, y});
+        return out;
+    };
+    double sx = 0, sy = 0;
+    for (const auto& [x, y] : points) sx += x, sy += y;
     terrain = brushTerrain(int(sx / double(points.size())), int(sy / double(points.size())), terrain);
-    std::vector<std::pair<int, int>> sourceCorners;
-    for (int y = int(std::floor(top / 32.0)); y <= int(std::ceil(bottom / 32.0)); ++y)
-        for (int x = int(std::floor(left / 64.0)); x <= int(std::ceil(right / 64.0)); ++x)
-            if (isom_.isCorner(x, y) && inside(x * 64.0, y * 32.0)) sourceCorners.push_back({x, y});
-    std::set<std::pair<int, int>> taken(sourceCorners.begin(), sourceCorners.end());
+    // The shape, then each copy filled again from its own points turned and mirrored (each corner turned alone left
+    // stripes at slanted angles: feedback), in the copy's own terrain.
+    std::set<std::pair<int, int>> taken;
     std::vector<CornerValue> corners;
-    for (auto [x, y] : sourceCorners) corners.push_back({x, y, terrain});
-    for (auto [x, y] : sourceCorners)
-        for (const auto& p : symmetricPlaces(x * 64, y * 32)) {
-            int cx, cy;
-            isom_.cornerAtPixel(p.x, p.y, cx, cy);
-            if (isom_.isCorner(cx, cy) && taken.insert({cx, cy}).second)
-                corners.push_back({cx, cy, uint16_t(p.terrain < 0 ? terrain : p.terrain)});
-        }
+    const auto shapes = symmetricShapes(points);
+    for (size_t k = 0; k < shapes.size(); ++k) {
+        const uint16_t t = k == 0 || shapes[k].terrain < 0 ? terrain : uint16_t(shapes[k].terrain);
+        for (auto [x, y] : cornersIn(shapes[k].pts))
+            if (taken.insert({x, y}).second) corners.push_back({x, y, t});
+    }
     if (corners.empty()) return false;
     const bool own = !inStroke_;
     if (own) beginEdit();
@@ -2743,44 +3354,50 @@ bool Editor::fillTerrainPolygon(const std::vector<std::pair<int, int>>& points, 
 
 int Editor::jumbleTerrain(int px, int py, const Brush& brush, uint32_t seed) {
     if (!isomOk_) return 0;
-    // The brush's corners at the point itself (the dabs' places; each dab repeats at the symmetric positions), and the
-    // terrains under the brush at every symmetric position.
-    std::vector<std::pair<int, int>> spots;
-    std::vector<uint16_t> terrains;
+    // The brush and each copy (moved, not turned) jumble their own area: about a sixth of its corners, each a dab of
+    // another terrain than its own, from the terrains under that area only (not the copies' terrain options: Jumble mixes
+    // what is there). An area with fewer than two terrains: nothing there.
     const IsomTerrainTable* table = modTable_ ? modTable_.get() : IsomTerrainTable::forEra(era_);
-    for (auto [cx, cy] : isom_.brushCorners(px, py, brush))
-        if (isom_.isCorner(cx, cy)) spots.push_back({cx, cy});
-    for (auto [x, y] : terrainSymmetricPoints(px, py, brush))
-        for (auto [cx, cy] : isom_.brushCorners(x, y, brush))
-            if (const uint16_t t = isom_.terrainAt(cx, cy); isom_.isCorner(cx, cy) && (!table || table->isTerrain(t)) &&
-                                                             std::find(terrains.begin(), terrains.end(), t) == terrains.end())
-                terrains.push_back(t);
-    if (terrains.size() < 2 || spots.empty()) return -1;
     std::mt19937 rng(seed);
-    std::shuffle(spots.begin(), spots.end(), rng);
-    spots.resize(std::max<size_t>(1, spots.size() / 6));
+    std::vector<std::vector<CornerValue>> dabs;
+    bool any = false;
+    for (const auto& p : brushPlaces(px, py, brush)) {
+        std::vector<std::pair<int, int>> spots;
+        std::vector<uint16_t> terrains;
+        for (auto [cx, cy] : isom_.brushCorners(p.x, p.y, brush)) {
+            // (corners on the map only: the ring of corners round it keeps terrain that Erase did not change: feedback)
+            if (!isom_.isCorner(cx, cy) || cx < 0 || cy < 0 || cx > int(width_) / 2 || cy > int(height_)) continue;
+            spots.push_back({cx, cy});
+            if (const uint16_t t = isom_.terrainAt(cx, cy); (!table || table->isTerrain(t)) && std::find(terrains.begin(), terrains.end(), t) == terrains.end())
+                terrains.push_back(t);
+        }
+        if (terrains.size() < 2 || spots.empty()) continue;
+        any = true;
+        std::shuffle(spots.begin(), spots.end(), rng);
+        spots.resize(std::max<size_t>(1, spots.size() / 6));
+        for (auto [cx, cy] : spots) {
+            std::vector<uint16_t> other = terrains;  // (another terrain than the one at the spot: each dab changes something)
+            std::erase(other, isom_.terrainAt(cx, cy));
+            const uint16_t t = other.empty() ? terrains[0] : other[rng() % other.size()];
+            std::vector<CornerValue> dab;
+            for (auto [dx, dy] : isom_.brushCorners(cx * 64, cy * 32, Brush{Brush::Diamond, 2.0f})) dab.push_back({dx, dy, t});
+            dabs.push_back(std::move(dab));
+        }
+    }
+    if (!any) return -1;
     const bool own = !inStroke_;
     if (own) beginEdit();
-    std::vector<std::vector<CornerValue>> dabs;
-    for (auto [cx, cy] : spots) {
-        // (another terrain than the one at the spot: each dab changes something)
-        std::vector<uint16_t> other = terrains;
-        std::erase(other, isom_.terrainAt(cx, cy));
-        const uint16_t t = other.empty() ? terrains[0] : other[rng() % other.size()];
-        std::vector<CornerValue> dab;
-        for (const auto& p : symmetricPlaces(cx * 64, cy * 32))
-            for (auto [dx, dy] : isom_.brushCorners(p.x, p.y, Brush{Brush::Diamond, 2.0f})) {
-                dab.push_back({dx, dy, uint16_t(p.terrain < 0 ? t : p.terrain)});
-            }
-        dabs.push_back(std::move(dab));
-    }
     const int changed = applyDabs(dabs);
     if (!changed && own) dropLastUndo();  // nothing changed
     return changed;
 }
 
 bool Editor::fillTerrainMix(int px, int py, const std::vector<uint16_t>& terrains, int patch, uint32_t seed) {
-    if (terrains.size() < 2) return !terrains.empty() && fillTerrain(px, py, terrains[0]);
+    return withHandTiles(px, py, [&] { return fillTerrainMixIsom(px, py, terrains, patch, seed); });
+}
+
+bool Editor::fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& terrains, int patch, uint32_t seed) {
+    if (terrains.size() < 2) return !terrains.empty() && fillTerrainIsom(px, py, terrains[0]);
     if (!isomOk_) return false;
     // (the mask's ground: as before the fill, also for the patches on what the fill's first pass paints)
     struct MaskGround {
@@ -2884,22 +3501,109 @@ bool Editor::paintTerrainLine(int x0, int y0, int x1, int y1, uint16_t terrain, 
 bool Editor::paintTerrainPath(const std::vector<std::pair<int, int>>& pts, bool closed, uint16_t terrain, const Brush& brush) {
     if (!isomOk_ || pts.empty()) return false;
     const float step = std::max(8.0f, std::min(brush.size, brush.height()) * 16);
-    // The brush's points: along each line, at most `step` apart (a line's last point is the next line's first).
-    std::vector<std::pair<int, int>> spots;
     const size_t lines = pts.size() < 2 ? 0 : closed ? pts.size() : pts.size() - 1;
-    for (size_t i = 0; i < std::max<size_t>(lines, 1); ++i) {
-        const auto [x0, y0] = pts[i];
-        const auto [x1, y1] = lines ? pts[(i + 1) % pts.size()] : pts[i];
-        const float dx = float(x1 - x0), dy = float(y1 - y0);
-        const int n = int(std::ceil(std::hypot(dx, dy) / step));
-        for (int k = i ? 1 : 0; k <= n; ++k) spots.push_back({int(x0 + (n ? dx * k / n : 0)), int(y0 + (n ? dy * k / n : 0))});
+    // StarEdit's brush sits only on its own grid points (diamond middles for an odd size, corners for an even one): a step
+    // between them goes to the one nearest it, and of points as near, the one on the line (else each step took the one on
+    // its left or above, and a straight edge zigzagged: feedback), then the one further along it.
+    auto onLine = [&](double sx, double sy, double ax, double ay, double bx, double by) -> std::pair<int, int> {
+        if (!brush.starEdit()) return {int(sx), int(sy)};
+        const int parity = int(brush.size) % 2 ? 0 : 1;  // ((x + y) & 1 of its points)
+        const double lx = (bx - ax) / 64, ly = (by - ay) / 32, len = std::hypot(lx, ly);
+        const int X = int(std::floor(sx / 64)), Y = int(std::floor(sy / 32));
+        double bestNear = 1e18, bestOff = 1e18, bestAlong = -1e18;
+        std::pair<int, int> out{int(sx), int(sy)};
+        for (int y = Y - 1; y <= Y + 2; ++y)
+            for (int x = X - 1; x <= X + 2; ++x) {
+                if (((x + y) & 1) != parity) continue;
+                const double u = x - ax / 64, v = y - ay / 32;
+                const double near = std::round((std::abs(x * 64 - sx) / 64 + std::abs(y * 32 - sy) / 32) * 1e6);
+                const double off = len > 0 ? std::round(std::abs(u * ly - v * lx) / len * 1e6) : 0, along = len > 0 ? (u * lx + v * ly) / len : 0;
+                if (near < bestNear || (near == bestNear && (off < bestOff || (off == bestOff && along > bestAlong))))
+                    bestNear = near, bestOff = off, bestAlong = along, out = {x * 64, y * 32};
+            }
+        return out;
+    };
+    // A box (or a straight line across or down) of StarEdit's brush on the brush's own grid points first, as one: its sides
+    // on rows and columns of them and its corners on points of them, the least move, of moves as small the one away from
+    // the shape's anchor (a copy and its mirror image move alike). A shape with Precise is off them, and a quarter turn with
+    // Tile or Map rotation puts a copy's sides between the brush's columns or its corners on no point of them: each step
+    // went to its own nearest point, a side went from column to column (teeth), and a step past a corner made a flag
+    // (feedback). Each corner alone could put the two ends of a side on different rows. Other shapes: as they are.
+    auto onGrid = [&](const SymmetricShape& s) {
+        const auto& p = s.pts;
+        if (!brush.starEdit() || p.size() != (closed ? 4u : 2u)) return p;
+        const bool across = p[0].second == p[1].second;  // (the first side: across, else down)
+        if (closed ? !(across ? p[1].first == p[2].first && p[2].second == p[3].second && p[3].first == p[0].first
+                              : p[0].first == p[1].first && p[1].second == p[2].second && p[2].first == p[3].first && p[3].second == p[0].second)
+                   : !(across || p[0].first == p[1].first))
+            return p;
+        const int parity = int(brush.size) % 2 ? 0 : 1;  // ((x + y) & 1 of the brush's points)
+        const double xa = p[0].first / 64.0, xb = p[closed ? 2 : 1].first / 64.0, ya = p[0].second / 32.0, yb = p[closed ? 2 : 1].second / 32.0;
+        double bestCost = 1e18, bestAway = -1;  // (then the larger box: a mirror image or a half turn keeps it too)
+        int bestSize = -1, X[2] = {0, 0}, Y[2] = {0, 0};
+        for (int i = int(std::floor(xa)) - 1; i <= int(std::floor(xa)) + 2; ++i)
+            for (int j = int(std::floor(xb)) - 1; j <= int(std::floor(xb)) + 2; ++j) {
+                if (xa == xb && i != j) continue;
+                for (int u = int(std::floor(ya)) - 1; u <= int(std::floor(ya)) + 2; ++u)
+                    for (int v = int(std::floor(yb)) - 1; v <= int(std::floor(yb)) + 2; ++v) {
+                        if (ya == yb && u != v) continue;
+                        if (((i + u) & 1) != parity || ((i + v) & 1) != parity || ((j + u) & 1) != parity || ((j + v) & 1) != parity) continue;
+                        const double cost = std::round((64 * (std::abs(i - xa) + std::abs(j - xb)) + 32 * (std::abs(u - ya) + std::abs(v - yb))) * 1e6);
+                        const double away = std::abs(i * 64 - s.ax) + std::abs(j * 64 - s.ax) + std::abs(u * 32 - s.ay) + std::abs(v * 32 - s.ay);
+                        const int size = std::abs(j - i) * 64 + std::abs(v - u) * 32;
+                        if (cost < bestCost || (cost == bestCost && (away > bestAway || (away == bestAway && size > bestSize))))
+                            bestCost = cost, bestAway = away, bestSize = size, X[0] = i, X[1] = j, Y[0] = u, Y[1] = v;
+                    }
+            }
+        if (bestCost == 1e18) return p;
+        std::vector<std::pair<int, int>> out;
+        for (const auto& [x, y] : p) out.push_back({X[x == p[0].first ? 0 : 1] * 64, Y[y == p[0].second ? 0 : 1] * 32});
+        return out;
+    };
+    // The steps of a path through these points: along each line, at most `step` apart (a line's last point is the next one's
+    // first), each on the brush's own grid point (onLine).
+    auto stepsOf = [&](const std::vector<std::pair<int, int>>& p) {
+        std::vector<std::pair<int, int>> out;
+        for (size_t i = 0; i < std::max<size_t>(lines, 1); ++i) {
+            const auto [x0, y0] = p[i];
+            const auto [x1, y1] = lines ? p[(i + 1) % p.size()] : p[i];
+            const float dx = float(x1 - x0), dy = float(y1 - y0);
+            const int n = int(std::ceil(std::hypot(dx, dy) / step));
+            for (int k = i ? 1 : 0; k <= n; ++k) out.push_back(onLine(x0 + (n ? dx * k / n : 0), y0 + (n ? dy * k / n : 0), x0, y0, x1, y1));
+        }
+        return out;
+    };
+    // The path's steps, and each copy's: the path drawn again from its points turned and mirrored, with its own steps (each
+    // step turned alone fell between the brush's points with Tile or Map rotation, and a copy's edges zigzagged: feedback).
+    // A copy's steps far off the map: none.
+    const double reach = std::max(brush.size, brush.height()) * 64.0 + 64, mapW = width_ * 32.0, mapH = height_ * 32.0;
+    struct Run {
+        std::vector<std::pair<int, int>> spots;
+        int terrain;
+    };
+    std::vector<Run> runs;
+    for (const auto& shape : symmetricShapes(pts)) {
+        Run r{stepsOf(onGrid(shape)), shape.terrain};
+        std::erase_if(r.spots, [&](const std::pair<int, int>& q) { return q.first < -reach || q.second < -reach || q.first > mapW + reach || q.second > mapH + reach; });
+        runs.push_back(std::move(r));
     }
     const bool own = !inStroke_;
     if (copyOptions_.terrain >= 0 ||
         std::any_of(copyOptions_.choices.begin(), copyOptions_.choices.end(), [](const CopyChoice& c) { return c.terrain >= 0; })) {
+        // Copies with their own terrain: every step's corners, each copy's in its terrain, in one pass of the terrain
+        // correction (a pass for each step and copy took most of a second: feedback). The path itself wins where a copy
+        // meets it: its corners first.
         if (own) beginTerrainStroke();
-        bool changed = false;
-        for (const auto& [x, y] : spots) changed = paintBrush(x, y, terrain, brush) || changed;
+        const uint16_t base = brushTerrain(pts.front().first, pts.front().second, terrain);
+        std::set<std::pair<int, int>> taken, once;
+        std::vector<CornerValue> corners;
+        for (size_t i = 0; i < runs.size(); ++i) {
+            const uint16_t t = i == 0 || runs[i].terrain < 0 ? base : uint16_t(runs[i].terrain);
+            for (const auto& [x, y] : runs[i].spots)
+                for (auto [cx, cy] : isom_.brushCorners(x, y, brush))
+                    if (i == 0 ? taken.insert({cx, cy}).second : !taken.count({cx, cy}) && once.insert({cx, cy}).second) corners.push_back({cx, cy, t});
+        }
+        const bool changed = !corners.empty() && applyTerrain(corners, true);
         if (own) endTerrainStroke();
         return changed;
     }
@@ -2913,22 +3617,21 @@ bool Editor::paintTerrainPath(const std::vector<std::pair<int, int>>& pts, bool 
     std::set<std::pair<int, int>> taken, takenDiamonds;
     std::vector<CornerValue> corners;
     std::vector<std::pair<int, int>> diamonds;
-    for (const auto& [px, py] : spots) {
-        int bx0 = INT_MAX, by0 = INT_MAX, bx1 = INT_MIN, by1 = INT_MIN;
-        for (auto [x, y] : terrainSymmetricPoints(px, py, brush)) {
-            for (auto [cx, cy] : isom_.brushCorners(x, y, brush)) {
+    for (const Run& run : runs)
+        for (const auto& [px, py] : run.spots) {
+            int bx0 = INT_MAX, by0 = INT_MAX, bx1 = INT_MIN, by1 = INT_MIN;
+            for (auto [cx, cy] : isom_.brushCorners(px, py, brush)) {
                 bx0 = std::min(bx0, cx), by0 = std::min(by0, cy), bx1 = std::max(bx1, cx), by1 = std::max(by1, cy);
                 if (taken.insert({cx, cy}).second) corners.push_back({cx, cy, terrain});
             }
             if (coreOk) {
-                const auto block = starEditBrushAt(x, y, int(brush.size));
+                const auto block = starEditBrushAt(px, py, int(brush.size));
                 if (block.empty()) coreOk = false;
                 for (const auto& d : block)
                     if (takenDiamonds.insert(d).second) diamonds.push_back(d);
             }
+            if (coreOk && protectedCount_ && bx0 <= bx1 && protectedNear(bx0, by0, bx1, by1, kProtectMargin)) coreOk = false;
         }
-        if (coreOk && protectedCount_ && bx0 <= bx1 && protectedNear(bx0, by0, bx1, by1, kProtectMargin)) coreOk = false;
-    }
     if (corners.empty()) return false;
     if (own) beginEdit();
     bool ok;
@@ -3099,29 +3802,49 @@ std::vector<std::pair<int, int>> Editor::terrainPasteCorners(int px, int py) con
     return out;
 }
 
+// The paste's places at (px, py): the corner-lattice origin of the paste and of each copy, and whether each is flipped
+// (flipX, flipY), the paste's first.
+void Editor::pastePlaces(int px, int py, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const {
+    const auto places = symmetricPlaces(px, py, std::max(terrainClip_.width, terrainClip_.height), SymmetryCell::Isom);  // (off the map: what reaches it)
+    for (const auto& p : places) {
+        // Mirror the clipboard for mirror images across a vertical or horizontal axis; diagonals and quarter turns
+        // only move it.
+        int x, y;
+        isom_.cornerAtPixel(p.x, p.y, x, y);
+        origins.push_back({x, y});
+        flips.push_back({p.flipX ? 1 : 0, p.flipY ? 1 : 0});
+    }
+}
+
+// A clipboard corner in the copy with this origin and flip (corners have x + y odd; a flip can break that).
+static std::pair<int, int> pastedCorner(int cx, int cy, std::pair<int, int> origin, std::pair<int, int> flip) {
+    int x = origin.first + (flip.first ? -cx : cx), y = origin.second + (flip.second ? -cy : cy);
+    if (!((x + y) & 1)) ++x;
+    return {x, y};
+}
+
+std::vector<std::vector<std::pair<int, int>>> Editor::terrainPasteCornerSets(int px, int py) const {
+    std::vector<std::vector<std::pair<int, int>>> out;
+    if (!isomOk_) return out;
+    std::vector<std::pair<int, int>> origins, flips;
+    pastePlaces(px, py, origins, flips);
+    for (size_t k = 0; k < origins.size(); ++k) {
+        auto& set = out.emplace_back();
+        for (const auto& c : terrainClip_.corners) set.push_back(pastedCorner(c.x, c.y, origins[k], flips[k]));
+    }
+    return out;
+}
+
 bool Editor::pasteTerrain(int px, int py, bool correct) {
     if (!isomOk_ || terrainClip_.corners.empty()) return false;
     beginEdit();
     std::vector<std::pair<int, int>> origins;  // corner-lattice origin of each (mirrored) copy
     std::vector<std::pair<int, int>> flips;    // (flipX, flipY) per copy
-    const auto places = symmetricPlaces(px, py, std::max(terrainClip_.width, terrainClip_.height), SymmetryCell::Isom);  // (off the map: what reaches it)
-    std::vector<std::pair<int, int>> pts;
-    for (const auto& p : places) pts.push_back({p.x, p.y});
-    for (size_t k = 0; k < pts.size(); ++k) {
-        // Mirror the clipboard for mirror images across a vertical or horizontal axis; diagonals and quarter turns
-        // only move it.
-        const int fx = places[k].flipX ? 1 : 0, fy = places[k].flipY ? 1 : 0;
-        int x, y;
-        isom_.cornerAtPixel(pts[k].first, pts[k].second, x, y);
-        origins.push_back({x, y});
-        flips.push_back({fx, fy});
-    }
+    pastePlaces(px, py, origins, flips);
     std::vector<CornerValue> corners;
     for (size_t k = 0; k < origins.size(); ++k)
         for (const auto& c : terrainClip_.corners) {
-            int dx = flips[k].first ? -c.x : c.x, dy = flips[k].second ? -c.y : c.y;  // (from the image of the mouse)
-            int x = origins[k].first + dx, y = origins[k].second + dy;
-            if (!((x + y) & 1)) ++x;  // corners have x + y odd; a flip can break that
+            const auto [x, y] = pastedCorner(c.x, c.y, origins[k], flips[k]);  // (from the image of the mouse)
             corners.push_back({x, y, c.terrain});
         }
     // Protected tiles: their rects' corners stay (applyTerrain), and they keep their tiles.
@@ -3500,6 +4223,22 @@ int Editor::updateUnits(const std::vector<int>& indices, const std::function<voi
     return int(changed.size());
 }
 
+int Editor::randomizeMineralFields(uint32_t seed) {
+    std::vector<int> targets;
+    for (int i : selection_)
+        if (i >= 0 && i < int(units_.size()) && units_[size_t(i)].type >= 176 && units_[size_t(i)].type <= 178 && size_t(178) < types_.size()) targets.push_back(i);
+    if (targets.empty()) return 0;
+    beginEdit();
+    uint32_t s = seed ? seed : 1;
+    for (int i : targets) {
+        s = s * 1664525u + 1013904223u;
+        units_[size_t(i)].type = uint16_t(176 + (s >> 16) % 3);
+    }
+    writeUnits(chk_, units_);
+    commit(false);
+    return int(targets.size());
+}
+
 int Editor::replaceUnits(uint16_t from, uint16_t to, bool selectionOnly) {
     if (from >= types_.size() || to >= types_.size() || from == to) return 0;
     std::vector<int> targets;
@@ -3640,6 +4379,13 @@ int Editor::placeMapRevealers(const std::vector<uint8_t>& owners, int spacingTil
     writeUnits(chk_, units_);
     commit(false);
     return int(added.size());
+}
+
+void Editor::setStartLocationsHidden(bool hidden) {
+    if (startsHidden_ == hidden) return;
+    startsHidden_ = hidden;
+    if (hidden) selection_.erase(std::remove_if(selection_.begin(), selection_.end(), [this](int i) { return !pickable(i); }), selection_.end());
+    revision_ = nextRevision();
 }
 
 void Editor::setMapRevealersHidden(bool hidden) {
@@ -3881,7 +4627,7 @@ bool Editor::doodadOverlaps(const DoodadType& t, int tileX, int tileY) const {
     for (const Doodad& d : doodads_) {
         const DoodadType* o = doodadTypes_.find(d.id);
         if (!o) continue;
-        int ox = (d.x - o->width * 16) / 32, oy = (d.y - o->height * 16) / 32;
+        int ox = doodadTileStart(int(d.x), o->width), oy = doodadTileStart(int(d.y), o->height);
         const int x0 = std::max(tileX, ox), x1 = std::min(tileX + int(t.width), ox + int(o->width));
         const int y0 = std::max(tileY, oy), y1 = std::min(tileY + int(t.height), oy + int(o->height));
         if (x0 >= x1 || y0 >= y1) continue;
@@ -3994,7 +4740,7 @@ int Editor::sprayDoodadsAt(const std::vector<uint16_t>& ids, const std::vector<s
     };
     auto mark = [&](const DoodadType& k, int ox, int oy) { eachCell(k, ox, oy, [&](size_t i) { return taken[i] = 1, false; }); };
     for (const Doodad& d : doodads_)
-        if (const DoodadType* o = doodadTypes_.find(d.id)) mark(*o, (d.x - o->width * 16) / 32, (d.y - o->height * 16) / 32);
+        if (const DoodadType* o = doodadTypes_.find(d.id)) mark(*o, doodadTileStart(int(d.x), o->width), doodadTileStart(int(d.y), o->height));
     for (size_t i = 0; i < points.size(); ++i) {
         const auto [x, y] = points[i];
         const DoodadType* t = doodadTypes_.find(idOfPoint && i < idOfPoint->size() ? (*idOfPoint)[i] : ids[rng() % ids.size()]);
@@ -4086,7 +4832,7 @@ bool Editor::copyTerrain(const Chk& from, std::string& error) {
     std::vector<uint8_t> taken(size_t(width_) * height_, 0);  // (the protected tiles and the tiles of the doodads that stay)
     auto footprint = [&](const Doodad& d, const std::function<void(int, int)>& each) {
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int y = std::max(0, ty); y < std::min(int(height_), ty + int(t->height)); ++y)
                 for (int x = std::max(0, tx); x < std::min(int(width_), tx + int(t->width)); ++x) each(x, y);
         }
@@ -4138,7 +4884,29 @@ bool Editor::copyTerrain(const Chk& from, std::string& error) {
     return true;
 }
 
-int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid) {
+const char* decorateWhereName(DecorateWhere w) {
+    switch (w) {
+        case DecorateWhere::NearEdges: return "near-edges";
+        case DecorateWhere::AwayFromEdges: return "away-from-edges";
+        case DecorateWhere::Unwalkable: return "unwalkable";
+        default: return "anywhere";
+    }
+}
+bool decorateWhereFromName(const std::string& name, DecorateWhere& w) {
+    for (DecorateWhere v : {DecorateWhere::Anywhere, DecorateWhere::NearEdges, DecorateWhere::AwayFromEdges, DecorateWhere::Unwalkable})
+        if (name == decorateWhereName(v)) return w = v, true;
+    return false;
+}
+
+int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid, int tryCount) {
+    DecorateOptions o;
+    o.spacingTiles = spacingTiles, o.seed = seed, o.tries = tryCount;
+    return decorate(ids, area, o, avoid);
+}
+
+int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, const DecorateOptions& opt, const std::vector<Rect>& avoid) {
+    const int spacingTiles = opt.spacingTiles, tryCount = opt.tries;
+    const uint32_t seed = opt.seed;
     if (ids.empty() || spacingTiles < 1) return 0;
     area.left = std::max(0, area.left), area.top = std::max(0, area.top);
     area.right = std::min(int(width_) * 32, area.right), area.bottom = std::min(int(height_) * 32, area.bottom);
@@ -4162,7 +4930,10 @@ int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTil
         return false;
     };
     for (const Unit& u : units_) {
-        const int hx = u.type == 214 ? 64 : 32, hy = u.type == 214 ? 48 : 32;
+        // (the options' clear tiles: round each start location, round each resource)
+        const bool resource = u.type < types_.size() && types_[u.type].editorGroup == "Resources";
+        const int extra = 32 * std::max(0, u.type == 214 ? opt.clearStarts : resource ? opt.clearResources : 0);
+        const int hx = (u.type == 214 ? 64 : 32) + extra, hy = (u.type == 214 ? 48 : 32) + extra;
         mark(blocked, (u.x - hx) / 32, (u.y - hy) / 32, (u.x + hx + 31) / 32, (u.y + hy + 31) / 32);
     }
     for (const Rect& r : avoid) mark(blocked, r.left / 32, r.top / 32, (r.right + 31) / 32, (r.bottom + 31) / 32);
@@ -4171,34 +4942,108 @@ int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTil
             if (tileProtected(x, y)) blocked[size_t(y) * w + size_t(x)] = 1;
     auto markDoodad = [&](const Doodad& d) {
         if (const DoodadType* o = doodadTypes_.find(d.id)) {
-            const int ox = (d.x - o->width * 16) / 32, oy = (d.y - o->height * 16) / 32;
+            const int ox = doodadTileStart(int(d.x), o->width), oy = doodadTileStart(int(d.y), o->height);
             mark(busy, ox, oy, ox + o->width, oy + o->height);
         }
     };
     for (const Doodad& d : doodads_) markDoodad(d);
     const auto terrains = tileGroupTerrains(tileset_);
     const TerrainLayer under = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");  // (placeDoodad does not change TILE)
-    // A cell of the area at a time: a random place in it, and up to four doodads tried there; one that fits its tiles
-    // (dddata.bin) and overlaps no doodad stays.
+    // The placement (DecorateWhere): each tile's walkability (MTXM before Decorate) and its distance in tiles (8 ways)
+    // to the nearest edge tile (a tile with a 4-way neighbor of the other walkability).
+    const DecorateWhere where = opt.where;
+    std::vector<uint8_t> walk;
+    std::vector<int> edgeDist;
+    if (where != DecorateWhere::Anywhere) {
+        const TerrainLayer mtxm = readTerrain(chk_, "MTXM");
+        walk.assign(size_t(w) * h, 0);
+        for (int i = 0; i < w * h && size_t(i) < mtxm.tiles.size(); ++i) {
+            const int m = tileset_.megatileFor(mtxm.tiles[size_t(i)]);
+            int n = 0;
+            if (m >= 0 && size_t(m) < tileset_.minitileFlags.size())
+                for (uint16_t f : tileset_.minitileFlags[size_t(m)]) n += (f & Tileset::kWalkable) ? 1 : 0;
+            walk[size_t(i)] = n >= 8 ? 1 : 0;
+        }
+        edgeDist.assign(size_t(w) * h, INT_MAX);
+        std::vector<int> queue;
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                const uint8_t v = walk[size_t(y) * w + x];
+                const bool edge = (x > 0 && walk[size_t(y) * w + x - 1] != v) || (x + 1 < w && walk[size_t(y) * w + x + 1] != v) ||
+                                  (y > 0 && walk[size_t(y - 1) * w + x] != v) || (y + 1 < h && walk[size_t(y + 1) * w + x] != v);
+                if (edge) edgeDist[size_t(y) * w + x] = 0, queue.push_back(y * w + x);
+            }
+        for (size_t q = 0; q < queue.size(); ++q) {
+            const int x = queue[q] % w, y = queue[q] / w, d = edgeDist[size_t(queue[q])] + 1;
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const int nx = x + dx, ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h || edgeDist[size_t(ny) * w + nx] <= d) continue;
+                    edgeDist[size_t(ny) * w + nx] = d;
+                    queue.push_back(ny * w + nx);
+                }
+        }
+    }
+    const int edgeTiles = std::max(0, opt.edgeTiles);
+    // A place's score for the placement (lower is better), or -1 when the placement refuses it: tiles [tx, tx + tw) x
+    // [ty, ty + th).
+    auto score = [&](int tx, int ty, int tw, int th) -> int {
+        if (where == DecorateWhere::Anywhere) return 0;
+        int lo = INT_MAX, allWalk = 1, anyWalk = 0;
+        for (int y = std::max(0, ty); y < std::min(h, ty + th); ++y)
+            for (int x = std::max(0, tx); x < std::min(w, tx + tw); ++x) {
+                const size_t k = size_t(y) * w + x;
+                lo = std::min(lo, edgeDist[k]);
+                allWalk &= walk[k], anyWalk |= walk[k];
+            }
+        if (lo == INT_MAX) lo = 1 << 20;  // (no edge on the map: every place is far from one)
+        switch (where) {
+            case DecorateWhere::NearEdges: return lo <= edgeTiles ? lo : -1;
+            case DecorateWhere::AwayFromEdges: return allWalk && lo >= edgeTiles ? (1 << 21) - lo : -1;
+            case DecorateWhere::Unwalkable: return anyWalk ? -1 : 0;
+            default: return 0;
+        }
+    };
+    const int samples = where == DecorateWhere::Anywhere ? 1 : std::max(1, opt.samples);
+    // A cell of the area at a time: random places in it (one; `samples` with a placement), and up to `tries` doodads
+    // tried there; for each doodad, the places in the order of their score (DecorateWhere): the first one that fits its
+    // tiles (dddata.bin) and overlaps no doodad stays.
+    std::vector<std::pair<int, int>> spots;
+    std::vector<std::pair<int, std::pair<int, int>>> ranked;  // {score, tile origin}
     for (int cy = area.top; cy < area.bottom; cy += cell)
         for (int cx = area.left; cx < area.right; cx += cell) {
-            const int x = cx + int(rng() % uint32_t(std::max(1, std::min(cell, area.right - cx))));
-            const int y = cy + int(rng() % uint32_t(std::max(1, std::min(cell, area.bottom - cy))));
-            for (int tries = 0; tries < 4; ++tries) {
+            spots.clear();
+            for (int s = 0; s < samples; ++s) {
+                const int x = cx + int(rng() % uint32_t(std::max(1, std::min(cell, area.right - cx))));
+                const int y = cy + int(rng() % uint32_t(std::max(1, std::min(cell, area.bottom - cy))));
+                spots.push_back({x, y});
+            }
+            bool done = false;
+            for (int tries = 0; !done && tries < std::max(1, tryCount); ++tries) {
                 const DoodadType* t = doodadTypes_.find(ids[rng() % ids.size()]);
                 if (!t) continue;
-                int tx, ty;
-                doodadOrigin(*t, x, y, tx, ty);
-                if (any(blocked, tx, ty, tx + t->width, ty + t->height)) continue;
-                if (!doodadFits(chk_, *t, tx, ty, true) || !doodadScatterFits(*t, tx, ty, terrains, under)) continue;
-                if (any(busy, tx, ty, tx + t->width, ty + t->height) && doodadOverlaps(*t, tx, ty)) continue;
-                if (stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, 0, true)) {
-                    Doodad d;  // (as placeDoodad wrote it: the map is read again once, at the end)
-                    d.id = t->id, d.x = uint16_t(tx * 32 + t->width * 16), d.y = uint16_t(ty * 32 + t->height * 16), d.owner = 0;
-                    doodads_.push_back(d);
-                    markDoodad(d);
-                    ++placed;
-                    break;
+                ranked.clear();
+                for (const auto& [x, y] : spots) {
+                    int tx, ty;
+                    doodadOrigin(*t, x, y, tx, ty);
+                    if (any(blocked, tx, ty, tx + t->width, ty + t->height)) continue;
+                    const int sc = score(tx, ty, t->width, t->height);
+                    if (sc >= 0) ranked.push_back({sc, {tx, ty}});
+                }
+                std::stable_sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+                for (const auto& place : ranked) {
+                    const auto [tx, ty] = place.second;
+                    if (!doodadFits(chk_, *t, tx, ty, true) || !doodadScatterFits(*t, tx, ty, terrains, under)) continue;
+                    if (any(busy, tx, ty, tx + t->width, ty + t->height) && doodadOverlaps(*t, tx, ty)) continue;
+                    if (stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, 0, true)) {
+                        Doodad d;  // (as placeDoodad wrote it: the map is read again once, at the end)
+                        d.id = t->id, d.x = uint16_t(tx * 32 + t->width * 16), d.y = uint16_t(ty * 32 + t->height * 16), d.owner = 0;
+                        doodads_.push_back(d);
+                        markDoodad(d);
+                        ++placed;
+                        done = true;
+                        break;
+                    }
                 }
             }
         }
@@ -5065,7 +5910,7 @@ Bytes Editor::layerBaseNow() const {
     // (as removeDoodads: the doodads' tiles give way to the terrain under them)
     for (const Doodad& d : doodads_)
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int r = 0; r < t->height; ++r)
                 for (int c = 0; c < t->width; ++c) {
                     const int x = tx + c, y = ty + r;
@@ -5084,6 +5929,46 @@ Bytes Editor::layerBaseNow() const {
     if (chk_.has("TILE")) sections.emplace_back("TILE", pack(tile.tiles));
     if (chk_.has("ISOM")) sections.emplace_back("ISOM", chk_.effective("ISOM"));
     return packLayerBase(sections);
+}
+
+Bytes Editor::layerBaseShown(const Bytes& base, const LayerStack& stack) const {
+    std::vector<std::pair<std::string, Bytes>> sections;
+    if (!stack.background.visible || !unpackLayerBase(base, sections)) return base;
+    const TerrainLayer now = layerTileSection();
+    const size_t n = size_t(width_) * height_;
+    Bytes* mtxm = nullptr;
+    Bytes* tile = nullptr;
+    Chk scratch = chk_;
+    for (auto& [name, data] : sections) {
+        if (name == "MTXM") mtxm = &data;
+        if (name == "TILE") tile = &data;
+        scratch.set(layerSectionName(name), data);
+    }
+    if (!mtxm || mtxm->size() < n * 2 || (tile && tile->size() < n * 2) || now.tiles.size() != n) return base;
+    IsomGrid under = isom_;
+    std::string err;
+    if (isomOk_ && !under.load(scratch, err)) return base;
+    std::set<std::pair<int, int>> placed;
+    for (const MapLayer& l : stack.layers)
+        if (l.visible)
+            for (const auto& [at, value] : l.tiles) placed.insert(at);
+    bool changed = false;
+    for (int ry = 0; ry < int(height_); ++ry)
+        for (int rx = 0; rx * 2 < int(width_); ++rx)
+            for (int tx = rx * 2; tx <= rx * 2 + 1 && tx < int(width_); ++tx) {
+                const size_t k = size_t(ry) * width_ + size_t(tx);
+                const uint16_t v = now.tiles[k];
+                const Bytes& from = tile ? *tile : *mtxm;
+                if (!v || v == readU16(from, k * 2) || placed.count({tx, ry}) || tileProtected(tx, ry)) continue;  // (a protected tile can be a hidden layer's)
+                bool background = true;  // (as composeLayers: the rect's corners and those around them are the Background's)
+                for (int cy = ry - 1; isomOk_ && background && cy <= ry + 2; ++cy)
+                    for (int cx = rx - 1; background && cx <= rx + 2; ++cx) background = under.terrainAt(cx, cy) == isom_.terrainAt(cx, cy);
+                if (!background) continue;
+                for (Bytes* to : {mtxm, tile})
+                    if (to) (*to)[k * 2] = uint8_t(v), (*to)[k * 2 + 1] = uint8_t(v >> 8);
+                changed = true;
+            }
+    return changed ? packLayerBase(sections) : base;
 }
 
 std::vector<MapSprite> Editor::layerSprites() const {
@@ -5157,13 +6042,20 @@ void Editor::amendLastStep(std::vector<ArchiveFile> files, const std::vector<std
 }
 
 bool Editor::exportFlattened(const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut, std::vector<std::string>* leftOutInUse) {
+    Bytes chk;
+    std::vector<ArchiveFile> keep;
+    return exportContent(chk, keep, error, leftOut, leftOutInUse) && writeMap(path, chk, keep, error);
+}
+
+bool Editor::exportContent(Bytes& chk, std::vector<ArchiveFile>& keep, std::string& error, std::vector<std::string>* leftOut,
+                           std::vector<std::string>* leftOutInUse) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not export it", false;
     finishFiles();
     if (!filesError_.empty()) {
         error = filesError_ + " (the export would lose them)";
         return false;
     }
-    std::vector<ArchiveFile> keep;
+    keep.clear();
     for (const ArchiveFile& f : files_) {
         if (keepInExport(f.name)) {
             keep.push_back(f);
@@ -5173,10 +6065,10 @@ bool Editor::exportFlattened(const std::filesystem::path& path, std::string& err
         if (leftOut) leftOut->push_back(f.name);
         if (leftOutInUse && namedInMap(f.name)) leftOutInUse->push_back(f.name);
     }
-    Bytes raw = savedChk();
+    chk = savedChk();
     DynamicState state = dyn_;
-    dynamicSave(raw, files_, keep, true, true, state);  // (the exported map plays its dynamic triggers too)
-    return writeMap(path, raw, keep, error);
+    dynamicSave(chk, files_, keep, true, true, state);  // (the exported map plays its dynamic triggers too)
+    return true;
 }
 
 namespace {
@@ -5258,7 +6150,8 @@ Editor::LayerFold Editor::foldEditsIntoLayers(const Editor& before, std::vector<
     for (int y = -1; y <= int(height_) + 1; ++y)
         for (int x = -1; x <= int(width_) / 2 + 1; ++x)
             if (const uint16_t t = isom_.terrainAt(x, y); t && t != before.isom_.terrainAt(x, y)) changed[{x, y}] = t;
-    // Tiles that changed where no corner did, and that the terrain does not give: placed tiles (as the editor's capture).
+    // Tiles that changed where no corner did: placed tiles (as the editor's capture). With corners changed too, only those
+    // that the terrain does not give: the others can be its other variants.
     std::map<std::pair<int, int>, uint16_t> placed;
     const TerrainLayer nowSection = layerTileSection(), wasSection = before.layerTileSection();
     if (nowSection.tiles.size() == wasSection.tiles.size()) {
@@ -5269,7 +6162,7 @@ Editor::LayerFold Editor::foldEditsIntoLayers(const Editor& before, std::vector<
             bool nearChange = false;
             for (int cy = ty - 3; !nearChange && cy <= ty + 4; ++cy)
                 for (int cx = rx - 3; !nearChange && cx <= rx + 4; ++cx) nearChange = changed.count({cx, cy}) > 0;
-            if ((!nearChange && !tileIsFromIsom(nowSection, tx, ty)) || !nowSection.tiles[k]) placed[{tx, ty}] = nowSection.tiles[k];
+            if ((!nearChange && (changed.empty() || !tileIsFromIsom(nowSection, tx, ty))) || !nowSection.tiles[k]) placed[{tx, ty}] = nowSection.tiles[k];
         }
     }
     // The objects: each keeps its layer, new ones go to the Background.
@@ -5312,7 +6205,7 @@ Editor::LayerFold Editor::foldEditsIntoLayers(const Editor& before, std::vector<
     for (const MapLayer& l : stack.layers)
         for (const auto& [at, tile] : l.tiles) layerTiles.insert(at);
     noteLayerPlaced(std::move(layerTiles));
-    Bytes base = baseFile->data;
+    Bytes base = before.layerBaseShown(baseFile->data, stack);
     if (!changed.empty() || !placed.empty()) {
         LayerStack one;
         MapLayer& l = one.add("", 0);
@@ -5503,6 +6396,11 @@ bool Editor::dynamicTriggersInMap(bool anywhere) const {
 
 uint32_t Editor::dynamicSoundLength(const std::string& name) const {
     const ArchiveFile* f = archiveFile("staredit\\wav\\" + name);
+    if (f && f->data.size() >= 4 && !std::memcmp(f->data.data(), "OggS", 4)) {  // an OGG file: its last page's position
+        uint32_t ms = 0;
+        std::string why;
+        return stardraft::soundLength(std::string(f->data.begin(), f->data.end()), ".ogg", ms, why) ? ms : 0;
+    }
     if (!f || f->data.size() < 12 || std::memcmp(f->data.data(), "RIFF", 4) || std::memcmp(f->data.data() + 8, "WAVE", 4)) return 0;
     uint32_t byteRate = 0, dataSize = 0;
     for (size_t at = 12; at + 8 <= f->data.size();) {  // (the chunks: fmt has the bytes a second, data the samples)
@@ -5605,11 +6503,21 @@ void Editor::setNotes(const std::string& text) {
     else setArchiveFiles({{kNotesFile, Bytes(text.begin(), text.end())}});
 }
 
-void Editor::setArchiveFiles(std::vector<ArchiveFile> files) {
+void Editor::setArchiveFiles(std::vector<ArchiveFile> files, const std::vector<std::string>& gone) {
     if (files.empty()) return;
     std::vector<std::string> paths;
     for (const auto& f : files) paths.push_back(f.name);
+    std::map<std::string, bool> list;
+    bool listed = false;
+    if (!gone.empty()) {
+        finishFiles();
+        list = readExportList(archiveFile(kExportListFile));
+        for (const std::string& n : gone) paths.push_back(n), listed = list.erase(n) > 0 || listed;
+        if (listed) paths.push_back(kExportListFile);
+    }
     pushUndo(chk_, paths);
+    std::erase_if(files_, [&](const ArchiveFile& f) { return std::find(gone.begin(), gone.end(), f.name) != gone.end(); });
+    if (listed) storeExportList(files_, list);
     for (ArchiveFile& n : files) {
         auto it = std::find_if(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == n.name; });
         if (it != files_.end()) it->data = std::move(n.data);
@@ -5825,6 +6733,33 @@ int Editor::placeStartLocations() {
     }
     if (own) endStroke();
     return placed;
+}
+
+bool Editor::makeTriggerRunner(int p) {
+    if (!isOpen() || p < 0 || p >= 8 || kStartLocationUnit >= types_.size()) return false;
+    const bool owns = std::any_of(units_.begin(), units_.end(), [p](const Unit& u) { return u.owner == p; });
+    std::optional<std::pair<uint16_t, uint16_t>> spot;
+    if (!owns) {  // (near the top left corner: out of the way of the map's own start locations)
+        if (unitLimit_ > 0 && int(units_.size()) >= unitLimit_) return false;
+        spot = findValidPosition(makeUnit(types_[kStartLocationUnit], uint8_t(p), 64, 48), std::max(width_, height_) * 32);
+        if (!spot) return false;
+    }
+    const bool own = !inStroke_;
+    if (own) beginStroke();
+    Player pl = player(p);
+    if (pl.controller != Controller::Computer) {
+        pl.controller = Controller::Computer;
+        setPlayer(p, pl);
+    }
+    if (spot) {
+        Unit u = makeUnit(types_[kStartLocationUnit], uint8_t(p), spot->first, spot->second);
+        u.serial = nextFreeSerial(units_);
+        units_.push_back(u);
+        writeUnits(chk_, units_);
+        commit(false);
+    }
+    if (own) endStroke();
+    return true;
 }
 
 void Editor::renameInComments(int location, const std::string& from, const std::string& to) {

@@ -110,6 +110,7 @@ void sdlExportMapImage();  // (sdl_map_image.inc: File > Export map image)
 void sdlClassicQuickAdd();  // (sdl_classic_triggers.inc: Q on the Classic triggers page)
 void sdlClassicFind();
 void sdlClassicAdd(int what);  // (sdl_classic_triggers.inc: T, C, A)
+void sdlClassicEditText();  // (sdl_classic_triggers.inc: Edit > Edit triggers as text)
 bool sdlOptionsRuns(int id);     // (sdl_options.inc: the Program options commands)
 bool sdlOptionsCommand(int id);
 
@@ -146,6 +147,7 @@ bool sdlRuns(int id) {
     case ID_WS_BRIEFING:
     case ID_WS_FILES:
     case ID_WS_HELP:
+    case ID_WS_AISCRIPTS:
     case ID_GO_TRIGGERS:  // Ctrl+Shift+T, B, Enter, A, D: the tab's triggers, briefing, properties, assets, data
     case ID_GO_BRIEFING:
     case ID_GO_PROPS:
@@ -177,6 +179,7 @@ bool sdlRuns(int id) {
     case ID_PROJ_IMPORT: return true;
     case ID_FILE_SCMSCX: return true;  // (sdl_scmscx.inc)
     case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown());
+    case ID_CT_TEXT:
     case ID_CT_ADD_TRIGGER:
     case ID_CT_ADD_CONDITION:
     case ID_CT_ADD_ACTION: return gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown();  // (not on the Dynamic triggers page)
@@ -271,14 +274,16 @@ bool simLocksCommand(int id) {
 
 bool sdlEnabled(int id) {
     if (!sdlRuns(id)) return false;
+    if (mapPickBlocks(id)) return false;  // (a trigger value's pick on the map: no edit, mode or tool, VIEW-77)
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
+    if ((id == ID_MODE_LAYERS || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || id == ID_VIEW_FLOATPAL + int(Mode::Layers)) && !mapLayersShown()) return false;
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
     if ((id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES || id == ID_CMBW_NEW) && !cmbwInstalled()) return false;  // (the mod installed)
     if ((id == ID_FILE_NEWCLASSIC || id == ID_PROJ_NEW) && !gDataOk) return false;  // (the game's files: the start page says why)
     if (id == ID_CMBW_RECOLOR && !cmbwMode()) return false;  // (a Cosmonarchy map's tab)
-    if ((id == ID_CMBW_OPEN || id == ID_CMBW_OPEN_CLASSIC) && (!cmbwCanReopen() || cmbwMode() == (id == ID_CMBW_OPEN)))
-        return false;  // (a map with a file, not a project's; the other kind than the tab's)
+    if (id == ID_CMBW_OPEN || id == ID_FILE_REOPEN_SCR || id == ID_FILE_REOPEN_SC)  // (a map with a file, not a project's; another kind than the tab's)
+        if (!reopenAsEnabled(id == ID_CMBW_OPEN ? 2 : id == ID_FILE_REOPEN_SC ? 1 : 0)) return false;
     if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && cmbwMode()) return false;  // (SD art only: cmbwKeepSd)
     if (simBarShown() && simLocksCommand(id)) return false;
     if (simBarShown() && id == ID_SYMMETRY_OPTIONS) return false;
@@ -293,7 +298,7 @@ bool sdlEnabled(int id) {
     if (mapCommand(id) && (gStartOpen || gNewOpen) && gWorkspace == Workspace::Map) return false;
     // ...and the other workspaces (the side bar's items, Ctrl+1 to 9, View and Scenario's pages): the page stays until
     // Create or Cancel.
-    if (newPageCovers() && ((id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_SCEN_PROPS || id == ID_SCEN_PLAYERS || id == ID_SCEN_CLASSIC ||
+    if (newPageCovers() && ((id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || id == ID_SCEN_PROPS || id == ID_SCEN_PLAYERS || id == ID_SCEN_CLASSIC ||
                             id == ID_SCEN_CLASSICTRIG))
         return false;
     if (id == ID_PROJ_COMPILE && gBuilding) return false;  // (a build runs)
@@ -333,20 +338,49 @@ void showFeedbackSdl(const std::wstring& on, draw::View* owner);
 // <label>"). With gMenuShotPick n >= 0, item n runs and the menu does not open; with -1, the menu opens and the
 // snapshot shows it (the host paints it over the window), and gMenuShotOpen says so. -2: no snapshot click.
 int gMenuShotPick = -2;
+int gMenuShotSub = -1;  // (x,y:n.m: item m of item n's submenu runs)
 bool gMenuShotOpen = false;
 bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
     if (gMenuShotPick == -2) return false;
     for (const kit::MenuItem& it : items) std::printf("menu: %s%s\n", it.separator ? "-" : narrow(it.label).c_str(), it.checked ? " (checked)" : "");
     const int n = std::exchange(gMenuShotPick, -2);
     if (n < 0) return gMenuShotOpen = true, false;
+    const int sub = std::exchange(gMenuShotSub, -1);
+    if (n < int(items.size()) && sub >= 0 && sub < int(items[size_t(n)].sub.size())) {
+        const kit::MenuItem& it = items[size_t(n)].sub[size_t(sub)];
+        std::printf("menu: picked %s\n", narrow(it.label).c_str());
+        if (it.enabled && it.run) it.run();
+        return true;
+    }
     if (n < int(items.size()) && items[size_t(n)].enabled && items[size_t(n)].run) items[size_t(n)].run();
     return true;
 }
 
 // "Report feedback on <on>..." at the end of a context menu, as every Windows context menu ends (popupMenu).
 // owner: the root view of the window the menu opens in (the feedback dialog opens over it); null: the main window.
-void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& on, draw::View* owner = nullptr) {
+std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring& on, std::wstring& title);  // (sdl_help.inc)
+void sdlShowHelp(const std::string& topic);
+// "Help on <section>" at `at` of `items` (the group of Report feedback): the section of what is at `pt` of `from` (the
+// right click; null: of the name `on`). Not when the menu has a help item of its own (a Data field's), nor when no
+// help topic is found. True: it went in.
+bool sdlInsertHelpItem(std::vector<kit::MenuItem>& items, const std::wstring& on, size_t at, draw::View* from = nullptr, draw::Point pt = {}) {
+    for (const kit::MenuItem& it : items)
+        if (it.label.rfind(L"Help for ", 0) == 0 || it.label.rfind(shellTr(L"Help for "), 0) == 0) return false;
+    std::wstring title;
+    const std::string topic = sdlHelpTopicAt(from, pt, on, title);
+    if (topic.empty()) return false;
+    kit::MenuItem help;
+    help.label = shellTr(L"Help on ") + title;
+    help.icon = int(UiIcon::Help);
+    help.run = [topic] { sdlShowHelp(topic); };
+    items.insert(items.begin() + std::ptrdiff_t(std::min(at, items.size())), std::move(help));
+    return true;
+}
+// from, pt: the right click (Help on: what is there); null: the name `on`.
+void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& on, draw::View* owner = nullptr, draw::View* from = nullptr,
+                        draw::Point pt = {}) {
     if (!items.empty()) items.push_back(kit::MenuItem{}), items.back().separator = true;
+    sdlInsertHelpItem(items, on, items.size(), from, pt);  // ("Help on <section>" first, in the same group)
     kit::MenuItem fb;
     fb.label = shellTr(L"Report feedback on ") + on + L"\x2026";
     fb.icon = int(kFeedbackIcon);
@@ -358,7 +392,7 @@ void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& o
 bool sdlPopupMenu(draw::View& from, draw::Point at, std::vector<kit::MenuItem> items, const std::wstring& on, kit::MenuOptions opts) {
     draw::View* owner = &from;  // the window's root: the feedback dialog opens over that window (a dialog, a pop-out)
     while (owner->parent()) owner = owner->parent();
-    sdlAddFeedbackItem(items, on, owner);
+    sdlAddFeedbackItem(items, on, owner, &from, at);
     ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
     kit_sdl::ImguiCanvas measure(list, nullptr);
     return kit::Menu::popup(from, at, items, kit::Menu::measure(items, &measure), std::move(opts));
@@ -428,7 +462,7 @@ std::vector<kit::MenuItem> toKit(const MenuModel& items) {
             if (it.recent == "maps") k.sub = recentItems(false);
             else if (it.recent == "projects") k.sub = recentItems(true);
             else k.sub = toKit(it.items);
-            // (gray when none of its items can run: Tools > Decorate the terrain with no map)
+            // (gray when none of its items can run: Tools > Decorate terrain with no map)
             k.enabled = std::any_of(k.sub.begin(), k.sub.end(), [](const kit::MenuItem& s) { return !s.separator && s.enabled; });
             break;
         case MenuItem::Kind::Command: {
@@ -446,7 +480,7 @@ std::vector<kit::MenuItem> toKit(const MenuModel& items) {
     return out;
 }
 
-// Find a command (Ctrl+P): each item of the menu bar in the quick picker's list, found by its name, its menus or its
+// Find command (Ctrl+P): each item of the menu bar in the quick picker's list, found by its name, its menus or its
 // keys. Out of its menu a name can say too little: an item of a submenu ("Regions") or one whose name another item has
 // too ("Units": Mode, Layers, Workspaces) starts with its menu's name ("Pathing: Regions", "Mode: Units"), unless it has
 // it already ("Show grid"). Under it, the row's menus and keys; an option has a check box (on or off); an item that
@@ -468,7 +502,7 @@ struct ProgramOptionRow {
 std::vector<ProgramOptionRow> sdlProgramOptionRows();  // (sdl_options.inc)
 std::vector<FindCommandRow> gFindCommandRows;
 void sdlFindCommand() {
-    gQuickCustom.cue = tr(L"Find a command or an option");
+    gQuickCustom.cue = tr(L"Find command or option");
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::ChevronRight;  // (a command; an option has its check box)
     gQuickCustom.rows = [] {
@@ -480,7 +514,7 @@ void sdlFindCommand() {
         };
         struct Found {
             const MenuItem* it;
-            std::wstring path, menu;  // its menus ("View > Overlays > Pathing"), the last of them
+            std::wstring path, menu;  // its menus ("View > Display > Pathing"), the last of them
         };
         std::vector<Found> found;
         std::map<std::wstring, int> names;  // how many items have each name
@@ -658,10 +692,13 @@ bool sequenceKey(const draw::KeyEvent& e) {
 // open in the picture. `in`: the snapshot's view (the window, or a dialog of --dialog with its title: a click that no
 // view takes there gets the dialogs' Report feedback menu, sdlWindowRightClick).
 void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstring& title) {
-    int x = 0, y = 0, n = -1;
+    int x = 0, y = 0, n = -1, sub = -1;
     draw::View* target = in ? in : gRoot;
+    if (target && std::sscanf(spec.c_str(), "%d,%d:%d.%d", &x, &y, &n, &sub) == 4) gMenuShotSub = sub;
     if (!target || std::sscanf(spec.c_str(), "%d,%d:%d", &x, &y, &n) < 2) return void(std::fprintf(stderr, "--rclick %s: not x,y[:n]\n", spec.c_str()));
     kit::Menu::setTestHook(sdlMenuShot);  // (every kit menu: a text field's too)
+    static const bool echo = std::getenv("STARDRAFT_RCLICK_ECHO") != nullptr;  // (tools/help_rclick_sweep.py: which click)
+    if (echo) std::printf("rclick %d,%d\n", x, y);
     target->attach(gHost);  // the views are in the host while the click runs: a menu that opens shows in the picture
     draw::Router router(*target);
     draw::MouseEvent e;
@@ -673,7 +710,7 @@ void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstri
     e.kind = draw::MouseKind::Up;
     if (!router.mouse(e) && target != gRoot) sdlWindowRightClick(*target, e.pt, title);
     runPosted();
-    gMenuShotPick = -2;
+    gMenuShotPick = -2, gMenuShotSub = -1;
     target->attach(nullptr);
 }
 
@@ -708,6 +745,7 @@ draw::View& sdlShotTarget(draw::Point& size) {
 // whether the input method is on with its area at the caret (SDL_SetTextInputArea: the system's composition and
 // candidate windows show there): "(WRONG)" when it is off or not at the caret.
 bool gCaretCheck = false;  // --check caret (main_sdl.cpp)
+extern OptionsView gOptionsView;  // (sdl_options.inc: its list of tabs has a name in the focus line)
 void sdlFocusLine() {
     if (!gRoot || !gHost) return;
     draw::Point size;
@@ -735,6 +773,8 @@ void sdlFocusLine() {
         kind = "dropdown";
     } else if (const auto* ts = dynamic_cast<const kit::TabStrip*>(f)) {
         kind = "tab strip", text = ts->selected() >= 0 ? narrow(ts->tabs()[size_t(ts->selected())].text) : "";
+    } else if (gOptionsView.isTabList(f)) {  // Program options' list of tabs: the tab that shows
+        kind = "tab list", text = gOptionsView.tab() >= 0 ? narrow(optionsview::kTabs[gOptionsView.tab()].name) : "";
     } else {  // a view with parts of its own: which view, and the part with the focus (View::focusedItem)
         if (dynamic_cast<const kit::MenuBar*>(f)) kind = "menu bar";
         else if (dynamic_cast<const TopBarView*>(f)) kind = "top bar";
@@ -872,6 +912,8 @@ void sdlInputLine(const std::string& what) {
 }
 
 void sdlMouseShot(const std::string& spec, char kind);
+bool sdlShortcutPartCenter(const std::string& part, int& x, int& y);  // (sdl_options.inc)
+bool popShotOpen(const std::function<void()>& open);  // (sdl_popshot.inc)
 bool tilesSlotCenter(int k, int& x, int& y);  // (core/views_tiles.inc)
 void sdlWheelShot(const std::string& spec);
 void sdlPinchShot(const std::string& spec);
@@ -912,6 +954,7 @@ bool sdlShotInputNext() {
         runPosted();
         sdlInputLine("wait " + value);
     }
+    else if (kind == 'o') popShotOpen([value] { sdlMouseShot(value, 'c'); });  // (--popclick: the pop-out goes into the picture)
     else if (kind == 'h') sdlWheelShot(value);
     else if (kind == 'p') sdlPinchShot(value);
     else if (kind == 'z' || kind == 'g') sdlGestureShot(value, kind == 'z');
@@ -997,6 +1040,13 @@ void sdlMouseShot(const std::string& spec, char kind) {
         if (tilesSlotCenter(std::atoi(at.c_str() + 4), x0, y0)) got = 2;
         else return void(std::printf("%s%s: the Tiles list does not show that slot (WRONG)\n", name.c_str(), spec.c_str()));
     }
+    if (!drag && at.rfind("shortcut=", 0) == 0) {  // shortcut=<part>: the middle of a part of Program options > Keyboard shortcuts ('@' for ':')
+        std::string part = at.substr(9);
+        for (char& ch : part)
+            if (ch == '@') ch = ':';
+        if (sdlShortcutPartCenter(part, x0, y0)) got = 2;
+        else return void(std::printf("%s%s: Keyboard shortcuts does not show that part (WRONG)\n", name.c_str(), spec.c_str()));
+    }
     if (!drag && at.rfind("custom=", 0) == 0 && gRoot && gHost) {  // custom=<name>: the middle of that row of the Custom list (an item, or a heading's groups)
         gHost->snapshotLayout(*gRoot);
         if (gTilesPanel->stamps().itemCenter(widen(at.substr(7)), x0, y0)) got = 2;
@@ -1028,7 +1078,7 @@ void sdlMouseShot(const std::string& spec, char kind) {
         else if (m == "Undo" && drag) undoHalfway = true;
         else if (m == "Hold" && drag && !lost) hold = true;
         else if (m == "Right" && !drag && !moveOnly) right = true;
-        else if (m == "Middle" && !drag && !moveOnly) middle = true;
+        else if (m == "Middle" && !moveOnly) middle = true, gNewView.middleDrag = true;  // (the test's drag: Drag map, whatever the setting is)  // (a drag too: the middle button held)
         else if (m.rfind("Menu", 0) == 0 && m.size() > 4 && !drag && !moveOnly) right = true, menuPick = std::atoi(m.c_str() + 4);
         else if (m.rfind("Pick", 0) == 0 && m.size() > 4 && !drag && !moveOnly) menuPick = std::atoi(m.c_str() + 4);
         else return void(std::fprintf(stderr, "--%s%s: %s is not Shift, Ctrl, Alt, Double, Quick, Repeat<n>, Right, Middle, Menu<n>, Pick<n>, Undo or Hold\n", name.c_str(), spec.c_str(), m.c_str()));
@@ -1039,7 +1089,7 @@ void sdlMouseShot(const std::string& spec, char kind) {
         SDL_Event e{};
         e.type = SDL_EVENT_MOUSE_MOTION;
         e.motion.x = x, e.motion.y = y, e.motion.xrel = x - px, e.motion.yrel = y - py;
-        e.motion.state = down ? SDL_BUTTON_LMASK : 0;
+        e.motion.state = down ? (middle ? SDL_BUTTON_MMASK : SDL_BUTTON_LMASK) : 0;
         events.push_back(e);
         px = x, py = y;
     };
@@ -1159,6 +1209,7 @@ void sdlWheelShot(const std::string& spec) {
 #endif
     gHost->setPreciseScrollHook([precise] { return precise; });
     gHost->setMacScrollTest(mac);
+    draw::noteScriptedRest({int(x), int(y)});  // (as a user who moved there and rested: SHL-142)
     for (int k = 0; k < repeat; ++k) gHost->snapshotMouse(sdlShotRoot(), events);
     gHost->setMacScrollTest(false);
     gHost->setPreciseScrollHook(nullptr);
@@ -1238,9 +1289,9 @@ void sdlPinchShot(const std::string& spec) {
 void sdlCommandShot(const std::string& name) {
     static const std::pair<const char*, int> kNames[] = {{"view.towns", ID_VIEW_TOWNS}, {"view.animate", ID_OPT_ANIMATE}, {"view.animateSprites", ID_OPT_ANIMATESPRITES}, {"options.dragobjects", ID_OPT_DRAGOBJECTS}, {"craftmode", ID_OPT_FUNMODE}, {"view.log", ID_VIEW_LOG}, {"scen.check", ID_SCEN_CHECK},
                                                          {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO}, {"edit.history", ID_EDIT_HISTORY},
-                                                         {"project.open", ID_PROJ_OPEN}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
+                                                         {"project.open", ID_PROJ_OPEN}, {"project.frommap", ID_PROJ_FROMMAP}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
                                                          {"file.exit", ID_FILE_EXIT}, {"file.scmscx", ID_FILE_SCMSCX},{"file.save", ID_FILE_SAVE}, {"tab.next", ID_TAB_NEXT}, {"options.restart", ID_OPT_RESTART},
-                                                         {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap to the grid)
+                                                         {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap units to the grid)
                                                          {"options.stack", ID_OPT_STACK},  // (Options > Units > Can be on top of others)
                                                          {"options.tinticons", ID_OPT_TINTICONS},
                                                          {"options.diagnostics", ID_OPT_DIAGNOSTICS},  // (Program options > Appearance > Unit icons)
@@ -1255,23 +1306,24 @@ void sdlCommandShot(const std::string& name) {
     command(id);
     runPosted();
     pathOverlayPoll(true);  // (a pathing overlay: its analysis is done before the picture)
-    if (pathingAnyOn()) pathingLayerPoll(true);  // (View > Overlays > Pathing: its regions too, and its problems)
+    if (pathingAnyOn()) pathingLayerPoll(true);  // (View > Display > Pathing: its regions too, and its problems)
     std::printf("command %s: ran (yes): %s\n", name.c_str(), narrow(gState.message).c_str());
 }
 
 // --- File dialogs -----------------------------------------------------------------------------------------------------
 
-// A system file dialog's request: its result goes to `done` (an empty path when canceled) on the UI thread.
+// A system file dialog's request: its result goes to `done` (an empty path when canceled) on the UI thread, with the
+// index of the filter that the user selected (-1: the system does not say).
 struct DialogCall {
-    std::function<void(const fs::path&)> done;
+    std::function<void(const fs::path&, int)> done;
 };
 
 // SDL's callback: another thread. The result is posted to the UI thread; the call's memory goes with it.
-void dialogDone(void* data, const char* const* list, int) {
+void dialogDone(void* data, const char* const* list, int filter) {
     std::unique_ptr<DialogCall> call(static_cast<DialogCall*>(data));
     const std::string picked = list && list[0] ? list[0] : std::string();
-    const std::function<void(const fs::path&)> done = call->done;
-    shellPost([done, picked] { done(picked.empty() ? fs::path() : fs::path(widen(picked))); });  // (UTF-8)
+    const std::function<void(const fs::path&, int)> done = call->done;
+    shellPost([done, picked, filter] { done(picked.empty() ? fs::path() : fs::path(widen(picked)), filter); });  // (UTF-8)
 }
 
 // The window the dialogs belong to: the main window (nullptr when there is none). (SDL_GetWindows' first window is the
@@ -1313,8 +1365,8 @@ bool sdlShotDeferredAnswer() {
 }
 
 // A snapshot's file and folder dialogs (main_sdl.cpp: --pick): none shows. Each answers at once with the next --pick
-// in order (a path; "cancel", or none left: canceled), and the output says what it asked: the kind, the title, the
-// filters and where it starts.
+// in order (a path; "cancel", or none left: canceled; "filter<n>:<path>": the path with the filter n selected, from 0;
+// else filter 0), and the output says what it asked: the kind, the title, the filters and where it starts.
 bool gShotDialogs = false;
 std::deque<std::string> gShotPicks;
 // --box <n> in a snapshot: the answer of the next message box (its button n, from 0; the output says which button it took).
@@ -1350,7 +1402,7 @@ std::string sdlDialogLocation(const fs::path& folder, const std::wstring& fileNa
 // sdlDialogLocation; `filters` must stay until the answer.
 void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, void* data, const SDL_DialogFileFilter* filters,
                    int filterCount, const std::string& location, const std::string& title, bool many = false) {
-    if (gShotDialogs) {
+    if (gShotDialogs || !gShotPicks.empty()) {  // (a demo's --pick answers too, while it has answers left)
         static const char* const kKinds[] = {"open", "save", "folder"};
         std::string list;
         for (int i = 0; i < filterCount; ++i) list += std::string(i ? " | " : "") + filters[i].name + " (" + filters[i].pattern + ")";
@@ -1362,10 +1414,13 @@ void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, voi
         auto* wrap = new FileDialogWrap{answered, data};
         const bool later = answer.rfind("defer:", 0) == 0;
         if (later) answer = answer.substr(6);
-        auto give = [wrap, answer] {
+        int filter = 0;
+        if (answer.rfind("filter", 0) == 0 && answer.size() > 7 && std::isdigit(static_cast<unsigned char>(answer[6])) && answer.find(':') != std::string::npos)
+            filter = std::atoi(answer.c_str() + 6), answer = answer.substr(answer.find(':') + 1);
+        auto give = [wrap, answer, filter] {
             const char* const none[] = {nullptr};
             const char* const picked[] = {answer.c_str(), nullptr};
-            fileDialogAnswered(wrap, answer == "cancel" ? none : picked, 0);  // (SDL: an empty list is a cancel)
+            fileDialogAnswered(wrap, answer == "cancel" ? none : picked, filter);  // (SDL: an empty list is a cancel)
         };
         if (later) gShotDeferred = give, gShotDeferredAt = gShotInputCount;
         else give();
@@ -1386,16 +1441,31 @@ void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, voi
     SDL_DestroyProperties(props);
 }
 
-// Opens the system's open or save dialog (asynchronous: `done` runs later, on the UI thread).
-void showFileDialog(bool save, std::function<void(const fs::path&)> done) {
+// Opens the system's open or save dialog (asynchronous: `done` runs later, on the UI thread). `formats`: a save of the
+// open map (File > Save as): the filters are the map formats, the open map's first (SDL cannot select a filter), and
+// `picked` gets the format of the filter that the user selected (int(MapFormat); -1: Scenario data, All files, a
+// Cosmonarchy map, or a system that does not say).
+void showFileDialog(bool save, std::function<void(const fs::path&)> done, std::function<void(const fs::path&, int)> picked = {}) {
     static const SDL_DialogFileFilter kOpen[] = {{"Maps and projects", "scx;scm;chk;stardraft;eds"},
                                                  {"StarCraft maps", "scx;scm"},
                                                  {"StarDraft 2 projects", "stardraft;eds"},
                                                  {"Scenario data", "chk"},
                                                  {"All files", "*"}};
     static const SDL_DialogFileFilter kSave[] = {{"StarCraft maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+    static const SDL_DialogFileFilter kSaveRemastered[] = {
+        {"StarCraft: Remastered maps", "scx;scm"}, {"StarCraft 1.16.1 maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+    static const SDL_DialogFileFilter kSaveClassic[] = {
+        {"StarCraft 1.16.1 maps", "scx;scm"}, {"StarCraft: Remastered maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
     const std::wstring untitled = L"Untitled.scx";
-    auto* call = new DialogCall{std::move(done)};
+    bool cmbwMode();  // (core/cmbw.inc: a Cosmonarchy map is always saved for the 1.16.1 game)
+    const bool formats = save && picked && gState.ed && !cmbwMode();
+    const bool classicFirst = formats && gState.ed->mapFormat() == MapFormat::Classic;
+    auto* call = new DialogCall{[done = std::move(done), picked = std::move(picked), formats, classicFirst](const fs::path& p, int filter) {
+        if (!picked) return done(p);
+        int format = -1;
+        if (formats && (filter == 0 || filter == 1)) format = int((filter == 0) == classicFirst ? MapFormat::Classic : MapFormat::Remastered);
+        picked(p, format);
+    }};
     // StarCraft's maps folder, where the game lists the maps (macOS: ~/Library/Application Support/Blizzard/StarCraft/
     // Maps), when it is there; else "" (the system chooses).
     auto mapsFolder = []() -> fs::path {
@@ -1413,7 +1483,8 @@ void showFileDialog(bool save, std::function<void(const fs::path&)> done) {
         const std::string where = !path.empty() ? sdlDialogLocation(path.parent_path(), path.filename().wstring())
                                   : maps.empty() ? narrow(untitled)
                                                  : sdlDialogLocation(maps, untitled);
-        sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, kSave, 3, where, "");
+        if (formats) sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, classicFirst ? kSaveClassic : kSaveRemastered, 4, where, "");
+        else sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, kSave, 3, where, "");
     } else {
         const fs::path maps = mapsFolder();
         sdlFileDialog(SDL_FILEDIALOG_OPENFILE, dialogDone, call, kOpen, 5, maps.empty() ? std::string() : sdlDialogLocation(maps), "");
@@ -1466,9 +1537,15 @@ void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
     }
     if (!as && !path.empty()) setMessage(L"Could not write to the map's folder. Select another place for the map.");
     const Editor* asked = gState.ed.get();  // (the answer saves this map, not the tab that is active then)
-    showFileDialog(true, [done, asked](const fs::path& picked) {
+    // The filter that the user selected gives the map's format (a format filter: the map is saved for that game from
+    // now on; a save that fails keeps the format the map had).
+    showFileDialog(true, nullptr, [done, asked](const fs::path& picked, int format) {
         const fs::path p = withMapExtension(picked);  // (a name without a map's extension is a StarCraft map)
+        Editor* ed = !p.empty() && gState.ed.get() == asked ? gState.ed.get() : nullptr;
+        const MapFormat before = ed ? ed->mapFormat() : MapFormat::Remastered;
+        if (ed && format >= 0) ed->setMapFormat(MapFormat(format));
         const bool ok = !p.empty() && saveTo(p, asked);
+        if (!ok && ed && gState.ed.get() == ed) ed->setMapFormat(before);
         if (done) done(ok);
     });
 }
@@ -1507,7 +1584,7 @@ void requestQuit() { confirmQuit(quitNow); }
 
 // Runs a command by its id: the core's command path first (the table, the recent lists, the checks of the tab's mode),
 // then the commands the core leaves to the shell.
-bool sdlProjectCommand(int id);  // (sdl_project.inc: Open project, New EUD project, Add a script, the folder, the settings)
+bool sdlProjectCommand(int id);  // (sdl_project.inc: Open project, New EUD project, Add script, the folder, the settings)
 bool sdlUpdatesCommand(int id);  // (sdl_updates.inc: Check for updates, Look for updates on start, Crash reports, Maps)
 bool sdlHelpCommand(int id);  // (sdl_help.inc: Help > Documentation, F1)
 void commandSdl(int id);
@@ -1516,9 +1593,10 @@ void command(int id) {
     commandSdl(id);
     saveSettingsTable();  // an option the command changed stays for the next start (core/app_settings.inc)
     // (Immersive mode: About's logo changes it too, with Program options open; the others: Find command)
-    if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS) sdlOptionsRefresh();
+    if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS || id == ID_OPT_MAPLAYERS) sdlOptionsRefresh();
 }
 void commandSdl(int id) {
+    if (mapPickBlocks(id)) return;  // (a trigger value's pick on the map: VIEW-77)
     if ((id >= ID_RECENT_MAP && id < ID_RECENT_MAP + kRecentMax) || (id >= ID_RECENT_PROJECT && id < ID_RECENT_PROJECT + kRecentMax))
         return void(commandPortable(gState, id));  // (a map opens in a tab of its own: the open tabs keep their work)
     if (commandPortable(gState, id)) return;
@@ -1586,6 +1664,9 @@ void commandSdl(int id) {
     case ID_TRIG_FIND:  // the Classic triggers page (the Triggers workspace's: core/commands_core.inc)
         if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicFind();
         return;
+    case ID_CT_TEXT:  // Edit > Edit triggers as text (sdl_classic_triggers.inc)
+        if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicEditText();
+        return;
     case ID_CT_ADD_TRIGGER:  // T, C, A on the Classic triggers page (sdl_classic_triggers.inc)
     case ID_CT_ADD_CONDITION:
     case ID_CT_ADD_ACTION:
@@ -1617,7 +1698,7 @@ void commandSdl(int id) {
         const std::wstring problems = playabilityText();
         if (problems.empty()) setMessage(L"StarCraft can start this map");
         else if (gRoot)
-            msgbox::ask(*gRoot, shellTr(L"Check that StarCraft can start the map"), shellTr(L"StarCraft will not start this map:") + L"\r\n\r\n" + problems,
+            msgbox::ask(*gRoot, shellTr(L"Check map"), shellTr(L"StarCraft will not start this map:") + L"\r\n\r\n" + problems,
                         {L"OK"}, msgbox::Icon::Warning);
         return;
     }
@@ -1652,7 +1733,7 @@ void commandSdl(int id) {
     default:
         // (the workspaces in their order; a command this system does not run is gray in the menus, and its key does nothing)
         if (id == ID_WS_HELP) return sdlShowHelp("");  // (the Help workspace; on the start page, the window)
-        if (id >= ID_WS_MAP && id <= ID_WS_FILES) return setWorkspace(Workspace(id - ID_WS_MAP));
+        if ((id >= ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS) return setWorkspace(Workspace(id - ID_WS_MAP));
         return;
     }
 }

@@ -64,12 +64,14 @@ void initStartPage() {
         show.label = shellTr(L"Show in folder");
         show.enabled = std::filesystem::exists(path);
         show.run = [path, project] { project ? shellOpenFolder(path) : shellRevealFile(path); };
-        remove.label = shellTr(L"Remove from the list"), remove.run = [project, i] { gStartView.onRemoveRecent(project, i); };
+        remove.label = shellTr(L"Remove from list"), remove.run = [project, i] { gStartView.onRemoveRecent(project, i); };
         items.push_back(std::move(open)), items.push_back(std::move(show)), items.push_back(kit::MenuItem{.separator = true}), items.push_back(std::move(remove));
         shellPopupMenuAt(gStartView, at, std::move(items), project ? L"the recent project" : L"the recent map", {});
     };
     gStartView.onOpen = [] { command(ID_FILE_OPEN); };
-    gStartView.onJoin = [] { command(ID_COLLAB_JOIN); };  // (an invite link: sdl_collab.inc)
+    gStartView.onJoin = [] { command(ID_COLLAB_JOIN); };
+    void scmscxStartInit();  // (the scmscx.com search box: sdl_scmscx.inc)
+    scmscxStartInit();  // (an invite link: sdl_collab.inc)
     gStartView.onCosmonarchy = [] { openNewPageSdl(2); };  // (the New page: the tileset, the size, the terrain)
     gStartView.modReady = cmbwInstalled();  // (the Cosmonarchy map card first)
     gStartView.previewOf = [](const fs::path& p) { return recentPreviews().picture(p); };

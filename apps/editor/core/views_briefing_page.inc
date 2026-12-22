@@ -589,18 +589,18 @@ private:
         if (n)
             smallButton(c, ax + scale(8), y, scale(24), L"Delete",
                         [this] {
-                            if (!host_.confirm(L"Delete briefing", L"Delete the briefing for " + whoName(who) + L"?", L"&Delete")) return;
+                            if (!host_.confirm(L"Delete briefing", L"Delete briefing for " + whoName(who) + L"?", L"&Delete")) return;
                             const auto gone = who;
                             edit([&](std::vector<BriefingTrigger>& b) { std::erase_if(b, [&](const BriefingTrigger& tr) { return tr.players == gone; }); });
                             setWho(briefFirstWho());
                         },
-                        L"Delete the briefing and its actions", kitpaint::Tone::Danger);
+                        L"Delete briefing and its actions", kitpaint::Tone::Danger);
         y += scale(36);
         // Whom it is for: a check box for each; the briefing's triggers change with them.
         y = sideGroup(c, x, y, w, L"For") + scale(4);
         const int rh = scale(26);
         for (int o : {17, 18, 19, 20, 21}) {
-            check(c, {x, y, x + w, y + rh}, ownerName(o), who[size_t(o)], [this, o] { toggleWho(o); }, o == 17 ? L"Every player" : L"The players of this force");
+            check(c, {x, y, x + w, y + rh}, ownerName(o), who[size_t(o)], [this, o] { toggleWho(o); }, o == 17 ? L"Every player" : L"Force players");
             y += rh;
         }
         y += scale(6);
@@ -773,7 +773,7 @@ private:
         }
         // Add an action: after the selected ones, or at the end.
         const draw::Rect addRow{x0 + gutter, y, colRight, y + scale(30)};
-        kitpaint::drawAddRowFace(c, addRow, L"Add an action", hot(addRow));
+        kitpaint::drawAddRowFace(c, addRow, L"Add action", hot(addRow));
         hit(addRow, [this, y] {
             std::string got;
             if (!pick(L"Action", briefTypeItems(), "", {scale(240), y + scale(26) + scale(2)}, got)) return;
@@ -904,7 +904,7 @@ private:
         int ty = pv.bottom + scale(10);
         const int bs = scale(32);
         const bool any = total_ > 0;  // (no actions: nothing to play)
-        glyphButton(c, {px, ty, px + bs, ty + bs}, UiIcon::ToStart, false, [this] { seek(0); }, L"Go to the start", any);
+        glyphButton(c, {px, ty, px + bs, ty + bs}, UiIcon::ToStart, false, [this] { seek(0); }, L"Go to start", any);
         glyphButton(c, {px + bs + scale(6), ty, px + 2 * bs + scale(6), ty + bs}, playing ? UiIcon::Pause : UiIcon::Play, false, [this] { play(!playing); },
                     playing ? L"Pause (Space)" : L"Play (Space)", any);
         const int mw = std::min(scale(150), previewW / 2);

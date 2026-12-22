@@ -42,7 +42,7 @@ inline LocPropsCheck locPropsCheck(const std::wstring (&edges)[4], const Rect& s
         else if (edges[k].empty() || edges[k].size() > 9) numbers = false;
         else v[k] = int(std::wcstol(edges[k].c_str(), nullptr, 10));
     }
-    if (!numbers) c.error = L"Type a number in each edge";
+    if (!numbers) c.error = L"Type number in each edge";
     else c.rect = {v[0], v[1], v[2], v[3]}, c.type = locationTypeOf(c.rect);
     if (c.error.empty()) {
         const auto span = [](int a, int b) { return int(std::min<int64_t>(INT32_MAX, std::llabs(int64_t(uint32_t(b)) - int64_t(uint32_t(a))))); };

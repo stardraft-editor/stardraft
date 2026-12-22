@@ -19,7 +19,7 @@ const std::vector<MsqcKey>& msqcKeyList();
 int msqcVirtualKey(const std::string& name);
 
 // The inputs trigger code reads: variables named msqc_<KeyDown|KeyUp|KeyPress|MouseDown|MouseUp|MousePress>_<token>.
-// Their declarations (a PVariable each, known to the plugin by its name, and the helper that turns CurrentPlayer
+// Their declarations (an EUDArray(8) each, known to the plugin by its name, and the helper that turns CurrentPlayer
 // into the player), and the [MSQC] lines that fill them (a key does not count while its player types in the chat).
 std::string msqcDeclarations(const std::string& code);
 std::vector<std::string> msqcLinesFor(const std::string& code);
@@ -29,5 +29,9 @@ std::vector<std::string> msqcLinesFor(const std::string& code);
 // (beforeTriggerExec), msqc_keepMouse() keep it, and the lines send it when it moves.
 // Whether an [MSQC] line is one StarDraft writes (it fills an msqc_ variable).
 bool msqcGeneratedLine(const std::string& line);
+// The [MSQC] section of a build (TRG-174): the lines of `had` that StarDraft did not write, then those the code needs.
+// With neither, none. QCDebug is off unless `had` has a QCDebug (or QCSafety) line of its own: the plugin has it on by
+// default, and then shows "[QCDebug] Respawning QC Units..." to the players as the game starts.
+std::vector<std::string> msqcSection(const std::vector<std::string>& had, const std::string& code);
 
 }  // namespace stardraft

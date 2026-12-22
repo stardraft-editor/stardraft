@@ -189,7 +189,7 @@ std::string EudProject::text(bool eds) const {
                 o << "input: " << generic(buildMap().lexically_relative(folder())) << "\r\n";
                 continue;
             }
-            if (eds && i == 0 && splitLine(l, k, v) && (k == "debug" || k == "trace" || k == "remake" || k == "doodadpins" || k == "protectedterrain")) continue;  // StarDraft's own settings: not for euddraft
+            if (eds && i == 0 && splitLine(l, k, v) && (k == "debug" || k == "trace" || k == "remake" || k == "doodadpins" || k == "protectedterrain")) continue;  // StarDraft's own settings: not for euddraft (the last two: an older project's; the map's data has them now)
             o << l << "\r\n";
         }
         // A trace build: euddraft's debug mode (any "debug" key turns it on, so it is written only when on).
@@ -343,7 +343,7 @@ bool EudProject::writeGenerated(const std::vector<const DatTable*>& tables, std:
         const std::string section = "generated/" + t->schema().name + ".eps";
         const fs::path file = folder() / section;
         auto it = std::find_if(sections_.begin(), sections_.end(), [&](const Section& s) { return s.name == section; });
-        if (t->changedCount() == 0) {
+        if (t->writtenCount() == 0) {
             fs::remove(file, ec);
             if (it != sections_.end()) sections_.erase(it), changedEds = true;
             continue;
@@ -431,33 +431,6 @@ void EudProject::setRemakeUnits(bool on) {
     std::string k, v;
     lines.erase(std::remove_if(lines.begin(), lines.end(), [&](const std::string& l) { return splitLine(l, k, v) && k == "remake"; }), lines.end());
     if (on) lines.push_back("remake: 1");
-}
-
-std::vector<uint16_t> EudProject::doodadPins() const {
-    std::vector<uint16_t> out;
-    std::stringstream ss(mainValue("doodadpins"));
-    for (std::string part; std::getline(ss, part, ',');)
-        if (!part.empty() && std::all_of(part.begin(), part.end(), [](char c) { return c >= '0' && c <= '9'; }) && part.size() < 6) out.push_back(uint16_t(std::stoi(part)));
-    return out;
-}
-void EudProject::setDoodadPins(const std::vector<uint16_t>& ids) {
-    if (sections_.empty()) return;
-    auto& lines = sections_.front().lines;
-    std::string k, v;
-    lines.erase(std::remove_if(lines.begin(), lines.end(), [&](const std::string& l) { return splitLine(l, k, v) && k == "doodadpins"; }), lines.end());
-    if (ids.empty()) return;
-    std::string line = "doodadpins: ";
-    for (size_t i = 0; i < ids.size(); ++i) line += (i ? "," : "") + std::to_string(ids[i]);
-    lines.push_back(line);
-}
-
-std::string EudProject::protectedTerrain() const { return mainValue("protectedterrain"); }
-void EudProject::setProtectedTerrain(const std::string& value) {
-    if (sections_.empty()) return;
-    auto& lines = sections_.front().lines;
-    std::string k, v;
-    lines.erase(std::remove_if(lines.begin(), lines.end(), [&](const std::string& l) { return splitLine(l, k, v) && k == "protectedterrain"; }), lines.end());
-    if (!value.empty()) lines.push_back("protectedterrain: " + value);
 }
 
 bool EudProject::remakeKeeps(const Unit& u, bool building) {

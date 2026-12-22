@@ -78,7 +78,7 @@ struct Tileset {
         size_t setPieces = 0;  // pieces' first ones are its set's own; the rest its fill and its gaps
         size_t gapPieces = 0;  // pieces' last ones: the null tile for the border's game groups its set has no piece for
         uint16_t variantOf = 0;  // a variant: that terrain's set on another ground with its ground's tiles (the brush picks it)
-        bool fromMaps = false;  // made from the maps (src/mods/cmbw_auto_terrains.inc), not a hand-made row
+        bool fromMaps = false;  // made from the maps, not a hand-made row (a terrain rules file keeps the flag)
         bool draft = false;     // not checked by a person yet (the built-in rows: all of them; the terrain rules file keeps the flag)
         // Each piece's variant of its rect (a terrain rules file's; empty: not known): the rows of a block are one
         // variant, as the game's rows of a block are one subtile.

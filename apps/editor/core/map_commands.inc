@@ -38,42 +38,137 @@ void addCommand(int nativeId, const char* id, const wchar_t* label, const char* 
     gCommands.add(std::move(c));
 }
 
-// View > Overlays > Pathing and Scenario > Check pathing (core/pathing_layer.inc).
+// View > Display > Pathing and Scenario > Check pathing (core/pathing_layer.inc).
 bool pathingLayerOn();
 bool pathingProblemsOn();
 void pathingProblemsToggle();
 bool pathingLayerAreas();
 void pathingLayerToggle();
 void pathingLayerMode(bool areas);
-void fogToggle();  // View > Overlays > Fog of war (core/fog_layer.inc)
-extern bool gPsiPower;  // View > Overlays > Psi power (core/psi_power.inc)
+void fogToggle();  // View > Display > Fog of war (core/fog_layer.inc)
+extern bool gPsiPower;  // View > Display > Psi power (core/psi_power.inc)
 void psiPowerToggle();
-extern bool gUnitHitboxes;  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
+extern bool gUnitHitboxes;  // View > Display > Unit collision boxes (core/unit_hitboxes.inc)
 void unitHitboxesToggle();
-extern bool gResourceZones[2];  // View > Overlays > Invalid resource depot, node (core/resource_zones.inc)
+extern bool gResourceZones[2];  // View > Display > Invalid resource depot, node (core/resource_zones.inc)
 void resourceZonesToggle(int k);
 bool editedGraphicsOn();  // View > Edited graphics (core/map_scene.inc)
 void editedGraphicsToggle();
 const std::vector<int>& paletteChosen();
 
-// Edit > Decorate the terrain (roadmap R37): doodads in the terrain selection (else the whole map), one in each
-// square of `spacing` tiles where one fits its tiles and its terrain (Editor::doodadScatterFits). The doodads: those
-// chosen in the Doodads palette (Ctrl+click there), else all of the tileset's that need tile groups. One undo step.
-void decorateTerrain(int spacing) {
+// Tools > Decorate terrain's options (the Decorate card: core/views_decorate.inc, sdl_decorate_card.inc): the doodad
+// filter and the placement. Kept in the settings ("Decorate/..."); the quick items (A few, Some, Many) use them too,
+// with their own spacing.
+struct DecorateSettings {
+    DoodadFilter filter;
+    DecorateOptions options;
+    bool fixedSeed = false;  // the same seed (options.seed) each time, else a new one
+    bool preview = true;     // the card shows its doodads on the map while it is open (OBJ-106)
+    std::vector<uint16_t> skip;  // doodads unchecked in the card's list (this tileset's; not kept in the settings)
+    uint16_t skipTileset = 0xffff;  // the tileset that `skip` is for
+};
+DecorateSettings& decorateSettings() {
+    static DecorateSettings s;
+    static bool loaded = false;
+    if (loaded) return s;
+    loaded = true;
+    int v = 0;
+    auto want = [&](const wchar_t* name, TraitWant& w) {
+        if (prefs::number(name, v, 0, 2)) w = TraitWant(v);
+    };
+    if (prefs::number(L"Decorate/Walk", v, 1, 7)) s.filter.walk = uint8_t(v);
+    want(L"Decorate/Buildable", s.filter.buildable);
+    want(L"Decorate/BlocksView", s.filter.blocksView);
+    want(L"Decorate/Cover", s.filter.cover);
+    want(L"Decorate/Overlay", s.filter.overlay);
+    want(L"Decorate/OverlayUnit", s.filter.overlayUnit);
+    if (prefs::number(L"Decorate/MaxSize", v, 0, 16)) s.filter.maxWidth = s.filter.maxHeight = v;
+    if (prefs::number(L"Decorate/Where", v, 0, 3)) s.options.where = DecorateWhere(v);
+    if (prefs::number(L"Decorate/EdgeTiles", v, 1, 6)) s.options.edgeTiles = v;
+    if (prefs::number(L"Decorate/Spacing", v, 2, 12)) s.options.spacingTiles = v;
+    if (prefs::number(L"Decorate/ClearStarts", v, 0, 8)) s.options.clearStarts = v;
+    if (prefs::number(L"Decorate/ClearResources", v, 0, 8)) s.options.clearResources = v;
+    int64_t seed = 0;
+    if (prefs::number(L"Decorate/Seed", seed)) s.options.seed = uint32_t(seed);
+    prefs::flag(L"Decorate/FixedSeed", s.fixedSeed);
+    prefs::flag(L"Decorate/Preview", s.preview);
+    return s;
+}
+void decorateSettingsSave(const DecorateSettings& s) {
+    decorateSettings() = s;
+    prefs::setNumber(L"Decorate/Walk", s.filter.walk);
+    prefs::setNumber(L"Decorate/Buildable", int(s.filter.buildable));
+    prefs::setNumber(L"Decorate/BlocksView", int(s.filter.blocksView));
+    prefs::setNumber(L"Decorate/Cover", int(s.filter.cover));
+    prefs::setNumber(L"Decorate/Overlay", int(s.filter.overlay));
+    prefs::setNumber(L"Decorate/OverlayUnit", int(s.filter.overlayUnit));
+    prefs::setNumber(L"Decorate/MaxSize", s.filter.maxWidth);
+    prefs::setNumber(L"Decorate/Where", int(s.options.where));
+    prefs::setNumber(L"Decorate/EdgeTiles", s.options.edgeTiles);
+    prefs::setNumber(L"Decorate/Spacing", s.options.spacingTiles);
+    prefs::setNumber(L"Decorate/ClearStarts", s.options.clearStarts);
+    prefs::setNumber(L"Decorate/ClearResources", s.options.clearResources);
+    prefs::setNumber(L"Decorate/Seed", int64_t(s.options.seed));
+    prefs::setNumber(L"Decorate/FixedSeed", s.fixedSeed ? 1 : 0);
+    prefs::setNumber(L"Decorate/Preview", s.preview ? 1 : 0);
+}
+// The doodads that Decorate picks from before its filter: those chosen in the Doodads palette (Ctrl+click there), else
+// all of the tileset's that need tile groups.
+std::vector<uint16_t> decorateBaseDoodads() {
     AppState& app = shellState();
-    if (!app.ed || !app.ed->isOpen()) return;
-    Editor& ed = *app.ed;
     std::vector<uint16_t> ids;
+    if (!app.ed || !app.ed->isOpen()) return ids;
     if (app.mode == Mode::Doodads)
         for (int v : paletteChosen())
             if (v >= 0) ids.push_back(uint16_t(v));
     if (ids.empty())
-        for (const DoodadType& t : ed.doodadTypes().all())
+        for (const DoodadType& t : app.ed->doodadTypes().all())
             if (t.inPalette && t.needsTiles()) ids.push_back(t.id);
-    const Rect area = app.hasTerrainSel ? app.terrainSel.normalized() : Rect{0, 0, ed.width() * 32, ed.height() * 32};
-    const int n = ed.decorate(ids, area, spacing, uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()));
+    return ids;
+}
+
+// The doodads that Decorate places with `s`: `base` that pass the filter and are not unchecked in the card's list.
+std::vector<uint16_t> decorateIds(const Editor& ed, const std::vector<uint16_t>& base, const DecorateSettings& s) {
+    std::vector<uint16_t> ids = filterDoodads(ed.doodadTypes(), ed.tileset(), base, s.filter);
+    if (s.skipTileset == ed.era() && !s.skip.empty())
+        ids.erase(std::remove_if(ids.begin(), ids.end(), [&](uint16_t v) { return std::find(s.skip.begin(), s.skip.end(), v) != s.skip.end(); }), ids.end());
+    return ids;
+}
+// The area that Decorate fills: the terrain selection, else the whole map (pixels).
+Rect decorateArea(const Editor& ed) {
+    AppState& app = shellState();
+    return app.hasTerrainSel ? app.terrainSel.normalized() : Rect{0, 0, ed.width() * 32, ed.height() * 32};
+}
+
+// Edit > Decorate terrain (roadmap R37): doodads in the terrain selection (else the whole map), one in each
+// square of `spacing` tiles (0: the options' spacing) where one fits its tiles and its terrain
+// (Editor::doodadScatterFits). The doodads: decorateBaseDoodads that pass the options' filter; the options' placement.
+// One undo step.
+void decorateTerrain(int spacing) {
+    AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen()) return;
+    Editor& ed = *app.ed;
+    const DecorateSettings& s = decorateSettings();
+    const std::vector<uint16_t> base = decorateBaseDoodads();
+    const std::vector<uint16_t> ids = decorateIds(ed, base, s);
+    if (ids.empty()) {
+        setMessage(tr(L"No doodad passes the Decorate filters (Tools > Decorate terrain > Options)"));
+        return;
+    }
+    DecorateOptions o = s.options;
+    if (spacing > 0) o.spacingTiles = spacing;
+    if (!s.fixedSeed) o.seed = uint32_t(std::chrono::steady_clock::now().time_since_epoch().count());
+    const int n = ed.decorate(ids, decorateArea(ed), o);
     app.dirty = true;
     setMessage(n ? L"Placed " + std::to_wstring(n) + L" doodads where they fit the terrain" : std::wstring(tr(L"No doodad fits the terrain there")));
+}
+// Tools > Decorate terrain > Options and the map's menu (Decorate...): the Decorate card over the map (the host:
+// sdl_decorate_card.inc). Its Decorate button keeps the doodads; the card's preview shows them first (OBJ-106).
+void showDecorateCard();
+void decorateOptionsCommand() {
+    AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen()) return;
+    showDecorateCard();
 }
 // View > Layers > Map revealers (Discord feedback #125): the Map Revealer units are drawn and picked, or not (they stay in
 // the map). The editor's picking follows it (Editor::setMapRevealersHidden).
@@ -114,11 +209,11 @@ void removeMapRevealersCommand() {
     setMessage(n ? L"Removed " + std::to_wstring(n) + L" map revealers" : std::wstring(tr(L"There are no map revealers on the map")));
 }
 extern bool gShowFog;
-enum class TerrainFlagsView;  // View > Overlays > Terrain flags (core/terrain_flags_layer.inc)
+enum class TerrainFlagsView;  // View > Display > Terrain flags (core/terrain_flags_layer.inc)
 TerrainFlagsView terrainFlagsView();
 void terrainFlagsSet(TerrainFlagsView v);
 void pathingCheckCommand();
-void showUnitsList();   // View > Units list: the Unit properties window with the list (core/units_list.inc)
+void showUnitsList();   // View > Unit list: the Unit properties window with the list (core/units_list.inc)
 
 void toggleCreep();  // View > Layers > Creep (core/creep_layer.inc)
 void mapLayersNew();  // (core/map_layers.inc)
@@ -130,7 +225,6 @@ void mapLayersCurrentMergeDown();
 void mapLayersSelectStep(int step);
 void mapLayersMoveStep(int step);
 void toggleProtectedLayer();  // View > Layers > Protected terrain (core/protected_layer.inc)
-void protectedTerrainSync();  // (core/protected_layer.inc)
 
 void toggleLayer(int k) {
     bool* layer[4] = {&gLayers.terrain, &gLayers.doodads, &gLayers.sprites, &gLayers.units};
@@ -156,20 +250,26 @@ void zoomAt(float factor, int sx, int sy) {
     app.dirty = true;
 }
 
-void mapPrefsIntoMap(Editor& ed, const fs::path& savedAs);  // (core/map_prefs.inc)
 // The save of the open map (File > Save and Save as): the Editor writes the file, then the title, the recent list and
 // the message follow. False, with the error text in err, when the file could not be written.
 bool saveMapFile(const fs::path& path, std::string& err) {
     AppState& app = shellState();
     if (!app.ed) return err = "No map is open.", false;
-    mapPrefsIntoMap(*app.ed, path);
     bool cmbwMode();  // (core/cmbw.inc)
-    app.ed->setBroodWarSaves(cmbwMode());  // (the mod runs on the 1.16.1 engine: it does not open Remastered maps)
-    if (!app.ed->save(path, err)) return false;
     bool cmbwInstalled();
+    // The game the map is for, in its data (it opens as that game on another computer too). Without the mod: as it was.
+    if (cmbwInstalled()) app.ed->setMapValue("Mod", std::string(cmbwMode() ? "cmbw" : "none"), false);
+    // The mod runs on the 1.16.1 engine (it does not open Remastered maps): VER 206 -> 205, the strings as they are. A
+    // classic map that is not a project's: a 1.16.1 save stops when the strings do not fit STR (here only: the user can
+    // make them shorter or select StarCraft: Remastered; projects, exports and builds keep STRx).
+    if (cmbwMode()) app.ed->setMapFormat(MapFormat::Classic);
+    app.ed->setModSaves(cmbwMode());
+    app.ed->setClassicStringsRequired(!cmbwMode() && !activeProject());
+    const bool saved = app.ed->save(path, err);
+    app.ed->setClassicStringsRequired(false);  // (the other saves: projects, exports; a mod's tab stays a mod's)
+    if (!saved) return false;
     void cmbwRememberMap(const fs::path& path, bool cmbw);  // (core/cmbw.inc: it opens as the same kind of map)
     if (cmbwInstalled()) cmbwRememberMap(path, cmbwMode());
-    protectedTerrainSync();  // (the protected terrain of the saved map: core/protected_layer.inc)
     updateTitle();
     if (!activeProject()) addRecent(gRecentMaps, path);
     // The dynamic triggers that the save built (or why it kept the last ones), when the map has them.
@@ -317,13 +417,10 @@ bool commandMapEdit(AppState&, int);
 
 void registerMapCommands() {
     const struct { int id; const char* name; const wchar_t* text; } areaCommands[] = {
-        {ID_MEASURE_AREA, "area.draw", L"Measure area"},
-        {ID_MEASURE_AREA_ALL, "area.all", L"Show all area"},
-        {ID_MEASURE_AREA_WALK, "area.walkable", L"Show walkable area"},
-        {ID_MEASURE_AREA_BUILD, "area.buildable", L"Show buildable area"},
+        {ID_MEASURE_AREA, "area.draw", L"Measure terrain area"},
         {ID_MEASURE_AREA_CLEAR, "area.clear", L"Clear measured area"}};
     for (const auto& c : areaCommands)
-        addCommand(c.id, c.name, c.text, "Tools/Measure area", [id=c.id] { areaMeasureCommand(id); });
+        addCommand(c.id, c.name, c.text, "Mode/Terrain", [id=c.id] { areaMeasureCommand(id); });
 
     // Mode
     addCommand(ID_SYMMETRY_OPTIONS, "mode.symmetry.options", L"More symmetry options", "Mode/Symmetry", [] { toggleSymmetryOptions(); }, [] { return gSymmetryOptionsVisible; });
@@ -337,10 +434,10 @@ void registerMapCommands() {
     addCommand(ID_LAYER_CMD + 1, "layer.hide", L"&Hide or show", "Mode/Layer", [] { mapLayersCurrentHide(); });
     addCommand(ID_LAYER_CMD + 2, "layer.lock", L"&Lock or unlock", "Mode/Layer", [] { mapLayersCurrentLock(); });
     addCommand(ID_LAYER_CMD + 3, "layer.merge", L"&Merge down", "Mode/Layer", [] { mapLayersCurrentMergeDown(); });
-    addCommand(ID_LAYER_CMD + 9, "layer.duplicatelinked", L"Duplicate &linked", "Mode/Layer", [] { mapLayersCurrentDuplicateLinked(); });
+    addCommand(ID_LAYER_CMD + 9, "layer.duplicatelinked", L"Duplicate lin&ked", "Mode/Layer", [] { mapLayersCurrentDuplicateLinked(); });
     addCommand(ID_LAYER_CMD + 8, "layer.selectall", L"&Select all layers", "Mode/Layer", [] { mapLayersSelectAll(); });
-    addCommand(ID_LAYER_CMD + 4, "layer.up", L"The layer &above", "Mode/Layer", [] { mapLayersSelectStep(1); });
-    addCommand(ID_LAYER_CMD + 5, "layer.down", L"The layer &below", "Mode/Layer", [] { mapLayersSelectStep(-1); });
+    addCommand(ID_LAYER_CMD + 4, "layer.up", L"Select layer &above", "Mode/Layer", [] { mapLayersSelectStep(1); });
+    addCommand(ID_LAYER_CMD + 5, "layer.down", L"Select layer &below", "Mode/Layer", [] { mapLayersSelectStep(-1); });
     addCommand(ID_LAYER_CMD + 6, "layer.moveup", L"Move &up", "Mode/Layer", [] { mapLayersMoveStep(1); });
     addCommand(ID_LAYER_CMD + 7, "layer.movedown", L"Move &down", "Mode/Layer", [] { mapLayersMoveStep(-1); });
     // Mode > Terrain tools: the Terrain tool strip's choices (Terrain mode first), and the next one
@@ -371,7 +468,7 @@ void registerMapCommands() {
     addCommand(ID_VIEW_CARBOT, "view.carbot", L"&Carbot (cartooned)", "View", [] { setGraphics(GraphicsQuality::HD, true); }, [] { return shellState().carbot; },
                true);
     // View: what shows
-    addCommand(ID_VIEW_LOCATIONS, "view.locations", L"Show &locations in all modes", "View", [] {
+    addCommand(ID_VIEW_LOCATIONS, "view.locations", L"Show &locations", "View", [] {
         extern int gLayerShows;
         shellState().showLocations = !shellState().showLocations;
         if (shellState().showLocations) ++gLayerShows;
@@ -380,7 +477,7 @@ void registerMapCommands() {
     addCommand(ID_VIEW_STARS, "view.stars", L"S&tars in space", "View", [] { gShowStars = !gShowStars, shellState().dirty = true; },
                [] { return gShowStars; });
     addCommand(ID_VIEW_GRID, "view.grid", L"Show &grid", "View", [] { shellState().showGrid = !shellState().showGrid, shellState().dirty = true; }, [] { return shellState().showGrid; });
-    // View > Overlays > Unit vision and ranges: the ranges of the selected units in the Units mode, each kind on or off, or
+    // View > Display > Unit vision and ranges: the ranges of the selected units in the Units mode, each kind on or off, or
     // all of them.
     addCommand(ID_VIEW_RANGES, "view.ranges", L"&All ranges", "View/Unit vision and ranges/All", [] {
         gRangeKinds = gRangeKinds == kRangeAll ? 0 : kRangeAll;
@@ -398,10 +495,10 @@ void registerMapCommands() {
             shellMenusChanged();
             shellState().dirty = true;
         }, [k] { return rangeShown(k); });
-    addCommand(ID_VIEW_MINIMAP, "view.minimap", L"Show &minimap", "View", [] {
+    addCommand(ID_VIEW_MINIMAP, "view.minimap", L"&Minimap", "View", [] {
         gDock.minimapHidden = !gDock.minimapHidden;
         saveDock(), shellRelayout(), shellMenusChanged();
-        setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Show minimap shows it again)" : L"The minimap shows");
+        setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Minimap shows it again)" : L"The minimap shows");
     }, [] { return !gDock.minimapHidden; });
     // View > Edited graphics (an EUD project): the units with the project's .dat edits (core/map_scene.inc).
     addCommand(ID_VIEW_EDITED_GRAPHICS, "view.editedGraphics", L"&Edited graphics", "View/Edited graphics", [] { editedGraphicsToggle(); },
@@ -410,7 +507,7 @@ void registerMapCommands() {
         gMapOnly = !gMapOnly;
         shellRelayout(), shellMenusChanged();
     }, [] { return gMapOnly; });
-    addCommand(ID_VIEW_UNITLIST, "view.unitsList", L"&Units list", "View", [] { showUnitsList(); });
+    addCommand(ID_VIEW_UNITLIST, "view.unitsList", L"&Unit list", "View", [] { showUnitsList(); });
     for (const Mode m : kModeOrder)  // View > Floating palettes: an item for each mode's palette
         addCommand(ID_VIEW_FLOATPAL + int(m), kFloatPalNames[int(m)].command, kFloatPalNames[int(m)].menu, "View/Floating palettes",
                    [m] { shellFloatPalette(m, !paletteFloats(m)); }, [m] { return paletteFloats(m); });
@@ -418,11 +515,18 @@ void registerMapCommands() {
     addCommand(ID_LAYER + 1, "view.layer.doodads", L"&Doodads", "View/Layers", [] { toggleLayer(1); }, [] { return gLayers.doodads; });
     addCommand(ID_LAYER + 2, "view.layer.sprites", L"&Sprites", "View/Layers", [] { toggleLayer(2); }, [] { return gLayers.sprites; });
     addCommand(ID_LAYER + 3, "view.layer.units", L"&Units", "View/Layers", [] { toggleLayer(3); }, [] { return gLayers.units; });
+    addCommand(ID_LAYER_STARTS, "view.layer.starts", L"S&tart locations", "View/Layers", [] {
+        gLayers.starts = !gLayers.starts;
+        if (AppState& app = shellState(); app.ed) app.ed->setStartLocationsHidden(!gLayers.starts);
+        setMessage(gLayers.starts ? std::wstring(tr(L"Start locations show")) : std::wstring(tr(L"Start locations are hidden (View > Display shows them again)")));
+        shellMenusChanged();
+        shellState().dirty = true;
+    }, [] { return gLayers.starts; });
     addCommand(ID_LAYER_REVEALERS, "view.layer.revealers", L"Map &revealers", "View/Layers", [] { toggleRevealers(); }, [] { return gLayers.revealers; });
     addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });
     addCommand(ID_LAYER_PROTECTED, "view.layer.protected", L"&Protected terrain", "View/Layers", [] { toggleProtectedLayer(); },
                [] { return gLayers.protectedTerrain; });
-    // View > Overlays > Pathing: the regions or the connected areas (one of them; the one that shows, clicked again: off).
+    // View > Display > Pathing: the regions or the connected areas (one of them; the one that shows, clicked again: off).
     addCommand(ID_LAYER + 4, "view.layer.pathing", L"&Pathing", "View/Pathing (toggle)", [] { pathingLayerToggle(); }, [] { return pathingLayerOn(); });
     addCommand(ID_LAYER + 5, "view.pathing.regions", L"&Regions", "View/Pathing", [] {
         if (pathingLayerOn() && !pathingLayerAreas()) pathingLayerToggle();
@@ -434,9 +538,9 @@ void registerMapCommands() {
             const wchar_t* label;
             int view;
         } flags[] = {{"view.flags.walkable", L"&Walkable ground", 1}, {"view.flags.height", L"Ground &height", 2},
-                     {"view.flags.blocksview", L"Ground that blocks the line of &sight", 3}, {"view.flags.buildable", L"&Buildable ground", 4},
+                     {"view.flags.blocksview", L"&Sight-blocking ground", 3}, {"view.flags.buildable", L"&Buildable ground", 4},
                      {"view.flags.isom", L"&Isometric terrain", 5}};
-        // View > Overlays > Terrain flags: one of the five views (the one that shows, clicked again: off).
+        // View > Display > Terrain flags: one of the five views (the one that shows, clicked again: off).
         for (int k = 0; k < 5; ++k) {
             const auto v = TerrainFlagsView(flags[k].view);
             addCommand(ID_TERRAIN_FLAGS + k, flags[k].id, flags[k].label, "View/Terrain flags", [v] { terrainFlagsSet(v); },
@@ -444,24 +548,26 @@ void registerMapCommands() {
         }
         addCommand(ID_TERRAIN_FLAGS_CREEP, "view.flags.creep", L"&Creep ground", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(6)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(6); });
-        addCommand(ID_TERRAIN_FLAGS_COVER, "view.flags.cover", L"Ground that provides c&over", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(7)); },
+        addCommand(ID_TERRAIN_FLAGS_COVER, "view.flags.cover", L"C&over ground", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(7)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(7); });
         addCommand(ID_TERRAIN_FLAGS_DOODADS, "view.flags.doodads", L"&Doodad tiles", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(8)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(8); });
+        addCommand(ID_TERRAIN_FLAGS_SIGHT, "view.flags.sightHeight", L"Si&ght height (per tile)", "View/Terrain flags",
+                   [] { terrainFlagsSet(TerrainFlagsView(9)); }, [] { return terrainFlagsView() == TerrainFlagsView(9); });
     }
-    // View > Overlays > Overlays window: all the overlays in a window that stays open (sdl_overlays_panel.inc).
-    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Show overlay &options", "View/Overlays window", [] { toggleOverlaysWindow(); },
+    // View > Display > Display options: all the overlays in a window that stays open (sdl_overlays_panel.inc).
+    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Displa&y options", "View/Overlays window", [] { toggleOverlaysWindow(); },
                [] { return gOverlaysVisible; });
-    addCommand(ID_FOG, "view.fog", L"&Fog of war of the selected player", "View/Fog", [] { fogToggle(); }, [] { return gShowFog; });
+    addCommand(ID_FOG, "view.fog", L"&Fog of war", "View/Fog", [] { fogToggle(); }, [] { return gShowFog; });
     addCommand(ID_LAYER + 6, "view.pathing.areas", L"Connected &areas", "View/Pathing", [] {
         if (pathingLayerOn() && pathingLayerAreas()) pathingLayerToggle();
         else pathingLayerMode(true);
     }, [] { return pathingLayerOn() && pathingLayerAreas(); });
-    // View > Overlays > Pathing > Pathing problems: the pathing nodes where a unit's box does not fit (on or off, with
+    // View > Display > Pathing > Pathing problems: the pathing nodes where a unit's box does not fit (on or off, with
     // the regions or the connected areas or alone).
     addCommand(ID_PATHING_PROBLEMS, "view.pathing.problems", L"Pathing &problems", "View/Pathing", [] { pathingProblemsToggle(); },
                [] { return pathingProblemsOn(); });
-    // View > Overlays > Turn off all overlays: the town areas, the fog of war, the pathing (and its problems), the terrain flags
+    // View > Display > Turn off all overlays: the town areas, the fog of war, the pathing (and its problems), the terrain flags
     // and the ranges.
     addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Invalid resource &depot", "View/Resource distance", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
     addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Invalid resource &node", "View/Resource distance", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
@@ -482,7 +588,19 @@ void registerMapCommands() {
         shellMenusChanged();
         shellState().dirty = true;
     });
-    {  // Edit > Decorate the terrain (roadmap R37): doodads where they fit (Editor::decorate)
+    {  // Select terrain (the map's menu in Terrain; TER-125): every tile of a kind (selectTerrainKind, views_map_menu.inc)
+        int selectTerrainKind(int kind, int sameX, int sameY);
+        static const struct {
+            const char* id;
+            const wchar_t* label;
+        } kinds[] = {{"select.terrain.low", L"&Low ground"},          {"select.terrain.middle", L"&Middle ground"},
+                     {"select.terrain.high", L"&High ground"},        {"select.terrain.unwalkable", L"&Unwalkable"},
+                     {"select.terrain.buildable", L"&Buildable"},     {"select.terrain.unbuildable", L"U&nbuildable"},
+                     {"select.terrain.blocksVision", L"Blocks &vision"}, {"select.terrain.cover", L"Provides &cover"}};
+        for (int k = 0; k < 8; ++k)
+            addCommand(ID_SELECT_TERRAIN + k, kinds[k].id, kinds[k].label, "Edit/Select terrain", [k] { selectTerrainKind(k, -1, -1); });
+    }
+    {  // Edit > Decorate terrain (roadmap R37): doodads where they fit (Editor::decorate)
         const struct {
             const char* id;
             const wchar_t* label;
@@ -492,21 +610,22 @@ void registerMapCommands() {
             const int spacing = levels[k].spacing;
             addCommand(ID_DECORATE + k, levels[k].id, levels[k].label, "Edit/Decorate", [spacing] { decorateTerrain(spacing); });
         }
+        addCommand(ID_DECORATE_OPTIONS, "edit.decorate.options", L"&Options\x2026", "Edit/DecorateOptions", [] { decorateOptionsCommand(); });
     }
     addCommand(ID_REVEAL_PLACE, "edit.revealers.place", L"Place &map revealers\x2026", "Edit/Tools", [] { placeMapRevealersCommand(); });
 #ifdef STARDRAFT_SIMULATION  // (experimental: sdl_simulation.inc)
-    addCommand(ID_SIM_MINING, "edit.simulate.mining", L"Simulate melee &mining (experimental)", "Edit/Tools", [] { simulateMiningCommand(); });
-    addCommand(ID_SIM_RUSH, "edit.simulate.rush", L"Simulate r&ush distance (experimental)", "Edit/Tools", [] { simulateRushCommand(); });
-    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simulate rush distance between &two points\x2026 (experimental)", "",
+    addCommand(ID_SIM_MINING, "edit.simulate.mining", L"Simulate melee &mining", "Edit/Tools", [] { simulateMiningCommand(); });
+    addCommand(ID_SIM_RUSH, "edit.simulate.rush", L"Simulate r&ush distance", "Edit/Tools", [] { simulateRushCommand(); });
+    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simula&te rush between points\x2026", "",
                [] { simulateRushPointsCommand(); });
     // The bar's commands (Tools > Simulation; no key of their own in the map: the bar's keys are Space and Esc)
     const std::tuple<int, const char*, const wchar_t*> bar[] = {
         {ID_SIM_PLAY, "sim.play", L"&Play or pause"}, {ID_SIM_RESTART, "sim.restart", L"&Restart"},
-        {ID_SIM_SKIP, "sim.skip", L"S&kip to the end"}, {ID_SIM_SLOWER, "sim.slower", L"S&lower"},
+        {ID_SIM_SKIP, "sim.skip", L"S&kip to end"}, {ID_SIM_SLOWER, "sim.slower", L"S&lower"},
         {ID_SIM_FASTER, "sim.faster", L"&Faster"}, {ID_SIM_SETTINGS, "sim.settings", L"Simulation &settings"},
-        {ID_SIM_CLOSE, "sim.close", L"&Close the simulation"}};
+        {ID_SIM_CLOSE, "sim.close", L"&Close simulation"}};
     for (const auto& [native, id, label] : bar) addCommand(native, id, label, "Edit/Simulation", [n = native] { simCommand(n); });
-    addCommand(ID_SIM_COMBAT, "edit.simulate.combat", L"Simulate com&bat of the selected units (experimental)", "Edit/Tools", [] { simulateCombatCommand(); });
+    addCommand(ID_SIM_COMBAT, "edit.simulate.combat", L"Simulate com&bat", "Edit/Tools", [] { simulateCombatCommand(); });
 #endif
     addCommand(ID_EDIT_RESIZEMAP, "edit.resizeMap", L"Resi&ze map", "Edit/Tools", [] {
         void mapResizeStart();  // (core/map_resize_mode.inc)
@@ -514,7 +633,7 @@ void registerMapCommands() {
         if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map);
         mapResizeStart();
     });
-    addCommand(ID_EDIT_SNAPGRID, "edit.snapToGrid", L"&Snap to the grid", "Edit/Tools", [] {
+    addCommand(ID_EDIT_SNAPGRID, "edit.snapToGrid", L"&Snap selection to grid", "Edit/Tools", [] {
         AppState& app = shellState();
         if (!canSnapToGrid(app)) return;
         Editor& ed = *app.ed;
@@ -547,8 +666,8 @@ void registerMapCommands() {
             {"edit.arrange.left", L"Align &left"},        {"edit.arrange.center", L"Align &center"},     {"edit.arrange.right", L"Align &right"},
             {"edit.arrange.top", L"Align &top"},          {"edit.arrange.middle", L"Align &middle"},     {"edit.arrange.bottom", L"Align &bottom"},
             {"edit.arrange.spreadAcross", L"Equal spaces &across"}, {"edit.arrange.spreadDown", L"Equal spaces &down"},
-            {"edit.arrange.row", L"Arrange in a ro&w"},   {"edit.arrange.column", L"Arrange in a colum&n"},
-            {"edit.arrange.grid", L"Arrange in a &grid"}, {"edit.arrange.circle", L"Arrange in a c&ircle"}};
+            {"edit.arrange.row", L"Arrange in ro&w"},   {"edit.arrange.column", L"Arrange in colum&n"},
+            {"edit.arrange.grid", L"Arrange in &grid"}, {"edit.arrange.circle", L"Arrange in c&ircle"}};
         for (int k = 0; k < 12; ++k)
             addCommand(ID_EDIT_ARRANGE + k, arrange[k].id, arrange[k].label, "Edit/Arrange", [k] {
                 AppState& app = shellState();
@@ -562,18 +681,19 @@ void registerMapCommands() {
             });
     }
     addCommand(ID_REVEAL_REMOVE, "edit.revealers.removeAll", L"&Remove all map revealers", "Edit/Tools", [] { removeMapRevealersCommand(); });
-    addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", [] { cmbwRepairIsomCommand(); });
-    addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", [] { cmbwCheckCommentsCommand(); });
+    addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Repa&ir ISOM", "Cosmonarchy", [] { cmbwRepairIsomCommand(); });
+    addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check CRIG commands", "Cosmonarchy", [] { cmbwCheckCommentsCommand(); });
     addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", [] { terrainMapperShow(); });
-    void cmbwReopenActive(bool cmbw);  // (core/cmbw.inc: File > Reopen as > Cosmonarchy map, or Classic map)
+    void reopenActiveAs(int kind);  // (core/cmbw.inc: File > Reopen as > StarCraft: Remastered map, 1.16.1 map, Cosmonarchy map)
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
     addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", [] { openNewPageSdl(2); });
     addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", [] { openNewPageSdl(0); });
-    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", [] { cmbwReopenActive(true); });
-    addCommand(ID_CMBW_OPEN_CLASSIC, "file.cmbw.reopenClassic", L"Reopen as classic map", "File", [] { cmbwReopenActive(false); });
+    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", [] { reopenActiveAs(2); });
+    addCommand(ID_FILE_REOPEN_SCR, "file.reopenRemastered", L"Reopen as StarCraft: Remastered map", "File", [] { reopenActiveAs(0); });
+    addCommand(ID_FILE_REOPEN_SC, "file.reopenClassic", L"Reopen as StarCraft 1.16.1 map", "File", [] { reopenActiveAs(1); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", [] { recolorShow(); });
-    if (kRampBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", [] { passagesShow(); });
-    addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", [] { pathingCheckCommand(); });
+    if (kBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", [] { passagesShow(); });
+    addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing", "Scenario", [] { pathingCheckCommand(); });
     // View: the camera. Ctrl with + or - (the layout's keys), and the number pad's + and -, are the map view's own keys:
     // the number row's - is player 11 (sdl_main_view.inc).
     addCommand(ID_VIEW_ZOOMIN, "view.zoomIn", L"Zoom &in", "View", [] {
@@ -581,7 +701,7 @@ void registerMapCommands() {
         viewSize(w, h);
         mapZoomGlideTo(shellState(), w / 2.0f, h / 2.0f, 1.25f, 16.0f);
     });
-    addCommand(ID_VIEW_ZOOMOUT, "view.zoomOut", L"Zoom &out", "View", [] {
+    addCommand(ID_VIEW_ZOOMOUT, "view.zoomOut", L"&Zoom out", "View", [] {
         int w, h;
         viewSize(w, h);
         mapZoomGlideTo(shellState(), w / 2.0f, h / 2.0f, 0.8f, 16.0f);
@@ -597,9 +717,11 @@ void registerMapCommands() {
     // (off: the zoom, or a jump to a place, is there at once; a glide that is on stops)
     addCommand(ID_VIEW_SMOOTHZOOM, "view.smoothZoom", L"S&mooth zoom", "View", [] { shellState().smoothZoom = !shellState().smoothZoom, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothZoom; });
     addCommand(ID_VIEW_SMOOTHPAN, "view.smoothPan", L"Smooth &pan", "View", [] { shellState().smoothPan = !shellState().smoothPan, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothPan; });
+    // (Program options > Map > Map layers: for a map without layers too; core/map_layers.inc)
+    addCommand(ID_OPT_MAPLAYERS, "options.mapLayers", L"Map &layers", "Options", [] { gMapLayersOption = !gMapLayersOption, mapLayersShownUpdate(); }, [] { return gMapLayersOption; });
     // (on: the zoom at which the game's screen fills the view, the view's middle stays; a zoom after that sets
     // it off: the wheel, a pinch, the zoom commands, Fit map)
-    addCommand(ID_VIEW_GAMEVIEW, "view.gameView", L"In-&game view (experimental)", "View", [] {
+    addCommand(ID_VIEW_GAMEVIEW, "view.gameView", L"In-game &view (experimental)", "View", [] {
         AppState& app = shellState();
         if (app.gameView) app.gameView = false;
         else gameViewFit(app);
@@ -607,7 +729,7 @@ void registerMapCommands() {
     }, [] { return shellState().gameView; });
     addCommand(ID_VIEW_KEYHINTS, "view.keyHints", L"Show &key hints", "View", [] { shellState().keyHints = !shellState().keyHints, shellState().dirty = true, shellStatusChanged(); }, [] { return shellState().keyHints; });
 }
-// An overlay of View > Overlays is on: the tool bar's Overlays eye has a dot then, so that a map that looks wrong (all dark
+// An overlay of View > Display is on: the tool bar's Overlays eye has a dot then, so that a map that looks wrong (all dark
 // under the fog of war, in colors) shows why, and the eye opens the card that turns it off.
 bool anyOverlayOn() {
     return gPath.towns || gShowFog || gResourceZones[0] || gResourceZones[1] || gPsiPower || gUnitHitboxes || pathingLayerOn() || pathingProblemsOn() ||

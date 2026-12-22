@@ -59,6 +59,23 @@ bool triggerPlayerType(const std::string& name);
 // A starting value for a value of the type ("0", the first choice, ...).
 std::string triggerTypeDefault(const std::string& name);
 
+// A Create units with properties block's value (type UnitProperties): "hitpoint=50, invincible=true", with the names of
+// eudplib's UnitProperty. Each field: its name, its title, whether it is a state (yes or no), its default and maximum.
+struct UnitPropField {
+    const char* key;
+    const char* title;
+    bool state;
+    int def, max;
+    bool percent;
+};
+const std::vector<UnitPropField>& unitPropFields();
+// The value's fields that are not their defaults (names it does not know, and numbers out of range, are left out). A
+// value in the form UnitProperty(...) is read too.
+std::map<std::string, std::string> unitPropsRead(const std::string& value);
+std::string unitPropsValue(const std::map<std::string, std::string>& fields);  // the value, in the fields' order
+std::string unitPropsCode(const std::string& value);                           // UnitProperty(hitpoint=50, invincible=true)
+std::string unitPropsText(const std::string& value);                           // "50% hit points, invincible"; "": defaults
+
 // A property the property blocks offer: eudplib's member (code), how it reads, its value type and scale.
 struct TriggerProperty {
     std::string structure;  // "CUnit", "TrgUnit", "Weapon", ...
@@ -122,6 +139,9 @@ struct TriggerDef {
     std::vector<std::string> eudplib;   // the eudplib calls it relies on
     std::string docs, pitfalls;
     std::string example;  // one use of the block in a map: its sentence with values, and why (the help page)
+    // A point of the map in pixels: the values that are its x and y (a value's 5th data field, "point.x" or "point.y");
+    // -1: the block has no point. A selection on the map sets both (TRG-137).
+    int pointX = -1, pointY = -1;
     // The sentence as a block with these values reads: a text with values shows only as many value slots as
     // the text has {} (up to two).
     std::string shownSentence(const std::vector<std::string>& args) const;
@@ -195,6 +215,7 @@ struct TriggerNode {
     std::vector<TriggerCall> conditions, actions;  // triggers
     TriggerVariable variable;                      // variables
     bool enabled = true;
+    bool once = false;  // a trigger: its actions run one time in the game (epScript's once), not each time its conditions are true
     std::string comment;
     std::string extra;  // fields this StarDraft does not know, kept as JSON text
 };
@@ -212,9 +233,14 @@ struct TriggerMapInfo {
     };
     std::vector<PlacedUnit> units;
     std::vector<std::string> unitNames;  // the game's unit type names, by id
+    std::vector<uint8_t> unitNotMade;    // by id: 1 for a type that the game's Create units does not make (units.dat in use)
     int playerForce[8] = {};             // force (0-3) of players 1-8
     bool playerActive[8] = {};           // human or computer
     bool known = false;                  // false: no map to check names against
+    std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
+    // The AI scripts that need Run an AI script at a location (a town script, ...): the game's by name, the project's by ID.
+    std::vector<std::string> aiAtLocation;
+    std::string aiKeep = "all";  // which game scripts the map's AI script file keeps (aiscript::keepKey; with no project scripts: all)
 };
 
 struct TriggerIssue {
@@ -340,8 +366,33 @@ int triggerErrorLine(const std::string& logLine);
 std::string triggerVariableCode(const std::string& name);
 // How many items an array has: its size, or the value of the constant that gives it. Per player: 8.
 int triggerListSize(const TriggerVariable& v, const std::map<std::string, const TriggerNode*>& variables);
-// The [chatEvent] section for generated code: "__addr__ : sd_chat", then "text : number" for each chat command
-// (none: the code has no chat commands).
+// The [chatEvent] section for generated code: "__addr__ : sd_chat", then the plugin's options that the code asks for
+// (none: the code has no chat blocks).
 std::vector<std::string> triggerChatLines(const std::string& code);
+
+// --- Map objects in values (Find in triggers from the map, TRG-139) ---------------------------------------------
+// A map object that values can name: a location (its slot, 0-based) or a placed unit (its serial).
+struct TriggerObjectRef {
+    enum class Kind { Location, Unit } kind = Kind::Location;
+    int location = -1;
+    uint32_t serial = 0;
+};
+// The block's own values (and those of its value blocks) that name the object: a location value with the number
+// slot + 1, a one-unit value "@<serial>". The blocks in its lists are not its values.
+bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o);
+// A variable that names the object: a per-player location's values, a unit variable's default value.
+bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o);
+// Each trigger or variable that uses the object (the node's path), with the block (nullptr: the variable), in the
+// tree's order. A block inside another block is a use of its own.
+struct TriggerUse {
+    std::vector<int> path;
+    const TriggerCall* call = nullptr;
+};
+std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObjectRef& o);
+
+// A point of the map in pixels as text (Copy position, a pasted point): "x, y". parseMapPoint also reads "x y" and
+// "(x y)" (Cosmonarchy BW). The numbers are 0 to 65535. False: the text is not a point.
+bool parseMapPoint(const std::string& text, int& x, int& y);
+std::string mapPointText(int x, int y);
 
 }  // namespace stardraft

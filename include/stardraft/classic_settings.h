@@ -12,6 +12,8 @@
 
 #include <array>
 #include <cstdint>
+#include <filesystem>
+#include <functional>
 #include <string>
 
 #include "stardraft/chk.h"
@@ -94,6 +96,7 @@ struct SettingDefaults {
     TechSettings techs;        // available; researched when it costs nothing (as StarEdit's new maps)
     // The weapons of each unit (units.dat ground and air weapon, and those of its turret, subunit 1); 130: none.
     std::array<std::array<uint8_t, 4>, kSettingUnits> unitWeapons{};
+    std::array<uint16_t, kSettingWeapons> weaponIcon{};  // cmdicons frame (weapons.dat Icon)
     std::array<uint16_t, kSettingUpgrades> upgradeIcon{};  // cmdicons frame
     std::array<uint16_t, kSettingTechs> techIcon{};
     // A mod's names of the weapons, upgrades and technologies (empty: the game's names, DatSchema::entryNames).
@@ -112,5 +115,14 @@ TechSettings readTechSettings(const Chk& chk, const SettingDefaults& defaults);
 bool writeUnitSettings(Chk& chk, const UnitSettings& from, const UnitSettings& to);
 bool writeUpgradeSettings(Chk& chk, const UpgradeSettings& from, const UpgradeSettings& to);
 bool writeTechSettings(Chk& chk, const TechSettings& from, const TechSettings& to);
+
+// A map that becomes a project: its own unit, weapon, upgrade and technology values (the entries that do not use the
+// defaults; the weapons of the units that do not, when they differ from the defaults) move into the project's .dat
+// edits, which `datFile(name)` gives (dat/<name>.dat), on top of the edits there. The settings get the default
+// values in their place (a unit keeps its own settings for its name; upgrades and technologies use the defaults), so
+// the map and the .dat edits do not both set a value. `moved`: the entries with values that differ from the game's.
+bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSettings& techs, const SettingDefaults& defaults,
+                          const GameData& data, const std::function<std::filesystem::path(const std::string&)>& datFile, int& moved,
+                          std::string& error);
 
 }  // namespace stardraft

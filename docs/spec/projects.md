@@ -18,8 +18,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-1: A project is a folder with `project.stardraft`, a text file in euddraft's `.eds` syntax: `[section]` headers
   and `key : value` lines.
 - PRJ-2: `[project]` is the first section. It holds `name` and `map` (the map to edit), and may hold `output`, `debug`,
-  `trace`, `remake`, `doodadpins` and `protectedterrain`. Inside the program, `[project]` is the `.eds`'s `[main]`, and
-  `map` is its `input`.
+  `trace` and `remake`. Inside the program, `[project]` is the `.eds`'s `[main]`, and `map` is its `input`. The protected
+  terrain and the doodad pins are in the map's data (FMT-93), as for any map.
 - PRJ-3: Every other section is one euddraft plugin or one script. A section whose name ends in `.eps` or `.py` is a
   script; the section name is the script's path.
 - PRJ-4: The file is written as UTF-8 without a byte order mark, with CR LF line ends, and a header comment.
@@ -33,7 +33,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   project file without `[project]` do not open.
 - PRJ-9: A project whose `name` is missing or is "project" is named after its folder.
 - PRJ-10: `<name>.eds` is made by Build from `project.stardraft`. Changes to the `.eds` are lost.
-- PRJ-11: The settings that only StarDraft knows (`debug`, `trace`, `remake`, `doodadpins`, `protectedterrain`) are not
+- PRJ-11: The settings that only StarDraft knows (`debug`, `trace`, `remake`; an older project's `doodadpins`, `protectedterrain`) are not
   written to the `.eds`.
 - PRJ-12: `output` is kept relative to the project folder when the file is inside it, else as a full path. The Project
   page sets it, adds `.scx` when there is no extension, and the folder is made at build time.
@@ -66,7 +66,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-23: A script row shows when its file changed, and says "after the last build" when the file is newer than the output map.
 - PRJ-24: A script whose file is not there is marked on the page. Build stops before euddraft and names the file ("the
   linked file ... is not found"), and tells the user to put the file back or to remove it.
-- PRJ-25: File > Project > Add a script makes a new script with an empty `onPluginStart` (when the file does not exist),
+- PRJ-25: File > Project > Add script makes a new script with an empty `onPluginStart` (when the file does not exist),
   or adds an existing one. A file outside the project folder keeps its full path.
 - PRJ-26: A failed build whose log names a module and a line ("Module "x" Line 3") selects that script on the Project
   page and writes the file and the line to the log and the status bar. An error in the triggers' generated code selects
@@ -104,8 +104,9 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   build and Freeze protection as options.
 - PRJ-43: Freeze protection is on unless `[freeze]` has a `freeze` line (`freeze : 0`). It is on in a new project. On
   macOS the option is off and disabled, and the `.eds` always has `freeze : 0`, because euddraft's freeze crashes there.
-- PRJ-44: Build writes the keys and buttons that the triggers read to `[MSQC]`, and the chat commands to `[chatEvent]`.
-  Lines in `[MSQC]` that the user wrote stay.
+- PRJ-44: Build writes the keys and buttons that the triggers read to `[MSQC]`, and the chat texts to `[chatEvent]`
+  (and `[MSQC]`). Lines in `[MSQC]` that the user wrote stay, and so does a `[chatEvent]` section of the user's own (TRG-74).
+  Build also writes `QCDebug : false` (TRG-174).
 - PRJ-45: When the project has AI scripts, Build writes `generated/aiscript.bin` (the game's `aiscript.bin` with the
   project's scripts) and adds a `[dataDumper]` line that loads it when the map starts. Other `[dataDumper]` lines stay.
   With no AI scripts, the file and the line are removed.
@@ -169,7 +170,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 
 - PRJ-70: A tab is a map. A tab is in project mode when it has a project, else in classic mode. A page tab (the start page,
   the New page) is neither.
-- PRJ-71: The project commands (Build, project folder, Add a script, Project settings, the Data, Triggers, Project and AI
+- PRJ-71: The project commands (Build, project folder, Add script, Project settings, the Data, Triggers, Project and AI
   scripts workspaces, the triggers' code view, the Data table and entry commands) are only for project mode. They are
   gray in a classic map.
 - PRJ-72: A classic-data command (Map data, classic triggers) is for a classic map. In a project, it is there only when the
@@ -201,26 +202,62 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-84: File > New EUD project takes the name, the location, the output file and "Start from" (the open map or a new blank
   map, 128 x 128 Badlands). A project from the open map moves that map into the project.
 - PRJ-85: The open map must be a Brood War map (it must have UNIx) to become a project, and it must not be protected. The
-  map's classic triggers, settings and briefings stay in the project's map.
+  map's classic triggers, settings and briefings stay in the project's map. A map of a mod is refused (MOD-15). When
+  the map has its own unit, weapon, upgrade and technology values (entries that do not use the defaults), a question
+  asks whether they move to the Data workspace. Move: the values of those entries, and of the weapons of those units
+  when they differ from the defaults, go into the project's .dat values (classicSettingsToDat), and the map's
+  settings get the default values in their place (a unit keeps its own settings for its name; upgrades and
+  technologies use the defaults). A move that fails does not stop the project: the map keeps its values and the
+  message says so. Unit test `dat_test` (settings to .dat).
 - PRJ-86: The dialog shows the folder that the project will make, with each file and what it is.
 
 ### Campaigns
 
-- PRJ-87: A campaign is a folder with `campaign.json`: `version` (1), `name` and `maps`, the maps in the campaign's order.
-  A campaign file with a higher version does not load.
+- PRJ-87: A campaign is a folder with `campaign.json`: `version` (2), `name`, `target`, `source`, `output`, `maps` (the
+  maps in the campaign's order) and `decisions`. A campaign file with a higher version does not load. A file of
+  version 1, a file with no target or an unknown target, and fields of the wrong type load (the default values:
+  Remastered, the folders "source" and "output", no decisions); a damaged file does not load and nothing crashes.
 - PRJ-88: A map in the campaign folder is kept by its path relative to the folder; any other map keeps its full path.
 - PRJ-89: A map is in a campaign once. Adding the same file again does nothing; the status bar says it is in the campaign.
 - PRJ-90: A new campaign needs a folder with no `campaign.json`. The folder is made when it does not exist, and the name is the folder's name.
-- PRJ-91: The campaign window changes the file at once: Add the open map, Add a map, Move up, Move down, Take out. Take
+- PRJ-91: The campaign window changes the file at once: Add open map, Add a map, Move up, Move down, Take out. Take
   out keeps the map's file.
 - PRJ-92: Open opens the selected map in a tab. The maps of a campaign are classic maps, not projects.
 - PRJ-93: Copy its data and Copy its terrain put the selected map's unit, upgrade and technology settings, or its
   terrain, into the open map. Each is one undo step in the open map. A protected source map is refused.
 - PRJ-94: One campaign is open at a time.
+- PRJ-105: A campaign has one target: StarCraft: Remastered (the default value) or Classic (the 1.16.1 game and
+  Remastered). The Campaign window shows it in a dropdown at the top; a change is saved at once and clears the checks.
+- PRJ-106: Build campaign (CLI `campaign-build`) writes into the output folder each map, and one copy of a map for
+  each outcome that it carries (docs/dev/campaign-outcomes.md): a first trigger sets the decisions' death counters, and
+  each Set next scenario gets the name of the correct copy. The source maps do not change. The output folder must not
+  hold a source map, and two maps must not have the same name (in any case).
+- PRJ-107: For the Remastered target the built maps keep their version and their strings (STR or STRx). For the Classic
+  target a VER 206 map is written as 205, a VER 64 map as 63, and the strings as STR.
+- PRJ-108: Before the build writes a file, it runs the checks. These stop the build, for each target: a Set next
+  scenario that names no map of the campaign, or a map but no copy that the build writes (no letter or a wrong letter
+  for a decision that the next map carries, or a decision that is set after this map; the message names the copies
+  that the build writes); a next map name of more than 31 bytes (the game keeps it in 32 bytes);
+  EUD conditions or actions (the game does not go on after an EUD map); the map of an EUD project; a Cosmonarchy BW map
+  (its units, sprites or CRIG lines). For Classic also: strings that need more than 65535 bytes in STR, and a player
+  color of Remastered only (CRGB colors 12 to 21). When a check stops the build, no file is written.
+- PRJ-109: Warnings do not stop the build: a map before the last with no Set next scenario, a decision that no map reads,
+  an outcome that no map goes to, a map that sets a decision's counter itself. For Classic also: a CRGB color that is
+  random, the player's choice or an RGB value (1.16.1 shows the COLR color), and an Ogg Vorbis sound (1.16.1 plays WAV only).
+- PRJ-110: Check campaign (CLI `campaign-build --check`) runs the same checks and writes nothing. The Campaign window
+  lists the results of the last check or build: first the problems that stop the build, then the warnings. A changed
+  campaign clears the list.
+- PRJ-111: A map needs at most 8 copies; a map that needs more stops the build with the count. A map that does not open
+  stops the check and the build with its name. These also stop them: a decision with fewer than 2 or more than 8
+  outcomes, a counter that is not a unit type (0 to 227) and a player (1 to 12) of the game (else the first trigger
+  would write past the game's data, as EUD), two decisions on one counter (a hand-edited `campaign.json`), and two files of the build with the same
+  name without the extension (a map named as a copy of another map, such as `M2_A` and copy A of `M2`).
+- PRJ-112: Campaigns are for StarCraft maps only: there is no Cosmonarchy BW target (no manifest, no bank variables), and
+  a decision's counter is never a unit type of a mod.
 
 ### Project import
 
-- PRJ-95: File > Import a project reads an EUD Editor 3 project (`.e3s`), an EUD Editor 2 project (`.e2s`, `.e2p`) or a
+- PRJ-95: File > Import project reads an EUD Editor 3 project (`.e3s`), an EUD Editor 2 project (`.e2s`, `.e2p`) or a
   euddraft project (`.eds`, `.edd`), and makes a new project from it.
 - PRJ-96: The import has two steps in the library: `scanImport` says what each part holds and how it comes over; `importProject`
   makes the project. The wizard has four steps: Project, Map, Parts, Summary. Next is off until the step is complete.
@@ -276,7 +313,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - No change of a file that the user linked or imported from.
 - No own build system: euddraft builds. StarDraft makes its input.
 - No import into an existing project, and no export back to EUD Editor.
-- No campaign build or campaign-wide data: a campaign is a list of maps with copy commands.
+- No Cosmonarchy BW campaigns (its `manifest.yml` and bank variables) yet, and no in-game proof of the folder that Set
+  next scenario reads (docs/dev/research-campaign-projects.md, tests T1 to T15).
 
 ## Code map
 
@@ -286,6 +324,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - `include/stardraft/eptrace.h`, `src/eptrace.cpp`: epTrace's report.
 - `include/stardraft/process.h`, `src/process.cpp`: `runProcess`.
 - `include/stardraft/campaign.h`, `src/campaign.cpp`, `apps/editor/core/views_campaign.inc`.
+- `include/stardraft/campaign_build.h`, `src/campaign_build.cpp`: the build of a campaign for its target and its checks.
 - `include/stardraft/project_import.h`, `src/project_import.cpp`, `src/nrbf.cpp`, `src/import_ee2_triggers.cpp`, `src/import_ee3_*.cpp`,
   `apps/editor/core/views_import_project.inc`.
 - `apps/editor/core/project_build.inc`, `apps/editor/sdl_build.inc`: the editor's Build (questions, thread, Log).
@@ -301,10 +340,13 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - `tools/tests/dat_test.cpp`: a project with .dat edits compiled by euddraft, the remake plan and its cases, reopening a project.
 - `tools/tests/import_test.cpp`, `import_ee2_test.cpp`, `import_ee3_*_test.cpp`: the import of each kind.
 - `tools/tests/editor_test.cpp`: the campaign file, Copy data and Copy terrain.
+- `tools/tests/campaign_test.cpp`: the campaign file (version, target, old and damaged files), the copies for the
+  outcomes, both targets (VER, STR and STRx) and each check that stops the build or warns.
 - `tools/tests/platform_test.cpp`: the Log's text with the user's name made generic.
 - Snapshot cases (`tools/sdl_snapshots.py`): `dialog-newproject`, `dialog-import-1` to `dialog-import-4`, `import-project`,
   `project-scriptpreview`, `project-topbar`, `untitled-project`, `data-newproject-build`, `map-tabs`, `drop-project`,
-  `project-script-reopen`, `map-dialog-message-build`.
+  `project-script-reopen`, `map-dialog-message-build`, `dialog-campaign`, `dialog-campaign-check`,
+  `dialog-campaign-check-missing`.
 
 ## Open questions
 

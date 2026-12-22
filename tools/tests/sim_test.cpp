@@ -1536,7 +1536,7 @@ bool runCreepCheck(const sim::Tables& t, const sim::MapInfo& map) {
     return grew && receded;
 }
 
-// Fast forward (Skip to the end): the same game with and without the pictures and sounds. Fight 1, fight 8, a
+// Fast forward (Skip to end): the same game with and without the pictures and sounds. Fight 1, fight 8, a
 // 400-unit fight of 4 players and a mining run: the same end frame and the same HP + shields (minerals) every 24
 // frames; after fast forward, images() gives each living unit its image and no effect sprite.
 bool runFastForwardCheck(const sim::Tables& t, const sim::MapInfo& map, const std::filesystem::path& install,

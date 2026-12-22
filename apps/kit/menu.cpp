@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "scroll_bar.h"
 #include "theme.h"
 
 namespace stardraft::kit {
@@ -25,7 +26,8 @@ namespace {
 constexpr int kMenuRowH = 30, kSepH = 9, kPad = 5, kIconCol = 34, kSubW = 22, kMinW = 200, kKeysGap = 36, kRightPad = 18;
 constexpr int kPanelRadius = 8, kRowRadius = 6, kNamePad = 10;
 constexpr int kHoverMs = 200;  // a submenu opens when the mouse rests on its item this long
-constexpr int kIconCheck = 76;  // UiIcon::Check (apps/editor/res/ui_icons.h)
+constexpr int kIconCheck = 76;
+constexpr int kArrowBand = 16;  // a scrolling menu's band with an arrow at the edge that has more rows  // UiIcon::Check (apps/editor/res/ui_icons.h)
 
 int rowHeight(const MenuItem& it) { return px(it.separator ? kSepH : kMenuRowH); }
 
@@ -74,12 +76,24 @@ Menu::ShortcutText g_shortcutText;  // Menu::setShortcutText
 // One menu: its rows, the highlighted row and the submenu that is open.
 class Panel final : public View {
 public:
-    Panel(Chain& chain, int level, std::vector<MenuItem> items, MenuLayout layout)
-        : chain_(chain), level_(level), items_(std::move(items)), layout_(std::move(layout)) {}
+    // listFirst, listEnd, listCut: the list of MenuOptions::listFirst, and how much shorter than its rows it is (0:
+    // no list of its own).
+    Panel(Chain& chain, int level, std::vector<MenuItem> items, MenuLayout layout, int listFirst = 0, int listEnd = 0, int listCut = 0)
+        : chain_(chain), level_(level), items_(std::move(items)), layout_(std::move(layout)), listFirst_(listFirst), listEnd_(listEnd),
+          listCut_(listCut) {
+        add(bar_, Rect{});
+        bar_.setVisible(listCut_ > 0);
+        bar_.onScroll = [this](int p) { scrollList(p); };
+    }
 
     void paint(Canvas& c) override;
+    void resized() override { placeBar(); }
     bool mouse(const MouseEvent& e) override;
     bool key(const KeyEvent& e) override;
+    std::wstring tip(Point p) override {  // (the item's own tooltip)
+        const int i = rowAt(p);
+        return i >= 0 && i < int(items_.size()) ? items_[size_t(i)].tip : std::wstring();
+    }
 
     // The chain's calls.
     void hoverOpen(int i) {
@@ -104,6 +118,40 @@ private:
     }
     void step(int dir);
     bool jump(int letter);
+    // A menu taller than its window (the screen's work area: a small screen at a large scale) scrolls its rows.
+    int maxScroll() const { return std::max(0, layout_.size.y - height()); }
+    void scrollTo(int s) {
+        s = std::clamp(s, 0, maxScroll());
+        if (s != scroll_) scroll_ = s, chain_.closeFrom(size_t(level_) + 1), placeBar(), invalidate();
+    }
+    // The list (MenuOptions::listFirst) when it is shorter than its rows: its place in the panel, and how far its rows
+    // are moved up in it (0 to listCut_). Its scroll bar is at its right edge.
+    bool inList(int i) const { return listCut_ && i >= listFirst_ && i < listEnd_; }
+    Rect listBand() const;
+    void scrollList(int s) {
+        s = std::clamp(s, 0, listCut_);
+        if (s != listScroll_) listScroll_ = s, bar_.setPos(s), chain_.closeFrom(size_t(level_) + 1), invalidate();
+    }
+    void placeBar() {
+        if (!listCut_) return;
+        const Rect b = listBand();
+        bar_.setFrame({b.right - px(kScrollBarW), b.top, b.right, b.bottom});
+        bar_.setRange(b.height() + listCut_, b.height());
+        bar_.setPos(listScroll_);
+    }
+    void paintRow(Canvas& c, int i, Rect r);
+    void showRow(int i) {  // the row is in the window (not under an arrow band), and in the list's band
+        if (inList(i)) {
+            const Rect b = listBand(), r = row(i);
+            if (r.top < b.top) scrollList(listScroll_ - (b.top - r.top));
+            else if (r.bottom > b.bottom) scrollList(listScroll_ + (r.bottom - b.bottom));
+        }
+        if (i < 0 || !maxScroll()) return;
+        const Rect r = row(i);
+        const int band = px(kArrowBand);
+        if (r.top < band) scrollTo(scroll_ - (band - r.top));
+        else if (r.bottom > height() - band) scrollTo(scroll_ + (r.bottom - (height() - band)));
+    }
     void hover(int i);
     void choose(int i, bool byKeys);
     void openSub(int i, bool byKeys);
@@ -114,6 +162,10 @@ private:
     std::vector<MenuItem> items_;
     MenuLayout layout_;
     int hot_ = -1, open_ = -1, armed_ = -1;
+    int scroll_ = 0;  // how far the rows are moved up (maxScroll)
+    int listFirst_ = 0, listEnd_ = 0, listCut_ = 0;
+    int listScroll_ = 0;  // how far the list's rows are moved up in its band (0 to listCut_)
+    ScrollBar bar_;       // the list's (shown when listCut_)
 };
 
 Chain::~Chain() { cancelHover(); }  // (after Panel: deletes the panels)
@@ -184,14 +236,27 @@ void Chain::closeAll(bool outside) {
 }
 
 Rect Panel::row(int i) const {
-    int y = px(kPad);
+    int y = px(kPad) - scroll_;
     for (int k = 0; k < i; ++k) y += rowHeight(items_[size_t(k)]);
+    if (listCut_ && i >= listEnd_) y -= listCut_;  // (after the list: under its shorter band)
+    if (inList(i)) {                                // (in the list: moved up in its band, left of its scroll bar)
+        y -= listScroll_;
+        return {px(kPad), y, width() - px(kPad) - px(kScrollBarW), y + rowHeight(items_[size_t(i)])};
+    }
     return {px(kPad), y, width() - px(kPad), y + rowHeight(items_[size_t(i)])};
 }
 
+Rect Panel::listBand() const {
+    int y = px(kPad) - scroll_, h = 0;
+    for (int k = 0; k < listEnd_; ++k) (k < listFirst_ ? y : h) += rowHeight(items_[size_t(k)]);
+    return {px(kPad), y, width() - px(kPad), y + h - listCut_};
+}
+
 int Panel::rowAt(Point p) const {
+    if (maxScroll() && ((scroll_ > 0 && p.y < px(kArrowBand)) || (scroll_ < maxScroll() && p.y >= height() - px(kArrowBand)))) return -1;
+    const Rect band = listCut_ ? listBand() : Rect{};
     for (int i = 0; i < int(items_.size()); ++i)
-        if (!items_[size_t(i)].separator && row(i).contains(p)) return i;
+        if (!items_[size_t(i)].separator && row(i).contains(p) && (!inList(i) || band.contains(p))) return i;
     return -1;
 }
 
@@ -206,13 +271,47 @@ void Panel::paint(Canvas& c) {
 #else
     c.roundBox({0, 0, width(), height()}, th.bg, th.border, px(kPanelRadius));
 #endif
+    if (maxScroll()) c.pushClip({0, 1, width(), height() - 1});
+    const Rect band = listCut_ ? listBand() : Rect{};
     for (int i = 0; i < int(items_.size()); ++i) {
-        const MenuItem& it = items_[size_t(i)];
         const Rect r = row(i);
+        if (r.bottom <= 0 || r.top >= height()) continue;
+        if (!inList(i)) {
+            paintRow(c, i, r);
+            continue;
+        }
+        if (r.bottom <= band.top || r.top >= band.bottom) continue;  // (a list row out of its band)
+        c.pushClip(band);
+        paintRow(c, i, r);
+        c.popClip();
+    }
+    if (maxScroll()) {  // the arrow bands: an arrow at each edge that has more rows (the wheel and the keys scroll)
+        const int band = px(kArrowBand), cx = width() / 2, a = px(4);
+        if (scroll_ > 0) {
+            c.fill({1, 1, width() - 1, band}, th.bg);
+            const Point up[] = {{cx - a, band / 2 + a / 2}, {cx, band / 2 - a / 2}, {cx + a, band / 2 + a / 2}};
+            c.polyline(up, 3, th.dim, std::max(1, px(1)) + 1);
+        }
+        if (scroll_ < maxScroll()) {
+            const int y0 = height() - band;
+            c.fill({1, y0, width() - 1, height() - 1}, th.bg);
+            const Point down[] = {{cx - a, y0 + band / 2 - a / 2}, {cx, y0 + band / 2 + a / 2}, {cx + a, y0 + band / 2 - a / 2}};
+            c.polyline(down, 3, th.dim, std::max(1, px(1)) + 1);
+        }
+        c.popClip();
+    }
+    c.setFont(of);
+}
+
+// Item i in its row r: the highlight, the check mark or the icon, the label, the shortcut and a submenu's chevron.
+void Panel::paintRow(Canvas& c, int i, Rect r) {
+    const Theme& th = theme();
+    const MenuItem& it = items_[size_t(i)];
+    {
         if (it.separator) {
             const int y = (r.top + r.bottom) / 2;
             c.fill({r.left + px(8), y, r.right - px(8), y + 1}, th.border);
-            continue;
+            return;
         }
         const bool on = it.enabled;
         if (on && (i == hot_ || i == open_)) c.roundBox(r, th.sel, th.sel, px(kRowRadius));
@@ -233,7 +332,6 @@ void Panel::paint(Canvas& c) {
             c.polyline(chevron, 3, fg, std::max(1, px(1)) + 1);
         }
     }
-    c.setFont(of);
 }
 
 void Panel::step(int dir) {
@@ -242,7 +340,7 @@ void Panel::step(int dir) {
     int i = hot_;
     for (int k = 0; k < n; ++k) {
         i = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
-        if (enabledRow(i)) return setHot(i);
+        if (enabledRow(i)) return setHot(i), showRow(i);
     }
 }
 
@@ -260,6 +358,7 @@ bool Panel::jump(int letter) {
     }
     if (pick < 0) return false;
     setHot(pick);
+    showRow(pick);
     return true;
 }
 
@@ -329,6 +428,16 @@ void Panel::sideways(int dir) {
 bool Panel::mouse(const MouseEvent& e) {
     switch (e.kind) {
     case MouseKind::Move: hover(rowAt(e.pt)); return true;
+    case MouseKind::Wheel:
+        if (listCut_ && listBand().contains(e.pt)) {  // (over the list: the list scrolls)
+            scrollList(listScroll_ - int(draw::wheelDistance(e, float(3 * px(kMenuRowH)))));
+            hover(rowAt(e.pt));
+            return true;
+        }
+        if (!maxScroll()) return false;
+        scrollTo(scroll_ - int(draw::wheelDistance(e, float(3 * px(kMenuRowH)))));
+        hover(rowAt(e.pt));
+        return true;
     case MouseKind::Leave:
         chain_.cancelHover();
         if (open_ < 0) setHot(-1);
@@ -429,15 +538,26 @@ bool Menu::popup(View& from, Point at, const std::vector<MenuItem>& items, const
             return true;
         }
     }
+    // (a menu taller than opts.maxHeight with a list: the list is made shorter, the menu is wider by its scroll bar)
+    MenuLayout fitted = layout;
+    int listFirst = 0, listEnd = 0, cut = 0;
+    if (opts.listCount > 0 && opts.maxHeight > 0 && layout.size.y > opts.maxHeight) {
+        listFirst = std::clamp(opts.listFirst, 0, int(items.size()));
+        listEnd = std::min(int(items.size()), listFirst + opts.listCount);
+        int h = 0;
+        for (int k = listFirst; k < listEnd; ++k) h += rowHeight(items[size_t(k)]);
+        cut = std::clamp(layout.size.y - opts.maxHeight, 0, std::max(0, h - 3 * px(kMenuRowH)));
+        if (cut) fitted.size.y -= cut, fitted.size.x += px(kScrollBarW);
+    }
     auto chain = std::make_unique<Chain>(*host, std::move(opts), &from);
     Chain* c = chain.release();
     g_current = c;
-    auto root = std::make_unique<Panel>(*c, 0, items, layout);
+    auto root = std::make_unique<Panel>(*c, 0, items, fitted, listFirst, listEnd, cut);
     Panel* raw = root.get();
     c->owned.push_back(std::move(root));
     c->live.push_back(raw);
     std::weak_ptr<bool> alive = c->alive;
-    host->openWindow(from, *raw, WindowSpec{WindowKind::Menu, Rect{at.x, at.y, at.x + layout.size.x, at.y + layout.size.y}, L""},
+    host->openWindow(from, *raw, WindowSpec{WindowKind::Menu, Rect{at.x, at.y, at.x + fitted.size.x, at.y + fitted.size.y}, L""},
                      [alive, c] {
                          if (alive.lock()) c->closeAll(true);
                      });

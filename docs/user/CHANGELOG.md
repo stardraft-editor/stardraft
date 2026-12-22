@@ -2,17 +2,155 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
-## Next
+## 0.9.6
+
+[Video: the new features of 0.9.6](images/0.9.6/whats-new.mp4)
+
+### AI scripts (EUD projects)
+
+- Make your own AI scripts as blocks in the AI Scripts workspace: build orders, training, attack waves, and the
+  game's own scripts as readable blocks.
+- New script starts from a ready-made behavior: attack waves, the melee openings, Nuke here, Defend here and more.
+  Ready-made armies add the buildings and units in the right order.
+- Check for issues finds what stops a computer player, for a player that you pick: a missing building, gas or Pylon.
+  Add buildings puts them in.
+- Run your scripts with the Run AI script trigger block. Build puts them in the map.
+- The Build block: choose what the script does next: wait until started, wait until done, or continue.
+- Help for every block: what it does, its values, and whether the script waits there. It shows under the blocks
+  and on the new AI script blocks help page.
+
+![The Carrier rush script: build steps, Carriers and the attack](images/0.9.6/ai-scripts.png)
+
+![The Build block's choice: wait until started, wait until done, or continue](images/0.9.6/ai-build-then.png)
+
+![The help of the selected block under the blocks: what it does, whether it waits, and what to watch out for](images/0.9.6/ai-block-help.png)
 
 ### New
 
-- Dynamic triggers (classic maps): a second page beside Classic triggers. Repeat triggers for each player, location,
-  unit type, number or text, with the item and its index (from 1) in the values and in expressions such as 20 + 5 * N.
-  A save puts the triggers after the map's classic triggers; Generated triggers shows them. Import a .l file for
-  LangUMS code.
-- Program options > Keyboard shortcuts: change the keys of the menu commands, with a search by name, menu or key.
-  Program options > Mouse and keyboard is now Mouse.
-- Right Alt (AltGr) with a key types its character and runs no shortcut. In a text field, Ctrl+Alt keys type too.
+- Fog of war overlay: what a player sees, or all players. High ground, trees and other terrain block a ground unit's
+  sight, with soft edges as in the game.
+- View > Ranges > Sight shows what the selected units see, with the terrain that blocks it.
+- Sight height overlay: the height of each tile as the game's vision uses it.
+- Classic triggers as text: Edit > Edit triggers as text, with line numbers, Import file and Export file.
+- EUD triggers: Run once, next to a trigger's name: its actions run the first time its conditions are true.
+- EUD triggers: 16 new value blocks (finished units, a player's counts, the countdown timer, start locations and
+  more), The tile under a unit, Rename a unit type, The game is multiplayer.
+- EUD triggers: more chat conditions (Chat line ends with, Any chat line), for each player.
+- EUD triggers: Create units with properties (hit points, shields, energy, cloaked, burrowed, invincible and more).
+- Terrain: Select terrain selects all of one terrain on the map; Remix terrain gives a selection new terrain.
+- Decorate terrain is a card over the map with a live preview, and options to filter the doodads.
+- Report feedback: draw on your screenshots.
+
+![Fog of war overlay on a campaign map: what all players see when the game starts](images/0.9.6/fog-of-war.png)
+
+![Classic triggers as text, with line numbers, Import file and Export file](images/0.9.6/triggers-as-text.png)
+
+![Select terrain: every tile of one terrain on the map is selected](images/0.9.6/select-terrain.png)
+
+![Decorate terrain: a card over the map with filters for the doodads and a live preview](images/0.9.6/decorate-terrain.png)
+
+![Report feedback: draw on a screenshot before you send it](images/0.9.6/feedback-screenshot.png)
+
+### Help
+
+- A new help window: a side bar tree of each page's headings, and pages in the order to read them.
+- Help on, in right-click menus, opens the help at what you clicked.
+- New pages for the editor's tools, the overlays, and every classic and EUD trigger.
+- The .dat pages: each field's address, size and StarCraft: Remastered support, with facts checked in the game's code.
+
+![The help window, with the side bar's tree of pages and headings](images/0.9.6/help-window.png)
+
+### Map and data
+
+- The map file keeps the protected terrain, the pinned doodads and the game the map is for.
+- Data editor: values that crash the game cannot be set, and the status says why.
+- Data form: seconds use the game's real frame time (42 ms).
+- Classic triggers: the search finds text anywhere in a trigger, and stays fast on large maps.
+- Classic triggers: Play WAV and Transmission list all sounds in the map and the game's sounds.
+- Collaborative editing: other people's changes show as a faint tint in their color.
+- Cosmonarchy BW: the newest terrain rules, Bloodsummon on the Players page, and support on Linux and macOS.
+
+### The program
+
+- The log bar can be any height. Drag it open from closed.
+- The top bar's modes fit in a narrow window.
+- The status bar shows the selection at its right end.
+- Start page: the StarCraft folder banner also takes a modded StarCraft folder.
+
+### Fixes
+
+- EUD triggers: Give this unit gives its supply and counts too; Share vision works in the right direction.
+- EUD triggers: Transmission has a time, so the portrait talks; camera blocks no longer stop the triggers after them.
+- EUD triggers: text variables no longer write past their end; Clear the messages clears them.
+- EUD triggers: directions are correct (0 is up, 64 is right); the tile blocks work in StarCraft: Remastered.
+- EUD triggers: Draw dot image draws its dots; transparent pixels make no dot.
+- A crash while drawing a frame on Windows.
+- The triggers tree keeps closed folders closed.
+
+## 0.9.5
+
+[Video: the new features of 0.9.5](images/0.9.5/whats-new.mp4)
+
+### Collaborative editing, for everyone (experimental)
+
+- Invite people to edit your map with you: Invite in the top bar, then send the link.
+- See each other's cursors, chat and edits as they happen. Shared maps are end-to-end encrypted.
+- Works on Windows, macOS and Linux, also with large maps.
+
+### New
+
+- Overhauled map generation: terrain, bases and doodads from Noise, an Image or a Remix of another map, with a live
+  preview that you can zoom and move, and Back and Forward through your tries.
+- New map, Bases: add start locations, expansions, minerals and geysers to the terrain you made, the same for each
+  player. Drag a base to move it, or its handle to change its size.
+- New map, Image as tiles: Hue, Saturation, Brightness and Contrast change the tiles that the image gives.
+- Remix: a new map that looks like a map you pick, with its isometric terrain or its own tiles, symmetry, and a
+  progress bar with Stop.
+- Terrain: the Remix brush paints new terrain like the map's (or like a selection).
+- Dynamic triggers (classic maps): triggers as blocks with For each loops, variables, functions and timers. A save
+  makes classic triggers from them. Import a LangUMS .l file.
+- Select on the map: pick a trigger's location, unit or point with a click on the map.
+- Map formats: save for StarCraft: Remastered or StarCraft 1.16.1 (the New page, Save as, File > Reopen as).
+- Campaigns: decisions that choose the next map, and Build the campaign.
+- Program options > Keyboard shortcuts: change the keys of the menu commands.
+- Ruler: in the Select group of the terrain tool strip, it measures a line in tiles. Tools > Measure terrain area
+  measures an area with a brush, a rectangle or a polygon.
+- View > Display: show or hide terrain, doodads, sprites, units, start locations and locations.
+- New overlay: Pathing problems, where a unit does not fit through.
+- View > Edited graphics: see a project's .dat graphics changes on the map.
+- Symmetry: rotation options, and copies for every tool.
+
+### Map and data
+
+- Units: Randomize mineral fields in the right-click menu. Copy position for many objects.
+- A location's right-click menu: Find in triggers, with the number of triggers.
+- Map data, Table view: a Weapons tab, and the same column names as the Data workspace.
+- Copy values and Paste values between a classic map's Map data and a project's Data workspace.
+- Make this map a project moves the map's unit, weapon, upgrade and technology values to the Data workspace.
+- Help for a field from its right-click menu in the Data workspace.
+- Cosmonarchy BW: the newest trigger comment commands, with their values.
+- Terrain painted over a doodad removes the doodad when the new terrain does not fit it (a tree in a painted lake).
+
+### The program
+
+- Shorter menus and Program options: fewer submenus and tabs, and shorter labels.
+- Program options: more space round the page list and the settings.
+- Menus taller than the screen scroll, and pop-outs stay on the screen.
+- The mouse wheel no longer changes a control while you scroll the page.
+- Floating cards and palettes open in view and have one look.
+- Tiles list: Ctrl+wheel zooms the tiles.
+- Help on the web: https://stardraft.app/help/
+- Crash reports: write what you did before the crash.
+- Start page: Join Discord and stardraft.app links.
+
+### Fixes
+
+- Triggers: Give units inside For each player gives the units.
+- Triggers: New variable > A text and A unit group no longer crash.
+- Keyboard shortcuts: Tab no longer closes the program.
+- Doodads 1 tile high from SCMDraft maps are in the correct row.
+- Renaming a unit with a map-made name changes the name that the game shows.
+- No "Could not find StarCraft" banner when Cosmonarchy BW is set up.
 
 ## 0.9.4
 

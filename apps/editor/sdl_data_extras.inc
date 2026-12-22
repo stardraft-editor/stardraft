@@ -91,7 +91,7 @@ int title(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std::wstr
           UiIcon kind, draw::Image icon = {}) {
     const kitpaint::TitleLayout t = kitpaint::drawTitle(c, l.x0, y, l.colRight + l.picW, icon, true, kind, text, sub, changed);
     if (t.hasLine && changed && reset)
-        link(c, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), L"Put back the game's values");
+        link(c, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), L"Reset to game values");
     return t.next;
 }
 void fieldLabel(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std::wstring& name, bool changed) {
@@ -354,7 +354,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
             tip = statString(bs[size_t(here[0])].enabledString);
             if (here.size() > 1) tip += L"\n" + std::to_wstring(here.size()) + L" buttons in this place. The game shows the first whose condition holds. Click again for the next one.";
         } else {
-            tip = L"Add a button here";
+            tip = L"Add button here";
         }
         sdlFormDrag(cr,
                     [set, x, y, cell, gap](draw::Point pt) {  // drag: the selected button to the cell under the mouse
@@ -449,12 +449,12 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                                  const int sel = buttonRemoveAt(bs2, bi);
                                  sdlSetButtons(set, std::move(bs2), sel);
                              },
-                             L"Remove the button", kitpaint::Tone::Danger);
+                             L"Remove button", kitpaint::Tone::Danger);
         }
         y += l.rowH;
     }
     sdlReorderDropLine(c, "buttons");
-    sdlx::smallButton(c, l.x0, y, l.rowH, L"Add a button", [set] {
+    sdlx::smallButton(c, l.x0, y, l.rowH, L"Add button", [set] {
         auto bs2 = dataExtras().buttons.set(set);
         bs2.push_back(buttonNew(buttonFreePlace(bs2)));
         const int sel = int(bs2.size()) - 1;
@@ -595,7 +595,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             if (hasString) {  // the string: go to it; its raw value
                 const int sid = s;
                 const int lx = sdlx::link(c, l.x0 + l.labelW, y, scale(22), L"String " + std::to_wstring(s), [sid] { sdlDataGoTo("strings", sid); },
-                                          L"Open this string in the Strings tab");
+                                          L"Open in Strings tab");
                 if (x.rawText) {
                     const draw::Font of = c.setFont(c.font({draw::Face::Mono}));
                     c.text({lx + scale(12), y, l.colRight, y + scale(22)}, widen(StatTxt::escape(x.strings.text(s - 1))), kDim, draw::kMiddle | draw::kEllipsis);

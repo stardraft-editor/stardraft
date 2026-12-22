@@ -558,6 +558,21 @@ namespace LangUMS
             m_ArgumentLists[iterator].push_back(node);
         }
 
+        // StarDraft: an identifier item `name` of the lists becomes `replaceWith` (an outer repeat template's item).
+        void ReplaceListItem(const std::string& name, const std::shared_ptr<IASTNode>& replaceWith)
+        {
+            for (auto& [iterator, items] : m_ArgumentLists)
+            {
+                for (auto& item : items)
+                {
+                    if (item->GetType() == ASTNodeType::Identifier && ((ASTIdentifier*)item.get())->GetName() == name)
+                    {
+                        item = replaceWith;
+                    }
+                }
+            }
+        }
+
         private:
         std::vector<std::string> m_Iterators;
         std::unordered_map<std::string, std::vector<std::shared_ptr<IASTNode>>> m_ArgumentLists;

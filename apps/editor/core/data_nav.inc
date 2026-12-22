@@ -178,6 +178,8 @@ void extrasPasteUnit(int to) {
     if (gUnitExtrasClip.buttonSet >= 0) x.buttons.setUnitSet(to, gUnitExtrasClip.buttonSet);
 }
 
+void classicClipFromDat(const DatTable& t, int e);  // (views_classic_settings.inc)
+
 void dataCopyEntry(int u) {
     const DatTable* t = curTable();
     if (!t) return;
@@ -185,6 +187,7 @@ void dataCopyEntry(int u) {
     for (const auto& f : t->schema().fields)
         if (f.covers(u)) gDatClip.values.push_back({f.index, t->value(f, u)});
     if (gDatClip.dat == "units") extrasCopyUnit(u);
+    classicClipFromDat(*t, u);  // (the Map data page of a classic map pastes them too)
     setMessage(L"Copied " + entryName(gDatClip.dat, u) + L"'s values");
 }
 
@@ -194,9 +197,9 @@ bool dataCanPasteAll(int u) { return dataCanPasteEntry() && gDatClip.dat == "uni
 void dataPasteAll(int u) {
     DatTable* t = curTable();
     if (!t || !dataCanPasteAll(u)) return;
-    int n = 0, skipped = 0;
+    int n = 0, skipped = 0, bad = 0;
     for (const auto& [fi, v] : gDatClip.values) {
-        if (fi >= 0 && fi < int(t->schema().fields.size()) && t->schema().fields[size_t(fi)].covers(u)) t->set(t->schema().fields[size_t(fi)], u, v), ++n;
+        if (fi >= 0 && fi < int(t->schema().fields.size()) && t->schema().fields[size_t(fi)].covers(u)) ++(dataApplyValue(*t, t->schema().fields[size_t(fi)], u, v) ? n : bad);
         else ++skipped;
     }
     extrasPasteUnit(u);
@@ -205,18 +208,21 @@ void dataPasteAll(int u) {
     if (saved)
         setMessage(tr(L"Pasted everything of ") + entryName("units", gDatClip.entry) + tr(L" onto ") + entryName("units", u) + L": " + std::to_wstring(n) +
                    tr(L" values, the display and the button set") +
-                   (skipped ? L" (" + std::to_wstring(skipped) + tr(L" values that this unit does not have: not pasted)") : L""));
+                   (skipped ? L" (" + std::to_wstring(skipped) + tr(L" values that this unit does not have: not pasted)") : L"") + dataBadValuesText(bad));
 }
 
 void dataPasteEntry(int u) {
     DatTable* t = curTable();
     if (!t || !dataCanPasteEntry()) return;
-    int n = 0;
-    for (const auto& [fi, v] : gDatClip.values)
-        if (fi >= 0 && fi < int(t->schema().fields.size()) && t->schema().fields[size_t(fi)].covers(u)) t->set(t->schema().fields[size_t(fi)], u, v), ++n;
+    int n = 0, bad = 0;
+    for (const auto& [fi, v] : gDatClip.values) {
+        if (fi < 0 || fi >= int(t->schema().fields.size())) continue;
+        const DatField& f = t->schema().fields[size_t(fi)];
+        if (f.covers(u) && datFieldReadOnly(t->schema().name, f).empty()) ++(dataApplyValue(*t, f, u, v) ? n : bad);
+    }
     const bool saved = dataSaved();
     dataPanesChanged();
-    if (saved) setMessage(L"Pasted " + entryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + entryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)");
+    if (saved) setMessage(L"Pasted " + entryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + entryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)" + dataBadValuesText(bad));
 }
 
 void dataResetEntry(int u) {
@@ -258,7 +264,7 @@ MenuModel dataEntryMenuModel(int u) {
         item(5, tr(L"Paste &everything") + (dataCanPasteAll(u) ? tr(L" of ") + entryName("units", gDatClip.entry) : std::wstring()) + tr(L" (values, display, buttons)"), L"",
              dataCanPasteAll(u));
     separator();
-    item(3, L"&Reset to the game's values", L"", changed);
+    item(3, L"&Reset to game values", L"", changed);
     separator();
     {  // (the list's selected entries, when u is one of them)
         const std::vector<int> es = dataMenuEntries(u);
@@ -282,13 +288,20 @@ void dataEntryMenuPick(int u, int pick) {
     else if ((pick == 6 || pick == 7) && dataPinMoveSave(dataState().datTab, u, pick == 6 ? -1 : 1, dataState().shown)) dataRebuildList();
 }
 
-// A field's menu (the right button over a field of the form): copy, paste and reset its value.
+void shellShowHelp(const std::string& topic);  // (the host: the help window at a topic)
+// The help page of a .dat's field ("units-dat#hit-points"; empty: the field has no help).
+std::string dataFieldHelpTopic(const std::string& dat, const std::string& field) {
+    const stardraft::HelpTopic t = stardraft::helpFieldTopic(dat, field);
+    return t.anchor.empty() ? std::string() : t.page + "#" + t.anchor;
+}
+
+// A field's menu (the right button over a field of the form): copy, paste and reset its value, and the field's help.
 MenuModel dataFieldMenuModel(const DatField& f) {
     MenuModel m;
     const DatTable* t = curTable();
     if (!t) return m;
     const int u = dataState().entry;
-    const bool canPaste = gDatClip.field == f.index && gDatClip.fieldDat == t->schema().name && f.covers(u);
+    const bool canPaste = gDatClip.field == f.index && gDatClip.fieldDat == t->schema().name && f.covers(u) && datFieldReadOnly(t->schema().name, f).empty();
     auto item = [&m](int id, const std::wstring& label, bool enabled) {
         MenuItem it;
         it.id = id, it.label = label, it.grayed = !enabled;
@@ -299,18 +312,25 @@ MenuModel dataFieldMenuModel(const DatField& f) {
     MenuItem sep;
     sep.kind = MenuItem::Kind::Separator;
     m.push_back(std::move(sep));
-    item(3, L"&Reset to the game's value", f.covers(u) && t->changed(f, u));
+    item(3, L"&Reset to game value", f.covers(u) && t->changed(f, u));
+    if (!dataFieldHelpTopic(t->schema().name, f.name).empty()) {
+        MenuItem sep2;
+        sep2.kind = MenuItem::Kind::Separator;
+        m.push_back(std::move(sep2));
+        item(4, L"&Help for " + datLabel(f.name, false), true);
+    }
     return m;
 }
 void dataFieldMenuPick(const DatField& f, int pick) {
     DatTable* t = curTable();
     if (!t) return;
     const int u = dataState().entry;
+    if (pick == 4) return shellShowHelp(dataFieldHelpTopic(t->schema().name, f.name));
     if (pick == 1) {
         gDatClip.field = f.index, gDatClip.fieldDat = t->schema().name, gDatClip.fieldValue = t->value(f, u);
         setMessage(L"Copied " + datLabel(f.name, false) + L": " + fieldValueText(f, gDatClip.fieldValue));
     } else if (pick == 2) {
-        t->set(f, u, gDatClip.fieldValue);
+        if (!dataApplyValue(*t, f, u, gDatClip.fieldValue)) return setMessage(dataBadValueText(f, gDatClip.fieldValue));
         if (dataSaved()) setMessage(L"Pasted " + datLabel(f.name, false));
     } else if (pick == 3) {
         t->reset(f, u);

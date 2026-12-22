@@ -56,6 +56,7 @@ namespace {
 // The fonts made so far: a canvas font is a pointer into this list (a deque keeps the addresses).
 ImFont* gUi = nullptr;
 ImFont* gMono = nullptr;
+ImFont* gBold = nullptr;    // the UI face in bold (a help page's headings and <strong>); the UI face when there is none
 ImFont* gGlyphs = nullptr;  // the icon glyph face (Segoe MDL2 Assets on Windows); the UI face when there is none
 int gUiEmPx = 0;            // setUiFontHeight: the UI text's character height at scale 1 (0: the kit's own size)
 float gUiSizeFactor = 1;    // the ImGui size of a UI face font for each of its pixels (loadFonts, from gUiEmPx)
@@ -536,10 +537,10 @@ ImFont* addFont(const std::string& path, float size, const ImFontConfig* cfg = n
 std::string fileName(const std::string& path) { return fs::path(reinterpret_cast<const char8_t*>(path.c_str())).filename().string(); }
 
 const FontEntry* fontEntry(const draw::FontDesc& d) {
-    const int face = d.face == draw::Face::Mono ? 1 : d.face == draw::Face::Glyphs ? 2 : 0;
-    ImFont* base = face == 1 && gMono ? gMono : face == 2 && gGlyphs ? gGlyphs : gUi;
+    const int face = d.face == draw::Face::Mono ? 1 : d.face == draw::Face::Glyphs ? 2 : d.bold && gBold && gBold != gUi ? 3 : 0;
+    ImFont* base = face == 1 && gMono ? gMono : face == 2 && gGlyphs ? gGlyphs : face == 3 ? gBold : gUi;
     int px = d.px > 0 ? d.px : kit::px(15);
-    if (face == 0 && gUiSizeFactor != 1) px = std::max(1, int(std::lround(float(px) * gUiSizeFactor)));
+    if ((face == 0 || face == 3) && gUiSizeFactor != 1) px = std::max(1, int(std::lround(float(px) * gUiSizeFactor)));
     const auto key = std::make_tuple(face, px, d.underline);
     if (auto it = gFontIndex.find(key); it != gFontIndex.end()) return &gFonts[it->second];
     gFonts.push_back(FontEntry{base, px, d.underline});
@@ -650,6 +651,7 @@ std::string loadFonts(const std::string& fontDir) {
     // The program's own fonts first (Noto Sans, KR, SC: the build puts them beside the program), so every system shows
     // the same text; else the system's. (Windows: the other way round, below.)
     const std::string ownLatin = firstFile({d + "NotoSans-Regular.ttf"});
+    const std::string ownBold = firstFile({d + "NotoSans-Bold.ttf"});
     const std::string ownKorean = firstFile({d + "NotoSansKR-Regular.otf"});
     const std::string ownChinese = firstFile({d + "NotoSansSC-Regular.otf"});
 #if defined(_WIN32)
@@ -657,16 +659,19 @@ std::string loadFonts(const std::string& fontDir) {
     // Chinese, Cascadia Mono or Consolas for code); the program's own Noto Sans only when a system font is not there.
     const std::string w = windowsFonts();
     std::string latin = firstFile({w + "segoeui.ttf", ownLatin});
+    std::string bold = firstFile({w + "segoeuib.ttf", ownBold});
     std::string korean = firstFile({w + "malgun.ttf", ownKorean});
     std::string chinese = firstFile({w + "msyh.ttc", w + "simsun.ttc", ownChinese});
     const std::string mono = firstFile({w + "CascadiaMono.ttf", w + "consola.ttf"});
 #elif defined(__APPLE__)
     std::string latin = firstFile({"/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Helvetica.ttc"});
+    std::string bold = firstFile({"/System/Library/Fonts/Supplemental/Arial Bold.ttf"});
     std::string korean = firstFile({"/System/Library/Fonts/AppleSDGothicNeo.ttc", "/System/Library/Fonts/Supplemental/AppleGothic.ttf"});
     std::string chinese = firstFile({"/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/STHeiti Medium.ttc"});
     const std::string mono = firstFile({"/System/Library/Fonts/SFNSMono.ttf", "/System/Library/Fonts/Menlo.ttc"});
 #else
     std::string latin = firstFile({"/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"});
+    std::string bold = firstFile({"/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"});
     std::string korean = firstFile({"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
                                     "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"});
     std::string chinese = korean;  // (Noto Sans CJK has both)
@@ -674,6 +679,7 @@ std::string loadFonts(const std::string& fontDir) {
 #endif
 #if !defined(_WIN32)
     if (!ownLatin.empty()) latin = ownLatin;
+    if (!ownBold.empty()) bold = ownBold;
     if (!ownKorean.empty()) korean = ownKorean;
     if (!ownChinese.empty()) chinese = ownChinese;
 #endif
@@ -730,6 +736,18 @@ std::string loadFonts(const std::string& fontDir) {
         merge.MergeMode = true;
         if (addFont(*f, size, &merge)) loaded += " + " + fileName(*f);
     }
+    // The bold face: the UI font's bold file, with the same characters merged after it (Korean, Chinese and the symbols
+    // in their regular weight). The glyphs are made when text uses them, so a face that nothing draws costs nothing.
+    gBold = bold.empty() || fileName(bold) == fileName(latin) ? nullptr : addFont(bold, size, &cfg);
+    if (gBold) {
+        loaded += "; bold: " + fileName(bold);
+        for (const std::string* f : std::initializer_list<const std::string*>{&fill, &korean, &chinese, &symbols, &emoji}) {
+            if (f->empty() || (f == &chinese && *f == korean) || *f == latin) continue;
+            ImFontConfig merge = cfg;
+            merge.MergeMode = true;
+            addFont(*f, size, &merge);
+        }
+    } else gBold = gUi;
     gMono = mono.empty() ? nullptr : addFont(mono, size, &cfg);
     if (gMono) {
         loaded += "; code: " + fileName(mono);

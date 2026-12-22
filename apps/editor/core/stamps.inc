@@ -236,7 +236,7 @@ void stampsRename(TerrainStamp s) {  // (a copy: the list is read again)
 // The list's menu: Delete... (after a question; the file is deleted, not undone).
 void stampsDelete(const TerrainStamp& s) {
     const std::wstring name = widen(s.name);
-    if (!shellAskYesNo(tr(L"Delete the custom terrain \"") + name + tr(L"\"? You cannot undo this."), tr(L"Delete custom terrain"), tr(L"&Delete"),
+    if (!shellAskYesNo(tr(L"Delete custom terrain \"") + name + tr(L"\"? You cannot undo this."), tr(L"Delete custom terrain"), tr(L"&Delete"),
                        tr(L"Cancel")))
         return;
     std::error_code ec;

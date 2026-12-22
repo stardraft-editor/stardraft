@@ -87,6 +87,7 @@ UiIcon terrainModMark(AppState& app, float wx, float wy, bool shift, bool ctrl) 
     const Editor& ed = *app.ed;
     const int tool = currentTool(app);
     if (tool == TMoveSel || tool == TErase || isFogTool(tool)) return kNoModMark;
+    if (isMeasureTool(tool)) return ctrl ? UiIcon::Remove : kNoModMark;  // (Ctrl: the tiles come out of the marks)
     if (isShapeTool(tool) && !(ctrl && !gTiles->stamps)) {
         if (!shift) return kNoModMark;
         if (tool == TBridge || tool == TRamp || !app.terrainRect) {
@@ -136,7 +137,7 @@ UiIcon altWheelMark(AppState& app, float wx, float wy, bool ctrl) {
 // The mark at the point (sx, sy) of the map view with the keys `mods` down (draw::Mods). kNoModMark: none.
 UiIcon mapModMark(AppState& app, int sx, int sy, unsigned mods) {
     bool mapResizeOn();  // (Edit > Resize map: no mark of a mode's tool)
-    if (mapResizeOn()) return kNoModMark;
+    if (mapResizeOn() || mapPickActive()) return kNoModMark;  // (a trigger value's pick: no tool works)
     if (!app.ed || !app.ed->isOpen()) return kNoModMark;
     Editor& ed = *app.ed;
     const bool shift = mods & draw::kShift, ctrl = mods & draw::kCtrl, alt = mods & draw::kAlt;
@@ -156,7 +157,7 @@ UiIcon mapModMark(AppState& app, int sx, int sy, unsigned mods) {
         if (pipetteFinds(app, wx, wy)) return app.mode == Mode::Locations ? UiIcon::Copy : UiIcon::Pipette;
         if (const UiIcon w = altWheelMark(app, wx, wy, ctrl); w != kNoModMark) return w;  // (the click does nothing: the wheel's)
     }
-    if (modeLayerHidden() || trigUnitPickActive() || mapLayersEraseOn(app) || app.mode == Mode::Layers || app.pasting) return kNoModMark;
+    if (modeLayerHidden() || mapLayersEraseOn(app) || app.mode == Mode::Layers || app.pasting) return kNoModMark;
     if (objectEraseOn() && !app.pastingItems) return kNoModMark;
     const int tool = currentTool(app);
     switch (app.mode) {

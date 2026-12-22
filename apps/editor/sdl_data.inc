@@ -631,6 +631,21 @@ public:
         return sid > 0 && gSdlDataState.project && sid <= gSdlDataExtras.strings.count() ? sid : 0;
     }
     void rename(int sid, draw::Rect link) override {  // the name in the game text pop-out under Rename (its colors, Preview and Raw)
+        // A unit that the map gives a name of its own (its unit settings: a map from another editor): the game shows
+        // that name, so Rename changes it, in the map (one undo step; an empty name gives the game's name). Feedback #349.
+        if (const int u = gSdlDataState.entry; dat() == "units" && gState.ed && u >= 0 && u < kSettingUnits) {
+            const UnitSettings s = gState.ed->unitSettings();
+            if (!s.units[size_t(u)].useDefault && s.units[size_t(u)].nameString) {
+                std::string own = gState.ed->unitSettingName(u);
+                if (!shellEditGameText(gSdlDataForm, link, shellTr(L"Name in the game (the map's own name for this unit)"), own)) return;
+                if (gState.ed->setUnitSettings(s, {{u, own}})) {
+                    sdlDataRebuildList();
+                    gSdlDataForm.invalidate();
+                    setMessage(shellTr(L"Renamed: ") + unitDisplayName(u));
+                }
+                return;
+            }
+        }
         std::string text = gSdlDataExtras.strings.text(sid - 1);
         const std::wstring title = shellTr(L"Name in the game (stat_txt.tbl string ") + std::to_wstring(sid) + L")";
         if (!shellEditGameText(gSdlDataForm, link, title, text)) return;
@@ -641,7 +656,7 @@ public:
     }
     void openString(int sid) override { sdlDataGoTo("strings", sid); }
     std::wstring fieldNote(const DatField& f, uint32_t v) override { return ::fieldNote(f, v); }
-    std::wstring readOnlyWhy(const DatField& f) override { return datFieldReadOnly(dat(), f, gSdlDataState.entry); }
+    std::wstring readOnlyWhy(const DatField& f) override { return datFieldReadOnly(dat(), f); }
     draw::Image refIcon(const std::string& d, uint32_t v) override { return sdlDataImage(dataRefPicture(d, v)); }
     int widgets(draw::Canvas& c, int section, int x, int y, int w) override {  // (the window paints each frame while they move: the image plays on)
         if (dat() == "images") imagePlayerTick();
@@ -719,10 +734,10 @@ public:
         const DatTable* t = curTable();
         if (!t) return;
         std::string picked;
-        if (sdlChoose(datLabel(f.name), dataDropdownItems(f), std::to_string(t->value(f, gSdlDataState.entry)), picked, box))
+        if (sdlChoose(datLabel(f.name), dataDropdownItems(f, t->value(f, gSdlDataState.entry)), std::to_string(t->value(f, gSdlDataState.entry)), picked, box))
             gSdlDataForm.setValue(f, uint32_t(std::stoul(picked)));
     }
-    std::vector<ListPickItem> dropdownItems(const DatField& f) override { return dataDropdownItems(f); }
+    std::vector<ListPickItem> dropdownItems(const DatField& f, uint32_t current) override { return dataDropdownItems(f, current); }
     void valueSet() override { sdlDataSaved(); }
     void paintNow() override {}  // (the entry follows its box at each paint: placeEntry)
     void goTo(const std::string& d, int e) override { sdlDataGoTo(d, e); }
@@ -781,10 +796,10 @@ public:
     draw::Image icon(int e) override { return sdlDataImage(dataTabEntryPicture(gSdlDataState.datTab, e)); }
     draw::Image refIcon(const std::string& dat, uint32_t v) override { return sdlDataImage(dataRefPicture(dat, v)); }
     std::wstring note(const DatField& f, uint32_t v) override { return ::fieldNote(f, v); }
-    std::vector<ListPickItem> dropdownItems(const DatField& f) override { return dataDropdownItems(f); }
+    std::vector<ListPickItem> dropdownItems(const DatField& f, uint32_t current) override { return dataDropdownItems(f, current); }
     bool choose(const DatField& f, uint32_t current, draw::Rect box, uint32_t& out, const std::wstring& search) override {
         std::string picked;
-        if (!sdlChoose(datLabel(f.name), dataDropdownItems(f), std::to_string(current), picked, box, &gSdlDataTable, search)) return false;
+        if (!sdlChoose(datLabel(f.name), dataDropdownItems(f, current), std::to_string(current), picked, box, &gSdlDataTable, search)) return false;
         out = uint32_t(std::stoul(picked));
         return true;
     }
@@ -851,7 +866,7 @@ void sdlTableExportCsv(const DatTable& t, const std::vector<DataTableColumn>& co
 // when values changed (one undo step).
 void sdlTableImportCsv(DatTable& t, const fs::path& folder, const std::wstring& what, const std::function<void()>& saved) {
     ShellFilePick d;
-    d.title = shellTr(L"Import a CSV file into ") + what;
+    d.title = shellTr(L"Import CSV file into ") + what;
     d.filters = {{L"CSV file (*.csv;*.tsv;*.txt)", L"*.csv;*.tsv;*.txt"}};
     d.initialDir = folder;
     const fs::path file = shellPickFile(d);
@@ -1055,7 +1070,54 @@ void sdlTextPopShot(const std::string& which) {
 
 // --check imageplayer:<anim>:<ticks> (after --data images:<n>): the image player's run of that animation, a line for
 // each tick with what the stage draws (core/data_pictures.inc: imagePlayerRunText). False: not this check.
+// --check datalocked (--data sounds:<entry>): the read-only fields (DAT-36, DAT-47, DAT-95): a typed value, a pasted value
+// and a pasted entry leave them, Delete puts an old change back. The project's values are as before at the end. And the values that crash the game (DAT-113).
+std::string sdlDataLockedCheck() {
+    DatTable* t = curTable();
+    if (!t || t->schema().name != "sfxdata") return "locked fields: no sfxdata.dat entry (WRONG)\n";
+    std::string out;
+    const auto say = [&out](const char* what, bool ok) { out += std::string("locked fields: ") + what + (ok ? " ok\n" : " (WRONG)\n"); };
+    const Bytes before = t->bytes();
+    const DatClipboard clip = gDatClip;
+    const int e = dataState().entry;
+    const DatField& f = *t->field("Priority");
+    DataTableColumn col;
+    col.field = f.index;
+    t->reset(f, e);
+    say("a cell does not change", dataCellSet(*t, col, e, L"7") == DataCellSet::Locked && !t->changed(f, e));
+    gDatClip.dat = "sfxdata", gDatClip.entry = e, gDatClip.values = {{f.index, 7}};
+    gDatClip.fieldDat = "sfxdata", gDatClip.field = f.index, gDatClip.fieldValue = 7;
+    dataPasteEntry(e);
+    say("a pasted entry does not change it", !t->changed(f, e));
+    const MenuModel menu = dataFieldMenuModel(f);
+    say("the menu has no Paste", std::any_of(menu.begin(), menu.end(), [](const MenuItem& i) { return i.id == 2 && i.grayed; }));
+    t->set(f, e, 7);
+    say("Delete resets an old change", dataCellReset(*t, col, e) == DataCellSet::Changed && !t->changed(f, e));
+    gDatClip = clip;
+    t->setBytes(before);
+    dataSaved();
+    // The values that crash the game (DAT-113).
+    if (DatTable* w = datTable(datTabOf("weapons"))) {
+        DatTable copy = *w;
+        const DatField& ex = *copy.field("Explosion Type");
+        DataTableColumn c2;
+        c2.field = ex.index, c2.kind = DataCellKind::Pick;
+        copy.reset(ex, 0);
+        say("a value that crashes the game is not set", dataCellSet(copy, c2, 0, L"19") == DataCellSet::Crash && !copy.changed(ex, 0));
+        const auto items = dataDropdownItems(*w->field("Explosion Type"), 1);
+        const auto own = dataDropdownItems(*w->field("Explosion Type"), 20);
+        say("the list has the entry's own value", std::any_of(own.begin(), own.end(), [](const ListPickItem& i) { return i.value == "20"; }));
+        say("Feedback keeps its own value by its name", dataCellSet(copy, c2, 106, L"Normal hit") == DataCellSet::Changed &&
+                                                           dataCellSet(copy, c2, 106, L"Feedback") == DataCellSet::Changed && !copy.changed(ex, 106));
+        say("the name of a bad value is refused", dataCellSet(copy, c2, 0, L"Feedback") == DataCellSet::Crash);
+        say("the list does not have it", items.size() > 10 && std::none_of(items.begin(), items.end(), [](const ListPickItem& i) { return i.value == "19" || i.value == "20" || i.value == "23"; }));
+    }
+    return out;
+}
+
 bool sdlDataCheck(const std::string& what, std::string& out) {
+    if (what == "datalocked") return out = sdlDataLockedCheck(), true;
+    if (what == "classictable") return out = classicTableColumnsCheck(), true;  // (core/classic_table.inc: Map data's columns, Discord feedback #348)
     if (what.rfind("imageplayer:", 0) != 0) return false;
     const int anim = std::atoi(what.c_str() + 12);
     const size_t colon = what.find(':', 12);

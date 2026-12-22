@@ -135,7 +135,7 @@ class SymmetryGeometryView final : public draw::View {
     CopyOptions options;
     std::vector<CopyTransform> transforms;
     double aspect = 1.0;
-    bool isoTurns = false;
+    int turnScale = 0;
     Diagram diagram{*this};
 
     int chosenMirrors() const {
@@ -155,7 +155,7 @@ class SymmetryGeometryView final : public draw::View {
     }
     void rebuild() {
         const auto setting = chosen();
-        transforms = copyTransforms(chosenMirrors(), chosenTurns(), setting.direct, setting.mirroredRotations, setting.opposite, aspect, isoTurns);
+        transforms = copyTransforms(chosenMirrors(), chosenTurns(), setting.direct, setting.mirroredRotations, setting.opposite, aspect, turnScale);
         const bool custom = mode.value() == 3;
         mirrors.setEnabled(mode.value() == 1 || custom);
         rotated.setVisible(custom);
@@ -233,7 +233,7 @@ public:
     void load(const Editor& ed) {
         options = ed.copyOptions();
         aspect = ed.symmetryAspect();
-        isoTurns = ed.isoTurns();
+        turnScale = ed.turnScale();
         const bool hasMirrors = ed.mirrors() || options.opposite;
         const int turns = ed.turns();
         mode.setValue(options.direct || (turns > 1 && hasMirrors) ? 3 : turns > 1 ? 2 : hasMirrors ? 1 : 0);
@@ -272,7 +272,7 @@ public:
             view.load(ed);
             const auto chosen = view.chosen();
             const auto after =
-                copyTransforms(view.chosenMirrors(), view.chosenTurns(), chosen.direct, chosen.mirroredRotations, chosen.opposite, ed.symmetryAspect(), ed.isoTurns());
+                copyTransforms(view.chosenMirrors(), view.chosenTurns(), chosen.direct, chosen.mirroredRotations, chosen.opposite, ed.symmetryAspect(), ed.turnScale());
             check(after.size() == before.size(), "opening the composer changed the copy count");
             bool equal = before.size() == after.size();
             for (size_t i = 0; equal && i < before.size(); ++i) equal = before[i].key() == after[i].key();

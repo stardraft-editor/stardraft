@@ -237,8 +237,8 @@ public:
     // selected trigger's function.
     void refresh(bool force) {
         const std::string code = trigCodeShown();
-        if (code != shown_ || force) {
-            shown_ = code;
+        if (code != shown_ || force || !colors_) {
+            shown_ = code, colors_ = true;
             field_.setText(widen(code));
             field_.model().setCaret(0);
             field_.setSpans(epScriptSpans(field_.text(), gLightTheme));
@@ -246,6 +246,22 @@ public:
         const TrigCodeMarks m = trigCodeMarksFor(shown_, trigSelected());
         field_.scrollToLine(size_t(m.top));
         if (m.marks != marks_) marks_ = m.marks;
+        invalidate();
+    }
+    // Shows other code (Dynamic triggers: the LangUMS text, or the generated triggers with no colors) with the lines
+    // `marks` tinted. A change of the marks scrolls to line `top`; the same marks keep the scroll.
+    void show(const std::string& code, const std::vector<std::pair<int, int>>& marks, int top, bool colors) {
+        if (code != shown_ || colors != colors_) {
+            shown_ = code, colors_ = colors;
+            field_.setText(widen(code));
+            field_.model().setCaret(0);
+            field_.setSpans(colors ? epScriptSpans(field_.text(), gLightTheme) : std::vector<stardraft::kit::Span>{});
+            marks_.clear();
+        }
+        if (marks != marks_) {
+            marks_ = marks;
+            field_.scrollToLine(size_t(std::max(0, top)));
+        }
         invalidate();
     }
 
@@ -267,6 +283,7 @@ public:
 private:
     stardraft::kit::TextField field_;
     std::string shown_;
+    bool colors_ = true;
     std::vector<std::pair<int, int>> marks_;
 };
 

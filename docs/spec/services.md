@@ -11,7 +11,7 @@ Related documents: `docs/dev/DEVELOPING.md` ("Crash reports, feedback and update
 
 - **All users** get fixes without a manual download (updates), can tell the developers what is wrong (feedback, crash
   reports) and lose no work to a failed update.
-- **Mappers who work together** share a map and edit it live (collaborative editing, a preview).
+- **Mappers who work together** share a map and edit it live (collaborative editing).
 - **Scripts and AI agents** edit maps and projects with no window (the CLI).
 - **Melee and scenario mappers** test balance with a simulation of mining, rush distance and fights.
 - **The owner and the developers** make a release the same way each time, and see that the program does not get slower
@@ -82,18 +82,19 @@ SVC-17: A push that changes only docs starts no CI run, except `README.md`, `doc
 `docs/help/` and `tools/preview_notes.md`. A newer push to a branch stops that branch's older run. Runs of `master` and of tags always
 go to their end.
 
-SVC-18: The tests that need the game's data are a workflow of their own (`.github/workflows/data.yml`) on a self-hosted
-runner, so that a release never waits for it.
+SVC-18: Each job of each workflow runs on a runner of GitHub (no self-hosted runner). The tests that need the game's
+data are not in a workflow: they run on a PC that has the game.
 
 ### Updates
 
-SVC-19: A release build with Program options > Updates > Look for updates on (the default) looks for the newest release at
+SVC-19: A release build with Program options > General > Look for updates on (the default) looks for the newest release at
 the start and each hour, on a thread. It asks nothing. When the release is newer than the build, the top bar shows Update.
 
 SVC-20: A build made here (no issues token) does not look for updates by itself.
 
-SVC-21: The stable track is GitHub's latest release. With Daily alpha builds on (off by default), the newest alpha counts
-too. A release with no "(build" in its title is not of a track.
+SVC-21: The stable track is GitHub's latest release. With Daily alpha builds on, the newest alpha counts too. Its
+default is off, but on in an alpha build (a version name with "-alpha."): the check each hour then finds the next alpha,
+and the top bar shows Update (sdlUpdatePreviews). A release with no "(build" in its title is not of a track.
 
 SVC-22: A release is newer than the build when its version numbers are higher. For a build whose version is not only numbers
 (an alpha, a CI build) it is newer when it was published after the build's commit. A build of a later commit is never
@@ -117,7 +118,7 @@ another name (`stardraft-testing.exe`) gets the release page.
 SVC-27: A GET to GitHub's API uses the issues token. If GitHub refuses the token (401), the request goes again without it, so
 that Check for updates works after the token ends.
 
-SVC-28: The release notes (Help > What is new, and Update in the top bar) show the release's notes. GitHub's answers are kept
+SVC-28: The release notes (Help > Release notes, and Update in the top bar) show the release's notes. GitHub's answers are kept
 in the cache folder, so that the notes show when GitHub cannot be reached.
 
 ### Crash reports
@@ -189,13 +190,38 @@ number, title, labels, the first 500 characters and its link, with no mentions f
 SVC-48: `stardraft-cli feedback "<text>"` files an issue with the same label, titled "Feedback on stardraft-cli: …". The user
 folder shows as "~". `--dry-run` gives the text and sends nothing.
 
+SVC-109: The feedback dialog has Add screenshot left of Send. It takes a picture of the StarDraft window (its views drawn
+again off the screen, so the dialogs over it are not in it). On Windows, the Whole screen check box makes it a picture of
+all monitors, without the feedback dialog where the system can leave it out. macOS and Linux take the window only. A
+picture is made smaller to at most 3840 pixels on its longest side.
+
+SVC-110: The picture opens in the Add screenshot dialog. A drag draws on it with a red marker. Undo and Ctrl+Z remove the
+last stroke. Attach puts the picture with its strokes in the feedback dialog, and Cancel does not. The feedback dialog then
+shows a small copy of it (a click draws on it again), Take again and Remove.
+
+SVC-111: Send writes the picture as a PNG with the feedback file's name next to it, made smaller until it is at most 3 MB.
+Before the issue is made, the PNG goes to `https://shots.stardraft.app` with the issues token. The picture's name (the last part of the
+answer's address, without `.png`) goes in the feedback file's text as `Screenshot: <name>` above the `---` line, and the PNG is deleted. A picture that could
+not go now (no answer, a server error, too many uploads) keeps the feedback waiting (SVC-44), and it goes at the next start.
+A picture that the host refuses (another 4xx answer) is deleted, and the feedback goes without it. The PNG is written on
+the thread that sends, and a thread that sends a feedback file is the only one that sends it.
+
+SVC-112: The screenshot host (`tools/feedback-shots`) takes only a PNG (its signature) of at most 3 MB with a token whose
+SHA-256 is its secret `TOKEN_SHA256`. It does not keep the token. Each picture gets a name of 128 random bits, is served as
+`image/png` only to a request with the read key (whose SHA-256 is its secret `READ_SHA256`; without it the answer is 404,
+as for a name that does not exist), with no cache, and is deleted after 30 days (the bucket's lifecycle rule). The
+screenshot dialog says that only the StarDraft team can see the picture and that it is deleted after 30 days. All the pictures together stay under 8 GB: each hour
+the oldest are deleted while they are more. It has no list of the
+pictures. The program sends the issues token only to `api.github.com` and `shots.stardraft.app` (`httpTokenHost`).
+
 ### Collaborative editing
 
-SVC-49: Collaborative editing is a preview. One program hosts a map and others join it with an invite link. One session
-exists at a time in a program.
+SVC-49: One program hosts a map and others join it with an invite link. One session exists at a time in a program. Windows,
+macOS and Linux can host and join.
 
 SVC-50: A session shares the map's terrain (ISOM, MTXM, TILE), units, doodads, sprites and locations (with their names).
-Triggers, data, players and the other parts are not shared.
+Triggers, data, players and the other parts are not shared. While a map is shared, its triggers are read-only for the host
+and the guests (TRG-140, TRD-13).
 
 SVC-51: The host's order is the truth. An edit is a patch of absolute values; the last patch in the host's order wins for
 each cell. A program reads its own edits as the difference of the map from what it sent last, so no tool needs to know
@@ -208,8 +234,11 @@ SVC-53: Undo and redo are each user's own. After an undo, only the cells that th
 cells stay.
 
 SVC-54: An invite link is `https://<server>/j/<room>#<e|v><secret>` (the role letter, then the secret, with no dot) or `stardraft://join?link=<link>`. `e` gives the right
-to edit, `v` the right to view. The secret is in the part after `#`, which browsers never send to a server. The room has 22
-characters.
+to edit, `v` the right to view. The secret is in the part after `#`, which browsers never send to a server. The room has 12
+characters (72 bits); the secret (128 bits) is what keeps a room closed. A `stardraft://` link that the system gives to
+the program asks before it joins, with the server's address (a web page can open such a link); a link that the user
+pastes joins at once. The page at `/j/<room>` opens the `stardraft://` link by itself only on the first load in its
+tab; a tab that the browser brings back when it starts shows the Open in StarDraft 2 button only.
 
 SVC-55: Messages go through a relay that cannot read them. Members and host agree on keys (X25519) bound to the link's
 secret, and each message is sealed (XChaCha20-Poly1305) with counters. The relay cannot read, change, replay or reorder them.
@@ -217,9 +246,10 @@ secret, and each message is sealed (XChaCha20-Poly1305) with counters. The relay
 SVC-56: The host accepts each request to join. The host can change a role, remove a person, make new links (the old links
 stop, people who joined stay) and hand the session over to an editor. A viewer's edits are put back.
 
-SVC-57: Each pair of host and member shows a safety code (6 digits) that both can compare.
+SVC-57: Each pair of host and member has a safety code (6 digits) in the session's data (`Peer::code`,
+`Session::safetyCode()`). The program does not show it.
 
-SVC-58: The default server is `https://collab.stardraft.app`. Program options > Collaboration (not in a public build) sets
+SVC-58: The default server is `https://collab.stardraft.app`. Program options > Collaboration sets
 the display name and the server. A server address is `https://host[:port]` with no path, or `http://` for this computer
 only. A wrong address is not kept. The display name is asked once, when there is none, and has at most 32 characters.
 
@@ -230,23 +260,69 @@ SVC-60: The session ends when the map's tab closes. A lost connection gives the 
 comes back with its ticket is let in again as the same person.
 
 SVC-61: People show their cursor (at most 20 times a second), view, tool and selection (at most 5 times a second), can ping
-a place, and can write a chat text of at most 255 bytes.
+a place, and can write a chat text of at most 255 bytes. A right click on the Chat column's lines copies the line
+(Copy message) or all lines as "name: text" (Copy all).
 
 SVC-62: The relay keeps no message and logs no address, room or content. Node relay (`tools/collab-relay/relay.mjs`): keeps
 nothing on disk; 8 members in a room (the host is not counted), 200 rooms, 3 rooms and 16 connections for an address, 20 joins a
 minute for an address, 1.5 MB a message. The Cloudflare worker (`tools/collab-relay/worker`, which runs
-`https://collab.stardraft.app`): keeps each room's tokens and times in its storage; 8 members, 16 sockets in a room, 1 MB a
-message, and for an address 5 new rooms and 30 joins a minute (`wrangler.toml`). Both: a room ends after 24 hours, after 30
+`https://collab.stardraft.app`): keeps each room's tokens and times in its storage (also the time of the last data, so that a
+room that hibernates still ends after 30 minutes with no data); 8 members, 16 sockets in a room, 1 MiB a message, and for an
+address 5 new rooms and 30 joins a minute (`wrangler.toml`). The worker keeps anonymous usage totals (Workers Analytics Engine): for each
+room, when it started and ended, its minutes, the most people in it at once, its joins, its host's reconnects and why it
+ended; and the requests that a limit refuses. They have no address, room id, token, display name, chat or map content
+(`tools/collab-relay/usage.mjs`). Both: a room ends after 24 hours, after 30
 minutes with no data, or when its host has been away for 120 s.
 
 SVC-63: The feature is in the program in every build with `STARDRAFT_COLLAB` on, and `stardraft://` links open a session in
-every such build. The entry points (the File menu items, Invite, Join session, View > Collaborators on the minimap) are hidden in
-a public build until the About window's extra is unlocked.
+every such build. The entry points (the File menu items, Invite, Join session, View > Collaborators on minimap and Collaborators' changes) show in
+every such build (TRD-13).
 
-SVC-64: A guest gets the session's controls while in a session, also when the entry points are hidden. A build with
-`STARDRAFT_COLLAB` off says that it cannot join sessions.
+SVC-64: A guest gets the session's controls while in a session. A build with `STARDRAFT_COLLAB` off says that it cannot join
+sessions.
+
+SVC-108: Another member's change shows for 1.2 seconds on the changed places as a faint tint and a thin edge in that
+member's color, which fade out. View > Collaborators' changes (on by default) turns this off; turning it off removes the
+marks that show.
 
 SVC-65: A shared Cosmonarchy map has its mod in the welcome, and each member opens the map with that mod's data.
+
+SVC-106: The session's parts show only in the tab of the session's map: the chat column, the top bar's session button and
+the others' circles, and the status bar's session part. In a tab of another map they do not show (nor Invite), the session's
+window and the cursor chat close, and the session goes on; back in its tab, the chat keeps its lines. The session's window
+from the menu or a key in another tab brings the session's map to the front first.
+
+SVC-107: The host's protected tiles (Protect terrain, TER-42) are protected for all in the session, and the host makes
+drawing areas: the map's menu on a terrain selection has Drawing area for, with each member who can edit (a check: the
+selection's box is an area for the people checked; no people, no area) and Remove drawing areas here. In an area only
+its people and the host can change the terrain. At most 32 areas, 16 people each; an area keeps a person who leaves and
+comes back with the ticket, and goes only when it has no people, also none away. Each member's editor has the tiles that it cannot change as its protected tiles (its tools
+keep off them; View > Map content > Protected terrain shows them), and members have no Protect terrain. The host checks each
+terrain edit of a member: an edit that changes a tile (not only its ISOM) that the member cannot change goes back with
+the reason, and so does a doodad placed or removed on such a tile. The areas show
+on the map of all as a frame in the color of their first person, with the names. The session's end gives a member's map
+no protected tiles; a new host keeps the old host's protected tiles and no areas. `collab_test` checks protection, an
+area, a person added to it, and the host sending edits back.
+
+SVC-101: Programs of the same protocol number work together (`Session::kProtocol`). The host tells a program of another number
+its own version and number, and the member's program says who must update: "Update StarDraft to join this session" (the host
+is newer) or "The host must update StarDraft before you can join" (the host is older). A host of protocol 2 and older says
+nothing; the member's program then says that the host can have another version.
+
+SVC-102: The welcome (the map for a new member) is compressed (zlib) and goes in parts of at most 256 KB, so a map of more
+than 1 MB (the relay's message limit) can be shared. The welcome is at most 16 MB before compression. A refused welcome (too
+large, the session full, the host's no) tells the member why.
+
+SVC-103: A guest checks the host's objects before it shows them: the unit, sprite and doodad types must be in the game data
+and the tileset, the doodads in the map, and the locations' edges in the largest map (256 x 256 tiles). A host whose map
+breaks these limits cannot share it, and says why.
+
+SVC-104: A connection that heard nothing for the time that the relay gives (`"ping"` in its first answer: 25 s) sends
+`{"t":"ping"}`; the relay answers `{"t":"pong"}`. With no answer for 2.8 times that time, the connection is lost and the
+program reconnects (SVC-60). A ping is not data: a room with pings only still ends after 30 minutes (SVC-62).
+
+SVC-105: Linux and the BSDs connect with a socket of the system and the system's libssl (3 or 1.1), loaded at run time, so
+that the program starts also with no libssl. No proxy is used. A wss:// connection checks the server's certificate and name.
 
 ### The command-line program
 
@@ -283,11 +359,11 @@ CLI.
 
 ### Simulation
 
-SVC-78: The simulation is experimental (`STARDRAFT_SIMULATION`). Tools > Simulation has mining, rush distance and combat and the
-bar's commands (Play or pause, Restart, Skip to the end, Slower, Faster, Simulation settings, Close).
+SVC-78: The simulation is experimental (`STARDRAFT_SIMULATION`). Tools > Simulation (experimental) has mining, rush distance and combat and the
+bar's commands (Play or pause, Restart, Skip to end, Slower, Faster, Simulation settings, Close).
 
 SVC-79: The editor and the CLI use one engine interface (`maplab::createBarSimulator()`, `tools/map_lab/bar_sim.h`). Mining
-and rush distance run on the Map Simulation engine (`third_party/map-simulation/`, MIT), used unchanged. Combat runs on
+and rush distance run on the Map Simulation engine (`third_party/map-simulation/`, MIT; its SOURCE.json lists each local change). Combat runs on
 StarDraft's own engine (`tools/sim/`).
 
 SVC-80: The simulation plays a game of the open map live on the map, including its unsaved edits, at the game's Fastest speed times
@@ -305,7 +381,7 @@ each fresh session.
 
 SVC-84: The Cosmonarchy BW maps mine on StarDraft's own engine and have no boost searches.
 
-SVC-85: Restart, Skip to the end and the timeline run the game on a thread of their own, so that the window stays usable.
+SVC-85: Restart, Skip to end and the timeline run the game on a thread of their own, so that the window stays usable.
 
 SVC-86: The CLI has `simulate-mining` and `simulate-combat` (`apps/cli/simulate.inc`) on the same engines.
 
@@ -355,7 +431,8 @@ its own files.
 
 ## Invariants
 
-- SVC-I1: A feedback issue, a crash report or an update check sends no map and no user name. The user's folder is "~".
+- SVC-I1: A feedback issue, a crash report or an update check sends no map and no user name. The user's folder is "~". A
+  screenshot goes only when the user attached it.
 - SVC-I2: The issues token is not in the repository. CI gives it, or a build made here reads `.issues-token` (not in git) or the
   environment. A build with no token sends nothing and says where the files are.
 - SVC-I3: An update never leaves the user without a program that starts: a program that does not start goes back.
@@ -379,8 +456,7 @@ its own files.
 - **Releases are made from the tested build.** The release run packs the files of the push run instead of building again, so that
   the user gets the files that passed the tests.
 - **Daily alphas are opt-in.** Only users who turn on Daily alpha builds see them. They have the newest changes and more errors.
-- **Collaborative editing is hidden in public builds.** It is in the program, and links work, but the entry points show only after
-  the extra. It is a preview and not for everyone.
+- **A shared map's triggers are read-only.** Triggers are not shared, so nobody edits them in a session (TRD-13).
 - **The relay is a dumb pipe.** It forwards sealed messages, so the host and the members decide. The cost: the relay cannot repair
   or check an edit.
 - **The CLI has no GPU and no window.** Its picture of a map is the `render` command, and the editor's UI is out of scope.
@@ -407,8 +483,9 @@ its own files.
 | Release tools | `tools/release.py`, `tools/ci/`, `.github/workflows/release.yml`, `.github/workflows/alpha.yml`, `.github/workflows/build.yml`, `.github/workflows/mac-release.yml`, `.github/workflows/nightly.yml`, `.github/workflows/data.yml` |
 | Version and token | `CMakeLists.txt` (`STARDRAFT_VERSION_NAME`, `STARDRAFT_ISSUES_TOKEN`), `apps/common/build_stamp.h` |
 | Crash handler and reports | `apps/common/crash_report.h`, `apps/common/crash_report.cpp`, `apps/common/crash_win32.cpp`, `apps/common/crash_posix.cpp`, `apps/editor/shell_sdl_win.inc` |
-| Feedback | `apps/editor/core/feedback_send.inc`, `apps/editor/core/views_feedback.inc`, `apps/editor/sdl_options.inc`, `apps/editor/sdl_menus.inc`, `.github/workflows/discord-issues.yml` |
-| Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/common/websocket.h`, `tools/collab-relay/` |
+| Feedback | `apps/editor/core/feedback_send.inc`, `apps/editor/core/views_feedback.inc`, `apps/editor/core/views_screenshot.inc`, `apps/editor/sdl_options.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/shell_sdl_win.inc` (Whole screen), `.github/workflows/discord-issues.yml` |
+| Feedback screenshots host | `tools/feedback-shots/README.md`, `tools/feedback-shots/worker/wrangler.toml`, `tools/feedback-shots/worker/src/index.js` |
+| Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/common/websocket.h`, `websocket_win32.cpp`, `websocket_mac.mm`, `websocket_posix.cpp`, `websocket_proto.h`, `tools/collab-relay/` |
 | CLI | `apps/cli/main.cpp` and its `.inc` files, `apps/cli/SKILL.md`, `docs/dev/CLI.md` |
 | Simulation | `tools/sim/`, `tools/map_lab/`, `third_party/map-simulation/`, `apps/editor/sdl_simulation.inc`, `apps/editor/sdl_mining_panel.inc`, `apps/editor/sdl_rush_panel.inc`, `apps/cli/simulate.inc`, `docs/dev/SIMULATION.md` |
 | KPIs | `tools/kpi.py`, `docs/dev/kpi/`, `docs/dev/KPI.md` |
@@ -431,11 +508,16 @@ Other files of this area:
 
 - `platform_test` (self-update parts: unpack, replace, restore, roll back, and the crash report's title), `settings_test`.
 - `collab_test <StarCraft folder> <relay address>` (host and guests through a running relay: joining, edits both ways, roles,
-  undo, old and wrong links, the end). It needs Node and the game's files, and CI does not run it.
+  undo, old and wrong links, the end; the object limits, the welcome in parts, a map of more than 1 MB, keep-alive pings,
+  programs of another protocol). It needs Node and the game's files, and CI does not run it. `collab_test stress` edits at
+  random with many members and checks that all maps are the same.
+- `websocket_test [<relay address>]` (the WebSocket protocol's parts; with an address, this system's client through the relay:
+  a ping, a room, messages of each frame length both ways). CI's Linux job runs it through `relay.mjs`, and `--open` against
+  `wss://collab.stardraft.app` (TLS).
 - `sim_test`, `mining_workbench_test` (the simulation), and `third_party/map-simulation/verify_source.py`.
 - Snapshot cases: `update-release`, `update-release-older`, `update-release-token`, `update-topbar`, `update-settings`,
   `update-checks`, `update-registry`, `changelog`, `changelog-light`, `changelog-offline`, `changelog-links`,
-  `dialog-feedback`, `map-rclick-feedback`, `map-feedback-cycle`, `map-sim-floating-windows`, `map-sim-mining`,
+  `dialog-feedback`, `dialog-feedback-shot`, `dialog-screenshot`, `feedback-window-picture`, `map-rclick-feedback`, `map-feedback-cycle`, `map-sim-floating-windows`, `map-sim-mining`,
   `map-sim-mining-panel`, `map-sim-mining-workbench`, `map-sim-rush`, `map-sim-rush-fog`, `map-sim-waits`,
   `map-simreport-mining`, `map-simreport-rush`.
 - `--check crashes`, `--check settings`, `--check update`, and `--update-test <zip>` print what the next start does.
@@ -448,7 +530,5 @@ Other files of this area:
   test that checks all three for every case.
 - The CLI parity table in `docs/dev/CLI.md` lists the editor's capabilities as of its last update. The code does not say who
   keeps it equal to the editor.
-- `tools/collab-relay/README.md` lists the limits of `relay.mjs` (3 rooms, 20 joins, 1.5 MB) as if the Cloudflare worker had
-  them too. The worker has other limits (SVC-62). Which text should change?
 - Whether the macOS and Linux builds keep the same update steps as Windows for the cache folder of the release notes is not clear
   from the code.

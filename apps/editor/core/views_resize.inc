@@ -651,7 +651,7 @@ inline draw::Point resizeDialogSetup(stardraft::kit::Dialog& dlg, ResizeView& vi
     using namespace resizeLayout;
     dlg.setContent(view);
     std::vector<stardraft::kit::DialogButton> buttons;
-    buttons.push_back({tr(L"Change the size"), kResizeOk, true, false, false, 0});
+    buttons.push_back({tr(L"Change size"), kResizeOk, true, false, false, 0});
     buttons.push_back({tr(L"Cancel"), kResizeCancel, false, true, false, 0});
     dlg.setButtons(std::move(buttons));
     dlg.setAllow([&view](int r) { return r != kResizeOk || view.canApply(); });
@@ -666,7 +666,7 @@ inline bool runResizeDialog(draw::View& from, const Editor& ed, ResizeValues& v)
     stardraft::kit::Dialog dlg;
     const draw::Point size = resizeDialogSetup(dlg, view);
     gResizeShown = &view;
-    const int r = dlg.run(from, tr(L"Crop or extend the map"), size);
+    const int r = dlg.run(from, tr(L"Crop or extend map"), size);
     gResizeShown = nullptr;
     if (r != kResizeOk || !view.changed()) return false;
     view.finishPreview();

@@ -1,6 +1,6 @@
 #pragma once
 
-// The help pages (docs/help/*.md): built into the program at build time by tools/help_build.py (the HTML of each page,
+// The help pages (website/help/*.html): built into the program at build time by tools/help_build.py (the HTML of each page,
 // its sections for the search, and its links), so that they show with no network. The same pages are on GitHub Pages
 // (kHelpOnline). The program shows them in its help window (apps/editor/core/views_help.inc).
 //
@@ -17,10 +17,12 @@ namespace stardraft {
 extern const char* const kHelpOnline;
 
 // A part of a page: a heading (its id and text, level 1 to 3) and the text under it up to the next heading (plain
-// text, for the search).
+// text, for the search). depth: its place in the side bar's tree (1 the title, 2 an <h2>, 3 an <h3> or an
+// <h2 class="sub">, a group under the <h2> before it; 4 an <h3> in such a group).
 struct HelpSection {
     std::string id, title, text;
     int level = 0;
+    int depth = 0;
 };
 
 struct HelpPage {
@@ -37,6 +39,13 @@ const std::vector<HelpPage>& helpPages();
 bool helpPagesFromJson(const std::string& text, std::vector<HelpPage>& out);
 bool helpLoadPages(const std::string& text);
 const HelpPage* helpPage(const std::string& name);
+// The index's groups, in its order: each group's heading (an <h2> of the index) and the first page that it links to.
+// A group's pages are the pages that the index links to from its heading up to the next one (a page counts at its first
+// link). A group of one page whose title is the heading has no entry (the page's own row says it).
+struct HelpGroup {
+    std::string title, firstPage;
+};
+std::vector<HelpGroup> helpGroups();
 // The page's online address (with "#anchor" when it is not "").
 std::string helpOnlineUrl(const std::string& page, const std::string& anchor = "");
 
@@ -80,6 +89,7 @@ struct Section {
     const char* title;
     int level;
     const char* const* text;
+    int depth;
 };
 struct Page {
     const char* name;

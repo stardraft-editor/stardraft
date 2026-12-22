@@ -304,11 +304,56 @@ Json triggerTypesJson() {
             Json params = jarr();
             for (const ClassicParam& p : d->params)
                 params.items.push_back(Obj().add("name", p.name).add("kind", kindName(p.kind)).add("values", kindHelp(p.kind)));
-            a.items.push_back(Obj().add("type", d->name).add("sentence", d->sentence).add("params", params));
+            a.items.push_back(Obj().add("type", d->name).add("id", int(d->type)).add("sentence", d->sentence).add("params", params));
         }
         return a;
     };
     return Obj().add("conditions", defs(classicConditionDefs())).add("actions", defs(classicActionDefs()));
+}
+
+// `trigger-blocks`: the EUD trigger blocks of the block library (TriggerDef::all), with each value's type as the editor
+// names it (label, help, choices). tools/trigger_help_pages.py makes the help pages from it.
+Json triggerBlocksJson() {
+    Json blocks = jarr();
+    for (const TriggerDef& d : TriggerDef::all()) {
+        if (d.tier == "replaced" || d.tier == "hidden") continue;
+        Json params = jarr();
+        for (const TriggerParam& p : d.params) {
+            Obj o;
+            o.add("name", p.name).add("type", p.type).add("default", p.def);
+            if (p.max >= p.min) o.add("min", double(p.min)).add("max", double(p.max));
+            if (const TriggerType* t = triggerType(p.type)) {
+                o.add("label", t->label).add("help", t->help);
+                Json choices = jarr();
+                for (const TriggerChoice& c : t->choices) choices.items.push_back(Obj().add("code", c.code).add("label", c.label));
+                o.add("choices", choices);
+            }
+            params.items.push_back(o);
+        }
+        Json lists = jarr(), effects = jarr();
+        for (const TriggerListDef& l : d.lists) lists.items.push_back(Obj().add("title", l.title).add("condition", l.condition));
+        for (const std::string& e : d.effects) effects.items.push_back(jstr(e));
+        blocks.items.push_back(Obj()
+                                   .add("id", d.id)
+                                   .add("kind", d.condition ? "condition" : d.value ? "value" : "action")
+                                   .add("category", d.category)
+                                   .add("title", d.title)
+                                   .add("sentence", d.sentence)
+                                   .add("tier", d.tier)
+                                   .add("cost", d.cost)
+                                   .add("params", params)
+                                   .add("lists", lists)
+                                   .add("effects", effects)
+                                   .add("docs", d.docs)
+                                   .add("example", d.example)
+                                   .add("pitfalls", d.pitfalls));
+    }
+    Json cats = jarr();
+    for (const char* kind : {"condition", "action", "value"}) {
+        const std::vector<std::string>& list = std::string(kind) == "value" ? TriggerDef::valueCategories() : TriggerDef::categories(std::string(kind) == "condition");
+        for (const std::string& c : list) cats.items.push_back(Obj().add("kind", kind).add("category", c));
+    }
+    return Obj().add("categories", cats).add("blocks", blocks);
 }
 
 int triggerIndex(const Editor& ed, const Json& op) {

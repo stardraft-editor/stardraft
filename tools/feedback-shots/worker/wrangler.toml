@@ -1,0 +1,32 @@
+# The screenshots of Report feedback on Cloudflare: shots.stardraft.app (README.md: the setup and the rules).
+#   npx wrangler dev       a local copy (http://localhost:8787)
+#   npx wrangler deploy    the public one
+name = "stardraft-feedback-shots"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = false
+routes = [{ pattern = "shots.stardraft.app", custom_domain = true }]
+
+# The pictures. The bucket has a lifecycle rule that deletes each picture 30 days after its upload:
+#   npx wrangler r2 bucket lifecycle add stardraft-feedback-shots expire-30-days --expire-days 30 --force
+# Each hour the worker deletes the oldest pictures while all of them are more than 8 GB (src/index.js: cleanup).
+[triggers]
+crons = ["17 * * * *"]
+
+[[r2_buckets]]
+binding = "SHOTS"
+bucket_name = "stardraft-feedback-shots"
+
+# Uploads by address (CF-Connecting-IP), each minute.
+[[ratelimits]]
+name = "UPLOAD_LIMIT"
+namespace_id = "1101"
+simple = { limit = 10, period = 60 }
+
+# The secret TOKEN_SHA256 (not in this file): the SHA-256 of the issues token, as 64 lowercase hex digits.
+#   npx wrangler secret put TOKEN_SHA256
+# The secret READ_SHA256: the SHA-256 of the read key (only the team has the key; a picture is served only with it).
+#   npx wrangler secret put READ_SHA256
+
+[observability]
+enabled = false  # (no request logs: no addresses or picture names are kept)

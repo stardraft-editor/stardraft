@@ -6,8 +6,9 @@ left of it). The editor and the command line use one engine for them, `maplab::c
 (`tools/map_lab/bar_sim.h`, the CMake library `stardraft_map_lab`), with the interface of `tools/sim/sim.h`:
 
 - Mining and rush distance run on the Map Simulation engine (`third_party/map-simulation/`, MIT), which came with pull
-  request 260. Its README and COMPATIBILITY.md tell how it was made and what it does not do; it is used unchanged
-  (`python -I third_party/map-simulation/verify_source.py` checks its files). See "Mining and rush distance" below.
+  request 260. Its README and COMPATIBILITY.md tell how it was made and what it does not do; SOURCE.json lists its
+  changes since then (`python -I third_party/map-simulation/verify_source.py` checks its files). Pull request 372 added
+  gas harvesting to it; no simulation of StarDraft uses that yet. See "Mining and rush distance" below.
 - Combat runs on StarDraft's own small simulation of StarCraft: Brood War 1.16.1 in `tools/sim/`, the CMake library
   `stardraft_sim` (`sim::createSimulator()`). The rest of this page is about it. Its mining (`mining.cpp`) runs only
   for a Cosmonarchy BW map (the Map Simulation engine reads only the game's own units) and in `sim_test`; its base
@@ -91,7 +92,8 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   turn-back mark for cargo, and each cycle's two commands as numbered arrows (the rest of the first command's way
   dotted).
 
-The floating windows use the same simulation engine as 0.9.2; the adapters and SDK are unchanged. Rush still runs
+The gas change (pull request 372) left the mining and rush numbers as they were: 156 mining runs and 384 rush walks on
+8 maps were equal before and after. Rush runs
 one measurement per selected route, without repeated launch intervals. Against the black-box reference results
 (`tools/tests/sim-reference/`), with 9 workers: (2)Bottleneck.scm's start location at (3808, 2384) gives 549.4, 546.8
 and 541.4 minerals a minute (Terran, Protoss, Zerg: the reference's numbers), and the held-out (4)Orbital Relay.scm

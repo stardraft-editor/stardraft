@@ -24,6 +24,7 @@ struct MenuItem {
     bool separator = false;       // a line between groups (the other fields are not used)
     std::vector<MenuItem> sub;    // a submenu's items; an item with items here opens them
     std::function<void()> run;    // what the item does; it runs after the menus have closed
+    std::wstring tip;             // the tooltip while the mouse rests on it; empty: none
 };
 
 // The size of a menu's panel, and the sizes of the submenus: sub[i] is the size of the submenu of item i (empty when
@@ -48,6 +49,10 @@ struct MenuOptions {
     bool focusFrom = true;
     // Alt with a letter while the menus have the keys. Returns true when it opened a menu of that name (the menu bar).
     std::function<bool(int letter)> letter;
+    // A list in the top menu: its items listFirst to listFirst + listCount - 1 (the symmetry options' copies). When
+    // the menu is taller than maxHeight, only the list is made shorter (to three rows at least): it scrolls on its
+    // own (the wheel, a scroll bar, the keys), and the items before and after it stay in view. 0: no list, no limit.
+    int listFirst = 0, listCount = 0, maxHeight = 0;
 };
 
 class Menu {

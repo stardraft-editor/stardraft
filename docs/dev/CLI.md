@@ -58,6 +58,7 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `skill` | The skill for AI agents (`apps/cli/SKILL.md`, in the program): how to work with the CLI. `stardraft-cli skill > SKILL.md` puts it where an agent reads skills. |
 | `feedback "<text>" [--file f] [--dry-run]` | Sends feedback to the developers as a GitHub issue (label `feedback`), with the version and the system; the user folder shows as `~` (also as Git Bash and WSL write it). After `--` all words are text. `--dry-run` gives the text and sends nothing. A build with no issues token cannot send. |
 | `trigger-types` | The trigger conditions and actions with their parameters and values. |
+| `trigger-blocks` | The EUD trigger blocks with their values' types, labels and choices (`tools/trigger_help_pages.py` makes the help pages from it). |
 | `project-new <folder> <name> <map>` | A new EUD project; the map is copied in. See [EUD projects](#eud-projects). |
 | `project <project> [--section name]` | The project's scripts, plugins and flags; or the lines of one section. |
 | `project-apply <project> <ops>` | Operations on the project file: all of them, or none. |
@@ -65,7 +66,8 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `project-data-apply <project> <ops>` | Field and string edits of the Data workspace: all of them, or none. |
 | `project-build <project>` | The Build: the generated files, the map, then euddraft. See [EUD projects](#eud-projects). |
 | `project-triggers <project> [--path p]` / `project-triggers-apply <project> <ops>` | The EUD triggers as JSON, and their edits. See [EUD triggers](#eud-triggers). |
-| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order and its name. |
+| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order, its name, its target (`set_target`: `remastered` or `classic`) and its decisions. |
+| `campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]` | The build of a campaign for its target, or only its checks (`errors` stop the build, `warnings` do not). |
 | `serve` | Requests on stdin, one JSON answer per line. See [serve](#serve). |
 
 `<map>` is the map file or its working folder. Positions are map pixels (a tile is 32 px). Players are 1-12 (12:
@@ -175,7 +177,7 @@ Each spray takes its random seed (`seed`), so a script gives the same result eac
 - `spray_doodads` (`doodads`, `x`, `y`, `radius`, `count`, `check_terrain`) and `spray_sprites` (`sprites`, `player`, `x`,
   `y`, `radius`, `count`, `grid`): the same for doodads and sprites. `grid` puts each sprite on the lines of a grid of that many px (0: no grid).
 - `spray_terrain` (`terrain`, `x`, `y`, `brush`, `dabs`) and `reroll_terrain` (`x`, `y`, `brush`): the terrain tools.
-- `decorate` (`level`: `few`, `some` or `many`, or the tiles between the doodads as a number or as `spacing`; `doodads`, `area`; `clear_bases`, default true: none within 256 px (each way) of a start location, a mineral field or a geyser; `keep_clear`: areas that no doodad covers): doodads where they fit the
+- `decorate` (`level`: `few`, `some` or `many`, or the tiles between the doodads as a number or as `spacing`; `doodads`, `area`; `clear_bases`, default true: none within 256 px (each way) of a start location, a mineral field or a geyser; `keep_clear`: areas that no doodad covers; `filter`: {`walk`: a list of `all`, `part`, `none`; `buildable`, `blocks_view`, `cover`, `overlay`, `overlay_unit`: `any`, `only` or `never`; `max_size`: tiles}; `where`: `anywhere`, `near-edges`, `away-from-edges` or `unwalkable`, with `edge_tiles` (default 2); `clear_starts`, `clear_resources`: tiles kept clear round each start location and resource, as the GUI's Tools > Decorate terrain > Options; the result has `doodads`, how many passed the filter): doodads where they fit the
   terrain. Without `doodads`, the palette's doodads that take tiles are used.
 - `place_base` (`x`, `y`: the town hall's center; `side`: `left`, `right`, `top` or `bottom`, default left; `minerals`, default 8; `geysers`, 0-2, default 1; `player`: also a start location): the resources of a base, by the rules of the staredit.net Melee Mapping Guide: the fields as near as StarCraft lets them (3 tiles from the town hall), the geyser above the town hall (beside a row of fields: at its left), in each mirror image too ("balanced gas > symmetrical gas"). At the left or the right, the fields make the arc of the ladder maps' mains (2017-2024), the same way up in each mirror image; the geyser is 176 px above the town hall's center. Fields above or below the town hall give a warning. With symmetry, each mirror image is a base of its own (its side turned with it), and its start location goes to the next player that has none. A player that has a start location already gets no second one (an error).
 - `fix_pockets` (`closed_passages`, default false): the pockets of the pathing check (ground that no unit can get to) become ground that is not walkable, tile by tile (as the editor's "Apply the fix", which does one tile). A tile under a doodad stays, and so does a pocket with a unit within 32 px (a turret's platform, a pen, a lone base). With `closed_passages`, also the closed passages where it is safe: no unit within 32 px, those that touch 256 minitiles at most in all, and the op fails if a way from a start location to another one or to a resource gets longer (the regions are emulated: a closed passage can be a real way). The result gives what is left (`left`), and the units and doodads that no longer fit (`units_removed`, `doodads_removed`).
@@ -193,8 +195,8 @@ add-ons or a Nydus pair. `save` and `project-build` refuse a map that StarCraft 
 
 The options of `apply` set the symmetry of the edits that follow in the same `apply`: `"mirrors": ["left_right",
 "top_bottom", "diagonal", "anti_diagonal", "iso_diagonal", "iso_anti_diagonal"]` (the last two: the 2:1 lines), `"turns": n`
-(1: none, 2: a half turn, 4: quarter turns), `"iso_turns": true` (Isometric rotation) and `"stable_turns": true`
-(Stable rotation). Each apply
+(1: none, 2: a half turn, 4: quarter turns), `"iso_turns": true` (Isometric rotation), `"turn_scale": n` (0 Map: the
+map's proportions, the default; 1 Isometric, 2:1; 2 Tile, 1:1) and `"stable_turns": true` (Stable rotation). Each apply
 starts with no symmetry. `"resource_distance": false` takes away the rule that keeps town halls and resources 3 tiles
 apart (default: kept).
 
@@ -300,7 +302,8 @@ commands `core/map_commands.inc`, the pages `sdl_map_pages.inc`, `sdl_briefing.i
 | Pathing check (nooks and crannies) | report, fix one pocket tile | Yes (`get pathing`: the problems, their boxes and the pocket fixes; `fix_pockets`: all the pockets; the editor's list is the editor's) |
 | Ground distances (start locations, bases) | none | Yes (`get distances`: from each start location to the others and to each group of resources, along the walkable ground) |
 | Simulate mining, combat (experimental) | tools | Part: `simulate-mining`, `simulate-combat` (when built with STARDRAFT_SIMULATION) |
-| Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `set_name`); remove a map: No (the library has no remove) |
+| Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `set_name`, `set_output`, `set_target`, `add_decision`, `remove_decision`); remove a map: No (the library has no remove) |
+| Campaign: target, Check the campaign, Build the campaign | Campaign window | Yes (`campaign-apply` `set_target`; `campaign-build --check`; `campaign-build`) |
 | EUD projects: new, open, import, make from map | File and Project menus | Yes (`project-new`, `project`, `import`); "make a project from a map": `project-new` copies the map |
 | Project scripts: add, link, remove, move, plugins, flags | Project page | Yes (`project-apply`) |
 | Project build | Build (Ctrl+B) | Yes (`project-build`: the same steps as the editor, then euddraft; the answer has the log). The editor's questions (start locations, the playability) are the editor's; the CLI reports the playability as warnings |

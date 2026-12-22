@@ -1,10 +1,13 @@
 // The trigger comment commands' help: from the Cosmonarchy BW "Scenario Setup" page (Fraud's Club,
-// https://fraudsclub.com/cosmonarchy-bw/sites/scenario-setup/), its wording, shortened. A command it does not document
-// has no entry.
+// https://fraudsclub.com/cosmonarchy-bw/sites/scenario-setup/), its wording, shortened; a command that the page does
+// not document yet: from the plugin's code (Cosmonarchy-GPTP systems/triggers/triggers.cpp). Else no entry.
 // name ("condition name" for a condition), help
 {"condition combat", "Units of the source players fight units of the target players in the area, for the time quota."},
 {"condition kills", "The source players' units kill a quota of the target players' units in the area, within the time quota."},
 {"condition deaths", "A quota of the players' units die in the area, within the time quota."},
+{"condition unit_is_powered_by", "A quota of these units in the area that need power get it from the powering players' pylons."},
+{"condition unit_vital_stat", "A count quota of these units in the area have hit points, shields or energy in the stat quota (a number or a percent)."},
+{"condition unit_kills", "A count quota of these units in the area have a kill count in the kills quota."},
 {"condition unit_count", "The players have a quota of these units in the area; \"completed\" counts finished units only."},
 {"condition camera", "The player's screen shows the area (with at least the given visibility). Not synced in multiplayer: it may desync."},
 {"condition var", "A variable is compared with a value (the operator: ==, !=, <, >, <=, >=; == when left out)."},
@@ -70,6 +73,10 @@
 {"move_unit", "Moves a count of these units from the area to the destination area; overlay: with the teleport effect."},
 {"give_unit", "Gives a count of these units in the area to the target player."},
 {"issue_order", "Orders a count of these units to act on the target area and units. For an order that trains, morphs or builds, the last value is the unit made."},
+{"rescue_unit_powered_by", "Gives a count of these units that need power to the target player, when that player's pylons power them."},
+{"modify_control_group", "Adds these units to a control group (0 to 9), removes them from it, or clears it."},
+{"set_unit_vital_stat", "Sets, adds to or subtracts from the hit points, shields or energy of a count of these units (a number or a percent)."},
+{"set_unit_kills", "Sets, adds to or subtracts from the kill count of a count of these units (0 to 255)."},
 {"rescue_unit", "Gives a count of these units to the target player, with the campaign's rescue sound and picture."},
 {"highlight_unit", "Highlights a count of these units (for 45 seconds when no timer is given)."},
 {"turn_unit", "Turns a count of these units to the direction."},

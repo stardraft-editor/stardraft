@@ -164,6 +164,9 @@ Give each test a new, empty scratch folder.
 | `sdl_snapshots.py` | `python -I tools/sdl_snapshots.py --exe <StarDraft 2.exe> --out <dir> --install <install> --map <map> [--project <project>] [--jobs 3]` | The real program, with no window: each workspace, mode and dialog, and the cases that drive it with the mouse and the keys (place, select, paste, undo, save, the Data form, the triggers) and check what its output says. Use `(2)Bottleneck.scm`. See "Snapshots" above. |
 | `trigger_test` | `trigger_test <dir> <install> <map.scx> [--update-lock]` (a Brood War map, e.g. `Maps\BroodWar\(2)Binary Burghs.scx`) | The block library, the checker, the generated epScript, and that euddraft builds a map with it. Linked .eps files (R5): saved relative, built with what they import, a missing one stops Build, an error names the file and line. |
 | `dat_test` | `dat_test <install> <map.scx> <dir>` | .dat editing, strings, requirements, buttons, unit display; euddraft builds a map with them. New graphics for preplaced units (R8): the plan, the code that makes the units, and the built map without them. |
+| `collab_test` | `node tools/collab-relay/relay.mjs --port 18787`, then `collab_test <install> http://localhost:18787` (a new relay for each run: it takes 3 rooms for an address) | Collaborative editing through a real relay: joining, edits both ways, roles, undo, links, handover, the object limits, the welcome in compressed parts (a map of more than 1 MB), keep-alive pings and programs of another protocol. `collab_test stress <install> <relay> <members> <seconds>` edits at random and checks that all maps are the same. |
+| `websocket_test` | `websocket_test [<relay address>]` or `websocket_test --open <wss URL>` | The WebSocket client: the protocol's parts with no network; with a relay, this system's client through it (a ping, a room, messages of each frame length). CI's Linux job runs it through `relay.mjs` (the Linux client, `websocket_posix.cpp`). |
+| `campaign_test` | `campaign_test <install> <dir>` | Campaign outcomes (docs/dev/campaign-outcomes.md): the campaign file, the copies of a map for each outcome, their first trigger and the next map rows, the limit. |
 | `editor_test` | `editor_test <install> <map> <dir> [sounds\|dynamic]` | The editor document: placement, selection, copy and paste, undo, save and reopen. |
 | `import_test` | `import_test <install> <map.scx> <dir> [samples folder]` | File > Import a project: the .NET BinaryFormatter reader on streams it writes (also cut and damaged ones), then imports of an EUD Editor 3 project that it writes (each part, the script folders, macros from a build folder), an EUD Editor 2 project and a euddraft project. With a samples folder (real .e3s and .e2s files, not in the repository), each one scans and imports. |
 | `import_ee2_test` | `import_ee2_test [<install> <samples folder> [<out folder>]]` | Without arguments, no game data: EUD Editor 2's trigger editor trees (written by the test) to TriggerEditor.eps, line by line, and damaged trees. With a samples folder: each .e2s makes code (its problems printed; the out folder gets each .eps). |
@@ -200,19 +203,56 @@ Run the tests that a change needs; the whole set when the owner asks for it.
 
 ### Help pages
 
-The help pages are Markdown files in `docs/help/`, one page per topic; `index.md` links to each page, in the order of
-the help window's list. `python -I tools/help_build.py` checks them (each link goes to a page and a heading that are
-there, each page other than the index has "Sources and credits", and each field of the eight .dat files has a heading
-on its page, `<dat>-dat.md`, with the id that F1 opens). The build runs it to put the pages into the program
-(`generated/help_pages.cpp`: Help > Documentation and F1 work offline), so a broken link stops the build; GitHub runs
-it before the build too, and `.github/workflows/pages.yml` publishes the same pages (`--site`) on GitHub Pages under
-`/help/` after a push to master. Write the pages in the program's own words (ASD-STE100, as the UI texts) and name the
-sources at the end of each page. A heading's id is its text in lower case with a "-" for each run of other
-characters ("Rank/sublabel": `rank-sublabel`); `{#id}` at the end of a heading gives it another id. A .dat field
-whose raw value is in a unit that is difficult to read gets its converted value in `src/dat_units.cpp` (the Data form
-shows it after the value), and its page says the same.
+The help pages are HTML files in `website/help/`, one page per topic (`website/` is what https://stardraft.app serves;
+the help is at https://stardraft.app/help/). `index.html` links to each page, in the order of the help window's list.
+
+- **The format.** A page is only the body of an HTML page (no `<html>`, `<head>` or `<body>`). It starts with its title,
+  `<h1 id="...">`. Each `<h1>`, `<h2>` and `<h3>` has an `id`: the heading's text in lower case with a "-" for each run
+  of other characters ("Rank/sublabel": `id="rank-sublabel"`). Links between pages are `page.html#id` (`#id` on the
+  same page). The help window shows `<p>`, `<ul>`/`<ol>` with `<li>`, `<table>` with `<tr>`, `<th>` and `<td>`,
+  `<pre><code>`, `<blockquote>`, `<hr>`, and in a line `<code>`, `<strong>`, `<em>` and `<a>`; escape `<`, `>` and `&`
+  in text (`&lt;`, `&gt;`, `&amp;`). The side bar (web and help window) shows the `<h2>` and `<h3>` headings as a tree
+  that opens and closes; `<h2 class="sub">` is a group under the `<h2>` before it (units.dat: Fields > topic > field).
+- **The rules.** Each page other than the index has a heading "Sources and credits" (`id="sources-and-credits"`) at
+  the end, with the sources of the page. Each field of the .dat files has a heading on its page,
+  `<dat>-dat.html`, with the id that F1 opens (the field's name as an id, for example `id="hit-points"`). Write the
+  pages in the program's own words (ASD-STE100, as the UI texts).
+- **Check:** `python -I tools/help_build.py --check`. It stops on a link to a page or a place that is not there, a
+  page that the index does not link to, a page without "Sources and credits" and a .dat field without its heading.
+  The build runs it to put the pages into the program (`generated/help_pages.cpp`: Help > Documentation and F1 work
+  offline), so a broken link stops the build; GitHub runs it before the build too.
+- **Preview:** `python -I tools/help_build.py --site <new temp folder>`, then open `<folder>/index.html` (the web pages,
+  with the list of pages and the search). The whole site: `python -I website/build.py --out <dir>` and then
+  `python -I tools/help_build.py --site <dir>/help`.
+- **Publish:** `.github/workflows/website.yml` publishes the site and the help after a push to master.
+- **Old Markdown pages.** The pages were Markdown (`docs/help/<page>.md`) before. If you have changes to an old
+  `.md` page (not committed, or not pushed), make it HTML with one command:
+  `python -I tools/help_build.py --convert docs/help/<page>.md` (more than one file is OK). It writes
+  `website/help/<page>.html` (the same HTML that the build made from it) and removes the `.md`. After a pull:
+  - a leftover `docs/help/<page>.md` (yours, not in git): run the command;
+  - a modify/delete conflict on `docs/help/<page>.md` (you changed a page that is now HTML; also after
+    `git pull --rebase` of commits that are not pushed): your file stays in the working folder. Run the command, then
+    `git add website/help/<page>.html`, `git rm docs/help/<page>.md` and continue the merge or rebase.
+  The command replaces the page's `.html` with your page: check with `git diff website/help/<page>.html` that changes
+  of others to the page stay. Until it is converted, a leftover `.md` page still builds (with a note from `--check`); a page that is both `.md`
+  and `.html` stops the check (run the command, or remove the `.md`).
+
+A .dat field whose raw value is in a unit that is difficult to read gets its converted value in `src/dat_units.cpp`
+(the Data form shows it after the value), and its page says the same.
 
 ### UI text
+
+Each text that a user sees (menu, button, label, tooltip, status text, error, question) follows the nine criteria in
+`docs/dev/PRINCIPLES.md`, section "Text". A UI text is plain English: a name (no article, no clause: "Add condition",
+"Allow stacking") or a sentence in its word budget with one idea. ASD-STE100 is for docs, help pages and comments. Do
+not apply it to UI text.
+
+A text that names a control uses the control's words. When you change a label, change these in the same commit:
+
+- the other texts that name it (status texts, tooltips, questions),
+- the translations (`apps/editor/res/lang/*.tsv`: the key is the English text; then `python -I tools/ui_lang_gen.py`),
+- the spec rules (`docs/spec/`) and the help pages (`website/help/`) that name it,
+- the snapshot cases and the tests that look for it (`tools/sdl_snapshots.py`, `tools/tests/`).
 
 `python -I tools/ui_text_lint.py` checks the texts that users see against the rules in `docs/dev/PRINCIPLES.md` ("Text"). It
 extracts the strings of `apps/editor/main_sdl.cpp`, the `.inc` files of the editor, the checker messages in
@@ -220,7 +260,8 @@ extracts the strings of `apps/editor/main_sdl.cpp`, the `.inc` files of the edit
 `docs/user/CHANGELOG.md`. It needs only Python, and GitHub runs it before the build. A new violation makes it exit with
 1. An accepted exception goes into `tools/ui_text_lint_baseline.txt`, one per line with its reason.
 
-- `--warnings` also shows the heuristic checks (passive voice, lists of three). They do not change the exit code.
+- `--warnings` also shows the heuristic checks (passive voice, lists of three) and the texts that break a criterion
+  (a name over its budget, with an article or a clause; a semicolon; two colons). They do not change the exit code.
 - `--dump <file>` writes all the extracted strings (file, line, surface, text) to a JSON file.
 
 The tool does not see the kit gallery, log lines and the theme code.
@@ -257,7 +298,7 @@ the tables by hand.
 | `src/data/dat_extras.inc` | EUD Editor 3's memory dumps |
 | `src/data/eud_names.inc` | eudplib's name tables (in euddraft) |
 | `apps/editor/res/` (icons, UI icon atlases, `ui_icons.h`) | the icon tool (`python tools/import_icons.py`) |
-| `generated/help_pages.cpp` (in the build folder, not in the repository) | `docs/help/*.md`, by `tools/help_build.py` at build time |
+| `generated/help_pages.cpp` (in the build folder, not in the repository) | `website/help/*.html`, by `tools/help_build.py` at build time |
 | `shaders/gen/` (SPIR-V and MSL) | `shaders/*.hlsl`, by `python -I tools/gen_shaders.py --shadercross <program>` (its text says which SDL_shadercross). After a change to a shader, run it and commit the result: GitHub checks that `shaders/gen/sources.txt` matches the shaders. |
 
 EUD Editor 2 and 3 are MIT licensed (LeeJungHun); `NOTICE.md` has the credits.
@@ -349,9 +390,9 @@ release of a tag. The jobs of build.yml:
 | linux-appimage-run, flatpak, wine | Only when the job extras says so. Each night `.github/workflows/nightly.yml` starts build.yml on `master` (a run by hand) when no run had them for its newest commit. |
 | release-test-macos | Only on `port/kit`, the `port/t-*` branches and runs by hand. |
 
-The tests with the game data (the job linux-data, on the owner's self-hosted runner: repository variable
-`STARDRAFT_DATA_RUNNER`) are a workflow of their own, `.github/workflows/data.yml`: a release never waits for that
-runner.
+The tests with the game data do not run on GitHub: each job is on a runner of GitHub, and no runner has the game
+data. Run them on a PC that has the game. `tools/ci/linux_data_tests.sh <build dir> <install dir> <scratch dir>` runs
+them all on Linux.
 
 - A push that changes only docs (`docs/`, `*.md`) starts no run. `README.md`, `docs/user/CHANGELOG.md` (the UI text
   check reads them), `docs/user/images/` and `tools/preview_notes.md` (a release reads them) still start one.
@@ -464,5 +505,6 @@ updates finds the release. Each release keeps its own download count: `gh api re
 - A release that people have is never moved, and only the newest version is released (CI refuses an older tag): fix
   it in a new version.
 
-The website (`stardraft-editor/stardraft-editor.github.io`) needs no release step: its download button gets the newest
-release. A change to `docs/project/ROADMAP.md` builds it again (`.github/workflows/roadmap.yml`).
+The website (https://stardraft.app, made in `website/`: see `website/README.md`) needs no release step: its download
+button gets the newest release. A change to `docs/project/ROADMAP.md` or `website/` (help pages included) builds it again
+(`.github/workflows/website.yml`).

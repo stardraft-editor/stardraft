@@ -1,9 +1,12 @@
-// View > Overlays > Terrain flags (roadmap R34; portable, core.inc): what the tileset says about each place of the
+// View > Display > Terrain flags (roadmap R34; portable, core.inc): what the tileset says about each place of the
 // terrain, in one of four views:
 //   - Walkable: the minitiles (8 px) that ground units cannot walk on, dark (VF4 flag 0x1); the walkable ground as it is.
 //   - Height: low (blue), middle (yellow) and high ground (red), VF4 flags 0x2 and 0x4. Units on lower ground do not
 //     see up, and their attacks up can miss.
 //   - Blocks view: the minitiles that block the line of sight (VF4 flag 0x8).
+//   - Sight height: the tiles (32 px) as the game's vision sees them (sightHeightKind): low, middle or high ground,
+//     or blocks sight. The game finds a unit's own height from the minitile under it (Height); the ground that
+//     stops its sight, from whole tiles.
 //   - Buildable: the tiles (32 px) where buildings can go (green) and the others (red), from the CV5 group.
 //   - Creep: the tiles (32 px) that can carry Zerg creep (purple): stardraft/creep.h's creepCarriers.
 //   - Provides cover: the tiles (32 px) whose CV5 group gives cover (cyan): units on them are harder to hit.
@@ -12,7 +15,7 @@
 //     ramps of tiles), which a brush stroke near them can change.
 // The shapes are made again when the terrain changes (its revision), the tileset or the view changes.
 
-enum class TerrainFlagsView { Off, Walkable, Height, BlocksView, Buildable, Isom, Creep, Cover, Doodads };
+enum class TerrainFlagsView { Off, Walkable, Height, BlocksView, Buildable, Isom, Creep, Cover, Doodads, SightHeight };
 
 struct TerrainFlagsLayer {
     TerrainFlagsView view = TerrainFlagsView::Off;
@@ -113,6 +116,24 @@ void terrainFlagsFills(const std::vector<uint8_t>& kind, int w, int h, float cel
     }
 }
 
+// The kind of a whole tile (megatile `mega`) for the game's vision: 0 unknown, 1 low, 2 middle, 3 high ground,
+// 4 blocks sight. The game gives each megatile these flags when the map loads (patch 1.17): high when 12 or more of
+// its 16 minitiles have VF4 flag 0x4; else middle when the count of minitiles with 0x4 plus the count with 0x2 is
+// 12 or more; else low. One minitile with flag 0x8 is enough to make the tile block sight. A unit on the ground sees
+// from the height of the minitile under it: from low ground its sight stops at middle, high and blocking tiles;
+// from middle ground at high and blocking tiles; from high ground at blocking tiles only. A tile that stops the
+// sight is itself seen. Air units see past all of them.
+uint8_t sightHeightKind(const Tileset& ts, int mega) {
+    if (mega < 0 || size_t(mega) >= ts.minitileFlags.size()) return 0;
+    int high = 0, middle = 0;
+    bool blocks = false;
+    for (int k = 0; k < 16; ++k) {
+        const uint16_t f = ts.minitileFlags[size_t(mega)][size_t(k)];
+        high += (f & 4) ? 1 : 0, middle += (f & 2) ? 1 : 0, blocks = blocks || (f & 8);
+    }
+    return blocks ? 4 : high >= 12 ? 3 : high + middle >= 12 ? 2 : 1;
+}
+
 void makeTerrainFlagsShapes(const Editor& ed) {
     const int key = int(gTerrainFlags.view) | (gLightTheme ? 16 : 0);
     if (gTerrainFlags.shapesFor == &ed && gTerrainFlags.shapesRev == ed.terrainRevision() && gTerrainFlags.tilesetOf == &ed.tileset() &&
@@ -151,6 +172,14 @@ void makeTerrainFlagsShapes(const Editor& ed) {
             if (g && ts.megatileFor(v) >= 0) kind[size_t(i)] = (cover ? (g->buildability & Tileset::kProvidesCover) != 0 : g->type == 1) ? 1 : 0;
         }
         const uint32_t colors[2] = {0, overlayRgba(cover ? kOcCover : kOcDoodads, uint8_t(a + 0x10))};
+        terrainFlagsFills(kind, tw, th, 32, colors);
+        return;
+    }
+    if (gTerrainFlags.view == TerrainFlagsView::SightHeight) {
+        std::vector<uint8_t> kind(size_t(tw) * th, 0);
+        for (int i = 0; i < tw * th; ++i) kind[size_t(i)] = sightHeightKind(ts, ts.megatileFor(ter.tiles[size_t(i)]));
+        const uint32_t colors[5] = {0, overlayRgba(kOcLow, a), overlayRgba(kOcMiddle, a), overlayRgba(kOcHigh, a),
+                                    overlayRgba(kOcBlocksView, uint8_t(a + 0x30))};
         terrainFlagsFills(kind, tw, th, 32, colors);
         return;
     }
@@ -212,6 +241,15 @@ bool terrainFlagsMinitile(const Tileset& ts, uint16_t v, int k, draw::Color& col
         if (gTerrainFlags.view == TerrainFlagsView::Cover) return (g->buildability & Tileset::kProvidesCover) && rgb(overlayRgba(kOcCover, 0), uint8_t(a + 0x10));
         return g->type == 1 && rgb(overlayRgba(kOcDoodads, 0), uint8_t(a + 0x10));
     }
+    if (gTerrainFlags.view == TerrainFlagsView::SightHeight) {  // (the whole tile's kind on each of its minitiles)
+        switch (sightHeightKind(ts, mega)) {
+        case 1: return rgb(overlayRgba(kOcLow, 0), a);
+        case 2: return rgb(overlayRgba(kOcMiddle, 0), a);
+        case 3: return rgb(overlayRgba(kOcHigh, 0), a);
+        case 4: return rgb(overlayRgba(kOcBlocksView, 0), uint8_t(a + 0x30));
+        default: return false;
+        }
+    }
     const bool known = mega >= 0 && size_t(mega) < ts.minitileFlags.size();
     const uint16_t f = known ? ts.minitileFlags[size_t(mega)][size_t(k)] : 0;
     switch (gTerrainFlags.view) {
@@ -241,7 +279,7 @@ void terrainFlagsSet(TerrainFlagsView v) {
     appState().dirty = true;
     shellPaletteRebuilt();  // (the Tiles list shows the overlay on its tiles too)
     switch (gTerrainFlags.view) {
-    case TerrainFlagsView::Off: setMessage(tr(L"Terrain flags are hidden (View > Overlays)")); break;
+    case TerrainFlagsView::Off: setMessage(tr(L"Terrain flags are hidden (View > Display)")); break;
     case TerrainFlagsView::Walkable: setMessage(tr(L"Terrain flags: the ground that units cannot walk on is dark")); break;
     case TerrainFlagsView::Height: setMessage(tr(L"Terrain flags: low ground (blue), middle ground (yellow), high ground (red)")); break;
     case TerrainFlagsView::BlocksView: setMessage(tr(L"Terrain flags: the ground that blocks the line of sight (purple)")); break;
@@ -250,5 +288,8 @@ void terrainFlagsSet(TerrainFlagsView v) {
     case TerrainFlagsView::Creep: setMessage(tr(L"Terrain flags: the ground that can carry creep (purple)")); break;
     case TerrainFlagsView::Cover: setMessage(tr(L"Terrain flags: the ground that provides cover (cyan): units on it are harder to hit")); break;
     case TerrainFlagsView::Doodads: setMessage(tr(L"Terrain flags: the tiles of doodads (yellow)")); break;
+    case TerrainFlagsView::SightHeight:
+        setMessage(tr(L"Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)"));
+        break;
     }
 }

@@ -1,8 +1,8 @@
 #pragma once
 
 // A WebSocket client (wss://, or ws:// to this computer), for shared maps (include/stardraft/collab.h). WinHTTP on
-// Windows (websocket_win32.cpp), NSURLSession on macOS (websocket_mac.mm); not there yet on Linux (websocket_none.cpp:
-// connect fails).
+// Windows (websocket_win32.cpp), NSURLSession on macOS (websocket_mac.mm), and on Linux and the BSDs a socket with the
+// system's libssl, loaded at run time (websocket_posix.cpp, with the protocol's parts in websocket_proto.h).
 
 #include <cstdint>
 #include <functional>

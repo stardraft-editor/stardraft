@@ -3,7 +3,7 @@
 
 bool gSymmetryOptionsVisible = false;  // Window visibility is local to this editor session.
 void toggleSymmetryOptions();
-bool gOverlaysVisible = false;  // View > Overlays > Overlays window shows (sdl_overlays_panel.inc)
+bool gOverlaysVisible = false;  // View > Display > Display options shows (sdl_overlays_panel.inc)
 void toggleOverlaysWindow();
 
 struct MenuItem {
@@ -83,10 +83,10 @@ void assignMenuKeys(MenuModel& items) {
 MenuModel buildMenuModel() {
     MenuModel project{menuItem(ID_PROJ_NEW, L"&New EUD project"),
                       menuItem(ID_PROJ_OPEN, L"&Open project\x2026"),
-                      menuItem(ID_PROJ_FROMMAP, L"&Make this map a project\x2026"),
+                      menuItem(ID_PROJ_FROMMAP, L"Convert &map to project\x2026"),
                       menuSeparator(),
                       menuItem(ID_PROJ_COMPILE, L"&Build"),
-                      menuItem(ID_PROJ_ADDSCRIPT, L"&Add a script\x2026"),
+                      menuItem(ID_PROJ_ADDSCRIPT, L"&Add script\x2026"),
                       menuItem(ID_PROJ_ADDMUSIC, L"Add m&usic\x2026"),
                       menuItem(ID_PROJ_ADDDOTS, L"Add do&t images\x2026"),
                       menuItem(ID_PROJ_FOLDER, L"Open project &folder"),
@@ -101,7 +101,8 @@ MenuModel buildMenuModel() {
     if (cmbwInstalled()) newItems.insert(newItems.begin(), menuItem(ID_CMBW_NEW, L"&Cosmonarchy map"));
     MenuModel file{menuPopup(L"&New", newItems),
                    menuItem(ID_FILE_OPEN, L"&Open\x2026"),
-                   menuPopup(L"&Reopen as", {menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map"), menuItem(ID_CMBW_OPEN_CLASSIC, L"C&lassic map")}),  // (the mod installed: removed below)
+                   menuPopup(L"&Reopen as", {menuItem(ID_FILE_REOPEN_SCR, L"StarCraft: &Remastered map"), menuItem(ID_FILE_REOPEN_SC, L"StarCraft &1.16.1 map"),
+                                             menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map")}),  // (Cosmonarchy map: the mod installed, removed below)
                    menuItem(ID_QUICKOPEN, L"&Quick open\x2026"),
                    menuPopup(L"Recent &maps", {}, "maps"),  // (the lists are filled by refreshRecentMenus)
                    menuPopup(L"Recent pro&jects", {}, "projects"),
@@ -113,11 +114,11 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_FILE_SAVE, L"&Save"),
                    menuItem(ID_FILE_SAVEAS, L"Save &as\x2026"),
-                   menuItem(ID_FILE_EXPORTMAP, L"E&xport map\x2026"),
+                   menuItem(ID_FILE_EXPORTMAP, L"Expor&t map\x2026"),
                    menuItem(ID_FILE_EXPORTIMAGE, L"&Export map image\x2026"),
 #if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (shown with collabUi: below)
                    menuSeparator(),
-                   menuPopup(L"Co&llaborative editing (experimental)", {menuItem(ID_COLLAB_SHARE, L"&Invite\x2026"),
+                   menuPopup(L"Colla&borative editing (experimental)", {menuItem(ID_COLLAB_SHARE, L"&Invite\x2026"),
                                                          menuItem(ID_COLLAB_JOIN, L"&Join session\x2026")}),
 #endif
                    menuSeparator(),
@@ -126,7 +127,9 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_FILE_EXIT, L"E&xit")};
     if (!cmbwInstalled())
-        std::erase_if(file, [](const MenuItem& it) { return !it.items.empty() && it.items.front().id == ID_CMBW_OPEN; });
+        for (MenuItem& it : file)
+            if (!it.items.empty() && it.items.front().id == ID_FILE_REOPEN_SCR)
+                std::erase_if(it.items, [](const MenuItem& sub) { return sub.id == ID_CMBW_OPEN; });
     if (kCollab && !collabUi())  // (File > Collaborative editing and the separator over it: hidden, ids.inc)
         for (size_t i = 0; i < file.size(); ++i)
             if (!file[i].items.empty() && file[i].items.front().id == ID_COLLAB_SHARE) {
@@ -142,24 +145,28 @@ MenuModel buildMenuModel() {
                    menuItem(ID_EDIT_COPY, L"&Copy"),
                    menuItem(ID_EDIT_PASTE, L"&Paste"),
                    menuItem(ID_EDIT_DUPLICATE, L"&Duplicate"),
-                   menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"),
-                   menuItem(ID_EDIT_DELETE, L"&Delete"),
+                   menuItem(ID_EDIT_DELETE, L"De&lete"),
+                   menuSeparator(),
                    menuItem(ID_EDIT_SELECTALL, L"Select &all"),
+                   menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"),
+                   menuItem(ID_CT_TEXT, L"Edit triggers as te&xt\x2026"),
+                   menuSeparator(),
                    menuItem(ID_EDIT_RENAME, L"Re&name location")};
     menuCommand(edit, "edit.snapToGrid");
-    menuCommand(edit, "edit.resizeMap");
     edit.push_back(menuPopup(L"Arran&ge", arrangeMenuModel()));
+    edit.push_back(menuSeparator());
+    menuCommand(edit, "edit.resizeMap");
     // The Tools menu: the checks of the map, doodads where they fit (roadmap R37), the map revealers and the simulation.
-    MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check that StarCraft can start the map"),
-                    menuPopup(L"Measure area", {menuItem(ID_MEASURE_AREA,L"Draw area"),
-                        menuItem(ID_MEASURE_AREA_ALL,L"All area"), menuItem(ID_MEASURE_AREA_WALK,L"Walkable area"),
-                        menuItem(ID_MEASURE_AREA_BUILD,L"Buildable area"), menuItem(ID_MEASURE_AREA_CLEAR,L"Clear")})};
+    MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check map")};
     {
         menuCommand(tools, "scen.checkPathing");
+        menuCommand(tools, "area.draw");  // (the area's Measure tools; the ruler, Measure line, is in the tool strip)
         tools.push_back(menuSeparator());
         MenuModel decorate;
         menuCommands(decorate, "Edit/Decorate");
-        tools.push_back(menuPopup(L"&Decorate the terrain", decorate));
+        decorate.push_back(menuSeparator());
+        menuCommand(decorate, "edit.decorate.options");
+        tools.push_back(menuPopup(L"&Decorate terrain", decorate));
         tools.push_back(menuSeparator());  // the map revealers (Discord feedback #125)
         menuCommand(tools, "edit.revealers.place");
         menuCommand(tools, "edit.revealers.removeAll");
@@ -173,7 +180,7 @@ MenuModel buildMenuModel() {
         for (const char* id : {"sim.play", "sim.restart", "sim.skip", "sim.slower", "sim.faster"}) menuCommand(simulation, id);
         simulation.push_back(menuSeparator());
         for (const char* id : {"sim.settings", "sim.close"}) menuCommand(simulation, id);
-        tools.push_back(menuPopup(L"&Simulation", simulation));
+        tools.push_back(menuPopup(L"&Simulation (experimental)", simulation));
 #endif
     }
     // The View menu in groups: the graphics, the grid, what shows on the map (overlays, layers), the zoom, the panels,
@@ -184,7 +191,7 @@ MenuModel buildMenuModel() {
         for (const char* id : {"view.hd2", "view.hd", "view.sd", "view.carbot"}) menuCommand(graphics, id);
         graphics.push_back(menuSeparator());
         menuCommand(graphics, "view.stars");
-        view.push_back(menuPopup(L"G&raphics", graphics));
+        view.push_back(menuPopup(L"Grap&hics", graphics));
     }
     view.push_back(menuSeparator());
     {  // Grid: Show grid, then the grid's sizes (GitHub feedback #87)
@@ -209,7 +216,7 @@ MenuModel buildMenuModel() {
         MenuModel overlays;
         menuCommand(overlays, "view.overlays.window");
         overlays.push_back(menuSeparator());
-        for (const char* id : {"view.flags.walkable", "view.flags.height", "view.flags.blocksview", "view.flags.cover"}) menuCommand(overlays, id);
+        for (const char* id : {"view.flags.walkable", "view.flags.height", "view.flags.sightHeight", "view.flags.blocksview", "view.flags.cover"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());
         for (const char* id : {"view.flags.buildable", "view.flags.creep"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());
@@ -232,13 +239,13 @@ MenuModel buildMenuModel() {
         for (const char* id : {"view.flags.doodads", "view.flags.isom"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());
         menuCommand(overlays, "view.overlays.off");
-        view.push_back(menuPopup(L"&Overlays", overlays));
+        view.push_back(menuPopup(L"Displa&y", overlays));
     }
     {  // the map's layers that show (GitHub feedback #117)
         MenuModel layers;
         menuCommands(layers, "View/Layers");
         layers.push_back(menuItem(ID_VIEW_LOCATIONS, L"&Locations"));
-        view.push_back(menuPopup(L"&Modes", layers));
+        view.push_back(menuPopup(L"Map conten&t", layers));
     }
     view.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));  // (the units' idle animations on the map)
     view.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
@@ -249,17 +256,21 @@ MenuModel buildMenuModel() {
     view.push_back(menuSeparator());
     view.push_back(menuItem(ID_QUICKPICK, L"&Quick picker\x2026"));
     // (Space is held on the map: the text says it, no key of the menu's)
-    view.push_back(menuItem(ID_PIE_PALETTE, L"&Pie palette", L"Space (held)"));
-    view.push_back(menuItem(ID_COMMANDS, L"Find a &command\x2026"));  // (each menu item, on or off: sdl_menus.inc)
+    view.push_back(menuItem(ID_PIE_PALETTE, L"Pie palett&e", L"Space (held)"));
+    view.push_back(menuItem(ID_COMMANDS, L"Find &command\x2026"));  // (each menu item, on or off: sdl_menus.inc)
     view.push_back(menuSeparator());
     menuCommand(view, "view.minimap");
     menuCommand(view, "view.mapOnly");
     bool collabMapShared();  // (sdl_collab.inc: in a session; without the entry points (collabUi), the item only then)
-    if (collabUi() || (kCollab && collabMapShared())) view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on the minimap"));  // (collaborative editing: their views)
+    if (collabUi() || (kCollab && collabMapShared())) {  // (collaborative editing: their views, and a mark on their changes)
+        view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on minimap"));
+        view.push_back(menuItem(ID_COLLAB_FLASHES, L"Collaborators' cha&nges"));
+    }
     {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");
-        view.push_back(menuPopup(L"Floating &palettes", floating));
+        if (!mapLayersShown()) std::erase_if(floating, [](const MenuItem& it) { return it.id == ID_VIEW_FLOATPAL + int(Mode::Layers); });
+        view.push_back(menuPopup(L"Floating palette&s", floating));
     }
     menuCommand(view, "view.unitsList");  // (the Units mode's side bar: the list of the units; Discord feedback #126)
     view.push_back(menuItem(ID_VIEW_LOG, L"&Log"));
@@ -284,58 +295,44 @@ MenuModel buildMenuModel() {
     }
     MenuModel mode, terrainTools;
     menuCommands(mode, "Mode");
+    if (!mapLayersShown()) std::erase_if(mode, [](const MenuItem& it) { return it.id == ID_MODE_LAYERS; });
     menuCommands(terrainTools, "Mode/Terrain tools");
     MenuModel layerCommands;
     menuCommands(layerCommands, "Mode/Layer");
     terrainTools.insert(terrainTools.end() - 1, menuSeparator());  // (before Next)
     mode.push_back(menuSeparator());
     mode.push_back(menuPopup(L"Te&rrain tools", terrainTools));
-    mode.push_back(menuPopup(L"La&yer", layerCommands));
+    if (mapLayersShown()) mode.push_back(menuPopup(L"La&yer", layerCommands));
     // (No Scenario menu: Map properties, Players and forces, Map data and Classic triggers are the side bar's items
     // (their keys: Ctrl+1 to Ctrl+9; Players and forces is part of Properties), and the checks are in Tools.)
-    // Options: the snap and placement rules of each kind (the same items for each; a rule that does not change is
-    // grayed), the terrain copy, then the program options (the window).
+    // Options: the snap and placement rules of units and of doodads (a submenu each), the sprites' and the locations'
+    // own items, the terrain copy, then the program options (the window).
     auto placeItems = [](int fit, int nearest, int anywhere) {
-        return MenuModel{menuItem(fit, L"Place &only where it fits"), menuItem(nearest, L"&Move to the nearest place where it fits"),
+        return MenuModel{menuItem(fit, L"Place &only where valid"), menuItem(nearest, L"&Move to nearest valid place"),
                          menuItem(anywhere, L"Place &anywhere"), menuSeparator()};
     };
     auto append = [](MenuModel& to, MenuModel&& from) {
         for (MenuItem& it : from) to.push_back(std::move(it));
     };
-    MenuModel units, doodads, sprites, locations;
-    units.push_back(menuItem(ID_SNAP_UNITS, L"&Snap to the grid"));
-    units.push_back(menuItem(ID_OPT_SNAPBUILDINGS, L"Snap &buildings to tile edges"));
+    MenuModel units, doodads;
+    units.push_back(menuItem(ID_SNAP_UNITS, L"&Snap units to grid"));
+    units.push_back(menuItem(ID_OPT_SNAPBUILDINGS, L"Snap &buildings to tiles"));
     units.push_back(menuSeparator());
     append(units, placeItems(ID_OPT_STRICT, ID_OPT_SNAPVALID, ID_OPT_ILLEGAL));
-    units.push_back(menuItem(ID_OPT_STACK, L"&Can be on top of others"));
-    units.push_back(menuItem(ID_OPT_RESDIST, L"Keep &resources 3 tiles from town halls"));
-    units.push_back(menuItem(ID_OPT_RANDOMFACING, L"&Randomize unit direction when placed"));
-    units.push_back(menuItem(ID_OPT_DRAGBACK, L"Dragged units go &back to the last place where they fit"));
-    units.push_back(menuItem(ID_OPT_MANYSTARTS, L"Many start &locations for each player"));
-    doodads.push_back(menuItem(ID_FIXED_DOODAD_SNAP, L"Snap to tiles (32 px): always, a doodad is made of tiles", {}, true, true, true));
-    doodads.push_back(menuSeparator());
+    units.push_back(menuItem(ID_OPT_STACK, L"Allow sta&cking"));
+    units.push_back(menuItem(ID_OPT_RESDIST, L"Enfo&rce resource distance"));
+    units.push_back(menuItem(ID_OPT_RANDOMFACING, L"Ran&dom unit direction"));
+    units.push_back(menuItem(ID_OPT_DRAGBACK, L"Return dra&gged units to valid place"));
+    units.push_back(menuItem(ID_OPT_MANYSTARTS, L"A&llow extra start locations"));
     append(doodads, placeItems(ID_DOODAD_FIT, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE));
-    doodads.push_back(menuItem(ID_DOODAD_KEEP, L"&Keep doodads under painted terrain"));
-    doodads.push_back(menuSeparator());
-    doodads.push_back(menuItem(ID_FIXED_DOODAD_STACK, L"Can be on top of others: no, a doodad replaces the tiles under it", {}, true, false, true));
-    sprites.push_back(menuItem(ID_SNAP_SPRITES, L"&Snap to the grid"));
-    sprites.push_back(menuSeparator());
-    sprites.push_back(menuItem(ID_FIXED_SPRITE_PLACE, L"Place anywhere: always", {}, true, true, true));
-    sprites.push_back(menuSeparator());
-    sprites.push_back(menuItem(ID_FIXED_SPRITE_STACK, L"Can be on top of others: always", {}, true, true, true));
-    locations.push_back(menuItem(ID_SNAP_LOCATIONS, L"&Snap to the grid"));
-    locations.push_back(menuSeparator());
-    locations.push_back(menuItem(ID_FIXED_LOC_PLACE, L"Place anywhere: always", {}, true, true, true));
-    locations.push_back(menuSeparator());
-    locations.push_back(menuItem(ID_FIXED_LOC_STACK, L"Can be on top of others: always", {}, true, true, true));
-    locations.push_back(menuSeparator());
-    locations.push_back(menuItem(ID_OPT_LOCWRAP, L"&Names in lines that fit in the location"));
+    doodads.push_back(menuItem(ID_DOODAD_KEEP, L"&Keep doodads when painting"));
     MenuModel options{menuPopup(L"&Units", units),
                       menuPopup(L"&Doodads", doodads),
-                      menuPopup(L"&Sprites", sprites),
-                      menuPopup(L"&Locations", locations),
+                      menuItem(ID_SNAP_SPRITES, L"&Snap sprites to grid"),
+                      menuItem(ID_SNAP_LOCATIONS, L"Snap &locations to grid"),
                       menuSeparator(),
-                      menuItem(ID_OPT_DRAGOBJECTS, L"D&rag objects to move them"),
+                      menuItem(ID_OPT_LOCWRAP, L"&Wrap location names"),
+                      menuItem(ID_OPT_DRAGOBJECTS, L"D&rag to move objects"),
                       menuSeparator(),
                       menuItem(ID_EDIT_TERRAINUNITS, L"Terrain copy includes u&nits"),
                       menuItem(ID_EDIT_TERRAINDOODADS, L"Terrain copy includes d&oodads"),
@@ -344,12 +341,13 @@ MenuModel buildMenuModel() {
     MenuModel help{menuItem(ID_HELP_DOCS, L"&Documentation"),
                    menuSeparator(),
                    menuItem(ID_HELP_FEEDBACK, L"Report &feedback\x2026"),
-                   menuItem(ID_HELP_ISSUE, L"Report an &issue on GitHub"),
-                   menuItem(ID_HELP_DISCORD, L"Join &Discord"),
+                   menuItem(ID_HELP_ISSUE, L"Report &issue on GitHub"),
+                   menuItem(ID_HELP_DISCORD, L"&Join Discord"),
                    menuItem(ID_HELP_GITHUB, L"StarDraft 2 on &GitHub"),
                    menuSeparator(),
-                   menuItem(ID_HELP_WHATSNEW, L"&What is new"),
+                   menuItem(ID_HELP_WHATSNEW, L"&Release notes"),
                    menuItem(ID_HELP_UPDATES, L"Check for &updates"),
+                   menuSeparator(),
                    menuItem(ID_HELP_CREDITS, L"&Credits"),
                    menuItem(ID_HELP_ABOUT, L"&About StarDraft 2")};
     if (cmbwInstalled()) {  // (the mod installed: its own tools, a submenu at the end of Tools)
@@ -358,7 +356,7 @@ MenuModel buildMenuModel() {
         menuCommand(cosmonarchy, "scen.cmbw.checkComments");
         menuCommand(cosmonarchy, "tools.cmbw.terrainMapper");
         menuCommand(cosmonarchy, "tools.cmbw.recolor");
-        if (kRampBridgeTools) menuCommand(cosmonarchy, "tools.cmbw.passages");
+        if (kBridgeTools) menuCommand(cosmonarchy, "tools.cmbw.passages");
         tools.push_back(menuSeparator());
         tools.push_back(menuPopup(L"&Cosmonarchy", cosmonarchy));
     }

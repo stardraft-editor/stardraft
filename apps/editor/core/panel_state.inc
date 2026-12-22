@@ -19,7 +19,8 @@ struct PanelState {
     CopyOptions copyOptions;
     int mirrors = 0;                  // (the Editor's)
     int turns = 1;                    // (the Editor's: the number of positions, feedback #111)
-    bool isoTurns = false, stableTurns = false;  // (the Editor's: Isometric / Tile rotation, Stable / Precise rotation)
+    int turnScale = 2;           // (the Editor's: Map 0, Isometric 1, Tile 2; a saved 0 or 1 from before Tile: as it was)
+    bool stableTurns = false;  // (the Editor's: Stable / Precise rotation)
     int rotateBrush = 7;                         // (AppState's: Rotate brush, each tool's)
     bool terrainRect = false;
     TilesView* tiles = nullptr;       // Terrain: its tiles, and the views that show them (its panel's)
@@ -38,7 +39,7 @@ void panelStore(PanelState& s) {
     s.otherBrushSize = a.otherBrushSize, s.otherBrushHeight = a.otherBrushHeight, s.otherBrushShape = a.otherBrushShape;
     s.tool = a.toolByMode[int(s.mode)], s.density = a.sprayDensity, s.terrainRect = a.terrainRect;
     s.rotateBrush = a.rotateBrush;
-    if (a.ed) s.mirrors = a.ed->mirrors(), s.turns = a.ed->turns(), s.isoTurns = a.ed->isoTurns(), s.stableTurns = a.ed->stableTurns();
+    if (a.ed) s.mirrors = a.ed->mirrors(), s.turns = a.ed->turns(), s.turnScale = a.ed->turnScale(), s.stableTurns = a.ed->stableTurns();
     if (a.ed) s.copyOptions = a.ed->copyOptions();
 }
 void panelLoad(const PanelState& s) {
@@ -49,7 +50,7 @@ void panelLoad(const PanelState& s) {
     a.otherBrushSize = s.otherBrushSize, a.otherBrushHeight = s.otherBrushHeight, a.otherBrushShape = s.otherBrushShape;
     a.toolByMode[int(s.mode)] = s.tool, a.sprayDensity = s.density, a.terrainRect = s.terrainRect;
     a.rotateBrush = s.rotateBrush;
-    if (a.ed) a.ed->setMirrors(s.mirrors), a.ed->setTurns(s.turns), a.ed->setIsoTurns(s.isoTurns), a.ed->setStableTurns(s.stableTurns);
+    if (a.ed) a.ed->setMirrors(s.mirrors), a.ed->setTurns(s.turns), a.ed->setTurnScale(s.turnScale), a.ed->setStableTurns(s.stableTurns);
     if (a.ed) a.ed->setCopyOptions(s.copyOptions);
     if (s.tiles && s.tilesGrid && s.tilesPanel) gTiles = s.tiles, gTilesGrid = s.tilesGrid, gTilesPanel = s.tilesPanel;
 }
@@ -243,9 +244,13 @@ void rebuildList(AppState& app);
 
 // The panel becomes the active one: its mode is the app's (another mode: the selected units, doodads and sprites go,
 // as they are a mode's), its pick, tools, brush, player, mirrors and tiles are the map's.
+bool mapPickActive();  // (core/map_pick.inc)
 void activatePanel(PanelState* p) {
     AppState& app = appState();
     if (!p) return;
+    // While a trigger value's pick on the map runs, no other panel takes over (TRG-135): it would store the pick's
+    // cleared palette into the panel and change the mode, so the restore could not give back the user's pick.
+    if (p != gActivePanel && mapPickActive()) return;
     const bool changed = app.mode != p->mode;
     if (changed) app.selDoodads.clear(), app.selSprites.clear(), app.pastingItems = false, shapeReset();  // (a Polygon under way goes)
     // The selected units are Units mode's: they show in each mode, so they are let go when another mode starts.
@@ -292,7 +297,7 @@ std::string panelStateText(PanelState& s) {
     char b[240];
     std::snprintf(b, sizeof b, "%d\t%d\t%g\t%g\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%g\t%g\t%d\t%d\t%d\t%d", int(s.mode), s.tool, s.brushSize, s.brushHeight, int(s.brushShape),
                   s.density, s.mirrors, !s.terrainRect ? 0 : !s.tiles ? 1 : s.tiles->stamps ? 2 : s.tiles->solid ? 3 : 1, s.owner, s.palette, -1, s.tiles ? s.tiles->picked : -1, s.otherBrushSize,
-                  s.otherBrushHeight, int(s.otherBrushShape), int(s.isoTurns), int(s.stableTurns), s.rotateBrush);
+                  s.otherBrushHeight, int(s.otherBrushShape), s.turnScale, int(s.stableTurns), s.rotateBrush);
     return std::string(b) + "\t" + std::to_string(s.turns) + "\t" + copyOptionsText(s.copyOptions);
 }
 // Back from the text (from part `at` of the line's tab-separated parts): false when it is not a state of mode `m`.
@@ -316,7 +321,7 @@ bool panelStateRead(PanelState& s, const std::vector<std::string>& part, size_t 
         s.otherBrushHeight = std::clamp(float(std::atof(part[at + 13].c_str())), 0.0f, float(kBrushTypedMax));
     if (part.size() >= at + 15) s.otherBrushShape = Brush::Shape(std::clamp(num(14), 0, int(Brush::Circle)));
     if (part.size() >= at + 18)  // (Isometric / Tile rotation, Stable / Precise rotation, Rotate brush; an older file: the defaults)
-        s.isoTurns = num(15) != 0, s.stableTurns = num(16) != 0, s.rotateBrush = num(17) & 7;
+        s.turnScale = std::clamp(num(15), 0, 2), s.stableTurns = num(16) != 0, s.rotateBrush = num(17) & 7;
     if (part.size() >= at + 20) {
         s.turns = std::clamp(num(18), 1, kMaxTurns);
         s.copyOptions = readCopyOptions(part[at + 19]);

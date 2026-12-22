@@ -9,6 +9,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "stardraft/classic_settings.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_preview.h"
@@ -190,8 +191,7 @@ int main(int argc, char** argv) {
         looks.set(0, m);
     }
 
-    // D.4: portdata.dat (idle and talking portraits in two arrays each) and sfxdata.dat Sound File (a pointer to the
-    // file name in the game).
+    // D.4: portdata.dat (idle and talking portraits in two arrays each) and sfxdata.dat (its memory stops a map).
     DatTable port, sfx;
     check(port.load(data, *DatSchema::find("portdata"), err) && sfx.load(data, *DatSchema::find("sfxdata"), err), "portdata.dat and sfxdata.dat load");
     const DatField *portFile = port.field("Portrait File"), *smkChange = port.field("SMK Change"), *idleUnknown = port.field("Unknown1");
@@ -202,19 +202,13 @@ int main(int argc, char** argv) {
           "portdata.dat: idle values at 0x655C58 / 0x655E10 / 0x656038, talking values at 0x655E80 / 0x6560A8 / 0x656118");
     check(portFile && portFile->memoryRanges().size() == 2 && portFile->memoryRanges()[1] == std::pair<uint32_t, uint32_t>{0x655E80, 0x655E80 + 440},
           "portdata.dat Portrait File: two memory ranges");
-    check(soundFile && sfxFlags && !sfxFlags->flags.empty() && sfxFlags->flags[0] == "Preload" && sfx.pointerField(*soundFile) &&
-              !port.pointerField(*portFile),
-          "sfxdata.dat: Flags has its bit names; Sound File is a pointer in the game");
-    check(sfx.fileNames().size() > 1000, "sfxdata.tbl: " + std::to_string(sfx.fileNames().size()) + " file names");
-    int preloaded = 0, plain = -1, plain2 = -1, preloadedOne = -1;
-    for (int s = 1; s < 1144; ++s) {
-        if (sfx.soundPreloaded(s)) preloaded++, preloadedOne = preloadedOne < 0 ? s : preloadedOne;
-        else if (sfx.stock(*soundFile, s) && plain < 0) plain = s;
-        else if (sfx.stock(*soundFile, s) && plain2 < 0) plain2 = s;
-    }
-    std::printf("      %d sounds have the Preload flag\n", preloaded);
-    check(preloadedOne > 0 && plain > 0 && plain2 > 0, "sounds with and without the Preload flag");
-    if (preloadedOne > 0 && plain > 0 && plain2 > 0 && portFile) {
+    check(soundFile && sfxFlags && !sfxFlags->flags.empty() && sfxFlags->flags[0] == "Preload", "sfxdata.dat: Flags has its bit names");
+    bool sfxStops = true;
+    for (const DatField& f : sfx.schema().fields) sfxStops = sfxStops && sfx.stopsMap(f);
+    check(sfxStops && portFile && !port.stopsMap(*portFile) && smkChange && port.stopsMap(*smkChange) && idleUnknown && port.stopsMap(*idleUnknown) &&
+              !units.stopsMap(units.schema().fields[0]),
+          "the fields that stop a map: all of sfxdata.dat, portdata.dat but Portrait File");
+    if (portFile && smkChange && soundFile && sfxFlags) {
         port.set(*portFile, 0, port.stock(*portFile, 1));        // idle: the Marine's portrait shows the Ghost's
         port.set(*portFile, 110, port.stock(*portFile, 111));    // talking
         port.set(*smkChange, 115, port.stock(*smkChange, 115) ^ 1);
@@ -223,24 +217,15 @@ int main(int argc, char** argv) {
         char w1[64], w2[64];
         std::snprintf(w1, sizeof w1, "SetMemory(0x655C58, SetTo, 0x%08X);", unsigned(port.stock(*portFile, 1)));
         std::snprintf(w2, sizeof w2, "SetMemory(0x655E80, SetTo, 0x%08X);", unsigned(port.stock(*portFile, 111)));
-        check(pCode.find(w1) != std::string::npos && pCode.find(w2) != std::string::npos && pCode.find("SetMemoryX(0x6560AC, SetTo, ") != std::string::npos,
-              "portdata edits: idle and talking portraits and SMK Change written at their own arrays");
-        const uint32_t newFile = sfx.stock(*soundFile, plain2);
-        sfx.set(*soundFile, plain, newFile);                // a plain sound plays another file
-        sfx.set(*soundFile, plain2, 0);                     // and another plays no file
-        sfx.set(*soundFile, preloadedOne, newFile);         // a preloaded sound cannot change
-        const std::string fCode = sfx.editsScript();
-        std::printf("%s", fCode.c_str());
-        char w3[96], w4[96], w5[64], w6[64];
-        std::snprintf(w3, sizeof w3, "const sfxFile%u = EUDArray(list(", unsigned(newFile));
-        std::snprintf(w4, sizeof w4, "SetMemory(0x%06X, SetTo, 0x58A364 + 4 * sfxFile%u);", unsigned(0x68DAA0 + 4 * plain), unsigned(newFile));
-        std::snprintf(w5, sizeof w5, "SetMemory(0x%06X, SetTo, sfxNoFile);", unsigned(0x68DAA0 + 4 * plain2));
-        std::snprintf(w6, sizeof w6, "SetMemory(0x%06X,", unsigned(0x68DAA0 + 4 * preloadedOne));
-        check(fCode.find(w3) != std::string::npos && fCode.find(w4) != std::string::npos, "Sound File: points to a copy of the file name in the map");
-        check(fCode.find("const sfxNoFile = dwread(0x68DAA0);") != std::string::npos && fCode.find(w5) != std::string::npos,
-              "Sound File 0: points to sound 0's name");
-        check(fCode.find(w6) == std::string::npos, "a sound with the Preload flag: no write");
-        check(fCode.find(sfx.fileNames()[newFile - 1]) != std::string::npos, "the file name is in the code (" + sfx.fileNames()[newFile - 1] + ")");
+        check(pCode.find(w1) != std::string::npos && pCode.find(w2) != std::string::npos && pCode.find("0x6560A") == std::string::npos && port.writtenCount() == 2,
+              "portdata edits: idle and talking portraits written at their own arrays, SMK Change left out");
+        for (int e = 1; e <= 7; ++e) sfx.set(*soundFile, e, sfx.stock(*soundFile, e) + 1);
+        const auto pNotes = port.editNotes(), sNotes = sfx.editNotes();
+        for (const auto& m : sNotes) std::printf("      %s\n", m.c_str());
+        check(sfx.changedCount() == 7 && sfx.writtenCount() == 0 && sfx.editsScript().find("SetMemory") == std::string::npos, "sound edits: no writes");
+        check(pNotes.size() == 1 && pNotes[0].find("SMK Change") != std::string::npos && pNotes[0].find("entry 115)") != std::string::npos && sNotes.size() == 1 &&
+                  sNotes[0].find("entry 1, 2, 3, 4, 5 and 2 more)") != std::string::npos && units.editNotes().empty(),
+              "a note per field that Build leaves out, with its entries");
     }
 
     // A project with the edits, compiled by euddraft.
@@ -250,8 +235,8 @@ int main(int argc, char** argv) {
     EudProject pr;
     check(EudProject::create(projParent, "DatTest", argv[2], pr, err), "project created" + (err.empty() ? "" : ": " + err));
     check(units.saveEdits(pr.datFile("units"), err) && pr.writeGenerated({&units, &port, &sfx}, err), "edits saved and code generated in the project");
-    check(fs::exists(pr.folder() / "generated" / "portdata.eps") && fs::exists(pr.folder() / "generated" / "sfxdata.eps"),
-          "portdata.eps and sfxdata.eps written");
+    check(fs::exists(pr.folder() / "generated" / "portdata.eps") && !fs::exists(pr.folder() / "generated" / "sfxdata.eps"),
+          "portdata.eps written; no sfxdata.eps (only edits that stop a map)");
     {
         std::string e1, e2;
         const std::string sCode = strings.editsScript(e1), rCode = reqs.editsScript(e2), bCode = buttons.editsScript();
@@ -470,6 +455,36 @@ int main(int argc, char** argv) {
         DatTable spr, img, fl, un;
         spr.load(data, ss, err), img.load(data, is, err), fl.load(data, fs_, err), un.load(data, us, err);
         UnitSprites game, edited;
+        // The values that crash the game (DatSchema::badValue): the game's own values are never bad, and the Iscript IDs
+        // are those of iscript.bin.
+        int bad = 0;
+        std::string at;
+        for (const DatSchema& sc : DatSchema::all()) {
+            DatTable s;
+            if (!s.load(data, sc, err)) continue;
+            for (const DatField& f : sc.fields)
+                for (int e = f.first; e <= f.last; ++e)
+                    if (sc.badValue(f, s.stock(f, e)) && s.badValue(f, e, s.stock(f, e))) ++bad, at = sc.name + " " + f.name + " " + std::to_string(e) + " = " + std::to_string(s.stock(f, e));
+        }
+        check(bad == 0, "no value of the game is a bad one on its own entry (" + std::to_string(bad) + " " + at + ")");
+        DatTable w;
+        check(w.load(data, *DatSchema::find("weapons"), err), "weapons.dat loads again");
+        const DatField& ex = *w.field("Explosion Type");
+        check(w.badValue(ex, 0, 19) && w.badValue(ex, 0, 25) && !w.badValue(ex, 0, 24) && !w.badValue(ex, 106, w.stock(ex, 106)), "Explosion Type 19 is bad, 24 is not, and Feedback keeps its own");
+        w.set(ex, 0, 19);
+        const auto notes = w.editNotes();
+        check(notes.size() == 1 && notes[0].find("weapons.dat Explosion Type: the value can crash the game") == 0 && w.writtenCount() == 1, "a bad value: in the map, with a note");
+        UnitSprites stockSprites;
+        const DatSchema& im = *DatSchema::find("images");
+        const DatField* script = nullptr;
+        for (const DatField& f : im.fields)
+            if (f.name == "Iscript ID") script = &f;
+        const bool loaded = stockSprites.load(data, err);
+        const auto ids = stockSprites.scriptIds();
+        std::string wrong;
+        for (uint32_t v = 0; v < 600 && script; ++v)
+            if (im.badValue(*script, v) == (std::find(ids.begin(), ids.end(), v) != ids.end())) wrong += " " + std::to_string(v);
+        check(loaded && script && !ids.empty() && wrong.empty(), "Iscript IDs: those of iscript.bin (wrong:" + wrong + ")");
         check(game.load(data, err) && edited.load(data, err), "the game's graphics load twice");
         int gImg = -1, gOff = 0;
         game.selectionCircle(0, gImg, gOff);
@@ -501,6 +516,54 @@ int main(int argc, char** argv) {
         int sImg = -1, sOff = 0;
         game.selectionCircle(7, sImg, sOff);
         check(aImg == sImg && aOff == sOff, "the SCV's selection circle stays the game's");
+    }
+
+    // A map that becomes a project: its own unit settings go into the project's .dat values (PRJ-85, feedback #341).
+    {
+        SettingDefaults def;
+        check(def.load(data, err), "setting defaults load" + err);
+        UnitSettings us = def.units;
+        UpgradeSettings ug = def.upgrades;
+        TechSettings te = def.techs;
+        UnitSettings::Unit& it = us.units[50];  // Infested Terran
+        it.useDefault = false, it.hitPoints = 3 * 256, it.armor = 200, it.buildTime = 600, it.minerals = 100, it.gas = 50;
+        us.units[51].hitPoints = 999 * 256;  // (uses the defaults: not copied)
+        const int iw = def.unitWeapons[50][0];  // its weapon
+        us.weapons[size_t(iw)].damage = 200, us.weapons[size_t(iw)].bonus = 4;
+        us.weapons[0].damage = 1;  // the Marine's (uses the defaults: not copied)
+        ug.upgrades[0].useDefault = false, ug.upgrades[0].minerals = 123;
+        te.techs[0].useDefault = false, te.techs[0].energy = 77;
+        const fs::path dir = scratch / "settings_to_dat";
+        fs::create_directories(dir, ec);
+        auto file = [&](const std::string& dat) { return dir / (dat + ".dat"); };
+        int moved = 0;
+        check(classicSettingsToDat(us, ug, te, def, data, file, moved, err) && moved == 4, "settings to .dat: 4 entries" + err);
+        auto value = [&](const char* dat, const char* name, int e) {
+            DatTable t;
+            std::string e2;
+            t.load(data, *DatSchema::find(dat), e2), t.loadEdits(file(dat), e2);
+            const DatField* f = t.field(name);
+            return f ? t.value(*f, e) : 0xFFFFFFFFu;
+        };
+        check(value("units", "Hit Points", 50) == 3 * 256 && value("units", "Armor", 50) == 200 && value("units", "Build Time", 50) == 600 &&
+                  value("units", "Mineral Cost", 50) == 100 && value("units", "Vespene Cost", 50) == 50,
+              "the Infested Terran's values");
+        check(value("units", "Hit Points", 51) == def.units.units[51].hitPoints, "a unit that uses the defaults keeps the game's values");
+        check(value("weapons", "Damage Amount", iw) == 200 && value("weapons", "Damage Bonus", iw) == 4 &&
+                  value("weapons", "Damage Amount", 0) == def.units.weapons[0].damage,
+              "a changed weapon of a unit with its own settings, not of a unit with the defaults");
+        check(!us.units[50].useDefault && us.units[50].hitPoints == def.units.units[50].hitPoints && us.weapons[size_t(iw)] == def.units.weapons[size_t(iw)] &&
+                  ug.upgrades[0] == def.upgrades.upgrades[0] && te.techs[0] == def.techs.techs[0],
+              "the map's settings get the default values (the unit keeps its own settings for its name)");
+        check(value("upgrades", "Mineral Cost Base", 0) == 123 && value("techdata", "Energy Required", 0) == 77, "an upgrade and a technology");
+        int none = -1;
+        UnitSettings du = def.units;
+        UpgradeSettings dg = def.upgrades;
+        TechSettings dt = def.techs;
+        const fs::path dir2 = scratch / "settings_to_dat_none";
+        check(classicSettingsToDat(du, dg, dt, def, data, [&](const std::string& d) { return dir2 / (d + ".dat"); }, none, err) &&
+                  none == 0 && !fs::exists(dir2 / "units.dat"),
+              "a map with the defaults: no .dat values");
     }
 
     std::printf("\n%d failures\n", failures);

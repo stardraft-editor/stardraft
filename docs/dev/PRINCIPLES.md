@@ -161,7 +161,7 @@ pattern, and it goes into PATTERNS.md first.
 - A link only goes to another entity: a unit, a weapon, an image, a string, a trigger, a file, a web page. Its text is
   the name of that entity ("Terran Marine", "stat_txt.tbl"). A click on a link opens or selects the entity; it does not
   change data.
-- A button text starts with a capital letter, in sentence case ("Add an action", not "+ action" or "add action").
+- A button text starts with a capital letter, in sentence case ("Add action", not "+ action" or "add action").
 
 **Edit values in pop-outs.** Inline edits can cause edits that the user did not want. Change a value in a pop-out
 with OK and Cancel. A click outside the pop-out cancels; it never saves. No one-click toggles in a trigger sentence.
@@ -254,10 +254,39 @@ If a text must explain how to use a control, change the control.
 
 ## Text
 
-Every text follows ASD-STE100 (Simplified Technical English), in American English: each text that the program
-shows, the sentences and docs of the block library, the docs in this folder, and code comments.
+UI text is plain American English that a mapper reads at a glance. It is not a manual and not a chat. The docs in
+this folder, the help pages and code comments follow ASD-STE100 (Simplified Technical English); UI text takes only the
+parts of it that are in the criteria below.
 
 `tools/ui_text_lint.py` checks most of these rules (docs/dev/DEVELOPING.md, "UI text").
+
+**Criteria.** Each UI text passes all of these. Each one can be checked with a count or a yes-or-no question.
+
+1. **A name or a sentence, never between.** A menu item, button, label, tab, column, heading or title is a name: a
+   noun phrase, or a verb and its object. It has no article, no clause ("that", "which", "where", "when") and no verb
+   of state ("is", "can", "does"). "Wrap location names", not "Location names in lines that fit". "Visible columns",
+   not "Columns that show". A tooltip, hint, status text, error or question is a sentence: it has its articles and
+   reads as normal English.
+2. **Word budget.** Menu item: 4 words. Button, label, tab, column, heading: 3 words. Tooltip: one sentence of 15
+   words, then the shortcut. Tool hint (the status bar's line for the tool in use): 2 sentences, 25 words. Status
+   text: 12 words. Error: 3 sentences. Question: one question and at most one more sentence. A text over its budget
+   loses words or moves to the help page.
+3. **One idea.** No semicolon. At most one colon, and only as "Name: what it does". Parentheses hold only a key, a
+   number, a unit or a file type, never a second thought. If the second thought matters, it is its own sentence or it
+   goes to the help page.
+4. **What, not how.** A tooltip says what the control does. How to use it, the exceptions and the reasons are in the
+   help page (F1).
+5. **The usual word.** Use the word that other programs use for the same thing: allow, enable, disable, automatic,
+   valid, reset, default, visible, hidden, wrap. Do not write around it ("Reset all settings", not "Give every program
+   setting its default value"; "now", not "at once"; "once", not "one time").
+6. **The game's word.** A thing of the game has the game's name (Terms, Words). One meaning has one word in the whole
+   program.
+7. **No voice.** No idiom, no figure of speech, no joke, no praise, no "you can", no "if you want", no "just". No
+   vague amount where a number is known ("about 12 tiles" is a number; "a few" is not).
+8. **Compound before "of the".** "Unit list", not "List of the units". Never two "of the" in one text, and never a
+   possessive on a possessive ("the triggers' Comment actions' lines").
+9. **The order when two criteria pull apart:** clear, then short, then consistent with the texts next to it. A clear
+   text of 5 words is better than an unclear text of 3.
 
 **Capitalization.** Sentence case on every surface: menus, buttons, tabs, section headings, column headers, dialog and
 message box titles, block titles and categories. Only proper nouns and names from the game data have capitals:
@@ -294,7 +323,7 @@ browser, runs at once, or opens a page or a workspace. A progress status ends wi
 | select | pick, choose |
 | cannot, could not | can't, unable, failed |
 | color, center, gray (US spelling) | colour, centre, grey |
-| Could not open the map ("the" every time) | Could not open map |
+| Could not open the map (a sentence has its articles) | Could not open map |
 
 **Status messages.** The past-tense verb comes first, with no full stop: "Saved the project", "Cleared the
 selection", "Copied the location".
@@ -315,15 +344,15 @@ selection", "Copied the location".
 
 | Surface | Form | Example | Not |
 |---|---|---|---|
-| Menu command | Verb and object, or the name of a state. Access key; shortcut after a tab. | "Add an &action…", "&Do not snap" | "Action adder", "Snapping off" |
-| Button | Verb, with an object if the verb alone is not clear. 1 to 3 words. Capital first letter. | "Play", "Remove the button", "Browse…" | "OK" when the action has a name, "Go", "Submit" |
+| Menu command | Verb and object, or the name of a state. No article. At most 4 words. Access key; shortcut after a tab. | "Add &action…", "&Do not snap" | "Action adder", "Snapping off" |
+| Button | Verb, with an object if the verb alone is not clear. 1 to 3 words. Capital first letter. | "Play", "Remove button", "Browse…" | "OK" when the action has a name, "Go", "Submit" |
 | Dialog button | The action of the dialog. Cancel is always "Cancel". | "Save", "Do not save", "Cancel" | "Yes", "No" where the buttons can have names |
 | Link | The name of the entity that it opens. Never an action. | "Terran Marine", "stat_txt.tbl" | "+ action", "Reset", "Click here" |
 | Label | Noun or noun phrase. No colon, no explanation. | "Weapon", "Hotkey" | "Weapon of the unit:", "Select a weapon here" |
 | Section heading | Noun phrase. | "StarCraft folder", "Scripts" | "Set up your StarCraft folder" |
-| Window title | The name of the command that opened it, without "…", or the object it shows. | "Unit properties", "Add a condition" | "Unit properties…", "Properties" |
+| Window title | The name of the command that opened it, without "…", or the object it shows. | "Unit properties", "Add condition" | "Unit properties…", "Properties" |
 | Message box title | The command that the user did, or the problem. | "Save project", "Could not open the map" | "Error", "Warning", "StarDraft" |
-| Tooltip | What the control does or shows, as a noun phrase or one sentence. Shortcut at the end in parentheses. | "Build the map of the project with euddraft (Ctrl+B)" | The label again; "Click to build" |
+| Tooltip | What the control does or shows, as a noun phrase or one sentence of at most 15 words. Shortcut at the end in parentheses. | "Build the map of the project with euddraft (Ctrl+B)" | The label again; "Click to build" |
 | Cue banner | In a value field: the default value only. In a search box: what it searches. | "0", "Search units" | "Type a number here" |
 | Progress status | Present participle and "…". | "Building the map…" | "Please wait" |
 | Empty value | "None", dim, no full stop. An empty table cell: "—". | "None" | "No units yet. Add one to start." |
@@ -369,12 +398,10 @@ an icon: a text or a tooltip says it too.
 4. One sentence, one fact. Split a sentence with "and" when each part is a different fact.
 5. If a label needs an explanation, change the control or put the explanation in the tooltip.
 
-**ASD-STE100.**
+**Sentences.**
 
-- A sentence has at most 20 words in a procedure and 25 words in a description.
 - Use the active voice.
-- Do not use: allow, enable (except where the game's classic wording has it), may, should, whether, automatically,
-  approximately, "starts as" (write "default value").
+- Do not use: may, should, whether, "starts as" (write "default").
 - Do not repeat one docs sentence in many blocks: write it one time, and refer to that block from the others.
 - A placeholder (cue banner) shows the default value only. It does not explain. A search box is the exception (see
   Surfaces).

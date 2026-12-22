@@ -8,8 +8,10 @@ come with the install. What the install does not have is in tables made from oth
    Launcher updates them (the install's folder is the administrators'); this script only says it.
 2. src/mods/cmbw_unit_tiers.inc (the units' tech tiers by id) from the website's export and the install's unitnames.tbl:
    tools/plugins/cmbw/cmbw_units.py. The palette's other places come from the install's files (src/mods/cmbw.cpp).
-3. src/mods/cmbw_crigs.inc (the trigger comment commands) from Cosmonarchy-GPTP: tools/plugins/cmbw/cmbw_crigs.py, on a
-   clone in build/cmbw/Cosmonarchy-GPTP (made or brought up to date here).
+3. src/mods/cmbw_crigs.inc (the trigger comment commands) and cmbw_crig_words.inc (the words of their enum arguments,
+   from the plugin's enums) from Cosmonarchy-GPTP's development branch (the mod's
+   newest commands; the Prerelease install has them): tools/plugins/cmbw/cmbw_crigs.py, on a clone in
+   build/cmbw/Cosmonarchy-GPTP (made or brought up to date here).
 
 Then the changes: units whose tier is new, gone or other; commands added, removed or with other arguments; and the
 new commands that src/mods/cmbw_crig_docs.inc does not document (its help is written by hand).
@@ -17,6 +19,9 @@ A table whose content is the same is not written again.
 
 usage: python -I tools/plugins/cmbw/cmbw_update.py [<Cosmonarchy folder>]
        (default: the editor's CosmonarchyFolder setting, else C:/Program Files (x86)/Cosmonarchy)
+       python -I tools/plugins/cmbw/cmbw_update.py --crigs
+       (only step 3, from the newest development branch of Cosmonarchy-GPTP; tools/release.py check runs it for each release;
+       exit code 1 when Cosmonarchy-GPTP could not be read or the table not made)
 """
 import json
 import os
@@ -27,6 +32,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 GPTP_URL = 'https://gitlab.com/the-no-frauds-club/tools/Cosmonarchy-GPTP.git'
+GPTP_BRANCH = 'development'  # (the mod's newest commands; master gets them later)
 UNITS = os.path.join(ROOT, 'src', 'mods', 'cmbw_unit_tiers.inc')
 CRIGS = os.path.join(ROOT, 'src', 'mods', 'cmbw_crigs.inc')
 DOCS = os.path.join(ROOT, 'src', 'mods', 'cmbw_crig_docs.inc')
@@ -143,29 +149,30 @@ def update_crigs():
     clone = os.path.join(ROOT, 'build', 'cmbw', 'Cosmonarchy-GPTP')
     try:
         if os.path.isdir(os.path.join(clone, '.git')):
-            git(clone, 'fetch', '--depth', '1', 'origin')
+            git(clone, 'fetch', '--depth', '1', 'origin', GPTP_BRANCH)
             git(clone, 'reset', '--hard', 'FETCH_HEAD')
         else:
             os.makedirs(os.path.dirname(clone), exist_ok=True)
-            r = subprocess.run(['git', 'clone', '--depth', '1', GPTP_URL, clone], capture_output=True, text=True)
+            r = subprocess.run(['git', 'clone', '--depth', '1', '--branch', GPTP_BRANCH, GPTP_URL, clone], capture_output=True, text=True)
             if r.returncode:
                 raise RuntimeError(r.stderr.strip())
     except RuntimeError as e:
         print('  could not get Cosmonarchy-GPTP:', e)
-        return
+        return False
     print('  Cosmonarchy-GPTP:', git(clone, 'log', '-1', '--format=%h %cs "%s"'))
     before = read(CRIGS)
     r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'cmbw_crigs.py'), clone], capture_output=True, text=True)
     if r.returncode:
         print('  failed:', r.stderr.strip().splitlines()[-1] if r.stderr.strip() else r.returncode)
-        return
+        return False
     keep_newlines(CRIGS, before)
     old, new = crig_rows(before), crig_rows(read(CRIGS))
     docs = open(DOCS, encoding='utf-8').read() if os.path.isfile(DOCS) else ''
     changes = 0
     for key in sorted(set(new) - set(old)):
         name = key.split(' ', 1)[1].split('|')[0]
-        print('  new: %s (%s)%s' % (key, new[key][0], '' if '"' + name + '"' in docs else '; no help in cmbw_crig_docs.inc'))
+        doc = '"condition ' + name + '"' if key.startswith('condition ') else '"' + name + '"'  # (a condition's help: "condition name")
+        print('  new: %s (%s)%s' % (key, new[key][0], '' if doc in docs else '; no help in cmbw_crig_docs.inc'))
         changes += 1
     for key in sorted(set(old) - set(new)):
         print('  removed:', key)
@@ -176,9 +183,12 @@ def update_crigs():
             changes += 1
     if not changes:
         print('  no changes')
+    return True
 
 
 def main():
+    if sys.argv[1:] == ['--crigs']:
+        sys.exit(0 if update_crigs() else 1)
     folder = mod_folder()
     check_install(folder)
     update_units(folder)
