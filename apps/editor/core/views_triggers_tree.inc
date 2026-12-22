@@ -64,6 +64,9 @@ public:
             return false;
         };
         field_.setVisible(false);
+        field_.onChange = [this] {  // (typing: the row comes back into view)
+            if (renaming()) ensureVisible(selected()), placeField(), invalidate();
+        };
         field_.onEnter = [this] { endRename(true); };
         field_.onEscape = [this] { endRename(false); };
         field_.onFocusLost = [this] { endRename(true); };
@@ -133,16 +136,18 @@ public:
         const TriggerNode* tn = host_.treeNode(pathOf(n));
         if (!tn) return;
         ensureVisible(n);
-        const draw::Rect r = labelRect(n);
-        const int h = scale(stardraft::kit::kFieldH);
         renaming_ = pathOf(n);
         field_.setText(widen(tn->name));  // without the notes
         field_.model().selectAll();
-        field_.setFrame({r.left - scale(3), r.top + (r.height() - h) / 2, r.right - scale(2), r.top + (r.height() - h) / 2 + h});
+        placeField();
         field_.setVisible(true);
         field_.focus();
     }
     bool renaming() const { return !renaming_.empty(); }
+    void paint(draw::Canvas& c) override {
+        placeField();  // (the rows can have scrolled: the field stays on its row, feedback #442)
+        stardraft::kit::TreeView::paint(c);
+    }
 
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Down && e.button == 1) {  // the right button: select the node, then its menu
@@ -195,6 +200,14 @@ public:  // (also the Dynamic triggers list, sdl_dynamic_triggers.inc)
     }
 
 private:
+    // The rename field on the label of the row that it renames.
+    void placeField() {
+        if (renaming_.empty() || pathOf(selected()) != renaming_) return;
+        const draw::Rect r = labelRect(selected());
+        const int h = scale(stardraft::kit::kFieldH), top = r.top + (r.height() - h) / 2;
+        const draw::Rect at{r.left - scale(3), top, r.right - scale(2), top + h}, was = field_.frame();
+        if (at.left != was.left || at.top != was.top || at.right != was.right || at.bottom != was.bottom) field_.setFrame(at);
+    }
     void endRename(bool commit) {
         if (renaming_.empty()) return;
         const std::vector<int> path = std::exchange(renaming_, {});
