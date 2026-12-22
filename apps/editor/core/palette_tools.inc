@@ -290,6 +290,7 @@ bool listFilterKeeps(const std::wstring& label, std::wstring filter) {
     return low.find(filter) != std::wstring::npos || squash(low).find(squash(filter)) != std::wstring::npos;
 }
 void sortLocationItems(const AppState& app, std::vector<int>& all);  // (palette_view.inc: Locations' Sort)
+bool locationIsHidden(const Editor& ed, int i);  // (hidden_locations.inc)
 void locationListRows(const AppState& app, std::vector<int>& items, std::vector<std::wstring>& rows) {
     items.clear(), rows.clear();
     if (!app.ed || !app.ed->isOpen()) return;
@@ -299,7 +300,7 @@ void locationListRows(const AppState& app, std::vector<int>& items, std::vector<
         if (app.ed->locationUsed(i)) all.push_back(i);
     sortLocationItems(app, all);
     for (int i : all)
-        if (std::wstring label = widen(app.ed->locationName(i)); listFilterKeeps(label, filter)) items.push_back(i), rows.push_back(std::move(label));
+        if (std::wstring label = widen(app.ed->locationName(i)); listFilterKeeps(label, filter)) items.push_back(i), rows.push_back(locationIsHidden(*app.ed, i) ? label + tr(L" (hidden)") : label);
 }
 
 // Compact tag from units.dat's StarEdit group flags: race (T/Z/P, N neutral, I independent) and

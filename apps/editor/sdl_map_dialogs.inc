@@ -144,7 +144,7 @@ bool mapDoubleClickSdl(int x, int y) {
     Editor& ed = *gState.ed;
     if (gState.mode == Mode::Locations) {
         const int sel = ed.selectedLocation();
-        const int loc = ed.locationUsed(sel) && ed.locationRect(sel).contains(int(wx), int(wy)) ? sel : ed.locationAt(int(wx), int(wy));
+        const int loc = ed.locationUsed(sel) && ed.locationRect(sel).contains(int(wx), int(wy)) ? sel : shownLocationAt(ed, int(wx), int(wy));
         if (loc < 0) return false;
         gState.drag = Drag::None;
         shellPost([loc] { showLocationEdit(loc); });
@@ -313,6 +313,12 @@ struct QuickPickSdl final : QuickPickHost {
             invalidateMapView();
         });
     }
+    bool keep = false;  // (gQuickCustom.keep of the open list)
+    bool ranOpen(int v) override {
+        if (!keep || gQuickViewSdl.kind() != QuickPickKind::Custom) return false;
+        shellPost([v] { quickPickRun(QuickPickKind::Custom, false, v); });
+        return true;
+    }
     void close() {
         if (!open || !gHost) return;
         open = false;
@@ -354,10 +360,12 @@ void showQuickPickerCustomSdl() {
         if (gQuickViewSdl.kind() == QuickPickKind::Custom) gQuickCustom = gQuickHostSdl.custom;
         return;
     }
+    gQuickHostSdl.keep = std::exchange(gQuickCustom.keep, false);
     gQuickHostSdl.custom = gQuickCustom;
     const draw::Point size = QuickPickView::windowSize();
     const draw::Rect v(0, 0, gRoot->width(), gRoot->height());
-    const int x = v.left + (v.width() - size.x) / 2, y = v.top + std::max(0, (v.height() - size.y) / 3);
+    const int x = gQuickHostSdl.keep ? std::max(v.left, v.right - size.x - scale(24)) : v.left + (v.width() - size.x) / 2;
+    const int y = v.top + std::max(0, (v.height() - size.y) / 3);
     gQuickViewSdl.start(gQuickHostSdl, QuickPickKind::Custom, gState.mode, false, false, true);
     gQuickHostSdl.open = true;
     gHost->openWindow(*gRoot, gQuickViewSdl, quickPickSpec(x, y, size), [] {

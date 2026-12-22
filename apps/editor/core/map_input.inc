@@ -266,7 +266,7 @@ bool pipette(AppState& app, float wx, float wy) {
         }
         return false;
     case Mode::Locations:
-        if (const int l = ed.locationAt(int(wx), int(wy)); l >= 0) {
+        if (const int l = shownLocationAt(ed, int(wx), int(wy)); l >= 0) {
             app.locationClip = {locationCopyOf(ed, l)};
             setMessage(app, L"Copied " + widen(ed.locationName(l)) + L": Ctrl+V pastes a copy where the mouse is");
             return true;
@@ -715,7 +715,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             break;
         }
         int edges = locationEdgesAt(wx, wy);
-        int inside = ed.locationAt(int(wx), int(wy));
+        int inside = shownLocationAt(ed, int(wx), int(wy));
         // Ctrl or Shift on a location: a click takes it in or out of the selection, a drag makes an inverted location.
         const bool adds = (mods & (draw::kShift | draw::kCtrl)) != 0;
         app.locToggle = -1;
@@ -1020,7 +1020,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             const bool add = shift || (mods & draw::kCtrl);
             if (!add) ed.selectLocation(-1);
             for (int i = 0; i < ed.locationCount(); ++i)
-                if (i != kAnywhereLocation && ed.locationUsed(i) && !ed.locationSelected(i) && ed.locationRect(i).intersects(b)) ed.addLocationSelection(i);
+                if (i != kAnywhereLocation && ed.locationUsed(i) && locationShows(ed, i) && !ed.locationSelected(i) && ed.locationRect(i).intersects(b)) ed.addLocationSelection(i);
             setMessage(app, std::to_wstring(ed.selectedLocations().size()) + L" selected: drag to move, Del removes, Ctrl+C copies");
         } else {
             ed.selectRect({int(app.dragWX), int(app.dragWY), int(wx), int(wy)}, shift || (mods & draw::kCtrl));

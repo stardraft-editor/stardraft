@@ -36,6 +36,24 @@ bool sdlAssetsDrop(const fs::path& f) {
 // A dialog waits for an answer (runModal): what the Dock and Finder give (a recent map, a dropped file) does not open
 // then. (Posted work runs while the dialog waits: an open then could change the documents under the dialog's caller.)
 bool sdlUiWaits() { return gHost && gHost->modalOpen(); }
+// The open map's file, every 2 seconds (core/file_watch.inc).
+void sdlFileWatchTick() {
+    if (!gHost) return;
+    static bool asking = false;  // (one look at a time: a file on a network share can take long)
+    if (!asking && !sdlUiWaits() && !gHost->textInputOn() && fileWatchOn()) {
+        asking = true;
+        std::thread([path = gState.ed->path()] {  // (not on the UI thread: it would wait for the network)
+            fs::file_time_type time;
+            uintmax_t size = 0;
+            const bool ok = fileStampOf(path, time, size);
+            shellPost([path, time, size, ok] {
+                asking = false;
+                if (ok && !sdlUiWaits() && !gHost->textInputOn()) fileWatchSeen(path, time, size);
+            });
+        }).detach();
+    }
+    gHost->timer(2000, sdlFileWatchTick);
+}
 
 // The Dock icon's menu: the recent maps, then the recent projects (as File > Recent maps and Recent projects). While a
 // dialog waits, the items show but cannot be clicked.

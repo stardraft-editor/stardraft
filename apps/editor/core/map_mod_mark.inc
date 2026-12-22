@@ -20,7 +20,7 @@ bool pipetteFinds(AppState& app, float wx, float wy) {
     case Mode::Sprites: {
         return mapSpriteAt(ed, int(wx), int(wy)) >= 0;  // (a sprite or a unit's sprite)
     }
-    case Mode::Locations: return ed.locationAt(int(wx), int(wy)) >= 0;
+    case Mode::Locations: return shownLocationAt(ed, int(wx), int(wy)) >= 0;
     default: return false;
     }
 }
@@ -181,7 +181,7 @@ UiIcon mapModMark(AppState& app, int sx, int sy, unsigned mods) {
     case Mode::Locations: {
         if (app.pastingItems) return kNoModMark;
         const bool adds = shift || ctrl;
-        const int edges = locationEdgesAt(wx, wy), inside = ed.locationAt(int(wx), int(wy));
+        const int edges = locationEdgesAt(wx, wy), inside = shownLocationAt(ed, int(wx), int(wy));
         if (alt && !edges) return adds ? UiIcon::Add : UiIcon::Select;
         if (!adds) return kNoModMark;
         if (inside < 0) return UiIcon::MirrorTopBottom;  // (Shift + drag: an inverted location)

@@ -54,7 +54,7 @@ bool mapPickActive() {
 // The location at a map point that the pick can take: the smallest used one that holds the point (OBJ-67) and that
 // the request allows; -1: none.
 int mapPickLocationAt(const Editor& ed, int x, int y) {
-    for (int l : ed.locationsAt(x, y)) {
+    for (int l : shownLocationsAt(ed, x, y)) {
         if (l == kAnywhereLocation || !ed.locationUsed(l)) continue;
         if (!gMapPick.req.locationOk || gMapPick.req.locationOk(l)) return l;
     }

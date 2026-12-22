@@ -468,7 +468,7 @@ void TreeView::updateDrop(Point pt) {
         if (!isSelfOrBelow(dragNode_, parent)) {
             size_t finalIndex = pos;
             if (parent == dragParent_ && dragIndex_ < pos) --finalIndex;
-            if (!(parent == dragParent_ && finalIndex == dragIndex_)) {
+            if (dragTakesMore() || !(parent == dragParent_ && finalIndex == dragIndex_)) {
                 d.valid = true;
                 d.box = box;
                 d.parent = parent;

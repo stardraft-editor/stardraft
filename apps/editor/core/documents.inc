@@ -31,6 +31,8 @@ struct Doc {
     std::vector<uint8_t> terrainSelMask;
     int untitled = 1;  // "Untitled N" until saved
     std::shared_ptr<EudProject> project;  // set when the map was opened as (or made into) an EUD project
+    fs::file_time_type fileTime{};  // the map's file as it was opened or saved last (core/file_watch.inc)
+    uintmax_t fileSize = 0;
     int page = 0;  // a page and not a document yet (new_page.inc): kPageNew, kPageStart; `ed` is a small blank map until then
     std::shared_ptr<MapPageCopies> mapPages;  // the map pages' working copies (map_pages.inc)
     int key = ++gDocKeys;  // the tab's own number while it is open (its place in gDocs changes): its palette panels
@@ -244,6 +246,8 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     auto ed = std::make_unique<Editor>(data);
     loadingSteps(*ed, 0.15f, 0.85f);
     std::string err;
+    void fileWatchOpening(const fs::path& path);  // (file_watch.inc: the file's time before the read)
+    fileWatchOpening(fs::path(path));
     if (!ed->open(fs::path(path), err)) {
         loadingEnd();
         fail(widen(err));
@@ -389,6 +393,8 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     // A map in the place of the blank tab is a tab of its own: its own palette windows and palettes (none of the blank's).
     if (reuse) gDocs[size_t(gActive)].key = ++gDocKeys;
     app.ed = std::move(ed);
+    void forgetHiddenLocations();  // (hidden_locations.inc: the last map's)
+    forgetHiddenLocations();
     bool takeTerrainCopy(Editor& ed);  // (map_edit_commands.inc)
     void takeUnitCopy(Editor& ed);
     takeTerrainCopy(*app.ed), takeUnitCopy(*app.ed);  // the terrain and units copied last, in another map too
@@ -403,5 +409,7 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     startMark("open: show the map");
     fitMap();
     startMark("open: fit the map");
+    void fileWatchOpened();  // (file_watch.inc)
+    fileWatchOpened();
     if (gWorkspace >= Workspace::Properties) setWorkspace(Workspace::Map);  // a new map opens on the map, not on a map page
 }

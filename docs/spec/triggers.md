@@ -153,6 +153,14 @@ Users:
 - TRG-192: A sound value of a project's trigger has a play button at its right. A click plays the sound; a click while it
   plays stops it. A trigger's comment and a variable's description can have several lines (Enter makes a line, OK
   applies), and show on as many.
+- TRG-193: In the block picker a block that the user never selected or added has a dot, and so has each category with such a
+  block. The setting SeenBlocks keeps the others, so the new blocks of an update have a dot.
+- TRG-194: Ctrl+click and Shift+click in the triggers' list choose several triggers, folders and variables. A drag, Copy, Cut,
+  Paste, Duplicate, Delete and Turn on or off act on all of them, each as one undo step. They keep their order and go
+  one after the other with no gap (2, 3 and 5 dragged before 1: 2, 3, 5, 1, 4).
+- TRG-195: A variable's menu, and that of a trigger in Definitions, has Find in triggers with the number of uses
+  (`triggerUsesOf`; a variable in a sum, a text's {value} or an epScript block counts). The list of uses, also a
+  location's and a unit's, is at the window's right and stays open after a pick; Esc or a click outside closes it.
 - TRG-39: A value has one type. The type decides the picker, the check and the help (`TriggerPicker`). A value with a
   type that has no clear picker shows purple, and the checker gives an Info for it.
 - TRG-40: A number value can be a value block instead (a value from the game, such as a unit's hit points). Files with

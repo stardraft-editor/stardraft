@@ -73,6 +73,24 @@ inline int aliasMatch(const std::wstring& aliases, const std::wstring& typed) {
     return best;
 }
 
+// The blocks the user has selected in the picker, or added (the setting SeenBlocks, by id): the others have a dot (TRG-193),
+// on a new install all of them, and after an update the new ones.
+inline std::set<std::string>& seenBlocks() {
+    static std::set<std::string> seen = [] {
+        std::set<std::string> s;
+        if (std::vector<std::wstring> l; prefs::list(L"SeenBlocks", l))
+            for (const auto& id : l) s.insert(narrow(id));
+        return s;
+    }();
+    return seen;
+}
+void markBlockSeen(const std::string& id) {
+    if (id.empty() || !seenBlocks().insert(id).second || gSettingsOff) return;
+    std::vector<std::wstring> l;
+    for (const auto& s : seenBlocks()) l.push_back(widen(s));
+    prefs::setList(L"SeenBlocks", l);
+}
+
 // The category each picker (actions, conditions) last showed, while StarDraft runs.
 std::string gLastBlockCategory[2];
 
@@ -120,7 +138,10 @@ public:
         };
         blocks_.setRowHeight(blockPickLayout::kBlockRowH);
         blocks_.paintRow = [this](draw::Canvas& c, int i, draw::Rect r, stardraft::kit::RowState s) { paintBlock(c, i, nativeRow(blocks_, r), s); };
-        blocks_.onSelect = [this] { invalidate(); };
+        blocks_.onSelect = [this] {
+            if (const int i = blocks_.cursor(); i >= 0 && i < int(shown_.size())) markBlockSeen(shown_[size_t(i)]->id);
+            invalidate();
+        };
         blocks_.onActivate = [this](int) { choose(); };
         add_.setText(condition ? L"Add condition" : L"Add action");
         add_.setTone(stardraft::kit::Tone::Primary);  // (the native default button)
@@ -327,9 +348,18 @@ private:
         c.text(r, name, s.selected ? kAccent : kText, draw::kLeft | draw::kMiddle);
         if (cn != kRecentCategory) {  // how many blocks it has, small and dim at the right
             const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
-            c.text(r, std::to_wstring(counts_[size_t(i)]), kDim, draw::kRight | draw::kMiddle);
+            const std::wstring count = std::to_wstring(counts_[size_t(i)]);
+            c.text(r, count, kDim, draw::kRight | draw::kMiddle);
+            if (std::any_of(TriggerDef::all().begin(), TriggerDef::all().end(), [&](const TriggerDef& d) {
+                    return !d.value && d.condition == condition_ && d.tier != "replaced" && d.tier != "hidden" && (cn.empty() || d.category == cn) && !seenBlocks().count(d.id);
+                }))
+                unseenDot(c, r.right - c.measure(count) - scale(12), (r.top + r.bottom) / 2);
             c.setFont(of);
         }
+    }
+    static void unseenDot(draw::Canvas& c, int x, int y) {
+        const int d = scale(3);
+        c.ellipse({x - d, y - d, x + d, y + d}, kAccent, draw::kNone);
     }
     // A block: its title (the typed words in the accent), then the sentence with its values' types in place.
     void paintBlock(draw::Canvas& c, int i, draw::Rect row, stardraft::kit::RowState s) {
@@ -337,6 +367,7 @@ private:
         rowGround(c, row, s.selected);
         const draw::Rect r{row.left + scale(12), row.top, row.right - scale(10), row.bottom};
         const TriggerDef& def = *shown_[size_t(i)];
+        if (!seenBlocks().count(def.id)) unseenDot(c, r.right - scale(6), r.top + scale(14));
         drawMatched(c, {r.left, r.top + scale(4), r.right, r.top + scale(24)}, widen(def.title), words(), kText);  // (on the pill too)
         std::wstring sentence;
         for (size_t k = 0; k < def.sentence.size();) {

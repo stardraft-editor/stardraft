@@ -934,7 +934,7 @@ render::Scene buildScene() {
             moveX = to.left - app.locStart.left, moveY = to.top - app.locStart.top;
         }
         for (int i = 0; i < ed.locationCount(); ++i) {
-            if (!ed.locationUsed(i)) continue;
+            if (!ed.locationUsed(i) || !locationShows(ed, i)) continue;
             Rect r = ed.locationRect(i);
             const bool sel = active && ed.locationSelected(i), main = sel && ed.selectedLocation() == i;
             if (sel && app.drag == Drag::LocMove) r = {r.left + moveX, r.top + moveY, r.right + moveX, r.bottom + moveY};

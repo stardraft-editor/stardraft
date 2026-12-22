@@ -1338,6 +1338,48 @@ void TriggerSet::remove(const std::vector<int>& path) {
     if (TriggerNode* p = at(parent); p && path.back() < int(p->children.size())) p->children.erase(p->children.begin() + path.back());
 }
 
+std::vector<std::vector<int>> TriggerSet::topPaths(std::vector<std::vector<int>> paths) {
+    std::sort(paths.begin(), paths.end());  // (the tree's order: a node before those inside it)
+    std::vector<std::vector<int>> out;
+    for (auto& p : paths) {
+        if (p.size() < 2) continue;
+        if (!out.empty() && p.size() >= out.back().size() && std::equal(out.back().begin(), out.back().end(), p.begin())) continue;
+        out.push_back(std::move(p));
+    }
+    return out;
+}
+
+void TriggerSet::removeAll(const std::vector<std::vector<int>>& paths) {
+    const auto top = topPaths(paths);
+    for (size_t k = top.size(); k-- > 0;) remove(top[k]);  // (from the last: the others' paths stay right)
+}
+
+std::vector<std::vector<int>> TriggerSet::moveAll(const std::vector<std::vector<int>>& paths, const std::vector<int>& parent, int index) {
+    const auto top = topPaths(paths);
+    const TriggerNode* dest = at(parent);
+    if (top.empty() || !dest || dest->kind == TriggerNode::Kind::Trigger || dest->kind == TriggerNode::Kind::Variable) return {};
+    for (const auto& p : top)
+        if (!at(p) || (parent.size() >= p.size() && std::equal(p.begin(), p.end(), parent.begin()))) return {};  // (into itself)
+    if (index < 0 || index > int(dest->children.size())) index = int(dest->children.size());
+    std::vector<TriggerNode> nodes;
+    for (const auto& p : top) nodes.push_back(*at(p));
+    std::vector<int> to = parent;
+    for (size_t k = top.size(); k-- > 0;) {  // from the last: what goes before the place moves it
+        const std::vector<int> from(top[k].begin(), top[k].end() - 1);
+        if (to == from && index > top[k].back()) --index;
+        if (to.size() > from.size() && std::equal(from.begin(), from.end(), to.begin()) && to[from.size()] > top[k].back()) --to[from.size()];
+        remove(top[k]);
+    }
+    std::vector<std::vector<int>> out;
+    TriggerNode* d = at(to);
+    for (size_t k = 0; k < nodes.size(); ++k) {
+        d->children.insert(d->children.begin() + index + int(k), std::move(nodes[k]));
+        out.push_back(to);
+        out.back().push_back(index + int(k));
+    }
+    return out;
+}
+
 std::map<std::string, const TriggerNode*> TriggerSet::variables() const {
     std::map<std::string, const TriggerNode*> out;
     std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
@@ -1434,26 +1476,37 @@ int TriggerSet::upgradeNames(const TriggerMapInfo& map) {
     return n;
 }
 
+// The variable `from` in a value of that type becomes `to`: how many times it was there.
+static int replaceVariable(const std::string& type, std::string& v, const std::string& from, const std::string& to) {
+    if (variableValue(type)) return replaceIdent(v, from, to);
+    const TriggerType* t = triggerType(type);
+    if (!t) return 0;
+    const bool unitType = t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter;
+    if ((unitType || t->picker == TriggerPicker::Location) && v == from) return v = to, 1;  // a per-player variable as a unit type or a location (GH#108)
+    if (unitType && v.rfind(from + "[", 0) == 0) return v = to + v.substr(from.size()), 1;  // one player's item of a player array (GitHub #140)
+    if (type == "TextValues") {  // the sums in a text: {gold}, {wave + 1}
+        std::vector<TriggerTextPart> parts = triggerTextParts(v);
+        int n = 0;
+        for (TriggerTextPart& p : parts)
+            if (p.kind == TriggerTextPart::Kind::Expression) n += replaceIdent(p.text, from, to);
+        if (n) v = triggerTextJoin(parts);
+        return n;
+    }
+    if (t->picker != TriggerPicker::Code) return 0;
+    // In epScript (the epScript blocks) a variable is v_<name>, and a unit variable's generation v_<name>_gen.
+    const std::string fromCode = triggerVariableCode(from), toCode = triggerVariableCode(to);
+    return replaceIdent(v, fromCode, toCode) + replaceIdent(v, fromCode + "_gen", toCode + "_gen");
+}
+
 int TriggerSet::renameVariable(const std::string& fromRef, const std::string& toRef) {
     // Copies: the caller may pass the variable's own name, which the rename changes on the way.
     const std::string from = fromRef, to = toRef;
-    // In epScript (the epScript blocks) a variable is v_<name>, and a unit variable's generation v_<name>_gen.
-    const std::string fromCode = triggerVariableCode(from), toCode = triggerVariableCode(to);
     int n = 0;
     std::function<void(std::vector<TriggerCall>&)> calls = [&](std::vector<TriggerCall>& list) {
         for (auto& c : list) {
             if (const TriggerDef* d = TriggerDef::find(c.def))
-                for (size_t i = 0; i < d->params.size() && i < c.args.size(); ++i) {
-                    if (variableValue(d->params[i].type)) n += replaceIdent(c.args[i], from, to);
-                    else if (const TriggerType* vt = triggerType(d->params[i].type);
-                             vt && (vt->picker == TriggerPicker::UnitType || vt->picker == TriggerPicker::UnitFilter || vt->picker == TriggerPicker::Location) &&
-                             c.args[i] == from)
-                        c.args[i] = to, ++n;  // a per-player variable as a unit type or a location (GH#108)
-                    else if (vt && (vt->picker == TriggerPicker::UnitType || vt->picker == TriggerPicker::UnitFilter) && c.args[i].rfind(from + "[", 0) == 0)
-                        c.args[i] = to + c.args[i].substr(from.size()), ++n;  // one player's item of a player array (GitHub #140)
-                    else if (const TriggerType* t = triggerType(d->params[i].type); t && t->picker == TriggerPicker::Code)
-                        n += replaceIdent(c.args[i], fromCode, toCode) + replaceIdent(c.args[i], fromCode + "_gen", toCode + "_gen");
-                }
+                for (size_t i = 0; i < d->params.size() && i < c.args.size(); ++i) n += replaceVariable(d->params[i].type, c.args[i], from, to);
+            if (auto* values = c.textValues()) calls(*values);  // (a text's values from the game)
             for (auto& l : c.lists) calls(l);
             for (auto& b : c.argBlocks) calls(b);
         }
@@ -3999,6 +4052,9 @@ bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o) {
     const TriggerDef* d = TriggerDef::find(c.def);
     if (!d) return false;
     const std::string serial = "@" + std::to_string(o.serial), loc = std::to_string(o.location + 1);
+    if (const auto* values = c.textValues())  // (a text's values from the game)
+        for (const TriggerCall& v : *values)
+            if (triggerCallUses(v, o)) return true;
     for (size_t i = 0; i < d->params.size(); ++i) {
         if (i < c.argBlocks.size() && !c.argBlocks[i].empty()) {  // (a value block in the value's place)
             for (const TriggerCall& v : c.argBlocks[i])
@@ -4010,12 +4066,20 @@ bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o) {
         if (!t) continue;
         if (o.kind == TriggerObjectRef::Kind::Location && t->picker == TriggerPicker::Location && o.location >= 0 && c.args[i] == loc) return true;
         if (o.kind == TriggerObjectRef::Kind::Unit && t->picker == TriggerPicker::UnitRef && c.args[i] == serial) return true;
+        if (o.kind == TriggerObjectRef::Kind::Trigger && t->picker == TriggerPicker::Trigger && c.args[i] == o.name) return true;
+        if (o.kind == TriggerObjectRef::Kind::Variable && !o.name.empty())
+            if (std::string v = c.args[i]; replaceVariable(d->params[i].type, v, o.name, o.name)) return true;
     }
     return false;
 }
 
 bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o) {
     if (o.kind == TriggerObjectRef::Kind::Unit) return v.kind == TriggerVariable::Kind::Unit && v.initial == "@" + std::to_string(o.serial);
+    if (o.kind == TriggerObjectRef::Kind::Variable) {  // (its size or its default value made from a constant; a text's value is words)
+        std::string initial = v.initial;
+        return !o.name.empty() && (v.sizeConstant == o.name || (v.kind != TriggerVariable::Kind::Text && replaceIdent(initial, o.name, o.name) > 0));
+    }
+    if (o.kind == TriggerObjectRef::Kind::Trigger) return false;
     if (v.kind != TriggerVariable::Kind::PerPlayer || v.holds != "Location" || o.location < 0) return false;
     const std::string loc = std::to_string(o.location + 1);
     return std::find(v.playerValues.begin(), v.playerValues.end(), loc) != v.playerValues.end();

@@ -26,7 +26,7 @@ void renameSelectedLocation() {
 
 // A location's right-click menu (Locations tool): rename, delete, and the elevations that are in the location
 // (MRGN elevation flags; triggers see units only at the elevations that are checked).
-enum { ID_LOCMENU_RENAME = 1, ID_LOCMENU_DELETE, ID_LOCMENU_ALL, ID_LOCMENU_PROPS, ID_LOCMENU_COPYEDGES, ID_LOCMENU_FIND, ID_LOCMENU_ELEV = 10 /* + the bit */ };
+enum { ID_LOCMENU_RENAME = 1, ID_LOCMENU_DELETE, ID_LOCMENU_ALL, ID_LOCMENU_PROPS, ID_LOCMENU_COPYEDGES, ID_LOCMENU_FIND, ID_LOCMENU_HIDE, ID_LOCMENU_ELEV = 10 /* + the bit */ };
 
 void shellSetClipboardText(const std::string& utf8);  // (shell_sdl.inc)
 // Find in triggers with only the triggers that use a location or a unit (OBJ-100): the map's trigger page (Classic
@@ -88,7 +88,7 @@ MenuModel locationMenuModel(int loc) {
     find += L" (" + std::to_wstring(locationTriggerCount(loc)) + L")\x2026";
     MenuModel m{menuItem(ID_LOCMENU_PROPS, L"P&roperties\x2026", L"Enter"), menuItem(ID_LOCMENU_RENAME, L"Re&name", L"F2"),
                 menuItem(ID_LOCMENU_DELETE, L"&Delete", L"Del"), menuItem(ID_LOCMENU_COPYEDGES, L"Copy &edges"),
-                menuItem(ID_LOCMENU_FIND, find), menuSeparator(), menuItem(0, L"Elevations in the location", {}, true)};
+                menuItem(ID_LOCMENU_FIND, find), menuItem(ID_LOCMENU_HIDE, locationIsHidden(*appState().ed, loc) ? L"S&how" : L"&Hide"), menuSeparator(), menuItem(0, L"Elevations in the location", {}, true)};
     const uint16_t excluded = appState().ed->locationElevation(loc);
     for (int k = 0; k < 6; ++k) m.push_back(menuItem(ID_LOCMENU_ELEV + k, kElevationNames[k], {}, false, !(excluded & (1 << k))));
     m.push_back(menuItem(ID_LOCMENU_ALL, L"&All elevations", {}, !excluded));
@@ -99,6 +99,7 @@ void locationMenuPick(int loc, int pick) {
     AppState& app = appState();
     Editor& ed = *app.ed;
     if (!ed.locationUsed(loc)) return;
+    if (pick == ID_LOCMENU_HIDE) return setLocationsHidden(ed, loc, !locationIsHidden(ed, loc));  // (OBJ-114)
     if (ed.locationSelected(loc)) ed.addLocationSelection(loc);  // (Delete: the selected locations, as Del)
     else ed.selectLocation(loc);
     if (pick == ID_LOCMENU_COPYEDGES) {  // (OBJ-101: left, top, right, bottom in pixels)
@@ -481,7 +482,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         break;
     }
     case Mode::Locations: {
-        const int loc = ed.locationAt(int(wx), int(wy));
+        const int loc = shownLocationAt(ed, int(wx), int(wy));
         if (loc >= 0 && ed.locationSelected(loc)) ed.addLocationSelection(loc);  // (one of the selected: they stay selected)
         else if (loc >= 0) ed.selectLocation(loc);
         gMapMenuLocation = loc;
@@ -580,7 +581,7 @@ MenuModel mapMenuModel(float wx, float wy) {
     // Locations one over another: the ones under the click, the smallest first, to select the one that a click does
     // not reach (a large location under small ones).
     if (app.mode == Mode::Locations) {
-        const std::vector<int> under = ed.locationsAt(int(wx), int(wy));
+        const std::vector<int> under = shownLocationsAt(ed, int(wx), int(wy));
         MenuModel here;
         for (int l : under) {
             std::wstring name = widen(ed.locationName(l));

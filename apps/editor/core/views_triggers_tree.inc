@@ -37,6 +37,8 @@ public:
     virtual void treeDelete(const std::vector<int>& path) = 0;  // Delete
     // A drag dropped `from` as the `index`th child of `parent` (index as TriggerSet::move takes it: before the removal).
     virtual void treeMove(const std::vector<int>& from, const std::vector<int>& parent, int index) = 0;
+    // The same for several nodes chosen together.
+    virtual void treeMoveAll(const std::vector<std::vector<int>>& from, const std::vector<int>& parent, int index) = 0;
     virtual void treeMenu(const std::vector<int>& path) = 0;  // the right button on a node (it is selected first)
 };
 
@@ -49,6 +51,7 @@ public:
         m.rowH = 24, m.level = 19, m.arrow = 0, m.icon = 22, m.text = 43, m.focusFrame = false;
         setMetrics(m);
         onSelect = [this](stardraft::kit::TreeNode* n) {
+            if (!pressing_) marks_.clear();  // (the keys select one node)
             if (n) host_.treeSelected(pathOf(n));
         };
         onRename = [this](stardraft::kit::TreeNode* n) { startRename(n); };
@@ -60,7 +63,8 @@ public:
             if (from.size() < 2 || to.empty()) return false;  // categories stay; nothing goes beside them
             int at = int(index);
             if (std::vector<int>(from.begin(), from.end() - 1) == to && at >= from.back()) ++at;  // (the index before the removal)
-            host_.treeMove(from, to, at);
+            if (marks_.count(from)) host_.treeMoveAll(chosenPaths(), to, at);
+            else host_.treeMove(from, to, at);
             return false;
         };
         field_.setVisible(false);
@@ -86,6 +90,7 @@ public:
         };
         for (const auto& ch : root().children) keep(*ch);
         root().children.clear();
+        marks_.clear();
         paths_.clear(), info_.clear();
         stardraft::kit::TreeNode* selNode = nullptr;
         std::function<void(stardraft::kit::TreeNode&, const TriggerNode&, std::vector<int>, const std::string&)> addNode =
@@ -125,6 +130,18 @@ public:
         if (stardraft::kit::TreeNode* n = selected()) n->label = label, invalidate();
     }
 
+    // The nodes chosen together (Ctrl+click, Shift+click; TRG-194), in the tree's order; else the selected one.
+    std::vector<std::vector<int>> chosenPaths() const {
+        if (marks_.size() > 1 && marks_.count(selectedPath())) return TriggerSet::topPaths({marks_.begin(), marks_.end()});
+        const std::vector<int> p = selectedPath();
+        return p.empty() ? std::vector<std::vector<int>>{} : std::vector<std::vector<int>>{p};
+    }
+    void choose(const std::vector<std::vector<int>>& paths) {
+        marks_.clear();
+        if (paths.size() > 1) marks_.insert(paths.begin(), paths.end());
+        invalidate();
+    }
+
     std::vector<int> selectedPath() const { return pathOf(selected()); }
     std::vector<int> pathOf(const stardraft::kit::TreeNode* n) const {
         return n && n->data < paths_.size() ? paths_[n->data] : std::vector<int>{};
@@ -154,6 +171,7 @@ public:
             stardraft::kit::TreeNode* n = nodeAt(e.pt);
             if (!n) return true;
             const std::vector<int> path = pathOf(n);
+            if (n != selected() && !marks_.count(path)) marks_.clear();
             if (n != selected()) {
                 selectNode(n);
                 host_.treeSelected(path);
@@ -161,14 +179,37 @@ public:
             host_.treeMenu(path);  // (it may rebuild the tree: nothing of the view's is used after it)
             return true;
         }
+        if (e.kind == draw::MouseKind::Down && e.button == 0 && (e.mods & (draw::kCtrl | draw::kShift))) {
+            if (stardraft::kit::TreeNode* n = nodeAt(e.pt)) markClick(n, (e.mods & draw::kShift) != 0);
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Down && e.button == 0) {  // (a press on a chosen node: a drag takes them all, a click only it)
+            stardraft::kit::TreeNode* n = nodeAt(e.pt);
+            keep_ = n && marks_.count(pathOf(n)) != 0;
+            if (!keep_ && !marks_.empty()) marks_.clear(), invalidate();
+            pressing_ = true;
+            const bool r = stardraft::kit::TreeView::mouse(e);
+            pressing_ = false;
+            return r;
+        }
+        if (e.kind == draw::MouseKind::Up && e.button == 0) {
+            const std::set<std::vector<int>> were = marks_;
+            const bool r = stardraft::kit::TreeView::mouse(e);
+            if (keep_ && marks_ == were) marks_.clear(), invalidate();  // (no drop: the click was on this one)
+            keep_ = false;
+            return r;
+        }
         return stardraft::kit::TreeView::mouse(e);
     }
 
 protected:
+    bool dragTakesMore() const override { return marks_.size() > 1; }
     void paintRow(draw::Canvas& c, const RowLook& row) override {
         const auto& n = row.node;
         const Info inf = n.data < info_.size() ? info_[n.data] : Info{};
-        paintRowGround(c, row);
+        const bool marked = marks_.size() > 1 && n.data < paths_.size() && marks_.count(paths_[n.data]);
+        kitpaint::drawListRow(c, row.box, row.selected || row.dragged || marked, row.hot);
+        paintChevron(c, row);
         const COLORREF iconColors[4] = {kDim, kWarn, kAccent, kGood};  // category, folder, trigger, variable
         const COLORREF ic = iconColors[int(inf.kind) & 3];
         const int sz = scale(16), top = row.box.top + (row.box.height() - sz) / 2;
@@ -176,7 +217,7 @@ protected:
         const bool bold = inf.kind == TriggerNode::Kind::Category;
         const draw::Font old = c.setFont(c.font({draw::Face::Ui, 0, bold}));
         const draw::Rect tr{row.textLeft, row.box.top, row.box.right, row.box.bottom};
-        c.text(tr, n.label, kitpaint::rowText(row.selected), draw::kMiddle | draw::kLeft);
+        c.text(tr, n.label, kitpaint::rowText(row.selected || marked), draw::kMiddle | draw::kLeft);
         c.setFont(old);
         if (inf.count > 0)  // the category's number of triggers, dim at the right
             c.text({row.box.left, row.box.top, row.box.right - scale(10), row.box.bottom}, std::to_wstring(inf.count), kDim,
@@ -194,6 +235,9 @@ public:  // (also the Dynamic triggers list, sdl_dynamic_triggers.inc)
     // A row's ground (selected, under the mouse) and its chevron: as every list's rows.
     static void paintRowGround(draw::Canvas& c, const RowLook& row) {
         kitpaint::drawListRow(c, row.box, row.selected || row.dragged, row.hot);
+        paintChevron(c, row);
+    }
+    static void paintChevron(draw::Canvas& c, const RowLook& row) {
         if (row.node.children.empty()) return;
         const draw::Rect arrow{row.arrowLeft, row.box.top, row.arrowLeft + scale(20), row.box.bottom};
         kitpaint::drawGlyph(c, arrow, row.node.expanded ? UiIcon::ChevronDown : UiIcon::ChevronRight, row.selected || row.hot ? kText : kDim);
@@ -217,7 +261,47 @@ private:
         if (commit && !text.empty()) host_.treeRename(path, narrow(text));
     }
 
+    // Ctrl: the node in or out. Shift: the rows shown from the selected one to it. (The categories: never.)
+    void markClick(stardraft::kit::TreeNode* n, bool range) {
+        const std::vector<int> path = pathOf(n), from = selectedPath();
+        if (path.size() < 2) return;
+        if (marks_.empty() && from.size() > 1) marks_.insert(from);
+        if (range) {
+            marks_.clear();
+            const int a = rowOf(selected()), b = rowOf(n);
+            std::function<void(const stardraft::kit::TreeNode&)> walk = [&](const stardraft::kit::TreeNode& k) {
+                for (const auto& ch : k.children) {
+                    const int r = rowOf(ch.get());
+                    if (a >= 0 && r >= std::min(a, b) && r <= std::max(a, b) && pathOf(ch.get()).size() > 1) marks_.insert(pathOf(ch.get()));
+                    walk(*ch);
+                }
+            };
+            walk(root());
+            marks_.insert(path);
+        } else if (!marks_.erase(path)) {
+            marks_.insert(path);
+        }
+        if (!range || from.size() < 2) {  // (Shift keeps the first one selected: another Shift+click goes from it)
+            const std::vector<int> sel = marks_.count(path) || marks_.empty() ? path : *marks_.begin();
+            if (sel != from) {
+                std::function<stardraft::kit::TreeNode*(stardraft::kit::TreeNode&)> find = [&](stardraft::kit::TreeNode& k) -> stardraft::kit::TreeNode* {
+                    for (const auto& ch : k.children) {
+                        if (pathOf(ch.get()) == sel) return ch.get();
+                        if (stardraft::kit::TreeNode* in = find(*ch)) return in;
+                    }
+                    return nullptr;
+                };
+                selectNode(find(root()));
+                host_.treeSelected(sel);
+            }
+        }
+        focus();
+        invalidate();
+    }
+
     TrigTreeHost& host_;
+    std::set<std::vector<int>> marks_;     // the nodes chosen together (0, or 2 and more)
+    bool pressing_ = false, keep_ = false;
     std::vector<std::vector<int>> paths_;  // a node's data -> its path
     std::vector<Info> info_;               // a node's data -> its kind and (categories) number of triggers
     std::set<std::string> closed_;         // the folders the user closed, by their keys (Info::key)

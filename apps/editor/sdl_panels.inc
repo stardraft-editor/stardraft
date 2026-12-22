@@ -41,6 +41,8 @@ void invalidateMapView();  // (sdl_main_view.inc: the map view is drawn again)
 using PalettePanel = PaletteGridView;
 
 // The Locations list: a click on a row picks it and gives the keyboard to the map (the keys' own list moves keep it).
+std::vector<kit::MenuItem> sdlTrigMenuKit(const MenuModel& items, const std::function<void(int)>& pick);  // (sdl_triggers.inc)
+void sdlTrigPopup(draw::View& from, draw::Point at, const std::vector<kit::MenuItem>& items, const std::wstring& pane);
 struct LocationListPanel final : kit::ListView {
     bool mouse(const draw::MouseEvent& e) override {
         const bool down = e.kind == draw::MouseKind::Down && e.button == 0;
@@ -563,6 +565,11 @@ void initPanels() {
     gLocList.label = [](int i) { return i >= 0 && i < int(gListRows.size()) ? gListRows[size_t(i)] : std::wstring(); };
     gLocList.setMode(kit::SelectMode::Multiple);
     gLocList.onSelect = [] { locationListPicked(); };
+    gLocList.onContext = [](int row, draw::Point pt) {  // the location's own menu, as on the map
+        if (row < 0 || row >= int(gLocItems.size()) || !gState.ed) return;
+        const int loc = gLocItems[size_t(row)];
+        sdlTrigPopup(gLocList, pt, sdlTrigMenuKit(locationMenuModel(loc), [loc](int id) { locationMenuPick(loc, id); }), L"the location");
+    };
 
     std::vector<kit::DropdownItem> owners;
     for (int i = 0; i < 12; ++i) owners.push_back({L"Player " + std::to_wstring(i + 1) + (i == 11 ? L" (neutral)" : L"")});

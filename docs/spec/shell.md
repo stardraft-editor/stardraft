@@ -523,6 +523,10 @@ top left of the map's area, 16 px in; when a card already shows there, a header'
 trigger value's pick: at the top middle). The bars over the map are pills with
 the cards' border: the remix's progress at the top middle, 10 px in; the live simulation's at the bottom middle, 16 px in (SVC-125).
 
+SHL-148: The open map's file is compared with its time and size every 2 seconds. When another program changed it and it stays
+the same for two checks, the map loads again in its tab, at the same place. With unsaved changes the program asks first,
+one time for each change. A project's map and a shared map are not watched. Code: `apps/editor/core/file_watch.inc`.
+
 SHL-123: Tab and Shift+Tab go through each part that a click uses, in the order of the screen: the menu bar, the top bar,
 the document tabs, the rail, the left side bar from the top down, the map, the right side bar, the Log's bar. Enter and
 Space press the part. The arrow keys move in a strip or a list. Esc gives the keyboard back to the map.
@@ -654,7 +658,7 @@ version and kind ("StarDraft 2 - v0.9.4 alpha 2026-12-07 15:17", its tag's time 
 | Commands, ids, modes | `apps/editor/core/ids.inc`, `apps/editor/core/commands_core.inc`, `apps/editor/core/documents.inc`, `apps/editor/core/map_edit_commands.inc`, `include/stardraft/commands.h` |
 | Keyboard shortcuts | `apps/editor/core/keymap.inc` (the defaults, the fixed keys, the ids, the settings), `apps/editor/core/views_shortcuts.inc` (the tab), `apps/editor/sdl_menus.inc` (`shortcutRun`, `sequenceKey`), `src/commands.cpp` (`Keymap`) |
 | Menus | `apps/editor/core/menu_model.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/sdl_native_menus.inc`, `apps/editor/mac_menus.mm` |
-| Document tabs | `apps/editor/core/views_tabs.inc`, `apps/editor/core/documents.inc` |
+| Document tabs | `apps/editor/core/views_tabs.inc`, `apps/editor/core/documents.inc`, `apps/editor/core/file_watch.inc` |
 | Top bar | `apps/editor/core/views_topbar.inc` |
 | Start page | `apps/editor/core/views_start.inc`, `apps/editor/sdl_start.inc`, `apps/editor/core/recent.inc`, `apps/editor/sdl_recent_previews.inc` |
 | New page | `apps/editor/core/views_new_page.inc`, `apps/editor/core/views_new_page_rows.inc`, `apps/editor/core/views_new_page_paint.inc`, `apps/editor/sdl_new_page.inc` |

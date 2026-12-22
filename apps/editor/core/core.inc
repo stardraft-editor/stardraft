@@ -26,6 +26,7 @@
 #include "commands_core.inc"
 #include "views_status.inc"
 #include "views_stub.inc"
+#include "hidden_locations.inc"  // locations that the map does not show (Hide in a location's menu)
 #include "map_edit.inc"
 #include "tiles_edit.inc"
 #include "tile_variations.inc"  // a tile's variations: the other megatiles of its group (Alt + wheel, the side bar's strip)
@@ -40,6 +41,7 @@
 #include "views_rail.inc"
 #include "views_minimap.inc"
 #include "views_tabs.inc"
+#include "file_watch.inc"  // a map file that another program changed: read again
 #include "map_commands.inc"
 #include "views_modebar.inc"
 #include "views_toolstrip.inc"

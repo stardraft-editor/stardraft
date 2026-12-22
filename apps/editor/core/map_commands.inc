@@ -270,6 +270,7 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     if (!saved) return false;
     void cmbwRememberMap(const fs::path& path, bool cmbw);  // (core/cmbw.inc: it opens as the same kind of map)
     if (cmbwInstalled()) cmbwRememberMap(path, cmbwMode());
+    fileWatchNote();
     updateTitle();
     if (!activeProject()) addRecent(gRecentMaps, path);
     // The dynamic triggers that the save built (or why it kept the last ones), when the map has them.
@@ -474,6 +475,8 @@ void registerMapCommands() {
         if (shellState().showLocations) ++gLayerShows;
     },
                [] { return shellState().showLocations; });
+    addCommand(ID_VIEW_HIDDENLOCS, "view.hiddenLocations", L"&Hidden locations", "View", [] { gShowHiddenLocations = !gShowHiddenLocations, shellState().dirty = true; },
+               [] { return gShowHiddenLocations; });
     addCommand(ID_VIEW_STARS, "view.stars", L"S&tars in space", "View", [] { gShowStars = !gShowStars, shellState().dirty = true; },
                [] { return gShowStars; });
     addCommand(ID_VIEW_GRID, "view.grid", L"Show &grid", "View", [] { shellState().showGrid = !shellState().showGrid, shellState().dirty = true; }, [] { return shellState().showGrid; });

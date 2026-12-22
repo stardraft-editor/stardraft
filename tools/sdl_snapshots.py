@@ -506,6 +506,8 @@ CASES += [
     # one). The map's right-click menu has "Select unit here..." (item 11): its list, Down and Enter select the second.
     ("map-stack-list", ["--mode", "units", "--script", "{script:stacklist}"], "map"),
     ("map-stack-cycle", ["--mode", "units", "--script", "{script:stackcycle}"], "map"),
+    # OBJ-114: Hide in a new location's menu (item 15).
+    ("map-location-hide", ["--mode", "locations", "--drag", "500,300-900,700", "--rclick", "600,400:15", "--check", "hiddenlocs"], "map"),
     # OBJ-112: the same unit's menu, Create location (item 19).
     ("map-unit-create-location", ["--mode", "units", "--script", "{script:unitlocation}", "--check", "ui"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
@@ -1830,6 +1832,34 @@ SCRIPTS = {
     # Terrain copied in one map pastes in another map of the same tileset (GitHub #146): Orbital Relay (Space Platform)
     # opens; Ctrl+V there pastes the first map's terrain (a map of another tileset: a message says why not), and a click
     # puts it.
+    "watchtabs": """open {maps}/(2)Bottleneck.scm
+open {maps}/(2)Road War.scm
+click 60,43
+wait 100
+""",
+    "trigfinduses": """click 200,110:Menu0
+wait 100
+key Enter
+wait 100
+click 200,158:Menu0
+wait 100
+key Enter
+wait 100
+click 460,371
+type run a trigger
+key Enter
+wait 100
+click 460,378
+wait 200
+key Enter
+wait 200
+click 200,134:Menu10
+wait 200
+key Down
+key Enter
+wait 200
+key Down
+""",
     "importsettings": """open {maps}/(2)Challenger.scm
 workspace props
 wait 200
@@ -4717,6 +4747,18 @@ MULTI = ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "
              "--click", "460,371", "--type", "game speed", "--key", "Enter", "--click", "460,420", "--type", "victory", "--key", "Enter",
              "--click", "460,468", "--type", "defeat", "--key", "Enter", "--click", "460,516", "--type", "draw", "--key", "Enter"]
 # TRG-154, TRG-192: "play wav" finds Play a sound; the sound's play button plays it; a comment of two lines.
+# TRG-194: the first and third of three triggers dragged together to the next category; copied and pasted after themselves.
+CASES += [("data-triggers-tree-multi", MULTI[:10] + ["--click", "200,158", "--key", "Ctrl+D", "--wait", "50", "--key", "Ctrl+D", "--wait", "50", "--click", "200,158",
+           "--click", "200,206:Ctrl", "--drag", "200,206-200,228", "--wait", "100", "--key", "Ctrl+C", "--key", "Ctrl+V", "--wait", "100", "--check", "trignames"], "data"),
+          # TRG-195: Find in triggers of a trigger in Definitions: the second row, with the list still open.
+          ("data-triggers-find-uses", ["--newproject", "{newdir}", "--workspace", "triggers", "--script", "{script:trigfinduses}", "--check", "trigblocks"], "data"),
+          # SHL-148: a map file that another program changed.
+          # The first of three tabs: it stays the first, and the others stay as they are.
+          ("map-file-watch-tabs", ["--script", "{script:watchtabs}", "--check", "filewatch:{maps}/(4)Blood Bath.scm", "{watchmap}"], "map"),
+          # The first and third of three triggers, the third dragged to its own place: 2, 1, 3.
+          ("data-triggers-tree-gap", MULTI[:10] + ["--click", "200,158", "--key", "Ctrl+D", "--wait", "50", "--key", "Ctrl+D", "--wait", "50", "--click", "200,158",
+           "--click", "200,206:Ctrl", "--drag", "200,206-200,197", "--wait", "100", "--check", "trignames"], "data"),
+          ("map-file-watch", ["--check", "filewatch:{maps}/(4)Blood Bath.scm", "{watchmap}"], "map")]
 CASES += [("data-triggers-sound-comment", MULTI[:10] + ["--click", "460,371", "--type", "play wav", "--key", "Enter", "--click", "470,378", "--wait", "200",
            "--type", "blastcan", "--key", "Enter", "--wait", "100", "--click", "530,378", "--click", "440,160", "--type", "One", "--key", "Enter", "--type", "Two",
            "--key", "Tab", "--wait", "100", "--check", "trigblocks"], "data")]
@@ -5646,6 +5688,12 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,
+          "map-location-hide": lambda o: None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data", o, re.M) else "the location is not hidden",
+          "data-triggers-tree-multi": lambda o: None if "names: On map start: New trigger 2; On every trigger cycle: New trigger, New trigger 2, New trigger 2 2 2, New trigger 2 2;" in o else "not the order",
+          "data-triggers-find-uses": lambda o: None if "blocks: act.runtrigger*" in o else "the use is not selected",
+          "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",
+          "data-triggers-tree-gap": lambda o: None if "names: On map start: New trigger 2, New trigger, New trigger 2 2;" in o else "not 2, 1, 3",
+          "map-file-watch": lambda o: None if 'filewatch: unchanged stays, first check waits, then "Blood Bath", 1 tabs, message "Another program changed' in o else "not read again",
           "map-unit-create-location": lambda o: None if re.search(r"^ui after: .* locations=2 ", o, re.M) else "no second location",
           "data-triggers-sound-comment": lambda o: None if 'trigger comment "One\nTwo"; 1 plays, last "sound\\bullet\\blastcan.wav"' in o.replace("\r", "") else "the comment or the play is not there",
           "map-import-settings": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),
@@ -7070,7 +7118,10 @@ def main():
                 with open(mapperfile, "wb") as f:
                     f.write(bytes(int(x) for x in re.findall(r"(\d+),", body)))
             write_once(mapperfile, write_mapper)
-        paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        watchmap = os.path.join(a.out, "watch-map.scm")  # (map-file-watch writes over it)
+        if a.install and os.path.exists(os.path.join(maps, "(2)Challenger.scm")):
+            shutil.copyfile(os.path.join(maps, "(2)Challenger.scm"), watchmap)
+        paths = dict(watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmissing=campaignmissing)

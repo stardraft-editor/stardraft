@@ -297,6 +297,10 @@ except that layers are flattened into the sections.
 - OBJ-112: A unit's menu on the map has Create location: a new location as large as the unit's collision box, at the
   unit. The mode and the selection stay.
 - OBJ-113: Each location has a small + at its center, when the location has room for it on the screen.
+- OBJ-114: Hide in a location's menu (on the map, or in the Locations list) hides the selected locations: the map does not draw
+  them and a click does not find them. The list keeps them, with "(hidden)". A selected location shows. Show in the menu
+  takes it back, and View > Map content > Hidden locations shows them all while it is on. The map's data keeps which are
+  hidden; hiding is no change of the map and no undo step.
 - OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
   copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
 - OBJ-92: Protected terrain (View > Map content > Protected terrain) is a set of tiles that no terrain edit changes. It is
@@ -361,6 +365,7 @@ except that layers are flattened into the sections.
 - Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `views_revealers_dialog.inc`,
   `map_edit.inc`.
 - Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor.cpp` (placeDoodad, moveDoodads, pruneDoodads).
+- Hidden locations (OBJ-114): `apps/editor/core/hidden_locations.inc`.
 - Import from map (OBJ-110): `apps/editor/core/views_import_settings.inc`, `Editor::importSettings` in `src/editor.cpp`.
 - Decorate's card (OBJ-105, OBJ-106): `apps/editor/core/views_decorate.inc`, `apps/editor/sdl_decorate_card.inc`.
 - Sprites: `include/stardraft/sprites.h`, `src/sprites.cpp`, `apps/editor/core/views_sprite_props.inc`.
