@@ -19,6 +19,9 @@ public:
     // The map after entry n of `h`, until the next call. Null (`error`): the history is damaged there. The history can
     // change between two calls (an edit, an undo, another map's): the states that are not in it any more go.
     const HistoryState* at(const MapHistory& h, size_t n, std::string& error);
+    // The first state from n on that at() gives in a few milliseconds: n itself, or, on the first way back over a long
+    // history, one that is on the way to it (after that one: the next).
+    size_t quick(const MapHistory& h, size_t n);
     // Goes on to the start for about `ms` milliseconds, so that at() is quick everywhere. False: nothing is left to do.
     bool prepare(const MapHistory& h, double ms);
     void clear() { *this = {}; }
@@ -26,7 +29,8 @@ public:
     size_t held() const { return near_.size() + kept_.size(); }
 
 private:
-    static constexpr size_t kNear = 32;                  // the states next to the last one
+    static constexpr size_t kNear = 16;                  // the states next to the last one
+    static constexpr size_t kStep = 128;                 // the entries between two kept states (a change is quick to apply, a state slow to pack)
     static constexpr size_t kKeptBytes = size_t(64) << 20;  // the packed states' most: over it, each second one goes
     static constexpr size_t kNone = SIZE_MAX;
     struct Near {
@@ -45,7 +49,7 @@ private:
     std::deque<Near> near_;  // states nearFrom_, nearFrom_ + 1, ...
     size_t nearFrom_ = 0;
     std::map<size_t, Kept> kept_;  // each state whose number is a multiple of step_ (as far as prepare came)
-    size_t step_ = kNear, keptBytes_ = 0;
+    size_t step_ = kStep, keptBytes_ = 0;
     HistoryState back_;      // where prepare is on its way
     size_t backAt_ = kNone;  // (kNone: nowhere)
     size_t readable_ = 0;    // the states before this one do not read

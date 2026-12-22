@@ -363,6 +363,19 @@ int main(int argc, char** argv) {
             }
             check(ok && !all2.at(*h, h->size() + 1, err) && all2.held() < 32 + 3 + h->size() / 32, r + "the timeline from the start to the end and to random places");
         }
+        // The first way back in short parts: each comes to a state of then, nearer to the start.
+        {
+            HistoryWalk way;
+            size_t at = h->size() + 1, parts = 0;
+            bool ok = true;
+            while (ok && at) {
+                const size_t n = way.quick(*h, 0);
+                const HistoryState* s = way.at(*h, n, err);
+                ok = n < at && s && s->sameContent(want[n]), at = n, ++parts;
+            }
+            check(ok && parts <= h->size() / 128 + 1 && way.quick(*h, h->size() / 2) == h->size() / 2 && way.quick(*h, h->size() + 5) == h->size(),
+                  r + "the way back to the start in " + std::to_string(parts) + " parts");
+        }
         check(back, r + "back step by step to the start, byte for byte " + err);
         check(forward, r + "forward again to the newest state");
         // The map itself: restore the start, a middle one and the newest again.
@@ -469,6 +482,32 @@ int main(int argc, char** argv) {
         int parts = 0;
         while (walk.prepare(bad, 1) && parts < 10000) ++parts;
         check(parts < 10000 && walk.at(bad, size, why), "and the walk goes on");
+    }
+
+    // An earlier state's tiles that are not from its isometric terrain (not the map's of now), and its number: another one
+    // when its last tile comes, not with each.
+    {
+        Editor ed(data);
+        ed.newMap(64, 64, 0, 1, err);
+        ed.setKeepHistory(true);
+        ed.paintTerrain(1000, 1000, 2, 6);
+        const HistoryState then = nowOf(ed);
+        const std::vector<uint8_t> was = ed.tilesNotFromIsom();
+        ed.placeTileValues({{20, 20, 16 * 9}, {21, 20, 16 * 9 + 1}, {40, 44, 16 * 12}});
+        const std::vector<uint8_t> now = ed.tilesNotFromIsom();
+        HistoryLook look;
+        bool ok = was != now && look.set(ed, then, false, err);
+        const std::vector<uint16_t> whole = look.terrain().tiles;
+        std::vector<uint16_t> part = whole;
+        if (ok) part[70] = 0;
+        std::vector<uint64_t> states;
+        for (int k = 0; ok && k < 3; ++k) {
+            if (k) look.setTiles(k == 1 ? part : whole, k == 2);
+            const HistoryLook::On on(ed, &look);
+            ok = ed.tilesNotFromIsom() == was, states.push_back(ed.stateId());
+        }
+        check(ok && ed.tilesNotFromIsom() == now, "an earlier state's isometric terrain " + err);
+        check(ok && states[0] == states[1] && states[1] != states[2], "its number when its last tile comes");
     }
 
     // On and off.

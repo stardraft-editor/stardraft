@@ -498,7 +498,7 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
             ed.paintTerrain(w / 2, h / 4, ground, 12);
             ed.nameSnapshot(6, "Base terrain"), ed.nameSnapshot(10, "Start positions");
         }
-        s.history = std::make_unique<MapHistoryView>(ed, true);
+        s.history = std::make_unique<MapHistoryView>(ed, gTimeline.walk, true);
         s.size = mapHistoryDialogSetup(s.dlg, *s.history), s.view = &s.dlg;
         if (edits) s.history->choose(std::atoi(name.c_str() + 11));
         return true;

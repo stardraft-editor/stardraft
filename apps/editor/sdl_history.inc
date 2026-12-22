@@ -160,7 +160,7 @@ void sdlShowMapHistory(int at) {
     Editor* const ed = gState.ed.get();  // (a file opened from outside goes in front while the window is open: not its map)
     int n = -1;
     {
-        MapHistoryView view(*ed, !collabMapShared());
+        MapHistoryView view(*ed, gTimeline.walk, !collabMapShared());
         stardraft::kit::Dialog dlg;
         const draw::Point size = mapHistoryDialogSetup(dlg, view);
         view.onMenu = [](draw::View& from, draw::Point pt, int s) {

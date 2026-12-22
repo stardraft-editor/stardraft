@@ -1586,6 +1586,7 @@ void mapPeekStart(AppState& app) {
     int w = 0, h = 0;
     viewSize(w, h);
     if (gMapPeek.on || !app.ed || !app.ed->isOpen() || app.zoom <= 0 || w <= 0 || h <= 0 || app.drag != Drag::None) return;
+    const stardraft::HistoryLook::On past(*app.ed, timelineLook());  // (the timeline: the map of then)
     gMapPeek = {true, app.ed.get(), app.zoom, app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom, app.mouseX, app.mouseY, app.gameView};
     mapViewGlideTo(app, std::min(app.zoom, fitZoom(app, w, h)), app.ed->width() * 16.0f, app.ed->height() * 16.0f);  // (never nearer than the view was)
 }
@@ -1596,6 +1597,7 @@ void mapPeekEnd(AppState& app, bool go) {
     gMapPeek.on = false;
     app.dirty = true;
     if (!app.ed || app.ed.get() != p.ed) return;  // (another map's tab: its view stays)
+    const stardraft::HistoryLook::On past(*app.ed, timelineLook());  // (as at its start)
     float cx = p.cx, cy = p.cy;
     if (go && app.mouseIn && (app.mouseX != p.mouseX || app.mouseY != p.mouseY)) {
         toWorld(app, app.mouseX, app.mouseY, cx, cy);

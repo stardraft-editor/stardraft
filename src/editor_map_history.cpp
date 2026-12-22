@@ -312,10 +312,11 @@ bool HistoryLook::set(const Editor& ed, const HistoryState& s, bool edit, std::s
     return true;
 }
 
-void HistoryLook::setTiles(std::vector<uint16_t> tiles) {
+void HistoryLook::setTiles(std::vector<uint16_t> tiles, bool whole) {
     if (!has_ || tiles.size() != terrain_.tiles.size() || tiles == terrain_.tiles) return;
     terrain_.tiles = std::move(tiles);
     terrainRevision_ = Editor::nextRevision(), revision_ = Editor::nextRevision();
+    if (whole) state_ = Editor::nextRevision();  // (what is worked out for a state, the units' sight, waits for the last tile)
 }
 
 bool Editor::restoreHistory(size_t n, std::string& error) {

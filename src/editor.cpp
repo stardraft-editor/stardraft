@@ -581,7 +581,7 @@ void Editor::buildModTable() {
     }
 }
 
-const Tileset* Editor::templateTileset(uint8_t era) {
+const Tileset* Editor::templateTileset(uint8_t era) const {
     auto [it, fresh] = templateTilesets_.try_emplace(uint8_t(era & 7));
     if (fresh) {
         auto ts = std::make_unique<Tileset>();
@@ -2658,11 +2658,21 @@ bool Editor::applyOld(const std::vector<CornerValue>& corners, int x0, int y0, i
 
 std::vector<uint8_t> Editor::tilesNotFromIsom() const {
     std::vector<uint8_t> out(size_t(width_) * height_, 1);
-    if (!isomOk_) return out;
+    IsomGrid then;  // (an earlier state in the map's place: that one's)
+    if (looking_) {
+        std::string none;
+        then.setTileset(tileset_.groups.empty() ? nullptr : &tileset_);
+        if (era_ == loadedEra_) then.setTable(modTable_.get());
+        then.setTemplateTilesets([this](uint8_t e) { return templateTileset(e); });
+        if (!then.load(chk_, none)) return out;
+    } else if (!isomOk_) {
+        return out;
+    }
+    const IsomGrid& isom = looking_ ? then : isom_;
     const TerrainLayer tile = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
     for (int ty = 0; ty < int(height_); ++ty)
         for (int tx = 0; tx < int(width_); ++tx)
-            if (size_t(ty) * width_ + tx < tile.tiles.size()) out[size_t(ty) * width_ + tx] = !isom_.tileFromIsom(chk_, tile, tx, ty);
+            if (size_t(ty) * width_ + tx < tile.tiles.size()) out[size_t(ty) * width_ + tx] = !isom.tileFromIsom(chk_, tile, tx, ty);
     return out;
 }
 

@@ -45,28 +45,35 @@ size_t HistoryWalk::later(const MapHistory& h, size_t n, HistoryState& out) cons
     return h.size();
 }
 
+size_t HistoryWalk::quick(const MapHistory& h, size_t n) {
+    follow(h);
+    if (n >= h.size()) return h.size();
+    const auto kept = kept_.lower_bound(n);
+    size_t from = kept == kept_.end() ? h.size() : kept->first;
+    if (!near_.empty() && n < nearFrom_ + near_.size()) from = std::min(from, std::max(n, nearFrom_));
+    return from - n <= step_ ? n : from - step_;
+}
+
 const HistoryState* HistoryWalk::at(const MapHistory& h, size_t n, std::string& error) {
     follow(h);
     if (n > h.size()) return error = "The history has no such entry", nullptr;
     if (n >= nearFrom_ && n - nearFrom_ < near_.size()) return &near_[n - nearFrom_].state;
     const auto kept = kept_.lower_bound(n);
     HistoryState s;
-    if (!near_.empty() && n < nearFrom_ && (kept == kept_.end() || nearFrom_ <= kept->first)) {
-        s = near_.front().state;  // (on from the near ones)
-    } else {
-        near_.clear();
-        nearFrom_ = later(h, n, s);
-        near_.push_front({h.hashAt(nearFrom_), s});
-    }
-    while (nearFrom_ > n) {
-        const size_t entry = nearFrom_;
-        if (!applyHistoryChange(s, h.entry(entry).back) || !keep(h, entry - 1, s)) {
+    size_t from = nearFrom_;
+    if (!near_.empty() && n < nearFrom_ && (kept == kept_.end() || nearFrom_ <= kept->first)) s = near_.front().state;  // (on from the near ones)
+    else near_.clear(), from = later(h, n, s);
+    if (from - n >= kNear) near_.clear();  // (none of them is near n)
+    else if (near_.empty()) near_.push_front({h.hashAt(from), s});
+    while (from > n) {
+        if (!applyHistoryChange(s, h.entry(from).back) || !keep(h, from - 1, s)) {
             near_.clear();
-            return error = "The history is damaged at entry " + std::to_string(entry), nullptr;
+            return error = "The history is damaged at entry " + std::to_string(from), nullptr;
         }
-        near_.push_front({h.hashAt(--nearFrom_), s});
-        if (near_.size() > kNear) near_.pop_back();
+        if (--from - n < kNear) near_.push_front({h.hashAt(from), s});
     }
+    nearFrom_ = n;
+    while (near_.size() > kNear) near_.pop_back();
     if (s.hash() != h.hashAt(n)) {
         near_.clear();
         return error = "The history is damaged before entry " + std::to_string(n + 1), nullptr;
@@ -79,7 +86,7 @@ bool HistoryWalk::prepare(const MapHistory& h, double ms) {
     follow(h);
     const auto end = clock::now() + std::chrono::duration<double, std::milli>(ms);
     for (;;) {
-        size_t n = h.size() / step_ * step_;
+        size_t n = (backAt_ == kNone ? h.size() : backAt_) / step_ * step_;
         while (n && kept_.count(n)) n -= step_;
         if (kept_.count(n) || n < readable_) {
             back_ = {}, backAt_ = kNone;

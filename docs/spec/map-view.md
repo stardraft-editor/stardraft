@@ -187,19 +187,22 @@ translates events and shows windows.
   named snapshot, and the newest edit of the state that shows with its number and time. A map that keeps its history has
   the strip until the user turns it off (one setting for all maps). For a map that keeps none, View > Timeline shows the
   strip with Keep history. In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
-  value's pick and Resize map, and participants of a shared map have none.
+  value's pick, Resize map and the Decorate options, and participants of a shared map have none.
 - VIEW-92: A drag on the track, the wheel over it, Left, Right and Home show the map as it was after an entry, in the map
   view and on the minimap, with the size and the tileset of then. Only the drawing changes: a save, Export and Build take
-  the map as it is now. Meanwhile the view moves as usual, the map takes no edit, and the commands of the map's tools are
-  gray. The track's right end, End, Esc, another tab or workspace and each new entry show the map as it is now again (in a
-  shared session the entries of the others do not).
+  the map as it is now. Meanwhile the view moves as usual, the map takes no edit, the commands of the map's tools, Unit
+  list and Check pathing are gray, and a click on the map or an edit in the Layers panel only says that a restore is
+  needed. The track's right end, End, Esc, another tab or workspace and each new entry show the map as it is now again (in
+  a shared session the entries of the others do not). The first way back over a long history takes some frames, and each
+  shows the map of the place that it came to; after it each state shows at once.
 - VIEW-93: Play goes from the state that shows to the newest one, then the map as it is now shows. From the newest state it
-  begins at the start. An entry has 0.25 seconds at speed 1, and a speed is 0.5 to 64. Until the user picks one, it is the
-  lowest speed of 1 or more that takes at most 75 seconds. A drag on the track holds the playback until the release.
+  begins at the start. Space does the same as Play and Pause while an earlier state shows or the strip has the keyboard.
+  An entry has 0.25 seconds at speed 1, and a speed is 0.5 to 64. Until the user picks one, it is the lowest speed of 1 or
+  more that takes at most 75 seconds. A drag on the track holds the playback until the release.
 - VIEW-94: With Immersive mode on, the playback shows each entry with the sounds and effects of the edit. An entry that
-  changed 12 tiles or more, and no doodad, comes tile by tile in the order that a brush lays them, and has 0.6 to 4 times
-  the time of VIEW-93 by the number of its tiles. An entry with less than 40 ms comes at once, and at more than 50
-  entries a second some are passed over.
+  changed 12 tiles or more, but no doodad, size or tileset, comes tile by tile in the order that a brush lays them, and
+  has 1 to 4 times the time of VIEW-93 by the number of its tiles. An entry with less than 40 ms comes at once, and at
+  more than 50 entries a second some are passed over.
 - VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,
   Restore and Export snapshot (VIEW-86), and Map history with that entry chosen.
 
@@ -370,11 +373,13 @@ Other files of this area:
   `map-trackpad-ctrl-zoom`, `map-pinch`, `map-brush-pinch`, `map-smartzoom`, `map-midpan`, `map-key-esc`,
   `map-key-arrows`, `map-key-undo`, `map-undo-midstroke`, `map-undo-saved`, `map-undo-selection`, `map-undo-history`,
   `map-dialog-history`, `map-dialog-history-off`, `map-dialog-history-older`, `map-history`, `map-history-restore`,
-  `map-history-restore-undo` (VIEW-89), `map-timeline`, `map-timeline-off`, `map-timeline-close`, `map-timeline-maponly`
-  (VIEW-91), `map-timeline-past`, `map-timeline-drag`, `map-timeline-wheel`, `map-timeline-keys`, `map-timeline-esc`,
-  `map-timeline-held`, `map-timeline-size` (VIEW-92), `map-timeline-play`, `map-timeline-pause`, `map-timeline-end`,
-  `map-timeline-speed` (VIEW-93), `map-timeline-immersive` (VIEW-94), `map-timeline-menu`, `map-timeline-map-menu`,
-  `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo` (VIEW-90, VIEW-95),
+  `map-history-restore-undo` (VIEW-89), `map-timeline`, `map-timeline-off`, `map-timeline-close`, `map-timeline-maponly`,
+  `map-timeline-decorate` (VIEW-91), `map-timeline-past`, `map-timeline-drag`, `map-timeline-wheel`, `map-timeline-way`,
+  `map-timeline-keys`, `map-timeline-esc`, `map-timeline-held`, `map-timeline-gray`, `map-timeline-layers`,
+  `map-timeline-tab`, `map-timeline-size` (VIEW-92), `map-timeline-play`, `map-timeline-pause`, `map-timeline-end`,
+  `map-timeline-last`, `map-timeline-speed` (VIEW-93), `map-timeline-immersive`, `map-timeline-tileset` (VIEW-94),
+  `map-timeline-menu`, `map-timeline-map-menu`, `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo`
+  (VIEW-90, VIEW-95),
   `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,
   `map-dialog-resize`, `map-dialog-resize-drag`, `map-dialog-resize-keys`, `map-resize-apply`, `map-resize-undo`,
   `map-props-players`, `map-players-races`, `map-data-strings`, `map-save-start-dialog`, `map-save-start-place`,

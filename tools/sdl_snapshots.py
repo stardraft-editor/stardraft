@@ -4902,6 +4902,42 @@ drag 700,500-900,600
 key Del
 key Ctrl+Z
 """
+# With Immersive mode on, the entry of another tileset comes at once: the tiles of before are not of that tileset.
+SCRIPTS["timelinetileset"] = SCRIPTS["timeline"] + """workspace props
+click 1012,254
+key Down
+key Down
+key Enter
+workspace map
+command craftmode
+click 1150,928
+key Space
+wait 100
+"""
+# Another tab in the middle of a drag on the track: the strip lets go of the mouse, so the next click is the Doodads button's.
+SCRIPTS["timelinetab"] = SCRIPTS["timeline"] + """command file.newClassic
+wait 50
+click 1444,922
+key Ctrl+Shift+Tab
+wait 50
+drag 1208,928-500,928:Hold
+wait 50
+key Ctrl+Tab
+wait 50
+click 742,78
+"""
+# With an earlier state, the Layers panel makes no layer. The strip is gray while the Decorate options have their doodads
+# on the map (an entry of their own until they go).
+SCRIPTS["timelinelayers"] = SCRIPTS["timeline"] + """click 500,928
+click 313,393
+click 84,464
+"""
+SCRIPTS["timelinedecorate"] = SCRIPTS["timeline"] + """command edit.decorate.options
+wait 0
+wait 0
+click 500,928
+wait 50
+"""
 TIMELINE = ["--newpage", "classic", "--click", "1444,922", "--check", "timeline", "--check", "maphistory", "--script"]
 CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-off", ["{script:timelineoff}"]),
@@ -4910,6 +4946,8 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-drag", ["{script:timeline}", "--drag", "1208,928-300,935-720,930"]),
     # The wheel over the strip: one entry for each notch.
     ("map-timeline-wheel", ["{script:timeline}", "--wheel", "700,928,0,-1", "--wheel", "700,928,0,-1"]),
+    # The first way back over a long history (417 entries): some frames, with the map of a place on the way in each.
+    ("map-timeline-way", ["{script:timeline}", "--check", "timelineway"]),
     # Home, Right twice, Left; End shows the map of now, and Esc does.
     ("map-timeline-keys", ["{script:timeline}", "--click", "500,928", "--key", "Home", "--key", "Right", "--key", "Right", "--key", "Left"]),
     ("map-timeline-esc", ["{script:timeline}", "--click", "500,928", "--key", "Esc"]),
@@ -4918,14 +4956,21 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-play", ["{script:timeline}", "--click", "88,928", "--wait", "1300"]),
     ("map-timeline-pause", ["{script:timeline}", "--click", "88,928", "--wait", "1300", "--key", "Space", "--wait", "1000"]),
     ("map-timeline-end", ["{script:timeline}", "--click", "88,928", "--wait", "2500", "--wait", "2500", "--wait", "100"]),
+    # The playback is at the newest entry: there is nothing to restore, so its button's place is the strip's.
+    ("map-timeline-last", ["{script:timeline}", "--click", "88,928", "--wait", "2500", "--wait", "2100", "--click", "1512,928"]),
     ("map-timeline-speed", ["{script:timeline}", "--click", "130,928:Pick4", "--click", "88,928", "--wait", "800"]),
     ("map-timeline-immersive", ["{script:timelineimmersive}"]),
+    ("map-timeline-tileset", ["{script:timelinetileset}"]),
     ("map-timeline-menu", ["{script:timeline}", "--rclick", "640,928"]),
     ("map-timeline-map-menu", ["{script:timeline}", "--click", "500,928", "--rclick", "800,500"]),
     ("map-timeline-name", ["{script:timelinenames}"]),
     ("map-timeline-restore", ["{script:timeline}", "--click", "720,928", "--click", "1512,928"]),
     ("map-timeline-restore-undo", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Ctrl+Z"]),
     ("map-timeline-held", ["{script:timelineheld}"]),
+    ("map-timeline-gray", ["{script:timeline}", "--click", "500,928", "--check", "menus"]),
+    ("map-timeline-layers", ["{script:timelinelayers}", "--settings", "{layersinfosettings}"]),
+    ("map-timeline-decorate", ["{script:timelinedecorate}"]),
+    ("map-timeline-tab", ["{script:timelinetab}"]),
     ("map-timeline-size", ["{script:timelinesize}"]),
     # Map only (F11) has the strip while an earlier state shows; Close takes the strip away.
     ("map-timeline-maponly", ["{script:timeline}", "--click", "88,928", "--wait", "1300", "--key", "F11"]),
@@ -5424,29 +5469,51 @@ def check_timeline(want, entries=17, names="7 Corners, 13 Terrain done", menu=()
     return check
 
 
+def check_timeline_gray(output):
+    """With an earlier state: the commands that work on the map of now are gray, the history's are not."""
+    lines = [l[len("menubar: "):] for l in output.splitlines() if l.startswith("menubar: ")]
+    for name, gray in (("Edit > Undo", True), ("View > Unit list", True), ("Tools > Check pathing", True), ("Mode > Terrain", True),
+                       ("Edit > Map history\u2026", False), ("View > Timeline", False)):
+        line = next((l for l in lines if l == name or l.startswith((name + " [", name + " ("))), None)
+        if line is None or ("(gray)" in line) != gray:
+            return f"{name}: {line}"
+    return None
+
+
 def timeline_checks():
     past, now, changed = r"%s of 17, past, %s, %s units \(now 4\), %s tiles not as now, 128x128", r"%d of %d, now, paused, %d units \(now %d\), 0 tiles not as now, 128x128", r"[1-9]\d*"
     items = ["Name snapshot\u2026", "-", "Restore", "Export snapshot\u2026", "-", "Map history\u2026", "-", "Help on Timeline", "Report feedback on Timeline\u2026"]
     here = now % (17, 17, 4, 4)
+    also = lambda check, more: lambda output: check(output) or more(output)
+    mode = lambda output: None if re.findall(r"^  state: .* mode=(\w+)", output, re.M)[-1:] == ["Doodads"] else "the click did not go to the Doodads button"
+    said = lambda output: None if "Restore this snapshot to edit it" in output and "New layer" not in output else "a new layer, or no message"
     return {
         "map-timeline-off": check_timeline("no history", 0),
         "map-timeline": check_timeline(here),
         "map-timeline-past": check_timeline(past % (5, "paused", 0, changed)),
         "map-timeline-drag": check_timeline(past % (9, "paused", 0, changed)),
         "map-timeline-wheel": check_timeline(past % (15, "paused", 2, 0)),
+        "map-timeline-way": lambda output: None if re.search(r"^timeline way: 289 161 33 0, playing\r?$", output, re.M) else
+                            next((l for l in output.splitlines() if l.startswith("timeline way")), "no timeline way line"),
         "map-timeline-keys": check_timeline(past % (1, "paused", 0, changed)),
         "map-timeline-esc": check_timeline(here),
         "map-timeline-play": check_timeline(past % (4, "playing", 0, changed)),
         "map-timeline-pause": check_timeline(past % (4, "paused", 0, changed)),
         "map-timeline-end": check_timeline(here),
+        "map-timeline-last": check_timeline(past % (17, "playing", 4, 0)),
         "map-timeline-speed": check_timeline(past % (10, "playing", 0, changed)),
         "map-timeline-immersive": check_timeline(past % (1, r"playing, tile [1-9]\d\d of [1-9]\d\d", 0, changed)),
+        "map-timeline-tileset": check_timeline((past % (18, "playing", 4, 0)).replace("of 17", "of 18"), 18),
         "map-timeline-menu": check_timeline(past % (8, "paused", 0, changed), menu=items),
         "map-timeline-map-menu": check_timeline(past % (5, "paused", 0, changed), menu=items),
         "map-timeline-name": check_timeline(here, names="7 Four corners"),
         "map-timeline-restore": check_timeline(now % (18, 18, 0, 0), 18),
         "map-timeline-restore-undo": check_timeline(here),
         "map-timeline-held": check_timeline(past % (5, "paused", 0, changed)),
+        "map-timeline-gray": also(check_timeline(past % (5, "paused", 0, changed)), check_timeline_gray),
+        "map-timeline-layers": also(check_timeline(past % (5, "paused", 0, changed)), said),
+        "map-timeline-decorate": check_timeline(now % (18, 18, 4, 4), 18),
+        "map-timeline-tab": also(check_timeline("hidden", 0), mode),
         "map-timeline-size": check_timeline((past % (6, "paused", 0, changed)).replace("of 17", "of 18"), 18),
         "map-timeline-maponly": check_timeline(past % (4, "playing", 0, changed)),
         "map-timeline-close": check_timeline("hidden"),

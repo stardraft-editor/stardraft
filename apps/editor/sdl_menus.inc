@@ -282,7 +282,7 @@ bool simLocksCommand(int id) {
 bool pastLocksCommand(int id) {
     if (id == ID_MAP_HISTORY || id == ID_SCEN_PLAYERS || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP) return false;
     return simLocksCommand(id) || id == ID_SYMMETRY_OPTIONS || id == ID_EDIT_RENAME || id == ID_PIE_PALETTE || id == ID_EDIT_RESIZEMAP || id == ID_MODE_LAYERS ||
-           (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || (id >= ID_DECORATE && id <= ID_DECORATE_OPTIONS) || id == ID_CMBW_REPAIRISOM;
+           id == ID_VIEW_UNITLIST || id == ID_SCEN_PATHCHECK || (id >= ID_SELECT_TERRAIN && id < ID_SELECT_TERRAIN + 8) || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || (id >= ID_DECORATE && id <= ID_DECORATE_OPTIONS) || id == ID_CMBW_REPAIRISOM;
 }
 
 bool sdlEnabled(int id) {

@@ -190,10 +190,17 @@ static void layersKeepSelections(Editor& ed, const LayerObjectLists& before) {
     if (!sameSprites()) app.selSprites.clear();
 }
 
+// The map view shows an earlier state (View > Timeline): the layers are of the map as it is now, and stay as they are.
+static bool layersPast() {
+    if (!timelineLook()) return false;
+    setMessage(L"Restore this snapshot to edit it");
+    return true;
+}
+
 // An edit of the stack (a button of the panel): one undo step. `edit` false: nothing changed.
 static void layersEdit(const std::function<bool(Editor&)>& edit) {
     AppState& app = shellState();
-    if (!app.ed || !app.ed->isOpen() || app.ed->inStroke()) return;
+    if (!app.ed || !app.ed->isOpen() || app.ed->inStroke() || layersPast()) return;
     Editor& ed = *app.ed;
     mapLayersSync();  // (the last edit is in its layer first)
     if (gMapLayers.ed != &ed || gMapLayers.filesPending) return setMessage(L"The map's files are still being read");
@@ -909,7 +916,7 @@ bool mapLayersDeleteSelection(const std::vector<std::pair<int, int>>& tiles) {
 
 void mapLayersRename(int row) {
     MapLayersState& s = gMapLayers;
-    if (row < 0 || row >= int(s.stack.layers.size())) return;
+    if (row < 0 || row >= int(s.stack.layers.size()) || layersPast()) return;
     std::wstring name = widen(s.stack.layers[size_t(row)].name);
     if (!shellPromptText(L"Rename layer", name) || name.empty()) return;
     layersEdit([row, name](Editor&) {
@@ -1086,7 +1093,7 @@ void mapLayersMergeDown(int row) {
 void mapLayersFlatten() {
     AppState& app = shellState();
     MapLayersState& s = gMapLayers;
-    if (!app.ed || !s.on || app.ed->inStroke()) return;
+    if (!app.ed || !s.on || app.ed->inStroke() || layersPast()) return;
     Editor& ed = *app.ed;
     mapLayersSync();
     ed.beginLayerEdit();

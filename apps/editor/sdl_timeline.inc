@@ -34,7 +34,7 @@ void timelineSpeedMenu(draw::View& from, draw::Point at) {
     std::vector<kit::MenuItem> items;
     for (const float s : kTimelineSpeeds) {
         kit::MenuItem it;
-        it.label = timelineSpeedText(s), it.radio = true, it.checked = s == timelineSpeed(h->size());
+        it.label = timelineSpeedText(s), it.radio = true, it.checked = s == timelineSpeed(*h);
         it.run = [s] { gTimeline.speed = s, timelineRepaint(); };
         items.push_back(std::move(it));
     }
@@ -42,7 +42,27 @@ void timelineSpeedMenu(draw::View& from, draw::Point at) {
 }
 void timelineRestore(int n) {
     timelineNow();
-    sdlRestoreSnapshot(n);
+    if (const MapHistory* h = timelineHistory(); h && n < int(h->size())) sdlRestoreSnapshot(n);  // (the newest one is the map)
+}
+
+// --check timelineway (after the inputs): 400 more entries, and Play with none of them read yet, as in the window (a snapshot
+// else shows each state at once): what shows in each frame of the first way back, the time that went by, and the strip's state.
+void sdlTimelineWayCheck() {
+    if (!timelineHistory()) return void(std::printf("timeline way: no history\n"));
+    Editor& ed = *gState.ed;
+    for (int k = 0; k < 400; ++k) ed.placeUnit(0, 0, 64 + 8 * (k % 100), 64 + 8 * (k / 100)), ed.history();
+    timelineFrame();
+    gTimeline.walk.clear(), gTimelineByWait = false;
+    std::string way;
+    timelinePlay();
+    for (int k = 0; k < 20; ++k) {
+        way += " " + std::to_string(gTimeline.at);
+        if (gTimeline.want < 0) break;
+        if (gTimeline.spent > 0 || timelineAt(*timelineHistory()) != 0) way += "(WRONG)";
+        timelineFrame();
+    }
+    std::printf("timeline way:%s, %s\n", way.c_str(), gTimeline.playing ? "playing" : "paused");
+    gTimelineByWait = true, timelineNow();
 }
 
 // --check timeline (after the inputs): the strip, the state that shows, and what the map view shows of it.

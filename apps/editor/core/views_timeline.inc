@@ -8,6 +8,7 @@ constexpr double kTimelineStartMs = 500;    // the start's, when the playback be
 constexpr double kTimelineLayMs = 40;       // an entry with less time comes at once
 constexpr double kTimelineFastMs = 20;      // with less than this for each entry, some are passed over
 constexpr double kTimelineLongMs = 75000;   // the playback chooses a speed that takes at most this long
+constexpr size_t kTimelineLayTiles = 12;    // an entry with fewer tiles comes at once
 constexpr float kTimelineSpeeds[] = {0.5f, 1, 2, 4, 8, 16, 32, 64};
 
 struct TimelineState {
@@ -18,7 +19,7 @@ struct TimelineState {
     stardraft::HistoryWalk walk;
     stardraft::HistoryLook look;
     int at = -1;           // the state in the map's place (-1: the map as it is now)
-    int want = -1;         // the state that a drag asks for: the next frame shows it
+    int want = -1;         // the state that is asked for and does not show yet: a drag's, or one at the end of a long way
     bool held = false;     // the drag: the playback waits
     bool playing = false;
     float speed = 0;       // 0: the playback's own choice
@@ -40,6 +41,7 @@ void timelineSpeedMenu(draw::View& from, draw::Point at);    // (the same)
 void timelineRestore(int n);                                 // (the same)
 bool simBarShown();       // (sdl_simulation.inc: a live game)
 bool mapResizeOn();       // (core/map_resize_mode.inc)
+bool decorateCardShown();  // (sdl_decorate_card.inc)
 bool collabMapShared();   // (sdl_collab.inc)
 
 // The history of the open map; null when it keeps none.
@@ -54,8 +56,8 @@ bool timelineWanted() {
     return app.ed->keepsHistory() ? !gDock.timelineHidden : gTimeline.asked == app.ed->openMark();
 }
 bool timelineShown() { return gWorkspace == Workspace::Map && !newPageCovers() && timelineWanted(); }
-// The strip works: not over a live game, a trigger value's pick or Resize map.
-bool timelineAble() { return timelineShown() && !simBarShown() && !mapPickActive() && !mapResizeOn(); }
+// The strip works: not over a live game, a trigger value's pick, Resize map or the Decorate card (its doodads are on the map).
+bool timelineAble() { return timelineShown() && !simBarShown() && !mapPickActive() && !mapResizeOn() && !decorateCardShown(); }
 
 stardraft::HistoryLook* timelineLook() {
     TimelineState& t = gTimeline;
@@ -64,16 +66,39 @@ stardraft::HistoryLook* timelineLook() {
 }
 bool timelinePast() { return timelineLook() != nullptr; }
 bool mapHeld() { return simBarShown() || timelinePast(); }
-// The state that shows (the newest one: the map as it is now).
-int timelineAt(const MapHistory& h) { return timelinePast() ? std::min(gTimeline.at, int(h.size())) : int(h.size()); }
+// The state that shows, or that is asked for (the newest one: the map as it is now).
+int timelineAt(const MapHistory& h) {
+    const TimelineState& t = gTimeline;
+    return std::min(t.want >= 0 ? t.want : timelinePast() ? t.at : int(h.size()), int(h.size()));
+}
 // Frames are needed: the playback runs, a drag goes on, the last effects of the playback end.
 bool timelineBusy() { return timelinePast() ? gTimeline.playing || gTimeline.want >= 0 || gTimeline.at >= int(gTimeline.size) : gTimeline.want >= 0; }
 
-float timelineSpeed(size_t entries) {
+// The time of an entry whose tiles come one after the other, with `ms` for any other: longer for more tiles. (`ms`: there
+// is no time for that, or there are few tiles: all of it comes at once.)
+double timelineLayTime(double ms, size_t tiles) {
+    const double all = ms * std::min(0.6 + 0.5 * std::log2(1 + double(tiles) / 16), 4.0);
+    return tiles < kTimelineLayTiles || all < kTimelineLayMs ? ms : all;
+}
+// The user's speed, or the first one that takes at most kTimelineLongMs for all entries.
+float timelineSpeed(const MapHistory& h) {
     if (gTimeline.speed > 0) return gTimeline.speed;
-    float s = 1;
-    while (s < 64 && double(entries) * kTimelineEntryMs / double(s) > kTimelineLongMs) s *= 2;
-    return s;
+    static uint64_t of = 0;  // (the history that `own` is for)
+    static bool lays = false;
+    static float own = 1;
+    const bool lay = shellState().funMode;
+    if (of == h.revision() && lays == lay) return own;
+    of = h.revision(), lays = lay;
+    for (own = 1; own < 64; own *= 2) {
+        const double each = kTimelineEntryMs / double(own);
+        double all = 0;
+        for (size_t n = 1; n <= h.size(); ++n) {
+            const HistoryEntry& e = h.entry(n);
+            all += lay && e.name == "Change the terrain (%d tiles)" ? timelineLayTime(each, size_t(std::max(0, e.count))) : each;
+        }
+        if (all <= kTimelineLongMs) break;
+    }
+    return own;
 }
 std::wstring timelineSpeedText(float s) { return (s < 1 ? std::wstring(L"0.5") : std::to_wstring(int(s))) + L"\x00D7"; }
 
@@ -108,14 +133,18 @@ bool timelineShow(int n, bool edit) {
     timelineRepaint();
     return true;
 }
-// To state n; the newest one is the map itself.
+// To state n; the newest one is the map itself. The first way back over a long history takes some frames: each shows the
+// map of the place that it came to.
 void timelineSeek(int n, bool edit = false) {
+    TimelineState& t = gTimeline;
     const MapHistory* h = timelineHistory();
     if (!h) return;
-    n = std::max(0, n);
-    if (n >= int(h->size()) && !gTimeline.playing) return timelineNow();
-    timelineShow(n, edit);
-    gTimeline.spent = 0, gTimeline.length = kTimelineEntryMs / double(timelineSpeed(h->size()));
+    n = std::clamp(n, 0, int(h->size()));
+    if (n == int(h->size()) && !t.playing) return timelineNow();
+    const int to = gTimelineByWait ? n : int(t.walk.quick(*h, size_t(n)));
+    if (!timelineShow(to, edit && t.at + 1 == to)) return;
+    t.want = to == n ? -1 : n;
+    t.spent = 0, t.length = n ? kTimelineEntryMs / double(timelineSpeed(*h)) : kTimelineStartMs;
 }
 
 // --- The playback -----------------------------------------------------------------------------------------------------
@@ -128,7 +157,7 @@ void timelineLay(double f) {
     if (n > t.laid) {
         std::vector<uint16_t> tiles = t.look.terrain().tiles;
         for (; t.laid < n; ++t.laid) tiles[t.order[t.laid]] = t.tiles[t.order[t.laid]];
-        t.look.setTiles(std::move(tiles));
+        t.look.setTiles(std::move(tiles), n == t.order.size());
     }
     if (t.laid >= t.order.size()) t.order.clear();
 }
@@ -143,25 +172,27 @@ bool timelineEnter(int n, double ms) {
     TimelineState& t = gTimeline;
     timelineLay(1);  // (the entry before it is whole)
     const TerrainLayer from = t.look.terrain();
+    const uint16_t era = t.look.era();
     const std::vector<Doodad> doodads = t.look.doodads();
     if (!timelineShow(n, true)) return false;
     t.length = ms;
     const TerrainLayer& to = t.look.terrain();
-    if (!shellState().funMode || from.width != to.width) return true;
+    if (!shellState().funMode || from.width != to.width || era != t.look.era()) return true;  // (another tileset: other tiles)
     std::vector<uint32_t> order = stardraft::brushOrder(from.tiles, to.tiles, to.width, t.brush);
-    t.length *= std::clamp(0.6 + 0.5 * std::log2(1 + double(order.size()) / 16), 0.6, 4.0);
     if (order.empty()) return true;
     t.brush = order.back();
     const bool same = std::equal(doodads.begin(), doodads.end(), t.look.doodads().begin(), t.look.doodads().end(),
                                  [](const Doodad& a, const Doodad& b) { return a.id == b.id && a.x == b.x && a.y == b.y; });
-    if (!same || order.size() < 12 || t.length < kTimelineLayMs) return true;  // (a doodad with its tiles, a dab, no time for it)
+    if (same) t.length = timelineLayTime(ms, order.size());
+    if (t.length <= ms) return true;  // (a doodad with its tiles, a dab, no time for it)
     t.order = std::move(order), t.tiles = to.tiles, t.laid = 0;
-    t.look.setTiles(from.tiles);
+    t.look.setTiles(from.tiles, false);
     return true;
 }
-void timelineStep(size_t entries, double ms) {
+void timelineStep(const MapHistory& h, double ms) {
     TimelineState& t = gTimeline;
-    const double each = kTimelineEntryMs / double(timelineSpeed(entries));
+    const size_t entries = h.size();
+    const double each = kTimelineEntryMs / double(timelineSpeed(h));
     t.spent += ms;
     while (t.spent >= t.length) {
         if (t.at >= int(entries)) return timelinePause();
@@ -181,12 +212,9 @@ void timelinePlay() {
     const MapHistory* h = timelineHistory();
     if (t.playing) return timelinePause();
     if (!h || !h->size() || !timelineAble()) return;
-    t.spent = t.length = 0;
-    if (!timelinePast() || t.at >= int(h->size())) {
-        if (!timelineShow(0, false)) return;
-        t.length = kTimelineStartMs, t.brush = 0;
-    }
     t.playing = true, t.clock = gTimelineByWait ? fun::skewMs : fun::nowMs();
+    if (timelineAt(*h) >= int(h->size())) t.brush = 0, timelineSeek(0);
+    else if (t.want < 0) t.spent = t.length = 0;  // (the next entry comes now)
     timelineRepaint();
 }
 
@@ -233,7 +261,7 @@ public:
         play_.onClick = [] { timelinePlay(); };
         speed_.onClick = [this] { timelineSpeedMenu(speed_, {0, 0}); };
         restore_.onClick = [] {
-            if (const MapHistory* h = timelineHistory(); h && timelinePast()) timelineRestore(timelineAt(*h));
+            if (const MapHistory* h = timelineHistory()) timelineRestore(timelineAt(*h));
         };
         close_.onClick = [] { timelineToggle(); };
         keep_.setPlainLabel(true);
@@ -252,8 +280,8 @@ public:
         const AppState& app = shellState();
         const MapHistory* h = timelineHistory();
         play_.setTip(tr(t.playing ? L"Pause" : L"Play")), speed_.setTip(tr(L"Playback speed")), close_.setTip(tr(L"Close"));
-        Parts p{tr(L"Restore"), tr(L"Keep history"), timelineSpeedText(timelineSpeed(h ? h->size() : 0)), width(), height(), restoreW_, keepW_};
-        p.kept = h != nullptr, p.past = timelinePast(), p.playing = t.playing, p.able = timelineAble();
+        Parts p{tr(L"Restore"), tr(L"Keep history"), timelineSpeedText(h ? timelineSpeed(*h) : 1), width(), height(), restoreW_, keepW_};
+        p.kept = h != nullptr, p.past = timelinePast() && h && timelineAt(*h) < int(h->size()), p.playing = t.playing, p.able = timelineAble();
         p.entries = h && h->size(), p.canKeep = app.ed && app.ed->canKeepHistory(), p.shared = collabMapShared();
         if (p == parts_) return;
         parts_ = p;
@@ -390,10 +418,8 @@ public:
                 return true;
             }
             if (e.button != 0 || !t.held) return false;
-            t.held = false;
-            if (draw::Host* hst = host()) hst->capture(*this, false);
+            letGo();
             hover(able && on ? stateAt(e.pt.x, size) : -1);
-            invalidate();
             return true;
         case draw::MouseKind::Wheel: {
             if (!able || t.held || e.horizontal || !std::isfinite(e.wheel) || e.wheel == 0) return false;
@@ -410,6 +436,12 @@ public:
     }
     void captureLost() override {
         if (std::exchange(gTimeline.held, false)) hover(-1), invalidate();
+    }
+    // The drag ends: the other views get the mouse again.
+    void letGo() {
+        if (!std::exchange(gTimeline.held, false)) return;
+        if (draw::Host* hst = host()) hst->capture(*this, false);
+        hover(-1), invalidate();
     }
 
 private:
@@ -481,8 +513,8 @@ void timelineFrame() {
     AppState& app = shellState();
     Editor* const ed = app.ed && app.ed->isOpen() ? app.ed.get() : nullptr;
     if (t.ed != ed || (ed && t.open != ed->openMark())) {
-        timelineNow();
-        t.walk.clear(), t.size = 0, t.tip = 0, t.held = false;
+        timelineNow(), gTimelineView.letGo();
+        t.walk.clear(), t.size = 0, t.tip = 0;
         t.ed = ed, t.open = ed ? ed->openMark() : 0;
     }
     static bool placed = false;
@@ -505,8 +537,8 @@ void timelineFrame() {
     }
     const uint64_t now = gTimelineByWait ? fun::skewMs : fun::nowMs();
     const double ms = double(now - std::exchange(t.clock, now));
-    if (t.want >= 0) timelineSeek(std::exchange(t.want, -1));
-    else if (t.playing && !t.held && timelinePast()) timelineStep(h->size(), gTimelineByWait ? ms : std::min(ms, 100.0));
+    if (t.want >= 0) timelineSeek(t.want);
+    else if (t.playing && !t.held && timelinePast()) timelineStep(*h, gTimelineByWait ? ms : std::min(ms, 100.0));
     if (timelinePast() && t.at >= int(h->size()) && !t.playing && !t.held && !(app.funMode && funModeBusy())) timelineNow();
     gTimelineView.sync();
 }

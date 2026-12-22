@@ -1271,7 +1271,7 @@ private:
     std::unique_ptr<IsomTerrainTable> modTable_;
     // The tilesets of the mod terrains whose template is another tileset's (IsomGrid::setTemplateTilesets): by era, the
     // game's own tile groups only; loaded when a store first asks (null: it did not load).
-    std::map<uint8_t, std::unique_ptr<Tileset>> templateTilesets_;
+    mutable std::map<uint8_t, std::unique_ptr<Tileset>> templateTilesets_;
     bool useCore() const { return terrainCoreOn() && !modTable_; }
     // The old engine's part of an edit (IsomGrid::apply, then store): the corners and their grid area; overPlaced as
     // applyTerrain's.
@@ -1383,7 +1383,7 @@ public:
     void limitGroups(size_t n) { groupLimit_ = n, loadedEra_ = 0xFFFF; }
     // The game tile groups of another tileset (a mod terrain's template there: Tileset::ModTerrain::templateEra), loaded the
     // first time; null: it did not load.
-    const Tileset* templateTileset(uint8_t era);
+    const Tileset* templateTileset(uint8_t era) const;
 private:
     // In the area that a fill at (px, py) reaches by the ISOM: the corners next to tiles that the ISOM does not give get
     // the terrain that the tiles show (IsomGrid::rebuildFromTiles of the tiles round them): the game's tilesets only
@@ -1573,8 +1573,8 @@ public:
     const TerrainLayer& terrain() const { return terrain_; }
     const std::vector<Doodad>& doodads() const { return doodads_; }
     uint16_t era() const { return era_; }
-    // Other tiles in it (a change that comes in one part after the other).
-    void setTiles(std::vector<uint16_t> tiles);
+    // Other tiles in it (a change that comes in one part after the other). `whole`: they are the state's own again.
+    void setTiles(std::vector<uint16_t> tiles, bool whole);
 
     // The look is on for the life of this object (`look` with no state, or null: the map stays).
     class On {

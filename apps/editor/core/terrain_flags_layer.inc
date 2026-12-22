@@ -136,10 +136,12 @@ uint8_t sightHeightKind(const Tileset& ts, int mega) {
 
 void makeTerrainFlagsShapes(const Editor& ed) {
     const int key = int(gTerrainFlags.view) | (gLightTheme ? 16 : 0);
-    if (gTerrainFlags.shapesFor == &ed && gTerrainFlags.shapesRev == ed.terrainRevision() && gTerrainFlags.tilesetOf == &ed.tileset() &&
+    // (an earlier state whose tiles come one after the other: its isometric terrain is there from the start)
+    const uint64_t rev = ed.looking() && gTerrainFlags.view == TerrainFlagsView::Isom ? ed.stateId() : ed.terrainRevision();
+    if (gTerrainFlags.shapesFor == &ed && gTerrainFlags.shapesRev == rev && gTerrainFlags.tilesetOf == &ed.tileset() &&
         gTerrainFlags.era == ed.era() && gTerrainFlags.key == key)
         return;
-    gTerrainFlags.shapesFor = &ed, gTerrainFlags.shapesRev = ed.terrainRevision(), gTerrainFlags.tilesetOf = &ed.tileset();
+    gTerrainFlags.shapesFor = &ed, gTerrainFlags.shapesRev = rev, gTerrainFlags.tilesetOf = &ed.tileset();
     gTerrainFlags.era = ed.era(), gTerrainFlags.key = key;
     gTerrainFlags.fills.clear();
     const TerrainLayer& ter = ed.terrain();

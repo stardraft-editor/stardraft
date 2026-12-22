@@ -45,8 +45,8 @@ public:
     static constexpr int kPad = 16, kListW = 372, kPictureW = 336, kTop = 24 + 12, kH = kTop + kPictureW;
     static constexpr int kNumberW = 44, kTimeW = 116;
 
-    // `canRestore`: false in a shared session (its terrain is everyone's).
-    MapHistoryView(Editor& ed, bool canRestore) : ed_(ed), canRestore_(canRestore) {
+    // `canRestore`: false in a shared session (its terrain is everyone's). `walk`: the timeline's.
+    MapHistoryView(Editor& ed, stardraft::HistoryWalk& walk, bool canRestore) : ed_(ed), walk_(walk), canRestore_(canRestore) {
         keep_.setLabel(tr(L"Keep history"));
         keep_.setPlainLabel(true);
         keep_.onChange = [this](bool on) { setKeep(on); };
@@ -60,6 +60,7 @@ public:
         add(list_, {0, 0, 0, 0});
         fill();
     }
+    ~MapHistoryView() override { endWay(); }
 
     std::function<void(draw::View&, draw::Point, int)> onMenu;  // a right click on a state
     std::function<void(int)> onName;                            // F2 on it
@@ -110,26 +111,36 @@ private:
         if (!dlg_) return;
         for (int r : {kMapHistoryRestore, kMapHistoryExport}) dlg_->setEnabledFor(r, allows(r));
     }
-    // The picture of the chosen state.
+    void endWay() {
+        if (timer_) timerHost_->cancelTimer(std::exchange(timer_, 0));
+    }
+    // The picture of the chosen state. The first way back over a long history takes a while: the pictures of the places that
+    // it comes to show, and Restore and Export wait.
     void show() {
         const int n = chosen();
         const MapHistory* h = ed_.history();
+        endWay();
         if (n < 0 || !h) {
-            has_ = false;
+            has_ = false, picture_.resize(0, 0);
         } else if (n != shownN_) {
+            const size_t to = host() ? walk_.quick(*h, size_t(n)) : size_t(n);
             Chk chk;
             std::string error;
-            const HistoryState* s = walk_.at(*h, size_t(n), error);
-            has_ = s && ed_.historyChk(*s, chk);
-            if (has_) {
+            const HistoryState* s = walk_.at(*h, to, error);
+            const bool ok = s && ed_.historyChk(*s, chk);
+            has_ = ok && to == size_t(n), shownN_ = has_ ? n : -1;
+            if (ok) {
                 const stardraft::Image img = stardraft::preview::render(chk, colorsOf(stardraft::preview::readInfo(chk).era), scale(kPictureW));
                 picture_.resize(img.width, img.height);
                 picture_.opaque = true;
                 std::memcpy(picture_.pixels(), img.rgba.data(), std::min(img.rgba.size(), size_t(img.width) * size_t(img.height) * 4));
                 picture_.changed();
-                shownN_ = n;
             } else {
-                shownN_ = -1;
+                picture_.resize(0, 0);
+            }
+            if (ok && !has_) {
+                timerHost_ = host();
+                timer_ = timerHost_->timer(1, [this] { timer_ = 0, show(); });
             }
         }
         sync();
@@ -180,7 +191,7 @@ private:
         const draw::Rect box{width() - scale(kPictureW), scale(kTop), width(), scale(kH)};
         c.fill(box, kPanel);
         c.frame(box, kBorder);
-        if (!has_ || picture_.width() <= 0 || picture_.height() <= 0) return;
+        if (picture_.width() <= 0 || picture_.height() <= 0) return;
         const double k = std::min(double(box.width() - 2) / picture_.width(), double(box.height() - 2) / picture_.height());
         const int w = std::max(1, int(picture_.width() * k)), hh = std::max(1, int(picture_.height() * k));
         const int x = box.left + (box.width() - w) / 2, y = box.top + (box.height() - hh) / 2;
@@ -192,12 +203,14 @@ private:
     }
 
     Editor& ed_;
+    stardraft::HistoryWalk& walk_;
     const bool canRestore_;
     stardraft::kit::Dialog* dlg_ = nullptr;
     size_t count_ = 0;
     bool has_ = false, focused_ = false;
-    int shownN_ = -1;  // the state in the picture (-1: none)
-    stardraft::HistoryWalk walk_;
+    int shownN_ = -1;  // the state in the picture (-1: none, or one on the way to it)
+    draw::Host* timerHost_ = nullptr;
+    int timer_ = 0;  // the next part of that way
     draw::Bitmap picture_;
     std::map<uint16_t, std::vector<uint32_t>> colors_;  // the tiles' colors of each tileset that a state has
     stardraft::kit::CheckBox keep_;
