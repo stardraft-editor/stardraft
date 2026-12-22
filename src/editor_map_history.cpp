@@ -1,0 +1,277 @@
+// The map's history in the editor (stardraft/map_history.h): which parts of the map it covers, an entry for each undo
+// step, an earlier state back on the map or in a file of its own.
+
+#include <algorithm>
+#include <array>
+#include <ctime>
+#include <map>
+#include <utility>
+
+#include "stardraft/editor.h"
+
+namespace stardraft {
+
+namespace {
+
+// The sections that the map editor's tools change: the size and the tileset, the terrain, the doodads, the sprites, the
+// units, the locations and the fog. The triggers, the map's properties and the strings are not in it.
+constexpr std::array<SectionName, 10> kCovered{SectionName("DIM "), SectionName("ERA "), SectionName("ISOM"), SectionName("MTXM"), SectionName("TILE"),
+                                               SectionName("DD2 "), SectionName("THG2"), SectionName("UNIT"), SectionName("MRGN"), SectionName("MASK")};
+constexpr const char* kCoversPart = "map:covers";        // the names of the sections that the state covers
+constexpr const char* kProtectedPart = "map:protected";  // a byte for each tile (Editor::protectedTiles; none: no part)
+constexpr const char* kNamesPart = "map:names";          // the locations' names: u16 the location, u16 the length, the text
+constexpr const char* kLayerFiles[] = {kLayersFile, kLayersBaseFile};
+
+bool coveredBy(const Bytes& covers, SectionName n) {
+    for (size_t i = 0; i + 4 <= covers.size(); i += 4)
+        if (std::equal(n.c.begin(), n.c.end(), covers.begin() + long(i), [](char a, uint8_t b) { return uint8_t(a) == b; })) return true;
+    return false;
+}
+
+void put16(Bytes& b, size_t v) { b.push_back(uint8_t(v)), b.push_back(uint8_t(v >> 8)); }
+
+// The sections of the state in the map, in their places: as they stand when the map has the same ones, else each one
+// after as many of the other sections as it had before it then.
+void putSections(Chk& chk, const HistoryState& s) {
+    const Bytes* covers = s.find(kCoversPart);
+    if (!covers) return;
+    std::vector<const HistoryPart*> parts;
+    std::vector<SectionName> names;
+    for (const HistoryPart& p : s.parts)
+        if (p.key.rfind("chk:", 0) == 0 && p.key.size() >= 8) {
+            SectionName n;
+            std::copy_n(p.key.begin() + 4, 4, n.c.begin());
+            parts.push_back(&p), names.push_back(n);
+        }
+    std::vector<Section*> here;
+    for (Section& sec : chk.sections)
+        if (coveredBy(*covers, sec.name)) here.push_back(&sec);
+    if (std::equal(here.begin(), here.end(), names.begin(), names.end(), [](const Section* a, SectionName b) { return a->name == b; })) {
+        for (size_t i = 0; i < here.size(); ++i)
+            if (here[i]->data != parts[i]->data) here[i]->data = parts[i]->data;
+        return;
+    }
+    std::vector<Section> others, out;
+    for (Section& sec : chk.sections)
+        if (!coveredBy(*covers, sec.name)) others.push_back(std::move(sec));
+    size_t next = 0;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        for (uint32_t k = 0; k < parts[i]->gap && next < others.size(); ++k) out.push_back(std::move(others[next++]));
+        out.push_back({names[i], parts[i]->data});
+    }
+    while (next < others.size()) out.push_back(std::move(others[next++]));
+    chk.sections = std::move(out);
+}
+
+}  // namespace
+
+HistoryState Editor::historyState(const Chk& chk) const {
+    HistoryState s;
+    Bytes covers;
+    for (const SectionName n : kCovered) covers.insert(covers.end(), n.c.begin(), n.c.end());
+    uint32_t gap = 0;
+    for (const Section& sec : chk.sections) {
+        if (!coveredBy(covers, sec.name)) {
+            ++gap;
+            continue;
+        }
+        std::string key = "chk:" + sec.name.str();
+        int n = 0;
+        for (const HistoryPart& p : s.parts) n += p.key.compare(0, key.size(), key) == 0;
+        if (n) key += "#" + std::to_string(n);
+        s.parts.push_back({std::move(key), sec.data, gap});
+        gap = 0;
+    }
+    s.parts.push_back({kCoversPart, std::move(covers)});
+    if (!protected_.empty()) s.parts.push_back({kProtectedPart, protected_});
+    Bytes names;
+    const StringTable strings = StringTable::read(chk);
+    const std::vector<Location> locations = readLocations(chk);
+    for (size_t i = 0; i < locations.size(); ++i)
+        if (const uint16_t id = locations[i].nameString) {
+            const std::string& text = strings.get(id);
+            const size_t n = std::min<size_t>(text.size(), 0xFFFF);
+            put16(names, i), put16(names, n);
+            names.insert(names.end(), text.begin(), text.begin() + long(n));
+        }
+    if (!names.empty()) s.parts.push_back({kNamesPart, std::move(names)});
+    for (const char* name : kLayerFiles)
+        if (const ArchiveFile* f = archiveFile(name)) s.parts.push_back({std::string("file:") + name, f->data});
+    return s;
+}
+
+void Editor::setKeepHistory(bool on) {
+    if (!open_ || on == keepsHistory() || (on && isProtectedMap())) return;
+    history_.reset(), historyAt_.clear(), historyDraws_ = editDraws_ = seedDraws_, historyProblem_.clear();
+    if (on) {
+        finishFiles();
+        if (!mapSeed_) mapSeed_ = historyState(chk_).hash() | 1;  // (no program gave one: a test, the command line)
+        history_ = std::make_unique<MapHistory>();
+        history_->start(historyState(chk_));
+        historyAt_[state_] = 0;
+    }
+    modified_ = true, savedState_ = 0;  // (the file has the old setting until the next save, also after an undo)
+    revision_ = nextRevision();
+}
+
+const MapHistory* Editor::history() {
+    recordHistory(chk_);
+    return history_.get();
+}
+
+void Editor::recordHistory(const Chk& chk) {
+    if (!history_ || inStroke_) return;
+    if (const auto it = historyAt_.find(state_); it != historyAt_.end() && it->second == history_->size()) return;
+    addHistory({}, chk);
+}
+
+void Editor::addHistory(HistoryEntry e, const Chk& chk) {
+    HistoryState now = historyState(chk);
+    if (e.name.empty()) {
+        const StepName n = historyStepName(history_->tip(), now);
+        e.name = n.text, e.count = n.count;
+    }
+    e.time = int64_t(std::time(nullptr));
+    e.seedFrom = historyDraws_, e.seedTo = std::max(historyDraws_, editDraws_);
+    if (history_->add(std::move(e), std::move(now))) {
+        historyDraws_ = std::max(historyDraws_, editDraws_);
+        std::erase_if(historyAt_, [&](const auto& at) { return at.second >= history_->size(); });  // (what an undo left)
+    }
+    historyAt_[state_] = history_->size();
+}
+
+// After an undo or a redo: the map is as at an entry it knows, or (a state from before the history) something new.
+void Editor::historyMoved() {
+    if (!history_) return;
+    const auto it = historyAt_.find(state_);
+    if (it != historyAt_.end() && (it->second == history_->size() || history_->moveTo(it->second, historyState(chk_)))) return;
+    addHistory({}, chk_);
+}
+
+void Editor::openHistory(const Bytes& data) {
+    auto h = std::make_unique<MapHistory>();
+    bool newer = false;
+    if (!MapHistory::parse(data, *h, historyProblem_, &newer)) return;  // (save leaves the file as it is)
+    history_ = std::move(h);
+    mapSeed_ = history_->mapSeed, seedDraws_ = editDraws_ = historyDraws_ = history_->seedDraws;
+    if (!mapSeed_) mapSeed_ = history_->tip().hash() | 1;
+    finishFiles();  // (the layers are a part of it)
+    HistoryEntry e;
+    e.kind = HistoryEntry::Kind::Outside, e.name = "Changed in another program";
+    addHistory(std::move(e), chk_);
+}
+
+void Editor::storeHistory() {
+    if (!history_) {
+        if (historyProblem_.empty()) removeQuietArchiveFiles({kHistoryFile});
+        return;
+    }
+    recordHistory(chk_);
+    history_->mapSeed = mapSeed_, history_->seedDraws = seedDraws_;
+    setQuietArchiveFile(kHistoryFile, history_->serialize());
+}
+
+bool Editor::historyChk(const HistoryState& s, Chk& out) const {
+    out = chk_;
+    putSections(out, s);
+    uint16_t w = 0, h = 0;
+    if (!readDimensions(out, w, h) || !w || !h) return false;
+    // The locations' names: the strings are not in the history, so a name goes back into its string when no other field
+    // uses that, else it gets another one.
+    std::vector<Location> locations = readLocations(out);
+    StringTable strings = StringTable::read(out);
+    std::map<uint32_t, int> uses;
+    for (const StringUse& u : stardraft::mapStringUses(out)) ++uses[u.id];
+    std::vector<std::pair<size_t, std::string>> wanted;
+    std::map<std::pair<uint32_t, std::string>, int> together;  // (locations that share a string and its text)
+    if (const Bytes* names = s.find(kNamesPart))
+        for (size_t at = 0; at + 4 <= names->size();) {
+            const size_t i = (*names)[at] | (*names)[at + 1] << 8, n = (*names)[at + 2] | (*names)[at + 3] << 8;
+            at += 4;
+            if (i >= locations.size() || n > names->size() - at) break;
+            wanted.push_back({i, std::string(names->begin() + long(at), names->begin() + long(at + n))});
+            ++together[{locations[i].nameString, wanted.back().second}];
+            at += n;
+        }
+    bool changed = false;
+    for (const auto& [i, text] : wanted) {
+        uint16_t& id = locations[i].nameString;
+        if (!id || strings.get(id) == text) continue;
+        uint32_t to = id;
+        if (uses[id] > together[{id, text}]) {
+            --uses[id];
+            for (to = 1; to <= strings.size() && (!strings.get(to).empty() || uses[to] > 0);) ++to;
+            if (to > 0xFFFF) return false;
+            ++uses[to];
+        }
+        strings.set(to, text);
+        id = uint16_t(to), changed = true;
+    }
+    if (changed) {
+        strings.write(out);
+        const Bytes* was = s.find("chk:MRGN");
+        writeLocations(out, locations);
+        if (was) {  // (only the names' ids are not the state's: the rest stays byte for byte)
+            Bytes data = *was;
+            for (size_t i = 0; i < locations.size() && i * 20 + 20 <= data.size(); ++i)
+                data[i * 20 + 16] = uint8_t(locations[i].nameString), data[i * 20 + 17] = uint8_t(locations[i].nameString >> 8);
+            out.set("MRGN", std::move(data));
+        }
+    }
+    return true;
+}
+
+bool Editor::restoreHistory(size_t n, std::string& error) {
+    if (!open_ || inStroke_ || !history_) return false;
+    recordHistory(chk_);
+    if (n >= history_->size()) return false;  // (the map is there already)
+    HistoryState s;
+    Chk made;
+    if (!history_->stateAt(n, s, error)) return false;
+    if (!historyChk(s, made)) return error = "The history is damaged at entry " + std::to_string(n), false;
+    pushUndo(chk_, {kLayersFile, kLayersBaseFile});
+    const std::vector<Unit> before = units_;
+    chk_ = std::move(made);
+    for (const char* name : kLayerFiles) {
+        const Bytes* data = s.find(std::string("file:") + name);
+        const auto it = std::find_if(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == name; });
+        if (!data) {
+            if (it != files_.end()) files_.erase(it);
+        } else if (it != files_.end()) {
+            it->data = *data;
+        } else {
+            files_.push_back({name, *data});
+        }
+    }
+    reload();
+    loadMark_ = nextRevision();
+    selection_ = selectionAfterRestore(before);
+    const Bytes* mask = s.find(kProtectedPart);
+    setProtectedTiles(mask ? *mask : std::vector<uint8_t>{});
+    commit(true);
+    HistoryEntry e;
+    e.kind = HistoryEntry::Kind::Restore, e.name = "Restore entry %d", e.count = int(n), e.restored = uint32_t(n);
+    if (!n) e.name = "Restore the start", e.count = -1;
+    addHistory(std::move(e), chk_);
+    return true;
+}
+
+bool Editor::exportHistory(size_t n, const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut,
+                           std::vector<std::string>* leftOutInUse) {
+    if (!open_ || inStroke_ || !history_) return false;
+    recordHistory(chk_);
+    finishFiles();
+    if (!filesError_.empty()) return error = filesError_ + " (the export would lose them)", false;
+    HistoryState s;
+    Chk made;
+    if (!history_->stateAt(n, s, error)) return false;
+    if (!historyChk(s, made)) return error = "The history is damaged at entry " + std::to_string(n), false;
+    Editor copy(data_);
+    copy.modTerrainsOverride_ = modTerrainsOverride_, copy.groupLimit_ = groupLimit_;
+    if (!copy.openChk(made, error)) return false;
+    copy.files_ = files_;
+    copy.format_ = format_, copy.classicStringsRequired_ = classicStringsRequired_, copy.modSaves_ = modSaves_, copy.dyn_ = dyn_;
+    return copy.exportFlattened(path, error, leftOut, leftOutInUse);
+}
+
+}  // namespace stardraft

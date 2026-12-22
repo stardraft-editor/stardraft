@@ -4,6 +4,12 @@
 
 // The program (main_sdl.cpp and its sdl_*.inc files) defines these. appState() is the app state (shell_sdl.inc).
 AppState& appState();
+
+// The seed for the next random edit of the open map (Editor::nextSeed): each call gives another one.
+uint32_t editSeed() {
+    AppState& app = appState();
+    return app.heldSeed ? app.heldSeed : app.ed ? app.ed->nextSeed() : 1;
+}
 int gUnitLimitClassic = 3400, gUnitLimitEud = 1700;  // the Map unit limit (Program options; saved in the settings)
 // The unit limits that Program options saved (both programs, at start; not in tests).
 void loadUnitLimits() {
@@ -498,6 +504,12 @@ RECT strokeBox(float x, float y) {
     return {LONG(x) - w / 2, LONG(y) - h / 2, LONG(x) + (w + 1) / 2, LONG(y) + (h + 1) / 2};
 }
 
+// Several picked in the palette: the one that a click places next, one of them at random.
+void pickNextChosen() {
+    const auto& chosen = paletteChosen();
+    if (chosen.size() > 1) appState().palette = chosen[size_t(std::mt19937(editSeed())()) % chosen.size()];
+}
+
 // One place in a drag (units, doodads, sprites): true when something went down there.
 bool strokePlace(float x, float y) {
     Editor& ed = *appState().ed;
@@ -511,8 +523,7 @@ bool strokePlace(float x, float y) {
         if (placed) {
             appState().lastPlacedBox = {px, py, px, py};
             if (paletteChosen().size() > 1) {  // several picked: the next one is one of them, at random
-                static std::mt19937 rng{std::random_device{}()};
-                appState().palette = paletteChosen()[std::uniform_int_distribution<size_t>(0, paletteChosen().size() - 1)(rng)];
+                pickNextChosen();
             }
         }
         return placed;
@@ -522,8 +533,7 @@ bool strokePlace(float x, float y) {
     if (appState().mode == Mode::Doodads) {
         placed = ed.placeDoodad(uint16_t(appState().palette), int(x), int(y), appState().doodadCheck);
         if (placed && paletteChosen().size() > 1) {  // several picked: each one placed is one of them, at random
-            static std::mt19937 rng{std::random_device{}()};
-            appState().palette = paletteChosen()[std::uniform_int_distribution<size_t>(0, paletteChosen().size() - 1)(rng)];
+            pickNextChosen();
         }
     } else if (appState().mode == Mode::Sprites) {
         placed = ed.placeSprite(spriteValueId(appState().palette), spriteSnapX(x), spriteSnapY(y), uint8_t(appState().playerOwner), spriteValueFlags(appState().palette));
@@ -732,15 +742,15 @@ int fillObjectsAt(float wx, float wy) {
                 seen[size_t(ny[k]) * w + nx[k]] = 1, todo.push_back({nx[k], ny[k]});
     }
     const int tries = std::clamp(int(ground.size() * size_t(app.sprayDensity) / 100), 1, 5000);
-    std::mt19937 rng(app.spraySeed++);
+    std::mt19937 rng(editSeed());
     std::vector<std::pair<int, int>> points;
     for (int i = 0; i < tries; ++i) {
         const auto [x, y] = ground[rng() % ground.size()];
         points.push_back({x * 32 + int(rng() % 32), y * 32 + int(rng() % 32)});
     }
     if (app.mode == Mode::Units) applyUnitLimit(ed);
-    const int placed = app.mode == Mode::Units ? ed.sprayUnitsAt(picks, uint8_t(app.playerOwner), points, app.spraySeed++)
-                                               : ed.sprayDoodadsAt(picks, points, app.spraySeed++, app.doodadCheck);
+    const int placed = app.mode == Mode::Units ? ed.sprayUnitsAt(picks, uint8_t(app.playerOwner), points, editSeed())
+                                               : ed.sprayDoodadsAt(picks, points, editSeed(), app.doodadCheck);
     if (app.mode == Mode::Units) ed.clearSelection();  // (placed units are not selected)
     return placed;
 }
@@ -758,7 +768,7 @@ int sprayAt(float wx, float wy) {
             for (int v : selectedPalette())
                 if (v > 0) picks.push_back(uint16_t(v));
             if (picks.empty()) picks.push_back(uint16_t(appState().palette));
-            ed.sprayTerrainPart(int(wx), int(wy), picks, currentBrush(), std::clamp(appState().sprayDensity, 1, kDensityMax), appState().spraySeed++);
+            ed.sprayTerrainPart(int(wx), int(wy), picks, currentBrush(), std::clamp(appState().sprayDensity, 1, kDensityMax), editSeed());
         }
         return 0;
     }
@@ -766,16 +776,16 @@ int sprayAt(float wx, float wy) {
     for (int v : selectedPalette()) picks.push_back(uint16_t(v));
     if (appState().mode == Mode::Units) {
         applyUnitLimit(ed);
-        const int n = ed.sprayUnits(picks, uint8_t(appState().playerOwner), int(wx), int(wy), sprayRadius(), sprayCount(), appState().spraySeed++);
+        const int n = ed.sprayUnits(picks, uint8_t(appState().playerOwner), int(wx), int(wy), sprayRadius(), sprayCount(), editSeed());
         ed.clearSelection();  // placed units are not selected (placing is not selecting)
         if (atUnitLimit(ed)) setMessage(unitLimitText(ed));
         return n;
     }
-    if (appState().mode == Mode::Doodads) return ed.sprayDoodads(picks, int(wx), int(wy), sprayRadius(), sprayCount(), appState().spraySeed++, appState().doodadCheck);
+    if (appState().mode == Mode::Doodads) return ed.sprayDoodads(picks, int(wx), int(wy), sprayRadius(), sprayCount(), editSeed(), appState().doodadCheck);
     if (appState().mode == Mode::Sprites && !picks.empty()) {  // random sprites of the selected kinds in the circle
         std::vector<uint16_t> ids, flags;  // (a unit's sprite: its unit type, no DrawAsSprite)
         for (int v : selectedPalette()) ids.push_back(spriteValueId(v)), flags.push_back(spriteValueFlags(v));
-        return ed.spraySprites(ids, uint8_t(appState().playerOwner), wx, wy, sprayRadius(), sprayCount(), appState().spraySeed++, appState().snapSprites ? gDock.gridW : 0,
+        return ed.spraySprites(ids, uint8_t(appState().playerOwner), wx, wy, sprayRadius(), sprayCount(), editSeed(), appState().snapSprites ? gDock.gridW : 0,
                                appState().snapSprites ? gDock.gridH : 0, gDock.gridX, gDock.gridY, flags);
     }
     return 0;

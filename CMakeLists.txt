@@ -247,6 +247,8 @@ add_library(stardraft
     src/editor.cpp
     src/symmetry_copies.cpp
     src/editor_history.cpp
+    src/editor_map_history.cpp
+    src/map_history.cpp
     src/collab.cpp
     src/editor_selection.cpp
     src/editor_triggers.cpp
@@ -277,8 +279,9 @@ add_library(stardraft
     src/commands.cpp
     src/process.cpp)
 target_include_directories(stardraft PUBLIC include PRIVATE src ${stb_SOURCE_DIR} ${dr_libs_SOURCE_DIR})
-# (src/collab.cpp compresses a shared map's welcome with StormLib's own zlib, which the storm library has in it)
-set_source_files_properties(src/collab.cpp PROPERTIES INCLUDE_DIRECTORIES ${stormlib_SOURCE_DIR}/src/zlib)
+# (src/collab.cpp compresses a shared map's welcome, src/map_history.cpp the history's entries, with StormLib's own zlib,
+# which the storm library has in it)
+set_source_files_properties(src/collab.cpp src/map_history.cpp PROPERTIES INCLUDE_DIRECTORIES ${stormlib_SOURCE_DIR}/src/zlib)
 # IsomTerrain (third_party/IsomTerrain, MIT): its IsomApi.h, unchanged, is the isometric terrain core
 # (src/isom_core.cpp); its includes find StarDraft's stand-ins for Chkdraft's headers beside it.
 target_include_directories(stardraft PRIVATE third_party/IsomTerrain/IsomTerrain)
@@ -394,6 +397,9 @@ target_link_libraries(ramp_test PRIVATE stardraft)
 
 add_executable(layers_test tools/tests/layers_test.cpp)  # map layers: the file, moves, merges, flattening
 target_link_libraries(layers_test PRIVATE stardraft)
+
+add_executable(map_history_test tools/tests/map_history_test.cpp)  # the map's history: random edits, back and forward, saved and opened
+target_link_libraries(map_history_test PRIVATE stardraft)
 
 add_executable(campaign_test tools/tests/campaign_test.cpp)  # campaign outcomes: the copies of the maps, their first trigger, the next map rows
 target_link_libraries(campaign_test PRIVATE stardraft)

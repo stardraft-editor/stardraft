@@ -516,7 +516,7 @@ std::vector<Editor::TileAt> solidTiles(std::vector<std::pair<int, int>> rects, c
     std::sort(rects.begin(), rects.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second < b.second : a.first < b.first; });
     rects.erase(std::unique(rects.begin(), rects.end()), rects.end());
     TerrainLayer work = ed.terrain();
-    std::mt19937 rng(appState().spraySeed++);
+    std::mt19937 rng(editSeed());
     for (const auto& [rx, ry] : rects) {
         if (rx < 0 || ry < 0 || 2 * rx >= ed.width() || ry >= ed.height()) continue;
         uint16_t l = 0, r = 0;
@@ -593,8 +593,8 @@ void tilesSprayAt(float wx, float wy) {
         auto foot = tilesFootprint(tx, ty);
         std::erase_if(foot, [](const std::pair<int, int>& q) { return q.first < 0 || q.second < 0 || q.first >= appState().ed->width() || q.second >= appState().ed->height(); });
         if (foot.empty()) return;
-        std::mt19937 rng(appState().spraySeed++);
-        std::shuffle(foot.begin(), foot.end(), rng);
+        std::mt19937 rng(editSeed());
+        seededShuffle(foot, rng);
         foot.resize(size_t(std::min(sprayShare(foot.size()), int(foot.size()))));
         const std::set<std::pair<int, int>> only(foot.begin(), foot.end());
         std::vector<std::pair<int, int>> rects;
@@ -609,8 +609,8 @@ void tilesSprayAt(float wx, float wy) {
     auto foot = tilesFootprint(tx, ty);
     std::erase_if(foot, [](const std::pair<int, int>& q) { return q.first < 0 || q.second < 0 || q.first >= appState().ed->width() || q.second >= appState().ed->height(); });
     if (foot.empty()) return;
-    std::mt19937 rng(appState().spraySeed++);
-    std::shuffle(foot.begin(), foot.end(), rng);
+    std::mt19937 rng(editSeed());
+    seededShuffle(foot, rng);
     // That part of the brush's tiles on the map, each once: one of the selected tiles, at random (one tile: that tile).
     std::vector<Editor::TileAt> cells;
     for (int i = 0; i < std::min(sprayShare(foot.size()), int(foot.size())); ++i) {
@@ -629,7 +629,7 @@ void tilesSprayAt(float wx, float wy) {
 int tilesPlaceRandom(const std::vector<std::pair<int, int>>& cells, int ox = 0, int oy = 0, const std::map<std::pair<int, int>, int>* own = nullptr) {
     Editor& ed = *appState().ed;
     std::vector<Editor::TileAt> values;
-    const uint32_t seed = appState().spraySeed++;
+    const uint32_t seed = editSeed();
     auto ownOf = [&](int x, int y) {
         if (!own) return -1;
         const auto it = own->find({x, y});
@@ -676,7 +676,7 @@ int tilesPlaceRandom(const std::vector<std::pair<int, int>>& cells, int ox = 0, 
     } else if (gTiles->chosen.size() < 2) {
         return tilesPutCells(cells, uint16_t(gTiles->picked));
     }
-    std::mt19937 rng(appState().spraySeed++);
+    std::mt19937 rng(editSeed());
     if (!tilesStampOn())
         for (const auto& [x, y] : cells) values.push_back({x, y, gTiles->chosen[rng() % gTiles->chosen.size()]});
     ed.beginStroke();
@@ -808,7 +808,7 @@ int tilesJumbleAt(int tx, int ty) {
     std::vector<std::pair<int, int>> foot;
     for (const auto& [x, y] : tilesFootprint(tx, ty))
         if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height()) foot.push_back({x, y});
-    std::mt19937 rng(appState().spraySeed++);
+    std::mt19937 rng(editSeed());
     std::vector<Editor::TileAt> all;
     for (const auto& area : tilesCopyAreas(foot)) {
         std::vector<uint16_t> kinds;
@@ -858,7 +858,7 @@ int tilesBrushAt(int tx, int ty) {
         return tilesPut(tilesStampCells(x0, y0));
     }
     if (tilesStampOn()) {  // Shift: the stamp's tiles at random in the footprint
-        std::mt19937 rng(appState().spraySeed++);
+        std::mt19937 rng(editSeed());
         std::vector<uint16_t> any;
         for (uint16_t v : gTiles->stamp)
             if (v != 0xFFFF) any.push_back(v);
@@ -867,7 +867,7 @@ int tilesBrushAt(int tx, int ty) {
         return tilesPut(cells);
     }
     if (gTiles->chosen.size() < 2) return tilesPutCells(tilesFootprint(tx, ty), uint16_t(gTiles->picked));
-    std::mt19937 rng(appState().spraySeed++);
+    std::mt19937 rng(editSeed());
     std::vector<Editor::TileAt> cells;
     for (const auto& [x, y] : tilesFootprint(tx, ty)) cells.push_back({x, y, gTiles->chosen[rng() % gTiles->chosen.size()]});
     return tilesPut(cells);

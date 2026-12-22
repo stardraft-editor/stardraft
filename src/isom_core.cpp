@@ -8,7 +8,7 @@
 #include <type_traits>
 #include <unordered_map>
 
-#include "IsomApi.h"  // third_party/IsomTerrain/IsomTerrain (one change: rareSubtilePercent; its includes are StarDraft's stand-ins beside it)
+#include "IsomApi.h"  // third_party/IsomTerrain/IsomTerrain (two changes: rareSubtilePercent, tileRandom; its includes are StarDraft's stand-ins beside it)
 #include "stardraft/isom.h"
 #include "stardraft/terrain.h"
 
@@ -419,6 +419,18 @@ bool IsomTiles::beside(uint16_t leftGroup, uint16_t rightGroup) const {
 }
 uint16_t IsomTiles::shapeCount() const { return uint16_t(d_->tables->isomLinks.size()); }
 
+}  // namespace stardraft
+
+// The tile variants' random numbers (stardraft/isom_core.h): the C runtime's formula on Windows, on every system.
+namespace {
+thread_local uint32_t tileRandomState = 1;
+}
+int Chk::tileRandom() {
+    tileRandomState = tileRandomState * 214013u + 2531011u;
+    return int((tileRandomState >> 16) & 0x7FFF);
+}
+namespace stardraft {
+void seedTileRandom(uint32_t seed) { tileRandomState = seed; }
 }  // namespace stardraft
 
 // The detailed tiles' chance (stardraft/isom.h): IsomTerrain's too.

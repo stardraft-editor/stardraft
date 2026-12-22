@@ -389,6 +389,11 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     // A map in the place of the blank tab is a tab of its own: its own palette windows and palettes (none of the blank's).
     if (reuse) gDocs[size_t(gActive)].key = ++gDocKeys;
     app.ed = std::move(ed);
+    extern bool gNoBoxes;  // (the program's: a test run, which gives the same edits each time)
+    if (!app.ed->mapSeed() && !gNoBoxes) {
+        std::random_device rd;
+        app.ed->setMapSeed(uint64_t(rd()) << 32 | rd() | 1);
+    }
     bool takeTerrainCopy(Editor& ed);  // (map_edit_commands.inc)
     void takeUnitCopy(Editor& ed);
     takeTerrainCopy(*app.ed), takeUnitCopy(*app.ed);  // the terrain and units copied last, in another map too

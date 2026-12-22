@@ -2,6 +2,7 @@
 // of bwterraingen by zzlk (https://github.com/zzlk/bwterraingen): adjacency rules learned from maps, then a fill that
 // keeps them. The code is our own.
 
+#include "stardraft/isom_core.h"
 #include "stardraft/terrain_learn.h"
 
 #include <algorithm>
@@ -1255,7 +1256,7 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
     if (cancel && cancel->load()) return error = "cancelled", false;
     Chk chk;
     IsomGrid g;
-    std::srand(uint32_t(rng.next()));  // (the ISOM core picks tile variants with std::rand: the same seed, the same tiles)
+    seedTileRandom(uint32_t(rng.next()));  // (the ISOM core picks tile variants with its own random numbers: the same seed, the same tiles)
     if (!build(false, chk, g, error)) return false;
     out.invalid = g.invalidDiamonds();
     out.misfits = countTileMisfits(chk, ts, nullptr);

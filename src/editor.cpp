@@ -1,4 +1,5 @@
 #include "stardraft/editor.h"
+#include "stardraft/edit_random.h"
 #include "stardraft/media.h"
 #include "stardraft/isom_core.h"
 #include "stardraft/mods/terrain_rules.h"
@@ -86,6 +87,15 @@ bool setMapFormatStrings(Chk& chk, MapFormat format) {
     return true;
 }
 
+uint32_t Editor::nextSeed() {
+    const uint32_t s = uint32_t(mixSeed(mapSeed_, seedDraws_++) >> 32);
+    return s ? s : 1;
+}
+
+void Editor::seedTiles() {
+    if (mapSeed_) seedTileRandom(nextSeed());
+}
+
 Editor::Editor(const GameData& data) : data_(data) {}
 Editor::~Editor() = default;
 
@@ -151,6 +161,7 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     if (archive && protection.empty()) dynamicOpen(path);  // (the generated triggers go out of the map in memory)
     undo_.clear();
     redo_.clear();
+    clearHistory();
     protected_.clear();  // (the map's data has them: read below)
     openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
@@ -179,6 +190,8 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     state_ = savedState_ = nextRevision();
     loadMark_ = openMark_ = nextRevision();
     openCheck_ = terrainCheck();
+    if (Bytes log; archive && readMapFile(path, log, error, kHistoryFile)) openHistory(log);
+    error.clear();
     return true;
 }
 
@@ -200,6 +213,7 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     dyn_ = {}, staleCount_ = 0;
     undo_.clear();
     redo_.clear();
+    clearHistory();
     protected_.clear();
     openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
@@ -276,6 +290,7 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
     dyn_ = {}, staleCount_ = 0;
     undo_.clear();
     redo_.clear();
+    clearHistory();
     protected_.clear();
     openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
@@ -489,6 +504,7 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         setQuietArchiveFile(kLayersCheckFile, Bytes(check.begin(), check.end()));
         openCheck_ = check;  // (the map as this save left it: the layers' check compares with it from now on)
     }
+    if (archive && filesError_.empty()) storeHistory();
     // The dynamic triggers: built after the classic triggers; the text and the fingerprint into the map's files. Not into
     // an EUD project's map (TRG-112), also when the map becomes one now (a project made from the open map).
     DynamicState state = dyn_;
@@ -691,6 +707,7 @@ void Editor::restoreFiles(const std::vector<Snapshot::File>& files) {
 }
 
 void Editor::pushUndo(const Chk& chk, const std::vector<std::string>& files) {
+    recordHistory(chk);  // (the step before this one is whole now)
     undo_.push_back(snapshot(chk, undo_));
     undo_.back().state = state_;
     undo_.back().protect = protectedSnapshot(undo_.size() > 1 ? &undo_[undo_.size() - 2] : nullptr);
@@ -785,6 +802,7 @@ void Editor::commit(bool terrain) {
     modified_ = true;
     state_ = nextRevision();
     revision_ = nextRevision();
+    editDraws_ = seedDraws_;
     if (terrain) reloadTerrain();
 }
 
@@ -1064,7 +1082,9 @@ std::vector<int> Editor::selectionAfterRestore(const std::vector<Unit>& before) 
 void Editor::undo(size_t steps) {
     if (undo_.empty() || inStroke_ || !steps) return;  // (a stroke that the mouse still holds: its end comes first)
     const std::vector<Unit> before = units_;
+    recordHistory(chk_);
     for (size_t i = 0; i < steps && !undo_.empty(); ++i) undoOne();
+    historyMoved();
     reload();
     loadMark_ = nextRevision();
     selection_ = selectionAfterRestore(before);
@@ -1097,7 +1117,9 @@ void Editor::undoOne() {
 void Editor::redo(size_t steps) {
     if (redo_.empty() || inStroke_ || !steps) return;
     const std::vector<Unit> before = units_;
+    recordHistory(chk_);
     for (size_t i = 0; i < steps && !redo_.empty(); ++i) redoOne();
+    historyMoved();
     reload();
     loadMark_ = nextRevision();
     selection_ = selectionAfterRestore(before);
@@ -1165,6 +1187,7 @@ void Editor::paintTerrain(int px, int py, uint16_t terrain, int brushSize) {
     const std::vector<int> watch = placeableUnitsIn({px - reach, py - reach, px + reach, py + reach});
     const std::vector<uint8_t> intact = doodadsIntact();
     const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
+    seedTiles();
     if (isom_.paintAtPixel(px, py, terrain, brushSize)) {
         // Tiles under the brush that the ISOM does not give (null tiles and other tiles placed in Rectangle mode) get
         // the terrain's tiles, also where the ISOM terrain is the painted one already (GitHub feedback #118, #143).
@@ -2345,6 +2368,7 @@ static std::vector<std::pair<int, int>> wholeDiamonds(const IsomGrid& grid, cons
 
 bool Editor::applyCore(const std::function<bool()>& paint, const std::function<bool()>& repair, int x0, int y0, int x1, int y1) {
     std::string err;
+    seedTiles();
     if (!core_.load(chk_, tileset_, err)) return repair();
     // (ISOM values that nothing knows near the edit: the old engine would settle the terrain far from the brush; the core
     // stops there)
@@ -2616,6 +2640,7 @@ bool Editor::applyOld(const std::vector<CornerValue>& corners, int x0, int y0, i
     const std::vector<uint8_t> intact = doodadsIntact();
     const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
     const std::optional<ProtectedBefore> kept = protectedBefore();
+    seedTiles();
     holdMasked(corners);  // (the mask: the repair changes only what it lets change)
     if (!isom_.apply(corners)) return false;
     if (overPlaced)  // (the edit's own corners: not the protected ones it keeps)
@@ -3062,7 +3087,7 @@ void Editor::sprayTerrain(int px, int py, uint16_t terrain, const Brush& brush, 
     terrain = brushTerrain(px, py, terrain);
     std::mt19937 rng(seed);
     const double w = std::max(0.5, double(brush.size)) * 64, h = std::max(0.5, double(brush.height())) * 32;
-    std::uniform_real_distribution<double> unit(-1, 1);
+    const auto unit = [](std::mt19937& r) { return seededReal(r, -1, 1); };
     std::vector<std::pair<int, int>> offsets;  // (each dab from the brush's middle)
     for (int i = 0; i < dabs; ++i) {
         // Random point inside the brush shape, then a single-corner dab there.
@@ -3095,7 +3120,7 @@ void Editor::sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terra
     if (places.empty()) return;
     std::vector<std::pair<int, int>> all = isom_.brushCorners(places[0].x, places[0].y, brush);
     std::mt19937 rng(seed);
-    std::shuffle(all.begin(), all.end(), rng);
+    seededShuffle(all, rng);
     const size_t n = std::min(all.size(), size_t(std::max(1, int(std::ceil(double(all.size()) * std::clamp(percent, 1, 100) / 100.0)))));
     // (a corner that is the image of one sprayed already: not again, so that a brush on a mirror's line keeps the share;
     // each terrain's corners by themselves, as Fill's mix: an edit fits the ground around one terrain)
@@ -3388,7 +3413,7 @@ int Editor::jumbleTerrain(int px, int py, const Brush& brush, uint32_t seed) {
         }
         if (terrains.size() < 2 || spots.empty()) continue;
         any = true;
-        std::shuffle(spots.begin(), spots.end(), rng);
+        seededShuffle(spots, rng);
         spots.resize(std::max<size_t>(1, spots.size() / 6));
         for (auto [cx, cy] : spots) {
             std::vector<uint16_t> other = terrains;  // (another terrain than the one at the spot: each dab changes something)
@@ -3454,7 +3479,7 @@ bool Editor::fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& ter
     const float size = std::max(2.0f, float(patch));
     const size_t perPatch = size_t(size * size);
     std::vector<std::pair<int, int>> order = spots;
-    std::shuffle(order.begin(), order.end(), rng);
+    seededShuffle(order, rng);
     order.resize(std::min(order.size(), std::max<size_t>(1, 2 * spots.size() / perPatch)));
     std::vector<std::vector<CornerValue>> byTerrain(ts.size());
     std::vector<std::set<std::pair<int, int>>> seen(ts.size());
@@ -3467,7 +3492,7 @@ bool Editor::fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& ter
     }
     std::vector<size_t> terrainOrder(ts.size());
     std::iota(terrainOrder.begin(), terrainOrder.end(), size_t(0));
-    std::shuffle(terrainOrder.begin(), terrainOrder.end(), rng);
+    seededShuffle(terrainOrder, rng);
     for (size_t k : terrainOrder)
         if (!byTerrain[k].empty()) any = applyTerrain(byTerrain[k]) || any;
     if (!any) dropLastUndo();  // nothing changed
@@ -3483,6 +3508,7 @@ int Editor::applyDabs(const std::vector<std::vector<CornerValue>>& dabs) {
     const std::vector<uint8_t> intact = doodadsIntact();
     const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
     const std::optional<ProtectedBefore> kept = protectedBefore();
+    seedTiles();
     int changed = 0;
     for (std::vector<CornerValue> dab : dabs) {
         maskCorners(dab);
@@ -4090,6 +4116,7 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
     // The same tileset: the terrain core resizes as ScmDraft does (the terrain moved, the new ground filled, the edges
     // between them made; the tiles that stay keep theirs). MTXM is TILE again: the doodads are placed again below.
     // Else (a new tileset, or a rect no tile fits): the terrain is made again from its corners (below).
+    seedTiles();
     bool viaCore = useCore() && era == era_ && core_.load(chk_, tileset_, err) && core_.resize(width, height, dx * 2, dy, fill) &&
                    !core_.untileable();
     if (viaCore) {
@@ -4332,7 +4359,7 @@ int Editor::spraySprites(const std::vector<uint16_t>& ids, uint8_t owner, float 
                           const std::vector<uint16_t>& flags) {
     if (ids.empty() || count <= 0) return 0;
     std::mt19937 rng(seed);
-    std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+    const auto unit = [](std::mt19937& r) { return float(seededReal(r, 0, 1)); };
     const float r = float(radius);
     std::vector<ItemAt> items;  // (one write of the list for the spray: a large brush places hundreds)
     for (int k = 0; k < count; ++k) {
@@ -4348,7 +4375,7 @@ int Editor::spraySprites(const std::vector<uint16_t>& ids, uint8_t owner, float 
 int Editor::sprayUnits(const std::vector<uint16_t>& types, uint8_t owner, int x, int y, int radius, int count, uint32_t seed) {
     if (types.empty() || count <= 0) return 0;
     std::mt19937 rng(seed);
-    std::uniform_real_distribution<double> unit(-1, 1);
+    const auto unit = [](std::mt19937& r) { return seededReal(r, -1, 1); };
     std::vector<std::pair<int, int>> points;
     std::vector<uint16_t> kinds;  // (each point's type, drawn before it, as the spray always did: a seed gives the same units)
     for (int i = 0; i < count; ++i) {
@@ -4756,7 +4783,7 @@ bool Editor::doodadScatterFits(const DoodadType& t, int tx, int ty, const std::v
 int Editor::sprayDoodads(const std::vector<uint16_t>& ids, int x, int y, int radius, int count, uint32_t seed, bool checkTerrain) {
     if (ids.empty() || count <= 0) return 0;
     std::mt19937 rng(seed);
-    std::uniform_real_distribution<double> unit(-1, 1);
+    const auto unit = [](std::mt19937& r) { return seededReal(r, -1, 1); };
     std::vector<std::pair<int, int>> points;
     std::vector<uint16_t> kinds;  // (each point's doodad, drawn before it, as the spray always did: a seed gives the same doodads)
     for (int i = 0; i < count; ++i) {

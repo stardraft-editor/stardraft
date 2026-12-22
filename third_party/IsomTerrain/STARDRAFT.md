@@ -6,7 +6,9 @@ its terrain core (`include/stardraft/isom_core.h`, `src/isom_core.cpp`).
 
 What is here:
 
-- `IsomTerrain/IsomApi.h`, `LICENSE`, `README.md`: IsomTerrain's own, unchanged. A newer `IsomApi.h` is a drop-in.
+- `IsomTerrain/IsomApi.h`, `LICENSE`, `README.md`: IsomTerrain's own. One change in `IsomApi.h`: the tile variants come
+  from `::Chk::tileRandom()` (`src/isom_core.cpp`) and not from `std::rand()`, so that a seed gives the same map on every
+  system. A newer `IsomApi.h` needs that change again.
 - `Map Testing Pack/`: IsomTerrain's test maps that its edit and resize tests use (the source maps and the maps
   ScmDraft made from them), unchanged. `tools/tests/isomterrain_test.cpp` runs the edit tests
   (`tools/tests/isomterrain_cases.inc`, generated from IsomTerrain's `IsomTests.cpp`).

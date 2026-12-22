@@ -1,4 +1,5 @@
 #include "stardraft/map_file.h"
+#include "stardraft/map_history.h"
 
 #include <StormLib.h>
 
@@ -98,12 +99,13 @@ bool readFromArchive(HANDLE mpq, const char* name, Bytes& out, std::string& erro
 bool addToArchive(HANDLE mpq, const std::string& name, const Bytes& data, std::string& error) {
     HANDLE file = nullptr;
     DWORD size = static_cast<DWORD>(data.size());
-    if (!SFileCreateFile(mpq, name.c_str(), 0, size, 0, MPQ_FILE_COMPRESS | MPQ_FILE_REPLACEEXISTING, &file)) {
+    const DWORD how = name == kHistoryFile ? 0 : MPQ_FILE_COMPRESS;  // (the history's entries are compressed already)
+    if (!SFileCreateFile(mpq, name.c_str(), 0, size, 0, how | MPQ_FILE_REPLACEEXISTING, &file)) {
         error = stormError("SFileCreateFile(" + name + ")");
         return false;
     }
     // PKWARE implode: lossless, and what StarEdit uses / every StarCraft version reads.
-    bool ok = size == 0 || SFileWriteFile(file, data.data(), size, MPQ_COMPRESSION_PKWARE);
+    bool ok = size == 0 || SFileWriteFile(file, data.data(), size, how ? MPQ_COMPRESSION_PKWARE : 0);
     ok = SFileFinishFile(file) && ok;
     if (!ok) error = stormError("SFileWriteFile(" + name + ")");
     return ok;

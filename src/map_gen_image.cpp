@@ -13,6 +13,7 @@
 #include <set>
 #include <unordered_map>
 
+#include "stardraft/isom_core.h"
 #include "stardraft/media.h"
 #include "map_gen_parts.h"
 
@@ -367,7 +368,7 @@ bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResul
     applyLayers(s, p);
     p.got = &result.layerGot;
     p.levels = imageLevels(s, size, sizeH, iw, ih, rgba);
-    std::srand(p.seed);
+    seedTileRandom(p.seed);
     if (!ed.generateMap(p, error)) return false;
     bool sea = false;  // (a tileset with no sea: the water points are low ground)
     for (const GenTerrain& g : generatorTerrains(s.era, ed.tileset())) sea |= g.role == GenTerrain::Sea;

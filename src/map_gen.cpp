@@ -1,3 +1,4 @@
+#include "stardraft/isom_core.h"
 #include "stardraft/map_gen.h"
 
 #include <algorithm>
@@ -2060,7 +2061,7 @@ std::vector<MeleeSettings::Layer> randomLayers(uint16_t era, const Tileset& ts, 
 void terrainDoodads(Editor& ed, const MeleeSettings& s, uint32_t seed, const std::vector<Rect>& avoid, const std::vector<Unit>& units, bool preview) {
     ed.finishGenerated(units);
     if ((preview && !s.previewDoodads) || meleeDoodadSpacing(s.doodads) <= 0) return;
-    std::srand(mix(seed, 9));
+    seedTileRandom(mix(seed, 9));
     std::vector<uint16_t> ids;
     for (const DoodadType& t : ed.doodadTypes().all())
         if (t.inPalette && t.needsTiles()) ids.push_back(t.id);
@@ -2398,7 +2399,7 @@ static bool generateShapes(Editor& ed, const MeleeSettings& s, uint32_t seed, co
     p.minFeature = s.shapeHalf ? 0.5f : 1.0f;
     p.symmetry = GenSymmetry(std::clamp(s.shapeSymmetry, 0, 4));
     p.bases = s.addBases ? 0 : std::clamp(s.shapeBases, 0, 8), p.paths = s.shapePaths, p.basesHigh = s.shapeBasesHigh;  // (addBases: its own bases, after the terrain)
-    std::srand(p.seed);  // (the ISOM core picks tile variants with std::rand: the same seed, the same tiles)
+    seedTileRandom(p.seed);  // (the ISOM core picks tile variants with its own random numbers: the same seed, the same tiles)
     if (!ed.generateMap(p, error)) return false;
     // A start location on each base (player 1 on the first), and the bases' open ground free of doodads.
     std::vector<Unit> units;
@@ -2471,7 +2472,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                                                                     : GenSymmetry::None;
         p.levels = F.levels, p.locks = F.locks;
         // (the ISOM core picks tile variants with std::rand, as StarEdit: seeded here, the same seed gives the same tiles)
-        std::srand(sub);
+        seedTileRandom(sub);
         if (!ed.generateMap(p, error)) return false;
         if (cancelled()) return false;
         // STARDRAFT_MELEE_TRACE=1 prints a hash of the field and of the tiles after each stage, and the stages' times.
@@ -2507,7 +2508,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
             const auto rt0 = std::chrono::steady_clock::now();
             // (each site's tile variants from its own seed: the reshaper keeps answers between calls, so the calls of
             // std::rand before it are not always the same)
-            std::srand(mix(sub, 1000 + uint32_t(si)));
+            seedTileRandom(mix(sub, 1000 + uint32_t(si)));
             int planCalls = 0, reshapes = 0;
             const float tx = -r.dy, ty = r.dx;
             const float half = 0.9f + 0.8f * float(r.slopes);
@@ -2537,10 +2538,10 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                     // std::rand), a later one gives the kept answer at once. Taken back and made again from the same seed,
                     // the second call is the kept answer in every run: the same tiles for the same seed.)
                     const size_t steps = ed.undoSteps();
-                    std::srand(mix(sub, 3000 + uint32_t(si) * 64 + uint32_t(wi)));  // (the trial changes' variants: from this seed)
+                    seedTileRandom(mix(sub, 3000 + uint32_t(si) * 64 + uint32_t(wi)));  // (the trial changes' variants: from this seed)
                     if (reshapeForRamps(ed, stroke, plans) > 0) {
                         if (ed.undoSteps() > steps) ed.undo(ed.undoSteps() - steps);
-                        std::srand(mix(sub, 5000 + uint32_t(si) * 64 + uint32_t(planCalls)));
+                        seedTileRandom(mix(sub, 5000 + uint32_t(si) * 64 + uint32_t(planCalls)));
                         reshapeForRamps(ed, stroke, plans);
                         plans = planRamps(ed, stroke), ++planCalls, ++reshapes;
                     }
@@ -2882,7 +2883,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
             // Doodads (not for the preview) after the check, so that the map is the preview's: away from the bases, the
             // ramps and the chokes; where they part two bases, the map has none.
             if ((!preview || s.previewDoodads) && meleeDoodadSpacing(s.doodads) > 0) {
-                std::srand(mix(sub, 9));
+                seedTileRandom(mix(sub, 9));
                 std::vector<uint16_t> ids;
                 for (const DoodadType& t : ed.doodadTypes().all())
                     if (t.inPalette && t.needsTiles()) ids.push_back(t.id);

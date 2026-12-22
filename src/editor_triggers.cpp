@@ -684,7 +684,7 @@ bool dynamicFile(const std::string& name) {
 bool keptByDefault(const std::string& name) { return !ownFile(name) || dynamicFile(name); }
 }  // namespace
 
-bool Editor::canKeepInExport(const std::string& name) { return name != kLayersFile && name != kLayersBaseFile && name != kLayersCheckFile && name != kExportListFile; }
+bool Editor::canKeepInExport(const std::string& name) { return name != kLayersFile && name != kLayersBaseFile && name != kLayersCheckFile && name != kExportListFile && name != kHistoryFile; }
 
 std::string Editor::terrainCheck() const {
     // (FNV-1a of the terrain, then of the units, doodads and sprites: the layers have those too. A file of an older

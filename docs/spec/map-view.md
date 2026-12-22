@@ -147,6 +147,33 @@ translates events and shows windows.
 - VIEW-46: In a shared session, an undo keeps the terrain cells that the others changed.
 - VIEW-47: A step that changes archive files (layers, sound files, notes) holds those files too, so undo restores them.
 
+### Map history and seeds
+
+- VIEW-82: A map can keep a history: a log of its edits in the map's own file (FMT-94). It is off by default and set for
+  each map (`Editor::setKeepHistory`). It starts with the map as it is when it goes on. Off removes the entries; the
+  next save writes a file without them.
+- VIEW-83: An entry is one undo step that changed the size, the tileset, the terrain (ISOM, MTXM, TILE), the units, the
+  doodads, the sprites, the locations with their names, the fog of war, the protected tiles or the map layers. A step
+  that changes only other data (triggers, map properties, texts, sounds, EUD project files) makes no entry, and the
+  history never changes that data.
+- VIEW-84: An entry holds the values from before the edit, not the tool that made it. So the way back does not depend on
+  a tool's algorithm, and each earlier state comes back byte for byte in the sections that the history covers. A
+  location's name goes back into the string that it had; when another field uses that string now with another text, the
+  name gets another string.
+- VIEW-85: The history is one line of entries with no branches. Undo takes the last entries out and Redo puts them back; a
+  new edit after an undo drops the entries that the undo took out.
+- VIEW-86: Restore gives the map the state after an entry (or at the start). It is one undo step and one new entry at the
+  end: the later entries stay. Export writes the state after an entry to a new map, as File > Export does, and the open
+  map does not change. An older state is only looked at until one of the two is chosen.
+- VIEW-87: When the map file opens and what the history covers is not as at its last save, another program changed it:
+  one entry "Changed in another program" holds the difference, and the way back goes on past it.
+- VIEW-88: Each random edit of the map (the sprays, Jumble, the fills with several picks, new variants, Remix, Decorate,
+  random mineral fields, the next one of several picks, the tile variants of the isometric tools) takes a seed from
+  `Editor::nextSeed`: the map's seed mixed with the number of the seeds taken before. The same map seed and the same
+  edits give the same map, on every system. The program gives each map a random seed when it opens; a map with a
+  history keeps its seed and its count, and each entry says which seeds its edit took. Pictures that move (sprites, Immersive
+  mode) and the creep that the view draws are not edits and take none.
+
 ### Map properties, players and forces
 
 - VIEW-48: The Map properties page edits the scenario's title and description, the tileset, the size and where the content
@@ -238,6 +265,8 @@ translates events and shows windows.
   when a menu is meant (2026-10-15).
 - Alt+wheel never zooms. It is the brush's key, so a wheel with Alt held must not change the zoom in the middle of a stroke.
 - Undo waits for the end of a stroke in place of cutting it, so a step is never half of an edit.
+- The map's history holds old values and not actions: larger, but a later version of a tool cannot break an old map's
+  history (2026-12-22). It also holds a second copy of what it covers, to go on after another program's change.
 - Undo names come from the map before and after, not from each call site, so a new edit has a name without extra text.
 - The undo history is limited to 300 steps on each side in the list, because a name compares two map versions.
 - Resize keeps the preview map for OK because the terrain core picks some tiles at random; a second run could differ.
@@ -249,6 +278,7 @@ translates events and shows windows.
 - No changes to the map keys (the number row, the mode and tool letters, R, M, the arrows): they are fixed keys
   (`core/keymap.inc`, SHL-129). The menu commands' keys change in Program options > Keyboard shortcuts.
 - No undo across workspaces: each workspace has its own history.
+- The map's history has no branches and does not merge maps.
 - No 3D or tilted view.
 
 ## Code map
@@ -262,6 +292,8 @@ translates events and shows windows.
 - Minimap: `core/views_minimap.inc`.
 - Undo: `src/editor.cpp` (pushUndo, undo, redo), `src/editor_history.cpp` (names), `core/undo_history.inc`,
   `apps/editor/sdl_history.inc`.
+- Map history: `include/stardraft/map_history.h`, `src/map_history.cpp` (the log and its file), `src/editor_map_history.cpp`
+  (what it covers, restore, export), `include/stardraft/edit_random.h` (the seeds' numbers).
 - Pages: `core/views_map_props.inc`, `views_players.inc`, `views_map_strings.inc`, `views_resize.inc`,
   `map_resize_mode.inc`, `views_map_pages.inc`, `src/strings.cpp`.
 - Recolor and Immersive mode: `core/views_recolor.inc`, `core/fun_mode.inc`.
@@ -294,6 +326,8 @@ Other files of this area:
 ## Tests
 
 - `tools/tests/editor_test.cpp` (undo, resize, start locations, strings), `strings_test.cpp`, `new_map_test.cpp`.
+- `tools/tests/map_history_test.cpp` (VIEW-82 to VIEW-88: random edits with each tool, back and forward byte for byte, undo
+  between, save and open, another program's change, the same seed twice).
 - `tools/tests/dat_preview_test.cpp` (VIEW-72, VIEW-76: the fields and the graphics key), `dat_test.cpp` (the selection
   circle and Unit Direction from the edits). Snapshot cases `map-edited-graphics-on`, `map-edited-graphics-off`,
   `map-edited-graphics-remake` (`--check editedgraphics`: the marker, the kept unit's graphics, no reload after a hit

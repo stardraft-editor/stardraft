@@ -173,6 +173,21 @@ static bool mapDataOnly(const auto& files) {
     return files.size() == 1 && files.front().name == kMapSettingsFile;
 }
 
+// The name of a history's entry, as the undo step's (the parts of the map that a history covers).
+Editor::StepName Editor::historyStepName(const HistoryState& before, const HistoryState& after) {
+    const auto parts = [](const HistoryState& s) {
+        Parts p;
+        for (const HistoryPart& part : s.parts)
+            if (part.key.rfind("chk:", 0) == 0 && part.key.size() >= 8) p.emplace_back(layerSectionName(part.key.substr(4, 4)), &part.data);
+        return p;
+    };
+    const auto differs = [&](const std::string& key) { return !sameData(before.find(key), after.find(key)); };
+    const bool layers = differs(std::string("file:") + kLayersFile) || differs(std::string("file:") + kLayersBaseFile);
+    StepName n = nameOf(parts(before), parts(after), false, layers);
+    if (n.text == "Change the map" && differs("map:names")) return {"Change 1 location", -1};
+    return protectName(n, before.find("map:protected"), after.find("map:protected"));
+}
+
 Editor::StepName Editor::undoStepName(size_t k) const {
     const size_t n = undo_.size();
     if (k >= n) return {};

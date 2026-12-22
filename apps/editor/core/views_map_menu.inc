@@ -685,7 +685,7 @@ void mapMenuPick(int pick) {
         return setMessage(tr(L"Copied ") + widen(text));
     }
     if (pick == ID_MAPMENU_MINERALS && app.ed) {  // (OBJ-103)
-        const int n = app.ed->randomizeMineralFields(uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()));
+        const int n = app.ed->randomizeMineralFields(editSeed());
         app.dirty = true;
         return setMessage(tr(L"Randomized ") + std::to_wstring(n) + tr(n == 1 ? L" mineral field" : L" mineral fields"));
     }

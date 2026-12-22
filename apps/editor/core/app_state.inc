@@ -36,7 +36,7 @@ struct AppState {
     int lastInGroup[8] = {0, TSpray, TLine, TBridge, TSelect, TBrush, TFog, TMeasure};  // the tool strip's groups (1 Spray, Jumble, Remix brush, Paint fog, Erase fog; 2 Line, Contour, Polygon; 3 Bridge, Ramp; 4 Select, Lasso, Magic wand, Measure; 5 Brush, Erase; 6 not used; 7 the Measure area shape used last): the tool used last
     int fillMix = 5;  // Fill with several picks (Terrain): how fine their patches are, 1 (large) to 10 (each diamond or tile)
     int sprayDensity = 10;  // the active panel's: how much of the brush one spray puts down, 1 to 100%
-    uint32_t spraySeed = 1;
+    uint32_t heldSeed = 0;  // editSeed gives this one (0: the map's next seed): a shape's preview and its end are the same
     int lastSprayX = -100000, lastSprayY = -100000;
     double sprayHeld = 0, sprayCredit = 0;  // a held spray: the seconds it is held, and the sprays due
     int sprayPlaced = 0;                    // the units or doodads that the press and hold placed

@@ -22,7 +22,7 @@ struct DecoratePreview {
 DecoratePreview gDecoratePreview;
 bool gDecorateCardOpen = false;
 
-uint32_t decorateRandomSeed() { return uint32_t(std::chrono::steady_clock::now().time_since_epoch().count() & 0x7fffffff) | 1u; }
+uint32_t decorateRandomSeed() { return (editSeed() & 0x7fffffff) | 1u; }
 // Whether `ed` is still a map of the program: the active one, or another tab's.
 bool decorateEditorAlive(const Editor* ed) {
     if (!ed) return false;

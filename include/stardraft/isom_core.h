@@ -17,6 +17,10 @@
 
 namespace stardraft {
 
+// The core picks each tile's variant at random. The seed of those picks on this thread: the same seed and the same edits
+// give the same tiles, on every system.
+void seedTileRandom(uint32_t seed);
+
 class IsomCore {
 public:
     IsomCore();

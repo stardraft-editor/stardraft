@@ -157,7 +157,7 @@ void decorateTerrain(int spacing) {
     }
     DecorateOptions o = s.options;
     if (spacing > 0) o.spacingTiles = spacing;
-    if (!s.fixedSeed) o.seed = uint32_t(std::chrono::steady_clock::now().time_since_epoch().count());
+    if (!s.fixedSeed) o.seed = editSeed();
     const int n = ed.decorate(ids, decorateArea(ed), o);
     app.dirty = true;
     setMessage(n ? L"Placed " + std::to_wstring(n) + L" doodads where they fit the terrain" : std::wstring(tr(L"No doodad fits the terrain there")));

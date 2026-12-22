@@ -192,7 +192,7 @@ std::vector<std::pair<int, int>> brushPlace(const Editor& ed, float wx, float wy
 }
 // Jumble at the map point (wx, wy): the terrains under the brush mixed at random (Editor::jumbleTerrain).
 void jumbleAt(AppState& app, float wx, float wy) {
-    const int n = app.ed->jumbleTerrain(int(wx), int(wy), currentBrush(app), app.spraySeed++);
+    const int n = app.ed->jumbleTerrain(int(wx), int(wy), currentBrush(app), editSeed());
     if (n > 0) setMessage(app, L"Jumbled the terrain");
     else if (n < 0) setMessage(app, L"Did not jumble: the brush has only one terrain under it");
 }
@@ -594,7 +594,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             // stroke is one undo step.
             ed.beginTerrainStroke();
             if (ed.terrainMask().empty() && ed.brushAllTerrain(int(wx), int(wy), currentBrush(app), t)) {
-                int n = ed.rerollTerrain(int(wx), int(wy), currentBrush(app), app.spraySeed++);
+                int n = ed.rerollTerrain(int(wx), int(wy), currentBrush(app), editSeed());
                 setMessage(app, L"New variants for " + std::to_wstring(n) + L" tiles");
             }
             gRerollX = wx, gRerollY = wy;
@@ -612,7 +612,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             std::vector<uint16_t> picks;  // (several: in patches, Mix)
             for (int v : selectedPalette())
                 if (v > 0) picks.push_back(uint16_t(v));
-            if (picks.size() > 1 ? ed.fillTerrainMix(int(wx), int(wy), picks, fillPatch(), app.spraySeed++) : ed.fillTerrain(int(wx), int(wy), t))
+            if (picks.size() > 1 ? ed.fillTerrainMix(int(wx), int(wy), picks, fillPatch(), editSeed()) : ed.fillTerrain(int(wx), int(wy), t))
                 setMessage(app, picks.size() > 1 ? L"Filled with " + std::to_wstring(picks.size()) + L" terrains" : L"Filled with " + itemLabel(app, app.palette));
             else if (!ed.terrainMask().empty())
                 setMessage(app, L"Nothing changed: the mask keeps this terrain");
@@ -686,8 +686,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 app.placedInStroke = 1, app.lastPlacedBox = box;
                 setMessage(app, L"Placed doodad");
                 if (paletteChosen().size() > 1) {
-                    static std::mt19937 rng{std::random_device{}()};
-                    app.palette = paletteChosen()[std::uniform_int_distribution<size_t>(0, paletteChosen().size() - 1)(rng)];
+                    pickNextChosen();
                 }
             } else setMessage(app, L"Did not place the doodad: " + widen(why));
             app.lastPlaceX = wx, app.lastPlaceY = wy;
@@ -800,7 +799,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         const float extent = std::min(app.brushSize, currentBrush(app).height());  // a flat brush: its smaller side
         if (std::hypot(wx - gRerollX, wy - gRerollY) >= std::max(16.0f, extent * 32) && app.ed->terrainMask().empty() &&
             app.ed->brushAllTerrain(int(wx), int(wy), currentBrush(app), paint)) {
-            app.ed->rerollTerrain(int(wx), int(wy), currentBrush(app), app.spraySeed++);
+            app.ed->rerollTerrain(int(wx), int(wy), currentBrush(app), editSeed());
             gRerollX = wx, gRerollY = wy;
         }
         // A fast move skips ground: paint the way from the last point too, at most half a brush apart, and at most 8

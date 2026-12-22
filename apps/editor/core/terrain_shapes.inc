@@ -128,6 +128,7 @@ Editor& shapeCopy(const GameData& data) {
 
 // The copy paints as the map does: its protected tiles, mirrors and turns, and its unit options.
 void shapeCopySettings(Editor& c, const Editor& ed) {
+    seedTileRandom(gShape.seed);  // (its tile variants: the same in each preview and at the end)
     c.setProtectedTiles(ed.protectedTiles());
     c.setMirrors(ed.mirrors()), c.setTurns(ed.turns());
     c.copySymmetryCenter(ed);
@@ -215,14 +216,13 @@ void shapeMakeTiles(const std::vector<std::pair<int, int>>& pts) {
         std::erase_if(tiles, [&](const std::pair<int, int>& t) { return taken.count(t) != 0; });
         std::vector<Editor::TileAt> cells;
         if (gTiles->solid) {
-            const uint32_t was = app.spraySeed;
-            app.spraySeed = gShape.seed + uint32_t(k);  // (the same random tiles in each preview and at the end)
+            app.heldSeed = gShape.seed + uint32_t(k);  // (the same random tiles in each preview and at the end)
             const std::set<std::pair<int, int>> only(tiles.begin(), tiles.end());
             std::vector<std::pair<int, int>> rects;  // (the shape's tiles only: a rect it splits gets the half for its column)
             for (const auto& [x, y] : tiles) rects.push_back({x >> 1, y});
             const int own = shape.terrain;
             cells = own >= 0 ? solidTiles(rects, &only, [own](int, int) { return uint16_t(own); }) : solidTiles(rects, &only);
-            app.spraySeed = was;
+            app.heldSeed = 0;
         } else {
             std::mt19937 rng(gShape.seed + uint32_t(k));
             int ox, oy;  // the stamp's pattern starts at the first point
@@ -667,7 +667,7 @@ void shapeMouseDown(float wx, float wy, bool snap) {
         return;
     }
     shapeReset();
-    gShape.tool = tool, gShape.ed = app.ed.get(), gShape.seed = app.spraySeed++;
+    gShape.tool = tool, gShape.ed = app.ed.get(), gShape.seed = editSeed();
     gShape.unramp = tool == TRamp && snap;
     gShape.points = {p};
     if (tool == TLine || tool == TBridge || isBoxTool(tool)) gShape.points.push_back(p);

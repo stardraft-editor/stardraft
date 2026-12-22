@@ -27,12 +27,14 @@
 #include "stardraft/classic_settings.h"
 #include "stardraft/classic_triggers.h"
 #include "stardraft/doodads.h"
+#include "stardraft/edit_random.h"  // (the seeds' own numbers: nextSeed)
 #include "stardraft/dynamic_blocks.h"
 #include "stardraft/isom.h"
 #include "stardraft/isom_core.h"
 #include "stardraft/layers.h"
 #include "stardraft/locations.h"
 #include "stardraft/map_file.h"
+#include "stardraft/map_history.h"
 #include "stardraft/settings.h"
 #include "stardraft/sprites.h"
 #include "stardraft/strings.h"
@@ -143,6 +145,14 @@ public:
 
     // --- File -----------------------------------------------------------------------------------
     bool open(const std::filesystem::path& path, std::string& error);
+    // The seeds of the map's random edits (the sprays, the fills, the tile variants...): each one is made from the map's
+    // seed and the number of the seeds taken before it, so each edit gets another one and the same map seed gives the same
+    // edits. The program gives a map a seed when it opens (its history's, else a new one); with none (0) nextSeed still
+    // counts, and the terrain core's tile variants go on from the thread's last ones (stardraft/isom_core.h: seedTileRandom).
+    uint32_t nextSeed();
+    uint64_t mapSeed() const { return mapSeed_; }
+    uint32_t seedDraws() const { return seedDraws_; }
+    void setMapSeed(uint64_t seed, uint32_t draws = 0) { mapSeed_ = seed, seedDraws_ = draws; }
     // How long the last open's steps took (ms), for measuring.
     const std::vector<std::pair<const char*, double>>& openSteps() const { return openSteps_; }
     // Called after each step of open() with its name and time (ms): the program's loading view.
@@ -1191,6 +1201,25 @@ public:
     uint64_t undoStateId(size_t k) const { return !k ? state_ : k <= undo_.size() ? undo_[undo_.size() - k].state : 0; }
     uint64_t redoStateId(size_t k) const { return !k ? state_ : k <= redo_.size() ? redo_[redo_.size() - k].state : 0; }
 
+    // --- The map's history (stardraft/map_history.h; src/editor_map_history.cpp) --------------------
+    // The log of the map's edits in its archive: an entry for each undo step that changed the terrain, the units, the
+    // doodads, the sprites, the locations (with their names), the fog, the protected tiles, the size or the layers. Off
+    // by default; the map's file says whether it is on. An undo takes its entry out, and Redo puts it back.
+    bool keepsHistory() const { return history_ != nullptr; }
+    void setKeepHistory(bool on);  // off: the entries go (from the file at the next save); no undo step
+    const MapHistory* history();   // with the last edit in it (null: off); not for keeping: an edit changes it
+    // Why the history in the map's file does not read ("": it reads, or there is none). Save leaves that file as it is.
+    const std::string& historyProblem() const { return historyProblem_; }
+    // The map as after entry n (0: the start), a new entry of its own and one undo step. False: `error`, or the map is there.
+    bool restoreHistory(size_t n, std::string& error);
+    // The map as after entry n to a file of its own, as exportFlattened writes one. The open map stays as it is.
+    bool exportHistory(size_t n, const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut = nullptr,
+                       std::vector<std::string>* leftOutInUse = nullptr);
+    // The parts of a scenario that the history covers (the protected tiles and the layers: this map's), and a history's
+    // state in this map's scenario. False: the state is no map.
+    HistoryState historyState(const Chk& chk) const;
+    bool historyChk(const HistoryState& s, Chk& out) const;
+
     struct TerrainClip {
         std::vector<CornerValue> corners;  // relative to (0, 0) = the copied area's first corner
         std::vector<Unit> units;           // positions relative to the corner origin in pixels
@@ -1363,6 +1392,10 @@ private:
     // fits among the others goes. Returns how many moved. One undo step.
     int moveUnitsTo(const std::vector<int>& sel, std::vector<Unit> to);
 
+    void seedTiles();  // before an edit that makes tiles: the terrain core's variants from nextSeed
+    uint64_t mapSeed_ = 0;
+    uint32_t seedDraws_ = 0;
+
     const GameData& data_;
     MapFormat format_ = MapFormat::Remastered;  // (mapFormat)
     bool classicStringsRequired_ = false, modSaves_ = false;  // (setClassicStringsRequired, setModSaves)
@@ -1477,6 +1510,19 @@ private:
     // Takes back the last undo step when the edit it was for changed nothing; the redo steps come back too.
     void dropLastUndo();
     void endStrokeStep();  // the end of a stroke: drops its undo step when the stroke changed nothing
+    // The history: an entry for what changed since the last one (the start of each step, an undo, a save: so an entry is
+    // a whole step); `chk`: the map before the step that starts.
+    void recordHistory(const Chk& chk);
+    void addHistory(HistoryEntry e, const Chk& chk);
+    void historyMoved();
+    void openHistory(const Bytes& data);
+    void storeHistory();
+    static StepName historyStepName(const HistoryState& before, const HistoryState& after);
+    std::unique_ptr<MapHistory> history_;  // (null: off)
+    std::string historyProblem_;
+    std::map<uint64_t, size_t> historyAt_;           // the map's state (state_) -> the history's
+    uint32_t historyDraws_ = 0, editDraws_ = 0;      // seedDraws_ after the newest entry's step, and after the last edit
+    void clearHistory() { history_.reset(), historyAt_.clear(), historyProblem_.clear(), mapSeed_ = 0, seedDraws_ = historyDraws_ = editDraws_ = 0; }
     void undoOne();  // one step back (forward) without the reload: undo(n) and redo(n) reload once at the end
     void redoOne();
     std::deque<Snapshot> undo_, redo_;

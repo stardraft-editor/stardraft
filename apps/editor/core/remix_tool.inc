@@ -21,7 +21,6 @@ uint64_t gRemixJobRevision = 0;
 std::shared_ptr<std::atomic<bool>> gRemixStop;
 std::shared_ptr<RemixProgress> gRemixProgress;  // (the thread's progress: the bar under the map, remixBarPaint)
 std::vector<std::pair<int, int>> gRemixArea;  // (the area being remixed: its outline until the result comes)
-uint32_t gRemixSeed = 1;
 RemixTool gRemixLastRef;  // (the last remix's reference: --check remix-brush)
 
 // At exit, before main returns (the thread uses caches that are statics: they must still be there).
@@ -88,7 +87,7 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
     const RemixTool ref = remixHasRef() ? remixRef() : RemixTool{0, 0, w, h};  // (no reference: the whole map)
     gRemixLastRef = ref;
     fp.refX = ref.refX, fp.refY = ref.refY, fp.refW = ref.refW, fp.refH = ref.refH;
-    const uint32_t seed = gRemixSeed++;
+    const uint32_t seed = ed.nextSeed();
     gRemixJobFor = &ed, gRemixJobRevision = ed.revision();
     gRemixStop = std::make_shared<std::atomic<bool>>(false);
     gRemixProgress = std::make_shared<RemixProgress>();

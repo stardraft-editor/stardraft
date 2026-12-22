@@ -1231,7 +1231,7 @@ private:
             if (!on) return;
             bool painted = false;
             if (from && t && on->newMap(W, H, in.refEra, in.refGround, err)) {
-                std::srand(1);
+                seedTileRandom(1);
                 const IsomGrid& src = from->isomGrid();
                 int ox = 0, oy = 0;
                 on->isomGrid().cornerAtPixel(0, 0, ox, oy);  // (pasteTerrain's origin at pixel (0, 0))
@@ -1288,7 +1288,7 @@ private:
         std::erase_if(shape, [&](const std::pair<int, int>& sp) { return spotKind(sp.first) == 1 && in.hidden.count(sp) > 0; });  // (the strips taken off)
         // (the bordering terrain all around: no other terrain in the picture; the shape, and one spot more when `more`)
         auto paintOn = [&](Editor* e, const std::pair<int, int>* more, size_t without = SIZE_MAX) {  // (`without`: a spot of the shape left out)
-            std::srand(1);  // (the terrain core picks rare tiles with rand, each thread its own: the same shape paints the same, on any thread, after any build)
+            seedTileRandom(1);  // (the terrain core picks rare tiles with rand, each thread its own: the same shape paints the same, on any thread, after any build)
             e->paintBrush(cx, cy, root, Brush{Brush::Diamond, 64.0f});
             e->paintBrush(cx, cy, t->t.ground ? t->t.ground : 1, Brush{Brush::Diamond, 56.0f});
             auto spot = [&](std::pair<int, int> sp) {
@@ -1331,7 +1331,7 @@ private:
                 helpersFor_ = in.gen;
                 pool_->run([&](size_t w) {  // (each map on its own thread, all at once: a new map loads its tileset, which takes long)
                     Editor& h = *helpers_[w];
-                    std::srand(1);  // (the new map's fill picks rare tiles with rand, each thread its own: the same, after any build)
+                    seedTileRandom(1);  // (the new map's fill picks rare tiles with rand, each thread its own: the same, after any build)
                     std::string ignored;
                     if (!h.isOpen() || h.era() != in.era || in.extend) h.newMap(W, H, in.era, root, ignored);  // (a search: new maps, as this one's)
                     h.useModTerrains(in.all);
@@ -1838,7 +1838,7 @@ private:
         // (the picture's paint on a new map: a paint depends a little on the paints before it, and a first build paints
         // more than a later one; so a terrain's canvas is the same each time it shows)
         std::vector<uint16_t> groundTiles;  // (the map with no shape: the ground under the pieces taken off the picture)
-        std::srand(1);  // (a new map's fill picks rare tiles with rand: the same ground each build)
+        seedTileRandom(1);  // (a new map's fill picks rare tiles with rand: the same ground each build)
         if (!in.cut.empty() && ed->newMap(W, H, in.era, root, err)) {
             const auto keep = std::move(shape);
             shape.clear();
@@ -1846,7 +1846,7 @@ private:
             groundTiles = stardraft::readTerrain(ed->chk(), "TILE").tiles;
             shape = keep;
         }
-        std::srand(1);
+        seedTileRandom(1);
         if (ed->newMap(W, H, in.era, root, err)) {
             ed->useModTerrains(in.all), paint();
             const Look last = lookOn(ed);
@@ -3006,7 +3006,7 @@ public:
         std::vector<isomrules::ModTerrain> all;
         for (const auto& x : rules().terrains) all.push_back(x.t);
         ed.useModTerrains(all);
-        std::srand(1);
+        seedTileRandom(1);
         ed.paintBrush(cx, cy, root, Brush{Brush::Diamond, 64.0f});
         ed.paintBrush(cx, cy, t->t.ground, Brush{Brush::Diamond, 56.0f});
         std::vector<std::pair<int, int>> shape = shapeOf(family_);

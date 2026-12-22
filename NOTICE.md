@@ -25,8 +25,8 @@ the documents and data are linked.
 | Noto Sans, Noto Sans KR, Noto Sans SC | The fonts (Latin, Korean, Chinese) on macOS and Linux; on Windows only Noto Sans, when Segoe UI is not there | SIL Open Font License 1.1 | https://github.com/notofonts |
 
 `third_party/IsomTerrain/` is IsomTerrain at one commit: its `IsomApi.h`, LICENSE, README and the test maps that its
-reference tests use, unchanged, and StarDraft's stand-ins for the two Chkdraft headers it includes
-(`third_party/IsomTerrain/STARDRAFT.md`).
+reference tests use, with one change in `IsomApi.h` (the random numbers), and StarDraft's stand-ins for the two Chkdraft
+headers it includes (`third_party/IsomTerrain/STARDRAFT.md`).
 
 `third_party/map-simulation/` is the Map Simulation engine of pull request 260 with the gas harvesting of pull request 372 (its
 LICENSE, README, COMPATIBILITY.md and SOURCE.json, which fingerprints its files and lists the changes: `python -I third_party/map-simulation/verify_source.py`).

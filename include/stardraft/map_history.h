@@ -1,0 +1,87 @@
+#pragma once
+
+// A map's history: the log of its edits, kept in the map's archive (kHistoryFile). Each entry holds what the parts of
+// the map that it changed were BEFORE it (a reverse delta), so the entries applied from the newest one back give the map
+// at each earlier point, whatever the tools that made the edits do in a later version. The history also holds a copy of
+// its parts of the map as they are after the newest entry: with it, a map that another program changed goes on with one
+// more entry.
+//
+// This file knows nothing of the editor: a state is a list of named parts (bytes). Editor::historyState (editor.h) says
+// which parts of a map a history covers. More parts can come later: an entry names the parts that it changes, and a
+// state from before a part was covered has no such part (the map's stays as it is).
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "stardraft/chk.h"
+
+namespace stardraft {
+
+inline constexpr const char* kHistoryFile = "stardraft\\history.bin";
+
+// A part of the map: "chk:UNIT" (a second UNIT section: "chk:UNIT#1"), "file:<path in the archive>" or "map:<name>".
+struct HistoryPart {
+    std::string key;
+    Bytes data;
+    uint32_t gap = 0;  // a section: how many sections that no history covers stand between it and the covered one before it
+    bool operator==(const HistoryPart&) const = default;
+};
+struct HistoryState {
+    std::vector<HistoryPart> parts;
+    const Bytes* find(const std::string& key) const;
+    // The parts' names and bytes (not the sections' places: an edit of another section can change those).
+    uint64_t hash() const;
+    bool sameContent(const HistoryState& o) const;
+};
+
+struct HistoryEntry {
+    enum class Kind : uint8_t { Edit = 0, Outside = 1, Restore = 2 };  // Outside: another program changed the map
+    Kind kind = Kind::Edit;
+    int64_t time = 0;    // seconds since 1970 (UTC)
+    std::string name;    // English, as an undo step's (Editor::StepName): "Add %d units"
+    int count = -1;      // the number for the name's %d (-1: none)
+    uint32_t seedFrom = 0, seedTo = 0;  // the edit's seeds: the map seed's draws from .. to - 1 (Editor::nextSeed)
+    uint32_t restored = 0;              // Restore: the number of the entry gone back to (0: the start)
+    uint64_t before = 0;                // the hash of the state before it
+    Bytes back;                         // the change from the state after it to the state before it (packed)
+};
+
+class MapHistory {
+public:
+    // A history that starts with the map as it is now.
+    void start(HistoryState now);
+    // The entries: 1 to size(), the oldest first; state n is the map after entry n, state 0 the map at the start.
+    size_t size() const { return count_; }
+    const HistoryEntry& entry(size_t n) const { return entries_[n - 1]; }
+    // The map after the newest entry.
+    const HistoryState& tip() const { return tip_; }
+    // One more entry: the map is `now`. The entries that an undo left (moveTo) go. False: nothing changed (no entry).
+    bool add(HistoryEntry e, HistoryState now);
+    // An undo or a redo: the map is state n again. The entries after it stay for a redo until the next add; serialize
+    // does not write them. False, with nothing changed: there is no state n, or `now` is not it.
+    bool moveTo(size_t n, HistoryState now);
+    // State n. `from` (state `fromN`, n or later): the way back starts there, not at the newest state.
+    bool stateAt(size_t n, HistoryState& out, std::string& error, const HistoryState* from = nullptr, size_t fromN = 0) const;
+
+    // The map's seed and how many seeds its edits took (Editor::nextSeed).
+    uint64_t mapSeed = 0;
+    uint32_t seedDraws = 0;
+
+    Bytes serialize() const;
+    // `newer`: the file is of a later version of StarDraft (the caller leaves it as it is).
+    static bool parse(const Bytes& data, MapHistory& out, std::string& error, bool* newer = nullptr);
+
+private:
+    uint64_t hashOf(size_t n) const { return n < entries_.size() ? entries_[n].before : tailHash_; }
+    std::vector<HistoryEntry> entries_;  // (past count_: taken back by an undo)
+    size_t count_ = 0;
+    HistoryState tip_;
+    uint64_t tailHash_ = 0;  // the state after the last of entries_
+};
+
+// The change that makes `to` from `from`, and the way to apply it (the tests).
+Bytes historyChange(const HistoryState& from, const HistoryState& to);
+bool applyHistoryChange(HistoryState& state, const Bytes& change);
+
+}  // namespace stardraft

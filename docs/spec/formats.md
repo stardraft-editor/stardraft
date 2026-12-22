@@ -137,7 +137,7 @@ FMT-27: After a save, the map is not modified and the saved state is the current
 saved path.
 
 FMT-28: StarDraft keeps its own data in the archive in files under `stardraft\`: `layers.bin`, `layers-base.bin`,
-`layers-map.txt`, `notes.txt`, `map.json` and `export.txt`. The scenario sections always hold the flattened map, so
+`layers-map.txt`, `notes.txt`, `map.json`, `export.txt` and `history.bin` (FMT-94). The scenario sections always hold the flattened map, so
 other editors and the game see the map without the layers.
 
 FMT-93: `stardraft\map.json` is the map's data: what StarDraft keeps about the map that the game does not read, so
@@ -146,6 +146,15 @@ that it goes with the map file (another folder, another computer, a repository).
 `DoodadPins` (the pinned doodads, a list of ids) and `Mod` (`cmbw` or `none`, written by a save with Cosmonarchy BW
 installed). The program's own settings (how a map shows, its palette panels) are never in it: they stay on the computer.
 A `.chk` map has no archive and no map data.
+
+FMT-94: `stardraft\history.bin` is the map's history (VIEW-82): `SDHI`, a u16 version (1), then chunks, each a
+four-letter tag, a u32 size and its data. `SEED`: the map's seed (u64) and the number of seeds taken (u32). `TIP `: the
+parts of the map that the history covers, as at the last save. `ENTR`, one for each entry, the oldest first: fields (a
+tag byte, a size, the value) with the kind, the time (UTC), the name, its number, the seeds, a hash of the state before
+the edit, and the change from the state after the edit to the state before it. A part has a name (`chk:UNIT`,
+`map:protected`, `map:names`, `file:<path>`), so more parts can be covered later. Changes are runs of copied and new bytes,
+compressed with zlib. A chunk or field that is not known is skipped. A file of a newer version, or a damaged one, is
+not read: the map opens with no history, and a save keeps the file as it is. File > Export and Build leave it out.
 
 FMT-29: File > Export writes the flattened map without the layers' files. A file that the user set not to export stays
 out, and the layers' files and the list itself never go.
@@ -395,7 +404,7 @@ FMT-31 and FMT-68 to FMT-76 hold.)
   `src/vcod.inc`, `src/map_protection.cpp`, `include/stardraft/map_protection.h`
 - Map files: `src/map_file.cpp`, `include/stardraft/map_file.h`, `src/file_write.h`, `src/editor.cpp` (open, save,
   savedChk, mapFormat, export), `include/stardraft/editor.h`, `apps/editor/sdl_menus.inc` (Save as), `src/editor_history.cpp`, `include/stardraft/layers.h`,
-  `src/layers.cpp`, `apps/editor/core/map_prefs.inc`, `apps/editor/sdl_scmscx.inc`
+  `src/layers.cpp`, `src/map_history.cpp`, `apps/editor/core/map_prefs.inc`, `apps/editor/sdl_scmscx.inc`
 - Strings: `src/strings.cpp`, `include/stardraft/strings.h`, `src/tbl.h`, `apps/editor/core/strings.inc`,
   `apps/common/text_codec.h`, `apps/common/cp949_table.inc`, `tools/gen_cp949.py`
 - Game data: `src/game_data.cpp`, `include/stardraft/game_data.h`, `apps/editor/core/install_search.inc`,
@@ -423,7 +432,7 @@ FMT-31 and FMT-68 to FMT-76 hold.)
 - `tools/tests/hd_test.cpp`, `tools/tests/terrain_render_test.cpp`, `tools/probes/terrain_check.cpp` (every map's
   tiles resolve, HD tiles match SD megatiles), `tools/tests/portrait_test.cpp` (WebM and Smacker).
 - `tools/tests/import_test.cpp` (NRBF, also cut and damaged streams), `tools/tests/kit/text_codec_test.cpp`
-  (UTF-8, CP949, Windows-1252, against Win32 on Windows), `tools/tests/layers_test.cpp`.
+  (UTF-8, CP949, Windows-1252, against Win32 on Windows), `tools/tests/layers_test.cpp`, `tools/tests/map_history_test.cpp` (FMT-94).
 - `tools/probes/chk_raw.cpp`, `chk_sections.cpp`, `protection_scan.cpp` (surveys of the corpus).
 - `editor_test <install> <map> <dir> format`: the formats of the versions, a 1.16.1 save (VER 205, STR), a Remastered
   save of a 205 map (206), 1.16.1 saves of strings of more than 65535 bytes (STRx kept, or refused when required), and
