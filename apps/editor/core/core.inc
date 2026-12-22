@@ -114,6 +114,7 @@
 #include "views_pick_pie.inc"  // the pie palette of the Units, Doodads and Sprites modes (PickPieView)
 #include "views_palette.inc"  // the palette's list and grid (PaletteGridView) and the pie palette (PieView): the SDL program's
 #include "views_palette_float.inc"  // the floating palettes' window and its note in the side bar
+#include "unit_props_pick.inc"  // the list of a created unit's properties (the classic action, the EUD block)
 #include "views_classic_page.inc"
 #include "views_classic_text.inc"  // the Classic triggers as SCMDraft's text: the text window (Edit as text)
 #include "views_map_strings.inc"  // Data > Strings of a classic map: the map's string table (the move of a string renumbers its uses)

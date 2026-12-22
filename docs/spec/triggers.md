@@ -89,6 +89,12 @@ Users:
 - TRG-185: Run AI script lists only the AI scripts that need no location (as the game's editor); Run AI script at location
   lists them all. The EUD block Run an AI script warns for a script that needs a location (the game's, by its flags, and the
   project's, AIS-57): a town script without one builds at the map's top-left corner.
+- TRG-187: Create unit with properties (classic): its properties show by name ("50% hit points, invincible"), and a click on
+  them opens the EUD block's list (TRG-156); the change goes into the map when the list closes. The map keeps 64 sets of
+  properties (UPRP, UPUS: `UnitPropSlots`) and the action has the number of one: a set with these values is shared, a set
+  that only this action uses changes in place, else a free one is taken; with none free the action does not change, and the
+  status bar says so. An action pasted into another map takes its properties along. The wheel does not step them.
+  Tests: `classic_trigger_test`, `map-classictrig-props`.
 - TRG-25: Apply is refused, and the map does not change, when a Cosmonarchy trigger needs more than 64 actions or when
   a long trigger needs a switch and every switch is used.
 - TRG-26: A batch is a block row in the action list: "For each <variable> in <values>", with the rows after it as

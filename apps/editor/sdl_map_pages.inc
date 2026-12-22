@@ -64,7 +64,7 @@ struct SdlClassicTrigCopy final : SdlCopy {
         return r != kCtApplyRefused;
     }
     void rebase() override {
-        if (d) d->before = d->trig.triggers;
+        if (d) d->before = d->trig.triggers, d->propsBefore = d->props;
     }
 };
 

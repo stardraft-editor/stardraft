@@ -373,6 +373,7 @@ constexpr int kCtGroups[] = {0, 1, 2, 3, 4, 5, 6, 7, 17, 18, 19, 20, 21};
 struct CtModel {
     ClassicTriggers trig;
     StringTable strings;
+    UnitPropSlots props, propsBefore;       // the unit properties (Create unit with properties), and as the map has them
     std::set<uint32_t> ownStrings;          // strings this page made (a text typed again changes them in place)
     std::vector<ClassicAiScript> ai;
     std::vector<ClassicTrigger> before;     // the map's triggers when the page read them (a change is a difference from these)
@@ -417,6 +418,7 @@ inline ClassicTrigger* ctModelSelectedMut(CtModel& m) {
 // The map's triggers as the page reads them (a batch is its template in the list).
 inline void ctModelLoad(CtModel& m, Editor& ed) {
     m.strings = ed.strings();
+    m.props = m.propsBefore = UnitPropSlots::read(ed.chk());
     m.trig = classicCollapseBatches(ed.classicTriggers(), m.strings);
     if (modTab()) m.trig = stardraft::cmbw::crigCollapse(m.trig, m.strings);  // (a Cosmonarchy map: its commands as rows)
     m.before = m.trig.triggers;
@@ -626,7 +628,7 @@ inline std::wstring ctPlayersText(const ClassicTrigger& t, const ClassicNames& n
     return s.empty() ? std::wstring(tr(L"No players")) : s;
 }
 // The change's check: a trigger differs from the map's when the page read them.
-inline bool ctModelChanged(const CtModel& m) { return m.trig.triggers != m.before; }
+inline bool ctModelChanged(const CtModel& m) { return m.trig.triggers != m.before || m.props != m.propsBefore; }
 
 // Apply: TRIG (and the new strings) as one undo step (Editor::setClassicTriggers). The values the page does not know
 // (EUD values, the bytes after the last trigger, the flags) stay as they are. The result: kCtApplyRefused (the map is not
@@ -663,7 +665,7 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
     const ClassicTriggers commands = stardraft::cmbw::crigExpand(m.trig, m.strings, &m.ownStrings, modTab() ? &reread : nullptr);
     const ClassicTriggers expanded = classicExpandBatches(commands, m.strings);
     if (modTab()) m.trig = std::move(reread);
-    if (!ed.setClassicTriggers(expanded, &m.strings)) {
+    if (!ed.setClassicTriggers(expanded, &m.strings, &m.props)) {
         message = L"Classic triggers: no change";
         return kCtApplyUnchanged;
     }

@@ -94,6 +94,12 @@ void trigEditFlow(TrigParamHit h) {
 }
 
 // A value's pop-out (`h` is a copy, see trigAddWithPicker).
+bool unitPropsAsk(const std::wstring& title, bool percent, long long& n, int max) {
+    std::vector<NumberAsk> ask{{title, percent ? L"%" : L"", double(n), 0, double(max), 0}};
+    if (!shellAskNumbers(title, ask)) return false;
+    n = (long long)ask[0].value;
+    return true;
+}
 void trigEditParam(TrigParamHit h) {
     if (h.token != -1) return trigEditTextPart(h);
     if (h.bracket) return trigValueBlockMenu(h);
@@ -115,35 +121,11 @@ void trigEditParam(TrigParamHit h) {
     if (typeName == "UnitProperties") {  // a list of the properties: a click on a state turns it on or off, on a value asks for it
         auto fields = unitPropsRead(value);
         for (;;) {
-            std::vector<ListPickItem> items;
-            for (const UnitPropField& f : unitPropFields()) {
-                const auto it = fields.find(f.key);
-                std::wstring shown;
-                if (f.state) shown = it != fields.end() ? tr(L"Yes") : tr(L"No");
-                else shown = widen(it != fields.end() ? it->second : std::to_string(f.def)) + (f.percent ? L"%" : L"");
-                items.push_back({tr(widen(f.title)) + L": " + shown, f.state ? tr(L"States") : tr(L"Values"), f.key});
-            }
-            if (!fields.empty()) items.push_back({tr(L"Default values"), L"", "\x01reset"});
             std::string pick;
-            const bool picked = trigPopList(tr(L"Unit properties"), items, "", at, pick);
+            const bool picked = trigPopList(tr(L"Unit properties"), unitPropsItems(fields), "", at, pick);
             if (const int dir = trigPopAdvance()) return trigPopSetAdvance(dir);  // (Tab, Shift+Tab: the next value, nothing picked)
             if (!picked) return;
-            if (pick == "\x01reset") fields.clear();
-            for (const UnitPropField& f : unitPropFields()) {
-                if (pick != f.key) continue;
-                const auto it = fields.find(f.key);
-                if (f.state) {
-                    if (it != fields.end()) fields.erase(it);
-                    else fields[f.key] = "true";
-                    break;
-                }
-                std::vector<NumberAsk> ask{{tr(widen(f.title)), f.percent ? L"%" : L"", double(it != fields.end() ? std::atoll(it->second.c_str()) : f.def), 0, double(f.max), 0}};
-                if (!shellAskNumbers(tr(widen(f.title)), ask)) break;
-                const long long n = (long long)ask[0].value;
-                if (n == f.def) fields.erase(f.key);
-                else fields[f.key] = std::to_string(n);
-                break;
-            }
+            unitPropsPicked(fields, pick);
             finish(unitPropsValue(fields));  // (each change at once: Esc keeps them)
             trigPanePaintNow();
         }

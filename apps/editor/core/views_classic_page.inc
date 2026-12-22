@@ -51,8 +51,10 @@ struct ClassicTrigClip {
     std::vector<ClassicTrigger> triggers;  // kind 2: the checked triggers (or the selected one), in the list's order
     std::vector<std::vector<std::pair<std::string, std::string>>> triggerTexts;  // per trigger, per action: the text and the sound
     std::vector<std::pair<std::string, std::string>> texts;  // per action (kind 0 and 1): the text and the sound
+    UnitPropSlots props;  // the map's unit properties (an action has the number of one)
 };
 inline ClassicTrigClip gCtClip;
+constexpr uint8_t kCtCreateWithProps = 11;  // Create unit with properties
 inline BatchView* gCtBatchView = nullptr;  // the block dialog (core/views_classic_batch.inc) while it is open
 
 // --- The selected entry ---------------------------------------------------------------------------------------------
@@ -475,6 +477,7 @@ inline void ctCopy(CtPageHost& h, bool trigger) {
     if (!t) return;
     if (trigger) {  // the checked triggers (or the selected one), in the list's order
         gCtClip = {};
+        gCtClip.props = m.props;
         gCtClip.kind = 2;
         for (int i : ctModelTargets(m)) {
             const ClassicTrigger& c = m.trig.triggers[size_t(i)];
@@ -486,6 +489,7 @@ inline void ctCopy(CtPageHost& h, bool trigger) {
     }
     if (m.entry < 0 || m.entry >= ctEntryCount(*t, m.kind)) return;
     gCtClip = {};
+    gCtClip.props = m.props;
     gCtClip.kind = m.kind;
     if (m.kind) {  // a block takes its children with it
         gCtClip.rows = t->subtreeRows(m.entry);
@@ -495,6 +499,21 @@ inline void ctCopy(CtPageHost& h, bool trigger) {
     }
     h.message(!m.kind ? L"Copied the condition" : gCtClip.rows.size() > 1 ? L"Copied the block" : L"Copied the action");
 }
+// The numbers of the unit properties that the page's triggers have.
+inline std::set<uint32_t> ctPropsInUse(const CtModel& m) {
+    std::set<uint32_t> out;
+    for (const ClassicTrigger& t : m.trig.triggers)
+        for (int i = 0; i < t.actionCount(); ++i)
+            if (t.actions[size_t(i)].type == kCtCreateWithProps) out.insert(t.actions[size_t(i)].number);
+    return out;
+}
+// A pasted action from another map: the number of this map's unit properties with the same values (0, none, when all 64
+// are in use).
+inline void ctResolveProps(CtModel& m, ClassicAction& a) {
+    if (a.type != kCtCreateWithProps || a.number < 1 || a.number > uint32_t(UnitPropSlots::kCount)) return;
+    const std::string value = gCtClip.props.value(a.number);
+    if (std::set<uint32_t> used = ctPropsInUse(m); !used.count(a.number) || m.props.value(a.number) != value) a.number = m.props.put(value, 0, used);
+}
 inline void ctPaste(CtPageHost& h) {
     CtModel& m = h.model();
     if (gCtClip.kind == 2) {  // each after the one before it: the selected trigger, then the pasted ones (one undo step)
@@ -502,7 +521,7 @@ inline void ctPaste(CtPageHost& h) {
         for (size_t k = 0; k < gCtClip.triggers.size(); ++k) {
             ClassicTrigger n = gCtClip.triggers[k];
             const auto& texts = gCtClip.triggerTexts[k];
-            for (size_t i = 0; i < n.actions.size() && i < texts.size(); ++i) ctResolveTexts(m, n.actions[i], texts[i]);
+            for (size_t i = 0; i < n.actions.size() && i < texts.size(); ++i) ctResolveTexts(m, n.actions[i], texts[i]), ctResolveProps(m, n.actions[i]);
             ctModelInsertTrigger(m, h, ctModelFreshCopy(m, n));
         }
         m.hold--;
@@ -518,7 +537,7 @@ inline void ctPaste(CtPageHost& h) {
         int at = -1, depth = 0;
         if (m.kind == 1 && m.entry >= 0 && m.entry < t->actionCount()) at = t->blockEnd(m.entry), depth = t->actions[size_t(m.entry)].depth;
         std::vector<ClassicAction> rows = gCtClip.rows;
-        for (size_t i = 0; i < rows.size() && i < gCtClip.texts.size(); ++i) ctResolveTexts(m, rows[i], gCtClip.texts[i]);
+        for (size_t i = 0; i < rows.size() && i < gCtClip.texts.size(); ++i) ctResolveTexts(m, rows[i], gCtClip.texts[i]), ctResolveProps(m, rows[i]);
         ok = ctInsertRows(h, rows, at, depth);
         return h.message(!ok ? L"The list is full" : rows.size() > 1 ? L"Pasted the block" : L"Pasted the action");
     }
@@ -630,10 +649,33 @@ inline void ctCrigEditText(CtPageHost& h) {
     if (h.editText(tr(L"Line of the comment"), tr(L"Line of the comment"), v)) ctSetCrigLine(h, v);
 }
 
+// The properties of Create unit with properties: the list stays open until Esc, then the change goes into the map. The
+// action gets the number of the map's properties with these values (UnitPropSlots::put).
+inline void ctPickUnitProps(CtPageHost& h, int pi, const draw::View& from, draw::Point at) {
+    CtModel& m = h.model();
+    const ClassicAction* a = ctModelAction(m);
+    if (!a) return;
+    const uint32_t was = a->number;
+    auto fields = unitPropsRead(m.props.value(was));
+    bool changed = false;
+    for (std::string pick; h.pickOne(tr(L"Unit properties"), unitPropsItems(fields), "", from, at, pick); changed = true) unitPropsPicked(fields, pick);
+    if (!changed) return;
+    int users = 0;  // (the actions with its number: one of them alone changes it in place)
+    for (const ClassicTrigger& t : m.trig.triggers)
+        for (int i = 0; i < t.actionCount(); ++i) users += t.actions[size_t(i)].type == a->type && t.actions[size_t(i)].number == was;
+    const uint32_t n = m.props.put(unitPropsValue(fields), users == 1 ? was : 0, ctPropsInUse(m));
+    if (!n) return h.message(tr(L"Not changed: the map has 64 sets of unit properties, and all are in use"));
+    if (n == was) h.changed();
+    else ctSetValue(h, pi, n);
+    h.buildEditor();
+}
+
 inline void ctValueClick(CtPageHost& h, int pi, const draw::View& from, draw::Rect r) {
     if (ctModelCrig(h.model())) return ctCrigArgClick(h, pi, from, r);
     const ClassicDef* def = ctModelDef(h.model());
     if (!def || pi < 0 || pi >= int(def->params.size())) return;
+    if (def->params[size_t(pi)].kind == ClassicKind::UnitProperties && ctModelAction(h.model()))
+        return ctPickUnitProps(h, pi, from, {r.left, r.bottom + scale(2)});
     if (!ctPickerIsList(def->params[size_t(pi)].kind)) return ctValuePopout(h, pi);  // a number or a text: its pop-out
     ctPickValue(h, pi, from, {r.left, r.bottom + scale(2)});
 }
@@ -647,7 +689,7 @@ inline void ctStepValue(CtPageHost& h, int kind, int i, int pi, int dir) {
     const ClassicDef* def = c ? classicConditionDef(c->type) : a ? classicActionDef(a->type) : nullptr;
     if (!def || pi < 0 || pi >= int(def->params.size())) return;
     const ClassicParam& p = def->params[size_t(pi)];
-    if (p.kind == ClassicKind::Text || ctVarDepthOf(m, c, p.field) >= 0) return;  // (a text; a block's variable)
+    if (p.kind == ClassicKind::Text || p.kind == ClassicKind::UnitProperties || ctVarDepthOf(m, c, p.field) >= 0) return;  // (a text; a block's variable)
     const uint32_t v = c ? classicValue(*c, p.field) : classicValue(*a, p.field);
     uint32_t nv = v;
     if (ctPickerIsList(p.kind)) {

@@ -1076,6 +1076,10 @@ CASES += [
     ("data-triggers-quickadd", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169", "--key", "Enter",
                                 "--click", "900,700", "--type", "q", "--type", "game speed", "--key", "Enter"], "data"),
     # The Classic triggers page: Add trigger, Turn off, Undo (the page reads the map again after a moment).
+    # TRG-187: Create unit with properties: Invincible and Cloaked turned on in the list of its properties, by name.
+    ("map-classictrig-props", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit with",
+                               "--key", "Enter", "--click", "1300,382", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
+                               "--key", "Esc", "--check", "classicrows"], "map"),
     ("map-classictrig-edits", ["--workspace", "classictriggers", "--click", "150,219", "--click", "1058,184", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
     # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add trigger, Add action (For
@@ -5603,7 +5607,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
-          "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
+          "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits,
+          "map-classictrig-props": lambda o: None if "with the properties [cloaked, invincible]" in o else "the action does not show the properties picked", "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",
           "map-classictrig-shared": check_triggers_locked, "map-dyntrig-shared": check_triggers_locked, "project-trig-shared": check_triggers_locked,

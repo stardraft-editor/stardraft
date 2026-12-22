@@ -7,6 +7,7 @@
 
 #include "stardraft/game_data.h"
 #include "stardraft/strings.h"
+#include "stardraft/triggers.h"
 
 namespace stardraft {
 
@@ -764,7 +765,10 @@ std::string classicValueText(ClassicKind kind, uint32_t v, const ClassicNames& n
     case K::Seconds: return number(v) + (v == 1 ? " second" : " seconds");
     case K::Count: return v ? number(v) : "all";
     case K::Percent: return number(v) + "%";
-    case K::UnitProperties: return number(v);
+    case K::UnitProperties: {
+        const std::string text = names.props ? names.props(v) : std::string();
+        return text.empty() ? number(v) : text;
+    }
     case K::AiScript:
         if (names.ai)
             for (const ClassicAiScript& s : *names.ai)
@@ -1412,5 +1416,72 @@ std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>&
     return out;
 }
 
+
+// --- Unit properties (UPRP, UPUS) ------------------------------------------------------------------------------------
+// A slot: u16 the states that count (bit 0 cloaked, 1 burrowed, 2 in transit, 3 hallucination, 4 invincible), u16 the values
+// that count (bit 0 owner, 1 hit points, 2 shields, 3 energy, 4 resources, 5 hangar), u8 owner, u8 hit points %, u8 shields
+// %, u8 energy %, u32 resources, u16 hangar, u16 the states, u32 0.
+
+UnitPropSlots UnitPropSlots::read(const Chk& chk) {
+    UnitPropSlots s;
+    s.slots = chk.effective("UPRP"), s.used = chk.effective("UPUS");
+    s.slots.resize(std::max<size_t>(s.slots.size(), size_t(kCount) * kSize), 0);
+    s.used.resize(std::max<size_t>(s.used.size(), kCount), 0);
+    return s;
+}
+
+void UnitPropSlots::write(Chk& chk) const {
+    chk.set("UPRP", slots);
+    chk.set("UPUS", used);
+}
+
+namespace {
+const char* const kPropStates[5] = {"cloaked", "burrowed", "intransit", "hallucinated", "invincible"};
+
+std::vector<uint8_t> unitPropSlot(const std::string& value) {
+    std::vector<uint8_t> b(UnitPropSlots::kSize, 0);
+    b[5] = b[6] = b[7] = 100;
+    const auto fields = unitPropsRead(value);
+    auto num = [&](const char* key, int bit, size_t at, int bytes) {
+        const auto it = fields.find(key);
+        if (it == fields.end()) return;
+        const uint32_t n = uint32_t(std::strtoul(it->second.c_str(), nullptr, 10));
+        for (int k = 0; k < bytes; ++k) b[at + size_t(k)] = uint8_t(n >> (8 * k));
+        b[2] |= uint8_t(1 << bit);
+    };
+    num("hitpoint", 1, 5, 1), num("shield", 2, 6, 1), num("energy", 3, 7, 1), num("resource", 4, 8, 4), num("hanger", 5, 12, 2);
+    for (int k = 0; k < 5; ++k)
+        if (fields.count(kPropStates[k])) b[0] |= uint8_t(1 << k), b[14] |= uint8_t(1 << k);
+    return b;
+}
+}  // namespace
+
+std::string UnitPropSlots::value(uint32_t number) const {
+    if (number < 1 || number > uint32_t(kCount) || slots.size() < size_t(number) * kSize) return {};
+    const uint8_t* b = &slots[size_t(number - 1) * kSize];
+    std::map<std::string, std::string> f;
+    if (b[2] & 2) f["hitpoint"] = std::to_string(b[5]);
+    if (b[2] & 4) f["shield"] = std::to_string(b[6]);
+    if (b[2] & 8) f["energy"] = std::to_string(b[7]);
+    if (b[2] & 16) f["resource"] = std::to_string(uint32_t(b[8]) | uint32_t(b[9]) << 8 | uint32_t(b[10]) << 16 | uint32_t(b[11]) << 24);
+    if (b[2] & 32) f["hanger"] = std::to_string(b[12] | b[13] << 8);
+    for (int k = 0; k < 5; ++k)
+        if (b[0] & b[14] & (1 << k)) f[kPropStates[k]] = "true";
+    return unitPropsValue(f);
+}
+
+uint32_t UnitPropSlots::put(const std::string& v, uint32_t own, const std::set<uint32_t>& inUse) {
+    const std::string want = unitPropsValue(unitPropsRead(v));
+    for (uint32_t n = 1; n <= uint32_t(kCount); ++n)
+        if (inUse.count(n) && value(n) == want) return used[n - 1] = 1, n;
+    uint32_t to = own >= 1 && own <= uint32_t(kCount) ? own : 0;
+    for (uint32_t n = 1; n <= uint32_t(kCount) && !to; ++n)
+        if (!used[n - 1] && !inUse.count(n)) to = n;
+    if (!to) return 0;
+    const std::vector<uint8_t> b = unitPropSlot(want);
+    std::copy(b.begin(), b.end(), slots.begin() + ptrdiff_t(to - 1) * kSize);
+    used[to - 1] = 1;
+    return to;
+}
 
 }  // namespace stardraft

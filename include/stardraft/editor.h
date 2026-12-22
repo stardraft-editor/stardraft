@@ -1109,7 +1109,8 @@ public:
     // changed. `strings`: the map's string table with the texts the triggers use added (classicStringId); it takes
     // the place of the map's own when it differs.
     ClassicTriggers classicTriggers() const;
-    bool setClassicTriggers(const ClassicTriggers& triggers, const StringTable* strings = nullptr);
+    // (`props`: the unit properties of their Create unit with properties actions, in the same undo step)
+    bool setClassicTriggers(const ClassicTriggers& triggers, const StringTable* strings = nullptr, const UnitPropSlots* props = nullptr);
     bool setClassicTrigger(int index, const ClassicTrigger& trigger, const StringTable* strings = nullptr);
     bool addClassicTrigger(const ClassicTrigger& trigger, int at = -1, const StringTable* strings = nullptr);
     bool removeClassicTrigger(int index);

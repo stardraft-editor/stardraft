@@ -119,6 +119,32 @@ int main(int argc, char** argv) {
             return 1;
         }
     }
+    {  // Unit properties (UPRP, UPUS; TRG-187): the values by name, a set shared, changed in place, taken new, and none free
+        int bad = 0;
+        auto expect = [&](bool ok, const char* what) {
+            std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+            bad += !ok;
+        };
+        Chk chk;
+        UnitPropSlots p = UnitPropSlots::read(chk);
+        const std::string all = "hitpoint=50, shield=0, energy=25, resource=70000, hanger=8, cloaked=true, burrowed=true, intransit=true, hallucinated=true, invincible=true";
+        const uint32_t first = p.put(all, 0, {});
+        expect(first == 1 && p.value(1) == all && p.used[0] == 1, "unit properties: every value goes into the set and comes back");
+        const uint8_t bytes[20] = {31, 0, 62, 0, 0, 50, 0, 25, 0x70, 0x11, 1, 0, 8, 0, 31, 0, 0, 0, 0, 0};
+        expect(std::equal(std::begin(bytes), std::end(bytes), p.slots.begin()), "unit properties: the set's 20 bytes are the game's");
+        expect(p.put("hitpoint=50", 0, {1}) == 2 && p.put(" hitpoint = 50 ", 0, {1, 2}) == 2, "unit properties: a set that the triggers have with these values is shared");
+        expect(p.put("hitpoint=50", 0, {1}) == 3, "unit properties: a used set that no classic trigger has (a dynamic trigger's) is not shared");
+        expect(p.put("invincible=true", 2, {1, 2}) == 2 && p.value(2) == "invincible=true", "unit properties: the asking action's own set changes in place");
+        expect(p.put("", 0, {1, 2}) == 4 && p.value(4).empty(), "unit properties: the default values are a set too");
+        std::fill(p.used.begin(), p.used.end(), uint8_t(0));
+        std::set<uint32_t> every;
+        for (uint32_t n = 1; n <= 64; ++n) every.insert(n);
+        const UnitPropSlots before = p;
+        expect(p.put("energy=3", 0, every) == 0 && p == before, "unit properties: with all 64 in use nothing changes (also when UPUS does not say so)");
+        p.write(chk);
+        expect(UnitPropSlots::read(chk) == p && p.value(0).empty() && p.value(65).empty(), "unit properties: written to the map and read again");
+        if (bad) return std::printf("%d failures\n", bad), 1;
+    }
     bool survey = false;
     std::vector<fs::path> files;
     for (int i = 2; i < argc; ++i) {

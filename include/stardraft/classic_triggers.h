@@ -17,6 +17,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -239,12 +240,28 @@ struct ClassicNames {
     std::function<std::string(uint32_t)> string;    // map string id
     std::function<std::string(uint32_t)> switchName;  // 0-255
     std::function<std::string(uint32_t)> force;     // 0-3 ("" for the default name)
+    std::function<std::string(uint32_t)> props;     // a unit properties number (1-64: UnitPropSlots); "": its number shows
     const std::vector<ClassicAiScript>* ai = nullptr;
     // A campaign's map (campaign.h): the sentence of a row that is an outcome row ("" for the others: the game's sentence).
     std::function<std::string(const ClassicCondition&)> conditionSentence;
     std::function<std::string(const ClassicAction&)> actionSentence;
 };
 std::string classicValueText(ClassicKind kind, uint32_t v, const ClassicNames& names);
+
+// The unit properties of Create unit with properties (UPRP: 64 of 20 bytes; UPUS: which are in use). An action has the
+// number of one, 1 to 64. Their values are in the form of the EUD block's (triggers.h: unitPropsRead).
+struct UnitPropSlots {
+    static constexpr int kCount = 64, kSize = 20;
+    std::vector<uint8_t> slots, used;  // as in the map (whole sections)
+    static UnitPropSlots read(const Chk& chk);
+    void write(Chk& chk) const;
+    std::string value(uint32_t number) const;  // "hitpoint=50, invincible=true"; "": the default values, or no such number
+    // The number of the properties `value`: one of `inUse` (the numbers that the map's classic triggers have) with these
+    // values, else `own` (a number that only the asking action uses; 0: none) changed in place, else a free one; 0: all
+    // are in use. (Another used number can be a dynamic trigger's, which goes with it: never shared.)
+    uint32_t put(const std::string& value, uint32_t own, const std::set<uint32_t>& inUse);
+    friend bool operator==(const UnitPropSlots&, const UnitPropSlots&) = default;
+};
 std::string classicConditionText(const ClassicCondition& c, const ClassicNames& names);
 // `scope[d]`: the block at depth d of the row's enclosing blocks; a field that holds a variable shows its name.
 std::string classicActionText(const ClassicAction& a, const ClassicNames& names, const std::vector<const ClassicBatch*>* scope = nullptr);

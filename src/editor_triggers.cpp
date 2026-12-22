@@ -57,11 +57,13 @@ bool sameStrings(const StringTable& a, const StringTable& b) {
 }
 }  // namespace
 
-bool Editor::setClassicTriggers(const ClassicTriggers& triggers, const StringTable* strings) {
+bool Editor::setClassicTriggers(const ClassicTriggers& triggers, const StringTable* strings, const UnitPropSlots* props) {
     const bool newStrings = strings && !sameStrings(*strings, strings_);
     const Bytes now = chk_.effective("TRIG"), to = encodeClassicTriggers(triggers);
-    if (now == to && !newStrings) return false;
+    const bool newProps = props && *props != UnitPropSlots::read(chk_);
+    if (now == to && !newStrings && !newProps) return false;
     beginEdit();
+    if (newProps) props->write(chk_);
     if (newStrings) {
         strings_ = *strings;
         strings_.write(chk_);
