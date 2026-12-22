@@ -1699,7 +1699,7 @@ int main(int argc, char** argv) {
         remixShutdown();  // (the Remix brush's worker: before the caches it uses go at exit; core/remix_tool.inc)
         releaseMapTexture();
         gRoot = nullptr;
-        gHost = nullptr;
+        gHost = nullptr, gHostGone = true;
     }
     releasePaletteArt();  // its pictures' textures: before the device goes
     releaseDataPictures();  // the Data pictures' textures too (core/views_data_pictures.inc)

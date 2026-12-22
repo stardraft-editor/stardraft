@@ -6,6 +6,9 @@
 // the pick, the picks of a spray, the second terrain (a dashed frame and "Shift"), the hovered row, the pin of a pinned
 // doodad's copy at the top, and in a grid the footer with the hovered (or picked) item's name. The host gives the pictures
 // (picture), the picks (picked) and the menu (context). The second palette is the same view with its own rows.
+// The program ends: the windows' host has gone, and the views that live longer (globals) must not use it.
+bool gHostGone = false;
+
 struct PaletteGridView : draw::View {
     std::vector<PaletteRow> rows;
     int pinned = 0;            // rows 1 to pinned are the pinned doodads' copies
@@ -30,7 +33,7 @@ struct PaletteGridView : draw::View {
         bar_.onScroll = [this](int p) { scrollTo(p); };
     }
     ~PaletteGridView() override {
-        if (againTimer_ && againHost_) againHost_->cancelTimer(againTimer_);  // (the host the timer is on: a floating palette has left it by now)
+        if (againTimer_ && againHost_ && !gHostGone) againHost_->cancelTimer(againTimer_);  // (the host the timer is on: a floating palette has left it by now)
         remove(bar_);
     }
 
