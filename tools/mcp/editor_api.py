@@ -19,7 +19,7 @@ from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Requ
 
 from mcp.types import Tool, ToolAnnotations
 
-from catalog import COMMANDS, FLAG, MAP_OPTIONS, OPERATIONS, STRING, coordinates, described, enum
+from catalog import COMMANDS, FLAG, GAS_WORKERS, MAP_OPTIONS, OPERATIONS, STRING, coordinates, described, enum
 
 
 MAP = described(STRING, "Local .scm, .scx or .chk path, relative to the workspace or absolute.")
@@ -102,6 +102,8 @@ EDITOR_TOOLS = {entry.name: entry for entry in (
          "Use editor_map_open first. The default opens the lab at frame zero, ready to play.",
          {"map": MAP, "player": {"type": "integer", "minimum": 1, "maximum": 8},
           "race": enum("zerg", "terran", "protoss", "map"),
+          "gas": described(FLAG, "Enable gas mining. Defaults to the current editor setting."),
+          "gas_workers": described(GAS_WORKERS, "Workers per gas source. Enables gas mining if gas is omitted."),
           "play": described(FLAG, "Start playback immediately. Defaults to false.")},
          ("map", "player", "race")),
     tool("editor_state", "Read the managed StarDraft editor's active map, starts and Mining Lab state. "

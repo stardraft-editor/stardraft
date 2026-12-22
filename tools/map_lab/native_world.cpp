@@ -11,7 +11,7 @@ loadNativeWorld(const FileReader &read, const Bytes &scenario) {
 }
 std::unique_ptr<mapeditor::simulation::World>
 loadNativeWorld(std::shared_ptr<const mapeditor::simulation::Definitions> definitions,
-                const FileReader &read, const Bytes &scenario) {
+                const FileReader &read, const Bytes &scenario, bool mining) {
   namespace sim = mapeditor::simulation;
   auto document = sim::Scenario::read(scenario);
   auto terrain = document.terrain();
@@ -61,7 +61,10 @@ loadNativeWorld(std::shared_ptr<const mapeditor::simulation::Definitions> defini
         (source.type >= 176 && source.type <= 178) || source.type == 188;
     bool critter = source.type == 89 || source.type == 90 ||
                    (source.type >= 93 && source.type <= 96);
-    if (source.owner != 11 && !resource && !critter)
+    bool obstacle = mining && !resource && definitions->units[source.type].building() &&
+                    !(definitions->units[source.type].flags & 4) &&
+                    !(source.type >= 194 && source.type <= 199);  // (units walk over the beacons)
+    if (source.owner != 11 && !resource && !critter && !obstacle)
       continue;
     auto handle = world->createFinished(source.type, {source.x, source.y},
                                         source.owner, true, true);
@@ -74,12 +77,18 @@ loadNativeWorld(std::shared_ptr<const mapeditor::simulation::Definitions> defini
           " at " + std::to_string(source.x) + "," + std::to_string(source.y));
     unit->order =
         source.owner < 8 ? 22 : definitions->units[source.type].humanIdle;
+    if (obstacle) {
+      unit->miningObstacle = true;
+      unit->order = 23; // Keep map buildings in place and out of combat.
+    }
     // Neutral Arbiters placed as map scenery have no player army to cloak.
     // Keep their body and sprite, using the passive guard order for melee analysis.
     if (source.owner == 11 && unit->order == 130)
       unit->order = 23;
     if (source.validProperties & 0x10)
       world->setResources(handle, int(source.resources));
+    else if (mining && (source.type == 188 || sim::isGasBuilding(source.type)))
+      world->setResources(handle, 5000);
     if ((source.validState & source.state & 8) != 0)
       world->setHallucinated(handle);
   }

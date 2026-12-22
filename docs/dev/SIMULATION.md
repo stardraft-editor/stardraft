@@ -8,7 +8,7 @@ left of it). The editor and the command line use one engine for them, `maplab::c
 - Mining and rush distance run on the Map Simulation engine (`third_party/map-simulation/`, MIT), which came with pull
   request 260. Its README and COMPATIBILITY.md tell how it was made and what it does not do; SOURCE.json lists its
   changes since then (`python -I third_party/map-simulation/verify_source.py` checks its files). Pull request 372 added
-  gas harvesting to it; no simulation of StarDraft uses that yet. See "Mining and rush distance" below.
+  gas harvesting to it, and pull request 367 its use in mining. See "Mining and rush distance" below.
 - Combat runs on StarDraft's own small simulation of StarCraft: Brood War 1.16.1 in `tools/sim/`, the CMake library
   `stardraft_sim` (`sim::createSimulator()`). The rest of this page is about it. Its mining (`mining.cpp`) runs only
   for a Cosmonarchy BW map (the Map Simulation engine reads only the game's own units) and in `sim_test`; its base
@@ -30,7 +30,9 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   base (a finished depot, its workers, and for Zerg the larvae and the Overlord), then more or fewer workers for the
   count (the panel). Each worker gathers from a mineral field within 12 tiles of the depot, nearest first, round and
   round; the fields do not run out. The measures start after the 30-second warm-up: the minerals delivered a minute,
-  and each field's mean round trip (delivery to delivery). There is no gas. While it runs, the map shows a number on
+  and each field's mean round trip (delivery to delivery). With Mine gas (settings SimMineGas and SimGasWorkers), more
+  workers go to the nearest gas source of each base: a geyser gets a finished gas building of the race, and its label
+  has the gas a minute and the last three round trips in frames. The map's buildings are obstacles. While it runs, the map shows a number on
   each mineral field (the panel's Field labels, setting SimPatchMetric): the last trip of a worker at the field in
   frames (delivery to delivery, as in the pull request's Mining Lab; with more workers on a field, the last one with a
   whole trip), or the minerals that the field gives in a game minute after the warm-up. The number is in the UI font

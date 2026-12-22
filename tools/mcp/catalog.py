@@ -9,6 +9,7 @@ STRING = {"type": "string", "minLength": 1, "pattern": r"^[^\x00]+$"}
 FLAG = {"type": "boolean"}
 NUMBER = {"type": "number"}
 COUNT = {"type": "integer", "minimum": 1, "maximum": 2147483647}
+GAS_WORKERS = {"type": "integer", "minimum": 1, "maximum": 60}
 CHANGE = {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
 OPERATIONS = {
     "type": "array", "minItems": 1,
@@ -224,7 +225,9 @@ COMMANDS = {item.tool.name: item for item in (
     command("campaign_build", "campaign-build", "Build campaign variants. Set check for validation only.",
             positional={"campaign": CAMPAIGN}, options={"map": MAP, "outcomes": STRING, "check": FLAG}),
     command("simulate_mining", "simulate-mining", "Simulate resource mining on a map.",
-            positional={"map": MAP}, options={"minutes": NUMBER, "workers": STRING, "races": STRING, "base": coordinates(2)},
+            positional={"map": MAP}, options={"minutes": NUMBER, "workers": STRING, "races": STRING,
+                                               "base": coordinates(2), "gas": FLAG,
+                                               "gas_workers": described(GAS_WORKERS, "Workers per gas source. Enables gas mining.")},
             read_only=True),
     command("simulate_combat", "simulate-combat", "Simulate combat between two armies on a map.",
             positional={"map": MAP}, options={"minutes": NUMBER, "a": STRING, "b": STRING, "at": coordinates(2), "gap": COUNT},

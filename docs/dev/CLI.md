@@ -317,7 +317,7 @@ commands `core/map_commands.inc`, the pages `sdl_map_pages.inc`, `sdl_briefing.i
 | Check that StarCraft can start the map | problems list | Part: `summary` lists the problems |
 | Pathing check (nooks and crannies) | report, fix one pocket tile | Yes (`get pathing`: the problems, their boxes and the pocket fixes; `fix_pockets`: all the pockets; the editor's list is the editor's) |
 | Ground distances (start locations, bases) | none | Yes (`get distances`: from each start location to the others and to each group of resources, along the walkable ground) |
-| Simulate mining, combat (experimental) | tools | Part: `simulate-mining`, `simulate-combat` (when built with STARDRAFT_SIMULATION) |
+| Simulate mining, combat (experimental) | tools | Part: `simulate-mining` (`--gas`, `--gas-workers 1..60`), `simulate-combat` (when built with STARDRAFT_SIMULATION) |
 | Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `set_name`, `set_output`, `set_target`, `add_decision`, `remove_decision`); remove a map: No (the library has no remove) |
 | Campaign: target, Check the campaign, Build the campaign | Campaign window | Yes (`campaign-apply` `set_target`; `campaign-build --check`; `campaign-build`) |
 | EUD projects: new, open, import, make from map | File and Project menus | Yes (`project-new`, `project`, `import`); "make a project from a map": `project-new` copies the map |

@@ -297,6 +297,7 @@ public:
     };
     std::vector<Trip> trips;                // by unit index of the field
     std::vector<std::vector<int>> baseFields;  // each base's fields (unit indices), nearest first
+    std::vector<std::optional<GasMiningSite>> baseGas;
     int measureFrom = 0;
 
     // Common (engine.cpp).

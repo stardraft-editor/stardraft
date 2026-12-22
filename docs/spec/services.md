@@ -425,8 +425,13 @@ the bar's speed. While the bar shows, the commands that change the map are gray,
 Cancel or Esc ends it and the map shows again.
 
 SVC-81: Mining works at the map's bases (start locations and placed depots), at most 8 at a time. The default is Player 1's start
-location. Workers are 1 to 8 for each mineral field or 1 to 60 for each base. Fields do not run out and there is no gas. The
-measure starts after a 30-second warm-up.
+location. Workers are 1 to 8 for each mineral field or 1 to 60 for each base. Fields do not run out. The
+measure starts after a 30-second warm-up. Placed buildings stay on the map and the workers go around them.
+
+SVC-124: With Mine gas (off at first), each base also has 1 to 60 gas workers (3 at first), besides those on minerals, at the nearest
+geyser or gas building within its range. The simulation puts a finished gas building of the base's race on a geyser. A label over it has the gas a
+minute (after the warm-up) and its last three round trips in frames. A geyser that is empty gives 2 gas a trip. With Mine gas off, the
+minerals are the same as without this rule. Test: `map-sim-mining-gas`.
 
 SVC-82: A map with no start location and no placed depot has no Bases list, and mining does not start.
 
@@ -437,7 +442,8 @@ SVC-84: The Cosmonarchy BW maps mine on StarDraft's own engine and have no boost
 
 SVC-85: Restart, Skip to end and the timeline run the game on a thread of their own, so that the window stays usable.
 
-SVC-86: The CLI has `simulate-mining` and `simulate-combat` (`apps/cli/simulate.inc`) on the same engines.
+SVC-86: The CLI has `simulate-mining` (with `--gas` or `--gas-workers 1` to `60`) and `simulate-combat` (`apps/cli/simulate.inc`) on the same
+engines.
 
 ### Quality numbers (KPIs)
 

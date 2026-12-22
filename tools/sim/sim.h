@@ -4,9 +4,11 @@
 // (a clean-room process: see docs/dev/SIMULATION.md); it has no code of other projects.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,6 +20,8 @@ using FileReader = std::function<bool(const std::string& name, std::vector<uint8
 
 enum Race { Zerg = 0, Terran = 1, Protoss = 2 };
 
+inline constexpr int kDefaultGasWorkers = 3, kMaxGasWorkers = 60;
+
 struct MiningOptions {
     std::vector<std::pair<int, int>> bases;  // more bases (map pixels), besides the start locations and placed depots
     bool startLocations = true, placedDepots = true;
@@ -25,9 +29,9 @@ struct MiningOptions {
     int workersPerField = 0;                 // 1 or more: that many for each mineral field of a base, in place of `workers`
     std::vector<Race> races = {Terran, Protoss, Zerg};
     int warmupFrames = 720, frames = 4286;  // 30 s, then 3 minutes measured (Fastest)
-    bool gas = false;                       // a finished refinery on the nearest geyser, with 3 more workers
+    bool gas = false;                       // a finished refinery on the nearest eligible gas source
     bool mineralClusters = true;            // also a base at each group of mineral fields with none near (clusterBases)
-    int gasWorkers = 3;                     // the workers on the refinery when `gas` is on (1 to 3)
+    int gasWorkers = kDefaultGasWorkers;     // additional workers per refinery when gas is enabled
     // The race of a start location's base: its player's race in the map (SIDE); a player whose race is picked in the
     // lobby or Random gets a random race (from `seed`). Other bases: races[0]. Off: races[0] everywhere.
     bool mapRaces = false;
@@ -42,6 +46,12 @@ struct MiningOptions {
 inline bool miningNoBaseSelected(const MiningOptions& o) {
     return (!o.startLocations || o.startPlayers == 0) && (!o.placedDepots || o.placedDepotMask == 0) && o.bases.empty();
 }
+struct GasMiningSite {
+    int x = 0, y = 0, top = 0;  // map position and the top edge of the refinery's collision box
+    std::array<int, 3> tripFrames{};  // delivery to delivery, most recent first, 0 for missing trips
+    bool rateMeasured = false;
+    void recordTrip(int frames) { tripFrames = {frames, tripFrames[0], tripFrames[1]}; }
+};
 struct MiningRun {
     Race race = Terran;
     int workers = 0;
@@ -53,6 +63,8 @@ struct MiningRun {
     bool placed = true;  // false: the base has no room for its depot and workers (no numbers)
     std::vector<double> fieldIncome;    // each field's minerals a game minute after the warm-up (the field mined)
     std::vector<int> fieldCycleFrames;  // each field's last trip of a worker (delivery to delivery) in frames
+    int gasWorkers = 0;
+    std::optional<GasMiningSite> gasSite;
 };
 struct MiningBase {
     int x = 0, y = 0;

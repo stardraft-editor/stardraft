@@ -173,13 +173,33 @@ void setupMining(World& w, const std::vector<MiningBase>& bases, const std::vect
                  const MiningOptions& o) {
     const Tables& t = w.t;
     w.measureFrom = o.warmupFrames;
+    const auto isGasBuilding = [&](int type) { return type == t.refineryOf[0] || type == t.refineryOf[1] || type == t.refineryOf[2]; };
     for (auto& p : w.map.units) {
-        if (!isMinerals(t, p.type) && !isGeyser(t, p.type)) continue;
+        // (a start location is no building of the game; units walk over the beacons, 194 to 199)
+        if (isStart(t, p.type) || (p.type >= 194 && p.type <= 199)) continue;
+        const bool resource = isMinerals(t, p.type) || isGeyser(t, p.type);
+        // (a geyser with the map's own gas building on it: the building stands for both)
+        const auto sameSpot = [&](const MapInfo::Placed& q) { return q.x == p.x && q.y == p.y; };
+        if (isGeyser(t, p.type) && std::any_of(w.map.units.begin(), w.map.units.end(), [&](const MapInfo::Placed& q) { return isGasBuilding(q.type) && sameSpot(q); }))
+            continue;
+        const auto flags = t.units[size_t(p.type)].flags;
+        if (!resource && (!(flags & kBuilding) || (flags & kFlyer))) continue;
+        if ((flags & kDepot) && std::any_of(bases.begin(), bases.end(), [&](const MiningBase& b) {
+            return dist(b.x, b.y, p.x, p.y) <= t.rules.depotNear;
+        })) continue;  // the simulated base supplies the depot at this place (miningBases takes them as one base)
         bool baseNear = false;
         for (auto& b : bases) baseNear = baseNear || dist(b.x, b.y, p.x, p.y) <= t.rules.resourceNearBase;
-        if (baseNear) w.units[size_t(w.add(p.type, kNeutralPlayer, p.x, p.y))].resources = p.resources;
+        if (resource && !baseNear) continue;
+        int amount = p.resources;
+        if (isGasBuilding(p.type) && !amount) {  // (the geyser's under it, else a full one)
+            amount = 5000;
+            for (const MapInfo::Placed& q : w.map.units)
+                if (isGeyser(t, q.type) && sameSpot(q)) amount = q.resources;
+        }
+        w.units[size_t(w.add(p.type, kNeutralPlayer, p.x, p.y))].resources = amount;
     }
     w.baseFields.assign(bases.size(), {});
+    w.baseGas.assign(bases.size(), std::nullopt);
     for (size_t k = 0; k < bases.size(); ++k) {
         const MiningBase& b = bases[k];
         int owner = int(k);
@@ -195,7 +215,7 @@ void setupMining(World& w, const std::vector<MiningBase>& bases, const std::vect
         int refinery = -1;
         if (o.gas) {
             for (size_t i = 0; i < w.units.size(); ++i)
-                if (isGeyser(t, w.units[i].type) &&
+                if ((isGeyser(t, w.units[i].type) || isGasBuilding(w.units[i].type)) && w.units[i].owner == kNeutralPlayer &&
                     dist(w.units[i].x, w.units[i].y, dx, dy) <= t.rules.resourceNearBase &&
                     (refinery < 0 || dist(w.units[i].x, w.units[i].y, dx, dy) <
                                          dist(w.units[refinery].x, w.units[refinery].y, dx, dy)))
@@ -207,6 +227,7 @@ void setupMining(World& w, const std::vector<MiningBase>& bases, const std::vect
                 r.owner = owner;
                 r.anim.header = t.scriptHeader(t.flingyImage(t.units[r.type].flingy));
                 w.startAnim(r.anim, kAnimInit);
+                w.baseGas[k] = GasMiningSite{r.x, r.y, r.y - t.units[r.type].up};
             }
         }
         int gasWorkers = refinery >= 0 ? std::clamp(o.gasWorkers, 1, t.rules.gasWorkersMax) : 0;
@@ -240,12 +261,16 @@ MiningRun miningRun(const World& w, int player, Race race, int workers, const Mi
     // (0: 1 for each mineral field of the base)
     const int fields = size_t(player) < w.baseFields.size() ? int(w.baseFields[size_t(player)].size()) : 0;
     r.workers = o.workersPerField > 0 ? o.workersPerField * fields : workers > 0 ? workers : fields;
+    for (const Unit& unit : w.units)
+        if (unit.owner == player && unit.order >= MoveToGas && unit.order <= ReturnGas) ++r.gasWorkers;
+    if (size_t(player) < w.baseGas.size()) r.gasSite = w.baseGas[size_t(player)];
     const World::Player& p = w.players[player];
     double minutes =
         (std::min(w.frame, o.warmupFrames + o.frames) - o.warmupFrames) * double(w.t.rules.frameMs) / 60000.0;
     if (p.measuredFrom >= 0 && minutes > 0) {
         r.mineralsPerMinute = (p.gathered - p.mineralsAtMeasure) / minutes;
         r.gasPerMinute = (p.gatheredGas - p.gasAtMeasure) / minutes;
+        if (r.gasSite) r.gasSite->rateMeasured = true;
     }
     if (size_t(player) < w.baseFields.size())
         for (int f : w.baseFields[size_t(player)]) {
@@ -378,12 +403,14 @@ void World::releaseResource(int fi) {
 // The worker takes its load from the resource; a mineral field shows the amount left, and an empty one is gone.
 void World::extract(Unit& u, int fi) {
     Unit& f = units[size_t(fi)];
-    int take = std::min(t.rules.mineralLoad, f.resources);
-    f.resources -= take;
+    const bool mineral = isMinerals(t, f.type);
+    int take = mineral ? std::min(t.rules.mineralLoad, f.resources)
+                       : f.resources > 0 ? t.rules.mineralLoad : 2;
+    f.resources = std::max(0, f.resources - take);
     // (its picture shows the amount left: World::mineralFrame)
     u.carry = take;
-    u.carryGas = !isMinerals(t, f.type);
-    if (isMinerals(t, f.type) && f.resources == 0) {
+    u.carryGas = !mineral;
+    if (mineral && f.resources == 0) {
         f.alive = false;
         regrid(fi);
     }
@@ -543,6 +570,8 @@ void World::returnCargo(int i) {
     if (u.carryGas) {
         p.gas += u.carry;
         p.gatheredGas += u.carry;
+        if (u.lastDelivery >= 0 && size_t(u.base) < baseGas.size() && baseGas[size_t(u.base)])
+            baseGas[size_t(u.base)]->recordTrip(frame - u.lastDelivery);
     } else {
         p.minerals += u.carry;
         p.gathered += u.carry;
@@ -550,8 +579,8 @@ void World::returnCargo(int i) {
             trips[size_t(u.field)].sum += frame - u.lastDelivery;
             ++trips[size_t(u.field)].count;
         }
-        u.lastDelivery = frame;
     }
+    u.lastDelivery = frame;
     u.carry = 0;
     setOrder(u, gasOrder ? MoveToGas : MoveToMinerals);
 }

@@ -142,6 +142,8 @@ void simMiningReselect() {
 struct SimSettings {
     int kind = 0, perField = 1, total = 9, races = 0;  // the workers: 0 for each mineral field (perField), 1 in all (total)
     int metric = 0;                                    // the field labels: 0 frames a trip, 1 minerals a minute
+    bool gas = false;
+    int gasWorkers = sim::kDefaultGasWorkers;
     int search[3] = {};                                // each boost search's search time in seconds
     bool boost[3] = {}, guides[3] = {true, true, true};  // the boosts in use; their guides shown
     int workers() const { return kind == 0 ? perField : total; }
@@ -161,6 +163,8 @@ SimSettings simSettings() {
     prefs::number(L"SimWorkers", s.total, 1, optionsview::kSimWorkersMax);
     prefs::number(L"SimRaces", s.races, 0, 3);
     prefs::number(L"SimPatchMetric", s.metric, 0, 1);
+    s.gas = simMineGas();
+    prefs::number(L"SimGasWorkers", s.gasWorkers, 1, sim::kMaxGasWorkers);
     for (int k = 0; k < 3; ++k) {
         s.search[k] = optionsview::simBoostSeconds(k);
         prefs::flag(kSimBoostKeys[k], s.boost[k]);
@@ -360,10 +364,10 @@ class SimMiningPanelView final : public draw::View {
 public:
     kit::Button kind[2], metric[2], search[3], play, restart, copy;
     kit::IconButton slower, faster;
-    SimNumberBox workers, budget[3];
+    SimNumberBox workers, gasWorkers, budget[3];
     kit::Dropdown races;
     SimEyeCheck guides[3];
-    kit::CheckBox bases[kSimBaseEntriesMax];
+    kit::CheckBox gas, bases[kSimBaseEntriesMax];
     kit::ProgressBar progress[3];
 
     SimMiningPanelView() {
@@ -413,6 +417,20 @@ public:
             prefs::setNumber(L"SimRaces", std::clamp(i, 0, 3));
             shellPost([] { simMiningRestart(); });
         };
+        gas.setLabel(L"Mine gas");
+        gas.setTip(tr(L"Extra workers mine the nearest gas source of each base"));
+        gas.onChange = [](bool on) {
+            prefs::setNumber(L"SimMineGas", on ? 1 : 0);
+            if (gRoot) gRoot->map.focus();
+            shellPost([] { simMiningRestart(); });
+        };
+        gasWorkers.keepOnLeave = false, gasWorkers.horizontal = true;
+        gasWorkers.hi = sim::kMaxGasWorkers;
+        gasWorkers.tipText = tr(L"Gas workers for each base");
+        gasWorkers.onChange = [](int v) {
+            prefs::setNumber(L"SimGasWorkers", v);
+            shellPost([] { simMiningRestart(); });
+        };
         for (int k = 0; k < kSimBaseEntriesMax; ++k) {
             bases[k].setPlainLabel(true), bases[k].setTip(tr(L"Mine at this base. At most 8 bases mine at the same time."));
             bases[k].onChange = [this, k](bool) {
@@ -441,7 +459,8 @@ public:
             };
         }
         for (auto* b : {&kind[0], &kind[1], &metric[0], &metric[1], &search[0], &search[1], &search[2]}) add(*b, {0, 0, 0, 0});
-        add(workers, {0, 0, 0, 0}), add(races, {0, 0, 0, 0});
+        add(workers, {0, 0, 0, 0}), add(races, {0, 0, 0, 0}), add(gas, {});
+        add(gasWorkers, {});
         for (auto& b : budget) add(b, {0, 0, 0, 0});
         for (auto& g : guides) add(g, {0, 0, 0, 0});
         for (auto& p : progress) add(p, {0, 0, 0, 0});
@@ -450,7 +469,7 @@ public:
 
     // The panel's height for its rows (the bases' rows, the note on shared processor time).
     static int heightFor(int baseCount, bool shareNote, bool boosts) {
-        return scale(226 + 28 * std::max(1, (baseCount + 2) / 3) + (boosts ? 208 : 0));  // (with the Setup and Boost searches headings)
+        return scale(226 + kRowH + 28 * std::max(1, (baseCount + 2) / 3) + (boosts ? 208 : 0));
     }
     // The content's height (heightFor) when it is taller than the panel: the wheel scrolls it.
     void setContentHeight(int h) {
@@ -475,6 +494,8 @@ public:
         workers.setValue(s.workers()), workers.setEnabled(!busy);
         if (!races.listOpen()) races.setValue(s.races);
         races.setEnabled(!busy);
+        gas.setOn(s.gas), gas.setEnabled(!busy);
+        gasWorkers.setValue(s.gasWorkers), gasWorkers.setEnabled(s.gas && !busy);
         if (races.hasFocus() && !races.listOpen() && gRoot) gRoot->map.focus();  // (a list closed with no change: Space plays again)
         const unsigned selected = simSelectedBases();
         const bool full = simSelectedBaseCount() >= kSimBasesMax;
@@ -548,7 +569,7 @@ public:
     bool focusInside() const {
         for (const draw::View* v : children())
             if (v->hasFocus()) return true;
-        if (workers.editing()) return true;
+        if (workers.editing() || gasWorkers.editing()) return true;
         for (const auto& b : budget)
             if (b.editing()) return true;
         return false;
@@ -612,6 +633,13 @@ private:
         label(L"Races", rowH);
         place(races, {fx, fieldTop(y), right, fieldTop(y) + fieldH});
         y += rowH;
+        label(L"Vespene", rowH);
+        const int gasCountX = fx + std::max(scale(110), c.measure(tr(L"Mine gas")) + scale(36));
+        const int gasCountRight = gasCountX + scale(100);
+        place(gas, {fx, fieldTop(y), gasCountX - scale(8), fieldTop(y) + fieldH});
+        place(gasWorkers, {gasCountX, fieldTop(y), gasCountRight, fieldTop(y) + fieldH});
+        labels_.push_back({{gasCountRight + scale(8), y, right, y + rowH}, tr(L"Workers per base")});
+        y += rowH;
         label(L"Numbers on fields", rowH);
         segmented(metric, fx);
         y += rowH;
@@ -671,6 +699,7 @@ void simHideMiningControls() {
     if (gSimKeepPlay) return; // A settings restart keeps the native window and the user's chosen position.
     if (gSimPanelView.races.listOpen()) gSimPanelView.races.closeList();
     gSimPanelView.workers.dropFocus();
+    gSimPanelView.gasWorkers.dropFocus();
     for (auto& b : gSimPanelView.budget) b.dropFocus();
     if (gSimMiningWindowOpen) gSimMiningCard.hide();
     gSimMiningWindowOpen = false;

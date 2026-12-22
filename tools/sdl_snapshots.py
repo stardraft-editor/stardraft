@@ -6402,6 +6402,11 @@ CHECKS.update({
 SCRIPTS["simmining"] = """command edit.simulate.mining
 simstep 900
 """
+# Gas (SVC-124, {simgassettings}: Mine gas with 3 workers): the label over the base's gas building.
+SCRIPTS["simgas"] = """command edit.simulate.mining
+simstep 2400
+simstate
+"""
 # Zoomed in on Bottleneck's active start: each mineral field's numeric cycle label.
 SCRIPTS["simminingzoom"] = """command edit.simulate.mining
 simstep 1800
@@ -6423,7 +6428,7 @@ SCRIPTS["simwaits"] = """command edit.simulate.mining
 wait 500
 """
 SCRIPTS["simcycle"] = """command edit.simulate.mining
-click 835,575
+click 835,607
 wait 9000
 simstep 1
 wheel 1198,594,0,12
@@ -6433,24 +6438,24 @@ simstate
 """
 SCRIPTS["simworkbench"] = """history
 command edit.simulate.mining
-click 745,459
+click 745,491
 key Ctrl+A
 type 1
 key Enter
-click 745,517
+click 745,549
 key Ctrl+A
 type 2
 key Enter
-click 745,575
+click 745,607
 key Ctrl+A
 type 3
 key Enter
 simstep 6000
 simstate
-click 673,318
-click 688,459
-click 688,517
-click 688,575
+click 673,350
+click 688,491
+click 688,549
+click 688,607
 click 1100,650
 simstate
 history
@@ -6458,22 +6463,22 @@ history
 SCRIPTS["simspawns"] = """history
 command edit.simulate.mining
 simstate
-click 712,348
+click 712,380
 simstate
-click 745,459
+click 745,491
 key Ctrl+A
 type 1
 key Enter
-click 835,459
+click 835,491
 simstate
 wait 7000
 simstep 1
 simstate
-click 590,348
-click 712,348
+click 590,380
+click 712,380
 click 428,179
 simstate
-click 712,348
+click 712,380
 click 428,179
 simstate
 history
@@ -6559,6 +6564,7 @@ history
 """
 CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "map"),
           ("map-sim-mining", ["--script", "{script:simmining}"], "map"),
+          ("map-sim-mining-gas", ["--settings", "{simgassettings}", "--script", "{script:simgas}"], "map"),
           ("map-sim-mining-zoom", ["--script", "{script:simminingzoom}"], "map"),
           ("map-sim-mining-panel", ["--script", "{script:simpanel}"], "map"),
           ("map-sim-mining-workbench", ["--script", "{script:simworkbench}"], "map"),
@@ -6587,12 +6593,13 @@ def check_sim_step(want_end):
     return check
 CHECKS.update({
     "map-sim-mining": check_sim_step(False),
+    "map-sim-mining-gas": lambda o: check_sim_step(False)(o) or (None if re.search(r"^sim-gas-value: \S+ [1-9][\d.]* gas/min \| .* \d+ / \d+ / \d+", o, re.M) else "no gas income and trips over the gas building"),
     "map-sim-mining-zoom": check_sim_step(False),
     "map-sim-mining-panel": check_sim_step(False),
     "map-sim-waits": lambda o: None,
     "map-sim-floating-windows": lambda o: None if all(x in o for x in (
         "panel=1 frame=900", "panel=0 frame=900", "panel=1 frame=400", "panel=0 frame=400",
-        "sim-panel: 361,154 540x470", "history: 0 done, 0 to redo")) else "hiding or reopening a tool lost its simulation",
+        "sim-panel: 361,154 540x502", "history: 0 done, 0 to redo")) else "hiding or reopening a tool lost its simulation",
 
     "map-sim-mining-cycle": lambda o: None if re.search(r"simstep: frame 18\d\d", o) and re.search(r"sim-search: kind=2 running=0 finished=1", o) else "the manual cycle search did not finish",
     "map-sim-mining-spawns": lambda o: None if all(x in o for x in (
@@ -6971,6 +6978,9 @@ def main():
             write_once(rushfogsettings, write_text(rushfogsettings, json.dumps({"SimRushFog": -2})))
         if any("{rushunitsettings}" in x for x in args):
             write_once(rushunitsettings, write_text(rushunitsettings, json.dumps({"SimRushUnit": 2, "SimRaces": 1, "SimRushFog": -2})))
+        simgassettings = os.path.join(a.out, "simgas-settings.json")  # {simgassettings}: Mine gas with 3 workers
+        if any("{simgassettings}" in x for x in args):
+            write_once(simgassettings, write_text(simgassettings, json.dumps({"SimMineGas": 1, "SimGasWorkers": 3})))
         if any("{simfieldsettings}" in x for x in args):
             write_once(simfieldsettings, write_text(simfieldsettings, json.dumps({"SimWorkerKind": 0, "SimWorkersPerField": 1, "SimRaces": 3})))
         keyssettings = os.path.join(a.out, "keys-settings.json")  # {keyssettings}: saved keys, two of them fixed keys (R, Esc)
@@ -6996,7 +7006,7 @@ def main():
             write_once(mapperfile, write_mapper)
         paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
-                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
+                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmissing=campaignmissing)
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
