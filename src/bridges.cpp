@@ -289,21 +289,6 @@ const SeenMap& seenIn(const BridgeKitData& k) {
 
 bool bridgesAvailable(int era) { return kitOf(era, false) && kitOf(era, true); }
 
-std::vector<uint16_t> bridgeKitTileValues(int era) {
-    std::set<uint16_t> v;
-    for (const bool u : {false, true})
-        if (const BridgeKitData* k = kitOf(era, u))
-            for (int i = 0; i < k->keys; ++i)
-                for (int c = 0; c < kBridgeKeys[k->firstKey + i].count; ++c) {
-                    const BridgeChoiceData& ch = kBridgeChoices[kBridgeKeys[k->firstKey + i].first + c];
-                    v.insert(ch.a), v.insert(ch.b);
-                }
-    for (const BridgeExampleData& e : kBridgeExamples)
-        if (e.era == era)
-            for (int i = e.first; i < e.first + e.cells; ++i) v.insert(kBridgeExampleCells[i].a), v.insert(kBridgeExampleCells[i].b);
-    return std::vector<uint16_t>(v.begin(), v.end());
-}
-
 namespace {
 
 // A passage's bridge (stardraft/passages.h): its canvas's shape and grid (passages::bridgeShape), of one tileset.

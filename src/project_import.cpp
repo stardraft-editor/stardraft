@@ -15,12 +15,16 @@
 #include "stardraft/import_codegen.h"
 #include "stardraft/import_ee3_extras.h"
 #include "stardraft/nrbf.h"
+#include "file_write.h"
+#include "text_util.h"
 
 namespace fs = std::filesystem;
 
 namespace stardraft {
 
 namespace {
+
+using text::lower;
 
 #include "data/eud_editor3.inc"
 
@@ -33,10 +37,7 @@ std::string readAll(const fs::path& f) {
 bool writeText(const fs::path& f, const std::string& text, std::string& error) {
     std::error_code ec;
     fs::create_directories(f.parent_path(), ec);
-    std::ofstream out(f, std::ios::binary);
-    out << text;
-    if (!out) return error = "could not write " + f.string(), false;
-    return true;
+    return writeFile(f, text, error);
 }
 std::string trim(std::string s) {
     while (!s.empty() && (s.back() == '\r' || s.back() == '\n' || s.back() == ' ' || s.back() == '\t')) s.pop_back();
@@ -50,23 +51,14 @@ std::vector<std::string> lines(const std::string& text) {
     for (std::string l; std::getline(in, l);) out.push_back(trim(l));
     return out;
 }
-std::string lower(std::string s) {
-    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return char(std::tolower(c)); });
-    return s;
-}
-fs::path pathOf(const std::string& s) { return fs::u8path(s); }
 // A path that the other editor's file names: a local one only. A network path (\\server\share, //server) or a device
 // path (\\.\, \\?\) gives "": a file that the user selects must not open a connection or a device by itself.
 fs::path localPath(const std::string& s) {
     if (s.size() >= 2 && (s[0] == '\\' || s[0] == '/') && (s[1] == '\\' || s[1] == '/')) return {};
-    return pathOf(s);
+    return text::toPath(s);
 }
 // "1 value", "2 values".
 std::string count(size_t n, const char* one, const char* many) { return std::to_string(n) + " " + (n == 1 ? one : many); }
-std::string u8(const fs::path& p) {
-    const auto s = p.u8string();
-    return std::string(s.begin(), s.end());
-}
 bool present(const fs::path& p) {
     std::error_code ec;
     return !p.empty() && fs::exists(p, ec);
@@ -265,10 +257,10 @@ struct Model {
 // scripts/<name>, or scripts/<stem> 2<ext> (3, ...) when a script of the model has that path: two sections of a .eds can
 // name files with the same name in different folders.
 std::string uniqueScript(const Model& m, const std::string& name) {
-    const fs::path n = pathOf(name);
+    const fs::path n = text::toPath(name);
     std::string path = "scripts/" + name;
     auto taken = [&](const std::string& p) { return std::any_of(m.scripts.begin(), m.scripts.end(), [&](const Script& s) { return lower(s.path) == lower(p); }); };
-    for (int k = 2; taken(path); ++k) path = "scripts/" + u8(n.stem()) + " " + std::to_string(k) + u8(n.extension());
+    for (int k = 2; taken(path); ++k) path = "scripts/" + text::ofPath(n.stem()) + " " + std::to_string(k) + text::ofPath(n.extension());
     return path;
 }
 
@@ -525,7 +517,7 @@ bool readE3s(const fs::path& file, const GameData& data, Model& m, std::string& 
         }
     }
     if (!labels.empty())
-        m.labels = "EUD Editor 3's notes for entries, from " + u8(file.filename()) + " (StarDraft does not show them):\n\n" + labels;
+        m.labels = "EUD Editor 3's notes for entries, from " + text::ofPath(file.filename()) + " (StarDraft does not show them):\n\n" + labels;
 
     // The trigger editor's files (TEData.ProjectFile: folders and files; a module's path is its folders').
     const nrbf::Object* te = g.get(root, "TEData");
@@ -564,7 +556,7 @@ bool readE3s(const fs::path& file, const GameData& data, Model& m, std::string& 
                 linked = file.parent_path() / localPath(g.text(sc, "ConnectRelativeFile"));
             const std::string lext = lower(linked.extension().string());
             const bool scriptFile = lext == ".eps" || lext == ".py" || lext == ".lua" || lext == ".txt" || (type == 8 && lext.empty());
-            if (scriptFile && present(linked) && fs::is_regular_file(linked)) s.text = readAll(linked), s.from = u8(linked);
+            if (scriptFile && present(linked) && fs::is_regular_file(linked)) s.text = readAll(linked), s.from = text::ofPath(linked);
             if (type == 3 || type == 4 || type == 6) {
                 // Block scripts and classic triggers: their code, made as EUD Editor 3 makes it (import_codegen.h).
                 if (!ctxMade) ctx = codeContext(m.map, data), ctxMade = true;
@@ -612,7 +604,7 @@ bool readE3s(const fs::path& file, const GameData& data, Model& m, std::string& 
             const std::string in = sc.text.rfind("import PluginVariables as msqcvar;", 0) == 0 ? sc.text : head + sc.text;
             std::string out;
             std::vector<std::string> probs;
-            const bool ok = macros.apply(in, sc.main, u8(pathOf(sc.path).stem()), out, probs);
+            const bool ok = macros.apply(in, sc.main, text::ofPath(text::toPath(sc.path).stem()), out, probs);
             for (const std::string& pl : probs) m.codeProblems.push_back(sc.path + ": " + pl);
             if (ok) {
                 sc.text = out;
@@ -638,7 +630,7 @@ bool readE3s(const fs::path& file, const GameData& data, Model& m, std::string& 
     bool allMedia = true;
     {
         std::vector<std::string> probs;
-        allMedia = ee3Media(g, te, u8(file.parent_path()), m.media, m.mediaCopies, probs);
+        allMedia = ee3Media(g, te, text::ofPath(file.parent_path()), m.media, m.mediaCopies, probs);
         for (const std::string& pl : probs) m.codeProblems.push_back("the music tracks and dot images: " + pl);
         if (allMedia && ee3Calls && !m.media.empty()) m.media.ee3Folder = "TriggerEditor", m.mediaForScripts = true;
         if (ee3Calls && !allMedia && !m.media.empty()) {
@@ -655,7 +647,7 @@ bool readE3s(const fs::path& file, const GameData& data, Model& m, std::string& 
         if (const size_t n = g.items(g.get(bgm, "BGMList")).size()) {
             std::vector<ImportFile> files;
             std::vector<std::string> probs;
-            if (ee3BgmPlayer(g, te, u8(file.parent_path()), files, probs)) m.mediaFiles.insert(m.mediaFiles.end(), files.begin(), files.end());
+            if (ee3BgmPlayer(g, te, text::ofPath(file.parent_path()), files, probs)) m.mediaFiles.insert(m.mediaFiles.end(), files.begin(), files.end());
             else if (!allMedia) m.generated.push_back("the BGM player (" + std::to_string(n) + (n == 1 ? " sound)" : " sounds)"));
             if (!allMedia)
                 for (const std::string& pl : probs) m.codeProblems.push_back("the BGM player: " + pl);
@@ -832,10 +824,10 @@ bool readE2s(const fs::path& file, const GameData& data, Model& m, std::string& 
         std::string extra = plugins["extraedssetting"];
         for (size_t at; (at = extra.find("##")) != std::string::npos;) extra.replace(at, 2, "\n");
         for (auto& [s, body] : edsSections(extra)) {
-            if (const fs::path p = pathOf(s); p.extension() == ".eps" || p.extension() == ".py") {  // (a script of the user's)
+            if (const fs::path p = text::toPath(s); p.extension() == ".eps" || p.extension() == ".py") {  // (a script of the user's)
                 Script sc;
                 const fs::path f = p.is_absolute() ? p : file.parent_path() / p;
-                sc.path = uniqueScript(m, safeName(u8(p.filename()))), sc.from = u8(f), sc.text = present(f) ? readAll(f) : std::string(), sc.main = true;
+                sc.path = uniqueScript(m, safeName(text::ofPath(p.filename()))), sc.from = text::ofPath(f), sc.text = present(f) ? readAll(f) : std::string(), sc.main = true;
                 if (!present(f)) sc.generated = "missing";
                 m.scripts.push_back(std::move(sc));
                 continue;
@@ -907,24 +899,24 @@ bool readE2s(const fs::path& file, const GameData& data, Model& m, std::string& 
 
 bool readEds(const fs::path& file, Model& m, std::string& error) {
     const auto sections = edsSections(readAll(file));
-    m.map = pathOf(edsInput(sections));
+    m.map = text::toPath(edsInput(sections));
     if (m.map.empty()) return error = "the .eds has no input map ([main] input)", false;
     if (m.map.is_relative()) m.map = file.parent_path() / m.map;
     for (const auto& [sec, body] : sections) {
         if (sec == "main") {
             for (const std::string& l : body)
                 if (l.rfind("output", 0) == 0 && l.find(':') != std::string::npos) {
-                    m.output = pathOf(trim(l.substr(l.find(':') + 1)));
+                    m.output = text::toPath(trim(l.substr(l.find(':') + 1)));
                     if (m.output.is_relative()) m.output = file.parent_path() / m.output;
                 }
             continue;
         }
-        const fs::path p = pathOf(sec);
+        const fs::path p = text::toPath(sec);
         if (p.extension() == ".eps" || p.extension() == ".py") {
             Script s;
             const fs::path f = p.is_absolute() ? p : file.parent_path() / p;
-            s.path = uniqueScript(m, safeName(u8(p.filename())));
-            s.from = u8(f);
+            s.path = uniqueScript(m, safeName(text::ofPath(p.filename())));
+            s.from = text::ofPath(f);
             s.text = present(f) ? readAll(f) : std::string();
             s.main = true;  // (each script of a .eds is a section of its own)
             if (!present(f)) s.generated = "missing";
@@ -945,11 +937,11 @@ bool readModelOf(const fs::path& file, const GameData& data, Model& m, std::stri
     m.kind = importKind(file);
     m.file = file;
     std::error_code ec;
-    if (!fs::is_regular_file(file, ec)) return error = "could not open " + u8(file), false;
+    if (!fs::is_regular_file(file, ec)) return error = "could not open " + text::ofPath(file), false;
     if (m.kind == "e3s") return readE3s(file, data, m, error, mapOverride);
     if (m.kind == "e2s") return readE2s(file, data, m, error, mapOverride);
     if (m.kind == "eds") return readEds(file, m, error);
-    return error = u8(file.filename()) + " is not an .e3s, .e2s, .eds or .edd project", false;
+    return error = text::ofPath(file.filename()) + " is not an .e3s, .e2s, .eds or .edd project", false;
 }
 // `mapOverride`: the map that the user selected ("": the file's own), which the generated code's names come from.
 bool readModel(const fs::path& file, const GameData& data, Model& m, std::string& error, const fs::path& mapOverride = {}) {
@@ -974,7 +966,7 @@ fs::path buildIn(const fs::path& dir, const std::string& stem) {
 }
 std::string projectStem(const fs::path& file) {
     // (EUD Editor 3's Tool.StripFileName: the name before its first dot, with characters a folder cannot have removed)
-    std::string s = u8(file.filename());
+    std::string s = text::ofPath(file.filename());
     s = s.substr(0, s.find('.'));
     std::string out;
     for (char c : s)
@@ -1006,8 +998,8 @@ fs::path findBuild(const Model& m) {
 }
 bool buildAgrees(const Model& m, const fs::path& build) {
     if (build.empty() || m.kind == "e2s") return !build.empty();  // (EUD Editor 2 builds from a copy of the map when it edits the tileset)
-    const fs::path input = pathOf(edsInput(edsSections(readAll(build / "EUDEditor.eds"))));
-    return lower(u8(input.filename())) == lower(u8(m.map.filename()));
+    const fs::path input = text::toPath(edsInput(edsSections(readAll(build / "EUDEditor.eds"))));
+    return lower(text::ofPath(input.filename())) == lower(text::ofPath(m.map.filename()));
 }
 
 // --- The scan --------------------------------------------------------------------------------------------------
@@ -1070,7 +1062,7 @@ bool copyTree(const fs::path& from, const fs::path& to, std::string& error) {
     std::error_code ec;
     fs::create_directories(to, ec);
     fs::copy(from, to, fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
-    if (ec) return error = "could not copy " + u8(from) + ": " + ec.message(), false;
+    if (ec) return error = "could not copy " + text::ofPath(from) + ": " + ec.message(), false;
     return true;
 }
 // The modules that a script imports ("import name as x;" in epScript, "import name" in Python) beside it: copied with it.
@@ -1085,7 +1077,7 @@ void copyModules(const fs::path& from, const fs::path& toDir, ImportReport& rep)
             const fs::path f = from.parent_path() / (mod + ext), t = toDir / (mod + ext);
             if (!present(f) || present(t)) continue;
             fs::copy_file(f, t, ec);
-            if (!ec) rep.imported.push_back("the module " + u8(f.filename()) + " (that " + u8(from.filename()) + " imports)");
+            if (!ec) rep.imported.push_back("the module " + text::ofPath(f.filename()) + " (that " + text::ofPath(from.filename()) + " imports)");
         }
     }
 }
@@ -1194,9 +1186,9 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
                 const fs::path bgm = dir / "TriggerEditor" / "BGMFlexible.eps";
                 if (present(bgm)) {
                     std::string text = readAll(bgm);
-                    std::string from = u8(build.parent_path() / "sound");
+                    std::string from = text::ofPath(build.parent_path() / "sound");
                     std::replace(from.begin(), from.end(), '\\', '/');
-                    const std::string to = u8(dir / "sound");
+                    const std::string to = text::ofPath(dir / "sound");
                     std::string toFwd = to;
                     std::replace(toFwd.begin(), toFwd.end(), '\\', '/');
                     for (size_t at; (at = text.find(from)) != std::string::npos;) text.replace(at, from.size(), toFwd);
@@ -1207,16 +1199,16 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
             for (const auto& [sec, body] : edsSections(readAll(build / "EUDEditor.eds"))) {
                 std::string s = sec;
                 std::replace(s.begin(), s.end(), '\\', '/');
-                if (lower(s).rfind("triggereditor/", 0) == 0 && pathOf(s).extension() == ".eps") pr.addScript(s);
+                if (lower(s).rfind("triggereditor/", 0) == 0 && text::toPath(s).extension() == ".eps") pr.addScript(s);
             }
-            rep.imported.push_back(count(m.scripts.size(), "script", "scripts") + ", as EUD Editor 3's last build made them (from " + u8(build) + ")");
+            rep.imported.push_back(count(m.scripts.size(), "script", "scripts") + ", as EUD Editor 3's last build made them (from " + text::ofPath(build) + ")");
             any = true;
         } else {
             for (const Script& s : m.scripts) {
                 std::string text = s.text;
                 if (text.find("msqcvar") != std::string::npos && text.find("PluginVariables") == std::string::npos)
                     text = "import PluginVariables as msqcvar;\n" + text;  // (EUD Editor 3 puts it before each file when it builds)
-                if (!writeText(dir / pathOf(s.path), text, error)) return false;
+                if (!writeText(dir / text::toPath(s.path), text, error)) return false;
                 if (s.main) pr.addScript(s.path);
                 if (!s.generated.empty()) rep.notImported.push_back(s.path + ": its " + s.generated + " need EUD Editor 3's build; the file holds the text as it was");
             }
@@ -1226,7 +1218,7 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
             if (m.macrosExpanded) rep.imported.push_back("EUD Editor 3's Lua macros, expanded as its build expands them");
             if (on("generated") && !(m.mediaForScripts && on("media")))  // (the lists' modules take their place)
                 for (const ImportFile& f : m.mediaFiles) {
-                    if (!writeText(dir / pathOf(f.path), f.bytes, error)) return false;
+                    if (!writeText(dir / text::toPath(f.path), f.bytes, error)) return false;
                     rep.imported.push_back("the file " + f.path + " (the dot images or the BGM player)");
                 }
             if (m.libraryUsed)
@@ -1249,19 +1241,19 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
     }
     if (m.kind == "e3s" && on("files"))
         for (const Script& s : m.files) {
-            if (!writeText(dir / pathOf(s.path), s.text, error)) return false;
+            if (!writeText(dir / text::toPath(s.path), s.text, error)) return false;
             rep.imported.push_back("the file " + s.path + (s.type == 7 ? " (an SC Archive Lua script: not built)" : " (not built)"));
         }
     if (m.kind != "e3s" && on("scripts"))
         for (const Script& s : m.scripts) {
             if (!s.generated.empty()) {
-                rep.notImported.push_back("the script " + pathOf(s.path).filename().string() + ": the file is not there");
+                rep.notImported.push_back("the script " + text::toPath(s.path).filename().string() + ": the file is not there");
                 continue;
             }
-            if (!writeText(dir / pathOf(s.path), s.text, error)) return false;
+            if (!writeText(dir / text::toPath(s.path), s.text, error)) return false;
             if (s.main) pr.addScript(s.path);
-            if (!s.from.empty()) copyModules(pathOf(s.from), (dir / pathOf(s.path)).parent_path(), rep);
-            rep.imported.push_back(s.main ? "the script " + pathOf(s.path).filename().string() : "the module " + pathOf(s.path).filename().string());
+            if (!s.from.empty()) copyModules(text::toPath(s.from), (dir / text::toPath(s.path)).parent_path(), rep);
+            rep.imported.push_back(s.main ? "the script " + text::toPath(s.path).filename().string() : "the module " + text::toPath(s.path).filename().string());
             any = true;
         }
     if (m.kind == "e2s" && on("generated") && !build.empty()) {
@@ -1271,7 +1263,7 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
             std::error_code ec;
             fs::create_directories(dir / "triggers", ec);
             fs::copy_file(eps, dir / "triggers" / "TriggerEditor.eps", fs::copy_options::overwrite_existing, ec);
-            if (ec) return error = "could not copy " + u8(eps) + ": " + ec.message(), false;
+            if (ec) return error = "could not copy " + text::ofPath(eps) + ": " + ec.message(), false;
             pr.addScript("triggers/TriggerEditor.eps");
             copyModules(eps, dir / "triggers", rep);
             rep.imported.push_back("the trigger editor's code, TriggerEditor.eps (from EUD Editor 2's last build)");
@@ -1299,7 +1291,7 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
     if (m.kind == "e2s" && m.e2Triggers && on("generated") && (build.empty() || !present(build / "TriggerEditor.eps")) && !m.e2Partial.empty()) {
         // No build: the part of TriggerEditor.eps that could be made, and what is missing from it.
         for (const Script& s : m.e2Partial) {
-            if (!writeText(dir / pathOf(s.path), s.text, error)) return false;
+            if (!writeText(dir / text::toPath(s.path), s.text, error)) return false;
             if (s.main) pr.addScript(s.path);
         }
         rep.imported.push_back("the trigger editor's code, triggers/TriggerEditor.eps, not complete");
@@ -1387,8 +1379,6 @@ std::string importKind(const fs::path& file) {
     return "";
 }
 
-fs::path findBuildFolder(const fs::path& selected, const ImportScan& scan) { return buildIn(selected, projectStem(scan.file)); }
-
 bool scanImport(const fs::path& file, const GameData& data, ImportScan& out, std::string& error, const fs::path& buildFolder) {
     Model m;
     if (!readModel(file, data, m, error)) return false;
@@ -1414,14 +1404,14 @@ bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::pat
     Model m;
     if (!readModel(scan.file, data, m, error, c.map)) return false;
     const fs::path map = c.map.empty() ? scan.map : c.map;
-    if (!present(map)) return error = "the map " + u8(map) + " is not there. Select the map in the first step", false;
+    if (!present(map)) return error = "the map " + text::ofPath(map) + " is not there. Select the map in the first step", false;
     fs::path build = c.buildFolder.empty() ? scan.buildFolder : buildIn(c.buildFolder, projectStem(scan.file));
     if (build.empty() && !c.buildFolder.empty() && present(c.buildFolder / "TriggerEditor.eps")) build = c.buildFolder;
     if (!EudProject::create(parent, name, map, pr, error)) return false;
-    rep.imported.push_back("the map " + u8(map.filename()));
+    rep.imported.push_back("the map " + text::ofPath(map.filename()));
     if (c.keepOutput && !scan.output.empty()) {
         pr.setOutputMap(scan.output);
-        rep.imported.push_back("the output map " + u8(scan.output));
+        rep.imported.push_back("the output map " + text::ofPath(scan.output));
     }
     if (m.trace) pr.setTraceBuild(true);
     if (!applyData(m, c, data, pr, rep, error)) return false;
@@ -1429,17 +1419,17 @@ bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::pat
     if (!applyPlugins(m, c, build, pr, rep)) return false;
     if (!c.skip.count("media") && !m.media.empty()) {  // the music tracks and dot images (the Assets workspace)
         for (const ImportFile& f : m.mediaCopies) {
-            const fs::path to = pr.folder() / pathOf(f.path);
+            const fs::path to = pr.folder() / text::toPath(f.path);
             std::error_code ec;
             if (!f.from.empty()) {  // (a sound: copied now, from its file, not kept in memory since the scan)
                 fs::create_directories(to.parent_path(), ec);
-                if (!fs::copy_file(pathOf(f.from), to, fs::copy_options::overwrite_existing, ec))
-                    return error = "could not copy " + f.from + " to " + u8(to) + (ec ? ": " + ec.message() : std::string()), false;
+                if (!fs::copy_file(text::toPath(f.from), to, fs::copy_options::overwrite_existing, ec))
+                    return error = "could not copy " + f.from + " to " + text::ofPath(to) + (ec ? ": " + ec.message() : std::string()), false;
                 continue;
             }
             std::vector<uint8_t> rgba(f.bytes.begin(), f.bytes.end());
             if (f.width > 0 ? !writePngFile(to, f.width, f.height, rgba) : !writeText(to, f.bytes, error))
-                return error = error.empty() ? "could not write " + u8(to) : error, false;
+                return error = error.empty() ? "could not write " + text::ofPath(to) : error, false;
         }
         if (!m.media.save(mediaFileOf(pr), error)) return false;
         rep.imported.push_back(count(m.media.tracks.size(), "music track", "music tracks") + " and " + count(m.media.images.size(), "dot image", "dot images") +

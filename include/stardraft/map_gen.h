@@ -254,9 +254,6 @@ struct MeleeSnap {
 // The layout for the settings, the seed and the pins (about 1 ms). The pins that break a rule are moved to the nearest
 // valid place (and `snaps`, when given, says which and why).
 MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& pins, std::vector<std::pair<int, MeleeSnap>>* snaps = nullptr);
-// The nearest valid place for player 0's node `slot` near (x, y) (tiles), with `radius`, among the other nodes of the
-// layout: what a drag snaps to.
-MeleeSnap meleeSnapNode(const MeleeSettings& s, const MeleeLayout& layout, int slot, float radius, float& x, float& y);
 
 // The level field of a layout ((w + 1) x (h + 1) points, TerrainGenParams::levels and ::locks), with the ramp places it
 // plans (on the cliff edges of the high ground).

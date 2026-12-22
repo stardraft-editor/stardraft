@@ -766,7 +766,7 @@ Dynamic triggers:
 - `apps/cli/dynamic.inc`: `stardraft-cli dynamic-compile` and `dynamic-text`.
 - `include/stardraft/dynamic_blocks.h`, `src/dynamic_blocks.cpp`: the blocks, their file, their LangUMS text with each
   block's place, the build with the issues on their blocks.
-- `src/editor.cpp` (`dynamicOpen`, `dynamicSave`, `dynamicBuildAgain`): the open and the save of a map's dynamic
+- `src/editor_triggers.cpp` (`dynamicOpen`, `dynamicSave`, `dynamicBuildAgain`): the open and the save of a map's dynamic
   triggers.
 - `apps/editor/sdl_dynamic_triggers.inc`: the Dynamic triggers page; `apps/editor/sdl_map_pages.inc` and
   `core/views_map_pages.inc`: Classic triggers | Dynamic triggers in the page's title.

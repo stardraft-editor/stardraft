@@ -61,7 +61,4 @@ bool classicTriggersFromText(const std::string& text, StringTable& strings, cons
 void classicKeepUnchanged(std::vector<ClassicTrigger>& read, const std::vector<ClassicTrigger>& before, const StringTable& strings,
                           const ClassicTextNames& names);
 
-// The name that the text gives a unit type (StarEdit's names, as SCMDraft writes them): "Terran Marine". Empty past 232.
-const char* classicTextUnitName(uint32_t unit);
-
 }  // namespace stardraft

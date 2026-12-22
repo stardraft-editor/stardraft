@@ -110,7 +110,6 @@ constexpr int LeftRight = 1, TopBottom = 2, Diagonal = 4, AntiDiagonal = 8, IsoD
 }
 constexpr int kMaxTurns = 64;
 constexpr size_t kMaxSymmetricPlaces = 1024;  // (64 brushes, each anchor: 8 brushes and 32 anchors paint 256 places)
-const char* symmetryName(Symmetry s);
 
 // Decorate's placement (roadmap R37). The edges are the borders between walkable and unwalkable tiles of the terrain
 // before Decorate (a tile is walkable when 8 or more of its 16 minitiles are, VF4 0x1).

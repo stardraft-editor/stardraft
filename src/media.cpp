@@ -18,6 +18,7 @@
 
 #include "file_write.h"
 #include "json.h"
+#include "text_util.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/png_writer.h"
 
@@ -61,11 +62,6 @@ namespace stardraft {
 
 namespace {
 
-std::string u8(const fs::path& p) {
-    const auto s = p.u8string();
-    return std::string(s.begin(), s.end());
-}
-fs::path pathOf(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
 
 bool readBytes(const fs::path& f, std::string& out) {
     std::ifstream in(f, std::ios::binary);
@@ -74,11 +70,6 @@ bool readBytes(const fs::path& f, std::string& out) {
     return !in.bad();
 }
 
-std::string lowerAscii(std::string s) {
-    for (char& c : s)
-        if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
-    return s;
-}
 
 std::string freeName(const std::string& base, const std::function<bool(const std::string&)>& taken) {
     const std::string b = base.empty() ? std::string("Untitled") : base;
@@ -120,13 +111,13 @@ bool ProjectMedia::load(const fs::path& file, std::string& error) {
     std::error_code ec;
     if (!fs::exists(file, ec)) return true;
     std::string text;
-    if (!readBytes(file, text)) return error = "cannot read " + u8(file), false;
+    if (!readBytes(file, text)) return error = "cannot read " + text::ofPath(file), false;
     JsonParser p{text};
     const Json j = p.value();
-    if (!p.ok || j.type != Json::Type::Object) return error = u8(file.filename()) + " is not valid", false;
-    if (j.integer("version", 1) > 1) return error = u8(file.filename()) + " is from a newer version", false;
+    if (!p.ok || j.type != Json::Type::Object) return error = text::ofPath(file.filename()) + " is not valid", false;
+    if (j.integer("version", 1) > 1) return error = text::ofPath(file.filename()) + " is from a newer version", false;
     ee3Folder = j.str("ee3Folder");
-    const std::string bad = u8(file.filename()) + " is not valid: ";
+    const std::string bad = text::ofPath(file.filename()) + " is not valid: ";
     if (!ee3Folder.empty() && !mediaFolderSafe(ee3Folder)) return *this = {}, error = bad + "\"" + ee3Folder + "\" is not a folder name", false;
     if (const Json* t = j.get("tracks"))
         for (const Json& e : t->items) {
@@ -173,12 +164,12 @@ bool ProjectMedia::save(const fs::path& file, std::string& error) const {
 
 std::string ProjectMedia::freeTrackName(const std::string& base) const {
     return freeName(base, [&](const std::string& n) {
-        return std::any_of(tracks.begin(), tracks.end(), [&](const MusicTrack& t) { return lowerAscii(t.name) == lowerAscii(n); });
+        return std::any_of(tracks.begin(), tracks.end(), [&](const MusicTrack& t) { return text::lower(t.name) == text::lower(n); });
     });
 }
 std::string ProjectMedia::freeImageName(const std::string& base) const {
     return freeName(base, [&](const std::string& n) {
-        return std::any_of(images.begin(), images.end(), [&](const DotImage& t) { return lowerAscii(t.name) == lowerAscii(n); });
+        return std::any_of(images.begin(), images.end(), [&](const DotImage& t) { return text::lower(t.name) == text::lower(n); });
     });
 }
 
@@ -537,7 +528,7 @@ SoundKind soundKind(const std::string& bytes, const std::string& extension) {
     if (bytes.size() >= 4 && bytes.compare(0, 4, "OggS") == 0) return SoundKind::Ogg;
     if (bytes.size() >= 12 && (bytes.compare(0, 4, "RIFF") == 0 || bytes.compare(0, 4, "RIFX") == 0) && bytes.compare(8, 4, "WAVE") == 0) return SoundKind::Wav;
     if (bytes.size() >= 3 && bytes.compare(0, 3, "ID3") == 0) return SoundKind::Mp3;
-    const std::string e = lowerAscii(extension);
+    const std::string e = text::lower(extension);
     if (e == ".mp3" && bytes.size() >= 2 && uint8_t(bytes[0]) == 0xFF && (uint8_t(bytes[1]) & 0xE0) == 0xE0) return SoundKind::Mp3;
     return SoundKind::Unknown;
 }
@@ -1211,7 +1202,7 @@ bool writeMediaCodeImpl(const EudProject& pr, const ProjectMedia& media, MediaBu
         return writeFile(f, text, error);
     };
     auto drop = [&](const fs::path& f) { fs::remove(f, ec); };
-    const fs::path ee3 = media.ee3Folder.empty() ? fs::path() : pr.folder() / pathOf(media.ee3Folder);
+    const fs::path ee3 = media.ee3Folder.empty() ? fs::path() : pr.folder() / text::toPath(media.ee3Folder);
 
     // Music: the parts of each track, then the modules.
     if (media.tracks.empty()) {
@@ -1223,7 +1214,7 @@ bool writeMediaCodeImpl(const EudProject& pr, const ProjectMedia& media, MediaBu
         std::vector<std::vector<std::string>> files;
         for (size_t t = 0; t < media.tracks.size(); ++t) {
             const MusicTrack& tr = media.tracks[t];
-            const fs::path src = pr.folder() / pathOf(tr.file), dir = gen / "music" / std::to_string(t);
+            const fs::path src = pr.folder() / text::toPath(tr.file), dir = gen / "music" / std::to_string(t);
             const std::string what = "the music track \"" + tr.name + "\" (" + tr.file + ")";
             const auto size = fs::file_size(src, ec);
             if (ec) return error = "Could not read " + what + ": the file is not found", false;
@@ -1241,8 +1232,8 @@ bool writeMediaCodeImpl(const EudProject& pr, const ProjectMedia& media, MediaBu
             if (parts <= 0) {
                 std::string bytes, ogg, why;
                 if (!readBytes(src, bytes)) return error = "Could not read " + what, false;
-                const bool encode = soundKind(bytes, u8(src.extension())) != SoundKind::Ogg;
-                if (!trackOggVorbis(bytes, u8(src.extension()), ogg, why)) return error = "Could not use " + what + ": " + why, false;
+                const bool encode = soundKind(bytes, text::ofPath(src.extension())) != SoundKind::Ogg;
+                if (!trackOggVorbis(bytes, text::ofPath(src.extension()), ogg, why)) return error = "Could not use " + what + ": " + why, false;
                 OggParts cut;
                 if (!cutOggVorbis(ogg, cut, why)) return error = "Could not use " + what + ": " + why, false;
                 fs::remove_all(dir, ec);
@@ -1277,7 +1268,7 @@ bool writeMediaCodeImpl(const EudProject& pr, const ProjectMedia& media, MediaBu
             std::string bytes, why;
             std::vector<uint8_t> c;
             const std::string what = "the dot image \"" + d.name + "\" (" + d.file + ")";
-            if (!readBytes(pr.folder() / pathOf(d.file), bytes)) return error = "Could not read " + what + ": the file is not found", false;
+            if (!readBytes(pr.folder() / text::toPath(d.file), bytes)) return error = "Could not read " + what + ": the file is not found", false;
             if (!dotPixels(bytes, d.width, d.height, c, why)) return error = "Could not use " + what + ": " + why, false;
             colors.push_back(std::move(c));
         }

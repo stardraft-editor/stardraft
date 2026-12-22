@@ -13,10 +13,13 @@
 #include <cctype>
 #include <set>
 #include <string_view>
+#include "text_util.h"
 
 namespace stardraft {
 
 namespace {
+
+using text::replaceAll;
 
 #include "data/ee3_classic_functions.inc"
 
@@ -45,10 +48,6 @@ std::string luaCover(std::string s) {
     return "\"" + s + "\"";
 }
 
-std::string replaceAll(std::string s, std::string_view from, std::string_view to) {
-    for (size_t i = s.find(from); i != std::string::npos; i = s.find(from, i + to.size())) s.replace(i, from.size(), to);
-    return s;
-}
 
 struct Gen {
     const nrbf::Graph& g;

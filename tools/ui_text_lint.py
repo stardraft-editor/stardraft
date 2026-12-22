@@ -23,7 +23,8 @@ if hasattr(sys.stdout, "reconfigure"):
 
 # Not read: the theme's names; the mod tools (Terrain Builder, the ramp and bridge mapper), which use short technical
 # labels and not these rules; the kit's gallery (a page for developers).
-SKIP_FILES = {"apps/editor/theme.inc", "apps/editor/core/views_isom_rules.inc", "apps/editor/core/views_passages.inc",
+SKIP_FILES = {"apps/editor/theme.inc", "apps/editor/core/views_isom_rules.inc", "apps/editor/core/views_isom_rules_parts.inc",
+              "apps/editor/core/views_isom_rules_paint.inc", "apps/editor/core/views_isom_rules_input.inc", "apps/editor/core/views_passages.inc",
               "apps/editor/core/views_kit_gallery.inc"}
 # Parts of a file that users do not see (test drivers), between two lines: {file: (first line, line after)}.
 SKIP_MARKERS = {}

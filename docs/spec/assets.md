@@ -233,7 +233,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 - Library: `include/stardraft/media.h`, `src/media.cpp` (lists, WAV, MP3, OGG cut and encode, dot colors, generated
   modules), `include/stardraft/strings.h`, `src/strings.cpp` (STR and STRx, uses, renumbering),
   `include/stardraft/map_file.h` and `src/map_file.cpp` (`archiveNameUsable`, the archive's files),
-  `include/stardraft/editor.h` and `src/editor.cpp` (`setArchiveFiles`, `removeArchiveFile`, `renameArchiveFile`,
+  `include/stardraft/editor.h` and `src/editor_triggers.cpp` (`setArchiveFiles`, `removeArchiveFile`, `renameArchiveFile`,
   `soundReferences`, `keepInExport`, `exportFlattened`, `moveMapString`), `src/project_build.cpp` (`gameSoundFiles`).
 - Core: `apps/editor/core/views_files.inc` (the page), `media_model.inc` (the lists and their undo),
   `sound_lists.inc` (sound names, game sounds, bytes of a sound), `views_map_strings.inc`, `strings.inc`,

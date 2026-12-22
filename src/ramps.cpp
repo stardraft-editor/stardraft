@@ -272,15 +272,6 @@ std::vector<Editor::TileAt> rampKitTiles(int kit, int slopes, int ax, int ay) {
     return out;
 }
 
-std::vector<Editor::TileAt> rampKitPieceTiles(int kit, int kind) {
-    std::vector<Editor::TileAt> out;
-    const RampKitData* k = kitAt(kit);
-    if (!k || kind < 0 || kind > 2) return out;
-    const RampTileData* t = tilesOf(kit);
-    for (int i = k->tiles[kind]; i < k->tiles[kind + 1]; ++i) out.push_back({t[i].x, t[i].y, t[i].value});
-    return out;
-}
-
 bool rampKitMatches(const Editor& ed, int kit, int slopes, int ax, int ay) {
     const std::vector<Editor::TileAt> tiles = rampKitTiles(kit, slopes, ax, ay);
     for (const Editor::TileAt& c : tiles)

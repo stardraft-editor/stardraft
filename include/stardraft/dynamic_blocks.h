@@ -234,8 +234,6 @@ struct DynName {
 // The names at a place of block `top`: part 1 (conditions; rows ignored), part 2 (the action at `rows`: what is there
 // before it), part 3 (inside the repeat at `rows`: the names of its own lists too).
 std::vector<DynName> dynamicNamesAt(const DynProgram& p, int top, int part, const std::vector<int>& rows);
-// The names of the program's functions, global variables, constants and unit properties.
-std::vector<std::string> dynamicFunctionNames(const DynProgram& p);
 
 struct DynIssue {
     DynPath path;

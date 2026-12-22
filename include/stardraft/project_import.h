@@ -95,9 +95,6 @@ std::string importKind(const std::filesystem::path& file);
 // beside the file or the map). False with `error` when the file cannot be read.
 bool scanImport(const std::filesystem::path& file, const GameData& data, ImportScan& out, std::string& error,
                 const std::filesystem::path& buildFolder = {});
-// A folder that the user selected as the build folder: the folder that holds the build file (EUDEditor.eds), found in
-// it or under it (BuildData_<name>/eudplibData, Data/eudplibdata); "" when there is none.
-std::filesystem::path findBuildFolder(const std::filesystem::path& selected, const ImportScan& scan);
 // The recommended choices for a scan: the parts that can come over, and scripts from the build when one is found and
 // some script needs it.
 ImportChoices defaultChoices(const ImportScan& scan);

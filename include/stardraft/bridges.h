@@ -16,8 +16,6 @@ namespace stardraft {
 bool bridgesAvailable(int era);
 // Whether the map's tileset has bridges: the game's kits, or the passages' (stardraft/passages.h: a mod's).
 bool bridgesAvailable(const Editor& ed);
-// All the tiles a tileset's bridge kits (both orientations) can put down: the tiles a passage maps.
-std::vector<uint16_t> bridgeKitTileValues(int era);
 // A game bridge kit (length 1, width 1) as a mapping's canvas (stardraft/passages.h): its tiles as the start cap, the
 // deck and the end cap (by their places along the deck), the deck and the cells over the river's water marked water,
 // the others coast; its grid and terrains. A start for a mod's tileset that has the game's bridge tiles, and the tests' canvas.

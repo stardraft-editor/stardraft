@@ -9,6 +9,7 @@
 
 #include "file_write.h"
 #include "json.h"
+#include "text_util.h"
 #include "stardraft/tileset.h"
 
 namespace stardraft {
@@ -20,10 +21,6 @@ int TerrainStamp::count() const { return int(std::count(mask.begin(), mask.end()
 namespace {
 
 // A path as UTF-8 text (path::string() can throw on Windows for a letter outside the system's code page).
-std::string pathText(const fs::path& p) {
-    const auto u = p.u8string();
-    return std::string(u.begin(), u.end());
-}
 
 // The code points of UTF-8 text; false when it is not UTF-8.
 bool codePoints(const std::string& s, std::vector<char32_t>& out) {
@@ -111,7 +108,7 @@ fs::path terrainStampFolderPath(const fs::path& folder, uint16_t era, const std:
         fs::path next = dir / fs::path(diskName(part, false));
         if (!fs::exists(next, ec))  // (a folder made in another program: its own name on the disk, as the list read it)
             for (fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec))
-                if (it->is_directory(ec) && terrainStampNameFromFile(pathText(it->path().filename())) == part) {
+                if (it->is_directory(ec) && terrainStampNameFromFile(text::ofPath(it->path().filename())) == part) {
                     next = it->path();
                     break;
                 }
@@ -146,7 +143,7 @@ std::vector<std::string> terrainStampFolders(const fs::path& folder, uint16_t er
     for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_directory(ec)) continue;
         std::string sub;
-        for (const fs::path& part : fs::relative(it->path(), dir, ec)) sub += (sub.empty() ? "" : "/") + terrainStampNameFromFile(pathText(part));
+        for (const fs::path& part : fs::relative(it->path(), dir, ec)) sub += (sub.empty() ? "" : "/") + terrainStampNameFromFile(text::ofPath(part));
         if (!sub.empty()) out.push_back(sub);
     }
     std::sort(out.begin(), out.end());
@@ -172,9 +169,9 @@ std::string terrainStampText(const TerrainStamp& s) {
 
 bool readTerrainStamp(const fs::path& file, TerrainStamp& out, std::string& error) {
     std::ifstream in(file, std::ios::binary);
-    if (!in) return error = "cannot read " + pathText(file), false;
+    if (!in) return error = "cannot read " + text::ofPath(file), false;
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (!parseTerrainStamp(text, out, error)) return error = pathText(file) + ": " + error, false;
+    if (!parseTerrainStamp(text, out, error)) return error = text::ofPath(file) + ": " + error, false;
     out.file = file;
     return true;
 }
@@ -220,11 +217,11 @@ bool writeTerrainStamp(const fs::path& folder, TerrainStamp& s, std::string& err
     const fs::path file = terrainStampPath(folder, s.era, s.name, s.folder);
     std::error_code ec;
     fs::create_directories(file.parent_path(), ec);
-    if (ec) return error = "cannot make the folder " + pathText(file.parent_path()) + " (" + ec.message() + ")", false;
+    if (ec) return error = "cannot make the folder " + text::ofPath(file.parent_path()) + " (" + ec.message() + ")", false;
     try {  // (writeFile's error text: path::string(), which can throw on Windows)
         if (!writeFile(file, terrainStampText(s), error)) return false;
     } catch (const std::exception&) {
-        return error = "cannot write " + pathText(file), false;
+        return error = "cannot write " + text::ofPath(file), false;
     }
     s.file = file;
     return true;
@@ -246,7 +243,7 @@ std::vector<TerrainStamp> terrainStamps(const fs::path& folder, uint16_t era) {
         std::string err;
         if (!readTerrainStamp(file, s, err) || s.era != (era & 7)) continue;  // (one that cannot be read: left out)
         for (const fs::path& part : fs::relative(file.parent_path(), dir, ec))  // (its folder: the folders between)
-            if (const std::string p = pathText(part); !p.empty() && p != ".") s.folder += (s.folder.empty() ? "" : "/") + terrainStampNameFromFile(p);
+            if (const std::string p = text::ofPath(part); !p.empty() && p != ".") s.folder += (s.folder.empty() ? "" : "/") + terrainStampNameFromFile(p);
         // (a file of StarDraft 0.8 and before: written again under the new name, when there is none of that name yet)
         if (ext == ".sdstamp" && !fs::exists(terrainStampPath(folder, s.era, s.name), ec)) {
             const fs::path old = s.file;
@@ -257,15 +254,6 @@ std::vector<TerrainStamp> terrainStamps(const fs::path& folder, uint16_t era) {
     }
     std::sort(out.begin(), out.end(), [](const TerrainStamp& a, const TerrainStamp& b) { return a.name < b.name; });
     return out;
-}
-
-std::vector<std::string> terrainStampNameParts(const std::string& name) {
-    std::vector<std::string> parts;
-    std::stringstream in(name);
-    for (std::string part; std::getline(in, part, '_');)
-        if (!part.empty()) parts.push_back(part);
-    if (parts.empty()) parts.push_back(name);
-    return parts;
 }
 
 }  // namespace stardraft

@@ -73,8 +73,4 @@ std::vector<TerrainStamp> terrainStamps(const std::filesystem::path& folder, uin
 // Two names that are the same stamp (the same file name: case does not count).
 bool terrainStampSameName(const std::string& a, const std::string& b);
 
-// The groups of a name: its parts between "_" ("Jungle_Bridges_Left": Jungle, Bridges, Left). Empty parts are left
-// out; a name with no "_" is one part.
-std::vector<std::string> terrainStampNameParts(const std::string& name);
-
 }  // namespace stardraft

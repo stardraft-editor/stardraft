@@ -14,6 +14,8 @@
 #include <stdexcept>
 
 #include "json.h"
+#include "text_util.h"
+#include "crc32.h"
 #include "stardraft/locations.h"
 #include "stardraft/strings.h"
 
@@ -22,6 +24,8 @@
 namespace stardraft {
 
 namespace {
+
+using text::trim;
 
 constexpr int kFileVersion = 3;
 
@@ -67,12 +71,6 @@ bool isNumber(const std::string& s) {
 bool identStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_'; }
 bool identChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }
 
-std::string trim(const std::string& s) {
-    size_t a = 0, b = s.size();
-    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) ++a;
-    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) --b;
-    return s.substr(a, b - a);
-}
 
 // A number range "a..b" (both whole numbers): its ends.
 bool range(const std::string& s, long& a, long& b) {
@@ -100,20 +98,6 @@ std::string textLiteral(const std::string& s) {
     return out + "\"";
 }
 
-uint32_t crc32(const std::string& s) {
-    static const std::array<uint32_t, 256> table = [] {
-        std::array<uint32_t, 256> t{};
-        for (uint32_t i = 0; i < 256; ++i) {
-            uint32_t c = i;
-            for (int k = 0; k < 8; ++k) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
-            t[i] = c;
-        }
-        return t;
-    }();
-    uint32_t c = 0xFFFFFFFFu;
-    for (unsigned char ch : s) c = table[(c ^ ch) & 0xFF] ^ (c >> 8);
-    return c ^ 0xFFFFFFFFu;
-}
 
 // One line (a name, a comment's line).
 std::string oneLine(std::string s) {
@@ -803,13 +787,6 @@ std::vector<DynName> dynamicNamesAt(const DynProgram& p, int top, int part, cons
         if (last || !c.container()) break;
         list = (step & kDynElse) ? &c.alt : &c.actions;
     }
-    return out;
-}
-
-std::vector<std::string> dynamicFunctionNames(const DynProgram& p) {
-    std::vector<std::string> out;
-    for (const DynBlock& b : p.blocks)
-        if (b.definition()) out.push_back(b.name);
     return out;
 }
 
@@ -2727,7 +2704,7 @@ uint32_t dynamicFingerprintHead(const std::string& text) {
     return at == std::string::npos ? 0 : uint32_t(std::strtoul(text.c_str() + at + 6, nullptr, 10));
 }
 
-uint32_t dynamicBytesCrc(const uint8_t* data, size_t size) { return crc32(std::string(reinterpret_cast<const char*>(data), size)); }
+uint32_t dynamicBytesCrc(const uint8_t* data, size_t size) { return crc32(data, size); }
 
 uint32_t dynamicFingerprintSource(const std::string& text) {
     const size_t at = text.find("\nsource ");

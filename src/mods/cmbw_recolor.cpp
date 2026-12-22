@@ -12,6 +12,8 @@
 
 #include "stardraft/mods/cmbw.h"
 
+#include "../text_util.h"
+
 #if defined(_MSC_VER) && !defined(__clang__)
 #pragma fp_contract(off)
 #else
@@ -21,6 +23,8 @@
 namespace stardraft::cmbw {
 
 namespace {
+
+using text::lower;
 
 // The plugin's interpolation.h, in f32 as it has them.
 float lerp(float t, float a, float b) { return t * (b - a) + a; }
@@ -124,10 +128,6 @@ std::string number(double v) {
     return s == "-0" || s.empty() ? "0" : s;
 }
 
-std::string lower(std::string s) {
-    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
 
 }  // namespace
 

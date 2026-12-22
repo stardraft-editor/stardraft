@@ -287,7 +287,6 @@ public:
     void rename(const std::string& name);
     // This user's view, tool and selection (sent at most 5 times a second, when it changed).
     void presence(const Presence& p);
-    const Presence& myPresence() const { return presence_; }
     // Points at a place of the map for all (map pixels).
     void ping(int x, int y);
     // A chat message to all in the session (at most kMaxSay bytes; the others get it as Events::said).

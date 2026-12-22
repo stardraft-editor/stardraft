@@ -17,7 +17,6 @@ struct UiText {
     const wchar_t* en;
     const wchar_t* text;
 };
-#include <span>
 std::span<const UiText> langTableKo();  // res/lang/ko.cpp: the Korean translations (generated)
 std::span<const UiText> langTableEs();  // res/lang/es.cpp: the Spanish translations (generated)
 std::span<const UiText> langTableRu();  // res/lang/ru.cpp: the Russian translations (generated)
@@ -84,9 +83,6 @@ inline UiLang uiLanguageOfCode(const std::wstring& code, UiLang system) {
     return system;
 }
 
-inline const wchar_t* languageChoiceName(int i) {
-    return kLanguageChoices[i < 0 ? 0 : i >= kLanguageChoiceCount ? kLanguageChoiceCount - 1 : i].name;
-}
 // The chosen language's index in kLanguageChoices (the setting gLanguage).
 inline int languageChoice() {
     for (int i = 0; i < kLanguageChoiceCount; ++i)

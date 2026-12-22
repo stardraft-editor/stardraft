@@ -30,10 +30,14 @@
 #include <string_view>
 
 #include "stardraft/dat_extras.h"
+#include "text_util.h"
 
 namespace stardraft {
 
 namespace {
+
+using text::trim;
+using text::replaceAll;
 
 #include "data/ee2_triggers.inc"
 
@@ -51,12 +55,6 @@ enum Type {
 // Thrown where EUD Editor 2's code throws (a text that is not a number, an index out of range).
 struct VbError {};
 
-std::string trim(std::string_view s) {
-    const char* ws = " \t\r\n\v\f";
-    const size_t a = s.find_first_not_of(ws);
-    if (a == std::string_view::npos) return "";
-    return std::string(s.substr(a, s.find_last_not_of(ws) - a + 1));
-}
 
 std::vector<std::string> split(const std::string& s, std::string_view sep) {
     std::vector<std::string> out;
@@ -66,11 +64,6 @@ std::vector<std::string> split(const std::string& s, std::string_view sep) {
     return out;
 }
 
-std::string replaceAll(std::string s, std::string_view from, std::string_view to) {
-    if (from.empty()) return s;
-    for (size_t i = s.find(from); i != std::string::npos; i = s.find(from, i + to.size())) s.replace(i, from.size(), to);
-    return s;
-}
 
 std::string replaceFirst(std::string s, std::string_view from, std::string_view to) {
     const size_t i = s.find(from);

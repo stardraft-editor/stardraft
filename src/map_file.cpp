@@ -8,9 +8,13 @@
 #include <system_error>
 #include <type_traits>
 
+#include "text_util.h"
+
 namespace stardraft {
 
 namespace {
+
+using text::lower;
 
 // StormLib takes TCHAR paths: the path's own character type (wchar_t on Windows with UNICODE, char elsewhere).
 std::basic_string<TCHAR> nativePath(const std::filesystem::path& p) {
@@ -22,10 +26,6 @@ std::string stormError(const std::string& what) {
     return what + " failed (StormLib error " + std::to_string(static_cast<unsigned long>(GetLastError())) + ")";
 }
 
-std::string lower(std::string s) {
-    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
 
 // StormLib names files missing from the listfile "File00000012.xxx". Their real
 // names are unknown, so they cannot be written back under the right hash.

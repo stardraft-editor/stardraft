@@ -11,6 +11,7 @@
 
 #include "file_write.h"
 #include "json.h"
+#include "text_util.h"
 
 namespace stardraft::passages {
 
@@ -21,10 +22,6 @@ namespace {
 constexpr const char* kFormat = "StarCraft passages";
 constexpr int kVersion = 2;
 
-std::string pathText(const fs::path& p) {
-    const auto u = p.u8string();
-    return std::string(u.begin(), u.end());
-}
 
 std::string cellsText(const std::vector<Cell>& cells) {
     std::string o;
@@ -156,9 +153,9 @@ bool parse(const std::string& text, Passages& out, std::string& error) {
 
 bool load(const fs::path& file, Passages& out, std::string& error) {
     std::ifstream in(file, std::ios::binary);
-    if (!in) return error = "cannot read " + pathText(file), false;
+    if (!in) return error = "cannot read " + text::ofPath(file), false;
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (!parse(text, out, error)) return error = pathText(file) + ": " + error, false;
+    if (!parse(text, out, error)) return error = text::ofPath(file) + ": " + error, false;
     return true;
 }
 
@@ -166,7 +163,7 @@ bool save(const fs::path& file, const Passages& p, std::string& error) {
     try {  // (writeFile's error text: path::string(), which can throw on Windows)
         return writeFile(file, toText(p), error);
     } catch (const std::exception&) {
-        return error = "cannot write " + pathText(file), false;
+        return error = "cannot write " + text::ofPath(file), false;
     }
 }
 

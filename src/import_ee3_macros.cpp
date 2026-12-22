@@ -39,9 +39,13 @@
 #include "lua.h"
 #include "lualib.h"
 #include "stardraft/dat_extras.h"
+#include "text_util.h"
 
 namespace stardraft {
 namespace {
+
+using text::trim;
+using text::replaceAll;
 #include "data/ee3_lua.inc"
 #include "data/eud_names.inc"
 }  // namespace
@@ -147,17 +151,7 @@ namespace {
 
 // --- Small helpers ---------------------------------------------------------------------------------------------
 
-std::string trim(const std::string& s) {
-    size_t a = 0, b = s.size();
-    while (a < b && (s[a] == ' ' || s[a] == '\t' || s[a] == '\r' || s[a] == '\n' || s[a] == '\v' || s[a] == '\f')) ++a;
-    while (b > a && (s[b - 1] == ' ' || s[b - 1] == '\t' || s[b - 1] == '\r' || s[b - 1] == '\n' || s[b - 1] == '\v' || s[b - 1] == '\f')) --b;
-    return s.substr(a, b - a);
-}
 
-std::string replaceAll(std::string s, const std::string& from, const std::string& to) {
-    for (size_t at = s.find(from); at != std::string::npos; at = s.find(from, at + to.size())) s.replace(at, from.size(), to);
-    return s;
-}
 
 std::string hexUpper(uint64_t v) {
     static const char* d = "0123456789ABCDEF";

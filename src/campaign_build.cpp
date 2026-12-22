@@ -13,25 +13,21 @@
 #include "stardraft/strings.h"
 #include "stardraft/units.h"
 
+#include "text_util.h"
+
 namespace fs = std::filesystem;
 
 namespace stardraft {
 
 namespace {
 
+using text::lower;
+
 constexpr uint8_t kDeathsCondition = 15, kSetDeathsAction = 45, kNextScenarioAction = 41, kAllPlayers = 17, kSetTo = 7;
 constexpr int kClassicColors = 12;  // the colors of the 1.16.1 game (0-11); 12-21 are Remastered's (CRGB only)
 
-std::string utf8(const fs::path& p) {
-    const auto u8 = p.u8string();
-    return std::string(u8.begin(), u8.end());
-}
-std::string stemOf(const Campaign& c, size_t map) { return utf8(c.mapFile(map).stem()); }
+std::string stemOf(const Campaign& c, size_t map) { return text::ofPath(c.mapFile(map).stem()); }
 std::string mapLabel(const Campaign& c, size_t map) { return stemOf(c, map); }
-std::string lower(std::string s) {
-    for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
-    return s;
-}
 
 // A message once (a check of a map can come from each of its copies).
 void addOnce(std::vector<std::string>& to, std::string text) {
@@ -95,7 +91,7 @@ std::string campaignVariantName(const Campaign& c, const CampaignVariant& v) {
     std::string name = stemOf(c, size_t(v.map));
     for (size_t d = 0; d < v.outcomes.size(); ++d)
         if (v.outcomes[d] >= 0) name += std::string("_") + campaignOutcomeLetter(v.outcomes[d]);
-    return name + utf8(c.mapFile(size_t(v.map)).extension());
+    return name + text::ofPath(c.mapFile(size_t(v.map)).extension());
 }
 
 namespace {
@@ -333,7 +329,7 @@ bool prepare(const GameData& data, const Campaign& c, Plan& p, std::string& erro
     for (size_t k = 0; k < c.maps.size(); ++k)
         for (const CampaignVariant& v : variantsOf(c, p, k)) {
             const std::string name = campaignVariantName(c, v);
-            if (!names.insert(lower(utf8(fs::u8path(name).stem()))).second)  // (by the name without its extension, as nextMap)
+            if (!names.insert(lower(text::ofPath(fs::u8path(name).stem()))).second)  // (by the name without its extension, as nextMap)
                 return error = "Two files of the build are named \"" + name + "\". Give each map its own name", false;
         }
     return true;

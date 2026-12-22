@@ -5,26 +5,11 @@
 #include <cstring>
 #include <system_error>
 
+#include "crc32.h"
+
 namespace stardraft {
 
 namespace {
-
-uint32_t crcTable[256];
-bool crcReady = false;
-
-uint32_t crc32(uint32_t crc, const uint8_t* p, size_t n) {
-    if (!crcReady) {
-        for (uint32_t i = 0; i < 256; ++i) {
-            uint32_t c = i;
-            for (int k = 0; k < 8; ++k) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
-            crcTable[i] = c;
-        }
-        crcReady = true;
-    }
-    crc = ~crc;
-    for (size_t i = 0; i < n; ++i) crc = crcTable[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
-    return ~crc;
-}
 
 void put32(std::vector<uint8_t>& v, uint32_t x) {
     v.push_back(uint8_t(x >> 24)), v.push_back(uint8_t(x >> 16)), v.push_back(uint8_t(x >> 8)), v.push_back(uint8_t(x));
@@ -55,8 +40,8 @@ bool PngWriter::chunk(const char* type, const uint8_t* data, size_t n) {
     std::vector<uint8_t> head;
     put32(head, uint32_t(n));
     head.insert(head.end(), type, type + 4);
-    uint32_t crc = crc32(0, head.data() + 4, 4);
-    crc = crc32(crc, data, n);
+    uint32_t crc = crc32(head.data() + 4, 4);
+    crc = crc32(data, n, crc);
     std::vector<uint8_t> tail;
     put32(tail, crc);
     ok_ = ok_ && std::fwrite(head.data(), 1, head.size(), f_) == head.size() && (n == 0 || std::fwrite(data, 1, n, f_) == n) &&

@@ -24,6 +24,8 @@
 
 #include "stardraft/media.h"
 
+#include "text_util.h"
+
 namespace fs = std::filesystem;
 
 namespace stardraft {
@@ -81,11 +83,6 @@ bool dotEps(const nrbf::Graph& g, const nrbf::Object* d, std::string& out, std::
 
 // --- BGM player -------------------------------------------------------------------------------------------------------
 
-std::string lowerAscii(std::string s) {
-    for (char& c : s)
-        if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
-    return s;
-}
 
 // A BGM's name as a folder name in the project: no folder parts, no characters that Windows refuses, no quote (the
 // name goes into a Python string), not "." or "..", not a device name; each name once. The file is not trusted.
@@ -97,24 +94,19 @@ std::string folderName(const std::string& name, size_t index, std::set<std::stri
     if (s.size() > 100) s.resize(100);
     while (!s.empty() && (uint8_t(s.back()) & 0xC0) == 0x80) s.pop_back();  // (a UTF-8 character cut in two)
     if (!s.empty() && (uint8_t(s.back()) & 0xC0) == 0xC0) s.pop_back();
-    const std::string base = lowerAscii(s.substr(0, s.find('.')));
+    const std::string base = text::lower(s.substr(0, s.find('.')));
     static const std::set<std::string> devices = {"con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7",
                                                   "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"};
     if (s.empty()) s = "bgm" + std::to_string(index);
     else if (devices.count(base)) s = "_" + s;
     std::string out = s;
-    for (int k = 2; used.count(lowerAscii(out)); ++k) out = s + "_" + std::to_string(k);
-    used.insert(lowerAscii(out));
+    for (int k = 2; used.count(text::lower(out)); ++k) out = s + "_" + std::to_string(k);
+    used.insert(text::lower(out));
     return out;
 }
 
 bool networkPath(const std::string& s) { return s.size() >= 2 && (s[0] == '\\' || s[0] == '/') && (s[1] == '\\' || s[1] == '/'); }
 
-std::string u8(const fs::path& p) {
-    const auto s = p.u8string();
-    return std::string(s.begin(), s.end());
-}
-fs::path pathOf(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
 
 // A BGM's sound file: its path, else the project folder and its relative path (BGMFile.BGMPath). Only a local, regular
 // file with an extension that EUD Editor 3 takes (.ogg, .mp3, .wav). False with a problem line.
@@ -124,8 +116,8 @@ bool soundFile(const std::string& path, const std::string& relative, const std::
     std::vector<std::string> candidates;
     if (!path.empty()) candidates.push_back(path);
     if (!relative.empty()) {
-        const fs::path r = pathOf(relative);
-        candidates.push_back(r.is_absolute() || networkPath(relative) ? relative : u8(pathOf(projectFolder) / r));
+        const fs::path r = text::toPath(relative);
+        candidates.push_back(r.is_absolute() || networkPath(relative) ? relative : text::ofPath(text::toPath(projectFolder) / r));
     }
     std::string network;
     for (const std::string& c : candidates) {
@@ -133,29 +125,29 @@ bool soundFile(const std::string& path, const std::string& relative, const std::
             network = c;
             continue;
         }
-        const fs::path f = pathOf(c).lexically_normal();
+        const fs::path f = text::toPath(c).lexically_normal();
         std::error_code ec;
         if (!fs::is_regular_file(fs::status(f, ec))) {
-            tried.push_back(u8(f));
+            tried.push_back(text::ofPath(f));
             continue;
         }
-        ext = lowerAscii(u8(f.extension()));
+        ext = text::lower(text::ofPath(f.extension()));
         if (ext != ".ogg" && ext != ".mp3" && ext != ".wav") {
-            why = "its file " + u8(f) + " is not an OGG, MP3 or WAV file";
+            why = "its file " + text::ofPath(f) + " is not an OGG, MP3 or WAV file";
             return false;
         }
         const uintmax_t size = fs::file_size(f, ec);
         if (ec || size > (256u << 20)) {
-            why = "its file " + u8(f) + " is larger than 256 MB";
+            why = "its file " + text::ofPath(f) + " is larger than 256 MB";
             return false;
         }
         std::ifstream in(f, std::ios::binary);
         bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
         if (!in && !in.eof()) {
-            why = "its file " + u8(f) + " cannot be read";
+            why = "its file " + text::ofPath(f) + " cannot be read";
             return false;
         }
-        used = u8(f);
+        used = text::ofPath(f);
         return true;
     }
     if (!network.empty()) why = "its file " + network + " is on a network path, which the import does not open";
@@ -284,7 +276,7 @@ bool ee3Media(const nrbf::Graph& g, const nrbf::Object* te, const std::string& p
             continue;
         }
         std::string stem = name;  // (a name with the file's extension: once in the file's name)
-        if (lowerAscii(stem).ends_with(ext)) stem.resize(stem.size() - ext.size());
+        if (text::lower(stem).ends_with(ext)) stem.resize(stem.size() - ext.size());
         const std::string file = "music/" + folderName(stem, i, usedNames) + ext;
         media.tracks.push_back({media.freeTrackName(name.empty() ? "Track " + std::to_string(i + 1) : name), file, ms});
         files.push_back({file, {}, 0, 0, path});  // (the bytes go: the import copies the file)

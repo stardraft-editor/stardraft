@@ -5,6 +5,7 @@
 #include <initializer_list>
 
 #include "json.h"
+#include "text_util.h"
 
 namespace stardraft {
 
@@ -12,16 +13,14 @@ const char* const kHelpOnline = "https://stardraft.app/help/";
 
 namespace {
 
+using text::lower;
+
 std::string joined(const char* const* parts) {
     std::string s;
     for (; parts && *parts; ++parts) s += *parts;
     return s;
 }
 
-std::string lower(std::string s) {
-    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
 
 // The words of a query: runs of letters and digits (and of the bytes of letters that are not ASCII), lower case.
 std::vector<std::string> words(const std::string& q) {

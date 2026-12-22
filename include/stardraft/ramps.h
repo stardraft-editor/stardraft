@@ -59,9 +59,6 @@ struct RampPiece {
 std::vector<RampPiece> rampKitPieces(int kit, int slopes, int ax, int ay);
 std::pair<int, int> rampKitPieceSize(int kit, int kind);
 std::vector<Editor::TileAt> rampKitTiles(int kit, int slopes, int ax, int ay);
-// A piece's own tiles (kind 0 wall A, 1 slope, 2 wall B), from its top left: the pieces' boxes can overlap (the diagonal
-// facings), so a box's tiles may be another piece's.
-std::vector<Editor::TileAt> rampKitPieceTiles(int kit, int kind);
 // Whether the map's tiles have that ramp: each tile of each piece as the kit has it.
 bool rampKitMatches(const Editor& ed, int kit, int slopes, int ax, int ay);
 // Whether the ramp fits the map's cliff there: under each piece the ISOM corners have the terrains of the maps' ramps'

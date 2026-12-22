@@ -66,7 +66,6 @@ public:
     // An enum's or a number's value: an enum is an object with value__.
     int64_t number(const Value& v) const;
     int64_t number(const Object* o, std::string_view member) const { return number(value(o, member)); }
-    size_t objectCount() const { return objects_.size(); }
     const std::map<int32_t, Object>& objects() const { return objects_; }
 
 private:

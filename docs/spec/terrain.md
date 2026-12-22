@@ -873,7 +873,7 @@ Users (STRATEGY.md, "Users"):
   `terrain_shapes.inc`, `tiles_edit.inc`, `tile_variations.inc`, `views_tiles.inc`, `views_toolstrip.inc`,
   `remix_tool.inc` (the Remix brush and fill).
 - Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
-- Melee generator: `src/map_gen.cpp`, `include/stardraft/map_gen.h`, `apps/editor/core/views_new_page.inc`, `views_new_page_rows.inc`, `views_new_page_paint.inc`,
+- Melee generator: `src/map_gen.cpp`, `src/map_gen_image.cpp` (maps from a picture), `src/map_gen_parts.h`, `include/stardraft/map_gen.h`, `apps/editor/core/views_new_page.inc`, `views_new_page_rows.inc`, `views_new_page_paint.inc`,
   `apps/editor/sdl_new_page.inc`, `tools/tests/melee_gen_test.cpp`.
 - Learned terrain (Make from Remix; Tile patterns in the generator only): `src/terrain_learn.cpp`, `include/stardraft/terrain_learn.h`,
   `tools/tests/learned_gen_test.cpp`.

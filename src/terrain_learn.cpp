@@ -1939,8 +1939,6 @@ bool remixGenerate(const fs::path& source, const Tileset& ts, int width, int hei
                        : remixTiles(*S, ts, width, height, seed, out, error, cancel, params, onSketch);
 }
 
-void remixPrepareCorpus(const std::vector<fs::path>& maps, uint16_t era, const std::atomic<bool>* cancel) { remixCorpus(maps, era & 7, cancel); }
-
 bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const Tileset& ts, uint32_t seed,
                const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel,
                RemixProgress* progress) {

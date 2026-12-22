@@ -10,6 +10,7 @@
 
 #include "json.h"
 #include "monocypher.h"
+#include "text_util.h"
 #include "stardraft/doodads.h"
 #include "stardraft/editor.h"
 #include "zlib.h"  // (StormLib's own zlib: the welcome is compressed)
@@ -300,12 +301,6 @@ bool validHost(const std::string& h, bool& loopback) {
     loopback = lower == "localhost" || lower == "127.0.0.1";
     return true;
 }
-std::string trimmed(const std::string& s) {
-    size_t a = 0, b = s.size();
-    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) ++a;
-    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) --b;
-    return s.substr(a, b - a);
-}
 std::string percentDecode(const std::string& s, bool& ok) {
     std::string out;
     ok = true;
@@ -323,7 +318,7 @@ std::string percentDecode(const std::string& s, bool& ok) {
 }  // namespace
 
 bool normalizeServer(const std::string& text, std::string& out, std::string& error) {
-    std::string s = trimmed(text);
+    std::string s = text::trim(text);
     while (!s.empty() && s.back() == '/') s.pop_back();
     std::string scheme = "https";
     if (const size_t at = s.find("://"); at != std::string::npos) {
@@ -365,10 +360,10 @@ std::string makeInviteLink(const std::string& server, const std::string& room, R
 
 bool parseInviteLink(const std::string& text, InviteLink& out, std::string& error) {
     error = "This is not a StarDraft invite link. It looks like https://<server>/j/<room>#e<code>.";
-    std::string s = trimmed(text);
+    std::string s = text::trim(text);
     // A link from a chat can have quotes or angle brackets around it.
     while (s.size() >= 2 && ((s.front() == '"' && s.back() == '"') || (s.front() == '\'' && s.back() == '\'') || (s.front() == '<' && s.back() == '>')))
-        s = trimmed(s.substr(1, s.size() - 2));
+        s = text::trim(s.substr(1, s.size() - 2));
     auto custom = [](const std::string& t) {  // stardraft: (any case)
         static const char scheme[] = "stardraft:";
         if (t.size() < sizeof scheme - 1) return false;
@@ -385,7 +380,7 @@ bool parseInviteLink(const std::string& text, InviteLink& out, std::string& erro
         if (const size_t amp = v.find('&'); amp != std::string::npos) v.resize(amp);
         while (!v.empty() && v.back() == '/') v.pop_back();
         bool ok = false;
-        s = trimmed(percentDecode(v, ok));
+        s = text::trim(percentDecode(v, ok));
         if (!ok || custom(s)) return false;  // (one level only)
     }
     while (!s.empty() && s.back() == '/') s.pop_back();  // (the secret has no /)

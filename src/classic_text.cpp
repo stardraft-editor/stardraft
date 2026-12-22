@@ -921,8 +921,6 @@ private:
 };
 }  // namespace
 
-const char* classicTextUnitName(uint32_t unit) { return unit < 233 ? kTextUnitNames[unit] : ""; }
-
 std::string classicTriggersToText(const std::vector<ClassicTrigger>& triggers, const StringTable& strings, const ClassicTextNames& names) {
     Writer w(strings, names);
     std::string out;

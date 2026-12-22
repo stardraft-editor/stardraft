@@ -16,9 +16,13 @@
 #include <deque>
 #include <set>
 
+#include "text_util.h"
+
 namespace stardraft {
 
 namespace {
+
+using text::trim;
 
 // ScriptBlock.EBlockType (ScriptBlock/ScriptBlockMain.vb).
 enum BlockType {
@@ -62,12 +66,6 @@ bool contains(const std::vector<std::string>& list, const std::string& s) {
 }
 
 // VB's String.Trim (white space; enough for ASCII).
-std::string trim(const std::string& s) {
-    size_t a = 0, b = s.size();
-    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) ++a;
-    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) --b;
-    return s.substr(a, b - a);
-}
 
 // VB's String.Split(separator) with one separator (here a UTF-8 sequence): empty parts stay.
 std::vector<std::string> split(const std::string& s, const std::string& sep) {
@@ -83,11 +81,6 @@ std::vector<std::string> split(const std::string& s, const std::string& sep) {
     return out;
 }
 
-std::string lowerAscii(std::string s) {
-    for (char& c : s)
-        if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
-    return s;
-}
 
 // VB's IsNumeric / CDbl on a string (the forms that matter: decimal, exponent, &H hex, &O octal). False: not a number.
 bool vbNumber(const std::string& text, double& out) {
@@ -109,7 +102,7 @@ bool vbNumber(const std::string& text, double& out) {
 
 // VB's CBool on a string ("True", "False", or a number). False in `ok`: VB throws.
 bool vbBool(const std::string& text, bool& ok) {
-    const std::string s = lowerAscii(trim(text));
+    const std::string s = text::lower(trim(text));
     ok = true;
     if (s == "true") return true;
     if (s == "false") return false;
@@ -178,7 +171,7 @@ private:
         out.clear();
         if (forType == "UserEdit") {
             if (v.size() < 2) return false;
-            out = lowerAscii(v[0]) + "(" + v[1] + ")";
+            out = text::lower(v[0]) + "(" + v[1] + ")";
         } else if (forType == "CountRepeat") {
             if (v.size() == 3) {
                 const std::string &vname = v[0], &vinit = v[1], &vcount = v[2];

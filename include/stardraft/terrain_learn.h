@@ -173,9 +173,6 @@ struct RemixFillResult {
 bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const struct Tileset& tileset, uint32_t seed,
                const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel = nullptr,
                RemixProgress* progress = nullptr);
-// Reads the pairs of the reference maps of tileset `era` now (they are kept while the program runs), so that the first
-// remixFill does not wait for them (a thread may call it).
-void remixPrepareCorpus(const std::vector<std::filesystem::path>& maps, uint16_t era, const std::atomic<bool>* cancel = nullptr);
 
 // The Isometric terrain way's fill of a part of a map (the Remix brush, TER-115): the ISOM corners of the rects (2 x 1
 // tiles) that `mask` (tiles, width * height) covers get new terrains, by the overlapping model on the corner lattice: the

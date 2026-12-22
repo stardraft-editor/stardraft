@@ -25,8 +25,6 @@ public:
     // Ends the file. False when a write failed or the rows are not `height`; the file is then removed.
     bool finish();
 
-    int rowsWritten() const { return rows_; }
-
 private:
     void putBits(uint32_t bits, int count);
     void putCode(uint32_t code, int len);  // a Huffman code, its first bit first

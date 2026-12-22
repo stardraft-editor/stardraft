@@ -24,6 +24,7 @@
 #include "src/parser/parser.h"
 #include "src/parser/preprocessor.h"
 #include "src/parser/template_instantiator.h"
+#include "crc32.h"
 
 namespace stardraft {
 
@@ -35,20 +36,6 @@ constexpr int kPlayersWithCounters = 8;
 constexpr int kTriggerOwner = 8;  // LangUMS's default owner of its triggers: Player 8 (1-based)
 constexpr int kOwnrComputer = 5;  // OWNR: a computer player
 
-uint32_t crc32(const uint8_t* p, size_t n) {
-    static const std::array<uint32_t, 256> table = [] {
-        std::array<uint32_t, 256> t{};
-        for (uint32_t i = 0; i < 256; ++i) {
-            uint32_t c = i;
-            for (int k = 0; k < 8; ++k) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
-            t[i] = c;
-        }
-        return t;
-    }();
-    uint32_t c = 0xFFFFFFFFu;
-    for (size_t i = 0; i < n; ++i) c = table[(c ^ p[i]) & 0xFF] ^ (c >> 8);
-    return c ^ 0xFFFFFFFFu;
-}
 
 // The 1-based line and column of a character of the text.
 void place(const std::string& text, size_t at, DynamicTriggerError& e) {

@@ -216,7 +216,6 @@ add_library(stardraft
     src/creep.cpp
     src/mods/cmbw.cpp
     src/mods/cmbw_registry.cpp
-    src/mods/cmbw_registry.cpp
     src/mods/cmbw_recolor.cpp
     src/mods/terrain_rules.cpp
     src/mods/tile_match.cpp
@@ -250,6 +249,7 @@ add_library(stardraft
     src/editor_history.cpp
     src/collab.cpp
     src/editor_selection.cpp
+    src/editor_triggers.cpp
     src/new_map.cpp
     src/campaign.cpp
     src/campaign_build.cpp
@@ -262,6 +262,7 @@ add_library(stardraft
     src/import_ee3_media.cpp
     src/media.cpp
     src/map_gen.cpp
+    src/map_gen_image.cpp
     src/terrain_learn.cpp
     src/remix_run.cpp
     src/terrain_gen.cpp
