@@ -223,6 +223,7 @@ bool gKeysFromOpener = false;
 #include "sdl_ai_scripts.inc"  // the AI scripts workspace (core/views_ai_scripts.inc)
 #include "sdl_triggers.inc"  // the Triggers workspace (the tree, the pane and the block picker are core/views_triggers_*.inc; the model core/triggers_model.inc)
 #include "sdl_history.inc"  // Undo, Redo and Edit > Undo history (the model is core/undo_history.inc)
+#include "sdl_timeline.inc"  // View > Timeline: its menus and Restore (the strip and the playback are core/views_timeline.inc)
 #include "sdl_collab.inc"  // File > Shared map: shared maps (include/stardraft/collab.h)
 #include "sdl_shot_state.inc"  // a snapshot's input lines: what the workspace holds after each input
 #include "sdl_updates.inc"  // Help > Check for updates, the crash reports' choice (core/releases.inc)
@@ -654,6 +655,7 @@ int sdlFrameClockOwn() {
         return 0;
     if (gSdlPreview.stream && SDL_GetTicks() - gSdlPreview.started < gSdlPreview.ms + 500) return 0;  // (its button: Stop, then Play)
     if ((gSdlSfx.stream && !gSdlSfx.paused && gWorkspace == Workspace::Data) || gSdlDataMoving) return 0;  // (a sound's bar)
+    if (mapShown && timelineBusy()) return timelineRepaint(), 16;  // (the timeline: the playback, a drag)
     // (Options > Fun mode: particles and pops; only while the map view has a size: it is what moves them on)
     if (mapShown && funModeBusy() && gRoot->map.width() > 0 && gRoot->map.height() > 0) return gRoot->map.invalidate(), 16;
     if (mapShown && (gState.animate || gState.animateSprites) && !gAnims.empty()) {  // (one game tick each 42 ms: only the map view paints)
@@ -868,7 +870,7 @@ int main(int argc, char** argv) {
             mapArg = link;
             break;
         }
-    if (!snapshot.empty()) gSilent = true, gNoBoxes = true, gShotDialogs = true;  // (a snapshot shows no file dialog: --pick answers)
+    if (!snapshot.empty()) gSilent = true, gNoBoxes = true, gShotDialogs = true, gTimelineByWait = true;  // (a snapshot shows no file dialog: --pick answers)
     if (!gShotBoxes.empty()) msgbox::hostBox() = sdlShotBox;
     if (gNoBoxes || gNoActivate || gKpi) gMapMotion = false;  // (a snapshot or a test: the zoom is at its goal at once)
     if (gNoActivate) gSilent = true, gNoBoxes = true;  // (a test: no sound, the default settings, no question waits)
@@ -1196,7 +1198,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "maphistory" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "maphistory" || c == "timeline" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(scmscxStartCheck(c, out) || sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1649,6 +1651,7 @@ int main(int argc, char** argv) {
                 std::printf("screenshot: strokes %zu, marked pixels %zu, undo %s\n", gShotPaint->strokes(), gShotPaint->markedPixels(),
                             gShotPaint->strokes() ? "on" : "off");
             if (hasCheck("maphistory")) sdlMapHistoryCheck();  // (Edit > Map history: the entries of the map)
+            if (hasCheck("timeline")) sdlTimelineCheck();      // (View > Timeline: the state that shows)
             if (hasCheck("recolor")) sdlRecolorCheck();  // (Tools > Cosmonarchy > Recolor preview: its line and its preview)
             if (std::string out; hasCheck("protect") && protectCheck("protect", out)) std::printf("%s", out.c_str());  // (after the inputs: core/protected_layer.inc)
             if (hasCheck("classictext")) sdlClassicTextCheck();  // (the text window: apply, undo, an error)

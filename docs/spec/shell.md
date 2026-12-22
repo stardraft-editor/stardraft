@@ -109,7 +109,8 @@ SHL-26: While the active mode's layer is hidden (View > Map content), the Edit c
 message.
 
 SHL-27: While a build runs, Build is gray. While a simulation bar shows, the commands that change the map are gray
-(`simLocksCommand`, `apps/editor/sdl_menus.inc`).
+(`simLocksCommand`, `apps/editor/sdl_menus.inc`), and so they are while the timeline shows an earlier state of the map
+(`pastLocksCommand`, VIEW-92).
 
 SHL-28: A command in a recent list whose file is not there gives the message "<path> is gone; removed from the list" and
 removes the entry.

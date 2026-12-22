@@ -500,6 +500,9 @@ void registerMapCommands() {
         saveDock(), shellRelayout(), shellMenusChanged();
         setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Minimap shows it again)" : L"The minimap shows");
     }, [] { return !gDock.minimapHidden; });
+    bool timelineWanted();  // (core/views_timeline.inc)
+    void timelineToggle();
+    addCommand(ID_VIEW_TIMELINE, "view.timeline", L"Tim&eline", "View", [] { timelineToggle(); }, [] { return timelineWanted(); });
     // View > Edited graphics (an EUD project): the units with the project's .dat edits (core/map_scene.inc).
     addCommand(ID_VIEW_EDITED_GRAPHICS, "view.editedGraphics", L"&Edited graphics", "View/Edited graphics", [] { editedGraphicsToggle(); },
                [] { return editedGraphicsOn(); });

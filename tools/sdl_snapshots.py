@@ -4826,6 +4826,111 @@ rclick 590,665:14
 key Ctrl+A
 rclick 900,300:15
 """
+# View > Timeline (VIEW-90 to VIEW-95): a new map, Keep history turned on in the strip, 13 strokes of terrain and 4 units;
+# then two snapshots get a name from the strip's menu: "Corners" (entry 7) and "Terrain done" (entry 13). The strip's
+# track goes from x 172 to 1208 (17 entries). --check timeline: the state that shows, and what the map view has of it.
+SCRIPTS["timelineoff"] = """command view.timeline
+"""
+SCRIPTS["timeline"] = """command view.timeline
+click 81,928
+key Ctrl+H
+mode terrain
+key B
+click 295,487
+click 295,487
+click pal=Water
+drag 480,700-700,850
+drag 700,850-930,870
+drag 560,840-470,780
+click pal=High Dirt
+drag 460,140-620,200
+drag 480,220-560,320
+drag 1190,140-1050,200
+drag 1190,230-1110,320
+click pal=Grass
+drag 700,300-950,400
+drag 760,420-900,560
+click pal=Asphalt
+drag 1010,600-1150,800
+drag 1080,800-1190,700
+click pal=Rocky Ground
+drag 600,430-560,620
+click pal=High Dirt
+drag 800,660-930,710
+mode units
+click pal=Marine
+click 520,180
+click 540,190
+click 560,180
+click pal=Siege Tank (Tank Mode)
+click 1120,180
+key Esc
+key Esc
+rclick 599,928:0
+type Corners
+key Enter
+rclick 965,928:0
+type Terrain done
+key Enter
+key End
+"""
+# The names: one changes, the other goes.
+SCRIPTS["timelinenames"] = SCRIPTS["timeline"] + """rclick 599,928:0
+key Ctrl+A
+type Four corners
+key Enter
+rclick 965,928:1
+key End
+"""
+# The size of the map changes after the edits (Properties > Crop or extend): an earlier state has the size of then. And
+# a save while it shows saves the map of now.
+SCRIPTS["timelinesize"] = SCRIPTS["timeline"] + """workspace props
+click 945,286
+drag 499,498-700,480
+key Enter
+workspace map
+click 500,928
+roundtrip {out}/timelinesize.scx
+"""
+# Immersive mode: the strokes come tile by tile.
+SCRIPTS["timelineimmersive"] = SCRIPTS["timeline"] + "command craftmode\nclick 88,928\n" + "wait 50\n" * 20
+# With an earlier state: the brush and the keys of the edits do nothing.
+SCRIPTS["timelineheld"] = SCRIPTS["timeline"] + """mode terrain
+key B
+click 500,928
+drag 700,500-900,600
+key Del
+key Ctrl+Z
+"""
+TIMELINE = ["--newpage", "classic", "--click", "1444,922", "--check", "timeline", "--check", "maphistory", "--script"]
+CASES += [(name, TIMELINE + args, "data") for name, args in (
+    ("map-timeline-off", ["{script:timelineoff}"]),
+    ("map-timeline", ["{script:timeline}"]),
+    ("map-timeline-past", ["{script:timeline}", "--click", "500,928"]),
+    ("map-timeline-drag", ["{script:timeline}", "--drag", "1208,928-300,935-720,930"]),
+    # The wheel over the strip: one entry for each notch.
+    ("map-timeline-wheel", ["{script:timeline}", "--wheel", "700,928,0,-1", "--wheel", "700,928,0,-1"]),
+    # Home, Right twice, Left; End shows the map of now, and Esc does.
+    ("map-timeline-keys", ["{script:timeline}", "--click", "500,928", "--key", "Home", "--key", "Right", "--key", "Right", "--key", "Left"]),
+    ("map-timeline-esc", ["{script:timeline}", "--click", "500,928", "--key", "Esc"]),
+    # Play, from the start: 0.5 seconds there, then 0.25 seconds for each entry. Space pauses. At the end the map of now
+    # shows. At speed 8 (its menu) an entry has 31 ms.
+    ("map-timeline-play", ["{script:timeline}", "--click", "88,928", "--wait", "1300"]),
+    ("map-timeline-pause", ["{script:timeline}", "--click", "88,928", "--wait", "1300", "--key", "Space", "--wait", "1000"]),
+    ("map-timeline-end", ["{script:timeline}", "--click", "88,928", "--wait", "2500", "--wait", "2500", "--wait", "100"]),
+    ("map-timeline-speed", ["{script:timeline}", "--click", "130,928:Pick4", "--click", "88,928", "--wait", "800"]),
+    ("map-timeline-immersive", ["{script:timelineimmersive}"]),
+    ("map-timeline-menu", ["{script:timeline}", "--rclick", "640,928"]),
+    ("map-timeline-map-menu", ["{script:timeline}", "--click", "500,928", "--rclick", "800,500"]),
+    ("map-timeline-name", ["{script:timelinenames}"]),
+    ("map-timeline-restore", ["{script:timeline}", "--click", "720,928", "--click", "1512,928"]),
+    ("map-timeline-restore-undo", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Ctrl+Z"]),
+    ("map-timeline-held", ["{script:timelineheld}"]),
+    ("map-timeline-size", ["{script:timelinesize}"]),
+    # Map only (F11) has the strip while an earlier state shows; Close takes the strip away.
+    ("map-timeline-maponly", ["{script:timeline}", "--click", "88,928", "--wait", "1300", "--key", "F11"]),
+    ("map-timeline-close", ["{script:timeline}", "--click", "500,928", "--click", "1578,928"]),
+)]
 CASES += [("map-protect-selectall", ["--script", "{script:protectselectall}", "--check", "protect"], "map")]
 CASES += [("map-protect-terrain", ["--script", "{script:protectterrain}", "--check", "protect", "--mode", "terrain", "--key", "V",
                                    "--drag", "540,630-640,700", "--rclick", "590,665"], "map"),
@@ -5299,6 +5404,53 @@ def check_map_history(entries, steps):
         n = len(m.group(1).split("; "))
         return None if (n, int(m.group(2))) == (entries, steps) else f"{n} entries, {m.group(2)} undo steps: {m.group(1)}"
     return check
+
+
+def check_timeline(want, entries=17, names="7 Corners, 13 Terrain done", menu=()):
+    """View > Timeline (--check timeline): the state that shows; so many entries in the history (the oldest first); the
+    snapshots' names; the first items of the menu that a right click opened."""
+    def check(output):
+        m = re.search(r"^timeline: (.*?)(?:; names: (.*?))?\r?$", output, re.M)
+        if not m or not re.fullmatch(want, m.group(1)):
+            return f"{m.group(1) if m else 'no timeline line'}, not {want}"
+        h = re.search(r"^map history: on \[(.*)\] ", output, re.M)
+        n = len(h.group(1).split("; ")) if h else 0
+        if n != entries:
+            return f"{n} entries in the history, not {entries}"
+        if entries and m.group(2) is not None and m.group(2) != names:
+            return f"the names are \"{m.group(2)}\", not \"{names}\""
+        items = re.findall(r"^menu: (.*?)\r?$", output, re.M)
+        return None if not menu or items[-len(menu):] == list(menu) else f"the menu's items are {items}"
+    return check
+
+
+def timeline_checks():
+    past, now, changed = r"%s of 17, past, %s, %s units \(now 4\), %s tiles not as now, 128x128", r"%d of %d, now, paused, %d units \(now %d\), 0 tiles not as now, 128x128", r"[1-9]\d*"
+    items = ["Name snapshot\u2026", "-", "Restore", "Export snapshot\u2026", "-", "Map history\u2026", "-", "Help on Timeline", "Report feedback on Timeline\u2026"]
+    here = now % (17, 17, 4, 4)
+    return {
+        "map-timeline-off": check_timeline("no history", 0),
+        "map-timeline": check_timeline(here),
+        "map-timeline-past": check_timeline(past % (5, "paused", 0, changed)),
+        "map-timeline-drag": check_timeline(past % (9, "paused", 0, changed)),
+        "map-timeline-wheel": check_timeline(past % (15, "paused", 2, 0)),
+        "map-timeline-keys": check_timeline(past % (1, "paused", 0, changed)),
+        "map-timeline-esc": check_timeline(here),
+        "map-timeline-play": check_timeline(past % (4, "playing", 0, changed)),
+        "map-timeline-pause": check_timeline(past % (4, "paused", 0, changed)),
+        "map-timeline-end": check_timeline(here),
+        "map-timeline-speed": check_timeline(past % (10, "playing", 0, changed)),
+        "map-timeline-immersive": check_timeline(past % (1, r"playing, tile [1-9]\d\d of [1-9]\d\d", 0, changed)),
+        "map-timeline-menu": check_timeline(past % (8, "paused", 0, changed), menu=items),
+        "map-timeline-map-menu": check_timeline(past % (5, "paused", 0, changed), menu=items),
+        "map-timeline-name": check_timeline(here, names="7 Four corners"),
+        "map-timeline-restore": check_timeline(now % (18, 18, 0, 0), 18),
+        "map-timeline-restore-undo": check_timeline(here),
+        "map-timeline-held": check_timeline(past % (5, "paused", 0, changed)),
+        "map-timeline-size": check_timeline((past % (6, "paused", 0, changed)).replace("of 17", "of 18"), 18),
+        "map-timeline-maponly": check_timeline(past % (4, "playing", 0, changed)),
+        "map-timeline-close": check_timeline("hidden"),
+    }
 
 
 def check_est(want):
@@ -6073,6 +6225,7 @@ def check_custom_other_tileset(output):
 CASES.append(('symmetry-options-panel',['--dialog','symmetry-options','--check','symmetry-options'],'map'))
 def check_panel(s):
  return None if 'symmetry-options: 17 checks, 0 failed' in s else 'quick controls failed'
+CHECKS.update(timeline_checks())
 CHECKS['symmetry-options-panel']=check_panel
 # The outlines' colors with symmetry: the brush white, its copies grey (Erase: red, a duller red); every copy has one.
 CASES.append(('outline-colors', ['--check', 'outlines'], 'map'))

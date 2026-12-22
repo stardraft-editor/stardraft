@@ -79,6 +79,7 @@ inline bool mapResizeCameraBox_on() {
 void clampCamera() {
     AppState& app = appState();
     if (!app.ed || !app.ed->isOpen() || app.zoom <= 0) return;
+    const stardraft::HistoryLook::On past(*app.ed, timelineLook());  // (the timeline: the map of then)
     int viewW = 0, viewH = 0;
     shellViewSize(viewW, viewH);
     const float vw = viewW / app.zoom, vh = viewH / app.zoom;
@@ -137,6 +138,7 @@ void fitMapGlide() {
     int w, h;
     viewSize(w, h);
     if (!app.ed || !app.ed->isOpen() || w <= 0 || h <= 0) return;
+    const stardraft::HistoryLook::On past(*app.ed, timelineLook());  // (the timeline: the map of then)
     mapViewGlideTo(app, fitZoom(app, w, h), app.ed->width() * 16.0f, app.ed->height() * 16.0f);
 }
 // The whole map in the view: the zoom that fits it (at most 4 times), its middle in the view's middle.
@@ -147,6 +149,7 @@ void fitMap() {
     viewSize(w, h);
     gFitPending = w <= 0 || h <= 0;
     if (gFitPending) return;
+    const stardraft::HistoryLook::On past(*app.ed, timelineLook());  // (the timeline: the map of then)
     app.gameView = false;  // (a zoom ends View > In-game view)
     mapZoomGlideStop();
     app.zoom = fitZoom(app, w, h);

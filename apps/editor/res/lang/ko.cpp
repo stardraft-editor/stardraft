@@ -4718,6 +4718,14 @@ constexpr UiText kRows[] = {
     {L"This is the open map. Select another file.", L"\uC5F4\uB824 \uC788\uB294 \uB9F5\uC785\uB2C8\uB2E4. \uB2E4\uB978 \uD30C\uC77C\uC744 \uC120\uD0DD\uD558\uC138\uC694."},
     {L"The history is damaged", L"\uAE30\uB85D\uC774 \uC190\uC0C1\uB418\uC5C8\uC2B5\uB2C8\uB2E4"},
     {L"The history is from a newer version of StarDraft", L"\uB354 \uC0C8\uB85C\uC6B4 \uBC84\uC804\uC758 StarDraft\uC5D0\uC11C \uB9CC\uB4E0 \uAE30\uB85D\uC785\uB2C8\uB2E4"},
+    {L"Tim&eline", L"\uD0C0\uC784\uB77C\uC778(&E)"},
+    {L"Playback speed", L"\uC7AC\uC0DD \uC18D\uB3C4"},
+    {L"Snapshot name", L"\uC2A4\uB0C5\uC0F7 \uC774\uB984"},
+    {L"Name snapshot\u2026", L"\uC2A4\uB0C5\uC0F7 \uC774\uB984 \uC9C0\uC815\u2026"},
+    {L"Rename snapshot\u2026", L"\uC2A4\uB0C5\uC0F7 \uC774\uB984 \uBC14\uAFB8\uAE30\u2026"},
+    {L"Remove snapshot name", L"\uC2A4\uB0C5\uC0F7 \uC774\uB984 \uC81C\uAC70"},
+    {L"Restore this snapshot to edit it", L"\uD3B8\uC9D1\uD558\uB824\uBA74 \uC774 \uC2A4\uB0C5\uC0F7\uC744 \uBCF5\uC6D0\uD558\uC138\uC694"},
+    {L"Map history\u2026", L"\uB9F5 \uAE30\uB85D\u2026"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

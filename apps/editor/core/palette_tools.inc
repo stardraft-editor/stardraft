@@ -208,6 +208,7 @@ void updateStatus(AppState& app) {
             if (!app.statusText[i].empty()) setStatusPart(app, i, L"");
         return;
     }
+    const stardraft::HistoryLook::On past(*app.ed, timelineLook());  // (the timeline: the map of then)
     wchar_t buf[256];
     float wx, wy;
     toWorld(app, app.mouseX, app.mouseY, wx, wy);

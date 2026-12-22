@@ -12,6 +12,7 @@ void minimapRect(RECT& r, float& scalePx) {
     shellMinimapSize(cw, ch);
     const RECT c{0, 0, cw, ch};
     Editor& ed = *app.ed;
+    const stardraft::HistoryLook::On past(ed, timelineLook());  // (the timeline: the map of then)
     float mw = ed.width() * 32.0f, mh = ed.height() * 32.0f;
     scalePx = std::min(c.right / mw, c.bottom / mh);
     int w = int(mw * scalePx), h = int(mh * scalePx);
@@ -127,6 +128,7 @@ struct MinimapView final : stardraft::draw::View {
         AppState& app = shellState();
         if (!app.ed || !app.ed->isOpen()) return;
         Editor& ed = *app.ed;
+        const stardraft::HistoryLook::On past(ed, timelineLook());
         if (app.miniTerrainRev != ed.terrainRevision() || app.megatileColorsFor != &ed.tileset() || app.megatileColorsEra != ed.era())
             rebuildMinimapTerrain();
         if (terrainRev != app.miniTerrainRev || terrain.width() != ed.width() || terrain.height() != ed.height()) {

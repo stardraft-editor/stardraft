@@ -496,6 +496,7 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
             for (int k = 0; k < 3; ++k) ed.select(k, k > 0);
             ed.deleteSelection(), ed.history();
             ed.paintTerrain(w / 2, h / 4, ground, 12);
+            ed.nameSnapshot(6, "Base terrain"), ed.nameSnapshot(10, "Start positions");
         }
         s.history = std::make_unique<MapHistoryView>(ed, true);
         s.size = mapHistoryDialogSetup(s.dlg, *s.history), s.view = &s.dlg;

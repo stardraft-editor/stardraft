@@ -90,7 +90,48 @@ void sdlShowUndoHistory() {
     sdlUndoSteps(to > now, size_t(std::abs(to - now)));
 }
 
-// Export snapshot in Map history: the map after entry n in a new file.
+// The name of state n of the map's history (the map after entry n). `owner`: the window that asks.
+void sdlNameSnapshot(int n, draw::View& owner) {
+    Editor* const ed = gState.ed.get();
+    const MapHistory* h = ed ? ed->history() : nullptr;
+    if (!h || n < 0 || size_t(n) > h->size()) return;
+    std::wstring name = widen(h->label(size_t(n)));
+    if (!shellPromptText(tr(L"Snapshot name"), name, &owner) || gState.ed.get() != ed) return;
+    const auto blank = [](wchar_t c) { return c == L' ' || c == L'\t' || c == L'\r' || c == L'\n'; };
+    while (!name.empty() && blank(name.back())) name.pop_back();
+    while (!name.empty() && blank(name.front())) name.erase(name.begin());
+    ed->nameSnapshot(size_t(n), narrow(name));
+    updateTitle(), owner.invalidate();
+}
+// The names' part of the menu of state n.
+std::vector<kit::MenuItem> sdlSnapshotItems(int n, draw::View& owner) {
+    const MapHistory* h = gState.ed ? gState.ed->history() : nullptr;
+    const bool named = h && !h->label(size_t(n)).empty();
+    std::vector<kit::MenuItem> items(named ? 2 : 1);
+    items[0].label = tr(named ? L"Rename snapshot\x2026" : L"Name snapshot\x2026");
+    items[0].run = [n, &owner] { sdlNameSnapshot(n, owner); };
+    if (named) {
+        items[1].label = tr(L"Remove snapshot name");
+        items[1].run = [n, &owner] {
+            if (gState.ed) gState.ed->nameSnapshot(size_t(n), {});
+            updateTitle(), owner.invalidate();
+        };
+    }
+    return items;
+}
+
+// The map becomes state n of its history again: one undo step, and an entry on top of the others.
+void sdlRestoreSnapshot(int n) {
+    Editor* const ed = gState.ed.get();
+    if (n < 0 || !ed || !ed->isOpen()) return;
+    bool ok = false;
+    std::string error;
+    sdlMapStateChange([&] { ok = ed->restoreHistory(size_t(n), error); });
+    if (!ok) return shellWarningBox(tr(L"The history is damaged"), tr(L"Map history"));
+    setMessage(n ? historyText(L"Restored entry %d", n) : tr(L"Restored the start"));
+}
+
+// Export snapshot: the map after entry n in a new file.
 void sdlExportSnapshot(int n) {
     Editor& ed = *gState.ed;
     ShellFilePick p;
@@ -109,8 +150,8 @@ void sdlExportSnapshot(int n) {
     setMessage(tr(L"Exported ") + file.filename().wstring());
 }
 
-// Edit > Map history (core/views_map_history.inc).
-void sdlShowMapHistory() {
+// Edit > Map history (core/views_map_history.inc), at state `at` (-1: the newest).
+void sdlShowMapHistory(int at) {
     if (!gRoot || !gState.ed || !gState.ed->isOpen()) return;
     if (gState.ed->inStroke()) return;
     mapLayersSync();  // (the last edit is in its layer, with its undo step)
@@ -122,6 +163,13 @@ void sdlShowMapHistory() {
         MapHistoryView view(*ed, !collabMapShared());
         stardraft::kit::Dialog dlg;
         const draw::Point size = mapHistoryDialogSetup(dlg, view);
+        view.onMenu = [](draw::View& from, draw::Point pt, int s) {
+            draw::View* window = &from;
+            while (window->parent()) window = window->parent();
+            sdlPopupMenu(from, pt, sdlSnapshotItems(s, *window), sdlFeedbackOn(from, pt, L"Map history"));
+        };
+        view.onName = [&view](int s) { sdlNameSnapshot(s, view); };
+        if (at >= 0) view.choose(at);
         dlg.stepped = [&](int) {
             if (gState.ed.get() == ed) sdlExportSnapshot(view.chosen());
         };
@@ -130,12 +178,9 @@ void sdlShowMapHistory() {
         if (!restore) return;
         n = view.chosen();
     }
-    if (n < 0 || gState.ed.get() != ed) return;
-    bool ok = false;
-    std::string error;
-    sdlMapStateChange([&] { ok = ed->restoreHistory(size_t(n), error); });
-    if (!ok) return shellWarningBox(tr(L"The history is damaged"), tr(L"Map history"));
-    setMessage(n ? historyText(L"Restored entry %d", n) : tr(L"Restored the start"));
+    if (gState.ed.get() != ed) return;
+    timelineNow();
+    sdlRestoreSnapshot(n);
 }
 
 // --check maphistory (after the inputs): the entries of the map's history, the oldest first, and what is on the map.

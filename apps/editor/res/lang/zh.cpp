@@ -4690,6 +4690,14 @@ constexpr UiText kRows[] = {
     {L"This is the open map. Select another file.", L"\u8FD9\u662F\u5DF2\u6253\u5F00\u7684\u5730\u56FE\u3002\u8BF7\u9009\u62E9\u5176\u4ED6\u6587\u4EF6\u3002"},
     {L"The history is damaged", L"\u5386\u53F2\u5DF2\u635F\u574F"},
     {L"The history is from a newer version of StarDraft", L"\u5386\u53F2\u6765\u81EA\u66F4\u65B0\u7248\u672C\u7684 StarDraft"},
+    {L"Tim&eline", L"\u65F6\u95F4\u7EBF(&E)"},
+    {L"Playback speed", L"\u64AD\u653E\u901F\u5EA6"},
+    {L"Snapshot name", L"\u5FEB\u7167\u540D\u79F0"},
+    {L"Name snapshot\u2026", L"\u547D\u540D\u5FEB\u7167\u2026"},
+    {L"Rename snapshot\u2026", L"\u91CD\u547D\u540D\u5FEB\u7167\u2026"},
+    {L"Remove snapshot name", L"\u79FB\u9664\u5FEB\u7167\u540D\u79F0"},
+    {L"Restore this snapshot to edit it", L"\u6062\u590D\u6B64\u5FEB\u7167\u540E\u624D\u80FD\u7F16\u8F91"},
+    {L"Map history\u2026", L"\u5730\u56FE\u5386\u53F2\u2026"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

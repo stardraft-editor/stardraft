@@ -1,0 +1,65 @@
+// The timeline's parts of this program (View > Timeline; the strip and the playback are core/views_timeline.inc): what it
+// asks of the window, its menus, Restore, and the check of the tests.
+
+void timelineRepaint() {
+    if (gRoot) gRoot->map.invalidate(), gRoot->minimap.invalidate(), gTimelineView.invalidate();
+}
+void timelineKeysToMap() {
+    if (gRoot && !gTimelineView.hasFocus()) gRoot->map.focus();  // (a search box took Space as its text)
+}
+
+// A right click on state n (the strip, or the map while it shows an earlier state).
+void timelineMenu(draw::View& from, draw::Point at, int n) {
+    const MapHistory* h = timelineHistory();
+    if (!h || !gRoot) return;
+    timelinePause();
+    std::vector<kit::MenuItem> items = sdlSnapshotItems(n, *gRoot);
+    const auto item = [&](const wchar_t* label, bool enabled, std::function<void()> run) {
+        kit::MenuItem it;
+        it.label = tr(label), it.enabled = enabled, it.run = std::move(run);
+        items.push_back(std::move(it));
+    };
+    kit::MenuItem line;
+    line.separator = true;
+    items.push_back(line);
+    item(L"Restore", n < int(h->size()) && !collabMapShared(), [n] { timelineRestore(n); });
+    item(L"Export snapshot\x2026", true, [n] { sdlExportSnapshot(n); });
+    items.push_back(line);
+    item(L"Map history\x2026", true, [n] { sdlShowMapHistory(n); });
+    sdlPopupMenu(from, at, std::move(items), sdlFeedbackOn(from, at, L"Timeline"));
+}
+void timelineSpeedMenu(draw::View& from, draw::Point at) {
+    const MapHistory* h = timelineHistory();
+    if (!h) return;
+    std::vector<kit::MenuItem> items;
+    for (const float s : kTimelineSpeeds) {
+        kit::MenuItem it;
+        it.label = timelineSpeedText(s), it.radio = true, it.checked = s == timelineSpeed(h->size());
+        it.run = [s] { gTimeline.speed = s, timelineRepaint(); };
+        items.push_back(std::move(it));
+    }
+    sdlPopupMenu(from, at, std::move(items), sdlFeedbackOn(from, at, L"Timeline"));
+}
+void timelineRestore(int n) {
+    timelineNow();
+    sdlRestoreSnapshot(n);
+}
+
+// --check timeline (after the inputs): the strip, the state that shows, and what the map view shows of it.
+void sdlTimelineCheck() {
+    const MapHistory* h = timelineHistory();
+    if (!h || !timelineShown()) return void(std::printf("timeline: %s\n", timelineShown() ? "no history" : "hidden"));
+    Editor& ed = *gState.ed;
+    const size_t units = ed.units().size();
+    const auto tiles = ed.terrain().tiles;
+    const int at = timelineAt(*h);
+    const stardraft::HistoryLook::On past(ed, timelineLook());
+    size_t other = 0;
+    for (size_t i = 0; i < tiles.size() && i < ed.terrain().tiles.size(); ++i) other += tiles[i] != ed.terrain().tiles[i];
+    std::string names;
+    for (size_t n = 0; n <= h->size(); ++n)
+        if (!h->label(n).empty()) names += (names.empty() ? "" : ", ") + std::to_string(n) + " " + h->label(n);
+    const std::string lay = gTimeline.order.empty() ? "" : ", tile " + std::to_string(gTimeline.laid) + " of " + std::to_string(gTimeline.order.size());
+    std::printf("timeline: %d of %zu, %s, %s%s, %zu units (now %zu), %zu tiles not as now, %dx%d; names: %s\n", at, h->size(), ed.looking() ? "past" : "now",
+                gTimeline.playing ? "playing" : "paused", lay.c_str(), ed.units().size(), units, other, ed.width(), ed.height(), names.c_str());
+}

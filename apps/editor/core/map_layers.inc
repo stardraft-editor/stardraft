@@ -1336,7 +1336,7 @@ const LayersOutside& mapLayersOutside(const Editor& ed) {
     static uint64_t forRevision = ~0ull, forHash = 0, gen = 0;
     static bool forHide = false, forOn = false;
     const MapLayersState& m = gMapLayers;
-    const bool hide = !mapLayersShowOutside(), on = m.on && m.ed == &ed;
+    const bool hide = !mapLayersShowOutside(), on = m.on && m.ed == &ed && !ed.looking();  // (an earlier state: no layers)
     if (forEd == &ed && forRevision == ed.revision() && forHide == hide && forOn == on) return out;
     forEd = &ed, forRevision = ed.revision(), forHide = hide, forOn = on;
     const int W = ed.width(), H = ed.height();
@@ -1475,7 +1475,7 @@ void setMapLayersOpacity(int row, int percent) {
 
 float mapLayersUnitAlpha(const Editor& ed, size_t unit) {
     const MapLayersState& s = gMapLayers;
-    if (s.opacity.empty() || !s.on || s.ed != &ed || s.owners.units.size() != ed.units().size() || unit >= s.owners.units.size()) return 1;
+    if (s.opacity.empty() || !s.on || s.ed != &ed || ed.looking() || s.owners.units.size() != ed.units().size() || unit >= s.owners.units.size()) return 1;
     return mapLayersOpacity(s.owners.units[unit]) / 100.0f;
 }
 
@@ -1485,7 +1485,7 @@ const LayersTranslucency& mapLayersTranslucency(const Editor& ed) {
     static uint64_t forTerrain = ~0ull, gen = 0;
     static std::vector<uint32_t> forClear;  // (the see-through layers' ids)
     const MapLayersState& s = gMapLayers;
-    const bool on = s.on && s.ed == &ed && !s.filesPending;
+    const bool on = s.on && s.ed == &ed && !s.filesPending && !ed.looking();
     // (the visible layers that are see-through)
     std::vector<size_t> clear;
     std::vector<uint32_t> clearIds;
@@ -1568,6 +1568,7 @@ bool mapLayersOutsideBox(const Editor& ed, int& x0, int& y0, int& x1, int& y1) {
 }
 
 void addMapLayersOverlay(const Editor& ed, render::Scene& s) {
+    if (ed.looking()) return;
     const MapLayersState& m = gMapLayers;
     if (shellState().drag == Drag::TerrainLasso && gLassoPoints.size() > 1) {  // (Lasso: the line drawn so far, closed)
         for (size_t i = 0; i < gLassoPoints.size(); ++i) {

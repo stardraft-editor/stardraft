@@ -105,7 +105,7 @@ const stardraft::Command* tableCommand(int id) {
 bool sdlDataUndo(bool redo, const std::wstring& done = {});  // (sdl_data.inc: undo and redo in the Data workspace)
 void sdlUndoSteps(bool redo, size_t steps);  // (sdl_history.inc: Undo, Redo and the undo history's jumps)
 void sdlShowUndoHistory();
-void sdlShowMapHistory();
+void sdlShowMapHistory(int at = -1);
 
 void sdlExportMapImage();  // (sdl_map_image.inc: File > Export map image)
 void sdlClassicToggleCode();  // (sdl_map_pages.inc: the Classic triggers page's code pane)
@@ -277,6 +277,14 @@ bool simLocksCommand(int id) {
            (id >= ID_MEASURE_AREA && id <= ID_MEASURE_AREA_CLEAR) || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP;
 }
 
+// An earlier state on the timeline (core/views_timeline.inc): the same, and the other commands of a map's tools. The other
+// workspaces stay: they show the map as it is now.
+bool pastLocksCommand(int id) {
+    if (id == ID_MAP_HISTORY || id == ID_SCEN_PLAYERS || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP) return false;
+    return simLocksCommand(id) || id == ID_SYMMETRY_OPTIONS || id == ID_EDIT_RENAME || id == ID_PIE_PALETTE || id == ID_EDIT_RESIZEMAP || id == ID_MODE_LAYERS ||
+           (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || (id >= ID_DECORATE && id <= ID_DECORATE_OPTIONS) || id == ID_CMBW_REPAIRISOM;
+}
+
 bool sdlEnabled(int id) {
     if (!sdlRuns(id)) return false;
     if (mapPickBlocks(id)) return false;  // (a trigger value's pick on the map: no edit, mode or tool, VIEW-77)
@@ -292,6 +300,7 @@ bool sdlEnabled(int id) {
     if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && cmbwMode()) return false;  // (SD art only: cmbwKeepSd)
     if (simBarShown() && simLocksCommand(id)) return false;
     if (simBarShown() && id == ID_SYMMETRY_OPTIONS) return false;
+    if (timelinePast() && pastLocksCommand(id)) return false;
     if (id >= ID_SIM_PLAY && id <= ID_SIM_CLOSE && !simCommandEnabled(id)) return false;  // (the bar's: while it shows)
     if (mapCommand(id) && !docOpen()) return false;
     if (id == ID_EDIT_SNAPGRID && (gWorkspace != Workspace::Map || !canSnapToGrid(gState))) return false;  // (a selection in the map)

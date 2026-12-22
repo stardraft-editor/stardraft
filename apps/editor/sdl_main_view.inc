@@ -85,6 +85,8 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
         gMapW = w, gMapH = h;
     }
     Editor& ed = *gState.ed;
+    std::optional<stardraft::HistoryLook::On> past;  // (the timeline: the map of then; core/views_timeline.inc)
+    past.emplace(ed, timelineLook());
     clampCamera();
     // The terrain when it changed, or a layer (View > Map content: no terrain, or no doodads' tiles) went on or off.
     // (and the creep when it changed: View > Map content > Creep, core/creep_layer.inc)
@@ -211,6 +213,7 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
         gState.frameTimes.push_back(now);
         while (now - gState.frameTimes.front() > std::chrono::seconds(1)) gState.frameTimes.pop_front();
     }
+    past.reset();
     mapFrameDone(gState);  // the title, the Locations list and the status bar (core/map_scene.inc)
     sdlVariationsSync();   // the Variations strip after an undo or a new selection (it does nothing when they are as before)
 }
@@ -298,11 +301,14 @@ struct MapView final : draw::View {
         c.fill(all, kBg);
         if (open() && gMapTex && gMapW == width() && gMapH == height()) {
             c.externalImage(gMapTex, all);
-            mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
-            mapOldGraphicsPaint(c, all);  // (View > Edited graphics: the units that keep the old graphics, core/map_scene.inc)
+            {
+                const stardraft::HistoryLook::On past(*gState.ed, timelineLook());  // (the timeline: the units of then)
+                mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
+                mapOldGraphicsPaint(c, all);  // (View > Edited graphics: the units that keep the old graphics, core/map_scene.inc)
+            }
             mapResizePaint(c, all);    // (Edit > Resize map: the new size, core/map_resize_mode.inc)
             collabCursorsPaint(c, all);  // (a shared map: the others' cursors, sdl_collab.inc)
-            pathOverlayPaint(c, all);  // (the pathing overlays' labels: core/path_overlay.inc)
+            if (!timelinePast()) pathOverlayPaint(c, all);  // (the pathing overlays' labels: core/path_overlay.inc)
             if (simBarShown()) simPaintBar(c, all);
             return;
         }
@@ -322,7 +328,7 @@ struct MapView final : draw::View {
     // types capital letters there), and where a press does not reach the map: a modal window, the pie palette.
     int modRepaints = 0;  // (the modifier keys' changes that asked for a new paint; the script's hold reads it)
     UiIcon modMark() const {
-        if (!open() || !gState.mouseIn || panning || rightDown || simBarShown() || sdlPieShown() || !host() || (gHost && (gHost->textInputOn() || gHost->modalOpen())))
+        if (!open() || !gState.mouseIn || panning || rightDown || mapHeld() || sdlPieShown() || !host() || (gHost && (gHost->textInputOn() || gHost->modalOpen())))
             return kNoModMark;
         return mapModMark(gState, gState.mouseX, gState.mouseY, host()->modifiers());
     }
@@ -386,9 +392,11 @@ struct MapView final : draw::View {
         // A press on the map during the overview: the view goes to that place at once (letting go of Space does nothing more).
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && mapPeekOn(gState))
             return gState.mouseX = e.pt.x, gState.mouseY = e.pt.y, gState.mouseIn = true, mapPeekEnd(gState, true), invalidate(), true;
-        // While a live game shows: its bar's buttons; on the map only the view moves (middle button, wheel, pinch).
-        if (simBarShown()) {
-            if (simBarMouse(e, draw::Rect(0, 0, width(), height()))) {
+        // While a live game shows: its bar's buttons; on the map only the view moves (middle button, wheel, pinch). The same
+        // with an earlier state on the timeline; the right button has that state's menu.
+        if (timelinePast() && !gTimeline.playing && e.kind == draw::MouseKind::Down && gTimeline.at >= int(gTimeline.size)) timelineNow();  // (its last effects end)
+        if (mapHeld()) {
+            if (simBarShown() && simBarMouse(e, draw::Rect(0, 0, width(), height()))) {
                 // (a drag of the rush's A or B: the mouse stays with the map until the release)
                 if (simRushDragging() != rushCaptured)
                     if (draw::Host* h = host()) {
@@ -398,7 +406,13 @@ struct MapView final : draw::View {
                 return true;
             }
             const bool press = e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick || e.kind == draw::MouseKind::Up;
-            if (press && e.button != 2 && !(panning && e.kind == draw::MouseKind::Up)) return true;
+            if (press && e.button != 2 && !(panning && e.kind == draw::MouseKind::Up)) {
+                if (simBarShown()) return true;
+                if (e.kind != draw::MouseKind::Up) focus();
+                if (e.button == 0 && e.kind == draw::MouseKind::Down) setMessage(tr(L"Restore this snapshot to edit it"));
+                if (const MapHistory* h = timelineHistory(); h && e.button == 1 && e.kind == draw::MouseKind::Up) timelineMenu(*this, e.pt, timelineAt(*h));
+                return true;
+            }
             if (e.kind == draw::MouseKind::Move && !panning) {
                 gState.mouseX = e.pt.x, gState.mouseY = e.pt.y, gState.mouseIn = true;
                 return true;
@@ -513,6 +527,7 @@ struct MapView final : draw::View {
         if (panning) return draw::Cursor::SizeAll;
         if (!open()) return draw::Cursor::Arrow;
         if (simRushPointCursor(pt.x, pt.y, draw::Rect(0, 0, width(), height()))) return draw::Cursor::SizeAll;  // (the rush's A and B: a drag moves them)
+        if (timelinePast()) return draw::Cursor::Arrow;
         const draw::Cursor c = mapCursorAt(gState, pt.x, pt.y);
         return c == draw::Cursor::Fill && simBarShown() ? draw::Cursor::Arrow : c;  // (a live game: left clicks do not fill)
     }
@@ -639,6 +654,7 @@ struct MainView final : draw::View {
         add(rail, draw::Rect(0, 0, 0, 0));
         add(status, draw::Rect(0, 0, 0, 0));
         add(gLogPane, draw::Rect(0, 0, 0, 0));
+        add(gTimelineView, draw::Rect(0, 0, 0, 0));  // (core/views_timeline.inc)
         add(collabChatView(), draw::Rect(0, 0, 0, 0));
         add(map, draw::Rect(0, 0, 0, 0));
         add(minimap, draw::Rect(0, 0, 0, 0));
@@ -804,6 +820,8 @@ struct MainView final : draw::View {
         // A text field with the keyboard gets the Ctrl+Alt keys first: on many layouts they type a character (AltGr is
         // Ctrl+Alt on Windows: Polish Ctrl+Alt+L is ł), so no shortcut runs (the layer keys, the terrain kinds).
         if (typing && (e.mods & draw::kCtrl) && (e.mods & draw::kAlt)) return false;
+        // An earlier state on the timeline: its keys (Space plays, the arrows go through the entries, Esc ends it).
+        if (!typing && timelinePast() && timelineKey(e)) return true;
         // During the overview only Space counts: no key opens a window or goes to another tab while it is held.
         if (gMapPeek.on && e.key != draw::Key::Space) return true;
         // Edit > Resize map: Enter makes the change, Esc leaves it (core/map_resize_mode.inc).
@@ -875,7 +893,7 @@ struct MainView final : draw::View {
             shellRelayout(), shellMenusChanged();
             return true;
         }
-        return e.down && !typing && map.shown() && (map.hasFocus() || !hasFocusIn(*this)) && mapKey(e);
+        return e.down && !typing && !timelinePast() && map.shown() && (map.hasFocus() || !hasFocusIn(*this)) && mapKey(e);
     }
 
     // A right click on the minimap, the tool strip or the modes' bar (the Windows main window's WM_CONTEXTMENU): the
@@ -931,6 +949,7 @@ struct MainView final : draw::View {
     draw::Rect splitters[3] = {};
     bool mapOnlyBefore = false;  // (View > Map only at the last layout)
     const void* mapOnlyTab = nullptr;  // (the tab's editor at the last layout)
+    bool mapOnlyTimeline = false;  // (Map only has the timeline under the map)
     draw::Rect docks[2], mapAt;  // the side bars' columns (empty: the side takes no room) and the map, in the Map workspace
     void paintOver(draw::Canvas& c) override { paintTabDrag(c); }  // (a tab's drag: its drop target and its ghost)
     int splitDrag = -1, splitGrab = 0;
@@ -1185,6 +1204,7 @@ struct MainView final : draw::View {
         const bool startShown = gWorkspace == Workspace::Map && (!mapOpen || gStartOpen) && !newShown;  // (File > New over a map)
         const bool mapWs = gWorkspace == Workspace::Map && mapOpen && !newShown && !startShown;
         in.mapWs = mapWs;
+        in.timelineH = mapWs && timelineShown() ? scale(TimelineView::kH) : 0;
         // Each docked list's tools are its side bar panel's (panel_state.inc: its tools, sizes and options).
         in.toolStrip = [](int width) { return toolStripHeight(width, &dockedPanel(gState.mode)); };
         in.toolStripOf = [](int width, Mode m) { return toolStripHeight(width, &dockedPanel(m)); };
@@ -1254,6 +1274,7 @@ struct MainView final : draw::View {
             apply(gLogPane, logSlot, true);
             apply(collabChatView(), chatSlot, chat);
         }
+        apply(gTimelineView, L.timeline, in.timelineH > 0);
         apply(map, L.view, mapWs);
         apply(minimap, L.minimap, L.minimap.visible && mapWs);
         apply(modes, L.modeBar, mapWs);
@@ -1354,10 +1375,14 @@ struct MainView final : draw::View {
         const bool sameTab = gState.ed.get() == mapOnlyTab;
         mapOnlyTab = gState.ed.get();
         if (gMapOnly && (!mapWs || !sameTab)) gMapOnly = false, shellMenusChanged();
+        // (the timeline shows there from its first earlier state on: the map keeps its height at the end of a playback)
+        mapOnlyTimeline = gMapOnly && in.timelineH > 0 && (mapOnlyTimeline || timelinePast());
         if (gMapOnly) {
+            const int mapH = height() - (mapOnlyTimeline ? in.timelineH : 0);
             for (View* c : children())  // (the floating cards stay: over the whole map)
-                if (c != &map && c->visible() && !isFloatingCard(c)) c->setVisible(false);
-            map.setFrame({0, 0, width(), height()});
+                if (c != &map && c->visible() && !isFloatingCard(c) && !(c == &gTimelineView && mapOnlyTimeline)) c->setVisible(false);
+            map.setFrame({0, 0, width(), mapH});
+            if (mapOnlyTimeline) gTimelineView.setFrame({0, mapH, width(), height()});
             mapAt = map.frame();
             for (draw::Rect& s : splitters) s = {};
             for (draw::Rect& d : docks) d = {};
@@ -1625,6 +1650,7 @@ void decorateCardFrame();
 void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     gState.dirty = false;  // (a change that sets it gets this frame; one in this frame, the next: sdlFrameClock)
     if (!gRoot) return;
+    timelineFrame();  // (the map's history under it: the state that shows; core/views_timeline.inc)
     symmetryOptionsFrame();
     overlaysWindowFrame();
     decorateCardFrame();

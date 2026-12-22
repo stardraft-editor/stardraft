@@ -1,6 +1,42 @@
 // Edit > Map history (portable, core.inc; VIEW-89): the entries of the map's history (stardraft/map_history.h), the newest
 // first, and a picture of the map after the chosen one. Restore makes the map that state again, Export snapshot writes it
-// to a new map. The host (sdl_history.inc: sdlShowMapHistory) runs it and does both.
+// to a new map, a right click names it. The host (sdl_history.inc: sdlShowMapHistory) runs it and does the three.
+
+// What the list and the timeline (core/views_timeline.inc) show of state n, the map after entry n: the entry's own name.
+std::wstring historyStateName(const MapHistory& h, size_t n) {
+    if (n > h.size()) return {};
+    if (!n) return tr(L"Start of the history");
+    return historyText(widen(h.entry(n).name).c_str(), h.entry(n).count);
+}
+// Its time: the hour of today's, the day too of an older one.
+std::wstring historyTimeText(const MapHistory& h, size_t n) {
+    const int64_t at = n && n <= h.size() ? h.entry(n).time : 0;
+    const std::time_t t = std::time_t(at), now = std::time(nullptr);
+    const std::tm* lt = std::localtime(&now);
+    if (!at || !lt) return {};
+    const int year = lt->tm_year, day = lt->tm_yday;
+    lt = std::localtime(&t);
+    if (!lt) return {};
+    wchar_t s[32] = L"";
+    if (lt->tm_year == year && lt->tm_yday == day) std::swprintf(s, 32, L"%02d:%02d", lt->tm_hour, lt->tm_min);
+    else std::swprintf(s, 32, L"%04d-%02d-%02d %02d:%02d", lt->tm_year + 1900, lt->tm_mon + 1, lt->tm_mday, lt->tm_hour, lt->tm_min);
+    return s;
+}
+// The mark of a snapshot that has a name: a diamond around (x, y).
+void paintSnapshotMark(draw::Canvas& c, float x, float y, float r, draw::Color color) {
+    const draw::Canvas::PointF corners[] = {{x, y - r}, {x + r, y}, {x, y + r}, {x - r, y}};
+    c.smoothPolygon(corners, 4, color);
+}
+// Keep history on or off for the map. False: the user keeps the history that would go.
+bool setMapHistoryKept(Editor& ed, bool on) {
+    const MapHistory* h = ed.history();
+    // (on, with a history in the file that this version cannot read: the new one takes its place)
+    if ((on ? !ed.historyProblem().empty() : h && h->size()) &&
+        !shellAskYesNo(tr(L"Delete the history of this map?"), tr(L"Map history"), tr(L"Delete"), tr(L"Cancel")))
+        return false;
+    ed.setKeepHistory(on);
+    return true;
+}
 
 constexpr int kMapHistoryRestore = 1, kMapHistoryClose = 2, kMapHistoryExport = 3;
 
@@ -18,11 +54,22 @@ public:
         list_.paintRow = [this](draw::Canvas& c, int i, draw::Rect row, stardraft::kit::RowState s) { paintRow(c, i, row, s); };
         list_.label = [this](int i) { return rowName(i); };
         list_.onSelect = [this] { show(); };
+        list_.onContext = [this](int i, draw::Point pt) {
+            if (i >= 0 && onMenu) onMenu(list_, pt, int(count_) - i);
+        };
         add(list_, {0, 0, 0, 0});
         fill();
     }
 
+    std::function<void(draw::View&, draw::Point, int)> onMenu;  // a right click on a state
+    std::function<void(int)> onName;                            // F2 on it
+
     void setDialog(stardraft::kit::Dialog* d) { dlg_ = d, sync(); }
+    bool key(const draw::KeyEvent& e) override {
+        if (!e.down || e.repeat || e.mods || e.key != draw::Key::F2 || chosen() < 0 || !onName) return false;
+        onName(chosen());
+        return true;
+    }
     bool allows(int result) const {
         if (result == kMapHistoryRestore) return canRestore_ && has_ && size_t(chosen()) < count_;
         return result != kMapHistoryExport || has_;
@@ -41,33 +88,12 @@ private:
         const size_t n = count_ - size_t(i);
         const MapHistory* h = ed_.keepsHistory() ? ed_.history() : nullptr;
         if (!h || n > h->size()) return {};
-        if (!n) return tr(L"Start of the history");
-        return historyText(widen(h->entry(n).name).c_str(), h->entry(n).count);
-    }
-    // The entry's time: the hour of today's, the day too of an older one.
-    static std::wstring timeText(int64_t at) {
-        const std::time_t t = std::time_t(at), now = std::time(nullptr);
-        const std::tm* lt = std::localtime(&now);
-        if (!lt) return {};
-        const int year = lt->tm_year, day = lt->tm_yday;
-        lt = std::localtime(&t);
-        if (!at || !lt) return {};
-        wchar_t s[32] = L"";
-        if (lt->tm_year == year && lt->tm_yday == day) std::swprintf(s, 32, L"%02d:%02d", lt->tm_hour, lt->tm_min);
-        else std::swprintf(s, 32, L"%04d-%02d-%02d %02d:%02d", lt->tm_year + 1900, lt->tm_mon + 1, lt->tm_mday, lt->tm_hour, lt->tm_min);
-        return s;
+        return h->label(n).empty() ? historyStateName(*h, n) : widen(h->label(n));
     }
 
     void setKeep(bool on) {
-        const MapHistory* h = ed_.history();
-        // (on, with a history in the file that this version cannot read: the new one takes its place)
-        if ((on ? !ed_.historyProblem().empty() : h && h->size()) &&
-            !shellAskYesNo(tr(L"Delete the history of this map?"), tr(L"Map history"), tr(L"Delete"), tr(L"Cancel"))) {
-            keep_.setOn(!on);
-            return;
-        }
-        ed_.setKeepHistory(on);
-        fill();
+        if (setMapHistoryKept(ed_, on)) fill();
+        else keep_.setOn(!on);
     }
     void fill() {
         const MapHistory* h = ed_.history();
@@ -130,12 +156,21 @@ private:
         const size_t n = count_ - size_t(i);
         const MapHistory* h = ed_.history();
         if (!h || n > h->size()) return;
-        const int x = row.left + scale(kNumberW), t = row.right - scale(kTimeW);
+        int x = row.left + scale(kNumberW);
+        const int right = n ? row.right - scale(kTimeW) : row.right;
         if (n) {
             c.text({row.left, row.top, x - scale(10), row.bottom}, std::to_wstring(n), th.dim, draw::kRight | draw::kMiddle);
-            c.text({t, row.top, row.right - scale(10), row.bottom}, timeText(h->entry(n).time), th.dim, draw::kRight | draw::kMiddle);
+            c.text({right, row.top, row.right - scale(10), row.bottom}, historyTimeText(*h, n), th.dim, draw::kRight | draw::kMiddle);
         }
-        c.text({x, row.top, n ? t : row.right, row.bottom}, rowName(i), s.selected ? th.accent : th.text, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+        const bool named = !h->label(n).empty();
+        if (named) {  // (the snapshot's name, then the entry's own)
+            paintSnapshotMark(c, float(x + scale(4)), float(row.top + row.bottom) / 2, float(scale(5)), th.accent);
+            x += scale(16);
+        }
+        const std::wstring name = rowName(i);
+        c.text({x, row.top, right, row.bottom}, name, s.selected ? th.accent : th.text, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+        x += named ? c.measure(name) + scale(10) : 0;
+        if (named && x < right) c.text({x, row.top, right, row.bottom}, historyStateName(*h, n), th.dim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         if (s.focused) c.frame(row, th.accent);
     }
     void paint(draw::Canvas& c) override {

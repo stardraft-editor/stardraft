@@ -17,6 +17,7 @@ struct LayoutInput {
     int clientW = 0, clientH = 0;  // the main window's client size
     int statusH = 0;               // the status bar's height (0: no status bar)
     int logH = 0;                  // the Log's height
+    int timelineH = 0;             // the timeline's height, under the map workspace (0: none)
     int barH = 0, tabsH = 0;       // the top tool bar's and the document tabs' heights
     int railW = 0;                 // the workspace rail's width
     int modeBarH = 0;              // the mode bar's band (0: the modes are in the top bar)
@@ -47,7 +48,7 @@ struct LayoutInput {
 // The layout's result: every pane's place and state, and the state the layout sets (the sides' tabs, the splitters,
 // the dock columns, the second palette's mode).
 struct MainLayout {
-    PaneSlot status, log, topBar, tabs, wsRail, workspace, minimap, modeBar;
+    PaneSlot status, log, timeline, topBar, tabs, wsRail, workspace, minimap, modeBar;
     PaneSlot panelTabActive, tool, owner, sectionBox, search, viewBtn, sortBtn, filter, palette, list;
     PaneSlot panelTabOther, palette2, palette3, view;
     PaneSlot tool2, tool3;  // the other side's mode's tools over its list, and the third list's mode's tools
@@ -82,15 +83,17 @@ inline MainLayout computeLayout(const LayoutInput& in) {
     const int pad = sc(6), rowH = sc(24);
     const int rcR = in.clientW, rcB = in.clientH;
 
-    // The bottom: the status bar, the Log above it. The workspace fills what is left under the top bar and the tabs.
+    // The bottom: the status bar, the Log above it, then the timeline (right of the rail). The workspace fills what is left
+    // under the top bar and the tabs.
     const int statusH = in.statusH, logH = in.logH;
-    const int h = rcB - statusH - logH;
+    const int bottom = rcB - statusH - logH, h = bottom - in.timelineH;
     L.status = S(0, rcB - statusH, rcR, statusH, true, true);
-    L.log = S(0, h, rcR, logH, true, true);
+    L.log = S(0, bottom, rcR, logH, true, true);
+    L.timeline = S(in.railW, h, std::max(1, rcR - in.railW), in.timelineH, true, in.timelineH > 0);
     const int barH = in.barH, tabsH = in.tabsH, top = barH + tabsH, left = in.railW;
     L.topBar = S(0, 0, rcR, barH, true, true);
     L.tabs = S(0, barH, rcR, tabsH, true, true);
-    L.wsRail = S(0, top, left, std::max(1, h - top), true, true);
+    L.wsRail = S(0, top, left, std::max(1, bottom - top), true, true);
     L.workspace = S(left, top, std::max(1, rcR - left), std::max(1, h - top), true, true);
 
     // The map workspace: the map between two side columns. Each mode's panel is docked left or right; panels on the

@@ -189,10 +189,9 @@ std::vector<Editor::TileAt> tileVariationCells(const Editor& ed, int x, int y, i
 
 // The tile at (x, y) (and, with `whole`, its rect and stack) takes variation `sub`: one undo step. The status bar says
 // what changed.
-bool simBarShown();  // (a live game: the map does not change)
 bool setTileVariation(int x, int y, int sub, bool whole) {
     AppState& app = appState();
-    if (!app.ed || !app.ed->isOpen() || sub < 0 || sub > 15 || simBarShown()) return false;
+    if (!app.ed || !app.ed->isOpen() || sub < 0 || sub > 15 || mapHeld()) return false;
     Editor& ed = *app.ed;
     if (ed.doodadAt(x * 32 + 16, y * 32 + 16) >= 0) return setMessage(app, tr(L"A doodad is on this tile. Doodad tiles have no variations.")), false;
     const std::vector<Editor::TileAt> cells = tileVariationCells(ed, x, y, sub, whole);
@@ -219,7 +218,7 @@ bool stepTileVariation(int x, int y, bool back) {
     if (t == 0xFFFF) return false;
     if (ModVariations mv; modVariations(*app.ed, x, y, mv)) {  // (a mod terrain's rect: its pieces)
         if (mv.values.size() < 2) return setMessage(app, tr(L"This tile has no other variations")), false;
-        if (simBarShown()) return false;
+        if (mapHeld()) return false;
         const int n = int(mv.values.size()), k = (std::max(0, mv.now) + (back ? n - 1 : 1)) % n;
         std::vector<Editor::TileAt> cells;
         for (size_t i = 0; i < mv.tiles.size(); ++i)
@@ -375,7 +374,7 @@ std::vector<Editor::TileAt> pieceVariationCells(const SelectionPiece& p, size_t 
 // A click on variation k of the selection: its tiles take it, one undo step.
 bool setSelectionVariation(size_t k) {
     AppState& app = appState();
-    if (!app.ed || !app.ed->isOpen() || simBarShown()) return false;
+    if (!app.ed || !app.ed->isOpen() || mapHeld()) return false;
     const std::vector<Editor::TileAt> cells = pieceVariationCells(selectionPiece(), k);
     if (cells.empty()) return setMessage(app, tr(L"The selected tiles use this variation already")), false;
     const int changed = app.ed->placeTileValues(cells);

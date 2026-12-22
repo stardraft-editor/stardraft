@@ -167,6 +167,7 @@ enum : int {
     ID_EDIT_RESIZEMAP = 1420,  // Edit > Resize map (core/map_resize_mode.inc)
     ID_VIEW_STARS = 1421,  // View > Graphics > Stars in space (core/stars_layer.inc)
     ID_VIEW_PSI_POWER = 1422,  // View > Display > Psi power (core/psi_power.inc)
+    ID_VIEW_TIMELINE = 1423,  // View > Timeline: the map's history as a strip under the map (core/views_timeline.inc)
     ID_TERRAIN_FLAGS_CREEP = 1600,  // View > Display > Creep: the tiles that can carry creep (core/terrain_flags_layer.inc)
     ID_OVERLAYS_WINDOW = 1601,      // View > Display > Display options (sdl_overlays_panel.inc)
     ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Display > Provides cover, Doodad tiles
@@ -224,11 +225,14 @@ struct Dock {
     int logH = 220;     // the open Log's height, 96-dpi pixels; drag its top edge
     int minimapH = 0;   // the minimap's height, 96-dpi pixels; drag its bottom edge (0: the map's shape, at most half the side)
     int gridW = 32, gridH = 32, gridX = 0, gridY = 0;  // the map grid: cell size and offset, map pixels (View > Grid size)
+    bool timelineHidden = false;  // View > Timeline off: no strip for a map that keeps its history
 };
 constexpr int kMinSideW = 200, kMaxSideW = 640;
 Dock gDock;
 bool gMapLayersOption = false;  // Program options > Map > Map layers: shown for a map without layers too
 bool mapLayersShown();          // (core/map_layers.inc)
+stardraft::HistoryLook* timelineLook();  // the earlier state in the map's place, or null (core/views_timeline.inc)
+bool mapHeld();                          // the map view shows a live game or an earlier state: nothing changes the map (the same)
 void mapLayersShownUpdate();
 RECT gDockRects[2] = {};  // the left and right columns, for right-clicks on their empty space
 RECT gSplitters[2] = {};  // the strips between the columns and the map: drag to resize

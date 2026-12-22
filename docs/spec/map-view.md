@@ -181,7 +181,27 @@ translates events and shows windows.
   keeps the window open. Participants of a shared map have no Map history.
 - VIEW-90: An entry, and the start, can have a name of the user's: a snapshot. The name goes into the map's file with its
   entry. Naming is no undo step, but the map counts as modified. An undo takes the name out with its entry, and Redo
-  brings it back.
+  brings it back. A right click on the entry (in the window, on the timeline) names it, F2 does in the window; an empty
+  name removes the name.
+- VIEW-91: View > Timeline shows the map's history as a strip under the map: Play, the speed, a track with a mark for each
+  named snapshot, and the newest edit of the state that shows with its number and time. A map that keeps its history has
+  the strip until the user turns it off (one setting for all maps). For a map that keeps none, View > Timeline shows the
+  strip with Keep history. In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
+  value's pick and Resize map, and participants of a shared map have none.
+- VIEW-92: A drag on the track, the wheel over it, Left, Right and Home show the map as it was after an entry, in the map
+  view and on the minimap, with the size and the tileset of then. Only the drawing changes: a save, Export and Build take
+  the map as it is now. Meanwhile the view moves as usual, the map takes no edit, and the commands of the map's tools are
+  gray. The track's right end, End, Esc, another tab or workspace and each new entry show the map as it is now again (in a
+  shared session the entries of the others do not).
+- VIEW-93: Play goes from the state that shows to the newest one, then the map as it is now shows. From the newest state it
+  begins at the start. An entry has 0.25 seconds at speed 1, and a speed is 0.5 to 64. Until the user picks one, it is the
+  lowest speed of 1 or more that takes at most 75 seconds. A drag on the track holds the playback until the release.
+- VIEW-94: With Immersive mode on, the playback shows each entry with the sounds and effects of the edit. An entry that
+  changed 12 tiles or more, and no doodad, comes tile by tile in the order that a brush lays them, and has 0.6 to 4 times
+  the time of VIEW-93 by the number of its tiles. An entry with less than 40 ms comes at once, and at more than 50
+  entries a second some are passed over.
+- VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,
+  Restore and Export snapshot (VIEW-86), and Map history with that entry chosen.
 
 ### Map properties, players and forces
 
@@ -302,9 +322,11 @@ translates events and shows windows.
 - Undo: `src/editor.cpp` (pushUndo, undo, redo), `src/editor_history.cpp` (names), `core/undo_history.inc`,
   `apps/editor/sdl_history.inc`.
 - Map history: `apps/editor/core/views_map_history.inc` (the window), `apps/editor/sdl_history.inc`,
+  `apps/editor/core/views_timeline.inc` (the timeline and its playback), `apps/editor/sdl_timeline.inc` (its menus),
   `include/stardraft/map_history.h`, `src/map_history.cpp` (the log and its file), `src/editor_map_history.cpp`
   (what it covers, restore, export, a state in the map's place: `HistoryLook`), `include/stardraft/history_walk.h`,
-  `src/history_walk.cpp` (its states to and fro), `include/stardraft/edit_random.h` (the seeds' numbers).
+  `src/history_walk.cpp` (its states to and fro, a brush's order of an entry's tiles), `include/stardraft/edit_random.h`
+  (the seeds' numbers).
 - Pages: `core/views_map_props.inc`, `views_players.inc`, `views_map_strings.inc`, `views_resize.inc`,
   `map_resize_mode.inc`, `views_map_pages.inc`, `src/strings.cpp`.
 - Recolor and Immersive mode: `core/views_recolor.inc`, `core/fun_mode.inc`.
@@ -337,8 +359,9 @@ Other files of this area:
 ## Tests
 
 - `tools/tests/editor_test.cpp` (undo, resize, start locations, strings), `strings_test.cpp`, `new_map_test.cpp`.
-- `tools/tests/map_history_test.cpp` (VIEW-82 to VIEW-88, VIEW-90: random edits with each tool, back and forward byte for
-  byte, undo between, save and open, another program's change, the same seed twice, names, the walk and the look).
+- `tools/tests/map_history_test.cpp` (VIEW-82 to VIEW-88, VIEW-90, VIEW-94: random edits with each tool, back and forward
+  byte for byte, undo between, save and open, another program's change, the same seed twice, names, the walk and the look,
+  a brush's order).
 - `tools/tests/dat_preview_test.cpp` (VIEW-72, VIEW-76: the fields and the graphics key), `dat_test.cpp` (the selection
   circle and Unit Direction from the edits). Snapshot cases `map-edited-graphics-on`, `map-edited-graphics-off`,
   `map-edited-graphics-remake` (`--check editedgraphics`: the marker, the kept unit's graphics, no reload after a hit
@@ -347,7 +370,11 @@ Other files of this area:
   `map-trackpad-ctrl-zoom`, `map-pinch`, `map-brush-pinch`, `map-smartzoom`, `map-midpan`, `map-key-esc`,
   `map-key-arrows`, `map-key-undo`, `map-undo-midstroke`, `map-undo-saved`, `map-undo-selection`, `map-undo-history`,
   `map-dialog-history`, `map-dialog-history-off`, `map-dialog-history-older`, `map-history`, `map-history-restore`,
-  `map-history-restore-undo` (VIEW-89),
+  `map-history-restore-undo` (VIEW-89), `map-timeline`, `map-timeline-off`, `map-timeline-close`, `map-timeline-maponly`
+  (VIEW-91), `map-timeline-past`, `map-timeline-drag`, `map-timeline-wheel`, `map-timeline-keys`, `map-timeline-esc`,
+  `map-timeline-held`, `map-timeline-size` (VIEW-92), `map-timeline-play`, `map-timeline-pause`, `map-timeline-end`,
+  `map-timeline-speed` (VIEW-93), `map-timeline-immersive` (VIEW-94), `map-timeline-menu`, `map-timeline-map-menu`,
+  `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo` (VIEW-90, VIEW-95),
   `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,
   `map-dialog-resize`, `map-dialog-resize-drag`, `map-dialog-resize-keys`, `map-resize-apply`, `map-resize-undo`,
   `map-props-players`, `map-players-races`, `map-data-strings`, `map-save-start-dialog`, `map-save-start-place`,

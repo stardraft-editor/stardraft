@@ -261,6 +261,7 @@ MenuModel buildMenuModel() {
     view.push_back(menuItem(ID_COMMANDS, L"Find &command\x2026"));  // (each menu item, on or off: sdl_menus.inc)
     view.push_back(menuSeparator());
     menuCommand(view, "view.minimap");
+    menuCommand(view, "view.timeline");
     menuCommand(view, "view.mapOnly");
     bool collabMapShared();  // (sdl_collab.inc: in a session; without the entry points (collabUi), the item only then)
     if (collabUi() || (kCollab && collabMapShared())) {  // (collaborative editing: their views, and a mark on their changes)

@@ -817,8 +817,7 @@ render::Scene buildScene() {
     }
     // View > Display: Terrain flags, Pathing (core/pathing_layer.inc), then Show town areas.
     addTerrainFlagsLayer(s);  // (View > Display > Terrain flags: core/terrain_flags_layer.inc)
-    addPathingLayer(s);
-    addPathOverlays(s);
+    if (!ed.looking()) addPathingLayer(s), addPathOverlays(s);  // (they are worked out for the map: not for each earlier state)
     addStarsLayer(ed, s);  // (the stars behind space: core/stars_layer.inc)
     addCreepEdges(ed, s);  // (View > Map content > Creep: core/creep_layer.inc)
     addMapLayersOverlay(ed, s);  // (core/map_layers.inc)
@@ -1002,13 +1001,14 @@ render::Scene buildScene() {
         }
     }
 
-    terrainSelScene(s, wx, wy);  // Terrain selection (copy area)
+    if (!ed.looking()) terrainSelScene(s, wx, wy);  // Terrain selection (copy area)
     mapPickScene(s);  // a trigger value's pick: what a click selects, and the value now (core/map_pick.inc)
 
     addPsiPower(s);  // View > Display > Psi power (core/psi_power.inc)
     addUnitHitboxes(s);  // View > Display > Unit collision boxes (core/unit_hitboxes.inc)
     addResourceZones(s);  // View > Display > Invalid resource depot, node (core/resource_zones.inc)
     addFogLayer(s);  // View > Display > Fog of war (core/fog_layer.inc)
+    if (ed.looking()) return s;  // (an earlier state: no tool works on it)
     if (gRangeKinds && app.mode == Mode::Units) rangesScene(s, moveDX, moveDY);  // (they follow a unit being moved)
 
     // Symmetry axes.

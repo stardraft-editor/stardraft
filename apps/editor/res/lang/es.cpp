@@ -4690,6 +4690,14 @@ constexpr UiText kRows[] = {
     {L"This is the open map. Select another file.", L"Este es el mapa abierto. Seleccione otro archivo."},
     {L"The history is damaged", L"El historial est\u00E1 da\u00F1ado"},
     {L"The history is from a newer version of StarDraft", L"El historial es de una versi\u00F3n m\u00E1s nueva de StarDraft"},
+    {L"Tim&eline", L"L\u00EDn&ea de tiempo"},
+    {L"Playback speed", L"Velocidad de reproducci\u00F3n"},
+    {L"Snapshot name", L"Nombre de la instant\u00E1nea"},
+    {L"Name snapshot\u2026", L"Nombrar instant\u00E1nea\u2026"},
+    {L"Rename snapshot\u2026", L"Cambiar nombre de la instant\u00E1nea\u2026"},
+    {L"Remove snapshot name", L"Quitar nombre de la instant\u00E1nea"},
+    {L"Restore this snapshot to edit it", L"Restaure esta instant\u00E1nea para editarla"},
+    {L"Map history\u2026", L"Historial del mapa\u2026"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

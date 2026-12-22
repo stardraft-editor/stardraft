@@ -125,6 +125,7 @@
 #include "triggers_model.inc"  // the Triggers workspace's program parts (the set, the tree's commands, the menus' models)
 #include "undo_history.inc"  // Edit > Undo history: the steps of the workspace's undo, with their names
 #include "views_map_history.inc"  // Edit > Map history: the entries of the map's own history, restore and export
+#include "views_timeline.inc"  // View > Timeline: the history as a strip under the map, to and fro, and its playback
 #include "views_triggers_help.inc"  // the block help page, the code pane, the build errors' line map
 #include "views_value_pop.inc"
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
