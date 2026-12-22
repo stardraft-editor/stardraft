@@ -1,7 +1,5 @@
 // The list of a created unit's properties (core.inc): the EUD block Create units with properties (triggers_values.inc) and the
 // classic action (views_classic_page.inc) open it. A click on a state turns it on or off, on a value asks for it.
-struct NumberAsk;
-bool shellAskNumbers(const std::wstring& title, std::vector<NumberAsk>& asks);
 bool unitPropsAsk(const std::wstring& title, bool percent, long long& n, int max);  // (triggers_values.inc)
 
 inline std::vector<ListPickItem> unitPropsItems(const std::map<std::string, std::string>& fields) {
