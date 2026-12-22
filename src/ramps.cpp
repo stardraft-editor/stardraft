@@ -862,25 +862,36 @@ Reshape findReshape(const Editor& ed, const std::map<int, Fit>& fits, int sx, in
         std::string lowName = f.k.low;
         lowName = lowName.substr(0, lowName.find('|'));
         const uint16_t low = lowName.empty() ? 0 : terrainId(ed, lowName.c_str());
+        // The kit's pieces with wall A at tile (0, 0), and the cliff `straight` slopes' width past each wall, straight: the
+        // corners of a slope there, as the tiles round a ramp on the game's maps are a straight cliff's. (Made once for the
+        // kit: at each place they are the same pieces, moved.)
+        std::vector<RampPiece> pieces = rampKitPieces(kit, best.slopes, 0, 0);
+        const RampKitData& kd = f.k;
+        for (int i = 1; i <= straight; ++i)
+            for (const int at : {-i, best.slopes + i}) pieces.push_back({1, kd.start[0] + at * kd.step[0], kd.start[1] + at * kd.step[1]});
+        int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;  // (the pieces' box, tiles)
+        double midX = 0, midY = 0;                                              // (their middle, map pixels)
+        for (const RampPiece& p : pieces) {
+            const auto [w, h] = rampKitPieceSize(kit, p.kind);
+            left = std::min(left, p.x), top = std::min(top, p.y), right = std::max(right, p.x + w), bottom = std::max(bottom, p.y + h);
+            midX += p.x * 32.0 + w * 16.0, midY += p.y * 32.0 + h * 16.0;
+        }
+        midX /= double(pieces.size()), midY /= double(pieces.size());
+        const int most = 4 + 2 * straight;  // (the changes)
+        std::map<std::pair<int, int>, uint16_t> need;  // (each corner once: the pieces share some)
         for (int ay = sy / 32 - 10; ay <= sy / 32 + 6; ++ay)
             for (int ax = sx / 32 - 12; ax <= sx / 32 + 6; ++ax) {
-                std::vector<RampPiece> pieces = rampKitPieces(kit, best.slopes, ax, ay);
-                // (and the cliff `straight` slopes' width past each wall, straight: the corners of a slope there, as the tiles
-                // round a ramp on the game's maps are a straight cliff's)
-                const RampKitData& kd = f.k;
-                for (int i = 1; i <= straight; ++i)
-                    for (const int at : {-i, best.slopes + i}) pieces.push_back({1, ax + kd.start[0] + at * kd.step[0], ay + kd.start[1] + at * kd.step[1]});
-                std::map<std::pair<int, int>, uint16_t> need;  // (each corner once: the pieces share some)
+                // (first what costs nothing: most places are too far, or cannot be better than the best with one change)
+                const double away = std::hypot(midX + 32.0 * ax - sx, midY + 32.0 * ay - sy);
+                if (away > 128 || 64.0 + away >= bestCost) continue;
+                if (ax + left < 0 || ay + top < 0 || ax + right > ed.width() || ay + bottom > ed.height()) continue;
+                need.clear();
                 int total = 0;
                 bool bad = false;
-                double mx = 0, my = 0;
                 for (const RampPiece& p : pieces) {
-                    const auto [w, h] = rampKitPieceSize(kit, p.kind);
-                    if (p.x < 0 || p.y < 0 || p.x + w > ed.width() || p.y + h > ed.height()) bad = true;
-                    mx += p.x * 32.0 + w * 16.0, my += p.y * 32.0 + h * 16.0;
                     for (const auto& [c, ids] : f.corners[size_t(p.kind)]) {
                         if (bad) break;
-                        const int px = 32 * p.x + c->px, py = 32 * p.y + c->py;
+                        const int px = 32 * (ax + p.x) + c->px, py = 32 * (ay + p.y) + c->py;
                         if (px % 64 || py % 32 || !((px / 64 + py / 32) & 1)) bad = true;  // (off the corners' grid)
                         if (bad) break;
                         ++total;
@@ -891,14 +902,14 @@ Reshape findReshape(const Editor& ed, const std::map<int, Fit>& fits, int sx, in
                         if (!to) bad = true;
                         const auto [it, added] = need.insert({{px / 64, py / 32}, to});
                         if (!added && it->second != to) bad = true;
+                        if (int(need.size()) > most) bad = true;  // (too many changes already)
                     }
                     if (bad) break;
                 }
                 const int changes = int(need.size());
-                if (bad || !changes || changes > 4 + 2 * straight || 3 * changes > total) continue;
-                mx /= double(pieces.size()), my /= double(pieces.size());
-                const double cost = 64.0 * changes + std::hypot(mx - sx, my - sy);
-                if (std::hypot(mx - sx, my - sy) > 128 || cost >= bestCost) continue;
+                if (bad || !changes || 3 * changes > total) continue;
+                const double cost = 64.0 * changes + away;
+                if (cost >= bestCost) continue;
                 // (its tiles and those round them: not protected, no ramp there or planned)
                 bool clear = true;
                 for (const Editor::TileAt& c : rampKitTiles(kit, best.slopes, ax, ay))
