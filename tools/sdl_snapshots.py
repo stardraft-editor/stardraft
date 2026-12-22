@@ -4687,6 +4687,15 @@ def check_release_token(output):
 # A classic project can start from the terrain of a map (as an EUD project can import a map): Create makes a new map
 # (untitled) with the map's tileset, size, terrain and doodads, and no units; the map file is the case's map ({map}: it is
 # not opened before).
+# TRG-190: a new trigger with four actions; the first and the third chosen (Ctrl+click) and deleted, or dragged to the end; the
+# first two copied and pasted after the last one.
+MULTI = ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169", "--key", "Enter", "--wait", "100",
+             "--click", "460,371", "--type", "game speed", "--key", "Enter", "--click", "460,420", "--type", "victory", "--key", "Enter",
+             "--click", "460,468", "--type", "defeat", "--key", "Enter", "--click", "460,516", "--type", "draw", "--key", "Enter"]
+CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--key", "Del", "--check", "trigblocks"], "data"),
+          ("data-triggers-multi-drag", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--drag", "1200,377-1200,540", "--check", "trigblocks"], "data"),
+          ("data-triggers-multi-copy", MULTI + ["--click", "1200,377", "--click", "1200,426:Shift", "--key", "Ctrl+C", "--click", "1200,524", "--key", "Ctrl+V",
+                                                "--check", "trigblocks"], "data")]
 # File > New (Ctrl+N) and the tabs' + show the start page with a project open (Esc goes back to the map); its EUD card and
 # Create make a new project in a tab of its own (the open project stays).
 # Each side bar is resized by a drag of its edge next to the map (the width cursor over it), from 200 to 640 px.
@@ -5633,6 +5642,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
+          "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
+          "data-triggers-multi-drag": lambda o: None if "blocks: act.victory act.dotdraw act.gamespeed* act.defeat*" in o else "the two actions chosen are not at the end",
+          "data-triggers-multi-copy": lambda o: None if "act.dotdraw act.gamespeed* act.victory*" in o else "the two actions copied are not after the last one",
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits,
           "map-classictrig-code": lambda o: None if re.search(r"^layout: details right, code right, sizes 3\d\dx\d+, text Trigger\(", o, re.M) else "the code pane is not at the right, 98 px narrower",
           "map-classictrig-layout": lambda o: None if re.search(r"^layout: details bottom, code bottom, .* text Trigger\(", o, re.M) else "the details and the code are not at the bottom",

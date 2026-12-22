@@ -39,7 +39,7 @@ TrigTreeProgram gTrigTreeProgram;
 TrigTreeView gTrigTree(gTrigTreeProgram);
 struct TrigClipboard {
     std::optional<TriggerNode> node;
-    std::optional<TriggerCall> block;
+    std::vector<TriggerCall> blocks;  // (several: chosen together, in their order)
     bool blockIsCondition = false;
 };
 TrigClipboard gTrigClip;
@@ -349,7 +349,7 @@ void trigLockedRevert() {
     gTrigRevertPosted = false;
     if (gTrigHist.steps.empty() || gTE.set.text() == gTrigHist.last) return;
     gTE.set = gTrigHist.steps[gTrigHist.at].first;
-    gTP.sel = {}, gTP.focus = {}, gTP.focus.ref.index = -1;
+    trigUnmark(), gTP.sel = {}, gTP.focus = {}, gTP.focus.ref.index = -1;
     trigRecheck();
     trigRefreshTree(gTE.set.at(gTE.sel) ? gTE.sel : std::vector<int>{1});
     trigPaneRepaint();
@@ -376,7 +376,19 @@ void trigInsert(TriggerNode& t, const TrigListRef& ref, int at, TriggerCall call
         if (list->size() == 1 && (*list)[0].def == placeholder && call.def != placeholder) list->clear(), at = 0;
     at = std::clamp(at, 0, int(list->size()));
     list->insert(list->begin() + at, std::move(call));
+    trigUnmark();
     gTP.sel = {ref, at};
+}
+
+// Several blocks at `at`, one after the other: they are the chosen ones then.
+void trigInsertAll(TriggerNode& t, const TrigListRef& ref, int at, std::vector<TriggerCall> calls) {
+    std::set<int> places;
+    for (TriggerCall& call : calls) {
+        trigInsert(t, ref, at, std::move(call));
+        places.insert(gTP.sel.index);
+        at = gTP.sel.index + 1;
+    }
+    trigMark(ref, places);
 }
 
 void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
@@ -408,7 +420,7 @@ void trigAddWithPicker(TrigListRef ref, int at) {
 // trigger's conditions or actions.
 std::pair<TrigListRef, int> trigAddTarget(bool condition) {
     TriggerNode* t = trigSelected();
-    if (t && trigBlock(*t, gTP.sel) && trigListIsCondition(*t, gTP.sel.list) == condition) return {gTP.sel.list, gTP.sel.index + 1};
+    if (t && trigBlock(*t, gTP.sel) && trigListIsCondition(*t, gTP.sel.list) == condition) return {gTP.sel.list, trigChosen(t).back() + 1};
     TrigListRef top{{}, condition ? 0 : 1};
     return {top, t ? int(trigResolve(*t, top)->size()) : 0};
 }
@@ -417,10 +429,18 @@ void trigMoveLine(int delta) {
     TriggerNode* t = trigSelected();
     if (!t || !trigBlock(*t, gTP.sel)) return;
     std::vector<TriggerCall>& list = *trigResolve(*t, gTP.sel.list);
-    const int to = gTP.sel.index + delta;
-    if (to < 0 || to >= int(list.size())) return;
-    std::swap(list[size_t(gTP.sel.index)], list[size_t(to)]);
-    gTP.sel.index = to;
+    const std::vector<int> at = trigChosen(t);  // (several: each one place on, until the first or last is at the end)
+    if (at.front() + delta < 0 || at.back() + delta >= int(list.size())) return;
+    const int sel = gTP.sel.index + delta;
+    std::set<int> now;
+    for (size_t k = 0; k < at.size(); ++k) {
+        const int i = delta < 0 ? at[k] : at[at.size() - 1 - k];
+        std::swap(list[size_t(i)], list[size_t(i + delta)]);
+        now.insert(i + delta);
+    }
+    trigMark(gTP.sel.list, now);
+    gTP.sel.index = sel;
+    if (!gTP.marks.empty()) gTP.marksOf = gTP.sel;
     trigChanged();
 }
 
@@ -428,8 +448,10 @@ void trigDeleteLine() {
     TriggerNode* t = trigSelected();
     if (!t || !trigBlock(*t, gTP.sel)) return;
     std::vector<TriggerCall>& list = *trigResolve(*t, gTP.sel.list);
-    list.erase(list.begin() + gTP.sel.index);
+    const std::vector<int> at = trigChosen(t);
+    for (size_t k = at.size(); k-- > 0;) list.erase(list.begin() + at[k]);
     gTP.sel = {};
+    trigUnmark();
     trigChanged();
 }
 
@@ -438,18 +460,24 @@ void trigDrop() {
     TriggerNode* t = trigSelected();
     TriggerCall* src = t && gTP.dropIdx >= 0 ? trigBlock(*t, gTP.drag) : nullptr;
     if (!src) return;
-    TriggerCall moving = *src;
+    // The dragged block, or all those chosen with it (in their order).
+    const bool several = trigIsMarked(gTP.drag);
+    const std::vector<int> taken = several ? std::vector<int>(gTP.marks.begin(), gTP.marks.end()) : std::vector<int>{gTP.drag.index};
     TrigListRef to = gTP.dropList;
     int at = gTP.dropIdx;
     const auto& from = gTP.drag;
-    if (to == from.list && at > from.index) --at;
-    const size_t depth = from.list.via.size();
-    if (to.via.size() > depth && std::equal(from.list.via.begin(), from.list.via.end(), to.via.begin()) && to.via[depth].first == from.list.list &&
-        to.via[depth].second > from.index)
-        --to.via[depth].second;
     std::vector<TriggerCall>& fromList = *trigResolve(*t, from.list);
-    fromList.erase(fromList.begin() + from.index);
-    trigInsert(*t, to, at, std::move(moving));
+    if (taken.back() >= int(fromList.size())) return;
+    std::vector<TriggerCall> moving;
+    for (int i : taken) moving.push_back(fromList[size_t(i)]);
+    // (the place, without the blocks that go away before it)
+    const auto before = [&](int place) { return int(std::count_if(taken.begin(), taken.end(), [&](int i) { return i < place; })); };
+    if (to == from.list) at -= before(at);
+    const size_t depth = from.list.via.size();
+    if (to.via.size() > depth && std::equal(from.list.via.begin(), from.list.via.end(), to.via.begin()) && to.via[depth].first == from.list.list)
+        to.via[depth].second -= before(to.via[depth].second);
+    for (size_t k = taken.size(); k-- > 0;) fromList.erase(fromList.begin() + taken[k]);
+    trigInsertAll(*t, to, at, std::move(moving));
     trigChanged();
 }
 
@@ -459,7 +487,7 @@ void trigApplyCostFix(const TriggerCostFix& fix) {
     if (!t) return;
     const int before = TriggerSet::cost(*t);
     if (!TriggerSet::applyCostFix(*t, fix)) return;
-    gTP.sel = {}, gTP.sel.index = -1;
+    trigUnmark(), gTP.sel = {}, gTP.sel.index = -1;
     trigChanged();
     trigRefreshTree(gTE.sel);  // the tree's "heavy" mark
     setMessage(L"The trigger costs about " + std::to_wstring(TriggerSet::cost(*trigSelected())) + L" actions each run (it was " + std::to_wstring(before) +
@@ -531,14 +559,14 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
         for (size_t l = 0; l < sd->lists.size(); ++l) m.push_back(menuItem(kTrigPaneInside + int(l), L"Add to " + widen(sd->lists[l].title) + L"\x2026"));
     m.push_back(menuSeparator());
     if (sel) m.push_back(menuItem(kTrigPaneCopy, L"&Copy", L"Ctrl+C")), m.push_back(menuItem(kTrigPaneCut, L"Cu&t", L"Ctrl+X"));
-    m.push_back(menuItem(kTrigPanePaste, L"&Paste", L"Ctrl+V", !gTrigClip.block));
+    m.push_back(menuItem(kTrigPanePaste, L"&Paste", L"Ctrl+V", gTrigClip.blocks.empty()));
     if (sel) m.push_back(menuItem(kTrigPaneDuplicate, L"D&uplicate", L"Ctrl+D"));
     if (sel) {
         const int n = int(trigResolve(*t, gTP.sel.list)->size());
         m.push_back(menuSeparator());
         if (sd && !sd->lists.empty()) m.push_back(menuItem(kTrigPaneFold, sel->folded ? L"&Unfold" : L"&Fold"));
-        m.push_back(menuItem(kTrigPaneUp, L"Move &up", L"Alt+Up", gTP.sel.index <= 0));
-        m.push_back(menuItem(kTrigPaneDown, L"Move &down", L"Alt+Down", gTP.sel.index + 1 >= n));
+        m.push_back(menuItem(kTrigPaneUp, L"Move &up", L"Alt+Up", trigChosen(t).front() <= 0));
+        m.push_back(menuItem(kTrigPaneDown, L"Move &down", L"Alt+Down", trigChosen(t).back() + 1 >= n));
         m.push_back(menuItem(kTrigPaneToggle, sel->enabled ? L"Turn o&ff" : L"Turn &on"));
         m.push_back(menuItem(kTrigPaneDelete, L"De&lete", L"Del"));
     }
@@ -573,7 +601,12 @@ void trigPaneMenuPick(int pick, const std::vector<const TriggerDef*>& blocks) {
     case kTrigPaneDown: trigMoveLine(1); return;
     case kTrigPaneDelete: trigDeleteLine(); return;
     case kTrigPaneToggle:
-        if (sel) sel->enabled = !sel->enabled, trigChanged();
+        if (sel) {
+            const bool on = !sel->enabled;
+            std::vector<TriggerCall>& list = *trigResolve(*t, gTP.sel.list);
+            for (int i : trigChosen(t)) list[size_t(i)].enabled = on;
+            trigChanged();
+        }
         return;
     case kTrigPaneFold:
         if (sel) sel->folded = !sel->folded, trigChanged();
@@ -596,10 +629,13 @@ void trigCopy(bool cut) {
     if (trigPaneFocused()) {
         TriggerCall* b = t ? trigBlock(*t, gTP.sel) : nullptr;
         if (!b) return;
-        gTrigClip.block = *b;
+        const std::vector<int> at = trigChosen(t);
+        const std::vector<TriggerCall>& list = *trigResolve(*t, gTP.sel.list);
+        gTrigClip.blocks.clear();
+        for (int i : at) gTrigClip.blocks.push_back(list[size_t(i)]);
         gTrigClip.blockIsCondition = trigListIsCondition(*t, gTP.sel.list);
         const TriggerDef* d = TriggerDef::find(b->def);
-        setMessage((cut ? L"Cut " : L"Copied ") + widen(d ? d->title : b->def));
+        setMessage((cut ? L"Cut " : L"Copied ") + (at.size() > 1 ? std::to_wstring(at.size()) + L" blocks" : widen(d ? d->title : b->def)));
         if (cut) trigDeleteLine();
         return;
     }
@@ -620,9 +656,10 @@ void trigDuplicate() {
     TriggerNode* t = trigSelected();
     if (!trigTreeFocused() && t && trigBlock(*t, gTP.sel)) {
         std::vector<TriggerCall>& list = *trigResolve(*t, gTP.sel.list);
-        const TriggerCall copy = list[size_t(gTP.sel.index)];
-        list.insert(list.begin() + gTP.sel.index + 1, copy);
-        ++gTP.sel.index;
+        const std::vector<int> at = trigChosen(t);
+        std::vector<TriggerCall> copies;
+        for (int i : at) copies.push_back(list[size_t(i)]);
+        trigInsertAll(*t, TrigListRef(gTP.sel.list), at.back() + 1, std::move(copies));
         gTP.focus = {}, gTP.focus.ref.index = -1;
         trigChanged();
         setMessage(L"Duplicated");
@@ -639,11 +676,11 @@ void trigDuplicate() {
 }
 
 void trigPaste() {
-    if (trigPaneFocused() || (!gTrigClip.node && gTrigClip.block)) {
+    if (trigPaneFocused() || (!gTrigClip.node && !gTrigClip.blocks.empty())) {
         TriggerNode* t = trigSelected();
-        if (!t || !gTrigClip.block) return;
+        if (!t || gTrigClip.blocks.empty()) return;
         const auto [ref, at] = trigAddTarget(gTrigClip.blockIsCondition);
-        trigInsert(*t, ref, at, *gTrigClip.block);
+        trigInsertAll(*t, ref, at, gTrigClip.blocks);
         trigChanged();
         setMessage(L"Pasted");
         return;
@@ -666,6 +703,7 @@ void trigTreeSelected(const std::vector<int>& path) {
     gTE.sel = path;
     gTE.scroll = 0;
     gTP.sel = {};
+    trigUnmark();  // (the blocks chosen in another trigger)
     trigCodeRefresh();
     trigPaneRepaint();
     trigInfoRepaint();

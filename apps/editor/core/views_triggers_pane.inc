@@ -208,6 +208,11 @@ struct TrigPaneState {
     RECT codeToggle{}, codeMenu{};  // </>: the code pane, and its arrow (where the pane is)
     bool collapsed[2] = {};
     TrigBlockRef sel;
+    // Several blocks of one list (Ctrl+click, Shift+click; TRG-190): their places in sel.list. Only while `marksOf` is still
+    // the selected block (trigChosen): any other selection ends them.
+    std::set<int> marks;
+    TrigBlockRef marksOf;
+    int markAnchor = -1;  // the block that Shift+click reaches from
     TrigParamHit focus, hover;  // the value Tab is on, the one under the mouse (ref.index -1: none)
     TrigBlockRef hoverRow;      // the block under the mouse
     std::vector<TrigRowButton> rowButtons;
@@ -225,6 +230,48 @@ struct TrigPaneState {
     int dropIdx = -1;
 };
 TrigPaneState gTP;
+
+// The places in gTP.sel.list that a command acts on, in order: the blocks chosen together, else the selected one. Empty:
+// no block is selected.
+std::vector<int> trigChosen(TriggerNode* t) {
+    if (!t || !trigBlock(*t, gTP.sel)) return {};
+    const int n = int(trigResolve(*t, gTP.sel.list)->size());
+    if (gTP.marks.size() > 1 && trigSameBlock(gTP.marksOf, gTP.sel) && gTP.marks.count(gTP.sel.index) && *gTP.marks.begin() >= 0 && *gTP.marks.rbegin() < n)
+        return {gTP.marks.begin(), gTP.marks.end()};
+    return {gTP.sel.index};
+}
+bool trigIsMarked(const TrigBlockRef& b) {
+    return gTP.marks.size() > 1 && trigSameBlock(gTP.marksOf, gTP.sel) && b.list == gTP.sel.list && gTP.marks.count(b.index) != 0;
+}
+void trigUnmark() { gTP.marks.clear(), gTP.marksOf = {}; }
+// The blocks at `at` (places in gTP.sel.list) are the chosen ones, the first of them selected.
+void trigMark(const TrigListRef& list, std::set<int> at) {
+    if (at.empty()) return;
+    gTP.sel = {list, *at.begin()};
+    gTP.markAnchor = gTP.sel.index;
+    trigUnmark();
+    if (at.size() > 1) gTP.marks = std::move(at), gTP.marksOf = gTP.sel;
+}
+// A click on a block with Ctrl (it joins the chosen ones, or leaves them) or Shift (all from the last click to it). Only
+// blocks of one list: a click in another list chooses that block alone.
+void trigMarkClick(const TrigBlockRef& b, bool shift) {
+    TriggerNode* t = trigSelected();
+    const std::vector<int> now = trigChosen(t);
+    if (now.empty() || !(gTP.sel.list == b.list)) return trigMark(b.list, {b.index});
+    std::set<int> at(now.begin(), now.end());
+    const int anchor = gTP.markAnchor >= 0 && at.count(gTP.markAnchor) ? gTP.markAnchor : gTP.sel.index;
+    if (shift) {
+        at.clear();
+        for (int k = std::min(anchor, b.index); k <= std::max(anchor, b.index); ++k) at.insert(k);
+        trigMark(b.list, at);
+        gTP.markAnchor = anchor;
+        return;
+    }
+    if (!at.erase(b.index)) at.insert(b.index);
+    if (at.empty()) return;  // (the only one stays selected)
+    trigMark(b.list, at);
+    gTP.markAnchor = b.index;
+}
 
 // Undo: the trigger set after each saved change; `at` is the one shown.
 struct TrigHistory {
@@ -256,7 +303,7 @@ bool trigHistoryStep(bool redo, std::vector<int>& sel) {
     gTrigHist.at = redo ? gTrigHist.at + 1 : gTrigHist.at - 1;
     if (redo) sel = gTrigHist.steps[gTrigHist.at].second;
     gTE.set = gTrigHist.steps[gTrigHist.at].first, gTrigHist.last = gTE.set.text();
-    gTP.sel = {}, gTP.focus = {}, gTP.focus.ref.index = -1;
+    trigUnmark(), gTP.sel = {}, gTP.focus = {}, gTP.focus.ref.index = -1;
     return true;
 }
 bool trigCanUndo(bool redo) { return gTE.project && (redo ? gTrigHist.at + 1 < gTrigHist.steps.size() : gTrigHist.at > 0); }
@@ -579,6 +626,7 @@ bool trigDropTarget(int y) {
     int idx = -1;
     for (const auto& l : gTP.lines) {
         if (trigListIsCondition(*t, l.ref.list) != cond || trigWithin(l.ref.list, gTP.drag)) continue;
+        if (trigIsMarked(gTP.drag) && std::any_of(gTP.marks.begin(), gTP.marks.end(), [&](int k) { return trigWithin(l.ref.list, {gTP.drag.list, k}); })) continue;
         if (y < l.r.top - scale(4) || y > l.r.bottom + scale(4)) continue;
         list = l.ref.list;
         idx = l.ref.index < 0 ? 0 : y < (l.r.top + l.r.bottom) / 2 ? l.ref.index : l.ref.index + 1;
@@ -637,7 +685,7 @@ public:
             if (e.button == 0) return press(pt), true;
             return false;
         case draw::MouseKind::DoubleClick:
-            if (e.button == 0) return doubleClick(pt), true;
+            if (e.button == 0) return e.mods & (draw::kCtrl | draw::kShift) ? press(pt) : doubleClick(pt), true;
             return false;
         case draw::MouseKind::Move: return move(pt), true;
         case draw::MouseKind::Up:
@@ -645,6 +693,8 @@ public:
                 pressed_ = false;
                 const bool dropped = blockDrag_.release(*this, e.pt) >= 0;  // (released outside the pane: no move)
                 if (gTP.dragging && dropped) host_.drop();
+                else if (!gTP.dragging && std::exchange(markPress_, false)) trigUnmark();  // (a plain click on one of several: only that one)
+                markPress_ = false;
                 gTP.dragging = false, gTP.drag = {}, gTP.dropIdx = -1;
                 invalidate();
                 return true;
@@ -711,7 +761,8 @@ public:
             for (size_t i = 0; i < blocks.size(); ++i)
                 if (trigSameBlock(blocks[i], gTP.sel)) at = int(i);
             const int next = std::clamp(at < 0 ? 0 : at + (e.key == Key::Down ? 1 : -1), 0, std::max(0, int(blocks.size()) - 1));
-            if (!blocks.empty()) gTP.sel = blocks[size_t(next)], gTP.focus = {}, gTP.focus.ref.index = -1;
+            trigUnmark();
+            if (!blocks.empty()) gTP.markAnchor = -1, gTP.sel = blocks[size_t(next)], gTP.focus = {}, gTP.focus.ref.index = -1;
             invalidate();
             host_.infoChanged();
             return true;
@@ -786,6 +837,7 @@ private:
     int uiLf_ = -12;           // the UI font's height (LOGFONT) at the pane's zoom
     draw::Color lastText_ = 0;  // the color of the last text drawn (a container's chevron takes it, as it did on the DC)
     bool pressed_ = false;     // the left button is down (since a press on the pane)
+    bool markPress_ = false;     // the press was on one of the blocks chosen together
     kitui::ItemDrag blockDrag_;  // a block's drag (gTP.drag): 4 px before it starts, the mouse captured, Esc ends it
     bool overTitle_ = false;   // the mouse on the name at the top
     int overAdd_ = -1;         // the category page's button under the mouse
@@ -836,9 +888,19 @@ private:
             if (PtInRect(&h.r, pt)) return host_.editVariable(h);
         TriggerNode* t = trigSelected();
         if (!t) return;
+        const unsigned mods = host() ? host()->modifiers() : 0;
+        markPress_ = false;
+        if (mods & (draw::kCtrl | draw::kShift))
+            if (const TrigLine* l = trigLineAt(pt); l && l->ref.index >= 0) {  // (on a value too: the block is chosen)
+                trigMarkClick(l->ref, (mods & draw::kShift) != 0);
+                invalidate();
+                host_.infoChanged();
+                return;
+            }
         for (const auto& p : gTP.params)
             if (PtInRect(&p.r, pt)) {
                 const TrigParamHit hit = p;
+                trigUnmark();
                 gTP.sel = hit.ref;
                 invalidate();
                 host_.infoChanged();
@@ -850,6 +912,7 @@ private:
         for (const auto& b : gTP.rowButtons)
             if (PtInRect(&b.r, pt)) {
                 const TrigRowButton btn = b;
+                trigUnmark();  // (a row's buttons act on that row)
                 gTP.sel = btn.ref;
                 if (btn.action == 0) {
                     if (TriggerCall* c = trigBlock(*t, btn.ref)) c->enabled = !c->enabled, host_.changed();
@@ -877,7 +940,10 @@ private:
                 return;
             }
         const TrigLine* l = trigLineAt(pt);
+        markPress_ = l && trigIsMarked(l->ref);  // (one of several: a drag moves them all)
         gTP.sel = l ? l->ref : TrigBlockRef{};
+        if (markPress_) gTP.marksOf = gTP.sel;
+        else trigUnmark(), gTP.markAnchor = gTP.sel.index;
         if (l) {
             gTP.drag = l->ref, gTP.dragFromY = pt.y;
             blockDrag_.press(*this, 0, {pt.x, pt.y});
@@ -948,7 +1014,12 @@ private:
                 }
                 return host_.valueBlockMenu(vb);
             }
-        if (const TrigLine* l = trigLineAt(pt)) gTP.sel = l->ref;
+        if (const TrigLine* l = trigLineAt(pt)) {
+            const bool marked = trigIsMarked(l->ref);
+            gTP.sel = l->ref;
+            if (marked) gTP.marksOf = gTP.sel;  // (the menu acts on all of them)
+            else trigUnmark();
+        }
         invalidate();
         host_.menu({pt.x, pt.y});
     }
@@ -1178,8 +1249,8 @@ private:
         for (size_t i = 0; i < calls->size(); ++i) {
             TriggerCall& call = (*calls)[i];
             const TrigBlockRef me{ref, int(i)};
-            const bool on = trigSameBlock(gTP.sel, me);
-            const bool moving = gTP.dragging && trigSameBlock(gTP.drag, me);
+            const bool on = trigSameBlock(gTP.sel, me) || trigIsMarked(me);
+            const bool moving = gTP.dragging && (trigSameBlock(gTP.drag, me) || (trigIsMarked(gTP.drag) && trigIsMarked(me)));
             const bool dim = dimAll || !call.enabled || moving;
             if (gTP.dragging && gTP.dropList == ref && gTP.dropIdx == int(i)) insertMark(c, x, w, y);
             const TriggerDef* d = TriggerDef::find(call.def);
@@ -1201,7 +1272,7 @@ private:
             if (on || rowHot || moving) grip(c, head, on);  // the drag handle: on the row under the mouse
             if (!dim && !note) c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, trigCategoryColor(d));
             // On the row under the mouse, or selected: on/off, duplicate, delete.
-            if ((on || trigSameBlock(gTP.hoverRow, me)) && !gTP.dragging) {
+            if (((on && !trigIsMarked(me)) || trigSameBlock(gTP.hoverRow, me)) && !gTP.dragging) {
                 const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
                 const wchar_t* tips[3] = {call.enabled ? L"Turn off" : L"Turn on", L"Duplicate", L"Delete (Del)"};
                 const kitpaint::Tone tones[3] = {kitpaint::Tone::Quiet, kitpaint::Tone::Normal, kitpaint::Tone::Danger};

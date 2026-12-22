@@ -495,3 +495,24 @@ void sdlTrigPopShot(int n) {
     const TrigParamHit h = order[size_t(std::clamp(n, 0, int(order.size()) - 1))];
     popShotOpen([h] { trigEditFlow(h); });
 }
+
+// --check trigblocks: the selected trigger's actions (and those in its containers), each chosen one with a *.
+void sdlTrigBlocksCheck() {
+    TriggerNode* t = trigSelected();
+    if (!t) std::printf("blocks: no trigger\n");
+    const std::vector<int> chosen = trigChosen(t);
+    auto say = [&](auto&& self, const std::vector<TriggerCall>& calls, const TrigListRef& ref) -> std::string {
+        std::string s;
+        for (size_t i = 0; i < calls.size(); ++i) {
+            const bool on = ref == gTP.sel.list && std::find(chosen.begin(), chosen.end(), int(i)) != chosen.end();
+            s += (s.empty() ? "" : " ") + calls[i].def + (calls[i].enabled ? "" : "(off)") + (on ? "*" : "");
+            for (size_t l = 0; l < calls[i].lists.size(); ++l) {
+                TrigListRef in = ref;
+                in.via.push_back({ref.list, int(i)}), in.list = int(2 + l);
+                s += "[" + self(self, calls[i].lists[l], in) + "]";
+            }
+        }
+        return s;
+    };
+    if (t) std::printf("blocks: %s\n", say(say, t->actions, {{}, 1}).c_str());
+}

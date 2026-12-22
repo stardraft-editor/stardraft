@@ -177,6 +177,12 @@ Users:
   whole set and what was selected.
 - TRG-54: Paste puts a block after the selected block of the same kind, else at the end of the trigger's conditions or
   actions. A pasted or duplicated trigger, folder or variable gets a unique name among its siblings.
+- TRG-190: In a trigger of a project, Ctrl+click chooses several conditions or actions of one list, and Shift+click all from the
+  last click to that block. Delete, turn on or off, copy, cut, paste, duplicate, Alt+Up and Alt+Down and a drag act on all of
+  them, as one undo step; they keep their order. A plain click, or the arrow keys, choose one again. The buttons on a row act
+  on that row. Tests: `data-triggers-multi-delete`, `data-triggers-multi-drag`, `data-triggers-multi-copy`.
+- TRG-191: The name field of a new or renamed trigger, folder or variable stays on its row when the list scrolls, and typing brings
+  the row back into view.
 - TRG-55: A unit can be picked by a click on the map. The block keeps it as `@<serial>`. A picked unit that is not on
   the map any more is an error.
 

@@ -75,6 +75,7 @@ void trigValueBlockMenu(TrigParamHit h) {
 // Opens a value's popover; Tab in it applies and opens the next value's, Shift+Tab the previous one's.
 void trigEditFlow(TrigParamHit h) {
     for (int guard = 0; guard < 64; ++guard) {
+        trigUnmark();
         gTP.focus = h, gTP.sel = h.ref;
         trigPaneRepaint();
         trigPopAdvance();  // (none yet)
