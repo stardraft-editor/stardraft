@@ -231,8 +231,15 @@ std::unordered_map<uint64_t, UnitAnim> gAnims;  // by serial and type
 const Editor* gAnimsFor = nullptr;
 uint64_t gSceneNo = 0;
 // The game's ticks in milliseconds (a steady clock; the Windows message loop waits for the next one).
+// `gAnimClock`: a video being made has a clock of its own (0: none), and the program's goes on from its end.
+uint64_t gAnimClock = 0, gAnimAhead = 0;
 uint64_t animNowMs() {
-    return uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    if (gAnimClock) return gAnimClock;
+    return gAnimAhead + uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+}
+void animClockEnd() {
+    const uint64_t end = std::exchange(gAnimClock, 0), now = animNowMs();
+    if (end > now) gAnimAhead += end - now;
 }
 uint64_t gAnimLast = 0;
 constexpr uint64_t kTickMs = 42;

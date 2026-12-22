@@ -142,6 +142,8 @@
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_match.h"
 #include "stardraft/hd_assets.h"
+#include "stardraft/isom_lay.h"      // (core/views_timeline.inc)
+#include "stardraft/video_writer.h"  // (sdl_timeline_video.inc)
 #include "stardraft/history_walk.h"  // (core/views_map_history.inc, core/views_timeline.inc)
 #include "stardraft/msqc.h"  // the triggers' keys and buttons (core/project_build.inc)
 #include "stardraft/pathing.h"
@@ -223,6 +225,7 @@ bool gKeysFromOpener = false;
 #include "sdl_ai_scripts.inc"  // the AI scripts workspace (core/views_ai_scripts.inc)
 #include "sdl_triggers.inc"  // the Triggers workspace (the tree, the pane and the block picker are core/views_triggers_*.inc; the model core/triggers_model.inc)
 #include "sdl_history.inc"  // Undo, Redo and Edit > Undo history (the model is core/undo_history.inc)
+#include "sdl_timeline_video.inc"  // its Export video
 #include "sdl_timeline.inc"  // View > Timeline: its menus and Restore (the strip and the playback are core/views_timeline.inc)
 #include "sdl_collab.inc"  // File > Shared map: shared maps (include/stardraft/collab.h)
 #include "sdl_shot_state.inc"  // a snapshot's input lines: what the workspace holds after each input

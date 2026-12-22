@@ -16,6 +16,7 @@
 #include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
 #include "stardraft/history_walk.h"
+#include "stardraft/isom_lay.h"
 #include "stardraft/map_history.h"
 
 using namespace stardraft;
@@ -752,6 +753,44 @@ int main(int argc, char** argv) {
         check(ed.history()->size() == 1 && !ed.history()->entry(1).laid.empty(), "undo and redo: it stays");
         ed.paintTerrain(20 * 32, 50 * 32, 3, 2);
         check(ed.history()->size() == 2 && ed.history()->entry(2).laid.empty(), "one dab: none");
+    }
+
+    // A stroke of the isometric brush that comes in steps: each step looks as the brush made it, the last one is the edit.
+    for (const int size : {64, 256}) {
+        Editor ed(data), half(data);
+        ed.newMap(size, size, 0, 2, err), half.newMap(size, size, 0, 2, err);
+        ed.setKeepHistory(true);
+        const Chk from = ed.chk();
+        const std::vector<int> xs{50, 44, 38, 32, 26, 20, 14};
+        ed.beginTerrainStroke();
+        for (int x : xs) ed.paintTerrain(x * 32, 20 * 32, 3, 2);
+        ed.endTerrainStroke();
+        half.beginTerrainStroke();
+        for (int x : {50, 44, 38, 32}) half.paintTerrain(x * 32, 20 * 32, 3, 2);
+        half.endTerrainStroke();
+        const std::vector<uint16_t> start = readTerrain(from, "MTXM").tiles, one = ed.terrain().tiles, part = half.terrain().tiles;
+        const LayOrder o = strokeOrder(start, one, ed.history()->entry(1).laid);
+        auto lay = ed.isomLay(from, ed.chk(), o);
+        check(lay != nullptr, "an isometric stroke");
+        if (!lay) continue;
+        const auto t0 = std::chrono::steady_clock::now();
+        size_t near = 0, all = 0;
+        bool kept = true;
+        for (size_t k = 0; k <= o.ends.size(); ++k) {
+            const std::vector<uint16_t> now = lay->at(k);
+            for (size_t i = 0; i < now.size(); ++i) {
+                kept = kept && (start[i] != one[i] || now[i] == one[i]);
+                if (k == 4 && part[i] / 16 != start[i] / 16) ++all, near += now[i] / 16 == part[i] / 16;
+            }
+            if (!k) check(now == start, "no step: the map of before");
+            if (k == o.ends.size()) check(now == one, "all steps: the edit's own tiles");
+        }
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / double(o.ends.size());
+        std::printf("isometric steps, %d x %d: %zu of %zu tiles as the brush at the middle, %.1f ms a step\n", size, size, near, all, ms);
+        check(kept, "no other tiles");
+        check(all && near * 10 >= all * 8, "the middle is near what the brush had made");
+        check(ms < 60, "in time");
+        check(!ed.isomLay(ed.chk(), ed.chk(), o), "no change of the corners: none");
     }
 
     // Build: euddraft gets a map without the history (and StarDraft's other files).

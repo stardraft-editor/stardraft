@@ -21,7 +21,9 @@ bool shellLogOpen() { return gRoot != nullptr; }  // (the Log's bar is in the wi
 int shellUiFontLfHeight() { return -stardraft::kit::px(12); }
 // The map view's size: none until the root view is in a window (a map opened from the command line comes before the
 // window, and the layout's placeholder then is 1 x 1); fitMap waits for it (gFitPending).
+draw::Point gViewSizeForced;  // (a video being made: its picture's size; sdl_timeline_video.inc)
 void shellViewSize(int& w, int& h) {
+    if (gViewSizeForced.x) return void((w = gViewSizeForced.x, h = gViewSizeForced.y));
     const bool shown = gRoot && gRoot->host();
     w = shown ? gRoot->map.width() : 0;
     h = shown ? gRoot->map.height() : 0;

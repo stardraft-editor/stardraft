@@ -249,6 +249,8 @@ add_library(stardraft
     src/editor_history.cpp
     src/editor_map_history.cpp
     src/history_walk.cpp
+    src/isom_lay.cpp
+    src/video_writer.cpp
     src/map_history.cpp
     src/collab.cpp
     src/editor_selection.cpp
@@ -289,7 +291,7 @@ target_include_directories(stardraft PRIVATE third_party/IsomTerrain/IsomTerrain
 find_package(Threads REQUIRED)  # std::async; older glibc needs -pthread for it
 target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher langums PUBLIC Threads::Threads)
 if(WIN32)
-    target_link_libraries(stardraft PRIVATE bcrypt)  # (src/collab.cpp: BCryptGenRandom)
+    target_link_libraries(stardraft PRIVATE bcrypt mfuuid ole32)  # (src/collab.cpp: BCryptGenRandom; src/video_writer.cpp)
 endif()
 if(WIN32)  # wide-char paths, as StormLib and CascLib are built on Windows (TCHAR = wchar_t)
     target_compile_definitions(stardraft PRIVATE UNICODE _UNICODE)

@@ -40,6 +40,21 @@ void timelineSpeedMenu(draw::View& from, draw::Point at) {
     }
     sdlPopupMenu(from, at, std::move(items), sdlFeedbackOn(from, at, L"Timeline"));
 }
+void sdlExportTimelineVideo();  // (sdl_timeline_video.inc)
+void timelineMoreMenu(draw::View& from, draw::Point at) {
+    std::vector<kit::MenuItem> items(2);
+    items[0].label = tr(L"Follow edits"), items[0].checked = gDock.timelineFollow;
+    items[0].run = [] { gDock.timelineFollow = !gDock.timelineFollow, saveDock(), timelineFollowStart(); };
+    items[1].label = tr(L"Natural isometric edges"), items[1].checked = gDock.timelineEdges, items[1].enabled = gState.funMode;  // (only it lays a stroke in steps)
+    items[1].run = [] { gDock.timelineEdges = !gDock.timelineEdges, saveDock(); };
+    if (stardraft::VideoWriter::available()) {
+        kit::MenuItem line, video;
+        line.separator = true;
+        video.label = tr(L"Export video\x2026"), video.run = [] { sdlExportTimelineVideo(); };
+        items.push_back(line), items.push_back(std::move(video));
+    }
+    sdlPopupMenu(from, at, std::move(items), sdlFeedbackOn(from, at, L"Timeline"));
+}
 void timelineRestore(int n) {
     timelineNow();
     if (const MapHistory* h = timelineHistory(); h && n < int(h->size())) sdlRestoreSnapshot(n);  // (the newest one is the map)
@@ -82,4 +97,6 @@ void sdlTimelineCheck() {
     const std::string lay = gTimeline.order.tiles.empty() ? "" : ", tile " + std::to_string(gTimeline.laid) + " of " + std::to_string(gTimeline.order.tiles.size());
     std::printf("timeline: %d of %zu, %s, %s%s, %zu units (now %zu), %zu tiles not as now, %dx%d; names: %s\n", at, h->size(), ed.looking() ? "past" : "now",
                 gTimeline.playing ? "playing" : "paused", lay.c_str(), ed.units().size(), units, other, ed.width(), ed.height(), names.c_str());
+    std::printf("timeline view: %s, borders %s, zoom %.3f\n", gDock.timelineFollow ? gTimelineFollow.on ? "follows" : gTimelineFollow.off ? "left" : "waits" : "stays",
+                gTimeline.isom ? "yes" : "no", gState.zoom);
 }

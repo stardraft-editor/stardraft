@@ -97,6 +97,8 @@ void loadDock() {
     get(L"MinimapRight", gDock.minimapRight);
     get(L"MinimapHidden", gDock.minimapHidden);
     get(L"TimelineHidden", gDock.timelineHidden);
+    get(L"TimelineEdges", gDock.timelineEdges);
+    get(L"TimelineFollow", gDock.timelineFollow);
     for (int i = 0; i < kModeCount; ++i) get(kDockSideNames[i], gDock.toolsRight[i]);
     auto number = [](const wchar_t* name, int& v, int lo, int hi) { prefs::number(std::wstring(L"Layout/") + name, v, lo, hi); };
     for (int i = 0; i < kModeCount; ++i) number(kDockOrderNames[i], gDock.tabOrder[i], 0, kModeCount - 1);
@@ -145,6 +147,8 @@ void saveDock() {
     put(L"MinimapRight", gDock.minimapRight);
     put(L"MinimapHidden", gDock.minimapHidden);
     put(L"TimelineHidden", gDock.timelineHidden);
+    put(L"TimelineEdges", gDock.timelineEdges);
+    put(L"TimelineFollow", gDock.timelineFollow);
     put(L"UnitNames", gDock.unitNames);
     put(L"Volume", gDock.volume);
     for (int i = 0; i < kModeCount; ++i) put(kDockSideNames[i], gDock.toolsRight[i]);

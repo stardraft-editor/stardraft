@@ -4952,6 +4952,7 @@ workspace map
 click 500,928
 roundtrip {out}/timelinesize.scx
 """
+SCRIPTS["timelinefollowsize"] = SCRIPTS["timelinesize"] + "click 1548,928:Pick0\nkey Home\nkey Space\n" + "wait 250\n" * 30
 # A hidden location (OBJ-114) that an earlier state does not have stays hidden.
 SCRIPTS["timelinehidden"] = SCRIPTS["timeline"] + """mode locations
 drag 500,300-900,700
@@ -4967,6 +4968,8 @@ rclick 200,495
 """
 # Immersive mode: the strokes come tile by tile.
 SCRIPTS["timelineimmersive"] = SCRIPTS["timeline"] + "command craftmode\nclick 88,928\n" + "wait 50\n" * 20
+SCRIPTS["timelineplainedges"] = SCRIPTS["timeline"] + "command craftmode\nclick 1548,928:Pick1\nclick 88,928\n" + "wait 50\n" * 20
+SCRIPTS["timelinevideo"] = SCRIPTS["timeline"] + "command craftmode\nclick 500,928\nclick 1548,928:Pick3\n"
 # With an earlier state: the brush and the keys of the edits do nothing.
 SCRIPTS["timelineheld"] = SCRIPTS["timeline"] + """mode terrain
 key B
@@ -5033,6 +5036,14 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-last", ["{script:timeline}", "--click", "88,928", "--wait", "2500", "--wait", "2100", "--click", "1512,928"]),
     ("map-timeline-speed", ["{script:timeline}", "--click", "130,928:Pick4", "--click", "88,928", "--wait", "800"]),
     ("map-timeline-immersive", ["{script:timelineimmersive}"]),
+    # The menu at the right: Follow edits, then the view goes to the changes; a wheel zoom stops it. Export video.
+    ("map-timeline-follow", ["{script:timeline}", "--click", "1548,928:Pick0", "--click", "88,928", *["--wait", "100"] * 13]),
+    ("map-timeline-follow-left", ["{script:timeline}", "--click", "1548,928:Pick0", "--click", "88,928", *["--wait", "100"] * 5, "--wheel", "800,500,0,1",
+                                  *["--wait", "100"] * 3]),
+    # A resize in the history does not stop it.
+    ("map-timeline-follow-size", ["{script:timelinefollowsize}"]),
+    ("map-timeline-plain-edges", ["{script:timelineplainedges}"]),
+    ("map-timeline-video", ["{script:timelinevideo}", "--pick", "{out}/map-timeline-video-file.mp4"]),
     ("map-timeline-tileset", ["{script:timelinetileset}"]),
     ("map-timeline-menu", ["{script:timeline}", "--rclick", "640,928"]),
     ("map-timeline-map-menu", ["{script:timeline}", "--click", "500,928", "--rclick", "800,500"]),
@@ -5555,10 +5566,27 @@ def check_timeline_gray(output):
     return None
 
 
+def check_timeline_video(output):
+    """Export video: an MP4 file with H.264 pictures and AAC sound (Windows; the other systems have no such menu item)."""
+    if sys.platform != "win32":
+        return None
+    m = re.search(r'^dialog: save, title "Export video".*: (.*\.mp4)\r?$', output, re.M)
+    frames = re.search(r"^timeline video: (\d+) frames", output, re.M)
+    if not m or not frames:
+        return "no video"
+    with open(m.group(1), "rb") as f:
+        data = f.read()
+    if not all(k in data for k in (b"ftyp", b"moov", b"avc1", b"mp4a")) or int(frames.group(1)) < 300:
+        return f"{frames.group(1)} frames, {len(data)} bytes: not a whole video"
+    return "the .part file is still there" if os.path.exists(m.group(1)[:-4] + ".part.mp4") else None
+
+
 def timeline_checks():
     past, now, changed = r"%s of 17, past, %s, %s units \(now 4\), %s tiles not as now, 128x128", r"%d of %d, now, paused, %d units \(now %d\), 0 tiles not as now, 128x128", r"[1-9]\d*"
     items = ["Name snapshot\u2026", "-", "Restore", "Export snapshot\u2026", "-", "Map history\u2026", "-", "Help on Timeline", "Report feedback on Timeline\u2026"]
     here = now % (17, 17, 4, 4)
+    view = lambda want: lambda output: None if re.search(rf"^timeline view: {want}\r?$", output, re.M) else \
+        f"the view: {re.findall('^timeline view: .*', output, re.M)}, not {want}"
     also = lambda check, more: lambda output: check(output) or more(output)
     mode = lambda output: None if re.findall(r"^  state: .* mode=(\w+)", output, re.M)[-1:] == ["Doodads"] else "the click did not go to the Doodads button"
     said = lambda output: None if "Restore this snapshot to edit it" in output and "New layer" not in output and "menu: Rename" not in output else \
@@ -5578,7 +5606,12 @@ def timeline_checks():
         "map-timeline-end": check_timeline(here),
         "map-timeline-last": check_timeline(past % (17, "playing", 4, 0)),
         "map-timeline-speed": check_timeline(past % (10, "playing", 0, changed)),
-        "map-timeline-immersive": check_timeline(past % (1, r"playing, tile [1-9]\d\d of [1-9]\d\d", 0, changed)),
+        "map-timeline-immersive": also(check_timeline(past % (1, r"playing, tile [1-9]\d\d of [1-9]\d\d", 0, changed)), view(r"stays, borders yes, zoom .*")),
+        "map-timeline-plain-edges": also(check_timeline(past % (1, r"playing, tile [1-9]\d\d of [1-9]\d\d", 0, changed)), view(r"stays, borders no, zoom .*")),
+        "map-timeline-follow": also(check_timeline(past % (4, "playing", 0, changed)), view(r"follows, borders no, zoom .*")),
+        "map-timeline-follow-left": also(check_timeline(past % (r"\d", "playing", 0, changed)), view(r"left, borders no, zoom .*")),
+        "map-timeline-follow-size": view(r"follows, borders no, zoom .*"),
+        "map-timeline-video": also(check_timeline(past % (5, "paused", 0, changed)), check_timeline_video),
         "map-timeline-tileset": check_timeline((past % (18, "playing", 4, 0)).replace("of 17", "of 18"), 18),
         "map-timeline-menu": check_timeline(past % (8, "paused", 0, changed), menu=items),
         "map-timeline-map-menu": check_timeline(past % (5, "paused", 0, changed), menu=items),

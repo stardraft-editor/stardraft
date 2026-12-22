@@ -535,7 +535,7 @@ inline draw::Point mapImageProgressSetup(stardraft::kit::Dialog& dlg, MapImagePr
 
 // Runs the export a part at a time: kMapImageDone, kMapImageCancel (Cancel, or the window closed) or kMapImageFailed
 // (the reason in `err`). A host timer draws each part, so the progress window takes its input between the parts.
-inline int runMapImageJob(draw::View& from, MapImageJob& job, const std::wstring& name, std::string& err) {
+inline int runMapImageJob(draw::View& from, MapImageJob& job, const std::wstring& name, std::string& err, const wchar_t* title = L"Export map image") {
     // (one part: no window, it would only flash; a test run: no window, and cancel=N stops after N parts)
     if (!shellMapImageProgressShown() || !from.host() || job.parts() <= 1) {
         const int cancelAt = shellMapImageCancelAt();
@@ -562,7 +562,7 @@ inline int runMapImageJob(draw::View& from, MapImageJob& job, const std::wstring
         timer = host.timer(1, [&] { next(); });
     };
     timer = host.timer(1, [&] { next(); });
-    const int r = dlg.run(from, tr(L"Export map image"), size);
+    const int r = dlg.run(from, tr(title), size);
     if (timer) host.cancelTimer(timer);
     return r == kMapImageDone || r == kMapImageFailed ? r : kMapImageCancel;
 }

@@ -103,6 +103,7 @@
 #include "stardraft/scene.h"
 #include "stardraft/settings.h"
 #include "stardraft/hd_assets.h"
+#include "stardraft/isom_lay.h"
 #include "stardraft/history_walk.h"
 #include "stardraft/msqc.h"
 #include "stardraft/png_writer.h"  // File > Export map image (core/map_image.inc)

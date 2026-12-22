@@ -207,7 +207,16 @@ translates events and shows windows.
   in the steps and the direction that it was painted in (FMT-94). A change with no such record (a fill, a paste, one dab, a
   history from before the record) comes from one end to the other, with a front in the shape of the isometric brush. It
   has 1 to 4 times the time of VIEW-93 by the number of its tiles. An entry with less than 40 ms comes at once, and at
-  more than 50 entries a second some are passed over.
+  more than 50 entries a second some are passed over. The strip's menu > Natural isometric edges (on by default): while a
+  stroke of the isometric brush comes, the part that is there has the borders that the brush makes. Its last step has the
+  edit's own tiles.
+- VIEW-97: The strip's menu > Follow edits (off by default): while the timeline plays, the view glides to the changes of the
+  last 1.3 seconds, near enough to see them, and stays while they are in it. A pan or zoom by the user stops it until the
+  next Play.
+- VIEW-98: The strip's menu > Export video (Windows) writes the playback from the start to the newest state to an MP4 file:
+  1920 x 1080, 60 pictures a second, at the strip's speed, with the sounds when Immersive mode is on. It shows the part of
+  the map that the view shows; with Follow edits it starts and ends with the whole map. Cancel leaves no file, and a file
+  with the same name stays as it was until the video is complete.
 - VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,
   Restore and Export snapshot (VIEW-86), and Map history with that entry chosen.
 
@@ -331,6 +340,8 @@ translates events and shows windows.
   `apps/editor/sdl_history.inc`.
 - Map history: `apps/editor/core/views_map_history.inc` (the window), `apps/editor/sdl_history.inc`,
   `apps/editor/core/views_timeline.inc` (the timeline and its playback), `apps/editor/sdl_timeline.inc` (its menus),
+  `apps/editor/sdl_timeline_video.inc`, `include/stardraft/video_writer.h`, `src/video_writer.cpp` (its Export video),
+  `include/stardraft/isom_lay.h`, `src/isom_lay.cpp` (the borders of a stroke while it comes),
   `include/stardraft/map_history.h`, `src/map_history.cpp` (the log and its file), `src/editor_map_history.cpp`
   (what it covers, restore, export, a state in the map's place: `HistoryLook`), `include/stardraft/history_walk.h`,
   `src/history_walk.cpp` (its states to and fro, a brush's order of an entry's tiles), `include/stardraft/edit_random.h`
@@ -383,7 +394,8 @@ Other files of this area:
   `map-timeline-keys`, `map-timeline-esc`, `map-timeline-held`, `map-timeline-gray`, `map-timeline-layers`,
   `map-timeline-location-menu`, `map-timeline-hidden-location`, `map-timeline-tab`, `map-timeline-size` (VIEW-92),
   `map-timeline-play`, `map-timeline-pause`, `map-timeline-end`, `map-timeline-last`, `map-timeline-speed` (VIEW-93),
-  `map-timeline-immersive`, `map-timeline-tileset` (VIEW-94), `map-timeline-menu`, `map-timeline-map-menu`,
+  `map-timeline-immersive`, `map-timeline-plain-edges`, `map-timeline-tileset` (VIEW-94), `map-timeline-follow`,
+  `map-timeline-follow-left`, `map-timeline-follow-size` (VIEW-97), `map-timeline-video` (VIEW-98), `map-timeline-menu`, `map-timeline-map-menu`,
   `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo` (VIEW-90, VIEW-95), `map-file-watch-history`
   (VIEW-87),
   `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,

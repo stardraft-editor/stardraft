@@ -28,16 +28,35 @@ struct TimelineState {
     stardraft::LayOrder order;  // its tiles in the order that they come (empty: all are there)
     std::vector<uint16_t> tiles;  // the terrain with all of them
     size_t laid = 0;              // how many are there
+    std::unique_ptr<stardraft::IsomLay> isom;  // a stroke of the isometric brush: its borders while it comes (null: none)
     uint32_t brush = 0;           // the last tile of the entry before
     uint64_t asked = 0;           // a map with no history shows the strip too (View > Timeline): its openMark
 };
 TimelineState gTimeline;
+// The view follows the playback (the strip's menu > Follow edits): it goes to the places of the last changes, near enough
+// to see them, and stays where it is while they are in it. A pan or zoom of the user's stops it until the next Play.
+struct TimelineFollow {
+    struct Box {
+        float x0, y0, x1, y1;  // map pixels
+        double age;            // ms
+    };
+    std::deque<Box> boxes;
+    bool on = false;            // it holds the view: the fields under it
+    bool off = false;           // the user moved the view
+    float cx = 0, cy = 0, z = 0;           // the view's middle and the logarithm of its zoom
+    float vx = 0, vy = 0, vz = 0;          // their speeds
+    float goalX = 0, goalY = 0, goalZ = 0;
+    float camX = 0, camY = 0, zoom = 0;    // the view after the last step
+};
+TimelineFollow gTimelineFollow;
+bool gTimelineVideo = false;  // a video is being made: only it moves the playback on (sdl_timeline_video.inc)
 bool gTimelineByWait = false;  // a snapshot: only its --wait moves the playback on
 
 void timelineRepaint();    // (sdl_timeline.inc: the map, the minimap and the strip are painted again)
 void timelineKeysToMap();  // (the same: the map has the keyboard)
 void timelineMenu(draw::View& from, draw::Point at, int n);  // (the same: a right click on state n)
 void timelineSpeedMenu(draw::View& from, draw::Point at);    // (the same)
+void timelineMoreMenu(draw::View& from, draw::Point at);     // (the same)
 void timelineRestore(int n);                                 // (the same)
 bool simBarShown();       // (sdl_simulation.inc: a live game)
 bool mapResizeOn();       // (core/map_resize_mode.inc)
@@ -106,7 +125,7 @@ std::wstring timelineSpeedText(float s) { return (s < 1 ? std::wstring(L"0.5") :
 void timelineNow() {
     TimelineState& t = gTimeline;
     if (const AppState& app = shellState(); app.ed && app.ed->looking()) return;  // (in the middle of a frame's drawing)
-    t.want = -1, t.playing = false, t.order = {};
+    t.want = -1, t.playing = false, t.order = {}, t.isom.reset();
     if (t.at < 0) return;
     t.at = -1, t.look.clear();
     shellMenusChanged(), timelineRepaint();
@@ -118,7 +137,7 @@ bool timelineShow(int n, bool edit) {
     if (!h || n < 0) return false;
     const bool past = timelinePast();
     std::string error;
-    t.order = {};
+    t.order = {}, t.isom.reset();
     const HistoryState* s = t.walk.at(*h, std::min(size_t(n), h->size()), error);
     if (!s || !t.look.set(*shellState().ed, *s, edit && past, error)) {
         t.at = 0, timelineNow();
@@ -157,17 +176,107 @@ void timelineLay(double f) {
     const size_t steps = t.order.ends.size(), step = std::min(steps, size_t(std::ceil(f * double(steps))));
     const size_t n = step ? t.order.ends[step - 1] : 0;
     if (n > t.laid) {
-        std::vector<uint16_t> tiles = t.look.terrain().tiles;
+        std::vector<uint16_t> tiles = n == order.size() ? t.tiles : t.isom ? t.isom->at(step) : t.look.terrain().tiles;
+        if (t.isom) t.laid = n;
         for (; t.laid < n; ++t.laid) tiles[order[t.laid]] = t.tiles[order[t.laid]];
         t.look.setTiles(std::move(tiles), n == order.size());
     }
-    if (t.laid >= order.size()) t.order = {};
+    if (t.laid >= order.size()) t.order = {}, t.isom.reset();
 }
 void timelinePause() {
     if (!std::exchange(gTimeline.playing, false)) return;
     if (timelinePast()) timelineLay(1);
     timelineRepaint();
 }
+// --- The view follows the playback
+
+// The places that the entry changed, from the state before it (`units` and the others: that state's) to the one that shows.
+void timelineFollowEntry(const TerrainLayer& tiles, const std::vector<Unit>& units, const std::vector<Doodad>& doodads, const std::vector<MapSprite>& sprites,
+                         const std::vector<Location>& locations) {
+    const stardraft::HistoryLook& now = gTimeline.look;
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    const auto add = [&](float ax, float ay, float bx, float by) { x0 = std::min(x0, ax), y0 = std::min(y0, ay), x1 = std::max(x1, bx), y1 = std::max(y1, by); };
+    const TerrainLayer& to = now.terrain();
+    if (tiles.width == to.width && tiles.tiles.size() == to.tiles.size()) {
+        for (size_t i = 0; i < to.tiles.size(); ++i)
+            if (tiles.tiles[i] != to.tiles[i]) {
+                const float x = float(i % to.width) * 32, y = float(i / to.width) * 32;
+                add(x, y, x + 32, y + 32);
+            }
+    } else {
+        add(0, 0, to.width * 32.0f, to.height * 32.0f);
+    }
+    // (what is in one list and not in the other)
+    const auto points = [&](const auto& a, const auto& b, const auto& key) {
+        std::multiset<decltype(key(a[0]))> was;
+        for (const auto& v : a) was.insert(key(v));
+        const auto at = [&](const auto& k) { add(float(std::get<0>(k)) - 48, float(std::get<1>(k)) - 48, float(std::get<0>(k)) + 48, float(std::get<1>(k)) + 48); };
+        for (const auto& v : b)
+            if (const auto it = was.find(key(v)); it != was.end()) was.erase(it);
+            else at(key(v));
+        for (const auto& k : was) at(k);
+    };
+    points(units, now.units(), [](const Unit& u) { return std::tuple(int(u.x), int(u.y), int(u.type), int(u.owner)); });
+    points(doodads, now.doodads(), [](const Doodad& d) { return std::tuple(int(d.x), int(d.y), int(d.id), 0); });
+    points(sprites, now.sprites(), [](const MapSprite& m) { return std::tuple(int(m.x), int(m.y), int(m.id), int(m.owner)); });
+    for (size_t i = 0; i < std::max(locations.size(), now.locations().size()); ++i) {
+        const Location none{}, a = i < locations.size() ? locations[i] : none, b = i < now.locations().size() ? now.locations()[i] : none;
+        if (a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom) continue;
+        for (const Location& l : {a, b})
+            if (l.right || l.bottom) add(float(std::min(l.left, l.right)), float(std::min(l.top, l.bottom)), float(std::max(l.left, l.right)), float(std::max(l.top, l.bottom)));
+    }
+    if (x1 > x0) gTimelineFollow.boxes.push_back({x0, y0, x1, y1, 0});
+}
+// `ms` later: the view goes on to its goal, with no jump of its place or its speed. `whole`: the goal is the whole map (a
+// video's end).
+void timelineFollowStep(double ms, bool whole = false) {
+    TimelineFollow& f = gTimelineFollow;
+    AppState& app = appState();
+    int w = 0, h = 0;
+    viewSize(w, h);
+    if (!gDock.timelineFollow || f.off || !app.ed || app.zoom <= 0 || w <= 0 || h <= 0 || ms <= 0) return;
+    // (the user's: a pan, or a glide that the wheel, a key or the minimap started)
+    if (f.on && (app.camX != f.camX || app.camY != f.camY || app.zoom != f.zoom || (!gTimelineVideo && (gZoomGlide.on || gViewGlide.on)))) return void((f.off = true, f.on = false));
+    if (!f.on) {
+        mapZoomGlideStop();
+        f.on = true, f.vx = f.vy = f.vz = 0;
+        f.goalX = f.cx = app.camX + float(w) / 2 / app.zoom, f.goalY = f.cy = app.camY + float(h) / 2 / app.zoom, f.goalZ = f.z = std::log(app.zoom);
+    }
+    // The changes of the last moments together: edits at two places in turn have one view of both.
+    constexpr double kKeptMs = 1300;
+    for (auto& b : f.boxes) b.age += ms;
+    while (f.boxes.size() > 1 && f.boxes.front().age > kKeptMs) f.boxes.pop_front();
+    const stardraft::HistoryLook::On past(*app.ed, timelineLook());
+    const float fit = fitZoom(app, w, h);
+    if (whole) {
+        f.goalX = app.ed->width() * 16.0f, f.goalY = app.ed->height() * 16.0f, f.goalZ = std::log(fit);
+    } else if (!f.boxes.empty()) {
+        TimelineFollow::Box b = f.boxes.front();
+        for (const auto& o : f.boxes) b.x0 = std::min(b.x0, o.x0), b.y0 = std::min(b.y0, o.y0), b.x1 = std::max(b.x1, o.x1), b.y1 = std::max(b.y1, o.y1);
+        constexpr float kAround = 160;  // map pixels on each side
+        const float most = std::max(1.0f, float(w) / 1280);
+        const float want = std::clamp(std::min(float(w) / (b.x1 - b.x0 + 2 * kAround), float(h) / (b.y1 - b.y0 + 2 * kAround)), std::min(fit, most), most);
+        const float goal = std::exp(f.goalZ), hw = float(w) / 2 / goal, hh = float(h) / 2 / goal;
+        const bool in = b.x0 >= f.goalX - hw + 32 && b.x1 <= f.goalX + hw - 32 && b.y0 >= f.goalY - hh + 32 && b.y1 <= f.goalY + hh - 32;
+        if (!in || want > goal * 1.8f) f.goalX = (b.x0 + b.x1) / 2, f.goalY = (b.y0 + b.y1) / 2, f.goalZ = std::log(want);
+    }
+    // A critically damped spring.
+    const float dt = float(std::min(ms, 100.0)) / 1000, omega = 2 / (whole ? 0.5f : 0.6f), x = omega * dt, e = 1 / (1 + x + 0.48f * x * x + 0.235f * x * x * x);
+    const auto spring = [&](float& at, float& v, float goal) {
+        const float d = at - goal, k = (v + omega * d) * dt;
+        v = (v - omega * k) * e, at = goal + (d + k) * e;
+    };
+    spring(f.cx, f.vx, f.goalX), spring(f.cy, f.vy, f.goalY), spring(f.z, f.vz, f.goalZ);
+    app.zoom = std::clamp(std::exp(f.z), 1.0f / 16, 16.0f);
+    app.gameView = false;
+    app.camX = f.cx - float(w) / 2 / app.zoom, app.camY = f.cy - float(h) / 2 / app.zoom;
+    clampCamera();  // (as each frame does: an entry can make the map smaller)
+    f.cx = app.camX + float(w) / 2 / app.zoom, f.cy = app.camY + float(h) / 2 / app.zoom;
+    f.camX = app.camX, f.camY = app.camY, f.zoom = app.zoom;
+    app.dirty = true;
+}
+void timelineFollowStart() { gTimelineFollow = {}; }
+
 // The playback comes to state n. With Immersive mode on, a change of the terrain alone comes tile by tile, and a larger one
 // takes longer.
 bool timelineEnter(int n, double ms) {
@@ -176,8 +285,17 @@ bool timelineEnter(int n, double ms) {
     const TerrainLayer from = t.look.terrain();
     const uint16_t era = t.look.era();
     const std::vector<Doodad> doodads = t.look.doodads();
+    std::vector<Unit> units;
+    std::vector<MapSprite> sprites;
+    std::vector<Location> locations;
+    if (gDock.timelineFollow) units = t.look.units(), sprites = t.look.sprites(), locations = t.look.locations();
+    Chk before;  // (the terrain's sections, for the borders of a stroke)
+    if (shellState().funMode && gDock.timelineEdges)
+        for (const stardraft::SectionName name : {stardraft::SectionName("DIM "), stardraft::SectionName("ERA "), stardraft::SectionName("ISOM"), stardraft::SectionName("MTXM"), stardraft::SectionName("TILE")})
+            if (const Section* s = t.look.chk().find(name)) before.sections.push_back(*s);
     if (!timelineShow(n, true)) return false;
     t.length = ms;
+    if (gDock.timelineFollow) timelineFollowEntry(from, units, doodads, sprites, locations);
     const TerrainLayer& to = t.look.terrain();
     if (!shellState().funMode || from.width != to.width || era != t.look.era()) return true;  // (another tileset: other tiles)
     const MapHistory* h = timelineHistory();
@@ -190,6 +308,7 @@ bool timelineEnter(int n, double ms) {
                                  [](const Doodad& a, const Doodad& b) { return a.id == b.id && a.x == b.x && a.y == b.y; });
     if (same) t.length = timelineLayTime(ms, order.tiles.size());
     if (t.length <= ms) return true;  // (a doodad with its tiles, a dab, no time for it)
+    if (!before.sections.empty()) t.isom = shellState().ed->isomLay(before, t.look.chk(), order);
     t.order = std::move(order), t.tiles = to.tiles, t.laid = 0;
     t.look.setTiles(from.tiles, false);
     return true;
@@ -217,7 +336,8 @@ void timelinePlay() {
     const MapHistory* h = timelineHistory();
     if (t.playing) return timelinePause();
     if (!h || !h->size() || !timelineAble()) return;
-    t.playing = true, t.clock = gTimelineByWait ? fun::skewMs : fun::nowMs();
+    timelineFollowStart();
+    t.playing = true, t.clock = gTimelineByWait && !gTimelineVideo ? fun::skewMs : fun::nowMs();
     if (timelineAt(*h) >= int(h->size())) t.brush = 0, timelineSeek(0);
     else if (t.want < 0) t.spent = t.length = 0;  // (the next entry comes now)
     timelineRepaint();
@@ -269,6 +389,7 @@ public:
             if (const MapHistory* h = timelineHistory()) timelineRestore(timelineAt(*h));
         };
         close_.onClick = [] { timelineToggle(); };
+        more_.onClick = [this] { timelineMoreMenu(more_, {0, 0}); };
         keep_.setPlainLabel(true);
         keep_.onChange = [this](bool on) {
             AppState& app = shellState();
@@ -276,7 +397,7 @@ public:
             gDock.timelineHidden = false, saveDock();
             updateTitle(), shellMenusChanged();
         };
-        for (draw::View* v : std::initializer_list<draw::View*>{&play_, &speed_, &restore_, &close_, &keep_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
+        for (draw::View* v : std::initializer_list<draw::View*>{&play_, &speed_, &more_, &restore_, &close_, &keep_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
     }
 
     // The parts for the state now (each frame, before the paint).
@@ -284,7 +405,7 @@ public:
         const TimelineState& t = gTimeline;
         const AppState& app = shellState();
         const MapHistory* h = timelineHistory();
-        play_.setTip(tr(t.playing ? L"Pause" : L"Play")), speed_.setTip(tr(L"Playback speed")), close_.setTip(tr(L"Close"));
+        play_.setTip(tr(t.playing ? L"Pause" : L"Play")), speed_.setTip(tr(L"Playback speed")), close_.setTip(tr(L"Close")), more_.setTip(tr(L"Playback options"));
         Parts p{tr(L"Restore"), tr(L"Keep history"), timelineSpeedText(h ? timelineSpeed(*h) : 1), width(), height(), restoreW_, keepW_};
         p.kept = h != nullptr, p.past = timelinePast() && h && timelineAt(*h) < int(h->size()), p.playing = t.playing, p.able = timelineAble();
         p.entries = h && h->size(), p.canKeep = app.ed && app.ed->canKeepHistory(), p.shared = collabMapShared();
@@ -292,14 +413,15 @@ public:
         parts_ = p;
         restore_.setText(p.restore), keep_.setLabel(p.keep), speed_.setText(p.speed);
         play_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(p.playing ? UiIcon::Pause : UiIcon::Play)));
-        play_.setEnabled(p.able && p.entries), speed_.setEnabled(p.able && p.entries), restore_.setEnabled(p.able && !p.shared);
+        play_.setEnabled(p.able && p.entries), speed_.setEnabled(p.able && p.entries), more_.setEnabled(p.able && p.entries), restore_.setEnabled(p.able && !p.shared);
         keep_.setOn(false), keep_.setEnabled(p.canKeep);
-        play_.setVisible(p.kept), speed_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), keep_.setVisible(!p.kept), close_.setVisible(true);
+        play_.setVisible(p.kept), speed_.setVisible(p.kept), more_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), keep_.setVisible(!p.kept), close_.setVisible(true);
         const auto put = [&](draw::View& v, int x, int w, int h) { v.setFrame({x, (p.h - scale(h)) / 2, x + w, (p.h - scale(h)) / 2 + scale(h)}); };
         const int pad = scale(10), closeX = p.w - pad - scale(24);
         put(play_, pad, scale(28), 28), put(speed_, pad + scale(34), scale(44), 24);
-        put(close_, closeX, scale(24), 24);
-        put(restore_, closeX - scale(8) - p.restoreW, p.restoreW, 28);
+        const int moreX = closeX - scale(4 + 28);
+        put(close_, closeX, scale(24), 24), put(more_, moreX, scale(28), 28);
+        put(restore_, moreX - scale(8) - p.restoreW, p.restoreW, 28);
         put(keep_, pad, p.keepW, stardraft::kit::kFieldH);
         const int labelW = std::clamp(p.w * 28 / 100, scale(180), scale(330));
         labelX_ = closeX - scale(8) - labelW;
@@ -363,7 +485,7 @@ public:
         const float kr = float(scale(7));
         c.smoothEllipse({float(knob) - kr, float(y) - kr}, 2 * kr, 2 * kr, !able ? th.faint : over >= 0 || t.held ? th.accentBright : th.accent);
         // What shows: the last edit that is on the map, its number and its time.
-        const int right = (restore_.visible() ? restore_.frame().left : close_.frame().left) - scale(8), line = c.metrics().height;
+        const int right = (restore_.visible() ? restore_.frame().left : more_.frame().left) - scale(8), line = c.metrics().height;
         c.text({labelX_, y + scale(1), right, y + scale(1) + line + 1}, std::to_wstring(at) + L" / " + std::to_wstring(size) + timeOf(*h, at), th.dim, draw::kLeft | draw::kEllipsis);
         c.setFont(of);
         int x = labelX_;
@@ -499,6 +621,7 @@ private:
         bool focusOnClick() const override { return false; }
     };
     Part<stardraft::kit::IconButton> play_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Play)), stardraft::kit::IconStyle::Boxed, std::wstring(), nullptr};
+    Part<stardraft::kit::IconButton> more_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::More)), stardraft::kit::IconStyle::Boxed, std::wstring(), nullptr};
     Part<stardraft::kit::IconButton> close_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Close)), stardraft::kit::IconStyle::Bare, std::wstring(), nullptr};
     Part<stardraft::kit::Button> speed_{std::wstring(), stardraft::kit::Tone::Normal, nullptr}, restore_{std::wstring(), stardraft::kit::Tone::Primary, nullptr};
     stardraft::kit::CheckBox keep_;
@@ -513,7 +636,8 @@ TimelineView gTimelineView;
 
 // Each frame, before the map is drawn: the state that a drag or the playback came to. An edit, an undo, another tab or
 // workspace: the map as it is now.
-void timelineFrame() {
+void timelineFrame(bool video = false) {
+    if (gTimelineVideo && !video) return;  // (the video's own frames)
     TimelineState& t = gTimeline;
     AppState& app = shellState();
     Editor* const ed = app.ed && app.ed->isOpen() ? app.ed.get() : nullptr;
@@ -540,10 +664,12 @@ void timelineFrame() {
         if (!more || !collabMapShared()) timelineNow();  // (a shared map: the others go on with their edits)
         gTimelineView.invalidate();
     }
-    const uint64_t now = gTimelineByWait ? fun::skewMs : fun::nowMs();
+    const bool byWait = gTimelineByWait && !gTimelineVideo;
+    const uint64_t now = byWait ? fun::skewMs : fun::nowMs();
     const double ms = double(now - std::exchange(t.clock, now));
     if (t.want >= 0) timelineSeek(t.want);
-    else if (t.playing && !t.held && timelinePast()) timelineStep(*h, gTimelineByWait ? ms : std::min(ms, 100.0));
-    if (timelinePast() && t.at >= int(h->size()) && !t.playing && !t.held && !(app.funMode && funModeBusy())) timelineNow();
+    else if (t.playing && !t.held && timelinePast()) timelineStep(*h, byWait ? ms : std::min(ms, 100.0));
+    if (t.playing && !t.held && t.want < 0) timelineFollowStep(ms);
+    if (!gTimelineVideo && timelinePast() && t.at >= int(h->size()) && !t.playing && !t.held && !(app.funMode && funModeBusy())) timelineNow();
     gTimelineView.sync();
 }

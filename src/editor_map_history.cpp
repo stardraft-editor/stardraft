@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "stardraft/editor.h"
+#include "stardraft/isom_lay.h"
 
 namespace stardraft {
 
@@ -291,6 +292,11 @@ bool Editor::historyChk(const HistoryState& s, Chk& out) const {
         }
     }
     return true;
+}
+
+std::unique_ptr<IsomLay> Editor::isomLay(const Chk& from, const Chk& to, const LayOrder& order) const {
+    if (readEra(from) != loadedEra_ || readEra(to) != loadedEra_ || tileset_.groups.empty()) return nullptr;
+    return IsomLay::make(from, to, order, tileset_, modTable_.get(), [this](uint8_t e) { return templateTileset(e); });
 }
 
 void Editor::swapLook(HistoryLook& l) {

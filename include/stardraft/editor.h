@@ -1234,6 +1234,8 @@ public:
     // The reads above (terrain(), units(), locations()...) give a state of the history, and `look` holds the map: for the
     // drawing of one frame, on the UI thread (HistoryLook::On). Nothing may change the map until a second call.
     void swapLook(HistoryLook& look);
+    // A stroke of the isometric brush that comes in steps (the two maps have this one's tileset; null: it is not one).
+    std::unique_ptr<class IsomLay> isomLay(const Chk& from, const Chk& to, const struct LayOrder& order) const;
     bool looking() const { return looking_; }
 
     struct TerrainClip {
@@ -1587,6 +1589,10 @@ public:
     bool has() const { return has_; }
     const TerrainLayer& terrain() const { return terrain_; }
     const std::vector<Doodad>& doodads() const { return doodads_; }
+    const std::vector<Unit>& units() const { return units_; }
+    const std::vector<MapSprite>& sprites() const { return sprites_; }
+    const std::vector<Location>& locations() const { return locations_; }
+    const Chk& chk() const { return chk_; }
     uint16_t era() const { return era_; }
     // Other tiles in it (a change that comes in one part after the other). `whole`: they are the state's own again.
     void setTiles(std::vector<uint16_t> tiles, bool whole);

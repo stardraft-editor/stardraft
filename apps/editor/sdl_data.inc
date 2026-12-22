@@ -185,6 +185,37 @@ struct FunMix {
     std::mutex lock;  // (the audio thread mixes them: funMixSdl)
     std::vector<Voice> voices;
 } gFunMix;
+// The sounds of a video being made (sdl_timeline_video.inc): in its file, at its clock, and not in the speakers.
+struct VideoSound {
+    struct Voice {
+        std::vector<float> s;
+        size_t at = 0;
+        std::string key;      // (a unit's sound: which one, and when it started)
+        uint64_t start = 0;
+    };
+    bool on = false;
+    std::vector<Voice> voices;
+    // The next `n` samples (VideoWriter::kRate a second), through the same soft limit as the mixer's.
+    std::vector<float> take(size_t n) {
+        std::vector<float> out(n, 0.0f);
+        for (Voice& v : voices)
+            for (size_t i = 0; i < n && v.at < v.s.size(); ++i) out[i] += v.s[v.at++];
+        std::erase_if(voices, [](const Voice& v) { return v.at >= v.s.size(); });
+        for (float& x : out) x = std::tanh(x);
+        return out;
+    }
+    void add(const SDL_AudioSpec& spec, const void* data, size_t bytes, float gain, std::string key) {
+        const SDL_AudioSpec to{SDL_AUDIO_F32, 1, stardraft::VideoWriter::kRate};
+        Uint8* made = nullptr;
+        int len = 0;
+        if (!SDL_ConvertAudioSamples(&spec, static_cast<const Uint8*>(data), int(bytes), &to, &made, &len)) return;
+        std::vector<float> s(size_t(len) / sizeof(float));
+        if (!s.empty()) std::memcpy(s.data(), made, s.size() * sizeof(float));
+        SDL_free(made);
+        for (float& x : s) x *= gain;
+        voices.push_back({std::move(s), 0, std::move(key), animNowMs()});
+    }
+} gVideoSound;
 // The stream's callback (the audio thread): `additional` bytes more of the voices added together, through a soft limit
 // (tanh: many at once never clip). Silence when none plays.
 void SDLCALL funMixSdl(void*, SDL_AudioStream* stream, int additional, int) {
@@ -215,6 +246,7 @@ void funPlayPcm(const std::vector<float>& mono, int rate, const char* name) {
         for (float s : mono) u16(uint16_t(int16_t(std::clamp(s, -1.0f, 1.0f) * 32767)));
     }
     if (mono.empty()) return;
+    if (gVideoSound.on) return gVideoSound.add({SDL_AUDIO_F32, 1, rate}, mono.data(), mono.size() * sizeof(float), 1.0f, {});
     // One stream for all of them, which mixes its voices as the device asks for more (funMixSdl): each sound plays to
     // its end, at the same time as the others (no stream of its own that a new one stops).
     SDL_AudioStream*& stream = gFunMixStream;  // (sdl_files.inc: the idle check does not count it)
@@ -262,10 +294,16 @@ void funPlayReady(const std::string& key, const std::function<bool(SDL_AudioSpec
     for (auto it = playing.begin(); it != playing.end();)
         if (SDL_GetAudioStreamQueued(it->s) <= 0) closeStreamSdl(it->s), it = playing.erase(it);
         else ++it;
-    if (playing.size() >= kFunUnitSounds) return;
+    size_t units = 0;  // (a video's: as many at a time, and the same one not again in 80 ms, at its own clock)
+    if (gVideoSound.on)
+        for (const VideoSound::Voice& v : gVideoSound.voices) {
+            if (v.key == key && animNowMs() - v.start < 80) return;
+            units += !v.key.empty();
+        }
+    if ((gVideoSound.on ? units : playing.size()) >= kFunUnitSounds) return;
     const Uint64 nowTicks = SDL_GetTicks();
     for (const Playing& p : playing)
-        if (p.key == key && nowTicks - p.start < 80) return;
+        if (!gVideoSound.on && p.key == key && nowTicks - p.start < 80) return;
     struct Decoded {
         SDL_AudioSpec spec{};
         std::vector<Uint8> pcm;
@@ -279,6 +317,7 @@ void funPlayReady(const std::string& key, const std::function<bool(SDL_AudioSpec
         it = decoded.emplace(key, std::move(d)).first;
     }
     note("(read)");
+    if (gVideoSound.on) return gVideoSound.add(it->second.spec, it->second.pcm.data(), it->second.pcm.size(), 0.5f / std::sqrt(float(units + 1)), key);
     if (SDL_AudioStream* s = openPlaybackSdl(&it->second.spec)) {
         SDL_PutAudioStreamData(s, it->second.pcm.data(), int(it->second.pcm.size()));
         SDL_FlushAudioStream(s);

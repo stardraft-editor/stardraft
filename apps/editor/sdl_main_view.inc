@@ -301,6 +301,7 @@ struct MapView final : draw::View {
         c.fill(all, kBg);
         if (open() && gMapTex && gMapW == width() && gMapH == height()) {
             c.externalImage(gMapTex, all);
+            if (gTimelineVideo) return;  // (a video is being made: the last picture stays, with no names over it)
             {
                 const stardraft::HistoryLook::On past(*gState.ed, timelineLook());  // (the timeline: the units of then)
                 mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
@@ -1665,5 +1666,5 @@ void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     if (gRoot->pickPie.shown() && gRoot->pickPie.holding()) gRoot->pickPie.rest(), gState.dirty = true;
     // (the other workspaces hide the map: no frame; nor when only other views paint, as a hover over the side bar or
     // a palette window: SdlHost::paintsNow)
-    if (gWorkspace == Workspace::Map && (!gHost || gHost->paintsNow(gRoot->map))) drawMapFrame(cmd, w, h);
+    if (gWorkspace == Workspace::Map && !gTimelineVideo && (!gHost || gHost->paintsNow(gRoot->map))) drawMapFrame(cmd, w, h);
 }

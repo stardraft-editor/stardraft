@@ -226,6 +226,8 @@ struct Dock {
     int logH = 220;     // the open Log's height, 96-dpi pixels; drag its top edge
     int minimapH = 0;   // the minimap's height, 96-dpi pixels; drag its bottom edge (0: the map's shape, at most half the side)
     int gridW = 32, gridH = 32, gridX = 0, gridY = 0;  // the map grid: cell size and offset, map pixels (View > Grid size)
+    bool timelineEdges = true;    // the timeline's playback: a stroke of the isometric brush has its borders while it comes
+    bool timelineFollow = false;  // ... and the view goes to what changes
     bool timelineHidden = false;  // View > Timeline off: no strip for a map that keeps its history
 };
 constexpr int kMinSideW = 200, kMaxSideW = 640;
