@@ -74,12 +74,13 @@ inline const std::vector<TextSwatch>& textSwatches(TextPalette p) {
 // Draws `raw` (UTF-8 with the game's control bytes) in `r`, line by line, in the canvas's font; returns the height used.
 // `briefing`: the colors of mission briefings. A line wraps at the box's width between words; codes 12 and 13 align it.
 // `tracking`: px after each character (the game's font sets its letters wider apart than the program's: the briefing
-// preview wraps where the game does).
+// preview wraps where the game does). `codes`: the 32 codes' own colors, for a text that does not have the game's (an
+// establishing shot's; 0xFFFFFFFF: not a color).
 inline int drawGameText(draw::Canvas& c, draw::Rect r, const std::string& raw, draw::Color normal, int lineHeight = 0, bool briefing = false,
-                        double tracking = 0) {
+                        double tracking = 0, const draw::Color* codes = nullptr) {
     const int lh = lineHeight ? lineHeight : c.metrics().height + scale(2), width = r.right - r.left;
     int y = r.top;
-    draw::Color color = normal;
+    draw::Color color = normal, saved = normal;
     // A line of colored pieces, wrapped at the box's width between words.
     struct Piece {
         std::wstring text;
@@ -124,7 +125,12 @@ inline int drawGameText(draw::Canvas& c, draw::Rect r, const std::string& raw, d
             const unsigned char ch = static_cast<unsigned char>(raw[k]);
             if (ch == 0x12) align = 1;
             else if (ch == 0x13) align = 2;
-            else if (ch < 0x20) {
+            else if (codes && ch < 0x20) {  // (as the game draws it: 01 is the color before the last code, and gray stays)
+                if (codes[ch] == 0xFFFFFFFF || color == codes[5]) continue;
+                flushRun();
+                if (ch == 1) color = saved;
+                else saved = color, color = codes[ch];
+            } else if (ch < 0x20) {
                 if (const draw::Color nc = briefing ? briefingTextColor(ch, normal) : gameTextColor(ch, normal); nc != 0xFFFFFFFF) flushRun(), color = nc;
             } else {
                 if (ch != ' ' && space) flushWord(), space = false;

@@ -122,7 +122,13 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-48: The establishing shot is `rez\est.txt` in the map: pages with a picture (BACKGROUND, an 8-bit PCX of 1920 x 1080), text at a
   place, a display time, and a fade time. Map properties has its editor, only for a Cosmonarchy map. Each change is one undo step.
   The text is edited in the game text editor and saved with the color codes' control characters, never as a typed-out `<04>`; a text that
-  has typed-out codes opens with them as codes. The preview shows the text in its colors.
+  has typed-out codes opens with them as codes. The preview shows the text in the colors of MOD-105.
+- MOD-105: The game draws a page's text with indexes into the palette of the page's picture, so the game's own text colors are other colors
+  on each picture. Each change of the shot gives each page a FONTCOLOR file in the map, made for the picture that it shows (`est\est2.pcx`
+  has `est\est2_font.pcx`: 192 x 1, the picture's nearest colors to the game's text colors), and takes the ones that no page has out of the
+  map. A made file has a mark in its PCX header: any other FONTCOLOR file is the mapper's own and stays, also for the next pages that take
+  it over with the same picture, and a file of the map that is not a made one is never replaced (the font gets another name). A page
+  whose picture cannot be read keeps its font. Font files are not in the Picture list. Tests: `cmbw-est-colors`, `cmbw-est-own-font`, `cmbw_test`.
 - MOD-100: The pages are thumbnails at the left of the preview, each with its picture, its number and the first line of its text. A click
   shows a page, a drag (or Alt+Up and Alt+Down) moves it, and the x on the page under the mouse (or Delete) deletes it; the last page
   stays. Tests: `cmbw-est-pages`, `cmbw-est-page-move`, `cmbw-est-page-delete`.
@@ -240,7 +246,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
   `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
-  `cmbw-crig-words`, `cmbw-crig-quickadd`.
+  `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.
 - The probes in `tools/plugins/cmbw/probes/` are research tools, not tests, except those that `docs/dev/cmbw-update.md` names for a mod update.
 
 ## Open questions

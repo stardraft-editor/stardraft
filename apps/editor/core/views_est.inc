@@ -334,15 +334,25 @@ public:
         sync();
     }
     // (--check est: the page shown, of the pages, the place of its text, and each page's first line)
-    std::string checkLine() const {
+    std::string checkLine() {
         const Editor* ed = appState().ed.get();
         if (!ed || !ed->archiveFile("rez\\est.txt")) return "est: none";
         const auto shot = shotOf(*ed);
         const int n = int(shot.pages.size()), at = std::clamp(page(), 0, std::max(0, n - 1));
         std::string firsts;
         for (const auto& p : shot.pages) firsts += (firsts.empty() ? "" : "|") + (p.lines.empty() ? std::string("-") : p.lines.front());
-        return "est: page=" + std::to_string(at + 1) + "/" + std::to_string(n) + " place=" + std::to_string(n ? placeIndex(shot.pages[size_t(at)]) : -1) +
-               " pages=" + firsts;
+        std::string out = "est: page=" + std::to_string(at + 1) + "/" + std::to_string(n) + " place=" + std::to_string(n ? placeIndex(shot.pages[size_t(at)]) : -1) +
+                          " pages=" + firsts;
+        // (the font file of each page, and white and red text on the shown page's picture)
+        out += "\nest fonts:";
+        for (const auto& p : shot.pages) out += " " + (p.font.empty() ? std::string("-") : p.font) + (ed->archiveFile(p.font) ? "" : " (not in the map)");
+        if (const auto colors = n ? textColors(*ed, shot, at) : std::vector<draw::Color>{}; !colors.empty())
+            for (const int code : {4, 8}) {
+                char s[32];
+                std::snprintf(s, sizeof s, " <%02X>=%d,%d,%d", code, int(colors[size_t(code)] & 255), int(colors[size_t(code)] >> 8 & 255), int(colors[size_t(code)] >> 16 & 255));
+                out += s;
+            }
+        return out;
     }
     // The page's text has the keyboard: the page waits with its reload (the text goes into the map when it loses it).
     bool typing() const { return textEd_.hasFocusInside(); }
@@ -421,7 +431,7 @@ public:
         }
         c.roundBox(pv, draw::kNone, noPicture_ && overPicture_ ? kAccent : kBorder, 0.0f, 1);
         textAt_ = {};
-        if (pg) paintText(c, linesOf(shot, page()), pg->place);
+        if (pg) paintText(c, linesOf(shot, page()), pg->place, textColors(*ed, shot, page()));
         // (only a picture that is not the game's screen says its size, on the picture)
         if (b && (picW != kShotW || picH != kShotH)) {
             const std::wstring info = std::to_wstring(picW) + L" x " + std::to_wstring(picH) + tr(L", not 1920 x 1080");
@@ -504,6 +514,8 @@ private:
     const Editor* pictureEd_ = nullptr;
     uint64_t pictureKey_ = 0;
     int pictureW_ = 0, pictureH_ = 0;
+    uint64_t colorsKey_ = 0;
+    std::vector<draw::Color> colors_;  // (textColors: of colorsKey_)
 
     static GameTextSpec textSpec() {
         GameTextSpec s;
@@ -552,6 +564,9 @@ private:
         for (const ArchiveFile& f : ed->archiveFiles()) {
             const std::string& n = f.name;
             if (n.size() < 4 || !sameFile(n.substr(n.size() - 4), ".pcx")) continue;
+            // (not the font files, but a page's own picture always)
+            if (!sameFile(n, pg.background) && (madeFont(&f) || std::any_of(shot.pages.begin(), shot.pages.end(), [&](const auto& p) { return sameFile(p.font, n); })))
+                continue;
             if (sameFile(n, pg.background)) value = int(items.size());
             items.push_back({widen(n), int(UiIcon::DatImages), -1}), pictureActs_.push_back(n);
         }
@@ -603,9 +618,89 @@ private:
         for (const auto& p : s.pages) out.push_back(!p.background.empty() ? p.background : out.empty() ? std::string() : out.back());
         return out;
     }
+    // The font picture (FONTCOLOR) that the program makes for a picture: est\\est2.pcx has est\\est2_font.pcx. The game draws
+    // the text with indexes into the picture's palette, so each picture needs its own (establishingShotFont). A file is a
+    // made one by its content, never by its name: a mapper's own files stay.
+    static bool madeFont(const ArchiveFile* f) { return f && stardraft::cmbw::isEstablishingShotFont(f->data); }
+    static bool madeFont(const Editor& ed, const std::string& name) { return !name.empty() && madeFont(ed.archiveFile(name)); }
+    // The name for the font of `picture`: with a number when a file that is not a made one has it.
+    static std::string fontName(const Editor& ed, const std::vector<ArchiveFile>& files, const std::string& picture) {
+        const size_t dot = picture.rfind('.'), slash = picture.find_last_of("\\/");
+        const std::string stem = picture.substr(0, dot != std::string::npos && (slash == std::string::npos || dot > slash) ? dot : picture.size());
+        for (int n = 1;; ++n) {
+            const std::string name = stem + "_font" + (n > 1 ? std::to_string(n) : std::string()) + ".pcx";
+            const ArchiveFile* f = ed.archiveFile(name);
+            for (const ArchiveFile& g : files)
+                if (sameFile(g.name, name)) f = &g;
+            if (!f || madeFont(f)) return f ? f->name : name;
+        }
+    }
+    // The file `name` of the map, else of the mod and the game; empty when there is none.
+    static Bytes fileOf(const Editor& ed, const std::string& name) {
+        if (const ArchiveFile* f = ed.archiveFile(name)) return f->data;
+        Bytes b;
+        std::string error;
+        if (!ed.gameData().readFile(name, b, error)) b.clear();
+        return b;
+    }
+    // The game's text colors (the mod's); empty when they cannot be read.
+    static Bytes gameFont(const Editor& ed) { return fileOf(ed, "game\\tfontgam.pcx"); }
+    // A page without a FONTCOLOR has the font of the page before it: a mapper's own one that goes on with the same picture
+    // is written into the page (it stays the page's font when pages move or go).
+    static void keepOwnFonts(const Editor& ed, stardraft::cmbw::EstablishingShot& s) {
+        const auto shown = shownPictures(s);
+        for (size_t i = 1; i < s.pages.size(); ++i) {
+            const std::string& before = s.pages[i - 1].font;
+            if (s.pages[i].font.empty() && !before.empty() && !madeFont(ed, before) && sameFile(shown[i], shown[i - 1])) s.pages[i].font = before;
+        }
+    }
+    // Each page's FONTCOLOR: the made one of the picture that it shows, in `files` when the map does not have it as it is
+    // now. A mapper's own font stays, and so does the font of a page whose picture cannot be read. The made fonts of `before`
+    // that no page has now go into `gone`.
+    static void setFonts(const Editor& ed, stardraft::cmbw::EstablishingShot& s, const std::vector<std::string>& before, std::vector<ArchiveFile>& files,
+                         std::vector<std::string>& gone) {
+        const Bytes game = gameFont(ed);
+        if (game.empty()) return;
+        const auto shown = shownPictures(s);
+        for (size_t i = 0; i < s.pages.size(); ++i) {
+            std::string& font = s.pages[i].font;
+            if (!font.empty() && !madeFont(ed, font)) continue;
+            if (shown[i].empty()) {
+                font.clear();
+                continue;
+            }
+            const auto put = std::find_if(files.begin(), files.end(), [&](const ArchiveFile& f) { return sameFile(f.name, shown[i]); });
+            Bytes made = stardraft::cmbw::establishingShotFont(put != files.end() ? put->data : fileOf(ed, shown[i]), game);
+            if (made.empty()) continue;
+            font = fontName(ed, files, shown[i]);
+            const ArchiveFile* has = ed.archiveFile(font);
+            if ((has && has->data == made) || std::any_of(files.begin(), files.end(), [&](const ArchiveFile& f) { return sameFile(f.name, font); })) continue;
+            files.push_back({font, std::move(made)});
+        }
+        for (const std::string& f : before)
+            if (madeFont(ed, f) && std::none_of(s.pages.begin(), s.pages.end(), [&](const auto& p) { return sameFile(p.font, f); }) &&
+                std::none_of(gone.begin(), gone.end(), [&](const std::string& g) { return sameFile(g, f); }))
+                gone.push_back(mapName(ed, f));
+    }
+    // The colors that page i's text codes have in the game: its FONTCOLOR (the last one before it, else the game's own
+    // indexes) in the palette of its picture. Empty: no picture to tell.
+    const std::vector<draw::Color>& textColors(const Editor& ed, const stardraft::cmbw::EstablishingShot& s, int i) {
+        const std::string picture = shownPictures(s)[size_t(i)];
+        std::string font;
+        for (int k = i; k >= 0 && font.empty(); --k) font = s.pages[size_t(k)].font;
+        const ArchiveFile* p = picture.empty() ? nullptr : ed.archiveFile(picture);  // (as the preview: only the map's pictures show)
+        const ArchiveFile* f = font.empty() ? nullptr : ed.archiveFile(font);
+        const uint64_t key = p ? estPictureKey(*p) * 31u ^ (f ? estPictureKey(*f) : 1u) : 0;
+        if (colorsKey_ == key) return colors_;
+        colorsKey_ = key, colors_.clear();
+        std::array<int, 32> rgb{};
+        if (!p || !stardraft::cmbw::establishingShotTextColors(p->data, f ? f->data : gameFont(ed), rgb)) return colors_;
+        for (const int v : rgb) colors_.push_back(v < 0 ? 0xFFFFFFFF : draw::rgb(v >> 16 & 255, v >> 8 & 255, v & 255));
+        return colors_;
+    }
     // The page's text in the preview, at its place (or at the place under the mouse), in the text's colors; a frame round
     // it under the mouse.
-    void paintText(draw::Canvas& c, const std::vector<std::string>& lines, const std::string& place) {
+    void paintText(draw::Canvas& c, const std::vector<std::string>& lines, const std::string& place, const std::vector<draw::Color>& colors) {
         const auto& places = stardraft::cmbw::establishingShotPlaces();
         const int hot = place_.hot();
         const std::string& p = hot >= 0 && hot < int(places.size()) ? places[size_t(hot)].first : place;
@@ -633,7 +728,8 @@ private:
             if (static_cast<unsigned char>(ch) >= 0x20 || ch == '\n' || ch == '\x12' || ch == '\x13') shadow += ch;
         c.pushClip(pv);  // (a long word or many lines: nothing outside the picture)
         drawGameText(c, {inner.left + 1, ty + 1, inner.right + 1, ty + 1 + th}, shadow, RGB(0, 0, 0));
-        drawGameText(c, {inner.left, ty, inner.right, ty + th}, t, RGB(230, 230, 230));
+        const draw::Color normal = colors.empty() ? RGB(230, 230, 230) : colors[1];
+        drawGameText(c, {inner.left, ty, inner.right, ty + th}, t, normal, 0, false, 0, colors.empty() ? nullptr : colors.data());
         c.popClip();
         if (!textW) return;
         textW = std::min(std::max(textW, scale(24)), inner.width());
@@ -680,13 +776,17 @@ private:
     // The map's shot, changed by `edit`, back into the map with the files `more` (a picture) and without the
     // files `gone`, all in one undo step.
     void change(const std::function<void(stardraft::cmbw::EstablishingShot&)>& edit, const std::wstring& message, std::vector<ArchiveFile> more = {},
-                const std::vector<std::string>& gone = {}) {
+                std::vector<std::string> gone = {}) {
         commitText();  // (a typed text first: its own step)
         Editor* ed = appState().ed.get();
         if (!ed) return;
         auto shot = shotOf(*ed);
         if (shot.pages.empty()) shot.pages.push_back({});
+        std::vector<std::string> fonts;
+        keepOwnFonts(*ed, shot);
+        for (const auto& p : shot.pages) fonts.push_back(p.font);
         edit(shot);
+        setFonts(*ed, shot, fonts, more, gone);
         const std::string text = stardraft::cmbw::establishingShotText(shot);
         more.push_back({mapName(*ed, "rez\\est.txt"), Bytes(text.begin(), text.end())});
         ed->setArchiveFiles(std::move(more), gone);

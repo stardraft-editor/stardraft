@@ -527,6 +527,12 @@ CASES += [
                               "--click", "195,265", "--check", "est", "{cmbwmap}"], "cmbw"),
     ("cmbw-est-page-undo", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
                             "--click", "195,265", "--key", "Ctrl+Z", "--check", "est", "{cmbwmap}"], "cmbw"),
+    # MOD-105: a picture imported for page 1: the page gets a font file made for it, and the text colors are near the game's.
+    ("cmbw-est-colors", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--pick", "{shotpcx}", "--click", "400,432",
+                         "--click", "600,440", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
+    # The mod's campaign map has a font of its own (est\\tfont.pcx): a change of the text's place keeps it.
+    ("cmbw-est-own-font", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "1048,481",
+                           "--wait", "500", "--check", "est", "{crigmap}"], "cmbw"),
     # MOD-104: the page's text typed in its box goes into the map when the box loses the keys (the first line of page 1).
     ("cmbw-est-text", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432",
                        "--click", "1320,330", "--key", "End", "--type", " X", "--click", "600,760", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
@@ -587,6 +593,11 @@ CASES += [
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
     ("cmbw-crig-quickadd", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                             "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # MOD-38: a condition added with Add command to a new Comment after the last action: the line goes to the conditions
+    # and the Comment is gone (GitHub 370: the program crashed).
+    ("cmbw-crig-comment-condition", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:3", "--key", "Q",
+                                     "--type", "comment", "--key", "Enter", "--click", "1200,382", "--type", "deaths", "--key", "Enter",
+                                     "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Select on map for a Cosmonarchy area (TRG-138): Layouts assign (Quick add), its area's list, Select on map...,
     # a click on the named location Enemy Terran: the line has its name, quoted (it has a space).
     ("cmbw-crig-pickarea", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
@@ -5193,6 +5204,22 @@ def check_est(want):
     return check
 
 
+def check_est_colors(output):
+    """Page 1 has the font file made for its picture, in the map; white text is white there and red text red."""
+    m = re.search(r"^est fonts: est\\est_font\.pcx <04>=(\d+),(\d+),(\d+) <08>=(\d+),(\d+),(\d+)\r?$", output, re.M)
+    if not m:
+        return "no line of page 1's font file and its colors"
+    v = [int(x) for x in m.groups()]
+    return None if min(v[:3]) > 190 and v[3] > 200 and max(v[4:]) < 60 else f"the text colors are {v}"
+
+
+def check_est_own_font(output):
+    """The change went into the map (the text is at the top) and the page has the mapper's font as before."""
+    if not re.search(r"^est: page=1/1 place=1 ", output, re.M):
+        return "the text is not at the top"
+    return None if re.search(r"^est fonts: est\\tfont\.pcx <04>=", output, re.M) else "the page's own font did not stay"
+
+
 def check_players_classic(output):
     """A classic map's race list is the game's."""
     m = re.search(r"^players: races=[\d,]+ list=(.*)$", output, re.M)
@@ -5206,6 +5233,13 @@ def check_crig_quickadd(output):
     if not re.search(r"^action 1 \(CRIG\): Set race:", output, re.M):
         return "Quick add did not put Set race after the selected action"
     return None if re.search(r"^action 2 \(CRIG\): Set player name: \[Player 2\]", output, re.M) else "the rows after it moved wrong"
+
+
+def check_crig_comment_condition(output):
+    """The added condition is a row of the conditions, and no empty Comment stays in the actions."""
+    if not re.search(r"^condition \d+ \(CRIG\): Deaths:", output, re.M):
+        return "Add command did not put Deaths into the conditions"
+    return "the empty Comment is still there" if re.search(r'^action \d+: Comment: \[""\]', output, re.M) else None
 
 
 def check_crig_words(output):
@@ -5532,6 +5566,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-stack-list": check_stack_list, "map-stack-cycle": check_stack_cycle, "map-stack-menu": check_stack_menu,
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
+          "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,
           "cmbw-est-pages": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
           "cmbw-est-page-kept": check_est("page=2/2 place=1 pages=MAP TITLE|NEW PAGE"),
           "cmbw-est-text": check_est("page=1/1 place=6 pages=MAP TITLE X"),
@@ -5540,7 +5575,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-est-page-keys": check_est("page=1/3 place=6 pages=NEW PAGE|MAP TITLE|NEW PAGE"),
           "cmbw-est-page-delete": check_est("page=1/1 place=6 pages=NEW PAGE"),
           "cmbw-est-page-undo": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
-          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-quickadd": check_crig_quickadd,
+          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit, "map-doodad-place": check_doodad_place,
           "map-doodad-ghost": check_doodad_ghost, "map-sprite-place": check_sprite_place,
@@ -6140,6 +6175,23 @@ def write_wav(path):
         w.setsampwidth(2)
         w.setframerate(22050)
         w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / 22050))) for i in range(2205)))
+
+
+def write_shot_pcx(path):
+    """An establishing shot's picture ({shotpcx}): 1920 x 1080, 8-bit; bands of blue-gray, white, red and turquoise whose
+    palette places are not the game's."""
+    palette = [(i, i, min(255, i + 40)) for i in range(200)] + [(255 - i, 0, 0) for i in range(28)] + [(0, 200 + i, 230 + i // 2) for i in range(28)]
+    head = bytearray(128)
+    head[0:4] = bytes((10, 5, 1, 8))
+    struct.pack_into("<HHHH", head, 4, 0, 0, 1919, 1079)
+    head[65] = 1
+    struct.pack_into("<HH", head, 66, 1920, 1)
+    rows = []
+    for y in range(1080):
+        i = y * 256 // 1080
+        rows.append(bytes((0xC0 | 60, i)) * 32)
+    with open(path, "wb") as f:
+        f.write(bytes(head) + b"".join(rows) + bytes((12,)) + bytes(v for c in palette for v in c))
 
 
 def write_music_wav(path):
@@ -6822,6 +6874,9 @@ def main():
             write_wav(wav)
         musicwav, dotpng = os.path.join(a.out, "Theme.wav"), os.path.join(a.out, "Logo.png")
         komusicwav, kodotpng = os.path.join(a.out, "\ud14c\ub9c8.wav"), os.path.join(a.out, "\ub85c\uace0.png")
+        shotpcx = os.path.join(a.out, "shot.pcx")
+        if any("{shotpcx}" in x for x in args):
+            write_once(shotpcx, lambda: write_shot_pcx(shotpcx))
         if any("{komusicwav}" in x for x in args):
             write_once(komusicwav, lambda: write_music_wav(komusicwav))
         if any("{kodotpng}" in x for x in args):
@@ -6902,7 +6957,7 @@ def main():
                     f.write(bytes(int(x) for x in re.findall(r"(\d+),", body)))
             write_once(mapperfile, write_mapper)
         paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
-                     kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
+                     kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmissing=campaignmissing)
 

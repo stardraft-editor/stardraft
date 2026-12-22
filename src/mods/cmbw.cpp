@@ -1709,7 +1709,7 @@ std::string establishingShotText(const EstablishingShot& s) {
     return out;
 }
 
-bool decodePcxRgba(const std::vector<uint8_t>& pcx, int& w, int& h, std::vector<uint8_t>& rgba) {
+bool decodePcx8(const std::vector<uint8_t>& pcx, int& w, int& h, std::vector<uint8_t>& indexes, std::array<uint8_t, 768>& palette) {
     if (pcx.size() < 128 + 769 || pcx[0] != 10 || pcx[2] != 1 || pcx[3] != 8 || pcx[65] != 1) return false;  // (8-bit, one plane, RLE)
     w = readU16(pcx, 8) - readU16(pcx, 4) + 1, h = readU16(pcx, 10) - readU16(pcx, 6) + 1;
     const int stride = readU16(pcx, 66);
@@ -1728,13 +1728,90 @@ bool decodePcxRgba(const std::vector<uint8_t>& pcx, int& w, int& h, std::vector<
         }
         for (; run && o < idx.size(); --run) idx[o++] = b;
     }
-    rgba.assign(size_t(w) * size_t(h) * 4, 255);
-    for (int y = 0; y < h; ++y)
-        for (int x = 0; x < w; ++x) {
-            const uint8_t i = idx[size_t(y) * size_t(stride) + size_t(x)];
-            uint8_t* q = &rgba[(size_t(y) * size_t(w) + size_t(x)) * 4];
-            q[0] = pcx[palAt + 3 * i], q[1] = pcx[palAt + 3 * i + 1], q[2] = pcx[palAt + 3 * i + 2];
+    std::copy(pcx.end() - 768, pcx.end(), palette.begin());
+    if (stride != w)
+        for (int y = 1; y < h; ++y) std::copy_n(idx.begin() + ptrdiff_t(y) * stride, w, idx.begin() + ptrdiff_t(y) * w);
+    idx.resize(size_t(w) * size_t(h));
+    indexes = std::move(idx);
+    return true;
+}
+
+bool decodePcxRgba(const std::vector<uint8_t>& pcx, int& w, int& h, std::vector<uint8_t>& rgba) {
+    std::vector<uint8_t> idx;
+    std::array<uint8_t, 768> palette;
+    if (!decodePcx8(pcx, w, h, idx, palette)) return false;
+    rgba.assign(idx.size() * 4, 255);
+    for (size_t i = 0; i < idx.size(); ++i) std::copy_n(&palette[size_t(idx[i]) * 3], 3, &rgba[i * 4]);
+    return true;
+}
+
+namespace {
+
+constexpr std::string_view kShotFontMark = "StarDraft text colors";  // (in the PCX header's unused bytes, from 74)
+constexpr int kShotFontSlots = 24;  // (the colors that the game copies from a FONTCOLOR picture: 192 bytes)
+
+// The place of a text code's color among the font's colors, as the mod's exe plugin finds it (get_color_handle); -1: none.
+int shotFontSlot(int code) {
+    if (code == 1) return 0;  // (the color that a text starts with, SetFontHandle; the code itself goes back to the color before)
+    if (code >= 0x02 && code <= 0x08) return code - 2;
+    if (code >= 0x0E && code <= 0x11) return code - 7;
+    if (code >= 0x15 && code <= 0x1F) return code - 10;
+    return -1;
+}
+
+}  // namespace
+
+std::vector<uint8_t> establishingShotFont(const std::vector<uint8_t>& picture, const std::vector<uint8_t>& gameFont) {
+    int w = 0, h = 0, fw = 0, fh = 0;
+    std::vector<uint8_t> px, font;
+    std::array<uint8_t, 768> pal, fontPal;
+    if (!decodePcx8(picture, w, h, px, pal) || !decodePcx8(gameFont, fw, fh, font, fontPal) || font.size() < size_t(kShotFontSlots) * 8) return {};
+    // The nearest color (red, green and blue weighted as the eye sees them). Not 0 and 255: 0 can be drawn as nothing.
+    std::map<uint8_t, uint8_t> made;
+    auto nearest = [&](uint8_t from) {
+        const auto [it, isNew] = made.try_emplace(from, uint8_t(1));
+        if (!isNew) return it->second;
+        const uint8_t* a = &fontPal[size_t(from) * 3];
+        long best = -1;
+        for (int i = 1; i < 255; ++i) {
+            const uint8_t* b = &pal[size_t(i) * 3];
+            const long mean = (long(a[0]) + b[0]) / 2, r = long(a[0]) - b[0], g = long(a[1]) - b[1], bl = long(a[2]) - b[2];
+            const long d = ((512 + mean) * r * r >> 8) + 4 * g * g + ((767 - mean) * bl * bl >> 8);
+            if (best < 0 || d < best) best = d, it->second = uint8_t(i);
         }
+        return it->second;
+    };
+    const int n = kShotFontSlots * 8;
+    std::vector<uint8_t> out(128, 0);
+    out[0] = 10, out[1] = 5, out[2] = 1, out[3] = 8;
+    out[8] = uint8_t(n - 1), out[12] = 72, out[14] = 72, out[65] = 1, out[66] = uint8_t(n), out[68] = 1;
+    std::copy(kShotFontMark.begin(), kShotFontMark.end(), out.begin() + 74);
+    for (int i = 0; i < n; ++i) {
+        const uint8_t v = nearest(font[size_t(i)]);
+        if ((v & 0xC0) == 0xC0) out.push_back(0xC1);
+        out.push_back(v);
+    }
+    out.push_back(12);
+    out.insert(out.end(), pal.begin(), pal.end());
+    return out;
+}
+
+bool isEstablishingShotFont(const std::vector<uint8_t>& file) {
+    return file.size() > 128 && file[0] == 10 && std::equal(kShotFontMark.begin(), kShotFontMark.end(), file.begin() + 74);
+}
+
+bool establishingShotTextColors(const std::vector<uint8_t>& picture, const std::vector<uint8_t>& font, std::array<int, 32>& colors) {
+    int fw = 0, fh = 0;
+    std::vector<uint8_t> indexes;
+    std::array<uint8_t, 768> fontPal;
+    if (picture.size() < 128 + 769 || picture[picture.size() - 769] != 12 || !decodePcx8(font, fw, fh, indexes, fontPal)) return false;
+    const uint8_t* pal = picture.data() + picture.size() - 768;
+    for (int code = 0; code < 32; ++code) {
+        const int slot = shotFontSlot(code);
+        const size_t at = size_t(std::max(slot, 0)) * 8 + 1;  // (a color's second index: the letter's face)
+        const uint8_t* c = pal + (at < indexes.size() ? size_t(indexes[at]) * 3 : 0);
+        colors[size_t(code)] = slot < 0 || at >= indexes.size() ? -1 : c[0] << 16 | c[1] << 8 | c[2];
+    }
     return true;
 }
 

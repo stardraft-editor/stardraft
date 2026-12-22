@@ -195,6 +195,34 @@ int main(int argc, char** argv) {
         const double mean = err2 / (double(W) * H * 3);
         std::printf("      PCX from a picture: %zu bytes, %d x %d, mean color error %.1f\n", pcx.size(), bw, bh, mean);
         CHECK(read && bw == W && bh == H && mean < 6, "a picture becomes an 8-bit PCX of 1920 x 1080 near its colors");
+        // The text of an establishing shot (MOD-105): the made font has the picture's nearest colors to the game's.
+        Bytes gameFont;
+        CHECK(data.readFile("game\\tfontgam.pcx", gameFont, err), "the mod has its text colors (tfontgam.pcx)");
+        const auto font = cmbw::establishingShotFont(pcx, gameFont);
+        std::vector<uint8_t> indexes;
+        std::array<uint8_t, 768> palette;
+        CHECK(cmbw::decodePcx8(font, bw, bh, indexes, palette) && bw == 192 && bh == 1 &&
+                  std::none_of(indexes.begin(), indexes.end(), [](uint8_t i) { return i == 0 || i == 255; }),
+              "an establishing shot's font is 192 x 1 (the game reads 192 bytes), without the indexes 0 and 255");
+        std::array<int, 32> without{}, with{}, real{};
+        CHECK(cmbw::establishingShotTextColors(pcx, gameFont, without) && cmbw::establishingShotTextColors(pcx, font, with) &&
+                  cmbw::establishingShotTextColors(gameFont, gameFont, real),
+              "the text colors on a picture are known");
+        auto off = [&](const std::array<int, 32>& a) {
+            int sum = 0;
+            for (int c = 1; c < 32; ++c)
+                if (real[size_t(c)] >= 0)
+                    for (int k : {0, 8, 16}) sum += std::abs((a[size_t(c)] >> k & 255) - (real[size_t(c)] >> k & 255));
+            return sum;
+        };
+        std::printf("      text colors on a picture: %d off with the game's font, %d with the picture's\n", off(without), off(with));
+        CHECK(real[4] == 0xFFFFFF && real[0x1F] == (0 << 16 | 228 << 8 | 252) && real[0x0A] == -1, "the game's own text colors (white, turquoise)");
+        const int red = with[8];
+        CHECK(off(with) * 3 < off(without) * 2 && (red >> 16) > 180 && (red >> 8 & 255) < 80 && (red & 255) < 80,
+              "with the made font the text colors are nearer to the game's, and red text is the picture's red");
+        CHECK(cmbw::establishingShotFont({}, gameFont).empty(), "no font without a picture");
+        CHECK(cmbw::isEstablishingShotFont(font) && !cmbw::isEstablishingShotFont(gameFont) && !cmbw::isEstablishingShotFont(pcx) && !cmbw::isEstablishingShotFont({}),
+              "a made font is known by its mark, another picture is not one");
     }
     CHECK(badlands.groupTerrains.size() > 500, "the mod's badlands has the learned terrains of its new groups");
     const auto terrains = tileGroupTerrains(badlands);

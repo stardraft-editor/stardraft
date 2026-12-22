@@ -234,6 +234,18 @@ void recolorRgb(const std::vector<Recolor>& stops, uint8_t& r, uint8_t& g, uint8
 
 // An 8-bit PCX picture (the game's pictures: its palette at the end) as RGBA. False when it is not one.
 bool decodePcxRgba(const std::vector<uint8_t>& file, int& width, int& height, std::vector<uint8_t>& rgba);
+// The same picture as its palette indexes (width x height) and its palette (256 x red, green, blue).
+bool decodePcx8(const std::vector<uint8_t>& file, int& width, int& height, std::vector<uint8_t>& indexes, std::array<uint8_t, 768>& palette);
+// The text of an establishing shot is drawn with palette indexes on the page's picture: 8 for each text color (`gameFont`:
+// the game's game\\tfontgam.pcx), which are other colors in another picture's palette. The FONTCOLOR picture (192 x 1: the
+// 24 colors that the game reads there) with the indexes of `picture` that are nearest to the game's text colors. Empty:
+// one of the two is not an 8-bit PCX.
+std::vector<uint8_t> establishingShotFont(const std::vector<uint8_t>& picture, const std::vector<uint8_t>& gameFont);
+// The file is one that establishingShotFont made (a mark in the header's unused bytes), not a mapper's own.
+bool isEstablishingShotFont(const std::vector<uint8_t>& file);
+// The color (0xRRGGBB) that each text code (0 to 31) has on `picture` with the FONTCOLOR picture `font`; code 1 is the
+// color of a text without codes; -1: not a color. False: not 8-bit PCX pictures.
+bool establishingShotTextColors(const std::vector<uint8_t>& picture, const std::vector<uint8_t>& font, std::array<int, 32>& colors);
 // A picture (RGBA, rows from the top) as an 8-bit PCX file of `outW` x `outH` (scaled to it, smoothly), its 256 colors
 // picked by median cut: for an establishing shot from a PNG (the game's size, 1920 x 1080).
 std::vector<uint8_t> encodePcx8(const std::vector<uint8_t>& rgba, int width, int height, int outW = 1920, int outH = 1080);
