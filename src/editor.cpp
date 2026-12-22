@@ -245,7 +245,7 @@ bool Editor::takeScenario(const Editor& edited, int shiftX, int shiftY) {
     reload();
     if (era_ != oldEra) setProtectedTiles({});
     else keepProtectedMoved(kept, oldW, oldH, shiftX, shiftY);
-    (void)nextSeed();  // (the copy's: the next edit takes others)
+    seedDraws_ = std::max(seedDraws_ + 1, edited.mapSeed_ == mapSeed_ ? edited.seedDraws_ : 0);  // (the copy's are used: the next edit takes others)
     commit(true);
     return true;
 }
@@ -3900,6 +3900,7 @@ bool Editor::pasteTerrain(int px, int py, bool correct) {
         return false;
     }
     noteCorners(corners);
+    seedTiles();
     std::string err;
     isom_.store(chk_, err);
     restoreProtected(kept);

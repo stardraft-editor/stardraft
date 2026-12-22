@@ -73,7 +73,7 @@ private:
         const MapHistory* h = ed_.history();
         count_ = h ? h->size() : 0;
         keep_.setOn(h != nullptr);
-        keep_.setEnabled(h || !ed_.isProtectedMap());
+        keep_.setEnabled(h || ed_.canKeepHistory());
         list_.setEmptyHint(ed_.historyProblem().empty() ? std::wstring() : tr(widen(ed_.historyProblem())));
         list_.setCount(h ? int(count_) + 1 : 0);
         shownN_ = -1;
@@ -91,18 +91,17 @@ private:
         if (n < 0 || !h) {
             has_ = false;
         } else if (n != shownN_) {
-            HistoryState s;
             Chk chk;
             std::string error;
-            // (down the list: on from the state that shows)
-            has_ = h->stateAt(size_t(n), s, error, shownN_ > n ? &shown_ : nullptr, size_t(std::max(shownN_, 0))) && ed_.historyChk(s, chk);
+            const HistoryState* s = walk_.at(*h, size_t(n), error);
+            has_ = s && ed_.historyChk(*s, chk);
             if (has_) {
                 const stardraft::Image img = stardraft::preview::render(chk, colorsOf(stardraft::preview::readInfo(chk).era), scale(kPictureW));
                 picture_.resize(img.width, img.height);
                 picture_.opaque = true;
                 std::memcpy(picture_.pixels(), img.rgba.data(), std::min(img.rgba.size(), size_t(img.width) * size_t(img.height) * 4));
                 picture_.changed();
-                shown_ = std::move(s), shownN_ = n;
+                shownN_ = n;
             } else {
                 shownN_ = -1;
             }
@@ -162,8 +161,8 @@ private:
     stardraft::kit::Dialog* dlg_ = nullptr;
     size_t count_ = 0;
     bool has_ = false, focused_ = false;
-    int shownN_ = -1;  // the state in shown_ and in the picture (-1: none)
-    HistoryState shown_;
+    int shownN_ = -1;  // the state in the picture (-1: none)
+    stardraft::HistoryWalk walk_;
     draw::Bitmap picture_;
     std::map<uint16_t, std::vector<uint32_t>> colors_;  // the tiles' colors of each tileset that a state has
     stardraft::kit::CheckBox keep_;

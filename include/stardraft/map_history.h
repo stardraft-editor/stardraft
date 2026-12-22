@@ -28,6 +28,7 @@ struct HistoryPart {
     bool operator==(const HistoryPart&) const = default;
 };
 struct HistoryState {
+    static constexpr size_t kMaxParts = 1024;  // (a map has about 15; a file with more is damaged)
     std::vector<HistoryPart> parts;
     const Bytes* find(const std::string& key) const;
     // The parts' names and bytes (not the sections' places: an edit of another section can change those).
@@ -62,6 +63,8 @@ public:
     const HistoryState& tip() const { return tip_; }
     // One more entry: the map is `now`. The entries that an undo left (moveTo) go. False: nothing changed (no entry).
     bool add(HistoryEntry e, HistoryState now);
+    // The newest state is `now`, with no entry: what no edit changed.
+    void amend(HistoryState now);
     // An undo or a redo: the map is state n again. The entries after it stay for a redo until the next add; serialize
     // does not write them. False, with nothing changed: there is no state n, or `now` is not it.
     bool moveTo(size_t n, HistoryState now);

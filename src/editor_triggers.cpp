@@ -250,6 +250,7 @@ bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std
                 }
             for (const auto& [terrain, corners] : byTerrain) isom_.apply(corners);
         }
+        seedTiles();
         std::string err;
         isom_.store(chk_, err);
         if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
@@ -834,7 +835,9 @@ bool Editor::namedInMap(const std::string& name) const {
 
 void Editor::removeQuietArchiveFiles(const std::vector<std::string>& names) {
     finishFiles();
+    recordHistory(chk_);
     std::erase_if(files_, [&](const ArchiveFile& f) { return std::find(names.begin(), names.end(), f.name) != names.end(); });
+    amendHistory();
 }
 
 void Editor::setQuietArchiveFile(const std::string& name, Bytes data) {

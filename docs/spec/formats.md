@@ -155,7 +155,8 @@ start's is the chunk `STRT`), the seeds, a hash of the state before
 the edit, and the change from the state after the edit to the state before it. A part has a name (`chk:UNIT`,
 `map:protected`, `map:names`, `file:<path>`), so more parts can be covered later. Changes are runs of copied and new bytes,
 compressed with zlib. A chunk or field that is not known is skipped. A file of a newer version, or a damaged one, is
-not read: the map opens with no history, and a save keeps the file as it is. File > Export and Build leave it out.
+not read: the map opens with no history, and a save keeps the file as it is. A state with more than 1024 parts, a part of
+more than 64 MB or 256 MB in all counts as damaged. File > Export and Build (PRJ-113) leave the file out.
 
 FMT-29: File > Export writes the flattened map without the layers' files. A file that the user set not to export stays
 out, and the layers' files and the list itself never go.

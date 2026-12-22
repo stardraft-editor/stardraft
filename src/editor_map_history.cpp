@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <ctime>
 #include <map>
 #include <utility>
@@ -70,15 +71,14 @@ HistoryState Editor::historyState(const Chk& chk) const {
     Bytes covers;
     for (const SectionName n : kCovered) covers.insert(covers.end(), n.c.begin(), n.c.end());
     uint32_t gap = 0;
+    std::map<std::string, int> before;  // (the sections with this name)
     for (const Section& sec : chk.sections) {
         if (!coveredBy(covers, sec.name)) {
             ++gap;
             continue;
         }
         std::string key = "chk:" + sec.name.str();
-        int n = 0;
-        for (const HistoryPart& p : s.parts) n += p.key.compare(0, key.size(), key) == 0;
-        if (n) key += "#" + std::to_string(n);
+        if (const int n = before[key]++) key += "#" + std::to_string(n);
         s.parts.push_back({std::move(key), sec.data, gap});
         gap = 0;
     }
@@ -100,8 +100,14 @@ HistoryState Editor::historyState(const Chk& chk) const {
     return s;
 }
 
+bool Editor::canKeepHistory() const {
+    std::string ext = path_.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    return open_ && !isProtectedMap() && ext != ".chk" && chk_.sections.size() < HistoryState::kMaxParts - 16;
+}
+
 void Editor::setKeepHistory(bool on) {
-    if (!open_ || on == keepsHistory() || (on && isProtectedMap())) return;
+    if (!open_ || on == keepsHistory() || (on && !canKeepHistory())) return;
     history_.reset(), historyAt_.clear(), historyDraws_ = editDraws_ = seedDraws_, historyProblem_.clear();
     if (on) {
         finishFiles();
@@ -149,6 +155,14 @@ void Editor::addHistory(HistoryEntry e, const Chk& chk) {
     historyAt_[state_] = history_->size();
 }
 
+// What the history covers changed with no edit (layers that another program's save made stale go at the open): that is how
+// the map is after the newest entry.
+void Editor::amendHistory() {
+    if (!history_ || inStroke_ || looking_) return;
+    history_->amend(historyState(chk_));
+    historyAt_[state_] = history_->size();
+}
+
 // After an undo or a redo: the map is as at an entry it knows, or (a state from before the history) something new.
 void Editor::historyMoved() {
     if (!history_) return;
@@ -158,6 +172,8 @@ void Editor::historyMoved() {
 }
 
 void Editor::openHistory(const Bytes& data) {
+    if (isProtectedMap()) return;  // (view only: no save, no export)
+    if (!canKeepHistory()) return void(historyProblem_ = "The history is damaged");
     auto h = std::make_unique<MapHistory>();
     bool newer = false;
     if (!MapHistory::parse(data, *h, historyProblem_, &newer)) return;  // (save leaves the file as it is)
@@ -203,18 +219,23 @@ bool Editor::historyChk(const HistoryState& s, Chk& out) const {
             at += n;
         }
     bool changed = false;
+    std::map<std::pair<uint32_t, std::string>, uint32_t> now;  // (the string that these locations share now)
     for (const auto& [i, text] : wanted) {
         uint16_t& id = locations[i].nameString;
         if (!id || strings.get(id) == text) continue;
-        uint32_t to = id;
-        if (uses[id] > together[{id, text}]) {
-            --uses[id];
-            for (to = 1; to <= strings.size() && (!strings.get(to).empty() || uses[to] > 0);) ++to;
-            if (to > 0xFFFF) return false;
-            ++uses[to];
+        const std::pair<uint32_t, std::string> group{id, text};
+        const auto [it, first] = now.try_emplace(group, id);
+        if (first) {
+            if (uses[id] > together[group]) {
+                uint32_t to = 1;
+                while (to <= strings.size() && (!strings.get(to).empty() || uses[to] > 0)) ++to;
+                if (to > 0xFFFF) return false;
+                uses[id] -= together[group], uses[to] += together[group];
+                it->second = to;
+            }
+            strings.set(it->second, text);
         }
-        strings.set(to, text);
-        id = uint16_t(to), changed = true;
+        id = uint16_t(it->second), changed = true;
     }
     if (changed) {
         strings.write(out);

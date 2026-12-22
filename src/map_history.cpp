@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstring>
+#include <set>
 #include <string_view>
 #include <unordered_map>
 
@@ -191,13 +192,13 @@ Bytes deltaOf(const Bytes& from, const Bytes& to, Shape shape) {
     d.fresh(to.size());
     return std::move(d.w.b);
 }
-bool applyDelta(const Bytes& from, const Bytes& delta, Bytes& out) {
+bool applyDelta(const Bytes& from, const Bytes& delta, Bytes& out, size_t most) {
     out.clear();
     Reader r(delta);
     size_t expect = 0;
     while (!r.done()) {
         const uint64_t v = r.num(), n = v >> 1;
-        if (!r.ok || !n || n > kMaxPart - out.size()) return false;
+        if (!r.ok || !n || n > most - out.size()) return false;
         if (v & 1) {
             if (!r.need(size_t(n))) return false;
             out.insert(out.end(), r.p + r.i, r.p + r.i + n);
@@ -228,6 +229,7 @@ void writeState(Writer& w, const HistoryState& s) {
 bool readState(Reader& r, HistoryState& s) {
     s.parts.clear();
     const uint64_t n = r.num();
+    if (n > HistoryState::kMaxParts) return false;
     for (uint64_t k = 0; r.ok && k < n; ++k) {
         HistoryPart p;
         p.key = r.text(), p.gap = uint32_t(r.num()), p.data = r.data();
@@ -337,22 +339,31 @@ bool applyHistoryChange(HistoryState& state, const Bytes& change) {
     if (!unpack(change, raw)) return false;
     Reader r(raw);
     const uint64_t n = r.num();
+    size_t total = 0;  // (the state's bytes)
+    for (const HistoryPart& p : state.parts) total += p.data.size();
+    std::set<std::string> done;  // (a part changes once: a damaged change does not make the same one again and again)
+    if (n > 2 * HistoryState::kMaxParts || total > kMaxState) return false;
     for (uint64_t k = 0; r.ok && k < n; ++k) {
         const std::string key = r.text();
         const Op op = Op(r.u8());
+        if (!r.ok || !done.insert(key).second) return false;
         HistoryPart* p = partOf(state, key);
         if (op == Op::Gone) {
             if (!p) return false;
+            total -= p->data.size();
             state.parts.erase(state.parts.begin() + (p - state.parts.data()));
             continue;
         }
         Bytes d = r.data();
         if (!r.ok) return false;
-        if (op == Op::New && !p) {
+        if (op == Op::New && !p && state.parts.size() < HistoryState::kMaxParts && d.size() <= std::min(kMaxPart, kMaxState - total)) {
+            total += d.size();
             state.parts.push_back({key, std::move(d), 0});
         } else if (op == Op::Changed && p) {
             Bytes made;
-            if (!applyDelta(p->data, d, made)) return false;
+            total -= p->data.size();
+            if (!applyDelta(p->data, d, made, std::min(kMaxPart, kMaxState - total))) return false;
+            total += made.size();
             p->data = std::move(made);
         } else {
             return false;
@@ -416,6 +427,18 @@ bool MapHistory::add(HistoryEntry e, HistoryState now) {
     return true;
 }
 
+void MapHistory::amend(HistoryState now) {
+    if (now.sameContent(tip_)) return;
+    entries_.resize(count_);
+    if (count_) {
+        HistoryState before = tip_;
+        Bytes& back = entries_.back().back;
+        if (applyHistoryChange(before, back)) back = historyChange(now, before);
+    }
+    tip_ = std::move(now), tailHash_ = tip_.hash();
+    changed();
+}
+
 bool MapHistory::moveTo(size_t n, HistoryState now) {
     if (n > entries_.size() || now.hash() != hashAt(n)) return false;
     count_ = n, tip_ = std::move(now);
@@ -474,7 +497,7 @@ bool MapHistory::parse(const Bytes& data, MapHistory& out, std::string& error, b
             out.mapSeed = x.u64(), out.seedDraws = x.u32(), ok = x.ok;
         } else if (tag == kTipChunk) {
             Bytes raw;
-            ok = unpack(chunk, raw);
+            ok = !hasTip && unpack(chunk, raw);
             Reader x(raw);
             ok = ok && readState(x, out.tip_), hasTip = true;
         } else if (tag == kStartChunk) {

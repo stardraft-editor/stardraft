@@ -1,10 +1,11 @@
 // The map's history (stardraft/map_history.h, src/editor_map_history.cpp): random edits with every tool of the map
 // editor, back to each entry and forward again byte for byte, saved and opened in between, changed by another program;
-// the names of the snapshots; the timeline's walk to and fro (stardraft/history_walk.h) and its look (HistoryLook); and the
-// seeds: the same map seed gives the same edits.
+// the names of the snapshots; the timeline's walk to and fro (stardraft/history_walk.h) and its look (HistoryLook); the
+// seeds: the same map seed gives the same edits; and that Build's map has no history.
 //
 // usage: map_history_test <install dir> <scratch dir> [edits]
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -12,6 +13,7 @@
 #include <string>
 
 #include "stardraft/editor.h"
+#include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
 #include "stardraft/history_walk.h"
 #include "stardraft/map_history.h"
@@ -61,7 +63,7 @@ static const char* randomEdit(Editor& ed, std::mt19937& rng) {
     const int x = int(rng() % unsigned(w)), y = int(rng() % unsigned(h));
     const uint16_t t = uint16_t(1 + rng() % 3);
     const Brush brush{Brush::Diamond, float(1 + rng() % 5)};
-    switch (rng() % 19) {
+    switch (rng() % 20) {
     case 0: return ed.beginTerrainStroke(), ed.paintBrush(x, y, t, brush), ed.paintBrush(x + 90, y + 30, t, brush), ed.endTerrainStroke(), "brush";
     case 1: return ed.sprayTerrainPart(x, y, {1, 2, 3}, brush, 30, ed.nextSeed()), "terrain spray";
     case 2: return ed.rerollTerrain(x, y, brush, ed.nextSeed()), "new variants";
@@ -99,6 +101,9 @@ static const char* randomEdit(Editor& ed, std::mt19937& rng) {
     case 17:
         if (!ed.units().empty()) ed.selectUnitsOfType(ed.units()[rng() % ed.units().size()].type);
         return rng() % 2 ? (void)ed.moveSelection(int(rng() % 200) - 100, int(rng() % 200) - 100) : ed.deleteSelection(), "units moved or gone";
+    case 18:
+        if (ed.copyTerrain({x, y, x + 400, y + 300}, true, true)) ed.pasteTerrain(int(rng() % unsigned(w)), int(rng() % unsigned(h)), true);
+        return "terrain paste";
     default:
         if (!ed.doodads().empty()) ed.deleteDoodads({int(rng() % ed.doodads().size())});
         return "doodad gone";
@@ -154,6 +159,46 @@ int main(int argc, char** argv) {
         check(safe, "damaged changes");
     }
 
+    // Files made to take the time or the memory: refused, and at once.
+    {
+        const auto t0 = std::chrono::steady_clock::now();
+        const auto num = [](Bytes& b, uint64_t v) {
+            for (; v >= 0x80; v >>= 7) b.push_back(uint8_t(v) | 0x80);
+            b.push_back(uint8_t(v));
+        };
+        const auto key = [&](Bytes& b, const std::string& s) { num(b, s.size()), b.insert(b.end(), s.begin(), s.end()); };
+        MapHistory h, back;
+        HistoryState s;
+        for (int k = 0; k < 300000; ++k) s.parts.push_back({"file:" + std::to_string(k), {}, 0});
+        h.start(s);
+        check(!MapHistory::parse(h.serialize(), back, err), "a history with too many parts");
+        s.parts.assign(1, {"chk:MTXM", Bytes(1 << 20, 7), 0});
+        h.start(s);
+        Bytes file = h.serialize();
+        check(MapHistory::parse(file, back, err) && back.tip().sameContent(s), "a history " + err);
+        const Bytes twice(file.begin() + 6 + 8 + 12, file.end());  // (after the header and the seeds: the newest state)
+        file.insert(file.end(), twice.begin(), twice.end());
+        check(!MapHistory::parse(file, back, err), "a history with two newest states");
+        Bytes grow{0}, again{0};  // (0: not packed)
+        s.parts.clear();
+        for (int k = 0; k < 8; ++k) s.parts.push_back({"file:" + std::to_string(k), Bytes(1 << 20, 7), 0});
+        num(grow, 8), num(again, 2000);
+        for (int k = 0; k < 2000; ++k) {
+            Bytes d;  // (the part 60 times: 60 MB)
+            for (int m = 0; m < 60; ++m) num(d, 2u << 20), num(d, m ? (2u << 20) - 1 : 0);
+            for (Bytes* b : {&grow, &again}) {
+                if (b == &grow && k >= 8) continue;
+                key(*b, "file:" + std::to_string(b == &grow ? k : 0)), b->push_back(1), num(*b, d.size()), b->insert(b->end(), d.begin(), d.end());
+            }
+        }
+        grow.push_back(0), again.push_back(0);
+        HistoryState a = s, b = s;
+        check(!applyHistoryChange(a, grow), "a change to more than a state can have");
+        check(!applyHistoryChange(b, again), "a change that makes the same part again and again");
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        check(ms < 5000, "and at once: " + std::to_string(int(ms)) + " ms");
+    }
+
     GameData data;
     if (!data.open(argv[1], err)) return std::fprintf(stderr, "%s\n", err.c_str()), 1;
 
@@ -161,18 +206,24 @@ int main(int argc, char** argv) {
     {
         const auto run = [&](uint64_t seed, unsigned other) {
             Editor ed(data);
+            seedTileRandom(1);  // (a new map's own tiles are no edit)
             ed.newMap(64, 64, 0, 1, err);
             ed.setMapSeed(seed);
             std::mt19937 tools(99);
-            for (int k = 0; k < 60; ++k) {
+            std::vector<std::pair<const char*, HistoryState>> out;
+            for (int k = 0; k < 120; ++k) {
                 if (other) seedTileRandom(other + unsigned(k));  // (what else runs on the thread does not matter)
-                randomEdit(ed, tools);
+                const char* tool = randomEdit(ed, tools);
+                out.push_back({tool, nowOf(ed)});
             }
-            return nowOf(ed);
+            return out;
         };
-        const HistoryState a = run(1234, 0), b = run(1234, 77), c = run(1235, 0);
-        check(a.sameContent(b), "the same seed gives the same map");
-        check(!a.sameContent(c), "another seed gives another one");
+        const auto a = run(1234, 0), b = run(1234, 77), c = run(1235, 0);
+        std::string differs;
+        for (size_t k = 0; k < a.size() && differs.empty(); ++k)
+            if (!a[k].second.sameContent(b[k].second)) differs = std::string(" (not after edit ") + std::to_string(k) + ", " + a[k].first + ")";
+        check(differs.empty(), "the same seed gives the same map" + differs);
+        check(!a.back().second.sameContent(c.back().second), "another seed gives another one");
         Editor ed(data);
         ed.setMapSeed(5);
         std::set<uint32_t> seeds;
@@ -449,6 +500,121 @@ int main(int argc, char** argv) {
         check(ed.history()->size() == 1 && ed.history()->entry(1).name == "Change the layers", "an edit of the layers is an entry");
         check(ed.restoreHistory(0, err) && !ed.archiveFile(kLayersFile), "back: no layers");
         check(ed.restoreHistory(1, err) && ed.archiveFile(kLayersFile) && ed.archiveFile(kLayersFile)->data == s.serialize(), "and forward: the layers");
+        // The open takes layers of an older state of the map away with no undo step: the newest state has none then.
+        const fs::path file = dir / "layers.scx";
+        const size_t size = ed.history()->size();
+        check(ed.save(file, err), "a map with layers and its history " + err);
+        for (const bool first : {false, true}) {  // (first: the map's history has no entry yet)
+            Editor o(data);
+            check(o.open(file, err) && o.history()->size() == size, "it opens " + err);
+            if (first) o.setKeepHistory(false), o.setKeepHistory(true);
+            const size_t entries = o.history()->size(), steps = o.undoSteps();
+            o.removeQuietArchiveFiles({kLayersFile, kLayersBaseFile});
+            check(o.history()->size() == entries && o.undoSteps() == steps && !o.history()->tip().find(std::string("file:") + kLayersFile),
+                  "the layers go with no entry, from the newest state too");
+            o.placeUnit(0, 0, 300, 300);
+            check(o.history()->size() == entries + 1 && o.history()->entry(entries + 1).name != "Change the map", "the next edit is its own entry only");
+            o.undo();
+            check(o.history()->size() == entries, "its undo takes that one out");
+            const fs::path saved = dir / "layers-gone.scx";
+            check(o.save(saved, err), "a save " + err);
+            Editor again(data);
+            check(again.open(saved, err) && again.history()->size() == entries, "and nothing of it is another program's change");
+            again.placeUnit(1, 0, 400, 400);
+            check(again.restoreHistory(entries, err) && !again.archiveFile(kLayersFile), "back to that state: no layers");
+            if (!first) check(again.restoreHistory(size - 1, err) && !again.archiveFile(kLayersFile) && again.restoreHistory(1, err) && again.archiveFile(kLayersFile), "the earlier ones as they were");
+        }
+    }
+
+    // Two locations with one string for their names, and another text that takes the string when they are gone.
+    {
+        Editor made(data);
+        made.newMap(64, 64, 0, 1, err);
+        const int a = made.createLocation({64, 64, 128, 128}, false, 3, "Twin"), b = made.createLocation({256, 64, 320, 128}, false, 3, "Other");
+        Chk chk = made.chk();
+        std::vector<Location> places = readLocations(chk);
+        places[size_t(b)].nameString = places[size_t(a)].nameString;
+        writeLocations(chk, places);
+        Editor ed(data);
+        check(ed.openChk(chk, err), "a map with two locations of one string");
+        ed.setKeepHistory(true);
+        const HistoryState then = nowOf(ed);
+        const uint16_t id = ed.locations()[size_t(a)].nameString;
+        ed.deleteLocation(a), ed.deleteLocation(b);
+        ed.setScenarioText("", "");
+        for (int k = 0; k < 20; ++k) {  // (the title takes the first free string: other names take those before it)
+            uint32_t first = 1;
+            while (first <= ed.strings().size() && !ed.strings().get(first).empty()) ++first;
+            if (first >= id) break;
+            ed.createLocation({64, 400, 128, 464}, false, 3, "Fill " + std::to_string(k));
+        }
+        ed.setScenarioText("Text", "Text more");
+        const std::string title = ed.scenarioName(), text = ed.scenarioDescription(), taken = ed.strings().get(id);
+        check(taken.rfind("Text", 0) == 0, "another text has their string: " + taken);
+        check(ed.restoreHistory(0, err), "the start again " + err);
+        const uint16_t na = ed.locations()[size_t(a)].nameString, nb = ed.locations()[size_t(b)].nameString;
+        check(ed.strings().get(na) == "Twin" && na == nb && na != id, "both have their name, in one string");
+        check(ed.scenarioName() == title && ed.scenarioDescription() == text && ed.strings().get(id) == taken, "and the other text stays");
+        check(*nowOf(ed).find("map:names") == *then.find("map:names"), "the names of then");
+    }
+
+    // A .chk and a protected map have no history.
+    {
+        Editor ed(data);
+        ed.newMap(64, 64, 0, 1, err);
+        check(ed.canKeepHistory(), "a new map can keep one");
+        check(ed.save(dir / "plain.chk", err) && !ed.canKeepHistory(), "a .chk cannot: it has no other files");
+        ed.setKeepHistory(true);
+        check(!ed.keepsHistory(), "and it stays off");
+        Editor other(data);
+        other.newMap(64, 64, 0, 1, err);
+        other.setKeepHistory(true);
+        other.placeUnit(0, 0, 500, 500);
+        const fs::path file = dir / "protected.scx";
+        check(other.save(file, err), "a map with a history");
+        Bytes raw;
+        std::vector<ArchiveFile> files;
+        readMapChk(file, raw, err), readMapFiles(file, files, err);
+        std::erase_if(files, [](const ArchiveFile& f) { return f.name == kChkArchivePath; });
+        raw.push_back('X');
+        check(writeMap(file, raw, files, err), "protected by another program");
+        Editor closed(data);
+        check(closed.open(file, err) && closed.isProtectedMap() && !closed.keepsHistory() && !closed.exportHistory(0, dir / "no.scx", err), "it opens with no history to export");
+        // Many sections, with a history in the file.
+        Chk many = other.chk();
+        for (int k = 0; k < 60000; ++k) many.sections.push_back(Section{SectionName("MASK"), Bytes{}});
+        check(writeMap(file, many.serialize(), files, err), "a map with 60,000 sections of one name");
+        const auto t0 = std::chrono::steady_clock::now();
+        Editor slow(data);
+        const bool opened = slow.open(file, err);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        check(opened && !slow.keepsHistory() && ms < 5000, "opens with no history: " + std::to_string(int(ms)) + " ms");
+    }
+
+    // Build: euddraft gets a map without the history (and StarDraft's other files).
+    {
+        Editor ed(data);
+        ed.newMap(64, 64, 0, 1, err);
+        ed.placeUnit(214, 0, 500, 500);
+        const fs::path file = dir / "build.scx";
+        check(ed.save(file, err), "a map for a project");
+        std::random_device rd;
+        const fs::path parent = dir / ("project-" + std::to_string(rd()));  // (a new folder: a project's must not be there)
+        fs::create_directories(parent);
+        EudProject pr;
+        check(EudProject::create(parent, "history", file, pr, err), "the project " + err);
+        check(pr.writeBuildMap({}, err) && !fs::exists(pr.buildMap()), "no history: euddraft reads the project's map");
+        Editor own(data);
+        check(own.open(pr.inputMap(), err), "the project's map " + err);
+        own.setKeepHistory(true);
+        own.placeUnit(0, 0, 700, 700);
+        check(own.save(pr.inputMap(), err), "with a history");
+        Bytes b, chk, same;
+        check(pr.writeBuildMap({}, err) && fs::exists(pr.buildMap()) && !readMapFile(pr.buildMap(), b, err, kHistoryFile), "euddraft's map has none");
+        check(readMapChk(pr.buildMap(), chk, err) && readMapChk(pr.inputMap(), same, err) && chk == same, "and it is the same scenario");
+        check(readMapFile(pr.inputMap(), b, err, kHistoryFile), "the project's map keeps it");
+        own.setKeepHistory(false);
+        check(own.save(pr.inputMap(), err) && pr.writeBuildMap({}, err) && !fs::exists(pr.buildMap()), "off again: the project's map");
     }
 
     std::printf(failures ? "%d FAILED\n" : "all ok\n", failures);

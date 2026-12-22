@@ -116,21 +116,24 @@ void sdlShowMapHistory() {
     mapLayersSync();  // (the last edit is in its layer, with its undo step)
     typingFlush();
     bool collabMapShared();  // (sdl_collab.inc)
+    Editor* const ed = gState.ed.get();  // (a file opened from outside goes in front while the window is open: not its map)
     int n = -1;
     {
-        MapHistoryView view(*gState.ed, !collabMapShared());
+        MapHistoryView view(*ed, !collabMapShared());
         stardraft::kit::Dialog dlg;
         const draw::Point size = mapHistoryDialogSetup(dlg, view);
-        dlg.stepped = [&](int) { sdlExportSnapshot(view.chosen()); };
+        dlg.stepped = [&](int) {
+            if (gState.ed.get() == ed) sdlExportSnapshot(view.chosen());
+        };
         const bool restore = dlg.run(*gRoot, tr(L"Map history"), size) == kMapHistoryRestore;
         updateTitle();  // (Keep history: the map is modified)
         if (!restore) return;
         n = view.chosen();
     }
-    if (n < 0) return;
+    if (n < 0 || gState.ed.get() != ed) return;
     bool ok = false;
     std::string error;
-    sdlMapStateChange([&] { ok = gState.ed->restoreHistory(size_t(n), error); });
+    sdlMapStateChange([&] { ok = ed->restoreHistory(size_t(n), error); });
     if (!ok) return shellWarningBox(tr(L"The history is damaged"), tr(L"Map history"));
     setMessage(n ? historyText(L"Restored entry %d", n) : tr(L"Restored the start"));
 }

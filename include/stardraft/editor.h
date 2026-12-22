@@ -1210,6 +1210,7 @@ public:
     // doodads, the sprites, the locations (with their names), the fog, the protected tiles, the size or the layers. Off
     // by default; the map's file says whether it is on. An undo takes its entry out, and Redo puts it back.
     bool keepsHistory() const { return history_ != nullptr; }
+    bool canKeepHistory() const;   // (not a protected map, and not a .chk: it has no other files)
     void setKeepHistory(bool on);  // off: the entries go (from the file at the next save); no undo step
     const MapHistory* history();   // with the last edit in it (null: off); not for keeping: an edit changes it
     // Why the history in the map's file does not read ("": it reads, or there is none). Save leaves that file as it is.
@@ -1527,6 +1528,7 @@ private:
     void historyMoved();
     void openHistory(const Bytes& data);
     void storeHistory();
+    void amendHistory();
     static StepName historyStepName(const HistoryState& before, const HistoryState& after);
     std::unique_ptr<MapHistory> history_;  // (null: off)
     std::string historyProblem_;

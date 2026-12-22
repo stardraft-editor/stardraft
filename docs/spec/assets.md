@@ -136,17 +136,17 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 ### All files
 
 - AST-45: The All files tab lists every file of the map's archive with Name, Kind, Size and Keep in export. The kind is
-  Layers, Notes, Map settings, Export settings, or the extension in capitals ("File" when it has none).
+  Layers, Notes, Map history, Map settings, Export settings, or the extension in capitals ("File" when it has none).
 - AST-46: Add files... takes any files. A WAV or OGG file goes to `staredit\wav\`. Another file goes in by its file name. A
   name that the game uses is refused ("the game uses that name"). A file with a name that the map has already (any case)
   replaces it, and the status says how many were replaced. One add is one undo step.
 - AST-47: Extract... saves the selected file to a place the user picks (also for a StarDraft file). Replace... gives the
   selected file new data. Rename and the remove cross work as for sounds. Replace, Rename and remove are not for
   StarDraft's own files (AST-48).
-- AST-48: StarDraft's own files (names that start with `stardraft\`: the layers, the notes, the map settings, the export
-  list) cannot be renamed, replaced or removed here. They have their own places.
-- AST-49: Keep in export is a check for each file. By default a file is kept, but StarDraft's own files are not. The layers
-  and the export list itself are never kept (a dash shows). A change is one undo step and is stored as a file of the map.
+- AST-48: StarDraft's own files (names that start with `stardraft\`: the layers, the notes, the map's history, the map
+  settings, the export list) cannot be renamed, replaced or removed here. They have their own places.
+- AST-49: Keep in export is a check for each file. By default a file is kept, but StarDraft's own files are not. The
+  layers, the map's history and the export list itself are never kept (a dash shows). A change is one undo step and is stored as a file of the map.
   Turning the check off for a file that the map uses says that the exported map cannot play it.
 - AST-50: When the archive has files with no name that can be read (or that cannot be read), a note says that a save leaves
   them out.

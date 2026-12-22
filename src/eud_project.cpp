@@ -3,6 +3,7 @@
 
 #include "stardraft/dat_edit.h"
 #include "stardraft/map_file.h"
+#include "stardraft/map_history.h"
 #include "stardraft/units.h"
 #include "file_write.h"
 
@@ -586,12 +587,18 @@ bool EudProject::writeBuildMap(const std::vector<size_t>& leaveOut, std::string&
     std::error_code ec;
     useBuildMap_ = false;
     const fs::path out = buildMap(), in = inputMap();
+    // The map's history has each earlier state of the map in it: not for the players.
+    const auto withHistory = [&] {
+        Bytes log;
+        std::string none;
+        return readMapFile(in, log, none, kHistoryFile);
+    };
     // A project's map in generated/ would be the build map itself: never removed or written over.
     if (out.lexically_normal() == in.lexically_normal() || fs::equivalent(out, in, ec)) {
-        if (leaveOut.empty()) return true;
+        if (leaveOut.empty() && !withHistory()) return true;
         return error = "the project's map " + in.string() + " is in the generated folder. Move it out of that folder, then build again", false;
     }
-    if (leaveOut.empty()) {
+    if (leaveOut.empty() && !withHistory()) {
         fs::remove(out, ec);
         return true;
     }

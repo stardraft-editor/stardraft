@@ -140,9 +140,9 @@ public:
     // Writes the plan's code (generated/remake.eps and its table, generated/remake_units.py), or removes both when it
     // makes no units.
     bool writeRemakeCode(const RemakePlan& plan, std::string& error);
-    // The map that euddraft gets: the project's map without the UNIT entries `leaveOut` (UNIT indexes), written to
-    // buildMap(); the .eds's input is then that map. Empty `leaveOut`: the .eds's input is the project's map, and an
-    // old build map goes.
+    // The map that euddraft gets: the project's map without the UNIT entries `leaveOut` (UNIT indexes) and StarDraft's own
+    // files, written to buildMap(); the .eds's input is then that map. Empty `leaveOut` and a map with no history: the
+    // .eds's input is the project's map, and an old build map goes.
     bool writeBuildMap(const std::vector<size_t>& leaveOut, std::string& error);
     std::filesystem::path buildMap() const { return folder() / "generated" / inputMap().filename(); }
     std::filesystem::path traceMap() const { return std::filesystem::path(outputMap()) += ".epmap"; }
