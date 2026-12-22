@@ -853,8 +853,8 @@ public:
     // On: a Classic save is refused when the strings do not fit STR (the program's File > Save and Save as of a map that
     // is not a project's). Off (the default): they stay in STRx.
     void setClassicStringsRequired(bool on) { classicStringsRequired_ = on; }
-    // On: a save for a mod on the 1.16.1 engine (Cosmonarchy BW): only VER 206 -> 205, the strings as they are (the
-    // format is not used).
+    // On: a save for a mod on the 1.16.1 engine (Cosmonarchy BW): VER 206 -> 205 (another version stays), and the
+    // strings in STR as a Classic save writes them (the engine does not read STRx: the mod refused such a map).
     void setModSaves(bool on) { modSaves_ = on; }
     // Players 1-8 (index 0-7): who controls the slot (IOWN, the editor's copy; OWNR when the map has no IOWN), the race (SIDE) and the
     // force (FORC). Players 9-12 (index 8-11): the slot and the race only (no force, no color). Forces 1-4: a name (a

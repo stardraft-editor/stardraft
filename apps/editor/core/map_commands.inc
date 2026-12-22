@@ -259,12 +259,12 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     bool cmbwInstalled();
     // The game the map is for, in its data (it opens as that game on another computer too). Without the mod: as it was.
     if (cmbwInstalled()) app.ed->setMapValue("Mod", std::string(cmbwMode() ? "cmbw" : "none"), false);
-    // The mod runs on the 1.16.1 engine (it does not open Remastered maps): VER 206 -> 205, the strings as they are. A
-    // classic map that is not a project's: a 1.16.1 save stops when the strings do not fit STR (here only: the user can
+    // The mod runs on the 1.16.1 engine (it does not open Remastered maps): VER 206 -> 205, the strings in STR. It and a
+    // classic map that is not a project's: the save stops when the strings do not fit STR (here only: the user can
     // make them shorter or select StarCraft: Remastered; projects, exports and builds keep STRx).
     if (cmbwMode()) app.ed->setMapFormat(MapFormat::Classic);
     app.ed->setModSaves(cmbwMode());
-    app.ed->setClassicStringsRequired(!cmbwMode() && !activeProject());
+    app.ed->setClassicStringsRequired(!activeProject());
     const bool saved = app.ed->save(path, err);
     app.ed->setClassicStringsRequired(false);  // (the other saves: projects, exports; a mod's tab stays a mod's)
     if (!saved) return false;

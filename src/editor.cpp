@@ -60,6 +60,8 @@ int chkVersion(const Chk& chk) {
 const char* const kClassicStrError =
     "The map needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter or save as a StarCraft: "
     "Remastered map";
+const char* const kModStrError =
+    "The map needs more than 65535 bytes of strings in STR. Cosmonarchy BW reads no more. Make the texts shorter";
 }  // namespace
 
 MapFormat mapFormatOf(const Chk& chk) {
@@ -405,21 +407,21 @@ bool Editor::slotsSaved() const {
 Bytes Editor::savedChk() const {
     const Bytes game = gameSlots(), shown = editorSlots();
     // The version and the strings of the map's format (mapFormat): changed in the copy that is written only.
-    // A mod's save (setModSaves): VER 206 -> 205 only, the strings as they are.
+    // A mod's save (setModSaves): VER 206 -> 205 only (another version stays), and the strings in STR as for 1.16.1.
     Chk version;
     if (const Section* ver = chk_.find("VER ")) version.set("VER ", ver->data);
     if (!modSaves_) setMapFormatVersion(version, format_);
     else if (version.find("VER ") && version.find("VER ")->data == Bytes{206, 0}) version.set("VER ", Bytes{205, 0});
     const Section* ver = chk_.find("VER ");
     const bool newVersion = ver && version.find("VER ")->data != ver->data;
-    const bool newStrings = format_ == MapFormat::Classic && !modSaves_ && chk_.find("STRx");
+    const bool newStrings = (format_ == MapFormat::Classic || modSaves_) && chk_.find("STRx");
     // (not slotsSaved: the file may have the slots while the working copy has the page's)
     const Section* ownr = chk_.find("OWNR");
     const bool slotsThere = ownr && ownr->data.size() >= 12 && std::equal(game.begin(), game.end(), ownr->data.begin());
     if (slotsThere && !newVersion && !newStrings) return chk_.serialize();
     Chk out = chk_;
     if (newVersion) out.set("VER ", version.find("VER ")->data);
-    if (newStrings) setMapFormatStrings(out, format_);  // (strings that do not fit STR stay in STRx)
+    if (newStrings) setMapFormatStrings(out, MapFormat::Classic);  // (strings that do not fit STR stay in STRx)
     if (slotsThere) return out.serialize();
     out.set("OWNR", game);
     Bytes iown = shown;  // (IOWN has the type that the game's slot does not have: the page shows it after a reopen)
@@ -434,11 +436,11 @@ Bytes Editor::savedChk() const {
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
-    if (format_ == MapFormat::Classic && classicStringsRequired_ && !modSaves_)  // (the strings in STR, as the 1.16.1 game reads them)
+    if ((format_ == MapFormat::Classic || modSaves_) && classicStringsRequired_)  // (the strings in STR, as the 1.16.1 game reads them)
         if (const Section* s = chk_.find("STRx")) {
             Chk strings;
             strings.set("STRx", s->data);
-            if (!setMapFormatStrings(strings, format_)) return error = kClassicStrError, false;
+            if (!setMapFormatStrings(strings, MapFormat::Classic)) return error = modSaves_ ? kModStrError : kClassicStrError, false;
         }
     finishFiles();
     // An EUD project's map has no dynamic triggers (TRG-112). A map that becomes one now (a project made from the open
@@ -499,11 +501,11 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         if (toProject) state.eudProject = true, state.saved = true;
         else dynamicSave(raw, files_, files, archive, false, state);
     }
-    if (format_ == MapFormat::Classic && !modSaves_ && (dynamic || madeClassic)) {  // (the generated triggers' strings: in STR too)
+    if ((format_ == MapFormat::Classic || modSaves_) && (dynamic || madeClassic)) {  // (the generated triggers' strings: in STR too)
         Chk c = Chk::parse(raw);
         if (c.find("STRx")) {
-            if (setMapFormatStrings(c, format_)) raw = c.serialize();
-            else if (classicStringsRequired_) return error = kClassicStrError, false;
+            if (setMapFormatStrings(c, MapFormat::Classic)) raw = c.serialize();
+            else if (classicStringsRequired_) return error = modSaves_ ? kModStrError : kClassicStrError, false;
         }
     }
     if (archive) {

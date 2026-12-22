@@ -260,6 +260,8 @@ bool mapLayersExport(const fs::path& path) {
     }
     std::string err;
     std::vector<std::string> leftOut, inUse;
+    bool cmbwMode();  // (core/cmbw.inc)
+    app.ed->setModSaves(cmbwMode());  // (the version and the strings of the mod's engine, as a save)
     if (!app.ed->exportFlattened(path, err, &leftOut, &inUse)) {
         setMessage(L"Could not export the map: " + widen(err));
         return false;

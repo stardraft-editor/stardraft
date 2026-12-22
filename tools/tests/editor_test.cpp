@@ -2458,13 +2458,30 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
     ed.setClassicStringsRequired(false);
     CHECK(!wrote && err.find("65535") != std::string::npos && !fs::exists(refused, ec),
           ("format: with the strings required in STR, a 1.16.1 save of strings of more than 65535 bytes is refused (" + err + ")").c_str());
-    // A mod's save (Cosmonarchy BW): VER 206 -> 205 only, the strings as they are.
+    // A mod's save (Cosmonarchy BW, the 1.16.1 engine): VER 206 -> 205 and the strings in STR, also when the map's format
+    // is Remastered (feedback #300: the mod refused a map with STRx); refused when they do not fit.
     ed.setModSaves(true);
-    const fs::path mod = dir / "editor_test_format_mod.scx";
-    saved = ed.save(mod, err) && readMapChk(mod, raw, err);
-    out = Chk::parse(raw);
+    ed.setMapFormat(MapFormat::Remastered);
+    ed.setClassicStringsRequired(true);
+    err.clear();
+    CHECK(!ed.save(refused, err) && err.find("Cosmonarchy") != std::string::npos && !fs::exists(refused, ec),
+          "format: a mod's save of strings that do not fit STR is refused");
+    {
+        Editor small(data);
+        const fs::path mod = dir / "editor_test_format_mod.scx";
+        Chk few = back.chk();
+        StringTable strings = StringTable::read(few);
+        strings.setExtended(true);
+        strings.write(few);
+        few.set("VER ", Bytes{206, 0});
+        small.setModSaves(true);
+        saved = few.find("STRx") && small.openChk(few, err) && small.save(mod, err) && readMapChk(mod, raw, err);
+        out = Chk::parse(raw);
+        CHECK(saved && version(out) == 205 && out.find("STR ") && !out.find("STRx") && StringTable::read(out).get(id) == "A map for the 1.16.1 game",
+              "format: a mod's save writes VER 205 and the strings in STR");
+    }
+    ed.setClassicStringsRequired(false);
     ed.setModSaves(false);
-    CHECK(saved && version(out) == 205 && out.find("STRx"), "format: a mod's save writes VER 205 and the strings as they are");
     ed.setMapFormat(MapFormat::Remastered);
     saved = ed.save(refused, err) && readMapChk(refused, raw, err);
     out = Chk::parse(raw);

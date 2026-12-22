@@ -101,8 +101,8 @@ FMT-24: A save writes the scenario that `savedChk` gives: OWNR is what the game 
 units and no start location is Inactive there), and IOWN keeps the type that the Players page shows. When OWNR is
 already right, the scenario is written as it is.
 
-FMT-25: For a game on the 1.16.1 engine (Cosmonarchy mode), a save writes VER 205 for 206 and leaves the other versions
-and the strings as they are (see MOD-17); the format of the map is not used. The campaign build for the Classic target
+FMT-25: For a game on the 1.16.1 engine (Cosmonarchy mode), a save writes VER 205 for 206, leaves the other versions
+as they are and writes the strings in STR (see MOD-17); the format of the map is not used. The campaign build for the Classic target
 writes the versions of the 1.16.1 format (FMT-89) and keeps its own check of the strings (PRJ-107).
 
 FMT-88: An open map has a format: StarCraft: Remastered or StarCraft 1.16.1 (`MapFormat`). When the map opens, it comes
@@ -115,7 +115,7 @@ and the strings as they are (STR or STRx, FMT-34). 59 and 57 (the original game'
 Other versions stay as they are. The format changes only the saved file: the open map keeps its own version and
 strings, and its undo steps.
 
-FMT-90: File > Save and Save as of a map that is not a project's map, not in Cosmonarchy mode, are refused in the 1.16.1
+FMT-90: File > Save and Save as of a map that is not a project's map are refused in the 1.16.1 (and Cosmonarchy BW)
 format, with the reason, when the strings need more than 65535 bytes in STR (the 1.16.1 game reads no more); the user
 can make the texts shorter or save in the Remastered format. The strings of the dynamic triggers that the save builds
 count too. Every other save (a project's map and its build, Export, the command line) keeps such strings in STRx, as
