@@ -932,6 +932,9 @@ public:
     // selects some tiles at random). The archive's other files stay. False when `edited` is not open. The protected
     // tiles move by (shiftX, shiftY) tiles (as resizeShift gives them); a new tileset unprotects them.
     bool takeScenario(const Editor& edited, int shiftX = 0, int shiftY = 0);
+    // A prepared edit of this document. Keep the prepared terrain mask and the live archive and selection.
+    // The edits appear as one undo step. The caller must check that the source revision still matches.
+    bool takeBatchEdit(const Editor& edited);
     // --- Map layers (layers.h) -------------------------------------------------------------------
     const IsomGrid& isomGrid() const { return isom_; }
     // The map's terrain table: a mod's (the game's with the mod's terrains), else the game's of the tileset; null: none.

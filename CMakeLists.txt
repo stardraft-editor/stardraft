@@ -476,7 +476,7 @@ add_executable(mining_workbench_test tools/tests/mining_workbench_test.cpp)
 target_link_libraries(mining_workbench_test PRIVATE stardraft_map_lab)
 
 # The editor without a window, for scripts and agents (docs/dev/CLI.md). It needs no GPU and no SDL.
-add_executable(stardraft_cli apps/cli/main.cpp apps/common/build_stamp.cpp $<$<BOOL:${WIN32}>:apps/common/install_win32.cpp>)
+add_executable(stardraft_cli apps/cli/main.cpp apps/cli/pathing_repair.cpp apps/common/build_stamp.cpp $<$<BOOL:${WIN32}>:apps/common/install_win32.cpp>)
 set_target_properties(stardraft_cli PROPERTIES OUTPUT_NAME stardraft-cli)
 target_include_directories(stardraft_cli PRIVATE src apps/common)
 target_link_libraries(stardraft_cli PRIVATE stardraft)

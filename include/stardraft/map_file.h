@@ -39,6 +39,10 @@ bool readMapFiles(const std::filesystem::path& mapPath, std::vector<ArchiveFile>
                   const std::vector<std::string>& extraNames = {},
                   std::vector<std::string>* unreadable = nullptr);
 
+// Copy an ordinary archive and replace its scenario in the copy, preserving other entries without rebuilding them.
+bool copyMapWithChk(const std::filesystem::path& source, const std::filesystem::path& destination,
+                    const Bytes& chk, std::string& error);
+
 // Write a map archive at `dstPath` holding `chk` plus `otherFiles`. The archive is
 // always rebuilt from scratch (MPQ v1, PKWARE implode) into a temporary file that
 // then replaces `dstPath`, so `dstPath` may be the map the files were read from.

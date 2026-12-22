@@ -236,6 +236,18 @@ bool Editor::takeScenario(const Editor& edited, int shiftX, int shiftY) {
     return true;
 }
 
+bool Editor::takeBatchEdit(const Editor& edited) {
+    if (!open_ || !edited.open_ || inStroke_ || isProtectedMap() || &edited == this) return false;
+    beginEdit();
+    const std::vector<Unit> before = units_;
+    chk_ = edited.chk_;
+    reload();
+    selection_ = selectionAfterRestore(before);
+    setProtectedTiles(edited.protected_);
+    commit(true);
+    return true;
+}
+
 void Editor::finishFiles() const {
     if (!pendingFiles_.valid()) return;
     try {

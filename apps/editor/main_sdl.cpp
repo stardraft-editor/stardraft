@@ -232,6 +232,7 @@ bool gKeysFromOpener = false;
 #include "sdl_xdg.inc"  // Linux and the BSDs: the recently used files, Build's notification and progress, --check desktop
 #include "shell_sdl_win.inc"  // the Windows parts: the crash handler, the map files, one program for all maps
 #include "sdl_scmscx.inc"  // File > Import from SCMSCX: search and download maps from scmscx.com
+#include "sdl_mcp.inc"
 
 namespace {
 
@@ -746,6 +747,7 @@ int main(int argc, char** argv) {
         else if (a == "--size") std::sscanf(next().c_str(), "%dx%d", &width, &height), sizeArg = true;
         else if (a == "--scale") scaleArg = float(std::atof(next().c_str()));
         else if (a == "--install") installArg = next();
+        else if (a == "--mcp-session") gMcpSession = fs::u8path(next());
         else if (a == "--clipboard") {  // a file: the clipboard's text in a test (shell_sdl.inc shellClipboardText); a Copy writes it
             gClipboardFile = next();
             std::ifstream in(fs::u8path(gClipboardFile), std::ios::binary);
@@ -879,7 +881,7 @@ int main(int argc, char** argv) {
     if (restartPid) restartWaitFor(restartPid);  // (before the pipe: the old program still listens; core/documents.inc)
     // (an update's old program file goes once the graphics device is made, below: until then it can go back)
     // (--noactivate: the test pipe, shell_sdl_win.inc's pipeName; a snapshot never sends or listens)
-    if (sdlSendToOpenProgram(mapArg, testRun && !gNoActivate)) return 0;
+    if (gMcpSession.empty() && sdlSendToOpenProgram(mapArg, testRun && !gNoActivate)) return 0;
     if (gNoActivate) SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0");
 #if defined(STARDRAFT_XDG)
     // The Wayland app id and X11's WM_CLASS: the .desktop file's name, so that the dock and the task bar show the
@@ -1677,10 +1679,12 @@ int main(int argc, char** argv) {
             if (SDL_Window* mw = host.mainWindow()) sdlMainWindowShown(mw, testRun);  // (macOS: the document window, the sheets)
             sdlFloatPaletteSetup();  // (the floating palette's window opens over it, at its place: sdl_palette_float.inc)
             sdlNativeMenusReset(), rebuildMenus();  // (macOS: the system's menu bar in place of SDL's, now that the window is there)
-            sdlWindowsShown(testRun);  // (Windows: the dark title bar, an earlier crash's report, the file types)
-            if (!testRun) sdlHelpOnlineStart();  // (sdl_help.inc: the help pages from the web)
-            if (!testRun) sdlUpdatesAtStart();  // (a release build: a newer release says so in the status bar)
-            sendPendingFeedback();  // feedback that could not go before (core/feedback_send.inc)
+            const bool managed = !gMcpSession.empty();
+            sdlWindowsShown(testRun || managed);  // (skip startup prompts in a managed editor)
+            if (!testRun && !managed) sdlHelpOnlineStart();
+            if (!testRun && !managed) sdlUpdatesAtStart();
+            if (!managed) sendPendingFeedback();
+            if (managed && !mcpStart()) return std::fprintf(stderr, "Could not initialize the MCP editor session\n"), 1;
             host.setAnimating(true);  // (the frames while something changes or moves: sdlFrameClock)
             host.setFrameClock(sdlFrameClock);
             host.run();

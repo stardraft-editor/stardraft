@@ -53,6 +53,9 @@ public:
     bool openRead(const std::filesystem::path& p) {
         return SFileOpenArchive(nativePath(p).c_str(), 0, MPQ_OPEN_FORCE_MPQ_V1 | STREAM_FLAG_READ_ONLY, &h_);
     }
+    bool openWrite(const std::filesystem::path& p) {
+        return SFileOpenArchive(nativePath(p).c_str(), 0, 0, &h_);
+    }
     bool create(const std::filesystem::path& p, DWORD maxFiles) {
         return SFileCreateArchive(nativePath(p).c_str(), MPQ_CREATE_ARCHIVE_V1 | MPQ_CREATE_LISTFILE, maxFiles,
                                   &h_);
@@ -107,6 +110,29 @@ bool addToArchive(HANDLE mpq, const std::string& name, const Bytes& data, std::s
 }
 
 }  // namespace
+
+bool copyMapWithChk(const std::filesystem::path& source, const std::filesystem::path& destination,
+                    const Bytes& chk, std::string& error) {
+    std::error_code ec;
+    if (!std::filesystem::copy_file(source, destination, ec)) {
+        error = "Could not create separate map copy: " + ec.message();
+        return false;
+    }
+    Archive archive;
+    const bool opened = archive.openWrite(destination);
+    if (!opened) error = stormError("open the map copy for writing");
+    const bool written = opened && addToArchive(archive.get(), kChkArchivePath, chk, error);
+    const bool closed = archive.close();
+    if (written && closed) {
+        Bytes readBack;
+        if (readMapChk(destination, readBack, error) && readBack == chk) return true;
+        error = "The saved scenario did not pass read-back verification";
+    } else if (written) {
+        error = stormError("close the map copy");
+    }
+    std::filesystem::remove(destination, ec);
+    return false;
+}
 
 bool readMapFile(const std::filesystem::path& mapPath, Bytes& out, std::string& error, const char* nameInArchive) {
     Archive mpq;

@@ -1,0 +1,4 @@
+filelock>=3.18,<4
+mcp>=1.26,<2
+Pillow>=11.2,<14
+pywin32>=308; sys_platform == "win32"
