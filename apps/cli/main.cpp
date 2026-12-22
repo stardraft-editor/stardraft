@@ -1330,7 +1330,9 @@ Json cmdNew(Session& s) {
     const fs::path path = fs::absolute(upath(s.args.positional.at(0)));
     std::error_code ec;
     if (fs::exists(path, ec) && !s.args.has("force")) fail(ustr(path) + " is there already (--force writes over it)");
-    const std::vector<double> size = numbers(s.args.get("size", "128,128"), 2, "--size");
+    std::string sizeText = s.args.get("size", "128,128");
+    if (sizeText.find(',') == std::string::npos) sizeText += "," + sizeText;  // (one number: a square, as the help has it)
+    const std::vector<double> size = numbers(sizeText, 2, "--size");
     uint16_t era = 0;
     const std::string tileset = lower(s.args.get("tileset", "badlands"));
     bool found = false;
