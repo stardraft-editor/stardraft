@@ -591,6 +591,47 @@ int main(int argc, char** argv) {
         check(opened && !slow.keepsHistory() && ms < 5000, "opens with no history: " + std::to_string(int(ms)) + " ms");
     }
 
+    // The order that a brush lays the tiles of a change in (the timeline's playback with Immersive mode).
+    {
+        constexpr int W = 96, H = 64;
+        const std::vector<uint16_t> before(size_t(W) * H, 7);
+        std::vector<uint16_t> after = before;
+        const auto dab = [&](int cx, int cy, int r) {
+            for (int y = std::max(0, cy - r); y <= std::min(H - 1, cy + r); ++y)
+                for (int x = std::max(0, cx - r); x <= std::min(W - 1, cx + r); ++x) after[size_t(y) * W + size_t(x)] = 9;
+        };
+        const auto all = [&](const std::vector<uint32_t>& order) {
+            std::vector<int> seen(after.size(), 0);
+            for (uint32_t i : order) ++seen[i];
+            for (size_t i = 0; i < after.size(); ++i)
+                if (seen[i] != int(before[i] != after[i])) return false;
+            return true;
+        };
+        for (int x = 10; x <= 80; ++x) dab(x, 10 + x / 4, 1);  // a stroke to the right
+        std::vector<uint32_t> order = brushOrder(before, after, W, 0);
+        check(all(order), "a stroke: each of its tiles once");
+        check(order.front() % W <= 10 && order.back() % W >= 80, "from the end that is near the last edit to the other one");
+        int back = 0;
+        for (size_t i = 1; i < order.size(); ++i) back = std::max(back, int(order[i - 1] % W) - int(order[i] % W));
+        check(back <= 4, "without a jump back: " + std::to_string(back));
+        order = brushOrder(before, after, W, W * H - 1);
+        check(all(order) && order.front() % W >= 80, "the last edit at its other end: the other way");
+        dab(20, 50, 2);  // a second part
+        order = brushOrder(before, after, W, 0);
+        size_t turns = 0;
+        for (size_t i = 1; i < order.size(); ++i) turns += (order[i - 1] / W >= 48) != (order[i] / W >= 48);
+        check(all(order) && turns == 1, "two parts: one after the other");
+        after = before;
+        for (int y = 0; y < H; y += 4)
+            for (int x = 0; x < W; x += 4) after[size_t(y) * W + size_t(x)] = 9;
+        check(all(brushOrder(before, after, W, 0)), "many small parts: each tile once");
+        std::fill(after.begin(), after.end(), uint16_t(9));
+        const auto t0 = std::chrono::steady_clock::now();
+        const std::vector<uint16_t> large(256 * 256, 1), larger(256 * 256, 2);
+        check(brushOrder(large, larger, 256, 0).size() == large.size() && std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(500), "a whole map of 256 x 256");
+        check(brushOrder(before, before, W, 0).empty() && brushOrder(before, large, W, 0).empty(), "no change, or two sizes: none");
+    }
+
     // Build: euddraft gets a map without the history (and StarDraft's other files).
     {
         Editor ed(data);

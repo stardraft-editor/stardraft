@@ -1572,6 +1572,7 @@ public:
     bool has() const { return has_; }
     const TerrainLayer& terrain() const { return terrain_; }
     const std::vector<Doodad>& doodads() const { return doodads_; }
+    uint16_t era() const { return era_; }
     // Other tiles in it (a change that comes in one part after the other).
     void setTiles(std::vector<uint16_t> tiles);
 

@@ -97,4 +97,45 @@ bool HistoryWalk::prepare(const MapHistory& h, double ms) {
     }
 }
 
+std::vector<uint32_t> brushOrder(const std::vector<uint16_t>& from, const std::vector<uint16_t>& to, int width, uint32_t last) {
+    std::vector<uint32_t> cells;
+    if (width <= 0 || from.size() != to.size()) return cells;
+    std::vector<uint8_t> left(to.size(), 0);
+    for (size_t i = 0; i < to.size(); ++i)
+        if (from[i] != to[i]) cells.push_back(uint32_t(i)), left[i] = 1;
+    if (cells.size() < 2) return cells;
+    const size_t count = cells.size();
+    const int height = int(to.size() / size_t(width));
+    const auto way = [&](uint32_t a, uint32_t b) {
+        const int64_t dx = int64_t(a % uint32_t(width)) - int64_t(b % uint32_t(width)), dy = int64_t(a / uint32_t(width)) - int64_t(b / uint32_t(width));
+        return dx * dx + dy * dy;
+    };
+    const auto farthest = [&](uint32_t p) {
+        return *std::max_element(cells.begin(), cells.end(), [&](uint32_t a, uint32_t b) { return way(a, p) < way(b, p); });
+    };
+    const uint32_t one = farthest(last), other = farthest(one);  // (its two ends)
+    uint32_t at = way(one, last) < way(other, last) ? one : other;
+    std::vector<uint32_t> out;
+    out.reserve(count);
+    for (int part = 1;; ++part) {
+        // The part that `at` is in: a gap of one tile does not end it.
+        size_t head = out.size();
+        out.push_back(at), left[at] = 0;
+        for (; head < out.size(); ++head) {
+            const int x = int(out[head] % uint32_t(width)), y = int(out[head] / uint32_t(width));
+            for (int ny = std::max(0, y - 2); ny <= std::min(height - 1, y + 2); ++ny)
+                for (int nx = std::max(0, x - 2); nx <= std::min(width - 1, x + 2); ++nx)
+                    if (const size_t i = size_t(ny) * size_t(width) + size_t(nx); left[i]) left[i] = 0, out.push_back(uint32_t(i));
+        }
+        if (out.size() == count) return out;
+        std::erase_if(cells, [&](uint32_t i) { return !left[i]; });  // (those that are left)
+        if (part == 64) {  // (many small parts: the rest row by row)
+            out.insert(out.end(), cells.begin(), cells.end());
+            return out;
+        }
+        last = out.back();
+        at = *std::min_element(cells.begin(), cells.end(), [&](uint32_t a, uint32_t b) { return way(a, last) < way(b, last); });
+    }
+}
+
 }  // namespace stardraft

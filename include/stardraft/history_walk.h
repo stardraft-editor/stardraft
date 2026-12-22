@@ -8,6 +8,7 @@
 #include <deque>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "stardraft/map_history.h"
 
@@ -49,5 +50,9 @@ private:
     size_t backAt_ = kNone;  // (kNone: nowhere)
     size_t readable_ = 0;    // the states before this one do not read
 };
+
+// The tiles that a change of the terrain laid (their places in the row-major grid), in the order that a brush lays them: from
+// the end of them that is nearest to the tile `last` on, one part after the other. Two terrains of different sizes: none.
+std::vector<uint32_t> brushOrder(const std::vector<uint16_t>& from, const std::vector<uint16_t>& to, int width, uint32_t last);
 
 }  // namespace stardraft
