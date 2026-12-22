@@ -55,12 +55,14 @@ Users (STRATEGY.md, "Users"):
   `third_party/IsomTerrain`, not edited) paints it. An even size grows down and left, as StarEdit's does. An odd size
   is centered on the nearest diamond, an even size on the nearest corner, so the brush moves in half-diamond steps.
 - TER-12: The core also paints the square and circle brushes, other heights, fill and replace, when the corners they
-  set are whole diamonds of one terrain (`paintDiamonds`).
+  set are whole diamonds of one terrain (`paintDiamonds`). An ISOM value past the tileset's table (a damaged or protected
+  map) is no terrain for the core: a paint stops there, and the value and its tiles stay as they are where the paint does not set them.
 - TER-13: The old engine (`IsomGrid`'s own corner correction) makes the edit when: the brush is size 0.5 (one corner),
   paste, the terrain mask is not empty, protected tiles are within `kProtectMargin` (12 grid steps) of the edit, the
   terrain generator, a resize to another tileset, or the core leaves a rect with no tile group (`untileable`).
 - TER-14: In the last case the core's attempt is dropped and the old engine makes the edit. StarEdit's null tiles
-  there are glitches. This repair is always on.
+  there are glitches. This repair is always on, but for an edit near ISOM values that nothing knows (TER-12): the old engine
+  would settle terrain far away there, so a rect with no tile group keeps its tiles.
 - TER-15: The variant (subtile) of a tile is the core's: StarEdit's rule. A common variant (the megatiles before the
   first empty one) is the default, and a rare one (after the gap) comes with a chance of 5 percent (`detailedTilePercent`,
   0 to 100; 1 in 20 is the game's). The right tile of a rect has the variant of the left one. A cliff stack repeats the

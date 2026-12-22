@@ -65,6 +65,9 @@ public:
     // gives them the null tile (0). StarEdit makes these too, where a map's ISOM is not as StarEdit would make it; the
     // editor then repairs the edit (Editor::applyCore).
     int untileable() const;
+    // After load: a changed rect that no tile group fits keeps its tiles, and does not count as untileable (a map with ISOM
+    // values that nothing knows: another engine cannot fit it either).
+    void keepUnfit(bool on);
 
     // The ISOM solid values that are brushes of the loaded tileset (StarEdit's brush list, in its order).
     std::vector<uint16_t> brushes() const;

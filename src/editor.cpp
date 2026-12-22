@@ -2344,6 +2344,10 @@ static std::vector<std::pair<int, int>> wholeDiamonds(const IsomGrid& grid, cons
 bool Editor::applyCore(const std::function<bool()>& paint, const std::function<bool()>& repair, int x0, int y0, int x1, int y1) {
     std::string err;
     if (!core_.load(chk_, tileset_, err)) return repair();
+    // (ISOM values that nothing knows near the edit: the old engine would settle the terrain far from the brush; the core
+    // stops there)
+    constexpr int kNear = 16;
+    core_.keepUnfit(isom_.hasUnknownShapes(x0 - kNear, y0 - kNear, x1 + kNear, y1 + kNear));
     const std::vector<int> watch = placeableUnitsIn({x0 * 64 - 256, y0 * 32 - 256, x1 * 64 + 256, y1 * 32 + 256});
     const std::vector<uint8_t> intact = doodadsIntact();
     const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");

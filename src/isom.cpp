@@ -473,6 +473,15 @@ bool IsomGrid::load(const Chk& chk, std::string& error) {
     return true;
 }
 
+bool IsomGrid::hasUnknownShapes(int x0, int y0, int x1, int y1) const {
+    const int end = table_ ? table_->shapeEnd() : 0;
+    for (int y = std::max(y0, 0); y <= std::min(y1, rectRows_ - 1); ++y)
+        for (int x = std::max(x0, 0); x <= std::min(x1, rectCols_ - 1); ++x)
+            for (size_t k = 0; k < 4; ++k)
+                if ((isom_[(size_t(y) * size_t(rectCols_) + size_t(x)) * 4 + k] & 0x7FFF) >> 4 >= end) return true;
+    return false;
+}
+
 bool IsomGrid::rebuildFromTiles(Chk& chk, std::string& error) {
     uint16_t w = 0, h = 0;
     if (!readDimensions(chk, w, h)) {

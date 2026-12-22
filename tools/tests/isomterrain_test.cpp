@@ -7,12 +7,14 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
 #include "IsomApi.h"  // (the brush ids of the cases: Sc::Isom::Brush)
 #include "stardraft/game_data.h"
 #include "stardraft/isom.h"
+#include "stardraft/editor.h"
 #include "stardraft/isom_core.h"
 #include "stardraft/map_file.h"
 #include "stardraft/terrain.h"
@@ -188,5 +190,78 @@ int main(int argc, char** argv) {
         ok ? ++resizePass : ++fail;
     }
     std::printf("resize: %d of %zu perfect\n", resizePass, std::size(resizes));
+    // A map whose ISOM has values past the tileset's table, all of it or its right half (a damaged or protected map;
+    // GitHub 311, 312, 368): a paint does not throw, stays at the brush, and keeps the values and tiles away from it.
+    for (const bool all : {true, false}) {
+        Bytes raw;
+        if (!readMapChk(pack / "Resize Source Maps/dirt.scm", raw, err)) return std::printf("FAIL  dirt.scm: %s\n", err.c_str()), 1;
+        stardraft::Chk chk = stardraft::Chk::parse(raw);
+        const uint16_t era = uint16_t(readEra(chk) & 7);
+        if (tilesets[era].groups.empty() && !tilesets[era].load(data, era, err)) return 2;
+        uint16_t w = 0, h = 0;
+        readDimensions(chk, w, h);
+        const size_t cols = size_t(w) / 2 + 1;
+        Bytes isom = chk.effective("ISOM");
+        for (size_t i = 0; i + 1 < isom.size(); i += 2)
+            if (all || i / 8 % cols >= cols / 2) isom[i] = 0xF0, isom[i + 1] = 0x7F;  // (the terrain 0x7FF)
+        chk.set("ISOM", isom);
+        const uint16_t grass = Sc::Isom::tilesetTerrainTypes[era][B::Badlands::Grass].isomValue;
+        const int x = w / 4, y = (h / 2 + x) / 2 * 2 - x;
+        const fs::path file = fs::temp_directory_path() / "stardraft_isomterrain_test.chk";
+        // (the values and tiles that changed more than 12 rects from the brush)
+        auto far = [&](const stardraft::Chk& now) {
+            const auto i0 = u16s(chk, "ISOM"), i1 = u16s(now, "ISOM"), t0 = u16s(chk, "MTXM"), t1 = u16s(now, "MTXM");
+            if (i0.size() != i1.size() || t0.size() != t1.size()) return 1 << 30;
+            int n = 0;
+            for (size_t i = 0; i < i0.size(); ++i)
+                n += i0[i] != i1[i] && (std::abs(int(i / 4 % cols) - x) > 12 || std::abs(int(i / 4 / cols) - y) > 12);
+            for (size_t i = 0; i < t0.size(); ++i) n += t0[i] != t1[i] && (std::abs(int(i % w) / 2 - x) > 12 || std::abs(int(i / w) - y) > 12);
+            return n;
+        };
+        for (const int how : {0, 1, 2}) {
+            int away = -1, black = 0, grassTiles = 0;
+            bool painted = false;
+            try {
+                stardraft::Chk one = chk;
+                if (how < 2) {
+                    IsomCore core;
+                    painted = core.load(one, tilesets[era], err) &&
+                              (how ? core.paintDiamonds(starEditBrushDiamonds(x, y, 3), grass) : core.paint(x, y, grass, 3));
+                    core.store(one);
+                } else {  // (the program's brush: the old engine makes the edit when the core cannot)
+                    const Bytes bytes = chk.serialize();
+                    std::ofstream(file, std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()), std::streamsize(bytes.size()));
+                    Editor ed(data);
+                    painted = ed.open(file, err) && ed.paintBrush(x * 64, y * 32, grass, Brush{Brush::Diamond, 3.0f});
+                    one = ed.chk();
+                    const auto t0 = u16s(chk, "MTXM"), t1 = u16s(one, "MTXM");
+                    for (size_t i = 0; i < t1.size(); ++i) black += t1[i] < 16 && t0[i] >= 16, grassTiles += (t0[i] >> 4) != (t1[i] >> 4);
+                }
+                away = far(one);
+            } catch (const std::exception& e) {
+                std::printf("      %s\n", e.what());
+            }
+            const bool ok = painted && away == 0 && black == 0 && (how < 2 || (grassTiles > 8 && grassTiles < 200));
+            std::printf("%s  a paint (%s) on a map with %s ISOM values unknown: %d changed away from it, %d null tiles, %d tiles painted\n", ok ? "ok  " : "FAIL",
+                        how == 2 ? "the editor" : how ? "diamonds" : "the core", all ? "all" : "half its", away, black, grassTiles);
+            fail += !ok;
+        }
+        // A resize takes the unknown values along with the terrain.
+        {
+            stardraft::Chk one = chk;
+            IsomCore core;
+            const bool done = core.load(one, tilesets[era], err) && core.resize(uint16_t(w + 32), uint16_t(h + 32), 16, 8, grass);
+            core.store(one);
+            const auto i0 = u16s(chk, "ISOM"), i1 = u16s(one, "ISOM");
+            const size_t newCols = size_t(w + 32) / 2 + 1, cx = cols * 3 / 4, cy = h / 2;  // (a rect in the unknown part)
+            int same = 0;
+            for (size_t k = 0; k < 4; ++k) same += i0[(cy * cols + cx) * 4 + k] == i1[((cy + 8) * newCols + cx + 8) * 4 + k];
+            const bool ok = done && same == 4 && i0[(cy * cols + cx) * 4] == 0x7FF0;
+            std::printf("%s  a resize keeps the ISOM values that nothing knows\n", ok ? "ok  " : "FAIL");
+            fail += !ok;
+        }
+        std::error_code ec;
+        fs::remove(file, ec);
+    }
     return fail ? 1 : 0;
 }

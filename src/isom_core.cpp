@@ -4,6 +4,7 @@
 #include <cstring>
 #include <map>
 #include <mutex>
+#include <set>
 #include <type_traits>
 #include <unordered_map>
 
@@ -99,6 +100,12 @@ std::vector<uint16_t> readU16s(const Chk& chk, SectionName name) {
     return v;
 }
 
+// The section's value i: each rect's left, top, right and bottom.
+uint16_t& sideOf(std::vector<::Chk::IsomRect>& rects, size_t i) {
+    ::Chk::IsomRect& r = rects[i / 4];
+    return i % 4 == 0 ? r.left : i % 4 == 1 ? r.top : i % 4 == 2 ? r.right : r.bottom;
+}
+
 Bytes bytesOf(const void* p, size_t n) {
     const uint8_t* b = static_cast<const uint8_t*>(p);
     return Bytes(b, b + n);
@@ -111,17 +118,33 @@ struct IsomCore::Impl {
     ScMap map{};
     std::unique_ptr<::Chk::IsomCache> cache;
     int untileable = 0;
+    bool keepUnfit = false;  // (IsomCore::keepUnfit)
+    // The map's ISOM values past the tileset's table (a damaged or protected map, a mod's terrains), by their place in
+    // the section. The core cannot fit terrain to them (it threw: GitHub 311, 312, 368): they are 0 for it, where a paint
+    // stops, and go back into the map where they are still 0 (store).
+    std::vector<std::pair<size_t, uint16_t>> unknown;
 
     // The tiles of what changed (updateTilesFromIsom), counting first the changed rects that no tile group fits (the
     // core gives them the null tile).
     void updateTiles() {
         const Sc::BoundingBox a = cache->changedArea;
+        struct Kept {
+            size_t at;  // the rect's left tile
+            uint16_t editor[2], tile[2];
+        };
+        std::vector<Kept> kept;
         for (size_t y = a.top; y <= a.bottom && y + 1 < cache->isomHeight; ++y)
             for (size_t x = a.left; x <= a.right && x + 1 < cache->isomWidth; ++x) {
                 const ::Chk::IsomRect& r = map.isomRects[y * cache->isomWidth + x];
-                if (r.isLeftOrRightModified() && !cache->hashToTileGroup->count(r.getHash(cache->isomLinks))) ++untileable;
+                if (!r.isLeftOrRightModified() || cache->hashToTileGroup->count(r.getHash(cache->isomLinks))) continue;
+                const size_t at = y * map.tileWidth + 2 * x;
+                if (!keepUnfit) ++untileable;
+                else if (y < map.tileHeight && 2 * x + 1 < map.tileWidth)
+                    kept.push_back({at, {map.editorTiles[at], map.editorTiles[at + 1]}, {map.tiles[at], map.tiles[at + 1]}});
             }
         map.updateTilesFromIsom(*cache);
+        for (const Kept& k : kept)
+            for (size_t i = 0; i < 2; ++i) map.editorTiles[k.at + i] = k.editor[i], map.tiles[k.at + i] = k.tile[i];
     }
 
     // The core's terrain type (an index into its brush table) for an ISOM solid value; 0 for none.
@@ -140,7 +163,7 @@ bool IsomCore::loaded() const { return impl_->cache != nullptr; }
 bool IsomCore::load(const Chk& chk, const Tileset& tileset, std::string& error) {
     Impl& m = *impl_;
     m.cache.reset();
-    m.untileable = 0;
+    m.untileable = 0, m.keepUnfit = false;
     uint16_t width = 0, height = 0;
     if (!readDimensions(chk, width, height) || !width || !height) return error = "The map has no size (DIM)", false;
     if (tileset.groups.empty()) return error = "The tileset has no tile groups (CV5)", false;
@@ -160,6 +183,12 @@ bool IsomCore::load(const Chk& chk, const Tileset& tileset, std::string& error) 
     if (m.map.tiles.size() < tileCount) m.map.tiles.resize(tileCount, 0);
     m.map.editorTiles.resize(tileCount), m.map.tiles.resize(tileCount);
     m.cache = std::make_unique<::Chk::IsomCache>(m.map.tileset, width, height, *m.tables);
+    m.unknown.clear();
+    for (size_t i = 0; i < isomSize * 4; ++i) {
+        uint16_t& v = sideOf(m.map.isomRects, i);
+        v &= 0x7FFF;  // (the core's own Visited flag, never the map's)
+        if (size_t(v >> 4) >= m.cache->isomLinks.size()) m.unknown.push_back({i, v}), v = 0;
+    }
     return true;
 }
 
@@ -206,6 +235,7 @@ void IsomCore::updateTiles() {
 }
 
 int IsomCore::untileable() const { return impl_->untileable; }
+void IsomCore::keepUnfit(bool on) { impl_->keepUnfit = on; }
 
 void IsomCore::retile(const std::vector<uint8_t>& rects, std::vector<uint8_t>* missed) {
     Impl& m = *impl_;
@@ -213,6 +243,8 @@ void IsomCore::retile(const std::vector<uint8_t>& rects, std::vector<uint8_t>* m
     const size_t w = m.cache->isomWidth, h = m.cache->isomHeight;
     if (missed) missed->assign(w * h, 0);
     m.cache->resetChangedArea();
+    std::set<size_t> unknown;  // (the rects with a value that the core does not know: no tile group fits them)
+    for (const auto& [i, v] : m.unknown) unknown.insert(i / 4);
     // Each marked rect that a tile group fits: Modified (updateTilesFromIsom makes its tiles); one no group fits keeps
     // its tiles (the core would give it the null tile).
     for (size_t y = 0; y + 1 < h; ++y)
@@ -220,7 +252,7 @@ void IsomCore::retile(const std::vector<uint8_t>& rects, std::vector<uint8_t>* m
             const size_t i = y * w + x;
             if (!rects.empty() && (i >= rects.size() || !rects[i])) continue;
             ::Chk::IsomRect& r = m.map.isomRects[i];
-            if (!m.cache->hashToTileGroup->count(r.getHash(m.cache->isomLinks))) {
+            if (unknown.count(i) || !m.cache->hashToTileGroup->count(r.getHash(m.cache->isomLinks))) {
                 if (missed) (*missed)[i] = 1;
                 continue;
             }
@@ -258,6 +290,14 @@ bool IsomCore::resize(uint16_t width, uint16_t height, int xOffset, int yOffset,
 bool IsomCore::resizeKept(uint16_t width, uint16_t height, int xOffset, int yOffset, uint16_t fill) {
     Impl& m = *impl_;
     const ScMap& src = m.map;
+    // (the unknown values move with the terrain)
+    std::vector<std::pair<size_t, uint16_t>> unknown;
+    const int oldCols = src.tileWidth / 2 + 1, cols = width / 2 + 1, rows = height + 1;
+    for (const auto& [i, v] : m.unknown) {
+        const int x = int(i / 4) % oldCols + xOffset / 2, y = int(i / 4) / oldCols + yOffset;
+        if (x >= 0 && y >= 0 && x < cols && y < rows) unknown.push_back({(size_t(y) * size_t(cols) + size_t(x)) * 4 + i % 4, v});
+    }
+    m.unknown = std::move(unknown);
     ScMap dest{};
     dest.tileset = src.tileset, dest.tileWidth = width, dest.tileHeight = height;
     auto cache = std::make_unique<::Chk::IsomCache>(src.tileset, width, height, *m.tables);
@@ -294,6 +334,8 @@ void IsomCore::store(Chk& chk) const {
     chk.set("DIM ", bytesOf(dim, sizeof dim));
     std::vector<::Chk::IsomRect> isom = m.map.isomRects;
     for (auto& r : isom) r.clearEditorFlags();
+    for (const auto& [i, v] : m.unknown)
+        if (i < isom.size() * 4 && sideOf(isom, i) == 0) sideOf(isom, i) = v;
     chk.set("ISOM", bytesOf(isom.data(), isom.size() * sizeof(::Chk::IsomRect)));
     chk.set("TILE", bytesOf(m.map.editorTiles.data(), m.map.editorTiles.size() * 2));
     chk.set("MTXM", bytesOf(m.map.tiles.data(), m.map.tiles.size() * 2));

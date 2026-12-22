@@ -164,6 +164,8 @@ class IsomGrid {
 public:
     // Decode the ISOM section. Fails if the section is missing/short or the tileset has no table.
     bool load(const Chk& chk, std::string& error);
+    // The rects x0..x1, y0..y1 have an ISOM value that is no shape of the terrain table (a damaged or protected map).
+    bool hasUnknownShapes(int x0, int y0, int x1, int y1) const;
 
     // A map without an ISOM section (or a short one: made by a tool that writes only the tiles, or protected): makes
     // the ISOM from the tiles (TILE, else MTXM) and loads it. The tiles stay as they are. Each tile votes for the
