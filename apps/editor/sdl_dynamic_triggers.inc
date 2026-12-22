@@ -299,12 +299,13 @@ public:
         const int top = stripHeight(), w = width(), h = height();
         // (the gaps between the parts are the splitters: 8 px, a line in the middle)
         const int tw = std::min(scale(gDock.dataListW), std::max(scale(160), w / 3)), gap = kSplitGap();
-        const int cw = gShowCode ? triggerCodeWidth(w, tw + gap) : 0;
+        const bool below = codeBelow();
+        const int cw = gShowCode && !below ? triggerCodeWidth(w, tw + gap) : 0, ch = below ? triggerBottomHeight(h - top, scale(200)) : 0;
         tree_.setFrame({0, top, tw, std::max(top + 1, h)});
-        scroll_.setFrame({tw + gap, top, std::max(tw + gap + 1, w - cw - (cw > 0 ? gap : 0)), std::max(top + 1, h)});
-        const int head = codeHeadH();
-        codePane_.setFrame({w - cw + scale(1), top + head, std::max(w - cw + scale(2), w), std::max(top + head + 1, h)});
-        codePane_.setVisible(cw > 0);
+        scroll_.setFrame({tw + gap, top, std::max(tw + gap + 1, w - cw - (cw > 0 ? gap : 0)), std::max(top + 1, h - ch - (ch > 0 ? gap : 0))});
+        const int head = codeHeadH(), x = below ? tw + gap : w - cw + scale(1), y = below ? h - ch : top;
+        codePane_.setFrame({x, y + head, std::max(x + 1, w), std::max(y + head + 1, h)});
+        codePane_.setVisible(gShowCode);
         flow_.setSize(scroll_.viewportWidth() > 0 ? scroll_.viewportWidth() : scroll_.width(), std::max(flowH_, scroll_.height()));
         scroll_.refresh();
         showCode();
@@ -344,7 +345,11 @@ public:
         c.fill({0, top - 1, width(), top}, kBorder);
         const int mid = kSplitGap() / 2;
         c.fill({tree_.frame().right + mid, top, tree_.frame().right + mid + 1, height()}, kBorder);
-        if (codePane_.visible()) {
+        if (codePane_.visible() && codeBelow()) {
+            const draw::Rect f = codePane_.frame();
+            c.fill({f.left, scroll_.frame().bottom + mid - 1, width(), scroll_.frame().bottom + mid}, kBorder);
+            paintCodeHead(c, {f.left, f.top - codeHeadH(), width(), f.top});
+        } else if (codePane_.visible()) {
             c.fill({scroll_.frame().right + mid - 1, top, scroll_.frame().right + mid, height()}, kBorder);
             paintCodeHead(c, {codePane_.frame().left - scale(1), top, width(), top + codeHeadH()});
         }
@@ -352,9 +357,11 @@ public:
 
     // The splitters (the gaps): 1 the list's edge (its width is the Data list's), 2 the code pane's edge. 0: none.
     static int kSplitGap() { return scale(8); }
+    static bool codeBelow() { return gShowCode && gDock.triggerCodeBelow; }
     int splitterAt(draw::Point pt) const {
         if (pt.y < tree_.frame().top) return 0;
         if (pt.x >= tree_.frame().right && pt.x < scroll_.frame().left) return 1;
+        if (codeBelow()) return pt.x >= scroll_.frame().left && pt.y >= scroll_.frame().bottom && pt.y < codePane_.frame().top - codeHeadH() ? 2 : 0;
         if (codePane_.visible() && pt.x >= scroll_.frame().right && pt.x <= codePane_.frame().left) return 2;
         return 0;
     }
@@ -370,6 +377,9 @@ public:
             if (split_ == 1) {
                 const int nw = std::clamp(e.pt.x * 96 / dpi, kMinSideW, kMaxSideW);
                 if (nw != gDock.dataListW) gDock.dataListW = nw, place();
+            } else if (codeBelow()) {
+                const int nh = std::max(1, (height() - e.pt.y - kSplitGap() / 2) * 96 / dpi);
+                if (nh != gDock.triggerBottomH) gDock.triggerBottomH = nh, place();
             } else {
                 const int nw = std::max(1, (width() - e.pt.x - kSplitGap() / 2) * 96 / dpi);
                 if (nw != gDock.triggerCodeW) gDock.triggerCodeW = nw, place();
@@ -404,7 +414,7 @@ public:
         return false;
     }
     draw::Cursor cursor(draw::Point pt) override {
-        if (split_ || splitterAt(pt)) return draw::Cursor::SizeWE;
+        if (const int at = split_ ? split_ : splitterAt(pt)) return at == 2 && codeBelow() ? draw::Cursor::SizeNS : draw::Cursor::SizeWE;
         for (const Hit& h : hits_)
             if (h.r.contains(pt) && h.run) return draw::Cursor::Hand;
         return draw::Cursor::Arrow;
@@ -1783,12 +1793,14 @@ private:
             if (const auto [ea, eb] = linesOf(entry_.part == 3 ? DynPath{entry_.top, 2, entry_.rows, -1} : entry_); ea >= 0) marks.push_back({ea, eb});
         codePane_.show(text_, marks, std::max(0, a - 2), true);
     }
+public:
     void toggleCode() {
         gShowCode = !gShowCode;
         place();
         flow_.invalidate();
     }
 
+private:
     // --- The flow: the selected block ---------------------------------------------------------------------------------
 
     // A label and a chip in a row (a definition's value): the chip's rectangle.
@@ -1872,7 +1884,10 @@ private:
         // </> at the top right: the code pane.
         {
             const int top = scroll_.offsetY();
-            const draw::Rect t{flow_.width() - scale(44), top + scale(10), flow_.width() - scale(14), top + scale(40)};
+            const draw::Rect t{flow_.width() - scale(64), top + scale(10), flow_.width() - scale(34), top + scale(40)};
+            const draw::Rect a{t.right, t.top, t.right + scale(20), t.bottom};
+            c.icon(a, int(UiIcon::ChevronDown), flowHot(a) ? kText : kDim, scale(12));
+            addHit(flowHits_, a, [this, t](draw::Point) { sdlTrigLayoutMenu(flow_, {t.left, t.bottom}, false); }, tr(L"Layout"));
             kitpaint::drawGlyph(c, t, UiIcon::Code, gShowCode ? kAccent : flowHot(t) ? kText : kDim);
             addHit(flowHits_, t, [this](draw::Point) { toggleCode(); }, gShowCode ? tr(L"Hide LangUMS text") : tr(L"Show LangUMS text"));
         }

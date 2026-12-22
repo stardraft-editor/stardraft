@@ -32,6 +32,10 @@ public:
     virtual std::vector<std::wstring> titleTabs() { return {}; }
     virtual int titleTab() { return 0; }
     virtual void showTitleTab(int) {}
+    // </> at the title's right, with an arrow for where the page's panels are: 0 the code is hidden, 1 shown; -1: none.
+    virtual int titleCode() { return -1; }
+    virtual void toggleTitleCode() {}
+    virtual void titleCodeMenu(draw::View&, draw::Point) {}
     // A line at the title's right (a lock before it): why the page is read-only now ("" none).
     virtual std::wstring notice() { return {}; }
 };
@@ -82,8 +86,18 @@ public:
             c.text({pad, 0, width() - pad, scale(56)}, title, kText, draw::kMiddle | draw::kEllipsis);
             c.setFont(of);
         }
+        code_[0] = code_[1] = {};
+        if (const int code = host_.titleCode(); code >= 0) {
+            const int box = scale(stardraft::kit::kIconBox), top = (scale(56) - box) / 2, right = width() - pad;
+            code_[1] = {right - scale(20), top, right, top + box};
+            code_[0] = {code_[1].left - box, top, code_[1].left, top + box};
+            for (int k = 0; k < 2; ++k) {
+                if (hotCode_ == k) c.roundBox(code_[k], kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
+                c.icon(code_[k], int(k ? UiIcon::ChevronDown : UiIcon::Code), k == 0 && code == 1 ? kAccent : hotCode_ == k ? kText : kDim, scale(k ? 12 : 16));
+            }
+        }
         if (const std::wstring notice = host_.notice(); !notice.empty()) {
-            const int tw = std::min(c.measure(notice), width() / 2), right = width() - pad;
+            const int tw = std::min(c.measure(notice), width() / 2), right = code_[0].width() ? code_[0].left - scale(12) : width() - pad;
             c.text({right - tw, 0, right, scale(56)}, notice, kDim, draw::kMiddle | draw::kEllipsis);
             c.icon({right - tw - scale(24), 0, right - tw - scale(8), scale(56)}, int(UiIcon::Lock), kDim, scale(16));
         }
@@ -142,13 +156,19 @@ public:
 
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Leave) {
-            if (hot_ >= 0 || hotKind_ >= 0 || hotTitle_ >= 0) hot_ = hotKind_ = hotTitle_ = -1, invalidate();
+            if (hot_ >= 0 || hotKind_ >= 0 || hotTitle_ >= 0 || hotCode_ >= 0) hot_ = hotKind_ = hotTitle_ = hotCode_ = -1, invalidate();
             return false;
         }
-        const int k = tabAt(e.pt), kind = kindAt(e.pt), title = titleAt(e.pt);
+        const int k = tabAt(e.pt), kind = kindAt(e.pt), title = titleAt(e.pt), code = codeAt(e.pt);
         if (e.kind == draw::MouseKind::Move) {
-            if (k != hot_ || kind != hotKind_ || title != hotTitle_) hot_ = k, hotKind_ = kind, hotTitle_ = title, invalidate();
+            if (k != hot_ || kind != hotKind_ || title != hotTitle_ || code != hotCode_) hot_ = k, hotKind_ = kind, hotTitle_ = title, hotCode_ = code, invalidate();
             return false;
+        }
+        if (e.kind == draw::MouseKind::Down && e.button == 0 && code >= 0) {
+            if (code) host_.titleCodeMenu(*this, {code_[0].left, code_[0].bottom + scale(2)});
+            else host_.toggleTitleCode();
+            invalidate();
+            return true;
         }
         if (e.kind == draw::MouseKind::Down && e.button == 0 && title >= 0) {
             focus();
@@ -170,10 +190,12 @@ public:
         return false;
     }
     draw::Cursor cursor(draw::Point pt) override {
-        return tabAt(pt) >= 0 || kindAt(pt) >= 0 || titleAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow;
+        return tabAt(pt) >= 0 || kindAt(pt) >= 0 || titleAt(pt) >= 0 || codeAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow;
     }
     bool hoverTip() const override { return true; }
     std::wstring tip(draw::Point pt) override {
+        if (const int code = codeAt(pt); code >= 0)
+            return code ? std::wstring(tr(L"Layout")) : tipKey(host_.titleCode() == 1 ? L"Hide code" : L"Show code", ID_VIEW_TRIGCODE);
         const int k = kindAt(pt);
         return k == 0 ? tipKey(L"Form: the selected entry's values", ID_DATA_TABLE) : k == 1 ? tipKey(L"Table: every entry of the tab, a value a column", ID_DATA_TABLE) : L"";
     }
@@ -184,6 +206,7 @@ private:
             if (kinds_[k].contains(pt)) return k;
         return -1;
     }
+    int codeAt(draw::Point pt) const { return code_[0].contains(pt) ? 0 : code_[1].contains(pt) ? 1 : -1; }
     int tabAt(draw::Point pt) const {
         for (size_t k = 0; k < tabRects_.size(); ++k)
             if (tabRects_[k].contains(pt)) return int(k);
@@ -203,6 +226,8 @@ private:
     int hotKind_ = -1;                  // Form or Table under the mouse
     std::vector<draw::Rect> titleRects_;  // the pages in the title's place (titleTabs), as the last paint drew them
     int hotTitle_ = -1;
+    draw::Rect code_[2];                // </> and its arrow, as the last paint drew them (empty: none)
+    int hotCode_ = -1;                  // which of them is under the mouse
 };
 
 // The scroll view: the content (the program's windows, placed by the host) is scrolled when the page is smaller than it.

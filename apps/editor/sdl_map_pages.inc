@@ -674,6 +674,14 @@ std::vector<int> sdlClassicBarTabs() {
     return out;
 }
 
+// View > Triggers > Trigger code pane and </>, on the Classic triggers page (its Dynamic triggers have a pane of their own).
+void sdlClassicToggleCode() {
+    if (gSdlPage.kind != kSdlClassicTrig) return;
+    if (sdlDynamicShown()) return gSdlPage.dynamic->toggleCode();
+    gDock.ctCode = !gDock.ctCode;
+    saveDock();
+    sdlClassicLayoutChanged();
+}
 void gSdlMapPages_scrollTop();  // (below: the new tab's part from its top)
 class SdlPageFrameHost final : public MapPagesHost {
 public:
@@ -684,6 +692,9 @@ public:
         return {tr(L"Classic triggers"), tr(L"Dynamic triggers")};
     }
     int titleTab() override { return sdldyn::gTab; }
+    int titleCode() override { return gSdlPage.kind == kSdlClassicTrig && gSdlPage.classicTrig && !sdlDynamicShown() ? int(gDock.ctCode) : -1; }
+    void toggleTitleCode() override { sdlClassicToggleCode(); }
+    void titleCodeMenu(draw::View& from, draw::Point at) override { sdlTrigLayoutMenu(from, at, true); }
     std::wstring notice() override { return gSdlPage.kind == kSdlClassicTrig ? collabTriggersNotice() : std::wstring(); }
     void showTitleTab(int k) override {
         sdldyn::gTab = k == 1 ? 1 : 0;
@@ -1138,6 +1149,15 @@ void sdlMakeContent() {
     gSdlPage.ready = true;
     scroll.scrollTo(0, 0);
     if (gSdlPage.kind != kSdlProps) sdlMapPageChanged();  // (a page's copy may differ from the map: as Windows, once)
+    gSdlMapPages.invalidate();
+}
+
+// The panels of the triggers pages have another place: the page is laid out again.
+void sdlClassicLayoutChanged() {
+    if (gSdlPage.kind != kSdlClassicTrig) return;
+    if (gSdlPage.dynamic) gSdlPage.dynamic->place();
+    sdlPageRelayoutParts();
+    if (gSdlPage.classicTrig) gSdlPage.classicTrig->place();
     gSdlMapPages.invalidate();
 }
 

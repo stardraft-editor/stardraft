@@ -260,6 +260,7 @@ struct UnitPropSlots {
     // values, else `own` (a number that only the asking action uses; 0: none) changed in place, else a free one; 0: all
     // are in use. (Another used number can be a dynamic trigger's, which goes with it: never shared.)
     uint32_t put(const std::string& value, uint32_t own, const std::set<uint32_t>& inUse);
+    void free(uint32_t number);  // not in use any more
     friend bool operator==(const UnitPropSlots&, const UnitPropSlots&) = default;
 };
 std::string classicConditionText(const ClassicCondition& c, const ClassicNames& names);

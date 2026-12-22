@@ -208,6 +208,10 @@ struct Dock {
     int leftW = 280, rightW = 280, dataListW = 300;    // column widths, 96-dpi pixels; drag their edges
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
     int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
+    bool triggerCodeBelow = false;                     // the triggers pages' code pane is at the bottom (else at the right)
+    int triggerBottomH = 0;                            // the height of the panels at their bottom, 96-dpi pixels (0: the program's); drag its edge
+    bool ctCode = false;                               // the Classic triggers page's code pane is shown
+    bool ctDetailsBelow = false;                       // that page's details are at the bottom (else at the right)
     bool aiCode = false;                               // the AI scripts workspace's code pane (the script's bytes) is shown
     bool scriptPreview = false;                        // the Project page's preview of the selected script is shown
     bool recentList = false;                           // the Start page lists the recent maps and projects as rows (else a grid of cards)

@@ -54,7 +54,6 @@ struct ClassicTrigClip {
     UnitPropSlots props;  // the map's unit properties (an action has the number of one)
 };
 inline ClassicTrigClip gCtClip;
-constexpr uint8_t kCtCreateWithProps = 11;  // Create unit with properties
 inline BatchView* gCtBatchView = nullptr;  // the block dialog (core/views_classic_batch.inc) while it is open
 
 // --- The selected entry ---------------------------------------------------------------------------------------------
@@ -499,35 +498,32 @@ inline void ctCopy(CtPageHost& h, bool trigger) {
     }
     h.message(!m.kind ? L"Copied the condition" : gCtClip.rows.size() > 1 ? L"Copied the block" : L"Copied the action");
 }
-// The numbers of the unit properties that the page's triggers have.
-inline std::set<uint32_t> ctPropsInUse(const CtModel& m) {
-    std::set<uint32_t> out;
-    for (const ClassicTrigger& t : m.trig.triggers)
-        for (int i = 0; i < t.actionCount(); ++i)
-            if (t.actions[size_t(i)].type == kCtCreateWithProps) out.insert(t.actions[size_t(i)].number);
-    return out;
-}
-// A pasted action from another map: the number of this map's unit properties with the same values (0, none, when all 64
-// are in use).
-inline void ctResolveProps(CtModel& m, ClassicAction& a) {
-    if (a.type != kCtCreateWithProps || a.number < 1 || a.number > uint32_t(UnitPropSlots::kCount)) return;
-    const std::string value = gCtClip.props.value(a.number);
-    if (std::set<uint32_t> used = ctPropsInUse(m); !used.count(a.number) || m.props.value(a.number) != value) a.number = m.props.put(value, 0, used);
+// A pasted action, maybe from another map: the number of this map's unit properties with the same values. `used`: the
+// numbers in use, with those of the rows pasted before it. False: all 64 are in use (its number is 0, none).
+inline bool ctResolveProps(CtModel& m, ClassicAction& a, std::set<uint32_t>& used) {
+    if (a.type != kCtCreateWithProps || a.number < 1 || a.number > uint32_t(UnitPropSlots::kCount)) return true;
+    a.number = m.props.put(gCtClip.props.value(a.number), 0, used);
+    if (a.number) used.insert(a.number);
+    return a.number != 0;
 }
 inline void ctPaste(CtPageHost& h) {
     CtModel& m = h.model();
+    std::set<uint32_t> props = ctPropsInUse(m.trig.triggers);
+    const UnitPropSlots propsWas = m.props;  // (a paste that does not fit changes nothing)
+    bool propsFit = true;
+    const std::wstring noProps = tr(L"Pasted, but with no unit properties: the map has 64 sets, and all are in use");
     if (gCtClip.kind == 2) {  // each after the one before it: the selected trigger, then the pasted ones (one undo step)
         m.hold++;
         for (size_t k = 0; k < gCtClip.triggers.size(); ++k) {
             ClassicTrigger n = gCtClip.triggers[k];
             const auto& texts = gCtClip.triggerTexts[k];
-            for (size_t i = 0; i < n.actions.size() && i < texts.size(); ++i) ctResolveTexts(m, n.actions[i], texts[i]), ctResolveProps(m, n.actions[i]);
+            for (size_t i = 0; i < n.actions.size() && i < texts.size(); ++i) ctResolveTexts(m, n.actions[i], texts[i]), propsFit = ctResolveProps(m, n.actions[i], props) && propsFit;
             ctModelInsertTrigger(m, h, ctModelFreshCopy(m, n));
         }
         m.hold--;
         m.marked.clear();
         h.changed();
-        return h.message(gCtClip.triggers.size() > 1 ? L"Pasted the triggers" : L"Pasted the trigger");
+        return h.message(!propsFit ? noProps : gCtClip.triggers.size() > 1 ? L"Pasted the triggers" : L"Pasted the trigger");
     }
     const ClassicTrigger* t = ctModelSelected(m);
     if (!t || gCtClip.kind < 0) return;
@@ -537,9 +533,10 @@ inline void ctPaste(CtPageHost& h) {
         int at = -1, depth = 0;
         if (m.kind == 1 && m.entry >= 0 && m.entry < t->actionCount()) at = t->blockEnd(m.entry), depth = t->actions[size_t(m.entry)].depth;
         std::vector<ClassicAction> rows = gCtClip.rows;
-        for (size_t i = 0; i < rows.size() && i < gCtClip.texts.size(); ++i) ctResolveTexts(m, rows[i], gCtClip.texts[i]), ctResolveProps(m, rows[i]);
+        for (size_t i = 0; i < rows.size() && i < gCtClip.texts.size(); ++i) ctResolveTexts(m, rows[i], gCtClip.texts[i]), propsFit = ctResolveProps(m, rows[i], props) && propsFit;
         ok = ctInsertRows(h, rows, at, depth);
-        return h.message(!ok ? L"The list is full" : rows.size() > 1 ? L"Pasted the block" : L"Pasted the action");
+        if (!ok) m.props = propsWas;
+        return h.message(!ok ? L"The list is full" : !propsFit ? noProps.c_str() : rows.size() > 1 ? L"Pasted the block" : L"Pasted the action");
     }
     const int at = m.kind == gCtClip.kind && m.entry >= 0 ? m.entry + 1 : -1;
     ok = ctInsertCondition(h, gCtClip.condition, at);
@@ -656,14 +653,14 @@ inline void ctPickUnitProps(CtPageHost& h, int pi, const draw::View& from, draw:
     const ClassicAction* a = ctModelAction(m);
     if (!a) return;
     const uint32_t was = a->number;
-    auto fields = unitPropsRead(m.props.value(was));
-    bool changed = false;
-    for (std::string pick; h.pickOne(tr(L"Unit properties"), unitPropsItems(fields), "", from, at, pick); changed = true) unitPropsPicked(fields, pick);
-    if (!changed) return;
+    const auto start = unitPropsRead(m.props.value(was));
+    auto fields = start;
+    for (std::string pick; h.pickOne(tr(L"Unit properties"), unitPropsItems(fields), "", from, at, pick);) unitPropsPicked(fields, pick);
+    if (fields == start) return;
     int users = 0;  // (the actions with its number: one of them alone changes it in place)
     for (const ClassicTrigger& t : m.trig.triggers)
         for (int i = 0; i < t.actionCount(); ++i) users += t.actions[size_t(i)].type == a->type && t.actions[size_t(i)].number == was;
-    const uint32_t n = m.props.put(unitPropsValue(fields), users == 1 ? was : 0, ctPropsInUse(m));
+    const uint32_t n = m.props.put(unitPropsValue(fields), users == 1 ? was : 0, ctPropsInUse(m.trig.triggers));
     if (!n) return h.message(tr(L"Not changed: the map has 64 sets of unit properties, and all are in use"));
     if (n == was) h.changed();
     else ctSetValue(h, pi, n);
@@ -1520,27 +1517,47 @@ private:
 
 // The page's parts at a size W x H, in three columns: the left one (the side, the list, the note under it), the middle
 // one (the head, the entries) and the right one (the editor of the selected entry, from the top). The entries take the
-// middle column's height. `needH`: the least height the parts take (a shorter page is made this tall, and its view
-// scrolls). `entriesContentH` and `editorH`: the heights their contents need.
+// middle column's height. The editor (the details) can be at the bottom of the middle column in place of the right one
+// (gDock.ctDetailsBelow), and the code pane (gDock.ctCode) at the page's right edge or at the bottom too, right of the
+// details there (gDock.triggerCodeBelow). `needH`: the least height the parts take (a shorter page is made this tall, and
+// its view scrolls). `entriesContentH` and `editorH`: the heights their contents need.
 struct CtPageRects {
     draw::Rect side, list, note, head, entries, editor;
+    draw::Rect code, splitX, splitY;  // the code pane; the edges to drag: the code pane's left one, the bottom panels' top one (empty: none)
     int rightW = 0, needH = 0;  // rightW: the head's width (the middle column)
 };
-// The least width the three columns take (a narrower page is made this wide, and its view scrolls).
-inline int ctPageMinWidth() {
-    return 2 * scale(stardraft::kit::kDialogPad) + scale(240) + scale(16) + scale(420) + scale(16) + scale(360);
+constexpr int kCtSplit = 8;  // (the edges to drag: this wide, a line in the middle)
+constexpr int kCtDetailsMinW = 360, kCtCodeMinW = 240;
+// The least width the columns take (a narrower page is made this wide, and its view scrolls).
+inline int ctPageMinWidth(bool withCode = true) {
+    const bool both = withCode && gDock.ctCode && gDock.triggerCodeBelow && gDock.ctDetailsBelow;  // (side by side under the entries)
+    return 2 * scale(stardraft::kit::kDialogPad) + scale(240) + scale(16) + (both ? scale(kCtDetailsMinW + 16 + kCtCodeMinW) : scale(420)) + (gDock.ctDetailsBelow ? 0 : scale(16) + scale(360)) +
+           (withCode && gDock.ctCode && !gDock.triggerCodeBelow ? scale(kCtSplit) + scale(240) : 0);
 }
+
 inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int entriesContentH, int editorH) {
     (void)entriesContentH;
     CtPageRects L;
     const int pad = scale(stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kFieldH), step = scale(stardraft::kit::kFormRowH), gap = scale(8);
-    const int colGap = scale(12);
+    const int colGap = scale(12), split = scale(kCtSplit);
     const int headH = scale(40) + step;
-    L.needH = std::max(pad + headH + gap + scale(160) + pad, pad + editorH + pad);
-    const int leftW = std::clamp(W * 22 / 100, scale(240), scale(380));
-    const int editW = std::clamp(W * 30 / 100, scale(360), scale(520));
+    const bool below = gDock.ctDetailsBelow, codeBelow = gDock.ctCode && gDock.triggerCodeBelow, codeRight = gDock.ctCode && !codeBelow;
+    // The code pane at the right edge: the columns keep their least width. R: where they end.
+    const int codeW = codeRight ? std::clamp(triggerCodeWidth(W, 0), scale(240), std::max(scale(240), W - ctPageMinWidth(false) - split)) : 0;
+    const int R = codeRight ? W - codeW - split : W;
+    if (codeRight) L.splitX = {R, 0, R + split, H}, L.code = {R + split, 0, W, H};
+    // The panels at the bottom.
+    const int topMin = pad + headH + gap + scale(160), bottomMin = std::max(scale(120), below ? gap + editorH + pad : 0);
+    const bool bottom = below || codeBelow;
+    L.needH = bottom ? topMin + split + bottomMin : topMin + pad;
+    if (!below) L.needH = std::max(L.needH, pad + editorH + (codeBelow ? split + bottomMin : pad));
+    const int bottomTop = bottom ? H - std::max(bottomMin, triggerBottomHeight(H, (below ? topMin : std::max(topMin, pad + editorH)) + split)) : H;
+    const int mainBottom = bottom ? bottomTop - split : H - pad;
+
+    const int leftW = std::clamp(R * 22 / 100, scale(240), scale(380));
+    const int editW = std::clamp(R * 30 / 100, scale(360), scale(520));
     const int x0 = pad + leftW + colGap;
-    const int midW = std::max(scale(420), W - x0 - colGap - editW - pad);
+    const int midW = std::max(scale(420), R - x0 - pad - (below ? 0 : colGap + editW));
     const int x1 = x0 + midW + colGap;
     L.rightW = midW;
     // Left: the search and the filter, the list, the note.
@@ -1554,9 +1571,15 @@ inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int entriesContent
     // Middle: the head (the header and the players), the entries to the bottom.
     L.head = {x0, pad, x0 + midW, pad + headH};
     y = pad + headH + gap;
-    L.entries = {x0, y, x0 + midW, std::max(y + scale(160), H - pad)};
+    L.entries = {x0, y, x0 + midW, std::max(y + scale(160), mainBottom)};
     // Right: the editor, from the top to the bottom.
-    L.editor = {x1, pad, x1 + editW, std::max(pad + editorH, H - pad)};
+    if (!below) L.editor = {x1, pad, x1 + editW, std::max(pad + editorH, mainBottom)};
+    if (!bottom) return L;
+    // The bottom: the details, the code, or the details and the code beside them.
+    L.splitY = {x0, bottomTop - split, R, bottomTop};
+    const int cx = below && codeBelow ? std::max(x0 + scale(kCtDetailsMinW) + gap, x0 + (R - x0) * 55 / 100) : x0;
+    if (below) L.editor = {x0, bottomTop + gap, codeBelow ? cx - gap : R - pad, H - pad};
+    if (codeBelow) L.code = {cx, bottomTop, R, H};
     return L;
 }
 // The trigger's comment (roadmap R62): the text of its first Comment action, the game's own place for it (as StarEdit

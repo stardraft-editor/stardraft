@@ -83,6 +83,7 @@ struct SdlTrigPaneHost final : TrigPaneHost {
         if (gSdlBlockHelpOpen && !def.empty() && def != gSdlBlockHelp.block()) sdlShowBlockHelp(def);
     }
     void toggleCode() override { showTriggerCode(); }
+    void codeMenu(draw::Point pt) override;
     void applyFix(TriggerCostFix fix) override { trigApplyCostFix(fix); }
     void addFromPage(int action, RECT button) override { trigAddFromPane(action, button); }
     void editTitle() override { trigEditTitle(); }
@@ -128,14 +129,16 @@ public:
         notice_ = collabTriggersNotice();
         const int top = notice_.empty() ? 0 : scale(28);
         const int tw = treeW(), gap = scale(5), ih = trigInfoHeight(), w = width(), h = height();
-        const int cw = gDock.triggerCode ? triggerCodeWidth(w, tw) : 0;
-        const int pr = std::max(tw + gap + 1, w - cw);
+        const bool code = gDock.triggerCode, below = code && gDock.triggerCodeBelow;
+        const int cw = code && !below ? triggerCodeWidth(w, tw) : 0, ch = below ? triggerBottomHeight(h - top, scale(200) + ih) : 0;
+        const int pr = std::max(tw + gap + 1, w - cw), pb = h - ch;  // (pb: the bottom of the pane and its strip)
         gTrigTree.setFrame({0, top, tw, std::max(top + 1, h)});
-        paneFrame_.setFrame({tw + gap, top, pr, std::max(top + 1, h - ih)});
-        gSdlTrigInfo.setFrame({tw + gap, std::max(top, h - ih), pr, h});
+        paneFrame_.setFrame({tw + gap, top, pr, std::max(top + 1, pb - ih)});
+        gSdlTrigInfo.setFrame({tw + gap, std::max(top, pb - ih), pr, pb});
         gSdlTrigInfo.setVisible(ih > 0);
-        gSdlTrigCode.setFrame({w - cw + scale(5), top, std::max(w - cw + scale(5) + 1, w), std::max(top + 1, h)});  // (a 5 px gap: its splitter)
-        gSdlTrigCode.setVisible(cw > 0);
+        if (below) gSdlTrigCode.setFrame({tw + gap, pb + gap, std::max(tw + gap + 1, w), std::max(pb + gap + 1, h)});  // (a 5 px gap: its splitter)
+        else gSdlTrigCode.setFrame({w - cw + gap, top, std::max(w - cw + gap + 1, w), std::max(top + 1, h)});
+        gSdlTrigCode.setVisible(code);
         invalidate();
     }
     void resized() override { place(); }
@@ -143,7 +146,9 @@ public:
         c.fill({0, 0, width(), height()}, kBg);
         const int top = notice_.empty() ? 0 : scale(28);
         c.fill({treeW() + scale(2), top, treeW() + scale(3), height()}, kBorder);
-        if (gSdlTrigCode.visible())
+        if (gSdlTrigCode.visible() && gDock.triggerCodeBelow)
+            c.fill({gSdlTrigCode.frame().left, gSdlTrigCode.frame().top - scale(3), width(), gSdlTrigCode.frame().top - scale(2)}, kBorder);
+        else if (gSdlTrigCode.visible())
             c.fill({paneFrame_.frame().right + scale(2), top, paneFrame_.frame().right + scale(3), height()}, kBorder);
         if (top) {
             c.icon({scale(12), 0, scale(28), top}, int(UiIcon::Lock), kDim, scale(16));
@@ -157,17 +162,26 @@ public:
     }
     // The splitters: between the tree and the pane a drag changes the tree's width (the Data list's, saved with the
     // dock); between the pane and the code pane, the code pane's width.
-    draw::Cursor cursor(draw::Point) override { return draw::Cursor::SizeWE; }
+    draw::Cursor cursor(draw::Point pt) override {
+        return (grab_ >= 0 ? codeEdge_ : onCodeEdge(pt)) && gDock.triggerCodeBelow ? draw::Cursor::SizeNS : draw::Cursor::SizeWE;
+    }
+    bool onCodeEdge(draw::Point pt) const {
+        if (!gSdlTrigCode.visible()) return false;
+        return gDock.triggerCodeBelow ? pt.x >= gSdlTrigCode.frame().left && pt.y >= gSdlTrigCode.frame().top - scale(5) : pt.x >= paneFrame_.frame().right;
+    }
     bool mouse(const draw::MouseEvent& e) override {
         switch (e.kind) {
         case draw::MouseKind::Down:
             if (e.button != 0) return false;
             grab_ = e.pt.x;
-            codeEdge_ = gSdlTrigCode.visible() && e.pt.x >= paneFrame_.frame().right;
+            codeEdge_ = onCodeEdge(e.pt);
             if (draw::Host* h = host()) h->capture(*this, true);
             return true;
         case draw::MouseKind::Move:
-            if (grab_ >= 0 && codeEdge_) {
+            if (grab_ >= 0 && codeEdge_ && gDock.triggerCodeBelow) {
+                const int nh = std::max(1, MulDiv(height() - e.pt.y - scale(3), 96, int(shellDpi())));
+                if (nh != gDock.triggerBottomH) gDock.triggerBottomH = nh, place();
+            } else if (grab_ >= 0 && codeEdge_) {
                 const int nw = std::max(1, MulDiv(width() - e.pt.x - scale(3), 96, int(shellDpi())));
                 if (nw != gDock.triggerCodeW) gDock.triggerCodeW = nw, place();
             } else if (grab_ >= 0) {
@@ -221,6 +235,29 @@ void showTriggerCode() {
     trigCodeRefresh();
     trigPaneRepaint();  // (the </> button's color)
 }
+
+// The arrow beside </>: where the panels of the triggers pages are. `details`: also the Classic triggers page's details.
+void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details) {
+    std::vector<stardraft::kit::MenuItem> items;
+    const auto choice = [&](const wchar_t* label, bool& value, bool v) {
+        stardraft::kit::MenuItem it;
+        it.label = tr(label), it.radio = true, it.checked = value == v;
+        it.run = [&value, v] {
+            value = v;
+            saveDock();
+            gSdlTriggers.place();
+            sdlClassicLayoutChanged();
+        };
+        items.push_back(std::move(it));
+    };
+    if (details) {
+        choice(L"Details at right", gDock.ctDetailsBelow, false), choice(L"Details at bottom", gDock.ctDetailsBelow, true);
+        items.emplace_back().separator = true;
+    }
+    choice(L"Code at right", gDock.triggerCodeBelow, false), choice(L"Code at bottom", gDock.triggerCodeBelow, true);
+    sdlPopupMenu(from, at, std::move(items), tr(L"the trigger layout"));
+}
+void SdlTrigPaneHost::codeMenu(draw::Point pt) { sdlTrigLayoutMenu(gSdlTrigPane, pt, false); }
 
 // trigShowCodeLine: the pane moves to the block after its next paint (the hit areas and lines are the last paint's).
 std::optional<TrigBlockRef> gSdlTrigReveal;

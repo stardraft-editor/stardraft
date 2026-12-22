@@ -107,6 +107,9 @@ void sdlUndoSteps(bool redo, size_t steps);  // (sdl_history.inc: Undo, Redo and
 void sdlShowUndoHistory();
 
 void sdlExportMapImage();  // (sdl_map_image.inc: File > Export map image)
+void sdlClassicToggleCode();  // (sdl_map_pages.inc: the Classic triggers page's code pane)
+void sdlClassicLayoutChanged();
+void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details);  // (sdl_triggers.inc: where the panels are)
 void sdlClassicQuickAdd();  // (sdl_classic_triggers.inc: Q on the Classic triggers page)
 void sdlClassicFind();
 void sdlClassicAdd(int what);  // (sdl_classic_triggers.inc: T, C, A)
@@ -203,7 +206,7 @@ bool sdlRuns(int id) {
     case ID_DOCK_MINI_RIGHT:
     case ID_DOCK_TOOLS_LEFT:
     case ID_DOCK_TOOLS_RIGHT: return true;
-    case ID_VIEW_TRIGCODE: return gWorkspace == Workspace::Triggers;  // the Triggers workspace's code pane (sdl_triggers.inc)
+    case ID_VIEW_TRIGCODE: return gWorkspace == Workspace::Triggers || gWorkspace == Workspace::ClassicTriggers;  // the triggers pages' code pane
     case ID_DATA_TABLE:  // the Data workspace's views (sdl_data.inc): on a tab that has the Table view; Map data's (sdl_classic_table.inc)
     case ID_DATA_ENTRY: return (gWorkspace == Workspace::Data && sdlDataTableTab(dataState().datTab)) || (gWorkspace == Workspace::ClassicSettings && gClassic);
     case ID_QUICKOPEN:  // the core's commands (core/commands_core.inc, core/map_edit_commands.inc)
@@ -1720,7 +1723,8 @@ void commandSdl(int id) {
         setMessage(std::wstring(kModeNames[int(gState.mode)]) + L" toolbar on the " + (id == ID_DOCK_TOOLS_RIGHT ? L"right" : L"left"));
         return;
     case ID_VIEW_TRIGCODE:  // shows or hides the code pane
-        if (activeProject()) setWorkspace(Workspace::Triggers), showTriggerCode();
+        if (gWorkspace == Workspace::ClassicTriggers) sdlClassicToggleCode();  // (sdl_map_pages.inc)
+        else if (activeProject()) setWorkspace(Workspace::Triggers), showTriggerCode();
         return;
     case ID_DATA_TABLE:  // Ctrl+E: the Data workspace's Table view, or the entry's form again (sdl_data.inc); Map data's
         if (gWorkspace == Workspace::ClassicSettings) sdlClassicSetTable(!gClassicTableOn);

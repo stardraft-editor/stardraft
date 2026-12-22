@@ -205,7 +205,7 @@ struct TrigPaneState {
     RECT once{};     // the trigger's Run once check box (TRG-181)
     std::vector<std::pair<RECT, std::string>> issueHelp;  // a block's problem mark and its help topic (click: the help)
     std::vector<std::pair<RECT, int>> addButtons;  // a category or folder: New trigger (0), template (1), folder (2), variable (3)
-    RECT codeToggle{};  // </>: the code pane
+    RECT codeToggle{}, codeMenu{};  // </>: the code pane, and its arrow (where the pane is)
     bool collapsed[2] = {};
     TrigBlockRef sel;
     TrigParamHit focus, hover;  // the value Tab is on, the one under the mouse (ref.index -1: none)
@@ -287,6 +287,7 @@ public:
     virtual void blockShown(const std::string& def) = 0;  // the info strip shows a block (the help page follows it)
     // What a click, a key or the menu does.
     virtual void toggleCode() = 0;                                    // </>: the code pane
+    virtual void codeMenu(draw::Point pt) = 0;                        // its arrow: where the code pane is
     virtual void applyFix(TriggerCostFix fix) = 0;                    // a heavy trigger's Apply
     virtual void addFromPage(int action, RECT button) = 0;            // a category's or folder's button
     virtual void editTitle() = 0;                                     // the name at the top
@@ -748,7 +749,7 @@ public:
         if (gTP.dragging) return draw::Cursor::SizeAll;
         auto on = [&](const auto& hits) { return std::any_of(hits.begin(), hits.end(), [&](const auto& h) { return PtInRect(&h.r, pt) != 0; }); };
         if (on(gTP.params) || on(gTP.folds) || on(gTP.adds) || on(gTP.varHits) || on(gTP.rowButtons)) return draw::Cursor::Hand;
-        if (PtInRect(&gTP.title, pt) || PtInRect(&gTP.comment, pt) || PtInRect(&gTP.once, pt) || PtInRect(&gTP.codeToggle, pt)) return draw::Cursor::Hand;
+        if (PtInRect(&gTP.title, pt) || PtInRect(&gTP.comment, pt) || PtInRect(&gTP.once, pt) || PtInRect(&gTP.codeToggle, pt) || PtInRect(&gTP.codeMenu, pt)) return draw::Cursor::Hand;
         for (const auto& [r, topic] : gTP.issueHelp)
             if (PtInRect(&r, pt)) return draw::Cursor::Hand;
         for (const auto& b : gTP.addButtons)
@@ -815,6 +816,7 @@ private:
         // A click: the value chip shown as focused is no longer (a click on a value focuses that one; GitHub feedback #119).
         if (gTP.focus.ref.index >= 0) gTP.focus = {}, gTP.focus.ref.index = -1, invalidate();
         if (PtInRect(&gTP.codeToggle, pt)) return host_.toggleCode();
+        if (PtInRect(&gTP.codeMenu, pt)) return host_.codeMenu({gTP.codeToggle.left, gTP.codeToggle.bottom});
         for (const auto& [ar, fix] : gTrigFixLinks)
             if (PtInRect(&ar, pt)) {
                 const TriggerCostFix f = fix;  // (applying repaints, which clears the links)
@@ -1406,7 +1408,7 @@ private:
         gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.rowButtons.clear(), gTP.tips.clear();
         gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
-        if (gTE.project) gTP.codeToggle = {rc.right - scale(44), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane
+        if (gTE.project) gTP.codeToggle = {rc.right - scale(64), scale(10), rc.right - scale(34), scale(40)}, gTP.codeMenu = {rc.right - scale(34), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane
         const int x0 = scale(20), w = std::max(scale(100), int(rc.right) - 2 * x0);
         int y = scale(14) - gTE.scroll;
         TriggerNode* node = trigSelectedNode();
@@ -1475,6 +1477,8 @@ private:
         if (gTE.project) {
             roundRect(c, gTP.codeToggle, kBg, kBg);
             glyph(c, gTP.codeToggle, UiIcon::Code, gDock.triggerCode ? kTrigBlue : kDim);
+            roundRect(c, gTP.codeMenu, kBg, kBg);
+            c.icon({gTP.codeMenu.left, gTP.codeMenu.top, gTP.codeMenu.right, gTP.codeMenu.bottom}, int(UiIcon::ChevronDown), kDim, scale(12));
         }
         // The problem under the mouse, at once (no tooltip delay): a box under the mark or value.
         {

@@ -105,6 +105,10 @@ void loadDock() {
     get(L"TriggerCode", gDock.triggerCode);
     get(L"AiScriptCode", gDock.aiCode);
     number(L"TriggerCodeWidth", gDock.triggerCodeW, 0, 4000);
+    get(L"TriggerCodeBelow", gDock.triggerCodeBelow);
+    number(L"TriggerBottomHeight", gDock.triggerBottomH, 0, 4000);
+    get(L"ClassicTriggerCode", gDock.ctCode);
+    get(L"ClassicTriggerDetailsBelow", gDock.ctDetailsBelow);
     number(L"UnitNames", gDock.unitNames, 0, 3);
     number(L"Volume", gDock.volume, 0, 100);
     get(L"ScriptPreview", gDock.scriptPreview);
@@ -127,6 +131,12 @@ int triggerCodeWidth(int w, int listRight) {
     const int lo = scale(240), hi = std::max(lo, w - listRight - scale(240));
     return std::clamp(scale(gDock.triggerCodeW), lo, hi);
 }
+// The height in pixels of the panels at the bottom of a triggers page `h` pixels high: what a drag of their edge gave (the
+// part over them keeps `keep`), else 2/5 of the page, at most 280.
+int triggerBottomHeight(int h, int keep) {
+    const int lo = scale(120), hi = std::max(lo, h - keep);
+    return std::clamp(gDock.triggerBottomH > 0 ? scale(gDock.triggerBottomH) : std::min(h * 2 / 5, scale(280)), lo, hi);
+}
 
 void saveDock() {
     if (gSelfTest || gSettingsOff) return;  // the self-test and the screenshot runs move panels without touching the user's layout
@@ -144,6 +154,10 @@ void saveDock() {
     put(L"TriggerCode", gDock.triggerCode);
     put(L"AiScriptCode", gDock.aiCode);
     put(L"TriggerCodeWidth", gDock.triggerCodeW);
+    put(L"TriggerCodeBelow", gDock.triggerCodeBelow);
+    put(L"TriggerBottomHeight", gDock.triggerBottomH);
+    put(L"ClassicTriggerCode", gDock.ctCode);
+    put(L"ClassicTriggerDetailsBelow", gDock.ctDetailsBelow);
     put(L"ScriptPreview", gDock.scriptPreview);
     put(L"RecentList", gDock.recentList);
     put(L"RecentRows", gDock.recentRows);

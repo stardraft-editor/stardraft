@@ -1470,6 +1470,12 @@ std::string UnitPropSlots::value(uint32_t number) const {
     return unitPropsValue(f);
 }
 
+void UnitPropSlots::free(uint32_t number) {
+    if (number < 1 || number > uint32_t(kCount)) return;
+    std::fill_n(slots.begin() + ptrdiff_t(number - 1) * kSize, kSize, uint8_t(0));
+    used[number - 1] = 0;
+}
+
 uint32_t UnitPropSlots::put(const std::string& v, uint32_t own, const std::set<uint32_t>& inUse) {
     const std::string want = unitPropsValue(unitPropsRead(v));
     for (uint32_t n = 1; n <= uint32_t(kCount); ++n)

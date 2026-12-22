@@ -415,6 +415,23 @@ inline ClassicTrigger* ctModelSelectedMut(CtModel& m) {
     return m.sel >= 0 && m.sel < int(m.trig.triggers.size()) ? &m.trig.triggers[size_t(m.sel)] : nullptr;
 }
 
+constexpr uint8_t kCtCreateWithProps = 11;  // Create unit with properties
+// The numbers of the unit properties that these triggers have.
+inline std::set<uint32_t> ctPropsInUse(const std::vector<ClassicTrigger>& triggers) {
+    std::set<uint32_t> out;
+    for (const ClassicTrigger& t : triggers)
+        for (int i = 0; i < t.actionCount(); ++i)
+            if (t.actions[size_t(i)].type == kCtCreateWithProps) out.insert(t.actions[size_t(i)].number);
+    return out;
+}
+// The unit properties that the triggers had, or the page took, and no trigger has now are free again. (One that was in
+// use and no trigger of the page had stays: something else has it.)
+inline void ctFreeProps(CtModel& m) {
+    const std::set<uint32_t> now = ctPropsInUse(m.trig.triggers), before = ctPropsInUse(m.before);
+    for (uint32_t n = 1; n <= uint32_t(UnitPropSlots::kCount); ++n)
+        if (m.props.used[n - 1] && !now.count(n) && (before.count(n) || !m.propsBefore.used[n - 1])) m.props.free(n);
+}
+
 // The map's triggers as the page reads them (a batch is its template in the list).
 inline void ctModelLoad(CtModel& m, Editor& ed) {
     m.strings = ed.strings();
@@ -428,7 +445,7 @@ inline void ctModelLoad(CtModel& m, Editor& ed) {
 inline void ctModelFill(CtModel& m, CtModelHost& h) {
     m.markedEntries.clear();  // (the rows' numbers change with the triggers: a move, a delete, an undo)
     if (!m.query.empty()) {  // (the strings changed: every text is made again)
-        if (const uint64_t print = ctStringsPrint(m.strings); print != m.search.strings) m.search = CtSearchCache{}, m.search.strings = print;
+        if (const uint64_t print = ctStringsPrint(m.strings) * 31u ^ std::hash<std::string_view>{}({reinterpret_cast<const char*>(m.props.slots.data()), m.props.slots.size()}); print != m.search.strings) m.search = CtSearchCache{}, m.search.strings = print;
     }
     m.shown = ctShownTriggers(m.trig.triggers, m.filter, m.query, h.names(), &m.search);
     if (m.query.empty() && m.filter < 0 && !m.folded.empty()) {  // the triggers under a folded heading (a search shows them all)
@@ -658,6 +675,7 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
         }
         if (!used) m.strings.set(id, "");
     }
+    ctFreeProps(m);
     // The batches' triggers, as the game reads them. Command rows (Cosmonarchy) go back into Comments first, on any map
     // (rows pasted into a standard map are Comments there); a Cosmonarchy map's page then reads them as the map opened
     // again would.

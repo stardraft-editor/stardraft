@@ -205,6 +205,7 @@ public:
         add(head_, {0, 0, 0, 0});
         add(entriesFrame_, {0, 0, 0, 0});
         add(editor_, {0, 0, 0, 0});
+        add(code_, {0, 0, 0, 0});
         const int wasSel = m.sel, wasKind = m.kind, wasEntry = m.entry;  // (the page opened again: the same trigger and row)
         m.query.clear(), m.filter = -1, m.marked.clear(), m.anchor = -1;  // the search and the filter start empty, as their boxes do
         ctModelFill(m, gSdlTrigHost);  // the rows of the list (the Windows page fills it in WM_CREATE too)
@@ -235,6 +236,7 @@ public:
     unsigned mods() const { return host() ? host()->modifiers() : 0; }
 
     void invalidateLists() {
+        codeOld_ = true;
         triggers_.invalidate();
         entries_.invalidate();
     }
@@ -246,6 +248,7 @@ public:
         ctShowPlayers(head_, m_, sdlTrigNames(m_));
         ctUpdateHead(head_, m_);
         entries_.resetScroll();
+        codeOld_ = true;
         const auto at = std::find(m_.shown.begin(), m_.shown.end(), m_.sel);
         if (at != m_.shown.end()) triggers_.revealShown(int(at - m_.shown.begin()));
         selectEntry(0, t && t->conditionCount() ? 0 : -1);
@@ -255,6 +258,7 @@ public:
     void selectEntry(int kind, int i) {
         m_.kind = kind, m_.entry = i;
         place();
+        refit();
         editor_.show(gSdlTrigHost);
         entries_.invalidate();
     }
@@ -271,6 +275,10 @@ public:
     bool revealSel_ = false;  // the page opened again with a trigger selected: its row comes into view at the first size
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, stardraft::kit::theme().bg);
+        const int mid = scale(kCtSplit) / 2;
+        if (const draw::Rect& r = parts_.splitX; r.width()) c.fill({r.left + mid, r.top, r.left + mid + 1, r.bottom}, kBorder);
+        if (const draw::Rect& r = parts_.splitY; r.width()) c.fill({r.left, r.top + mid, r.right, r.top + mid + 1}, kBorder);
+        refreshCode();
         if (!menuW_) {  // the menus' width: their longest texts, measured once (a menu opens outside a paint)
             std::vector<CtMenuItem> all = ctTriggerMenuItems(false, true);
             for (const auto& more : {ctTriggerMenuItems(true, true), ctEntryMenuItems({true, true, false, true, true, true}),
@@ -279,9 +287,15 @@ public:
             menuW_ = stardraft::kit::Menu::measure(sdlTrigMenuItems(all, nullptr), &c).size.x;
         }
     }
+    // After another entry shows, or its values changed: the page is as tall as its parts need now (it scrolls then).
+    void refit() {
+        if (!host() || preferredHeight() == need_) return;
+        need_ = preferredHeight();
+        sdlPageRelayoutParts();
+    }
     void place() {
         const int step = scale(stardraft::kit::kFormRowH), gap = scale(8);
-        const CtPageRects L = ctPageLayout(width(), height(), !note_.text().empty(), entries_.contentHeight(), ctEditorHeight(m_, step, gap));
+        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), entries_.contentHeight(), ctEditorHeight(m_, step, gap));
         side_.setFrame(L.side);
         triggersFrame_.setFrame(L.list);
         note_.setFrame(L.note);
@@ -289,7 +303,70 @@ public:
         ctPlaceHead(head_, L.rightW);
         entriesFrame_.setFrame(L.entries);
         editor_.setFrame(L.editor);
+        code_.setFrame(L.code);
+        code_.setVisible(L.code.width() > 0);
+        invalidate();
     }
+    // The code pane: the selected trigger (the checked ones) in the text of Edit triggers as text, read-only.
+    void refreshCode() {
+        if (!code_.visible() || !codeOld_ || !gState.ed) return;
+        codeOld_ = false;
+        ClassicTriggers some;
+        for (int i = 0; i < int(m_.trig.triggers.size()); ++i)
+            if (m_.marked.empty() ? i == m_.sel : m_.marked.count(i) != 0) some.triggers.push_back(m_.trig.triggers[size_t(i)]);
+        StringTable strings = m_.strings;
+        const ClassicTriggers commands = stardraft::cmbw::crigExpand(some, strings);
+        ClassicTriggers all = classicExpandBatches(commands, strings);
+        // (a long trigger's parts are linked by a switch that no other trigger uses: the one that the whole map gives)
+        if (all.triggers.size() > commands.triggers.size() && m_.marked.empty()) {
+            const ClassicTriggers map = classicExpandBatches(stardraft::cmbw::crigExpand(m_.trig, strings), strings);
+            const size_t from = size_t(std::max(0, ctMapTriggerIndex(m_, m_.sel)));
+            if (from + all.triggers.size() <= map.triggers.size())
+                std::copy_n(map.triggers.begin() + ptrdiff_t(from), all.triggers.size(), all.triggers.begin());
+        }
+        std::string text = classicTriggersToText(all.triggers, strings, ctTextNames(*gState.ed, m_.ai));
+        if (const size_t line = text.rfind("//--"); line != std::string::npos) text.erase(line);  // (the separator after the last one)
+        while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
+        code_.show(text, {}, 0, false);
+    }
+    // (--check classicrows: where the panels are, and the code pane's lines)
+    std::string layoutCheck() {
+        refreshCode();
+        const auto at = [this](const draw::View& v) {
+            const draw::Rect f = v.frame();
+            return !v.visible() || f.width() <= 0 ? std::string("off") : f.top > entriesFrame_.frame().top ? std::string("bottom") : std::string("right");
+        };
+        std::string code = code_.visible() ? narrow(code_.field().text()) : std::string();
+        for (char& ch : code)
+            if (ch == '\n' || ch == '\r') ch = ch == '\n' ? '|' : ' ';
+        return "layout: details " + at(editor_) + ", code " + at(code_) + ", sizes " + std::to_string(code_.width()) + "x" + std::to_string(editor_.height()) + ", text " + code;
+    }
+    // The edges of the code pane and of the panels at the bottom: a drag changes their size (kept with the dock).
+    int splitAt(draw::Point pt) const { return parts_.splitX.contains(pt) ? 1 : parts_.splitY.contains(pt) ? 2 : 0; }
+    draw::Cursor cursor(draw::Point pt) override {
+        const int at = split_ ? split_ : splitAt(pt);
+        return at == 1 ? draw::Cursor::SizeWE : at == 2 ? draw::Cursor::SizeNS : draw::Cursor::Arrow;
+    }
+    bool mouse(const draw::MouseEvent& e) override {
+        if (e.kind == draw::MouseKind::Down && e.button == 0 && splitAt(e.pt)) {
+            split_ = splitAt(e.pt);
+            if (draw::Host* h = host()) h->capture(*this, true);
+            return true;
+        }
+        if (!split_) return false;
+        const int dpi = std::max(1, int(shellDpi())), half = scale(kCtSplit) / 2;
+        if (e.kind == draw::MouseKind::Move) {
+            int& size = split_ == 1 ? gDock.triggerCodeW : gDock.triggerBottomH;
+            const int now = std::max(1, MulDiv((split_ == 1 ? width() - e.pt.x : height() - e.pt.y) - half, 96, dpi));
+            if (now != size) size = now, place();
+        } else if (e.kind == draw::MouseKind::Up) {
+            split_ = 0;
+            if (draw::Host* h = host()) h->capture(*this, false);
+            saveDock();
+        }
+        return true;
+    }
+    void captureLost() override { split_ = 0; }
 
 private:
     static std::vector<std::wstring> filterNames(const SdlClassicTrigModel& m) {
@@ -357,6 +434,11 @@ private:
     CtHeadView head_;
     CtEditorView editor_;
     stardraft::kit::Label note_;
+    TrigCodeView code_;
+    CtPageRects parts_;
+    bool codeOld_ = true;  // the code pane's text is of an earlier trigger or change
+    int need_ = 0;         // the height that the page was fitted for (refit)
+    int split_ = 0;        // the edge that a drag moves: 1 the code pane's, 2 the bottom panels'; 0: none
     int menuW_ = 0;
 };
 
@@ -405,7 +487,7 @@ void SdlCtPageHost::resetListScroll() {
     if (gSdlTrigPage) gSdlTrigPage->triggers().resetScroll();
 }
 void SdlCtPageHost::entriesLaid() {
-    if (gSdlTrigPage) gSdlTrigPage->place();  // the entries' height changed: the page places them again
+    if (gSdlTrigPage) gSdlTrigPage->place(), gSdlTrigPage->refit();  // the entries' height changed: the page places them again
 }
 void SdlCtPageHost::menu(const draw::View& from, draw::Point at, const std::vector<CtMenuItem>& items, std::function<void(int)> run) {
     std::vector<stardraft::kit::MenuItem> kitItems = sdlTrigMenuItems(items, run);
@@ -530,6 +612,7 @@ void sdlClassicRowsCheck() {
                 else if (ch == '\n') ch = '/';
             std::printf("written comment %d: %s\n", i, text.c_str());
         }
+    std::printf("%s\n", gSdlTrigPage->layoutCheck().c_str());
 }
 
 // --check classictext: the text window's program part on the open map (core/views_classic_text.inc): the map's text

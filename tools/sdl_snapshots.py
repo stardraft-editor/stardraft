@@ -1076,6 +1076,12 @@ CASES += [
     ("data-triggers-quickadd", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169", "--key", "Enter",
                                 "--click", "900,700", "--type", "q", "--type", "game speed", "--key", "Enter"], "data"),
     # The Classic triggers page: Add trigger, Turn off, Undo (the page reads the map again after a moment).
+    # TRG-188: the title's </> shows the selected trigger's text at the right; its arrow's menu (Pick<n>: item n) puts the details
+    # and the code at the bottom; a drag of an edge changes the panels' size.
+    ("map-classictrig-code", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,127",
+                              "--drag", "1152,500-1250,500", "--check", "classicrows"], "map"),
+    ("map-classictrig-layout", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,127",
+                                "--click", "1573,127:Pick1", "--click", "1573,127:Pick4", "--check", "classicrows"], "map"),
     # TRG-187: Create unit with properties: Invincible and Cloaked turned on in the list of its properties, by name.
     ("map-classictrig-props", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit with",
                                "--key", "Enter", "--click", "1300,382", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
@@ -1091,7 +1097,7 @@ CASES += [
                      "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
                      "--click", "722,592", "--type", "names", "--key", "Enter", "--click", "489,592", "--key", "Ctrl+A",
                      "--type", "20 + 5 * N", "--key", "Enter", "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig",
-                     "--click", "1558,259", "--check", "dynamic"], "map"),
+                     "--click", "1538,259", "--check", "dynamic"], "map"),
     # Dynamic triggers, a repeat's actions: Add trigger, a For each with Create units in it, then Show text after
     # the repeat, dragged by its grip into the repeat (before Create units). --check dynamic: 8 x 2 generated actions.
     ("map-dyntrig-repeat", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
@@ -1108,7 +1114,7 @@ CASES += [
             "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
             "--click", "1000,547", "--click", "1499,547", "--type", "Unit types", "--key", "Enter", "--click", "545,592", "--type", "names", "--key", "Enter",
             "--wait", "200"] + extra, "map")
-    for name, extra in (("map-dyntrig-units", ["--click", "1558,259", "--check", "dynamic"]), ("map-dyntrig-units-list", ["--popclick", "900,547"]),
+    for name, extra in (("map-dyntrig-units", ["--click", "1538,259", "--check", "dynamic"]), ("map-dyntrig-units-list", ["--popclick", "900,547"]),
                         ("map-dyntrig-units-kinds", ["--click", "1300,547", "--popclick", "1499,547"]))
 ] + [
     # Dynamic triggers: Import a .l file (the file dialog's answer: an example whose locations the map does not have): one
@@ -1121,14 +1127,14 @@ CASES += [
     # 246, then WAVE_SIZE, waves, kills, Veteran, spawn_wave, On map start, Triggers, Wave, Bonus, 24 px apart), then </>
     # (the code pane). --check dynamic: the blocks with no code block, and the page builds (with the program runner).
 ] + [
-    (name, DYN_TOUR + ["--click", f"150,{row}", "--click", "1558,259", "--check", "dynamic"], "map")
+    (name, DYN_TOUR + ["--click", f"150,{row}", "--click", "1538,259", "--check", "dynamic"], "map")
     for name, row in (("map-dyntrig-tour-trigger", 438), ("map-dyntrig-tour-function", 366), ("map-dyntrig-tour-main", 390),
                       ("map-dyntrig-tour-units", 342))
 ] + [
     # Dynamic triggers, a timer: Add trigger, its Add action: Start a timer (Timer 1, 30 seconds); </> shows the
     # code pane. --check dynamic: the trigger, the timer's 2 triggers and 5 hyper triggers, no runner (TRG-152).
     ("map-dyntrig-timer", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-                           "--type", "Start a timer", "--key", "Enter", "--wait", "200", "--click", "1558,259", "--check", "dynamic"], "map"),
+                           "--type", "Start a timer", "--key", "Enter", "--wait", "200", "--click", "1538,259", "--check", "dynamic"], "map"),
     # Dynamic triggers: the tour example needs the program runner, and Player 8 of the map is not in the game: Fix in the
     # status line (TRG-151) makes Player 8 a computer player with a start location. --check dynamic: no Player 8 warning.
     ("map-dyntrig-fixrunner", DYN_TOUR + ["--click", "150,390", "--click", "727,211", "--check", "dynamic"], "map"),
@@ -1138,7 +1144,7 @@ CASES += [
     # trigger that runs it, direct (no runner triggers).
     ("map-dyntrig-adddef", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,246", "--click", "438,306",
                             "--click", "480,407", "--type", "Show text", "--key", "Enter", "--click", "150,176",
-                            "--click", "480,542", "--type", "Run function", "--key", "Enter", "--click", "1558,259", "--check", "dynamic"], "map"),
+                            "--click", "480,542", "--type", "Run function", "--key", "Enter", "--click", "1538,259", "--check", "dynamic"], "map"),
     # A shared map's triggers (--collablock: the lock of a collaborative session, TRG-140): read-only, with the reason at
     # the title's right. Classic triggers: Add trigger goes back (the map has no undo step); Dynamic triggers: no
     # commands, and a click where Add a repeat is does nothing.
@@ -5608,6 +5614,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits,
+          "map-classictrig-code": lambda o: None if re.search(r"^layout: details right, code right, sizes 3\d\dx\d+, text Trigger\(", o, re.M) else "the code pane is not at the right, 98 px narrower",
+          "map-classictrig-layout": lambda o: None if re.search(r"^layout: details bottom, code bottom, .* text Trigger\(", o, re.M) else "the details and the code are not at the bottom",
           "map-classictrig-props": lambda o: None if "with the properties [cloaked, invincible]" in o else "the action does not show the properties picked", "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",

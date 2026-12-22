@@ -89,11 +89,18 @@ Users:
 - TRG-185: Run AI script lists only the AI scripts that need no location (as the game's editor); Run AI script at location
   lists them all. The EUD block Run an AI script warns for a script that needs a location (the game's, by its flags, and the
   project's, AIS-57): a town script without one builds at the map's top-left corner.
+- TRG-188: The triggers pages (Classic triggers, Dynamic triggers, the Triggers workspace) have `</>` at the top right, which shows
+  the code pane, and an arrow beside it with the places: Code at right or at bottom (one choice for the three pages) and, on
+  Classic triggers, Details at right or at bottom (the selected condition's or action's values). With both at the bottom the
+  code is right of the details. Classic triggers' code is the selected trigger (or the checked ones) in the text of Edit
+  triggers as text (TRG-176), read-only. A drag of a panel's edge changes its size; the places and the sizes are kept in the
+  settings. View > Triggers > Trigger code pane (Ctrl+K, X) works on the three pages. Tests: `map-classictrig-code`,
+  `map-classictrig-layout`.
 - TRG-187: Create unit with properties (classic): its properties show by name ("50% hit points, invincible"), and a click on
   them opens the EUD block's list (TRG-156); the change goes into the map when the list closes. The map keeps 64 sets of
   properties (UPRP, UPUS: `UnitPropSlots`) and the action has the number of one: a set with these values is shared, a set
   that only this action uses changes in place, else a free one is taken; with none free the action does not change, and the
-  status bar says so. An action pasted into another map takes its properties along. The wheel does not step them.
+  status bar says so. A set that no action has any more is free again. An action pasted into another map takes its properties along. The wheel does not step them.
   Tests: `classic_trigger_test`, `map-classictrig-props`.
 - TRG-25: Apply is refused, and the map does not change, when a Cosmonarchy trigger needs more than 64 actions or when
   a long trigger needs a switch and every switch is used.
