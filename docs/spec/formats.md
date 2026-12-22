@@ -408,6 +408,7 @@ FMT-31 and FMT-68 to FMT-76 hold.)
   `src/project_import.cpp`, `src/msqc.cpp`, `include/stardraft/msqc.h`
 - Readers: `src/nrbf.cpp`, `include/stardraft/nrbf.h`, `src/smacker.cpp`, `src/portraits.cpp`,
   `include/stardraft/portraits.h`, `src/png_writer.cpp`, `include/stardraft/png_writer.h`
+- Shared helpers: `src/crc32.h` (CRC-32 of PNG files and trigger fingerprints), `src/text_util.h` (ASCII text)
 - Stamps: `src/terrain_stamp.cpp`, `include/stardraft/terrain_stamp.h`
 - Sources of each format: `docs/dev/FORMATS.md`
 

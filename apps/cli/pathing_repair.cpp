@@ -500,11 +500,12 @@ State search(const Map& map, const Tileset& ts, const Bytes& dat, const std::vec
         {
             std::atomic<size_t> next{0};
             const size_t workers = std::min({size_t(8), trials.size(), size_t(std::max(1u, std::thread::hardware_concurrency()))});
-            std::vector<std::jthread> threads;
+            std::vector<std::thread> threads;  // (not jthread: Apple's libc++ has none)
             for (size_t k = 0; k < workers; ++k) threads.emplace_back([&] {
                 for (size_t i = next.fetch_add(1); i < trials.size(); i = next.fetch_add(1))
                     trials[i] = assess(map, ts, dat, std::move(trials[i].edits));
             });
+            for (auto& t : threads) t.join();
         }
         std::erase_if(trials, [](const State& s) { return s.scores.empty(); });
         if (trials.empty()) break;

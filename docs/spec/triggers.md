@@ -790,6 +790,7 @@ and `website/help/eud-triggers.html` (made by `tools/trigger_help_pages.py`; the
 Other files of this area:
 
 - `apps/editor/sdl_triggers.inc`: the Triggers workspace on this system.
+- `apps/editor/core/unit_props_pick.inc`: the list of unit properties for Create unit with properties.
 - `apps/editor/sdl_classic_triggers.inc`: the Classic triggers page on this system.
 - `apps/editor/sdl_briefing.inc`: the Briefing workspace on this system.
 - `apps/editor/sdl_popshot.inc`: a value's pop-out in a snapshot run.
