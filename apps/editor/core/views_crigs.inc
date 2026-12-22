@@ -395,23 +395,26 @@ private:
 
     // The new lines into the comment (one undo step).
     void store() {
-        if (!host_) return;
+        // (a condition added to a Comment goes to the Conditions as a row of its own: the Comment can be gone then, and
+        // buildEditor has cleared host_)
+        CtPageHost* const h = host_;
+        if (!h) return;
         if (single_) {  // the row's line (a deleted line: the row goes)
-            CtModel& m = host_->model();
-            if (lines_.empty()) ctDeleteEntry(*host_, ctModelCondition(m) ? 0 : 1, m.entry);
-            else ctSetCrigLine(*host_, lines_[0]);
-            host_->buildEditor();
+            CtModel& m = h->model();
+            if (lines_.empty()) ctDeleteEntry(*h, ctModelCondition(m) ? 0 : 1, m.entry);
+            else ctSetCrigLine(*h, lines_[0]);
+            h->buildEditor();
             return;
         }
         std::string text;
         for (size_t i = 0; i < lines_.size(); ++i) text += (i ? "\r\n" : "") + lines_[i];
-        CtModel& m = host_->model();
+        CtModel& m = h->model();
         m.hold++;
-        ctSetText(*host_, 0, text);
+        ctSetText(*h, 0, text);
         m.hold--;
-        host_->changed();
-        host_->buildEditor();
-        host_->entriesLaid();  // (the editor's height follows the lines: the page places its parts again)
+        h->changed();
+        h->buildEditor();
+        h->entriesLaid();  // (the editor's height follows the lines: the page places its parts again)
     }
     void deleteLine(int i) {
         if (i < 0 || i >= int(lines_.size())) return;
