@@ -13,14 +13,14 @@
    "name": "First frame of a 96 x 96 map",
    "unit": "ms",
    "dir": "max",
-   "target": 90
+   "target": 45
   },
   "first_frame_large_ms": {
    "area": "perf",
    "name": "First frame of a 256 x 256 map",
    "unit": "ms",
    "dir": "max",
-   "target": 95
+   "target": 40
   },
   "paint_p95_ms": {
    "area": "perf",
@@ -111,14 +111,14 @@
    "name": "UI strings missing in a language (most)",
    "unit": "",
    "dir": "max",
-   "target": 1046
+   "target": 650
   },
   "block_texts_missing_max": {
    "area": "ux",
    "name": "Trigger block texts missing in a language (most)",
    "unit": "",
    "dir": "max",
-   "target": 1103
+   "target": 930
   },
   "font_symbols": {
    "area": "ux",
@@ -160,7 +160,7 @@
    "name": "Lines of the largest file",
    "unit": "",
    "dir": "max",
-   "target": 5300
+   "target": 5200
   },
   "compiler_warnings": {
    "area": "code",

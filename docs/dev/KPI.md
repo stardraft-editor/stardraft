@@ -83,8 +83,8 @@ go out with it, `targets.json`'s `"accepted"` names the KPI and the reason, for 
 | KPI | Target | baseline |
 |---|---|---|
 | Start to the first frame (no map) | ≤ 550 ms | 475.3 |
-| First frame of a 96 x 96 map | ≤ 90 ms | 75.4 |
-| First frame of a 256 x 256 map | ≤ 95 ms | 79.5 |
+| First frame of a 96 x 96 map | ≤ 45 ms | 75.4 |
+| First frame of a 256 x 256 map | ≤ 40 ms | 79.5 |
 | Paint stroke step, slowest 5% | ≤ 6 ms | 4.8 |
 | Paint stroke step on a layer, slowest 5% | ≤ 9 ms | 7.4 |
 | Palette scroll step, slowest 5% | ≤ 9 ms | 7.4 |
@@ -97,8 +97,8 @@ go out with it, `targets.json`'s `"accepted"` names the KPI and the reason, for 
 | Video memory growth, 25 opens and closes (Vulkan) | ≤ 8 MB | 6.0 |
 | Snapshot cases that fail | ≤ 0 | 12 |
 | UI text rule violations | ≤ 0 | 0 |
-| UI strings missing in a language (most) | ≤ 1046 | 1046 |
-| Trigger block texts missing in a language (most) | ≤ 1103 | 1103 |
+| UI strings missing in a language (most) | ≤ 650 | 1046 |
+| Trigger block texts missing in a language (most) | ≤ 930 | 1103 |
 | Symbols from a font in the code | ≤ 30 | 30 |
 | Search cues that do not name what they search | ≤ 0 | 0 |
 | Test programs that fail | ≤ 0 | 1 |
