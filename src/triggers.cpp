@@ -1651,16 +1651,16 @@ bool variableValue(const std::string& type) {
 }
 }  // namespace
 
-// A unit type slot's variable (GitHub #140): a number variable or a constant, or one player's item of a player array that
-// holds unit types ("heroType[2]": Player 3's).
+// The variable that a unit type's or a location's value can be (GitHub #140): a number variable or a constant, an item of a
+// list ("types[wave]"), or one player's item of a player array that holds them ("heroType[2]": Player 3's).
 template <class Vars>
-static bool unitTypeVariableText(const Vars& vars, const std::string& v) {
+static bool slotVariableText(const Vars& vars, const std::string& v, const char* holds) {
     const size_t b = v.find('[');
     const auto it = vars.find(b == std::string::npos ? v : v.substr(0, b));
     if (it == vars.end()) return false;
     const TriggerVariable& var = it->second->variable;
     if (b == std::string::npos) return var.kind == TriggerVariable::Kind::Number || var.kind == TriggerVariable::Kind::Constant;
-    return v.back() == ']' && var.kind == TriggerVariable::Kind::PerPlayer && var.holds == "UnitType";
+    return v.back() == ']' && (var.kind == TriggerVariable::Kind::Array || (var.kind == TriggerVariable::Kind::PerPlayer && var.holds == holds));
 }
 
 int TriggerSet::upgradeNames(const TriggerMapInfo& map) {
@@ -1679,7 +1679,8 @@ int TriggerSet::upgradeNames(const TriggerMapInfo& map) {
                     const TriggerType* t = triggerType(d->params[i].type);
                     std::string& v = c.args[i];
                     if (!t || v.empty() || std::isdigit(static_cast<unsigned char>(v[0])) || perPlayer(v)) continue;
-                    if ((t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter) && unitTypeVariableText(vars, v)) continue;
+                    if ((t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter) && slotVariableText(vars, v, "UnitType")) continue;
+                    if (t->picker == TriggerPicker::Location && slotVariableText(vars, v, "Location")) continue;
                     if (t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter) {
                         if (auto g = groups.find(v); g != groups.end()) v = g->second, ++n;
                         else
@@ -1717,8 +1718,9 @@ static int replaceVariable(const std::string& type, std::string& v, const std::s
     const TriggerType* t = triggerType(type);
     if (!t) return 0;
     const bool unitType = t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter;
-    if ((unitType || t->picker == TriggerPicker::Location) && v == from) return v = to, 1;  // a per-player variable as a unit type or a location (GH#108)
-    if (unitType && v.rfind(from + "[", 0) == 0) return v = to + v.substr(from.size()), 1;  // one player's item of a player array (GitHub #140)
+    if ((unitType || t->picker == TriggerPicker::Location) && v == from) return v = to, 1;  // a variable as a unit type or a location (GH#108)
+    // An item of a list or a player array (GitHub #140): its name, and the variables of its index.
+    if ((unitType || t->picker == TriggerPicker::Location) && v.find('[') != std::string::npos && v.back() == ']') return replaceIdent(v, from, to);
     if (type == "TextValues") {  // the sums in a text: {gold}, {wave + 1}
         std::vector<TriggerTextPart> parts = triggerTextParts(v);
         int n = 0;
@@ -2382,15 +2384,16 @@ struct Gen {
             const int id = unitId(v);  // a name: files from before version 3
             if (id < 0) {
                 // A number variable or a player array's item (hero[2]: Player 3's) that holds a unit type (GitHub #140).
-                if (unitTypeVariableText(vars, v))
-                    if (const TriggerExprResult r = gx(v); r.ok) {
-                        if (!r.constant) return r.code;
-                        if (t->picker == TriggerPicker::UnitType && r.value >= 229 && r.value <= 232)
-                            issue(TriggerIssue::Level::Error, &c, i, "This is a group of units. Select one unit type");
-                        else if (map.known && (r.value < 0 || r.value >= (long long)map.unitNames.size()))
-                            issue(TriggerIssue::Level::Error, &c, i, "There is no unit type " + std::to_string(r.value));
-                        return unitCode(int(r.value));
-                    }
+                if (slotVariableText(vars, v, "UnitType")) {
+                    const TriggerExprResult r = gx(v);
+                    if (!r.ok) return issue(TriggerIssue::Level::Error, &c, i, r.error), "0";
+                    if (!r.constant) return r.code;
+                    if (t->picker == TriggerPicker::UnitType && r.value >= 229 && r.value <= 232)
+                        issue(TriggerIssue::Level::Error, &c, i, "This is a group of units. Select one unit type");
+                    else if (map.known && (r.value < 0 || r.value >= (long long)map.unitNames.size()))
+                        issue(TriggerIssue::Level::Error, &c, i, "There is no unit type " + std::to_string(r.value));
+                    return unitCode(int(r.value));
+                }
                 if (map.known) issue(TriggerIssue::Level::Error, &c, i, "There is no unit type with the name " + v);
                 return quote(v);
             }
@@ -2407,6 +2410,12 @@ struct Gen {
             }
             const int li = locationIndex(v);  // a name: files from before version 3
             if (li < 0) {
+                if (slotVariableText(vars, v, "Location")) {  // a number variable, or an item of a list, that holds a location's number
+                    const TriggerExprResult r = gx(v);
+                    if (!r.ok) return issue(TriggerIssue::Level::Error, &c, i, r.error), "0";
+                    if (r.constant && (r.value < 1 || r.value > 255)) issue(TriggerIssue::Level::Error, &c, i, "Use a location from 1 to 255");
+                    return r.code;
+                }
                 if (map.known) issue(TriggerIssue::Level::Error, &c, i, v.empty() ? "Select a location" : "The map has no location " + v);
                 return quote(v);
             }

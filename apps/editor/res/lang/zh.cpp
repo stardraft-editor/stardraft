@@ -5830,6 +5830,8 @@ constexpr UiText kRows[] = {
     {L"None of these", L"\u4EE5\u4E0B\u5747\u4E0D\u6210\u7ACB"},
     {L"Return a value", L"\u8FD4\u56DE\u4E00\u4E2A\u503C"},
     {L"Return true or false", L"\u8FD4\u56DE\u771F\u6216\u5047"},
+    {L"Item of ", L"\u5217\u8868\u9879: "},
+    {L"Lists", L"\u5217\u8868"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

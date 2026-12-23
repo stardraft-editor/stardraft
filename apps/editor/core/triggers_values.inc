@@ -30,6 +30,29 @@ std::vector<ListPickItem> trigPerPlayerItems(const std::string& holds) {
     return items;
 }
 
+// A list's item as a unit type or a location: the picker's rows (the lists), and then which item ("types[wave]").
+std::vector<ListPickItem> trigListItems() {
+    std::vector<ListPickItem> items;
+    for (const auto& [name, node] : trigVariables())
+        if (node->variable.kind == TriggerVariable::Kind::Array) items.push_back({widen(name) + L"[\x2026]", L"Lists", "\x01list:" + name});
+    return items;
+}
+bool trigPickListItem(TriggerNode& t, const TrigListRef& ref, const std::string& now, draw::Point at, std::string& picked) {
+    const std::string name = picked.substr(6);
+    const auto vars = trigVariables();
+    const auto it = vars.find(name);
+    if (it == vars.end()) return false;
+    ValuePopSpec spec;
+    spec.type = "Number", spec.min = 0, spec.max = triggerListSize(it->second->variable, vars) - 1;
+    spec.title = tr(L"Item of ") + widen(name) + L"   0\x2013" + std::to_wstring(spec.max);
+    spec.inRepeat = trigInsideEffect(t, ref, "counter"), spec.inPlayerLoop = trigInsideEffect(t, ref, "curplayer");
+    spec.initial = now.rfind(name + "[", 0) == 0 && now.back() == ']' ? now.substr(name.size() + 1, now.size() - name.size() - 2) : "0";
+    std::string index;
+    if (!trigPopValue(spec, at, index)) return false;
+    picked = name + "[" + index + "]";
+    return true;
+}
+
 // The variables a value of this type can use, as list items.
 std::vector<ListPickItem> trigVariableItems(const std::string& type) {
     std::vector<ListPickItem> items;
@@ -277,8 +300,10 @@ void trigEditParam(TrigParamHit h) {
             else if ((k == TriggerVariable::Kind::Number && node->variable.holds.empty()) || k == TriggerVariable::Kind::Constant)
                 items.push_back({widen(name), L"Variables", name});
         }
+        for (auto& it : trigListItems()) items.push_back(it);
         for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value});
         got = trigPopList(L"Search unit types", items, value, at, picked);
+        if (got && picked.rfind("\x01list:", 0) == 0) got = trigPickListItem(*t, h.ref.list, value, at, picked);
         break;
     }
     case TriggerPicker::Location: {
@@ -288,8 +313,12 @@ void trigEditParam(TrigParamHit h) {
                 if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({widen(ed->locationName(i)), L"", std::to_string(i + 1)});
         for (auto& it : trigPerPlayerItems("Location")) items.insert(items.begin(), it);
         items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
+        for (const auto& [name, node] : trigVariables())  // (a number that holds a location, or a list's item)
+            if (node->variable.kind == TriggerVariable::Kind::Number && node->variable.holds.empty()) items.push_back({widen(name), L"Variables", name});
+        for (auto& it : trigListItems()) items.push_back(it);
         got = trigPopList(L"Search map locations", items, value, at, picked);
         if (got && picked == "\x01map") return trigStartLocationPick(h.ref, h.param, h.inner);
+        if (got && picked.rfind("\x01list:", 0) == 0) got = trigPickListItem(*t, h.ref.list, value, at, picked);
         break;
     }
     case TriggerPicker::Switch: {

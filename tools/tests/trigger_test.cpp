@@ -946,6 +946,29 @@ int main(int argc, char** argv) {
                       !hasIssue(ri, "it never runs", TriggerIssue::Level::Warning),
                   "a trigger with no conditions runs its actions, with no if");
         }
+        {  // a unit type and a location from a list's item or a number; an index outside the list; a rename changes them
+            TriggerSet ls;
+            TriggerNode types = TriggerSet::newVariable("types", TriggerVariable::Kind::Array), spots = TriggerSet::newVariable("spots", TriggerVariable::Kind::Array);
+            types.variable.size = spots.variable.size = 4;
+            ls.roots[0].children = {types, spots, TriggerSet::newVariable("k", TriggerVariable::Kind::Number)};
+            TriggerNode lt = TriggerSet::newTrigger("spawn");
+            lt.actions = {block("act.createunit", {"1", "types[k]", "spots[k]", "P1"}), block("act.createunit", {"1", "types[1]", "k", "P1"})};
+            ls.roots[1].children = {lt};
+            ri.clear();
+            std::string lc = ls.generate(map, ri);
+            check(lc.find("CreateUnit(1, v_types[v_k], v_spots[v_k], P1);") != std::string::npos && lc.find("CreateUnit(1, v_types[1], v_k, P1);") != std::string::npos && ri.empty(),
+                  "a list's item is a unit type and a location (" + std::to_string(ri.size()) + " issues)");
+            check(ls.renameVariable("k", "wave") == 3 && ls.renameVariable("types", "kinds") == 2 && ls.roots[1].children[0].actions[0].args[1] == "kinds[wave]", "a rename changes the list and its index");
+            const std::string was = ls.text();
+            TriggerMapInfo named = map;
+            named.known = true;
+            ls.upgradeNames(named);
+            check(ls.text() == was, "a list's item is no old name");
+            ls.roots[1].children[0].actions[0].args = {"1", "kinds[9]", "spots[9]", "P1"};
+            ri.clear();
+            ls.generate(map, ri);
+            check(std::count_if(ri.begin(), ri.end(), [](const TriggerIssue& x) { return x.level == TriggerIssue::Level::Error; }) == 2, "an item that the list does not have is an error");
+        }
         const fs::path of = dir / "own.json";
         std::string oe;
         TriggerSet rb;

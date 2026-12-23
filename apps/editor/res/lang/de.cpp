@@ -5830,6 +5830,8 @@ constexpr UiText kRows[] = {
     {L"None of these", L"Keine davon"},
     {L"Return a value", L"Einen Wert zur\u00FCckgeben"},
     {L"Return true or false", L"Wahr oder falsch zur\u00FCckgeben"},
+    {L"Item of ", L"Element von "},
+    {L"Lists", L"Listen"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

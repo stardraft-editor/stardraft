@@ -722,6 +722,8 @@ Users:
   changes do not touch it. The caret, the scroll and the keyboard stay in the pane after Apply.
 - TRG-202: A set with random blocks starts the random numbers anew in each game (`randomize()` in `onPluginStart`): without it
   they are the same each time. Set the random seed after it keeps its number.
+- TRG-205: A unit type or a location can also be a number variable or an item of a list (`types[wave]`), checked as in a number. The
+  picker lists the lists, then asks for the item.
 - TRG-203: A leaderboard's label is a text, or one text variable alone (it follows the variable). A sum or a value in it is an error.
 - TRG-204: Set to of a map building's hit points above its maximum (units.dat in use) is a warning: the game can stop when it is hit.
 
