@@ -257,19 +257,25 @@ inline void drawChipFace(draw::Canvas& c, draw::Rect r, bool over, bool dim = fa
 constexpr draw::Color kPictureText = draw::rgb(224, 224, 224), kPictureDim = draw::rgb(148, 148, 148);
 constexpr draw::Color kGameTextGround = draw::rgb(17, 17, 17);  // the ground of the game's text colors
 
+// The groove that a row of tools or a segmented choice sits in: one quiet box, a shade darker than a button.
+inline void drawGroove(draw::Canvas& c, draw::Rect r, bool focused = false) { drawBox(c, r, kCtlDown, focused ? kAccent : kBorder); }
+// What is chosen (or under the mouse) in a groove: a filled plate, 2 px inside it, with no outline.
+inline void drawPlate(draw::Canvas& c, draw::Rect r, bool on, bool over) {
+    const int in = scale(2);
+    // (a panel without the focus: MutedAccent's gray is too near the groove in the dark theme)
+    const draw::Color chosen = MutedAccent::depth && !stardraft::kit::theme().light ? kHot : over ? kSelHot : kSel;
+    if (on || over) drawBox(c, {r.left + in, r.top + in, r.right - in, r.bottom - in}, on ? chosen : kCtlHot, draw::kNone, stardraft::kit::kRadius - 1);
+}
 // One segment of a segmented choice painted in a view (docs/dev/PATTERNS.md, "Buttons and icons"; a widget:
-// kit::Button::setJoined): `first` and `last` have the round corners, a line stands between two segments. Returns the
-// color of its icon or text.
+// kit::Button::setJoined): the segments share one groove (`first` and `last` have its round corners), the chosen one is a
+// plate in it. Returns the color of its icon or text.
 inline draw::Color drawSegmentFace(draw::Canvas& c, draw::Rect r, bool first, bool last, bool on, bool over) {
-    const int beyond = scale(stardraft::kit::kRadius) + 1;  // (the box is wider on the inner sides; the clip cuts it)
-    draw::Rect b = r;
-    if (!first) b.left -= beyond;
-    if (!last) b.right += beyond;
+    const int beyond = scale(stardraft::kit::kRadius) + 1;  // (the groove is wider on the inner sides; the clip cuts it)
     c.pushClip(r);
-    drawBox(c, b, on ? kSel : over ? kCtlHot : kCtl, on ? kAccentLine : kBorder);
-    if (!last) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);
+    drawGroove(c, {r.left - (first ? 0 : beyond), r.top, r.right + (last ? 0 : beyond), r.bottom});
+    drawPlate(c, r, on, over);
     c.popClip();
-    return on ? kAccent : over ? kText : kDim;
+    return on ? kAccentBright : kText;
 }
 
 // --- Rows -------------------------------------------------------------------------------------------------------

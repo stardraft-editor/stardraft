@@ -100,7 +100,8 @@ On the map, outside the area selection tools:
 - **A button** is a kit widget (kit::Button, kit::IconButton). A painted area that acts as a button (a StripHit, a hit
   rectangle) is only for a surface that the kit cannot make yet. Then it has the kit's hover, focus and tooltip.
 - **An action** is a button, **an entity** is a link (PRINCIPLES.md, "Buttons for actions, links for entities").
-- **A segmented choice** (a few values, one chosen) is joined: the segments touch, with a line between them
+- **A segmented choice** (a few values, one chosen) is joined: the segments share one groove and the chosen one is a
+  filled plate in it, with no outline and no lines between them
   (kit::Button::setJoined; the tool strip's Isometric | Rectangle | Tile | Custom; painted in a view:
   kitpaint::drawSegmentFace, as the start page's List | Row | Grid and the pages' Form | Table). Not buttons with gaps. Use it also
   in place of a dropdown when the values are few and short (Measure area's Outline | Mark tiles | Remove tiles).

@@ -243,7 +243,7 @@ inline void iconButton(draw::Canvas& c, Surface& s, draw::Rect r, Ico g, std::fu
     const bool over = enabled && s.hot(r);
     if (style == Icon::Boxed) {  // flat: a fill only when on (the accent) or under the mouse
         const float radius = float(scale(stardraft::kit::kRadius));
-        if (on) c.roundBox(r, kSel, kAccentLine, radius);
+        if (on) c.roundBox(r, over ? kSelHot : kSel, draw::kNone, radius);
         else if (over) c.roundBox(r, kCtlHot, draw::kNone, radius);
         kitpaint::drawGlyph(c, r, g, !enabled ? kFaint : on ? kAccentBright : tone == Tone::Danger ? kBad : over ? kText : kDim, 14);
     } else {

@@ -94,7 +94,7 @@ struct TopBarView final : stardraft::draw::View {
         for (size_t i = 0; i < std::size(kTopItems); ++i) {
             if (i == 3 || i == 5 || i == 8 || i == 9 || i == 10) {  // groups: file | undo redo | clipboard | delete | search | overlays
                 const int lx = x + group / 2 - gap;
-                c.fill({lx, y + scale(6), lx + 1, y + b - scale(6)}, kBorder);
+                c.fill({lx, y + scale(8), lx + 1, y + b - scale(8)}, kBorder);
                 x += group;
             }
             const TopItem& it = kTopItems[i];
@@ -134,10 +134,11 @@ struct TopBarView final : stardraft::draw::View {
             const RECT mr = topBarModesRect();
             const int side = int(mr.bottom - mr.top);
             int tx = int(mr.right) + scale(10);
+            kitpaint::drawGroove(c, {tx, mr.top, tx + 4 * (side + scale(3)) - scale(3), mr.bottom});
             for (const auto& k : kTurns) {
                 const RECT r{tx, mr.top, tx + side, mr.bottom};
                 const bool over = surface.hot(r);
-                kitpaint::drawBox(c, r, over ? kCtlHot : kCtl, over ? kBorderHot : kBorder);
+                kitpaint::drawPlate(c, r, false, over);
                 c.icon(r, int(k.icon), over ? kText : kDim, scale(16));
                 const int turn = k.turn;
                 const bool upDown = k.upDown;

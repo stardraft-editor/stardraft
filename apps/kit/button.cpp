@@ -23,8 +23,11 @@ void Button::paint(draw::Canvas& c) {
     if (joinLeft_ || joinRight_) {  // (the box wider on the joined sides, cut by the clip: square corners there)
         const int over = px(kRadius) + 2;
         c.pushClip(r);
-        c.roundBox({r.left - (joinLeft_ ? over : 0), r.top, r.right + (joinRight_ ? over : 0), r.bottom}, fill, line, px(kRadius));
-        if (joinRight_) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, th.border);  // the line to the next segment
+        c.roundBox({r.left - (joinLeft_ ? over : 0), r.top, r.right + (joinRight_ ? over : 0), r.bottom}, enabled_ ? th.ctlDown : th.bg, th.border, px(kRadius));
+        const bool on = tone_ == Tone::Primary, focused = hasFocus() && enabled_;
+        // (the chosen one, or the one under the mouse: a plate in the shared groove, as kitpaint::drawSegmentFace)
+        if (enabled_ && (on || hot_ || focused))
+            c.roundBox({r.left + px(2), r.top + px(2), r.right - px(2), r.bottom - px(2)}, on || hot_ ? fill : th.ctlDown, focused ? th.accent : draw::kNone, px(kRadius - 1));
         c.popClip();
     } else {
         c.roundBox(r, fill, line, px(kRadius));

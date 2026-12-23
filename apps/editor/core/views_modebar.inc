@@ -14,8 +14,7 @@ bool topBarModesCollapsed();  // (core/views_topbar.inc: no room for a segment e
 void shellMenuAt(stardraft::draw::View& from, stardraft::draw::Point at, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);  // (sdl_panels.inc)
 
 // The modes' segmented control: one view in the top tool bar, its segments side by side in the display order
-// (kModeOrder) with a line between them. Each segment is part of one box, rounded only at the two ends; the chosen
-// mode is primary. A click picks the segment's mode (on the release, while the mouse is still on it, as a button);
+// (kModeOrder) in one groove; the chosen mode is a plate in it (kitpaint::drawSegmentFace). A click picks the segment's mode (on the release, while the mouse is still on it, as a button);
 // the tip is the mode's name. The icon alone when the names do not fit; with no room for the icons either, one button
 // shows the mode in use and opens a menu of the modes (topBarModesCollapsed).
 struct ModeBarView final : stardraft::draw::View {
@@ -25,6 +24,7 @@ struct ModeBarView final : stardraft::draw::View {
     using MouseKind = stardraft::draw::MouseKind;
     int held = -1;        // the segment (its place in kModeOrder) the mouse is down on
     bool inside = false;  // the mouse is still on that segment
+    int over = -1;        // the segment under the mouse
     static constexpr UiIcon kIcons[kModeCount] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers};
     // The segments: one a mode, else one button (collapsed).
     // (Collapsed, the keys' place is the one button.)
@@ -77,7 +77,7 @@ struct ModeBarView final : stardraft::draw::View {
             c.setFont(prev);
             return;
         }
-        const int is = scale(16), gap = scale(5), over = scale(8);
+        const int is = scale(16), gap = scale(5);
         int widest = 0;  // all five with their names, or all five as icons only
         for (const wchar_t* n : kModeNames) widest = std::max<int>(widest, c.measure(n));
         for (int k = 0; k < modesShown(); ++k) {
@@ -85,22 +85,14 @@ struct ModeBarView final : stardraft::draw::View {
             const bool active = i == int(appState().mode);
             const bool down = held == k && inside;
             const RECT r = segmentRect(k);
-            c.pushClip(r);
-            c.fill(r, kPanel);
-            // (The box is drawn wider on the inner sides; the segment's clip cuts it.)
-            RECT seg = r;
-            if (k > 0) seg.left -= over;
-            if (k + 1 < modesShown()) seg.right += over;
-            c.roundBox(seg, active ? kSel : down ? kCtlDown : kCtl, active ? kAccentLine : kBorder, float(scale(kModeBoxRadius)));
-            if (k + 1 < modesShown()) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);  // the line to the next segment
+            const stardraft::draw::Color ink = kitpaint::drawSegmentFace(c, r, k == 0, k + 1 == modesShown(), active, !collabModeLocked(i) && (down || over == k));
             // The mode's icon, then its name; the icon alone when the name does not fit.
-            const stardraft::draw::Color col = active ? kAccent : collabModeLocked(i) ? kFaint : kText;
+            const stardraft::draw::Color col = collabModeLocked(i) && !active ? kFaint : ink;
             const int nameW = c.measure(kModeNames[i]);
             const bool showName = is + gap + widest + scale(10) <= r.right - r.left;
             const int x0 = showName ? r.left + (r.right - r.left - (is + gap + nameW)) / 2 : r.left + (r.right - r.left - is) / 2;
             c.icon({x0, r.top, x0 + is, r.bottom}, int(icons[i]), col, is);
             if (showName) c.text({x0 + is + gap, r.top, r.right, r.bottom}, kModeNames[i], col, stardraft::draw::kMiddle);
-            c.popClip();
         }
         c.setFont(prev);
     }
@@ -117,8 +109,12 @@ struct ModeBarView final : stardraft::draw::View {
             if (stardraft::draw::Host* h = host()) h->capture(*this, true);
             invalidate();
             return true;
+        case MouseKind::Leave:
+            if (over >= 0) over = -1, invalidate();
+            return true;
         case MouseKind::Move:
-            if (held < 0) return false;
+            if (const int at = segmentAt(e.pt); at != over) over = at, invalidate();
+            if (held < 0) return true;
             if ((segmentAt(e.pt) == held) != inside) inside = !inside, invalidate();
             return true;
         case MouseKind::Up: {

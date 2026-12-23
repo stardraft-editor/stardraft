@@ -409,8 +409,7 @@ void buttonFace(Canvas& c, Rect r, const std::wstring& text, bool primary, bool 
 void iconButtonFace(Canvas& c, Rect r, UiIcon g, bool on, bool over, bool disabled = false) {
     r = square(r);
     if (disabled) return icon(c, r, g, kFaint, 16);
-    if (on) box(c, r, kSel, kAccentLine);
-    else if (over) box(c, r, kCtlHot, kNoLine);
+    kitpaint::drawPlate(c, r, on, over);
     icon(c, r, g, on ? kAccentBright : over ? kText : kDim, 16);  // (a UI icon is always at 16, as the Win32 glyph was)
 }
 // A mirror's picture: a square and its axis (`kind`: Mirror flags; several: their axes together, as the symmetry
@@ -566,8 +565,7 @@ struct MirrorPopoutView final : draw::View {
             const int flag = kMirrorKinds[i].flag;
             const bool on = flag ? (mask & flag) != 0 : mask == 0 && (!a.ed || a.ed->turns() == 1), over = int(i) == hot;
             const draw::Rect sq = square(r);
-            if (on) box(c, sq, kSel, kAccentLine);
-            else if (over) box(c, sq, kCtlHot, kNoLine);
+            kitpaint::drawPlate(c, sq, on, over);
             mirrorIcon(c, sq, flag, on ? kAccentBright : over ? kText : kDim, on ? kSel : kPanel);
             if (i == 0) c.fill({r.right - 1, r.top + scale(4), r.right, r.bottom - scale(4)}, kBorder);  // (a line after No symmetry: the mirrors combine)
         }
@@ -694,11 +692,10 @@ public:
         auto addHit = [&](draw::Rect r, std::function<void()> click, std::wstring tip) {
             addHitC(r, std::move(click), std::move(tip), draw::Cursor::Hand);
         };
-        // Terrain: Isometric, Rectangle, Tile or Custom (kTerrainKindOrder), a segmented choice over the tools: one box with a
-        // line between the segments, rounded only at its ends; the chosen one primary (as the modes' bar,
-        // core/views_modebar.inc). Each segment is its name's width and an equal part of the space that is left.
+        // Terrain: Isometric, Rectangle, Tile or Custom (kTerrainKindOrder), a segmented choice over the tools (one groove, the
+        // chosen one a plate in it, as the modes' bar: kitpaint::drawSegmentFace). Each segment is its name's width and an equal part of the space that is left.
         if (app.mode == Mode::Terrain) {
-            const int sh = scale(26), over = scale(8);
+            const int sh = scale(26);
             // (each tip: the choice with its key, what it does, and the key of the next choice: core/keymap.inc)
             static const struct {
                 const wchar_t* name;
@@ -722,14 +719,8 @@ public:
                 const int k = kTerrainKindOrder[i];  // (the kind at place i)
                 const draw::Rect r{edge[i], y, edge[i + 1], y + sh};
                 const bool on = kind == k;
-                c.pushClip(r);
-                draw::Rect seg = r;  // (the box drawn wider on the inner sides: the segment's clip cuts it)
-                if (i > 0) seg.left -= over;
-                if (i < kTerrainKinds - 1) seg.right += over;
-                c.roundBox(seg, on ? kSel : hot(r) ? kCtlHot : kCtl, on ? kAccentLine : kBorder, float(scale(kModeBoxRadius)));
-                if (i < kTerrainKinds - 1) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);  // the line to the next segment
-                c.text(r, tr(segs[k].name), on ? kAccent : kText, draw::kCenter | draw::kMiddle);
-                c.popClip();
+                const draw::Color ink = kitpaint::drawSegmentFace(c, r, i == 0, i == kTerrainKinds - 1, on, hot(r));
+                c.text(r, tr(segs[k].name), ink, draw::kCenter | draw::kMiddle);
                 addHit(r, [k] {
                     setTerrainKind(k);
                     shellFocusView();
@@ -740,6 +731,9 @@ public:
         }
         const auto tools = stripTools(app.mode);
         const bool picked = app.mode != Mode::Terrain && app.palette >= 0;
+        // (the tools sit in a groove as wide as the strip, as the rows under it: one for each row of tools)
+        const int perRow = std::max(1, (W + gap) / (b + gap)), toolRows = (int(tools.size()) + perRow - 1) / perRow;
+        if (toolRows) kitpaint::drawGroove(c, {0, y, W, y + toolRows * (b + gap) - gap});
         for (size_t i = 0; i < tools.size(); ++i) {
             const StripItem it = tools[i];
             // Select: the tool with nothing picked. Place (the same tool): with a pick. The others: their tool.
@@ -788,18 +782,12 @@ public:
             }
             auto segRow = [&](int n, const std::function<std::wstring(int)>& label, const std::function<std::wstring(int)>& tip, int chosen,
                               const std::function<void(int)>& pick) {
-                const int sh = scale(26), over = scale(8);
+                const int sh = scale(26);
                 for (int i = 0; i < n; ++i) {
                     const draw::Rect r{W * i / n, y, W * (i + 1) / n, y + sh};
                     const bool on = chosen == i;
-                    c.pushClip(r);
-                    draw::Rect seg = r;  // (the box drawn wider on the inner sides: the segment's clip cuts it)
-                    if (i > 0) seg.left -= over;
-                    if (i < n - 1) seg.right += over;
-                    c.roundBox(seg, on ? kSel : hot(r) ? kCtlHot : kCtl, on ? kAccentLine : kBorder, float(scale(kModeBoxRadius)));
-                    if (i < n - 1) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);  // the line to the next segment
-                    c.text(r, label(i), on ? kAccent : kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
-                    c.popClip();
+                    const draw::Color ink = kitpaint::drawSegmentFace(c, r, i == 0, i == n - 1, on, hot(r));
+                    c.text(r, label(i), ink, draw::kCenter | draw::kMiddle | draw::kEllipsis);
                     addHit(r, [pick, i] {
                         pick(i);
                         shellToolsChanged();
@@ -839,9 +827,13 @@ public:
             const draw::Rect typed{std::max(value.left, value.right - scale(52)), value.top, value.right, value.bottom};  // (the field over the value)
             const std::wstring t = stripNumberText(which);
             const int nw = c.measure(t), nx = value.right - scale(6) - unitW - nw;
-            if (which != kNumTurns || editing || (appState().ed && appState().ed->turns() > 12)) c.text({value.left + scale(8), value.top, (editing ? typed.left : nx) - scale(4), value.bottom}, name, kDim, draw::kMiddle | draw::kEllipsis);  // (Brushes: its dots alone)
-            if (!editing && which == kNumTurns && (!appState().ed || appState().ed->turns() <= 12)) {  // (Brushes: as many dots as brushes, in a ring, in place of the number; more than 12: the number)
-                const int n = appState().ed ? appState().ed->turns() : 1, dw = std::min(value.right - value.left - scale(8), value.bottom - value.top), mid = (value.left + value.right) / 2;
+            const bool dots = which == kNumTurns && !editing && (!appState().ed || appState().ed->turns() <= 12);
+            const int dotsW = value.bottom - value.top;  // (the ring's box)
+            const bool dotsNamed = value.right - value.left >= scale(8) + c.measure(tr(name)) + scale(4) + dotsW;  // (room for the name beside the dots)
+            if (dots && dotsNamed) c.text({value.left + scale(8), value.top, value.right - dotsW, value.bottom}, name, kDim, draw::kMiddle | draw::kEllipsis);
+            if (!dots) c.text({value.left + scale(8), value.top, (editing ? typed.left : nx) - scale(4), value.bottom}, name, kDim, draw::kMiddle | draw::kEllipsis);
+            if (dots) {  // (Brushes: as many dots as brushes, in a ring, in place of the number; more than 12: the number)
+                const int n = appState().ed ? appState().ed->turns() : 1, dw = std::min(value.right - value.left - scale(8), value.bottom - value.top), mid = dotsNamed ? value.right - dotsW / 2 : (value.left + value.right) / 2;
                 turnDots(c, {mid - dw / 2, value.top, mid - dw / 2 + dw, value.bottom}, n, kText);
             } else if (!editing) {
                 c.text({nx, value.top, nx + nw, value.bottom}, t, kText, draw::kMiddle | draw::kLeft);
@@ -864,7 +856,7 @@ public:
         };
         auto numberRow = [&](int which, const wchar_t* name, const wchar_t* tip, const wchar_t* unit = L"") {
             const int h = scale(26);
-            spinner(which, {0, y + scale(1), std::min(W, scale(184)), y + h - scale(1)}, name, unit, tip);
+            spinner(which, {0, y, W, y + h}, name, unit, tip);
             y += h + gap;
         };
         static const wchar_t* const kSizeTip = L"Brush size: 1 to 32 (Alt+wheel on the map)";  // (typed: up to 999, kBrushTypedMax)
@@ -967,12 +959,12 @@ public:
             // One control: the symmetry button, a line, then the brushes (its dots and arrows), in one frame.
             const int mb = scale(28);
             const int mask = app.ed->mirrors();
-            const draw::Rect br{0, y, mb + scale(2), y + mb}, joined{0, y, std::min(W, br.right + scale(68)), y + mb};
+            const draw::Rect br{0, y, mb + scale(2), y + mb}, joined{0, y, std::max(br.right + scale(68), W - (stripSymmetryMore() && !stripRotationWraps(W) ? mb + scale(4) : 0)), y + mb};
             const bool on = mask != 0, over2 = hot(br) || gMirrorPopout.open;
             c.roundBox(joined, kCtl, editing_ == kNumTurns ? kAccent : kBorder, float(scale(kModeBoxRadius)));
             if (on || over2) {  // (the button's part: its fill inside the frame, the left corners round)
                 c.pushClip({br.left, br.top, br.right, br.bottom});
-                c.roundBox({br.left, br.top, br.right + scale(8), br.bottom}, on ? kSel : kCtlHot, on ? kAccentLine : kNoLine, float(scale(kModeBoxRadius)));
+                c.roundBox({br.left, br.top, br.right + scale(8), br.bottom}, on ? kSel : kCtlHot, on ? kBorder : kNoLine, float(scale(kModeBoxRadius)));
                 c.popClip();
             }
             c.fill({br.right, br.top + 1, br.right + 1, br.bottom - 1}, kBorder);  // (the line between the two)
