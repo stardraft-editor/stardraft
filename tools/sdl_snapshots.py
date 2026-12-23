@@ -4952,7 +4952,7 @@ workspace map
 click 530,928
 roundtrip {out}/timelinesize.scx
 """
-SCRIPTS["timelinefollowsize"] = SCRIPTS["timelinesize"] + "click 1548,928:Pick0\nkey Home\nkey Space\n" + "wait 250\n" * 30
+SCRIPTS["timelinefollowsize"] = SCRIPTS["timelinesize"].replace("timelinesize.scx", "timelinefollowsize.scx") + "click 1548,928:Pick0\nkey Home\nkey Space\n" + "wait 250\n" * 30
 # A hidden location (OBJ-114) that an earlier state does not have stays hidden.
 SCRIPTS["timelinehidden"] = SCRIPTS["timeline"] + """mode locations
 drag 500,300-900,700
