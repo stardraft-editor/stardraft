@@ -68,6 +68,10 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
     if (spec.constantOnly)
         std::erase_if(names, [&](const auto& kv) { return !spec.constantsNamed || kv.second->variable.kind != TriggerVariable::Kind::Constant; });
     const TriggerExprResult r = triggerExpression(text.empty() ? "0" : text, names, 8);
+    if (!r.ok && spec.ownValue)  // (an own value's name, or its start: the list shows it, no error)
+        for (const TriggerDef* d : TriggerDef::ownBlocks())
+            if (d->value && text.size() <= d->title.size() && std::equal(text.begin(), text.end(), d->title.begin(), [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); }))
+                return hint = L"", bad = false, false;
     if (!r.ok) return hint = widen(r.error), bad = true, false;
     if (spec.constantOnly && !r.constant) return hint = spec.constantsNamed ? L"a number or a constant here" : L"a plain number here", bad = true, false;
     if (!r.constant) {
