@@ -900,6 +900,25 @@ int main(int argc, char** argv) {
     CHECK(line.command && line.command->names.front() == "set_race" && line.values.size() == 2 && line.values[1] == "askosi",
           "set_race 1 askosi reads as set_race, player 1, askosi");
     CHECK(cmbw::crigLineText(line) == "set_race 1 askosi", "set_race 1 askosi writes the same");
+    {  // Variables ("$name") in the values that the mod reads as numbers (MOD-45, MOD-99).
+        cmbw::CrigMapInfo info;
+        info.variables = {"count", "Who"}, info.variablesKnown = true, info.unitTypes = 228, info.locations = {"anywhere", "base"};
+        const auto bad = [&](const char* text) {  // (how many of its values are marked)
+            const cmbw::CrigLine l = cmbw::parseCrigLine(text);
+            int n = 0;
+            for (size_t k = 0; k < l.values.size(); ++k) n += !cmbw::crigValueProblem(l, k, info).empty();
+            return l.command ? n : -1;
+        };
+        CHECK(bad("kill Anywhere $Who $count $count $count") == 0, "variables for a player, a unit, a number, true or false");
+        CHECK(bad("wait $count") == 0 && bad("music_volume $count $count") == 0, "variables for times and decimals");
+        CHECK(bad("condition unit_count Anywhere $Who $count >= $count") == 0, "a variable after an operator");
+        CHECK(bad("move_location base ($count $count)") <= 0, "variables in a place");
+        CHECK(bad("wait $missing") == 1 && bad("wait $Count") == 1, "a variable that the map does not make, or in another case");
+        CHECK(bad("kill Anywhere $Who $count $count maybe") == 1, "a value that is not true or false stays marked");
+        CHECK(bad("print \"costs $5\"") == 0, "a $ in a text is no variable");
+        info.variablesKnown = false;
+        CHECK(bad("wait $missing") == 0, "not known: not marked");
+    }
 
     {
         // CRIGs as condition and action rows: the map's triggers give the same TRIG back; a new command condition in a

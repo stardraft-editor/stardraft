@@ -185,9 +185,10 @@ struct CrigMapInfo {
     size_t unitTypes = 0;             // unit ids below it are units
     size_t orders = 0;                // order ids below it are orders (0: not checked)
     std::set<std::string> locations;  // the map's location names, lower case (and "anywhere")
-    // The variables that the map's comment commands make (var, bank_link_var, campaign_link_var), as written: a number
-    // value can be "$name" (the variable's value when the trigger runs).
+    // The variables that the map's comment commands make (var, bank_link_var, campaign_link_var, show_button), as written: a value
+    // that is read as a number can be "$name" (the variable's value when the trigger runs; in a time: seconds).
     std::set<std::string> variables;
+    bool variablesKnown = false;  // (crigMapInfo read them: a "$name" that is not one of them is marked)
 };
 CrigMapInfo crigMapInfo(const Chk& chk, size_t unitTypes);
 // The mod's order names (arr\orders.txt), by id.
@@ -195,6 +196,9 @@ std::vector<std::string> orderNames(const GameData& data);
 // What an argument's value is, for its picker and its check: its kind, or what its name says of a number ("order" for
 // order_id, "player" for target_player and the like, "unit" for secondary_unit_id, "flag" for 0 or 1: do_loop...).
 std::string crigArgKind(const CrigArg& a);
+// The mod reads the argument as a number, so it can be a variable ("$name"): numbers, times, quotas, amounts, true or false, units and
+// players (their ids). Not a location, a text, a name or a word.
+bool crigTakesVariable(const CrigArg& a);
 // What is wrong with value k of a command's line, for a mark on it (empty: nothing found): a location name the map does
 // not have, a unit id that is no unit, a bool that is not true or false. Other values the game reads loosely.
 std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map);

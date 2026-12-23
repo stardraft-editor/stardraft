@@ -19,7 +19,7 @@ KINDS = {
     'PlayerBitset': 'players', 'PlayablePlayer': 'player', 'PlayerOrNeutral': 'player',
     'UnitIdBitset': 'units', 'UnitId::Enum': 'unit',
     'Quota': 'quota', 'CountQuota': 'quota', 'AmountQuota': 'quota', 'TimeQuota': 'timequota', 'VarQuota': 'quota',
-    'TimerQuota': 'timequota',  # (an operator and a time: Parser::get_timer_quota reads the time, no $variable)
+    'TimerQuota': 'timequota',  # (an operator and a time; a $variable is seconds)
     'EqualityQuota': 'equality', 'EqualityQuota': 'equality',
     'Ticks': 'time', 'Seconds': 'seconds',
     's32': 'number', 'u32': 'number', 'int': 'number', 'f32': 'decimal', 'fp64': 'decimal', 'b32': 'bool', 'bool': 'bool',

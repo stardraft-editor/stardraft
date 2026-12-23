@@ -1097,7 +1097,7 @@ CrigMapInfo crigMapInfo(const Chk& chk, size_t unitTypes) {
                 for (char& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
                 m.locations.insert(n);
             }
-    m.variables = crigVariables(chk);
+    m.variables = crigVariables(chk), m.variablesKnown = true;
     return m;
 }
 
@@ -1121,7 +1121,7 @@ std::set<std::string> crigVariables(const Chk& chk) {
                 const std::string& n = l.command->names.front();
                 for (size_t k = 0; k < l.command->args.size() && k < l.values.size(); ++k) {
                     const std::string& an = l.command->args[k].name;
-                    if ((n == "var" && k == 0) || ((n == "bank_link_var" || n == "campaign_link_var") && an == "var")) {
+                    if ((n == "var" && k == 0) || ((n == "bank_link_var" || n == "campaign_link_var") && an == "var") || (n == "show_button" && k == 0)) {
                         std::string v = l.values[k];
                         if (v.size() >= 2 && v.front() == '"' && v.back() == '"') v = v.substr(1, v.size() - 2);
                         if (!v.empty() && v.front() == '$') v.erase(0, 1);
@@ -1146,6 +1146,11 @@ std::string crigArgKind(const CrigArg& a) {
     return a.kind;
 }
 
+bool crigTakesVariable(const CrigArg& a) {
+    static const std::set<std::string> kinds = {"number", "decimal", "quota", "timequota", "time", "seconds", "bool", "unit", "units", "player", "players"};
+    return kinds.count(a.kind) != 0 || (a.kind == "word" && a.name == "amount");
+}
+
 std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map) {
     // (the game reads values loosely: "*" for any, a location by its number or as "(x y ~w ~h)" (a position: "(x y)" or a
     // location, its middle), true and false as
@@ -1162,6 +1167,15 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
     if ((a.kind == "area" || a.kind == "position") && !v.empty() && v != "*" && v.front() != '(' && !digits && !map.locations.empty() && !map.locations.count(low))
         return "the map has no location \"" + v + "\"";
     if (kind == "unit" && digits && map.unitTypes && std::stoll(v) >= (long long)map.unitTypes) return "no unit has the id " + v;
+    // ($name: a variable that no command of the map makes is an error in the game; the names' case counts)
+    if (const size_t at = v.find('$'); at != std::string::npos && (crigTakesVariable(a) || a.kind == "area" || a.kind == "position")) {
+        for (size_t p = at; map.variablesKnown && p != std::string::npos; p = v.find('$', p + 1)) {
+            size_t end = p + 1;
+            while (end < v.size() && (std::isalnum(static_cast<unsigned char>(v[end])) || v[end] == '_')) ++end;
+            if (const std::string name = v.substr(p + 1, end - p - 1); !map.variables.count(name)) return "no command of the map makes the variable $" + name;
+        }
+        return {};
+    }
     if (kind == "bool" && low != "true" && low != "false" && low != "1" && low != "0") return "\"" + v + "\" is not true or false";
     if (kind == "order" && digits && map.orders && std::stoll(v) >= (long long)map.orders) return "no order has the id " + v;
     if (kind == "flag" && low != "0" && low != "1" && low != "true" && low != "false") return "\"" + v + "\" is not 0 or 1";

@@ -117,6 +117,14 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
                 items.push_back({widen("$" + n), tr(L"Variables"), "$" + n});
         return items;
     };
+    // True or false, 0 or 1: a click changes it; with variables in the map, a list of the two and the variables.
+    if (kind == "bool" || kind == "flag") {
+        if (std::vector<ListPickItem> vars = variables(); !vars.empty() || v.find('$') != std::string::npos) {
+            const bool words = kind == "bool" || v == "true" || v == "false";
+            vars.insert(vars.begin(), {{tr(L"on"), L"", words ? "true" : "1"}, {tr(L"off"), L"", words ? "false" : "0"}});
+            return pick(std::move(vars));
+        }
+    }
     if (kind == "bool") {
         v = v == "true" || v == "1" ? "false" : "true";
         return true;
@@ -130,6 +138,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         const std::vector<std::string> names = stardraft::cmbw::orderNames(ed->gameData());
         for (size_t i = 0; i < names.size(); ++i)
             if (!names[i].empty()) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), tr(L"Orders"), std::to_string(i)});
+        for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }
     if ((kind == "unit" || kind == "units") && ed) {
@@ -142,6 +151,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         }
         for (uint16_t u = 0; u < ed->unitTypes().size(); ++u)
             if (!ed->unitTypes()[u].name.empty()) items.push_back({unitDisplayName(u) + L"   #" + std::to_wstring(u), tr(L"Units"), std::to_string(u), "units", u});
+        for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }
     if (kind == "player" || kind == "players") {
@@ -156,6 +166,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
                                                                                           {"12", L"Neutral"}, {"*", L"All players"}, {"18", L"Force 1"},
                                                                                           {"19", L"Force 2"}, {"20", L"Force 3"}, {"21", L"Force 4"}})
             items.push_back({tr(n), L"", p});
+        for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }
     // (a position: the map's locations as for an area (the mod takes a location's middle), or typed "(x y)")
@@ -210,6 +221,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         std::vector<ListPickItem> items;
         for (int i = 0, n = ed->colorCount(); i < n; ++i)
             items.push_back({widen(ed->colorName(i)) + L"   #" + std::to_wstring(i), tr(L"Colors"), std::to_string(i)});
+        for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }
     if (const auto& words = stardraft::cmbw::crigWordChoices(l.command->names.front(), arg.name); arg.kind == "word" && !words.empty()) {
@@ -217,9 +229,13 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         for (const std::string& w : words) items.push_back({widen(w), L"", w});
         return pick(std::move(items));
     }
-    // A number (a count, an amount...): typed, or one of the map's variables.
-    if (kind == "number" || (kind == "word" && arg.name == "amount"))
-        if (std::vector<ListPickItem> vars = variables(); !vars.empty()) return pick(std::move(vars));
+    // A number, a time (a variable: seconds), an amount: typed, or one of the map's variables. A time with an operator keeps it.
+    if (stardraft::cmbw::crigTakesVariable(arg))
+        if (std::vector<ListPickItem> vars = variables(); !vars.empty()) {
+            if (const size_t end = v.find_first_not_of("<>=! "); arg.kind == "timequota" && end != std::string::npos && end > 0)
+                for (ListPickItem& it : vars) it.value = v.substr(0, end) + it.value;
+            return pick(std::move(vars));
+        }
     return typed();
 }
 
