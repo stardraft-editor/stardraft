@@ -104,7 +104,7 @@ HistoryState Editor::historyState(const Chk& chk) const {
 bool Editor::canKeepHistory() const {
     std::string ext = path_.extension().string();
     std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return char(std::tolower(c)); });
-    return open_ && !isProtectedMap() && ext != ".chk" && chk_.sections.size() < HistoryState::kMaxParts - 16;
+    return mapHistoryOn && open_ && !isProtectedMap() && ext != ".chk" && chk_.sections.size() < HistoryState::kMaxParts - 16;
 }
 
 void Editor::setKeepHistory(bool on) {
@@ -200,6 +200,7 @@ void Editor::historyMoved() {
 
 void Editor::openHistory(const Bytes& data) {
     if (isProtectedMap()) return;  // (view only: no save, no export)
+    if (!mapHistoryOn) return void(historyProblem_ = "This version keeps no history");  // (the file stays, as one that does not read)
     if (!canKeepHistory()) return void(historyProblem_ = "The history is damaged");
     auto h = std::make_unique<MapHistory>();
     bool newer = false;

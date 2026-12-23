@@ -350,8 +350,16 @@ runs read and write none of them.
 
 ### Public builds
 
-SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds hide the tools that
-wait for a review (the ramp and bridge tools).
+SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds, which are
+the releases and the daily alphas, do not have the features of SHL-150.
+
+SHL-150: The map history with its timeline (VIEW-83 to VIEW-98) and the AI agents (SHL-149, SVC-116) are only in builds
+that are not public (`devFeatures()`, `apps/editor/core/ids.inc`). A public build has no command, menu item, key, tab or
+Timeline button for them, no setting turns them on, `--mcp-session` ends the program, and `stardraft-cli mcp` is an
+unknown command. It does not read a map's history or add to it, and a save keeps the history file as it is
+(`Editor::mapHistoryOn`).
+A map that another program saved without its history loads again without it there (not as VIEW-87). `--public` makes any build as a public one, for a test. Their help sections are HTML comments
+in `website/help` until they are public.
 
 SHL-79: Immersive mode has its option in every build that has the feature, off by default. The entry points of
 collaborative editing show in every build that has the feature (`collabUi()`, `apps/editor/core/fun_mode.inc`; TRD-13).
@@ -409,7 +417,7 @@ projects) and Ask about missing start locations.
 SHL-93: Folders has the working folder (where new projects go; default `Documents/StarDraft`; Browse and Default) and
 the StarCraft folder. A new StarCraft folder is used after a restart.
 
-SHL-149: AI agents (Windows: the download has `stardraft-cli.exe` beside the program) has the maps folder, the only folder that an
+SHL-149 (not in public builds, SHL-150): AI agents (Windows: the download has `stardraft-cli.exe` beside the program) has the maps folder, the only folder that an
 agent can use (setting `AgentFolder`; the working folder until one is picked), and two buttons that copy what connects an agent to
 the MCP server (SVC-116): the command for Claude Code, and a JSON entry for other agents. The buttons are gray when
 `stardraft-cli.exe` is not there. Nothing starts and no setting of the agent changes by itself.

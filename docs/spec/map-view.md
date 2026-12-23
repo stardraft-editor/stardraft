@@ -151,6 +151,8 @@ translates events and shows windows.
 
 ### Map history and seeds
 
+Public builds do not have the history and its timeline yet (SHL-150).
+
 - VIEW-96: A map can keep a history: a log of its edits in the map's own file (FMT-94). It is off by default and set for
   each map (`Editor::setKeepHistory`). It starts with the map as it is when it goes on. Off removes the entries; the
   next save writes a file without them. A protected map and a `.chk` file cannot keep one.

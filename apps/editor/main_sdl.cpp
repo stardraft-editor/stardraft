@@ -745,6 +745,7 @@ int main(int argc, char** argv) {
     bool noInstallArg = false;  // --noinstall
     std::string pickInstallArg;  // --pickinstall
     std::string pickModArg;      // --pickmod
+    bool devArg = false;         // --dev-features
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         auto next = [&] { return i + 1 < argc ? std::string(argv[++i]) : std::string(); };
@@ -752,6 +753,8 @@ int main(int argc, char** argv) {
         else if (a == "--size") std::sscanf(next().c_str(), "%dx%d", &width, &height), sizeArg = true;
         else if (a == "--scale") scaleArg = float(std::atof(next().c_str()));
         else if (a == "--install") installArg = next();
+        else if (a == "--public") gAsPublic = true;  // (a test: as a public build, ids.inc devFeatures)
+        else if (a == "--dev-features") devArg = true;  // (a test of the features that a public build does not have)
         else if (a == "--mcp-session") gMcpSession = fs::u8path(next());
         else if (a == "--clipboard") {  // a file: the clipboard's text in a test (shell_sdl.inc shellClipboardText); a Copy writes it
             gClipboardFile = next();
@@ -880,6 +883,9 @@ int main(int argc, char** argv) {
     if (gNoActivate) gSilent = true, gNoBoxes = true;  // (a test: no sound, the default settings, no question waits)
     // A test run (a snapshot, --silent) asks nothing, sends nothing and leaves the user's file types; with no settings file
     // of its own (--settings) it has the default settings: set before anything reads them (core/prefs.inc).
+    if (devArg && !devFeatures()) return std::printf("development features: not in this build\n"), 0;  // (tools/sdl_snapshots.py skips the case)
+    if (!gMcpSession.empty() && !devFeatures()) return std::fprintf(stderr, "This build has no MCP editor session\n"), 1;
+    Editor::mapHistoryOn = devFeatures();
     const bool testRun = gSilent;
     gSettingsOff = gSilent && !settingsArg;
     // Windows: a crash's sender ends here, the crash handler goes in, and a map for the open program goes to it.
@@ -1202,7 +1208,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c.rfind("filewatch:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c.rfind("filewatch:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(scmscxStartCheck(c, out) || sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1681,6 +1687,7 @@ int main(int argc, char** argv) {
             if (hasCheck("screenshot") && gShotPaint)  // (Report feedback's screenshot dialog: the strokes that stay, the marked pixels)
                 std::printf("screenshot: strokes %zu, marked pixels %zu, undo %s\n", gShotPaint->strokes(), gShotPaint->markedPixels(),
                             gShotPaint->strokes() ? "on" : "off");
+            if (hasCheck("devfeatures")) sdlDevFeaturesCheck();  // (what a public build does not have)
             if (hasCheck("maphistory")) sdlMapHistoryCheck();  // (Edit > Map history: the entries of the map)
             if (hasCheck("timeline")) sdlTimelineCheck();      // (View > Timeline: the state that shows)
             if (hasCheck("timelineway")) sdlTimelineWayCheck();  // (its first way back over a long history)

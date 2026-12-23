@@ -211,7 +211,7 @@ CASES += [
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
-    ("dialog-options-immersive", ["--dialog", "options:1", "--size", "720x480", "--immersive", "2"], ""),
+    ("dialog-options-immersive", ["--public", "--dialog", "options:1", "--size", "720x480", "--immersive", "2"], ""),
     ("dialog-options-tab-shortcuts", ["--dialog", "options:2", "--size", "720x480"], ""),
     ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
     ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
@@ -1369,6 +1369,10 @@ CASES += [
     ("map-undo-history", ["--script", "{script:undohistory}"], "map"),
     # Edit > Map history: Keep history on, edits of units and terrain, then the window with its entries, an
     # older one chosen; Enter restores it (a new entry, one undo step); Ctrl+Z takes that entry out again.
+    # What a public build does not have (SHL-150): in this build, and as a public one (its commands do nothing).
+    ("map-dev-features", ["--check", "devfeatures"], "map"),
+    ("map-public", ["--public", "--script", "{script:public}", "--check", "devfeatures"], "map"),
+    ("dialog-options-public", ["--public", "--dialog", "options:8", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
     ("map-dialog-history-older", ["--dialog", "maphistory:3"], "map"),
@@ -2122,6 +2126,10 @@ key Ctrl+A
 type Undo title
 command edit.undo
 wait 700
+""",
+    "public": """mode units
+key Ctrl+A
+key Del
 """,
     "maphistory": """command edit.mapHistory
 key Space
@@ -5555,6 +5563,16 @@ def check_import_settings(*wants):
     return check
 
 
+def check_dev_features(on):
+    """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
+    want = "on; 2 in the menus, 2 enabled, " if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, "
+
+    def check(output):
+        m = re.search(r"^development features: (.*)$", output, re.M)
+        return None if m and m.group(1).startswith(want) else f"development features: {m.group(1) if m else 'no line'}"
+    return check
+
+
 def check_map_history(entries, steps):
     """Edit > Map history (--check maphistory): so many entries, one for each undo step."""
     def check(output):
@@ -5579,7 +5597,8 @@ def check_timeline(want, entries=17, names="7 Corners, 13 Terrain done", menu=()
             return f"{n} entries in the history, not {entries}"
         if entries and m.group(2) is not None and m.group(2) != names:
             return f"the names are \"{m.group(2)}\", not \"{names}\""
-        items = re.findall(r"^menu: (.*?)\r?$", output, re.M)
+        # (no "Help on": the timeline's help section is not in the pages yet, SHL-150)
+        items = [x for x in re.findall(r"^menu: (.*?)\r?$", output, re.M) if not x.startswith("Help on ")]
         return None if not menu or items[-len(menu):] == list(menu) else f"the menu's items are {items}"
     return check
 
@@ -5612,7 +5631,7 @@ def check_timeline_video(output):
 
 def timeline_checks():
     past, now, changed = r"%s of 17, past, %s, %s units \(now 4\), %s tiles not as now, 128x128", r"%d of %d, now, paused, %d units \(now %d\), 0 tiles not as now, 128x128", r"[1-9]\d*"
-    items = ["Name snapshot\u2026", "-", "Restore", "Export snapshot\u2026", "-", "Map history\u2026", "-", "Help on Timeline", "Report feedback on Timeline\u2026"]
+    items = ["Name snapshot\u2026", "-", "Restore", "Export snapshot\u2026", "-", "Map history\u2026", "-", "Report feedback on Timeline\u2026"]
     here = now % (17, 17, 4, 4)
     view = lambda want: lambda output: None if re.search(rf"^timeline view: {want}\r?$", output, re.M) else \
         f"the view: {re.findall('^timeline view: .*', output, re.M)}, not {want}"
@@ -6042,6 +6061,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,
+          "map-dev-features": check_dev_features(True),
+          "map-public": check_dev_features(False),
+          "dialog-options-public": check_dev_features(False),
           "map-history": check_map_history(3, 3),
           "map-history-restore": check_map_history(4, 4),
           "map-history-restore-undo": check_map_history(3, 3),
@@ -7317,6 +7339,12 @@ def write_campaign(folder, map_path, missing):
         json.dump(doc, f, indent=2)
 
 
+# The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
+NOT_PUBLIC = "not in a public build"
+DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
+    "map-file-watch-history", "dialog-options-tab-agents", "map-dev-features"}
+
+
 def main():
     # (the cases' text is not all ASCII: Korean, Chinese, emoji; a Windows console's code page cannot show it all)
     for stream in (sys.stdout, sys.stderr):
@@ -7516,6 +7544,8 @@ def main():
         if a.install:
             cmd += ["--install", a.install]
         cmd += args
+        if name in DEV_CASES:
+            cmd.append("--dev-features")  # (a public build says that it does not have them, and the case is skipped)
         planned.append((name, (cmd, png)))
 
     lock = threading.Lock()  # (one run's output at a time)
@@ -7532,6 +7562,10 @@ def main():
             output, code = f"could not start: {e}", None
         with open(os.path.join(a.out, name + ".txt"), "w", encoding="utf-8") as f:
             f.write(" ".join(cmd) + "\n\n" + output)
+        if name in DEV_CASES and code == 0 and "development features: not in this build" in output:
+            with lock:
+                print(f"{name}: skipped (not in a public build)", flush=True)
+            return NOT_PUBLIC
         problem = f"exit code {code}" if code != 0 else png_check(png)
         if not problem and "(WRONG)" in output:  # (a check the run prints, as --cursors)
             problem = "a check printed (WRONG)"
@@ -7560,6 +7594,10 @@ def main():
             needs = next(n for c, _, n in CASES if c == name)
             skipped.append(name)
             results.append(f"{name}: skipped (needs {needs})")
+            continue
+        if problems[name] == NOT_PUBLIC:
+            skipped.append(name)
+            results.append(f"{name}: skipped (not in a public build)")
             continue
         if problems[name]:
             failed.append(name)

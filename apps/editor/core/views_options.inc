@@ -131,6 +131,8 @@ inline const Tab kTabs[] = {
 #endif
 };
 constexpr int kTabCount = int(sizeof kTabs / sizeof kTabs[0]);
+// The tabs that show: without AI agents, the last one, in a public build (ids.inc devFeatures).
+inline int tabCount() { return kTabCount - ((kTabs[kTabCount - 1].sections & kAgents) && !devFeatures() ? 1 : 0); }
 
 // The names of the unit name forms (the dropdown's items).
 // The colors that an overlay color can have (Program options > Overlays), after Default (0xRRGGBB).
@@ -429,7 +431,7 @@ public:
     // One tab (0 to optionsview::kTabCount - 1): only its sections; in a Settings window (macOS) with no footer (the
     // window's close button closes it). -1: every section and Close (the tests' whole page).
     void setTab(int t) {
-        t = t >= 0 && t < optionsview::kTabCount ? t : -1;
+        t = t >= 0 && t < optionsview::tabCount() ? t : -1;
         if (t >= 0 && strip_.cursor() != t) strip_.selectOnly(t);
         if (t == tab_) return;
         tab_ = t, scroll_ = 0, tabHeight_ = 0;
@@ -444,6 +446,7 @@ public:
     // Windows and Linux: the tabs in a list at the left side, the tab's sections at its right, with Close in the footer
     // (a tab is shown: setTab). Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and the one before.
     void showTabStrip(bool on) {
+        strip_.setCount(optionsview::tabCount());
         if (on == stripOn_) return;
         stripOn_ = on, scroll_ = 0;
         invalidate();
@@ -477,7 +480,7 @@ public:
         if (!e.down) return false;
         if (e.key == draw::Key::Tab && !(e.mods & (draw::kCtrl | draw::kAlt))) return tabScroll((e.mods & draw::kShift) != 0);
         if (stripOn_ && tab_ >= 0 && e.key == draw::Key::Tab && (e.mods & draw::kCtrl) && !(e.mods & draw::kAlt)) {
-            const int n = optionsview::kTabCount;
+            const int n = optionsview::tabCount();
             setTab((tab_ + ((e.mods & draw::kShift) ? n - 1 : 1)) % n);
             strip_.focus();  // (the focus was maybe on an option of the tab that goes)
             return true;
@@ -728,7 +731,7 @@ void OptionsView::paint(draw::Canvas& c) {
     const int pad = scale(stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kFormRowH), fieldH = scale(stardraft::kit::kFieldH);
     const int btnH = scale(stardraft::kit::kButtonH), gap = scale(stardraft::kit::kButtonGap);
     const bool tabbed = tab_ >= 0, settings = tabbed && !stripOn_;  // (settings: macOS's Settings window, no footer)
-    const unsigned shown = tabbed ? optionsview::kTabs[tab_].sections : optionsview::kAllSections;
+    const unsigned shown = tabbed ? optionsview::kTabs[tab_].sections : optionsview::kAllSections & ~(devFeatures() ? 0u : unsigned(optionsview::kAgents));
     const int footerH = settings ? 0 : pad + btnH + pad;
     const int stripW = stripOn_ ? scale(170) : 0;  // (the list of tabs at the left side)
     contentTop_ = 0;

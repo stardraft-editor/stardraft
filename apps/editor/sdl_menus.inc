@@ -285,8 +285,11 @@ bool pastLocksCommand(int id) {
            id == ID_VIEW_UNITLIST || id == ID_SCEN_PATHCHECK || (id >= ID_SELECT_TERRAIN && id < ID_SELECT_TERRAIN + 8) || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || (id >= ID_DECORATE && id <= ID_DECORATE_OPTIONS) || id == ID_CMBW_REPAIRISOM;
 }
 
+// The commands of the features that the public builds do not have (ids.inc devFeatures).
+bool devCommand(int id) { return id == ID_MAP_HISTORY || id == ID_VIEW_TIMELINE; }
+
 bool sdlEnabled(int id) {
-    if (!sdlRuns(id)) return false;
+    if (!sdlRuns(id) || (devCommand(id) && !devFeatures())) return false;
     if (mapPickBlocks(id)) return false;  // (a trigger value's pick on the map: no edit, mode or tool, VIEW-77)
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
@@ -1610,6 +1613,7 @@ void command(int id) {
     if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS || id == ID_OPT_MAPLAYERS) sdlOptionsRefresh();
 }
 void commandSdl(int id) {
+    if (devCommand(id) && !devFeatures()) return;
     if (mapPickBlocks(id)) return;  // (a trigger value's pick on the map: VIEW-77)
     if ((id >= ID_RECENT_MAP && id < ID_RECENT_MAP + kRecentMax) || (id >= ID_RECENT_PROJECT && id < ID_RECENT_PROJECT + kRecentMax))
         return void(commandPortable(gState, id));  // (a map opens in a tab of its own: the open tabs keep their work)

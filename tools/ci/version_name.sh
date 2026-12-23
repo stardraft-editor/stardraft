@@ -20,7 +20,15 @@ case "${GITHUB_REF:-}" in
         if echo "$v" | grep -qE '^[0-9]+(\.[0-9]+){1,3}(-preview\.[0-9]+)?$'; then echo "$v"; exit 0; fi ;;
 esac
 # The tags of this commit (an annotated tag's line ends in ^{}: its commit), release tags only.
-tags=$(git ls-remote --tags origin 'v*' | awk -v sha="$GITHUB_SHA" '$1 == sha { t = $2; sub("^refs/tags/", "", t); sub("\\^\\{\\}$", "", t); print t }' |
+# A network error stops the build: with no name, a release's build would be one that is not public, with the features
+# that public builds do not have (docs/spec/shell.md SHL-150).
+refs=""
+for try in 1 2 3; do
+    if refs=$(git ls-remote --tags origin 'v*'); then break; fi
+    if [ "$try" = 3 ]; then echo "version_name.sh: cannot read the tags" >&2; exit 1; fi
+    sleep 5
+done
+tags=$(echo "$refs" | awk -v sha="$GITHUB_SHA" '$1 == sha { t = $2; sub("^refs/tags/", "", t); sub("\\^\\{\\}$", "", t); print t }' |
        grep -E '^v[0-9]+(\.[0-9]+){1,3}(-(preview|alpha)\.[0-9]+)?$' | sort -u || true)
 [ -n "$tags" ] || exit 0
 # Two tags on one commit (a preview or a daily alpha, and then the release): the release's.

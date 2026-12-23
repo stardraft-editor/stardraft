@@ -1209,6 +1209,8 @@ public:
     // The log of the map's edits in its archive: an entry for each undo step that changed the terrain, the units, the
     // doodads, the sprites, the locations (with their names), the fog, the protected tiles, the size or the layers. Off
     // by default; the map's file says whether it is on. An undo takes its entry out, and Redo puts it back.
+    // Off (a build without the feature): a map's history is not read, no edit goes into it, and save leaves its file as it is.
+    static inline bool mapHistoryOn = true;
     bool keepsHistory() const { return history_ != nullptr; }
     bool canKeepHistory() const;   // (not a protected map, and not a .chk: it has no other files)
     void setKeepHistory(bool on);  // off: the entries go (from the file at the next save); no undo step

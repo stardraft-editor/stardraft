@@ -66,6 +66,16 @@
 #ifndef STARDRAFT_VERSION_NAME
 #define STARDRAFT_VERSION_NAME "dev"
 #endif
+// The MCP server and the map history: not in the public builds yet (apps/editor/core/ids.inc devFeatures).
+#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
+constexpr bool kDevFeatures = false;
+#define MCP_USAGE ""
+#else
+constexpr bool kDevFeatures = true;
+#define MCP_USAGE \
+    "  stardraft-cli mcp --workspace <folder>    the MCP server for AI agents (docs/dev/agent-interface.md): only files in the folder.\n" \
+    "                                            [--editor <program> | --no-editor] [--allow-build] [--install <folder>]\n"
+#endif
 #ifndef STARDRAFT_ISSUES_TOKEN
 #define STARDRAFT_ISSUES_TOKEN ""
 #endif
@@ -1992,7 +2002,7 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
                                             dynamic triggers: a LangUMS program compiled after the classic triggers
   stardraft-cli dynamic-text <map> [--all]  the map's dynamic triggers (or all its triggers) as classic trigger text
   stardraft-cli pathing-repair <map> <empty staging folder> <options.json>
-                                            search and prune mining-region tile repairs for the MCP handoff
+                                            find the few tiles that join split mining regions, and write the repaired map
   stardraft-cli check <map | project>       the checks of a save and a build (start locations, scripts, triggers)
   stardraft-cli save <map> [--to <path>] [--anyway]    write the map (.scm, .scx or .chk)
   stardraft-cli close <map> [--discard]     remove the working folder
@@ -2015,9 +2025,7 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli ai-blocks                          the AI scripts workspace's blocks (for the help pages)
   stardraft-cli ai-templates                       the AI scripts workspace's ready-made blocks, as an aiscripts.json
                                                    (one script for each: id T000, ...; copy their blocks into a project's)
-  stardraft-cli mcp --workspace <folder>    the MCP server for AI agents (docs/dev/agent-interface.md): only files in the folder.
-                                            [--editor <program> | --no-editor] [--allow-build] [--install <folder>]
-  stardraft-cli serve                       requests on stdin, one JSON line each: {"argv": [...], "ops": ...}
+)USAGE" MCP_USAGE R"USAGE(  stardraft-cli serve                       requests on stdin, one JSON line each: {"argv": [...], "ops": ...}
 
 Positions are map pixels (a tile is 32 px). Players are 1-12, forces 1-4, locations by their number.
 <map> is the map file, or its working folder. After `open`, get, apply and render work on the working copy.
@@ -2364,6 +2372,7 @@ static int serve(Session& s) {
 }
 
 static int run(std::vector<std::string> argv) {
+    Editor::mapHistoryOn = kDevFeatures;
     Session s;
     try {
         parseCommandLine(argv, s.args);
@@ -2384,7 +2393,7 @@ static int run(std::vector<std::string> argv) {
         return 0;
     }
     if (c == "serve") return serve(s);
-    if (c == "mcp") return runMcp(s);
+    if (c == "mcp" && kDevFeatures) return runMcp(s);
     try {
         std::printf("%s\n", jsonText(answer(execute(s))).c_str());
         return 0;

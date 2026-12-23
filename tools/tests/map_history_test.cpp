@@ -474,6 +474,26 @@ int main(int argc, char** argv) {
         newer.placeUnit(0, 0, 300, 300);
         Bytes kept;
         check(newer.save(file, err) && readMapFile(file, kept, err, kHistoryFile) && kept[4] == 99, "a save leaves that history as it is");
+        // A build without the feature (Editor::mapHistoryOn): the same for a history that reads, and a build that has the
+        // feature finds what the other one changed as an entry.
+        const fs::path off2 = dir / "history_off.scx";
+        Editor on(data);
+        on.newMap(64, 64, 0, 1, err);
+        check(on.save(off2, err), "a map for a build without the feature");
+        on.setKeepHistory(true);
+        on.placeUnit(0, 0, 300, 300);
+        check(on.save(off2, err), "its history");
+        Bytes before, after;
+        check(readMapFile(off2, before, err, kHistoryFile), "the history is in the file");
+        Editor::mapHistoryOn = false;
+        Editor none(data);
+        check(none.open(off2, err) && !none.keepsHistory() && !none.canKeepHistory(), "no history without the feature");
+        none.setKeepHistory(true);
+        none.placeUnit(0, 0, 500, 300);
+        check(!none.keepsHistory() && none.save(off2, err) && readMapFile(off2, after, err, kHistoryFile) && after == before, "its save leaves the history as it is");
+        Editor::mapHistoryOn = true;
+        Editor reopened(data);
+        check(reopened.open(off2, err) && reopened.history() && reopened.history()->size() == 2 && reopened.history()->entry(2).kind == HistoryEntry::Kind::Outside, "the feature again: the change is an entry");
     }
 
     // A state of another tileset and size shows with that tileset; a damaged entry stops the way back there.

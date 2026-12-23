@@ -752,7 +752,8 @@ endif()
 # the test and pre-release builds) says so: the newest release tag on GitHub, its branch and "ci" (0.9.2-master-ci);
 # CI's shallow checkout has no tags, so they come from GitHub (git ls-remote).
 # A public build: a release's (CI gives its version name, -DSTARDRAFT_VERSION_NAME); the others are not (built here,
-# master's builds, the hidden test build). The tools that wait for a review are only in the others (core/ids.inc).
+# master's builds, the hidden test build). The features that wait for a test are only in the others (core/ids.inc
+# devFeatures; stardraft-cli's mcp).
 if(STARDRAFT_VERSION_NAME)
     set(publicBuild 1)
 else()
@@ -838,7 +839,7 @@ function(stardraft_cli_file source name array)
 endfunction()
 stardraft_cli_file(SKILL.md cli_skill.inc kCliSkill)
 stardraft_cli_file(mcp_tools.json cli_mcp_tools.inc kMcpTools)
-target_compile_definitions(stardraft_cli PRIVATE STARDRAFT_VERSION_NAME="${STARDRAFT_VERSION_NAME}" STARDRAFT_ISSUES_TOKEN="${STARDRAFT_ISSUES_TOKEN}")
+target_compile_definitions(stardraft_cli PRIVATE STARDRAFT_PUBLIC_BUILD=${publicBuild} STARDRAFT_VERSION_NAME="${STARDRAFT_VERSION_NAME}" STARDRAFT_ISSUES_TOKEN="${STARDRAFT_ISSUES_TOKEN}")
 target_include_directories(stardraft_cli PRIVATE ${CMAKE_BINARY_DIR}/generated)
 add_dependencies(stardraft_cli stardraft_build_info)
 if(WIN32)
