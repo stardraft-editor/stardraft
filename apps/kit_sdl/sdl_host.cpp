@@ -1404,6 +1404,17 @@ void SdlHost::dispatch(const SDL_Event& e) {
         if (!w) return;
         if (hover_ && e.type == SDL_EVENT_KEY_DOWN) hover_(*w->root, {}, {}, true);
         if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE && w->popup()) return dismiss(wid);
+        if (e.key.key == SDLK_AC_BACK || e.key.key == SDLK_AC_FORWARD) {
+            // The keyboard's Back and Forward keys, as the mouse's buttons: the view with the keyboard (or a view it is in)
+            // takes them, else the one under the mouse.
+            if (e.type != SDL_EVENT_KEY_DOWN) return;
+            const int button = e.key.key == SDLK_AC_BACK ? 1 : 2;
+            Point local;
+            for (draw::View* from : {w->router->focused(), w->router->root().viewAt(w->mouse, local)})
+                for (draw::View* v = from; v; v = v->parent())
+                    if (v->extraButton(button)) return;
+            return;
+        }
         KeyEvent k;
         k.key = keyOf(e.key.key);
         const SDL_Scancode sc = e.key.scancode;

@@ -1426,6 +1426,8 @@ CASES += [
     # opens its place. The Data form shows the converted values after the raw values (stardraft/dat_units.h).
     ("help-f1-start", ["--key", "F1"], ""),
     # The Help workspace (Ctrl+7: the side bar's last item on a classic map, Help), Q: the quick picker of the help's sections; "sight range" and Enter.
+    # The help: Ctrl+Z changes nothing in the map that does not show (GitHub 384).
+    ("map-help-no-undo", ["--script", "{script:helpnoundo}"], "map"),
     ("map-help-quick", ["--key", "Ctrl+7", "--key", "Q", "--type", "sight range", "--key", "Enter"], "map"),
     # A condition's NOT button: New trigger, its Always selected, NOT: it goes inside a Not block.
     ("data-triggers-not", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169", "--key", "Enter",
@@ -2127,6 +2129,14 @@ key Ctrl+A
 type Undo title
 command edit.undo
 wait 700
+""",
+    "helpnoundo": """mode units
+key Ctrl+A
+key Del
+workspace help
+key Ctrl+Z
+workspace map
+history
 """,
     "public": """mode units
 key Ctrl+A
@@ -6065,6 +6075,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,
+          "map-help-no-undo": lambda o: None if re.search(r"^history: .*Delete", o, re.M) and " units=0 " in o.rsplit("history", 1)[0] else "the units came back",
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False),
           "dialog-options-public": check_dev_features(False),

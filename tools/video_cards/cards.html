@@ -95,7 +95,8 @@ if (card === "title") {
     <div class="list"><h2>${esc(q.get("text") || "")}</h2><ul>${(q.get("items") || "").split("|").map(t => `<li>${keys(t)}</li>`).join("")}</ul></div></div>`;
 } else if (card === "caption") {
   const label = q.get("label");
-  root.innerHTML = `<div class="caption"><div class="bar"></div><div class="body">
+  // (a label that starts with ^: the caption at the top, when what it is about is at the bottom)
+  root.innerHTML = `<div class="caption"${q.get("at") === "top" ? ' style="bottom:auto;top:54px"' : ""}><div class="bar"></div><div class="body">
     ${label ? `<div class="label">${esc(label)}</div>` : ""}<div class="text">${keys(q.get("text") || "")}</div></div></div>`;
 } else {
   root.innerHTML = `<div class="full"><div class="grid"></div><div class="glow"></div><div class="vignette"></div>

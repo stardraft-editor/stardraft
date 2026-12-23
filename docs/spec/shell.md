@@ -486,8 +486,8 @@ the id that F1 opens.
 SHL-111: Help > Documentation opens the index. F1 opens the page of what has the focus (in the Data workspace, the field).
 With a tab open, the pages show in the Help workspace. Without a tab, they show in the help window.
 
-SHL-112: The help view has a search box (it finds sections), a list of pages, Back and Forward (Alt+Left, Alt+Right),
-Send feedback about this page, Open in browser and Close. A link to a help page opens in the view. Any other link
+SHL-112: The help view has a search box (it finds sections), a list of pages, Back and Forward (Alt+Left, Alt+Right,
+the mouse's and the keyboard's Back and Forward buttons), Send feedback about this page, Open in browser and Close. A link to a help page opens in the view. Any other link
 opens in the browser.
 
 SHL-113: "Send feedback about this page" opens Report feedback with the page named ("Help page: <title>"). A build with no

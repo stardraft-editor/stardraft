@@ -23,7 +23,7 @@ void sdlMapStateChange(const std::function<void()>& change) {
 // steps, the Triggers workspace's, else the map's. The status bar says the step's name ("Undo: Add 3 units"), or the
 // number of steps.
 void sdlUndoSteps(bool redo, size_t steps) {
-    if (!steps) return;
+    if (!steps || gWorkspace == Workspace::Help) return;  // (the help: no change of the map that does not show, GitHub 384)
     if (gWorkspace == Workspace::Data) {  // the Data workspace's own steps (sdl_data.inc), as the Windows program has them
         size_t done = 0;
         for (; done < steps; ++done) {

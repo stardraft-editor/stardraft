@@ -12,7 +12,7 @@ With --category (a feature showcase video: the website's Features section and th
 feature's name and number in place of the version, and there is no end card.
 
 Each clip runs from its first caption (less a moment) to its end; a caption bar fades in when its caption starts and
-out when the next one does. Segments fade from and to black. The video has the clips' size (all the same); record them at
+out when the next one does (at the top of the video when its label starts with ^). Segments fade from and to black. The video has the clips' size (all the same); record them at
 the full resolution of the screen. A .png in place of a clip (make_cards.py list) shows for --still seconds.
 """
 import argparse
@@ -61,13 +61,26 @@ def main():
     W, H = (int(v) for v in size.strip().split(","))
     make_cards.W, make_cards.H = W, H
     with tempfile.TemporaryDirectory() as tmp:
-        inputs, chains, labels, n = [], [], [], 0
+        inputs, chains, parts, n = [], [], [], 0
 
         def add_input(args):
             nonlocal n
             inputs.extend(args)
             n += 1
             return n - 1
+
+        def part(label):
+            """The inputs and chains so far, which end in [label], as a file of its own (all in one run would need the
+            memory of every clip's frames), for the join at the end."""
+            nonlocal n
+            graph = ";".join(chains)
+            if "format=yuv420p" not in chains[-1]:
+                graph = graph[:-len(f"[{label}]")] + f",format=yuv420p[{label}]"
+            parts.append(os.path.join(tmp, f"part{len(parts):03d}.mp4"))
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *inputs, "-filter_complex", graph, "-map", f"[{label}]", "-r", str(FPS),
+                            "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p", parts[-1]], check=True)
+            inputs.clear(), chains.clear()
+            n = 0
 
         if a.feature:
             # a feature's card: there from the first frame (a video's preview is its first frame), with a slow push in
@@ -84,12 +97,12 @@ def main():
                                               number=a.number)
             i = add_input(["-framerate", str(FPS), "-i", pattern])
             chains.append(f"[{i}:v]scale={W}:{H},fps={FPS},fade=t=out:st={title_s - FADE}:d={FADE},setsar=1[s0]")
-        labels.append("[s0]")
+        part("s0")
         for k, clip in enumerate(a.clips, 1):
             if clip.endswith(".png"):
                 v = add_input(["-loop", "1", "-t", f"{a.still}", "-i", clip])
                 chains.append(f"[{v}:v]scale={W}:{H},fps={FPS},setsar=1,fade=t=in:d={FADE},fade=t=out:st={a.still - FADE:.2f}:d={FADE},format=yuv420p[s{k}]")
-                labels.append(f"[s{k}]")
+                part(f"s{k}")
                 continue
             caps = captions(clip)
             texts = [c for c in caps if c[2]]
@@ -102,7 +115,8 @@ def main():
             for j, (t, label, text) in enumerate(texts):
                 t0 = t - start
                 t1 = (texts[j + 1][0] if j + 1 < len(texts) else caps[-1][0]) - start
-                png = make_cards.render("caption", os.path.join(tmp, f"cap{k}_{j}.png"), text=text, label=label)
+                png = make_cards.render("caption", os.path.join(tmp, f"cap{k}_{j}.png"), text=text, label=label.lstrip("^"),
+                                        at="top" if label.startswith("^") else None)
                 c = add_input(["-loop", "1", "-t", f"{t1 - t0:.2f}", "-i", png])
                 fade_out = max(0.0, t1 - t0 - 0.2)
                 chains.append(f"[{c}:v]format=rgba,fade=t=in:d=0.25:alpha=1,fade=t=out:st={fade_out:.2f}:d=0.2:alpha=1,"
@@ -110,16 +124,17 @@ def main():
                 chains.append(f"[{cur}][o{k}_{j}]overlay=0:0:eof_action=pass[c{k}_{j + 1}]")
                 cur = f"c{k}_{j + 1}"
             chains.append(f"[{cur}]fade=t=in:d={FADE},fade=t=out:st={dur - FADE:.2f}:d={FADE},format=yuv420p[s{k}]")
-            labels.append(f"[s{k}]")
+            part(f"s{k}")
         if not a.category and not a.feature:
             end = make_cards.render("end", os.path.join(tmp, "end.png"), version=a.version)
             e = add_input(["-loop", "1", "-t", f"{END_S}", "-i", end])
             chains.append(f"[{e}:v]scale={W}:{H},fps={FPS},fade=t=in:d={FADE},setsar=1,format=yuv420p[s{len(a.clips) + 1}]")
-            labels.append(f"[s{len(a.clips) + 1}]")
-        chains = [c if "format=yuv420p" in c else c.replace("setsar=1[s0]", "setsar=1,format=yuv420p[s0]") for c in chains]
-        graph = ";".join(chains) + ";" + "".join(labels) + f"concat=n={len(labels)}:v=1:a=0[out]"
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", "-r", str(FPS),
-                        "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", a.out], check=True)
+            part(f"s{len(a.clips) + 1}")
+        listed = os.path.join(tmp, "parts.txt")
+        with open(listed, "w", encoding="utf-8") as f:
+            f.writelines("file '" + q.replace("\\", "/") + "'\n" for q in parts)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", listed, "-c", "copy", "-movflags", "+faststart", a.out],
+                       check=True)
     print(a.out)
 
 

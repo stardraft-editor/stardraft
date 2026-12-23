@@ -90,6 +90,7 @@ at its start.
   lists the scripts of iscript.bin by name. Rank/Sublabel lists the game's titles ("Private" to "Admiral"). Icon and
   Highlight list the command icons. Graphics of units.dat, Sprite and Image File have no "None" (DAT-113).
 - DAT-28: The mouse wheel over a dropdown steps through its values, but not while the form scrolls (SHL-142).
+  In the list of a field's options, a typed number finds the option with that value, selected first; Enter picks it.
 - DAT-29: An open button beside a reference jumps to the entry that it points to. An SFX reference also has a play
   button.
 - DAT-30: A number box takes a decimal number or hex (`0x`). A value above the field's maximum becomes the maximum.

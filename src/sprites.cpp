@@ -1321,6 +1321,9 @@ void UnitSprites::takeIconFiles(const IconFiles& files) {
                     for (int i = 0; i < count; ++i)
                         if (most > 1 && seen[set.frames[size_t(i)].pixels] == most) iconBlank_.push_back(uint16_t(i));
                 }
+                // (the Right Wall Missile Trap's frame is another unit's icon, the unused Infested Mine's: its picture shows)
+                if (constexpr uint16_t kRightWallMissileTrap = 212; !unitIcons_ && !iconBlank_.empty() && std::find(iconBlank_.begin(), iconBlank_.end(), kRightWallMissileTrap) == iconBlank_.end())
+                    iconBlank_.push_back(kRightWallMissileTrap);
                 cmdIcons_ = std::move(g);
             }
         }

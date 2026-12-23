@@ -65,17 +65,21 @@ struct ListPickRows {
 inline ListPickRows listPickRows(const std::vector<ListPickItem>& items, const std::string& current, const std::vector<std::wstring>& words) {
     ListPickRows out;
     std::wstring section = L"\x1";
+    bool exact = false;  // (a typed number is an item's value: "16" finds the option 16, GitHub 382)
+    const bool number = words.size() == 1 && !words[0].empty() && std::all_of(words[0].begin(), words[0].end(), [](wchar_t c) { return c >= L'0' && c <= L'9'; });
     for (size_t i = 0; i < items.size(); ++i) {
         std::wstring hay = items[i].label + L" " + items[i].section;
         std::transform(hay.begin(), hay.end(), hay.begin(), ::towlower);
         bool ok = true;
         for (const auto& w : words) ok &= hay.find(w) != std::wstring::npos;
-        if (!ok) continue;
+        const bool value = number && narrow(words[0]) == items[i].value;
+        if (!ok && !value) continue;
         if (items[i].section != section) {
             section = items[i].section;
             if (!section.empty()) out.headings.push_back(section), out.shown.push_back(-int(out.headings.size()));
         }
-        if (items[i].value == current || (out.sel < 0 && !words.empty())) out.sel = int(out.shown.size());
+        if (value) exact = true, out.sel = int(out.shown.size());
+        else if (!exact && (items[i].value == current || (out.sel < 0 && !words.empty()))) out.sel = int(out.shown.size());
         out.shown.push_back(int(i));
     }
     if (out.sel < 0)

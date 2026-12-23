@@ -234,6 +234,11 @@ public:
         if (pendingAnchor_) scrollToAnchor();
     }
 
+    // The mouse's Back (1) and Forward (2) buttons, and the keyboard's keys of the same names (GitHub 385).
+    bool extraButton(int button) override {
+        if (button == 1) return back(), true;
+        return button == 2 && (forward(), true);
+    }
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
         if (e.key == draw::Key::Escape && !(e.mods & (draw::kAlt | draw::kShift)) && !inWorkspace_) return close(), true;

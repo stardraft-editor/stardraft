@@ -306,6 +306,7 @@ bool sdlEnabled(int id) {
     if (timelinePast() && pastLocksCommand(id)) return false;
     if (id >= ID_SIM_PLAY && id <= ID_SIM_CLOSE && !simCommandEnabled(id)) return false;  // (the bar's: while it shows)
     if (mapCommand(id) && !docOpen()) return false;
+    if ((id == ID_EDIT_UNDO || id == ID_EDIT_REDO || id == ID_EDIT_HISTORY) && gWorkspace == Workspace::Help) return false;  // (GitHub 384)
     if (id == ID_EDIT_SNAPGRID && (gWorkspace != Workspace::Map || !canSnapToGrid(gState))) return false;  // (a selection in the map)
     if (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12 && (gWorkspace != Workspace::Map || !canArrange(gState))) return false;  // (units to arrange)
     if (id == ID_CREATE_MIRRORED && gState.ed && gState.ed->isProtectedMap()) return false;
