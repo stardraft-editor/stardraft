@@ -101,9 +101,9 @@ bool getAppSetting(const wchar_t* name, int& v) {
     return true;
 }
 // The table's options: saved, or read. False: tests (nothing is saved or read). A build without Immersive mode
-// (kImmersiveMode) does not read or save its two settings.
+// (immersiveMode) does not read or save its two settings.
 static bool settingUsed(const AppSetting& a) {
-    return kImmersiveMode || (std::wcscmp(a.name, L"FunMode") != 0 && std::wcscmp(a.name, L"ImmersiveLevel") != 0);
+    return immersiveMode() || (std::wcscmp(a.name, L"FunMode") != 0 && std::wcscmp(a.name, L"ImmersiveLevel") != 0);
 }
 bool saveSettingsTable() {
     if (gSelfTest || gSettingsOff) return false;

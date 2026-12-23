@@ -886,6 +886,7 @@ int main(int argc, char** argv) {
     if (devArg && !devFeatures()) return std::printf("development features: not in this build\n"), 0;  // (tools/sdl_snapshots.py skips the case)
     if (!gMcpSession.empty() && !devFeatures()) return std::fprintf(stderr, "This build has no MCP editor session\n"), 1;
     Editor::mapHistoryOn = devFeatures();
+    if (!immersiveMode()) gState.funMode = false;  // (--immersive)
     const bool testRun = gSilent;
     gSettingsOff = gSilent && !settingsArg;
     // Windows: a crash's sender ends here, the crash handler goes in, and a map for the open program goes to it.

@@ -623,7 +623,7 @@ bool commandMapEdit(AppState& app, int id) {
         setMessage(app.dragObjects ? L"A drag moves units, doodads, sprites and locations" : L"A drag does not move units, doodads, sprites or locations");
         break;
     case ID_OPT_FUNMODE:
-        if (!kImmersiveMode) break;
+        if (!immersiveMode()) break;
         app.funMode = !app.funMode;
         setMessage(app.funMode ? L"Immersive mode on" : L"Immersive mode off");
         break;

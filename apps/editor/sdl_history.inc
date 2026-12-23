@@ -204,9 +204,9 @@ void sdlDevFeaturesCheck() {
         return n;
     };
     const Editor* ed = gState.ed.get();
-    std::printf("development features: %s; %d in the menus, %d enabled, timeline %s, history %s, %d options tabs\n", devFeatures() ? "on" : "off",
+    std::printf("development features: %s; %d in the menus, %d enabled, timeline %s, history %s, immersive mode %s, %d options tabs\n", devFeatures() ? "on" : "off",
                 count(count, buildMenuModel()), commandEnabled(ID_MAP_HISTORY) + commandEnabled(ID_VIEW_TIMELINE), timelineShown() ? "shown" : "not shown",
-                ed && ed->keepsHistory() ? "kept" : "not kept", optionsview::tabCount());
+                ed && ed->keepsHistory() ? "kept" : "not kept", !immersiveMode() ? "not there" : gState.funMode ? "on" : "off", optionsview::tabCount());
 }
 
 // --check maphistory (after the inputs): the entries of the map's history, the oldest first, and what is on the map.

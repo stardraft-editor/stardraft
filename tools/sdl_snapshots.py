@@ -211,7 +211,7 @@ CASES += [
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
-    ("dialog-options-immersive", ["--public", "--dialog", "options:1", "--size", "720x480", "--immersive", "2"], ""),
+    ("dialog-options-immersive", ["--dialog", "options:1", "--size", "720x480", "--immersive", "2"], ""),
     ("dialog-options-tab-shortcuts", ["--dialog", "options:2", "--size", "720x480"], ""),
     ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
     ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
@@ -1371,8 +1371,8 @@ CASES += [
     # older one chosen; Enter restores it (a new entry, one undo step); Ctrl+Z takes that entry out again.
     # What a public build does not have (SHL-150): in this build, and as a public one (its commands do nothing).
     ("map-dev-features", ["--check", "devfeatures"], "map"),
-    ("map-public", ["--public", "--script", "{script:public}", "--check", "devfeatures"], "map"),
-    ("dialog-options-public", ["--public", "--dialog", "options:8", "--size", "720x480", "--check", "devfeatures"], ""),
+    ("map-public", ["--public", "--immersive", "2", "--script", "{script:public}", "--check", "devfeatures"], "map"),
+    ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
     ("map-dialog-history-older", ["--dialog", "maphistory:3"], "map"),
@@ -5565,11 +5565,11 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = "on; 2 in the menus, 2 enabled, " if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, "
+    want = r"on; 2 in the menus, 2 enabled, .* immersive mode off," if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there,"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
-        return None if m and m.group(1).startswith(want) else f"development features: {m.group(1) if m else 'no line'}"
+        return None if m and re.match(want, m.group(1)) else f"development features: {m.group(1) if m else 'no line'}"
     return check
 
 
@@ -7342,7 +7342,7 @@ def write_campaign(folder, map_path, missing):
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
-    "map-file-watch-history", "dialog-options-tab-agents", "map-dev-features"}
+    "map-file-watch-history", "dialog-options-tab-agents", "dialog-options-immersive", "map-dev-features"}
 
 
 def main():

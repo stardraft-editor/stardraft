@@ -429,7 +429,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
-    if (kImmersiveMode) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
+    if (immersiveMode()) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
     return out;
 }
 

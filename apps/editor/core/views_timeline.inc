@@ -81,7 +81,7 @@ stardraft::HistoryLook* timelineLook() {
 bool timelinePast() { return timelineLook() != nullptr; }
 // The playback has Immersive mode: the user's choice in the strip's menu, else as the program has it.
 bool timelineImmersive() {
-    return kImmersiveMode && (gDock.timelineImmersive ? gDock.timelineImmersive == 1 : shellState().funMode);
+    return immersiveMode() && (gDock.timelineImmersive ? gDock.timelineImmersive == 1 : shellState().funMode);
 }
 // The map view has its sounds and effects now: the program's Immersive mode, the playback's own over an earlier state.
 bool immersiveNow() { return timelinePast() ? timelineImmersive() : shellState().funMode; }

@@ -894,7 +894,7 @@ void OptionsView::paint(draw::Canvas& c) {
             parts_["tinticons"] = cr;
         }
         y += rowH;
-        if (kImmersiveMode) {
+        if (immersiveMode()) {
             label(L"Immersive mode");
             const draw::Rect cr{fx, y, fx + scale(24) + c.measure(immersive_.label()), y + rowH};
             place(immersive_, cr, true);

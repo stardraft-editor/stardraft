@@ -353,15 +353,15 @@ runs read and write none of them.
 SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds, which are
 the releases and the daily alphas, do not have the features of SHL-150.
 
-SHL-150: The map history with its timeline (VIEW-83 to VIEW-98) and the AI agents (SHL-149, SVC-116) are only in builds
+SHL-150: The map history with its timeline (VIEW-83 to VIEW-98), Immersive mode (SHL-82) and the AI agents (SHL-149, SVC-116) are only in builds
 that are not public (`devFeatures()`, `apps/editor/core/ids.inc`). A public build has no command, menu item, key, tab or
 Timeline button for them, no setting turns them on, `--mcp-session` ends the program, and `stardraft-cli mcp` is an
-unknown command. It does not read a map's history or add to it, and a save keeps the history file as it is
+unknown command. It does not read or change the settings of Immersive mode. It does not read a map's history or add to it, and a save keeps the history file as it is
 (`Editor::mapHistoryOn`).
 A map that another program saved without its history loads again without it there (not as VIEW-87). `--public` makes any build as a public one, for a test. Their help sections are HTML comments
 in `website/help` until they are public.
 
-SHL-79: Immersive mode has its option in every build that has the feature, off by default. The entry points of
+SHL-79: Immersive mode has its option in the builds that have it (SHL-150), off by default. The entry points of
 collaborative editing show in every build that has the feature (`collabUi()`, `apps/editor/core/fun_mode.inc`; TRD-13).
 An invite link opens a session in every such build.
 

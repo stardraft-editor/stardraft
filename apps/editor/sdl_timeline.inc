@@ -47,7 +47,7 @@ void timelineMoreMenu(draw::View& from, draw::Point at) {
     items[0].run = [] { gDock.timelineFollow = !gDock.timelineFollow, saveDock(), timelineFollowStart(); };
     items[1].label = tr(L"Natural isometric edges"), items[1].checked = gDock.timelineEdges, items[1].enabled = timelineImmersive();  // (only it lays a stroke in steps)
     items[1].run = [] { gDock.timelineEdges = !gDock.timelineEdges, saveDock(); };
-    if (kImmersiveMode) {
+    if (immersiveMode()) {
         kit::MenuItem own;
         own.label = tr(L"Immersive mode"), own.checked = timelineImmersive();
         own.run = [] {
