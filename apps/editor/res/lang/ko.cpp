@@ -5857,6 +5857,7 @@ constexpr UiText kRows[] = {
     {L"A disabled door is open. Triggers change it with Set doodad state.", L"\uBE44\uD65C\uC131 \uBB38\uC740 \uC5F4\uB824 \uC788\uC2B5\uB2C8\uB2E4. \uD2B8\uB9AC\uAC70\uC758 \uB450\uB300\uB4DC \uC0C1\uD0DC \uC124\uC815\uC73C\uB85C \uBC14\uAFC9\uB2C8\uB2E4."},
     {L"A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.", L"\uBE44\uD65C\uC131 \uD568\uC815\uC740 \uC228\uC5B4\uC11C \uACF5\uACA9\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uD65C\uC131 \uD568\uC815\uC740 \uC801\uC774 \uAC00\uAE4C\uC774 \uC624\uBA74 \uB098\uD0C0\uB0A9\uB2C8\uB2E4. \uD2B8\uB9AC\uAC70\uC758 \uB450\uB300\uB4DC \uC0C1\uD0DC \uC124\uC815\uC73C\uB85C \uBC14\uAFC9\uB2C8\uB2E4."},
     {L"A disabled unit cannot move or attack", L"\uBE44\uD65C\uC131 \uC720\uB2DB\uC740 \uC6C0\uC9C1\uC774\uAC70\uB098 \uACF5\uACA9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"The game can stop when the map starts: this unit has no animation for Disabled", L"\uAC8C\uC784\uC774 \uB9F5 \uC2DC\uC791 \uC2DC \uBA48\uCD9C \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC774 \uC720\uB2DB\uC5D0\uB294 \uBE44\uD65C\uC131 \uC0C1\uD0DC\uC6A9 \uC560\uB2C8\uBA54\uC774\uC158\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

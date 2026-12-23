@@ -5842,6 +5842,7 @@ constexpr UiText kRows[] = {
     {L"A disabled door is open. Triggers change it with Set doodad state.", L"Una puerta desactivada est\u00E1 abierta. Los disparadores lo cambian con el estado del elemento decorativo."},
     {L"A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.", L"Una trampa desactivada sigue oculta y no ataca. Una activada sale cuando hay un enemigo cerca. Los disparadores lo cambian."},
     {L"A disabled unit cannot move or attack", L"Una unidad desactivada no puede moverse ni atacar"},
+    {L"The game can stop when the map starts: this unit has no animation for Disabled", L"El juego puede detenerse al empezar el mapa: esta unidad no tiene animaci\u00F3n para Desactivado"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

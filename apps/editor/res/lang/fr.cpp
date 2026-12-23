@@ -5842,6 +5842,7 @@ constexpr UiText kRows[] = {
     {L"A disabled door is open. Triggers change it with Set doodad state.", L"Une porte d\u00E9sactiv\u00E9e est ouverte. Les d\u00E9clencheurs changent cet \u00E9tat."},
     {L"A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.", L"Un pi\u00E8ge d\u00E9sactiv\u00E9 reste cach\u00E9 et n'attaque pas. Un pi\u00E8ge activ\u00E9 sort quand un ennemi approche. Les d\u00E9clencheurs changent cet \u00E9tat."},
     {L"A disabled unit cannot move or attack", L"Une unit\u00E9 d\u00E9sactiv\u00E9e ne peut ni bouger ni attaquer"},
+    {L"The game can stop when the map starts: this unit has no animation for Disabled", L"Le jeu peut se bloquer au d\u00E9marrage de la carte : cette unit\u00E9 n'a pas d'animation pour D\u00E9sactiv\u00E9"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }
