@@ -1253,12 +1253,13 @@ CASES += [
     # The main window's Tab order (CHECKS: check_main_tab): from the map, Tab goes round the whole window (86 stops in Units
     # mode: the right side bar, the Log's bar, the menu bar, the tabs, the top bar's parts and the modes, the rail, the left
     # side bar) and back to the map; Shift+Tab goes the same way back; Esc on a part gives the keyboard to the map.
-    ("map-tab-focus", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 100 + ["--key", "Shift+Tab"] * 100 +
+    # (--public: the Tab stops that users have, without the Timeline button, SHL-150)
+    ("map-tab-focus", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 100 + ["--key", "Shift+Tab"] * 100 +
      ["--key", "Tab", "--key", "Tab", "--key", "Esc"], "map"),
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
     # bar (26 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 31 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
+    ("map-tab-press", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 31 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
@@ -1279,7 +1280,7 @@ CASES += [
     # (not to a hidden option of the tab before).
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
-    ("map-feedback-cycle", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 37 + ["--key", "Enter"] +
+    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 37 + ["--key", "Enter"] +
      ["--key", "Tab"] * 14 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
