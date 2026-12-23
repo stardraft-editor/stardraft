@@ -271,6 +271,15 @@ bool ctFlushTextDraft(Editor& ed, std::wstring& why) {
     return true;
 }
 
+// A pane's text's place, and whether it had the keyboard, for the pane that the page makes after it.
+struct CtTextPaneKept {
+    uint64_t mark = 0;
+    size_t caret = 0;
+    int top = 0;
+    bool focus = false;
+    std::chrono::steady_clock::time_point at{};
+};
+
 // The pane: Import file and Export file over the text; under it what is wrong, and Revert and Apply while the text is
 // changed. The host (sdl_classic_triggers.inc) gives the map.
 class CtTextPane final : public draw::View {
@@ -481,14 +490,7 @@ private:
     static inline int shownSel_ = -2;  // ... the last one, also while the page is made again
     bool changed_ = false, quiet_ = false;
     std::wstring told_;               // the triggers that the user was told Apply replaces (apply)
-    struct Kept {                     // the pane before this one: its text's place, and whether it had the keyboard
-        uint64_t mark = 0;
-        size_t caret = 0;
-        int top = 0;
-        bool focus = false;
-        std::chrono::steady_clock::time_point at{};
-    };
-    static inline Kept sKept;
+    static inline CtTextPaneKept sKept;  // (of the pane before this one)
     std::shared_ptr<int> alive_ = std::make_shared<int>(0);  // (dies with the pane)
     bool due_ = false;                // a long text is written again now (refresh)
     int later_ = 0;
