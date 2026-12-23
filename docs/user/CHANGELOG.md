@@ -29,8 +29,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Classic triggers: type messages, transmissions and mission objectives on several lines, in the colors that the
   game shows.
 - Classic triggers: Create unit with properties shows the properties by name, and you pick them from a list.
-- Classic triggers: the code button shows the selected trigger as text. The details and the code can be at the right
-  or at the bottom.
+- Classic triggers: edit all triggers as text beside the list, or replace them all: paste them or import a file, see
+  errors with their line while you type, then select Apply. The text can be at the right or at the bottom.
 - EUD triggers: select several triggers, folders, variables, conditions or actions, and move, copy, paste or delete
   them together, as one undo step.
 - EUD triggers: Find in triggers also finds the uses of a variable and of the triggers in Definitions.
@@ -39,7 +39,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: play buttons for sounds, and comments and descriptions with several lines.
 - EUD triggers: a renamed variable also changes in the values of a text.
 
-![Classic triggers: a message typed on two lines, with the game's colors under it and the trigger as text at the right](images/0.9.7/classic-text.png)
+![Classic triggers: a message typed on two lines, with the game's colors under it and all triggers as text at the right](images/0.9.7/classic-text.png)
 
 ![Create unit with properties: the properties show by name (cloaked, invincible)](images/0.9.7/unit-properties.png)
 
