@@ -4735,3 +4735,1009 @@ The command that connects Claude Code, for a terminal	O comando que conecta o Cl
 The entry for another agent's MCP settings file	A entrada para o arquivo de configurações MCP de outro agente
 Select maps folder for agents	Selecionar pasta de mapas para agentes
 Maps folder for agents	Pasta de mapas para agentes
+Quality	Qualidade
+Carbot	Carbot
+This unit has no shields.	Esta unidade não tem escudos.
+No unit uses this weapon.	Nenhuma unidade usa esta arma.
+The name comes from the game's list. Change the Label value to change the text that the game shows.	O nome vem da lista do jogo. Mude o valor de Label para alterar o texto que o jogo mostra.
+This entry does not use this value.	Esta entrada não usa este valor.
+Could not import the file. It has no rows.	Não foi possível importar o arquivo. Ele não tem linhas.
+UnitWinX	UnitWinX
+UnitWinY	UnitWinY
+UnitWinW	UnitWinW
+UnitWinH	UnitWinH
+The map had no isometric terrain data (ISOM). Made the ISOM data from the tiles, so the isometric tools work. Saving the map keeps it.	O mapa não tinha dados de terreno isométrico (ISOM). Os dados ISOM foram criados a partir dos blocos, para que as ferramentas isométricas funcionem. Salvar o mapa mantém os dados.
+Reopen	Reabrir
+Feedback #	Feedback nº
+Map changed on the disk	O mapa foi alterado no disco
+Load again	Carregar novamente
+Keep my changes	Manter minhas alterações
+Light blue	Azul claro
+Pale yellow	Amarelo pálido
+Keys	Teclas
+Version	Versão
+Measure terrain area	Medir área do terreno
+Clear measured area	Limpar área medida
+More symmetry options	Mais opções de simetria
+Map &only	Só &mapa
+S&tart locations	Locais &iniciais
+Start locations show	Mostrar locais iniciais
+Start locations are hidden (View > Display shows them again)	Os locais iniciais estão ocultos (Exibir > Mostrar os exibe de novo)
+C&over ground	Cobrir &chão
+Invalid resource &depot	&Depósito de recurso inválido
+Invalid resource &node	&Nó de recurso inválido
+Unit &collision boxes	Caixas de &colisão de unidades
+The selection is on the grid, or does not fit on it	A seleção está na grade ou não cabe nela
+New &Cosmonarchy map	Novo mapa &Cosmonarchy
+New classic ma&p	Novo mapa cl&ássico
+Map &layers	&Camadas do mapa
+Symmetry: none	Simetria: nenhuma
+Doodads stay when you paint terrain over them	Os adornos permanecem quando você pinta terreno sobre eles
+Terrain painted over doodads removes them	Terreno pintado sobre adornos os remove
+Sprites: they play their animations	Sprites: reproduzem suas animações
+Sprites: still, as the game starts them	Sprites: parados, como o jogo os inicia
+Click to put the unit back in the picture	Clique para devolver a unidade à imagem
+Include units	Incluir unidades
+Player 12 (neutral)	Jogador 12 (neutro)
+Add unit…	Adicionar unidade…
+PNG pictures (*.png)	Imagens PNG (*.png)
+Turned the copy, experimental (R and Shift+R turn it, M and Shift+M mirror it)	Cópia girada, experimental (R e Shift+R giram, M e Shift+M espelham)
+Turned the terrain, experimental	Terreno girado, experimental
+Mirrored the terrain top and bottom	Terreno espelhado de cima para baixo
+Mirrored the terrain left and right	Terreno espelhado da esquerda para a direita
+Start &page	&Página inicial
+Close a&ll	Fechar &tudo
+Cu&t	Recor&tar
+Select &all	Selecionar &tudo
+Re&name location	Re&nomear local
+Animate s&prites	Animar s&prites
+T&riggers	&Gatilhos
+A&llow extra start locations	Permitir locais iniciais &extras
+Finding mirrored tile artwork. Escape cancels.	Procurando a arte do bloco espelhado. Esc cancela.
+Remix brush	Pincel de remix
+Measure brush	Pincel de medição
+Measure rectangle	Retângulo de medição
+Measure polygon	Polígono de medição
+Measure line	Linha de medição
+Nothing selected	Nada selecionado
+Polygon: click to add points. Double-click to close the polygon and fill it. Esc stops the polygon.	Polígono: clique para adicionar pontos. Clique duplo para fechar o polígono e preenchê-lo. Esc interrompe o polígono.
+Measure: drag a line to see its length in tiles. Hold Shift to snap to the grid and fill the tiles.	Medir: arraste uma linha para ver o comprimento em blocos. Segure Shift para ajustar à grade e preencher os blocos.
+Remix brush: paint terrain like the map's terrain. To paint terrain like an area, select the area, then click this tool.	Pincel de remix: pinta terreno como o terreno do mapa. Para pintar terreno como uma área, selecione a área e clique nesta ferramenta.
+Brush: paint the selected terrain's tiles	Pincel: pinta os blocos do terreno selecionado
+Jumble: paint the brush's tiles at random with the terrains already under it. Drag to jumble more.	Embaralhar: pinta ao acaso os blocos do pincel com os terrenos que já estão embaixo. Arraste para embaralhar mais.
+Jumble: paint the brush's tiles at random with the tiles already under it. Drag to jumble more.	Embaralhar: pinta ao acaso os blocos do pincel com os blocos que já estão embaixo. Arraste para embaralhar mais.
+No ground path	Sem caminho terrestre
+Could not build the map	Não foi possível compilar o mapa
+Scripts (*.eps;*.py)	Scripts (*.eps;*.py)
+Sounds (*.ogg;*.wav)	Sons (*.ogg;*.wav)
+Freeze protection off	Proteção freeze desligada
+Freeze protection on	Proteção freeze ligada
+Protected 1 tile	1 bloco protegido
+Unprotected 1 tile	1 bloco desprotegido
+Protected terrain shows	Mostrar terreno protegido
+Psi power shows the game's rule only: on a Cosmonarchy BW map other units give power too, so it shows nothing	Psi mostra apenas a regra do jogo: em um mapa BW do Cosmonarchy, outras unidades também dão energia psi, então não mostra nada
+AI Scripts	Scripts de IA
+StarDraft 2.exe	StarDraft 2.exe
+The new program did not start. The old program is in its place again.	O novo programa não foi iniciado. O programa antigo voltou ao seu lugar.
+Remix: the selection is too small to copy from. Select 8 x 8 tiles or more.	Remix: a seleção é pequena demais para copiar. Selecione 8 x 8 blocos ou mais.
+Remix: paint to make terrain like the map's terrain. To copy from an area, select it, then click the tool again.	Remix: pinte para criar terreno como o do mapa. Para copiar de uma área, selecione-a e clique na ferramenta de novo.
+Remix: making the terrain. Esc stops it.	Remix: criando o terreno. Esc interrompe.
+Remix: stopped. The terrain did not change.	Remix: interrompido. O terreno não mudou.
+Remix: no change. Paint again for another result.	Remix: sem mudanças. Pinte de novo para outro resultado.
+Remix: the last remix is not finished. Esc stops it.	Remix: o último remix não terminou. Esc interrompe.
+Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	Não foi possível fazer remix: o mapa não tem dados de terreno isométrico. Para fazer remix dos blocos, clique em Bloco acima das ferramentas.
+Could not remix: the selected terrain is protected	Não foi possível fazer remix: o terreno selecionado está protegido
+Remixing…	Fazendo remix…
+Invalid resource depot is hidden	Depósito de recurso inválido está oculto
+Invalid resource node is hidden	Nó de recurso inválido está oculto
+Select tiles with the Select tool first	Selecione antes blocos com a ferramenta Selecionar
+Save as custom terrain	Salvar como terreno personalizado
+The custom terrain is not saved	O terreno personalizado não foi salvo
+Rename custom terrain	Renomear terreno personalizado
+Delete custom terrain	Excluir terreno personalizado
+The Cosmonarchy folder has the mod's brushes only: drop your custom terrain on another folder	A pasta do Cosmonarchy tem apenas os pincéis do mod: solte seu terreno personalizado em outra pasta
+Import custom terrain	Importar terreno personalizado
+The clipboard has no custom terrain. Copy custom terrain as text first.	A área de transferência não tem terreno personalizado. Copie antes o terreno personalizado como texto.
+The custom terrain is not imported	O terreno personalizado não foi importado
+Custom terrain	Terreno personalizado
+Unwalkable	Intransitável
+Middle	Meio
+Middle ground	Chão do meio
+Blocks vision	Bloqueia a visão
+Cover	Cobertura
+Unbuildable	Não construível
+Not buildable	Não se pode construir
+Creep	Creep
+Isom	Isom
+Not isometric terrain	Não é terreno isométrico
+Hitbox	Caixa de acerto
+Unit collision boxes	Caixas de colisão de unidades
+Terrain flags: the ground that can carry creep (purple)	Marcadores de terreno: o chão que pode ter creep (roxo)
+Terrain flags: the ground that provides cover (cyan): units on it are harder to hit	Marcadores de terreno: o chão que dá cobertura (ciano): unidades nele são mais difíceis de acertar
+Terrain flags: the tiles of doodads (yellow)	Marcadores de terreno: os blocos dos adornos (amarelo)
+Select custom terrain in the Custom list first	Selecione antes um terreno personalizado na lista Personalizado
+Jumbled	Embaralhado
+Release	Soltar
+Brush size	Tamanho do pincel
+Take tiles out	Tirar blocos
+Close polygon	Fechar polígono
+Stop remix	Parar remix
+Quick picker	Seletor rápido
+Right-click	Clique com o botão direito
+Menu	Menu
+D&uplicate	D&uplicar
+This project's AI scripts	Scripts de IA deste projeto
+Unit collision boxes: the box of each unit that the game uses for its place and its way	Caixas de colisão de unidades: a caixa de cada unidade que o jogo usa para sua posição e seu caminho
+Unit collision boxes are hidden	As caixas de colisão de unidades estão ocultas
+Justin F	Justin F
+IsomTerrain: Copyright (c) 2023 Justin F (MIT License)	IsomTerrain: Copyright (c) 2023 Justin F (MIT License)
+Armoha	Armoha
+Buizz	Buizz
+EUD Editor 3	EUD Editor 3
+AI scripts need an EUD project. Use File > Project > New EUD project.	Os scripts de IA precisam de um projeto EUD. Use Arquivo > Projeto > Novo projeto EUD.
+Compare	Comparar
+Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	Segundos na velocidade Mais rápida (24 quadros do jogo cada). O script mantém o tempo em quadros.
+Type a number of seconds from 0 to 2730	Digite um número de segundos de 0 a 2730
+Labels of the script	Rótulos do script
+New label…	Novo rótulo…
+Go to a label	Ir para um rótulo
+New label	Novo rótulo
+A Label block with this name goes at the end of the script	Um bloco Label com este nome fica no fim do script
+Set the label	Definir o rótulo
+Set the condition	Definir a condição
+Ready-made at the location	Pronto no local
+Ready-made	Pronto
+Add a block	Adicionar um bloco
+Label	Rótulo
+The jump commands go to the label by its name	Os comandos de salto vão ao rótulo pelo nome
+Delete a block	Excluir um bloco
+Duplicate a block	Duplicar um bloco
+Copied 1 block	1 bloco copiado
+Turn a block on or off	Ligar ou desligar um bloco
+Move a block	Mover um bloco
+Empty	Vazio
+Not shown in the game's editor	Não exibido no editor do jogo
+Brood War	Brood War
+Copy a game script	Copiar um script do jogo
+Import AI scripts	Importar scripts de IA
+AI script files (*.bin)	Arquivos de script de IA (*.bin)
+Import a script	Importar um script
+Delete a script	Excluir um script
+Delete the script	Excluir o script
+New script…	Novo script…
+Add an empty script or a ready-made one	Adicionar um script vazio ou pronto
+Copy a game script…	Copiar um script do jogo…
+A script of the game as blocks, to change	Um script do jogo como blocos, para alterar
+Import from a file…	Importar de um arquivo…
+A script of an aiscript.bin file (of a mod or another map) as blocks	Um script de um arquivo aiscript.bin (de um mod ou outro mapa) como blocos
+Game scripts: automatic	Scripts do jogo: automáticos
+Game scripts: trigger actions and melee AI	Scripts do jogo: ações de gatilhos e IA corpo a corpo
+Game scripts: trigger actions	Scripts do jogo: ações de gatilhos
+Game scripts: none	Scripts do jogo: nenhum
+The game's scripts in the map	Os scripts do jogo no mapa
+Run by triggers	Executado por gatilhos
+Trigger actions and melee AI	Ações de gatilhos e IA corpo a corpo
+Trigger actions	Ações de gatilhos
+Game scripts	Scripts do jogo
+Which of the game's AI scripts stay in the map with this project's scripts	Quais scripts de IA do jogo permanecem no mapa junto com os scripts deste projeto
+No AI scripts yet. Make one with New script, or Copy a game script to change it.	Ainda não há scripts de IA. Crie um com Novo script, ou use Copiar um script do jogo para alterá-lo.
+Script name	Nome do script
+Rename the script	Renomear o script
+Rename (the name shows only in StarDraft)	Renomear (o nome só aparece no StarDraft)
+Script ID	ID do script
+Set the ID	Definir o ID
+The 4-letter ID that Run AI script uses	O ID de 4 letras que Executar script de IA usa
+Hide the code	Ocultar o código
+Show the code	Mostrar o código
+Set the script's settings	Definir as configurações do script
+Change the condition	Alterar a condição
+Rename the label	Renomear o rótulo
+Rename the label (the jumps to it follow)	Renomear o rótulo (os saltos para ele são atualizados)
+The script has no label with this name	O script não tem um rótulo com este nome
+The label it goes to	O rótulo para onde vai
+Set the text	Definir o texto
+Select a block to see what it does. Build puts the scripts into the map.	Selecione um bloco para ver o que ele faz. Compilar coloca os scripts no mapa.
+Search portraits	Buscar retratos
+The player's race	A raça do jogador
+The music of the preview. The game plays the briefing music of the player's race.	A música da prévia. O jogo toca a música do briefing da raça do jogador.
+Cantina	Cantina
+Campaign	Campanha
+Source maps in "	Mapas de origem em "
+The map is in the campaign already	O mapa já está na campanha
+Add map to campaign	Adicionar mapa à campanha
+New campaign	Nova campanha
+Open campaign	Abrir campanha
+Pasted, but with no unit properties: the map has 64 sets, and all are in use	Colado, mas sem propriedades de unidade: o mapa tem 64 conjuntos e todos estão em uso
+Line of the comment	Linha do comentário
+Not changed: the map has 64 sets of unit properties, and all are in use	Não alterado: o mapa tem 64 conjuntos de propriedades de unidade e todos estão em uso
+Actions on each player's screen	Ações na tela de cada jogador
+A line of the trigger's Comment that is not a command: kept as it is.	Uma linha do Comentário do gatilho que não é um comando: mantida como está.
+A condition: the trigger runs while it is true.	Uma condição: o gatilho executa enquanto ela for verdadeira.
+An action on each player's screen.	Uma ação na tela de cada jogador.
+Turn on trigger	Ativar gatilho
+Turn off trigger	Desativar gatilho
+Comment: (an empty line)	Comentário: (uma linha vazia)
+Could not set the classic triggers. A trigger needs more than 64 actions in the map.	Não foi possível definir os gatilhos clássicos. Um gatilho precisa de mais de 64 ações no mapa.
+Unit settings	Configurações de unidade
+Upgrade settings	Configurações de melhoria
+Tech settings	Configurações de tecnologia
+Weapon settings	Configurações de arma
+Drag to change the width	Arraste para mudar a largura
+Drag to change the height	Arraste para mudar a altura
+Filter the columns	Filtrar as colunas
+Columns…	Colunas…
+The Table view shows the .dat tabs and Strings	A visualização de tabela mostra as abas .dat e Strings
+Entry	Entrada
+No entries. Clear the search box or the Changed filter of the list.	Nenhuma entrada. Limpe a caixa de busca ou o filtro Alterado da lista.
+No column has a changed value.	Nenhuma coluna tem um valor alterado.
+No column has this text in its name. Clear the filter box or Changed.	Nenhuma coluna tem este texto no nome. Limpe a caixa de filtro ou Alterado.
+Export the rows and the columns that show as a CSV file	Exportar as linhas e colunas visíveis como arquivo CSV
+Show only the columns that have a value that is not the game's	Mostrar só as colunas com um valor diferente do jogo
+No value changed	Nenhum valor alterado
+Checked	Marcado
+Cleared	Desmarcado
+This value cannot change	Este valor não pode mudar
+The selected values are the game's	Os valores selecionados são os do jogo
+Filled down	Preenchido para baixo
+The clipboard has no text to paste	A área de transferência não tem texto para colar
+Copy &with headers	Copiar com &cabeçalhos
+Copy as C&SV	Copiar como C&SV
+Fill &down	Preencher para &baixo
+Hide all c&olumns	Ocultar todas as c&olunas
+Default column o&rder	Ordem de colunas &padrão
+C&hanged columns only	Somente colunas &alteradas
+Sort &ascending	Ordenar &crescente
+Sort &descending	Ordenar &decrescente
+D&efault order	Ordem &padrão
+Showed all columns	Todas as colunas foram exibidas
+Reset column order	Redefinir a ordem das colunas
+All columns	Todas as colunas
+None (only the name)	Nenhuma (só o nome)
+Hid all columns	Todas as colunas foram ocultadas
+Visible columns	Colunas visíveis
+Sorted in the default order (the list's)	Ordenado na ordem padrão (a da lista)
+Moved the column	Coluna movida
+Name in the game	Nome no jogo
+Showed the columns again	As colunas foram exibidas de novo
+Fitted the column width	Largura da coluna ajustada
+Add page	Adicionar página
+A new page after this one, with the same picture	Uma página nova depois desta, com a mesma imagem
+Delete page	Excluir página
+Place of text	Posição do texto
+Add establishing shot	Adicionar cena de abertura
+Pages with a picture and text that Cosmonarchy shows before the map starts	Páginas com imagem e texto que o Cosmonarchy mostra antes de o mapa começar
+An 8-bit PCX picture of 1920 x 1080 pixels	Uma imagem PCX de 8 bits com 1920 x 1080 pixels
+How long the game shows the page, in seconds	Por quanto tempo o jogo mostra cada página, em segundos
+How long each page fades in and out, in seconds	Por quanto tempo cada página demora para aparecer e sumir, em segundos
+Delete the establishing shot and its pictures	Excluir a cena de abertura e suas imagens
+Import picture…	Importar imagem…
+Picture	Imagem
+Text place	Posição do texto
+Display time	Tempo de exibição
+All pages	Todas as páginas
+Fade time	Tempo de transição
+Added an establishing shot	Cena de abertura adicionada
+Import picture	Importar imagem
+PCX picture (*.pcx)	Imagem PCX (*.pcx)
+The file is not an 8-bit PCX picture.	O arquivo não é uma imagem PCX de 8 bits.
+Picture of the establishing shot	Imagem da cena de abertura
+Changed the fade time	Tempo de transição alterado
+Deleted the establishing shot	Cena de abertura excluída
+Open it on GitHub	Abri-lo no GitHub
+Not imported	Não importado
+Log (open)	Log (aberto)
+Re&name	Re&nomear
+S&how	Mo&strar
+Randomi&ze mineral fields	Aleatorizar campos de &minério
+Snap to &grid	Ajustar à &grade
+Rem&ix terrain	Fazer &remix do terreno
+Use as re&mix reference	Usar como referência de &remix
+Pr&otect terrain	Pro&teger terreno
+U&nprotect terrain	Remover &proteção do terreno
+Create loca&tion	Criar &local
+Hide code	Ocultar código
+Show code	Mostrar código
+Change the size on a picture of the map: drag the edges of a rectangle (one undo step)	Mudar o tamanho de uma imagem do mapa: arraste as bordas de um retângulo (um passo de desfazer)
+Play WAV	Tocar WAV
+Display speaking portrait	Exibir retrato de quem fala
+Sound files	Arquivos de som
+Scenario name	Nome do cenário
+Scenario description	Descrição do cenário
+New string	Nova string
+All strings	Todas as strings
+Used	Usada
+Not used	Não usada
+Same text as another	Mesmo texto que outra
+Search strings	Buscar strings
+Add string to table	Adicionar string à tabela
+Delete the string when the map does not use it (Del)	Excluir a string quando o mapa não a usa (Del)
+Give the string the id before it and change each use of it (Alt+Up)	Dar à string o ID anterior e alterar cada uso dela (Alt+Up)
+Give the string the id after it and change each use of it (Alt+Down)	Dar à string o ID seguinte e alterar cada uso dela (Alt+Down)
+No string	Nenhuma string
+One terrain on the whole map	Um terreno no mapa inteiro
+Terrain fields of random shapes	Campos de terreno de formas aleatórias
+The light and dark parts, or the colors, of an image	As partes claras e escuras, ou as cores, de uma imagem
+A new map that looks like another map	Um mapa novo que parece outro mapa
+Copy a map	Copiar um mapa
+The size, tileset, terrain and doodads of a map that you have	O tamanho, o conjunto de blocos, o terreno e os adornos de um mapa que você tem
+Tiny shapes (about 6 tiles)	Formas minúsculas (cerca de 6 blocos)
+Small shapes (about 12 tiles)	Formas pequenas (cerca de 12 blocos)
+Medium shapes (about 24 tiles)	Formas médias (cerca de 24 blocos)
+Large shapes (about 48 tiles)	Formas grandes (cerca de 48 blocos)
+Huge shapes (about 96 tiles)	Formas enormes (cerca de 96 blocos)
+Shapes of whole diamonds, as the smallest brush of the isometric tool paints	Formas de losangos inteiros, como o menor pincel da ferramenta isométrica
+Half diamond	Meio losango
+Thin ridges and spurs and one-step rims are possible	Cristas finas, esporões e bordas de um degrau são possíveis
+Light and dark	Claro e escuro
+Dark parts are water, light parts are high ground, the rest is ground	As partes escuras são água, as claras são terreno alto, o resto é chão
+The colors are water, ground and high ground (Colors as: the way to read them)	As cores são água, chão e terreno alto (Cores como: como lê-las)
+Water, ground and high ground with their edges: the map can be edited as usual	Água, chão e terreno alto com suas bordas: o mapa pode ser editado como de costume
+Tiles	Blocos
+Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain	Cada bloco é o bloco do conjunto com as cores mais próximas: sem bordas, sem terreno isométrico
+The tiles nearest to the image's colors	Os blocos mais próximos às cores da imagem
+Light and saturation	Luz e saturação
+The tiles as light and as gray or colorful as the image, in any hue	Os blocos tão claros e tão cinzas ou coloridos quanto a imagem, em qualquer matiz
+Own colors	Cores próprias
+The image's three main color groups are water, ground and high ground (Order: which is which)	Os três grupos principais de cor da imagem são água, chão e terreno alto (Ordem: qual é qual)
+Blue is water, white and light gray are high ground, the rest is ground	Azul é água, branco e cinza claro são terreno alto, o resto é chão
+Satellite	Satélite
+Blue is water, green is ground; brown, gray and white are high ground	Azul é água, verde é chão; marrom, cinza e branco são terreno alto
+Heat map	Mapa de calor
+Cold colors (blue, violet) are water, green is ground, warm colors (yellow, red) are high ground	Cores frias (azul, violeta) são água, verde é chão, cores quentes (amarelo, vermelho) são terreno alto
+RGB	RGB
+The strongest of red, green and blue: red is high ground, green is ground, blue is water	O mais forte entre vermelho, verde e azul: vermelho é terreno alto, verde é chão, azul é água
+Ground	Chão
+The image's transparent parts are ground	As partes transparentes da imagem são chão
+The image's transparent parts are null tiles (no terrain)	As partes transparentes da imagem são blocos nulos (sem terreno)
+Stretch	Esticar
+All of the image, stretched to the map	Toda a imagem, esticada até o mapa
+Crop	Cortar
+The middle square of the image	O quadrado do meio da imagem
+Terrain that the terrain brush can edit, in the map's look	Terreno que o pincel de terreno pode editar, com a aparência do mapa
+Map's tiles	Blocos do mapa
+The map's own tiles, also those that are not isometric terrain. No isometric terrain.	Os blocos próprios do mapa, também os que não são terreno isométrico. Sem terreno isométrico.
+Keep	Manter
+The new map has the map's water, levels and cliffs at the same places, with new tiles	O mapa novo mantém a água, os níveis e os penhascos do mapa nos mesmos lugares, com blocos novos
+The new map has parts of the map at random places: a new layout each time	O mapa novo tem partes do mapa em lugares aleatórios: um layout novo a cada vez
+Select the map to copy	Selecione o mapa para copiar
+Previous generation	Geração anterior
+The generation before (Alt+Left)	A geração anterior (Alt+Left)
+Next generation	Próxima geração
+The generation after (Alt+Right)	A próxima geração (Alt+Right)
+Randomize settings	Configurações aleatórias
+Random settings and a new map. The tileset and map size stay, the pins go.	Configurações aleatórias e um mapa novo. O conjunto de blocos e o tamanho do mapa permanecem; os marcadores saem.
+Randomize map	Mapa aleatório
+Another map of the same settings; the pins stay (Space)	Outro mapa com as mesmas configurações; os marcadores permanecem (Espaço)
+Generated in	Gerado em
+Stopped. Select Randomize map or change a setting.	Parado. Selecione Mapa aleatório ou mude uma configuração.
+Some tiles do not fit their neighbors. Select Randomize map.	Alguns blocos não encaixam nos vizinhos. Selecione Mapa aleatório.
+Select an image.	Selecione uma imagem.
+Could not read the image. Select a PNG, BMP, GIF or JPEG image.	Não foi possível ler a imagem. Selecione uma imagem PNG, BMP, GIF ou JPEG.
+The terrain has no room for all the start locations. Select Randomize map, or set less water and high ground.	O terreno não tem espaço para todos os locais iniciais. Selecione Mapa aleatório, ou coloque menos água e terreno alto.
+A start location cannot reach the others. Select Randomize map.	Um local inicial não consegue chegar aos outros. Selecione Mapa aleatório.
+The check found a problem in every attempt. Select Randomize map, or move a base, a ramp or a choke.	A verificação encontrou um problema em todas as tentativas. Selecione Mapa aleatório, ou mova uma base, uma rampa ou um gargalo.
+Both	Ambos
+Mirror both ways	Espelhar nos dois sentidos
+The map is turned 180 degrees round its middle	O mapa é girado 180 graus em torno do centro
+Project and map	Projeto e mapa
+The project goes into a new folder with its name, in this folder	O projeto vai para uma pasta nova com o nome dele, nesta pasta
+The map that Build makes	O mapa que o Compilar cria
+The map's width: 16 to 256 tiles	A largura do mapa: de 16 a 256 blocos
+The map's height: 16 to 256 tiles	A altura do mapa: de 16 a 256 blocos
+The map's width in tiles: 128 as most ladder maps	A largura do mapa em blocos: 128, como a maioria dos mapas de ranking
+The map's height in tiles	A altura do mapa em blocos
+The players of the map: 2 to 4	Os jogadores do mapa: de 2 a 4
+The new map gets this map's size, tileset, terrain and doodads. The map's file does not change.	O mapa novo recebe o tamanho, o conjunto de blocos, o terreno e os adornos deste mapa. O arquivo do mapa não muda.
+Add reference map…	Adicionar mapa de referência…
+Select a map of the same tileset. With Map's tiles, its tile neighbors are allowed too.	Selecione um mapa do mesmo conjunto de blocos. Com Blocos do mapa, os blocos vizinhos também são permitidos.
+Select the map to remix. Its tileset is the tileset of the new map.	Selecione o mapa para fazer remix. O conjunto de blocos dele é o do mapa novo.
+Add map	Adicionar mapa
+Select image…	Selecionar imagem…
+A PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map	Uma imagem PNG, BMP, GIF ou JPEG: um desenho, uma foto ou um mapa de altura
+Select image	Selecionar imagem
+Fit	Ajustar
+Make as	Criar como
+Match	Correspondência
+Hue	Matiz
+Turns the image's colors round the color wheel before the tiles are matched (0: as the image is)	Gira as cores da imagem pela roda de cores antes de combinar os blocos (0: como a imagem está)
+Brightness	Brilho
+Less than 0: darker tiles; more than 0: lighter tiles	Menos de 0: blocos mais escuros; mais de 0: blocos mais claros
+Contrast	Contraste
+More than 50: the light and the dark parts are further apart	Mais de 50: as partes claras e escuras ficam mais afastadas
+Read as	Ler como
+Colors as	Cores como
+Which of the dark, middle and light colors are water, ground and high ground: 6 orders	Quais cores escuras, médias e claras são água, chão e terreno alto: 6 ordens
+More than 50: the light and the dark parts are further apart (more water and high ground)	Mais de 50: as partes claras e escuras ficam mais afastadas (mais água e terreno alto)
+Water below	Água abaixo
+Parts darker than this are water (0: no water)	Partes mais escuras que isto são água (0: sem água)
+High ground above	Terreno alto acima
+Parts lighter than this are high ground (100: no high ground)	Partes mais claras que isto são terreno alto (100: sem terreno alto)
+Invert	Inverter
+On: dark parts are high ground and light parts are water	Ligado: as partes escuras são terreno alto e as claras são água
+Transparent	Transparente
+Hide the bases' settings	Ocultar as configurações das bases
+Show the bases' settings	Mostrar as configurações das bases
+Add bases	Adicionar bases
+Start locations and bases with minerals and geysers, on open ground of the terrain	Locais iniciais e bases com minerais e gêiseres, em terreno aberto
+The start locations of the map: 2 to 8	Os locais iniciais do mapa: de 2 a 8
+Expansions	Expansões
+Bases with no start location, for each player. The first is near the start location.	Bases sem local inicial, para cada jogador. A primeira fica perto do local inicial.
+Main minerals	Minerais principais
+Expansion minerals	Minerais de expansão
+The size of the high ground's shapes and of the water	O tamanho das formas do terreno alto e da água
+How uneven the edges of the high ground and of the coast are	O quão irregulares são as bordas do terreno alto e da costa
+Main geyser	Gêiser principal
+Natural minerals	Minerais naturais
+Natural geyser	Gêiser natural
+Other minerals	Outros minerais
+Other geyser	Outro gêiser
+Smallest shape	Forma menor
+Upside-down parts	Partes de cabeça para baixo
+Parts of the map can also show top to bottom: more variety, less like the map	Partes do mapa também podem aparecer de cima para baixo: mais variedade, menos parecido com o mapa
+Contradictions	Contradições
+Attempts before restarting	Tentativas antes de reiniciar
+When no tile fits, the remix backs up and retries. After this many attempts it restarts the map.	Quando nenhum bloco encaixa, o remix volta atrás e tenta de novo. Depois desta quantidade de tentativas, ele reinicia o mapa.
+Go back	Voltar
+How far back an attempt can go, in parts of the map. Further back helps on hard maps, but takes longer.	Até onde uma tentativa pode voltar, em partes do mapa. Mais atrás ajuda em mapas difíceis, mas demora mais.
+Restarts	Reinícios
+How many times the remix starts the map again before it stops. Stop ends it at any time.	Quantas vezes o remix reinicia o mapa antes de parar. Interromper encerra a qualquer momento.
+Repairs before forcing a tile	Reparos antes de forçar um bloco
+When no tile fits, the remix makes the area round it again. After this many repairs at one place, it puts a tile there that does not fit.	Quando nenhum bloco encaixa, o remix refaz a área ao redor. Depois desta quantidade de reparos no mesmo lugar, ele põe ali um bloco que não encaixa.
+Fix passes	Passadas de correção
+After the map is filled, how many times the remix makes the areas with tiles that do not fit again.	Depois de preencher o mapa, quantas vezes o remix refaz as áreas com blocos que não encaixam.
+Tries	Tentativas
+When the result's terrain is far from the source map's, the remix makes the map again, up to this many times, and keeps the best.	Quando o terreno do resultado está longe do terreno do mapa de origem, o remix refaz o mapa, até esta quantidade de vezes, e fica com o melhor.
+The seed, or a seed code with the pins. Type or paste one, then Enter.	A semente, ou um código de semente com os marcadores. Digite ou cole um, depois Enter.
+Retry with new seeds	Tentar de novo com sementes novas
+When a generation fails, the page tries new seeds (up to 5)	Quando uma geração falha, a página tenta sementes novas (até 5)
+Copy of a map	Cópia de um mapa
+Copy of	Cópia de
+Not used: other tileset	Não usado: outro conjunto de blocos
+Not used with Isometric	Não usado com Isométrico
+Remove this map	Remover este mapa
+Cannot be read	Não pode ser lido
+Terrain fields	Campos de terreno
+Hide this field	Ocultar este campo
+Show this field	Mostrar este campo
+Field: show or hide	Campo: mostrar ou ocultar
+Random amount, size and edges for this field	Quantidade, tamanho e bordas aleatórios para este campo
+Field: randomize	Campo: aleatorizar
+Remove this field	Remover este campo
+Field: remove	Campo: remover
+Less than asked: paths and bases cannot have this terrain	Menos que o pedido: caminhos e bases não podem ter este terreno
+The share of the map that this terrain got	A parte do mapa que este terreno ficou
+The image puts this terrain	A imagem coloca este terreno
+The features put this terrain	Os recursos colocam este terreno
+Field: amount	Campo: quantidade
+The share of the map	A parte do mapa
+Field: size	Campo: tamanho
+Field: edges	Campo: bordas
+Edges: smooth to rough	Bordas: de suaves a irregulares
+Add field	Adicionar campo
+A new field: a terrain in shapes of one size	Um campo novo: um terreno em formas de um tamanho
+Stop the remix. Its tiles so far stay in the preview.	Interrompa o remix. Os blocos feitos até agora ficam na prévia.
+Zoom out	Afastar
+Zoom in (or the wheel; drag the map to move it)	Aproximar (ou a roda; arraste o mapa para movê-lo)
+The share of the map that each field asks for. The rest is the ground.	A parte do mapa que cada campo pede. O resto é chão.
+Amount	Quantidade
+Edges	Bordas
+The project file	O arquivo do projeto
+The map you edit here (Brood War format)	O mapa que você edita aqui (formato Brood War)
+The built map: Build (Ctrl+B) writes it to the Output file	O mapa compilado: Compilar (Ctrl+B) o grava no arquivo de saída
+The built map: Build (Ctrl+B) writes it	O mapa compilado: Compilar (Ctrl+B) o grava
+Your code (epScript). To add more, use File > Project > Add script.	Seu código (epScript). Para adicionar mais, use Arquivo > Projeto > Adicionar script.
+Overlays	Sobreposições
+Black	Preto
+Orange	Laranja
+Cyan	Ciano
+Blue	Azul
+Purple	Roxo
+Pink	Rosa
+Brown	Marrom
+Ask about missing start locations	Perguntar sobre locais iniciais que faltam
+Before a save: a map that StarCraft will not start (players without start locations) asks to place them	Antes de salvar: um mapa que o StarCraft não vai iniciar (jogadores sem local inicial) pede para colocá-los
+Allow extra start locations	Permitir locais iniciais extras
+Off: a new start location for a player moves the start location that the player has	Desligado: um novo local inicial para um jogador move o local inicial que o jogador tem
+Use the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy), not the mod's own. Maps opened after a change use it.	Usar os terrenos de um arquivo de regras de terreno (.isom, das ferramentas em Ferramentas > Cosmonarchy), e não os do mod. Mapas abertos após uma mudança usam esse arquivo.
+The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool	As rampas e pontes do mod de um arquivo (Ferramentas > Cosmonarchy > Mapeador de rampas e pontes) para o pincel Rampa e a ferramenta Ponte
+Select Crown Launcher's Cosmonarchy folder, or Prerelease or Release	Selecione a pasta Cosmonarchy do Crown Launcher, ou Prerelease ou Release
+Select a terrain rules file (*.isom)	Selecione um arquivo de regras de terreno (*.isom)
+Select a passages file (*.scpass)	Selecione um arquivo de passagens (*.scpass)
+Status bar	Barra de status
+Transparency	Transparência
+Overlay colors	Cores de sobreposição
+Saving maps	Salvar mapas
+Updates and crash reports	Atualizações e relatórios de erros
+Cosmonarchy BW (CMBW)	Cosmonarchy BW (CMBW)
+Terrain rules override	Substituição das regras de terreno
+Ramp and bridge mappings	Mapeamentos de rampas e pontes
+Server	Servidor
+Claude Code	Claude Code
+Computer (game)	Computador (jogo)
+Human (game)	Humano (jogo)
+Unused (game)	Não usado (jogo)
+Inactive	Inativo
+Askosi	Askosi
+Bloodsummon	Bloodsummon
+Freeze protection	Proteção freeze
+Off on macOS for now, for compatibility: euddraft's freeze crashes there. Build makes the map without it.	Desligada no macOS por enquanto, por compatibilidade: o congelamento do euddraft trava ali. O Compilar faz o mapa sem ela.
+Place custom terrain	Colocar terreno personalizado
+Map properties: the title, size and tileset, players and forces	Propriedades do mapa: título, tamanho e conjunto de blocos, jogadores e forças
+Help: the documentation (also F1)	Ajuda: a documentação (também F1)
+CRIG	CRIG
+The width of the map after the change, in tiles	A largura do mapa após a mudança, em blocos
+The height of the map after the change, in tiles	A altura do mapa após a mudança, em blocos
+Put the map's content at this side or corner of the new size	Coloca o conteúdo do mapa neste lado ou canto do novo tamanho
+The terrain of the ground that the change adds	O terreno do chão que a mudança adiciona
+Offset (tiles)	Deslocamento (blocos)
+Change size	Mudar tamanho
+Crop or extend map	Cortar ou estender o mapa
+The game does not make this sprite (THG2 flag 0x8000)	O jogo não cria este sprite (flag THG2 0x8000)
+Sprite	Sprite
+Sprite properties	Propriedades do sprite
+Select tiles on the map.	Selecione blocos no mapa.
+Right-click > Save as custom terrain.	Clique com o botão direito > Salvar como terreno personalizado.
+Classic map	Mapa clássico
+Cosmonarchy map	Mapa Cosmonarchy
+Make maps with the units of the Cosmonarchy BW mod.	Crie mapas com as unidades do mod Cosmonarchy BW.
+Row	Linha
+Previous maps	Mapas anteriores
+Next maps	Próximos mapas
+Opposite corners: a copy turned 180 degrees round the center	Cantos opostos: uma cópia girada 180 graus em torno do centro
+Symmetry mode	Modo de simetria
+Turns	Giros
+Mirrors	Espelhos
+Rotations	Rotações
+Custom copies	Cópias personalizadas
+Mirrored rotations	Rotações espelhadas
+Include rotations	Incluir rotações
+Include combinations	Incluir combinações
+Combine mirrors and rotations to generate more copies	Combine espelhos e rotações para gerar mais cópias
+Place all	Colocar todas
+Source only	Só a origem
+New	Novo
+Custom: the tools place your custom terrain. Select custom terrain in the list.	Personalizado: as ferramentas colocam seu terreno personalizado. Selecione um terreno personalizado na lista.
+Mirror across the 2:1 line from top left to bottom right (the edges of the diamonds)	Espelho pela linha 2:1 do canto superior esquerdo ao inferior direito (as bordas dos losangos)
+Mirror across the 2:1 line from bottom left to top right (the edges of the diamonds)	Espelho pela linha 2:1 do canto inferior esquerdo ao superior direito (as bordas dos losangos)
+Symmetry: click to select the mirrors (Alt+0 to Alt+6)	Simetria: clique para selecionar os espelhos (Alt+0 a Alt+6)
+Symmetry options: the rotation, the copies to place and the terrain of each copy	Opções de simetria: a rotação, as cópias a colocar e o terreno de cada cópia
+Symmetry options: the rotation	Opções de simetria: a rotação
+Overlays: show the map's ground, tiles and units in colors (View > Display)	Sobreposições: mostra o chão, os blocos e as unidades do mapa em cores (Exibir > Mostrar)
+Turn clockwise what is on the cursor (R, experimental)	Gira no sentido horário o que está no cursor (R, experimental)
+Turn back what is on the cursor (Shift+R, experimental)	Gira no sentido anti-horário o que está no cursor (Shift+R, experimental)
+Invite	Convidar
+Session	Sessão
+AI layout	Layout de IA
+Resource area	Área de recursos
+Only for its race	Só para a sua raça
+Layout only (AI)	Só layout (IA)
+Main town (AI)	Base principal (IA)
+Cloaked: the computer player uses the unit as a layout (where to build or guard); the unit is not made	Camuflado: o jogador computador usa a unidade como layout (onde construir ou guardar); a unidade não é criada
+Burrowed: on a resource of Player 12, the Hit points field is the number of its resource area	Enterrado: sobre um recurso do Jogador 12, o campo Pontos de vida é o número da área de recursos dele
+Lifted: the unit is made only when its owner plays its race	Levantado: a unidade só é criada quando o dono joga a raça dela
+Hallucinated: the computer player keeps the layout but does not ask for the unit	Alucinado: o jogador computador mantém o layout mas não pede a unidade
+Invincible: the computer player's layout belongs to its main town	Invencível: o layout do jogador computador pertence à base principal dele
+PlayWAV	PlayWAV
+PlayWAVAll	PlayWAVAll
+Demo	Demo
+Clear the marks (Esc)	Limpar as marcas (Esc)
+In Nexus areas (12 tiles), terrain only: units and resources are not subtracted. Click to show this area on the map.	Nas áreas do Nexus (12 blocos), só terreno: unidades e recursos não são subtraídos. Clique para mostrar esta área no mapa.
+Measure	Medir
+No unit uses this weapon	Nenhuma unidade usa esta arma
+Map data table	Tabela de dados do mapa
+Accept	Aceitar
+The shared map is a Cosmonarchy BW map. Install Cosmonarchy BW, or select its folder in Options > Program options > Plugins.	O mapa compartilhado é um mapa do Cosmonarchy BW. Instale o Cosmonarchy BW ou selecione a pasta dele em Opções > Opções do programa > Plugins.
+The shared map is of a mod that this version of StarDraft does not have. Update StarDraft.	O mapa compartilhado é de um mod que esta versão do StarDraft não tem. Atualize o StarDraft.
+You	Você
+A session has at most 32 drawing areas	Uma sessão tem no máximo 32 áreas de desenho
+Message	Mensagem
+Chat	Chat
+Copy message	Copiar mensagem
+Nothing to redo	Nada para refazer
+Nothing to undo	Nada para desfazer
+Name in the game (the map's own name for this unit)	Nome no jogo (o nome próprio do mapa para esta unidade)
+Data table	Tabela de dados
+Export the table as a CSV file	Exportar a tabela como arquivo CSV
+CSV file (*.csv)	Arquivo CSV (*.csv)
+Export CSV	Exportar CSV
+CSV file (*.csv;*.tsv;*.txt)	Arquivo CSV (*.csv;*.tsv;*.txt)
+Import CSV	Importar CSV
+Opened the Table view. Select 2 or more entries in the list to show only those.	A visualização de tabela foi aberta. Selecione 2 ou mais entradas na lista para mostrar só elas.
+Opened the entry's form	O formulário da entrada foi aberto
+Change the name that the game shows	Mudar o nome que o jogo mostra
+Edit the text (string	Editar o texto (string
+Normal hit	Golpe normal
+Feedback	Feedback
+Decorate terrain	Decorar terreno
+Open a map first: the sounds go into the map	Abra um mapa primeiro: os sons vão para o mapa
+The map changed while you selected the sounds: nothing was imported	O mapa mudou enquanto você selecionava os sons: nada foi importado
+Help page: Weapons (weapons.dat)	Página de ajuda: Armas (weapons.dat)
+Release the mouse button to undo or redo	Solte o botão do mouse para desfazer ou refazer
+Not on this system yet	Ainda não disponível neste sistema
+No map is open. Start with a map file: stardraft_editor <map>	Nenhum mapa está aberto. Comece com um arquivo de mapa: stardraft_editor <mapa>
+Changed the sprite	Sprite alterado
+Changed the selected sprites	Sprites selecionados alterados
+Opened the Table view: each entry of the tab is a row	A visualização de tabela foi aberta: cada entrada da aba é uma linha
+Go to a unit, upgrade or technology	Ir para uma unidade, melhoria ou tecnologia
+Cmd+	Cmd+
+Worker start places	Pontos de início dos trabalhadores
+Cargo return	Retorno da carga
+Trip commands	Comandos de viagem
+Finds start places that make the workers faster	Encontra pontos de início que deixam os trabalhadores mais rápidos
+Finds where each worker turns back with its cargo	Encontra onde cada trabalhador volta com a carga
+Finds two commands for each trip that make it shorter	Encontra dois comandos por viagem que a encurtam
+Copy report	Copiar relatório
+Copy the measured mining results as a table for a spreadsheet	Copie os resultados medidos de mineração como uma tabela para planilha
+Per field	Por campo
+Per base	Por base
+Trip time	Tempo de viagem
+Resume	Retomar
+Start mining	Iniciar mineração
+Search CPU is shared across active bases	A CPU de busca é compartilhada entre as bases ativas
+Setup	Configuração
+Numbers on fields	Números nos campos
+Mining simulation	Simulação de mineração
+Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)	Imagens (*.png;*.bmp;*.gif;*.jpg;*.jpeg)
+New Cosmonarchy map	Novo mapa Cosmonarchy
+New classic map	Novo mapa clássico
+Accent	Destaque
+A save asks about missing start locations	Ao salvar, pergunta sobre locais iniciais que faltam
+A save does not ask about missing start locations	Ao salvar, não pergunta sobre locais iniciais que faltam
+A player can have many start locations	Um jogador pode ter vários locais iniciais
+A player has one start location: a new one moves it	Um jogador tem um local inicial: um novo o move
+Unit icons in the accent color	Ícones de unidade na cor de destaque
+Max	Máx.
+Ramp and bridge mapper	Mapeador de rampas e pontes
+Control kit	Kit de controles
+Map content	Conteúdo do mapa
+Movement	Movimento
+Pathing regions	Regiões de caminho
+Connected areas	Áreas conectadas
+Psi power	Poder psi
+Town areas	Áreas de cidade
+Turn off all	Desligar tudo
+The panel did not move	O painel não se moveu
+StarDraft 2 project (*.stardraft;*.eds)	Projeto do StarDraft 2 (*.stardraft;*.eds)
+Loading preview…	Carregando prévia…
+Preview unavailable	Prévia indisponível
+Player vision	Visão do jogador
+Show only the terrain visible to the travelling unit	Mostrar só o terreno visível para a unidade em deslocamento
+Swap A / B	Trocar A / B
+Set endpoints	Definir extremidades
+Click a start and an end on the map. Esc cancels. Drag the map markers to adjust them.	Clique em um início e um fim no mapa. Esc cancela. Arraste as marcas do mapa para ajustá-las.
+Center the map on this endpoint	Centralizar o mapa nesta extremidade
+Measure again	Medir de novo
+A · From	A · De
+B · To	B · Até
+Playback	Reprodução
+Click the starting point on the map. Esc cancels.	Clique no ponto de partida no mapa. Esc cancela.
+Click the destination on the map. Esc cancels.	Clique no destino no mapa. Esc cancela.
+Drag A or B to adjust the route. Times use Fastest speed.	Arraste A ou B para ajustar a rota. Os tempos usam a velocidade Mais rápida.
+No route	Sem rota
+Measuring…	Medindo…
+Paused	Pausado
+Ready	Pronto
+Travel time	Tempo de viagem
+Distance	Distância
+Ashworld	Ashworld
+The combat simulation is not available for Cosmonarchy BW maps. The mining simulation is.	A simulação de combate não está disponível para mapas do Cosmonarchy BW. A simulação de mineração está.
+Inherit	Herdar
+Enter a raw tile ID from this tileset, or leave it blank	Digite um ID de bloco bruto deste conjunto de blocos, ou deixe em branco
+Source brush	Pincel de origem
+Left / right	Esquerda / direita
+Top / bottom	Cima / baixo
+Diagonal \\	Diagonal \\
+Diagonal /	Diagonal /
+Place this copy	Colocar esta cópia
+Select a symmetry copy to change its terrain or placement	Selecione uma cópia de simetria para mudar o terreno ou a posição dela
+Inherit brush tile	Herdar bloco do pincel
+Apply tile IDs	Aplicar IDs de bloco
+Same as source brush	Igual ao pincel de origem
+Use default terrain	Usar terreno padrão
+Copies	Cópias
+Default tile ID	ID de bloco padrão
+Copy tile ID	Copiar ID de bloco
+Selected copy	Cópia selecionada
+All copies	Todas as cópias
+Default terrain	Terreno padrão
+Open map	Abrir mapa
+Symmetry options	Opções de simetria
+Tile · 1:1 rotation	Bloco · rotação 1:1
+The copies rotate around the anchor on a circle	As cópias giram em torno da âncora em um círculo
+Tile: 1:1 rotation	Bloco: rotação 1:1
+Isometric · 2:1 rotation	Isométrico · rotação 2:1
+The copies rotate around an ellipse with a 2 to 1 width to height ratio	As cópias giram em torno de uma elipse com proporção de largura para altura de 2 para 1
+Isometric: 2:1 rotation	Isométrico: rotação 2:1
+Map · X:Y rotation	Mapa · rotação X:Y
+The copies rotate around an ellipse matching the map's width to height ratio	As cópias giram em torno de uma elipse com a proporção de largura para altura do mapa
+Map: X:Y rotation	Mapa: rotação X:Y
+Stable · Rotate the brush position	Estável · Girar a posição do pincel
+Rotates the snapped brush position	Gira a posição do pincel ajustada à grade
+Stable: rotates the snapped brush position	Estável: gira a posição do pincel ajustada à grade
+Precise · Rotate the cursor position	Precisa · Girar a posição do cursor
+Rotates the cursor position, then snaps each copy	Gira a posição do cursor e depois ajusta cada cópia
+Precise: rotates the cursor position, then snaps each copy	Precisa: gira a posição do cursor e depois ajusta cada cópia
+Brush rotation	Rotação do pincel
+The copies rotate the brush around the anchor and flip it across the mirrors	As cópias giram o pincel em torno da âncora e o viram pelos espelhos
+Brush rotation: on	Rotação do pincel: ligada
+Brush rotation: off	Rotação do pincel: desligada
+No copies: select the mirrors first	Sem cópias: selecione os espelhos primeiro
+Default terrain for copies	Terreno padrão para as cópias
+Same as the brush	Igual ao pincel
+Place all copies	Colocar todas as cópias
+More symmetry options…	Mais opções de simetria…
+Details at right	Detalhes à direita
+Details at bottom	Detalhes embaixo
+Code at right	Código à direita
+Code at bottom	Código embaixo
+The release page opens: get the zip from there.	A página da versão abre: baixe o zip de lá.
+This is not a release build. Open the release page?	Esta não é uma versão de lançamento. Abrir a página de versões?
+Quit	Sair
+Logic and flow	Lógica e fluxo
+Keyboard and mouse	Teclado e mouse
+Text and screen	Texto e tela
+Units at a location	Unidades em um local
+Units owned	Unidades que possui
+Owns the most	Possui a maioria
+Owns the most at a location	Possui a maioria em um local
+Owns the fewest	Possui a menor quantidade
+Owns the fewest at a location	Possui a menor quantidade em um local
+A unit is (state)	Uma unidade está (estado)
+A unit's type is	O tipo de uma unidade é
+A unit's order is on a unit	A ordem de uma unidade é sobre uma unidade
+A unit was killed by a player	Uma unidade foi morta por um jogador
+A unit's owner is	O dono de uma unidade é
+Has the most kills	Tem a maior quantidade de abates
+Has the fewest kills	Tem a menor quantidade de abates
+Deaths	Mortes
+Has the most resources	Tem mais recursos
+Has the fewest resources	Tem menos recursos
+Has the highest score	Tem a maior pontuação
+Has the lowest score	Tem a menor pontuação
+Game time	Tempo de jogo
+Countdown timer	Cronômetro regressivo
+Compare numbers	Comparar números
+Flag is on	A marca está ativa
+Opponents left	Oponentes restantes
+Player is in the game	O jogador está na partida
+Any of these	Qualquer um destes
+Not	Não
+Memory value	Valor de memória
+epScript condition	Condição epScript
+If / else	Se / senão
+For each player	Para cada jogador
+For each new unit	Para cada unidade nova
+For each number	Para cada número
+For each item of a list	Para cada item de uma lista
+For each unit in a group	Para cada unidade de um grupo
+For each selected unit	Para cada unidade selecionada
+For each player of a kind	Para cada jogador de um tipo
+Create units	Criar unidades
+Create units with properties	Criar unidades com propriedades
+Kill units	Matar unidades
+Remove units	Remover unidades
+Give units	Dar unidades
+Move units	Mover unidades
+Order units	Dar ordem às unidades
+Set hit points	Definir pontos de vida
+Set shields	Definir escudos
+Set energy	Definir energia
+Set resources in fields	Definir recursos nos campos
+Add to hangars	Adicionar aos hangares
+Invincibility	Invencibilidade
+Doodad state	Estado do adorno
+Kill this unit	Matar esta unidade
+Change a unit's hit points, shields or energy	Alterar pontos de vida, escudos ou energia de uma unidade
+Order one unit	Dar ordem a uma unidade
+Order one unit to a location	Dar ordem a uma unidade para um local
+Order one unit to a point	Dar ordem a uma unidade para um ponto
+Order one unit to another unit	Dar ordem a uma unidade para outra unidade
+Morph a unit	Transformar uma unidade
+Give this unit	Dar esta unidade
+Make this unit invincible	Tornar esta unidade invencível
+Center a location on this unit	Centralizar um local nesta unidade
+Set this unit's hit points	Definir os pontos de vida desta unidade
+Change resources	Alterar recursos
+Change score	Alterar pontuação
+Change deaths	Alterar mortes
+Set alliance	Definir aliança
+A player can make a unit type	Um jogador pode criar um tipo de unidade
+Share vision	Compartilhar visão
+Screen brightness	Brilho da tela
+Damage against a unit size	Dano contra um tamanho de unidade
+Display text	Exibir texto
+Set a text variable	Definir uma variável de texto
+Add to a text variable	Adicionar a uma variável de texto
+Clear a text variable	Limpar uma variável de texto
+Clear the messages	Limpar as mensagens
+Show text	Mostrar texto
+Show text with values	Mostrar texto com valores
+Set mission objectives	Definir objetivos da missão
+Play a sound	Tocar um som
+Transmission (holds up triggers)	Transmissão (segura os gatilhos)
+Mute unit speech	Silenciar fala das unidades
+Unmute unit speech	Ativar fala das unidades
+Center the camera	Centralizar a câmera
+Center the camera on a unit	Centralizar a câmera em uma unidade
+Pan the camera	Mover a câmera
+Shake the camera	Tremer a câmera
+Play music	Tocar música
+Stop the music	Parar a música
+Scroll lock	Bloqueio de rolagem
+Set the game speed	Definir a velocidade do jogo
+Minimap ping	Ping no minimapa
+Leaderboard: units owned	Placar: unidades possuídas
+Leaderboard: units at a location	Placar: unidades em um local
+Leaderboard: kills	Placar: abates
+Leaderboard: resources	Placar: recursos
+Leaderboard: score	Placar: pontuação
+Leaderboard: greed	Placar: ganância
+Leaderboard: kills toward a goal	Placar: abates até uma meta
+Leaderboard: score toward a goal	Placar: pontuação até uma meta
+Leaderboard: computer players	Placar: jogadores computador
+Pause the timer	Pausar o cronômetro
+Resume the timer	Retomar o cronômetro
+After a delay	Depois de um atraso
+Every so often	De tempos em tempos
+Sequence (cutscene)	Sequência (cena)
+Pause (in a sequence)	Pausa (em uma sequência)
+Wait (holds up triggers)	Esperar (segura os gatilhos)
+Change a variable	Alterar uma variável
+Turn a flag on or off	Ligar ou desligar uma marca
+Random number	Número aleatório
+Set a unit variable to a unit's order target	Definir uma variável de unidade como o alvo de ordem de uma unidade
+Set a unit variable	Definir uma variável de unidade
+Move a location to a unit	Mover um local para uma unidade
+Run an AI script	Executar um script de IA
+Run an AI script at a location	Executar um script de IA em um local
+Once	Uma vez
+Run local block	Executar bloco local
+Do nothing	Não fazer nada
+Victory	Vitória
+Defeat	Derrota
+Draw	Empate
+Pause the game	Pausar o jogo
+Resume the game	Retomar o jogo
+Change memory	Alterar memória
+epScript	epScript
+Change a unit's property	Alterar uma propriedade de unidade
+Check a unit's property	Verificar uma propriedade de unidade
+Change a unit type's stats	Alterar os atributos de um tipo de unidade
+Check a unit type's stats	Verificar os atributos de um tipo de unidade
+Change a weapon's stats	Alterar os atributos de uma arma
+Check a weapon's stats	Verificar os atributos de uma arma
+Change an upgrade's stats	Alterar os atributos de uma melhoria
+Check an upgrade's stats	Verificar os atributos de uma melhoria
+Change a technology's stats	Alterar os atributos de uma tecnologia
+Check a technology's stats	Verificar os atributos de uma tecnologia
+Change a flingy's movement	Alterar o movimento de um flingy
+Check a flingy's movement	Verificar o movimento de um flingy
+Change a sprite's settings	Alterar as configurações de um sprite
+Check a sprite's settings	Verificar as configurações de um sprite
+Change an image's settings	Alterar as configurações de uma imagem
+Check an image's settings	Verificar as configurações de uma imagem
+Change an order's settings	Alterar as configurações de uma ordem
+Check an order's settings	Verificar as configurações de uma ordem
+Change an item of a list	Alterar um item de uma lista
+Check an item of a list	Verificar um item de uma lista
+A unit's property	Uma propriedade de unidade
+A unit type's stat	Um atributo de tipo de unidade
+A weapon's stat	Um atributo de arma
+The number in the chat line	O número na linha do chat
+The tile at a location	O bloco em um local
+The tile at a point	O bloco em um ponto
+A player's resources	Recursos de um jogador
+Deaths of a unit type	Mortes de um tipo de unidade
+The current player	O jogador atual
+An item of a list	Um item de uma lista
+A random number	Um número aleatório
+Game time in frames	Tempo de jogo em quadros
+Set kills	Definir abates
+Leaderboard: owning units, with a goal	Placar: unidades possuídas, com meta
+Leaderboard: units in a place, with a goal	Placar: unidades em um lugar, com meta
+Leaderboard: resources, with a goal	Placar: recursos, com meta
+Show text on a line	Mostrar texto em uma linha
+Set the next map	Definir o próximo mapa
+Change a unit type's wireframe	Alterar o wireframe de um tipo de unidade
+Set a player's name	Definir o nome de um jogador
+Color a unit as a player's	Colorir uma unidade como a de um jogador
+Move a location to a point	Mover um local para um ponto
+Move a location to the mouse	Mover um local para o mouse
+Shift a location	Deslocar um local
+Set a player's upgrade level	Definir o nível de melhoria de um jogador
+Set a technology researched	Definir uma tecnologia como pesquisada
+Change a player's property	Alterar uma propriedade de um jogador
+A player's upgrade level	Nível de melhoria de um jogador
+A technology is researched	Uma tecnologia está pesquisada
+Check a player's property	Verificar uma propriedade de um jogador
+A player is allied with a player	Um jogador é aliado de um jogador
+A player shares vision with a player	Um jogador compartilha visão com um jogador
+A unit is selected	Uma unidade está selecionada
+Key pressed	Tecla pressionada
+Key released	Tecla solta
+Key held	Tecla mantida
+Mouse button pressed	Botão do mouse pressionado
+Mouse button released	Botão do mouse solto
+Mouse button held	Botão do mouse mantido
+Mouse in location	Mouse em um local
+Mouse near a unit	Mouse perto de uma unidade
+A unit is in a location	Uma unidade está em um local
+A player's property	Propriedade de um jogador
+Units a player has	Unidades que um jogador tem
+Finished units a player has	Unidades concluídas que um jogador tem
+A player's count	Contagem de um jogador
+Start location X	Local inicial X
+Start location Y	Local inicial Y
+Units a player has selected	Unidades que um jogador selecionou
+Kills of a unit type	Abates de um tipo de unidade
+Mouse X	Mouse X
+Mouse Y	Mouse Y
+Key held on this computer	Tecla mantida neste computador
+Mouse button held on this computer	Botão do mouse mantido neste computador
+Screen X on this computer	Tela X neste computador
+Screen Y on this computer	Tela Y neste computador
+Mouse X on this computer	Mouse X neste computador
+Mouse Y on this computer	Mouse Y neste computador
+A location's center x	Centro X de um local
+A location's center y	Centro Y de um local
+The tile under a unit	O bloco sob uma unidade
+Distance between two units	Distância entre duas unidades
+Kill all of a unit type	Matar todas de um tipo de unidade
+Remove all of a unit type	Remover todas de um tipo de unidade
+Show values on a line	Mostrar valores em uma linha
+Show a message in the middle	Mostrar uma mensagem no meio
+Show text with values in the middle of the screen	Mostrar texto com valores no meio da tela
+Clear a unit's build queue	Limpar a fila de construção de uma unidade
+Run a trigger	Executar um gatilho
+Stop this trigger	Parar este gatilho
+Leave the loop	Sair do laço
+Set deaths (bits)	Definir mortes (bits)
+Set memory (bits)	Definir memória (bits)
+A random chance	Uma chance aleatória
+Two units are near	Duas unidades estão perto
+Deaths (bits)	Mortes (bits)
+Memory (bits)	Memória (bits)
+The larger of two	O maior de dois
+The smaller of two	O menor de dois
+A square root	Uma raiz quadrada
+Direction between two units	Direção entre duas unidades
+A number in memory	Um número na memória
+Bits: AND	Bits: E
+Bits: OR	Bits: OU
+Bits: XOR	Bits: OU exclusivo
+Bits: shift left	Bits: deslocar à esquerda
+Bits: shift right	Bits: deslocar à direita
+A unit is dead	Uma unidade está morta
+A unit is alive	Uma unidade está viva
+Create a unit and set a unit variable	Criar uma unidade e definir uma variável de unidade
+Replace a button	Substituir um botão
+Give a unit type another button set	Dar a um tipo de unidade outro conjunto de botões
+Refresh the buttons	Atualizar os botões
+The game is multiplayer	O jogo é multijogador
+The game's language	O idioma do jogo
+A player's name	O nome de um jogador
+Which player is the current player	Qual jogador é o jogador atual
+Chat line starts with	A linha do chat começa com
+Chat line ends with	A linha do chat termina com
+Chat line contains	A linha do chat contém
+Chat command	Comando de chat
+Any chat line	Qualquer linha do chat
+A unit trains a unit type	Uma unidade treina um tipo de unidade
+A unit's build queue is empty	A fila de construção de uma unidade está vazia
+This computer's player	Jogador deste computador
+A point at a direction: x	Um ponto em uma direção: x
+A point at a direction: y	Um ponto em uma direção: y
+Units in a group	Unidades em um grupo
+Rename a unit type	Renomear um tipo de unidade
+Change a game text	Alterar um texto do jogo
+Remove this unit	Remover esta unidade
+Grow a location	Expandir um local
+Set the random seed	Definir a semente aleatória
+Share a local value	Compartilhar um valor local
+Add a unit to a group	Adicionar uma unidade a um grupo
+Right-click as a player	Clique direito como um jogador
+Select a unit as a player	Selecionar uma unidade como um jogador
+Train as a player	Treinar como um jogador
+Ping the minimap as a player	Pingar o minimapa como um jogador
+Pause as a player	Pausar como um jogador
+Resume as a player	Retomar como um jogador

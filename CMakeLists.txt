@@ -254,6 +254,7 @@ add_library(stardraft
     src/map_history.cpp
     src/collab.cpp
     src/editor_selection.cpp
+    src/editor_settings.cpp
     src/editor_triggers.cpp
     src/new_map.cpp
     src/campaign.cpp

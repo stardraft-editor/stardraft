@@ -4735,3 +4735,1009 @@ The command that connects Claude Code, for a terminal	Der Befehl, der Claude Cod
 The entry for another agent's MCP settings file	Der Eintrag für die MCP-Einstellungsdatei eines anderen Agenten
 Select maps folder for agents	Kartenordner für Agenten auswählen
 Maps folder for agents	Kartenordner für Agenten
+Quality	Qualität
+Carbot	Carbot
+This unit has no shields.	Diese Einheit hat keine Schilde.
+No unit uses this weapon.	Keine Einheit nutzt diese Waffe.
+The name comes from the game's list. Change the Label value to change the text that the game shows.	Der Name stammt aus der Liste des Spiels. Ändern Sie den Wert Label, um den Text zu ändern, den das Spiel zeigt.
+This entry does not use this value.	Dieser Eintrag verwendet diesen Wert nicht.
+Could not import the file. It has no rows.	Die Datei konnte nicht importiert werden. Sie hat keine Zeilen.
+UnitWinX	UnitWinX
+UnitWinY	UnitWinY
+UnitWinW	UnitWinW
+UnitWinH	UnitWinH
+The map had no isometric terrain data (ISOM). Made the ISOM data from the tiles, so the isometric tools work. Saving the map keeps it.	Die Karte hatte keine isometrischen Geländedaten (ISOM). Die ISOM-Daten wurden aus den Feldern erstellt, damit die isometrischen Werkzeuge funktionieren. Beim Speichern der Karte bleiben sie erhalten.
+Reopen	Erneut öffnen
+Feedback #	Feedback-Nr.
+Map changed on the disk	Karte auf dem Datenträger geändert
+Load again	Neu laden
+Keep my changes	Meine Änderungen behalten
+Light blue	Hellblau
+Pale yellow	Blassgelb
+Keys	Tasten
+Version	Version
+Measure terrain area	Geländefläche messen
+Clear measured area	Gemessene Fläche löschen
+More symmetry options	Weitere Symmetrieoptionen
+Map &only	Nur &Karte
+S&tart locations	&Startorte
+Start locations show	Startorte werden angezeigt
+Start locations are hidden (View > Display shows them again)	Startorte sind ausgeblendet (Ansicht > Anzeige zeigt sie wieder)
+C&over ground	&Deckung am Boden
+Invalid resource &depot	Ungültiges Ressourcen-&Depot
+Invalid resource &node	Ungültiger Ressourcen-&Knoten
+Unit &collision boxes	Einheiten-&Kollisionsboxen
+The selection is on the grid, or does not fit on it	Die Auswahl liegt auf dem Raster oder passt nicht darauf
+New &Cosmonarchy map	Neue &Cosmonarchy-Karte
+New classic ma&p	Neue klassische &Karte
+Map &layers	Karten-&Ebenen
+Symmetry: none	Symmetrie: keine
+Doodads stay when you paint terrain over them	Doodads bleiben, wenn Sie Gelände darüber malen
+Terrain painted over doodads removes them	Über Doodads gemaltes Gelände entfernt sie
+Sprites: they play their animations	Sprites: sie spielen ihre Animationen ab
+Sprites: still, as the game starts them	Sprites: standbild, so wie das Spiel sie startet
+Click to put the unit back in the picture	Klicken, um die Einheit wieder ins Bild zu setzen
+Include units	Einheiten einbeziehen
+Player 12 (neutral)	Spieler 12 (neutral)
+Add unit…	Einheit hinzufügen…
+PNG pictures (*.png)	PNG-Bilder (*.png)
+Turned the copy, experimental (R and Shift+R turn it, M and Shift+M mirror it)	Kopie gedreht, experimentell (R und Umschalt+R drehen sie, M und Umschalt+M spiegeln sie)
+Turned the terrain, experimental	Gelände gedreht, experimentell
+Mirrored the terrain top and bottom	Gelände oben und unten gespiegelt
+Mirrored the terrain left and right	Gelände links und rechts gespiegelt
+Start &page	&Startseite
+Close a&ll	Alle s&chließen
+Cu&t	Auss&chneiden
+Select &all	&Alles auswählen
+Re&name location	Ort umbe&nennen
+Animate s&prites	Sprites &animieren
+T&riggers	&Auslöser
+A&llow extra start locations	Zusätzliche Startorte &erlauben
+Finding mirrored tile artwork. Escape cancels.	Gespiegelte Feldgrafik wird gesucht. Esc bricht ab.
+Remix brush	Remix-Pinsel
+Measure brush	Messpinsel
+Measure rectangle	Rechteck messen
+Measure polygon	Polygon messen
+Measure line	Linie messen
+Nothing selected	Nichts ausgewählt
+Polygon: click to add points. Double-click to close the polygon and fill it. Esc stops the polygon.	Polygon: Klicken, um Punkte hinzuzufügen. Doppelklicken, um das Polygon zu schließen und zu füllen. Esc beendet das Polygon.
+Measure: drag a line to see its length in tiles. Hold Shift to snap to the grid and fill the tiles.	Messen: Ziehen Sie eine Linie, um ihre Länge in Feldern zu sehen. Halten Sie Umschalt gedrückt, um am Raster einzurasten und die Felder zu füllen.
+Remix brush: paint terrain like the map's terrain. To paint terrain like an area, select the area, then click this tool.	Remix-Pinsel: Gelände wie das Gelände der Karte malen. Um Gelände wie einen Bereich zu malen, wählen Sie den Bereich aus und klicken dann auf dieses Werkzeug.
+Brush: paint the selected terrain's tiles	Pinsel: die Felder des gewählten Geländes malen
+Jumble: paint the brush's tiles at random with the terrains already under it. Drag to jumble more.	Durchmischen: Malt die Felder des Pinsels zufällig mit dem Gelände, das schon darunter liegt. Ziehen, um mehr zu durchmischen.
+Jumble: paint the brush's tiles at random with the tiles already under it. Drag to jumble more.	Durchmischen: Malt die Felder des Pinsels zufällig mit den Feldern, die schon darunter liegen. Ziehen, um mehr zu durchmischen.
+No ground path	Kein Bodenpfad
+Could not build the map	Die Karte konnte nicht erstellt werden
+Scripts (*.eps;*.py)	Skripte (*.eps;*.py)
+Sounds (*.ogg;*.wav)	Sounds (*.ogg;*.wav)
+Freeze protection off	Freeze-Schutz aus
+Freeze protection on	Freeze-Schutz an
+Protected 1 tile	1 Feld geschützt
+Unprotected 1 tile	Schutz von 1 Feld aufgehoben
+Protected terrain shows	Geschütztes Gelände wird angezeigt
+Psi power shows the game's rule only: on a Cosmonarchy BW map other units give power too, so it shows nothing	Die Psi-Kraft zeigt nur die Spielregel: Auf einer Cosmonarchy-BW-Karte liefern auch andere Einheiten Kraft, daher wird nichts angezeigt
+AI Scripts	KI-Skripte
+StarDraft 2.exe	StarDraft 2.exe
+The new program did not start. The old program is in its place again.	Das neue Programm konnte nicht gestartet werden. Das alte Programm ist wieder an seinem Platz.
+Remix: the selection is too small to copy from. Select 8 x 8 tiles or more.	Remix: Die Auswahl ist zum Kopieren zu klein. Wählen Sie mindestens 8 x 8 Felder.
+Remix: paint to make terrain like the map's terrain. To copy from an area, select it, then click the tool again.	Remix: Malen, um Gelände wie das der Karte zu erzeugen. Zum Kopieren aus einem Bereich: Bereich auswählen und dann das Werkzeug erneut anklicken.
+Remix: making the terrain. Esc stops it.	Remix: Gelände wird erzeugt. Esc beendet es.
+Remix: stopped. The terrain did not change.	Remix: beendet. Das Gelände hat sich nicht geändert.
+Remix: no change. Paint again for another result.	Remix: keine Änderung. Erneut malen für ein anderes Ergebnis.
+Remix: the last remix is not finished. Esc stops it.	Remix: Das letzte Remix ist nicht fertig. Esc beendet es.
+Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	Remix nicht möglich: Die Karte hat keine isometrischen Geländedaten. Um ihre Felder zu remixen, klicken Sie oben bei den Werkzeugen auf Feld.
+Could not remix: the selected terrain is protected	Remix nicht möglich: Das gewählte Gelände ist geschützt
+Remixing…	Wird remixt…
+Invalid resource depot is hidden	Ungültiges Ressourcen-Depot ist ausgeblendet
+Invalid resource node is hidden	Ungültiger Ressourcen-Knoten ist ausgeblendet
+Select tiles with the Select tool first	Wählen Sie zuerst Felder mit dem Auswahlwerkzeug aus
+Save as custom terrain	Als eigenes Gelände speichern
+The custom terrain is not saved	Das eigene Gelände wird nicht gespeichert
+Rename custom terrain	Eigenes Gelände umbenennen
+Delete custom terrain	Eigenes Gelände löschen
+The Cosmonarchy folder has the mod's brushes only: drop your custom terrain on another folder	Der Cosmonarchy-Ordner enthält nur die Pinsel der Mod: Legen Sie Ihr eigenes Gelände in einem anderen Ordner ab.
+Import custom terrain	Eigenes Gelände importieren
+The clipboard has no custom terrain. Copy custom terrain as text first.	Die Zwischenablage enthält kein eigenes Gelände. Kopieren Sie eigenes Gelände zuerst als Text.
+The custom terrain is not imported	Das eigene Gelände wird nicht importiert
+Custom terrain	Eigenes Gelände
+Unwalkable	Nicht begehbar
+Middle	Mitte
+Middle ground	Mittelebene
+Blocks vision	Blockiert Sicht
+Cover	Deckung
+Unbuildable	Nicht bebaubar
+Not buildable	Nicht bebaubar
+Creep	Kriecher
+Isom	Isom
+Not isometric terrain	Kein isometrisches Gelände
+Hitbox	Trefferbox
+Unit collision boxes	Kollisionsboxen der Einheiten
+Terrain flags: the ground that can carry creep (purple)	Geländemerkmale: der Boden, der Kriecher tragen kann (violett)
+Terrain flags: the ground that provides cover (cyan): units on it are harder to hit	Geländemerkmale: der Boden mit Deckung (türkis): Einheiten darauf sind schwerer zu treffen
+Terrain flags: the tiles of doodads (yellow)	Geländemerkmale: die Felder der Doodads (gelb)
+Select custom terrain in the Custom list first	Wählen Sie zuerst eigenes Gelände in der Liste Benutzerdefiniert aus
+Jumbled	Durchmischt
+Release	Loslassen
+Brush size	Pinselgröße
+Take tiles out	Felder entfernen
+Close polygon	Polygon schließen
+Stop remix	Remix beenden
+Quick picker	Schnellauswahl
+Right-click	Rechtsklick
+Menu	Menü
+D&uplicate	D&uplizieren
+This project's AI scripts	KI-Skripte dieses Projekts
+Unit collision boxes: the box of each unit that the game uses for its place and its way	Einheiten-Kollisionsboxen: die Box jeder Einheit, die das Spiel für ihre Position und ihren Weg nutzt
+Unit collision boxes are hidden	Einheiten-Kollisionsboxen sind ausgeblendet
+Justin F	Justin F
+IsomTerrain: Copyright (c) 2023 Justin F (MIT License)	IsomTerrain: Copyright (c) 2023 Justin F (MIT-Lizenz)
+Armoha	Armoha
+Buizz	Buizz
+EUD Editor 3	EUD Editor 3
+AI scripts need an EUD project. Use File > Project > New EUD project.	KI-Skripte brauchen ein EUD-Projekt. Verwenden Sie Datei > Projekt > Neues EUD-Projekt.
+Compare	Vergleichen
+Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	Sekunden bei höchstem Tempo (je 24 Spielbilder). Das Skript speichert die Zeit in Bildern.
+Type a number of seconds from 0 to 2730	Geben Sie eine Anzahl Sekunden von 0 bis 2730 ein
+Labels of the script	Labels des Skripts
+New label…	Neues Label…
+Go to a label	Neues Label
+New label	Zu einem Label springen
+A Label block with this name goes at the end of the script	Ein Label-Block mit diesem Namen kommt ans Ende des Skripts
+Set the label	Label festlegen
+Set the condition	Bedingung festlegen
+Ready-made at the location	Vorgefertigt am Ort
+Ready-made	Vorgefertigt
+Add a block	Block hinzufügen
+Label	Label
+The jump commands go to the label by its name	Die Sprungbefehle führen über den Namen zum Label
+Delete a block	Block löschen
+Duplicate a block	Block duplizieren
+Copied 1 block	1 Block kopiert
+Turn a block on or off	Block ein- oder ausschalten
+Move a block	Block verschieben
+Empty	Leer
+Not shown in the game's editor	Nicht im Editor des Spiels angezeigt
+Brood War	Brood War
+Copy a game script	Ein Spielskript kopieren
+Import AI scripts	KI-Skripte importieren
+AI script files (*.bin)	KI-Skriptdateien (*.bin)
+Import a script	Ein Skript importieren
+Delete a script	Ein Skript löschen
+Delete the script	Das Skript löschen
+New script…	Neues Skript…
+Add an empty script or a ready-made one	Ein leeres oder vorgefertigtes Skript hinzufügen
+Copy a game script…	Ein Spielskript kopieren…
+A script of the game as blocks, to change	Ein Spielskript als Blöcke zum Ändern
+Import from a file…	Aus einer Datei importieren…
+A script of an aiscript.bin file (of a mod or another map) as blocks	Ein Skript aus einer aiscript.bin-Datei (von einer Mod oder einer anderen Karte) als Blöcke
+Game scripts: automatic	Spielskripte: automatisch
+Game scripts: trigger actions and melee AI	Spielskripte: Auslöser-Aktionen und Nahkampf-KI
+Game scripts: trigger actions	Spielskripte: Auslöser-Aktionen
+Game scripts: none	Spielskripte: keine
+The game's scripts in the map	Die Spielskripte in der Karte
+Run by triggers	Durch Auslöser gestartet
+Trigger actions and melee AI	Auslöser-Aktionen und Nahkampf-KI
+Trigger actions	Auslöser-Aktionen
+Game scripts	Spielskripte
+Which of the game's AI scripts stay in the map with this project's scripts	Welche KI-Skripte des Spiels mit den Skripten dieses Projekts in der Karte bleiben
+No AI scripts yet. Make one with New script, or Copy a game script to change it.	Noch keine KI-Skripte. Erstellen Sie eines mit Neues Skript oder kopieren Sie ein Spielskript zum Ändern.
+Script name	Skriptname
+Rename the script	Skript umbenennen
+Rename (the name shows only in StarDraft)	Umbenennen (der Name wird nur in StarDraft angezeigt)
+Script ID	Skript-ID
+Set the ID	ID festlegen
+The 4-letter ID that Run AI script uses	Die 4-stellige ID, die KI-Skript ausführen verwendet
+Hide the code	Code ausblenden
+Show the code	Code anzeigen
+Set the script's settings	Einstellungen des Skripts festlegen
+Change the condition	Bedingung ändern
+Rename the label	Label umbenennen
+Rename the label (the jumps to it follow)	Label umbenennen (die Sprünge dorthin folgen)
+The script has no label with this name	Das Skript hat kein Label mit diesem Namen
+The label it goes to	Das Label, zu dem es springt
+Set the text	Text festlegen
+Select a block to see what it does. Build puts the scripts into the map.	Wählen Sie einen Block, um zu sehen, was er tut. Erstellen legt die Skripte in die Karte.
+Search portraits	Porträts suchen
+The player's race	Die Rasse des Spielers
+The music of the preview. The game plays the briefing music of the player's race.	Die Musik der Vorschau. Das Spiel spielt die Briefing-Musik der Rasse des Spielers.
+Cantina	Cantina
+Campaign	Kampagne
+Source maps in "	Quellkarten in "
+The map is in the campaign already	Die Karte ist bereits in der Kampagne
+Add map to campaign	Karte zur Kampagne hinzufügen
+New campaign	Neue Kampagne
+Open campaign	Kampagne öffnen
+Pasted, but with no unit properties: the map has 64 sets, and all are in use	Eingefügt, aber ohne Einheiteneigenschaften: Die Karte hat 64 Sätze, und alle sind belegt
+Line of the comment	Zeile des Kommentars
+Not changed: the map has 64 sets of unit properties, and all are in use	Nicht geändert: Die Karte hat 64 Sätze mit Einheiteneigenschaften, und alle sind belegt
+Actions on each player's screen	Aktionen auf dem Bildschirm jedes Spielers
+A line of the trigger's Comment that is not a command: kept as it is.	Eine Zeile des Kommentars des Auslösers, die kein Befehl ist: bleibt unverändert.
+A condition: the trigger runs while it is true.	Eine Bedingung: Der Auslöser läuft, solange sie wahr ist.
+An action on each player's screen.	Eine Aktion auf dem Bildschirm jedes Spielers.
+Turn on trigger	Auslöser einschalten
+Turn off trigger	Auslöser ausschalten
+Comment: (an empty line)	Kommentar: (eine leere Zeile)
+Could not set the classic triggers. A trigger needs more than 64 actions in the map.	Die klassischen Auslöser konnten nicht gesetzt werden. Ein Auslöser braucht in der Karte mehr als 64 Aktionen.
+Unit settings	Einheiteneinstellungen
+Upgrade settings	Verbesserungseinstellungen
+Tech settings	Technologieeinstellungen
+Weapon settings	Waffeneinstellungen
+Drag to change the width	Ziehen, um die Breite zu ändern
+Drag to change the height	Ziehen, um die Höhe zu ändern
+Filter the columns	Spalten filtern
+Columns…	Spalten…
+The Table view shows the .dat tabs and Strings	Die Tabellenansicht zeigt die .dat-Tabs und Strings
+Entry	Eintrag
+No entries. Clear the search box or the Changed filter of the list.	Keine Einträge. Leeren Sie das Suchfeld oder den Filter Geändert der Liste.
+No column has a changed value.	Keine Spalte hat einen geänderten Wert.
+No column has this text in its name. Clear the filter box or Changed.	Keine Spalte hat diesen Text im Namen. Leeren Sie das Filterfeld oder Geändert.
+Export the rows and the columns that show as a CSV file	Die angezeigten Zeilen und Spalten als CSV-Datei exportieren
+Show only the columns that have a value that is not the game's	Nur die Spalten anzeigen, deren Wert nicht dem des Spiels entspricht
+No value changed	Kein Wert geändert
+Checked	Angehakt
+Cleared	Abgewählt
+This value cannot change	Dieser Wert kann nicht geändert werden
+The selected values are the game's	Die gewählten Werte sind die des Spiels
+Filled down	Gefüllt nach unten
+The clipboard has no text to paste	Die Zwischenablage enthält keinen Text zum Einfügen
+Copy &with headers	Mit &Kopfzeilen kopieren
+Copy as C&SV	Als C&SV kopieren
+Fill &down	Nach &unten füllen
+Hide all c&olumns	Alle S&palten ausblenden
+Default column o&rder	Standard-Spalten&reihenfolge
+C&hanged columns only	Nur &geänderte Spalten
+Sort &ascending	&Aufsteigend sortieren
+Sort &descending	&Absteigend sortieren
+D&efault order	Standard&reihenfolge
+Showed all columns	Alle Spalten angezeigt
+Reset column order	Spaltenreihenfolge zurücksetzen
+All columns	Alle Spalten
+None (only the name)	Keine (nur der Name)
+Hid all columns	Alle Spalten ausgeblendet
+Visible columns	Sichtbare Spalten
+Sorted in the default order (the list's)	In der Standardreihenfolge (der Liste) sortiert
+Moved the column	Spalte verschoben
+Name in the game	Name im Spiel
+Showed the columns again	Spalten wieder angezeigt
+Fitted the column width	Spaltenbreite angepasst
+Add page	Seite hinzufügen
+A new page after this one, with the same picture	Eine neue Seite nach dieser, mit demselben Bild
+Delete page	Seite löschen
+Place of text	Textposition
+Add establishing shot	Einleitungsbild hinzufügen
+Pages with a picture and text that Cosmonarchy shows before the map starts	Seiten mit Bild und Text, die Cosmonarchy vor dem Start der Karte zeigt
+An 8-bit PCX picture of 1920 x 1080 pixels	Ein 8-Bit-PCX-Bild mit 1920 x 1080 Pixeln
+How long the game shows the page, in seconds	Wie lange das Spiel die Seite zeigt, in Sekunden
+How long each page fades in and out, in seconds	Wie lange jede Seite ein- und ausgeblendet wird, in Sekunden
+Delete the establishing shot and its pictures	Einleitungsbild und seine Bilder löschen
+Import picture…	Bild importieren…
+Picture	Bild
+Text place	Textposition
+Display time	Anzeigedauer
+All pages	Alle Seiten
+Fade time	Einblendzeit
+Added an establishing shot	Einleitungsbild hinzugefügt
+Import picture	Bild importieren
+PCX picture (*.pcx)	PCX-Bilder (*.pcx)
+The file is not an 8-bit PCX picture.	Die Datei ist kein 8-Bit-PCX-Bild.
+Picture of the establishing shot	Bild des Einleitungsbilds
+Changed the fade time	Einblendzeit geändert
+Deleted the establishing shot	Einleitungsbild gelöscht
+Open it on GitHub	Auf GitHub öffnen
+Not imported	Nicht importiert
+Log (open)	Protokoll (offen)
+Re&name	&Umbenennen
+S&how	&Anzeigen
+Randomi&ze mineral fields	Mineralfelder &zufällig setzen
+Snap to &grid	Am &Raster einrasten
+Rem&ix terrain	Gelände rem&ixen
+Use as re&mix reference	Als Re&mix-Vorlage verwenden
+Pr&otect terrain	Gelände &schützen
+U&nprotect terrain	Schutz vom Gelände &aufheben
+Create loca&tion	&Ort erstellen
+Hide code	Code ausblenden
+Show code	Code anzeigen
+Change the size on a picture of the map: drag the edges of a rectangle (one undo step)	Die Größe auf einem Kartenbild ändern: Ziehen Sie an den Kanten eines Rechtecks (ein Rückgängig-Schritt)
+Play WAV	WAV abspielen
+Display speaking portrait	Sprechendes Porträt anzeigen
+Sound files	Sounddateien
+Scenario name	Szenarioname
+Scenario description	Szenariobeschreibung
+New string	Neuer String
+All strings	Alle Strings
+Used	Verwendet
+Not used	Nicht verwendet
+Same text as another	Gleicher Text wie ein anderer
+Search strings	Strings suchen
+Add string to table	String zur Tabelle hinzufügen
+Delete the string when the map does not use it (Del)	String löschen, wenn die Karte ihn nicht verwendet (Entf)
+Give the string the id before it and change each use of it (Alt+Up)	Dem String die ID davor geben und jede Verwendung ändern (Alt+Up)
+Give the string the id after it and change each use of it (Alt+Down)	Dem String die ID danach geben und jede Verwendung ändern (Alt+Down)
+No string	Kein String
+One terrain on the whole map	Ein Gelände auf der ganzen Karte
+Terrain fields of random shapes	Gelände-Felder mit zufälligen Formen
+The light and dark parts, or the colors, of an image	Die hellen und dunklen Teile oder die Farben eines Bildes
+A new map that looks like another map	Eine neue Karte, die wie eine andere Karte aussieht
+Copy a map	Eine Karte kopieren
+The size, tileset, terrain and doodads of a map that you have	Größe, Feldset, Gelände und Doodads einer Karte, die Sie haben
+Tiny shapes (about 6 tiles)	Winzige Formen (etwa 6 Felder)
+Small shapes (about 12 tiles)	Kleine Formen (etwa 12 Felder)
+Medium shapes (about 24 tiles)	Mittlere Formen (etwa 24 Felder)
+Large shapes (about 48 tiles)	Große Formen (etwa 48 Felder)
+Huge shapes (about 96 tiles)	Riesige Formen (etwa 96 Felder)
+Shapes of whole diamonds, as the smallest brush of the isometric tool paints	Formen aus ganzen Rauten, so wie der kleinste Pinsel des isometrischen Werkzeugs malt
+Half diamond	Halbe Raute
+Thin ridges and spurs and one-step rims are possible	Dünne Grate, Sporne und Ränder mit einer Stufe sind möglich
+Light and dark	Hell und dunkel
+Dark parts are water, light parts are high ground, the rest is ground	Dunkle Teile sind Wasser, helle Teile sind erhöhtes Gelände, der Rest ist Boden
+The colors are water, ground and high ground (Colors as: the way to read them)	Die Farben sind Wasser, Boden und erhöhtes Gelände (Farben als: die Art, sie zu lesen)
+Water, ground and high ground with their edges: the map can be edited as usual	Wasser, Boden und erhöhtes Gelände mit ihren Rändern: Die Karte lässt sich wie gewohnt bearbeiten
+Tiles	Felder
+Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain	Jedes Feld ist das Feld des Feldsets mit den nächsten Farben: keine Ränder, kein isometrisches Gelände
+The tiles nearest to the image's colors	Die Felder mit den nächsten Farben des Bildes
+Light and saturation	Helligkeit und Sättigung
+The tiles as light and as gray or colorful as the image, in any hue	Die Felder so hell und so grau oder bunt wie das Bild, in jedem Farbton
+Own colors	Eigene Farben
+The image's three main color groups are water, ground and high ground (Order: which is which)	Die drei Hauptfarbgruppen des Bildes sind Wasser, Boden und erhöhtes Gelände (Reihenfolge: was was ist)
+Blue is water, white and light gray are high ground, the rest is ground	Blau ist Wasser, Weiß und Hellgrau sind erhöhtes Gelände, der Rest ist Boden
+Satellite	Satellit
+Blue is water, green is ground; brown, gray and white are high ground	Blau ist Wasser, Grün ist Boden; Braun, Grau und Weiß sind erhöhtes Gelände
+Heat map	Wärmekarte
+Cold colors (blue, violet) are water, green is ground, warm colors (yellow, red) are high ground	Kalte Farben (Blau, Violett) sind Wasser, Grün ist Boden, warme Farben (Gelb, Rot) sind erhöhtes Gelände
+RGB	RGB
+The strongest of red, green and blue: red is high ground, green is ground, blue is water	Die stärkste von Rot, Grün und Blau: Rot ist erhöhtes Gelände, Grün ist Boden, Blau ist Wasser
+Ground	Boden
+The image's transparent parts are ground	Die transparenten Teile des Bildes sind Boden
+The image's transparent parts are null tiles (no terrain)	Die transparenten Teile des Bildes sind Null-Felder (kein Gelände)
+Stretch	Strecken
+All of the image, stretched to the map	Das ganze Bild, auf die Karte gestreckt
+Crop	Zuschneiden
+The middle square of the image	Das mittlere Quadrat des Bildes
+Terrain that the terrain brush can edit, in the map's look	Gelände, das der Gelände-Pinsel bearbeiten kann, im Aussehen der Karte
+Map's tiles	Felder der Karte
+The map's own tiles, also those that are not isometric terrain. No isometric terrain.	Die eigenen Felder der Karte, auch die, die kein isometrisches Gelände sind. Kein isometrisches Gelände.
+Keep	Behalten
+The new map has the map's water, levels and cliffs at the same places, with new tiles	Die neue Karte hat Wasser, Ebenen und Klippen der Karte an denselben Stellen, mit neuen Feldern
+The new map has parts of the map at random places: a new layout each time	Die neue Karte hat Teile der Karte an zufälligen Stellen: jedes Mal ein neues Layout
+Select the map to copy	Wählen Sie die Karte zum Kopieren
+Previous generation	Vorherige Generation
+The generation before (Alt+Left)	Die Generation davor (Alt+Left)
+Next generation	Nächste Generation
+The generation after (Alt+Right)	Die Generation danach (Alt+Right)
+Randomize settings	Einstellungen zufällig wählen
+Random settings and a new map. The tileset and map size stay, the pins go.	Zufällige Einstellungen und eine neue Karte. Feldset und Kartengröße bleiben, die Nadeln werden entfernt.
+Randomize map	Karte zufällig erstellen
+Another map of the same settings; the pins stay (Space)	Eine andere Karte mit denselben Einstellungen; die Nadeln bleiben (Leertaste)
+Generated in	Erzeugt in
+Stopped. Select Randomize map or change a setting.	Angehalten. Wählen Sie Karte zufällig erstellen oder ändern Sie eine Einstellung.
+Some tiles do not fit their neighbors. Select Randomize map.	Einige Felder passen nicht zu ihren Nachbarn. Wählen Sie Karte zufällig erstellen.
+Select an image.	Wählen Sie ein Bild aus.
+Could not read the image. Select a PNG, BMP, GIF or JPEG image.	Das Bild konnte nicht gelesen werden. Wählen Sie ein PNG-, BMP-, GIF- oder JPEG-Bild.
+The terrain has no room for all the start locations. Select Randomize map, or set less water and high ground.	Das Gelände hat keinen Platz für alle Startorte. Wählen Sie Karte zufällig erstellen oder setzen Sie weniger Wasser und erhöhtes Gelände.
+A start location cannot reach the others. Select Randomize map.	Ein Startort kann die anderen nicht erreichen. Wählen Sie Karte zufällig erstellen.
+The check found a problem in every attempt. Select Randomize map, or move a base, a ramp or a choke.	Die Prüfung fand bei jedem Versuch ein Problem. Wählen Sie Karte zufällig erstellen oder verschieben Sie eine Basis, eine Rampe oder einen Engpass.
+Both	Beide
+Mirror both ways	In beide Richtungen spiegeln
+The map is turned 180 degrees round its middle	Die Karte wird um 180 Grad um ihre Mitte gedreht
+Project and map	Projekt und Karte
+The project goes into a new folder with its name, in this folder	Das Projekt kommt in einen neuen Ordner mit seinem Namen, in diesem Ordner
+The map that Build makes	Die Karte, die Erstellen erzeugt
+The map's width: 16 to 256 tiles	Breite der Karte: 16 bis 256 Felder
+The map's height: 16 to 256 tiles	Höhe der Karte: 16 bis 256 Felder
+The map's width in tiles: 128 as most ladder maps	Breite der Karte in Feldern: 128 wie bei den meisten Ranglistenkarten
+The map's height in tiles	Höhe der Karte in Feldern
+The players of the map: 2 to 4	Die Spieler der Karte: 2 bis 4
+The new map gets this map's size, tileset, terrain and doodads. The map's file does not change.	Die neue Karte erhält die Größe, das Feldset, das Gelände und die Doodads dieser Karte. Die Datei der Karte ändert sich nicht.
+Add reference map…	Referenzkarte hinzufügen…
+Select a map of the same tileset. With Map's tiles, its tile neighbors are allowed too.	Wählen Sie eine Karte mit demselben Feldset. Mit Felder der Karte sind auch ihre Feld-Nachbarn erlaubt.
+Select the map to remix. Its tileset is the tileset of the new map.	Wählen Sie die Karte zum Remixen. Ihr Feldset ist das Feldset der neuen Karte.
+Add map	Karte hinzufügen
+Select image…	Bild auswählen…
+A PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map	Ein PNG-, BMP-, GIF- oder JPEG-Bild: eine Zeichnung, ein Foto oder eine Höhenkarte
+Select image	Bild auswählen
+Fit	Anpassen
+Make as	Erstellen als
+Match	Übereinstimmung
+Hue	Farbton
+Turns the image's colors round the color wheel before the tiles are matched (0: as the image is)	Dreht die Farben des Bildes im Farbkreis, bevor die Felder zugeordnet werden (0: wie das Bild ist)
+Brightness	Helligkeit
+Less than 0: darker tiles; more than 0: lighter tiles	Unter 0: dunklere Felder; über 0: hellere Felder
+Contrast	Kontrast
+More than 50: the light and the dark parts are further apart	Über 50: die hellen und dunklen Teile liegen weiter auseinander
+Read as	Lesen als
+Colors as	Farben als
+Which of the dark, middle and light colors are water, ground and high ground: 6 orders	Welche der dunklen, mittleren und hellen Farben Wasser, Boden und erhöhtes Gelände sind: 6 Reihenfolgen
+More than 50: the light and the dark parts are further apart (more water and high ground)	Über 50: die hellen und dunklen Teile liegen weiter auseinander (mehr Wasser und erhöhtes Gelände)
+Water below	Wasser unter
+Parts darker than this are water (0: no water)	Teile, die dunkler sind, sind Wasser (0: kein Wasser)
+High ground above	Erhöhtes Gelände über
+Parts lighter than this are high ground (100: no high ground)	Teile, die heller sind, sind erhöhtes Gelände (100: kein erhöhtes Gelände)
+Invert	Umkehren
+On: dark parts are high ground and light parts are water	Ein: dunkle Teile sind erhöhtes Gelände und helle Teile sind Wasser
+Transparent	Transparent
+Hide the bases' settings	Einstellungen der Basen ausblenden
+Show the bases' settings	Einstellungen der Basen anzeigen
+Add bases	Basen hinzufügen
+Start locations and bases with minerals and geysers, on open ground of the terrain	Startorte und Basen mit Mineralien und Geysiren auf offenem Gelände
+The start locations of the map: 2 to 8	Die Startorte der Karte: 2 bis 8
+Expansions	Erweiterungen
+Bases with no start location, for each player. The first is near the start location.	Basen ohne Startort, für jeden Spieler. Die erste liegt nahe dem Startort.
+Main minerals	Hauptmineralien
+Expansion minerals	Mineralien der Erweiterung
+The size of the high ground's shapes and of the water	Die Größe der Formen des erhöhten Geländes und des Wassers
+How uneven the edges of the high ground and of the coast are	Wie unregelmäßig die Ränder des erhöhten Geländes und der Küste sind
+Main geyser	Hauptgeysir
+Natural minerals	Mineralien der natürlichen Basis
+Natural geyser	Geysir der natürlichen Basis
+Other minerals	Weitere Mineralien
+Other geyser	Weiterer Geysir
+Smallest shape	Kleinste Form
+Upside-down parts	Auf dem Kopf stehende Teile
+Parts of the map can also show top to bottom: more variety, less like the map	Teile der Karte können auch von oben nach unten erscheinen: mehr Vielfalt, weniger wie die Karte
+Contradictions	Widersprüche
+Attempts before restarting	Versuche vor einem Neustart
+When no tile fits, the remix backs up and retries. After this many attempts it restarts the map.	Wenn kein Feld passt, geht das Remix zurück und versucht es erneut. Nach so vielen Versuchen startet es die Karte neu.
+Go back	Zurückgehen
+How far back an attempt can go, in parts of the map. Further back helps on hard maps, but takes longer.	Wie weit ein Versuch zurückgehen kann, in Teilen der Karte. Weiter zurück hilft bei schweren Karten, dauert aber länger.
+Restarts	Neustarts
+How many times the remix starts the map again before it stops. Stop ends it at any time.	Wie oft das Remix die Karte neu startet, bevor es aufhört. Beenden beendet es jederzeit.
+Repairs before forcing a tile	Reparaturen vor dem Erzwingen eines Feldes
+When no tile fits, the remix makes the area round it again. After this many repairs at one place, it puts a tile there that does not fit.	Wenn kein Feld passt, erzeugt das Remix den Bereich darum neu. Nach so vielen Reparaturen an einer Stelle setzt es dort ein Feld, das nicht passt.
+Fix passes	Korrekturdurchläufe
+After the map is filled, how many times the remix makes the areas with tiles that do not fit again.	Nachdem die Karte gefüllt ist, wie oft das Remix die Bereiche mit nicht passenden Feldern erneut erzeugt.
+Tries	Versuche
+When the result's terrain is far from the source map's, the remix makes the map again, up to this many times, and keeps the best.	Wenn das Gelände des Ergebnisses weit vom Gelände der Quellkarte entfernt ist, erzeugt das Remix die Karte erneut, bis zu so vielen Mal, und behält die beste.
+The seed, or a seed code with the pins. Type or paste one, then Enter.	Der Startwert oder ein Startwert-Code mit den Nadeln. Eingeben oder einfügen, dann Eingabe.
+Retry with new seeds	Mit neuen Startwerten erneut versuchen
+When a generation fails, the page tries new seeds (up to 5)	Wenn eine Generation fehlschlägt, versucht die Seite neue Startwerte (bis zu 5)
+Copy of a map	Kopie einer Karte
+Copy of	Kopie von
+Not used: other tileset	Nicht verwendet: anderes Feldset
+Not used with Isometric	Nicht verwendet mit Isometrisch
+Remove this map	Diese Karte entfernen
+Cannot be read	Kann nicht gelesen werden
+Terrain fields	Gelände-Felder
+Hide this field	Dieses Gelände-Feld ausblenden
+Show this field	Dieses Gelände-Feld anzeigen
+Field: show or hide	Gelände-Feld: anzeigen oder ausblenden
+Random amount, size and edges for this field	Zufällige Menge, Größe und Ränder für dieses Gelände-Feld
+Field: randomize	Gelände-Feld: zufällig wählen
+Remove this field	Dieses Gelände-Feld entfernen
+Field: remove	Gelände-Feld: entfernen
+Less than asked: paths and bases cannot have this terrain	Weniger als angefordert: Pfade und Basen können dieses Gelände nicht haben
+The share of the map that this terrain got	Der Anteil der Karte, den dieses Gelände bekommen hat
+The image puts this terrain	Das Bild setzt dieses Gelände
+The features put this terrain	Die Merkmale setzen dieses Gelände
+Field: amount	Gelände-Feld: Menge
+The share of the map	Der Anteil der Karte
+Field: size	Gelände-Feld: Größe
+Field: edges	Gelände-Feld: Ränder
+Edges: smooth to rough	Ränder: glatt bis rau
+Add field	Gelände-Feld hinzufügen
+A new field: a terrain in shapes of one size	Ein neues Gelände-Feld: ein Gelände in Formen einer Größe
+Stop the remix. Its tiles so far stay in the preview.	Das Remix beenden. Seine bisherigen Felder bleiben in der Vorschau.
+Zoom out	Verkleinern
+Zoom in (or the wheel; drag the map to move it)	Vergrößern (oder das Mausrad; die Karte ziehen, um sie zu verschieben)
+The share of the map that each field asks for. The rest is the ground.	Der Anteil der Karte, den jedes Gelände-Feld verlangt. Der Rest ist Boden.
+Amount	Menge
+Edges	Ränder
+The project file	Die Projektdatei
+The map you edit here (Brood War format)	Die Karte, die Sie hier bearbeiten (Brood-War-Format)
+The built map: Build (Ctrl+B) writes it to the Output file	Die erstellte Karte: Erstellen (Ctrl+B) schreibt sie in die Ausgabedatei
+The built map: Build (Ctrl+B) writes it	Die erstellte Karte: Erstellen (Ctrl+B) schreibt sie in die Ausgabedatei
+Your code (epScript). To add more, use File > Project > Add script.	Ihr Code (epScript). Um weitere hinzuzufügen, verwenden Sie Datei > Projekt > Skript hinzufügen.
+Overlays	Overlays
+Black	Schwarz
+Orange	Orange
+Cyan	Cyan
+Blue	Blau
+Purple	Lila
+Pink	Pink
+Brown	Braun
+Ask about missing start locations	Bei fehlenden Startorten nachfragen
+Before a save: a map that StarCraft will not start (players without start locations) asks to place them	Vor dem Speichern fragt eine Karte, die StarCraft nicht starten lässt (Spieler ohne Startorte), ob diese gesetzt werden sollen
+Allow extra start locations	Zusätzliche Startorte erlauben
+Off: a new start location for a player moves the start location that the player has	Aus: Ein neuer Startort für einen Spieler verschiebt den Startort, den dieser Spieler hat
+Use the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy), not the mod's own. Maps opened after a change use it.	Die Gelände einer Geländeregeldatei (.isom, aus den Werkzeugen unter Werkzeuge > Cosmonarchy) verwenden statt der eigenen der Mod. Karten, die nach einer Änderung geöffnet werden, verwenden sie.
+The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool	Die Rampen und Brücken der Mod aus einer Datei (Werkzeuge > Cosmonarchy > Rampen- und Brückenzuordnung) für den Rampen-Pinsel und das Brückenwerkzeug
+Select Crown Launcher's Cosmonarchy folder, or Prerelease or Release	Den Cosmonarchy-Ordner von Crown Launcher wählen oder Prerelease oder Release
+Select a terrain rules file (*.isom)	Geländeregeldatei (*.isom) auswählen
+Select a passages file (*.scpass)	Durchgangsdatei (*.scpass) auswählen
+Status bar	Statusleiste
+Transparency	Transparenz
+Overlay colors	Overlay-Farben
+Saving maps	Karten speichern
+Updates and crash reports	Updates und Absturzberichte
+Cosmonarchy BW (CMBW)	Cosmonarchy BW (CMBW)
+Terrain rules override	Überschreiben der Geländeregeln
+Ramp and bridge mappings	Rampen- und Brückenzuordnungen
+Server	Server
+Claude Code	Claude Code
+Computer (game)	Computer (Spiel)
+Human (game)	Mensch (Spiel)
+Unused (game)	Ungenutzt (Spiel)
+Inactive	Inaktiv
+Askosi	Askosi
+Bloodsummon	Bloodsummon
+Freeze protection	Freeze-Schutz
+Off on macOS for now, for compatibility: euddraft's freeze crashes there. Build makes the map without it.	Auf macOS vorerst aus, aus Kompatibilitätsgründen: Der Einfrierschutz von euddraft stürzt dort ab. Erstellen erstellt die Karte ohne ihn.
+Place custom terrain	Eigenes Gelände setzen
+Map properties: the title, size and tileset, players and forces	Karteneigenschaften: Titel, Größe und Feldset, Spieler und Gruppen
+Help: the documentation (also F1)	Hilfe: die Dokumentation (auch F1)
+CRIG	CRIG
+The width of the map after the change, in tiles	Die Breite der Karte nach der Änderung, in Feldern
+The height of the map after the change, in tiles	Die Höhe der Karte nach der Änderung, in Feldern
+Put the map's content at this side or corner of the new size	Den Inhalt der Karte an diese Seite oder Ecke der neuen Größe setzen
+The terrain of the ground that the change adds	Das Gelände des Bodens, den die Änderung hinzufügt
+Offset (tiles)	Versatz (Felder)
+Change size	Größe ändern
+Crop or extend map	Karte zuschneiden oder erweitern
+The game does not make this sprite (THG2 flag 0x8000)	Das Spiel erzeugt diesen Sprite nicht (THG2-Flag 0x8000)
+Sprite	Sprite
+Sprite properties	Sprite-Eigenschaften
+Select tiles on the map.	Wählen Sie Felder auf der Karte aus.
+Right-click > Save as custom terrain.	Rechtsklick > Als eigenes Gelände speichern.
+Classic map	Klassische Karte
+Cosmonarchy map	Cosmonarchy-Karte
+Make maps with the units of the Cosmonarchy BW mod.	Karten mit den Einheiten der Cosmonarchy-BW-Mod erstellen.
+Row	Zeile
+Previous maps	Vorherige Karten
+Next maps	Nächste Karten
+Opposite corners: a copy turned 180 degrees round the center	Gegenüberliegende Ecken: eine Kopie, um 180 Grad um die Mitte gedreht
+Symmetry mode	Symmetrie-Modus
+Turns	Drehungen
+Mirrors	Spiegelungen
+Rotations	Rotationen
+Custom copies	Eigene Kopien
+Mirrored rotations	Gespiegelte Drehungen
+Include rotations	Drehungen einbeziehen
+Include combinations	Kombinationen einbeziehen
+Combine mirrors and rotations to generate more copies	Spiegelungen und Drehungen kombinieren, um mehr Kopien zu erzeugen
+Place all	Alle setzen
+Source only	Nur Quelle
+New	Neu
+Custom: the tools place your custom terrain. Select custom terrain in the list.	Eigene: die Werkzeuge setzen Ihr eigenes Gelände. Wählen Sie eigenes Gelände in der Liste.
+Mirror across the 2:1 line from top left to bottom right (the edges of the diamonds)	An der 2:1-Linie von links oben nach rechts unten spiegeln (die Kanten der Rauten)
+Mirror across the 2:1 line from bottom left to top right (the edges of the diamonds)	An der 2:1-Linie von links unten nach rechts oben spiegeln (die Kanten der Rauten)
+Symmetry: click to select the mirrors (Alt+0 to Alt+6)	Symmetrie: Klicken, um die Spiegel zu wählen (Alt+0 bis Alt+6)
+Symmetry options: the rotation, the copies to place and the terrain of each copy	Symmetrieoptionen: die Drehung, die zu setzenden Kopien und das Gelände jeder Kopie
+Symmetry options: the rotation	Symmetrieoptionen: die Drehung
+Overlays: show the map's ground, tiles and units in colors (View > Display)	Overlays: Boden, Felder und Einheiten der Karte in Farben anzeigen (Ansicht > Anzeige)
+Turn clockwise what is on the cursor (R, experimental)	Auf dem Cursor Liegendes im Uhrzeigersinn drehen (R, experimentell)
+Turn back what is on the cursor (Shift+R, experimental)	Auf dem Cursor Liegendes zurückdrehen (Umschalt+R, experimentell)
+Invite	Einladen
+Session	Sitzung
+AI layout	KI-Aufbau
+Resource area	Ressourcenbereich
+Only for its race	Nur für seine Rasse
+Layout only (AI)	Nur Aufbau (KI)
+Main town (AI)	Hauptbasis (KI)
+Cloaked: the computer player uses the unit as a layout (where to build or guard); the unit is not made	Getarnt: der Computerspieler nutzt die Einheit als Aufbau (wo gebaut oder bewacht wird); die Einheit wird nicht erzeugt
+Burrowed: on a resource of Player 12, the Hit points field is the number of its resource area	Eingegraben: auf einer Ressource von Spieler 12 ist das Feld Trefferpunkte die Nummer ihres Ressourcenbereichs
+Lifted: the unit is made only when its owner plays its race	Abgehoben: Die Einheit wird nur erzeugt, wenn ihr Besitzer ihre Rasse spielt
+Hallucinated: the computer player keeps the layout but does not ask for the unit	Halluziniert: Der Computerspieler behält den Aufbau, fordert die Einheit aber nicht an
+Invincible: the computer player's layout belongs to its main town	Unbesiegbar: der Aufbau des Computerspielers gehört zu seiner Hauptbasis
+PlayWAV	PlayWAV
+PlayWAVAll	PlayWAVAll
+Demo	Demo
+Clear the marks (Esc)	Markierungen löschen (Esc)
+In Nexus areas (12 tiles), terrain only: units and resources are not subtracted. Click to show this area on the map.	In Nexus-Bereichen (12 Felder), nur Gelände: Einheiten und Ressourcen werden nicht abgezogen. Klicken, um diesen Bereich auf der Karte zu zeigen.
+Measure	Messen
+No unit uses this weapon	Keine Einheit nutzt diese Waffe
+Map data table	Kartendaten-Tabelle
+Accept	Annehmen
+The shared map is a Cosmonarchy BW map. Install Cosmonarchy BW, or select its folder in Options > Program options > Plugins.	Die geteilte Karte ist eine Cosmonarchy-BW-Karte. Installieren Sie Cosmonarchy BW oder wählen Sie seinen Ordner unter Optionen > Programmoptionen > Plugins.
+The shared map is of a mod that this version of StarDraft does not have. Update StarDraft.	Die geteilte Karte gehört zu einer Mod, die diese Version von StarDraft nicht hat. Aktualisieren Sie StarDraft.
+You	Sie
+A session has at most 32 drawing areas	Eine Sitzung hat höchstens 32 Zeichenbereiche
+Message	Nachricht
+Chat	Chat
+Copy message	Nachricht kopieren
+Nothing to redo	Nichts zum Wiederholen
+Nothing to undo	Nichts zum Rückgängigmachen
+Name in the game (the map's own name for this unit)	Name im Spiel (der eigene Name der Karte für diese Einheit)
+Data table	Datentabelle
+Export the table as a CSV file	Tabelle als CSV-Datei exportieren
+CSV file (*.csv)	CSV-Datei (*.csv)
+Export CSV	CSV exportieren
+CSV file (*.csv;*.tsv;*.txt)	CSV-Datei (*.csv;*.tsv;*.txt)
+Import CSV	CSV importieren
+Opened the Table view. Select 2 or more entries in the list to show only those.	Tabellenansicht geöffnet. Wählen Sie 2 oder mehr Einträge in der Liste, um nur diese anzuzeigen.
+Opened the entry's form	Formular des Eintrags geöffnet
+Change the name that the game shows	Den Namen ändern, den das Spiel anzeigt
+Edit the text (string	Den Text bearbeiten (String
+Normal hit	Normaler Treffer
+Feedback	Feedback
+Decorate terrain	Gelände verzieren
+Open a map first: the sounds go into the map	Öffnen Sie zuerst eine Karte: Die Sounds kommen in die Karte
+The map changed while you selected the sounds: nothing was imported	Die Karte hat sich geändert, während Sie die Sounds wählten: Es wurde nichts importiert
+Help page: Weapons (weapons.dat)	Hilfeseite: Waffen (weapons.dat)
+Release the mouse button to undo or redo	Maustaste loslassen, um rückgängig zu machen oder zu wiederholen
+Not on this system yet	Auf diesem System noch nicht verfügbar
+No map is open. Start with a map file: stardraft_editor <map>	Keine Karte ist geöffnet. Starten Sie mit einer Kartendatei: stardraft_editor <map>
+Changed the sprite	Sprite geändert
+Changed the selected sprites	Die gewählten Sprites geändert
+Opened the Table view: each entry of the tab is a row	Tabellenansicht geöffnet: Jeder Eintrag des Tabs ist eine Zeile
+Go to a unit, upgrade or technology	Zu einer Einheit, Verbesserung oder Technologie springen
+Cmd+	Cmd+
+Worker start places	Startplätze der Arbeiter
+Cargo return	Rückkehr mit Fracht
+Trip commands	Befehle für Wege
+Finds start places that make the workers faster	Findet Startplätze, mit denen die Arbeiter schneller sind
+Finds where each worker turns back with its cargo	Findet, wo jeder Arbeiter mit seiner Fracht umkehrt
+Finds two commands for each trip that make it shorter	Findet zwei Befehle für jeden Weg, die ihn verkürzen
+Copy report	Bericht kopieren
+Copy the measured mining results as a table for a spreadsheet	Die gemessenen Abbauergebnisse als Tabelle für eine Tabellenkalkulation kopieren
+Per field	Pro Mineralfeld
+Per base	Pro Basis
+Trip time	Wegzeit
+Resume	Fortsetzen
+Start mining	Abbau starten
+Search CPU is shared across active bases	Die Suchrechenleistung wird unter den aktiven Basen geteilt
+Setup	Einrichtung
+Numbers on fields	Zahlen auf den Mineralfeldern
+Mining simulation	Abbausimulation
+Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)	Bilder (*.png;*.bmp;*.gif;*.jpg;*.jpeg)
+New Cosmonarchy map	Neue Cosmonarchy-Karte
+New classic map	Neue klassische Karte
+Accent	Akzent
+A save asks about missing start locations	Beim Speichern wird nach fehlenden Startorten gefragt
+A save does not ask about missing start locations	Beim Speichern wird nicht nach fehlenden Startorten gefragt
+A player can have many start locations	Ein Spieler kann viele Startorte haben
+A player has one start location: a new one moves it	Ein Spieler hat einen Startort: Ein neuer verschiebt ihn
+Unit icons in the accent color	Einheitensymbole in der Akzentfarbe
+Max	Max
+Ramp and bridge mapper	Rampen- und Brückenzuordnung
+Control kit	Steuerungs-Kit
+Map content	Karteninhalt
+Movement	Bewegung
+Pathing regions	Wegregionen
+Connected areas	Verbundene Bereiche
+Psi power	Psi-Kraft
+Town areas	Basisbereiche
+Turn off all	Alle ausschalten
+The panel did not move	Das Panel hat sich nicht bewegt
+StarDraft 2 project (*.stardraft;*.eds)	StarDraft-2-Projekt (*.stardraft;*.eds)
+Loading preview…	Vorschau wird geladen…
+Preview unavailable	Vorschau nicht verfügbar
+Player vision	Sicht des Spielers
+Show only the terrain visible to the travelling unit	Nur das Gelände zeigen, das die reisende Einheit sieht
+Swap A / B	A / B tauschen
+Set endpoints	Endpunkte festlegen
+Click a start and an end on the map. Esc cancels. Drag the map markers to adjust them.	Klicken Sie auf der Karte auf einen Start und ein Ende. Esc bricht ab. Ziehen Sie die Kartenmarkierungen, um sie anzupassen.
+Center the map on this endpoint	Karte auf diesen Endpunkt zentrieren
+Measure again	Erneut messen
+A · From	A · Von
+B · To	B · Bis
+Playback	Wiedergabe
+Click the starting point on the map. Esc cancels.	Klicken Sie auf der Karte auf den Startpunkt. Esc bricht ab.
+Click the destination on the map. Esc cancels.	Klicken Sie auf der Karte auf das Ziel. Esc bricht ab.
+Drag A or B to adjust the route. Times use Fastest speed.	Ziehen Sie A oder B, um die Route anzupassen. Zeiten gelten bei höchstem Tempo.
+No route	Keine Route
+Measuring…	Wird gemessen…
+Paused	Pausiert
+Ready	Bereit
+Travel time	Reisezeit
+Distance	Entfernung
+Ashworld	Ashworld
+The combat simulation is not available for Cosmonarchy BW maps. The mining simulation is.	Die Kampfsimulation ist für Cosmonarchy-BW-Karten nicht verfügbar. Die Abbausimulation schon.
+Inherit	Übernehmen
+Enter a raw tile ID from this tileset, or leave it blank	Geben Sie eine Roh-Feld-ID dieses Feldsets ein oder lassen Sie es leer
+Source brush	Quell-Pinsel
+Left / right	Links / rechts
+Top / bottom	Oben / unten
+Diagonal \\	Diagonal \\
+Diagonal /	Diagonal /
+Place this copy	Diese Kopie setzen
+Select a symmetry copy to change its terrain or placement	Eine Symmetriekopie wählen, um ihr Gelände oder ihre Platzierung zu ändern
+Inherit brush tile	Feld vom Pinsel übernehmen
+Apply tile IDs	Feld-IDs anwenden
+Same as source brush	Wie der Quell-Pinsel
+Use default terrain	Standardgelände verwenden
+Copies	Kopien
+Default tile ID	Standard-Feld-ID
+Copy tile ID	Feld-ID kopieren
+Selected copy	Gewählte Kopie
+All copies	Alle Kopien
+Default terrain	Standardgelände
+Open map	Karte öffnen
+Symmetry options	Symmetrieoptionen
+Tile · 1:1 rotation	Feld · 1:1-Drehung
+The copies rotate around the anchor on a circle	Die Kopien drehen sich auf einem Kreis um den Anker
+Tile: 1:1 rotation	Feld: 1:1-Drehung
+Isometric · 2:1 rotation	Isometrisch · 2:1-Drehung
+The copies rotate around an ellipse with a 2 to 1 width to height ratio	Die Kopien drehen sich um eine Ellipse mit einem Breite-zu-Höhe-Verhältnis von 2 zu 1
+Isometric: 2:1 rotation	Isometrisch: 2:1-Drehung
+Map · X:Y rotation	Karte · X:Y-Drehung
+The copies rotate around an ellipse matching the map's width to height ratio	Die Kopien drehen sich um eine Ellipse, die dem Breite-zu-Höhe-Verhältnis der Karte entspricht
+Map: X:Y rotation	Karte: X:Y-Drehung
+Stable · Rotate the brush position	Stabil · Pinselposition drehen
+Rotates the snapped brush position	Dreht die eingerastete Pinselposition
+Stable: rotates the snapped brush position	Stabil: dreht die eingerastete Pinselposition
+Precise · Rotate the cursor position	Präzise · Cursorposition drehen
+Rotates the cursor position, then snaps each copy	Dreht die Cursorposition, dann rastet jede Kopie ein
+Precise: rotates the cursor position, then snaps each copy	Präzise: dreht die Cursorposition, dann rastet jede Kopie ein
+Brush rotation	Pinseldrehung
+The copies rotate the brush around the anchor and flip it across the mirrors	Die Kopien drehen den Pinsel um den Anker und spiegeln ihn an den Spiegeln
+Brush rotation: on	Pinseldrehung: an
+Brush rotation: off	Pinseldrehung: aus
+No copies: select the mirrors first	Keine Kopien: Wählen Sie zuerst die Spiegel
+Default terrain for copies	Standardgelände für Kopien
+Same as the brush	Wie der Pinsel
+Place all copies	Alle Kopien setzen
+More symmetry options…	Weitere Symmetrieoptionen…
+Details at right	Details rechts
+Details at bottom	Details unten
+Code at right	Code rechts
+Code at bottom	Code unten
+The release page opens: get the zip from there.	Die Seite der Version öffnet sich: Laden Sie die ZIP-Datei dort herunter.
+This is not a release build. Open the release page?	Dies ist keine Veröffentlichung. Die Versionsseite öffnen?
+Quit	Beenden
+Logic and flow	Logik und Ablauf
+Keyboard and mouse	Tastatur und Maus
+Text and screen	Text und Bildschirm
+Units at a location	Einheiten an einem Ort
+Units owned	Besessene Einheiten
+Owns the most	Besitzt die meisten
+Owns the most at a location	Besitzt die meisten an einem Ort
+Owns the fewest	Besitzt die wenigsten
+Owns the fewest at a location	Besitzt die wenigsten an einem Ort
+A unit is (state)	Eine Einheit ist (Zustand)
+A unit's type is	Der Typ einer Einheit ist
+A unit's order is on a unit	Der Befehl einer Einheit gilt für eine Einheit
+A unit was killed by a player	Eine Einheit wurde von einem Spieler getötet
+A unit's owner is	Der Besitzer einer Einheit ist
+Has the most kills	Hat die meisten Abschüsse
+Has the fewest kills	Hat die wenigsten Abschüsse
+Deaths	Todesfälle
+Has the most resources	Hat die meisten Ressourcen
+Has the fewest resources	Hat die wenigsten Ressourcen
+Has the highest score	Hat die höchste Punktzahl
+Has the lowest score	Hat die niedrigste Punktzahl
+Game time	Spielzeit
+Countdown timer	Countdown-Timer
+Compare numbers	Zahlen vergleichen
+Flag is on	Flag ist gesetzt
+Opponents left	Verbleibende Gegner
+Player is in the game	Spieler ist im Spiel
+Any of these	Eine davon
+Not	Nicht
+Memory value	Speicherwert
+epScript condition	epScript-Bedingung
+If / else	Wenn / sonst
+For each player	Für jeden Spieler
+For each new unit	Für jede neue Einheit
+For each number	Für jede Zahl
+For each item of a list	Für jedes Element einer Liste
+For each unit in a group	Für jede Einheit in einer Gruppe
+For each selected unit	Für jede gewählte Einheit
+For each player of a kind	Für jeden Spieler einer Art
+Create units	Einheiten erstellen
+Create units with properties	Einheiten mit Eigenschaften erstellen
+Kill units	Einheiten töten
+Remove units	Einheiten entfernen
+Give units	Einheiten übergeben
+Move units	Einheiten bewegen
+Order units	Einheiten befehligen
+Set hit points	Trefferpunkte setzen
+Set shields	Schilde setzen
+Set energy	Energie setzen
+Set resources in fields	Ressourcen in Mineralfeldern setzen
+Add to hangars	Zu Hangars hinzufügen
+Invincibility	Unverwundbarkeit
+Doodad state	Doodad-Zustand
+Kill this unit	Diese Einheit töten
+Change a unit's hit points, shields or energy	Trefferpunkte, Schilde oder Energie einer Einheit ändern
+Order one unit	Eine Einheit befehligen
+Order one unit to a location	Eine Einheit zu einem Ort befehligen
+Order one unit to a point	Eine Einheit zu einem Punkt befehligen
+Order one unit to another unit	Eine Einheit zu einer anderen Einheit befehligen
+Morph a unit	Eine Einheit verwandeln
+Give this unit	Diese Einheit übergeben
+Make this unit invincible	Diese Einheit unverwundbar machen
+Center a location on this unit	Einen Ort auf diese Einheit zentrieren
+Set this unit's hit points	Trefferpunkte dieser Einheit setzen
+Change resources	Ressourcen ändern
+Change score	Punktzahl ändern
+Change deaths	Todesfälle ändern
+Set alliance	Allianz setzen
+A player can make a unit type	Ein Spieler kann einen Einheitentyp bauen
+Share vision	Sicht teilen
+Screen brightness	Bildschirmhelligkeit
+Damage against a unit size	Schaden gegen eine Einheitengröße
+Display text	Text anzeigen
+Set a text variable	Eine Textvariable setzen
+Add to a text variable	Zu einer Textvariable hinzufügen
+Clear a text variable	Eine Textvariable leeren
+Clear the messages	Die Nachrichten löschen
+Show text	Text einblenden
+Show text with values	Text mit Werten einblenden
+Set mission objectives	Missionsziele setzen
+Play a sound	Einen Sound abspielen
+Transmission (holds up triggers)	Übertragung (hält Auslöser an)
+Mute unit speech	Einheitensprache stummschalten
+Unmute unit speech	Einheitensprache wieder einschalten
+Center the camera	Kamera zentrieren
+Center the camera on a unit	Kamera auf eine Einheit zentrieren
+Pan the camera	Kamera schwenken
+Shake the camera	Kamera wackeln lassen
+Play music	Musik abspielen
+Stop the music	Musik stoppen
+Scroll lock	Bildlauf sperren
+Set the game speed	Spielgeschwindigkeit setzen
+Minimap ping	Minikarten-Ping
+Leaderboard: units owned	Rangliste: besessene Einheiten
+Leaderboard: units at a location	Rangliste: Einheiten an einem Ort
+Leaderboard: kills	Rangliste: Abschüsse
+Leaderboard: resources	Rangliste: Ressourcen
+Leaderboard: score	Rangliste: Punktzahl
+Leaderboard: greed	Rangliste: Gier
+Leaderboard: kills toward a goal	Rangliste: Abschüsse bis zu einem Ziel
+Leaderboard: score toward a goal	Rangliste: Punktzahl bis zu einem Ziel
+Leaderboard: computer players	Rangliste: Computerspieler
+Pause the timer	Timer anhalten
+Resume the timer	Timer fortsetzen
+After a delay	Nach einer Verzögerung
+Every so often	Von Zeit zu Zeit
+Sequence (cutscene)	Sequenz (Zwischensequenz)
+Pause (in a sequence)	Pause (in einer Sequenz)
+Wait (holds up triggers)	Warten (hält Auslöser an)
+Change a variable	Eine Variable ändern
+Turn a flag on or off	Ein Flag ein- oder ausschalten
+Random number	Zufallszahl
+Set a unit variable to a unit's order target	Eine Einheitenvariable auf das Befehlsziel einer Einheit setzen
+Set a unit variable	Eine Einheitenvariable setzen
+Move a location to a unit	Einen Ort zu einer Einheit verschieben
+Run an AI script	Ein KI-Skript ausführen
+Run an AI script at a location	Ein KI-Skript an einem Ort ausführen
+Once	Einmal
+Run local block	Lokalen Block ausführen
+Do nothing	Nichts tun
+Victory	Sieg
+Defeat	Niederlage
+Draw	Unentschieden
+Pause the game	Spiel anhalten
+Resume the game	Spiel fortsetzen
+Change memory	Speicher ändern
+epScript	epScript
+Change a unit's property	Eine Eigenschaft einer Einheit ändern
+Check a unit's property	Eine Eigenschaft einer Einheit prüfen
+Change a unit type's stats	Werte eines Einheitentyps ändern
+Check a unit type's stats	Werte eines Einheitentyps prüfen
+Change a weapon's stats	Werte einer Waffe ändern
+Check a weapon's stats	Werte einer Waffe prüfen
+Change an upgrade's stats	Werte einer Verbesserung ändern
+Check an upgrade's stats	Werte einer Verbesserung prüfen
+Change a technology's stats	Werte einer Technologie ändern
+Check a technology's stats	Werte einer Technologie prüfen
+Change a flingy's movement	Bewegung eines Flingy ändern
+Check a flingy's movement	Bewegung eines Flingy prüfen
+Change a sprite's settings	Einstellungen eines Sprites ändern
+Check a sprite's settings	Einstellungen eines Sprites prüfen
+Change an image's settings	Einstellungen eines Bildes ändern
+Check an image's settings	Einstellungen eines Bildes prüfen
+Change an order's settings	Einstellungen eines Befehls ändern
+Check an order's settings	Einstellungen eines Befehls prüfen
+Change an item of a list	Ein Element einer Liste ändern
+Check an item of a list	Ein Element einer Liste prüfen
+A unit's property	Eine Eigenschaft einer Einheit
+A unit type's stat	Ein Wert eines Einheitentyps
+A weapon's stat	Ein Wert einer Waffe
+The number in the chat line	Die Zahl in der Chatzeile
+The tile at a location	Das Feld an einem Ort
+The tile at a point	Das Feld an einem Punkt
+A player's resources	Die Ressourcen eines Spielers
+Deaths of a unit type	Todesfälle eines Einheitentyps
+The current player	Der aktuelle Spieler
+An item of a list	Ein Element einer Liste
+A random number	Eine Zufallszahl
+Game time in frames	Spielzeit in Bildern
+Set kills	Abschüsse setzen
+Leaderboard: owning units, with a goal	Rangliste: besessene Einheiten, mit Ziel
+Leaderboard: units in a place, with a goal	Rangliste: Einheiten an einem Ort, mit Ziel
+Leaderboard: resources, with a goal	Rangliste: Ressourcen, mit Ziel
+Show text on a line	Text in einer Zeile anzeigen
+Set the next map	Nächste Karte setzen
+Change a unit type's wireframe	Wireframe eines Einheitentyps ändern
+Set a player's name	Den Namen eines Spielers setzen
+Color a unit as a player's	Eine Einheit in der Farbe eines Spielers einfärben
+Move a location to a point	Einen Ort zu einem Punkt verschieben
+Move a location to the mouse	Einen Ort zur Maus verschieben
+Shift a location	Einen Ort verschieben
+Set a player's upgrade level	Verbesserungsstufe eines Spielers setzen
+Set a technology researched	Eine Technologie als erforscht setzen
+Change a player's property	Eine Eigenschaft eines Spielers ändern
+A player's upgrade level	Verbesserungsstufe eines Spielers
+A technology is researched	Eine Technologie ist erforscht
+Check a player's property	Eine Eigenschaft eines Spielers prüfen
+A player is allied with a player	Ein Spieler ist mit einem Spieler verbündet
+A player shares vision with a player	Ein Spieler teilt die Sicht mit einem Spieler
+A unit is selected	Eine Einheit ist gewählt
+Key pressed	Taste gedrückt
+Key released	Taste losgelassen
+Key held	Taste gehalten
+Mouse button pressed	Maustaste gedrückt
+Mouse button released	Maustaste losgelassen
+Mouse button held	Maustaste gehalten
+Mouse in location	Maus am Ort
+Mouse near a unit	Maus nahe einer Einheit
+A unit is in a location	Eine Einheit ist in einem Ort
+A player's property	Eine Eigenschaft eines Spielers
+Units a player has	Einheiten, die ein Spieler hat
+Finished units a player has	Fertige Einheiten, die ein Spieler hat
+A player's count	Die Anzahl eines Spielers
+Start location X	Startort X
+Start location Y	Startort Y
+Units a player has selected	Einheiten, die ein Spieler gewählt hat
+Kills of a unit type	Abschüsse eines Einheitentyps
+Mouse X	Maus X
+Mouse Y	Maus Y
+Key held on this computer	Taste auf diesem Computer gehalten
+Mouse button held on this computer	Maustaste auf diesem Computer gehalten
+Screen X on this computer	Bildschirm X auf diesem Computer
+Screen Y on this computer	Bildschirm Y auf diesem Computer
+Mouse X on this computer	Maus X auf diesem Computer
+Mouse Y on this computer	Maus Y auf diesem Computer
+A location's center x	Die Mitte X eines Ortes
+A location's center y	Die Mitte Y eines Ortes
+The tile under a unit	Das Feld unter einer Einheit
+Distance between two units	Entfernung zwischen zwei Einheiten
+Kill all of a unit type	Alle Einheiten eines Typs töten
+Remove all of a unit type	Alle Einheiten eines Typs entfernen
+Show values on a line	Werte in einer Zeile anzeigen
+Show a message in the middle	Eine Nachricht in der Mitte anzeigen
+Show text with values in the middle of the screen	Text mit Werten in der Bildschirmmitte anzeigen
+Clear a unit's build queue	Bauwarteschlange einer Einheit leeren
+Run a trigger	Einen Auslöser ausführen
+Stop this trigger	Diesen Auslöser stoppen
+Leave the loop	Die Schleife verlassen
+Set deaths (bits)	Todesfälle setzen (Bits)
+Set memory (bits)	Speicher setzen (Bits)
+A random chance	Eine Zufallschance
+Two units are near	Zwei Einheiten sind nahe
+Deaths (bits)	Todesfälle (Bits)
+Memory (bits)	Speicher (Bits)
+The larger of two	Das Größere von zweien
+The smaller of two	Das Kleinere von zweien
+A square root	Eine Quadratwurzel
+Direction between two units	Richtung zwischen zwei Einheiten
+A number in memory	Eine Zahl im Speicher
+Bits: AND	Bits: UND
+Bits: OR	Bits: ODER
+Bits: XOR	Bits: XOR
+Bits: shift left	Bits: nach links verschieben
+Bits: shift right	Bits: nach rechts verschieben
+A unit is dead	Eine Einheit ist tot
+A unit is alive	Eine Einheit lebt
+Create a unit and set a unit variable	Eine Einheit erstellen und eine Einheitenvariable setzen
+Replace a button	Eine Schaltfläche ersetzen
+Give a unit type another button set	Einem Einheitentyp ein anderes Schaltflächen-Set geben
+Refresh the buttons	Die Schaltflächen aktualisieren
+The game is multiplayer	Das Spiel ist ein Mehrspielerspiel
+The game's language	Die Sprache des Spiels
+A player's name	Der Name eines Spielers
+Which player is the current player	Welcher Spieler der aktuelle Spieler ist
+Chat line starts with	Chatzeile beginnt mit
+Chat line ends with	Chatzeile endet mit
+Chat line contains	Chatzeile enthält
+Chat command	Chat-Befehl
+Any chat line	Jede Chatzeile
+A unit trains a unit type	Eine Einheit trainiert einen Einheitentyp
+A unit's build queue is empty	Die Bauwarteschlange einer Einheit ist leer
+This computer's player	Der Spieler dieses Computers
+A point at a direction: x	Ein Punkt in einer Richtung: x
+A point at a direction: y	Ein Punkt in einer Richtung: y
+Units in a group	Einheiten in einer Gruppe
+Rename a unit type	Einen Einheitentyp umbenennen
+Change a game text	Einen Spieltext ändern
+Remove this unit	Diese Einheit entfernen
+Grow a location	Einen Ort vergrößern
+Set the random seed	Den Zufallsstartwert setzen
+Share a local value	Einen lokalen Wert teilen
+Add a unit to a group	Eine Einheit zu einer Gruppe hinzufügen
+Right-click as a player	Rechtsklick als Spieler
+Select a unit as a player	Eine Einheit als Spieler wählen
+Train as a player	Als Spieler trainieren
+Ping the minimap as a player	Die Minikarte als Spieler anpingen
+Pause as a player	Als Spieler pausieren
+Resume as a player	Als Spieler fortsetzen

@@ -1,5 +1,6 @@
 #include "stardraft/sprites.h"
 
+#include <utility>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -1270,16 +1271,28 @@ void UnitSprites::drawImage(Sprite& s, int image, int frame, bool flip, uint8_t 
         }
 }
 
-const Sprite* UnitSprites::commandIcon(uint16_t unitType) {
-    if (!iconsTried_ && data_) {
-        iconsTried_ = true;
-        Bytes grp, ticon;
-        std::string err;
+UnitSprites::IconFiles UnitSprites::readIconFiles(const GameData& data, bool offThread) {
+    IconFiles f;
+    std::string err;
+    const auto read = [&](const char* name, Bytes& out) {
+        if (offThread ? data.readFileOffThread(name, out, err) : data.readFile(name, out, err)) return true;
+        out.clear();
+        return false;
+    };
+    // (Remastered's paths; then 1.16's, as a mod's data has them)
+    if (!read("unit\\cmdicons\\cmdicons.grp", f.icons)) read("unit\\cmdbtns\\cmdicons.grp", f.icons);
+    if (!read("game\\ticon.pcx", f.colors)) read("unit\\cmdbtns\\ticon.pcx", f.colors);
+    // A mod's icons of its units (the game's DatExtend plugins read this file for units past the game's 228).
+    read("unit\\cmdbtns\\uniticons.grp", f.unitIcons);
+    return f;
+}
+
+void UnitSprites::takeIconFiles(const IconFiles& files) {
+    if (std::exchange(iconsTried_, true)) return;
+    {
+        const Bytes &grp = files.icons, &ticon = files.colors;
         int w = 0, h = 0;
-        // (Remastered's paths; then 1.16's, as a mod's data has them)
-        const bool grpFound = data_->readFile("unit\\cmdicons\\cmdicons.grp", grp, err) || data_->readFile("unit\\cmdbtns\\cmdicons.grp", grp, err);
-        const bool ticonFound = data_->readFile("game\\ticon.pcx", ticon, err) || data_->readFile("unit\\cmdbtns\\ticon.pcx", ticon, err);
-        if (grpFound && ticonFound && ticon.size() > 128 + 769 && ticon[ticon.size() - 769] == 12) {
+        if (!grp.empty() && ticon.size() > 128 + 769 && ticon[ticon.size() - 769] == 12) {
             std::vector<uint8_t> row = decodePcx(ticon, w, h);
             auto g = std::make_unique<Grp>();
             g->parse(grp);  // the last frames run past the end of the file; the unit icons come first
@@ -1287,11 +1300,9 @@ const Sprite* UnitSprites::commandIcon(uint16_t unitType) {
                 const uint8_t* pal = ticon.data() + ticon.size() - 768;
                 for (int i = 0; i < 17; ++i)
                     for (int c = 0; c < 3; ++c) iconRgb_.push_back(pal[row[std::min<size_t>(i, row.size() - 1)] * 3 + c]);
-                // A mod's icons of its units (the game's DatExtend plugins read this file for units past the game's 228).
-                Bytes units;
-                if (data_->readFile("unit\\cmdbtns\\uniticons.grp", units, err)) {
+                if (!files.unitIcons.empty()) {
                     auto u = std::make_unique<Grp>();
-                    u->parse(units);
+                    u->parse(files.unitIcons);
                     if (!u->frames.empty() && u->width && u->height) unitIcons_ = std::move(u);
                 }
                 const Grp& set = unitIcons_ ? *unitIcons_ : *g;
@@ -1314,6 +1325,10 @@ const Sprite* UnitSprites::commandIcon(uint16_t unitType) {
             }
         }
     }
+}
+
+const Sprite* UnitSprites::commandIcon(uint16_t unitType) {
+    if (!iconsTried_ && data_) takeIconFiles(readIconFiles(*data_));
     if (!cmdIcons_ || unitType >= cmdIcons_->frames.size()) return nullptr;
     return iconFrame(*cmdIcons_, icons_, unitType);
 }

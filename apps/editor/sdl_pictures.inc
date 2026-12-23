@@ -11,7 +11,12 @@ struct PaletteArt {
     int era = -1, mode = -1;
     int rulesRev = 0;  // (gTerrainRulesRev of the pictures: terrain rules loaded again draw the terrains again)
     std::vector<Sprite> hdIcons;  // HD2 (or Carbot) command icons, for the mode
-    std::future<std::vector<Sprite>> hdIconsReading;  // (read on a worker: a map's first frame does not wait for them)
+    struct Icons {
+        std::vector<Sprite> hd;
+        std::shared_ptr<const UnitSprites::IconFiles> files;
+    };
+    std::future<Icons> hdIconsReading;  // (read on a worker: a map's first frame does not wait for them)
+    std::shared_ptr<const UnitSprites::IconFiles> iconFiles;  // the SD icons' files of `data`, read with them (each map's sprites take them)
     std::shared_ptr<const HdTiles> hdTiles;  // HD2 (or Carbot) megatiles, for terrain and doodad pictures (sharedHdTiles)
     bool hdTilesLoaded = false;
     int hdTilesEra = -1, hdTilesMode = -1;  // (the era and mode of hdTiles: another map of that tileset uses them too)
@@ -53,7 +58,7 @@ void releasePaletteArtData() {
     gPaletteArt.waitUnitPictures();  // (they read the game data: before it goes)
     if (gPaletteArt.hdIconsReading.valid()) gPaletteArt.hdIconsReading.wait();
     gPaletteArt.hdIconsReading = {};
-    gPaletteArt.hdIcons.clear(), gPaletteArt.hdIcons.shrink_to_fit();
+    gPaletteArt.hdIcons.clear(), gPaletteArt.hdIcons.shrink_to_fit(), gPaletteArt.iconFiles.reset();
     gPaletteArt.hdTiles.reset(), gPaletteArt.hdTilesLoaded = false, gPaletteArt.hdTilesEra = gPaletteArt.hdTilesMode = -1;
     gTilesArt.hdByData.clear();
     releaseSharedHdTiles();
@@ -128,32 +133,31 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
         if (gPaletteArt.mode != mode || gPaletteArt.data != &ed.gameData()) {
             if (gPaletteArt.hdIconsReading.valid()) gPaletteArt.hdIconsReading.wait();
             gPaletteArt.hdIconsReading = {};
-            gPaletteArt.hdIcons.clear();
+            gPaletteArt.hdIcons.clear(), gPaletteArt.iconFiles.reset();
             gPaletteArt.data = &ed.gameData();
             // the HD icons take the SD icon's color (ticon.pcx), scaled by their gray (HD; Carbot's keep theirs)
-            bool tinted = false;
-            uint8_t tint[3] = {255, 255, 255};
-            if (mode == 1)
-                if (const Sprite* sd = ed.unitSprites().commandIcon(0)) {
-                    int best = -1;
-                    tinted = true;
-                    for (size_t i = 0; i + 3 < sd->rgba.size(); i += 4)
-                        if (sd->rgba[i + 3] && sd->rgba[i] + sd->rgba[i + 1] + sd->rgba[i + 2] > best)
-                            best = sd->rgba[i] + sd->rgba[i + 1] + sd->rgba[i + 2], std::copy_n(&sd->rgba[i], 3, tint);
-                }
             if (mode)  // (read on a worker through the game data's handle for workers)
-                gPaletteArt.hdIconsReading = std::async(std::launch::async, [data = &ed.gameData(), carbot = mode == 2, tinted, t0 = tint[0], t1 = tint[1], t2 = tint[2]] {
-                    std::vector<Sprite> icons;
+                gPaletteArt.hdIconsReading = std::async(std::launch::async, [data = &ed.gameData(), carbot = mode == 2] {
+                    PaletteArt::Icons out;
+                    std::vector<Sprite>& icons = out.hd;
                     std::string err;
                     loadHdCommandIcons(*data, carbot, icons, err, true);
-                    const uint8_t tint[3] = {t0, t1, t2};
-                    if (tinted)
+                    out.files = std::make_shared<const UnitSprites::IconFiles>(UnitSprites::readIconFiles(*data, true));
+                    UnitSprites sdIcons;  // (the first SD icon, for its color)
+                    sdIcons.takeIconFiles(*out.files);
+                    const Sprite* sd = carbot ? nullptr : sdIcons.commandIcon(0);
+                    uint8_t tint[3] = {255, 255, 255};
+                    int best = -1;
+                    for (size_t i = 0; sd && i + 3 < sd->rgba.size(); i += 4)
+                        if (sd->rgba[i + 3] && sd->rgba[i] + sd->rgba[i + 1] + sd->rgba[i + 2] > best)
+                            best = sd->rgba[i] + sd->rgba[i + 1] + sd->rgba[i + 2], std::copy_n(&sd->rgba[i], 3, tint);
+                    if (sd)
                         for (Sprite& icon : icons)
                             for (size_t i = 0; i + 3 < icon.rgba.size(); i += 4) {
                                 const int gray = std::max({icon.rgba[i], icon.rgba[i + 1], icon.rgba[i + 2]});
                                 for (int k = 0; k < 3; ++k) icon.rgba[i + k] = uint8_t(tint[k] * gray / 255);
                             }
-                    return icons;
+                    return out;
                 });
         }
         // (the HD tiles come from the game data by the era and mode only: a tab of another map of the same tileset keeps them)
@@ -163,10 +167,12 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
     if (!unitKind) sprite = false;
     if (gPaletteArt.hdIconsReading.valid()) {  // (the HD icons: there now, or a next frame's)
         const bool inPalette = gPaletteArtDeadline != std::chrono::steady_clock::time_point{};  // (another view: it waits for them)
-        if (!inPalette || gPaletteArt.hdIconsReading.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
-            gPaletteArt.hdIcons = gPaletteArt.hdIconsReading.get();
-        else if (iconFrame || (unitKind && !sprite)) return ++gPaletteArtLeft, nullptr;
+        if (!inPalette || gPaletteArt.hdIconsReading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+            PaletteArt::Icons icons = gPaletteArt.hdIconsReading.get();
+            gPaletteArt.hdIcons = std::move(icons.hd), gPaletteArt.iconFiles = std::move(icons.files);
+        } else if (iconFrame || (unitKind && !sprite)) return ++gPaletteArtLeft, nullptr;
     }
+    if (gPaletteArt.iconFiles) ed.unitSprites().takeIconFiles(*gPaletteArt.iconFiles);
     // (a unit's picture is its player's color: the key has it, so a color changed on the Players page shows; players 1
     // to 8: the colors kept for the map's revision, core/map_scene.inc playerRgba)
     const uint32_t ownerRgb = !unitKind ? 0 : owner >= 0 && owner < 8 ? playerRgba(owner, 0) >> 8 : ed.playerRgb(owner);

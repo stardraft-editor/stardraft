@@ -160,6 +160,7 @@
 #include "views_message_box.inc"
 #include "views_isom_rules_parts.inc"  // Tools > Cosmonarchy > Mod terrain mapper (the mod's terrain rules files)
 #include "views_isom_rules.inc"
+#include "views_isom_rules_match.inc"
 #include "views_isom_rules_paint.inc"
 #include "views_isom_rules_input.inc"
 #include "views_passages.inc"    // Tools > Cosmonarchy > Ramp and bridge mapper (the mod's passages files)

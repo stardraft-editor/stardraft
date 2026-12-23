@@ -369,7 +369,7 @@ except that layers are flattened into the sections.
 - Import from map (OBJ-110): `apps/editor/core/views_import_settings.inc`, `Editor::importSettings` in `src/editor.cpp`.
 - Decorate's card (OBJ-105, OBJ-106): `apps/editor/core/views_decorate.inc`, `apps/editor/sdl_decorate_card.inc`.
 - Sprites: `include/stardraft/sprites.h`, `src/sprites.cpp`, `apps/editor/core/views_sprite_props.inc`.
-- Locations: `include/stardraft/locations.h`, `src/locations.cpp`, `src/editor.cpp` and `src/editor_triggers.cpp` (createLocation, editLocation),
+- Locations: `include/stardraft/locations.h`, `src/locations.cpp`, `src/editor_settings.cpp` and `src/editor_triggers.cpp` (createLocation, editLocation),
   `apps/editor/core/views_location_props.inc`.
 - Mouse and keys: `apps/editor/core/map_input.inc`, `map_edit_commands.inc`.
 - Layers: `include/stardraft/layers.h`, `src/layers.cpp`, `apps/editor/core/map_layers.inc`, `views_layers.inc`.

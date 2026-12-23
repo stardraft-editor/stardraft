@@ -256,6 +256,13 @@ public:
     // enabled button (ticon.pcx row 0 with that file's palette: game\ticon.pcx or unit\cmdbtns\ticon.pcx). The first
     // 228 frames are the game's units. Cached; nullptr if none.
     const Sprite* commandIcon(uint16_t unitType);
+    // The files of the icons, which the first icon reads (cmdicons.grp takes about 60 ms). A worker can read them
+    // (`offThread`: with the game data's handle for workers) for takeIconFiles, which does nothing when the icons are there.
+    struct IconFiles {
+        Bytes icons, colors, unitIcons;
+    };
+    static IconFiles readIconFiles(const GameData& data, bool offThread = false);
+    void takeIconFiles(const IconFiles& files);
     // The unit's icon: a mod's unit\cmdbtns\uniticons.grp (one frame for each unit id, past the game's 228) when the
     // game data has it, else the game's icon (commandIcon) of the unit. Cached; nullptr if none.
     const Sprite* unitIcon(uint16_t unitType);
