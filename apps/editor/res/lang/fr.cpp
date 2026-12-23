@@ -5843,6 +5843,9 @@ constexpr UiText kRows[] = {
     {L"A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.", L"Un pi\u00E8ge d\u00E9sactiv\u00E9 reste cach\u00E9 et n'attaque pas. Un pi\u00E8ge activ\u00E9 sort quand un ennemi approche. Les d\u00E9clencheurs changent cet \u00E9tat."},
     {L"A disabled unit cannot move or attack, and units walk through it", L"Une unit\u00E9 d\u00E9sactiv\u00E9e ne peut ni bouger ni attaquer, et les autres la traversent"},
     {L"The game can stop when the map starts: this unit has no animation for Disabled", L"Le jeu peut se bloquer au d\u00E9marrage de la carte : cette unit\u00E9 n'a pas d'animation pour D\u00E9sactiv\u00E9"},
+    {L"The game can stop when this map starts. These disabled sprites are units with no animation for it:", L"Le jeu peut se bloquer au d\u00E9marrage de cette carte. Ces sprites d\u00E9sactiv\u00E9s sont des unit\u00E9s sans animation pour cela :"},
+    {L"Enable them", L"Les activer"},
+    {L"Sprites enabled: ", L"Sprites activ\u00E9s : "},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

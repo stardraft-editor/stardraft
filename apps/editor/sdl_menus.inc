@@ -1716,6 +1716,26 @@ void commandSdl(int id) {
     case ID_OPT_PASSAGESFILE: passagesChoose(); return;
     case ID_SCEN_CHECK: {
         const std::wstring problems = playabilityText();
+        // Disabled sprites that are units: the game can stop at the start (OBJ-118).
+        if (const std::vector<int> stops = gState.ed && gState.ed->isOpen() ? spritesThatStopGame(*gState.ed) : std::vector<int>{}; problems.empty() && !stops.empty() && gRoot) {
+            std::map<uint16_t, int> types;
+            for (int i : stops) ++types[gState.ed->sprites()[size_t(i)].id];
+            std::wstring list;
+            for (const auto& [type, n] : types) list += L"\r\n" + std::to_wstring(n) + L"  " + unitDisplayName(type);
+            if (msgbox::ask(*gRoot, shellTr(L"Check map"), shellTr(L"The game can stop when this map starts. These disabled sprites are units with no animation for it:") + L"\r\n" + list,
+                            {shellTr(L"Enable them"), shellTr(L"Cancel")}, msgbox::Icon::Warning) == 0) {
+                std::vector<std::pair<int, MapSprite>> changes;
+                for (int i : stops) {
+                    MapSprite s = gState.ed->sprites()[size_t(i)];
+                    s.flags = uint16_t(s.flags & ~SpriteFlag::Disabled);
+                    changes.push_back({i, s});
+                }
+                const int n = gState.ed->updateSprites(changes);
+                setMessage(shellTr(L"Sprites enabled: ") + std::to_wstring(n));
+                gState.dirty = true, invalidateMapView();
+            }
+            return;
+        }
         if (problems.empty()) setMessage(L"StarCraft can start this map");
         else if (gRoot)
             msgbox::ask(*gRoot, shellTr(L"Check map"), shellTr(L"StarCraft will not start this map:") + L"\r\n\r\n" + problems,

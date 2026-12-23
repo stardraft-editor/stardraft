@@ -4,15 +4,24 @@
 // step (Editor::updateSprites). The sprite's type stays: right-click > Replace with changes it.
 
 // What Disabled (THG2 flag 0x8000) does in the game (checked in the game, 2026-12-23): nothing to a plain sprite (DrawAsSprite); a
-// unit's sprite is made disabled. `unitType` -1: a plain sprite.
+// unit's sprite is made disabled. The game plays animation 15 (almost built) of the unit then, without a look whether its
+// script has it: more than 100 of the 228 unit types stop the game when the map starts (the game test tool; not checked in Remastered).
+inline bool disabledCanStopGame(Editor& ed, int unitType) {
+    return unitType >= 0 && !(unitType >= 203 && unitType <= 213) && !ed.unitSprites().animOffset(ed.unitSprites().imageFor(uint16_t(unitType)), 15);
+}
+// The map's sprites that can do that (Tools > Check map).
+inline std::vector<int> spritesThatStopGame(Editor& ed) {
+    std::vector<int> out;
+    for (size_t i = 0; i < ed.sprites().size(); ++i)
+        if (const MapSprite& s = ed.sprites()[i]; (s.flags & SpriteFlag::Disabled) && !(s.flags & SpriteFlag::DrawAsSprite) && disabledCanStopGame(ed, s.id)) out.push_back(int(i));
+    return out;
+}
+// `unitType` -1: a plain sprite.
 inline std::wstring spriteDisabledTip(int unitType) {
     if (unitType < 0) return tr(L"The game ignores this on a plain sprite (THG2 flag 0x8000)");
     if (unitType >= 205 && unitType <= 208) return tr(L"A disabled door is open. Triggers change it with Set doodad state.");
     if (unitType >= 203 && unitType <= 213) return tr(L"A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.");
-    // The game plays animation 15 (almost built) of a unit that starts disabled, without a look whether its script has it: of
-    // the 228 unit types, more than 100 stop the game when the map starts (2026-12-23, the game test tool; not checked in Remastered).
-    if (Editor* ed = appState().ed.get(); ed && !ed->unitSprites().animOffset(ed->unitSprites().imageFor(uint16_t(unitType)), 15))
-        return tr(L"The game can stop when the map starts: this unit has no animation for Disabled");
+    if (Editor* ed = appState().ed.get(); ed && disabledCanStopGame(*ed, unitType)) return tr(L"The game can stop when the map starts: this unit has no animation for Disabled");
     return tr(L"A disabled unit cannot move or attack, and units walk through it");
 }
 

@@ -169,7 +169,8 @@ except that layers are flattened into the sections.
   there only when it is set. A door is open and units walk through it; a trap stays hidden and never attacks (an enabled one is
   hidden too until an enemy is near, the map shows it out so that the two differ); any other unit cannot move or attack, and units walk
   through it.
-  A unit whose script has no animation 15 can stop the game when the map starts: the tooltip says so.
+  A unit whose script has no animation 15 can stop the game when the map starts: the tooltip says so, and Check
+  map lists such sprites and can enable them (one undo step). Test: `map-check-disabled`.
 - OBJ-117: The Inspector has Disabled for the selected door and trap doodads (`Editor::setDoodadsDisabled`: the overlay's THG2 flag
   and the DD2 byte, one undo step). A moved doodad keeps the state.
 - OBJ-59: A sprite is picked as the nearest within 24 pixels. A doodad's own overlay is not a sprite of its own here:

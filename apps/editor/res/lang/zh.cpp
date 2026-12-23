@@ -5843,6 +5843,9 @@ constexpr UiText kRows[] = {
     {L"A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.", L"\u7981\u7528\u7684\u9677\u9631\u4FDD\u6301\u9690\u85CF\u4E14\u4E0D\u4F1A\u653B\u51FB\u3002\u542F\u7528\u7684\u9677\u9631\u4F1A\u5728\u654C\u4EBA\u9760\u8FD1\u65F6\u51FA\u73B0\u3002\u89E6\u53D1\u5668\u53EF\u66F4\u6539\u6B64\u72B6\u6001\u3002"},
     {L"A disabled unit cannot move or attack, and units walk through it", L"\u7981\u7528\u7684\u5355\u4F4D\u65E0\u6CD5\u79FB\u52A8\u6216\u653B\u51FB\uFF0C\u5176\u4ED6\u5355\u4F4D\u53EF\u4EE5\u7A7F\u8FC7\u5B83"},
     {L"The game can stop when the map starts: this unit has no animation for Disabled", L"\u5730\u56FE\u5F00\u59CB\u65F6\u6E38\u620F\u53EF\u80FD\u505C\u6B62\u54CD\u5E94\uFF1A\u6B64\u5355\u4F4D\u6CA1\u6709\u7981\u7528\u72B6\u6001\u7684\u52A8\u753B"},
+    {L"The game can stop when this map starts. These disabled sprites are units with no animation for it:", L"\u6B64\u5730\u56FE\u5F00\u59CB\u65F6\u6E38\u620F\u53EF\u80FD\u505C\u6B62\u54CD\u5E94\u3002\u4EE5\u4E0B\u7981\u7528\u7684\u7CBE\u7075\u662F\u6CA1\u6709\u76F8\u5E94\u52A8\u753B\u7684\u5355\u4F4D\uFF1A"},
+    {L"Enable them", L"\u542F\u7528\u5B83\u4EEC"},
+    {L"Sprites enabled: ", L"\u5DF2\u542F\u7528\u7684\u7CBE\u7075\uFF1A"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

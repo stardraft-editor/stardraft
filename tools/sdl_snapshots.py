@@ -7231,6 +7231,26 @@ CHECKS.update({
 # base's workers), rush distance after 400 frames (the workers on their way, their lines) and at its end (the bar's
 # result: the shortest and longest walk; the lines stay), and the reports of mining and rush distance.
 # A fight of one player's units, from the selection bar's button (SVC-126): three Marines placed, then selected; it plays at once.
+# A disabled Zergling sprite can stop the game at the start of the map (OBJ-118): Check map says so, and Enable them (Enter) ends it.
+SCRIPTS["checkdisabled"] = """mode sprites
+click 153,560
+type zergling
+wait 200
+click 118,727
+click 830,470
+key V
+click 830,470
+wait 100
+click 1437,846
+wait 100
+key Ctrl+Shift+K
+key C
+key Enter
+wait 100
+key Ctrl+Shift+K
+key C
+wait 100
+"""
 SCRIPTS["simcombatone"] = """mode units
 click 1390,434
 click 700,520
@@ -7419,6 +7439,7 @@ history
 CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "map"),
           ("map-sim-mining", ["--script", "{script:simmining}"], "map"),
           ("map-sim-bar", ["--script", "{script:simbar}"], "map"),
+          ("map-check-disabled", ["--script", "{script:checkdisabled}"], "map"),
           ("map-sim-combat-one", ["--script", "{script:simcombatone}"], "map"),
           ("map-sim-mining-gas", ["--settings", "{simgassettings}", "--script", "{script:simgas}"], "map"),
           ("map-sim-mining-zoom", ["--script", "{script:simminingzoom}"], "map"),
@@ -7449,6 +7470,7 @@ def check_sim_step(want_end):
     return check
 CHECKS.update({
     "map-sim-mining": check_sim_step(False),
+    "map-check-disabled": lambda o: None if 0 <= o.find("Changed the sprite") < o.find("Sprites enabled: 1") < o.find("StarCraft can start this map") else "Check map did not find the disabled Zergling, or did not enable it",
     "map-sim-combat-one": lambda o: None if "fight@899,922" in o and re.search(r"simstep: frame 6[1-9]", o) else "no fight from the selection bar, or it did not play at once",
     "map-sim-bar": lambda o: check_sim_step(False)(o) or (None if "sim-bar: report=1" in o and "menu: Restart" in o and "menu: Report feedback on simulation" in o else "no Report on the bar, or no menu from its ..."),
     "map-sim-mining-gas": lambda o: check_sim_step(False)(o) or (None if re.search(r"^sim-gas-value: \S+ [1-9][\d.]* gas/min \| .* \d+ / \d+ / \d+", o, re.M) else "no gas income and trips over the gas building"),

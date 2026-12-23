@@ -5848,3 +5848,6 @@ A disabled door is open. Triggers change it with Set doodad state.	Une porte dé
 A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.	Un piège désactivé reste caché et n'attaque pas. Un piège activé sort quand un ennemi approche. Les déclencheurs changent cet état.
 A disabled unit cannot move or attack, and units walk through it	Une unité désactivée ne peut ni bouger ni attaquer, et les autres la traversent
 The game can stop when the map starts: this unit has no animation for Disabled	Le jeu peut se bloquer au démarrage de la carte : cette unité n'a pas d'animation pour Désactivé
+The game can stop when this map starts. These disabled sprites are units with no animation for it:	Le jeu peut se bloquer au démarrage de cette carte. Ces sprites désactivés sont des unités sans animation pour cela :
+Enable them	Les activer
+Sprites enabled: 	Sprites activés : 
