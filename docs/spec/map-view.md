@@ -186,7 +186,7 @@ translates events and shows windows.
   entry. Naming is no undo step, but the map counts as modified. An undo takes the name out with its entry, and Redo
   brings it back. A right click on the entry (in the window, on the timeline) names it, F2 does in the window; an empty
   name removes the name.
-- VIEW-91: View > Timeline shows the map's history as a strip under the map: Play, the speed, a track with a mark for each
+- VIEW-91: View > Timeline shows the map's history as a strip under the map: Go to start, Play, the speed, a track with a mark for each
   named snapshot, and the newest edit of the state that shows with its number and time. A map that keeps its history has
   the strip until the user turns it off (one setting for all maps). For a map that keeps none, View > Timeline shows the
   strip with Keep history. In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
@@ -199,7 +199,7 @@ translates events and shows windows.
   a shared session the entries of the others do not). The first way back over a long history takes some frames, and each
   shows the map of the place that it came to; after it each state shows at once.
 - VIEW-93: Play goes from the state that shows to the newest one, then the map as it is now shows. From the newest state it
-  begins at the start. Space does the same as Play and Pause while an earlier state shows or the strip has the keyboard.
+  begins at the start. Go to start shows the start of the history, and a playback begins again there. Space does the same as Play and Pause while an earlier state shows or the strip has the keyboard.
   An entry has 0.25 seconds at speed 1, and a speed is 0.5 to 64. Until the user picks one, it is the lowest speed of 1 or
   more that takes at most 75 seconds. A drag on the track holds the playback until the release.
 - VIEW-94: With Immersive mode on, the playback shows each entry with the sounds and effects of the edit. An entry that
@@ -393,7 +393,7 @@ Other files of this area:
   `map-timeline-decorate` (VIEW-91), `map-timeline-past`, `map-timeline-drag`, `map-timeline-wheel`, `map-timeline-way`,
   `map-timeline-keys`, `map-timeline-esc`, `map-timeline-held`, `map-timeline-gray`, `map-timeline-layers`,
   `map-timeline-location-menu`, `map-timeline-hidden-location`, `map-timeline-tab`, `map-timeline-size` (VIEW-92),
-  `map-timeline-play`, `map-timeline-pause`, `map-timeline-end`, `map-timeline-last`, `map-timeline-speed` (VIEW-93),
+  `map-timeline-play`, `map-timeline-start`, `map-timeline-start-play`, `map-timeline-pause`, `map-timeline-end`, `map-timeline-last`, `map-timeline-speed` (VIEW-93),
   `map-timeline-immersive`, `map-timeline-plain-edges`, `map-timeline-tileset` (VIEW-94), `map-timeline-follow`,
   `map-timeline-follow-left`, `map-timeline-follow-size` (VIEW-97), `map-timeline-video` (VIEW-98), `map-timeline-menu`, `map-timeline-map-menu`,
   `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo` (VIEW-90, VIEW-95), `map-file-watch-history`

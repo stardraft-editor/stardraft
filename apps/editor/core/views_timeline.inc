@@ -343,6 +343,15 @@ void timelinePlay() {
     timelineRepaint();
 }
 
+// Go to start: the map at the start of its history. A playback goes on from there.
+void timelineToStart() {
+    if (!timelineHistory() || !timelineAble()) return;
+    gTimeline.brush = 0;
+    timelineFollowStart();
+    timelineSeek(0);
+    timelineRepaint();
+}
+
 // View > Timeline, and the strip's Close.
 void timelineToggle() {
     AppState& app = shellState();
@@ -383,6 +392,7 @@ public:
     static constexpr int kH = 48;
 
     TimelineView() {
+        start_.onClick = [] { timelineToStart(); };
         play_.onClick = [] { timelinePlay(); };
         speed_.onClick = [this] { timelineSpeedMenu(speed_, {0, 0}); };
         restore_.onClick = [] {
@@ -397,7 +407,7 @@ public:
             gDock.timelineHidden = false, saveDock();
             updateTitle(), shellMenusChanged();
         };
-        for (draw::View* v : std::initializer_list<draw::View*>{&play_, &speed_, &more_, &restore_, &close_, &keep_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
+        for (draw::View* v : std::initializer_list<draw::View*>{&start_, &play_, &speed_, &more_, &restore_, &close_, &keep_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
     }
 
     // The parts for the state now (each frame, before the paint).
@@ -405,27 +415,30 @@ public:
         const TimelineState& t = gTimeline;
         const AppState& app = shellState();
         const MapHistory* h = timelineHistory();
+        start_.setTip(tr(L"Go to start"));
         play_.setTip(tr(t.playing ? L"Pause" : L"Play")), speed_.setTip(tr(L"Playback speed")), close_.setTip(tr(L"Close")), more_.setTip(tr(L"Playback options"));
         Parts p{tr(L"Restore"), tr(L"Keep history"), timelineSpeedText(h ? timelineSpeed(*h) : 1), width(), height(), restoreW_, keepW_};
         p.kept = h != nullptr, p.past = timelinePast() && h && timelineAt(*h) < int(h->size()), p.playing = t.playing, p.able = timelineAble();
+        p.atStart = h && !t.playing && !timelineAt(*h);
         p.entries = h && h->size(), p.canKeep = app.ed && app.ed->canKeepHistory(), p.shared = collabMapShared();
         if (p == parts_) return;
         parts_ = p;
         restore_.setText(p.restore), keep_.setLabel(p.keep), speed_.setText(p.speed);
         play_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(p.playing ? UiIcon::Pause : UiIcon::Play)));
+        start_.setEnabled(p.able && p.entries && !p.atStart);
         play_.setEnabled(p.able && p.entries), speed_.setEnabled(p.able && p.entries), more_.setEnabled(p.able && p.entries), restore_.setEnabled(p.able && !p.shared);
         keep_.setOn(false), keep_.setEnabled(p.canKeep);
-        play_.setVisible(p.kept), speed_.setVisible(p.kept), more_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), keep_.setVisible(!p.kept), close_.setVisible(true);
+        start_.setVisible(p.kept), play_.setVisible(p.kept), speed_.setVisible(p.kept), more_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), keep_.setVisible(!p.kept), close_.setVisible(true);
         const auto put = [&](draw::View& v, int x, int w, int h) { v.setFrame({x, (p.h - scale(h)) / 2, x + w, (p.h - scale(h)) / 2 + scale(h)}); };
         const int pad = scale(10), closeX = p.w - pad - scale(24);
-        put(play_, pad, scale(28), 28), put(speed_, pad + scale(34), scale(44), 24);
+        put(start_, pad, scale(28), 28), put(play_, pad + scale(34), scale(28), 28), put(speed_, pad + scale(68), scale(44), 24);
         const int moreX = closeX - scale(4 + 28);
         put(close_, closeX, scale(24), 24), put(more_, moreX, scale(28), 28);
         put(restore_, moreX - scale(8) - p.restoreW, p.restoreW, 28);
         put(keep_, pad, p.keepW, stardraft::kit::kFieldH);
         const int labelW = std::clamp(p.w * 28 / 100, scale(180), scale(330));
         labelX_ = closeX - scale(8) - labelW;
-        trackA_ = pad + scale(34 + 44 + 20), trackB_ = std::max(trackA_ + scale(40), labelX_ - scale(20));
+        trackA_ = pad + scale(68 + 44 + 20), trackB_ = std::max(trackA_ + scale(40), labelX_ - scale(20));
         invalidate();
     }
 
@@ -575,7 +588,7 @@ private:
     struct Parts {
         std::wstring restore, keep, speed;
         int w = 0, h = 0, restoreW = 0, keepW = 0;
-        bool kept = false, past = false, playing = false, able = false, entries = false, canKeep = false, shared = false;
+        bool kept = false, atStart = false, past = false, playing = false, able = false, entries = false, canKeep = false, shared = false;
         bool operator==(const Parts&) const = default;
     };
     static std::wstring titleOf(const MapHistory& h, int n) { return h.label(size_t(n)).empty() ? historyStateName(h, size_t(n)) : widen(h.label(size_t(n))); }
@@ -620,6 +633,7 @@ private:
         using B::B;
         bool focusOnClick() const override { return false; }
     };
+    Part<stardraft::kit::IconButton> start_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::ToStart)), stardraft::kit::IconStyle::Boxed, std::wstring(), nullptr};
     Part<stardraft::kit::IconButton> play_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Play)), stardraft::kit::IconStyle::Boxed, std::wstring(), nullptr};
     Part<stardraft::kit::IconButton> more_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::More)), stardraft::kit::IconStyle::Boxed, std::wstring(), nullptr};
     Part<stardraft::kit::IconButton> close_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Close)), stardraft::kit::IconStyle::Bare, std::wstring(), nullptr};

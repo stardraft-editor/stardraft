@@ -4949,7 +4949,7 @@ click 945,286
 drag 499,498-700,480
 key Enter
 workspace map
-click 500,928
+click 530,928
 roundtrip {out}/timelinesize.scx
 """
 SCRIPTS["timelinefollowsize"] = SCRIPTS["timelinesize"] + "click 1548,928:Pick0\nkey Home\nkey Space\n" + "wait 250\n" * 30
@@ -4963,12 +4963,12 @@ key End
 # The Locations list has the locations of now: its menu only says that a restore is needed.
 SCRIPTS["timelinelocmenu"] = SCRIPTS["timeline"] + """mode locations
 drag 500,300-900,700
-click 500,928
+click 530,928
 rclick 200,495
 """
 # Immersive mode: the strokes come tile by tile.
-SCRIPTS["timelineimmersive"] = SCRIPTS["timeline"] + "command craftmode\nclick 88,928\n" + "wait 50\n" * 20
-SCRIPTS["timelineplainedges"] = SCRIPTS["timeline"] + "command craftmode\nclick 1548,928:Pick1\nclick 88,928\n" + "wait 50\n" * 20
+SCRIPTS["timelineimmersive"] = SCRIPTS["timeline"] + "command craftmode\nclick 122,928\n" + "wait 50\n" * 20
+SCRIPTS["timelineplainedges"] = SCRIPTS["timeline"] + "command craftmode\nclick 1548,928:Pick1\nclick 122,928\n" + "wait 50\n" * 20
 SCRIPTS["timelinevideo"] = SCRIPTS["timeline"] + "command craftmode\nclick 500,928\nclick 1548,928:Pick3\n"
 # With an earlier state: the brush and the keys of the edits do nothing.
 SCRIPTS["timelineheld"] = SCRIPTS["timeline"] + """mode terrain
@@ -5029,23 +5029,26 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-esc", ["{script:timeline}", "--click", "500,928", "--key", "Esc"]),
     # Play, from the start: 0.5 seconds there, then 0.25 seconds for each entry. Space pauses. At the end the map of now
     # shows. At speed 8 (its menu) an entry has 31 ms.
-    ("map-timeline-play", ["{script:timeline}", "--click", "88,928", "--wait", "1300"]),
-    ("map-timeline-pause", ["{script:timeline}", "--click", "88,928", "--wait", "1300", "--key", "Space", "--wait", "1000"]),
-    ("map-timeline-end", ["{script:timeline}", "--click", "88,928", "--wait", "2500", "--wait", "2500", "--wait", "100"]),
+    ("map-timeline-play", ["{script:timeline}", "--click", "122,928", "--wait", "1300"]),
+    # Go to start: paused, the state of the start; while it plays, the playback begins again.
+    ("map-timeline-start", ["{script:timeline}", "--click", "500,928", "--click", "88,928"]),
+    ("map-timeline-start-play", ["{script:timeline}", "--click", "122,928", "--wait", "1300", "--click", "88,928", "--wait", "800"]),
+    ("map-timeline-pause", ["{script:timeline}", "--click", "122,928", "--wait", "1300", "--key", "Space", "--wait", "1000"]),
+    ("map-timeline-end", ["{script:timeline}", "--click", "122,928", "--wait", "2500", "--wait", "2500", "--wait", "100"]),
     # The playback is at the newest entry: there is nothing to restore, so its button's place is the strip's.
-    ("map-timeline-last", ["{script:timeline}", "--click", "88,928", "--wait", "2500", "--wait", "2100", "--click", "1512,928"]),
-    ("map-timeline-speed", ["{script:timeline}", "--click", "130,928:Pick4", "--click", "88,928", "--wait", "800"]),
+    ("map-timeline-last", ["{script:timeline}", "--click", "122,928", "--wait", "2500", "--wait", "2100", "--click", "1512,928"]),
+    ("map-timeline-speed", ["{script:timeline}", "--click", "164,928:Pick4", "--click", "122,928", "--wait", "800"]),
     ("map-timeline-immersive", ["{script:timelineimmersive}"]),
     # The menu at the right: Follow edits, then the view goes to the changes; a wheel zoom stops it. Export video.
-    ("map-timeline-follow", ["{script:timeline}", "--click", "1548,928:Pick0", "--click", "88,928", *["--wait", "100"] * 13]),
-    ("map-timeline-follow-left", ["{script:timeline}", "--click", "1548,928:Pick0", "--click", "88,928", *["--wait", "100"] * 5, "--wheel", "800,500,0,1",
+    ("map-timeline-follow", ["{script:timeline}", "--click", "1548,928:Pick0", "--click", "122,928", *["--wait", "100"] * 13]),
+    ("map-timeline-follow-left", ["{script:timeline}", "--click", "1548,928:Pick0", "--click", "122,928", *["--wait", "100"] * 5, "--wheel", "800,500,0,1",
                                   *["--wait", "100"] * 3]),
     # A resize in the history does not stop it.
     ("map-timeline-follow-size", ["{script:timelinefollowsize}"]),
     ("map-timeline-plain-edges", ["{script:timelineplainedges}"]),
     ("map-timeline-video", ["{script:timelinevideo}", "--pick", "{out}/map-timeline-video-file.mp4"]),
     ("map-timeline-tileset", ["{script:timelinetileset}"]),
-    ("map-timeline-menu", ["{script:timeline}", "--rclick", "640,928"]),
+    ("map-timeline-menu", ["{script:timeline}", "--rclick", "660,928"]),
     ("map-timeline-map-menu", ["{script:timeline}", "--click", "500,928", "--rclick", "800,500"]),
     ("map-timeline-name", ["{script:timelinenames}"]),
     ("map-timeline-restore", ["{script:timeline}", "--click", "720,928", "--click", "1512,928"]),
@@ -5059,7 +5062,7 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-location-menu", ["{script:timelinelocmenu}"]),
     ("map-timeline-hidden-location", ["{script:timelinehidden}", "--check", "hiddenlocs"]),
     # Map only (F11) has the strip while an earlier state shows; Close takes the strip away.
-    ("map-timeline-maponly", ["{script:timeline}", "--click", "88,928", "--wait", "1300", "--key", "F11"]),
+    ("map-timeline-maponly", ["{script:timeline}", "--click", "122,928", "--wait", "1300", "--key", "F11"]),
     ("map-timeline-close", ["{script:timeline}", "--click", "500,928", "--click", "1578,928"]),
 )]
 CASES += [("map-protect-selectall", ["--script", "{script:protectselectall}", "--check", "protect"], "map")]
@@ -5602,6 +5605,8 @@ def timeline_checks():
         "map-timeline-keys": check_timeline(past % (1, "paused", 0, changed)),
         "map-timeline-esc": check_timeline(here),
         "map-timeline-play": check_timeline(past % (4, "playing", 0, changed)),
+        "map-timeline-start": check_timeline(past % (0, "paused", 0, changed)),
+        "map-timeline-start-play": check_timeline(past % ("[12]", "playing", 0, changed)),
         "map-timeline-pause": check_timeline(past % (4, "paused", 0, changed)),
         "map-timeline-end": check_timeline(here),
         "map-timeline-last": check_timeline(past % (17, "playing", 4, 0)),
