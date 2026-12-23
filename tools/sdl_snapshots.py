@@ -7446,6 +7446,13 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     a.out = os.path.abspath(a.out)  # (the {out} of a case: the program may run in another folder)
     a.exe = os.path.abspath(a.exe)  # (Windows starts no program by a relative path with "/": build/Release/x.exe)
+    # The cases open a copy of --map, never the file itself: one that saves (or whose Save as failed: a full disk) must not
+    # write over an installed map.
+    mapfolder = os.path.dirname(a.map or "")
+    if a.map:
+        copies = os.path.join(a.out, "map")
+        os.makedirs(copies, exist_ok=True)
+        a.map = shutil.copyfile(a.map, os.path.join(copies, os.path.basename(a.map)))
     env = dict(os.environ)
     if sys.platform != "darwin":  # (on macOS the offscreen driver has no Metal device: SDL's own driver, no window)
         env.setdefault("SDL_VIDEODRIVER", "offscreen")
@@ -7564,7 +7571,7 @@ def main():
             write_once(legacyhive, lambda: write_legacy_hive(legacyhive))
         # {maps}: the game's maps folder (Maps, or StarCraft/Maps, in the install; else the folder of --map)
         maps = next((d for d in (os.path.join(a.install or "", "Maps"), os.path.join(a.install or "", "StarCraft", "Maps"))
-                     if a.install and os.path.isdir(d)), os.path.dirname(a.map or ""))
+                     if a.install and os.path.isdir(d)), mapfolder)
         # {mapperfile}: the mod author's terrain rules (src/mods/cmbw_mapper_rules.inc) as a .isom file in --out
         mapperfile = os.path.join(a.out, "mapper_cm.isom")
         if any("{mapperfile}" in x for x in args):
