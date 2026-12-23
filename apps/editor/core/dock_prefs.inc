@@ -63,6 +63,7 @@ inline bool paletteDocked(Mode m) { return !paletteFloats(m) && (m != Mode::Laye
 bool panelCopyDocked(int p);  // (sdl_palette_panels.inc: the active tab has that palette panel, in a side bar)
 std::wstring panelCopyName(int p);
 Mode panelCopyMode(int p);
+bool panelCopyActive(int p);  // the duplicate is the panel in use
 // The panel `p` (a mode's, the minimap, the Inspector, a palette panel) shows in a side bar.
 inline bool hostedPanelFloats(int p) { return gFloatPal[p].floating; }  // (the minimap or the Inspector in a window of its own: sdl_panel_windows.inc)
 inline bool panelDocked(int p) {

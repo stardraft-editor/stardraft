@@ -270,6 +270,10 @@ bool panelCopyDocked(int slot) {
     const PanelWindow* p = panelCopyOf(slot);
     return p && p->docked;
 }
+bool panelCopyActive(int slot) {
+    const PanelWindow* p = panelCopyOf(slot);
+    return p && p->view && gActivePanel == &p->view->state();
+}
 Mode panelCopyMode(int slot) {
     const PanelWindow* p = panelCopyOf(slot);
     return p ? p->view->mode : Mode::Units;

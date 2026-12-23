@@ -80,9 +80,9 @@ struct PanelTabsView final : stardraft::draw::View {
             const int wk = named < 0 ? tw : int(k) == named ? namedW : restW;
             const Rect r{left, 0, k + 1 == ms.size() ? rc.right : left + wk, rc.bottom};
             left += wk;
-            // The tab of the active mode is the selected one; the panel that shows and is not the active mode's gets only a
+            // The tab of the active panel is the selected one (a duplicate's, or the mode's own); the panel that shows and is not the active one gets only a
             // quiet line under it.
-            const bool on = shows == m, active = on && m < kModeCount && int(appState().mode) == m, hot = r.contains(at);
+            const bool on = shows == m, active = on && (m >= kPanelCopy ? panelCopyActive(m) : m < kModeCount && int(appState().mode) == m && (!gActivePanel || isDockedPanel(gActivePanel))), hot = r.contains(at);
             if (active) c.fill(r, kSel);
             else if (hot) c.fill(r, kRowHot);
             if (active) c.fill({r.left, r.bottom - scale(2), r.right, r.bottom}, kAccent);
