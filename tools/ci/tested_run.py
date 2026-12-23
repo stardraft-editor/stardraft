@@ -32,7 +32,8 @@ if os.environ.get("RELEASE_MAC", "") != "on":
 # RELEASE_LINUX not "on" (the release has no AppImage): the Linux jobs are not waited for and need not pass.
 NO_LINUX = os.environ.get("RELEASE_LINUX", "") != "on"
 LINUX_JOBS = {"linux", "linux-clang", "linux-appimage", "flatpak", "extras", "linux-appimage-run (ubuntu-22.04)",
-              "linux-appimage-run (ubuntu-rolling)"}
+              "linux-appimage-run (ubuntu-rolling)",
+              "linux-appimage-run (${{ matrix.name }})"}  # (its name when it was cancelled before it started)
 if NO_LINUX:
     REQUIRED = REQUIRED - LINUX_JOBS
     IGNORED = IGNORED | LINUX_JOBS
