@@ -95,7 +95,7 @@ What does not work there:
 - epTrace is a Windows program: `eptrace::exe()` is always empty on other systems.
 - CascLib needs the install's file names in their exact case on a case-sensitive file system (`Data/data`, ...).
 
-StarDraft needs StarCraft: Remastered (it reads the game's files from the install). It finds the usual install
+StarDraft needs StarCraft: Remastered or StarCraft 1.16.1 (its MPQs: SD art only); it reads the game's files from the install. It finds the usual install
 folder, or asks for it; Options > Program options > StarCraft folder changes it. EUD projects download euddraft on their first build.
 
 ### The macOS app: the disk image, signing and notarizing

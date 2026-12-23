@@ -75,7 +75,6 @@ constexpr UiText kRows[] = {
     {L" is not in the location", L" n\u00E3o est\u00E1 no local"},
     {L"StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*", L"Mapas do StarCraft (*.scx;*.scm)*.scx;*.scmDados do cen\u00E1rio (*.chk)*.chkTodos os arquivos*.*"},
     {L"Maps and projects (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft maps (*.scx;*.scm)*.scx;*.scmStarDraft projects (*.stardraft;*.eds)*.stardraft;*.edsScenario data (*.chk)*.chkAll files*.*", L"Mapas e projetos (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsMapas do StarCraft (*.scx;*.scm)*.scx;*.scmProjetos do StarDraft (*.stardraft;*.eds)*.stardraft;*.edsDados do cen\u00E1rio (*.chk)*.chkTodos os arquivos*.*"},
-    {L"Select the StarCraft: Remastered folder. It contains .build.info.", L"Selecione a pasta do StarCraft: Remastered. Ela cont\u00E9m .build.info."},
     {L"Not a StarCraft: Remastered folder", L"N\u00E3o \u00E9 uma pasta do StarCraft: Remastered"},
     {L"Could not read the game data in this folder:\r\n", L"N\u00E3o foi poss\u00EDvel ler os dados do jogo desta pasta:\r\n"},
     {L"StarCraft folder", L"Pasta do StarCraft"},

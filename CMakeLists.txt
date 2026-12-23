@@ -213,6 +213,7 @@ add_library(stardraft
     src/map_protection.cpp
     src/layers.cpp
     src/game_data.cpp
+    src/mpq_files.cpp
     src/creep.cpp
     src/mods/cmbw.cpp
     src/mods/cmbw_registry.cpp

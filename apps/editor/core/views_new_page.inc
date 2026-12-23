@@ -366,10 +366,10 @@ public:
         scroll = 0;
     }
     // The page's kind and its default format: StarCraft: Remastered; Cosmonarchy BW for a Cosmonarchy map, and for a
-    // classic map while a Cosmonarchy map's tab is active.
+    // classic map while a Cosmonarchy map's tab is active; StarCraft 1.16.1 for a classic map when the game data is 1.16.1's.
     void setKind(int k) {
         kind = k, project = k == 1;
-        setFormat(k == 2 || (k == 0 && cmbwMode() && cmbwInstalled()) ? 2 : 0);
+        setFormat(k == 2 || (k == 0 && cmbwMode() && cmbwInstalled()) ? 2 : k == 0 && shellState().data.isClassic() ? 1 : 0);
     }
     // The formats that the Format row offers: Cosmonarchy BW too for a map, with the mod installed; only Cosmonarchy BW on
     // a Cosmonarchy map's page when the game's data is not open.

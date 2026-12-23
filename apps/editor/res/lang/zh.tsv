@@ -68,7 +68,6 @@ Elevations in the location	位置内的高度
 : all elevations are in the location	: 所有高度都在位置内
  is in the location	 在位置内
  is not in the location	 不在位置内
-Select the StarCraft: Remastered folder. It contains .build.info.	请选择 StarCraft: Remastered 文件夹。该文件夹包含 .build.info。
 Not a StarCraft: Remastered folder	这不是 StarCraft: Remastered 文件夹
 Could not read the game data in this folder:\r\n	无法读取此文件夹中的游戏数据：\r\n
 StarCraft folder	StarCraft 文件夹

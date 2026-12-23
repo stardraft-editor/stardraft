@@ -247,6 +247,8 @@ namespace {
 
 // The StarCraft install: --install, STARDRAFT_INSTALL, the folder the user chose before (the setting StarCraftFolder),
 // then the usual folders of this system (core/install_search.inc). The first folder whose game data opens is the install.
+// The search (the folders that nobody named) takes a StarCraft 1.16.1 folder only when it finds no Remastered, which has
+// all the art.
 // Returns false when none opens; the start page's banner then asks for the folder (browseInstallFolder). lastErr is the first error the
 // game data gave for a folder that exists (CASC's text), so a damaged install says why.
 bool openInstall(const std::string& given, std::string& lastErr) {
@@ -262,6 +264,7 @@ bool openInstall(const std::string& given, std::string& lastErr) {
         }
     std::wstring saved;
     if (prefs::text(L"StarCraftFolder", saved) && !saved.empty()) candidates.push_back(saved);
+    const size_t named = candidates.size();
 #ifdef _WIN32
     // Blizzard's registry entries, then the usual folders (as the Windows program searches).
     for (const fs::path& p : stardraft::platform::registryInstallFolders()) candidates.push_back(p);
@@ -278,13 +281,21 @@ bool openInstall(const std::string& given, std::string& lastErr) {
     }
 #endif
     std::error_code ec;
-    for (const fs::path& c : candidates)
-        for (const fs::path& t : installTries(c)) {
+    std::vector<fs::path> classic;  // (the 1.16.1 folders of the search: last)
+    const auto opens = [&](const fs::path& t) {
+        std::string err;
+        if (gState.data.open(t, err)) return gInstallInUse = t, setLearnedSampleFolder(t / "Maps"), true;
+        if (lastErr.empty()) lastErr = err;
+        return false;
+    };
+    for (size_t i = 0; i < candidates.size(); ++i)
+        for (const fs::path& t : installTries(candidates[i])) {
             if (!fs::is_directory(t, ec)) continue;
-            std::string err;
-            if (gState.data.open(t, err)) return gInstallInUse = t, setLearnedSampleFolder(t / "Maps"), true;
-            if (lastErr.empty()) lastErr = err;
+            if (i >= named && stardraft::isClassicInstall(t)) classic.push_back(t);
+            else if (opens(t)) return true;
         }
+    for (const fs::path& t : classic)
+        if (opens(t)) return true;
     return false;
 }
 
@@ -347,6 +358,7 @@ void ensureGameData() {
     if (openInstall("", err)) {
         gDataOk = true, gDataError.clear();
         gStartView.dataError.clear(), gStartView.installMissing = false;
+        cmbwKeepSd();  // (1.16.1's MPQs: SD art only)
     } else {
         gDataError = "No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL";
         gStartView.installMissing = true;
@@ -394,6 +406,7 @@ bool useInstallFolder(const std::string& picked) {
             if (!gSilent) saveInstallFolder(t);  // (tests never change the user's settings)
             gDataOk = true, gDataError.clear();
             gStartView.dataError.clear(), gStartView.installMissing = false, gStartView.installNote.clear();
+            cmbwKeepSd();  // (1.16.1's MPQs: SD art only)
             if (gRoot) gRoot->relayout(), gRoot->invalidate(), gRoot->map.invalidate();
             gStartView.invalidate();
             setMessage(L"Set StarCraft folder");
@@ -1058,7 +1071,7 @@ int main(int argc, char** argv) {
         gSettingsOff = gSilent && !settingsArg;
         if (loadSettingsTable()) shellRendererGraphics(gState.quality, gState.carbot);  // the menus' options (core/app_settings.inc)
         keymapLoad();  // the keys that the user changed (core/keymap.inc; a test: the defaults and --bind's)
-        cmbwKeepSd();  // (Cosmonarchy: SD art only)
+        cmbwKeepSd();  // (Cosmonarchy and 1.16.1's MPQs: SD art only)
         cmbwUseFolderSetting(), cmbwUseTerrainOverrideSetting(), cmbwUsePassagesSetting();
         stardraft::rampRefitOn() = kRampTools;  // (the ramps in every build: a terrain edit fits them again)
         if (!passagesArg.empty()) {  // (--passages: as Program options' Ramp and bridge mappings with that file)

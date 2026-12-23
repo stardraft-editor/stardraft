@@ -45,7 +45,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-13: The mod's game data opens once, at the first use, under a lock (the Mod terrain mapper opens it on a worker thread).
   When it cannot open, a map that is a Cosmonarchy map opens with the game's units, and the Log says why.
 - MOD-14: The mod uses SD art only. A Cosmonarchy tab shows in Standard definition, and View > HD and Carbot are gray. The user's
-  graphics settings come back on a StarCraft tab.
+  graphics settings come back on a StarCraft tab (not with a 1.16.1 game folder, which has SD art only: FMT-39).
 - MOD-15: A Cosmonarchy map is never a project, and a project's map always has the game's data (see projects.md, PRJ-74).
   The mod's maps use no EUD.
 - MOD-16: On a Cosmonarchy map the unit limit is 4095 and the owner list has 249 entries. The message names "the limit of Cosmonarchy BW".

@@ -34,22 +34,25 @@ int gCmbwKeptQuality = -1;
 bool gCmbwKeptCarbot = false;
 stardraft::passages::Passages gCmbwKeptPassages;
 bool gCmbwPassagesKept = false;
-// At each tab change (and the start): Cosmonarchy has SD art only, so its maps show in Standard definition (View's HD
-// and Carbot items are gray); the passages of the mod's tilesets are for its maps only.
+// Only SD art is there: a Cosmonarchy tab, or the game data is StarCraft 1.16.1's MPQs (no HD, no Carbot).
+bool sdArtOnly() { return cmbwMode() || shellState().data.isClassic(); }
+// At each tab change (the start, and when the game data opens): with SD art only (sdArtOnly) the maps show in Standard
+// definition (View's HD and Carbot items are gray); the passages of the mod's tilesets are for its maps only.
 void cmbwKeepSd() {
     const AppState& s = shellState();
-    if (cmbwMode()) {
+    if (sdArtOnly()) {
         if (s.quality != GraphicsQuality::SD || s.carbot) {
             if (gCmbwKeptQuality < 0) gCmbwKeptQuality = int(s.quality), gCmbwKeptCarbot = s.carbot;
             setGraphics(GraphicsQuality::SD, false);
         }
-        if (gCmbwPassagesKept) stardraft::passages::use(gCmbwKeptPassages), gCmbwKeptPassages = {}, gCmbwPassagesKept = false;
-        return;
-    }
-    if (gCmbwKeptQuality >= 0) {
+    } else if (gCmbwKeptQuality >= 0) {
         const GraphicsQuality q = GraphicsQuality(gCmbwKeptQuality);
         gCmbwKeptQuality = -1;
         if (s.quality == GraphicsQuality::SD && !s.carbot) setGraphics(q, gCmbwKeptCarbot);
+    }
+    if (cmbwMode()) {
+        if (gCmbwPassagesKept) stardraft::passages::use(gCmbwKeptPassages), gCmbwKeptPassages = {}, gCmbwPassagesKept = false;
+        return;
     }
     if (const auto& p = stardraft::passages::inUse(); !p.ramps.empty() || !p.bridges.empty())
         gCmbwKeptPassages = p, gCmbwPassagesKept = true, stardraft::passages::use({});

@@ -72,7 +72,6 @@ constexpr UiText kRows[] = {
     {L": all elevations are in the location", L": \u6240\u6709\u9AD8\u5EA6\u90FD\u5728\u4F4D\u7F6E\u5185"},
     {L" is in the location", L" \u5728\u4F4D\u7F6E\u5185"},
     {L" is not in the location", L" \u4E0D\u5728\u4F4D\u7F6E\u5185"},
-    {L"Select the StarCraft: Remastered folder. It contains .build.info.", L"\u8BF7\u9009\u62E9 StarCraft: Remastered \u6587\u4EF6\u5939\u3002\u8BE5\u6587\u4EF6\u5939\u5305\u542B .build.info\u3002"},
     {L"Not a StarCraft: Remastered folder", L"\u8FD9\u4E0D\u662F StarCraft: Remastered \u6587\u4EF6\u5939"},
     {L"Could not read the game data in this folder:\r\n", L"\u65E0\u6CD5\u8BFB\u53D6\u6B64\u6587\u4EF6\u5939\u4E2D\u7684\u6E38\u620F\u6570\u636E\uFF1A\r\n"},
     {L"StarCraft folder", L"StarCraft \u6587\u4EF6\u5939"},

@@ -6,6 +6,8 @@
 #include <mutex>
 #include <type_traits>
 
+#include "mpq_files.h"
+
 namespace stardraft {
 
 namespace {
@@ -55,6 +57,12 @@ std::atomic<uint64_t> gGenerations{0};
 }
 
 bool GameData::open(const std::filesystem::path& installDir, std::string& error) {
+    if (isClassicInstall(installDir)) {  // (the 1.16.1 MPQs, not CASC)
+        auto files = mpq::layeredFiles({}, mpq::gameArchives(installDir));
+        if (!files) return error = "cannot open the MPQs in " + installDir.string(), false;
+        open(std::move(files));
+        return true;
+    }
     generation_ = ++gGenerations;
     impl_->closeWorker(&installDir);
     std::lock_guard<std::recursive_mutex> lock(impl_->reading);  // (a worker may read through the program's handle)
@@ -81,6 +89,8 @@ void GameData::open(std::unique_ptr<FileSource> source, const UnitDataLoader* lo
 }
 
 bool GameData::isOpen() const { return impl_->storage != nullptr || impl_->source; }
+
+bool GameData::isClassic() const { return impl_->source && !impl_->loader; }
 
 const UnitDataLoader* GameData::unitDataLoader() const { return impl_->loader; }
 
