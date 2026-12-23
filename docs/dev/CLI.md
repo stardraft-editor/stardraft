@@ -68,7 +68,7 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `project-triggers <project> [--path p]` / `project-triggers-apply <project> <ops>` | The EUD triggers as JSON, and their edits. See [EUD triggers](#eud-triggers). |
 | `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order, its name, its target (`set_target`: `remastered` or `classic`) and its decisions. |
 | `campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]` | The build of a campaign for its target, or only its checks (`errors` stop the build, `warnings` do not). |
-| `mcp` | The MCP server for AI agents: [An interface for agents](agent-interface.md). Not in releases and alphas yet. |
+| `mcp` | The MCP server: [An interface for agents](agent-interface.md). |
 | `serve` | Requests on stdin, one JSON answer per line. See [serve](#serve). |
 
 `<map>` is the map file or its working folder. Positions are map pixels (a tile is 32 px). Players are 1-12 (12:

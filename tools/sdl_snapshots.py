@@ -453,7 +453,7 @@ CASES += [
     # Select terrain (TER-125): every high ground tile of the map is the terrain selection, from the command and from
     # the map's menu (its Select terrain submenu, as a click picks it).
     ("map-select-ground", ["--script", "{script:selectGround}"], "map"),
-    ("map-select-terrain-menu", ["--mode", "terrain", "--rclick", "800,400", "--rclick", "800,400:10.7"], "map"),
+    ("map-select-terrain-menu", ["--mode", "terrain", "--rclick", "800,400", "--rclick", "800,400:7.9"], "map"),
     ("map-revealers-place", ["--script", "{script:revealers}"], "map"),
     ("map-terrain-brush-sizes", ["--script", "{script:brushsizes}"], "map"),
     # Terrain is edited on the map only: off the map a Terrain tool's cursor is No, and a press there changes nothing
@@ -518,11 +518,11 @@ CASES += [
     # (700,650); the status bar counts the three under the mouse. Alt+click there: the list of the three, Down and
     # Enter select the second; Alt+click again, Down and Shift+Enter add the third. A click again at the same point
     # selects the next unit of the stack (the top one after the last); a drag moves the selected unit (under the top
-    # one). The map's right-click menu has "Select unit here..." (item 11): its list, Down and Enter select the second.
+    # one). The map's right-click menu has "Select unit here..." (in Select): its list, Down and Enter select the second.
     ("map-stack-list", ["--mode", "units", "--script", "{script:stacklist}"], "map"),
     ("map-stack-cycle", ["--mode", "units", "--script", "{script:stackcycle}"], "map"),
-    # OBJ-114: Hide in a new location's menu (item 15).
-    ("map-location-hide", ["--mode", "locations", "--drag", "500,300-900,700", "--rclick", "600,400:15", "--check", "hiddenlocs"], "map"),
+    # OBJ-114: Hide in a new location's menu (item 11).
+    ("map-location-hide", ["--mode", "locations", "--drag", "500,300-900,700", "--rclick", "600,400:11", "--check", "hiddenlocs"], "map"),
     # OBJ-112: the same unit's menu, Create location (item 19).
     ("map-unit-create-location", ["--mode", "units", "--script", "{script:unitlocation}", "--check", "ui"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
@@ -653,7 +653,7 @@ CASES += [
     ("map-panel-dock-shot", ["--mode", "terrain", "--script", "{script:floatdockshot}"], "map"),
     # A custom terrain saved, then a right click on it in the Custom list: Copy as text, Import from text.
     ("map-custom-copy-shot", ["--custom", "--stamps", "{newdir}", "--wheel", "90,491,0,1", "--key", "V", "--drag", "520,640-560,660",
-                              "--click", "540,655:Menu13", "--type", "Plain", "--key", "Enter", "--key", "Esc",
+                              "--click", "540,655:Menu8", "--type", "Plain", "--key", "Enter", "--key", "Esc",
                               "--rclick", "200,624"], "map"),
 ]
 CASES += [
@@ -829,11 +829,11 @@ CASES += [
     # (exactly its 28 tiles: its box is 13 x 10), Ctrl+Z takes it back; Q finds "bridges right"; Rename (item 0) of Plain; Delete (item 1) of Test_Ramp (--box 0: Delete): its file is gone.
     ("map-custom-terrain", ["--custom", "--stamps", "{newdir}", "--wheel", "90,491,0,1", "--key", "V", "--drag", "520,640-560,660",
                             "--click", "600,700:Shift", "--click", "540,650:Ctrl",
-                            "--click", "540,655:Menu13", "--type", "Test_Bridges_Left", "--key", "Enter",
-                            "--click", "540,655:Menu13", "--type", "Test_Bridges_Left", "--key", "Enter", "--box", "0",
-                            "--click", "540,655:Menu13", "--type", "Test_Bridges_Right", "--key", "Enter",
-                            "--click", "540,655:Menu13", "--type", "Test_Ramp", "--key", "Enter",
-                            "--click", "540,655:Menu13", "--type", "Plain", "--key", "Enter",
+                            "--click", "540,655:Menu8", "--type", "Test_Bridges_Left", "--key", "Enter",
+                            "--click", "540,655:Menu8", "--type", "Test_Bridges_Left", "--key", "Enter", "--box", "0",
+                            "--click", "540,655:Menu8", "--type", "Test_Bridges_Right", "--key", "Enter",
+                            "--click", "540,655:Menu8", "--type", "Test_Ramp", "--key", "Enter",
+                            "--click", "540,655:Menu8", "--type", "Plain", "--key", "Enter",
                             "--drag", "840,760-960,850", "--key", "Ctrl+X", "--click", "custom=Test_Bridges_Left", "--click", "900,800",
                             "--key", "Ctrl+Z", "--key", "Esc", "--key", "Q", "--type", "bridges right", "--key", "Enter",
                             "--click", "custom=Plain:Menu0", "--type", "Renamed", "--key", "Enter",
@@ -845,7 +845,7 @@ CASES += [
     # The Custom list shows only the custom terrain of the map's tileset: saved on Bottleneck (Space Platform), none in
     # Volcanis (Ash World) after Ctrl+O; with none, the list says how to make it.
     ("map-custom-other-tileset", ["--custom", "--stamps", "{newdir}", "--key", "V", "--drag", "520,640-560,660",
-                                  "--click", "540,655:Menu13", "--type", "Platform_Piece", "--key", "Enter",
+                                  "--click", "540,655:Menu8", "--type", "Platform_Piece", "--key", "Enter",
                                   "--key", "Ctrl+O", "--pick", "{maps}/(2)Volcanis.scm", "--click", "299,427"], "map"),
     # Units: the placement preview at the left-right mirror image too (Discord feedback #133).
     ("map-units-mirror-ghost", ["--mode", "units", "--click", "1371,187", "--click", "1386,579", "--wheel", "831,525,0,-4", "--move", "700,500",
@@ -1214,7 +1214,7 @@ CASES += [
     ("map-classictrig-pickloc-esc", PICK_CLASSIC + ["--key", "Esc"], "map"),
     # The location's menu on the map: Copy edges (item 13), then Find in triggers (item 14): the Classic triggers page
     # with Find in triggers that lists only the trigger and the action that use Location 2.
-    ("map-locmenu-find", PICK_CLASSIC + ["--click", "520,310", "--key", "Ctrl+1", "--rclick", "520,310:13", "--rclick", "520,310:14",
+    ("map-locmenu-find", PICK_CLASSIC + ["--click", "520,310", "--key", "Ctrl+1", "--rclick", "520,310:7.1", "--rclick", "520,310:10",
                                          "--check", "clipboard", "--check", "ui"], "map"),
     # Dynamic triggers: a trigger's repeat, Add action in it (Create units), its location's list, Select on map...,
     # a click on the map's location testend: the value is testend, back on the Dynamic triggers page.
@@ -1222,8 +1222,8 @@ CASES += [
                              "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
                              "--click", "640,592", "--type", "select on", "--key", "Enter", "--move", "898,703", "--click", "898,703",
                              "--check", "dynamic"], "map"),
-    # The map's menu: Copy position (item 2) puts "x, y" of the click's map point on the clipboard.
-    ("map-menu-copypos", ["--mode", "units", "--rclick", "800,400:2", "--check", "clipboard"], "map"),
+    # The map's menu: Copy position (item 9) puts "x, y" of the click's map point on the clipboard.
+    ("map-menu-copypos", ["--mode", "units", "--rclick", "800,400:9", "--check", "clipboard"], "map"),
     # The Triggers workspace: the location of Move a location to a point (Location 1) selected on the map (Location 2;
     # the camera at Location 1 first); its x (the value pop-out's Select on map...) then a point; Ctrl+Z: one undo step
     # gives the old x and y back.
@@ -2390,8 +2390,8 @@ stats
     # A stack of three Marines at 700,650 (map-stack-list, map-stack-cycle, map-stack-menu).
     "stacklist": STACK_PLACE + "click 700,650:Alt\nkey Down\nkey Enter\nclick 700,650:Alt\nkey Down\nkey Shift+Enter\n",
     "stackcycle": STACK_PLACE + "click 700,650\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650\ndrag 700,650-640,680\n",
-    "unitlocation": STACK_PLACE + "click 700,650:Menu19\n",
-    "stackmenu": STACK_PLACE + "click 700,650:Menu12\nkey Down\nkey Enter\n",
+    "unitlocation": STACK_PLACE + "click 700,650:Menu14\n",
+    "stackmenu": STACK_PLACE + "click 700,650:Menu10.3\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
     # (map-palette-float: the window is at 360,114 of the main window: High Platform's row, Dock, the first tile)
     "floatpal": "command view.floatPalette.terrain\nwait 0\nclick pal=High Platform\nkey U\nkey T\nclick 627,126\ncommand view.floatPalette.terrain\nwait 0\n"
@@ -5134,7 +5134,7 @@ CASES += [
     ("map-building-snap", ["--mode", "units", "--key", "Q", "--type", "Command Center", "--key", "Enter",
                            "--click", "701,651", "--key", "Esc", "--drag", "701,651-713,659"], "map"),
 ]
-# Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 14); then the
+# Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 8); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
 # protected tiles has another tile than the map file, the tiles around them do; the right click at the end shows
@@ -5142,7 +5142,7 @@ CASES += [
 SCRIPTS["protectterrain"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:14
+rclick 590,665:8
 click pal=Solar Array
 key B
 drag 470,600-710,740
@@ -5162,18 +5162,18 @@ click 720,730
 SCRIPTS["protectundo"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:14
+rclick 590,665:8
 key Ctrl+Z
 key Ctrl+Y
 """
 # Edit > Select all (Ctrl+A) in Terrain mode selects every tile of the map: its menu's Unprotect terrain (item
-# 15) then unprotects every protected tile.
+# 9) then unprotects every protected tile.
 SCRIPTS["protectselectall"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:14
+rclick 590,665:8
 key Ctrl+A
-rclick 900,300:15
+rclick 900,300:9
 """
 # View > Panels > Timeline (VIEW-90 to VIEW-95): a new map, Keep history turned on in the strip, 13 strokes of terrain and 4 units;
 # then two snapshots get a name from the strip's menu: "Corners" (entry 7) and "Terrain done" (entry 13). The strip's
@@ -5245,7 +5245,7 @@ SCRIPTS["timelinefollowsize"] = SCRIPTS["timelinesize"].replace("timelinesize.sc
 # A hidden location (OBJ-114) that an earlier state does not have stays hidden.
 SCRIPTS["timelinehidden"] = SCRIPTS["timeline"] + """mode locations
 drag 500,300-900,700
-rclick 600,400:15
+rclick 600,400:11
 click 500,928
 key End
 """
@@ -5793,7 +5793,7 @@ def check_stack_cycle(output):
 
 def check_stack_menu(output):
     """The map's menu on a stack has "Select unit here..."; its list shows the three units; a pick selects the second."""
-    if "menu: Select unit here\u2026" not in output:
+    if "submenu: Select unit here\u2026" not in output:
         return "the map's menu has no \"Select unit here...\""
     s = stack_steps(output)
     if (bad := stack_placed(s)):
@@ -6774,7 +6774,7 @@ def check_custom_terrain(output):
     n = int(drag.get("tselcount", 0))
     if n != 28 or int(shift.get("tselcount", 0)) != n + 1 or int(ctrl.get("tselcount", 0)) != n:
         return f"the selection: {n} tiles, after Shift+click {shift.get('tselcount')}, after Ctrl+click {ctrl.get('tselcount')} (not 28, 29, 28)"
-    saves = [f for i, f in steps if i == "click 540,655:Menu13"]
+    saves = [f for i, f in steps if i == "click 540,655:Menu8"]
     if len(saves) != 5 or saves[0].get("customfiles") != "Test_Bridges_Left:28":
         return f"the first save: files {saves[0].get('customfiles') if saves else '-'}, not Test_Bridges_Left:28"
     if 'box: "Save as custom terrain": &Replace' not in output or saves[1].get("customfiles") != "Test_Bridges_Left:28":
@@ -6805,7 +6805,7 @@ def check_custom_terrain(output):
 def check_custom_other_tileset(output):
     """map-custom-other-tileset: the custom terrain saved on Space Platform is not in Ash World's list (nor its files)."""
     steps = custom_steps(output)
-    saved = [f for i, f in steps if i == "click 540,655:Menu13"]
+    saved = [f for i, f in steps if i == "click 540,655:Menu8"]
     if not saved or not saved[0].get("customfiles", "").startswith("Platform_Piece:") or saved[0].get("customrows") != "Platform_Piece=Platform_Piece":
         return f"the save on Bottleneck: files {saved[0].get('customfiles') if saved else '-'}, rows {saved[0].get('customrows') if saved else '-'}"
     last = steps[-1][1]
@@ -7725,7 +7725,7 @@ def write_campaign(folder, map_path, missing):
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
-    "map-file-watch-history", "dialog-options-tab-agents", "dialog-options-immersive", "map-dev-features"}
+    "map-file-watch-history", "dialog-options-immersive", "map-dev-features"}
 
 
 def main():

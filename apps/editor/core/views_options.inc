@@ -60,7 +60,7 @@ struct OptionsValues {
     bool passagesOn = false;      // ... Ramp and bridge mappings: a passages file (the Ramp and bridge mapper's) for the tools
     std::wstring passagesFile;    // ... its file ("": none chosen)
     std::wstring collabName;      // Collaboration: the display name in sessions ("": asked at the next host or join)
-    std::wstring agentFolder;     // AI agents: the only folder that an agent can use
+    std::wstring agentFolder;     // Integrations, MCP: the only folder that it can use
     bool agentServer = false;     // ... stardraft-cli, which has the MCP server, is beside this program
     std::wstring collabServer;    // ... the server for new sessions (the default one when none is set)
 };
@@ -90,7 +90,7 @@ public:
     // The working folder: a folder chosen by the user, or the default one.
     virtual void browseWorkingFolder() = 0;
     virtual void useDefaultWorkingFolder() = 0;
-    // AI agents: their folder; and the text that connects an agent, on the clipboard (`json`: for the settings of other programs
+    // MCP: its folder; and the text that connects an agent, on the clipboard (`json`: for the settings of other programs
     // than Claude Code). False: it is not there.
     virtual void browseAgentFolder() {}
     virtual bool copyAgentSetup(bool json) { return (void)json, false; }
@@ -127,12 +127,11 @@ inline const Tab kTabs[] = {
 #endif
     {L"Folders", kWorkingFolder | kStarCraftFolder},
 #ifdef _WIN32  // (the MCP server is in stardraft-cli, which only the Windows download has beside the program)
-    {L"AI agents", kAgents},
+    {L"Integrations", kAgents},
 #endif
 };
 constexpr int kTabCount = int(sizeof kTabs / sizeof kTabs[0]);
-// The tabs that show: without AI agents, the last one, in a public build (ids.inc devFeatures).
-inline int tabCount() { return kTabCount - ((kTabs[kTabCount - 1].sections & kAgents) && !devFeatures() ? 1 : 0); }
+inline int tabCount() { return kTabCount; }
 
 // The names of the unit name forms (the dropdown's items).
 // The colors that an overlay color can have (Program options > Overlays), after Default (0xRRGGBB).
@@ -386,10 +385,10 @@ public:
         folder_.setVisible(false), install_.setVisible(false), cmbw_.setVisible(false), overrideFile_.setVisible(false), passagesFile_.setVisible(false);
         browse_.setText(L"Browse\x2026"), browse_.setTip(L"Select folder for new projects");
         browse_.onClick = [this] { host_.browseWorkingFolder(); };
-        agentBrowse_.setText(L"Browse\x2026"), agentBrowse_.setTip(L"Select maps folder for agents");
+        agentBrowse_.setText(L"Browse\x2026"), agentBrowse_.setTip(L"Select maps folder for MCP");
         agentBrowse_.onClick = [this] { host_.browseAgentFolder(); };
-        agentCopy_[0].setText(L"Copy command"), agentCopy_[0].setTip(L"The command that connects Claude Code, for a terminal");
-        agentCopy_[1].setText(L"Copy JSON"), agentCopy_[1].setTip(L"The entry for another agent's MCP settings file");
+        agentCopy_[0].setText(L"Copy command"), agentCopy_[0].setTip(L"The setup command for Claude Code");
+        agentCopy_[1].setText(L"Copy JSON"), agentCopy_[1].setTip(L"The entry for the MCP settings of other programs");
         for (int i = 0; i < 2; ++i) agentCopy_[i].onClick = [this, i] { agentCopied_ = host_.copyAgentSetup(i == 1) ? i + 1 : 0, invalidate(); };
         defaultFolder_.setText(L"Default"), defaultFolder_.setTip(L"Documents\\StarDraft");
         defaultFolder_.onClick = [this] { host_.useDefaultWorkingFolder(); };
@@ -732,7 +731,7 @@ void OptionsView::paint(draw::Canvas& c) {
     const int pad = scale(stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kFormRowH), fieldH = scale(stardraft::kit::kFieldH);
     const int btnH = scale(stardraft::kit::kButtonH), gap = scale(stardraft::kit::kButtonGap);
     const bool tabbed = tab_ >= 0, settings = tabbed && !stripOn_;  // (settings: macOS's Settings window, no footer)
-    const unsigned shown = tabbed ? optionsview::kTabs[tab_].sections : optionsview::kAllSections & ~(devFeatures() ? 0u : unsigned(optionsview::kAgents));
+    const unsigned shown = tabbed ? optionsview::kTabs[tab_].sections : unsigned(optionsview::kAllSections);
     const int footerH = settings ? 0 : pad + btnH + pad;
     const int stripW = stripOn_ ? scale(170) : 0;  // (the list of tabs at the left side)
     contentTop_ = 0;
@@ -1137,23 +1136,22 @@ void OptionsView::paint(draw::Canvas& c) {
         y += scale(20) + pad;
     }
 
-    // AI agents: the folder that they can use, and what connects one to the MCP server of stardraft-cli (SHL-149).
+    // Integrations: MCP: the folder that it can use, and what connects a program to the MCP server of stardraft-cli (SHL-149).
     if (shown & optionsview::kAgents) {
-        header(L"AI agents (MCP)");
+        header(L"MCP");
         label(L"Maps folder");
         const int bw = agentBrowse_.preferredWidth(c), top = buttonTop(y);
         place(agentFolder_, {fx, fieldTop(y), colRight - bw - gap, fieldTop(y) + fieldH}, true);
         place(agentBrowse_, {colRight - bw, top, colRight, top + btnH}, true);
         parts_["browse.agents"] = agentBrowse_.frame();
         y += rowH;
-        note(fx, y, L"Agents can use only this folder");
+        note(fx, y, L"MCP can use only this folder");
         y += scale(20) + scale(8);
-        for (int i = 0; i < 2; ++i) {
-            label(i ? L"Other agents" : L"Claude Code");
-            buttonAt(agentCopy_[i], fx, buttonTop(y), btnH, i ? "agents.json" : "agents.command");
-            if (agentCopied_ == i + 1) c.text({agentCopy_[i].frame().right + gap, y, colRight, y + rowH}, i ? L"Paste it in the agent's MCP settings" : L"Paste it in a terminal", kText, draw::kMiddle | draw::kEllipsis);
-            y += rowH;
-        }
+        label(L"Setup");
+        buttonAt(agentCopy_[0], fx, buttonTop(y), btnH, "agents.command");
+        buttonAt(agentCopy_[1], agentCopy_[0].frame().right + gap, buttonTop(y), btnH, "agents.json");
+        y += rowH;
+        if (agentCopied_) note(fx, y, agentCopied_ == 1 ? L"Copied. Paste it in a terminal." : L"Copied. Paste it in the program's MCP settings."), y += scale(20);
         if (!v.agentServer) note(fx, y, L"stardraft-cli.exe is not beside this program"), y += scale(20);
         y += pad;
     }

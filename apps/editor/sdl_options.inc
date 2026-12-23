@@ -469,7 +469,7 @@ void OptionsProgramSdl::browseWorkingFolder() {
     gOptionsView.invalidate();
 }
 void OptionsProgramSdl::browseAgentFolder() {
-    const std::wstring f = shellPickFolder(shellTr(L"Maps folder for agents"));
+    const std::wstring f = shellPickFolder(shellTr(L"Maps folder for MCP"));
     if (f.empty()) return;
     prefs::setText(L"AgentFolder", fs::path(f).make_preferred().wstring());
     gOptionsView.invalidate();

@@ -372,8 +372,6 @@ staging folder. The source map does not change. The search stops at its deadline
 
 ### Agent interface (MCP)
 
-Public builds do not have the MCP server yet (SHL-150).
-
 SVC-116: `stardraft-cli mcp` is a local MCP server over stdio (JSON-RPC, one message a line; protocol versions 2024-11-05 to
 2025-06-18). It offers the CLI's commands, the SCMSCX archive's map search and download, the pathing repair, and a managed
 editor: the `StarDraft 2` beside it, or `--editor <program>`; with `--no-editor` or no such program there are no editor tools. The

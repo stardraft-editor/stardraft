@@ -360,7 +360,10 @@ int gMenuShotSub = -1;  // (x,y:n.m: item m of item n's submenu runs)
 bool gMenuShotOpen = false;
 bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
     if (gMenuShotPick == -2) return false;
-    for (const kit::MenuItem& it : items) std::printf("menu: %s%s\n", it.separator ? "-" : narrow(it.label).c_str(), it.checked ? " (checked)" : "");
+    for (const kit::MenuItem& it : items) {
+        std::printf("menu: %s%s\n", it.separator ? "-" : narrow(it.label).c_str(), it.checked ? " (checked)" : "");
+        for (const kit::MenuItem& in : it.sub) std::printf("submenu: %s%s\n", in.separator ? "-" : narrow(in.label).c_str(), in.checked ? " (checked)" : "");
+    }
     const int n = std::exchange(gMenuShotPick, -2);
     if (n < 0) return gMenuShotOpen = true, false;
     const int sub = std::exchange(gMenuShotSub, -1);
@@ -1097,7 +1100,10 @@ void sdlMouseShot(const std::string& spec, char kind) {
         else if (m == "Hold" && drag && !lost) hold = true;
         else if (m == "Right" && !drag && !moveOnly) right = true;
         else if (m == "Middle" && !moveOnly) middle = true, gNewView.middleDrag = true;  // (the test's drag: Drag map, whatever the setting is)  // (a drag too: the middle button held)
-        else if (m.rfind("Menu", 0) == 0 && m.size() > 4 && !drag && !moveOnly) right = true, menuPick = std::atoi(m.c_str() + 4);
+        else if (m.rfind("Menu", 0) == 0 && m.size() > 4 && !drag && !moveOnly) {  // Menu<item>, Menu<item>.<item of its submenu>
+            const size_t dot = m.find('.');
+            right = true, menuPick = std::atoi(m.c_str() + 4), gMenuShotSub = dot == std::string::npos ? -1 : std::atoi(m.c_str() + dot + 1);
+        }
         else if (m.rfind("Pick", 0) == 0 && m.size() > 4 && !drag && !moveOnly) menuPick = std::atoi(m.c_str() + 4);
         else return void(std::fprintf(stderr, "--%s%s: %s is not Shift, Ctrl, Alt, Double, Quick, Repeat<n>, Right, Middle, Menu<n>, Pick<n>, Undo or Hold\n", name.c_str(), spec.c_str(), m.c_str()));
     }

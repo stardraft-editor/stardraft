@@ -66,16 +66,15 @@
 #ifndef STARDRAFT_VERSION_NAME
 #define STARDRAFT_VERSION_NAME "dev"
 #endif
-// The MCP server and the map history: not in the public builds yet (apps/editor/core/ids.inc devFeatures).
+// The map history: not in the public builds yet (apps/editor/core/ids.inc devFeatures).
 #if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
 constexpr bool kDevFeatures = false;
-#define MCP_USAGE ""
 #else
 constexpr bool kDevFeatures = true;
-#define MCP_USAGE \
-    "  stardraft-cli mcp --workspace <folder>    the MCP server for AI agents (docs/dev/agent-interface.md): only files in the folder.\n" \
-    "                                            [--editor <program> | --no-editor] [--allow-build] [--install <folder>]\n"
 #endif
+#define MCP_USAGE \
+    "  stardraft-cli mcp --workspace <folder>    the MCP server (docs/dev/agent-interface.md): only files in the folder.\n" \
+    "                                            [--editor <program> | --no-editor] [--allow-build] [--install <folder>]\n"
 #ifndef STARDRAFT_ISSUES_TOKEN
 #define STARDRAFT_ISSUES_TOKEN ""
 #endif
@@ -2393,7 +2392,7 @@ static int run(std::vector<std::string> argv) {
         return 0;
     }
     if (c == "serve") return serve(s);
-    if (c == "mcp" && kDevFeatures) return runMcp(s);
+    if (c == "mcp") return runMcp(s);
     try {
         std::printf("%s\n", jsonText(answer(execute(s))).c_str());
         return 0;

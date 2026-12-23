@@ -3628,7 +3628,6 @@ Save &as…	다른 이름으로 저장(&A)…
 Save as custom &terrain…	사용자 지정 지형으로 저장(&T)…
 Save the map first (File > Save as), then test it in Hyperion.	먼저 맵을 저장한 다음(파일 > 다른 이름으로 저장) Hyperion에서 테스트하세요.
 Search sounds	사운드 검색
-Select &more	더 선택(&M)
 Select picture…	그림 선택…
 Select in box	상자로 선택
 Select the columns that show. A right-click on a column's header can hide it.	표시할 열을 선택하세요. 열 머리글을 오른쪽 클릭하면 숨길 수 있습니다.
@@ -4626,7 +4625,6 @@ Decorate &map…	맵 장식(&M)…
 &Low ground	낮은 지형(&L)
 &Middle ground	중간 지형(&M)
 &High ground	높은 지형(&H)
-Select &terrain	지형 선택(&T)
 &Same terrain as here	여기와 같은 지형(&S)
 &Unwalkable	이동 불가(&U)
 &Buildable	건설 가능(&B)
@@ -4747,20 +4745,10 @@ High	높음
 Max, with screen shake	최대, 화면 흔들림 포함
 This map is open in another tab. Select another file.	이 맵은 다른 탭에 열려 있습니다. 다른 파일을 선택하세요.
 Close Decorate options to turn on the map history	맵 기록을 켜려면 장식 옵션을 닫으세요
-AI agents	AI 에이전트
-AI agents (MCP)	AI 에이전트 (MCP)
 Maps folder	맵 폴더
-Agents can use only this folder	에이전트는 이 폴더만 사용할 수 있습니다
-Other agents	다른 에이전트
 Copy command	명령 복사
 Copy JSON	JSON 복사
-Paste it in a terminal	터미널에 붙여넣으세요
-Paste it in the agent's MCP settings	에이전트의 MCP 설정에 붙여넣으세요
 stardraft-cli.exe is not beside this program	이 프로그램 옆에 stardraft-cli.exe가 없습니다
-The command that connects Claude Code, for a terminal	터미널에서 Claude Code를 연결하는 명령
-The entry for another agent's MCP settings file	다른 에이전트의 MCP 설정 파일에 넣을 항목
-Select maps folder for agents	에이전트용 맵 폴더 선택
-Maps folder for agents	에이전트용 맵 폴더
 Quality	품질
 Carbot	Carbot
 This unit has no shields.	이 유닛에는 실드가 없습니다.
@@ -5265,7 +5253,6 @@ Cosmonarchy BW (CMBW)	Cosmonarchy BW (CMBW)
 Terrain rules override	지형 규칙 재정의
 Ramp and bridge mappings	경사로와 다리 매핑
 Server	서버
-Claude Code	Claude Code
 Computer (game)	컴퓨터 (게임)
 Human (game)	사람 (게임)
 Unused (game)	사용 안 함 (게임)
@@ -5866,3 +5853,13 @@ The game can stop when the map starts: this unit has no animation for Disabled	�
 The game can stop when this map starts. These disabled sprites are units with no animation for it:	이 맵이 시작될 때 게임이 멈출 수 있습니다. 다음 비활성 스프라이트는 해당 애니메이션이 없는 유닛입니다:
 Enable them	활성화
 Sprites enabled: 	활성화한 스프라이트: 
+Integrations	통합
+MCP	MCP
+MCP can use only this folder	MCP는 이 폴더만 사용할 수 있습니다
+Select maps folder for MCP	MCP용 맵 폴더 선택
+Maps folder for MCP	MCP용 맵 폴더
+The setup command for Claude Code	Claude Code용 설정 명령
+The entry for the MCP settings of other programs	다른 프로그램의 MCP 설정에 넣을 항목
+Copied. Paste it in a terminal.	복사했습니다. 터미널에 붙여 넣으세요.
+Copied. Paste it in the program's MCP settings.	복사했습니다. 프로그램의 MCP 설정에 붙여 넣으세요.
+Copy &as	다른 형식으로 복사(&A)

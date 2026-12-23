@@ -887,7 +887,6 @@ int main(int argc, char** argv) {
     // A test run (a snapshot, --silent) asks nothing, sends nothing and leaves the user's file types; with no settings file
     // of its own (--settings) it has the default settings: set before anything reads them (core/prefs.inc).
     if (devArg && !devFeatures()) return std::printf("development features: not in this build\n"), 0;  // (tools/sdl_snapshots.py skips the case)
-    if (!gMcpSession.empty() && !devFeatures()) return std::fprintf(stderr, "This build has no MCP editor session\n"), 1;
     Editor::mapHistoryOn = devFeatures();
     if (!immersiveMode()) gState.funMode = false;  // (--immersive)
     const bool testRun = gSilent;
@@ -1646,7 +1645,7 @@ int main(int argc, char** argv) {
             sdlHelpShotLines(shown == &gHelpView);  // (the help window: its page, its place, its list)
             if (gOptionsView.tab() >= 0) std::printf("options tab %d: content %d px high\n", gOptionsView.tab(), gOptionsView.contentHeight());
 #ifdef _WIN32
-            if (shown == &gOptionsView && gOptionsView.tab() == optionsview::kTabCount - 1)  // (AI agents: what its two buttons copy)
+            if (shown == &gOptionsView && gOptionsView.tab() == optionsview::kTabCount - 1)  // (Integrations: what its two buttons copy)
                 for (const bool json : {false, true}) {
                     std::wstring setup = sdlAgentSetup(L"C:\\Star Draft\\stardraft-cli.exe", L"D:\\", json);
                     std::erase(setup, L'\n');

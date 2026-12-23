@@ -7,7 +7,7 @@ beside it, which runs through StarDraft's own commands and renderer, without inj
 
 ## Setup
 
-Program options > AI agents (Windows) has the maps folder and copies the setup. By hand, for Claude Code:
+Program options > Integrations (Windows) has the maps folder and copies the setup. By hand, for Claude Code:
 
     claude mcp add --scope user stardraft "--" "C:\StarDraft\stardraft-cli.exe" mcp --workspace "D:\Maps"
 

@@ -3600,7 +3600,6 @@ Save &as…	另存为(&A)…
 Save as custom &terrain…	另存为自定义地形(&T)…
 Save the map first (File > Save as), then test it in Hyperion.	请先保存地图（文件 > 另存为），然后在 Hyperion 中测试。
 Search sounds	搜索声音
-Select &more	选择更多(&M)
 Select picture…	选择图片…
 Select in box	框选
 Select the columns that show. A right-click on a column's header can hide it.	选择要显示的列。右键单击列标题可隐藏该列。
@@ -4598,7 +4597,6 @@ Decorate &map…	装饰地图(&M)…
 &Low ground	低地(&L)
 &Middle ground	中地(&M)
 &High ground	高地(&H)
-Select &terrain	选择地形(&T)
 &Same terrain as here	与此处相同的地形(&S)
 &Unwalkable	不可通行(&U)
 &Buildable	可建造(&B)
@@ -4719,20 +4717,10 @@ High	高
 Max, with screen shake	最大，带屏幕震动
 This map is open in another tab. Select another file.	此地图已在另一个标签页中打开。请选择其他文件。
 Close Decorate options to turn on the map history	关闭装饰选项以开启地图历史
-AI agents	AI 代理
-AI agents (MCP)	AI 代理 (MCP)
 Maps folder	地图文件夹
-Agents can use only this folder	代理只能使用此文件夹
-Other agents	其他代理
 Copy command	复制命令
 Copy JSON	复制 JSON
-Paste it in a terminal	粘贴到终端中
-Paste it in the agent's MCP settings	粘贴到代理的 MCP 设置中
 stardraft-cli.exe is not beside this program	此程序旁边没有 stardraft-cli.exe
-The command that connects Claude Code, for a terminal	用于在终端中连接 Claude Code 的命令
-The entry for another agent's MCP settings file	用于其他代理的 MCP 设置文件的条目
-Select maps folder for agents	选择代理使用的地图文件夹
-Maps folder for agents	代理使用的地图文件夹
 Quality	画质
 Carbot	Carbot
 This unit has no shields.	该单位没有护盾。
@@ -5250,7 +5238,6 @@ Cosmonarchy BW (CMBW)	Cosmonarchy BW (CMBW)
 Terrain rules override	地形规则覆盖
 Ramp and bridge mappings	坡道和桥梁映射
 Server	服务器
-Claude Code	Claude Code
 Computer (game)	电脑（游戏）
 Human (game)	人类（游戏）
 Unused (game)	未使用（游戏）
@@ -5851,3 +5838,13 @@ The game can stop when the map starts: this unit has no animation for Disabled	�
 The game can stop when this map starts. These disabled sprites are units with no animation for it:	此地图开始时游戏可能停止响应。以下禁用的精灵是没有相应动画的单位：
 Enable them	启用它们
 Sprites enabled: 	已启用的精灵：
+Integrations	集成
+MCP	MCP
+MCP can use only this folder	MCP 只能使用此文件夹
+Select maps folder for MCP	选择 MCP 的地图文件夹
+Maps folder for MCP	MCP 的地图文件夹
+The setup command for Claude Code	用于 Claude Code 的设置命令
+The entry for the MCP settings of other programs	用于其他程序 MCP 设置的条目
+Copied. Paste it in a terminal.	已复制。请粘贴到终端中。
+Copied. Paste it in the program's MCP settings.	已复制。请粘贴到该程序的 MCP 设置中。
+Copy &as	复制为(&A)

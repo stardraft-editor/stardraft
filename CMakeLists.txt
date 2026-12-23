@@ -756,7 +756,7 @@ endif()
 # CI's shallow checkout has no tags, so they come from GitHub (git ls-remote).
 # A public build: a release's (CI gives its version name, -DSTARDRAFT_VERSION_NAME); the others are not (built here,
 # master's builds, the hidden test build). The features that wait for a test are only in the others (core/ids.inc
-# devFeatures; stardraft-cli's mcp).
+# devFeatures).
 if(STARDRAFT_VERSION_NAME)
     set(publicBuild 1)
 else()

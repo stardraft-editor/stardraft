@@ -3600,7 +3600,6 @@ Save &as…	Salvar &como…
 Save as custom &terrain…	Salvar como &terreno personalizado…
 Save the map first (File > Save as), then test it in Hyperion.	Salve o mapa primeiro (Arquivo > Salvar como) e depois teste-o no Hyperion.
 Search sounds	Pesquisar sons
-Select &more	Selecionar &mais
 Select picture…	Selecionar uma imagem…
 Select in box	Selecionar em uma caixa
 Select the columns that show. A right-click on a column's header can hide it.	Selecione as colunas que aparecem. Um clique com o botão direito no cabeçalho de uma coluna pode ocultá-la.
@@ -4598,7 +4597,6 @@ Decorate &map…	Decorar &mapa…
 &Low ground	Terreno &baixo
 &Middle ground	Terreno &médio
 &High ground	Terreno &alto
-Select &terrain	Selecionar &terreno
 &Same terrain as here	&Mesmo terreno que aqui
 &Unwalkable	&Intransitável
 &Buildable	&Edificável
@@ -4719,20 +4717,10 @@ High	Alta
 Max, with screen shake	Máx., com tremor de tela
 This map is open in another tab. Select another file.	Este mapa está aberto em outra aba. Selecione outro arquivo.
 Close Decorate options to turn on the map history	Feche as opções de decorar para ativar o histórico do mapa
-AI agents	Agentes de IA
-AI agents (MCP)	Agentes de IA (MCP)
 Maps folder	Pasta de mapas
-Agents can use only this folder	Os agentes só podem usar esta pasta
-Other agents	Outros agentes
 Copy command	Copiar comando
 Copy JSON	Copiar JSON
-Paste it in a terminal	Cole em um terminal
-Paste it in the agent's MCP settings	Cole nas configurações MCP do agente
 stardraft-cli.exe is not beside this program	stardraft-cli.exe não está ao lado deste programa
-The command that connects Claude Code, for a terminal	O comando que conecta o Claude Code, para um terminal
-The entry for another agent's MCP settings file	A entrada para o arquivo de configurações MCP de outro agente
-Select maps folder for agents	Selecionar pasta de mapas para agentes
-Maps folder for agents	Pasta de mapas para agentes
 Quality	Qualidade
 Carbot	Carbot
 This unit has no shields.	Esta unidade não tem escudos.
@@ -5250,7 +5238,6 @@ Cosmonarchy BW (CMBW)	Cosmonarchy BW (CMBW)
 Terrain rules override	Substituição das regras de terreno
 Ramp and bridge mappings	Mapeamentos de rampas e pontes
 Server	Servidor
-Claude Code	Claude Code
 Computer (game)	Computador (jogo)
 Human (game)	Humano (jogo)
 Unused (game)	Não usado (jogo)
@@ -5851,3 +5838,13 @@ The game can stop when the map starts: this unit has no animation for Disabled	O
 The game can stop when this map starts. These disabled sprites are units with no animation for it:	O jogo pode parar quando este mapa começa. Estes sprites desativados são unidades sem animação para isso:
 Enable them	Ativá-los
 Sprites enabled: 	Sprites ativados: 
+Integrations	Integrações
+MCP	MCP
+MCP can use only this folder	O MCP só pode usar esta pasta
+Select maps folder for MCP	Selecionar pasta de mapas para o MCP
+Maps folder for MCP	Pasta de mapas para o MCP
+The setup command for Claude Code	O comando de configuração para o Claude Code
+The entry for the MCP settings of other programs	A entrada para as configurações de MCP de outros programas
+Copied. Paste it in a terminal.	Copiado. Cole-o em um terminal.
+Copied. Paste it in the program's MCP settings.	Copiado. Cole-o nas configurações de MCP do programa.
+Copy &as	Copi&ar como

@@ -232,6 +232,9 @@ Public builds do not have the history and its timeline yet (SHL-150).
   the state plays the game's own animation; a unit that has the state when it first shows is there at once.
 - VIEW-101: A door or a trap (a unit's sprite, or its doodad) shows its Disabled state: a disabled door is open and a disabled trap is
   in the wall or the floor. A change plays the game's animation.
+- VIEW-102: The map's right-click menu is short: the clipboard, what changes the selection, then Select (every way to select), Copy
+  as (Terrain, a location: Copy position with the other texts), Unit vision and ranges and Symmetry as submenus, then the thing under the
+  mouse with Properties at the end. A location's Elevations are a submenu. An item that never works in the mode is not there.
 - VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,
   Restore and Export snapshot (VIEW-86), and Map history with that entry chosen.
 
