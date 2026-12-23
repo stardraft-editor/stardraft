@@ -3415,11 +3415,9 @@ Symmetry: click to select the mirrors (Alt+0 to Alt+4)	Symétrie : cliquez pour 
 Immersive mode on	Mode immersif activé
 Immersive mode off	Mode immersif désactivé
 Immersive mode	Mode immersif
-Immersive mode unlocked	Mode immersif déverrouillé
 Locked	Verrouillé
 Sounds and effects for edits on the map	Sons et effets lors des modifications de la carte
 Edits on the map make sounds, particles and pops	Les modifications de la carte produisent des sons, des particules et des rebonds
-A hidden extra unlocks this option	Un bonus caché déverrouille cette option
 Show or hide the guides of this boost. The boost stays in use.	Afficher ou masquer les guides de cette optimisation. L'optimisation reste utilisée.
 Search for this boost at the selected bases. Continue searches on from where it stopped.	Rechercher cette optimisation aux bases sélectionnées. Continuer reprend la recherche là où elle s'est arrêtée.
 Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	Ouvriers que cette optimisation a rendus plus rapides aux bases sélectionnées. Un guide s'affiche après la première commande de son ouvrier.
@@ -4709,3 +4707,16 @@ Rename snapshot…	Renommer l'instantané…
 Remove snapshot name	Supprimer le nom de l'instantané
 Restore this snapshot to edit it	Restaurez cet instantané pour le modifier
 Map history…	Historique de la carte…
+Timeline	Chronologie
+Map history on: the map file keeps the edits from now on	Historique de la carte activé : le fichier de la carte garde les modifications à partir de maintenant
+The map is protected: it cannot keep a history	La carte est protégée : elle ne peut pas garder d'historique
+Save the map as .scx or .scm to keep a history	Enregistrez la carte en .scx ou .scm pour garder un historique
+Keep the map's edits and play them back	Garder les modifications de la carte et les rejouer
+Use a file	Utiliser un fichier
+Restore this map to the selected snapshot, or save the snapshot as a new map?	Restaurer cette carte à l'instantané sélectionné, ou enregistrer l'instantané comme nouvelle carte ?
+Save as new map…	Enregistrer comme nouvelle carte…
+Low	Faible
+High	Élevé
+Max, with screen shake	Max, avec tremblement de l'écran
+This map is open in another tab. Select another file.	Cette carte est ouverte dans un autre onglet. Sélectionnez un autre fichier.
+Close Decorate options to turn on the map history	Fermez les options de décoration pour activer l'historique de la carte

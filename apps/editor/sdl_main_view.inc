@@ -1273,6 +1273,7 @@ struct MainView final : draw::View {
                 logSlot.rc.right -= cw, chatSlot.rc.left = logSlot.rc.right;
             }
             apply(gLogPane, logSlot, true);
+            gLogPane.setTimeline(mapWs && commandEnabled(ID_VIEW_TIMELINE));
             apply(collabChatView(), chatSlot, chat);
         }
         apply(gTimelineView, L.timeline, in.timelineH > 0);

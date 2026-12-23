@@ -58,7 +58,7 @@ public:
         entries_ = int(h->size());
         view_.w = 1920, view_.h = 1080;
         stardraft::VideoWriter::Format f;
-        f.width = view_.w, f.height = view_.h, f.fps = kFps, f.bitsPerSecond = 10'000'000, f.sound = gState.funMode;
+        f.width = view_.w, f.height = view_.h, f.fps = kFps, f.bitsPerSecond = 10'000'000, f.sound = timelineImmersive();
         SDL_GPUTransferBufferCreateInfo bi{};
         bi.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
         bi.size = uint32_t(view_.w * view_.h * 4);

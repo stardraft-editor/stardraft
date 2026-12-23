@@ -897,6 +897,8 @@ render::Scene buildScene() {
         if (gAnims.empty()) return;
         if (const auto it = gAnims.find(unitAnimKey(u)); it != gAnims.end()) it->second.seen = gSceneNo;
     };
+    bool immersiveNow();  // (core/views_timeline.inc)
+    const bool immersive = immersiveNow();
     for (size_t i = 0; i < units.size() && gLayers.units && !gLiveScene; ++i) {
         if (!gLayers.revealers && units[i].type == kMapRevealerUnit) continue;
         if (!gLayers.starts && units[i].type == 214) continue;  // (Display > Start locations off)
@@ -925,7 +927,7 @@ render::Scene buildScene() {
             const Rect b = ed.unitBox(units[i]);
             gOldGraphicsMarks.push_back({float(b.right), float(b.top), int(i)});
         }
-        if (app.funMode) funScaleUnit(s, units[i], first);  // (Immersive mode: a placed unit's pop)
+        if (immersive) funScaleUnit(s, units[i], first);  // (Immersive mode: a placed unit's pop)
     }
     std::erase_if(gAnims, [](const auto& kv) { return kv.second.seen != gSceneNo; });
     if (gLiveScene) gLiveScene(s);  // (the live game's units and sprites)

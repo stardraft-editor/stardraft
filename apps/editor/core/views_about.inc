@@ -5,10 +5,7 @@
 //
 // The links open in the browser (shellOpenUrl); the Close button and Esc or Enter close the window.
 //
-// A hidden extra: 20 clicks on the logo unlock Immersive mode (core/fun_mode.inc: edits on the map make sounds, shards
-// and pops) and turn it on: its option in Program options > Appearance is locked before that. After that, a click on
-// the logo does not change the mode (the option does). The logo squashes and springs back, bits fly out of it with a
-// sound, and "Immersive mode unlocked" shows under it for 2 seconds.
+// A click on the logo: it squashes and springs back, and bits fly out of it with a sound. It changes nothing.
 
 // The program's Discord server and GitHub repository (crash.inc's kRepo is the same repository).
 inline const wchar_t* const kDiscordInvite = L"https://discord.gg/JBMCwSRJBm";
@@ -35,18 +32,15 @@ public:
     std::function<void()> closed;  // the view closed its window (Close, Esc, Enter)
     draw::Rect logoRc;  // from the last paint
 
-    // The logo's click (Immersive mode): when it started (animNowMs, 0: none), the bits that fly, the text and until when.
+    // The logo's click: when it started (animNowMs, 0: none), and the bits that fly.
     struct Bit {
         float x, y, vx, vy, size;
         COLORREF color;
     };
-    uint64_t popStart = 0, toggled = 0, textUntil = 0;
-    int logoClicks = 0;  // the clicks on the logo while Immersive mode is locked: the 20th unlocks it
+    uint64_t popStart = 0;
     std::vector<Bit> bits;
     uint64_t lastTick = 0;
-    std::wstring craftText;
-    static constexpr int kCraftClicks = 20;
-    static constexpr uint64_t kPopMs = 450, kTextMs = 2000;
+    static constexpr uint64_t kPopMs = 450;
 
     // The window's size at 100 % (the lines about the name and the EUD tools fit).
     static draw::Point size() { return {scale(600), scale(668)}; }  // (the thanks, the lines about Blizzard and the links fit)
@@ -75,13 +69,6 @@ public:
             for (const Bit& b : bits) {
                 const int s = std::max(1, int(b.size));
                 c.fill({int(b.x) - s, int(b.y) - s, int(b.x) + s, int(b.y) + s}, b.color);
-            }
-            if (!craftText.empty() && now < textUntil) {
-                FontDesc d;
-                d.weight = 600;
-                const Font of = c.setFont(c.font(d));
-                c.text({0, y + px - scale(4), w, y + px + scale(16)}, tr(craftText), kAccent, draw::kCenter | draw::kMiddle);
-                c.setFont(of);
             }
         }
         y += px + scale(16);
@@ -208,11 +195,10 @@ public:
         c.setFont(of);
     }
 
-    // A click on the logo: the pop, the bits and a sound now; the 20th unlocks Immersive mode when the pop is at its lowest.
+    // A click on the logo: the pop, the bits and a sound.
     void logoClick() {
         const uint64_t now = animNowMs();
-        popStart = lastTick = now, toggled = 0;
-        if (!shellState().immersiveUnlocked()) ++logoClicks;  // (counted here: a fast click comes before the last one's change)
+        popStart = lastTick = now;
         std::mt19937 rng{uint32_t(now)};
         std::uniform_real_distribution<float> u(0.0f, 1.0f);
         const COLORREF colors[] = {RGB(120, 230, 170), RGB(60, 170, 120), RGB(200, 255, 225), RGB(30, 110, 80)};  // (the logo's greens)
@@ -232,21 +218,8 @@ public:
         lastTick = now;
         for (Bit& b : bits) b.vy += float(scale(700)) * dt, b.x += b.vx * dt, b.y += b.vy * dt, b.size *= 1 - 1.6f * dt;
         std::erase_if(bits, [&](const Bit& b) { return b.size < 0.4f || b.y > float(height()); });
-        // The mode changes as the logo is down (it says so): locked, the 20th click (kCraftClicks) unlocks it and turns
-        // it on. Unlocked, a click changes nothing (Program options has the option).
-        if (popStart && !toggled && now - popStart >= 120) {
-            toggled = now;
-            if (kImmersiveMode && !shellState().immersiveUnlocked() && logoClicks >= kCraftClicks) {
-                logoClicks = 0;
-                shellState().funUnlocked = true;
-                command(ID_OPT_FUNMODE);  // (locked: the mode is off, so this turns it on)
-                craftText = L"Immersive mode unlocked";
-                shellMenusChanged();
-                textUntil = now + kTextMs;
-            }
-        }
         invalidate();
-        if (host() && (!bits.empty() || now - popStart < kPopMs || now < textUntil)) host()->timer(16, [this] { tick(); });
+        if (host() && (!bits.empty() || now - popStart < kPopMs)) host()->timer(16, [this] { tick(); });
     }
 
     int hitAt(draw::Point p) const {

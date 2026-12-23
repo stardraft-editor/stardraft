@@ -307,7 +307,8 @@ public:
         prefs::flag(L"OpenLastSession", flag), v.openSession = flag;
         v.tintIcons = tintIconsOn();
         v.diagnostics = diagnosticsOn();
-        v.immersive = shellState().funMode, v.immersiveUnlocked = kImmersiveMode && shellState().immersiveUnlocked();
+        v.immersiveLevel = shellState().immersiveLevel;
+        v.immersive = shellState().funMode;
         v.smoothZoom = shellState().smoothZoom, v.smoothPan = shellState().smoothPan, v.keyHints = shellState().keyHints, v.mapLayers = gMapLayersOption;
         flag = true;
         prefs::flag(L"AskStartLocations", flag), v.askStartLocations = flag;
@@ -329,7 +330,6 @@ public:
         {  // (Plugins: the Cosmonarchy folder and the mod's settings)
             const fs::path inUse = cmbwInUse(), mod = !inUse.empty() ? inUse : stardraft::cmbw::findInstall();
             v.cmbwFolder = mod.empty() ? std::wstring() : mod.wstring();
-            v.cmbwOpen = !inUse.empty();
             v.cmbwNext = !gCmbwNext.empty() && gCmbwNext != mod ? gCmbwNext.wstring() : std::wstring();
             v.isomTerrains = cmbwIsomTerrains(), v.overrideFile = gTerrainOverride.wstring();
             v.passagesOn = passagesOn(), v.passagesFile = passagesFile().wstring();
@@ -354,6 +354,7 @@ public:
         gOptionsView.invalidate();
     }
     void setVolume(int value) override;
+    void setImmersiveLevel(int value) override { shellState().immersiveLevel = std::clamp(value, 1, 4), shellSettingsChanged(), gOptionsView.invalidate(); }
     void setCollabName(const std::wstring& name) override;      // (sdl_collab.inc)
     std::wstring setCollabServer(const std::wstring& server) override;  // (sdl_collab.inc)
     void browseWorkingFolder() override;
@@ -396,7 +397,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
-    if (v.immersiveUnlocked) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
+    if (kImmersiveMode) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
     return out;
 }
 

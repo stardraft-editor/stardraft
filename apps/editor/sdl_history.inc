@@ -120,20 +120,9 @@ std::vector<kit::MenuItem> sdlSnapshotItems(int n, draw::View& owner) {
     return items;
 }
 
-// The map becomes state n of its history again: one undo step, and an entry on top of the others.
-void sdlRestoreSnapshot(int n) {
-    Editor* const ed = gState.ed.get();
-    if (n < 0 || !ed || !ed->isOpen()) return;
-    bool ok = false;
-    std::string error;
-    sdlMapStateChange([&] { ok = ed->restoreHistory(size_t(n), error); });
-    if (!ok) return shellWarningBox(tr(L"The history is damaged"), tr(L"Map history"));
-    setMessage(n ? historyText(L"Restored entry %d", n) : tr(L"Restored the start"));
-}
-
-// Export snapshot: the map after entry n in a new file.
-void sdlExportSnapshot(int n) {
-    if (!gState.ed) return;
+// Export snapshot: the map after entry n in a new file. Returns the file (empty: none was written).
+fs::path sdlExportSnapshot(int n) {
+    if (!gState.ed) return {};
     Editor& ed = *gState.ed;
     ShellFilePick p;
     p.title = tr(L"Export snapshot");
@@ -142,19 +131,43 @@ void sdlExportSnapshot(int n) {
     p.defaultExtension = L"scx";
     p.save = true;
     const fs::path file = shellPickFile(p);
-    if (file.empty() || gState.ed.get() != &ed) return;  // (another program changed the map's file meanwhile: read again)
+    if (file.empty() || gState.ed.get() != &ed) return {};  // (another program changed the map's file meanwhile: read again)
     std::error_code same;
-    if (!ed.path().empty() && fs::equivalent(file, ed.path(), same)) return shellWarningBox(tr(L"This is the open map. Select another file."), tr(L"Export snapshot"));
+    if (!ed.path().empty() && fs::equivalent(file, ed.path(), same)) return shellWarningBox(tr(L"This is the open map. Select another file."), tr(L"Export snapshot")), fs::path();
+    if (findOpenMap(file) >= 0) return shellWarningBox(tr(L"This map is open in another tab. Select another file."), tr(L"Export snapshot")), fs::path();
     std::string error;
     ed.setModSaves(cmbwMode());  // (as File > Export map)
-    if (!ed.exportHistory(size_t(n), file, error)) return shellWarningBox(tr(L"Could not export the map: ") + widen(error), tr(L"Export snapshot"));
+    if (!ed.exportHistory(size_t(n), file, error)) return shellWarningBox(tr(L"Could not export the map: ") + widen(error), tr(L"Export snapshot")), fs::path();
     setMessage(tr(L"Exported ") + file.filename().wstring());
+    return file;
+}
+
+// Restore, after a question: the map becomes state n of its history again (one undo step, and an entry on top of the others),
+// or that state goes into a new map, which opens in a tab of its own, and this map stays.
+void sdlRestoreSnapshot(int n) {
+    Editor* const ed = gState.ed.get();
+    if (n < 0 || !ed || !ed->isOpen()) return;
+    timelinePause();
+    const int answer = msgbox::ask(*gRoot, tr(L"Restore"), tr(L"Restore this map to the selected snapshot, or save the snapshot as a new map?"),
+                                   {tr(L"Restore"), tr(L"Save as new map\x2026"), tr(L"Cancel")}, msgbox::Icon::Question);
+    if (gState.ed.get() != ed || answer < 0 || answer > 1) return;
+    if (answer == 1) {
+        if (const fs::path file = sdlExportSnapshot(n); !file.empty()) openAny(file);
+        return;
+    }
+    timelineNow();
+    bool ok = false;
+    std::string error;
+    sdlMapStateChange([&] { ok = ed->restoreHistory(size_t(n), error); });
+    if (!ok) return shellWarningBox(tr(L"The history is damaged"), tr(L"Map history"));
+    setMessage(n ? historyText(L"Restored entry %d", n) : tr(L"Restored the start"));
 }
 
 // Edit > Map history (core/views_map_history.inc), at state `at` (-1: the newest).
 void sdlShowMapHistory(int at) {
     if (!gRoot || !gState.ed || !gState.ed->isOpen()) return;
     if (gState.ed->inStroke()) return;
+    timelinePause();
     mapLayersSync();  // (the last edit is in its layer, with its undo step)
     typingFlush();
     bool collabMapShared();  // (sdl_collab.inc)
@@ -175,12 +188,11 @@ void sdlShowMapHistory(int at) {
             if (gState.ed.get() == ed) sdlExportSnapshot(view.chosen());
         };
         const bool restore = dlg.run(*gRoot, tr(L"Map history"), size) == kMapHistoryRestore;
-        updateTitle();  // (Keep history: the map is modified)
+        updateTitle(), shellRelayout(), shellMenusChanged();  // (Keep history: the map is modified, the timeline comes or goes)
         if (!restore) return;
         n = view.chosen();
     }
     if (gState.ed.get() != ed) return;
-    timelineNow();
     sdlRestoreSnapshot(n);
 }
 

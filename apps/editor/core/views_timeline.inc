@@ -30,7 +30,6 @@ struct TimelineState {
     size_t laid = 0;              // how many are there
     std::unique_ptr<stardraft::IsomLay> isom;  // a stroke of the isometric brush: its borders while it comes (null: none)
     uint32_t brush = 0;           // the last tile of the entry before
-    uint64_t asked = 0;           // a map with no history shows the strip too (View > Timeline): its openMark
 };
 TimelineState gTimeline;
 // The view follows the playback (the strip's menu > Follow edits): it goes to the places of the last changes, near enough
@@ -68,12 +67,8 @@ const MapHistory* timelineHistory() {
     const AppState& app = shellState();
     return app.ed && app.ed->isOpen() && app.ed->keepsHistory() ? app.ed->history() : nullptr;
 }
-// View > Timeline is on for the open map: one that keeps its history, or one that the user asked it for.
-bool timelineWanted() {
-    const AppState& app = shellState();
-    if (!app.ed || !app.ed->isOpen()) return false;
-    return app.ed->keepsHistory() ? !gDock.timelineHidden : gTimeline.asked == app.ed->openMark();
-}
+// View > Timeline is on for the open map: one that keeps its history.
+bool timelineWanted() { return timelineHistory() && !gDock.timelineHidden; }
 bool timelineShown() { return gWorkspace == Workspace::Map && !newPageCovers() && timelineWanted(); }
 // The strip works: not over a live game, a trigger value's pick, Resize map or the Decorate card (its doodads are on the map).
 bool timelineAble() { return timelineShown() && !simBarShown() && !mapPickActive() && !mapResizeOn() && !decorateCardShown(); }
@@ -84,6 +79,12 @@ stardraft::HistoryLook* timelineLook() {
     return t.at >= 0 && t.look.has() && app.ed && t.ed == app.ed.get() && t.open == app.ed->openMark() ? &t.look : nullptr;
 }
 bool timelinePast() { return timelineLook() != nullptr; }
+// The playback has Immersive mode: the user's choice in the strip's menu, else as the program has it.
+bool timelineImmersive() {
+    return kImmersiveMode && (gDock.timelineImmersive ? gDock.timelineImmersive == 1 : shellState().funMode);
+}
+// The map view has its sounds and effects now: the program's Immersive mode, the playback's own over an earlier state.
+bool immersiveNow() { return timelinePast() ? timelineImmersive() : shellState().funMode; }
 bool mapHeld() { return simBarShown() || timelinePast(); }
 // The state that shows, or that is asked for (the newest one: the map as it is now).
 int timelineAt(const MapHistory& h) {
@@ -105,7 +106,7 @@ float timelineSpeed(const MapHistory& h) {
     static uint64_t of = 0;  // (the history that `own` is for)
     static bool lays = false;
     static float own = 1;
-    const bool lay = shellState().funMode;
+    const bool lay = timelineImmersive();
     if (of == h.revision() && lays == lay) return own;
     of = h.revision(), lays = lay;
     for (own = 1; own < 64; own *= 2) {
@@ -290,14 +291,14 @@ bool timelineEnter(int n, double ms) {
     std::vector<Location> locations;
     if (gDock.timelineFollow) units = t.look.units(), sprites = t.look.sprites(), locations = t.look.locations();
     Chk before;  // (the terrain's sections, for the borders of a stroke)
-    if (shellState().funMode && gDock.timelineEdges)
+    if (timelineImmersive() && gDock.timelineEdges)
         for (const stardraft::SectionName name : {stardraft::SectionName("DIM "), stardraft::SectionName("ERA "), stardraft::SectionName("ISOM"), stardraft::SectionName("MTXM"), stardraft::SectionName("TILE")})
             if (const Section* s = t.look.chk().find(name)) before.sections.push_back(*s);
     if (!timelineShow(n, true)) return false;
     t.length = ms;
     if (gDock.timelineFollow) timelineFollowEntry(from, units, doodads, sprites, locations);
     const TerrainLayer& to = t.look.terrain();
-    if (!shellState().funMode || from.width != to.width || era != t.look.era()) return true;  // (another tileset: other tiles)
+    if (!timelineImmersive() || from.width != to.width || era != t.look.era()) return true;  // (another tileset: other tiles)
     const MapHistory* h = timelineHistory();
     stardraft::LayOrder order;
     if (h && n > 0 && size_t(n) <= h->size()) order = stardraft::strokeOrder(from.tiles, to.tiles, h->entry(size_t(n)).laid);
@@ -343,24 +344,42 @@ void timelinePlay() {
     timelineRepaint();
 }
 
-// Go to start: the map at the start of its history. A playback goes on from there.
+// Go to start: the map at the start of its history. A playback pauses there.
 void timelineToStart() {
     if (!timelineHistory() || !timelineAble()) return;
+    timelinePause();
     gTimeline.brush = 0;
     timelineFollowStart();
     timelineSeek(0);
     timelineRepaint();
 }
 
-// View > Timeline, and the strip's Close.
+// View > Timeline, Timeline in the Log's bar, and the strip's Close. A map that keeps no history begins one: the strip shows
+// at once, with nothing more to turn on. Close only hides the strip.
 void timelineToggle() {
     AppState& app = shellState();
     if (!app.ed || !app.ed->isOpen()) return;
+    Editor& ed = *app.ed;
     const bool show = !timelineWanted();
-    if (app.ed->keepsHistory()) gDock.timelineHidden = !show, saveDock();
-    else gTimeline.asked = show ? app.ed->openMark() : 0;
+    if (!ed.keepsHistory()) {
+        if (ed.isProtectedMap()) return setMessage(tr(L"The map is protected: it cannot keep a history"));
+        if (!ed.canKeepHistory()) return setMessage(tr(L"Save the map as .scx or .scm to keep a history"));
+        if (!ed.historyProblem().empty()) return setMessage(tr(widen(ed.historyProblem())));  // (Map history can delete it)
+        if (decorateCardShown()) return setMessage(tr(L"Close Decorate options to turn on the map history"));  // (its doodads are on the map)
+        ed.setKeepHistory(true);
+        updateTitle(), setMessage(tr(L"Map history on: the map file keeps the edits from now on"));
+    }
+    gDock.timelineHidden = !show, saveDock();
     if (!show) timelineNow();
     shellRelayout(), shellMenusChanged();
+}
+// The strip's menu > Keep history: off, the entries go (a question first).
+void timelineHistoryOff() {
+    AppState& app = shellState();
+    timelinePause();
+    if (!timelineHistory() || !setMapHistoryKept(*app.ed, false)) return;
+    timelineNow();
+    updateTitle(), shellRelayout(), shellMenusChanged();
 }
 
 // The keys of the strip, and of the window while an earlier state shows.
@@ -400,42 +419,32 @@ public:
         };
         close_.onClick = [] { timelineToggle(); };
         more_.onClick = [this] { timelineMoreMenu(more_, {0, 0}); };
-        keep_.setPlainLabel(true);
-        keep_.onChange = [this](bool on) {
-            AppState& app = shellState();
-            if (!app.ed || !setMapHistoryKept(*app.ed, on)) return keep_.setOn(!on);
-            gDock.timelineHidden = false, saveDock();
-            updateTitle(), shellMenusChanged();
-        };
-        for (draw::View* v : std::initializer_list<draw::View*>{&start_, &play_, &speed_, &more_, &restore_, &close_, &keep_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
+        for (draw::View* v : std::initializer_list<draw::View*>{&start_, &play_, &speed_, &more_, &restore_, &close_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
     }
 
     // The parts for the state now (each frame, before the paint).
     void sync() {
         const TimelineState& t = gTimeline;
-        const AppState& app = shellState();
         const MapHistory* h = timelineHistory();
         start_.setTip(tr(L"Go to start"));
         play_.setTip(tr(t.playing ? L"Pause" : L"Play")), speed_.setTip(tr(L"Playback speed")), close_.setTip(tr(L"Close")), more_.setTip(tr(L"Playback options"));
-        Parts p{tr(L"Restore"), tr(L"Keep history"), timelineSpeedText(h ? timelineSpeed(*h) : 1), width(), height(), restoreW_, keepW_};
+        Parts p{tr(L"Restore"), timelineSpeedText(h ? timelineSpeed(*h) : 1), width(), height(), restoreW_};
         p.kept = h != nullptr, p.past = timelinePast() && h && timelineAt(*h) < int(h->size()), p.playing = t.playing, p.able = timelineAble();
         p.atStart = h && !t.playing && !timelineAt(*h);
-        p.entries = h && h->size(), p.canKeep = app.ed && app.ed->canKeepHistory(), p.shared = collabMapShared();
+        p.entries = h && h->size(), p.shared = collabMapShared();
         if (p == parts_) return;
         parts_ = p;
-        restore_.setText(p.restore), keep_.setLabel(p.keep), speed_.setText(p.speed);
+        restore_.setText(p.restore), speed_.setText(p.speed);
         play_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(p.playing ? UiIcon::Pause : UiIcon::Play)));
         start_.setEnabled(p.able && p.entries && !p.atStart);
-        play_.setEnabled(p.able && p.entries), speed_.setEnabled(p.able && p.entries), more_.setEnabled(p.able && p.entries), restore_.setEnabled(p.able && !p.shared);
-        keep_.setOn(false), keep_.setEnabled(p.canKeep);
-        start_.setVisible(p.kept), play_.setVisible(p.kept), speed_.setVisible(p.kept), more_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), keep_.setVisible(!p.kept), close_.setVisible(true);
+        play_.setEnabled(p.able && p.entries), speed_.setEnabled(p.able && p.entries), more_.setEnabled(p.able), restore_.setEnabled(p.able && !p.shared);
+        start_.setVisible(p.kept), play_.setVisible(p.kept), speed_.setVisible(p.kept), more_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), close_.setVisible(true);
         const auto put = [&](draw::View& v, int x, int w, int h) { v.setFrame({x, (p.h - scale(h)) / 2, x + w, (p.h - scale(h)) / 2 + scale(h)}); };
         const int pad = scale(10), closeX = p.w - pad - scale(24);
         put(start_, pad, scale(28), 28), put(play_, pad + scale(34), scale(28), 28), put(speed_, pad + scale(68), scale(44), 24);
         const int moreX = closeX - scale(4 + 28);
         put(close_, closeX, scale(24), 24), put(more_, moreX, scale(28), 28);
         put(restore_, moreX - scale(8) - p.restoreW, p.restoreW, 28);
-        put(keep_, pad, p.keepW, stardraft::kit::kFieldH);
         const int labelW = std::clamp(p.w * 28 / 100, scale(180), scale(330));
         labelX_ = closeX - scale(8) - labelW;
         trackA_ = pad + scale(68 + 44 + 20), trackB_ = std::max(trackA_ + scale(40), labelX_ - scale(20));
@@ -445,17 +454,12 @@ public:
     void resized() override { sync(); }
     void paint(draw::Canvas& c) override {
         const auto& th = stardraft::kit::theme();
-        if (const int r = restore_.preferredWidth(c), k = keep_.preferredWidth(c); r != restoreW_ || k != keepW_) restoreW_ = r, keepW_ = k, sync();
+        if (const int r = restore_.preferredWidth(c); r != restoreW_) restoreW_ = r, sync();
         const int w = width(), y = height() / 2;
         c.fill({0, 0, w, height()}, kPanel);
         c.fill({0, 0, w, 1}, kBorder);
         const MapHistory* h = timelineHistory();
-        const AppState& app = shellState();
-        if (!h) {
-            const std::string why = app.ed ? app.ed->historyProblem() : std::string();
-            if (!why.empty()) c.text({keep_.frame().right + scale(16), 0, close_.frame().left - scale(8), height()}, tr(widen(why)), th.dim, draw::kMiddle | draw::kEllipsis);
-            return;
-        }
+        if (!h) return;
         const TimelineState& t = gTimeline;
         const int size = int(h->size()), at = timelineAt(*h), half = scale(2), over = t.held ? at : hover_;
         const bool able = timelineAble() && size;
@@ -586,9 +590,9 @@ public:
 
 private:
     struct Parts {
-        std::wstring restore, keep, speed;
-        int w = 0, h = 0, restoreW = 0, keepW = 0;
-        bool kept = false, atStart = false, past = false, playing = false, able = false, entries = false, canKeep = false, shared = false;
+        std::wstring restore, speed;
+        int w = 0, h = 0, restoreW = 0;
+        bool kept = false, atStart = false, past = false, playing = false, able = false, entries = false, shared = false;
         bool operator==(const Parts&) const = default;
     };
     static std::wstring titleOf(const MapHistory& h, int n) { return h.label(size_t(n)).empty() ? historyStateName(h, size_t(n)) : widen(h.label(size_t(n))); }
@@ -638,9 +642,8 @@ private:
     Part<stardraft::kit::IconButton> more_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::More)), stardraft::kit::IconStyle::Boxed, std::wstring(), nullptr};
     Part<stardraft::kit::IconButton> close_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Close)), stardraft::kit::IconStyle::Bare, std::wstring(), nullptr};
     Part<stardraft::kit::Button> speed_{std::wstring(), stardraft::kit::Tone::Normal, nullptr}, restore_{std::wstring(), stardraft::kit::Tone::Primary, nullptr};
-    stardraft::kit::CheckBox keep_;
     Parts parts_;
-    int restoreW_ = 0, keepW_ = 0;
+    int restoreW_ = 0;
     int trackA_ = 0, trackB_ = 0, labelX_ = 0;
     int hover_ = -1, grab_ = 0, timer_ = 0;
     float wheel_ = 0;
@@ -684,6 +687,6 @@ void timelineFrame(bool video = false) {
     if (t.want >= 0) timelineSeek(t.want);
     else if (t.playing && !t.held && timelinePast()) timelineStep(*h, byWait ? ms : std::min(ms, 100.0));
     if (t.playing && !t.held && t.want < 0) timelineFollowStep(ms);
-    if (!gTimelineVideo && timelinePast() && t.at >= int(h->size()) && !t.playing && !t.held && !(app.funMode && funModeBusy())) timelineNow();
+    if (!gTimelineVideo && timelinePast() && t.at >= int(h->size()) && !t.playing && !t.held && !(timelineImmersive() && funModeBusy())) timelineNow();
     gTimelineView.sync();
 }

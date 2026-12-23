@@ -211,6 +211,7 @@ CASES += [
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
+    ("dialog-options-immersive", ["--dialog", "options:1", "--size", "720x480", "--immersive", "2"], ""),
     ("dialog-options-tab-shortcuts", ["--dialog", "options:2", "--size", "720x480"], ""),
     ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
     ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
@@ -1371,8 +1372,8 @@ CASES += [
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
     ("map-dialog-history-older", ["--dialog", "maphistory:3"], "map"),
     ("map-history", ["--script", "{script:maphistory}", "--check", "maphistory"], "map"),
-    ("map-history-restore", ["--script", "{script:maphistory}", "--key", "Down", "--key", "Down", "--key", "Enter", "--check", "maphistory"], "map"),
-    ("map-history-restore-undo", ["--script", "{script:maphistory}", "--key", "Down", "--key", "Down", "--key", "Enter", "--key", "Ctrl+Z", "--check", "maphistory"], "map"),
+    ("map-history-restore", ["--script", "{script:maphistory}", "--key", "Down", "--key", "Down", "--key", "Enter", "--key", "Enter", "--check", "maphistory"], "map"),
+    ("map-history-restore-undo", ["--script", "{script:maphistory}", "--key", "Down", "--key", "Down", "--key", "Enter", "--key", "Enter", "--key", "Ctrl+Z", "--check", "maphistory"], "map"),
     # The same in the Data workspace (Hit points, then Shield enable twice: three steps of the Marine) and in the
     # Triggers workspace (a new trigger, an action added, its amount, the action deleted): the list has those steps,
     # and a jump back and forward gives the entry and the trigger as after that step.
@@ -4889,10 +4890,10 @@ rclick 900,300:15
 # View > Timeline (VIEW-90 to VIEW-95): a new map, Keep history turned on in the strip, 13 strokes of terrain and 4 units;
 # then two snapshots get a name from the strip's menu: "Corners" (entry 7) and "Terrain done" (entry 13). The strip's
 # track goes from x 172 to 1208 (17 entries). --check timeline: the state that shows, and what the map view has of it.
-SCRIPTS["timelineoff"] = """command view.timeline
+SCRIPTS["timelinenew"] = """command view.timeline
 """
+SCRIPTS["timelinebutton"] = "click 1555,965\n"
 SCRIPTS["timeline"] = """command view.timeline
-click 81,928
 key Ctrl+H
 mode terrain
 key B
@@ -4968,8 +4969,11 @@ rclick 200,495
 """
 # Immersive mode: the strokes come tile by tile.
 SCRIPTS["timelineimmersive"] = SCRIPTS["timeline"] + "command craftmode\nclick 122,928\n" + "wait 50\n" * 20
-SCRIPTS["timelineplainedges"] = SCRIPTS["timeline"] + "command craftmode\nclick 1548,928:Pick1\nclick 122,928\n" + "wait 50\n" * 20
-SCRIPTS["timelinevideo"] = SCRIPTS["timeline"] + "command craftmode\nclick 500,928\nclick 1548,928:Pick3\n"
+# The strip's own Immersive mode: on with the program's off, and off with the program's on.
+SCRIPTS["timelineimmersiveown"] = SCRIPTS["timeline"] + "click 1548,928:Pick1\nclick 122,928\n" + "wait 50\n" * 20
+SCRIPTS["timelineimmersiveoff"] = SCRIPTS["timeline"] + "command craftmode\nclick 1548,928:Pick1\nclick 122,928\nwait 1300\n"
+SCRIPTS["timelineplainedges"] = SCRIPTS["timeline"] + "command craftmode\nclick 1548,928:Pick2\nclick 122,928\n" + "wait 50\n" * 20
+SCRIPTS["timelinevideo"] = SCRIPTS["timeline"] + "command craftmode\nclick 500,928\nclick 1548,928:Pick4\n"
 # With an earlier state: the brush and the keys of the edits do nothing.
 SCRIPTS["timelineheld"] = SCRIPTS["timeline"] + """mode terrain
 key B
@@ -5016,7 +5020,12 @@ wait 50
 """
 TIMELINE = ["--newpage", "classic", "--click", "1444,922", "--check", "timeline", "--check", "maphistory", "--script"]
 CASES += [(name, TIMELINE + args, "data") for name, args in (
-    ("map-timeline-off", ["{script:timelineoff}"]),
+    # A map with no history: View > Timeline and Timeline in the Log's bar begin it. A second click hides the strip, and the
+    # history stays. Keep history in the strip's menu ends it (no question: it has no entries).
+    ("map-timeline-new", ["{script:timelinenew}"]),
+    ("map-timeline-button", ["{script:timelinebutton}"]),
+    ("map-timeline-button-hide", ["{script:timelinebutton}", "--click", "1555,965"]),
+    ("map-timeline-forget", ["{script:timelinebutton}", "--click", "1548,928:Pick7"]),
     ("map-timeline", ["{script:timeline}"]),
     ("map-timeline-past", ["{script:timeline}", "--click", "500,928"]),
     ("map-timeline-drag", ["{script:timeline}", "--drag", "1208,928-300,935-720,930"]),
@@ -5030,7 +5039,7 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     # Play, from the start: 0.5 seconds there, then 0.25 seconds for each entry. Space pauses. At the end the map of now
     # shows. At speed 8 (its menu) an entry has 31 ms.
     ("map-timeline-play", ["{script:timeline}", "--click", "122,928", "--wait", "1300"]),
-    # Go to start: paused, the state of the start; while it plays, the playback begins again.
+    # Go to start: paused, the state of the start; while it plays, the playback pauses there.
     ("map-timeline-start", ["{script:timeline}", "--click", "500,928", "--click", "88,928"]),
     ("map-timeline-start-play", ["{script:timeline}", "--click", "122,928", "--wait", "1300", "--click", "88,928", "--wait", "800"]),
     ("map-timeline-pause", ["{script:timeline}", "--click", "122,928", "--wait", "1300", "--key", "Space", "--wait", "1000"]),
@@ -5039,6 +5048,8 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-last", ["{script:timeline}", "--click", "122,928", "--wait", "2500", "--wait", "2100", "--click", "1512,928"]),
     ("map-timeline-speed", ["{script:timeline}", "--click", "164,928:Pick4", "--click", "122,928", "--wait", "800"]),
     ("map-timeline-immersive", ["{script:timelineimmersive}"]),
+    ("map-timeline-immersive-own", ["{script:timelineimmersiveown}"]),
+    ("map-timeline-immersive-off", ["{script:timelineimmersiveoff}"]),
     # The menu at the right: Follow edits, then the view goes to the changes; a wheel zoom stops it. Export video.
     ("map-timeline-follow", ["{script:timeline}", "--click", "1548,928:Pick0", "--click", "122,928", *["--wait", "100"] * 13]),
     ("map-timeline-follow-left", ["{script:timeline}", "--click", "1548,928:Pick0", "--click", "122,928", *["--wait", "100"] * 5, "--wheel", "800,500,0,1",
@@ -5051,8 +5062,11 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-menu", ["{script:timeline}", "--rclick", "660,928"]),
     ("map-timeline-map-menu", ["{script:timeline}", "--click", "500,928", "--rclick", "800,500"]),
     ("map-timeline-name", ["{script:timelinenames}"]),
-    ("map-timeline-restore", ["{script:timeline}", "--click", "720,928", "--click", "1512,928"]),
-    ("map-timeline-restore-undo", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Ctrl+Z"]),
+    # Restore asks: Enter restores, Esc leaves the earlier state on show, Save as new map opens it in a tab of its own.
+    ("map-timeline-restore", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Enter"]),
+    ("map-timeline-restore-cancel", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Esc"]),
+    ("map-timeline-restore-new", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Tab", "--key", "Enter", "--pick", "{out}/map-timeline-restore-new-file.scx"]),
+    ("map-timeline-restore-undo", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Enter", "--key", "Ctrl+Z"]),
     ("map-timeline-held", ["{script:timelineheld}"]),
     ("map-timeline-gray", ["{script:timeline}", "--click", "500,928", "--check", "menus"]),
     ("map-timeline-layers", ["{script:timelinelayers}", "--settings", "{layersinfosettings}"]),
@@ -5548,7 +5562,7 @@ def check_timeline(want, entries=17, names="7 Corners, 13 Terrain done", menu=()
         if not m or not re.fullmatch(want, m.group(1)):
             return f"{m.group(1) if m else 'no timeline line'}, not {want}"
         h = re.search(r"^map history: on \[(.*)\] ", output, re.M)
-        n = len(h.group(1).split("; ")) if h else 0
+        n = len(h.group(1).split("; ")) if h and h.group(1) else 0
         if n != entries:
             return f"{n} entries in the history, not {entries}"
         if entries and m.group(2) is not None and m.group(2) != names:
@@ -5595,7 +5609,10 @@ def timeline_checks():
     said = lambda output: None if "Restore this snapshot to edit it" in output and "New layer" not in output and "menu: Rename" not in output else \
         "a new layer, a menu, or no message"
     return {
-        "map-timeline-off": check_timeline("no history", 0),
+        "map-timeline-new": check_timeline(now % (0, 0, 0, 0), 0, names=""),
+        "map-timeline-button": check_timeline(now % (0, 0, 0, 0), 0, names=""),
+        "map-timeline-button-hide": also(check_timeline("hidden", 0), lambda o: None if "map history: on []" in o else "the history went"),
+        "map-timeline-forget": also(check_timeline("hidden", 0), lambda o: None if "map history: off" in o else "the history stayed"),
         "map-timeline": check_timeline(here),
         "map-timeline-past": check_timeline(past % (5, "paused", 0, changed)),
         "map-timeline-drag": check_timeline(past % (9, "paused", 0, changed)),
@@ -5606,12 +5623,14 @@ def timeline_checks():
         "map-timeline-esc": check_timeline(here),
         "map-timeline-play": check_timeline(past % (4, "playing", 0, changed)),
         "map-timeline-start": check_timeline(past % (0, "paused", 0, changed)),
-        "map-timeline-start-play": check_timeline(past % ("[12]", "playing", 0, changed)),
+        "map-timeline-start-play": check_timeline(past % (0, "paused", 0, changed)),
         "map-timeline-pause": check_timeline(past % (4, "paused", 0, changed)),
         "map-timeline-end": check_timeline(here),
         "map-timeline-last": check_timeline(past % (17, "playing", 4, 0)),
         "map-timeline-speed": check_timeline(past % (10, "playing", 0, changed)),
         "map-timeline-immersive": also(check_timeline(past % (1, r"playing, tile [1-9]\d\d of [1-9]\d\d", 0, changed)), view(r"stays, borders yes, zoom .*")),
+        "map-timeline-immersive-own": also(check_timeline(past % (1, r"playing, tile [1-9]\d\d of [1-9]\d\d", 0, changed)), view(r"stays, borders yes, zoom .*")),
+        "map-timeline-immersive-off": check_timeline(past % (4, "playing", 0, changed)),
         "map-timeline-plain-edges": also(check_timeline(past % (1, r"playing, tile [1-9]\d\d of [1-9]\d\d", 0, changed)), view(r"stays, borders no, zoom .*")),
         "map-timeline-follow": also(check_timeline(past % (4, "playing", 0, changed)), view(r"follows, borders no, zoom .*")),
         "map-timeline-follow-left": also(check_timeline(past % (r"\d", "playing", 0, changed)), view(r"left, borders no, zoom .*")),
@@ -5623,6 +5642,8 @@ def timeline_checks():
         "map-timeline-name": check_timeline(here, names="7 Four corners"),
         "map-timeline-restore": check_timeline(now % (18, 18, 0, 0), 18),
         "map-timeline-restore-undo": check_timeline(here),
+        "map-timeline-restore-cancel": check_timeline(past % (9, "paused", 0, changed)),
+        "map-timeline-restore-new": lambda o: None if "map history: off [] 0 units" in o else "the new map is not open",
         "map-timeline-held": check_timeline(past % (5, "paused", 0, changed)),
         "map-timeline-gray": also(check_timeline(past % (5, "paused", 0, changed)), check_timeline_gray),
         "map-timeline-layers": also(check_timeline(past % (5, "paused", 0, changed)), said),
@@ -6114,7 +6135,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-terrain-mapper-copy-mod": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
           "cmbw-terrain-mapper-stand-in": lambda o: None if re.search(r"^canvas: .* others: none", o, re.M) else "the canvas shows the stand-in's tiles",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
-          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
+          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-immersive": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
           "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-plugins": check_options_tab,
           "update-settings": check_update_settings, "update-checks": check_update_checks, "update-release": check_release,

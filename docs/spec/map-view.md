@@ -164,7 +164,7 @@ translates events and shows windows.
   name gets another string. Locations that had one string for their names get one again.
 - VIEW-85: The history is one line of entries with no branches. Undo takes the last entries out and Redo puts them back; a
   new edit after an undo drops the entries that the undo took out.
-- VIEW-86: Restore gives the map the state after an entry (or at the start). It is one undo step and one new entry at the
+- VIEW-86: Restore asks first: Restore, Save as new map (as Export, and the new map opens in a tab; this map does not change) or Cancel. Restore gives the map the state after an entry (or at the start). It is one undo step and one new entry at the
   end: the later entries stay. Export writes the state after an entry to a new map, as File > Export does, and the open
   map does not change. An older state is only looked at until one of the two is chosen.
 - VIEW-87: When the map file opens and what the history covers is not as at its last save, another program changed it:
@@ -188,8 +188,10 @@ translates events and shows windows.
   name removes the name.
 - VIEW-91: View > Timeline shows the map's history as a strip under the map: Go to start, Play, the speed, a track with a mark for each
   named snapshot, and the newest edit of the state that shows with its number and time. A map that keeps its history has
-  the strip until the user turns it off (one setting for all maps). For a map that keeps none, View > Timeline shows the
-  strip with Keep history. In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
+  the strip until the user hides it (one setting for all maps); the history goes on without it. Timeline at the right end of the Log's bar
+  does the same as View > Timeline. For a map that keeps none, both begin its history and show the strip. A protected map, a
+  `.chk` file and a map with a history of a newer version say why it cannot. The strip's menu has Map history, and Keep history to turn
+  the history off (it asks as VIEW-89). In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
   value's pick, Resize map and the Decorate options, and participants of a shared map have none.
 - VIEW-92: A drag on the track, the wheel over it, Left, Right and Home show the map as it was after an entry, in the map
   view and on the minimap, with the size and the tileset of then. Only the drawing changes: a save, Export and Build take
@@ -199,10 +201,11 @@ translates events and shows windows.
   a shared session the entries of the others do not). The first way back over a long history takes some frames, and each
   shows the map of the place that it came to; after it each state shows at once.
 - VIEW-93: Play goes from the state that shows to the newest one, then the map as it is now shows. From the newest state it
-  begins at the start. Go to start shows the start of the history, and a playback begins again there. Space does the same as Play and Pause while an earlier state shows or the strip has the keyboard.
+  begins at the start. Go to start shows the start of the history and pauses a playback. Space does the same as Play and Pause while an earlier state shows or the strip has the keyboard.
   An entry has 0.25 seconds at speed 1, and a speed is 0.5 to 64. Until the user picks one, it is the lowest speed of 1 or
   more that takes at most 75 seconds. A drag on the track holds the playback until the release.
-- VIEW-94: With Immersive mode on, the playback shows each entry with the sounds and effects of the edit. An entry that
+- VIEW-94: The strip's menu > Immersive mode is the playback's own. Until the user picks, it is as the
+  program's Immersive mode, on or off. It changes the playback and its video only, not the edits. With it on, the playback shows each entry with the sounds and effects of the edit. An entry that
   changed 12 tiles or more, but no doodad, size or tileset, comes as the brush laid it: a stroke
   in the steps and the direction that it was painted in (FMT-94). A change with no such record (a fill, a paste, one dab, a
   history from before the record) comes from one end to the other, with a front in the shape of the isometric brush. It
@@ -214,7 +217,7 @@ translates events and shows windows.
   last 1.3 seconds, near enough to see them, and stays while they are in it. A pan or zoom by the user stops it until the
   next Play.
 - VIEW-98: The strip's menu > Export video (Windows) writes the playback from the start to the newest state to an MP4 file:
-  1920 x 1080, 60 pictures a second, at the strip's speed, with the sounds when Immersive mode is on. It shows the part of
+  1920 x 1080, 60 pictures a second, at the strip's speed, with the sounds when the strip's Immersive mode is on. It shows the part of
   the map that the view shows; with Follow edits it starts and ends with the whole map. Cancel leaves no file, and a file
   with the same name stays as it was until the video is complete.
 - VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,
@@ -273,10 +276,11 @@ translates events and shows windows.
 
 - VIEW-68: Tools > Cosmonarchy > Recolor preview is a tool window. The map shows the recolor while the window is open or
   Keep recolor preview is on. Export map image pauses it, so the picture has the map's own colors.
-- VIEW-69: Immersive mode (also called Fun mode in code) is off by default. Its option in Program options is locked until
-  a hidden extra unlocks it. A build with `STARDRAFT_IMMERSIVE=OFF` has no option.
+- VIEW-69: Immersive mode (also called Fun mode in code) is off by default (Program options > Appearance). A build with `STARDRAFT_IMMERSIVE=OFF` has no option.
 - VIEW-70: With Immersive mode on, edits give feedback: painted terrain plays a sound by its terrain kind and throws tile
-  shards, a placed unit thuds and says its ready sound, a placed doodad shakes the view, a delete puffs.
+  shards, a placed unit thuds and says its ready sound, a delete puffs. Program options has its strength, Low to Max (a slider while the mode is on;
+  setting ImmersiveLevel, 1 to 4, default 4): the loudness, the number of shards and the size of the pops. A placed doodad and
+  an edit of 80 tiles or more shake the view at Max only. The timeline's playback has the same strength.
 - VIEW-71: Immersive mode finds edits by comparing the map with the copy of the last frame. A map that is read anew (open,
   undo, redo) or another tab only takes a new copy and makes no feedback. Tests play no sound.
 
@@ -316,7 +320,7 @@ translates events and shows windows.
 - Undo names come from the map before and after, not from each call site, so a new edit has a name without extra text.
 - The undo history is limited to 300 steps on each side in the list, because a name compares two map versions.
 - Resize keeps the preview map for OK because the terrain core picks some tiles at random; a second run could differ.
-- Immersive mode is hidden and off by default: it is for fun, not for work.
+- Immersive mode is off by default: it is for fun, not for work.
 - Edited graphics shows the edits, not the first frame of the game: the "old graphics" marker is the cost (TRD-47).
 
 ## Non-goals
@@ -389,14 +393,14 @@ Other files of this area:
   `map-trackpad-ctrl-zoom`, `map-pinch`, `map-brush-pinch`, `map-smartzoom`, `map-midpan`, `map-key-esc`,
   `map-key-arrows`, `map-key-undo`, `map-undo-midstroke`, `map-undo-saved`, `map-undo-selection`, `map-undo-history`,
   `map-dialog-history`, `map-dialog-history-off`, `map-dialog-history-older`, `map-history`, `map-history-restore`,
-  `map-history-restore-undo` (VIEW-89), `map-timeline`, `map-timeline-off`, `map-timeline-close`, `map-timeline-maponly`,
+  `map-history-restore-undo` (VIEW-89), `map-timeline`, `map-timeline-new`, `map-timeline-button`, `map-timeline-button-hide`, `map-timeline-forget`, `map-timeline-close`, `map-timeline-maponly`,
   `map-timeline-decorate` (VIEW-91), `map-timeline-past`, `map-timeline-drag`, `map-timeline-wheel`, `map-timeline-way`,
   `map-timeline-keys`, `map-timeline-esc`, `map-timeline-held`, `map-timeline-gray`, `map-timeline-layers`,
   `map-timeline-location-menu`, `map-timeline-hidden-location`, `map-timeline-tab`, `map-timeline-size` (VIEW-92),
   `map-timeline-play`, `map-timeline-start`, `map-timeline-start-play`, `map-timeline-pause`, `map-timeline-end`, `map-timeline-last`, `map-timeline-speed` (VIEW-93),
-  `map-timeline-immersive`, `map-timeline-plain-edges`, `map-timeline-tileset` (VIEW-94), `map-timeline-follow`,
+  `map-timeline-immersive`, `map-timeline-immersive-own`, `map-timeline-immersive-off`, `map-timeline-plain-edges`, `map-timeline-tileset` (VIEW-94), `map-timeline-follow`,
   `map-timeline-follow-left`, `map-timeline-follow-size` (VIEW-97), `map-timeline-video` (VIEW-98), `map-timeline-menu`, `map-timeline-map-menu`,
-  `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo` (VIEW-90, VIEW-95), `map-file-watch-history`
+  `map-timeline-name`, `map-timeline-restore`, `map-timeline-restore-undo`, `map-timeline-restore-cancel`, `map-timeline-restore-new` (VIEW-90, VIEW-95), `map-file-watch-history`
   (VIEW-87),
   `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,
   `map-dialog-resize`, `map-dialog-resize-drag`, `map-dialog-resize-keys`, `map-resize-apply`, `map-resize-undo`,

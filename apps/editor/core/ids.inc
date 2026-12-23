@@ -79,7 +79,7 @@ enum : int {
     ID_OPT_ASKSTARTLOC,   // Program options > Saving maps > Ask about missing start locations (a check box)
     ID_OPT_MANYSTARTS,    // Options > Units > Many start locations for each player (a check item)
     ID_OPT_DRAGOBJECTS,   // Options > Drag to move objects (units, doodads, sprites, locations; GitHub #256)
-    ID_OPT_FUNMODE,       // Immersive mode on or off (Program options > Appearance, locked until a hidden extra unlocks it; core/fun_mode.inc)
+    ID_OPT_FUNMODE,       // Immersive mode on or off (Program options > Appearance; core/fun_mode.inc)
     ID_OPT_LASTSESSION,   // Program options > Start > Open last session's tabs on start (GitHub feedback #270)
     // The Options menu: Snap to the grid of units, sprites and locations, the place rule of doodads,
     // and the items that show a rule that does not change (always grayed).
@@ -228,6 +228,7 @@ struct Dock {
     int gridW = 32, gridH = 32, gridX = 0, gridY = 0;  // the map grid: cell size and offset, map pixels (View > Grid size)
     bool timelineEdges = true;    // the timeline's playback: a stroke of the isometric brush has its borders while it comes
     bool timelineFollow = false;  // ... and the view goes to what changes
+    int timelineImmersive = 0;    // ... with Immersive mode: 0 as the program's, 1 on, 2 off
     bool timelineHidden = false;  // View > Timeline off: no strip for a map that keeps its history
 };
 constexpr int kMinSideW = 200, kMaxSideW = 640;

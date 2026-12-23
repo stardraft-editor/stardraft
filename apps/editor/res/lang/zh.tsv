@@ -3415,11 +3415,9 @@ Symmetry: click to select the mirrors (Alt+0 to Alt+4)	对称：单击选择镜�
 Immersive mode on	沉浸模式已开启
 Immersive mode off	沉浸模式已关闭
 Immersive mode	沉浸模式
-Immersive mode unlocked	沉浸模式已解锁
 Locked	已锁定
 Sounds and effects for edits on the map	编辑地图时的声音和效果
 Edits on the map make sounds, particles and pops	编辑地图时会有声音、粒子和弹跳效果
-A hidden extra unlocks this option	隐藏彩蛋可解锁此选项
 Show or hide the guides of this boost. The boost stays in use.	显示或隐藏此优化的指引。优化仍然生效。
 Search for this boost at the selected bases. Continue searches on from where it stopped.	在所选基地搜索此优化。继续会从停止处接着搜索。
 Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	此优化在所选基地使其更快的农民。农民执行第一个命令后，其指引才会显示。
@@ -4710,3 +4708,16 @@ Rename snapshot…	重命名快照…
 Remove snapshot name	移除快照名称
 Restore this snapshot to edit it	恢复此快照后才能编辑
 Map history…	地图历史…
+Timeline	时间线
+Map history on: the map file keeps the edits from now on	地图历史已开启：从现在起地图文件会保存编辑记录
+The map is protected: it cannot keep a history	地图受保护：无法保留历史
+Save the map as .scx or .scm to keep a history	将地图另存为 .scx 或 .scm 以保留历史
+Keep the map's edits and play them back	保留地图的编辑并回放
+Use a file	使用文件
+Restore this map to the selected snapshot, or save the snapshot as a new map?	将此地图恢复到所选快照，还是将快照另存为新地图？
+Save as new map…	另存为新地图…
+Low	低
+High	高
+Max, with screen shake	最大，带屏幕震动
+This map is open in another tab. Select another file.	此地图已在另一个标签页中打开。请选择其他文件。
+Close Decorate options to turn on the map history	关闭装饰选项以开启地图历史

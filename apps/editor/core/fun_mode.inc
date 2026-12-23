@@ -1,8 +1,7 @@
 // Collaborative editing's entry points (ids.inc): in every build that has the feature (TRD-13).
 bool collabUi() { return kCollab; }
 
-// Immersive mode (off by default; its option in Program options is locked until a hidden extra unlocks it; the code says fun mode): edits
-// on the map give feedback. Painted terrain plays a short recorded
+// Immersive mode (off by default: Program options > Appearance; the code says fun mode): edits on the map give feedback. Painted terrain plays a short recorded
 // sound by its terrain (water splashes, mud squelches, grass swishes, dirt and rock crunch, built floors clank;
 // res/fun), and shards of the placed tiles (jagged pieces of their own pixels) fly off, each its own way, turning. A
 // placed unit thuds softly, squashes and springs back and says its ready sound; a placed doodad thunks and shakes the
@@ -91,6 +90,13 @@ struct State {
 constexpr size_t kMaxParticles = 1200, kMaxShards = 120;  // (a shard is up to about 100 rects)
 size_t shardCount = 0;
 constexpr uint64_t kPopMs = 420, kShakeMs = 140;
+// The effects' size at the strength of Program options (VIEW-70): the sounds' loudness, the shards' number, the pops. The two
+// highest have all of it; only the highest shakes the view.
+float strength() {
+    const int level = shellState().immersiveLevel;
+    return level <= 1 ? 0.3f : level == 2 ? 0.6f : 1.0f;
+}
+bool shakes() { return shellState().immersiveLevel >= 4; }
 constexpr size_t kMaxDeaths = 4096;  // (more than a map's units: each deleted unit dies, also when all go at once)
 constexpr int kDeathTicks = 240;  // (10 s of the game's ticks)
 
@@ -166,7 +172,7 @@ void play(Kind k, float pitch = 1, float level = 1, uint64_t gapMs = 80) {
         out[i] = made[a] + float(at - double(a)) * (made[b2] - made[a]);
     }
     crush(out);
-    const float duck = 1.0f / (1.0f + 0.5f * float(playingUntil.size()));
+    const float duck = strength() / (1.0f + 0.5f * float(playingUntil.size()));
     const size_t in = std::min(out.size() / 4, size_t(0.008f * kRate)), fadeOut = std::min(out.size() / 2, size_t(0.03f * kRate));
     for (size_t i = 0; i < out.size(); ++i) {
         float e = duck;
@@ -218,6 +224,7 @@ void burst(Kind k, float tileX, float tileY, int n, const Tileset& ts, uint16_t 
     const int mega = ts.megatileFor(tile);
     if (mega < 0 || size_t(mega) >= ts.megatiles.size()) return;
     for (int i = 0; i < n && g.particles.size() < kMaxParticles && shardCount < kMaxShards; ++i) {
+        if (strength() < 1 && u(g.rng) >= strength()) continue;
         Particle p{};
         if (!cutShard(ts, mega, tileX, tileY, p)) continue;
         ++shardCount;
@@ -525,7 +532,7 @@ void funScaleUnit(render::Scene& s, const Unit& u, size_t from) {
     }
     const float t = float(now - it->second.start);
     if (t >= fun::kPopMs) return;
-    const float a = 0.38f * it->second.strength * std::exp(-t / 95.0f) * std::cos(t * 6.2831853f / 210.0f);
+    const float a = 0.38f * fun::strength() * it->second.strength * std::exp(-t / 95.0f) * std::cos(t * 6.2831853f / 210.0f);
     for (size_t i = from; i < s.sprites.size(); ++i) {
         render::SpriteDraw& d = s.sprites[i];
         d.scaleX = 1 + a * 0.6f, d.scaleY = 1 - a;
@@ -534,9 +541,10 @@ void funScaleUnit(render::Scene& s, const Unit& u, size_t from) {
 }
 
 // After buildScene: the edits since the last frame (Options > Fun mode), then the particles and the shake.
+bool immersiveNow();  // (core/views_timeline.inc: the program's, or the timeline's own over an earlier state)
 void funModeScene(render::Scene& s) {
     AppState& app = shellState();
-    if (!app.funMode || !app.ed || !app.ed->isOpen()) {
+    if (!immersiveNow() || !app.ed || !app.ed->isOpen()) {
         fun::g.armed = false, fun::g.particles.clear(), fun::g.pops.clear(), fun::g.deaths.clear();
         return;
     }
@@ -568,7 +576,7 @@ void funModeScene(render::Scene& s) {
             s.rects.push_back({x - h, y - h, x + h, y + h, q.rgb << 8 | alpha, true});
         }
     }
-    if (const uint64_t gone = now - fun::g.shakeStart; gone < fun::kShakeMs) {  // (a doodad's thunk, a large brush: the view shakes)
+    if (const uint64_t gone = now - fun::g.shakeStart; fun::shakes() && gone < fun::kShakeMs) {  // (a doodad's thunk, a large brush: the view shakes)
         const float k = 1 - float(gone) / fun::kShakeMs, amp = 3.0f * fun::g.shakeAmp / zoom * k;
         s.camera.y += amp * std::sin(float(gone) * 0.21f), s.camera.x += amp * 0.4f * std::cos(float(gone) * 0.17f);
     }

@@ -3415,11 +3415,9 @@ Symmetry: click to select the mirrors (Alt+0 to Alt+4)	Симметрия: щё�
 Immersive mode on	Режим погружения включён
 Immersive mode off	Режим погружения выключен
 Immersive mode	Режим погружения
-Immersive mode unlocked	Режим погружения разблокирован
 Locked	Заблокировано
 Sounds and effects for edits on the map	Звуки и эффекты при правке карты
 Edits on the map make sounds, particles and pops	Правки карты дают звуки, частицы и всплески
-A hidden extra unlocks this option	Скрытый секрет открывает эту настройку
 Show or hide the guides of this boost. The boost stays in use.	Показать или скрыть подсказки этого ускорения. Ускорение остаётся в силе.
 Search for this boost at the selected bases. Continue searches on from where it stopped.	Искать это ускорение на выбранных базах. «Продолжить» ищет дальше с того места, где поиск остановился.
 Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	Рабочие, которых это ускорение сделало быстрее на выбранных базах. Подсказка появляется после первой команды её рабочего.
@@ -4710,3 +4708,16 @@ Rename snapshot…	Переименовать снимок…
 Remove snapshot name	Удалить название снимка
 Restore this snapshot to edit it	Восстановите этот снимок, чтобы изменить его
 Map history…	Журнал карты…
+Timeline	Шкала времени
+Map history on: the map file keeps the edits from now on	История карты включена: файл карты хранит правки с этого момента
+The map is protected: it cannot keep a history	Карта защищена: она не может хранить историю
+Save the map as .scx or .scm to keep a history	Сохраните карту как .scx или .scm, чтобы хранить историю
+Keep the map's edits and play them back	Хранить правки карты и воспроизводить их
+Use a file	Использовать файл
+Restore this map to the selected snapshot, or save the snapshot as a new map?	Восстановить карту до выбранного снимка или сохранить снимок как новую карту?
+Save as new map…	Сохранить как новую карту…
+Low	Низкая
+High	Высокая
+Max, with screen shake	Макс., с тряской экрана
+This map is open in another tab. Select another file.	Эта карта открыта в другой вкладке. Выберите другой файл.
+Close Decorate options to turn on the map history	Закройте параметры украшения, чтобы включить историю карты

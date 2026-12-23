@@ -74,7 +74,7 @@
 #include "protected_layer.inc"  // Protected terrain: the menu, View > Map content > Protected terrain, kept in the map's data
 #include "stars_layer.inc"  // View > Graphics > Stars in space: the game's parallax stars behind space (Space Platform)
 #include "map_scene.inc"
-#include "fun_mode.inc"  // Immersive mode (a hidden extra): sounds, particles and pops when the map is edited
+#include "fun_mode.inc"  // Immersive mode: sounds, particles and pops when the map is edited
 #include "psi_power.inc"  // View > Display > Psi power: the buildings with and without power from Pylons
 #include "unit_hitboxes.inc"  // View > Display > Unit collision boxes: each unit's collision box
 #include "resource_zones.inc"  // View > Display > Invalid resource depot, Invalid resource node (GitHub feedback #181)

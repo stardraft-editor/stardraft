@@ -317,13 +317,13 @@ void funPlayReady(const std::string& key, const std::function<bool(SDL_AudioSpec
         it = decoded.emplace(key, std::move(d)).first;
     }
     note("(read)");
-    if (gVideoSound.on) return gVideoSound.add(it->second.spec, it->second.pcm.data(), it->second.pcm.size(), 0.5f / std::sqrt(float(units + 1)), key);
+    if (gVideoSound.on) return gVideoSound.add(it->second.spec, it->second.pcm.data(), it->second.pcm.size(), 0.5f * fun::strength() / std::sqrt(float(units + 1)), key);
     if (SDL_AudioStream* s = openPlaybackSdl(&it->second.spec)) {
         SDL_PutAudioStreamData(s, it->second.pcm.data(), int(it->second.pcm.size()));
         SDL_FlushAudioStream(s);
         playing.push_back({s, key, nowTicks});
         // (the ones that play too: only the new one softer makes the sum of 16 more than 3 times one sound)
-        const float gain = float(gDock.volume) / 100.0f * 0.5f / std::sqrt(float(playing.size()));
+        const float gain = float(gDock.volume) / 100.0f * 0.5f * fun::strength() / std::sqrt(float(playing.size()));
         for (const Playing& p : playing) SDL_SetAudioStreamGain(p.s, gain);
         playStreamSdl(s);
     }

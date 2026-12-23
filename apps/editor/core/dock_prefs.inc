@@ -105,6 +105,7 @@ void loadDock() {
     number(L"LeftWidth", gDock.leftW, kMinSideW, kMaxSideW), number(L"RightWidth", gDock.rightW, kMinSideW, kMaxSideW);
     number(L"DataListWidth", gDock.dataListW, kMinSideW, kMaxSideW);
     number(L"MinimapHeight", gDock.minimapH, 0, 4000);
+    number(L"TimelineImmersive", gDock.timelineImmersive, 0, 2);
     get(L"TriggerCode", gDock.triggerCode);
     get(L"AiScriptCode", gDock.aiCode);
     number(L"TriggerCodeWidth", gDock.triggerCodeW, 0, 4000);
@@ -149,6 +150,7 @@ void saveDock() {
     put(L"TimelineHidden", gDock.timelineHidden);
     put(L"TimelineEdges", gDock.timelineEdges);
     put(L"TimelineFollow", gDock.timelineFollow);
+    put(L"TimelineImmersive", gDock.timelineImmersive);
     put(L"UnitNames", gDock.unitNames);
     put(L"Volume", gDock.volume);
     for (int i = 0; i < kModeCount; ++i) put(kDockSideNames[i], gDock.toolsRight[i]);

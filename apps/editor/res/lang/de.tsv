@@ -3415,11 +3415,9 @@ Symmetry: click to select the mirrors (Alt+0 to Alt+4)	Symmetrie: Klicken, um di
 Immersive mode on	Immersivmodus ein
 Immersive mode off	Immersivmodus aus
 Immersive mode	Immersivmodus
-Immersive mode unlocked	Immersivmodus freigeschaltet
 Locked	Gesperrt
 Sounds and effects for edits on the map	Sounds und Effekte bei Bearbeitungen auf der Karte
 Edits on the map make sounds, particles and pops	Bearbeitungen auf der Karte erzeugen Sounds, Partikel und Hüpfer
-A hidden extra unlocks this option	Ein verstecktes Extra schaltet diese Option frei
 Show or hide the guides of this boost. The boost stays in use.	Die Hilfslinien dieses Boosts anzeigen oder ausblenden. Der Boost bleibt in Gebrauch.
 Search for this boost at the selected bases. Continue searches on from where it stopped.	Diesen Boost an den ausgewählten Basen suchen. Fortsetzen sucht ab dem Punkt weiter, an dem die Suche stoppte.
 Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	Arbeiter, die dieser Boost an den ausgewählten Basen schneller gemacht hat. Eine Hilfslinie erscheint, nachdem ihr Arbeiter seinen ersten Befehl ausführt.
@@ -4710,3 +4708,16 @@ Rename snapshot…	Schnappschuss umbenennen…
 Remove snapshot name	Namen des Schnappschusses entfernen
 Restore this snapshot to edit it	Stellen Sie diesen Schnappschuss wieder her, um ihn zu bearbeiten
 Map history…	Kartenverlauf…
+Timeline	Zeitleiste
+Map history on: the map file keeps the edits from now on	Kartenverlauf an: Die Kartendatei behält ab jetzt die Änderungen
+The map is protected: it cannot keep a history	Die Karte ist geschützt: Sie kann keinen Verlauf behalten
+Save the map as .scx or .scm to keep a history	Speichern Sie die Karte als .scx oder .scm, um einen Verlauf zu behalten
+Keep the map's edits and play them back	Die Änderungen der Karte behalten und abspielen
+Use a file	Datei verwenden
+Restore this map to the selected snapshot, or save the snapshot as a new map?	Diese Karte auf den ausgewählten Schnappschuss zurücksetzen oder den Schnappschuss als neue Karte speichern?
+Save as new map…	Als neue Karte speichern…
+Low	Niedrig
+High	Hoch
+Max, with screen shake	Max, mit Bildschirmwackeln
+This map is open in another tab. Select another file.	Diese Karte ist in einem anderen Tab geöffnet. Wählen Sie eine andere Datei.
+Close Decorate options to turn on the map history	Schließen Sie die Dekorieren-Optionen, um den Kartenverlauf einzuschalten

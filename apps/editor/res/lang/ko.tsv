@@ -3445,11 +3445,9 @@ Symmetry: click to select the mirrors (Alt+0 to Alt+4)	대칭: 클릭하여 거�
 Immersive mode on	몰입 모드 켜짐
 Immersive mode off	몰입 모드 꺼짐
 Immersive mode	몰입 모드
-Immersive mode unlocked	몰입 모드 잠금 해제됨
 Locked	잠김
 Sounds and effects for edits on the map	맵 편집 시 소리와 효과
 Edits on the map make sounds, particles and pops	맵을 편집하면 소리, 파티클, 팝 효과가 납니다
-A hidden extra unlocks this option	숨겨진 요소가 이 옵션의 잠금을 해제합니다
 Show or hide the guides of this boost. The boost stays in use.	이 최적화의 가이드를 표시하거나 숨깁니다. 최적화는 계속 사용됩니다.
 Search for this boost at the selected bases. Continue searches on from where it stopped.	선택한 기지에서 이 최적화를 검색합니다. 계속은 멈춘 곳부터 다시 검색합니다.
 Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	선택한 기지에서 이 최적화로 더 빨라진 일꾼입니다. 가이드는 일꾼이 첫 명령을 수행한 후에 표시됩니다.
@@ -4738,3 +4736,16 @@ Rename snapshot…	스냅샷 이름 바꾸기…
 Remove snapshot name	스냅샷 이름 제거
 Restore this snapshot to edit it	편집하려면 이 스냅샷을 복원하세요
 Map history…	맵 기록…
+Timeline	타임라인
+Map history on: the map file keeps the edits from now on	맵 기록 켬: 지금부터 맵 파일에 편집 내용이 저장됩니다
+The map is protected: it cannot keep a history	보호된 맵이므로 기록을 유지할 수 없습니다
+Save the map as .scx or .scm to keep a history	기록을 유지하려면 맵을 .scx 또는 .scm으로 저장하세요
+Keep the map's edits and play them back	맵 편집을 기록하고 재생합니다
+Use a file	파일 사용
+Restore this map to the selected snapshot, or save the snapshot as a new map?	이 맵을 선택한 스냅샷으로 복원할까요, 아니면 스냅샷을 새 맵으로 저장할까요?
+Save as new map…	새 맵으로 저장…
+Low	낮음
+High	높음
+Max, with screen shake	최대, 화면 흔들림 포함
+This map is open in another tab. Select another file.	이 맵은 다른 탭에 열려 있습니다. 다른 파일을 선택하세요.
+Close Decorate options to turn on the map history	맵 기록을 켜려면 장식 옵션을 닫으세요

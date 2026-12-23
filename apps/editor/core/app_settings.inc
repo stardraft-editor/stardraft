@@ -41,7 +41,7 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("DragSnapBack", shellState().dragSnapBack, bool),
         SD_SETTING("DragObjects", shellState().dragObjects, bool),
         SD_SETTING("FunMode", shellState().funMode, bool),
-        SD_SETTING("ImmersiveUnlocked", shellState().funUnlocked, bool),
+        {L"ImmersiveLevel", [] { return shellState().immersiveLevel; }, [](int v) { shellState().immersiveLevel = std::clamp(v, 1, 4); }},
         {L"DetailedTiles", [] { return stardraft::detailedTilePercent(); }, [](int v) { stardraft::setDetailedTilePercent(v); }},
         SD_SETTING("RandomFacing", shellState().randomFacing, bool),
         SD_SETTING("Animate", shellState().animate, bool),
@@ -103,7 +103,7 @@ bool getAppSetting(const wchar_t* name, int& v) {
 // The table's options: saved, or read. False: tests (nothing is saved or read). A build without Immersive mode
 // (kImmersiveMode) does not read or save its two settings.
 static bool settingUsed(const AppSetting& a) {
-    return kImmersiveMode || (std::wcscmp(a.name, L"FunMode") != 0 && std::wcscmp(a.name, L"ImmersiveUnlocked") != 0);
+    return kImmersiveMode || (std::wcscmp(a.name, L"FunMode") != 0 && std::wcscmp(a.name, L"ImmersiveLevel") != 0);
 }
 bool saveSettingsTable() {
     if (gSelfTest || gSettingsOff) return false;

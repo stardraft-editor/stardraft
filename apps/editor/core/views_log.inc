@@ -56,6 +56,45 @@ int logPaneHeight(int clientH, int topBarH, int tabsH, int statusH) {
 
 // The Log's view: the bar (the toggle, "Log", the error count, the time and the latest line) and, open, the lines under
 // it in a read-only text (select and copy them).
+// Timeline at the right end of the Log's bar, under the strip that it opens and closes (VIEW-91): the way in that shows
+// without a menu. A chevron and its name, as the Log's own.
+class TimelineTab final : public draw::View {
+public:
+    int preferredWidth(draw::Canvas& c) const { return scale(8 + 16 + 6) + c.measure(tr(L"Timeline")) + scale(10); }
+    void paint(draw::Canvas& c) override {
+        const draw::Color col = timelineWanted() || hot_ ? kText : kDim;
+        c.icon({scale(8), 0, scale(24), height()}, int(timelineWanted() ? UiIcon::ChevronDown : UiIcon::ChevronUp), col, scale(16));
+        c.text({scale(30), 0, width(), height()}, tr(L"Timeline"), col, draw::kMiddle);
+        if (keyFocus_ && hasFocus()) paintFocusOutline(c, {scale(2), scale(2), width() - scale(2), height() - scale(2)});
+    }
+    bool mouse(const draw::MouseEvent& e) override {
+        if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) {
+            if (const bool hot = e.kind == draw::MouseKind::Move; hot != hot_) hot_ = hot, invalidate();
+            return true;
+        }
+        if (e.button != 0 || (e.kind != draw::MouseKind::Down && e.kind != draw::MouseKind::DoubleClick && e.kind != draw::MouseKind::Up)) return false;
+        keyFocus_ = false;
+        if (e.kind != draw::MouseKind::Up) timelineToggle(), invalidate();
+        return true;
+    }
+    bool focusable() const override { return visible(); }
+    bool focusOnClick() const override { return false; }
+    void focusChanged(bool) override { invalidate(); }
+    void tabbedTo(bool) override { keyFocus_ = true, invalidate(); }
+    bool key(const draw::KeyEvent& e) override {
+        if (!pressKey(e)) return false;
+        keyFocus_ = true;
+        pressFromKeys([this] { timelineToggle(), invalidate(); });
+        return true;
+    }
+    std::wstring focusedItem() const override { return keyFocus_ ? L"Timeline" : L""; }
+    draw::Cursor cursor(draw::Point) override { return draw::Cursor::Hand; }
+    std::wstring tip(draw::Point) override { return timelineHistory() ? std::wstring() : tr(L"Keep the map's edits and play them back"); }
+
+private:
+    bool hot_ = false, keyFocus_ = false;
+};
+
 class LogPaneView final : public draw::View {
 public:
     LogPaneView() {
@@ -63,8 +102,15 @@ public:
         text_.setFont({draw::Face::Mono, 0});
         add(text_, draw::Rect(0, 0, 0, 0));
         text_.setVisible(false);
+        add(timeline_, draw::Rect(0, 0, 0, 0));
+        timeline_.setVisible(false);
     }
-    ~LogPaneView() override { remove(text_); }
+    ~LogPaneView() override { remove(timeline_), remove(text_); }
+
+    // Timeline shows for a map in the Map workspace (the host places the panes).
+    void setTimeline(bool on) {
+        if (timeline_.visible() != on) timeline_.setVisible(on), invalidate();
+    }
 
     // The text again (a line was added) and the bar.
     void changed() {
@@ -100,7 +146,12 @@ public:
         // A chevron from the icon set: down closes the log, up opens it.
         c.icon({scale(8), 0, scale(24), bar}, int(s.expanded ? UiIcon::ChevronDown : UiIcon::ChevronUp), kDim, scale(16));
         c.text({scale(30), 0, scale(80), bar}, tr(L"Log"), kDim, draw::kMiddle);
-        int x = scale(80);
+        int x = scale(80), end = w - scale(10);
+        if (timeline_.visible()) {
+            const int tw = timeline_.preferredWidth(c);
+            timeline_.setFrame({w - tw, scale(1), w, bar});
+            end = w - tw - scale(12);
+        }
         if (s.errors) {
             const std::wstring e = std::to_wstring(s.errors) + tr(s.errors == 1 ? L" error" : L" errors");
             c.text({x, 0, x + scale(90), bar}, e, kBad, draw::kMiddle);
@@ -111,7 +162,7 @@ public:
             x += scale(44);
         }
         const bool fresh = std::chrono::steady_clock::now() - s.latestAt < std::chrono::seconds(10);  // older: dim
-        c.text({x, 0, w - scale(10), bar}, s.latest, s.latestError ? kBad : fresh ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+        c.text({x, 0, end, bar}, s.latest, s.latestError ? kBad : fresh ? kText : kDim, draw::kMiddle | draw::kEllipsis);
         if (keyFocus_ && hasFocus()) paintFocusOutline(c, {scale(2), scale(2), scale(80), bar - scale(2)});  // (the chevron and "Log")
     }
 
@@ -204,6 +255,7 @@ private:
         });
     }
     stardraft::kit::TextField text_;
+    TimelineTab timeline_;
     int dimTimer_ = 0;
     bool keyFocus_ = false;  // the focus came from Tab: the outline shows
 };

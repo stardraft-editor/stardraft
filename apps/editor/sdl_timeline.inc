@@ -45,18 +45,33 @@ void timelineMoreMenu(draw::View& from, draw::Point at) {
     std::vector<kit::MenuItem> items(2);
     items[0].label = tr(L"Follow edits"), items[0].checked = gDock.timelineFollow;
     items[0].run = [] { gDock.timelineFollow = !gDock.timelineFollow, saveDock(), timelineFollowStart(); };
-    items[1].label = tr(L"Natural isometric edges"), items[1].checked = gDock.timelineEdges, items[1].enabled = gState.funMode;  // (only it lays a stroke in steps)
+    items[1].label = tr(L"Natural isometric edges"), items[1].checked = gDock.timelineEdges, items[1].enabled = timelineImmersive();  // (only it lays a stroke in steps)
     items[1].run = [] { gDock.timelineEdges = !gDock.timelineEdges, saveDock(); };
+    if (kImmersiveMode) {
+        kit::MenuItem own;
+        own.label = tr(L"Immersive mode"), own.checked = timelineImmersive();
+        own.run = [] {
+            const bool on = !timelineImmersive();
+            timelinePause();
+            gDock.timelineImmersive = on ? 1 : 2, saveDock(), timelineRepaint();
+        };
+        items.insert(items.begin() + 1, std::move(own));
+    }
     if (stardraft::VideoWriter::available()) {
         kit::MenuItem line, video;
         line.separator = true;
-        video.label = tr(L"Export video\x2026"), video.run = [] { sdlExportTimelineVideo(); };
+        video.label = tr(L"Export video\x2026"), video.enabled = timelineHistory() && timelineHistory()->size(), video.run = [] { sdlExportTimelineVideo(); };
         items.push_back(line), items.push_back(std::move(video));
     }
+    kit::MenuItem line, list, keep;
+    line.separator = true;
+    list.label = tr(L"Map history\x2026"), list.run = [] { sdlShowMapHistory(gTimeline.at); };
+    keep.label = tr(L"Keep history"), keep.checked = true, keep.run = [] { timelineHistoryOff(); };
+    items.push_back(line), items.push_back(std::move(list)), items.push_back(std::move(keep));
     sdlPopupMenu(from, at, std::move(items), sdlFeedbackOn(from, at, L"Timeline"));
 }
 void timelineRestore(int n) {
-    timelineNow();
+    timelinePause();
     if (const MapHistory* h = timelineHistory(); h && n < int(h->size())) sdlRestoreSnapshot(n);  // (the newest one is the map)
 }
 

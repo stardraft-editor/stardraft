@@ -624,7 +624,6 @@ bool commandMapEdit(AppState& app, int id) {
         break;
     case ID_OPT_FUNMODE:
         if (!kImmersiveMode) break;
-        if (app.funMode) app.funUnlocked = true;  // (on from before the lock: it stays unlocked when it goes off)
         app.funMode = !app.funMode;
         setMessage(app.funMode ? L"Immersive mode on" : L"Immersive mode off");
         break;

@@ -348,12 +348,12 @@ commands are gray.
 SHL-77: The recent lists (`RecentMaps`, `RecentProjects`) and the working folder are kept in the settings file. Test
 runs read and write none of them.
 
-### Public builds and hidden extras
+### Public builds
 
 SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds hide the tools that
 wait for a review (the ramp and bridge tools).
 
-SHL-79: Immersive mode is hidden in a public build until the About window's extra is unlocked. The entry points of
+SHL-79: Immersive mode has its option in every build that has the feature, off by default. The entry points of
 collaborative editing show in every build that has the feature (`collabUi()`, `apps/editor/core/fun_mode.inc`; TRD-13).
 An invite link opens a session in every such build.
 
@@ -363,12 +363,10 @@ SHL-80: Help > About StarDraft 2 opens a window of 600 x 668 px (100 %) with the
 kind (release or debug), the thanks (with links to the projects and people), the Blizzard notice, the GitHub and Discord
 links, and Close. Close, Esc and Enter close it.
 
-SHL-81: The 20th click on the logo while Immersive mode is locked unlocks Immersive mode and turns it on. The logo
-squashes and springs back, bits fly out with a sound, and "Immersive mode unlocked" shows for 2 s. The clicks count
-only while the mode is locked, and the unlock is kept in the settings.
+SHL-81: A click on the logo makes it squash and spring back, and bits fly out with a sound. It changes no setting.
 
-SHL-82: Program options > Appearance > Immersive mode is disabled and says "Locked" before the unlock. A build with
-`STARDRAFT_IMMERSIVE` off has no such option.
+SHL-82: Program options > Appearance > Immersive mode turns the mode on. A build with `STARDRAFT_IMMERSIVE` off has no such
+option.
 
 ### Program options
 
@@ -399,7 +397,8 @@ more, and restarts with the default values. Maps and projects stay.
 
 SHL-90: Appearance has Theme (Dark | Light; with Automatic on macOS and Linux), Accent color (eight swatches, and
 Automatic on macOS and Linux), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
-Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar).
+Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar). A row of choices that is
+wider than its column has less room around the texts, so that it stays in the window.
 
 SHL-91: General's Mouse section has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is
 one view that fills the tab (SHL-131).
@@ -565,7 +564,7 @@ Two keys conflict when they are the same key, or one is the first key of the oth
 
 SHL-131: Program options > Keyboard shortcuts shows the menu commands under the names of their menus, with a search
 (by name, by menu, or by key: "ctrl+d") and Reset all. Each command shows its keys as chips: a fixed key dim, its own
-keys after it. A click on a chip records a new key for it; + adds a key (two at most); x removes one; Esc stops the
+keys after it. A click on a chip records a new key for it; the plus icon adds a key (two at most); the cross removes one; Esc stops the
 recording with no change. While a key records, Esc and Enter do not close the window. A change applies and is saved at
 once.
 
@@ -635,8 +634,6 @@ version and kind ("StarDraft 2 - v0.9.4 alpha 2026-12-07 15:17", its tag's time 
 - **One page for a new map.** The Generate map page was a page of its own, behind a card of the New page and a menu
   item. Now Start from on the New page selects the source, so a blank map and a generated map are one step apart and
   the settings that all sources share show once. File > New > Generated map is gone.
-- **Hidden extras.** Immersive mode and collaborative editing show only after the About window's 20 clicks in a public
-  build. This keeps the program simple for all other users and lets a tester use them.
 - **A review gate for new tools.** The ramp and bridge tools are only in builds that are not public, until they are
   reviewed.
 - **The Log's bar shows the status message.** The status bar does not repeat it. The Log is the one place for messages.

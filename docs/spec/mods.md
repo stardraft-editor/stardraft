@@ -162,6 +162,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   the `.inc` changes only when the file is newer.
 - MOD-55: Program options > Plugins > Terrain rules override puts a `.isom` file over those rules. Its terrains replace the built-in
   terrains with the same id, and a new id is a new terrain. It applies to the maps that open after the setting.
+  The file and its Browse show while the override is on; on with no file asks for one. Ramp and bridge mappings has the same.
 - MOD-56: When the override is on, only its terrains stay: the mod author's rules are left out.
 - MOD-57: When the Mod terrain mapper saves the file that is the override in use, the open mod maps load their terrain rules again. The map's
   tiles stay.

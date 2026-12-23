@@ -817,6 +817,7 @@ int main(int argc, char** argv) {
         else if (a == "--rowkeytest") gRowKeyTest = true, gNoActivate = true;  // with a map: the number row's keys of an AZERTY keyboard pick the players (sdl_window_test.inc)
         else if (a == "--wintest-fullscreen") gWinTestFull = true;  // with --wintest: full screen on and off too (sdl_window_test.inc)
         else if (a == "--palview") palViewArg = next();  // list, icons, sprites, normal, large (comma separated): the palette's view of the mode, for a snapshot
+        else if (a == "--immersive") gState.funMode = true, gState.immersiveLevel = std::clamp(std::atoi(next().c_str()), 1, 4);  // <strength>: Immersive mode on, for a snapshot
         else if (a == "--loading") loadingArg = true;  // the loading view of the map that opened, with its steps, for a snapshot
         else if (a == "--pie") pieArg = true;  // the pie palette (hold Space in Terrain mode) open, the mouse at a slice, for a snapshot
         else if (a == "--restart") restartPid = std::uint32_t(std::strtoul(next().c_str(), nullptr, 10));  // the old program's process id (sdl_options.inc)

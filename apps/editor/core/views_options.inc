@@ -34,7 +34,7 @@ struct OptionsValues {
     bool tintIcons = false;   // Appearance: the units' icons in the accent color, not the game's yellow (TintIcons)
     bool diagnostics = false; // Graphics and diagnostics: the frames a second and the memory in use in the status bar (ShowDiagnostics)
     bool immersive = false;   // Appearance: Immersive mode (FunMode: core/fun_mode.inc)
-    bool immersiveUnlocked = false;  // ... its option is unlocked (a hidden extra); else it shows "Locked", disabled
+    int immersiveLevel = 4;   // ... its strength, 1 to 4 (a slider while it is on)
     bool smoothZoom = true, smoothPan = true;  // Map > Map view: the zoom and the jumps glide (view.smoothZoom, view.smoothPan)
     bool mapLayers = false;   // Map > Map view: Map layers for a map without layers too (options.mapLayers)
     bool keyHints = false;    // Appearance > Status bar: the tool's keys (view.keyHints)
@@ -55,7 +55,6 @@ struct OptionsValues {
     std::wstring installNext;     // the folder used from the next start ("": the same)
     std::wstring cmbwFolder;      // Mods: the Cosmonarchy install in use, else the one it opens from
     std::wstring cmbwNext;        // ... the one used from the next start ("": the same)
-    bool cmbwOpen = false;        // ... the mod's data is open (a new folder: from the next start; else at once)
     int isomTerrains = 0;         // ... ISOM terrains: 0 the mod author's terrain rules (built in), 2 the terrain rules override's
     std::wstring overrideFile;    // ... its file ("": none chosen)
     bool passagesOn = false;      // ... Ramp and bridge mappings: a passages file (the Ramp and bridge mapper's) for the tools
@@ -79,6 +78,7 @@ public:
     virtual void setUnitNames(int i) = 0;
     virtual void setUnitLimit(int k, int v) = 0;
     virtual void setVolume(int v) = 0;
+    virtual void setImmersiveLevel(int v) { (void)v; }  // (Immersive mode's strength, 1 to 4)
     // Painting terrain's Detailed tiles (0 to 100%; GitHub #257).
     virtual void setDetailedTiles(int percent) { (void)percent; }
     // Collaboration: the display name and the server (the host checks the server's address; a wrong one is not kept).
@@ -248,7 +248,9 @@ public:
         diagnostics_.setLabel(L"Show system diagnostics");
         diagnostics_.setTip(L"The frames a second and the memory that StarDraft uses, at the right of the status bar");
         diagnostics_.onChange = [this](bool) { host_.command(ID_OPT_DIAGNOSTICS); };
-        immersive_.onChange = [this](bool) { host_.command(ID_OPT_FUNMODE); };  // (its label and tip: setValues, locked or not)
+        immersive_.setLabel(L"Sounds and effects for edits on the map");
+        immersive_.setTip(L"Edits on the map make sounds, particles and pops");
+        immersive_.onChange = [this](bool) { host_.command(ID_OPT_FUNMODE); };
         smoothZoom_.setLabel(L"Smooth zoom");
         smoothZoom_.setTip(L"The mouse wheel and the zoom commands glide to the new zoom");
         smoothZoom_.onChange = [this](bool) { host_.command(ID_VIEW_SMOOTHZOOM); };
@@ -273,10 +275,10 @@ public:
         manyStarts_.onChange = [this](bool) { host_.command(ID_OPT_MANYSTARTS); };
         // The terrain rules override: on, the maps opened from then on use only its terrains, not the mod author's
         // (cmbwSetIsomTerrains).
-        fileTerrains_.setLabel(L"Terrain rules override");
-        fileTerrains_.setTip(L"Use the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy), not the mod's own");
+        fileTerrains_.setLabel(L"Use a file");
+        fileTerrains_.setTip(L"Use the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy), not the mod's own. Maps opened after a change use it.");
         fileTerrains_.onChange = [this](bool on) { host_.command(on ? ID_OPT_TERRAINOVERRIDE : ID_OPT_GAMETERRAINS); };
-        passages_.setLabel(L"Ramp and bridge mappings");
+        passages_.setLabel(L"Use a file");
         passages_.setTip(L"The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool");
         passages_.onChange = [this](bool) { host_.command(ID_OPT_PASSAGES); };
         updates_.setLabel(L"Look for updates");
@@ -319,6 +321,8 @@ public:
         slider_.setRange(0, 100), slider_.setStep(1);
         slider_.onChange = [this](int v) { host_.setVolume(v), invalidate(); };
         add(slider_, {0, 0, 0, 0}), slider_.setVisible(false);
+        level_.onChange = [this](int v) { host_.setImmersiveLevel(v), invalidate(); };
+        add(level_, {0, 0, 0, 0}), level_.setVisible(false);
         // The accent's swatches: one Tab stop (item_focus.inc); Left and Right pick the color before or after.
         accentStop_.name = L"Accent color";
         accentStop_.step = [this](int d) {
@@ -373,7 +377,7 @@ public:
         defaultFolder_.onClick = [this] { host_.useDefaultWorkingFolder(); };
         installBrowse_.setText(L"Browse\x2026"), installBrowse_.setTip(L"Select the StarCraft: Remastered folder");
         installBrowse_.onClick = [this] { host_.command(ID_OPT_INSTALL); };
-        cmbwBrowse_.setText(L"Browse\x2026"), cmbwBrowse_.setTip(L"Select Cosmonarchy BW folder");
+        cmbwBrowse_.setText(L"Browse\x2026"), cmbwBrowse_.setTip(L"Select Crown Launcher's Cosmonarchy folder, or Prerelease or Release");
         cmbwBrowse_.onClick = [this] { host_.command(ID_OPT_CMBWFOLDER); };
         overrideBrowse_.setText(L"Browse\x2026"), overrideBrowse_.setTip(L"Select a terrain rules file (*.isom)");
         overrideBrowse_.onClick = [this] { host_.command(ID_OPT_TERRAINOVERRIDEFILE); };
@@ -588,7 +592,7 @@ private:
     ShortcutsView shortcuts_;  // Keyboard shortcuts: the whole tab
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
-    stardraft::kit::Slider slider_, transparency_{0, kOverlayTransparencyMax, 0, 5};  // (the volume; the overlays' transparency in %)
+    stardraft::kit::Slider level_{1, 4, 4}, slider_, transparency_{0, kOverlayTransparencyMax, 0, 5};  // (the volume; the overlays' transparency in %)
     stardraft::kit::TextField limit_[2], detail_, folder_, install_, cmbw_, overrideFile_, passagesFile_, collabName_, collabServer_;
     std::wstring collabNameValue_, collabServerValue_;  // (the saved values: Escape gives them back)
     std::vector<int> langChoices_;     // the choice index of each language dropdown item
@@ -646,12 +650,7 @@ void OptionsView::sync(const OptionsValues& v) {
     passages_.setOn(v.passagesOn);
     if (const std::wstring f = v.passagesFile.empty() ? std::wstring(L"\x2014") : v.passagesFile; passagesFile_.text() != f) passagesFile_.setText(f);
     accents_ = v.accents;
-    // Immersive mode: locked (disabled, "Locked") until the hidden extra unlocks it.
-    immersive_.setOn(v.immersiveUnlocked && v.immersive);
-    if (const std::wstring l = v.immersiveUnlocked ? L"Sounds and effects for edits on the map" : L"Locked"; immersive_.label() != l || immersive_.enabled() != v.immersiveUnlocked) {
-        immersive_.setLabel(l), immersive_.setEnabled(v.immersiveUnlocked);
-        immersive_.setTip(v.immersiveUnlocked ? L"Edits on the map make sounds, particles and pops" : L"A hidden extra unlocks this option");
-    }
+    immersive_.setOn(v.immersive);
     lastProject_.setOn(v.openLast), lastSession_.setOn(v.openSession), tintIcons_.setOn(v.tintIcons), diagnostics_.setOn(v.diagnostics), askStart_.setOn(v.askStartLocations), manyStarts_.setOn(v.manyStartLocations), updates_.setOn(v.checkUpdates), previews_.setOn(v.previews);
     smoothZoom_.setOn(v.smoothZoom), smoothPan_.setOn(v.smoothPan), keyHints_.setOn(v.keyHints), mapLayers_.setOn(v.mapLayers);
     // The languages offered (rebuilt when they change), the chosen one.
@@ -686,6 +685,7 @@ void OptionsView::sync(const OptionsValues& v) {
     detailValue_ = v.detailedTiles;
     if (!detail_.hasFocus() && detail_.text() != std::to_wstring(v.detailedTiles)) detail_.setText(std::to_wstring(v.detailedTiles));
     if (slider_.value() != v.volume) slider_.setValue(v.volume);
+    if (level_.value() != v.immersiveLevel) level_.setValue(v.immersiveLevel);
     if (transparency_.value() != overlayTransparency()) transparency_.setValue(overlayTransparency());
     auto pick = [](stardraft::kit::Dropdown& d, const int* values, size_t n, int value) {
         int at = -1;
@@ -747,11 +747,15 @@ void OptionsView::paint(draw::Canvas& c) {
         parts_[part] = r;
         return r.right;
     };
-    // A segmented choice: one button for each choice, the chosen one Primary, joined (as the tool strip's choices).
+    // A segmented choice: one button for each choice, the chosen one Primary, joined (as the tool strip's choices). Wider than
+    // the column: the buttons get less room around their texts.
     auto segmented = [&](int rowY, stardraft::kit::Button* bs, int n, const std::string& part) {
-        int x = fx;
+        int x = fx, all = 0, texts = 0;
+        for (int i = 0; i < n; ++i) all += bs[i].preferredWidth(c), texts += c.measure(bs[i].text());
+        const bool tight = all > colRight - fx;
+        const int around = std::max(0, colRight - fx - texts) / n;
         for (int i = 0; i < n; ++i) {
-            const int w = bs[i].preferredWidth(c);
+            const int w = tight ? c.measure(bs[i].text()) + around : bs[i].preferredWidth(c);
             const draw::Rect r{x, fieldTop(rowY), x + w, fieldTop(rowY) + fieldH};
             place(bs[i], r, true);
             bs[i].setJoined(i > 0, i < n - 1);
@@ -875,6 +879,14 @@ void OptionsView::paint(draw::Canvas& c) {
             place(immersive_, cr, true);
             parts_["immersive"] = cr;
             y += rowH;
+            if (v.immersive) {  // its strength, and that in words
+                static const wchar_t* const kLevels[] = {L"Low", L"Medium", L"High", L"Max, with screen shake"};
+                const draw::Rect lr{fx, y, fx + scale(140), y + rowH};
+                place(level_, lr, true);
+                parts_["immersivelevel"] = lr;
+                c.text({lr.right + scale(12), y, colRight, y + rowH}, kLevels[std::clamp(v.immersiveLevel, 1, 4) - 1], kDim, draw::kMiddle | draw::kEllipsis);
+                y += rowH;
+            }
         }
         label(L"Status bar");
         {
@@ -1056,56 +1068,32 @@ void OptionsView::paint(draw::Canvas& c) {
     // Plugins: Cosmonarchy BW, found or not, and its settings: the mod's folder (core/cmbw.inc; found: the start page
     // makes its maps, and its maps open with its data).
     if (shown & optionsview::kPlugins) {
-        header(L"Plugins");
-        c.text({x0, y, colRight, y + rowH}, L"Cosmonarchy BW (CMBW)", kText, draw::kMiddle | draw::kEllipsis);
+        header(L"Cosmonarchy BW (CMBW)");
+        // A file or folder and its Browse, in the value column.
+        const auto fileRow = [&](draw::View& field, stardraft::kit::Button& browse, const std::string& part) {
+            const int bw = browse.preferredWidth(c), top = buttonTop(y);
+            place(field, {fx, fieldTop(y), colRight - bw - gap, fieldTop(y) + fieldH}, true);
+            place(browse, {colRight - bw, top, colRight, top + btnH}, true);
+            parts_[part] = {colRight - bw, top, colRight, top + btnH};
+            y += rowH;
+        };
+        label(L"Cosmonarchy folder");
+        fileRow(cmbw_, cmbwBrowse_, "cmbwfolder");
+        note(fx, y, !v.cmbwNext.empty() ? L"After a restart: " + v.cmbwNext : std::wstring(v.cmbwFound ? L"Found" : L"Not found"));
+        y += scale(20) + scale(8);
+        // Terrain rules override: a .isom file in place of the mod author's terrain rules (built in, the newest at each
+        // release), for the maps opened from then on. Its file shows while it is on.
+        label(L"Terrain rules override");
+        checkRow(y, fileTerrains_, "plugin.override");
         y += rowH;
-        note(x0, y, v.cmbwFound ? L"Found: the start page makes CMBW maps, and CMBW maps open with its data"
-                                                       : L"Not found: select its folder to make and open CMBW maps");
-        y += scale(20);
-        {  // (the mod's settings)
-            c.text({x0, y, x0 + labelW, y + rowH}, L"Cosmonarchy folder", kDim, draw::kMiddle | draw::kEllipsis);
-            const int cw = cmbwBrowse_.preferredWidth(c);
-            const draw::Rect cf{fx, fieldTop(y), colRight - cw - gap, fieldTop(y) + fieldH};
-            place(cmbw_, cf, true);
-            const int cy = buttonTop(y);
-            place(cmbwBrowse_, {colRight - cw, cy, colRight, cy + btnH}, true);
-            parts_["cmbwfolder"] = {colRight - cw, cy, colRight, cy + btnH};
+        if (v.isomTerrains == 2) fileRow(overrideFile_, overrideBrowse_, "overridefile"), y += scale(8);
+        // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
+        // hidden with the tools: ids.inc).
+        if (kBridgeTools) {
+            label(L"Ramp and bridge mappings");
+            checkRow(y, passages_, "plugin.passages");
             y += rowH;
-            note(fx, y,
-                 !v.cmbwNext.empty() ? L"After a restart: " + v.cmbwNext
-                 : v.cmbwOpen        ? std::wstring(L"Crown Launcher's Cosmonarchy folder, or Prerelease or Release. A new folder is used after a restart.")
-                                     : std::wstring(L"Crown Launcher's Cosmonarchy folder, or Prerelease or Release"));
-            y += scale(20);
-            // ISOM terrains: the mod author's terrain rules (built in, the newest at each release); the override, with its
-            // file and Browse under it, replaces them (the maps opened from then on).
-            checkRow(y, fileTerrains_, "plugin.override");
-            y += rowH;
-            const int ow = overrideBrowse_.preferredWidth(c);
-            const draw::Rect of{fx, fieldTop(y), colRight - ow - gap, fieldTop(y) + fieldH};
-            place(overrideFile_, of, true);
-            const int oy = buttonTop(y);
-            place(overrideBrowse_, {colRight - ow, oy, colRight, oy + btnH}, true);
-            parts_["overridefile"] = {colRight - ow, oy, colRight, oy + btnH};
-            y += rowH;
-            note(fx, y, L"Maps opened after a change use it");
-            y += scale(20);
-            // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
-            // hidden with the tools: ids.inc).
-            if (kBridgeTools) {
-                checkRow(y, passages_, "plugin.passages");
-                y += rowH;
-                const int pw = passagesBrowse_.preferredWidth(c);
-                place(passagesFile_, {fx, fieldTop(y), colRight - pw - gap, fieldTop(y) + fieldH}, true);
-                const int py = buttonTop(y);
-                place(passagesBrowse_, {colRight - pw, py, colRight, py + btnH}, true);
-                parts_["passagesfile"] = {colRight - pw, py, colRight, py + btnH};
-                y += rowH;
-                note(fx, y, L"The Ramp brush and the Bridge tool use its ramps and bridges at once");
-                y += scale(20);
-            } else {
-                for (draw::View* v : {static_cast<draw::View*>(&passages_), static_cast<draw::View*>(&passagesFile_), static_cast<draw::View*>(&passagesBrowse_)})
-                    if (v->visible()) v->setVisible(false);
-            }
+            if (v.passagesOn) fileRow(passagesFile_, passagesBrowse_, "passagesfile");
         }
         y += pad;
     }

@@ -3415,11 +3415,9 @@ Symmetry: click to select the mirrors (Alt+0 to Alt+4)	Simetria: clique para sel
 Immersive mode on	Modo imersivo ativado
 Immersive mode off	Modo imersivo desativado
 Immersive mode	Modo imersivo
-Immersive mode unlocked	Modo imersivo desbloqueado
 Locked	Bloqueado
 Sounds and effects for edits on the map	Sons e efeitos para edições no mapa
 Edits on the map make sounds, particles and pops	As edições no mapa produzem sons, partículas e saltos
-A hidden extra unlocks this option	Um extra oculto desbloqueia esta opção
 Show or hide the guides of this boost. The boost stays in use.	Mostrar ou ocultar as guias desta melhoria. A melhoria continua em uso.
 Search for this boost at the selected bases. Continue searches on from where it stopped.	Pesquisar esta melhoria nas bases selecionadas. Continuar prossegue a pesquisa a partir de onde parou.
 Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	Trabalhadores que esta melhoria tornou mais rápidos nas bases selecionadas. Uma guia aparece depois que seu trabalhador executa o primeiro comando.
@@ -4710,3 +4708,16 @@ Rename snapshot…	Renomear instantâneo…
 Remove snapshot name	Remover nome do instantâneo
 Restore this snapshot to edit it	Restaure este instantâneo para editá-lo
 Map history…	Histórico do mapa…
+Timeline	Linha do tempo
+Map history on: the map file keeps the edits from now on	Histórico do mapa ativado: o arquivo do mapa guarda as edições a partir de agora
+The map is protected: it cannot keep a history	O mapa está protegido: ele não pode manter um histórico
+Save the map as .scx or .scm to keep a history	Salve o mapa como .scx ou .scm para manter um histórico
+Keep the map's edits and play them back	Guardar as edições do mapa e reproduzi-las
+Use a file	Usar um arquivo
+Restore this map to the selected snapshot, or save the snapshot as a new map?	Restaurar este mapa para o instantâneo selecionado ou salvar o instantâneo como um novo mapa?
+Save as new map…	Salvar como novo mapa…
+Low	Baixa
+High	Alta
+Max, with screen shake	Máx., com tremor de tela
+This map is open in another tab. Select another file.	Este mapa está aberto em outra aba. Selecione outro arquivo.
+Close Decorate options to turn on the map history	Feche as opções de decorar para ativar o histórico do mapa

@@ -1,9 +1,7 @@
 # Edit feedback (a spike; "fun mode" in the code)
 
-Off by default, and locked: its option shows a disabled check box, "Locked". How it unlocks is not written here; the
-code that does it is in `apps/editor/core/views_about.inc` (kCraftClicks). Once unlocked, the option is a usual check
-box ("Sounds and effects for edits on the map"). The settings are FunMode (the
-mode) and ImmersiveUnlocked (the option is unlocked; a FunMode that is on counts as unlocked). In Immersive mode,
+Off by default: Program options > Appearance > Immersive mode. The settings are FunMode (the mode) and ImmersiveLevel (its
+strength, 1 to 4; only 4 shakes the view). In Immersive mode,
 editing the map gives feedback:
 
 - Painted terrain plays a short recorded sound (see "The sounds"), by the terrain that the edited tiles have now and

@@ -414,14 +414,15 @@ void ShortcutsView::paint(draw::Canvas& c) {
         const auto& own = keymap().keys(r.id);
         const int recordAt = rec ? recording_->second : -2;
         auto chip = [&](const std::wstring& text, Hit::Kind kind, int index, bool recordingThis) {
-            const int w = c.measure(text) + scale(16) + (kind == Hit::Key && !recordingThis ? scale(16) : 0);
+            const int w = kind == Hit::Add ? chipH : c.measure(text) + scale(16) + (kind == Hit::Key && !recordingThis ? scale(16) : 0);
             const draw::Rect cr{x - w, cy, x, cy + chipH};
             const int hi = int(hits_.size());
             const bool hot = hotHit_ == hi;
             c.roundBox(cr, kind == Hit::Fixed ? kPanel : hot ? kCtlHot : kCtl, recordingThis ? kAccent : kBorder, float(scale(stardraft::kit::kRadius)));
             draw::Rect tr_ = cr;
             if (kind == Hit::Key && !recordingThis) tr_.right -= scale(16);
-            c.text(tr_, text, kind == Hit::Fixed ? kDim : recordingThis ? kAccent : kText, draw::kCenter | draw::kMiddle);
+            if (kind == Hit::Add) c.icon(cr, int(UiIcon::Add), hot ? kText : kDim, scale(16));
+            else c.text(tr_, text, kind == Hit::Fixed ? kDim : recordingThis ? kAccent : kText, draw::kCenter | draw::kMiddle);
             if (kind == Hit::Fixed) hits_.push_back({kind, cr, ri, index, "fixed:" + r.id, tr(L"A fixed key")});
             else if (kind == Hit::Add) hits_.push_back({kind, cr, ri, index, "add:" + r.id, tr(L"Add key")});
             else {
@@ -429,14 +430,14 @@ void ShortcutsView::paint(draw::Canvas& c) {
                 if (!recordingThis) {
                     const draw::Rect xr{tr_.right, cr.top, cr.right, cr.bottom};
                     const bool xhot = hotHit_ == int(hits_.size());
-                    c.text(xr, L"\x00D7", xhot ? kText : kDim, draw::kCenter | draw::kMiddle);
+                    c.icon(xr, int(UiIcon::Close), xhot ? kText : kDim, scale(12));
                     hits_.push_back({Hit::Remove, xr, ri, index, "remove:" + r.id + ":" + std::to_string(index), tr(L"Remove key")});
                 }
             }
             x = cr.left - scale(6);
         };
         const std::wstring press = first_ && rec ? shellKeysText(widen(stardraft::chordText(*first_)), true) + L", \x2026" : tr(L"Press a key");
-        if (int(own.size()) < 2 || recordAt >= int(own.size())) chip(recordAt >= int(own.size()) ? press : L"+", recordAt >= int(own.size()) ? Hit::Key : Hit::Add,
+        if (int(own.size()) < 2 || recordAt >= int(own.size())) chip(recordAt >= int(own.size()) ? press : std::wstring(), recordAt >= int(own.size()) ? Hit::Key : Hit::Add,
                                                                       int(own.size()), recordAt >= int(own.size()));
         for (int i = int(own.size()) - 1; i >= 0; --i)
             chip(recordAt == i ? press : shellKeysText(widen(stardraft::keysText(own[size_t(i)])), true), Hit::Key, i, recordAt == i);
