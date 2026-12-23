@@ -920,5 +920,5 @@ Other files of this area:
   too before the next generate.
 - Which classic action types (Cosmonarchy excluded) have no batch variable field? `classicVarAllowed` decides, and this
   spec does not list them.
-- Change a player's kind writes the byte at 0x57EEE8 + 36 x player, which other blocks only read (TRG-167). Not checked in
+- Change a player's kind is hidden: it writes the byte at 0x57EEE8 + 36 x player, which other blocks only read (TRG-167). Not checked in
   StarCraft: Remastered yet: does the write pass, and does an AI script run for a neutral player that it made a computer?
