@@ -8,14 +8,14 @@
 #include <string_view>
 #include <unordered_map>
 
-#include "zlib.h"  // (StormLib's own: CMakeLists.txt)
+#include <zstd.h>
 
 namespace stardraft {
 
 namespace {
 
 constexpr uint32_t kMagic = 0x49484453;  // "SDHI"
-constexpr uint16_t kVersion = 1;
+constexpr uint16_t kVersion = 2;  // (1, never in a public build: each entry packed alone, with zlib)
 constexpr uint32_t kSeedChunk = 0x44454553, kTipChunk = 0x20504954, kEntryChunk = 0x52544E45, kStartChunk = 0x54525453;  // "SEED", "TIP ", "ENTR", "STRT"
 constexpr size_t kMaxPart = 64u << 20, kMaxState = 256u << 20;  // (a damaged file does not take the memory)
 
@@ -85,36 +85,102 @@ struct Reader {
     }
 };
 
-// Compressed when that is smaller: u8 1, the size before (num), zlib's bytes; else u8 0, the bytes.
-Bytes pack(const Bytes& raw, int level = 6) {
+// In memory, an entry's change and a kept state, each alone: u8 1 and a zstd frame when that is smaller, else u8 0 and the
+// bytes. Fast (level 1): in the file the entries are packed together again (FrameWriter).
+Bytes pack(const Bytes& raw) {
     Writer w;
     if (raw.size() > 64) {
-        uLongf n = compressBound(uLong(raw.size()));
-        Bytes z(n);
-        if (compress2(z.data(), &n, raw.data(), uLong(raw.size()), level) == Z_OK && n + 8 < raw.size()) {
-            w.u8(1), w.num(raw.size()), w.bytes(z.data(), n);
-            return w.b;
+        Bytes z(ZSTD_compressBound(raw.size()));
+        const size_t n = ZSTD_compress(z.data(), z.size(), raw.data(), raw.size(), 1);
+        if (!ZSTD_isError(n) && n < raw.size()) {
+            w.u8(1), w.bytes(z.data(), n);
+            return std::move(w.b);
         }
     }
     w.u8(0), w.bytes(raw.data(), raw.size());
-    return w.b;
+    return std::move(w.b);
 }
 bool unpack(const Bytes& packed, Bytes& raw) {
     Reader r(packed);
     const uint8_t how = r.u8();
     if (!r.ok || how > 1) return false;
     if (!how) return r.take(r.n - r.i, raw);
-    const uint64_t size = r.num();
-    if (!r.ok || size > kMaxState) return false;
+    const unsigned long long size = ZSTD_getFrameContentSize(r.p + r.i, r.n - r.i);
+    if (size == ZSTD_CONTENTSIZE_UNKNOWN || size == ZSTD_CONTENTSIZE_ERROR || size > kMaxState) return false;
     raw.assign(size_t(size), 0);
-    z_stream z{};  // (StormLib's zlib has no uncompress)
-    if (inflateInit(&z) != Z_OK) return false;
-    z.next_in = const_cast<Bytef*>(r.p + r.i), z.avail_in = uInt(r.n - r.i);
-    z.next_out = raw.data(), z.avail_out = uInt(raw.size());
-    const bool ok = inflate(&z, Z_FINISH) == Z_STREAM_END && z.total_out == raw.size();
-    inflateEnd(&z);
-    return ok;
+    return ZSTD_decompress(raw.data(), raw.size(), r.p + r.i, r.n - r.i) == raw.size();
 }
+
+// The file's one zstd frame, with a checksum: the chunks go in one after the other, so an entry is packed with what the
+// entries before it (and the newest state) already said.
+class FrameWriter {
+public:
+    explicit FrameWriter(Bytes& out) : out_(out), room_(ZSTD_CStreamOutSize()), c_(ZSTD_createCCtx()) {
+        ZSTD_CCtx_setParameter(c_, ZSTD_c_compressionLevel, kFileLevel);
+        ZSTD_CCtx_setParameter(c_, ZSTD_c_checksumFlag, 1);
+    }
+    ~FrameWriter() { ZSTD_freeCCtx(c_); }
+    FrameWriter(const FrameWriter&) = delete;
+    FrameWriter& operator=(const FrameWriter&) = delete;
+    void put(const Bytes& b) { step(b, ZSTD_e_continue); }
+    void end() { step({}, ZSTD_e_end); }
+
+private:
+    void step(const Bytes& b, ZSTD_EndDirective how) {
+        ZSTD_inBuffer in{b.data(), b.size(), 0};
+        for (;;) {
+            ZSTD_outBuffer o{room_.data(), room_.size(), 0};
+            const size_t left = ZSTD_compressStream2(c_, &o, &in, how);
+            if (ZSTD_isError(left)) return;  // (no memory: the frame is not whole, so it is not read back)
+            out_.insert(out_.end(), room_.begin(), room_.begin() + std::ptrdiff_t(o.pos));
+            if (how == ZSTD_e_end ? !left : in.pos == in.size) return;
+        }
+    }
+    static constexpr int kFileLevel = 9;  // (3: a tenth to a fifth larger; 19: a tenth smaller, but a save takes several times as long)
+    Bytes& out_;
+    Bytes room_;
+    ZSTD_CCtx* c_;
+};
+class FrameReader {
+public:
+    FrameReader(const uint8_t* p, size_t n) : in_{p, n, 0}, room_(ZSTD_DStreamOutSize()), d_(ZSTD_createDCtx()) {}
+    ~FrameReader() { ZSTD_freeDCtx(d_); }
+    FrameReader(const FrameReader&) = delete;
+    FrameReader& operator=(const FrameReader&) = delete;
+    // The next `n` bytes. The memory grows with what comes, not with what a damaged size says.
+    bool take(size_t n, Bytes& out) {
+        out.clear();
+        while (out.size() < n) {
+            if (at_ == have_ && !more()) return false;
+            const size_t k = std::min(n - out.size(), have_ - at_);
+            out.insert(out.end(), room_.begin() + std::ptrdiff_t(at_), room_.begin() + std::ptrdiff_t(at_ + k));
+            at_ += k;
+        }
+        return true;
+    }
+    // The frame ended, whole and with the right checksum, and nothing is after it.
+    bool done() { return at_ == have_ && !more() && ended_ && in_.pos == in_.size; }
+
+private:
+    bool more() {
+        at_ = have_ = 0;
+        while (!have_ && !ended_ && !bad_) {
+            ZSTD_outBuffer o{room_.data(), room_.size(), 0};
+            const size_t was = in_.pos, left = ZSTD_decompressStream(d_, &o, &in_);
+            have_ = o.pos, total_ += o.pos;
+            ended_ = !left;
+            bad_ = ZSTD_isError(left) || total_ > kMaxFile || (!ended_ && !have_ && in_.pos == was);
+        }
+        return have_ && !bad_;
+    }
+    static constexpr uint64_t kMaxFile = uint64_t(4) << 30;
+    ZSTD_inBuffer in_;
+    Bytes room_;
+    ZSTD_DCtx* d_;
+    size_t at_ = 0, have_ = 0;
+    uint64_t total_ = 0;
+    bool ended_ = false, bad_ = false;
+};
 
 // How a part's bytes compare: the size of its cells or records, and whether it is a list (records come and go, and
 // change places) or a grid (each cell has its place).
@@ -241,6 +307,7 @@ bool readState(Reader& r, HistoryState& s) {
 
 // An entry's fields: a tag, its size, its bytes. A field that this version does not know is left out.
 enum class Field : uint8_t { Kind = 1, Time = 2, Name = 3, Count = 4, Seeds = 5, Restored = 6, Before = 7, Back = 8, Label = 9, Laid = 10 };
+// (the change and the steps go in as they are, not packed: the file's frame packs them)
 Bytes writeEntry(const HistoryEntry& e) {
     Writer out;
     const auto field = [&](Field f, const Writer& v) { out.u8(uint8_t(f)), out.data(v.b); };
@@ -251,10 +318,12 @@ Bytes writeEntry(const HistoryEntry& e) {
     if (e.count >= 0) count.num(uint64_t(e.count)), field(Field::Count, count);
     if (e.seedTo > e.seedFrom) seeds.num(e.seedFrom), seeds.num(e.seedTo), field(Field::Seeds, seeds);
     if (e.kind == HistoryEntry::Kind::Restore) restored.num(e.restored), field(Field::Restored, restored);
-    before.u64(e.before), field(Field::Before, before);
-    back.bytes(e.back.data(), e.back.size()), field(Field::Back, back);
+    before.u32(e.before), field(Field::Before, before);
+    Bytes raw;
+    if (!unpack(e.back, raw)) raw.clear();
+    back.bytes(raw.data(), raw.size()), field(Field::Back, back);
     if (!e.label.empty()) label.bytes(reinterpret_cast<const uint8_t*>(e.label.data()), e.label.size()), field(Field::Label, label);
-    if (!e.laid.empty()) laid.bytes(e.laid.data(), e.laid.size()), field(Field::Laid, laid);
+    if (!e.laid.empty() && unpack(e.laid, raw)) laid.bytes(raw.data(), raw.size()), field(Field::Laid, laid);
     return std::move(out.b);
 }
 bool readEntry(const Bytes& data, HistoryEntry& e) {
@@ -272,10 +341,10 @@ bool readEntry(const Bytes& data, HistoryEntry& e) {
         case Field::Count: e.count = int(std::min<uint64_t>(x.num(), 0x7FFFFFFF)); break;
         case Field::Seeds: e.seedFrom = uint32_t(x.num()), e.seedTo = uint32_t(x.num()); break;
         case Field::Restored: e.restored = uint32_t(x.num()); break;
-        case Field::Before: e.before = x.u64(), hasBefore = true; break;
-        case Field::Back: e.back = v, hasBack = true; break;
+        case Field::Before: e.before = x.u32(), hasBefore = true; break;
+        case Field::Back: e.back = pack(v), hasBack = true; break;
         case Field::Label: e.label.assign(v.begin(), v.end()); break;
-        case Field::Laid: e.laid = v; break;
+        case Field::Laid: e.laid = pack(v); break;
         default: break;
         }
         if (!x.ok) return false;
@@ -291,7 +360,12 @@ const Bytes* HistoryState::find(const std::string& key) const {
     return nullptr;
 }
 
-uint64_t HistoryState::hash() const {
+uint32_t HistoryState::hash() const {
+    const uint64_t h = hash64();
+    return uint32_t(h ^ h >> 32);
+}
+
+uint64_t HistoryState::hash64() const {
     uint64_t h = 14695981039346656037ull;
     const auto mix = [&h](uint64_t v) { h = (h ^ v) * 1099511628211ull, h ^= h >> 29; };
     for (const HistoryPart& p : parts) {
@@ -417,7 +491,7 @@ bool unpackHistorySteps(const Bytes& packed, std::vector<uint32_t>& steps) {
 Bytes packHistoryState(const HistoryState& state) {
     Writer w;
     writeState(w, state);
-    return pack(w.b, 1);
+    return pack(w.b);
 }
 
 bool unpackHistoryState(const Bytes& packed, HistoryState& state) {
@@ -491,17 +565,23 @@ bool MapHistory::stateAt(size_t n, HistoryState& out, std::string& error, const 
 }
 
 Bytes MapHistory::serialize() const {
-    Writer w;
-    w.u32(kMagic), w.u16(kVersion);
-    const auto chunk = [&](uint32_t tag, const Bytes& data) { w.u32(tag), w.u32(uint32_t(data.size())), w.bytes(data.data(), data.size()); };
-    Writer seed, tip;
+    Writer head, seed, tip;
+    head.u32(kMagic), head.u16(kVersion);
+    Bytes out = std::move(head.b);
+    FrameWriter frame(out);
+    const auto chunk = [&](uint32_t tag, const Bytes& data) {
+        Writer w;
+        w.u32(tag), w.u32(uint32_t(data.size()));
+        frame.put(w.b), frame.put(data);
+    };
     seed.u64(mapSeed), seed.u32(seedDraws);
     chunk(kSeedChunk, seed.b);
     writeState(tip, tip_);
-    chunk(kTipChunk, pack(tip.b));
+    chunk(kTipChunk, tip.b);
     if (!startLabel_.empty()) chunk(kStartChunk, Bytes(startLabel_.begin(), startLabel_.end()));
     for (size_t k = 0; k < count_; ++k) chunk(kEntryChunk, writeEntry(entries_[k]));
-    return std::move(w.b);
+    frame.end();
+    return out;
 }
 
 bool MapHistory::parse(const Bytes& data, MapHistory& out, std::string& error, bool* newer) {
@@ -515,20 +595,22 @@ bool MapHistory::parse(const Bytes& data, MapHistory& out, std::string& error, b
         if (newer) *newer = true;
         return error = "The history is from a newer version of StarDraft", false;
     }
+    if (version < kVersion) return error = "The history is damaged", false;
+    FrameReader frame(r.p + r.i, r.n - r.i);
     bool hasTip = false;
-    while (!r.done()) {
-        const uint32_t tag = r.u32(), size = r.u32();
-        Bytes chunk;
-        if (!r.ok || !r.take(size, chunk)) return error = "The history is damaged", false;
+    while (!frame.done()) {
+        Bytes head, chunk;
+        if (!frame.take(8, head)) return error = "The history is damaged", false;
+        Reader h(head);
+        const uint32_t tag = h.u32(), size = h.u32();
+        if (size > kMaxState + (1u << 20) || !frame.take(size, chunk)) return error = "The history is damaged", false;
         bool ok = true;
         if (tag == kSeedChunk) {
             Reader x(chunk);
             out.mapSeed = x.u64(), out.seedDraws = x.u32(), ok = x.ok;
         } else if (tag == kTipChunk) {
-            Bytes raw;
-            ok = !hasTip && unpack(chunk, raw);
-            Reader x(raw);
-            ok = ok && readState(x, out.tip_), hasTip = true;
+            Reader x(chunk);
+            ok = !hasTip && readState(x, out.tip_), hasTip = true;
         } else if (tag == kStartChunk) {
             out.startLabel_.assign(chunk.begin(), chunk.end());
         } else if (tag == kEntryChunk) {

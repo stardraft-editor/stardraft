@@ -34,11 +34,11 @@ private:
     static constexpr size_t kKeptBytes = size_t(64) << 20;  // the packed states' most: over it, each second one goes
     static constexpr size_t kNone = SIZE_MAX;
     struct Near {
-        uint64_t hash = 0;
+        uint32_t hash = 0;
         HistoryState state;
     };
     struct Kept {
-        uint64_t hash = 0;
+        uint32_t hash = 0;
         Bytes packed;
     };
     void follow(const MapHistory& h);

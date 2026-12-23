@@ -147,17 +147,17 @@ that it goes with the map file (another folder, another computer, a repository).
 installed). The program's own settings (how a map shows, its palette panels) are never in it: they stay on the computer.
 A `.chk` map has no archive and no map data.
 
-FMT-94: `stardraft\history.bin` is the map's history (VIEW-96): `SDHI`, a u16 version (1), then chunks, each a
-four-letter tag, a u32 size and its data. `SEED`: the map's seed (u64) and the number of seeds taken (u32). `TIP `: the
-parts of the map that the history covers, as at the last save. `ENTR`, one for each entry, the oldest first: fields (a
-tag byte, a size, the value) with the kind, the time (UTC), the name, its number, the user's name for it (VIEW-90; the
-start's is the chunk `STRT`), the seeds, a hash of the state before
-the edit, and the change from the state after the edit to the state before it. A stroke of two or more steps also has the
-step of each tile that it changed, in the order of the tiles on the map. A part has a name (`chk:UNIT`,
-`map:protected`, `map:names`, `file:<path>`), so more parts can be covered later. Changes are runs of copied and new bytes,
-compressed with zlib. A chunk or field that is not known is skipped. A file of a newer version, or a damaged one, is
-not read: the map opens with no history, and a save keeps the file as it is. A state with more than 1024 parts, a part of
-more than 64 MB or 256 MB in all counts as damaged. File > Export and Build (PRJ-113) leave the file out.
+FMT-94: `stardraft\history.bin` is the map's history (VIEW-96): `SDHI`, a u16 version (2), then one zstd frame (with its
+checksum) that holds the chunks, each a four-letter tag, a u32 size and its data. `SEED`: the map's seed (u64) and the number of seeds taken
+(u32). `TIP `: the parts of the map that the history covers, as at the last save. `STRT`: the user's name for the start (VIEW-90).
+`ENTR`, one for each entry, the oldest first: fields (a tag byte, a size, the value) with the kind, the time (UTC), the
+name, its number, the user's name for it, the seeds, a 32-bit hash of the state before the edit, and the change from
+the state after the edit to the state before it. A stroke of two or more steps also has the step of each tile that it changed, in the
+order of the tiles on the map. A part has a name (`chk:UNIT`, `map:protected`, `map:names`, `file:<path>`), so more
+parts can be covered later. Changes are runs of copied and new bytes. The entries are packed together, so an entry costs little when it is
+like the ones before it. A chunk or field that is not known is skipped. A file of a newer version, of version 1 (never in a public
+build), or a damaged one, is not read: the map opens with no history, and a save keeps the file as it is. A state with more than 1024
+parts, a part of more than 64 MB or 256 MB in all counts as damaged, and so do more than 4 GB of chunks. File > Export and Build (PRJ-113) leave the file out.
 
 FMT-29: File > Export writes the flattened map without the layers' files. A file that the user set not to export stays
 out, and the layers' files and the list itself never go.

@@ -12,6 +12,8 @@
 #include <random>
 #include <string>
 
+#include <zstd.h>
+
 #include "stardraft/editor.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
@@ -175,11 +177,34 @@ int main(int argc, char** argv) {
         check(!MapHistory::parse(h.serialize(), back, err), "a history with too many parts");
         s.parts.assign(1, {"chk:MTXM", Bytes(1 << 20, 7), 0});
         h.start(s);
-        Bytes file = h.serialize();
+        const Bytes file = h.serialize();
         check(MapHistory::parse(file, back, err) && back.tip().sameContent(s), "a history " + err);
-        const Bytes twice(file.begin() + 6 + 8 + 12, file.end());  // (after the header and the seeds: the newest state)
-        file.insert(file.end(), twice.begin(), twice.end());
-        check(!MapHistory::parse(file, back, err), "a history with two newest states");
+        // (a file is 6 bytes and one zstd frame with the chunks)
+        const auto framed = [&](const Bytes& chunks) {
+            Bytes f(file.begin(), file.begin() + 6), z(ZSTD_compressBound(chunks.size()));
+            z.resize(ZSTD_compress(z.data(), z.size(), chunks.data(), chunks.size(), 1));
+            f.insert(f.end(), z.begin(), z.end());
+            return f;
+        };
+        Bytes chunks((1 << 20) + 4096);
+        chunks.resize(ZSTD_decompress(chunks.data(), chunks.size(), file.data() + 6, file.size() - 6));
+        check(MapHistory::parse(framed(chunks), back, err), "its chunks in another frame " + err);
+        Bytes twice = chunks;
+        twice.insert(twice.end(), chunks.begin() + 8 + 12, chunks.end());  // (after the seeds: the newest state)
+        check(!MapHistory::parse(framed(twice), back, err), "a history with two newest states");
+        Bytes liar = chunks;
+        liar[8 + 12 + 4 + 3] = 0x0F;  // (the newest state's size: 240 MB that do not come)
+        check(!MapHistory::parse(framed(liar), back, err), "a size that is not there");
+        bool refused = true;
+        for (size_t at : {size_t(8), file.size() / 2, file.size() - 2}) {
+            Bytes bad = file;
+            bad[at] ^= 0x55;
+            refused = refused && !MapHistory::parse(bad, back, err);
+        }
+        check(refused && !MapHistory::parse(Bytes(file.begin(), file.end() - 5), back, err), "a damaged file, and one that is cut");
+        Bytes old = file;
+        old[4] = 1;
+        check(!MapHistory::parse(old, back, err), "a file of the first version");
         Bytes grow{0}, again{0};  // (0: not packed)
         s.parts.clear();
         for (int k = 0; k < 8; ++k) s.parts.push_back({"file:" + std::to_string(k), Bytes(1 << 20, 7), 0});
@@ -508,15 +533,13 @@ int main(int argc, char** argv) {
         check(looksRight(ed, look, then, false, err) && look.terrain().width == 64 && ed.tileset().era == 4, "the state of before shows in its own tileset " + err);
         for (int k = 0; k < 80; ++k) ed.placeUnit(uint16_t(k % 5), 0, 100 + 20 * k, 900);
         MapHistory bad;
-        Bytes file = ed.history()->serialize();
         const size_t size = ed.history()->size();
-        // (the back field of an entry in the middle: a byte of its packed change)
-        const Bytes& back = ed.history()->entry(size / 2).back;
-        const auto it = std::search(file.begin(), file.end(), back.begin(), back.end());
-        if (it != file.end()) *(it + long(back.size() / 2)) ^= 0x55;
+        bad = *ed.history();
+        Bytes& back = const_cast<Bytes&>(bad.entry(size / 2).back);  // (an entry in the middle: a byte of its change)
+        back[back.size() / 2] ^= 0x55;
         HistoryWalk walk;
         std::string why;
-        check(it != file.end() && MapHistory::parse(file, bad, err) && walk.at(bad, size / 2 + 3, why), "a damaged entry: the states after it");
+        check(walk.at(bad, size / 2 + 3, why), "a damaged entry: the states after it");
         check(!walk.at(bad, size / 2 - 3, why) && !why.empty(), "not the ones before it: " + why);
         int parts = 0;
         while (walk.prepare(bad, 1) && parts < 10000) ++parts;

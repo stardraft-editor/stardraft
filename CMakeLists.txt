@@ -51,6 +51,19 @@ FetchContent_MakeAvailable(monocypher)
 add_library(monocypher STATIC ${monocypher_SOURCE_DIR}/src/monocypher.c)
 target_include_directories(monocypher PUBLIC ${monocypher_SOURCE_DIR}/src)
 
+# Zstandard (BSD-3): a map's history (src/map_history.cpp). Built from its C sources; SOURCE_SUBDIR has no CMakeLists.txt, so
+# none of its own programs and options come in.
+FetchContent_Declare(zstd
+    GIT_REPOSITORY https://github.com/facebook/zstd.git
+    GIT_TAG v1.5.7
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR lib)
+FetchContent_MakeAvailable(zstd)
+file(GLOB zstdSources ${zstd_SOURCE_DIR}/lib/common/*.c ${zstd_SOURCE_DIR}/lib/compress/*.c ${zstd_SOURCE_DIR}/lib/decompress/*.c)
+add_library(zstd_static_lib STATIC ${zstdSources})
+target_include_directories(zstd_static_lib PUBLIC ${zstd_SOURCE_DIR}/lib)
+target_compile_definitions(zstd_static_lib PRIVATE ZSTD_DISABLE_ASM=1 ZSTD_LEGACY_SUPPORT=0)
+
 # libvpx: the VP8 and VP9 decoders, for the game's portraits (WebM). Built from its C sources only; the configure
 # step's output is generated once by tools/gen_libvpx.py into third_party/libvpx/.
 FetchContent_Declare(libvpx
@@ -284,14 +297,13 @@ add_library(stardraft
     src/commands.cpp
     src/process.cpp)
 target_include_directories(stardraft PUBLIC include PRIVATE src ${stb_SOURCE_DIR} ${dr_libs_SOURCE_DIR})
-# (src/collab.cpp compresses a shared map's welcome, src/map_history.cpp the history's entries, with StormLib's own zlib,
-# which the storm library has in it)
-set_source_files_properties(src/collab.cpp src/map_history.cpp PROPERTIES INCLUDE_DIRECTORIES ${stormlib_SOURCE_DIR}/src/zlib)
+# (src/collab.cpp compresses a shared map's welcome with StormLib's own zlib, which the storm library has in it)
+set_source_files_properties(src/collab.cpp PROPERTIES INCLUDE_DIRECTORIES ${stormlib_SOURCE_DIR}/src/zlib)
 # IsomTerrain (third_party/IsomTerrain, MIT): its IsomApi.h, unchanged, is the isometric terrain core
 # (src/isom_core.cpp); its includes find StarDraft's stand-ins for Chkdraft's headers beside it.
 target_include_directories(stardraft PRIVATE third_party/IsomTerrain/IsomTerrain)
 find_package(Threads REQUIRED)  # std::async; older glibc needs -pthread for it
-target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher langums PUBLIC Threads::Threads)
+target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher zstd_static_lib langums PUBLIC Threads::Threads)
 if(WIN32)
     target_link_libraries(stardraft PRIVATE bcrypt mfuuid ole32)  # (src/collab.cpp: BCryptGenRandom; src/video_writer.cpp)
 endif()
@@ -406,7 +418,7 @@ add_executable(dock_layout_test tools/tests/dock_layout_test.cpp)  # the Map wor
 target_include_directories(dock_layout_test PRIVATE apps/editor/core)
 
 add_executable(map_history_test tools/tests/map_history_test.cpp)  # the map's history: random edits, back and forward, saved and opened
-target_link_libraries(map_history_test PRIVATE stardraft)
+target_link_libraries(map_history_test PRIVATE stardraft zstd_static_lib)
 
 add_executable(campaign_test tools/tests/campaign_test.cpp)  # campaign outcomes: the copies of the maps, their first trigger, the next map rows
 target_link_libraries(campaign_test PRIVATE stardraft)

@@ -32,7 +32,8 @@ struct HistoryState {
     std::vector<HistoryPart> parts;
     const Bytes* find(const std::string& key) const;
     // The parts' names and bytes (not the sections' places: an edit of another section can change those).
-    uint64_t hash() const;
+    uint32_t hash() const;    // (it finds damage and tells states apart: 32 bits are enough)
+    uint64_t hash64() const;  // (a map's seed when no program gave one)
     bool sameContent(const HistoryState& o) const;
 };
 
@@ -45,7 +46,7 @@ struct HistoryEntry {
     std::string label;   // the user's name for the map after it, a snapshot (UTF-8; empty: none)
     uint32_t seedFrom = 0, seedTo = 0;  // the edit's seeds: the map seed's draws from .. to - 1 (Editor::nextSeed)
     uint32_t restored = 0;              // Restore: the number of the entry gone back to (0: the start)
-    uint64_t before = 0;                // the hash of the state before it
+    uint32_t before = 0;                // the hash of the state before it
     Bytes back;                         // the change from the state after it to the state before it (packed)
     Bytes laid;                         // a stroke: when the brush laid each tile that it changed (packHistorySteps; empty: not known)
 };
@@ -72,7 +73,7 @@ public:
     // State n. `from` (state `fromN`, n or later): the way back starts there, not at the newest state.
     bool stateAt(size_t n, HistoryState& out, std::string& error, const HistoryState* from = nullptr, size_t fromN = 0) const;
     // The hash that state n has.
-    uint64_t hashAt(size_t n) const { return n < entries_.size() ? entries_[n].before : tailHash_; }
+    uint32_t hashAt(size_t n) const { return n < entries_.size() ? entries_[n].before : tailHash_; }
     // Another number after each change of the entries (of every history: no two have the same one).
     uint64_t revision() const { return revision_; }
 
@@ -90,7 +91,7 @@ private:
     size_t count_ = 0;
     HistoryState tip_;
     std::string startLabel_;
-    uint64_t tailHash_ = 0;  // the state after the last of entries_
+    uint32_t tailHash_ = 0;  // the state after the last of entries_
     uint64_t revision_ = 0;
 };
 

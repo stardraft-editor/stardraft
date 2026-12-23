@@ -9,6 +9,7 @@ the documents and data are linked.
 | Library | Use | License | Source |
 |---|---|---|---|
 | StormLib | Reads and writes maps (MPQ archives); its zlib | MIT | https://github.com/ladislav-zezula/StormLib |
+| Zstandard | Packs a map's history (`src/map_history.cpp`) | BSD-3-Clause, Copyright (c) Meta Platforms, Inc. and affiliates | https://github.com/facebook/zstd |
 | CascLib | Reads the game's files (CASC storage) | MIT | https://github.com/ladislav-zezula/CascLib |
 | SDL3 | The window and the GPU renderer | zlib | https://github.com/libsdl-org/SDL |
 | stb (stb_image, stb_vorbis) | Images and OGG Vorbis sounds | MIT or public domain | https://github.com/nothings/stb |

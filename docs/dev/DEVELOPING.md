@@ -38,7 +38,7 @@ Start or the taskbar. It also makes project.stardraft files open with it:
     StarDraft-latest.exe [map or project]
 
 The window title shows when the build was made.
-The first build takes long: CMake fetches SDL3, StormLib, CascLib, stb, libvpx, libogg, libvorbis, dr_libs and Dear ImGui, and the fonts.
+The first build takes long: CMake fetches SDL3, StormLib, CascLib, stb, zstd, libvpx, libogg, libvorbis, dr_libs and Dear ImGui, and the fonts.
 
 ### Snapshots
 

@@ -11,7 +11,7 @@ namespace stardraft {
 void HistoryWalk::follow(const MapHistory& h) {
     if (h.revision() == revision_) return;
     revision_ = h.revision();
-    const auto gone = [&](size_t n, uint64_t hash) { return n > h.size() || h.hashAt(n) != hash; };
+    const auto gone = [&](size_t n, uint32_t hash) { return n > h.size() || h.hashAt(n) != hash; };
     std::erase_if(kept_, [&](const auto& k) {
         if (!gone(k.first, k.second.hash)) return false;
         keptBytes_ -= k.second.packed.size();

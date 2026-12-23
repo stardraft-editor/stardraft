@@ -112,7 +112,7 @@ void Editor::setKeepHistory(bool on) {
     history_.reset(), historyAt_.clear(), historyDraws_ = editDraws_ = seedDraws_, historyProblem_.clear();
     if (on) {
         finishFiles();
-        if (!mapSeed_) mapSeed_ = historyState(chk_).hash() | 1;  // (no program gave one: a test, the command line)
+        if (!mapSeed_) mapSeed_ = historyState(chk_).hash64() | 1;  // (no program gave one: a test, the command line)
         history_ = std::make_unique<MapHistory>();
         history_->start(historyState(chk_));
         historyAt_[state_] = 0;
@@ -207,7 +207,7 @@ void Editor::openHistory(const Bytes& data) {
     if (!MapHistory::parse(data, *h, historyProblem_, &newer)) return;  // (save leaves the file as it is)
     history_ = std::move(h);
     mapSeed_ = history_->mapSeed, seedDraws_ = editDraws_ = historyDraws_ = history_->seedDraws;
-    if (!mapSeed_) mapSeed_ = history_->tip().hash() | 1;
+    if (!mapSeed_) mapSeed_ = history_->tip().hash64() | 1;
     finishFiles();  // (the layers are a part of it)
     HistoryEntry e;
     e.kind = HistoryEntry::Kind::Outside, e.name = "Changed in another program";

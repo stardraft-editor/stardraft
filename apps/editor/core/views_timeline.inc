@@ -15,7 +15,7 @@ struct TimelineState {
     const Editor* ed = nullptr;  // the map that the walk and the look are of
     uint64_t open = 0;           // (Editor::openMark: a new map can have a closed one's address)
     size_t size = 0;             // its history as it was in the last frame: the number of entries
-    uint64_t tip = 0;            // ...and the newest one's hash
+    uint32_t tip = 0;            // ...and the newest one's hash
     stardraft::HistoryWalk walk;
     stardraft::HistoryLook look;
     int at = -1;           // the state in the map's place (-1: the map as it is now)
@@ -675,7 +675,7 @@ void timelineFrame(bool video = false) {
         return gTimelineView.sync();
     }
     const size_t before = t.size;
-    if (const uint64_t tip = h->hashAt(h->size()); before != h->size() || t.tip != tip) {
+    if (const uint32_t tip = h->hashAt(h->size()); before != h->size() || t.tip != tip) {
         const bool more = h->size() > before && before && h->hashAt(before) == t.tip;
         t.size = h->size(), t.tip = tip;
         if (!more || !collabMapShared()) timelineNow();  // (a shared map: the others go on with their edits)
