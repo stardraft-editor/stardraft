@@ -60,6 +60,8 @@ struct OptionsValues {
     bool passagesOn = false;      // ... Ramp and bridge mappings: a passages file (the Ramp and bridge mapper's) for the tools
     std::wstring passagesFile;    // ... its file ("": none chosen)
     std::wstring collabName;      // Collaboration: the display name in sessions ("": asked at the next host or join)
+    std::wstring agentFolder;     // AI agents: the only folder that an agent can use
+    bool agentServer = false;     // ... stardraft-cli, which has the MCP server, is beside this program
     std::wstring collabServer;    // ... the server for new sessions (the default one when none is set)
 };
 
@@ -88,6 +90,10 @@ public:
     // The working folder: a folder chosen by the user, or the default one.
     virtual void browseWorkingFolder() = 0;
     virtual void useDefaultWorkingFolder() = 0;
+    // AI agents: their folder; and the text that connects an agent, on the clipboard (`json`: for the settings of other programs
+    // than Claude Code). False: it is not there.
+    virtual void browseAgentFolder() {}
+    virtual bool copyAgentSetup(bool json) { return (void)json, false; }
     // The window's title bar and scroll bar follow the theme (the Windows host; a no-op elsewhere).
     virtual void themeShown(bool light) { (void)light; }
     // Closes the window (Close, Esc, Enter).
@@ -101,7 +107,7 @@ enum Section : unsigned {
     kStart = 1u << 0, kAppearance = 1u << 1, kMouse = 1u << 2, kUnitNames = 1u << 3, kUnitLimit = 1u << 4,
     kWorkingFolder = 1u << 5, kStarCraftFolder = 1u << 6, kUpdates = 1u << 7, kMapView = 1u << 8, kPlugins = 1u << 9,
     kKeyboard = 1u << 10, kReset = 1u << 11, kLanguage = 1u << 12, kGraphics = 1u << 13, kCollab = 1u << 14, kOverlayColors = 1u << 15,
-    kAllSections = (1u << 16) - 1,
+    kAgents = 1u << 16, kAllSections = (1u << 17) - 1,
 };
 struct Tab {
     const wchar_t* name;  // the tab's name (macOS: the toolbar item's label and the window's title)
@@ -120,6 +126,9 @@ inline const Tab kTabs[] = {
     {L"Collaboration", kCollab},
 #endif
     {L"Folders", kWorkingFolder | kStarCraftFolder},
+#ifdef _WIN32  // (the MCP server is in stardraft-cli, which only the Windows download has beside the program)
+    {L"AI agents", kAgents},
+#endif
 };
 constexpr int kTabCount = int(sizeof kTabs / sizeof kTabs[0]);
 
@@ -365,7 +374,8 @@ public:
         };
         collabServer_.onEscape = [this] { collabServer_.setText(collabServerValue_); };
         add(collabName_, {0, 0, 0, 0}), collabName_.setVisible(false), add(collabServer_, {0, 0, 0, 0}), collabServer_.setVisible(false);
-        folder_.setReadOnly(true), folder_.setTabStop(false);
+        folder_.setReadOnly(true), folder_.setTabStop(false), agentFolder_.setReadOnly(true), agentFolder_.setTabStop(false);
+        add(agentFolder_, {0, 0, 0, 0}), agentFolder_.setVisible(false);
         install_.setReadOnly(true), install_.setTabStop(false);
         cmbw_.setReadOnly(true), cmbw_.setTabStop(false), overrideFile_.setReadOnly(true), overrideFile_.setTabStop(false);
         passagesFile_.setReadOnly(true), passagesFile_.setTabStop(false);
@@ -373,6 +383,11 @@ public:
         folder_.setVisible(false), install_.setVisible(false), cmbw_.setVisible(false), overrideFile_.setVisible(false), passagesFile_.setVisible(false);
         browse_.setText(L"Browse\x2026"), browse_.setTip(L"Select folder for new projects");
         browse_.onClick = [this] { host_.browseWorkingFolder(); };
+        agentBrowse_.setText(L"Browse\x2026"), agentBrowse_.setTip(L"Select maps folder for agents");
+        agentBrowse_.onClick = [this] { host_.browseAgentFolder(); };
+        agentCopy_[0].setText(L"Copy command"), agentCopy_[0].setTip(L"The command that connects Claude Code, for a terminal");
+        agentCopy_[1].setText(L"Copy JSON"), agentCopy_[1].setTip(L"The entry for another agent's MCP settings file");
+        for (int i = 0; i < 2; ++i) agentCopy_[i].onClick = [this, i] { agentCopied_ = host_.copyAgentSetup(i == 1) ? i + 1 : 0, invalidate(); };
         defaultFolder_.setText(L"Default"), defaultFolder_.setTip(L"Documents\\StarDraft");
         defaultFolder_.onClick = [this] { host_.useDefaultWorkingFolder(); };
         installBrowse_.setText(L"Browse\x2026"), installBrowse_.setTip(L"Select the StarCraft: Remastered folder");
@@ -397,7 +412,7 @@ public:
         maps_.onClick = [this] { host_.command(ID_OPT_MAPSDEFAULT); };
         close_.setText(L"Close"), close_.setTone(stardraft::kit::Tone::Primary);
         close_.onClick = [this] { host_.close(); };
-        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
+        for (auto* b : {&agentBrowse_, &agentCopy_[0], &agentCopy_[1], &browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
         // The tabs (showTabStrip): fixed pages, in the order of kTabs, as a list at the left side.
         strip_.label = [](int i) { return tr(optionsview::kTabs[i].name); };
         strip_.setCount(optionsview::kTabCount);
@@ -538,7 +553,7 @@ private:
         out.push_back(&lightSeg_[2]);
         for (int i = 0; i < 3; ++i) out.push_back(&crashSeg_[i]);
         for (int i = 0; i < 4; ++i) out.push_back(&gpuSeg_[i]);
-        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
+        for (auto* b : {&agentBrowse_, &agentCopy_[0], &agentCopy_[1], &browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
         return out;
     }
     int maxScroll() const { return std::max(0, height_ - std::max(0, contentBottom_ - contentTop_)); }
@@ -583,7 +598,7 @@ private:
     // (Graphics' segments in their order: Automatic, Direct3D 12, Vulkan, Software; their settings' values)
     static constexpr int kGpuValue[4] = {0, 1, 3, 2};
     stardraft::kit::Button lightSeg_[3], middleSeg_[2], crashSeg_[3], gpuSeg_[4];  // (lightSeg_[2]: Automatic, with systemTheme)
-    stardraft::kit::Button browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
+    stardraft::kit::Button agentBrowse_, agentCopy_[2], browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
     stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_, mapLayers_;
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
@@ -593,7 +608,8 @@ private:
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
     stardraft::kit::Slider level_{1, 4, 4}, slider_, transparency_{0, kOverlayTransparencyMax, 0, 5};  // (the volume; the overlays' transparency in %)
-    stardraft::kit::TextField limit_[2], detail_, folder_, install_, cmbw_, overrideFile_, passagesFile_, collabName_, collabServer_;
+    int agentCopied_ = 0;  // what was copied last: 1 the command, 2 the JSON
+    stardraft::kit::TextField agentFolder_, limit_[2], detail_, folder_, install_, cmbw_, overrideFile_, passagesFile_, collabName_, collabServer_;
     std::wstring collabNameValue_, collabServerValue_;  // (the saved values: Escape gives them back)
     std::vector<int> langChoices_;     // the choice index of each language dropdown item
     std::vector<OptionsAccent> accents_;
@@ -694,6 +710,8 @@ void OptionsView::sync(const OptionsValues& v) {
         if (d.value() != at) d.setValue(at);
     };
     if (folder_.text() != v.projectsFolder) folder_.setText(v.projectsFolder);
+    if (agentFolder_.text() != v.agentFolder) agentFolder_.setText(v.agentFolder), agentCopied_ = 0;
+    for (auto& b : agentCopy_) b.setEnabled(v.agentServer);
     const std::wstring inst = v.installInUse.empty() ? std::wstring(L"\x2014") : v.installInUse;
     if (install_.text() != inst) install_.setText(inst);
     const std::wstring mod = v.cmbwFolder.empty() ? std::wstring(L"\x2014") : v.cmbwFolder;
@@ -1113,6 +1131,27 @@ void OptionsView::paint(draw::Canvas& c) {
         y += rowH;
         note(fx, y, L"For new sessions. The default value is collab.stardraft.app.");
         y += scale(20) + pad;
+    }
+
+    // AI agents: the folder that they can use, and what connects one to the MCP server of stardraft-cli (SHL-149).
+    if (shown & optionsview::kAgents) {
+        header(L"AI agents (MCP)");
+        label(L"Maps folder");
+        const int bw = agentBrowse_.preferredWidth(c), top = buttonTop(y);
+        place(agentFolder_, {fx, fieldTop(y), colRight - bw - gap, fieldTop(y) + fieldH}, true);
+        place(agentBrowse_, {colRight - bw, top, colRight, top + btnH}, true);
+        parts_["browse.agents"] = agentBrowse_.frame();
+        y += rowH;
+        note(fx, y, L"Agents can use only this folder");
+        y += scale(20) + scale(8);
+        for (int i = 0; i < 2; ++i) {
+            label(i ? L"Other agents" : L"Claude Code");
+            buttonAt(agentCopy_[i], fx, buttonTop(y), btnH, i ? "agents.json" : "agents.command");
+            if (agentCopied_ == i + 1) c.text({agentCopy_[i].frame().right + gap, y, colRight, y + rowH}, i ? L"Paste it in the agent's MCP settings" : L"Paste it in a terminal", kText, draw::kMiddle | draw::kEllipsis);
+            y += rowH;
+        }
+        if (!v.agentServer) note(fx, y, L"stardraft-cli.exe is not beside this program"), y += scale(20);
+        y += pad;
     }
 
     height_ = y + scroll_ - contentTop_;

@@ -4717,6 +4717,20 @@ constexpr UiText kRows[] = {
     {L"Max, with screen shake", L"M\u00E1x., com tremor de tela"},
     {L"This map is open in another tab. Select another file.", L"Este mapa est\u00E1 aberto em outra aba. Selecione outro arquivo."},
     {L"Close Decorate options to turn on the map history", L"Feche as op\u00E7\u00F5es de decorar para ativar o hist\u00F3rico do mapa"},
+    {L"AI agents", L"Agentes de IA"},
+    {L"AI agents (MCP)", L"Agentes de IA (MCP)"},
+    {L"Maps folder", L"Pasta de mapas"},
+    {L"Agents can use only this folder", L"Os agentes s\u00F3 podem usar esta pasta"},
+    {L"Other agents", L"Outros agentes"},
+    {L"Copy command", L"Copiar comando"},
+    {L"Copy JSON", L"Copiar JSON"},
+    {L"Paste it in a terminal", L"Cole em um terminal"},
+    {L"Paste it in the agent's MCP settings", L"Cole nas configura\u00E7\u00F5es MCP do agente"},
+    {L"stardraft-cli.exe is not beside this program", L"stardraft-cli.exe n\u00E3o est\u00E1 ao lado deste programa"},
+    {L"The command that connects Claude Code, for a terminal", L"O comando que conecta o Claude Code, para um terminal"},
+    {L"The entry for another agent's MCP settings file", L"A entrada para o arquivo de configura\u00E7\u00F5es MCP de outro agente"},
+    {L"Select maps folder for agents", L"Selecionar pasta de mapas para agentes"},
+    {L"Maps folder for agents", L"Pasta de mapas para agentes"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

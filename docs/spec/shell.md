@@ -409,6 +409,11 @@ projects) and Ask about missing start locations.
 SHL-93: Folders has the working folder (where new projects go; default `Documents/StarDraft`; Browse and Default) and
 the StarCraft folder. A new StarCraft folder is used after a restart.
 
+SHL-149: AI agents (Windows: the download has `stardraft-cli.exe` beside the program) has the maps folder, the only folder that an
+agent can use (setting `AgentFolder`; the working folder until one is picked), and two buttons that copy what connects an agent to
+the MCP server (SVC-116): the command for Claude Code, and a JSON entry for other agents. The buttons are gray when
+`stardraft-cli.exe` is not there. Nothing starts and no setting of the agent changes by itself.
+
 SHL-94: General's Updates and crash reports section has Look for updates, Daily alpha builds, Check now and Crash reports (Ask, Send, Do not send).
 
 ### Settings

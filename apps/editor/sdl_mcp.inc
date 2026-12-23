@@ -99,10 +99,12 @@ bool mcpKeyMatches(const std::string& given) {
 // An environment value, taken out of the environment (the programs that the editor starts do not get it).
 std::string mcpTakeEnv(const char* name) {
     std::string v;
-    if (const char* p = std::getenv(name)) v = p;
 #ifdef _WIN32
+    const std::wstring wide(name, name + std::strlen(name));  // (UTF-8: a folder's name can have any letter)
+    if (const wchar_t* p = _wgetenv(wide.c_str())) v = narrow(p);
     _putenv_s(name, "");
 #else
+    if (const char* p = std::getenv(name)) v = p;
     unsetenv(name);
 #endif
     return v;

@@ -4717,6 +4717,20 @@ constexpr UiText kRows[] = {
     {L"Max, with screen shake", L"M\u00E1x., con temblor de pantalla"},
     {L"This map is open in another tab. Select another file.", L"Este mapa est\u00E1 abierto en otra pesta\u00F1a. Selecciona otro archivo."},
     {L"Close Decorate options to turn on the map history", L"Cierra las opciones de decorar para activar el historial del mapa"},
+    {L"AI agents", L"Agentes de IA"},
+    {L"AI agents (MCP)", L"Agentes de IA (MCP)"},
+    {L"Maps folder", L"Carpeta de mapas"},
+    {L"Agents can use only this folder", L"Los agentes solo pueden usar esta carpeta"},
+    {L"Other agents", L"Otros agentes"},
+    {L"Copy command", L"Copiar comando"},
+    {L"Copy JSON", L"Copiar JSON"},
+    {L"Paste it in a terminal", L"P\u00E9galo en un terminal"},
+    {L"Paste it in the agent's MCP settings", L"P\u00E9galo en los ajustes MCP del agente"},
+    {L"stardraft-cli.exe is not beside this program", L"stardraft-cli.exe no est\u00E1 junto a este programa"},
+    {L"The command that connects Claude Code, for a terminal", L"El comando que conecta Claude Code, para un terminal"},
+    {L"The entry for another agent's MCP settings file", L"La entrada para el archivo de ajustes MCP de otro agente"},
+    {L"Select maps folder for agents", L"Seleccionar carpeta de mapas para agentes"},
+    {L"Maps folder for agents", L"Carpeta de mapas para agentes"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

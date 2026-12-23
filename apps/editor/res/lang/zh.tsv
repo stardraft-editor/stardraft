@@ -4721,3 +4721,17 @@ High	高
 Max, with screen shake	最大，带屏幕震动
 This map is open in another tab. Select another file.	此地图已在另一个标签页中打开。请选择其他文件。
 Close Decorate options to turn on the map history	关闭装饰选项以开启地图历史
+AI agents	AI 代理
+AI agents (MCP)	AI 代理 (MCP)
+Maps folder	地图文件夹
+Agents can use only this folder	代理只能使用此文件夹
+Other agents	其他代理
+Copy command	复制命令
+Copy JSON	复制 JSON
+Paste it in a terminal	粘贴到终端中
+Paste it in the agent's MCP settings	粘贴到代理的 MCP 设置中
+stardraft-cli.exe is not beside this program	此程序旁边没有 stardraft-cli.exe
+The command that connects Claude Code, for a terminal	用于在终端中连接 Claude Code 的命令
+The entry for another agent's MCP settings file	用于其他代理的 MCP 设置文件的条目
+Select maps folder for agents	选择代理使用的地图文件夹
+Maps folder for agents	代理使用的地图文件夹

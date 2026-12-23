@@ -4721,3 +4721,17 @@ High	Alta
 Max, with screen shake	Máx., com tremor de tela
 This map is open in another tab. Select another file.	Este mapa está aberto em outra aba. Selecione outro arquivo.
 Close Decorate options to turn on the map history	Feche as opções de decorar para ativar o histórico do mapa
+AI agents	Agentes de IA
+AI agents (MCP)	Agentes de IA (MCP)
+Maps folder	Pasta de mapas
+Agents can use only this folder	Os agentes só podem usar esta pasta
+Other agents	Outros agentes
+Copy command	Copiar comando
+Copy JSON	Copiar JSON
+Paste it in a terminal	Cole em um terminal
+Paste it in the agent's MCP settings	Cole nas configurações MCP do agente
+stardraft-cli.exe is not beside this program	stardraft-cli.exe não está ao lado deste programa
+The command that connects Claude Code, for a terminal	O comando que conecta o Claude Code, para um terminal
+The entry for another agent's MCP settings file	A entrada para o arquivo de configurações MCP de outro agente
+Select maps folder for agents	Selecionar pasta de mapas para agentes
+Maps folder for agents	Pasta de mapas para agentes

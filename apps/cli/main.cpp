@@ -6,8 +6,10 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -15,12 +17,14 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <queue>
 #include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "install.h"  // apps/common: the registry's install folders (Windows)
@@ -51,10 +55,12 @@
 #include "stardraft/remix_run.h"
 #include "stardraft/settings.h"
 #include "stardraft/mods/cmbw.h"  // (feedback: the plugin's install folder)
+#include "mcp_system.h"
 #include "pathing_repair.h"
 #include "text_codec.h"
 #include "http.h"
 #include "build_stamp.h"  // apps/common: the build's commit
+#include "cli_mcp_tools.inc"  // kMcpTools: apps/cli/mcp_tools.json (CMakeLists.txt)
 #include "cli_skill.inc"  // kCliSkill: apps/cli/SKILL.md (CMakeLists.txt)
 
 #ifndef STARDRAFT_VERSION_NAME
@@ -71,6 +77,8 @@
 #include <windows.h>
 #include <fcntl.h>
 #include <io.h>
+#else
+#include <unistd.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -187,7 +195,7 @@ struct Args {
 
 // The options that take no value.
 bool isFlag(const std::string& name) {
-    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only", "coast", "resources"})
+    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only", "coast", "resources", "no-editor", "allow-build", "close-editor"})
         if (name == f) return true;
     return false;
 }
@@ -1023,6 +1031,35 @@ const char* glyph(char c) {
     case '9': return "111101111001111";
     case '-': return "000000111000000";
     case 'L': return "100100100100111";
+    case 'A': return "010101111101101";
+    case 'B': return "110101110101110";
+    case 'C': return "011100100100011";
+    case 'D': return "110101101101110";
+    case 'E': return "111100110100111";
+    case 'F': return "111100110100100";
+    case 'G': return "011100101101011";
+    case 'H': return "101101111101101";
+    case 'I': return "111010010010111";
+    case 'J': return "001001001101010";
+    case 'K': return "101101110101101";
+    case 'M': return "101111111101101";
+    case 'N': return "110101101101101";
+    case 'O': return "010101101101010";
+    case 'P': return "110101110100100";
+    case 'Q': return "010101101110011";
+    case 'R': return "110101110101101";
+    case 'S': return "011100010001110";
+    case 'T': return "111010010010010";
+    case 'U': return "101101101101111";
+    case 'V': return "101101101101010";
+    case 'W': return "101101111111101";
+    case 'X': return "101101010101101";
+    case 'Y': return "101101010010010";
+    case 'Z': return "111001010100111";
+    case '/': return "001001010100100";
+    case ':': return "000010000010000";
+    case ',': return "000000000010100";
+    case '.': return "000000000000010";
     }
     return "000000000000000";
 }
@@ -1429,6 +1466,11 @@ Json cmdStatus(Session& s) {
 
 // The map's other files (sounds and the like): the map file's as it was opened, with the files that `add-file` put
 // in the working folder (files/, listed in files.json) in place of those of the same name.
+// An added file in the working folder: a name in its folder files, never a path to another place.
+fs::path storedFile(const Work& w, const std::string& stored) {
+    if (stored.empty() || stored.find_first_not_of("0123456789.bin") != std::string::npos || stored.find("..") != std::string::npos) fail(ustr(w.dir / "files.json") + " is damaged");
+    return w.dir / "files" / upath(stored);
+}
 std::vector<ArchiveFile> mapFiles(const Work& w) {
     std::vector<ArchiveFile> files;
     std::string err;
@@ -1442,7 +1484,7 @@ std::vector<ArchiveFile> mapFiles(const Work& w) {
     for (const Json& f : added.items) {
         const std::string name = f.str("name");
         files.erase(std::remove_if(files.begin(), files.end(), [&](const ArchiveFile& a) { return lower(a.name) == lower(name); }), files.end());
-        if (!f.boolean("removed", false)) files.push_back({name, readBytes(w.dir / "files" / upath(f.str("stored")))});
+        if (!f.boolean("removed", false)) files.push_back({name, readBytes(storedFile(w, f.str("stored")))});
     }
     return files;
 }
@@ -1541,7 +1583,7 @@ Json cmdAddFile(Session& s) {
     std::vector<Json> kept;
     for (const Json& f : list.items) {
         if (lower(f.str("name")) != lower(name)) kept.push_back(f);
-        else if (!f.str("stored").empty()) fs::remove(w.dir / "files" / upath(f.str("stored")), ec);
+        else if (!f.str("stored").empty()) fs::remove(storedFile(w, f.str("stored")), ec);
     }
     list.items = kept;
     if (s.args.has("remove")) {
@@ -1796,7 +1838,7 @@ Json cmdClose(Session& s) {
     std::error_code ec;
     if (fs::exists(w.dir / "files.json", ec)) {
         for (const Json& f : parseJson(readText(w.dir / "files.json"), "files.json").items)
-            if (!f.str("stored").empty()) remove(w.dir / "files" / upath(f.str("stored")));
+            if (!f.str("stored").empty()) remove(storedFile(w, f.str("stored")));
         if (fs::exists(w.dir / "files", ec)) remove(w.dir / "files");
         remove(w.dir / "files.json");
     }
@@ -1973,6 +2015,8 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli ai-blocks                          the AI scripts workspace's blocks (for the help pages)
   stardraft-cli ai-templates                       the AI scripts workspace's ready-made blocks, as an aiscripts.json
                                                    (one script for each: id T000, ...; copy their blocks into a project's)
+  stardraft-cli mcp --workspace <folder>    the MCP server for AI agents (docs/dev/agent-interface.md): only files in the folder.
+                                            [--editor <program> | --no-editor] [--allow-build] [--install <folder>]
   stardraft-cli serve                       requests on stdin, one JSON line each: {"argv": [...], "ops": ...}
 
 Positions are map pixels (a tile is 32 px). Players are 1-12, forces 1-4, locations by their number.
@@ -2263,6 +2307,35 @@ static Json cmdFeedback(Session& s) {
     return Obj().add("sent", true).add("issue", issue.get("number") ? issue.get("number")->n : 0.0).add("url", issue.str("html_url"));
 }
 
+// One request of `serve` or of the MCP server: the command and its words as on the command line, and the operations for a
+// command that takes them. The game data stays open between the requests.
+static Json request(Session& s, const std::vector<std::string>& argv, const Json* ops) {
+    Json out;
+    try {
+        s.args = Args{};
+        s.serving = true;
+        parseCommandLine(argv, s.args);
+        if (s.args.command == "serve" || s.args.command == "mcp" || s.args.command == "help") fail("\"" + s.args.command + "\" is not a request");
+        if (s.args.has("install") && s.installKnown && s.args.get("install") != s.installWord)
+            fail("the game data is open from another --install: start `serve` again for it");
+        if (ops) {
+            if (s.args.positional.size() != 1) fail("\"ops\" needs argv with the command and the map only");
+            s.args.positional.push_back(jsonText(*ops));
+        }
+        out = answer(execute(s));
+    } catch (const std::exception& e) {
+        out = failure(e.what());
+    }
+    // The game data is open from this request's --install, also when the request then failed.
+    if (s.dataOpen && !s.installKnown) s.installKnown = true, s.installWord = s.args.get("install");
+    return out;
+}
+
+namespace {
+#include "mcp_files.inc"
+#include "mcp.inc"
+}  // namespace
+
 // serve: one JSON request per line on stdin, one JSON answer per line on stdout (docs/dev/CLI.md). A request is
 // {"argv": ["apply", "<map>"], "ops": <the operations, for apply>}: the command and its words as on the command line.
 // The game data stays open between the requests.
@@ -2280,22 +2353,10 @@ static int serve(Session& s) {
                 if (w.type != Json::Type::String) fail("every word of \"argv\" must be a string (write numbers as text)");
                 argv.push_back(w.s);
             }
-            s.args = Args{};
-            s.serving = true;
-            parseCommandLine(argv, s.args);
-            if (s.args.command == "serve" || s.args.command == "help") fail("\"" + s.args.command + "\" is not a request");
-            if (s.args.has("install") && s.installKnown && s.args.get("install") != s.installWord)
-                fail("the game data is open from another --install: start `serve` again for it");
-            if (const Json* ops = req.get("ops")) {
-                if (s.args.positional.size() != 1) fail("\"ops\" needs argv with the command and the map only");
-                s.args.positional.push_back(jsonText(*ops));
-            }
-            out = answer(execute(s));
+            out = request(s, argv, req.get("ops"));
         } catch (const std::exception& e) {
             out = failure(e.what());
         }
-        // The game data is open from this request's --install, also when the request then failed.
-        if (s.dataOpen && !s.installKnown) s.installKnown = true, s.installWord = s.args.get("install");
         std::printf("%s\n", jsonText(out).c_str());
         std::fflush(stdout);
     }
@@ -2323,6 +2384,7 @@ static int run(std::vector<std::string> argv) {
         return 0;
     }
     if (c == "serve") return serve(s);
+    if (c == "mcp") return runMcp(s);
     try {
         std::printf("%s\n", jsonText(answer(execute(s))).c_str());
         return 0;

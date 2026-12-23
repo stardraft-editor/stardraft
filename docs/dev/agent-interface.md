@@ -1,8 +1,29 @@
 # An interface for agents
 
-The Python server in `tools/mcp` exposes the headless CLI and, with `--editor-api-exe`, an opt-in native session in
-StarDraft 2. Use compatible local builds of the CLI and editor. The native session runs through StarDraft's own
-commands and renderer, without injecting desktop input. The rules are in `docs/spec/services.md` (SVC-113 to SVC-123).
+`stardraft-cli mcp` is an MCP server: an agent such as Claude Code starts it and works on maps through it. It is in the
+command-line program, so it needs nothing else. It offers the program's own commands and a native session in the StarDraft 2
+beside it, which runs through StarDraft's own commands and renderer, without injecting desktop input. The rules are in
+`docs/spec/services.md` (SVC-113 to SVC-123).
+
+## Setup
+
+Program options > AI agents (Windows) has the maps folder and copies the setup. By hand, for Claude Code:
+
+    claude mcp add --scope user stardraft "--" "C:\StarDraft\stardraft-cli.exe" mcp --workspace "D:\Maps"
+
+Other agents take the same program and words in their MCP settings (`mcpServers`: `command` and `args`).
+
+| Option | |
+| --- | --- |
+| `--workspace <folder>` | The only folder that the agent can use, and where relative paths start (the current folder by default). |
+| `--editor <program>` | The StarDraft 2 for the editor tools. Without it: `StarDraft 2.exe` beside `stardraft-cli.exe`. |
+| `--no-editor` | No editor tools. |
+| `--allow-build` | Also `project_build`, which runs euddraft and the project's plugins. |
+| `--install <folder>` | Another StarCraft folder. |
+| `--editor-args <JSON list>`, `--close-editor` | For tests: more words for the editor, and it closes with the server. |
+
+The code: `apps/cli/mcp.inc` (the protocol and the tools), `mcp_files.inc` (paths, downloads, the editor's session),
+`mcp_repair.inc`, `mcp_system.cpp`, and the tools' list `mcp_tools.json`.
 
 ## Security
 
@@ -23,7 +44,8 @@ The server gives an agent only what the user gave it:
   does not open your last session or project, and does not check for updates or send feedback.
 - **No desktop input.** No tool clicks, types, moves the mouse, takes the focus or captures the screen.
 
-Run `tools/mcp/smoke_test.py` to test the server; add `--editor-api-exe` for the editor session and its attack cases.
+Run `tools/mcp/smoke_test.py --cli <stardraft-cli>` to test the server; add `--editor-api-exe <program>` for the editor session
+and its attack cases. It needs Python and `tools/mcp/requirements.txt`; the server does not.
 
 | Workflow | MCP tools |
 | --- | --- |
@@ -51,8 +73,7 @@ supports ordinary file-based editing of layered maps with the CLI's documented s
 ## Starting-base pathing repair
 
 `map_repair_pathing` takes a saved `.scx` or `.scm` and a new output folder. Use a CLI build with
-`pathing-repair` support and install `tools/mcp/requirements.txt`. Relative paths are resolved from
-the server workspace.
+`pathing-repair` support. Relative paths are resolved from the server workspace.
 
 The tool finds covered candidate tiles for the resources within 350 pixels of each placed start.
 Use `map_render` to check the inferred formations and review terrain before adding optional

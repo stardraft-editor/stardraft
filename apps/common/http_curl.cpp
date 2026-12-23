@@ -8,7 +8,9 @@
 #include <random>
 #include <sstream>
 #include <system_error>
+#include <vector>
 
+#include "public_address.h"
 #include "stardraft/process.h"
 
 namespace fs = std::filesystem;
@@ -46,6 +48,16 @@ bool writeText(const fs::path& file, const std::string& text) {
 
 HttpReply httpRequest(const HttpRequest& request, std::string* text, const fs::path* file) {
     HttpReply r;
+    std::vector<std::string> direct;  // (publicOnly: curl connects to the addresses that were checked, not through a proxy)
+    if (request.publicOnly) {
+        std::string name, port;
+        std::vector<std::string> addresses;
+        if (!plainHttpsUrl(request.url, name, port) || !publicAddresses(name, port, addresses)) return r.refused = true, r;
+        std::string pinned = name + ":" + port + ":";
+        for (size_t i = 0; i < addresses.size(); ++i) pinned += (i ? "," : "") + (addresses[i].find(':') == std::string::npos ? addresses[i] : "[" + addresses[i] + "]");
+        direct = {"-g", "--noproxy", "*"};
+        if (name.find(':') == std::string::npos) direct.push_back("--resolve"), direct.push_back(pinned);  // (an IPv6 address is its own)
+    }
     TempDir tmp;
     if (tmp.path.empty()) return r;
     std::string headers = "Accept: " + request.accept + "\n";
@@ -59,6 +71,8 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const fs::p
                                      "-A", request.userAgent.empty() ? std::string("StarDraft") : request.userAgent,
                                      "-X", request.method, "-H", "@" + headerFile.string(), "-o", outFile.string(),
                                      "-w", "%{http_code}\n%{redirect_url}\n"};
+    args.insert(args.end(), direct.begin(), direct.end());
+    if (request.maxBytes) args.push_back("--max-filesize"), args.push_back(std::to_string(request.maxBytes));
     if (request.followRedirects) args.push_back("-L");
     if (!request.body.empty()) args.push_back("--data-binary"), args.push_back("@" + bodyFile.string());
     args.push_back(request.url);
@@ -72,6 +86,7 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const fs::p
         return r;
     }
     std::error_code ec;
+    if (request.maxBytes && fs::file_size(outFile, ec) > request.maxBytes) return r;  // (an old curl does not count a body with no length)
     if (file) {
         if (r.status != 200) return r;
         fs::copy_file(outFile, *file, fs::copy_options::overwrite_existing, ec);

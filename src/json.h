@@ -113,10 +113,21 @@ struct JsonParser {
             case 'n': out += '\n'; break;
             case 'r': out += '\r'; break;
             case 't': out += '\t'; break;
+            case 'b': out += '\b'; break;
+            case 'f': out += '\f'; break;
             case 'u': {
                 unsigned cp = 0;
                 if (i + 4 > t.size() || std::from_chars(t.data() + i, t.data() + i + 4, cp, 16).ptr != t.data() + i + 4) return ok = false, out;  // a bad \u escape
                 i += 4;
+                // (a letter above U+FFFF is written as two parts)
+                unsigned low = 0;
+                if (cp >= 0xD800 && cp < 0xDC00 && i + 6 <= t.size() && t[i] == '\\' && t[i + 1] == 'u' &&
+                    std::from_chars(t.data() + i + 2, t.data() + i + 6, low, 16).ptr == t.data() + i + 6 && low >= 0xDC00 && low < 0xE000) {
+                    i += 6;
+                    cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                    out += char(0xF0 | cp >> 18), out += char(0x80 | (cp >> 12 & 0x3F)), out += char(0x80 | (cp >> 6 & 0x3F)), out += char(0x80 | (cp & 0x3F));
+                    break;
+                }
                 if (cp < 0x80) out += char(cp);
                 else if (cp < 0x800) out += char(0xC0 | cp >> 6), out += char(0x80 | (cp & 0x3F));
                 else out += char(0xE0 | cp >> 12), out += char(0x80 | (cp >> 6 & 0x3F)), out += char(0x80 | (cp & 0x3F));

@@ -4721,3 +4721,17 @@ High	Hoch
 Max, with screen shake	Max, mit Bildschirmwackeln
 This map is open in another tab. Select another file.	Diese Karte ist in einem anderen Tab geöffnet. Wählen Sie eine andere Datei.
 Close Decorate options to turn on the map history	Schließen Sie die Dekorieren-Optionen, um den Kartenverlauf einzuschalten
+AI agents	KI-Agenten
+AI agents (MCP)	KI-Agenten (MCP)
+Maps folder	Kartenordner
+Agents can use only this folder	Agenten können nur diesen Ordner verwenden
+Other agents	Andere Agenten
+Copy command	Befehl kopieren
+Copy JSON	JSON kopieren
+Paste it in a terminal	In ein Terminal einfügen
+Paste it in the agent's MCP settings	In die MCP-Einstellungen des Agenten einfügen
+stardraft-cli.exe is not beside this program	stardraft-cli.exe liegt nicht neben diesem Programm
+The command that connects Claude Code, for a terminal	Der Befehl, der Claude Code verbindet, für ein Terminal
+The entry for another agent's MCP settings file	Der Eintrag für die MCP-Einstellungsdatei eines anderen Agenten
+Select maps folder for agents	Kartenordner für Agenten auswählen
+Maps folder for agents	Kartenordner für Agenten

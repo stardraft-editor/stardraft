@@ -16,6 +16,7 @@ struct HttpReply {
     int status = 0;          // HTTP status; 0 when no reply came
     bool complete = false;   // whole body read: no query, read or file-write failure
     std::string location;    // Location of a 3xx reply (only when followRedirects is false)
+    bool refused = false;    // publicOnly: not a plain https address, or its server is not a public one
 };
 
 struct HttpRequest {
@@ -33,6 +34,10 @@ struct HttpRequest {
     // After each part of the body that is read: the bytes read, and the reply's Content-Length (0: not given). False
     // stops the read: the reply is incomplete (Cancel). curl (http_curl.cpp) calls it once, when the body is read.
     std::function<bool(uint64_t done, uint64_t total)> progress;
+    // Only a server with a public address, reached directly and not through a proxy (public_address.h): for an address that
+    // the user did not give. Use it with followRedirects false, and check each address of a redirect the same way.
+    bool publicOnly = false;
+    uint64_t maxBytes = 0;  // a longer body is not read: the reply is incomplete (0: no limit)
 };
 
 // The hosts that get the request's token: api.github.com (the issues, the releases) and shots.stardraft.app (the

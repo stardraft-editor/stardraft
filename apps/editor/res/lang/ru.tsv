@@ -4721,3 +4721,17 @@ High	Высокая
 Max, with screen shake	Макс., с тряской экрана
 This map is open in another tab. Select another file.	Эта карта открыта в другой вкладке. Выберите другой файл.
 Close Decorate options to turn on the map history	Закройте параметры украшения, чтобы включить историю карты
+AI agents	ИИ-агенты
+AI agents (MCP)	ИИ-агенты (MCP)
+Maps folder	Папка карт
+Agents can use only this folder	Агенты могут использовать только эту папку
+Other agents	Другие агенты
+Copy command	Копировать команду
+Copy JSON	Копировать JSON
+Paste it in a terminal	Вставьте в терминал
+Paste it in the agent's MCP settings	Вставьте в настройки MCP агента
+stardraft-cli.exe is not beside this program	stardraft-cli.exe нет рядом с этой программой
+The command that connects Claude Code, for a terminal	Команда для терминала, которая подключает Claude Code
+The entry for another agent's MCP settings file	Запись для файла настроек MCP другого агента
+Select maps folder for agents	Выбрать папку карт для агентов
+Maps folder for agents	Папка карт для агентов

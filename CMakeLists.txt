@@ -487,7 +487,7 @@ add_executable(mining_workbench_test tools/tests/mining_workbench_test.cpp)
 target_link_libraries(mining_workbench_test PRIVATE stardraft_map_lab)
 
 # The editor without a window, for scripts and agents (docs/dev/CLI.md). It needs no GPU and no SDL.
-add_executable(stardraft_cli apps/cli/main.cpp apps/cli/pathing_repair.cpp apps/common/build_stamp.cpp $<$<BOOL:${WIN32}>:apps/common/install_win32.cpp>)
+add_executable(stardraft_cli apps/cli/main.cpp apps/cli/mcp_system.cpp apps/cli/pathing_repair.cpp apps/common/build_stamp.cpp $<$<BOOL:${WIN32}>:apps/common/install_win32.cpp>)
 set_target_properties(stardraft_cli PROPERTIES OUTPUT_NAME stardraft-cli)
 target_include_directories(stardraft_cli PRIVATE src apps/common)
 target_link_libraries(stardraft_cli PRIVATE stardraft)
@@ -826,13 +826,18 @@ message(STATUS "Version name: ${STARDRAFT_VERSION_NAME}")
 
 # stardraft-cli's version, commit and issues token (`stardraft-cli feedback` files an issue, as the editor's feedback),
 # its requests (http_win32.cpp, or http_curl.cpp: the curl program), and its skill: apps/cli/SKILL.md, which
-# `stardraft-cli skill` prints (generated/cli_skill.inc, made again when the file changes).
-file(READ ${CMAKE_SOURCE_DIR}/apps/cli/SKILL.md cliSkillHex HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," cliSkillHex "${cliSkillHex}")
-file(WRITE ${CMAKE_BINARY_DIR}/generated/cli_skill.inc.tmp "// Made by CMakeLists.txt from apps/cli/SKILL.md.\nstatic const unsigned char kCliSkill[] = {${cliSkillHex}};\n")
-execute_process(COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_BINARY_DIR}/generated/cli_skill.inc.tmp
-                ${CMAKE_BINARY_DIR}/generated/cli_skill.inc)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/apps/cli/SKILL.md)
+# `stardraft-cli skill` prints, and the MCP server's tools, apps/cli/mcp_tools.json (generated/cli_skill.inc and
+# cli_mcp_tools.inc, made again when the file changes).
+function(stardraft_cli_file source name array)
+    file(READ ${CMAKE_SOURCE_DIR}/apps/cli/${source} hex HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," hex "${hex}")
+    set(made ${CMAKE_BINARY_DIR}/generated/${name})
+    file(WRITE ${made}.tmp "// Made by CMakeLists.txt from apps/cli/${source}.\nstatic const unsigned char ${array}[] = {${hex}};\n")
+    execute_process(COMMAND ${CMAKE_COMMAND} -E copy_if_different ${made}.tmp ${made})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/apps/cli/${source})
+endfunction()
+stardraft_cli_file(SKILL.md cli_skill.inc kCliSkill)
+stardraft_cli_file(mcp_tools.json cli_mcp_tools.inc kMcpTools)
 target_compile_definitions(stardraft_cli PRIVATE STARDRAFT_VERSION_NAME="${STARDRAFT_VERSION_NAME}" STARDRAFT_ISSUES_TOKEN="${STARDRAFT_ISSUES_TOKEN}")
 target_include_directories(stardraft_cli PRIVATE ${CMAKE_BINARY_DIR}/generated)
 add_dependencies(stardraft_cli stardraft_build_info)

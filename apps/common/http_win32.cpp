@@ -3,6 +3,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include "public_address.h"  // (winsock2.h: before windows.h)
+
 #include <windows.h>
 #include <winhttp.h>
 
@@ -45,6 +47,11 @@ HINTERNET sharedSession(const std::wstring& agent) {
 
 HttpReply httpRequest(const HttpRequest& request, std::string* text, const std::filesystem::path* file) {
     HttpReply r;
+    if (request.publicOnly) {
+        std::string name, port;
+        std::vector<std::string> addresses;
+        if (!plainHttpsUrl(request.url, name, port) || !publicAddresses(name, port, addresses)) return r.refused = true, r;
+    }
     const std::wstring url = wide(request.url);
     URL_COMPONENTS uc{sizeof uc};
     std::wstring host(url.size() + 1, L'\0'), path(url.size() + 1, L'\0'), extra(url.size() + 1, L'\0');
@@ -56,7 +63,7 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const std::
     const std::wstring object = path + extra, method = wide(request.method);
     const std::wstring agent = wide(request.userAgent.empty() ? std::string("StarDraft") : request.userAgent);
     HINTERNET s = request.keepAlive ? sharedSession(agent)
-                                    : WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+                                    : WinHttpOpen(agent.c_str(), request.publicOnly ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     HINTERNET c = s ? WinHttpConnect(s, host.c_str(), uc.nPort, 0) : nullptr;
     HINTERNET q = c ? WinHttpOpenRequest(c, method.c_str(), object.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)
                     : nullptr;
@@ -72,6 +79,15 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const std::
         const std::string& body = request.body;
         LPVOID data = body.empty() ? WINHTTP_NO_REQUEST_DATA : LPVOID(body.data());
         if (WinHttpSendRequest(q, headers.c_str(), DWORD(-1), data, DWORD(body.size()), DWORD(body.size()), 0) && WinHttpReceiveResponse(q, nullptr)) {
+            // (the name can have another address now than at the check: the one that it is connected to)
+            WINHTTP_CONNECTION_INFO at{sizeof at};
+            DWORD atSize = sizeof at;
+            if (request.publicOnly && (!WinHttpQueryOption(q, WINHTTP_OPTION_CONNECTION_INFO, &at, &atSize) ||
+                                       !publicSockaddr(reinterpret_cast<const sockaddr*>(&at.RemoteAddress)))) {
+                WinHttpCloseHandle(q), WinHttpCloseHandle(c);
+                if (!request.keepAlive) WinHttpCloseHandle(s);
+                return r.refused = true, r;
+            }
             DWORD status = 0, size = sizeof status;
             WinHttpQueryHeaders(q, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX);
             r.status = int(status);
@@ -99,6 +115,7 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const std::
                     std::string chunk(n, '\0');
                     DWORD read = 0;
                     if (!WinHttpReadData(q, chunk.data(), n, &read) || read == 0) break;
+                    if (request.maxBytes && done + read > request.maxBytes) break;
                     if (file) {
                         if (!out.write(chunk.data(), read)) break;
                     } else if (text) {

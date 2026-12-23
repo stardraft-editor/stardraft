@@ -1623,6 +1623,14 @@ int main(int argc, char** argv) {
             sdlChangelogShotLines(dialogArg, shown == &root);  // (the HTML view's layout, the release notes, the top bar's Update)
             sdlHelpShotLines(shown == &gHelpView);  // (the help window: its page, its place, its list)
             if (gOptionsView.tab() >= 0) std::printf("options tab %d: content %d px high\n", gOptionsView.tab(), gOptionsView.contentHeight());
+#ifdef _WIN32
+            if (shown == &gOptionsView && gOptionsView.tab() == optionsview::kTabCount - 1)  // (AI agents: what its two buttons copy)
+                for (const bool json : {false, true}) {
+                    std::wstring setup = sdlAgentSetup(L"C:\\Star Draft\\stardraft-cli.exe", L"D:\\", json);
+                    std::erase(setup, L'\n');
+                    std::printf("agent setup: %s\n", narrow(setup).c_str());
+                }
+#endif
             if (shown == &gOptionsView && gOptionsView.shortcuts().visible()) {  // (Keyboard shortcuts: the commands that show, and the parts' places)
                 for (const std::string& l : gOptionsView.shortcuts().lines()) std::printf("shortcuts: %s\n", l.c_str());
                 if (hasCheck("shortcuts")) gOptionsView.shortcuts().printParts(gOptionsView.shortcuts().frame().left, gOptionsView.shortcuts().frame().top);

@@ -4717,6 +4717,20 @@ constexpr UiText kRows[] = {
     {L"Max, with screen shake", L"\u6700\u5927\uFF0C\u5E26\u5C4F\u5E55\u9707\u52A8"},
     {L"This map is open in another tab. Select another file.", L"\u6B64\u5730\u56FE\u5DF2\u5728\u53E6\u4E00\u4E2A\u6807\u7B7E\u9875\u4E2D\u6253\u5F00\u3002\u8BF7\u9009\u62E9\u5176\u4ED6\u6587\u4EF6\u3002"},
     {L"Close Decorate options to turn on the map history", L"\u5173\u95ED\u88C5\u9970\u9009\u9879\u4EE5\u5F00\u542F\u5730\u56FE\u5386\u53F2"},
+    {L"AI agents", L"AI \u4EE3\u7406"},
+    {L"AI agents (MCP)", L"AI \u4EE3\u7406 (MCP)"},
+    {L"Maps folder", L"\u5730\u56FE\u6587\u4EF6\u5939"},
+    {L"Agents can use only this folder", L"\u4EE3\u7406\u53EA\u80FD\u4F7F\u7528\u6B64\u6587\u4EF6\u5939"},
+    {L"Other agents", L"\u5176\u4ED6\u4EE3\u7406"},
+    {L"Copy command", L"\u590D\u5236\u547D\u4EE4"},
+    {L"Copy JSON", L"\u590D\u5236 JSON"},
+    {L"Paste it in a terminal", L"\u7C98\u8D34\u5230\u7EC8\u7AEF\u4E2D"},
+    {L"Paste it in the agent's MCP settings", L"\u7C98\u8D34\u5230\u4EE3\u7406\u7684 MCP \u8BBE\u7F6E\u4E2D"},
+    {L"stardraft-cli.exe is not beside this program", L"\u6B64\u7A0B\u5E8F\u65C1\u8FB9\u6CA1\u6709 stardraft-cli.exe"},
+    {L"The command that connects Claude Code, for a terminal", L"\u7528\u4E8E\u5728\u7EC8\u7AEF\u4E2D\u8FDE\u63A5 Claude Code \u7684\u547D\u4EE4"},
+    {L"The entry for another agent's MCP settings file", L"\u7528\u4E8E\u5176\u4ED6\u4EE3\u7406\u7684 MCP \u8BBE\u7F6E\u6587\u4EF6\u7684\u6761\u76EE"},
+    {L"Select maps folder for agents", L"\u9009\u62E9\u4EE3\u7406\u4F7F\u7528\u7684\u5730\u56FE\u6587\u4EF6\u5939"},
+    {L"Maps folder for agents", L"\u4EE3\u7406\u4F7F\u7528\u7684\u5730\u56FE\u6587\u4EF6\u5939"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

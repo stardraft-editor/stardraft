@@ -281,6 +281,35 @@ bool sdlMapsOpenWithUs();  // (shell_sdl_win.inc)
 bool sdlUpdatePreviews();  // (sdl_updates.inc: Updates > Previews)
 
 // The program's part of the options window: the values, the commands, the folder and the sliders' changes.
+#include "../../src/json.h"  // (quote)
+// Program options > AI agents (SHL-149): the folder that an agent can use (the working folder until the user picks one), and
+// the MCP server: stardraft-cli beside this program (empty: it is not there).
+fs::path sdlAgentFolder() {
+    std::wstring f;
+    prefs::text(L"AgentFolder", f);
+    return f.empty() ? defaultProjectsFolder().make_preferred() : fs::path(f);
+}
+fs::path sdlAgentServer() {
+    const fs::path cli = stardraft::platform::programFile().parent_path() / releases::releaseCliName();
+    std::error_code ec;
+    return fs::is_regular_file(cli, ec) ? cli : fs::path();
+}
+// What starts the server for an agent: `json`, an entry of an MCP settings file, else the command that adds it to Claude Code.
+std::wstring sdlAgentSetup(const fs::path& server, const fs::path& folder, bool json) {
+    std::vector<std::wstring> words{L"mcp", L"--workspace", folder.wstring()};
+    if (words[2].ends_with(L"\\")) words[2] += L".";  // (a drive: "D:\" would end with an escaped quotation mark)
+    const fs::path self = stardraft::platform::programFile();
+    if (self.filename() != releases::releaseProgramName()) words.insert(words.end(), {L"--editor", self.wstring()});  // (another name than the server looks for)
+    std::wstring out = json ? L"{\n  \"mcpServers\": {\n    \"stardraft\": {\n      \"command\": " + widen(stardraft::quote(narrow(server.wstring()))) + L",\n      \"args\": ["
+                            : L"claude mcp add --scope user stardraft \"--\" \""  // (quoted: PowerShell takes a plain -- out for a script, as npm installs Claude Code)
+                              + server.wstring() + L"\"";
+    for (size_t i = 0; i < words.size(); ++i) {
+        if (json) out += (i ? L", " : L"") + widen(stardraft::quote(narrow(words[i])));
+        else out += i == 0 || words[i].starts_with(L"--") ? L" " + words[i] : L" \"" + words[i] + L"\"";
+    }
+    return json ? out + L"]\n    }\n  }\n}\n" : out;
+}
+
 class OptionsProgramSdl final : public OptionsHost {
 public:
     void values(OptionsValues& v) override {
@@ -299,6 +328,7 @@ public:
         v.restartDue = sdlLanguageChosen(gLanguage) != gUiLang;  // another language than the one in use
         v.unitNames = gDock.unitNames;
         prefs::text(L"CollabName", v.collabName), prefs::text(L"CollabServer", v.collabServer);
+        v.agentFolder = sdlAgentFolder().wstring(), v.agentServer = !sdlAgentServer().empty();
         v.unitLimit[0] = gUnitLimitClassic, v.unitLimit[1] = gUnitLimitEud;
         v.detailedTiles = stardraft::detailedTilePercent();
         flag = false;
@@ -359,6 +389,8 @@ public:
     std::wstring setCollabServer(const std::wstring& server) override;  // (sdl_collab.inc)
     void browseWorkingFolder() override;
     void useDefaultWorkingFolder() override;
+    void browseAgentFolder() override;
+    bool copyAgentSetup(bool json) override;
     void themeShown(bool) override {}  // (the dialog's frame is the kit's: it paints with the tokens)
     void close() override;
 };
@@ -435,6 +467,20 @@ void OptionsProgramSdl::browseWorkingFolder() {
     saveRecent();
     setMessage(shellTr(L"New projects go to ") + gProjectsFolder);
     gOptionsView.invalidate();
+}
+void OptionsProgramSdl::browseAgentFolder() {
+    const std::wstring f = shellPickFolder(shellTr(L"Maps folder for agents"));
+    if (f.empty()) return;
+    prefs::setText(L"AgentFolder", fs::path(f).make_preferred().wstring());
+    gOptionsView.invalidate();
+}
+bool OptionsProgramSdl::copyAgentSetup(bool json) {
+    const fs::path server = sdlAgentServer(), folder = sdlAgentFolder();
+    if (server.empty() || folder.empty()) return false;
+    std::error_code ec;
+    fs::create_directories(folder, ec);  // (the server does not start without it)
+    shellSetClipboardText(narrow(sdlAgentSetup(server, folder, json)));
+    return true;
 }
 void OptionsProgramSdl::useDefaultWorkingFolder() {
     gProjectsFolder.clear();

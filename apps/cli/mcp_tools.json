@@ -1,0 +1,1043 @@
+[
+  {
+    "name": "map_search",
+    "description": "Search the SCMSCX archive by scenario name or filename. Returns distinct maps with their archive IDs and known filenames. Pass an archive ID to map_download.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "maxLength": 200},
+        "offset": {"type": "integer", "minimum": 0},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100}
+      },
+      "required": ["query"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false}
+  },
+  {
+    "name": "map_download",
+    "description": "Download a StarCraft map using an archive ID from map_search or a direct HTTPS URL. StarDraft validates the file before saving. An identical existing file is reused.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Direct HTTPS map download URL."},
+        "archive_id": {"type": "string", "pattern": "^[A-Za-z0-9]{8}$"},
+        "map": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "Local .scm, .scx or .chk path, relative to the workspace or absolute."
+        }
+      },
+      "required": ["map"],
+      "additionalProperties": false,
+      "oneOf": [{"required": ["url"]}, {"required": ["archive_id"]}]
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false}
+  },
+  {
+    "name": "map_repair_pathing",
+    "description": "Search and prune starting-base pathing-region repairs using an SCV and Command Center model. Validate a separate map copy and return two inline PNGs showing the starting bases before and after and all tile edits. Use map_render to review terrain before providing exposed areas. Keep ramps, bridges, narrow passages, and their approaches outside exposed areas. The source archive is read-only.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["map", "out"],
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Saved Brood War .scx or .scm archive."},
+        "out": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "New folder for the repaired map, plan, verification, and both PNGs."
+        },
+        "exposed_areas": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0, "maximum": 255}},
+          "description": "Reviewed quiet ground as inclusive zero-based [left, top, right, bottom] tile rectangles. Omit for resource-covered changes only. A 15-tile spawn buffer still applies."
+        },
+        "protected_areas": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0, "maximum": 255}},
+          "description": "Inclusive zero-based tile rectangles excluded from every edit."
+        }
+      }
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "map_operations",
+    "description": "List map edit operations and their parameters.",
+    "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "ops", "positionals": [], "options": []}
+  },
+  {
+    "name": "classic_trigger_types",
+    "description": "List classic trigger conditions and actions with their parameters.",
+    "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "trigger-types", "positionals": [], "options": []}
+  },
+  {
+    "name": "eud_trigger_blocks",
+    "description": "List EUD trigger blocks and argument types.",
+    "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "trigger-blocks", "positionals": [], "options": []}
+  },
+  {
+    "name": "map_new",
+    "description": "Create a StarCraft map.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "size": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "tileset": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "terrain": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "force": {"type": "boolean"}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "new", "positionals": ["map"], "options": ["size", "tileset", "terrain", "force"]}
+  },
+  {
+    "name": "map_generate",
+    "description": "Generate a seeded melee, scenario or RPG map.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "generate": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Seed number as text or a StarDraft seed code."},
+        "size": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "template": {"type": "string", "enum": ["melee", "scenario", "rpg"]},
+        "tileset": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "terrain": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "symmetry": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "world": {"type": "string", "enum": ["fields", "islands"]},
+        "players": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "bases": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "starts": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "choke": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "areas": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "towns": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "corridor": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "coast": {"type": "boolean"},
+        "resources": {"type": "boolean"},
+        "force": {"type": "boolean"},
+        "rush": {"type": "integer"},
+        "openness": {"type": "integer"},
+        "height": {"type": "integer"},
+        "water": {"type": "integer"},
+        "doodads": {"type": "integer"},
+        "land_scale": {"type": "integer"},
+        "edges": {"type": "integer"},
+        "detail": {"type": "integer"},
+        "roughness": {"type": "integer"}
+      },
+      "required": ["map", "generate"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {
+      "verb": "new",
+      "positionals": ["map"],
+      "options": [
+        "generate",
+        "size",
+        "template",
+        "tileset",
+        "terrain",
+        "symmetry",
+        "world",
+        "players",
+        "bases",
+        "starts",
+        "choke",
+        "areas",
+        "towns",
+        "corridor",
+        "coast",
+        "resources",
+        "force",
+        "rush",
+        "openness",
+        "height",
+        "water",
+        "doodads",
+        "land_scale",
+        "edges",
+        "detail",
+        "roughness"
+      ]
+    }
+  },
+  {
+    "name": "map_open",
+    "description": "Open a working copy for edits. Set reopen to reload from disk and replace that working copy.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "reopen": {"type": "boolean"}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "open", "positionals": ["map"], "options": ["reopen"]}
+  },
+  {
+    "name": "map_status",
+    "description": "Read the working copy's change number, history and unsaved state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "status", "positionals": ["map"], "options": []}
+  },
+  {
+    "name": "map_get",
+    "description": "Inspect parts of a map. Positions are map pixels and each tile is 32 pixels.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "units",
+              "doodads",
+              "sprites",
+              "locations",
+              "players",
+              "forces",
+              "terrain",
+              "terrains",
+              "unit-types",
+              "doodad-types",
+              "triggers",
+              "briefings",
+              "files",
+              "unit-settings",
+              "upgrade-settings",
+              "tech-settings",
+              "switches",
+              "strings",
+              "sounds",
+              "pathing",
+              "distances",
+              "walk",
+              "fog",
+              "terrain-protection"
+            ]
+          }
+        },
+        "step": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Terrain sample spacing in pixels."},
+        "all": {"type": "boolean", "description": "Include settings that use game defaults."},
+        "find": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "get", "positionals": ["map", "parts"], "options": ["step", "all", "find"]}
+  },
+  {
+    "name": "map_apply",
+    "description": "Apply edits together as one undo step. Call map_operations to discover op names and fields. Use expect with the change number from map_status to reject a stale edit. Save separately with map_save.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "expect": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "dry_run": {"type": "boolean"},
+        "label": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}}}
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "units_anywhere": {"type": "boolean"},
+            "stacking": {"type": "boolean"},
+            "resource_distance": {"type": "boolean"},
+            "mirrors": {
+              "type": "array",
+              "items": {"type": "string", "enum": ["left_right", "top_bottom", "diagonal", "anti_diagonal", "iso_diagonal", "iso_anti_diagonal"]}
+            },
+            "turns": {"type": "integer", "enum": [1, 2, 4]},
+            "iso_turns": {"type": "boolean"},
+            "stable_turns": {"type": "boolean"},
+            "turn_scale": {"type": "integer", "enum": [0, 1, 2]}
+          }
+        }
+      },
+      "required": ["map", "ops"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "apply", "positionals": ["map"], "options": ["expect", "dry_run", "label"], "ops": true}
+  },
+  {
+    "name": "map_undo",
+    "description": "Undo one or more map edits.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "steps": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "undo", "positionals": ["map"], "options": ["steps"]}
+  },
+  {
+    "name": "map_redo",
+    "description": "Redo one or more map edits.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "steps": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "redo", "positionals": ["map"], "options": ["steps"]}
+  },
+  {
+    "name": "map_save",
+    "description": "Save working changes. Set to to export to a different file. Force permits overwriting an externally changed source. Anyway permits saving map check failures.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "to": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "force": {"type": "boolean"},
+        "anyway": {"type": "boolean"}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "save", "positionals": ["map"], "options": ["to", "force", "anyway"]}
+  },
+  {
+    "name": "map_close",
+    "description": "Close the working copy. Discard permits removal of unsaved changes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "discard": {"type": "boolean"}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "close", "positionals": ["map"], "options": ["discard"]}
+  },
+  {
+    "name": "map_check",
+    "description": "Check start locations and playability.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "check", "positionals": ["map"], "options": []}
+  },
+  {
+    "name": "map_render",
+    "description": "Render a map or an area and return a PNG that a vision-capable agent can inspect. Supply out to also keep the PNG on disk.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "out": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "area": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+        "center": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "size": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "zoom": {"type": "number"},
+        "grid": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "locations": {"type": "boolean"},
+        "no_units": {"type": "boolean"},
+        "no_sprites": {"type": "boolean"}
+      },
+      "required": ["map"],
+      "additionalProperties": false,
+      "not": {"required": ["area", "center"]}
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "render", "positionals": ["map"], "options": ["out", "area", "center", "size", "zoom", "grid", "locations", "no_units", "no_sprites"]}
+  },
+  {
+    "name": "map_add_file",
+    "description": "Add a local file such as a WAV to the working map archive. This is separate from edit history.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "name": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Path within the map archive."},
+        "file": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}
+      },
+      "required": ["map", "name", "file"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "add-file", "positionals": ["map", "name", "file"], "options": []}
+  },
+  {
+    "name": "map_remove_file",
+    "description": "Remove an entry from the working map archive.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "name": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}
+      },
+      "required": ["map", "name"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "add-file", "positionals": ["map", "name"], "options": [], "add": ["--remove"]}
+  },
+  {
+    "name": "dynamic_compile",
+    "description": "Compile a LangUMS source against a classic map and write the output map.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "source": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "out": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "text": {"type": "boolean"},
+        "runner_only": {"type": "boolean"}
+      },
+      "required": ["map", "source", "out"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "dynamic-compile", "positionals": ["map", "source"], "options": ["out", "text", "runner_only"]}
+  },
+  {
+    "name": "dynamic_text",
+    "description": "Read compiled dynamic triggers as classic trigger text.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "all": {"type": "boolean"}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "dynamic-text", "positionals": ["map"], "options": ["all"]}
+  },
+  {
+    "name": "project_new",
+    "description": "Create an EUD project and copy in a source map.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "folder": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Local directory path."},
+        "name": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."}
+      },
+      "required": ["folder", "name", "map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "cli": {"verb": "project-new", "positionals": ["folder", "name", "map"], "options": []}
+  },
+  {
+    "name": "project_import_scan",
+    "description": "Inspect what can be imported from an EUD Editor or euddraft project.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "file": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "build": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Local directory path."}
+      },
+      "required": ["file"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "import", "positionals": ["file"], "options": ["build"]}
+  },
+  {
+    "name": "project_import",
+    "description": "Import an EUD Editor or euddraft project into a new StarDraft project.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "file": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "folder": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Local directory path."},
+        "name": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."}
+      },
+      "required": ["file", "folder", "name"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "cli": {"verb": "import", "positionals": ["file", "folder", "name"], "options": ["map"]}
+  },
+  {
+    "name": "project_get",
+    "description": "Read project scripts, flags and plugins, or the lines of a section.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "EUD project folder or its project.stardraft file."},
+        "section": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}
+      },
+      "required": ["project"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "project", "positionals": ["project"], "options": ["section"]}
+  },
+  {
+    "name": "project_apply",
+    "description": "Batch-edit project scripts, plugins and flags. Supported ops include add_script, link_script, remove_section, move_script, set_section, set_plugin, set_flags and set_output.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "EUD project folder or its project.stardraft file."},
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}}}
+        }
+      },
+      "required": ["project", "ops"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "project-apply", "positionals": ["project"], "options": [], "ops": true}
+  },
+  {
+    "name": "project_data",
+    "description": "Inspect game data tables, an entry or project strings.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "EUD project folder or its project.stardraft file."},
+        "table": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "entry": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "index": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["project"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "project-data", "positionals": ["project", "table"], "options": ["entry", "index"]}
+  },
+  {
+    "name": "project_data_apply",
+    "description": "Batch-edit game data. Ops include set_field, reset_field, set_string, reset_string, set_buttons, set_requirements and set_unit_look.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "EUD project folder or its project.stardraft file."},
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}}}
+        }
+      },
+      "required": ["project", "ops"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "project-data-apply", "positionals": ["project"], "options": [], "ops": true}
+  },
+  {
+    "name": "project_triggers",
+    "description": "Inspect EUD triggers or one node by its dotted path.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "EUD project folder or its project.stardraft file."},
+        "path": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}
+      },
+      "required": ["project"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "project-triggers", "positionals": ["project"], "options": ["path"]}
+  },
+  {
+    "name": "project_triggers_apply",
+    "description": "Batch-edit EUD trigger folders, variables and blocks. Use project_triggers to find node paths and eud_trigger_blocks to find block types.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "EUD project folder or its project.stardraft file."},
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}}}
+        }
+      },
+      "required": ["project", "ops"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "project-triggers-apply", "positionals": ["project"], "options": [], "ops": true}
+  },
+  {
+    "name": "project_check",
+    "description": "Check an EUD project and its trigger blocks.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"project": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "EUD project folder or its project.stardraft file."}},
+      "required": ["project"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "check", "positionals": ["project"], "options": []}
+  },
+  {
+    "name": "project_build",
+    "description": "Compile a local EUD project with euddraft and return its output and build log.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "EUD project folder or its project.stardraft file."},
+        "anyway": {"type": "boolean"}
+      },
+      "required": ["project"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "project-build", "positionals": ["project"], "options": ["anyway"]}
+  },
+  {
+    "name": "campaign_new",
+    "description": "Create a campaign with source and output directories.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "folder": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Local directory path."},
+        "name": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "source": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Local directory path."},
+        "output": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Local directory path."}
+      },
+      "required": ["folder", "name"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "cli": {"verb": "campaign-new", "positionals": ["folder", "name"], "options": ["source", "output"]}
+  },
+  {
+    "name": "campaign_get",
+    "description": "Read campaign maps, target and decisions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"campaign": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Campaign folder or its campaign.json file."}},
+      "required": ["campaign"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "campaign", "positionals": ["campaign"], "options": []}
+  },
+  {
+    "name": "campaign_apply",
+    "description": "Batch-edit a campaign. Ops include add_map, set_name, set_target, set_output, add_decision and remove_decision.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "campaign": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Campaign folder or its campaign.json file."},
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}}}
+        }
+      },
+      "required": ["campaign", "ops"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "campaign-apply", "positionals": ["campaign"], "options": [], "ops": true}
+  },
+  {
+    "name": "campaign_build",
+    "description": "Build campaign variants. Set check for validation only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "campaign": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Campaign folder or its campaign.json file."},
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "outcomes": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "check": {"type": "boolean"}
+      },
+      "required": ["campaign"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true},
+    "cli": {"verb": "campaign-build", "positionals": ["campaign"], "options": ["map", "outcomes", "check"]}
+  },
+  {
+    "name": "simulate_mining",
+    "description": "Simulate resource mining on a map.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "minutes": {"type": "number"},
+        "workers": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "races": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "base": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "gas": {"type": "boolean"},
+        "gas_workers": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Workers per gas source. Enables gas mining."}
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "simulate-mining", "positionals": ["map"], "options": ["minutes", "workers", "races", "base", "gas", "gas_workers"]}
+  },
+  {
+    "name": "simulate_combat",
+    "description": "Simulate combat between two armies on a map.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
+        "minutes": {"type": "number"},
+        "a": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "b": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "gap": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+      },
+      "required": ["map", "a", "b"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "simulate-combat", "positionals": ["map"], "options": ["minutes", "a", "b", "at", "gap"]}
+  },
+  {
+    "name": "feedback_preview",
+    "description": "Format a preview of a StarDraft feedback report.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"text": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}},
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": true},
+    "cli": {"verb": "feedback", "positionals": ["text"], "options": [], "add": ["--dry-run"]}
+  },
+  {
+    "name": "editor_commands",
+    "description": "Discover native StarDraft menu commands and their enabled and checked state. Results with native=true can run through editor_command. Filter by command ID, label or menu.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"query": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_command",
+    "description": "Run a discovered native editor command. Set checked explicitly for an option, such as setting view.grid or view.layer.pathing to true. Undo and redo require an active map revision.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
+        "checked": {"type": "boolean"},
+        "expect": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "Revision returned by editor_state or editor_map_get for the active map."
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_view",
+    "description": "Switch workspace or map tool, fit the map, or set the camera. Center uses map pixels.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "enum": [
+            "map",
+            "data",
+            "triggers",
+            "assets",
+            "project",
+            "briefing",
+            "files",
+            "help",
+            "ai_scripts",
+            "properties",
+            "players",
+            "classic_triggers",
+            "classic_settings"
+          ]
+        },
+        "mode": {"type": "string", "enum": ["terrain", "units", "doodads", "locations", "sprites", "layers"]},
+        "fit": {"type": "boolean"},
+        "center": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "zoom": {"type": "number", "minimum": 0.0625, "maximum": 16}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_select",
+    "description": "Select terrain or map objects by coordinates or IDs from editor_map_get. Object indices are zero-based, except location IDs start at 1. An empty selection clears it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expect": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "Revision returned by editor_state or editor_map_get for the active map."
+        },
+        "kind": {"type": "string", "enum": ["terrain", "unit_indices", "doodads", "sprites", "locations"]},
+        "area": {
+          "type": "array",
+          "items": {"type": "number"},
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Terrain rectangle in map pixels, omitted to clear."
+        },
+        "ids": {"type": "array", "items": {"type": "integer", "minimum": 0}}
+      },
+      "required": ["expect", "kind"],
+      "additionalProperties": false,
+      "if": {"properties": {"kind": {"const": "terrain"}}},
+      "then": {"not": {"required": ["ids"]}},
+      "else": {"required": ["ids"], "not": {"required": ["area"]}}
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_map_get",
+    "description": "Inspect the active map, including unsaved edits. Returns the live revision. Map positions are in pixels and a tile is 32 pixels.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "units",
+              "doodads",
+              "sprites",
+              "locations",
+              "players",
+              "forces",
+              "terrain",
+              "terrains",
+              "unit-types",
+              "doodad-types",
+              "triggers",
+              "briefings",
+              "files",
+              "unit-settings",
+              "upgrade-settings",
+              "tech-settings",
+              "switches",
+              "strings",
+              "sounds",
+              "pathing",
+              "distances",
+              "walk",
+              "fog",
+              "terrain-protection"
+            ]
+          }
+        },
+        "step": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Terrain sample spacing in pixels."},
+        "all": {"type": "boolean", "description": "Include settings that use game defaults."},
+        "find": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_map_apply",
+    "description": "Apply map_operations to the active editor map in one undo step. Use the revision from editor_state or editor_map_get. A stale revision or invalid operation leaves the live map unchanged. Dry run prepares the batch without committing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expect": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "Revision returned by editor_state or editor_map_get for the active map."
+        },
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}}}
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "units_anywhere": {"type": "boolean"},
+            "stacking": {"type": "boolean"},
+            "resource_distance": {"type": "boolean"},
+            "mirrors": {
+              "type": "array",
+              "items": {"type": "string", "enum": ["left_right", "top_bottom", "diagonal", "anti_diagonal", "iso_diagonal", "iso_anti_diagonal"]}
+            },
+            "turns": {"type": "integer", "enum": [1, 2, 4]},
+            "iso_turns": {"type": "boolean"},
+            "stable_turns": {"type": "boolean"},
+            "turn_scale": {"type": "integer", "enum": [0, 1, 2]}
+          }
+        },
+        "dry_run": {"type": "boolean"}
+      },
+      "required": ["expect", "ops"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_map_render",
+    "description": "Render the active map, including unsaved edits, to PNG through the StarDraft renderer. Choose the whole map or the current map viewport. Returns the image and optionally keeps it on disk.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "area": {"type": "string", "enum": ["whole", "view", "selection"]},
+        "pixels_per_tile": {"type": "integer", "enum": [4, 8, 16, 32, 64]},
+        "units": {"type": "boolean"},
+        "doodads": {"type": "boolean"},
+        "sprites": {"type": "boolean"},
+        "grid": {"type": "boolean"},
+        "locations": {"type": "boolean"},
+        "out": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_map_save",
+    "description": "Save the active map at the given revision to an explicit path. Save-as refuses existing destinations. The map's current path can be saved in place.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expect": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "Revision returned by editor_state or editor_map_get for the active map."
+        },
+        "map": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "Local .scm, .scx or .chk path, relative to the workspace or absolute."
+        },
+        "anyway": {"type": "boolean", "description": "Save despite missing start locations."}
+      },
+      "required": ["expect", "map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_map_open",
+    "description": "Open or activate a map in the managed StarDraft editor through its native API. Starts the editor when needed. Returns the active map and its start locations in map pixels.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "Local .scm, .scx or .chk path, relative to the workspace or absolute."
+        }
+      },
+      "required": ["map"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_mining_open",
+    "description": "Open Mining Lab for the active map and select one player start and race. Use editor_map_open first. The default opens the lab at frame zero, ready to play.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "map": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "description": "Local .scm, .scx or .chk path, relative to the workspace or absolute."
+        },
+        "player": {"type": "integer", "minimum": 1, "maximum": 8},
+        "race": {"type": "string", "enum": ["zerg", "terran", "protoss", "map"]},
+        "gas": {"type": "boolean", "description": "Enable gas mining. Defaults to the current editor setting."},
+        "gas_workers": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Workers per gas source. Enables gas mining if gas is omitted."},
+        "play": {"type": "boolean", "description": "Start playback immediately. Defaults to false."}
+      },
+      "required": ["map", "player", "race"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "editor": true
+  },
+  {
+    "name": "editor_state",
+    "description": "Read the managed StarDraft editor's active map, starts and Mining Lab state. Starts the editor when needed.",
+    "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
+    "annotations": {"readOnlyHint": false, "destructiveHint": false},
+    "editor": true
+  }
+]

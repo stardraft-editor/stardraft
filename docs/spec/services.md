@@ -372,14 +372,18 @@ staging folder. The source map does not change. The search stops at its deadline
 
 ### Agent interface (MCP)
 
-SVC-116: `tools/mcp/server.py` is a local MCP server over stdio. It offers the CLI's commands (through `serve`), the SCMSCX
-archive's map search and download, the pathing repair, and, with `--editor-api-exe`, a managed editor. It sends no
-desktop input: it never clicks, types, moves the mouse or takes the focus.
+SVC-116: `stardraft-cli mcp` is a local MCP server over stdio (JSON-RPC, one message a line; protocol versions 2024-11-05 to
+2025-06-18). It offers the CLI's commands, the SCMSCX archive's map search and download, the pathing repair, and a managed
+editor: the `StarDraft 2` beside it, or `--editor <program>`; with `--no-editor` or no such program there are no editor tools. The
+tools and their arguments are in `apps/cli/mcp_tools.json`; arguments that do not fit, or a name twice in one object, are
+refused. One tool runs at a time, also over several servers of the user; a ping has its answer meanwhile. The server sends no
+desktop input: it never clicks, types, moves the mouse or takes the focus. It ends with its client; the editor stays open.
 
 SVC-117: Each file or folder an agent names is inside the server's workspace (`--workspace`), after `..` and links
 resolve: in the arguments and in the operations that name files (`copy_players`, `link_script`, `set_output`,
 `add_map`, and from the project's or campaign's folder `add_script`, `set_section`, a campaign's `source`, `output` and
-`set_output`). A network path, a device path or a file stream is refused. A download is HTTPS only, with no user name in
+`set_output`). The map that a working folder names is inside it too. A project
+operation's text is one line and begins no section, and the map and output in a project's lines are inside the workspace. A link on the way is refused, and on Windows a device name. A network path, a device path or a file stream is refused. A download is HTTPS only, with no user name in
 the address, connects directly (not through a proxy) to public addresses only (the address connected to is checked, also
 after a redirect), at most 64 MiB, and never replaces a different file. `project_build` (it runs the project's plugins) is offered only with `--allow-build`.
 
@@ -555,7 +559,7 @@ its own files.
 | Feedback screenshots host | `tools/feedback-shots/README.md`, `tools/feedback-shots/worker/wrangler.toml`, `tools/feedback-shots/worker/src/index.js` |
 | Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/common/websocket.h`, `websocket_win32.cpp`, `websocket_mac.mm`, `websocket_posix.cpp`, `websocket_proto.h`, `tools/collab-relay/` |
 | CLI | `apps/cli/main.cpp` and its `.inc` files, `apps/cli/pathing_repair.cpp`, `apps/cli/SKILL.md`, `docs/dev/CLI.md`, `include/stardraft/remix_run.h`, `src/remix_run.cpp` |
-| Agent interface | `tools/mcp/` (`server.py`, `editor_api.py`, `catalog.py`, `pathing_repair.py`, `smoke_test.py`), `apps/editor/sdl_mcp.inc`, `apps/editor/sdl_mcp_actions.inc`, `docs/dev/agent-interface.md`, `docs/skills/stardraft-pathing-repair/` |
+| Agent interface | `apps/cli/mcp.inc`, `apps/cli/mcp_files.inc`, `apps/cli/mcp_repair.inc`, `apps/cli/mcp_system.cpp`, `apps/cli/mcp_system.h`, `apps/cli/mcp_tools.json`, `apps/common/public_address.h`, `tools/mcp/smoke_test.py`, `apps/editor/sdl_mcp.inc`, `apps/editor/sdl_mcp_actions.inc`, `docs/dev/agent-interface.md`, `docs/skills/stardraft-pathing-repair/` |
 | Simulation | `tools/sim/`, `tools/map_lab/`, `third_party/map-simulation/`, `apps/editor/sdl_simulation.inc`, `apps/editor/sdl_mining_panel.inc`, `apps/editor/sdl_rush_panel.inc`, `apps/cli/simulate.inc`, `docs/dev/SIMULATION.md` |
 | KPIs | `tools/kpi.py`, `docs/dev/kpi/`, `docs/dev/KPI.md` |
 | Harness | `tools/sdl_snapshots.py`, `tools/sdl_window_test.py`, `apps/editor/main_sdl.cpp` (the options), `apps/editor/sdl_soak.inc`, `apps/editor/sdl_files.inc` (`openPlaybackSdl`) |

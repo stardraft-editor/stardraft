@@ -216,6 +216,7 @@ CASES += [
     ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
     ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
     ("dialog-options-tab-plugins", ["--dialog", "options:5", "--size", "720x480"], ""),
+    ("dialog-options-tab-agents", ["--dialog", "options:8", "--size", "720x480", "--click", "484,131"], ""),
     ("dialog-options-tab-folders", ["--dialog", "options:7", "--size", "720x480", "--theme", "light"], ""),
     # What the program sets up for the system (--check, sdl_dist.inc). bundle: on macOS the app's document types,
     # exported types, Quick Look extensions and signatures (elsewhere "not macOS"). preview: the map's Quick Look
@@ -4341,6 +4342,17 @@ def check_options_tab(output):
     if not m:
         return "no options tab line"
     return None if 100 < int(m.group(2)) <= 680 else f"the tab is {m.group(2)} px high"
+def check_agent_setup(output):
+    """None when the AI agents tab (Windows) copies a command and a JSON entry that start the server for the folder."""
+    if sys.platform != "win32":
+        return None
+    lines = re.findall(r"^agent setup: (.*?)\r?$", output, re.M)
+    if len(lines) != 2 or not lines[0].startswith('claude mcp add --scope user stardraft "--" "C:\\Star Draft\\stardraft-cli.exe" mcp --workspace "D:\\."'):
+        return f"the setup is {lines}"
+    entry = json.loads(lines[1])["mcpServers"]["stardraft"]
+    if entry["command"] != "C:\\Star Draft\\stardraft-cli.exe" or entry["args"][:3] != ["mcp", "--workspace", "D:\\."]:
+        return f"the entry is {entry}"
+    return check_options_tab(output)
 def check_bundle(output):
     """None when the app bundle (macOS) has the map types, the Quick Look extensions in their sandbox; or not macOS."""
     if "bundle: not macOS" in output:
@@ -6135,7 +6147,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-terrain-mapper-copy-mod": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
           "cmbw-terrain-mapper-stand-in": lambda o: None if re.search(r"^canvas: .* others: none", o, re.M) else "the canvas shows the stand-in's tiles",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
-          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-immersive": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
+          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-immersive": check_options_tab, "dialog-options-tab-agents": check_agent_setup,  # (Windows only)
+           "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
           "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-plugins": check_options_tab,
           "update-settings": check_update_settings, "update-checks": check_update_checks, "update-release": check_release,

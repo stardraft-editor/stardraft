@@ -4745,6 +4745,20 @@ constexpr UiText kRows[] = {
     {L"Max, with screen shake", L"\uCD5C\uB300, \uD654\uBA74 \uD754\uB4E4\uB9BC \uD3EC\uD568"},
     {L"This map is open in another tab. Select another file.", L"\uC774 \uB9F5\uC740 \uB2E4\uB978 \uD0ED\uC5D0 \uC5F4\uB824 \uC788\uC2B5\uB2C8\uB2E4. \uB2E4\uB978 \uD30C\uC77C\uC744 \uC120\uD0DD\uD558\uC138\uC694."},
     {L"Close Decorate options to turn on the map history", L"\uB9F5 \uAE30\uB85D\uC744 \uCF1C\uB824\uBA74 \uC7A5\uC2DD \uC635\uC158\uC744 \uB2EB\uC73C\uC138\uC694"},
+    {L"AI agents", L"AI \uC5D0\uC774\uC804\uD2B8"},
+    {L"AI agents (MCP)", L"AI \uC5D0\uC774\uC804\uD2B8 (MCP)"},
+    {L"Maps folder", L"\uB9F5 \uD3F4\uB354"},
+    {L"Agents can use only this folder", L"\uC5D0\uC774\uC804\uD2B8\uB294 \uC774 \uD3F4\uB354\uB9CC \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
+    {L"Other agents", L"\uB2E4\uB978 \uC5D0\uC774\uC804\uD2B8"},
+    {L"Copy command", L"\uBA85\uB839 \uBCF5\uC0AC"},
+    {L"Copy JSON", L"JSON \uBCF5\uC0AC"},
+    {L"Paste it in a terminal", L"\uD130\uBBF8\uB110\uC5D0 \uBD99\uC5EC\uB123\uC73C\uC138\uC694"},
+    {L"Paste it in the agent's MCP settings", L"\uC5D0\uC774\uC804\uD2B8\uC758 MCP \uC124\uC815\uC5D0 \uBD99\uC5EC\uB123\uC73C\uC138\uC694"},
+    {L"stardraft-cli.exe is not beside this program", L"\uC774 \uD504\uB85C\uADF8\uB7A8 \uC606\uC5D0 stardraft-cli.exe\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"The command that connects Claude Code, for a terminal", L"\uD130\uBBF8\uB110\uC5D0\uC11C Claude Code\uB97C \uC5F0\uACB0\uD558\uB294 \uBA85\uB839"},
+    {L"The entry for another agent's MCP settings file", L"\uB2E4\uB978 \uC5D0\uC774\uC804\uD2B8\uC758 MCP \uC124\uC815 \uD30C\uC77C\uC5D0 \uB123\uC744 \uD56D\uBAA9"},
+    {L"Select maps folder for agents", L"\uC5D0\uC774\uC804\uD2B8\uC6A9 \uB9F5 \uD3F4\uB354 \uC120\uD0DD"},
+    {L"Maps folder for agents", L"\uC5D0\uC774\uC804\uD2B8\uC6A9 \uB9F5 \uD3F4\uB354"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

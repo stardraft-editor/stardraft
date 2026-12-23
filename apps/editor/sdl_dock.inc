@@ -92,7 +92,11 @@ std::vector<MacSettingsTab> sdlSettingsTabs() {
 #if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (Collaboration: as kTabs)
                                            "person.2",
 #endif
-                                           "folder"};
+                                           "folder",
+#ifdef _WIN32  // (AI agents: as kTabs)
+                                           "sparkles",
+#endif
+    };
     static_assert(std::size(kSymbols) == size_t(optionsview::kTabCount), "an icon for each Settings tab");
     std::vector<MacSettingsTab> tabs;
     for (int i = 0; i < optionsview::kTabCount; ++i) tabs.push_back({narrow(shellTr(optionsview::kTabs[i].name)), kSymbols[i]});
