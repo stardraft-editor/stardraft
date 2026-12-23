@@ -561,7 +561,7 @@ void saveInstallFolder(const fs::path& dir);  // (main_sdl.cpp: the settings, an
 // game data open, the program opens it now (as the start page's Browse does); else it is used from the next start (the
 // settings' StarCraftFolder), as on Windows.
 void shellChooseInstallFolder() {
-    const std::wstring picked = shellPickFolder(shellTr(L"Select the StarCraft: Remastered folder. It contains .build.info."));
+    const std::wstring picked = shellPickFolder(shellTr(L"Select StarCraft folder"));
     if (picked.empty() || !gRoot) return;
     if (!gDataOk) {
         if (!useInstallFolder(narrow(picked)))

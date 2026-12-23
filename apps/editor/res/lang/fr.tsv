@@ -71,7 +71,6 @@ Elevations in the location	Élévations dans l'emplacement
  is not in the location	 n'est pas dans l'emplacement
 StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*	Cartes StarCraft (*.scx;*.scm)*.scx;*.scmDonnées de scénario (*.chk)*.chkTous les fichiers*.*
 Maps and projects (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft maps (*.scx;*.scm)*.scx;*.scmStarDraft projects (*.stardraft;*.eds)*.stardraft;*.edsScenario data (*.chk)*.chkAll files*.*	Cartes et projets (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsCartes StarCraft (*.scx;*.scm)*.scx;*.scmProjets StarDraft (*.stardraft;*.eds)*.stardraft;*.edsDonnées de scénario (*.chk)*.chkTous les fichiers*.*
-Select the StarCraft: Remastered folder. It contains .build.info.	Sélectionnez le dossier de StarCraft: Remastered. Il contient .build.info.
 Not a StarCraft: Remastered folder	Ce n'est pas un dossier StarCraft: Remastered
 Could not read the game data in this folder:\r\n	Impossible de lire les données du jeu dans ce dossier:\r\n
 StarCraft folder	Dossier de StarCraft

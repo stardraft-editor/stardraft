@@ -68,7 +68,6 @@ Elevations in the location	Высоты в локации
 : all elevations are in the location	: все высоты находятся в локации
  is in the location	 находится в локации
  is not in the location	 не находится в локации
-Select the StarCraft: Remastered folder. It contains .build.info.	Выберите папку StarCraft: Remastered. В ней есть .build.info.
 Not a StarCraft: Remastered folder	Это не папка StarCraft: Remastered
 Could not read the game data in this folder:\r\n	Не удалось прочитать данные игры в этой папке:\r\n
 StarCraft folder	Папка StarCraft

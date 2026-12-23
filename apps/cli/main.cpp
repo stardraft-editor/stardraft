@@ -260,6 +260,7 @@ void openGameData(GameData& data, const std::string& given) {
         Settings s(f);
         if (auto t = s.text("StarCraftFolder"); t && !t->empty()) candidates.push_back(upath(*t));
     }
+    const size_t named = candidates.size();  // (the search takes a StarCraft 1.16.1 folder only when it finds no Remastered, as the editor's)
     for (const fs::path& p : platform::registryInstallFolders()) candidates.push_back(p);
 #if defined(_WIN32)
     for (const fs::path& p : installCandidatesOf(InstallSystem::Windows, {})) candidates.push_back(p);
@@ -270,14 +271,22 @@ void openGameData(GameData& data, const std::string& given) {
 #endif
     std::string firstError;
     std::error_code ec;
-    for (const fs::path& c : candidates)
-        for (const fs::path& t : installTries(c)) {
+    std::vector<fs::path> classic;
+    const auto opens = [&](const fs::path& t) {
+        std::string err;
+        if (data.open(t, err)) return true;
+        if (firstError.empty()) firstError = ustr(t) + ": " + err;
+        return false;
+    };
+    for (size_t i = 0; i < candidates.size(); ++i)
+        for (const fs::path& t : installTries(candidates[i])) {
             if (!fs::is_directory(t, ec)) continue;
-            std::string err;
-            if (data.open(t, err)) return;
-            if (firstError.empty()) firstError = ustr(t) + ": " + err;
+            if (i >= named && isClassicInstall(t)) classic.push_back(t);
+            else if (opens(t)) return;
         }
-    fail("no StarCraft: Remastered install found (give --install <folder> or set STARDRAFT_INSTALL)" +
+    for (const fs::path& t : classic)
+        if (opens(t)) return;
+    fail("no StarCraft install found (give --install <folder> or set STARDRAFT_INSTALL)" +
          (firstError.empty() ? std::string() : "; " + firstError));
 }
 

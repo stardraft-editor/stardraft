@@ -75,7 +75,6 @@ constexpr UiText kRows[] = {
     {L" is not in the location", L" \uB85C\uCF00\uC774\uC158\uC5D0 \uD3EC\uD568\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4"},
     {L"StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*", L"StarCraft \uB9F5 (*.scx;*.scm)*.scx;*.scm\uC2DC\uB098\uB9AC\uC624 \uB370\uC774\uD130 (*.chk)*.chk\uBAA8\uB4E0 \uD30C\uC77C*.*"},
     {L"Maps and projects (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft maps (*.scx;*.scm)*.scx;*.scmStarDraft projects (*.stardraft;*.eds)*.stardraft;*.edsScenario data (*.chk)*.chkAll files*.*", L"\uB9F5 \uBC0F \uD504\uB85C\uC81D\uD2B8 (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft \uB9F5 (*.scx;*.scm)*.scx;*.scmStarDraft \uD504\uB85C\uC81D\uD2B8 (*.stardraft;*.eds)*.stardraft;*.eds\uC2DC\uB098\uB9AC\uC624 \uB370\uC774\uD130 (*.chk)*.chk\uBAA8\uB4E0 \uD30C\uC77C*.*"},
-    {L"Select the StarCraft: Remastered folder. It contains .build.info.", L"StarCraft: Remastered \uD3F4\uB354\uB97C \uC120\uD0DD\uD558\uC138\uC694. \uC774 \uD3F4\uB354\uC5D0\uB294 .build.info\uAC00 \uC788\uC2B5\uB2C8\uB2E4."},
     {L"Not a StarCraft: Remastered folder", L"StarCraft: Remastered \uD3F4\uB354\uAC00 \uC544\uB2D9\uB2C8\uB2E4"},
     {L"Could not read the game data in this folder:\r\n", L"\uC774 \uD3F4\uB354\uC758 \uAC8C\uC784 \uB370\uC774\uD130\uB97C \uC77D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4:\r\n"},
     {L"StarCraft folder", L"StarCraft \uD3F4\uB354"},

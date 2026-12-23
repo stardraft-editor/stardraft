@@ -300,7 +300,7 @@ bool sdlEnabled(int id) {
     if (id == ID_CMBW_RECOLOR && !cmbwMode()) return false;  // (a Cosmonarchy map's tab)
     if (id == ID_CMBW_OPEN || id == ID_FILE_REOPEN_SCR || id == ID_FILE_REOPEN_SC)  // (a map with a file, not a project's; another kind than the tab's)
         if (!reopenAsEnabled(id == ID_CMBW_OPEN ? 2 : id == ID_FILE_REOPEN_SC ? 1 : 0)) return false;
-    if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && cmbwMode()) return false;  // (SD art only: cmbwKeepSd)
+    if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && sdArtOnly()) return false;  // (SD art only: cmbwKeepSd)
     if (simBarShown() && simLocksCommand(id)) return false;
     if (simBarShown() && id == ID_SYMMETRY_OPTIONS) return false;
     if (timelinePast() && pastLocksCommand(id)) return false;

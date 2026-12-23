@@ -71,7 +71,6 @@ Elevations in the location	로케이션의 고도
  is not in the location	 로케이션에 포함되지 않습니다
 StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*	StarCraft 맵 (*.scx;*.scm)*.scx;*.scm시나리오 데이터 (*.chk)*.chk모든 파일*.*
 Maps and projects (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft maps (*.scx;*.scm)*.scx;*.scmStarDraft projects (*.stardraft;*.eds)*.stardraft;*.edsScenario data (*.chk)*.chkAll files*.*	맵 및 프로젝트 (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft 맵 (*.scx;*.scm)*.scx;*.scmStarDraft 프로젝트 (*.stardraft;*.eds)*.stardraft;*.eds시나리오 데이터 (*.chk)*.chk모든 파일*.*
-Select the StarCraft: Remastered folder. It contains .build.info.	StarCraft: Remastered 폴더를 선택하세요. 이 폴더에는 .build.info가 있습니다.
 Not a StarCraft: Remastered folder	StarCraft: Remastered 폴더가 아닙니다
 Could not read the game data in this folder:\r\n	이 폴더의 게임 데이터를 읽을 수 없습니다:\r\n
 StarCraft folder	StarCraft 폴더

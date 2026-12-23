@@ -192,11 +192,16 @@ FMT-37: A renumber that does not fit a 16-bit field changes nothing.
 ### Game data
 
 FMT-38: StarDraft reads the game's files from a StarCraft: Remastered install (CASC, the folder that has
-`.build.info`). Without game data, map editing is not available, and the start page asks for the folder.
+`.build.info`), or from the MPQs of an unmodded StarCraft 1.16.1 folder (`StarDat.mpq` and `BrooDat.mpq` in it; the
+folder of a mod's own files is the mod's, MOD-7). Without game data, map editing is not available, and the start page
+asks for the folder.
 
 FMT-39: The install is found in this order: `--install`, `STARDRAFT_INSTALL`, the Windows program's `install.txt`
 (Windows), the setting `StarCraftFolder`, Blizzard's registry entries (Windows), then the usual folders of the system
-(`install_search.inc`; on macOS and Linux first the `scmirror` folder in the home folder). The first folder whose game data opens is the install.
+(`install_search.inc`; on macOS and Linux first the `scmirror` folder in the home folder). The first folder whose game data opens is the install. A StarCraft 1.16.1 folder
+(FMT-38) that is named (`--install`, `STARDRAFT_INSTALL`, `install.txt`, the setting, the user's pick) opens in its
+turn; the search takes one only when it finds no Remastered. It has SD art only: maps show in Standard definition, and
+View > HD and Carbot are gray. A new classic map then has the StarCraft 1.16.1 format by default.
 
 FMT-40: A candidate folder opens as itself; when it has no `.build.info`, the folder above it opens if that one has
 `.build.info`, and so do the folders below it that have one. A folder that is no install never gives its parent.
@@ -391,8 +396,8 @@ FMT-31 and FMT-68 to FMT-76 hold.)
 - **Foreign data is kept.** Sections, settings values and project sections that StarDraft does not know stay as they
   are (FMT-8, FMT-62, FMT-72). The cost is that StarDraft cannot check them.
 - **No migrations for StarDraft's own formats yet** (FMT-87). Change formats freely until the formats are public.
-- **The program reads Remastered only.** The install is a CASC storage. The 1.16.1 files come through a mod's
-  `FileSource` only (see mods.md).
+- **Remastered first.** On a computer with both games, the search opens Remastered, because it has all the art. The
+  user can name the 1.16.1 folder (FMT-39).
 
 ## Non-goals
 
@@ -410,7 +415,7 @@ FMT-31 and FMT-68 to FMT-76 hold.)
   `src/layers.cpp`, `src/map_history.cpp`, `apps/editor/core/map_prefs.inc`, `apps/editor/sdl_scmscx.inc`
 - Strings: `src/strings.cpp`, `include/stardraft/strings.h`, `src/tbl.h`, `apps/editor/core/strings.inc`,
   `apps/common/text_codec.h`, `apps/common/cp949_table.inc`, `tools/gen_cp949.py`
-- Game data: `src/game_data.cpp`, `include/stardraft/game_data.h`, `apps/editor/core/install_search.inc`,
+- Game data: `src/game_data.cpp`, `src/mpq_files.cpp`, `src/mpq_files.h` (the 1.16.1 MPQs), `include/stardraft/game_data.h`, `apps/editor/core/install_search.inc`,
   `apps/common/install.h`, `apps/common/install_win32.cpp`, `apps/editor/main_sdl.cpp` (openInstall)
 - Tilesets and HD: `src/tileset.cpp`, `include/stardraft/tileset.h`, `src/hd_assets.cpp`, `include/stardraft/hd_assets.h`,
   `src/hd_preview.cpp`

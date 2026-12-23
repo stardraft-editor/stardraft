@@ -42,8 +42,13 @@ struct UnitDataLoader {
     size_t (*gameTileGroups)(int era) = nullptr;
 };
 
+// Whether `dir` is a StarCraft 1.16.1 folder: StarDat.mpq and BrooDat.mpq in it, no .build.info (Remastered's), and not
+// the folder of a mod (Cosmonarchy BW's own files beside the MPQs: mods/cmbw.h opens that one).
+bool isClassicInstall(const std::filesystem::path& dir);
+
 // Read-only access to StarCraft: Remastered game files stored in CASC
-// (the install folder containing .build.info, e.g. "...\Starcraft Remastered\StarCraft").
+// (the install folder containing .build.info, e.g. "...\Starcraft Remastered\StarCraft"), or to the files of a
+// StarCraft 1.16.1 folder's MPQs (isClassicInstall).
 class GameData {
 public:
     GameData();
@@ -55,6 +60,8 @@ public:
     // Files from `source` in place of a CASC storage, and the game's own unit data loader (none: the .dat files).
     void open(std::unique_ptr<FileSource> source, const UnitDataLoader* loader = nullptr);
     bool isOpen() const;
+    // The files are StarCraft 1.16.1's own (no mod's): SD art only.
+    bool isClassic() const;
     // A number that changes at each open (also of another GameData): what a cache of the game's files is for.
     uint64_t generation() const { return generation_; }
     const UnitDataLoader* unitDataLoader() const;
