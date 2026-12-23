@@ -2,6 +2,84 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.7
+
+**A quality update.** Fixes for crashes and lost work, and many small improvements that mappers asked for.
+
+[Video: what is new in 0.9.7](images/0.9.7/whats-new.mp4)
+
+### Fixes
+
+- No crash when you paint on a map with damaged isometric data.
+- No crash when the program closes during a build, or while the palette still loads its icons.
+- Classic triggers: no crash when a command with a condition is added to a trigger's last Comment.
+- EUD triggers: Order one unit to another unit sends the order to the right unit. The wrong target could crash the
+  game. A unit's order target, Select a unit and Add to a unit group are correct too.
+- Map layers: tile variations are no longer lost at the next edit.
+- Map properties: a new title, description or force name no longer changes other texts of the map.
+- EUD triggers: the name field of a new trigger stays on its row when the list scrolls.
+- EUD triggers: the code button stays on top of the blocks that scroll under it.
+- Establishing shot: the page stays selected after a change, and blank lines at the start of the text are kept.
+- Help: Undo and Redo no longer change the map behind the help.
+- The Right Wall Missile Trap has the right icon in the unit lists.
+- Narrow windows: Run once no longer covers the code button, and the establishing shot's fields fit.
+
+### Triggers
+
+- Classic triggers: type messages, transmissions and mission objectives on several lines, in the colors that the
+  game shows.
+- Classic triggers: Create unit with properties shows the properties by name, and you pick them from a list.
+- Classic triggers: the code button shows the selected trigger as text. The details and the code can be at the right
+  or at the bottom.
+- EUD triggers: select several triggers, folders, variables, conditions or actions, and move, copy, paste or delete
+  them together, as one undo step.
+- EUD triggers: Find in triggers also finds the uses of a variable and of the triggers in Definitions.
+- EUD triggers: the block search finds blocks by their classic names (for example "play wav"), and a dot marks the
+  blocks that you never used.
+- EUD triggers: play buttons for sounds, and comments and descriptions with several lines.
+- EUD triggers: a renamed variable also changes in the values of a text.
+
+![Classic triggers: a message typed on two lines, with the game's colors under it and the trigger as text at the right](images/0.9.7/classic-text.png)
+
+![Create unit with properties: the properties show by name (cloaked, invincible)](images/0.9.7/unit-properties.png)
+
+![EUD triggers: two triggers selected together in the tree](images/0.9.7/several-triggers.png)
+
+### Map and data
+
+- Import from map, in Map properties: take the title, players and forces from another map.
+- Locations: Hide in a location's menu, Create location in a unit's menu, and a + at the center of each location.
+- A map that another program changed loads again in its tab. With unsaved changes, StarDraft asks first.
+- Mining simulation: Mine gas, with the number of gas workers for each base. Workers go around buildings.
+- Simulation: the play bar is at the bottom of the map, with fewer buttons. Rush distance is a card over the map.
+- Overlays have a Transparency setting (Program options > Overlays).
+- Data editor: Reset to game values resets all selected entries.
+- Data editor: in a list of options, type an option's number (16 for Hallucination) and press Enter.
+- AI scripts: a code pane shows the script's commands.
+- Map layers show only for a map that has layers. Program options > Map shows them for all maps.
+
+![Mining simulation with Mine gas on](images/0.9.7/mining-gas.png)
+
+### The program
+
+- Maps open faster and use less memory.
+- Generate map: the search for ramps is about 8 times faster.
+- About 1,000 more texts are translated in each language: Korean, Chinese, Russian, German, French, Spanish and
+  Portuguese.
+- Light theme: more texts have enough contrast.
+- Help: the mouse's and the keyboard's Back and Forward buttons work.
+- Buttons, lists, tabs and cards look the same in each part of the program.
+
+### Cosmonarchy BW
+
+- A map saved from a StarCraft: Remastered map opens in the mod.
+- A StarCraft map opens with the mod's files when StarCraft is not installed.
+- Establishing shot: page thumbnails, a larger preview, and text in the colors that the game shows. Import from map
+  takes it from another map too.
+- Classic triggers: texts have the mod's own colors.
+
+![Establishing shot (Cosmonarchy BW): pages at the left, the preview, and the text with its colors](images/0.9.7/establishing-shot.png)
+
 ## 0.9.6
 
 [Video: the new features of 0.9.6](images/0.9.6/whats-new.mp4)
