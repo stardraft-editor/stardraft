@@ -5,7 +5,7 @@
 <li>The line in <em>italics</em> is the block as it reads in a script. <em>[name]</em> shows where each value goes.</li>
 <li><strong>Waits</strong> tells whether the script stops at the block. Most blocks only give the computer an order: the script goes on at once, and the town does the work later.</li>
 <li>A count is a total of the town (the units it has included), not a number of new units.</li>
-<li>Times show in seconds at Fastest speed. The game keeps them in frames: 24 frames are about 1 second.</li>
+<li>Times show in seconds at Fastest speed. The game keeps them in frames: 1 second is about 23.81 frames.</li>
 </ul>
 <h2 id="blocks-that-hold-blocks">Blocks that hold blocks</h2>
 <p>These blocks hold other blocks, or stand for a usual group of the game's commands.</p>
@@ -26,7 +26,7 @@
 <p><em>Repeat every <em>[time]</em></em></p>
 <p>Runs the blocks in Do, waits for the time, and runs them again.</p>
 <ul>
-<li><strong>time</strong> (time): The time between two runs, in game frames. 24 frames are about 1 second at Fastest speed. The editor shows seconds.</li>
+<li><strong>time</strong> (time): The time between two runs, in game frames. At Fastest speed, 1 second is about 23.81 frames. The editor shows seconds.</li>
 </ul>
 <p><strong>Waits</strong>: Yes: for the time after each run. The blocks after it never run.</p>
 <p><strong>Watch out</strong>: To run other blocks at the same time, put this block in an In parallel block.</p>
@@ -107,7 +107,7 @@
 <p><em>Wait <em>[time]</em></em></p>
 <p>The script stops on this line for the time, then goes on with the next line.</p>
 <ul>
-<li><strong>time</strong> (time): The time in game frames. 24 frames are about 1 second at Fastest speed. The editor shows seconds.</li>
+<li><strong>time</strong> (time): The time in game frames. At Fastest speed, 1 second is about 23.81 frames. The editor shows seconds.</li>
 </ul>
 <p><strong>Waits</strong>: Yes: until the time is over.</p>
 <p><strong>Watch out</strong>: Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.</p>

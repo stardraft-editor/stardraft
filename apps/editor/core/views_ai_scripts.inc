@@ -201,11 +201,11 @@ inline std::wstring aiUnitName(uint32_t v) {
     const std::wstring n = entryName("units", int(v));
     return n.empty() ? L"unit #" + std::to_wstring(v) : n;
 }
-// A time in game frames, as seconds at Fastest speed (24 frames).
+// A time in game frames, as seconds at Fastest speed (game_time.h).
 inline std::wstring aiSecondsText(uint32_t frames) {
-    if (frames < 24) return std::to_wstring(frames) + (frames == 1 ? L" frame" : L" frames");  // (the game's "wait 1": one frame)
+    if (stardraft::secondsOfFrames(frames) < 1) return std::to_wstring(frames) + (frames == 1 ? L" frame" : L" frames");  // (the game's "wait 1": one frame)
     wchar_t b[32];
-    std::swprintf(b, 32, L"%g s", std::round(frames / 2.4) / 10.0);
+    std::swprintf(b, 32, L"%g s", std::round(stardraft::secondsOfFrames(frames) * 10) / 10);
     return b;
 }
 // A value as its chip shows it.
@@ -518,13 +518,13 @@ private:
         }
         case ai::Param::Frames: {
             wchar_t b[32];
-            std::swprintf(b, 32, L"%g", std::round(now / 2.4) / 10.0);
+            std::swprintf(b, 32, L"%g", std::round(stardraft::secondsOfFrames(now) * 10) / 10);
             std::string text;
-            if (!type(L"Seconds", narrow(b), chip, text, L"Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.")) return;
+            if (!type(L"Seconds", narrow(b), chip, text, L"Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.")) return;
             char* end = nullptr;
             const double s = std::strtod(text.c_str(), &end);
-            if (text.empty() || *end || s < 0 || s > 2730) return setMessage(L"Type a number of seconds from 0 to 2730");
-            set(uint32_t(s * 24 + 0.5));
+            if (text.empty() || *end || s < 0 || s > 2752) return setMessage(L"Type a number of seconds from 0 to 2752");
+            set(stardraft::framesOfSeconds(s));
             return;
         }
         default: {

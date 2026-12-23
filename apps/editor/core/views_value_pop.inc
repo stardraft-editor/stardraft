@@ -88,7 +88,7 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
     };
     const std::string label = spec.prop ? spec.prop->label : "";
     std::wstring h;
-    if (label.find("frames") != std::string::npos) h = L"\x2248 " + seconds(double(r.value) / 24.0) + L" at Fastest (24 frames a second)";
+    if (label.find("frames") != std::string::npos) h = L"\x2248 " + seconds(stardraft::secondsOfFrames(double(r.value))) + L" at Fastest (one frame is 42 ms)";
     else if (spec.type == "Seconds") h = L"= " + seconds(double(r.value)) + L" of game time";
     else if (spec.type == "Milliseconds") h = L"= " + seconds(double(r.value) / 1000.0);
     else if (spec.type == "Count" && r.value == 0) h = L"0 means all that match the other values";

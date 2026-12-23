@@ -60,7 +60,7 @@ void sdlAiScriptsDemo(const std::string& arg) {
             iff.lists[1].push_back(w);
             d.body.push_back(iff);
             ai::Node every = ai::makeNode(K::Every);
-            every.args = {24 * 90};
+            every.args = {stardraft::framesOfSeconds(90)};
             ai::Node att = ai::makeNode(K::Attack);
             ai::Node a1 = ai::makeCommand(0x0C), a2 = ai::makeCommand(0x0C);
             a1.args = {12, 0}, a2.args = {4, 34};
@@ -77,7 +77,7 @@ void sdlAiScriptsDemo(const std::string& arg) {
             d.body.push_back(def);
             ai::Node go = ai::makeCommand(0x00);
             ai::Node w2 = ai::makeCommand(0x02);
-            w2.args = {24 * 30};
+            w2.args = {stardraft::framesOfSeconds(30)};
             d.body.push_back(w2);
             go.labels = {arg.find("bad") != std::string::npos ? "nowhere" : "defend"};
             d.body.push_back(go);

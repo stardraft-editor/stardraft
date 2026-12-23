@@ -643,7 +643,7 @@ Users:
   Timer ends and Timer runs. Each timer name is a death counter of Player 8: LangUMS's unused unit types that the map's
   triggers and units do not use (dynamicTimerCounters), nor the program's own blocks, unit type lists and LangUMS code,
   in the order of first use; none left: an error on the block.
-  Start sets it to seconds x 12 + 1, Stop to 0; Timer ends is Exactly 1 and Timer runs At least 2, and these deaths do
+  Start sets it to seconds x 1000 / 84 (to the nearest cycle) + 1, Stop to 0; Timer ends is Exactly 1 and Timer runs At least 2, and these deaths do
   not choose the trigger's players. After the blocks, the text has the timers' triggers (the line `//! Timers: `, which
   no name or comment makes), for each timer
   2 triggers of Player 8 with Preserve trigger: Exactly 1 sets it to 0, At least 2 subtracts 1. A build with timers and
@@ -920,6 +920,8 @@ Other files of this area:
   unit does not give the unit's middle). An area pick cannot draw a new location yet. The point field is in
   `src/data/trigger_blocks.inc` only: the generator's data (`research/data/trigger_blocks.json`, not in git) needs it
   too before the next generate.
+- The text of Game time in frames (a second is about 23.81 frames, not 24) is corrected in `src/data/trigger_blocks.inc`
+  only: the generator's data needs the correction too before the next generate.
 - Which classic action types (Cosmonarchy excluded) have no batch variable field? `classicVarAllowed` decides, and this
   spec does not list them.
 - Change a player's kind is hidden: it writes the byte at 0x57EEE8 + 36 x player, which other blocks only read (TRG-167). Not checked in

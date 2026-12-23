@@ -814,9 +814,11 @@ int main(int argc, char** argv) {
     for (const auto& i : issues)
         if (i.level == TriggerIssue::Level::Error) ++errors, std::printf("      error: %s\n", i.message.c_str());
     check(errors == 0, "a correct set has no errors");
-    check(code.find("step == 0 && getgametick() + 1 >= tm") != std::string::npos && code.find("step == 1 && getgametick() + 1 >= tm") != std::string::npos &&
-              code.find(" + 0 + (2) * 24 + (3) * 24) {") != std::string::npos && code.find("Wait(") == std::string::npos,
+    check(code.find("step == 0) {") != std::string::npos && code.find(") * 42 >= ((2)) * 1000) {") != std::string::npos &&
+              code.find(") * 42 >= ((2) + (3)) * 1000) {") != std::string::npos && code.find("Wait(") == std::string::npos,
           "a Sequence: three steps at 0, 2 and 5 seconds, without Wait");
+    check(code.find("if (getgametick() * 42 >= tm") != std::string::npos && code.find("f = (30) * 1000;") != std::string::npos && code.find(") * 24;") == std::string::npos,
+          "Every so often counts in ms: a frame is 42 ms, not 1/24 of a second");
     check(code.find("// The mineral cost per unit produced\nvar v_gold = 0;") != std::string::npos, "a variable's description is the comment above it");
     check(code.find("const v_greeting = StringBuffer(876);  // greeting (text, at most 218 letters)") != std::string::npos &&
               code.find("v_greeting.insert(0, \"Welcome, commander\");") != std::string::npos &&

@@ -477,7 +477,7 @@ Sounds	사운드
 Weapons	무기
 : open it	: 열기
 → loops	→ 반복
-Frames and their waits (24 ticks a second). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	프레임과 대기 시간 (초당 24틱). 노란색: 소리. 빨간색: 공격. 클릭하거나 드래그하여 틱으로 이동합니다.
+Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	프레임과 대기 시간 (1틱은 42ms). 노란색: 소리. 빨간색: 공격. 클릭하거나 드래그하여 틱으로 이동합니다.
 No portrait file	초상화 파일 없음
 The portrait's video cannot be read	초상화의 비디오를 읽을 수 없습니다
 Unit size	유닛 크기
@@ -688,7 +688,7 @@ a plain number here	여기에는 일반 숫자
 The game calculates this value while it runs	게임이 실행되는 동안 이 값을 계산합니다
 Use value from 	다음의 값을 사용: 
 %.2g seconds	%.2g초
- at Fastest (24 frames a second)	 (최고속 기준, 초당 24프레임)
+ at Fastest (one frame is 42 ms)	 (최고속 기준, 1프레임은 42ms)
  of game time	 (게임 시간)
 0 means all that match the other values	0은 다른 값에 해당하는 전부를 뜻합니다
 the game keeps it as 	게임에서의 저장 형태: 
@@ -4881,8 +4881,8 @@ Buizz	Buizz
 EUD Editor 3	EUD Editor 3
 AI scripts need an EUD project. Use File > Project > New EUD project.	AI 스크립트에는 EUD 프로젝트가 필요합니다. 파일 > 프로젝트 > 새 EUD 프로젝트를 사용하세요.
 Compare	비교
-Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	가장 빠른 속도 기준 초 (각 24 게임 프레임). 스크립트는 시간을 프레임 단위로 보관합니다.
-Type a number of seconds from 0 to 2730	0~2730 사이의 초 수를 입력하세요
+Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	가장 빠른 속도 기준 초 (1 게임 프레임은 42ms). 스크립트는 시간을 프레임 단위로 보관합니다.
+Type a number of seconds from 0 to 2752	0~2752 사이의 초 수를 입력하세요
 Labels of the script	스크립트의 라벨
 New label…	새 라벨…
 Go to a label	라벨로 이동

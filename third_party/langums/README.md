@@ -93,5 +93,8 @@ Each change is small; the files are otherwise as upstream (CRLF line ends as in 
 15. `compiler/ir.cpp`: `pause_countdown`, `unpause_countdown`, `mute_unit_speech` and `unmute_unit_speech` were compared
     with `()` in the name (`"pause_countdown()"`), so no call found them ("Invalid function name"). They are compared
     without it now.
+16. `parser/ast_optimizer.cpp`: a constant `-`, `/` or comparison in an action or a statement was folded with its two
+    numbers in the wrong order (`10 / 2` gave 0). It keeps the order now; `ConditionValue` and
+    `ConditionTerm` make their nodes in the order of the other expressions (the right operand first).
 
 Not changed (known): `//` starts a comment also inside a string (StarDraft writes `/` in a text as `<2F>`).

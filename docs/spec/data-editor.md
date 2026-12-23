@@ -100,7 +100,7 @@ at its start.
 - DAT-32: Hit points of units.dat (no flags) are shown and typed in whole hit points, with up to 3 decimals. The stored
   value is 256 times that (`datShownScale`). The note says "stored as n (1/256 hit points)".
 - DAT-33: A field with a unit that is difficult to read shows the converted value after the raw value, for example
-  "= 15 s (fastest)". Fastest is 24 frames each second. The list of conversions is `kRows` in `src/dat_units.cpp`.
+  "= 15 s (fastest)". At Fastest a frame is 42 ms (`include/stardraft/game_time.h`). The list of conversions is `kRows` in `src/dat_units.cpp`.
   The field's help page says the same.
 - DAT-34: The note after a value gives the name of a choice, the name of the entry that a reference points to, the
   icon's name, the iscript's name, a rank's title, or a label's text in quotes ("None" for 0).
@@ -375,6 +375,7 @@ at its start.
 - Library: `include/stardraft/dat_edit.h`, `src/dat_edit.cpp` (schema, table, masked writes, fields that stop a map),
   `src/data/dat_schema.inc` and `src/data/dat_names.inc` (generated), `include/stardraft/dat_extras.h`,
   `src/dat_extras.cpp` (strings, requirements, button sets, unit looks), `include/stardraft/dat_units.h`,
+  `include/stardraft/game_time.h` (frames and seconds),
   `src/dat_units.cpp` (converted values, hit point scale), `include/stardraft/portraits.h`, `src/portraits.cpp`,
   `src/smacker.cpp` (portraits), `include/stardraft/wireframes.h`, `src/wireframes.cpp`, `src/hd_preview.cpp`,
   `include/stardraft/hd_assets.h`, `src/project_build.cpp` (`writeDatEdits`, `writeExtrasEdits`),

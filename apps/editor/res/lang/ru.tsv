@@ -456,7 +456,7 @@ Sounds	Звуки
 Weapons	Оружие
 : open it	: открыть
 → loops	→ повтор
-Frames and their waits (24 ticks a second). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Кадры и их ожидания (24 тика в секунду). Жёлтый: звук. Красный: атака. Щёлкните или перетащите, чтобы перейти к тику.
+Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Кадры и их ожидания (один тик длится 42 мс). Жёлтый: звук. Красный: атака. Щёлкните или перетащите, чтобы перейти к тику.
 No portrait file	Нет файла портрета
 The portrait's video cannot be read	Не удалось прочитать видео портрета
 Unit size	Размер юнита
@@ -663,7 +663,7 @@ a number or a constant here	здесь число или константа
 a plain number here	здесь обычное число
 Use value from 	Используйте значение от 
 %.2g seconds	%.2g сек
- at Fastest (24 frames a second)	 на максимальной скорости (24 кадра в секунду)
+ at Fastest (one frame is 42 ms)	 на максимальной скорости (один кадр длится 42 мс)
  of game time	 игрового времени
 the game keeps it as 	игра хранит как 
 current player	текущий игрок
@@ -4864,8 +4864,8 @@ Buizz	Buizz
 EUD Editor 3	EUD Editor 3
 AI scripts need an EUD project. Use File > Project > New EUD project.	Для AI-скриптов нужен проект EUD. Используйте Файл > Проект > Новый проект EUD.
 Compare	Сравнить
-Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	Секунды на скорости «Быстрее всего» (по 24 игровых кадра каждая). Скрипт хранит время в кадрах.
-Type a number of seconds from 0 to 2730	Введите число секунд от 0 до 2730
+Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	Секунды на скорости «Быстрее всего» (один игровой кадр длится 42 мс). Скрипт хранит время в кадрах.
+Type a number of seconds from 0 to 2752	Введите число секунд от 0 до 2752
 Labels of the script	Метки скрипта
 New label…	Новая метка…
 Go to a label	Перейти к метке

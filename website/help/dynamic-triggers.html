@@ -45,7 +45,7 @@
 <li><strong>Start a timer</strong> (an action) gives the timer its time in seconds. <strong>Stop a timer</strong> stops it.</li>
 <li><strong>Timer ends</strong> (a condition) is true for one trigger cycle when the time is over. <strong>Timer runs</strong> is true while it counts.</li>
 </ul>
-<p>A timer is a death counter of Player 8 that the map does not use. StarDraft adds two triggers for each timer, which count it down, and hyper triggers, which run the triggers every 2 frames. A second is 12 trigger cycles at the Fastest game speed. Player 8 must be in the game (see above).</p>
+<p>A timer is a death counter of Player 8 that the map does not use. StarDraft adds two triggers for each timer, which count it down, and hyper triggers, which run the triggers every 2 frames. At the Fastest game speed, a trigger cycle is 84 ms, so a second is about 11.9 trigger cycles. Player 8 must be in the game (see above).</p>
 <h2 id="import">Import a .l file</h2>
 <p>Import reads a LangUMS file and makes blocks from its parts. The comment lines right above a part give its name and comment. A part that the blocks cannot have, for example a location that the map does not have, stays as a block of LangUMS text. Its text is the same as in the file.</p>
 <p>The blocks do not have: a text joined with <code>+</code> in a repeat, local arrays, <code>else if</code> and <code>#undef</code>. Use a block of LangUMS text for them.</p>

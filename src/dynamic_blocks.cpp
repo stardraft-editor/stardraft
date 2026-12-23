@@ -1349,7 +1349,8 @@ struct Generator {
         if (c.id == "act.timerstart") {
             const DynValue s = c.args.size() > 1 ? c.args[1] : DynValue{d.params[1].def, false};
             const std::string secs = value(DynType::Number, s, p, scope, false);
-            return "set_deaths(Player8, " + u + ", (" + secs + ") * " + std::to_string(kDynamicTimerCyclesPerSecond) + " + 1)";
+            // (the seconds in ms, to the nearest trigger cycle)
+            return "set_deaths(Player8, " + u + ", ((" + secs + ") * 1000 + " + std::to_string(kDynamicTimerCycleMs / 2) + ") / " + std::to_string(kDynamicTimerCycleMs) + " + 1)";
         }
         if (c.id == "act.timerstop") return "set_deaths(Player8, " + u + ", 0)";
         return "deaths(Player8, " + std::string(c.id == "cond.timerend" ? "Exactly, 1, " : "AtLeast, 2, ") + u + ")";

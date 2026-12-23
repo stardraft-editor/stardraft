@@ -364,8 +364,8 @@ static void timers() {
     const DynText t = generateDynamicText(p, map);
     const std::vector<int> units = dynamicTimerCounters(map);
     CHECK(!t.hasErrors() && !units.empty(), "timers: the text has no errors and the map has free counters");
-    const std::string u = t.text.substr(t.text.find("set_deaths(Player8, ") + 20, t.text.find(", (5) * 12 + 1)") - t.text.find("set_deaths(Player8, ") - 20);
-    CHECK(t.text.find("set_deaths(Player8, " + u + ", (5) * 12 + 1)") != std::string::npos && t.text.find("deaths(Player8, Exactly, 1, " + u + ") => {") != std::string::npos &&
+    const std::string u = t.text.substr(t.text.find("set_deaths(Player8, ") + 20, t.text.find(", ((5) * 1000 + 42) / 84 + 1)") - t.text.find("set_deaths(Player8, ") - 20);
+    CHECK(t.text.find("set_deaths(Player8, " + u + ", ((5) * 1000 + 42) / 84 + 1)") != std::string::npos && t.text.find("deaths(Player8, Exactly, 1, " + u + ") => {") != std::string::npos &&
               t.text.find("deaths(Player8, AtLeast, 2, " + u + ") => {") != std::string::npos && t.text.find("set_deaths(Player8, " + u + ", 0)") != std::string::npos &&
               t.text.find(std::string("\n") + kDynamicTimersHeader) != std::string::npos && t.text.find("remove_deaths(Player8, " + u + ", 1)") != std::string::npos,
           "timers: start, stop, ends, runs and the timers' triggers on one counter");
@@ -384,6 +384,19 @@ static void timers() {
             start = start || (c.actions[size_t(i)].type == 45 && c.actions[size_t(i)].player == 7 && c.actions[size_t(i)].number == 61);
     }
     CHECK(hyper && start, "timers: the hyper trigger, and 5 seconds is 61 for Player 8's counter");
+    // One minute is 714 cycles of 84 ms, not 720 (a frame is 42 ms, not 1/24 of a second); a constant "/" in an action
+    // keeps the order of its numbers.
+    for (const auto& [secs, counter] : std::vector<std::pair<const char*, uint32_t>>{{"60", 715}, {"120 / 2", 715}}) {
+        DynProgram q = p;
+        q.blocks[0].actions[0].args[1] = val(secs);
+        Chk qc = map;
+        const DynBuild qb = buildDynamicProgram(qc, q, {});
+        uint32_t got = 0;
+        for (const ClassicTrigger& c : readClassicTriggers(qc).triggers)
+            for (int i = 0; i < c.actionCount(); ++i)
+                if (c.actions[size_t(i)].type == 45 && c.actions[size_t(i)].player == 7 && c.actions[size_t(i)].number > got) got = c.actions[size_t(i)].number;
+        CHECK(qb.built && got == counter, (std::string("timers: ") + secs + " seconds is " + std::to_string(counter) + " (got " + std::to_string(got) + ")").c_str());
+    }
     {  // a counter that the program's own Set deaths uses is not a timer's
         DynProgram q = p;
         const std::string first = std::to_string(units[0]);

@@ -13,6 +13,7 @@
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/game_data.h"
+#include "stardraft/game_time.h"
 #include "stardraft/units.h"
 #include "json.h"
 
@@ -97,7 +98,7 @@ uint32_t defaultArg(const ParamInfo& p) {
     case Param::Military: return 0;     // Terran Marine
     case Param::Building: return 109;   // Supply Depot
     case Param::Priority: return 80;
-    case Param::Frames: return 24;
+    case Param::Frames: return framesOfSeconds(1);
     case Param::Percent: return 128;
     default: return n == "count" || n == "level" || n == "number" || n == "minutes" ? 1 : 0;
     }
@@ -124,7 +125,7 @@ Node makeNode(K kind) {
         n.op = 0x6A;
         for (const ParamInfo& p : conditionParams(n.op)) n.args.push_back(defaultArg(p));
     }
-    if (kind == K::Every) n.args = {24 * 60};
+    if (kind == K::Every) n.args = {framesOfSeconds(60)};
     if (kind == K::Attack) {  // (a wait while the units gather, as the game's scripts have between attack_prepare and attack_do)
         Node w = makeCommand(0x02);
         w.args = {500};
@@ -542,7 +543,7 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
              {"Zerg attack every 90 seconds", {{12, 37}, {4, 38}}},
              {"Protoss attack every 90 seconds", {{8, 65}}}}) {
         Node par = makeNode(K::Parallel), every = makeNode(K::Every), att = makeNode(K::Attack);  // (with its wait)
-        every.args = {24 * 90};
+        every.args = {framesOfSeconds(90)};
         for (const auto& [count, unit] : units) {
             Node add = makeCommand(0x0C);
             add.args = {count, unit};
@@ -619,10 +620,10 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
     const Node nuke = cmd(0x59), recall = cmd(0x68), make = cmd(0x6B);
     out.push_back({"Nuke here", "", {make, nuke}});
     out.push_back({"Recall here", "", {recall}});
-    out.push_back({"Recall, then nuke here", "", {recall, cmd(0x02, {24 * 2}), make, nuke}});
+    out.push_back({"Recall, then nuke here", "", {recall, cmd(0x02, {framesOfSeconds(2)}), make, nuke}});
     {
         Node every = makeNode(K::Every);
-        every.args = {24 * 180};
+        every.args = {framesOfSeconds(180)};
         every.lists[0] = {make, nuke};
         out.push_back({"Nuke here every 3 minutes", "", {every}});
     }

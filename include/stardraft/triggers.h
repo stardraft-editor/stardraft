@@ -369,7 +369,7 @@ public:
                          std::vector<TriggerCodeLine>* lines = nullptr) const;
     // Rough triggers per run of a trigger (loops multiply what they hold; unit loops by `units`, a loop over one
     // player's units by an eighth of them; a type filter runs the loop's blocks for a sixteenth of the units; Every
-    // so often runs its blocks once in seconds x 24 runs).
+    // so often runs its blocks once in the frames of its seconds: framesOfSeconds).
     static int cost(const TriggerNode& trigger, int units = 1700);
     // A trigger is heavy above this cost.
     static constexpr int kHeavy = 500;

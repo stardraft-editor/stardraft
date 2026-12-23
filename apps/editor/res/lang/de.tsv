@@ -477,7 +477,7 @@ Sounds	Sounds
 Weapons	Waffen
 : open it	: öffnen
 → loops	→ Schleifen
-Frames and their waits (24 ticks a second). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Frames und ihre Wartezeiten (24 Ticks pro Sekunde). Gelb: ein Sound. Rot: ein Angriff. Klicken oder ziehen, um zu einem Tick zu gehen.
+Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Frames und ihre Wartezeiten (ein Tick dauert 42 ms). Gelb: ein Sound. Rot: ein Angriff. Klicken oder ziehen, um zu einem Tick zu gehen.
 No portrait file	Keine Porträtdatei
 The portrait's video cannot be read	Das Video des Porträts ist nicht lesbar
 Unit size	Einheitengröße
@@ -688,7 +688,7 @@ a plain number here	hier eine einfache Zahl
 The game calculates this value while it runs	Das Spiel berechnet diesen Wert während des Spiels
 Use value from 	Wert verwenden aus
 %.2g seconds	%.2g Sekunden
- at Fastest (24 frames a second)	 bei Schnellster (24 Frames pro Sekunde)
+ at Fastest (one frame is 42 ms)	 bei Schnellster (ein Frame dauert 42 ms)
  of game time	 Spielzeit
 0 means all that match the other values	0 bedeutet alle, die zu den anderen Werten passen
 the game keeps it as 	das Spiel speichert es als
@@ -4864,8 +4864,8 @@ Buizz	Buizz
 EUD Editor 3	EUD Editor 3
 AI scripts need an EUD project. Use File > Project > New EUD project.	KI-Skripte brauchen ein EUD-Projekt. Verwenden Sie Datei > Projekt > Neues EUD-Projekt.
 Compare	Vergleichen
-Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	Sekunden bei höchstem Tempo (je 24 Spielbilder). Das Skript speichert die Zeit in Bildern.
-Type a number of seconds from 0 to 2730	Geben Sie eine Anzahl Sekunden von 0 bis 2730 ein
+Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	Sekunden bei höchstem Tempo (ein Spielbild dauert 42 ms). Das Skript speichert die Zeit in Bildern.
+Type a number of seconds from 0 to 2752	Geben Sie eine Anzahl Sekunden von 0 bis 2752 ein
 Labels of the script	Labels des Skripts
 New label…	Neues Label…
 Go to a label	Neues Label

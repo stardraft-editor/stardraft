@@ -72,7 +72,7 @@ std::vector<CommandInfo> makeCommands() {
     const char* O = "Other";
     add(0x00, "goto", F, "Go to {block}", {{P::Block, "block"}}, "Go on with the block.", true);
     add(0x01, "notowns_jump", F, "If it has no {unit}, go to {block}", {{P::Unit, "unit"}, {P::Block, "block"}}, "Go to the block when the AI has no unit of that type.");
-    add(0x02, "wait", F, "Wait {time}", {{P::Frames, "time"}}, "Wait. The time is in game frames: 24 frames are about 1 second at Fastest speed.");
+    add(0x02, "wait", F, "Wait {time}", {{P::Frames, "time"}}, "Wait. The time is in game frames. At Fastest speed, 1 second is about 23.81 frames.");
     add(0x03, "start_town", T, "Start the town", {}, "Start the town management (workers, buildings). Run the script with Run AI script at location, with a location over the computer's base: the town's center is the location's.");
     add(0x04, "start_areatown", T, "Start the area town", {}, "Start the town management for an area town.");
     add(0x05, "expand", T, "Expand {number}, with {block}", {{P::Byte, "number"}, {P::Block, "block"}}, "Run the block for expansion number N.");

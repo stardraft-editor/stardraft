@@ -5,11 +5,13 @@
 #include <cstdio>
 #include <cstring>
 
+#include "stardraft/game_time.h"
+
 namespace stardraft {
 
 namespace {
 
-constexpr double kFastest = 1000.0 / 42;  // frames each second at Fastest: one frame is 42 ms (about 23.81 frames)
+constexpr double kFastest = kGameFramesPerSecond;  // frames each second at Fastest: one frame is 42 ms (about 23.81 frames)
 
 struct UnitRow {
     const char* dat;

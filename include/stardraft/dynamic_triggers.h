@@ -84,7 +84,7 @@ struct DynamicTriggerResult {
 // kDynamicTimersHeader; its compile adds the hyper triggers (a trigger cycle every 2 frames) when it has no runner.
 std::vector<int> dynamicTimerCounters(const Chk& chk);
 inline constexpr const char* kDynamicTimersHeader = "//! Timers: ";  // (the generator writes names and comments as "// ")
-inline constexpr int kDynamicTimerCyclesPerSecond = 12;  // trigger cycles of 2 frames (84 ms at Fastest)
+inline constexpr int kDynamicTimerCycleMs = 84;  // a trigger cycle of 2 frames of 42 ms (Fastest)
 
 struct DynamicTriggerError {
     std::string message;

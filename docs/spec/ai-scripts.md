@@ -158,7 +158,7 @@ the workspace is only for a project.
   else it gets a free id. Its name is "<id> from <file>".
 - AIS-49: Delete a script asks first; Undo brings it back.
 - AIS-50: Each block is a sentence with its values as chips. A click on a chip picks or types the value. A unit value shows the
-  unit's name; a frame value shows seconds at Fastest speed (24 frames); a player shows as "Player N".
+  unit's name; a frame value shows seconds at Fastest speed (a frame is 42 ms); a player shows as "Player N".
 - AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
   (`templates`): for each race, attack waves in parallel every 90 seconds of units that its opening makes (Marines; Zerglings and Hydralisks; Zealots), and for each race the opening (one Build order: from the first Build order on, the way the script goes when no condition jumps, to the first Attack, expansion or block of another kind; AIS-58), an attack
   wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);

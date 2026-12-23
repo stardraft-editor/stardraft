@@ -968,8 +968,9 @@ namespace LangUMS
             auto op = Next() == '+' ? OperatorType::Add : OperatorType::Subtract;
             Whitespace();
             auto expression = std::make_shared<ASTBinaryExpression>(op, at);
+            auto right = ConditionTerm();
+            expression->AddChild(right);  // (the right operand first, as in ExpressionTokenToNode)
             expression->AddChild(node);
-            expression->AddChild(ConditionTerm());
             node = expression;
         }
 
@@ -985,8 +986,9 @@ namespace LangUMS
             auto op = Next() == '*' ? OperatorType::Multiply : OperatorType::Divide;
             Whitespace();
             auto expression = std::make_shared<ASTBinaryExpression>(op, at);
+            auto right = ConditionAtom();
+            expression->AddChild(right);
             expression->AddChild(node);
-            expression->AddChild(ConditionAtom());
             node = expression;
         }
 

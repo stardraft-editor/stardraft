@@ -228,7 +228,7 @@ int main(int argc, char** argv) {
     ai::Script back;
     const auto ce = ai::readEntries(cb);
     const std::string ct = ce.size() == 1 && ai::decode(cb, ce[0], back, err) ? ai::toText({back}) : std::string();
-    for (const char* w : {"start_town", "if_owned 0 ", "multirun", "attack_clear", "attack_add", "attack_prepare", "attack_do", "race_jump", "wait 1440"})
+    for (const char* w : {"start_town", "if_owned 0 ", "multirun", "attack_clear", "attack_add", "attack_prepare", "attack_do", "race_jump", "wait 1429"})
         check(ct.find(w) != std::string::npos, std::string("the built script has ") + w);
     std::printf("%s", ct.c_str());
     N nowhere = ai::makeCommand(0x00);

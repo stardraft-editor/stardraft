@@ -33,8 +33,10 @@ namespace LangUMS
         if (node->GetType() == ASTNodeType::BinaryExpression)
         {
             auto expression = (ASTBinaryExpression*)node.get();
-            auto& lhs = expression->GetLHSValue();
-            auto& rhs = expression->GetRHSValue();
+            // StarDraft: the parser puts the right operand first (the IR compiler reads them so too); LangUMS folded
+            // 10 / 2 as 2 / 10.
+            auto& lhs = expression->GetRHSValue();
+            auto& rhs = expression->GetLHSValue();
 
             if (lhs->GetType() == ASTNodeType::NumberLiteral && rhs->GetType() == ASTNodeType::NumberLiteral)
             {

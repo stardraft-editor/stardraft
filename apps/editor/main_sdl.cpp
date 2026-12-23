@@ -138,6 +138,7 @@
 #include "stardraft/project_build.h"
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"
+#include "stardraft/game_time.h"  // frames and seconds (core/views_ai_scripts.inc, core/views_data_pictures.inc, core/views_value_pop.inc)
 #include "stardraft/mods/cmbw.h"
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_match.h"

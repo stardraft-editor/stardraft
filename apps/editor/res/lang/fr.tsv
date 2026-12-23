@@ -477,7 +477,7 @@ Sounds	Sons
 Weapons	Armes
 : open it	: l'ouvrir
 → loops	→ boucle
-Frames and their waits (24 ticks a second). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Images et leurs attentes (24 ticks par seconde). Jaune: un son. Rouge: une attaque. Cliquez ou faites glisser pour aller à un tick.
+Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Images et leurs attentes (un tick dure 42 ms). Jaune: un son. Rouge: une attaque. Cliquez ou faites glisser pour aller à un tick.
 No portrait file	Aucun fichier de portrait
 The portrait's video cannot be read	Impossible de lire la vidéo du portrait
 Unit size	Taille de l'unité
@@ -688,7 +688,7 @@ a plain number here	un nombre simple ici
 The game calculates this value while it runs	Le jeu calcule cette valeur pendant la partie
 Use value from 	Utiliser une valeur de 
 %.2g seconds	%.2g secondes
- at Fastest (24 frames a second)	 à la vitesse maximale (24 images par seconde)
+ at Fastest (one frame is 42 ms)	 à la vitesse maximale (une image dure 42 ms)
  of game time	 de temps de jeu
 0 means all that match the other values	0 signifie tous ceux qui correspondent aux autres valeurs
 the game keeps it as 	le jeu le stocke sous la forme 
@@ -4864,8 +4864,8 @@ Buizz	Buizz
 EUD Editor 3	EUD Editor 3
 AI scripts need an EUD project. Use File > Project > New EUD project.	Les scripts IA nécessitent un projet EUD. Utilisez Fichier > Projet > Nouveau projet EUD.
 Compare	Comparer
-Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	Secondes à la vitesse la plus rapide (24 images de jeu chacune). Le script conserve le temps en images.
-Type a number of seconds from 0 to 2730	Saisissez un nombre de secondes de 0 à 2730
+Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	Secondes à la vitesse la plus rapide (une image de jeu dure 42 ms). Le script conserve le temps en images.
+Type a number of seconds from 0 to 2752	Saisissez un nombre de secondes de 0 à 2752
 Labels of the script	Étiquettes du script
 New label…	Nouvelle étiquette…
 Go to a label	Nouvelle étiquette

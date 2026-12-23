@@ -382,7 +382,7 @@ inline int damage(draw::Canvas& c, DataPicturesHost& host, int wpn, int x, int y
             std::swprintf(b, 48, L"%g", d);
             c.text({cell.left, cell.top, cell.right - scale(6), cell.bottom}, b, kitpaint::kPictureText, draw::kMiddle | draw::kRight);
             wchar_t tip[160];
-            std::swprintf(tip, 160, L"%g per attack (%d hit%ls). About %.1f per second.", d, hits, hits == 1 ? L"" : L"s", d * 24.0 / cooldown);
+            std::swprintf(tip, 160, L"%g per attack (%d hit%ls). About %.1f per second.", d, hits, hits == 1 ? L"" : L"s", d * stardraft::kGameFramesPerSecond / cooldown);
             host.pictureEdit(cell, nullptr, nullptr, tip, draw::Cursor::Arrow, {"Damage Amount", "Damage Bonus", "Damage Factor", "Weapon Type"});
         }
     }

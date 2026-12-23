@@ -477,7 +477,7 @@ Sounds	Sons
 Weapons	Armas
 : open it	: abri-lo
 → loops	→ repete
-Frames and their waits (24 ticks a second). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Quadros e suas esperas (24 ticks por segundo). Amarelo: um som. Vermelho: um ataque. Clique ou arraste para ir a um tick.
+Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Quadros e suas esperas (um tick dura 42 ms). Amarelo: um som. Vermelho: um ataque. Clique ou arraste para ir a um tick.
 No portrait file	Sem arquivo de retrato
 The portrait's video cannot be read	Não é possível ler o vídeo do retrato
 Unit size	Tamanho da unidade
@@ -688,7 +688,7 @@ a plain number here	aqui, um número simples
 The game calculates this value while it runs	O jogo calcula este valor enquanto roda
 Use value from 	Usar um valor de 
 %.2g seconds	%.2g segundos
- at Fastest (24 frames a second)	 na velocidade máxima (24 quadros por segundo)
+ at Fastest (one frame is 42 ms)	 na velocidade máxima (um quadro dura 42 ms)
  of game time	 de tempo de jogo
 0 means all that match the other values	0 significa todos que correspondem aos outros valores
 the game keeps it as 	o jogo o guarda como 
@@ -4864,8 +4864,8 @@ Buizz	Buizz
 EUD Editor 3	EUD Editor 3
 AI scripts need an EUD project. Use File > Project > New EUD project.	Os scripts de IA precisam de um projeto EUD. Use Arquivo > Projeto > Novo projeto EUD.
 Compare	Comparar
-Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	Segundos na velocidade Mais rápida (24 quadros do jogo cada). O script mantém o tempo em quadros.
-Type a number of seconds from 0 to 2730	Digite um número de segundos de 0 a 2730
+Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	Segundos na velocidade Mais rápida (um quadro do jogo dura 42 ms). O script mantém o tempo em quadros.
+Type a number of seconds from 0 to 2752	Digite um número de segundos de 0 a 2752
 Labels of the script	Rótulos do script
 New label…	Novo rótulo…
 Go to a label	Ir para um rótulo

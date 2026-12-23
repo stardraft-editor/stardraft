@@ -326,6 +326,10 @@ map (CI runs it). A new source file goes into the code map of its area.
 **Triggers.** The block library is data (`src/data/trigger_blocks.inc`); a block's code is generated in
 `src/triggers.cpp`.
 
+**Game time.** At Fastest a frame is 42 ms, so a second is 1000/42 frames (about 23.81). Never use 24 frames for a
+second, in code or in a text. Use `include/stardraft/game_time.h`; generated code compares times in ms (the game tick
+x 42).
+
 **Storage buffers in shaders.** SDL binds every storage buffer as a raw view. Read it as `ByteAddressBuffer`, never as
 `StructuredBuffer`: some drivers (GTX 1080) then read one float per field, and no sprite or rectangle draws.
 

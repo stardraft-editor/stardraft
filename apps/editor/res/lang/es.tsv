@@ -477,7 +477,7 @@ Sounds	Sonidos
 Weapons	Armas
 : open it	: abrirlo
 → loops	→ bucles
-Frames and their waits (24 ticks a second). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Fotogramas y sus esperas (24 ticks por segundo). Amarillo: un sonido. Rojo: un ataque. Haga clic o arrastre para ir a un tick.
+Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Fotogramas y sus esperas (un tick dura 42 ms). Amarillo: un sonido. Rojo: un ataque. Haga clic o arrastre para ir a un tick.
 No portrait file	Sin archivo de retrato
 The portrait's video cannot be read	No se puede leer el vídeo del retrato
 Unit size	Tamaño de unidad
@@ -688,7 +688,7 @@ a plain number here	aquí un número simple
 The game calculates this value while it runs	El juego calcula este valor mientras se ejecuta
 Use value from 	Usar un valor de 
 %.2g seconds	%.2g segundos
- at Fastest (24 frames a second)	 a velocidad máxima (24 fotogramas por segundo)
+ at Fastest (one frame is 42 ms)	 a velocidad máxima (un fotograma dura 42 ms)
  of game time	 de tiempo de juego
 0 means all that match the other values	0 significa todos los que coinciden con los demás valores
 the game keeps it as 	el juego lo guarda como 
@@ -4864,8 +4864,8 @@ Buizz	Buizz
 EUD Editor 3	EUD Editor 3
 AI scripts need an EUD project. Use File > Project > New EUD project.	Los scripts de IA necesitan un proyecto EUD. Use Archivo > Proyecto > Nuevo proyecto EUD.
 Compare	Comparar
-Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	Segundos a la velocidad más rápida (24 fotogramas del juego cada uno). El script guarda el tiempo en fotogramas.
-Type a number of seconds from 0 to 2730	Escriba un número de segundos de 0 a 2730
+Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	Segundos a la velocidad más rápida (un fotograma del juego dura 42 ms). El script guarda el tiempo en fotogramas.
+Type a number of seconds from 0 to 2752	Escriba un número de segundos de 0 a 2752
 Labels of the script	Etiquetas del script
 New label…	Nueva etiqueta…
 Go to a label	Ir a una etiqueta

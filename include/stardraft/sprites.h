@@ -86,7 +86,7 @@ struct IscriptLine {
 std::vector<IscriptLine> disassembleIscript(const Bytes& iscript, size_t start, size_t maxLines = 200);
 
 // unit plays it: frames, waits, random waits and branches, jumps, calls. Sounds, overlays, orders and
-// turning are skipped. 24 ticks per second at the game's fastest speed.
+// turning are skipped. A tick is 42 ms at the game's fastest speed.
 class ImageAnim {
 public:
     ImageAnim() = default;
@@ -128,7 +128,7 @@ private:
 // A sprite as the game runs it (OpenBW iscript_execute): its main image and the images its scripts add above and
 // below (shadows, flashes, glows, turrets), each with its own script, offsets, flip and facing; the sprites the
 // scripts make (dust, smoke); sounds and attacks. Orders, weapons and movement are not run: a "move" or an attack
-// is noted, nothing more. 24 ticks per second at the fastest speed.
+// is noted, nothing more. A tick is 42 ms at the fastest speed.
 class SpriteSim {
 public:
     struct Draw {

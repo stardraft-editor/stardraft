@@ -456,7 +456,7 @@ Sounds	声音
 Weapons	武器
 : open it	: 打开
 → loops	→ 循环
-Frames and their waits (24 ticks a second). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	帧及其等待时间（每秒 24 刻）。黄色：声音。红色：攻击。点击或拖动以转到某一刻。
+Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	帧及其等待时间（每刻 42 毫秒）。黄色：声音。红色：攻击。点击或拖动以转到某一刻。
 No portrait file	没有头像文件
 The portrait's video cannot be read	无法读取头像视频
 Unit size	单位大小
@@ -665,7 +665,7 @@ a number or a constant here	此处填写数字或常量
 a plain number here	此处填写普通数字
 Use value from 	请使用 
 %.2g seconds	%.2g秒
- at Fastest (24 frames a second)	 (最快速度下，每秒 24 帧)
+ at Fastest (one frame is 42 ms)	 (最快速度下，每帧 42 毫秒)
  of game time	 的游戏时间
 the game keeps it as 	游戏保存为 
 current player	当前玩家
@@ -4864,8 +4864,8 @@ Buizz	Buizz
 EUD Editor 3	EUD Editor 3
 AI scripts need an EUD project. Use File > Project > New EUD project.	AI 脚本需要 EUD 项目。请使用 文件 > 项目 > 新建 EUD 项目。
 Compare	比较
-Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.	以“最快”速度计的秒数（每秒 24 个游戏帧）。脚本以帧保存时间。
-Type a number of seconds from 0 to 2730	输入 0 到 2730 之间的秒数
+Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	以“最快”速度计的秒数（每个游戏帧 42 毫秒）。脚本以帧保存时间。
+Type a number of seconds from 0 to 2752	输入 0 到 2752 之间的秒数
 Labels of the script	脚本的标签
 New label…	新建标签…
 Go to a label	转到标签

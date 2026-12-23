@@ -4,6 +4,7 @@
 
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
+#include "stardraft/game_time.h"
 #include "file_write.h"
 #include "json.h"
 #include "stardraft/media.h"
@@ -2969,7 +2970,7 @@ struct Gen {
                 issue(TriggerIssue::Level::Warning, &c, -1,
                       d->title + " moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle without Run once");
             helpers.insert("camera");
-            const std::string tm = "tm" + std::to_string(++timers), frames = "(" + arg(c, *d, "s") + ") * 24", where = arg(c, *d, "where");
+            const std::string tm = "tm" + std::to_string(++timers), frames = "(" + arg(c, *d, "s") + ") * 1000 / 42", where = arg(c, *d, "where");
             globals += "var " + tm + " = 0;\nvar " + tm + "end = 0;\nvar " + tm + "k = 0;\n";
             std::string step = "    var " + tm + "t = getgametick() + 1 - " + tm + ";\n    " + tm + "k += 1;\n    if (" + tm + "t >= " + frames + ") {\n        " + tm + "t = " +
                                frames + ";\n        " + tm + "end = getgametick() + 1;\n    }\n";
@@ -3483,23 +3484,24 @@ struct Gen {
                   d->title + " goes on only while its trigger runs again: in On map start or with Run once it runs one time. Put it in a trigger in On every trigger cycle without Run once");
         if (id == "act.sequence") {
             // Steps: the actions between Pauses. Step k runs when the time since the start reaches the Pauses before
-            // it; several steps that are due run in the same cycle. tm: the start (game tick + 1; 0: not started).
+            // it; several steps that are due run in the same cycle. tm: the start (game tick + 1; 0: not started). The
+            // times are compared in ms (a frame is 42 ms: game_time.h), so that no pause is rounded.
             const std::string tm = "tm" + std::to_string(++timers);
             globals += "var " + tm + " = 0;\nvar " + tm + "step = 0;\n";
             std::vector<std::vector<TriggerCall>> steps(1);
-            std::vector<std::string> due{"0"};
+            std::vector<std::string> due{""};  // the seconds of the Pauses before the step
             const TriggerDef* pause = TriggerDef::find("act.pause");
             if (!c.lists.empty())
                 for (const TriggerCall& in : c.lists[0]) {
                     if (in.def == "act.pause" && pause) {
-                        due.push_back(due.back() + " + (" + arg(in, *pause, "s") + ") * 24");
+                        due.push_back(due.back() + (due.back().empty() ? "(" : " + (") + arg(in, *pause, "s") + ")");
                         steps.emplace_back();
                     } else steps.back().push_back(in);
                 }
             std::string out = "if (" + tm + "step < " + std::to_string(steps.size()) + ") {" + tag + "\n    if (" + tm + " == 0) " + tm + " = getgametick() + 1;\n";
             ++sequenceDepth;
             for (size_t k = 0; k < steps.size(); ++k)
-                out += "    if (" + tm + "step == " + std::to_string(k) + " && getgametick() + 1 >= " + tm + " + " + due[k] + ") {\n        " + tm + "step = " +
+                out += "    if (" + tm + "step == " + std::to_string(k) + (k ? " && (getgametick() + 1 - " + tm + ") * 42 >= (" + due[k] + ") * 1000" : "") + ") {\n        " + tm + "step = " +
                        std::to_string(k + 1) + ";\n" + indentLines(indentLines(actions(steps[k]), "    "), "    ") + "    }\n";
             --sequenceDepth;
             return out + "}\n";
@@ -3509,18 +3511,20 @@ struct Gen {
             return std::string();
         }
         if (id == "act.after" || id == "act.every") {
-            const std::string tm = "tm" + std::to_string(++timers), frames = "(" + arg(c, *d, "s") + ") * 24";
+            // Times in ms: the game tick x 42 (a frame is 42 ms at Fastest: game_time.h). In frames, each interval would
+            // be rounded (1 second is 23.81 frames) and Every so often would drift.
+            const std::string tm = "tm" + std::to_string(++timers), ms = "(" + arg(c, *d, "s") + ") * 1000", now = "getgametick() * 42";
             const std::string b = body(c, 0);
             if (id == "act.every") {
                 // The next time counts from the last due time, not from the tick the trigger ran on (triggers do not
                 // run on every tick), so it does not drift over a long game (roadmap R14). The first time, or after
                 // more than one interval missed (the trigger was off), it counts from now: no burst of runs.
                 globals += "var " + tm + " = 0;\n";
-                return "if (getgametick() >= " + tm + ") {" + tag + "\n    const " + tm + "f = " + frames + ";\n    if (" + tm + " == 0 || " + tm + " + " + tm +
-                       "f <= getgametick()) " + tm + " = getgametick() + " + tm + "f;\n    else " + tm + " = " + tm + " + " + tm + "f;\n" + b + "}\n";
+                return "if (" + now + " >= " + tm + ") {" + tag + "\n    const " + tm + "f = " + ms + ";\n    if (" + tm + " == 0 || " + tm + " + " + tm +
+                       "f <= " + now + ") " + tm + " = " + now + " + " + tm + "f;\n    else " + tm + " = " + tm + " + " + tm + "f;\n" + b + "}\n";
             }
             globals += "var " + tm + " = 0;\nvar " + tm + "done = 0;\n";
-            return "if (" + tm + "done == 0) {" + tag + "\n    if (" + tm + " == 0) " + tm + " = getgametick() + " + frames + ";\n    else if (getgametick() >= " + tm +
+            return "if (" + tm + "done == 0) {" + tag + "\n    if (" + tm + " == 0) " + tm + " = " + now + " + " + ms + ";\n    else if (" + now + " >= " + tm +
                    ") {\n        " + tm + "done = 1;\n" + indentLines(b, "    ") + "    }\n}\n";
         }
         if (d->code.rfind("@prop ", 0) == 0) return property(c, *d, false) + tag + "\n";
@@ -3694,10 +3698,11 @@ struct Gen {
                 sum += d->cost + (typed ? n + inner * std::max(1, n / 16) : inner * n);
                 continue;
             }
-            if (d->id == "act.every") {  // once in seconds x 24 runs (the triggers run each frame with EUD Turbo)
+            if (d->id == "act.every") {  // once in the runs of its seconds (the triggers run each frame with EUD Turbo)
                 const int s = std::atoi(argOf("s").c_str());
                 if (s > 0) {
-                    sum += d->cost + (inner + s * 24 - 1) / (s * 24);
+                    const int runs = int(framesOfSeconds(s));
+                    sum += d->cost + (inner + runs - 1) / runs;
                     continue;
                 }
             }

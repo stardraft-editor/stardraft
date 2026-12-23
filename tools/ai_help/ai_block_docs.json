@@ -20,7 +20,7 @@
   "wait": {
    "does": "The script stops on this line for the time, then goes on with the next line.",
    "values": {
-    "time": "The time in game frames. 24 frames are about 1 second at Fastest speed. The editor shows seconds."
+    "time": "The time in game frames. At Fastest speed, 1 second is about 23.81 frames. The editor shows seconds."
    },
    "waits": "Yes: until the time is over.",
    "watch": "Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on."
@@ -865,7 +865,7 @@
   "every": {
    "does": "Runs the blocks in Do, waits for the time, and runs them again.",
    "values": {
-    "time": "The time between two runs, in game frames. 24 frames are about 1 second at Fastest speed. The editor shows seconds."
+    "time": "The time between two runs, in game frames. At Fastest speed, 1 second is about 23.81 frames. The editor shows seconds."
    },
    "waits": "Yes: for the time after each run. The blocks after it never run.",
    "watch": "To run other blocks at the same time, put this block in an In parallel block."

@@ -299,11 +299,11 @@ int paintTimeline(draw::Canvas& c, DataPicturesHost& host, int image, int x, int
     }
     // Seconds under the blocks, and where the player is.
     const int loopsLeft = ends ? x1 : x1 - c.measure(L"\x2192 loops") - scale(6);  // (no seconds under "loops")
-    for (int t = 0; t < n; t += 24) {
+    for (int s = 0, t = 0; t < n; t = int(stardraft::framesOfSeconds(++s))) {
         c.line(X(t), by + bh, X(t), by + bh + scale(4), draw::rgb(90, 90, 96));
-        const std::wstring sec = std::to_wstring(t / 24) + L" s";
+        const std::wstring sec = std::to_wstring(s) + L" s";
         if (X(t) + scale(2) + c.measure(sec) > loopsLeft) continue;
-        c.text({X(t) + scale(2), by + bh + scale(2), X(t) + scale(40), cr.bottom - scale(2)}, std::to_wstring(t / 24) + L" s", kitpaint::kPictureDim, draw::kMiddle);
+        c.text({X(t) + scale(2), by + bh + scale(2), X(t) + scale(40), cr.bottom - scale(2)}, sec, kitpaint::kPictureDim, draw::kMiddle);
     }
     if (!ends) c.text({x1 - scale(60), by + bh + scale(2), x1, cr.bottom - scale(2)}, L"\x2192 loops", kitpaint::kPictureDim, draw::kMiddle | draw::kRight);
     const int px = X(std::min(gImagePlayer.ticks, n - 1));
@@ -313,7 +313,7 @@ int paintTimeline(draw::Canvas& c, DataPicturesHost& host, int image, int x, int
                          imagePlayerSeek(std::clamp(int(int64_t(p.x - x0) * n / std::max(1, x1 - x0)), 0, n - 1));
                          host.pictureRepaint();
                      },
-                     L"Frames and their waits (24 ticks a second). Yellow: a sound. Red: an attack. Click or drag to go to a tick.", draw::Cursor::Hand);
+                     L"Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.", draw::Cursor::Hand);
     return h;
 }
 
