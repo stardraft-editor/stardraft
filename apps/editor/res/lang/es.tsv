@@ -612,7 +612,6 @@ Maximum length	Longitud máxima
 Text	Texto
 Description	Descripción
 Zoom 100%	Zoom 100%
-Variables, and triggers that a Run a trigger block runs	Variables y disparadores que ejecuta un bloque Ejecutar un disparador
 These triggers run once, when the map starts	Estos disparadores se ejecutan una vez, cuando empieza el mapa
 These triggers run each trigger cycle while the game runs	Estos disparadores se ejecutan en cada ciclo de disparadores mientras dura el juego
 A folder in 	Una carpeta en 
@@ -630,7 +629,6 @@ There is already a variable with the name 	Ya existe una variable con el nombre
 Renamed the variable and 	Se renombró la variable y 
  uses of it	 usos de ella
 Renamed the trigger and 	Se renombró el disparador y 
- Run a trigger blocks	 bloques Ejecutar un disparador
 Redo	Rehacer
 Undo	Deshacer
 Add a &condition…	Añadir una &condición…
@@ -5809,3 +5807,31 @@ The minimap shows in its own window	El minimapa se muestra en su propia ventana
 Panel menu	Menú del panel
 The panels are at their first places	Los paneles están en su lugar inicial
 This map has the most palette panels that are possible	Este mapa ya tiene el máximo de paneles de paleta
+New action	Nueva acción
+New condition	Nueva condición
+New value	Nuevo valor
+New &action	Nueva &acción
+New c&ondition	Nueva c&ondición
+New va&lue	Nuevo va&lor
+action	acción
+condition	condición
+value	valor
+Remove the parameter	Quitar el parámetro
+Kind of parameter	Tipo de parámetro
+Name of the parameter	Nombre del parámetro
+Use only letters, digits and _ in a parameter's name	Usa solo letras, dígitos y _ en el nombre de un parámetro
+Another parameter or variable has this name: 	Otro parámetro o variable tiene este nombre: 
+Another block in Definitions has this name: 	Otro bloque de Definiciones tiene este nombre: 
+Not in Definitions: 	No está en Definiciones: 
+Renamed the block and 	Se renombró el bloque y 
+&Go to definition	&Ir a la definición
+My blocks	Mis bloques
+Your variables, and blocks of your own: actions, conditions and values that triggers use	Tus variables y tus propios bloques: acciones, condiciones y valores que usan los disparadores
+Randomize the random numbers	Reiniciar los números aleatorios
+Name a unit type with a text variable	Nombrar un tipo de unidad con una variable de texto
+A player's kind is	El tipo de un jugador es
+A player's kind	El tipo de un jugador
+Change a player's kind	Cambiar el tipo de un jugador
+None of these	Ninguna de estas
+Return a value	Devolver un valor
+Return true or false	Devolver verdadero o falso

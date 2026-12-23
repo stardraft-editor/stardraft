@@ -871,26 +871,146 @@ int main(int argc, char** argv) {
     check(code.find("foreach (cu1 : EUDLoopCUnit())") != std::string::npos && code.find("cu1.unitType == $U(\"Zerg Zergling\")") != std::string::npos && code.find("cu1.is_burrowed()") != std::string::npos,
           "For each unit filters and gives \"the unit\"");
     {
-        // Run a trigger: a trigger in Definitions runs only from the block; a renamed one keeps its blocks; a loop is an error.
+        // Own blocks: an action, a condition and a value in Definitions, with parameters.
         TriggerSet rs = set;
-        TriggerNode shared;
-        shared.kind = TriggerNode::Kind::Trigger, shared.name = "Give gold";
-        shared.conditions.push_back(block("cond.always", {}));
-        shared.actions.push_back(block("act.setresources", {"Add", "100", "Ore", "CurrentPlayer"}));
-        rs.roots[0].children.push_back(shared);
-        rs.roots[1].children[0].actions.push_back(block("act.runtrigger", {"Give gold"}));
+        const auto use = [](const char* id, std::vector<std::string> args) {  // (a use of a block that is not published yet)
+            TriggerCall c;
+            c.def = id, c.args = std::move(args), c.argBlocks.resize(c.args.size());
+            return c;
+        };
+        TriggerNode gold = TriggerSet::newTrigger("Give gold");
+        gold.actions = {block("act.setresources", {"Add", "100", "Ore", "CurrentPlayer"})};
+        TriggerNode reward = TriggerSet::newTrigger("Reward");
+        reward.params = {TriggerSet::newParam("who", "Player"), TriggerSet::newParam("amount", "Number"), TriggerSet::newParam("kind", "UnitType"),
+                         TriggerSet::newParam("place", "Location"), TriggerSet::newParam("hero", "UnitRef")};
+        reward.actions = {block("act.setresources", {"Add", "amount * 2", "Ore", "who"}), block("act.createunit", {"1", "kind", "place", "who"}), use("own:Give gold", {}),
+                          block("act.unitprop", {"hero", "hp", "SetTo", "40"})};
+        TriggerNode rich = TriggerSet::newTrigger("Is rich");
+        rich.own = TriggerNode::Own::Condition;
+        rich.params = {TriggerSet::newParam("least", "Number")};
+        rich.conditions = {block("cond.accumulate", {"P1", "AtLeast", "least", "Ore"})};
+        TriggerNode score = TriggerSet::newTrigger("Score");
+        score.own = TriggerNode::Own::Value;
+        score.params = {TriggerSet::newParam("times", "Number")};
+        score.actions = {block("act.return", {"times * 10"})};
+        for (const TriggerNode& n : {reward, gold, rich, score}) rs.roots[0].children.push_back(n);  // (Reward uses Give gold, which comes after it)
+        rs.roots[0].children.push_back(TriggerSet::newVariable("points", TriggerVariable::Kind::Number));
+        check(rs.publishBlocks() && !rs.publishBlocks(), "the own blocks are published one time");
+        const TriggerDef* rd = TriggerDef::find("own:Reward");
+        check(rd && rd->own && !rd->condition && rd->params.size() == 5 && rd->sentence == "Reward: who {$who}, amount {$amount}, kind {$kind}, place {$place}, hero {$hero}" &&
+                  TriggerDef::find("own:Is rich")->condition && TriggerDef::find("own:Score")->value && TriggerDef::ownBlocks().size() >= 4,
+              "own blocks are blocks: an action, a condition and a value, with their parameters");
+        TriggerCall branch = TriggerCall::make(*TriggerDef::find("act.ifthen"));
+        branch.lists[0] = {use("own:Is rich", {"500"})};
+        TriggerCall points = block("act.setvar", {"SetTo", "0", "points"});
+        points.argBlocks[size_t(TriggerDef::find("act.setvar")->param("value"))] = {use("own:Score", {"3"})};
+        branch.lists[1] = {use("own:Reward", {"P2", "50", "0", "64", "boss"}), points};
+        rs.roots[1].children[0].actions.push_back(branch);
         std::vector<TriggerIssue> ri;
         std::string rc = rs.generate(map, ri);
-        check(rc.find("function t_Give_gold();") != std::string::npos && rc.find("    t_Give_gold();  // Run a trigger") != std::string::npos &&
-                  rc.find("function onPluginStart() {\n") != std::string::npos && !hasIssue(ri, "This trigger runs itself"),
-              "Run a trigger runs a trigger in Definitions");
-        check(rs.renameTrigger("Give gold", "Give minerals") == 1 && rs.roots[0].children.back().name == "Give minerals" &&
-                  rs.roots[1].children[0].actions.back().args[0] == "Give minerals",
-              "renaming a trigger in Definitions renames its Run trigger blocks");
-        rs.roots[0].children.back().actions.push_back(block("act.runtrigger", {"Give minerals"}));
+        check(rc.find("function act_Reward(v_who, v_amount, v_kind, v_place, v_hero: CUnit, v_hero_gen) {") != std::string::npos &&
+                  rc.find("SetResources(v_who, Add, (v_amount * 2), Ore)") != std::string::npos && rc.find("CreateUnit(1, v_kind, v_place, v_who);") != std::string::npos,
+              "an own action's parameters are values in its blocks");
+        check(rc.find("function act_Give_gold() {") < rc.find("function act_Reward("), "a block comes before the one that uses it");
+        check(rc.find("function cond_Is_rich(v_least) {\n    if (Accumulate(P1, AtLeast, v_least, Ore)) {\n        return 1;\n    }\n    return 0;\n}") != std::string::npos &&
+                  rc.find("if ((cond_Is_rich(500) != 0))") != std::string::npos,
+              "an own condition is a condition in an If");
+        check(rc.find("function val_Score(v_times) {\n    return (v_times * 10);") != std::string::npos && rc.find("v_points = val_Score(3);") != std::string::npos, "an own value sets a variable");
+        check(rc.find("act_Reward(1, 50, $U(\"Terran Marine\"), 64, v_boss, v_boss_gen);  // Reward") != std::string::npos, "a use gives the values, a player as its number");
+        check(hasIssue(ri, "Reward acts for the current player. Put it in For each player", TriggerIssue::Level::Warning),
+              "a use outside For each player has the warning (through Give gold), not the blocks in Definitions");
+        check(std::none_of(ri.begin(), ri.end(), [](const TriggerIssue& i) { return i.node && (i.node->name == "Give gold" || i.node->name == "Reward") && i.message.find("For each player") != std::string::npos; }), "the current player has a value in an own block");
+        // Its parameters change places, one gets another name, one goes and one is new: the uses keep their values.
+        {
+            TriggerNode& rw = rs.roots[0].children[rs.roots[0].children.size() - 5];
+            std::vector<TriggerNode> to = {rw.params[1], rw.params[0], TriggerSet::newParam("extra", "Number"), rw.params[4]};
+            to[0].name = "minerals";
+            rs.setParams(rw, to, {1, 0, -1, 4});
+            const TriggerCall& use = rs.roots[1].children[0].actions.back().lists[1][0];
+            check(rw.actions[0].args[1] == "minerals * 2" && use.args == std::vector<std::string>({"50", "P2", "0", "boss"}), "other parameters: the block and its uses follow");
+        }
+        const fs::path of = dir / "own.json";
+        std::string oe;
+        TriggerSet rb;
+        check(rs.save(of, oe) && rb.load(of, oe) && rb.text() == rs.text() && rb.generate(map, ri) == rs.generate(map, ri), "own blocks come back from triggers.json");
+        {  // the block goes and comes back: the uses keep their values
+            const std::string before = rs.text();
+            TriggerSet gone = rs;
+            const TriggerNode was = gone.roots[0].children[gone.roots[0].children.size() - 5];
+            gone.roots[0].children.erase(gone.roots[0].children.end() - 5);
+            gone.save(of, oe);
+            TriggerSet again;
+            again.load(of, oe);
+            ri.clear();
+            again.generate(map, ri);
+            check(hasIssue(ri, "There is no action in Definitions with the name Reward"), "a use of a block that is gone is an error");
+            again.roots[0].children.insert(again.roots[0].children.end() - 4, was);
+            check(again.publishBlocks(), "the block is back");
+            again.fitCalls();
+            check(again.text() == before, "and its use has its values again");
+        }
+        check(rs.renameTrigger("Give gold", "Give minerals") == 1 && rs.generate(map, ri).find("act_Give_minerals();  // Give minerals") != std::string::npos,
+              "renaming an own block renames its uses");
+        rs.roots[0].children[rs.roots[0].children.size() - 4].actions.push_back(use("own:Give minerals", {}));
         ri.clear();
         rs.generate(map, ri);
-        check(hasIssue(ri, "This trigger runs itself through Run a trigger"), "a trigger that runs itself is an error");
+        check(hasIssue(ri, "This block uses itself"), "a block that uses itself is an error");
+        {  // a part of the set is written (the undo history): the own blocks in use stay
+            TriggerSet part;
+            part.roots[0].children = {rs.roots[1].children[0]};
+            const std::string words = part.text();
+            check(TriggerDef::find("own:Reward") && words.find("\"$minerals\": \"50\"") != std::string::npos, "the text of a part of the set has its uses' values, and the blocks in use stay");
+            // A copied use, pasted after the parameters changed: its values go by their names.
+            std::vector<TriggerCall> copy = {rs.roots[1].children[0].actions.back().lists[1][0]};
+            TriggerSet::nameArgs(copy);
+            TriggerNode& rw = rs.roots[0].children[rs.roots[0].children.size() - 5];
+            rs.setParams(rw, {rw.params[1], rw.params[0]}, {1, 0});
+            rs.roots[1].children[0].actions.push_back(copy[0]);
+            rs.fitCalls();
+            check(rs.roots[1].children[0].actions.back().args == std::vector<std::string>({"P2", "50"}), "a pasted use gets its values by their names");
+        }
+        {  // a condition checked as another player gets the parameters; a random number in an own value inside Run local block
+            TriggerSet ls;
+            TriggerNode most = TriggerSet::newTrigger("Has most");
+            most.own = TriggerNode::Own::Condition, most.params = {TriggerSet::newParam("kind", "UnitType")};
+            TriggerCall cm = TriggerCall::make(*TriggerDef::find("cond.commandmost"));
+            for (size_t k = 0; k < cm.args.size(); ++k) cm.args[k] = TriggerDef::find("cond.commandmost")->params[k].name == "who" ? "P2" : "kind";
+            most.conditions = {cm};
+            TriggerNode dice = TriggerSet::newTrigger("Dice");
+            dice.own = TriggerNode::Own::Value;
+            dice.actions = {block("act.return", {"0"})};
+            dice.actions[0].argBlocks[0] = {block("val.random", {"1", "6"})};
+            ls.roots[0].children = {most, dice, TriggerSet::newVariable("x", TriggerVariable::Kind::Number)};
+            TriggerNode lt = TriggerSet::newTrigger("local");
+            lt.conditions = {use("own:Has most", {"0"})};
+            TriggerCall set = block("act.setvar", {"SetTo", "0", "x"}), local = block("act.local", {});
+            set.argBlocks[size_t(TriggerDef::find("act.setvar")->param("value"))] = {use("own:Dice", {})};
+            local.lists[0] = {set};
+            lt.actions = {local};
+            ls.roots[1].children = {lt};
+            ri.clear();
+            const std::string lc = ls.generate(map, ri);
+            check(lc.find("function sd_as1(p, v_kind) {") != std::string::npos && lc.find("(sd_as1(P2, v_kind) != 0)") != std::string::npos &&
+                      lc.find("function sd_as1(") < lc.find("function cond_Has_most("),
+                  "a condition checked as another player gets the own block's parameters");
+            check(hasIssue(ri, "Run local block: a random number here"), "Run local block sees a random number in an own value");
+        }
+        {  // Return in the wrong place, and a file from before own blocks
+            TriggerSet ws;
+            TriggerNode w = TriggerSet::newTrigger("wrong");
+            w.actions = {block("act.return", {"1"}), block("act.returncond", {"1"})};
+            ws.roots[1].children.push_back(w);
+            ws.roots[0].children.push_back(TriggerSet::newTrigger("Old"));
+            w.name = "runs", w.actions = {block("act.runtrigger", {"Old"})};
+            ws.roots[1].children.push_back(w);
+            ri.clear();
+            ws.generate(map, ri);
+            check(hasIssue(ri, "Return a value works only in a value") && hasIssue(ri, "Return true or false works only in a condition"), "Return works only in its own kind of block");
+            ws.save(of, oe);
+            TriggerSet nw;
+            nw.load(of, oe);
+            check(nw.roots[1].children[1].actions[0].def == "own:Old", "Run a trigger becomes the action itself");
+        }
     }
     check(code.find("pu_7 = cu;") != std::string::npos && code.find("v_boss = pu_7;") != std::string::npos, "a picked unit is found at map start");
     {  // (Run AI script with a game script that the map's AI scripts leave out: an error; one they keep: none)
@@ -1182,6 +1302,52 @@ int main(int argc, char** argv) {
             check(lib2.find("function sd_sharesVision(giver, taker)") != std::string::npos && lib2.find("const at = 0x57F1EC + 4 * giver;\n    const bit = 1 << taker;") != std::string::npos &&
                       lib2.find("return (dwread(0x57F1EC + 4 * giver) >> taker) & 1;") != std::string::npos && lib2.find("(from") == std::string::npos && lib2.find("function sd_selected(ptr, p)") != std::string::npos,
                   "game data: the helpers (no parameter named from: a reserved word)");
+        }
+        {  // text variables as a unit type's name and a leaderboard's label; a player's kind; the random numbers; a building's hit points
+            TriggerSet bs;
+            TriggerNode title = TriggerSet::newVariable("title", TriggerVariable::Kind::Text);
+            bs.roots[0].children.push_back(title);
+            bs.roots[0].children.push_back(TriggerSet::newVariable("k", TriggerVariable::Kind::Number));
+            const auto setTo = [&](const char* v, std::vector<std::string> args) {
+                TriggerCall s = block("act.setvar", {"SetTo", "0", "k"});
+                s.argBlocks[size_t(TriggerDef::find("act.setvar")->param("value"))] = {block(v, std::move(args))};
+                return s;
+            };
+            TriggerNode bt = TriggerSet::newTrigger("new blocks");
+            TriggerCall kind = block("act.ifthen", {});
+            kind.lists[0] = {block("cond.playerkind", {"P2", "1"})};
+            bt.actions = {block("act.unitnamevar", {"0", "title"}), block("act.lb.kills", {"{title}", "229"}), block("act.lb.kills", {"Kills {{all}}", "229"}), kind,
+                          setTo("val.playerkind", {"P3"}), block("act.playerkind", {"P7", "1"}), setTo("val.random", {"1", "6"})};
+            bs.roots[1].children.push_back(bt);
+            std::vector<TriggerIssue> bis;
+            const std::string bcode = bs.generate(map, bis);
+            check(bcode.find("TrgUnit(\"Terran Marine\").nameString = v_title.StringIndex;") != std::string::npos &&
+                      bcode.find("LeaderBoardKills(") != std::string::npos && bcode.find(", v_title.StringIndex);") != std::string::npos && bcode.find("\"Kills {all}\");") != std::string::npos,
+                  "a text variable names a unit type and labels a leaderboard; braces stay in a plain label");
+            check(bcode.find("bread(0x57EEE8 + 36 * 1) == 1") != std::string::npos && bcode.find("bwrite(0x57EEE8 + 36 * 6, 1);") != std::string::npos &&
+                      bcode.find("bread(0x57EEE8 + 36 * 2)") != std::string::npos,
+                  "a player's kind: checked, read and changed");
+            const size_t start = bcode.find("function onPluginStart() {\n    randomize();\n");
+            check(start != std::string::npos && TriggerSet().generate(map, bis).find("randomize();") == std::string::npos, "a set with random blocks randomizes when the game starts, one without does not");
+            TriggerSet bad;
+            TriggerNode lt = TriggerSet::newTrigger("label");
+            lt.actions = {block("act.lb.kills", {"Wave {1 + 1}", "229"})};
+            bad.roots[1].children.push_back(lt);
+            std::vector<TriggerIssue> lis;
+            bad.generate(map, lis);
+            check(hasIssue(lis, "A leaderboard's label is a text, or one text variable alone"), "a leaderboard's label with a sum in it is an error");
+            TriggerSet hs;
+            TriggerNode ht = TriggerSet::newTrigger("hp");
+            ht.actions = {block("act.unitprop", {"@1", "hp", "SetTo", "2000"}), block("act.unitprop", {"@1", "hp", "SetTo", "1500"})};
+            hs.roots[1].children.push_back(ht);
+            TriggerMapInfo bm = map;
+            bm.units = {{1, 106, 0, 0, 0}};
+            bm.buildingHp.assign(228, 0), bm.buildingHp[106] = 1500;
+            std::vector<TriggerIssue> his;
+            hs.generate(bm, his);
+            int over = 0;
+            for (const auto& i : his) over += i.message.rfind("The building has at most 1500 hit points", 0) == 0;
+            check(over == 1, "more hit points than a building's maximum: a warning (" + std::to_string(over) + " of 1)");
         }
         // Create units: the game makes no unit of a type that StarEdit does not list (a trap, a larva); a mineral field is made.
         TriggerSet made;

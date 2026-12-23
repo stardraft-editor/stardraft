@@ -666,5 +666,19 @@
     "unit": "The unit type to rename.",
     "text": "The new name. It shows where the game shows the unit's name, such as under the wireframe.",
     "lang": "The language of the computers that get the name. Every language is the default."
+  },
+  "act.unitnamevar": {
+    "unit": "The unit type to name.",
+    "var": "The text variable with the name. When its text changes, the name changes."
+  },
+  "act.playerkind": {
+    "player": "The player whose slot changes.",
+    "kind": "What the game takes the slot for from now on."
+  },
+  "act.return": {
+    "value": "The number that the value block gives."
+  },
+  "act.returncond": {
+    "value": "The result of the condition."
   }
 }

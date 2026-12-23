@@ -65,7 +65,11 @@ TriggerMapInfo trigMapInfo() {
     return m;
 }
 
-void trigRecheck() { gTE.issues = gTE.set.check(trigMapInfo()); }
+void trigRecheck() {
+    gTE.set.publishBlocks();  // (the own blocks: the pickers list them)
+    gTE.set.fitCalls();       // (a block that is back, or a pasted use: its values by their names)
+    gTE.issues = gTE.set.check(trigMapInfo());
+}
 
 bool collabTriggersLocked();          // (sdl_collab.inc: the open map is shared: its triggers are read-only)
 std::wstring collabTriggersNotice();  // (the reason, in one line)
@@ -92,7 +96,7 @@ void trigSave() {
 int trigIssueCount(const TriggerNode& n, TriggerIssue::Level level) { return trigIssueCount(n, level, gTE.issues); }
 
 // The tree's label of a node: the name, with what to look at (errors, heavy) after it (core/views_triggers_tree.inc).
-std::wstring trigTreeLabel(const TriggerNode& n) { return trigTreeLabel(n, gTE.issues); }
+std::wstring trigTreeLabel(const TriggerNode& n) { return trigTreeLabel(n, gTE.issues, !gTE.sel.empty() && gTE.sel[0] == 0); }  // (the selected one)
 
 void trigTreeSelected(const std::vector<int>& path);
 
@@ -134,12 +138,39 @@ bool trigLoadSet() {
 // A unique name among the siblings: "Trigger", "Trigger 2", ... (variables: gold, gold2, ...).
 std::string trigUniqueName(const TriggerNode& parent, const std::string& base, bool identifier = false) {
     const auto vars = gTE.set.variables();
+    std::set<std::string> own;  // (the own blocks: no two in Definitions have one name)
+    bool definitions = false;
+    std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+        definitions |= &n == &parent;
+        if (n.kind == TriggerNode::Kind::Trigger) own.insert(n.name);
+        for (const auto& c : n.children) walk(c);
+    };
+    if (!gTE.set.roots.empty()) walk(gTE.set.roots[0]);
     for (int i = 1;; ++i) {
         const std::string n = i == 1 ? base : base + (identifier ? "" : " ") + std::to_string(i);
         const bool taken = std::any_of(parent.children.begin(), parent.children.end(), [&](const TriggerNode& c) { return c.name == n; }) ||
-                           (identifier && vars.count(n));
+                           (identifier && vars.count(n)) || (definitions && own.count(n));
         if (!taken) return n;
     }
+}
+
+// The own blocks at `path` (a trigger, or a folder's) that came into Definitions, by a move, a paste or a copy: no name that
+// another one has there. (Their uses are of the block that was there first.)
+void trigOwnNamesUnique(const std::vector<int>& path) {
+    TriggerNode* node = gTE.set.at(path);
+    if (!node || path.empty() || path[0] != 0) return;
+    std::set<std::string> names;
+    std::function<void(TriggerNode&, bool)> walk = [&](TriggerNode& n, bool change) {
+        if (&n == node && !change) return;
+        if (n.kind == TriggerNode::Kind::Trigger) {
+            const std::string base = n.name;
+            for (int k = 2; change && names.count(n.name); ++k) n.name = base + " " + std::to_string(k);
+            names.insert(n.name);
+        }
+        for (auto& c : n.children) walk(c, change);
+    };
+    walk(gTE.set.roots[0], false);
+    walk(*node, true);
 }
 
 // Inserts a node: inside a category or folder, or after a trigger or variable (in its parent). Returns its path.
@@ -154,6 +185,7 @@ std::vector<int> trigInsertNode(const std::vector<int>& at, TriggerNode node) {
     p->children.insert(p->children.begin() + index, std::move(node));
     std::vector<int> path = parent;
     path.push_back(index);
+    trigOwnNamesUnique(path);
     return path;
 }
 
@@ -168,6 +200,40 @@ void trigAdd(const std::vector<int>& at, bool folder) {
     trigSave();
     trigRefreshTree(path);
     if (!gSelfTest) gTrigTree.startRename(gTrigTree.selected());
+}
+
+// A block of the map's own, in Definitions: a value starts with Return a value.
+void trigAddOwn(const std::vector<int>& at, TriggerNode::Own own) {
+    TriggerNode* n = gTE.set.at(at);
+    if (!n) return;
+    const bool leaf = n->kind == TriggerNode::Kind::Trigger || n->kind == TriggerNode::Kind::Variable;
+    const TriggerNode* parent = leaf ? gTE.set.at(std::vector<int>(at.begin(), at.end() - 1)) : n;
+    TriggerNode node = TriggerSet::newTrigger(
+        trigUniqueName(*parent, own == TriggerNode::Own::Condition ? "New condition" : own == TriggerNode::Own::Value ? "New value" : "New action"));
+    node.own = own;
+    if (own == TriggerNode::Own::Value) node.actions.push_back(TriggerCall::make(*TriggerDef::find("act.return")));
+    const std::vector<int> path = trigInsertNode(at, std::move(node));
+    trigSave();
+    trigRefreshTree(path);
+    if (!gSelfTest) gTrigTree.startRename(gTrigTree.selected());
+}
+// Shows the own block that `call` uses.
+bool trigShowDefinition(const TriggerCall& call) {
+    if (call.def.rfind(TriggerDef::kOwnPrefix, 0) != 0 || gTE.set.roots.empty()) return false;
+    const std::string name = call.def.substr(std::strlen(TriggerDef::kOwnPrefix));
+    std::vector<int> path = {0};
+    std::function<bool(const TriggerNode&)> find = [&](const TriggerNode& n) {
+        if (n.kind == TriggerNode::Kind::Trigger) return n.name == name;
+        for (size_t i = 0; i < n.children.size(); ++i) {
+            path.push_back(int(i));
+            if (find(n.children[i])) return true;
+            path.pop_back();
+        }
+        return false;
+    };
+    if (!find(gTE.set.roots[0])) return false;
+    trigRefreshTree(path);
+    return true;
 }
 
 void trigAddVariable(const std::vector<int>& at, TriggerVariable::Kind kind) {
@@ -248,7 +314,7 @@ void trigDelete(const std::vector<int>& path) {
 
 // --- The tree's menu --------------------------------------------------------------------------------------------------
 enum { kTrigTreeNewTrigger = 1, kTrigTreeNewFolder, kTrigTreeRename, kTrigTreeDelete, kTrigTreeToggle, kTrigTreeDuplicate, kTrigTreeCopy,
-       kTrigTreeCut, kTrigTreePaste, kTrigTreeFind, kTrigTreeNewVar = 100, kTrigTreeTemplate = 200 };
+       kTrigTreeCut, kTrigTreePaste, kTrigTreeFind, kTrigTreeNewOwn = 50, kTrigTreeNewVar = 100, kTrigTreeTemplate = 200 };
 
 // What a node is to the values that can name it: a variable, or a trigger in Definitions.
 std::optional<TriggerObjectRef> trigNodeObject(const std::vector<int>& path) {
@@ -265,7 +331,10 @@ void trigFind(std::optional<TriggerObjectRef> only, const std::wstring& name);  
 MenuModel trigTreeMenuModel(const std::vector<int>& path) {
     const TriggerNode* n = gTE.set.at(path);
     if (!n) return {};
-    MenuModel m{menuItem(kTrigTreeNewTrigger, L"New &trigger")};
+    MenuModel m;
+    if (path[0] == 0)  // Definitions: blocks of the map's own
+        m = {menuItem(kTrigTreeNewOwn, L"New &action"), menuItem(kTrigTreeNewOwn + 1, L"New c&ondition"), menuItem(kTrigTreeNewOwn + 2, L"New va&lue")};
+    else m = {menuItem(kTrigTreeNewTrigger, L"New &trigger")};
     MenuModel tpl;
     for (size_t i = 0; i < trigTemplates().size(); ++i) tpl.push_back(menuItem(kTrigTreeTemplate + int(i), trigTemplates()[i].title));
     m.push_back(menuPopup(L"New trigger from a te&mplate", std::move(tpl)));
@@ -303,6 +372,7 @@ void trigTreeMenuPick(const std::vector<int>& path, int pick) {
     TriggerNode* n = gTE.set.at(path);
     if (!n) return;
     if (pick >= kTrigTreeTemplate && pick < kTrigTreeTemplate + 50) return trigAddTemplate(size_t(pick - kTrigTreeTemplate));
+    if (pick >= kTrigTreeNewOwn && pick < kTrigTreeNewOwn + 3) return trigAddOwn(path, TriggerNode::Own(pick - kTrigTreeNewOwn));
     if (pick >= kTrigTreeNewVar && pick < kTrigTreeNewVar + TriggerVariable::kKinds) return trigAddVariable(path, TriggerVariable::Kind(pick - kTrigTreeNewVar));
     switch (pick) {
     case kTrigTreeNewTrigger: trigAdd(path, false); break;
@@ -348,9 +418,20 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
         }
         const int uses = gTE.set.renameVariable(n->name, name);
         setMessage(L"Renamed the variable and " + std::to_wstring(uses) + L" uses of it");
-    } else if (n->kind == TriggerNode::Kind::Trigger && !path.empty() && path[0] == 0) {  // a trigger in Definitions: its Run a trigger blocks too
-        const int uses = gTE.set.renameTrigger(n->name, name);
-        if (uses) setMessage(L"Renamed the trigger and " + std::to_wstring(uses) + L" Run a trigger blocks");
+    } else if (n->kind == TriggerNode::Kind::Trigger && !path.empty() && path[0] == 0) {  // a trigger in Definitions: its uses too
+        if (const TriggerDef* other = TriggerDef::find(TriggerDef::kOwnPrefix + name); other && other->own) {
+            setMessage(tr(L"Another block in Definitions has this name: ") + widen(name));
+            return false;
+        }
+        int same = 0;  // (two with one name, from an older file: only this one gets the name, the uses stay with the other)
+        std::function<void(const TriggerNode&)> count = [&](const TriggerNode& k) {
+            same += k.kind == TriggerNode::Kind::Trigger && k.name == n->name;
+            for (const auto& c : k.children) count(c);
+        };
+        count(gTE.set.roots[0]);
+        if (same > 1) n->name = name;
+        const int uses = same > 1 ? 0 : gTE.set.renameTrigger(n->name, name);
+        if (uses) setMessage(L"Renamed the block and " + std::to_wstring(uses) + L" uses of it");
     } else {
         n->name = name;
     }
@@ -533,6 +614,7 @@ void trigApplyCostFix(const TriggerCostFix& fix) {
 void trigAddFromPane(int action, RECT button) {
     const std::vector<int> at = gTE.sel;
     if (!gTE.set.at(at)) return;
+    if (at[0] == 0 && (action == 0 || action == 4 || action == 5)) return trigAddOwn(at, action == 4 ? TriggerNode::Own::Condition : action == 5 ? TriggerNode::Own::Value : TriggerNode::Own::Action);
     if (action == 0 || action == 2) return trigAdd(at, action == 2);
     std::vector<ListPickItem> items;
     if (action == 1) {
@@ -551,7 +633,7 @@ void trigAddFromPane(int action, RECT button) {
 
 // --- The pane's menu --------------------------------------------------------------------------------------------------
 enum { kTrigPaneAddCond = 1, kTrigPaneAddAct, kTrigPaneUp, kTrigPaneDown, kTrigPaneToggle, kTrigPaneDelete, kTrigPaneFold, kTrigPaneCopy, kTrigPaneCut,
-       kTrigPanePaste, kTrigPaneCode, kTrigPaneDuplicate, kTrigPaneInside = 100, kTrigPaneBlock = 1000 };
+       kTrigPanePaste, kTrigPaneCode, kTrigPaneDuplicate, kTrigPaneDefinition, kTrigPaneInside = 100, kTrigPaneBlock = 1000 };
 
 // The pane's right-button menu (the selected trigger; empty: none is selected). `blocks` gets the blocks of the Add
 // submenus (item kTrigPaneBlock + index).
@@ -567,10 +649,11 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
     auto addMenu = [&](bool cond) {
         MenuModel sub{menuItem(cond ? kTrigPaneAddCond : kTrigPaneAddAct, L"&Search\x2026"), menuSeparator()};
         constexpr int kPart = 15;  // the most blocks in one submenu: a menu taller than the screen cannot show all (it does not scroll)
-        for (const std::string& cat : TriggerDef::categories(cond)) {
+        const std::vector<const TriggerDef*> listed = TriggerDef::listed();
+        for (const std::string& cat : TriggerDef::listedCategories(cond ? 0 : 1)) {
             std::vector<const TriggerDef*> list;
-            for (const auto& d : TriggerDef::all())
-                if (!d.value && d.condition == cond && d.tier != "replaced" && d.tier != "hidden" && d.category == cat) list.push_back(&d);
+            for (const TriggerDef* d : listed)
+                if (d->listKind() == (cond ? 0 : 1) && d->category == cat) list.push_back(d);
             const int parts = (int(list.size()) + kPart - 1) / kPart;
             for (int part = 0; part < parts; ++part) {
                 MenuModel cm;
@@ -605,6 +688,7 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
         m.push_back(menuItem(kTrigPaneDelete, L"De&lete", L"Del"));
     }
     m.push_back(menuSeparator());
+    if (sd && sd->own) m.push_back(menuItem(kTrigPaneDefinition, L"&Go to definition"));
     m.push_back(menuItem(kTrigPaneCode, L"Show &code"));
     return m;
 }
@@ -650,6 +734,9 @@ void trigPaneMenuPick(int pick, const std::vector<const TriggerDef*>& blocks) {
     case kTrigPanePaste: trigFocusPane(), trigPaste(); return;
     case kTrigPaneDuplicate: trigFocusPane(), trigDuplicate(); return;
     case kTrigPaneCode: showTriggerCode(); return;
+    case kTrigPaneDefinition:
+        if (sel) trigShowDefinition(*sel);
+        return;
     }
 }
 
@@ -667,6 +754,7 @@ void trigCopy(bool cut) {
         const std::vector<TriggerCall>& list = *trigResolve(*t, gTP.sel.list);
         gTrigClip.blocks.clear();
         for (int i : at) gTrigClip.blocks.push_back(list[size_t(i)]);
+        TriggerSet::nameArgs(gTrigClip.blocks);
         gTrigClip.blockIsCondition = trigListIsCondition(*t, gTP.sel.list);
         const TriggerDef* d = TriggerDef::find(b->def);
         setMessage((cut ? L"Cut " : L"Copied ") + (at.size() > 1 ? std::to_wstring(at.size()) + L" blocks" : widen(d ? d->title : b->def)));
@@ -677,7 +765,7 @@ void trigCopy(bool cut) {
     if (!n || gTE.sel.size() < 2) return;
     const std::vector<std::vector<int>> all = gTrigTree.chosenPaths().size() > 1 ? gTrigTree.chosenPaths() : std::vector<std::vector<int>>{gTE.sel};
     gTrigClip.nodes.clear();
-    for (const auto& p : all) gTrigClip.nodes.push_back(*gTE.set.at(p));
+    for (const auto& p : all) gTrigClip.nodes.push_back(*gTE.set.at(p)), TriggerSet::nameArgs(gTrigClip.nodes.back());
     setMessage((cut ? L"Cut " : L"Copied ") + (all.size() > 1 ? std::to_wstring(all.size()) + L" items" : widen(n->name)));
     if (cut) {
         gTE.set.removeAll(all);
@@ -700,6 +788,7 @@ void trigInsertNodes(std::vector<int> at, std::vector<TriggerNode> nodes, bool b
         const int index = after ? at.back() + 1 : int(p->children.size());
         p->children.insert(p->children.begin() + index, std::move(node));
         at = parent, at.push_back(index);
+        trigOwnNamesUnique(at);
         added.push_back(at);
     }
     trigSave();
@@ -781,10 +870,12 @@ void TrigTreeProgram::treeDelete(const std::vector<int>&) { trigDelete(gTE.sel);
 // Drop: into a category or folder, or between triggers and variables (in their folder).
 void TrigTreeProgram::treeMove(const std::vector<int>& from, const std::vector<int>& parent, int index) {
     const std::vector<int> moved = gTE.set.move(from, parent, index);
+    if (from[0] != 0) trigOwnNamesUnique(moved);
     if (!moved.empty()) trigSave(), trigRefreshTree(moved);
 }
 void TrigTreeProgram::treeMoveAll(const std::vector<std::vector<int>>& from, const std::vector<int>& parent, int index) {
     const auto moved = gTE.set.moveAll(from, parent, index);
+    for (const auto& p : moved) trigOwnNamesUnique(p);
     if (!moved.empty()) trigSave(), trigRefreshTree(moved[0]), gTrigTree.choose(moved);
 }
 void TrigTreeProgram::treeMenu(const std::vector<int>& path) { trigTreeMenuAt(path); }

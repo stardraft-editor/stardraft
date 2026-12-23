@@ -17,7 +17,7 @@ int gHistBox[4] = {-1, -1, -1, -1};
 
 std::string shotBlockText(const TriggerCall& b) {
     std::string s = b.def + "(";
-    for (size_t i = 0; i < b.args.size(); ++i) s += (i ? "," : "") + b.args[i];
+    for (size_t i = 0; i < b.args.size(); ++i) s += (i ? "," : "") + (i < b.argBlocks.size() && !b.argBlocks[i].empty() ? "[" + shotBlockText(b.argBlocks[i][0]) + "]" : b.args[i]);
     s += ")";
     for (const auto& list : b.lists) {
         s += "{";
@@ -64,6 +64,10 @@ std::string shotTriggersState() {
     };
     list("conditions", n->conditions);
     list("actions", n->actions);
+    if (gTE.sel.size() > 1 && gTE.sel[0] == 0) {  // an own block: its kind and its parameters
+        s += n->own == TriggerNode::Own::Condition ? "; own condition" : n->own == TriggerNode::Own::Value ? "; own value" : "; own action";
+        for (const TriggerNode& p : n->params) s += " " + p.name + ":" + TriggerSet::paramType(p) + "=" + p.variable.initial;
+    }
     return s;
 }
 

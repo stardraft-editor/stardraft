@@ -57,11 +57,11 @@
 <li>It does not find: many cheap triggers that together cost much.</li>
 </ul>
 <h2 id="triggers">Triggers</h2>
-<p>A trigger needs at least one condition (Always is a condition). A trigger in Definitions runs only when a Run a trigger block runs it, and it must not run itself. Run a trigger must name a trigger that is on.</p>
+<p>A trigger needs at least one condition (Always is a condition). A block in Definitions (your own action, condition or value) runs only where a trigger uses it, and it must not use itself. The block must be on.</p>
 <ul>
 <li>Example: a trigger with no conditions. The check says that it never runs.</li>
-<li>Example: a trigger in Definitions that runs itself. The check says that it never ends.</li>
-<li>It does not find: two triggers that run each other in a loop through other triggers.</li>
+<li>Example: a block in Definitions that uses itself. The check says that it never ends.</li>
+<li>It does not find: an own condition that is never true.</li>
 </ul>
 <h2 id="unknown">Blocks that StarDraft does not know</h2>
 <p>A project from a newer StarDraft can have blocks that this StarDraft does not know. It keeps them, but it cannot build them. Some blocks are also not ready to build yet.</p>

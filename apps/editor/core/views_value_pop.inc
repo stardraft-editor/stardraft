@@ -62,7 +62,7 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
         return true;
     }
     if (int px, py; spec.pointPaste && parseMapPoint(text, px, py)) return hint = tr(L"Sets x and y"), true;  // (TRG-137)
-    std::map<std::string, const TriggerNode*> names = gTE.set.variables();
+    std::map<std::string, const TriggerNode*> names = trigVariables();
     if (spec.constantOnly)
         std::erase_if(names, [&](const auto& kv) { return !spec.constantsNamed || kv.second->variable.kind != TriggerVariable::Kind::Constant; });
     const TriggerExprResult r = triggerExpression(text.empty() ? "0" : text, names, 8);
@@ -112,7 +112,7 @@ inline std::vector<ValueSuggestion> valuePopSuggestions(const ValuePopSpec& spec
         rows.push_back({ValueSuggestion::Kind::Heading, L"Loop"});
         rows.insert(rows.end(), loop.begin(), loop.end());
     }
-    for (const auto& [name, node] : gTE.set.variables()) {
+    for (const auto& [name, node] : trigVariables()) {
         const TriggerVariable& v = node->variable;
         const std::wstring n = widen(name);
         if (v.kind == TriggerVariable::Kind::Unit || !fits(n)) continue;
@@ -298,7 +298,7 @@ inline std::vector<ListPickItem> valuePopInsertItems(const ValuePopSpec& spec) {
     std::vector<ListPickItem> items;
     if (spec.inRepeat) items.push_back({L"counter", L"This loop", "counter"});
     if (spec.inPlayerLoop) items.push_back({L"current player", L"This loop", "current player"});
-    for (const auto& [name, node] : gTE.set.variables()) {
+    for (const auto& [name, node] : trigVariables()) {
         const auto k = node->variable.kind;
         if (k == TriggerVariable::Kind::Unit) continue;
         const std::string v = k == TriggerVariable::Kind::PerPlayer ? name + "[current player]"
@@ -309,9 +309,10 @@ inline std::vector<ListPickItem> valuePopInsertItems(const ValuePopSpec& spec) {
     }
     items.push_back({L"the current player's name", L"Players", "name(current player):s"});
     items.push_back({L"A text of the game\x2026", L"Texts", "\x01" "tbl"});
-    for (const auto& cat : TriggerDef::valueCategories())
-        for (const auto& d : TriggerDef::all())
-            if (d.value && d.category == cat && d.tier != "hidden") items.push_back({widen(d.title), widen(cat), "\x01v:" + d.id});
+    const std::vector<const TriggerDef*> listed = TriggerDef::listed();
+    for (const auto& cat : TriggerDef::listedCategories(2))
+        for (const TriggerDef* d : listed)
+            if (d->value && d->category == cat) items.push_back({widen(d->title), widen(cat), "\x01v:" + d->id});
     items.push_back({L"A calculation\x2026", L"Calculations", "\x01" "calc"});
     return items;
 }
@@ -319,9 +320,10 @@ inline std::vector<ListPickItem> valuePopInsertItems(const ValuePopSpec& spec) {
 // The values from the game, for a picker: "title   -> its sentence", by category.
 inline std::vector<ListPickItem> valueBlockPickItems() {
     std::vector<ListPickItem> items;
-    for (const auto& cat : TriggerDef::valueCategories())
-        for (const auto& d : TriggerDef::all())
-            if (d.value && d.category == cat && d.tier != "hidden") {
+    const std::vector<const TriggerDef*> listed = TriggerDef::listed();
+    for (const auto& cat : TriggerDef::listedCategories(2))
+        for (const TriggerDef* def : listed)
+            if (const TriggerDef& d = *def; d.value && d.category == cat) {
                 std::wstring sentence;
                 for (size_t i = 0; i < d.sentence.size();) {
                     if (d.sentence[i] == '{') {
@@ -472,7 +474,7 @@ public:
         }
         if ((number_ && (!spec.constantOnly || spec.constantsNamed)) || sounds_) {
             int rows = 2 + int(spec.inRepeat) + int(spec.inPlayerLoop);
-            for (const auto& [name, node] : gTE.set.variables()) rows += node->variable.kind != TriggerVariable::Kind::Unit;
+            for (const auto& [name, node] : trigVariables()) rows += node->variable.kind != TriggerVariable::Kind::Unit;
             listH_ = sounds_ ? scale(kListMaxH) : std::clamp(rows * scale(kListRowH), scale(kListRowH), scale(kListMaxH));
             bar_.onScroll = [this](int pos) {
                 top_ = pos;

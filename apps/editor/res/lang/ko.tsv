@@ -612,7 +612,6 @@ Maximum length	최대 길이
 Text	텍스트
 Description	설명
 Zoom 100%	확대 100%
-Variables, and triggers that a Run a trigger block runs	변수, 그리고 트리거 실행 블록이 실행하는 트리거
 These triggers run once, when the map starts	이 트리거는 맵이 시작될 때 한 번 실행됩니다
 These triggers run each trigger cycle while the game runs	이 트리거는 게임이 실행되는 동안 트리거 주기마다 실행됩니다
 A folder in 	폴더 위치: 
@@ -630,7 +629,6 @@ There is already a variable with the name 	이미 이름이 같은 변수가 있
 Renamed the variable and 	변수 이름을 바꿨고 
  uses of it	 곳의 사용처도 바꿨습니다
 Renamed the trigger and 	트리거 이름을 바꿨고 
- Run a trigger blocks	 개의 트리거 실행 블록도 바꿨습니다
 Redo	다시 실행
 Undo	실행 취소
 Add a &condition…	조건 추가(&C)…
@@ -5824,3 +5822,31 @@ The minimap shows in its own window	미니맵이 별도 창에 표시됩니다
 Panel menu	패널 메뉴
 The panels are at their first places	패널을 처음 위치로 되돌렸습니다
 This map has the most palette panels that are possible	이 맵에는 더 이상 팔레트 패널을 추가할 수 없습니다
+New action	새 액션
+New condition	새 조건
+New value	새 값
+New &action	새 액션(&A)
+New c&ondition	새 조건(&O)
+New va&lue	새 값(&L)
+action	액션
+condition	조건
+value	값
+Remove the parameter	매개변수 제거
+Kind of parameter	매개변수 종류
+Name of the parameter	매개변수 이름
+Use only letters, digits and _ in a parameter's name	매개변수 이름에는 영문자, 숫자, _만 사용하세요
+Another parameter or variable has this name: 	다른 매개변수나 변수가 이 이름을 사용합니다: 
+Another block in Definitions has this name: 	정의의 다른 블록이 이 이름을 사용합니다: 
+Not in Definitions: 	정의에 없음: 
+Renamed the block and 	블록 이름을 바꿨고 
+&Go to definition	정의로 이동(&G)
+My blocks	내 블록
+Your variables, and blocks of your own: actions, conditions and values that triggers use	내 변수와 내가 만든 블록: 트리거가 사용하는 액션, 조건, 값
+Randomize the random numbers	난수 새로 섞기
+Name a unit type with a text variable	텍스트 변수로 유닛 종류 이름 정하기
+A player's kind is	플레이어 종류 확인
+A player's kind	플레이어 종류
+Change a player's kind	플레이어 종류 바꾸기
+None of these	이 중 아무것도 아님
+Return a value	값 반환
+Return true or false	참 또는 거짓 반환

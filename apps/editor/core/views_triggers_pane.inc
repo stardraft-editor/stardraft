@@ -30,6 +30,14 @@ TriggerNode* trigSelected() {
     return n && n->kind == TriggerNode::Kind::Trigger ? n : nullptr;
 }
 
+// The variables the selected trigger's blocks can use: the set's, and in an own block (Definitions) its parameters.
+std::map<std::string, const TriggerNode*> trigVariables() { return gTE.set.variablesIn(!gTE.sel.empty() && gTE.sel[0] == 0 ? trigSelected() : nullptr); }
+
+// The parameters' places in the pane (TrigVarHit::field): the add row, and four of each: name, kind, default value, remove.
+constexpr int kTrigParamAdd = 999, kTrigParamField = 1000;
+inline std::wstring trigParamTypeName(const std::string& type) {
+    return tr(type == "Player" ? L"player" : type == "UnitType" ? L"unit type" : type == "Location" ? L"location" : type == "UnitRef" ? L"unit" : L"number");
+}
 void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
 void trigToggleOnce();   // the trigger's Run once (core/triggers_values.inc)
@@ -47,7 +55,7 @@ inline std::string trigIssueTopic(const std::string& message) {
     else if (has("has a value only") || has("Leave the loop") || has("Pause") || has("For each") || has("Put it in For each player")) part = "scope";
     else if (has("On map start") || has("Exactly") || has("trigger cycle")) part = "time";
     else if (has("chat text") || has("{}") || has("value in the text") || has("text variable")) part = "texts";
-    else if (has("never runs") || has("runs itself") || has("Run a trigger") || has("Turn it on") || has("Definitions with the name") ||
+    else if (has("never runs") || has("runs itself") || has("uses itself") || has("uses this block") || has("always 0") || has("Turn it on") || has("Definitions with the name") ||
              has("no conditions"))
         part = "triggers";
     else if (has("variable") || has("constant") || has("items") || has("name") || has("starting value") || has("default value") || has("size"))
@@ -188,6 +196,7 @@ COLORREF trigCategoryColor(const TriggerDef* d) {
     const COLORREF palette[] = {kAccent, kGood, RGB(220, 184, 104), RGB(214, 140, 200),
                                        RGB(96, 200, 210),  RGB(232, 140, 110), RGB(170, 150, 240), RGB(200, 200, 120)};
     if (!d) return RGB(90, 90, 96);
+    if (d->own) return kAccent;
     size_t h = 0;
     for (char ch : d->category) h = h * 31 + static_cast<unsigned char>(ch);
     return palette[(h + (d->condition ? 3 : 0)) % 8];
@@ -389,7 +398,7 @@ std::wstring trigUnitGroupName(int id) {
 
 // A per-player variable of the open triggers that holds `holds` (unit types, locations).
 bool trigIsPerPlayer(const std::string& v, const char* holds) {
-    const auto vars = gTE.set.variables();
+    const auto vars = trigVariables();
     const auto it = vars.find(v);
     return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::PerPlayer && it->second->variable.holds == holds;
 }
@@ -507,7 +516,7 @@ std::vector<const TriggerIssue*> trigIssuesOf(const TriggerCall* c, int param = 
 const TriggerNode* trigIndexList(const TriggerDef& d, const TriggerCall& c) {
     const int li = d.param("list");
     if (li < 0 || li >= int(c.args.size())) return nullptr;
-    const auto vars = gTE.set.variables();
+    const auto vars = trigVariables();
     const auto it = vars.find(c.args[size_t(li)]);
     return it != vars.end() ? it->second : nullptr;
 }
@@ -1280,8 +1289,9 @@ private:
             const int textX = x + scale(26);
             // Measure the sentence (nothing drawn), then draw the block and the text.
             int hgt = scale(22);
+            const int own = d && d->own ? scale(22) : 0;  // (an own block's icon before its sentence)
             const int notW = cond ? scale(40) : 0;  // a condition's NOT button (before on/off)
-            if (d) hgt = sentence(c, *d, call, textX + (d->lists.empty() ? 0 : scale(18)), 0, w - scale(130) - notW - (d->lists.empty() ? 0 : scale(18)), me, true, false, false);
+            if (d) hgt = sentence(c, *d, call, textX + own + (d->lists.empty() ? 0 : scale(18)), 0, w - scale(130) - notW - own - (d->lists.empty() ? 0 : scale(18)), me, true, false, false);
             const int padY = scale(9);  // room above and below the sentence
             RECT head{x, y, x + w, y + hgt + 2 * padY};
             const bool container = d && !d->lists.empty();
@@ -1322,8 +1332,9 @@ private:
                 gTP.folds.push_back({me, arrow});
                 sx += scale(18);
             }
+            if (own) c.icon({sx, y + padY + scale(3), sx + scale(16), y + padY + scale(19)}, int(trigOwnIcon(*d)), dim ? kFaint : kAccent, scale(16)), sx += own;
             if (d) sentence(c, *d, call, sx, y + padY, w - (sx - x) - scale(100) - notW, me, dim, true, true);
-            else text(c, {textX, y + padY, x + w, y + padY + scale(22)}, L"Unknown block: " + widen(call.def), kTrigRed, draw::kMiddle);
+            else text(c, {textX, y + padY, x + w, y + padY + scale(22)}, (call.def.rfind(TriggerDef::kOwnPrefix, 0) == 0 ? tr(L"Not in Definitions: ") + widen(call.def.substr(std::strlen(TriggerDef::kOwnPrefix))) : L"Unknown block: " + widen(call.def)), kTrigRed, draw::kMiddle);
             const size_t lineAt = gTP.lines.size();
             gTP.lines.push_back({me, head, {x, y, x + scale(20), head.bottom}, head, container});
             if (const auto issues = trigIssuesOf(&call); !issues.empty() && !dim) {
@@ -1417,7 +1428,7 @@ private:
     // Run once (TRG-181): a check box at the right of the trigger's name, ending at `right`. Not in On map start: those
     // triggers run once anyway.
     void drawOnce(draw::Canvas& c, const TriggerNode& t, int right, int y) {
-        if (!gTE.sel.empty() && gTE.sel[0] == 1) return;
+        if (!gTE.sel.empty() && (gTE.sel[0] == 1 || (gTE.sel[0] == 0 && t.own != TriggerNode::Own::Action))) return;
         const std::wstring label = tr(L"Run once");
         const int x0 = right - scale(24) - c.measure(label);
         y += scale(5);
@@ -1428,6 +1439,42 @@ private:
         gTP.once = r;
         gTP.tips.push_back({r, t.once ? tr(L"The actions run one time in the game: the first time the conditions are true")
                                       : tr(L"The actions run each time the conditions are true"), kBorderHot});
+    }
+
+    // An own block's parameters (Definitions), under its comment: a row each with its name, kind and default value; the last
+    // row adds one.
+    void drawParams(draw::Canvas& c, const TriggerNode& t, int x0, int w, int& y) {
+        const auto link = [&](const std::wstring& s, int x, int right, int field, COLORREF col) {
+            const RECT r{x, y, std::min(right, x + c.measure(s) + 2 * scale(6)), y + scale(26)};
+            const bool over = hot(r);
+            kitpaint::drawChipFace(c, {r.left, r.top + scale(2), r.right, r.bottom - scale(2)}, over, false, false, false);
+            text(c, {r.left + scale(6), r.top, r.right - scale(4), r.bottom}, s, over ? kText : col, draw::kMiddle | draw::kEllipsis);
+            gTP.varHits.push_back({field, r});
+        };
+        const int col = std::clamp((w - scale(40)) / 3, scale(70), scale(180));
+        for (size_t i = 0; i < t.params.size(); ++i) {
+            const TriggerNode& p = t.params[i];
+            const std::string type = TriggerSet::paramType(p);
+            const int field = kTrigParamField + 4 * int(i);
+            const RECT row{x0, y, x0 + 3 * col + scale(36), y + scale(28)};
+            link(widen(p.name), x0, x0 + col - scale(8), field, kTrigBlue);
+            link(trigParamTypeName(type), x0 + col, x0 + 2 * col - scale(8), field + 1, kText);
+            if (type != "UnitRef") link(trigValueText(type, p.variable.initial), x0 + 2 * col, x0 + 3 * col - scale(8), field + 2, kText);
+            if (hot(row)) {
+                const RECT del{row.right - scale(28), y + scale(1), row.right - scale(4), y + scale(25)};
+                kitpaint::drawIconFace(c, del, UiIcon::Delete, kitpaint::Tone::Danger, false, hot(del));
+                gTP.varHits.push_back({field + 3, del});
+                gTP.tips.push_back({del, tr(L"Remove the parameter"), kBorderHot});
+            }
+            y += scale(28);
+        }
+        const std::wstring add = tr(L"Add parameter");
+        const RECT r{x0, y, x0 + scale(20) + c.measure(add), y + scale(24)};
+        const bool over = hot(r);
+        glyph(c, {r.left, r.top, r.left + scale(16), r.bottom}, UiIcon::Add, over ? kTrigBlue : kFaint);
+        text(c, {r.left + scale(20), r.top, r.right, r.bottom}, add, over ? kTrigBlue : kFaint, draw::kMiddle);
+        gTP.varHits.push_back({kTrigParamAdd, r});
+        y += scale(32);
     }
 
     // The variable form: kind, size, starting value, description.
@@ -1446,7 +1493,7 @@ private:
         drawTitle(c, widen(v.name), x0, w, y);
         row(L"Kind", widen(TriggerVariable::kindLabel(v.variable.kind)), 0, true);
         if (v.variable.kind == TriggerVariable::Kind::Array) {
-            const int size = triggerListSize(v.variable, gTE.set.variables());
+            const int size = triggerListSize(v.variable, trigVariables());
             row(L"Size", (v.variable.sizeConstant.empty() ? L"" : widen(v.variable.sizeConstant) + L" = ") + std::to_wstring(size) + L" items (0 to " +
                              std::to_wstring(size - 1) + L")",
                 1, true);
@@ -1529,18 +1576,20 @@ private:
             const int titleY = y;
             drawTitle(c, widen(node->name), x0, w, y, !category);
             // What runs there: a tooltip on the title.
-            static const wchar_t* about[] = {L"Variables, and triggers that a Run a trigger block runs", L"These triggers run once, when the map starts",
+            static const wchar_t* about[] = {L"Your variables, and blocks of your own: actions, conditions and values that triggers use", L"These triggers run once, when the map starts",
                                              L"These triggers run each trigger cycle while the game runs"};
             const int cat = gTE.sel.empty() ? 0 : std::clamp(gTE.sel[0], 0, 2);
             gTP.tips.push_back({{x0, titleY, x0 + w / 2, titleY + scale(34)}, category ? about[cat] : L"A folder in " + widen(gTE.set.roots[size_t(cat)].name), kBorderHot});
             bool templates = false;
             for (const auto& tp : triggerTemplates()) templates |= tp.category == cat;
-            std::vector<std::pair<const wchar_t*, int>> buttons = {{L"New trigger", 0}};
+            std::vector<std::pair<const wchar_t*, int>> buttons = {{cat == 0 ? L"New action" : L"New trigger", 0}};
+            if (cat == 0) buttons.push_back({L"New condition", 4}), buttons.push_back({L"New value", 5});
             if (templates) buttons.push_back({L"From a template\x2026", 1});
             buttons.push_back({L"New folder", 2});
             if (cat == 0) buttons.push_back({L"New variable", 3});
             int x = x0;
             for (const auto& [label, action] : buttons) {
+                if (const int bw = kitpaint::buttonWidth(c, label); x > x0 && x + bw > x0 + w) x = x0, y += scale(stardraft::kit::kButtonH + 8);
                 RECT br{x, y, x + kitpaint::buttonWidth(c, label), y + scale(stardraft::kit::kButtonH)};
                 kitpaint::drawButtonFace(c, br, label, action == 0 ? kitpaint::Tone::Primary : kitpaint::Tone::Normal,
                                          hot(br) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
@@ -1554,6 +1603,7 @@ private:
             drawOnce(c, *t, x0 + w - scale(64), y);  // (on the title's line, at its right, left of </> and its arrow)
             drawTitle(c, widen(t->name), x0, w - scale(184), y);
             drawComment(c, *t, x0, w, y);
+            if (!gTE.sel.empty() && gTE.sel[0] == 0) drawParams(c, *t, x0, w, y);
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {
                 glyph(c, {x0, y, x0 + scale(16), y + scale(20)}, kitpaint::Ico(UiIcon::Warning), kTrigAmber, 16);
@@ -1563,7 +1613,7 @@ private:
             }
             for (const auto& i : gTE.issues)
                 if (i.node == t && !i.call) {
-                    text(c, {x0, y, x0 + w, y + scale(20)}, widen(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : kTrigAmber, draw::kMiddle);
+                    text(c, {x0, y, x0 + w, y + scale(20)}, widen(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : i.level == TriggerIssue::Level::Info ? kDim : kTrigAmber, draw::kMiddle);
                     y += scale(22);
                 }
             y += scale(6);

@@ -167,8 +167,32 @@ TriggerNode& nodeAt(TriggerSet& set, const std::vector<int>& path) {
     return *n;
 }
 
+// A trigger in Definitions as a block of the map's own: "own" (action, condition or value) and its "params".
+void readOwn(TriggerSet& set, TriggerNode& n, const Json& op) {
+    if (n.kind != TriggerNode::Kind::Trigger) return;
+    if (op.get("own")) {
+        const std::string own = textOf(op, "own");
+        if (own != "action" && own != "condition" && own != "value") fail("\"own\" is action, condition or value");
+        n.own = own == "condition" ? TriggerNode::Own::Condition : own == "value" ? TriggerNode::Own::Value : TriggerNode::Own::Action;
+    }
+    if (op.get("params")) {
+        std::vector<TriggerNode> params;
+        std::vector<int> from;  // (a parameter with the same name and type stays: its uses keep their values)
+        for (const Json& j : arrayOf(op, "params")) {
+            const std::string type = j.str("type", "Number");
+            params.push_back(TriggerSet::newParam(j.str("name"), type));
+            if (TriggerSet::paramType(params.back()) != type) fail("a parameter's type is Number, Player, UnitType, Location or UnitRef");
+            if (j.get("default")) params.back().variable.initial = j.str("default");
+            const auto was = std::find_if(n.params.begin(), n.params.end(), [&](const TriggerNode& p) { return p.name == params.back().name && TriggerSet::paramType(p) == type; });
+            from.push_back(was == n.params.end() ? -1 : int(was - n.params.begin()));
+        }
+        set.setParams(n, std::move(params), from);
+    }
+}
+
 // One edit of the set (throws CliError on a bad one).
 void applyTriggerOp(TriggerSet& set, const Json& op) {
+    set.publishBlocks(), set.fitCalls();  // (an own block that an earlier op made)
     const std::string name = op.str("op");
     if (name == "add_folder" || name == "add_trigger" || name == "add_variable") {
         const std::vector<int> parent = parentPath(set, op);
@@ -184,6 +208,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
             if (op.get("size")) n.variable.size = int(num(op, "size"));
         } else {
             n = TriggerSet::newTrigger(title);
+            readOwn(set, n, op);
             if (op.get("comment")) n.comment = textOf(op, "comment");
             n.enabled = op.boolean("enabled", true);
             if (op.get("conditions")) {
@@ -199,7 +224,12 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
         p.children.insert(p.children.begin() + std::clamp(at, 0, int(p.children.size())), n);
     } else if (name == "set_node") {
         TriggerNode& n = nodeAt(set, nodePath(textOf(op, "path")));
-        if (op.get("name")) n.name = textOf(op, "name");
+        if (op.get("name")) {
+            const std::string to = textOf(op, "name");
+            if (n.kind == TriggerNode::Kind::Trigger && nodePath(textOf(op, "path"))[0] == 0) set.renameTrigger(n.name, to);
+            else n.name = to;
+        }
+        readOwn(set, n, op);
         if (op.get("comment")) n.comment = textOf(op, "comment");
         if (op.get("enabled")) n.enabled = op.boolean("enabled", true);
         if (op.get("initial") && n.kind == TriggerNode::Kind::Variable) n.variable.initial = textOf(op, "initial");

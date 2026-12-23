@@ -612,7 +612,6 @@ Maximum length	Longueur maximale
 Text	Texte
 Description	Description
 Zoom 100%	Zoom 100%
-Variables, and triggers that a Run a trigger block runs	Variables, et déclencheurs exécutés par un bloc Exécuter un déclencheur
 These triggers run once, when the map starts	Ces déclencheurs s'exécutent une fois, au démarrage de la carte
 These triggers run each trigger cycle while the game runs	Ces déclencheurs s'exécutent à chaque cycle de déclencheurs pendant la partie
 A folder in 	Un dossier dans 
@@ -630,7 +629,6 @@ There is already a variable with the name 	Il existe déjà une variable nommée
 Renamed the variable and 	Variable renommée, ainsi que 
  uses of it	 de ses utilisations
 Renamed the trigger and 	Déclencheur renommé, ainsi que 
- Run a trigger blocks	 blocs Exécuter un déclencheur
 Redo	Rétablir
 Undo	Annuler
 Add a &condition…	Ajouter une &condition…
@@ -5809,3 +5807,31 @@ The minimap shows in its own window	La minicarte s'affiche dans sa propre fenêt
 Panel menu	Menu du panneau
 The panels are at their first places	Les panneaux sont à leur place d'origine
 This map has the most palette panels that are possible	Cette carte a déjà le maximum de panneaux de palette
+New action	Nouvelle action
+New condition	Nouvelle condition
+New value	Nouvelle valeur
+New &action	Nouvelle &action
+New c&ondition	Nouvelle c&ondition
+New va&lue	Nouvelle va&leur
+action	action
+condition	condition
+value	valeur
+Remove the parameter	Retirer le paramètre
+Kind of parameter	Type de paramètre
+Name of the parameter	Nom du paramètre
+Use only letters, digits and _ in a parameter's name	Utilisez seulement des lettres, des chiffres et _ dans le nom d'un paramètre
+Another parameter or variable has this name: 	Un autre paramètre ou une autre variable porte ce nom : 
+Another block in Definitions has this name: 	Un autre bloc des Définitions porte ce nom : 
+Not in Definitions: 	Absent des Définitions : 
+Renamed the block and 	Bloc renommé, ainsi que 
+&Go to definition	&Aller à la définition
+My blocks	Mes blocs
+Your variables, and blocks of your own: actions, conditions and values that triggers use	Vos variables et vos propres blocs : actions, conditions et valeurs que les déclencheurs utilisent
+Randomize the random numbers	Relancer les nombres aléatoires
+Name a unit type with a text variable	Nommer un type d'unité avec une variable de texte
+A player's kind is	Le type d'un joueur est
+A player's kind	Le type d'un joueur
+Change a player's kind	Changer le type d'un joueur
+None of these	Aucune de ces conditions
+Return a value	Renvoyer une valeur
+Return true or false	Renvoyer vrai ou faux

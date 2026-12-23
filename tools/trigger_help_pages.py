@@ -213,7 +213,21 @@ def eud_page(data, pdocs):
            '<li>A block marked <strong>advanced</strong> changes game memory or needs care. Test the map in the game.</li>',
            '<li>The classic conditions and actions are blocks here too. Their pages are in '
            '<a href="classic-triggers.html">Classic triggers</a>.</li>',
-           '</ul>']
+           '</ul>',
+           '<h2 id="own-blocks">Blocks of your own</h2>',
+           '<p>In Definitions you can make your own actions, conditions and values. Right-click Definitions, or use the buttons on '
+           'its page. They show in the lists with the other blocks, first, in My blocks.</p>',
+           '<ul>',
+           '<li>An action does what its actions do. Use it to write the same steps one time only.</li>',
+           '<li>A condition is true when its conditions are true. It goes into a trigger or an If. Return true or false gives '
+           'the result at once.</li>',
+           '<li>A value is the number that <a href="#act-return">Return a value</a> gives. It goes wherever a number goes, for example '
+           'in Change a variable.</li>',
+           '<li>Add parameter gives the block a value that each use fills in: a number, a player, a unit type, a location or a '
+           'unit.</li>',
+           '</ul>',
+           '<p><strong>Example:</strong> an action Reward with the parameters player and amount: Change resources, add amount '
+           'minerals for player. In a trigger it reads Reward: player Player 1, amount 50.</p>']
     for kind, title, intro in KINDS:
         cats = [c["category"] for c in data["categories"] if c["kind"] == kind]
         mine = [b for b in blocks if b["kind"] == kind]

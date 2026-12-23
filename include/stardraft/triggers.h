@@ -151,7 +151,21 @@ struct TriggerDef {
     bool has(const std::string& effect) const;
     int param(const std::string& name) const;  // index, or -1
 
-    static const std::vector<TriggerDef>& all();
+    // A block of the map's own, made in Definitions: "own:Reward" (its id: the name after kOwnPrefix). find() knows those
+    // of the set that TriggerSet::publishBlocks was called on last (in this thread).
+    static constexpr const char* kOwnPrefix = "own:";
+    static constexpr const char* kOwnParam = "$";  // before the names of an own block's parameters
+    static constexpr const char* kOwnCategory = "My blocks";
+    bool own = false;
+    static std::vector<const TriggerDef*> ownBlocks();         // in the tree's order
+    // What a picker lists: the own blocks first, then every block that is not hidden or replaced; and the categories of the
+    // conditions (0), the actions (1) or the values (2), with My blocks first when there are any.
+    static std::vector<const TriggerDef*> listed();
+    static std::vector<std::string> listedCategories(int kind);
+    int listKind() const { return value ? 2 : condition ? 0 : 1; }
+    static const TriggerDef* findKept(const std::string& id);  // find(), or an own block that is gone (to write its calls)
+
+    static const std::vector<TriggerDef>& all();  // (without the own blocks)
     static const TriggerDef* find(const std::string& id);
     static const std::vector<std::string>& categories(bool condition);
     static const std::vector<std::string>& valueCategories();
@@ -210,6 +224,12 @@ struct TriggerVariable {
 
 struct TriggerNode {
     enum class Kind { Category, Folder, Trigger, Variable } kind = Kind::Trigger;
+    // A trigger in Definitions is a block of the map's own: an action (its actions run where it is used), a condition (true
+    // when its conditions are) or a value (what its Return a value block gives).
+    enum class Own { Action, Condition, Value } own = Own::Action;
+    // Its parameters: variables that hold what each use gives (initial: the value a new use starts with). A number, or with
+    // `holds` a player ("Player"), a unit type or a location; or one unit (Kind::Unit).
+    std::vector<TriggerNode> params;
     std::string name;
     std::vector<TriggerNode> children;             // categories and folders
     std::vector<TriggerCall> conditions, actions;  // triggers
@@ -233,6 +253,7 @@ struct TriggerMapInfo {
     };
     std::vector<PlacedUnit> units;
     std::vector<std::string> unitNames;  // the game's unit type names, by id
+    std::vector<uint32_t> buildingHp;    // by id: a building's maximum hit points (0: no building; units.dat in use)
     std::vector<uint8_t> unitNotMade;    // by id: 1 for a type that the game's Create units does not make (units.dat in use)
     int playerForce[8] = {};             // force (0-3) of players 1-8
     bool playerActive[8] = {};           // human or computer
@@ -319,6 +340,22 @@ public:
     int renameVariable(const std::string& from, const std::string& to);
     // Renames a trigger in Definitions and the Run a trigger blocks that run it; returns how many blocks changed.
     int renameTrigger(const std::string& from, const std::string& to);
+    // The own blocks (Definitions' triggers) become findable (TriggerDef::find); true when one of them is new, gone or
+    // different. Then each use of a block that came back gets its values (fitCalls).
+    bool publishBlocks() const;
+    void fitCalls();
+    // The own blocks' values by their parameters' names (extraArgs): for a copy that is pasted where the block can have others
+    // (fitCalls puts them back in place).
+    static void nameArgs(std::vector<TriggerCall>& calls);
+    static void nameArgs(TriggerNode& node);
+    // Gives a trigger in Definitions other parameters: `from[i]` is the old place of the new parameter i (-1: a new one). Its
+    // uses keep the values of the ones that stay. A parameter with another name is renamed in the trigger's blocks.
+    void setParams(TriggerNode& trigger, std::vector<TriggerNode> params, const std::vector<int>& from);
+    // A parameter's type as the value it takes: "Number", "Player", "UnitType", "Location" or "UnitRef".
+    static std::string paramType(const TriggerNode& param);
+    static TriggerNode newParam(const std::string& name, const std::string& type);
+    // The variables a trigger's blocks can use: the set's, and its own parameters.
+    std::map<std::string, const TriggerNode*> variablesIn(const TriggerNode* trigger) const;
 
     // Problems that would stop the build (errors) or deserve a look (warnings), and unclear types (info).
     std::vector<TriggerIssue> check(const TriggerMapInfo& map) const;

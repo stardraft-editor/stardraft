@@ -524,5 +524,12 @@
   "val.locangle": {
     "a": "The first location. The direction starts at its center.",
     "b": "The second location. The direction points to its center. The result is 0 to 255, where 0 is up."
+  },
+  "cond.playerkind": {
+    "player": "The player to check.",
+    "kind": "What plays the slot."
+  },
+  "val.playerkind": {
+    "player": "The player whose kind to read."
   }
 }

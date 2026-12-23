@@ -62,7 +62,7 @@ std::wstring blockHelpSubtitle(const TriggerDef& d) {
 
 // The line of a value on the page: "[name]  type, min to max  ·  default value: ...", and whether its type is clear.
 std::wstring blockHelpValueLine(const TriggerParam& p, bool& clear) {
-    std::wstring line = L"[" + widen(p.name) + L"]  " + trigTypeNote(p);
+    std::wstring line = L"[" + widen(p.name.substr(p.name.rfind(TriggerDef::kOwnParam, 0) == 0)) + L"]  " + trigTypeNote(p);
     if (p.max >= p.min) line += L", " + std::to_wstring(p.min) + L" to " + std::to_wstring(p.max);
     if (!p.def.empty() && p.type.rfind("ValueOf:", 0) != 0) line += L"  \x00B7  default value: " + trigValueText(p.type, p.def);
     clear = triggerTypeClear(p.type) || p.type.rfind("ValueOf:", 0) == 0;

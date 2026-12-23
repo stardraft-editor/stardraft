@@ -175,7 +175,19 @@ Users:
   the end of the list.
 - TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
   A rename changes every use of the variable in values and expressions.
-- TRG-46: Renaming a trigger in Definitions also renames its Run a trigger blocks.
+- TRG-46: Renaming a trigger in Definitions also renames its uses. No two of them have one name.
+- TRG-197: A trigger in Definitions is a block of the map's own: an action, a condition or a value (`TriggerNode::own`). Its
+  id is `own:` and its name. The pickers list it with the other blocks of its kind, first, in My blocks: an action wherever
+  actions go, a condition in a trigger's conditions and in an If, a value in every number value. An icon of its kind marks
+  it in the tree, in the block picker and before its sentence. Run a trigger is hidden: a file that has it opens with the action itself.
+- TRG-198: An own block has parameters (`TriggerNode::params`): a number, a player, a unit type, a location or a unit, each with a
+  name and a default value. In its blocks a parameter is a variable of that kind. A use gives a value for each. When a parameter
+  is renamed, added or removed, the uses keep the values of the others; a parameter with another kind starts from its default.
+- TRG-199: An own condition is true when its conditions are true, after its actions ran; Return true or false gives the result
+  at once. An own value is what Return a value gives, else 0 (a warning when it has none). Each Return works only in its kind.
+- TRG-200: "The current player" in an own block is the current player of the place that uses it. A use outside For each player has the
+  warning, not the blocks in Definitions.
+- TRG-201: A use of a block that is gone is an error and keeps its values: they are back when the block is.
 - TRG-47: A variable's description is its `comment`. The generated code has it as `//` lines above the declaration.
 - TRG-48: A trigger's comment is a field of the trigger (`TriggerNode::comment`), shown under its name, and is a `//`
   comment above its function. The Comment block is a separate block that shows between other blocks as a note.
@@ -229,8 +241,8 @@ Users:
 - TRG-65: The same triggers always give byte-identical code. The code, not the built map, is what you compare.
 - TRG-66: Each trigger is one function named after it (`t_Starting_resources`). A name that is taken gets `_2`, `_3`.
   Triggers run in tree order from `onPluginStart` (On map start) or `afterTriggerExec` (On every trigger cycle).
-- TRG-67: A trigger in Definitions has a forward declaration and runs only from a Run a trigger block. One that no
-  block runs gets an Info.
+- TRG-67: An own block is a function (`act_`, `cond_` or `val_` and its name) before the functions that use it. One that no
+  trigger uses gets an Info.
 - TRG-68: Disabled triggers, folders, and blocks are not emitted. A trigger with no conditions is not called by an
   `if` and gets a warning.
 - TRG-69: Conditions join with `&&`. A trigger whose only condition is Always has no `if`.
@@ -361,8 +373,7 @@ Users:
   right kind, a constant that is not changed, a list index in range.
 - TRG-81: "The unit" has a value only inside For each unit or For each new unit. "The current player" gives a warning
   outside For each player. Leave the loop is an error outside a loop. Pause is an error outside a Sequence.
-- TRG-82: A trigger in Definitions that runs itself, directly or through other triggers, is an error. Run a trigger
-  must name a trigger that exists and is on.
+- TRG-82: An own block that uses itself, directly or through others, is an error. So is a use of one that is off.
 - TRG-83: Two variables with one name, or two triggers in Definitions with one name, are errors.
 - TRG-84: A chat text has at most 78 letters (a chat condition) or 74 (starts with and contains), and cannot have `:`,
   `;`, `=`, `[` or `]`.
@@ -392,7 +403,7 @@ Users:
   the leaderboard blocks (`act.lb.*`) are allowed.
 - TRG-96: Inside Run local block, a blocking block is an error, and so is a random number, in an action or in a value
   block. Any other action that changes the game is an error.
-- TRG-97: Inside Run local block, a variable change is a warning, and Set memory, raw epScript and Run a trigger are
+- TRG-97: Inside Run local block, a variable change is a warning, and Set memory, raw epScript and an own action are
   warnings ("it is not known what it changes").
 - TRG-98: A value that differs on each computer (effect `differs`: the local player, the mouse, the screen) gives a
   warning outside Run local block and outside blocks that only show or play something.
@@ -709,6 +720,10 @@ Users:
   the close of the map apply it when it reads and the triggers are as they were when the typing started. Else it stays: the
   status bar says so after a Save, and a close asks before the text is discarded. Undo, a tab switch and the page's own
   changes do not touch it. The caret, the scroll and the keyboard stay in the pane after Apply.
+- TRG-202: A set with random blocks starts the random numbers anew in each game (`randomize()` in `onPluginStart`): without it
+  they are the same each time. Set the random seed after it keeps its number.
+- TRG-203: A leaderboard's label is a text, or one text variable alone (it follows the variable). A sum or a value in it is an error.
+- TRG-204: Set to of a map building's hit points above its maximum (units.dat in use) is a warning: the game can stop when it is hit.
 
 ## 3. Invariants
 
@@ -905,3 +920,5 @@ Other files of this area:
   too before the next generate.
 - Which classic action types (Cosmonarchy excluded) have no batch variable field? `classicVarAllowed` decides, and this
   spec does not list them.
+- Change a player's kind writes the byte at 0x57EEE8 + 36 x player, which other blocks only read (TRG-167). Not checked in
+  StarCraft: Remastered yet: does the write pass, and does an AI script run for a neutral player that it made a computer?

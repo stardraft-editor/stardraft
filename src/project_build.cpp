@@ -357,8 +357,14 @@ void applyProjectUnitFlags(TriggerMapInfo& m, const GameData& data, const std::f
     std::string error;
     if (!schema || !table.load(data, *schema, error) || !table.loadEdits(unitsDat, error)) return;
     const DatField* avail = table.field("Staredit Availability Flags");
-    if (!avail) return;
-    for (size_t i = 0; i < m.unitNotMade.size(); ++i) m.unitNotMade[i] = (table.value(*avail, int(i)) & UnitAvail::Palette) == 0;
+    if (avail)
+        for (size_t i = 0; i < m.unitNotMade.size(); ++i) m.unitNotMade[i] = (table.value(*avail, int(i)) & UnitAvail::Palette) == 0;
+    const DatField* flags = table.field("Special Ability Flags");
+    const DatField* hp = table.field("Hit Points");
+    if (!flags || !hp) return;
+    m.buildingHp.assign(m.unitNames.size(), 0);
+    for (size_t i = 0; i < m.buildingHp.size(); ++i)  // (flag 1: a building; the hit points in 1/256)
+        if (table.value(*flags, int(i)) & 1) m.buildingHp[i] = table.value(*hp, int(i)) >> 8;
 }
 
 TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media) {

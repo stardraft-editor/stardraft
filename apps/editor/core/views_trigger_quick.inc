@@ -13,13 +13,13 @@ inline PaletteUnit quickRow(int value, const std::wstring& label, const std::wst
 
 // --- The Triggers workspace -------------------------------------------------------------------------------------------
 
-// The blocks that the Add menu offers (conditions and actions; no values), by their place in TriggerDef::all().
+// The blocks that the Add menu offers (conditions and actions; no values), by their place in TriggerDef::listed().
 std::vector<PaletteUnit> trigQuickAddRows() {
     std::vector<PaletteUnit> out;
-    const auto& all = TriggerDef::all();
+    const auto all = TriggerDef::listed();
     for (size_t i = 0; i < all.size(); ++i) {
-        const TriggerDef& d = all[i];
-        if (d.value || d.tier == "replaced" || d.tier == "hidden") continue;
+        const TriggerDef& d = *all[i];
+        if (d.value) continue;
         out.push_back(quickRow(int(i), widen(d.title), std::wstring(tr(d.condition ? L"Condition" : L"Action")) + L"  \x00B7  " + tr(widen(d.category).c_str()),
                                widen(d.sentence) + L" " + blockAliases(d.id)));  // (TRG-154: also its other words)
     }
@@ -33,9 +33,9 @@ void trigQuickAdd() {
     gQuickCustom.icon = UiIcon::Triggers;
     gQuickCustom.rows = trigQuickAddRows;
     gQuickCustom.run = [](int v) {
-        const auto& all = TriggerDef::all();
+        const auto all = TriggerDef::listed();
         if (v < 0 || v >= int(all.size()) || !trigSelected()) return;
-        const TriggerDef& d = all[size_t(v)];
+        const TriggerDef& d = *all[size_t(v)];
         const auto [ref, at] = trigAddTarget(d.condition);
         trigAddTo(ref, at, d);
     };

@@ -612,7 +612,6 @@ Maximum length	Maximale Länge
 Text	Text
 Description	Beschreibung
 Zoom 100%	Zoom 100%
-Variables, and triggers that a Run a trigger block runs	Variablen und Auslöser, die ein Block Auslöser ausführen startet
 These triggers run once, when the map starts	Diese Auslöser laufen einmal, wenn die Karte startet
 These triggers run each trigger cycle while the game runs	Diese Auslöser laufen in jedem Auslöserzyklus, solange das Spiel läuft
 A folder in 	Ein Ordner in
@@ -630,7 +629,6 @@ There is already a variable with the name 	Es gibt bereits eine Variable mit dem
 Renamed the variable and 	Variable umbenannt und
  uses of it	 Verwendungen davon
 Renamed the trigger and 	Auslöser umbenannt und
- Run a trigger blocks	 Blöcke Auslöser ausführen
 Redo	Wiederholen
 Undo	Rückgängig
 Add a &condition…	&Bedingung hinzufügen…
@@ -5809,3 +5807,31 @@ The minimap shows in its own window	Die Minikarte wird in einem eigenen Fenster 
 Panel menu	Bereichsmenü
 The panels are at their first places	Die Bereiche sind an ihren ursprünglichen Plätzen
 This map has the most palette panels that are possible	Diese Karte hat bereits die Höchstzahl an Palettenbereichen
+New action	Neue Aktion
+New condition	Neue Bedingung
+New value	Neuer Wert
+New &action	Neue &Aktion
+New c&ondition	Neue Bedin&gung
+New va&lue	Neuer &Wert
+action	Aktion
+condition	Bedingung
+value	Wert
+Remove the parameter	Parameter entfernen
+Kind of parameter	Art des Parameters
+Name of the parameter	Name des Parameters
+Use only letters, digits and _ in a parameter's name	Im Namen eines Parameters nur Buchstaben, Ziffern und _ verwenden
+Another parameter or variable has this name: 	Ein anderer Parameter oder eine Variable hat diesen Namen: 
+Another block in Definitions has this name: 	Ein anderer Block in den Definitionen hat diesen Namen: 
+Not in Definitions: 	Nicht in den Definitionen: 
+Renamed the block and 	Block umbenannt und 
+&Go to definition	&Zur Definition
+My blocks	Meine Blöcke
+Your variables, and blocks of your own: actions, conditions and values that triggers use	Eigene Variablen und eigene Blöcke: Aktionen, Bedingungen und Werte für die Auslöser
+Randomize the random numbers	Zufallszahlen neu mischen
+Name a unit type with a text variable	Einen Einheitentyp mit einer Textvariable benennen
+A player's kind is	Die Art eines Spielers ist
+A player's kind	Die Art eines Spielers
+Change a player's kind	Die Art eines Spielers ändern
+None of these	Keine davon
+Return a value	Einen Wert zurückgeben
+Return true or false	Wahr oder falsch zurückgeben

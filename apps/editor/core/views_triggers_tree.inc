@@ -5,6 +5,14 @@
 // as the native tree view's did (the system's Explorer tree style): 24 px rows, an indent of 19 px, bold categories with
 // their number of triggers at the right, the colored icons, and the system's selection box and chevrons.
 
+// The icon of an own block (My blocks): in the tree, the pickers and before its sentence.
+inline UiIcon trigOwnIcon(TriggerNode::Own own) {
+    return own == TriggerNode::Own::Condition ? UiIcon::Filter : own == TriggerNode::Own::Value ? UiIcon::Ruler : UiIcon::ControlKit;
+}
+inline UiIcon trigOwnIcon(const TriggerDef& d) {
+    return trigOwnIcon(d.condition ? TriggerNode::Own::Condition : d.value ? TriggerNode::Own::Value : TriggerNode::Own::Action);
+}
+
 // A node's issues (its own and its blocks') of `level`.
 inline int trigIssueCount(const TriggerNode& n, TriggerIssue::Level level, const std::vector<TriggerIssue>& issues) {
     int c = 0;
@@ -14,8 +22,10 @@ inline int trigIssueCount(const TriggerNode& n, TriggerIssue::Level level, const
 }
 
 // The tree's label of a node: the name, with what to look at (errors, heavy) after it.
-inline std::wstring trigTreeLabel(const TriggerNode& n, const std::vector<TriggerIssue>& issues) {
+inline std::wstring trigTreeLabel(const TriggerNode& n, const std::vector<TriggerIssue>& issues, bool definition = false) {
     std::wstring s = widen(n.name);
+    if (definition && n.kind == TriggerNode::Kind::Trigger)  // (what an own block is: an action, a condition or a value)
+        s += L"  (" + std::wstring(tr(n.own == TriggerNode::Own::Condition ? L"condition" : n.own == TriggerNode::Own::Value ? L"value" : L"action")) + L")";
     if (n.kind == TriggerNode::Kind::Variable) s += L"  (" + widen(TriggerVariable::kindLabel(n.variable.kind)) + L")";
     if (n.kind == TriggerNode::Kind::Trigger && !n.enabled) s += tr(L"  (off)");
     if (n.kind == TriggerNode::Kind::Trigger || n.kind == TriggerNode::Kind::Variable) {
@@ -96,7 +106,8 @@ public:
         std::function<void(stardraft::kit::TreeNode&, const TriggerNode&, std::vector<int>, const std::string&)> addNode =
             [&](stardraft::kit::TreeNode& parent, const TriggerNode& n, std::vector<int> path, const std::string& key) {
                 static const UiIcon glyphs[4] = {UiIcon::Log, UiIcon::Folder, UiIcon::Triggers, UiIcon::Tag};
-                stardraft::kit::TreeNode& t = parent.addChild(trigTreeLabel(n, issues), int(glyphs[int(n.kind) & 3]), paths_.size());
+                stardraft::kit::TreeNode& t = parent.addChild(trigTreeLabel(n, issues, path[0] == 0),
+                    int(path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own) : glyphs[int(n.kind) & 3]), paths_.size());
                 t.expanded = !closed_.count(key);
                 t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder;
                 Info inf;

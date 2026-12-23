@@ -1892,6 +1892,62 @@ mode locations
 drag 500,300-900,700
 command file.save
 """,
+    # A value with a parameter and a condition of the map's own (Definitions), and a trigger that uses both.
+    "trigown": """click 200,110
+wait 100
+click 642,171
+wait 100
+type Score
+key Enter
+wait 100
+click 440,194
+wait 100
+key Enter
+wait 100
+click 410,194
+wait 100
+key Ctrl+A
+type times
+key Enter
+wait 100
+click 462,460
+wait 100
+key Ctrl+A
+type times * 10
+key Enter
+wait 100
+click 200,110
+wait 100
+click 538,171
+wait 100
+type Is ready
+key Enter
+wait 100
+click 200,206
+wait 100
+click 433,171
+wait 100
+key Enter
+wait 100
+click 480,287
+wait 100
+type is ready
+key Enter
+wait 100
+click 480,373
+wait 100
+type change resources
+key Enter
+wait 100
+click 585,378
+wait 100
+type a value from
+key Enter
+wait 200
+type score
+key Enter
+wait 100
+""",
     "trigfinduses": """click 200,110:Menu0
 wait 100
 key Enter
@@ -1901,14 +1957,14 @@ wait 100
 key Enter
 wait 100
 click 460,371
-type run a trigger
+type new action
 key Enter
 wait 100
 click 460,378
 wait 200
 key Enter
 wait 200
-click 200,134:Menu10
+click 200,134:Menu12
 wait 200
 key Down
 key Enter
@@ -4997,6 +5053,7 @@ MULTI = ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "
 CASES += [("data-triggers-tree-multi", MULTI[:10] + ["--click", "200,158", "--key", "Ctrl+D", "--wait", "50", "--key", "Ctrl+D", "--wait", "50", "--click", "200,158",
            "--click", "200,206:Ctrl", "--drag", "200,206-200,228", "--wait", "100", "--key", "Ctrl+C", "--key", "Ctrl+V", "--wait", "100", "--check", "trignames"], "data"),
           # TRG-195: Find in triggers of a trigger in Definitions: the second row, with the list still open.
+          ("data-triggers-own", ["--newproject", "{newdir}", "--workspace", "triggers", "--script", "{script:trigown}"], "data"),
           ("data-triggers-find-uses", ["--newproject", "{newdir}", "--workspace", "triggers", "--script", "{script:trigfinduses}", "--check", "trigblocks"], "data"),
           # SHL-148: a map file that another program changed.
           # The first of three tabs: it stays the first, and the others stay as they are.
@@ -6326,7 +6383,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-history-restore-undo": check_map_history(3, 3),
           "map-location-hide": lambda o: None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data", o, re.M) else "the location is not hidden",
           "data-triggers-tree-multi": lambda o: None if "names: On map start: New trigger 2; On every trigger cycle: New trigger, New trigger 2, New trigger 2 2 2, New trigger 2 2;" in o else "not the order",
-          "data-triggers-find-uses": lambda o: None if "blocks: act.runtrigger*" in o else "the use is not selected",
+          "data-triggers-own": lambda o: None if ('"Score"; 1 conditions: cond.always(); 1 actions: act.return(times * 10); own value times:Number=0' in o
+                                                  and '"New trigger"; 1 conditions: own:Is ready(); 1 actions: act.setresources(Add,50,Ore,[own:Score(0)])' in o) else "the own blocks",
+          "data-triggers-find-uses": lambda o: None if "blocks: own:New action*" in o else "the use is not selected",
           "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",
           "data-triggers-tree-gap": lambda o: None if "names: On map start: New trigger 2, New trigger, New trigger 2 2;" in o else "not 2, 1, 3",
           "map-file-watch-history": lambda o: None if re.search(r"^map history: on \[Add 1 location; Changed in another program; Changed in another program\] \d+ units, 0 undo steps, modified", o, re.M) else

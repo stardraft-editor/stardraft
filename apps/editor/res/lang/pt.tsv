@@ -612,7 +612,6 @@ Maximum length	Comprimento máximo
 Text	Texto
 Description	Descrição
 Zoom 100%	Zoom 100%
-Variables, and triggers that a Run a trigger block runs	Variáveis e gatilhos que um bloco Executar um gatilho executa
 These triggers run once, when the map starts	Estes gatilhos são executados uma vez, quando o mapa começa
 These triggers run each trigger cycle while the game runs	Estes gatilhos são executados a cada ciclo de gatilhos enquanto o jogo roda
 A folder in 	Uma pasta em 
@@ -630,7 +629,6 @@ There is already a variable with the name 	Já existe uma variável com o nome
 Renamed the variable and 	A variável foi renomeada e 
  uses of it	 usos dela
 Renamed the trigger and 	O gatilho foi renomeado e 
- Run a trigger blocks	 blocos Executar um gatilho
 Redo	Refazer
 Undo	Desfazer
 Add a &condition…	Adicionar uma &condição…
@@ -5809,3 +5807,31 @@ The minimap shows in its own window	O minimapa é mostrado em sua própria janel
 Panel menu	Menu do painel
 The panels are at their first places	Os painéis estão no lugar inicial
 This map has the most palette panels that are possible	Este mapa já tem o máximo de painéis de paleta
+New action	Nova ação
+New condition	Nova condição
+New value	Novo valor
+New &action	Nova &ação
+New c&ondition	Nova c&ondição
+New va&lue	Novo va&lor
+action	ação
+condition	condição
+value	valor
+Remove the parameter	Remover o parâmetro
+Kind of parameter	Tipo de parâmetro
+Name of the parameter	Nome do parâmetro
+Use only letters, digits and _ in a parameter's name	Use apenas letras, dígitos e _ no nome de um parâmetro
+Another parameter or variable has this name: 	Outro parâmetro ou variável tem este nome: 
+Another block in Definitions has this name: 	Outro bloco das Definições tem este nome: 
+Not in Definitions: 	Não está nas Definições: 
+Renamed the block and 	O bloco foi renomeado e 
+&Go to definition	&Ir para a definição
+My blocks	Meus blocos
+Your variables, and blocks of your own: actions, conditions and values that triggers use	Suas variáveis e seus próprios blocos: ações, condições e valores que os gatilhos usam
+Randomize the random numbers	Reiniciar os números aleatórios
+Name a unit type with a text variable	Nomear um tipo de unidade com uma variável de texto
+A player's kind is	O tipo de um jogador é
+A player's kind	O tipo de um jogador
+Change a player's kind	Mudar o tipo de um jogador
+None of these	Nenhuma destas
+Return a value	Retornar um valor
+Return true or false	Retornar verdadeiro ou falso

@@ -87,7 +87,7 @@ inline std::set<std::string>& seenBlocks() {
     return seen;
 }
 void markBlockSeen(const std::string& id) {
-    if (id.empty() || !seenBlocks().insert(id).second || gSettingsOff) return;
+    if (id.empty() || id.rfind(TriggerDef::kOwnPrefix, 0) == 0 || !seenBlocks().insert(id).second || gSettingsOff) return;
     std::vector<std::wstring> l;
     for (const auto& s : seenBlocks()) l.push_back(widen(s));
     prefs::setList(L"SeenBlocks", l);
@@ -120,11 +120,10 @@ public:
             return d && !d->value && d->condition == condition;
         });
         if (anyRecent) categories_.push_back(kRecentCategory);
-        for (const auto& c : TriggerDef::categories(condition)) categories_.push_back(c);
+        for (const auto& c : TriggerDef::listedCategories(condition ? 0 : 1)) categories_.push_back(c);
         for (const std::string& cn : categories_) {  // how many blocks each shows
             int count = 0;
-            for (const auto& def : TriggerDef::all())
-                count += !def.value && def.condition == condition && def.tier != "replaced" && def.tier != "hidden" && (cn.empty() || def.category == cn);
+            for (const TriggerDef* def : listed_) count += def->listKind() == (condition ? 0 : 1) && (cn.empty() || def->category == cn);
             counts_.push_back(count);
         }
 
@@ -295,8 +294,9 @@ private:
         const std::vector<std::wstring> ws = words();
         const std::string selId = selected() ? selected()->id : std::string();
         shown_.clear();
-        for (const auto& d : TriggerDef::all()) {
-            if (d.value || d.condition != condition_ || d.tier == "replaced" || d.tier == "hidden") continue;
+        for (const TriggerDef* def : listed_) {
+            const TriggerDef& d = *def;
+            if (d.listKind() != (condition_ ? 0 : 1)) continue;
             const bool recent = category == kRecentCategory;
             if (recent && ws.empty() && std::find(gRecentBlocks.begin(), gRecentBlocks.end(), d.id) == gRecentBlocks.end()) continue;
             if (!recent && !category.empty() && ws.empty() && d.category != category) continue;
@@ -352,8 +352,8 @@ private:
             const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
             const std::wstring count = std::to_wstring(counts_[size_t(i)]);
             c.text(r, count, kDim, draw::kRight | draw::kMiddle);
-            if (std::any_of(TriggerDef::all().begin(), TriggerDef::all().end(), [&](const TriggerDef& d) {
-                    return !d.value && d.condition == condition_ && d.tier != "replaced" && d.tier != "hidden" && (cn.empty() || d.category == cn) && !seenBlocks().count(d.id);
+            if (std::any_of(listed_.begin(), listed_.end(), [&](const TriggerDef* d) {
+                    return !d->own && d->listKind() == (condition_ ? 0 : 1) && (cn.empty() || d->category == cn) && !seenBlocks().count(d->id);
                 }))
                 unseenDot(c, r.right - c.measure(count) - scale(12), (r.top + r.bottom) / 2);
             c.setFont(of);
@@ -369,8 +369,10 @@ private:
         rowGround(c, row, s.selected);
         const draw::Rect r{row.left + scale(12), row.top, row.right - scale(10), row.bottom};
         const TriggerDef& def = *shown_[size_t(i)];
-        if (!seenBlocks().count(def.id)) unseenDot(c, r.right - scale(6), r.top + scale(14));
-        drawMatched(c, {r.left, r.top + scale(4), r.right, r.top + scale(24)}, widen(def.title), words(), kText);  // (on the pill too)
+        if (!def.own && !seenBlocks().count(def.id)) unseenDot(c, r.right - scale(6), r.top + scale(14));
+        const int mark = def.own ? scale(22) : 0;  // (an own block's icon before its name)
+        if (mark) c.icon({r.left, r.top + scale(6), r.left + scale(16), r.top + scale(22)}, int(trigOwnIcon(def)), kAccent, scale(16));
+        drawMatched(c, {r.left + mark, r.top + scale(4), r.right, r.top + scale(24)}, widen(def.title), words(), kText);  // (on the pill too)
         std::wstring sentence;
         for (size_t k = 0; k < def.sentence.size();) {
             if (def.sentence[k] == '{') {
@@ -390,6 +392,7 @@ private:
     bool condition_ = false;
     std::vector<std::string> categories_;  // "" first: all
     std::vector<int> counts_;              // the blocks of each category
+    std::vector<const TriggerDef*> listed_ = TriggerDef::listed();
     std::vector<const TriggerDef*> shown_;
     SearchBox search_;
     stardraft::kit::ListView cats_, blocks_;

@@ -607,7 +607,6 @@ Use only letters, digits and _ in a variable name. Not accepted: 	В имени 
 There is already a variable with the name 	Переменная с таким именем уже есть: 
 Renamed the variable and 	Переменная переименована, обновлено ссылок на неё: 
 Renamed the trigger and 	Триггер переименован. Обновлено блоков «Запустить триггер»: 
- Run a trigger blocks	 
 Redo	Повторить
 Undo	Отменить
 Add a &condition…	Добавить услови&е…
@@ -1765,7 +1764,6 @@ Read-only. A change to this value has no effect in StarCraft: Remastered.	Тол
 The volume of all sounds, from the next sound on	Громкость всех звуков, начиная со следующего звука
 The unit size is rounded up to walk tiles (8 pixels each). Going up or down, the unit needs a gap of %d walk tiles (%d pixels). Going left or right, it needs a gap of %d walk tiles (%d pixels).	Размер юнита округляется вверх до клеток ходьбы (по 8 пикселей). При движении вверх или вниз юниту нужен зазор %d клеток ходьбы (%d пикселей). При движении влево или вправо ему нужен зазор %d клеток ходьбы (%d пикселей).
 Follow animation's current instruction	Следовать текущей инструкции анимации
-Variables, and triggers that a Run a trigger block runs	Переменные и триггеры, которые запускает блок «Запустить триггер»
  uses of it	 ссылок на неё
 's properties	 — свойства
 Build puts this code into generated\\triggers.eps unchanged.	«Сборка» помещает этот код в generated\\triggers.eps без изменений.
@@ -5809,3 +5807,31 @@ The minimap shows in its own window	Миникарта показана в от�
 Panel menu	Меню панели
 The panels are at their first places	Панели на исходных местах
 This map has the most palette panels that are possible	У этой карты уже наибольшее число панелей палитры
+New action	Новое действие
+New condition	Новое условие
+New value	Новое значение
+New &action	Новое &действие
+New c&ondition	Новое &условие
+New va&lue	Новое &значение
+action	действие
+condition	условие
+value	значение
+Remove the parameter	Удалить параметр
+Kind of parameter	Тип параметра
+Name of the parameter	Имя параметра
+Use only letters, digits and _ in a parameter's name	В имени параметра используйте только буквы, цифры и _
+Another parameter or variable has this name: 	Это имя уже у другого параметра или переменной: 
+Another block in Definitions has this name: 	Это имя уже у другого блока в определениях: 
+Not in Definitions: 	Нет в определениях: 
+Renamed the block and 	Блок переименован, обновлено ссылок на него: 
+&Go to definition	Перейти к &определению
+My blocks	Мои блоки
+Your variables, and blocks of your own: actions, conditions and values that triggers use	Ваши переменные и собственные блоки: действия, условия и значения для триггеров
+Randomize the random numbers	Перемешать случайные числа
+Name a unit type with a text variable	Назвать тип юнита текстовой переменной
+A player's kind is	Тип игрока
+A player's kind	Вид игрока
+Change a player's kind	Изменить тип игрока
+None of these	Ни одно из этих
+Return a value	Вернуть значение
+Return true or false	Вернуть «истина» или «ложь»

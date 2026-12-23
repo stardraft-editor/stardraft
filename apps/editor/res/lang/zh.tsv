@@ -608,7 +608,6 @@ There is already a variable with the name 	已有同名变量:
 Renamed the variable and 	已重命名变量，并更新了 
  uses of it	 处引用
 Renamed the trigger and 	已重命名触发器，并更新了 
- Run a trigger blocks	 个执行触发器块
 Redo	重做
 Undo	撤销
 Add a &condition…	添加条件(&C)…
@@ -1765,7 +1764,6 @@ Read-only. A change to this value has no effect in StarCraft: Remastered.	只读
 The volume of all sounds, from the next sound on	所有声音的音量，从下一个声音起生效
 The unit size is rounded up to walk tiles (8 pixels each). Going up or down, the unit needs a gap of %d walk tiles (%d pixels). Going left or right, it needs a gap of %d walk tiles (%d pixels).	单位大小会向上取整为行走格(每格 8 像素)。向上或向下移动时，单位需要 %d 个行走格 (%d 像素) 的间隙。向左或向右移动时，需要 %d 个行走格 (%d 像素) 的间隙。
 Follow animation's current instruction	跟随动画的当前指令
-Variables, and triggers that a Run a trigger block runs	变量，以及“执行触发器”块运行的触发器
 Build puts this code into generated\\triggers.eps unchanged.	构建时，此代码会原样写入 generated\\triggers.eps。
 The game calculates this value while it runs	游戏在运行时计算此值
 0 means all that match the other values	0 表示所有与其他值匹配的项
@@ -5809,3 +5807,31 @@ The minimap shows in its own window	小地图显示在单独的窗口中
 Panel menu	面板菜单
 The panels are at their first places	面板已恢复到初始位置
 This map has the most palette panels that are possible	此地图的调色板面板数量已达上限
+New action	新建动作
+New condition	新建条件
+New value	新建值
+New &action	新建动作(&A)
+New c&ondition	新建条件(&O)
+New va&lue	新建值(&L)
+action	动作
+condition	条件
+value	值
+Remove the parameter	移除参数
+Kind of parameter	参数类型
+Name of the parameter	参数名称
+Use only letters, digits and _ in a parameter's name	参数名称只能使用字母、数字和 _
+Another parameter or variable has this name: 	已有其他参数或变量使用此名称: 
+Another block in Definitions has this name: 	定义中已有其他块使用此名称: 
+Not in Definitions: 	定义中没有: 
+Renamed the block and 	已重命名块，并更新了 
+&Go to definition	转到定义(&G)
+My blocks	我的块
+Your variables, and blocks of your own: actions, conditions and values that triggers use	你的变量和自制块：供触发器使用的动作、条件和值
+Randomize the random numbers	重新随机化随机数
+Name a unit type with a text variable	用文本变量命名单位类型
+A player's kind is	玩家类型是
+A player's kind	玩家类型
+Change a player's kind	更改玩家类型
+None of these	以下均不成立
+Return a value	返回一个值
+Return true or false	返回真或假
