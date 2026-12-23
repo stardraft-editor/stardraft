@@ -1560,7 +1560,22 @@ int main(int argc, char** argv) {
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
                 if (gKpi) std::printf("kpi: startup %.1f\n", processAgeMs());
                 gShotInputs.assign(inputArgs.begin(), inputArgs.end());
-                host.setSnapshotModalHook([](draw::View&) { return sdlShotInputNext(); });
+                // (--script's frame <file>: this frame's picture, also while a pop-out has the inputs)
+                const auto frameFile = [&] {
+                    if (gShotFrameFile.empty()) return;
+                    if (!writeSnapshot(device, tex, width, height, gShotFrameFile)) std::printf("frame: could not write %s\n", gShotFrameFile.c_str());
+                    gShotFrameFile.clear();
+                };
+                host.setSnapshotModalHook([&](draw::View&) {
+                    const bool more = sdlShotInputNext();
+                    if (more && !gShotFrameFile.empty()) {
+                        host.setSnapshotDialogs(true);
+                        host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+                        host.setSnapshotDialogs(false);
+                        frameFile();
+                    }
+                    return more;
+                });
                 for (;;) {
                     // (each input's time without its input lines, for --script's stats)
                     const double linesBefore = gInputLineMs;
@@ -1572,14 +1587,13 @@ int main(int argc, char** argv) {
                     // (a frame after each: the views lay out and the map's scene takes the change, as between a user's inputs)
                     host.snapshotTimers(20);
                     const auto t0 = std::chrono::steady_clock::now();
+                    host.setSnapshotDialogs(!gShotFrameFile.empty());
                     host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+                    host.setSnapshotDialogs(false);
                     const double frameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
                     sdlSoakFrame(frameMs);  // (--script stats)
                     if (gKpi) std::printf("kpi: %c input %.2f frame %.2f\n", kind, inputMs, frameMs);
-                    if (!gShotFrameFile.empty()) {  // (--script's frame <file>: this frame's picture)
-                        if (!writeSnapshot(device, tex, width, height, gShotFrameFile)) std::printf("frame: could not write %s\n", gShotFrameFile.c_str());
-                        gShotFrameFile.clear();
-                    }
+                    frameFile();
                 }
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
                 host.setSnapshotModalHook(nullptr);

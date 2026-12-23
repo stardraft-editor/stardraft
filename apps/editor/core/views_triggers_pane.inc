@@ -1551,8 +1551,8 @@ private:
         } else if (!t) {
             text(c, {x0, scale(40), rc.right - x0, rc.bottom}, gTE.project ? L"" : L"Triggers belong to an EUD project", kDim, draw::kWrap);
         } else {
-            drawOnce(c, *t, x0 + w - scale(40), y);  // (on the title's line, at its right, left of </>)
-            drawTitle(c, widen(t->name), x0, w - scale(160), y);
+            drawOnce(c, *t, x0 + w - scale(64), y);  // (on the title's line, at its right, left of </> and its arrow)
+            drawTitle(c, widen(t->name), x0, w - scale(184), y);
             drawComment(c, *t, x0, w, y);
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {

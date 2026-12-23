@@ -421,6 +421,16 @@ void SdlHost::snapshot(draw::View& root, SDL_GPUTexture* target, int w, int h, S
                 canvas.pushView(t->shotAt);
                 t->root->paintAll(canvas);
                 canvas.popView();
+            } else if (shotDialogs_ && !t->sdl && t.get() != base && t->kind == WindowKind::Dialog) {
+                const float s = scale_ > 0 ? scale_ : 1;
+                const int bar = t->title.empty() ? 0 : int(30 * s), x = (w - t->pw) / 2, y = std::max(bar + 1, (h - t->ph + bar) / 2);
+                canvas.fill({x - 1, y - bar - 1, x + t->pw + 1, y + t->ph + 1}, draw::rgb(70, 74, 80));
+                canvas.fill({x, y - bar, x + t->pw, y}, draw::rgb(38, 41, 46));
+                std::wstring shownTitle;
+                if (bar) canvas.text({x + int(12 * s), y - bar, x + t->pw, y}, uiText(t->title, shownTitle), draw::rgb(230, 232, 235), draw::kMiddle);
+                canvas.pushView({x, y, x + t->pw, y + t->ph});
+                t->root->paintAll(canvas);
+                canvas.popView();
             }
     }
     ImGui::Render();

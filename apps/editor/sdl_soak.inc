@@ -19,7 +19,8 @@
 //   hold <keys>|none   modifier keys go down (Shift, Ctrl, Alt, joined with +) and stay down, or all go up, with no move
 //                      of the mouse: a line with the map's mark at the mouse (core/map_mod_mark.inc). A click or a drag
 //                      has only the keys of its own value while it runs
-//   frame <file>       the picture of the frame after this line goes to that PNG file (videos: one line for each frame)
+//   frame <file>       the picture of the frame after this line goes to that PNG file, with the dialogs and pop-outs that
+//                      are open over the window (videos: one line for each frame)
 //   stats              a line with the memory (the working set, the GPU's, the bitmaps with a texture), the undo
 //                      steps and the frame times since the last stats line
 //   simstate           the simulation's frame, budgets, searches, guide switches and map-label values

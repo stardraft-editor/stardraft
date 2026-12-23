@@ -98,6 +98,8 @@ public:
     void snapshotInputEnd();
     // While runModal shows a window with no SDL window (a snapshot's): `hook` gets its root view and gives it the
     // next input; false when there is none (the window then closes, as Esc closes it).
+    // The snapshots have the dialogs too, in the middle, with a title bar (a video's frames; off: only pop-outs and menus).
+    void setSnapshotDialogs(bool on) { shotDialogs_ = on; }
     void setSnapshotModalHook(std::function<bool(draw::View& content)> hook) { modalHook_ = std::move(hook); }
     // Called once per frame, before the windows are painted, with a command buffer the host submits after the call.
     // The program draws its own GPU textures here (the views show them with draw::Canvas::externalImage). It runs on
@@ -293,6 +295,7 @@ private:
     draw::Point latchPt_;
     float exactRestX_ = 0, exactRestY_ = 0;         // an exact scroll's fractions of a pixel, for its next event
     bool preciseScroll(const SDL_MouseWheelEvent& e);
+    bool shotDialogs_ = false;                      // setSnapshotDialogs
     std::function<bool(draw::View&)> modalHook_;    // setSnapshotModalHook
     // The ids of a snapshot's windows: ids SDL does not give (it counts up from 1), never 0 (no window), and enough of them
     // for a long session's dialogs and pop-outs (--script).

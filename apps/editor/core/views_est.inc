@@ -300,7 +300,8 @@ class EstShotView final : public draw::View {
 public:
     // The game's screen: a picture fills it (1080p: the mod's widescreen screen since October 2026; before, 640 x 480).
     static constexpr int kShotW = 1920, kShotH = 1080;
-    static constexpr int kPreviewW = 640;
+    static constexpr int kPreviewW = 640, kPreviewMinW = 320;  // (setRoom)
+    int room_ = 0;
 
     EstShotView() : textEd_(textSpec()) {
         add_.setText(tr(L"Add establishing shot"));
@@ -372,14 +373,21 @@ public:
         children()[size_t(f.part)]->focus();
         pages_.setFocusFromKeys(f.keys), place_.setFocusFromKeys(f.keys);
     }
+    // The room for the page (the host's, before it asks for the size): in a narrow window the preview is smaller, so that
+    // the fields right of it show.
+    void setRoom(int w) { room_ = w; }
+    int previewWidth() const {
+        const int rest = scale(stardraft::kit::kDialogPad * 2 + EstPagesView::kTileW + kGap + kFormGap + kLabelW + kBoxW);
+        return room_ > 0 ? std::clamp(room_ - rest, scale(kPreviewMinW), scale(kPreviewW)) : scale(kPreviewW);
+    }
     int preferredWidth() const {
-        return scale(stardraft::kit::kDialogPad * 2 + EstPagesView::kTileW + kGap + kPreviewW + kFormGap + kLabelW + kBoxW);
+        return scale(stardraft::kit::kDialogPad * 2 + EstPagesView::kTileW + kGap + kFormGap + kLabelW + kBoxW) + previewWidth();
     }
     int preferredHeight() const {
         const Editor* ed = appState().ed.get();
         const int pages = ed && ed->archiveFile("rez\\est.txt") ? int(shotOf(*ed).pages.size()) : 0;
         const int top = scale(stardraft::kit::kDialogPad + stardraft::kit::kRowH + 10);
-        const int body = std::max({scale(kPreviewW) * kShotH / kShotW, EstPagesView::heightFor(pages), pages ? formHeight() : 0});
+        const int body = std::max({previewWidth() * kShotH / kShotW, EstPagesView::heightFor(pages), pages ? formHeight() : 0});
         return top + body + scale(stardraft::kit::kDialogPad);
     }
 
@@ -414,7 +422,7 @@ public:
         pages_.setFrame({pad, top, pad + listW, top + EstPagesView::heightFor(pages)});
 
         // The preview: the page's picture (the page before's when it has none of its own), its text at its place.
-        const int pw = scale(kPreviewW), ph = pw * kShotH / kShotW, px = has ? pad + listW + scale(kGap) : pad;
+        const int pw = previewWidth(), ph = pw * kShotH / kShotW, px = has ? pad + listW + scale(kGap) : pad;
         preview_ = {px, top, px + pw, top + ph};
         const draw::Rect pv = preview_;
         c.fill(pv, RGB(0, 0, 0));

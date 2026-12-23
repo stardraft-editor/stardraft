@@ -827,6 +827,11 @@ struct SdlMapPagesView final : draw::View {
         const int top = std::min(height(), frame.headerH());
         frame.setFrame(draw::Rect(0, 0, width(), height()));
         scrollFrame.setFrame(draw::Rect(0, top, width(), height()));
+        if (gSdlPage.est) {  // (its preview has the size that the window's width leaves)
+            gSdlPage.est->setRoom(width() - scale(stardraft::kit::kScrollBarW));
+            const int w = gSdlPage.est->preferredWidth(), h = gSdlPage.est->preferredHeight();
+            if (w != gSdlPage.est->width() || h != gSdlPage.est->height()) gSdlPage.est->setSize(w, h), scroll.scrollTo(scroll.scrollX(), scroll.scrollY());
+        }
     }
 };
 SdlMapPagesView gSdlMapPages;

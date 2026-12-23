@@ -5749,6 +5749,9 @@ def check_crig_words(output):
     # goes back into a Comment of its own after it, and the first Comment keeps its commands: MOD-39)
     written = dict((int(i), t) for i, t in re.findall(r"^written comment (\d+): (.*)$", output, re.M))
     first = written.get(0, "")
+    # (a version of the map with no action after that Comment: the new row is the Comment's last line)
+    if len(written) == 1 and re.search(r"set_player_name 1 .*/set_race 1 \w+\s*$", first):
+        return None
     if "set_player_name 1" not in first or "set_race" in first:
         return f"the first Comment written is not the commands as they were: {first!r}"
     last = written.get(max(written), "") if written else ""
@@ -7208,10 +7211,10 @@ CHECKS.update({
 
 
 def cmbw_install(cmbwmap):
-    """The mod's folder (the one with Prerelease or Release) above the map --cmbwmap gives; empty: none."""
+    """The mod's folder (the one with Prerelease or Release, or with mpq itself) above the map --cmbwmap gives; empty: none."""
     d = os.path.dirname(os.path.abspath(cmbwmap)) if cmbwmap else ""
     while d and os.path.dirname(d) != d:
-        if any(os.path.isfile(os.path.join(d, c, "mpq", "arr", "units.datex")) for c in ("Prerelease", "Release")):
+        if any(os.path.isfile(os.path.join(d, c, "mpq", "arr", "units.datex")) for c in ("Prerelease", "Release", "")):
             return d
         d = os.path.dirname(d)
     return ""

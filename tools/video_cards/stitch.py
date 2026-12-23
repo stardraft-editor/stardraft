@@ -12,7 +12,8 @@ With --category (a feature showcase video: the website's Features section and th
 feature's name and number in place of the version, and there is no end card.
 
 Each clip runs from its first caption (less a moment) to its end; a caption bar fades in when its caption starts and
-out when the next one does. Segments fade from and to black. The clips must be 1600 x 1016 (the demo tool's size).
+out when the next one does. Segments fade from and to black. The video has the clips' size (all the same); record them at
+the full resolution of the screen. A .png in place of a clip (make_cards.py list) shows for --still seconds.
 """
 import argparse
 import os
@@ -23,7 +24,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_cards  # noqa: E402
 
-W, H, FPS = 1600, 1016, 30
+W, H, FPS = 1600, 1016, 30  # (W and H: the clips', main)
 TITLE_S, FEATURE_S, END_S, FADE = 4.2, 1.8, 3.0, 0.35
 
 
@@ -48,10 +49,17 @@ def main():
     p.add_argument("--label", help="New or Experimental on the feature card, with --feature")
     p.add_argument("--out", required=True)
     p.add_argument("--items", help="the clips' names on the title card, with |")
+    p.add_argument("--sub", help="the line under the version on the title card (default: What's new)")
+    p.add_argument("--still", type=float, default=6, help="the seconds that a .png shows (default 6)")
     a = p.parse_args()
     if not a.version and not a.category and not a.feature:
         p.error("--version, --category or --feature is needed")
     title_s = FEATURE_S if a.feature else TITLE_S
+    global W, H
+    size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0",
+                           next(c for c in a.clips if not c.endswith(".png"))], capture_output=True, text=True, check=True).stdout
+    W, H = (int(v) for v in size.strip().split(","))
+    make_cards.W, make_cards.H = W, H
     with tempfile.TemporaryDirectory() as tmp:
         inputs, chains, labels, n = [], [], [], 0
 
@@ -72,12 +80,17 @@ def main():
             # the title card, animated (make_cards.title_frames): the logo comes into focus, then the texts fade up
             frames = os.path.join(tmp, "title")
             os.makedirs(frames)
-            pattern = make_cards.title_frames(frames, title_s, FPS, version=a.version, items=a.items, category=a.category,
+            pattern = make_cards.title_frames(frames, title_s, FPS, version=a.version, items=a.items, sub=a.sub, category=a.category,
                                               number=a.number)
             i = add_input(["-framerate", str(FPS), "-i", pattern])
             chains.append(f"[{i}:v]scale={W}:{H},fps={FPS},fade=t=out:st={title_s - FADE}:d={FADE},setsar=1[s0]")
         labels.append("[s0]")
         for k, clip in enumerate(a.clips, 1):
+            if clip.endswith(".png"):
+                v = add_input(["-loop", "1", "-t", f"{a.still}", "-i", clip])
+                chains.append(f"[{v}:v]scale={W}:{H},fps={FPS},setsar=1,fade=t=in:d={FADE},fade=t=out:st={a.still - FADE:.2f}:d={FADE},format=yuv420p[s{k}]")
+                labels.append(f"[s{k}]")
+                continue
             caps = captions(clip)
             texts = [c for c in caps if c[2]]
             start, stop = max(0.0, texts[0][0] - 0.4), caps[-1][0] + 0.2

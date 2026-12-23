@@ -21,6 +21,10 @@ BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Progr
             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "google-chrome", "chromium"]
 
 
+# The cards' size in pixels; the page is always 1600 wide, drawn larger for a larger video (stitch.py sets it).
+W, H = 1600, 1016
+
+
 def browser():
     for b in BROWSERS:
         if os.path.isabs(b) and os.path.exists(b):
@@ -31,8 +35,8 @@ def browser():
 def render(card, out, **params):
     query = urllib.parse.urlencode({"card": card, **{k: v for k, v in params.items() if v}}, quote_via=urllib.parse.quote)
     url = "file:///" + os.path.join(HERE, "cards.html").replace("\\", "/") + "?" + query
-    subprocess.run([browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                    "--default-background-color=00000000", "--virtual-time-budget=4000", "--window-size=1600,1016",
+    subprocess.run([browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--force-device-scale-factor={W / 1600:g}",
+                    "--default-background-color=00000000", "--virtual-time-budget=4000", f"--window-size=1600,{round(H * 1600 / W)}",
                     "--screenshot=" + os.path.abspath(out), url], check=True, capture_output=True)
     return out
 
@@ -49,7 +53,7 @@ def title_frames(folder, seconds, fps, **params):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("card", choices=["title", "feature", "caption", "end"])
+    p.add_argument("card", choices=["title", "feature", "list", "caption", "end"])
     p.add_argument("out")
     p.add_argument("--version")
     p.add_argument("--items")

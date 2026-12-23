@@ -135,7 +135,8 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   `glue\dynamic\tfont.pcx`. The swatches have 1A only there.
 - MOD-100: The pages are thumbnails at the left of the preview, each with its picture, its number and the first line of its text. A click
   shows a page, a drag (or Alt+Up and Alt+Down) moves it, and the x on the page under the mouse (or Delete) deletes it; the last page
-  stays. Tests: `cmbw-est-pages`, `cmbw-est-page-move`, `cmbw-est-page-delete`.
+  stays. In a narrow window the preview is smaller (640 to 320 px wide), so that the fields right of it show.
+  Tests: `cmbw-est-pages`, `cmbw-est-page-move`, `cmbw-est-page-delete`.
 - MOD-101: The page shown stays after a change of the shot, an undo and a redo; only Add page (the new page) and Delete page (the page
   before) go to another one. A moved page stays shown. Each open map has its own page. Test: `cmbw-est-page-kept`.
 - MOD-102: A page without a BACKGROUND shows the picture of the page before it. When pages move or go, each page still shows the picture

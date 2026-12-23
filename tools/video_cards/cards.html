@@ -5,6 +5,7 @@
      The page's query string picks the card and its texts: ?card=title&version=0.9.4&items=Overlays|Map only|Start page,
      ?card=title&category=Paint terrain&number=01&items=... (a feature showcase video's title card),
      ?card=feature&category=Ramps&number=01.03&text=One line&label=New (a feature's card: tools/video_cards/showcase.py),
+     ?card=list&text=Also fixed&items=One line|Another (what a clip cannot show),
      ?card=caption&label=New&text=...&keys=F11, ?card=end&version=0.9.4; &t=<seconds> on the title: its animation. -->
 <html>
 <head>
@@ -13,7 +14,7 @@
 <style>
 :root { --bg: #0c0e11; --raise: #13161a; --line: #252a31; --text: #e9e5dc; --muted: #8e939b; --accent: #5ce096; --on-accent: #04130a; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 1600px; height: 1016px; overflow: hidden; background: transparent; font-family: "IBM Plex Sans", sans-serif; color: var(--text); }
+html, body { width: 100vw; height: 100vh; overflow: hidden; background: transparent; font-family: "IBM Plex Sans", sans-serif; color: var(--text); }
 .full { position: absolute; inset: 0; background: var(--bg); overflow: hidden; }
 /* the map grid: isometric diamonds fading out from the middle */
 .grid { position: absolute; inset: -200px; opacity: .55;
@@ -56,6 +57,11 @@ kbd { font-family: "IBM Plex Mono"; font-weight: 500; font-size: .78em; padding:
 .end .how { font-size: 28px; color: var(--muted); }
 .end .how kbd { font-size: 24px; color: var(--text); }
 .end .url { font-family: "IBM Plex Mono"; font-size: 26px; color: var(--accent); padding: 12px 26px; border: 1px solid rgba(92,224,150,.35); border-radius: 12px; background: rgba(92,224,150,.06); }
+.list { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+.list h2 { font-family: "Chakra Petch"; font-weight: 700; font-size: 60px; letter-spacing: .02em; }
+.list ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 56px; max-width: 1380px; }
+.list li { font-size: 29px; font-weight: 500; line-height: 1.3; padding-left: 40px; position: relative; }
+.list li::before { content: "\2713"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -73,7 +79,7 @@ if (card === "title") {
     <div class="title"><img class="logo" src="logo.png"><div class="name">StarDraft 2</div>
     ${q.get("category")
       ? `<div class="sub">Feature ${esc(q.get("number") || "")}</div><div class="version category">${esc(q.get("category"))}</div>`
-      : `<div class="version">${esc(q.get("version") || "")}</div><div class="sub">What's new</div>`}
+      : `<div class="version">${esc(q.get("version") || "")}</div><div class="sub">${esc(q.get("sub") || "What's new")}</div>`}
     <div class="items">${items.map((t, i) => `<div class="chip"><b>${String(i + 1).padStart(2, "0")}</b>${esc(t)}</div>`).join("")}</div></div></div>`;
 } else if (card === "feature") {
   // a feature's card (the showcase): its number, its name, one line, and New or Experimental
@@ -83,6 +89,10 @@ if (card === "title") {
     <div class="version category feature">${esc(q.get("category") || "")}</div>
     <div class="line">${keys(q.get("text") || "")}</div></div>
     <img class="mark" src="logo.png"></div>`;
+} else if (card === "list") {
+  // a card with a heading and lines (changes that a clip cannot show): ?card=list&text=<heading>&items=a|b|c
+  root.innerHTML = `<div class="full"><div class="grid"></div><div class="glow"></div><div class="vignette"></div>
+    <div class="list"><h2>${esc(q.get("text") || "")}</h2><ul>${(q.get("items") || "").split("|").map(t => `<li>${keys(t)}</li>`).join("")}</ul></div></div>`;
 } else if (card === "caption") {
   const label = q.get("label");
   root.innerHTML = `<div class="caption"><div class="bar"></div><div class="body">

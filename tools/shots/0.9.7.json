@@ -1,0 +1,25 @@
+{
+  "runs": [
+    {
+      "map": "Maps/(2)Bottleneck.scm",
+      "cases": ["map-classictrig-text", "map-classictrig-props", "map-sim-mining-gas", "data-triggers-tree-multi"]
+    },
+    {
+      "cmbw": true,
+      "map": "Maps/(2)Bottleneck.scm",
+      "cases": ["cmbw-est-pages"]
+    }
+  ],
+  "shots": [
+    {"run": 0, "from": "map-classictrig-text.png", "to": "classic-text.png", "crop": [65, 108, 1500, 470],
+     "alt": "Classic triggers: a message typed on two lines, with the game's colors under it and the trigger as text at the right"},
+    {"run": 0, "from": "map-classictrig-props.png", "to": "unit-properties.png", "crop": [68, 100, 1420, 330],
+     "alt": "Create unit with properties: the properties show by name (cloaked, invincible)"},
+    {"run": 0, "from": "data-triggers-tree-multi.png", "to": "several-triggers.png", "crop": [62, 92, 700, 215],
+     "alt": "EUD triggers: two triggers selected together in the tree"},
+    {"run": 0, "from": "map-sim-mining-gas.png", "to": "mining-gas.png", "crop": [358, 112, 544, 545],
+     "alt": "Mining simulation with Mine gas on"},
+    {"run": 1, "from": "cmbw-est-pages.png", "to": "establishing-shot.png", "crop": [60, 108, 1290, 530],
+     "alt": "Establishing shot (Cosmonarchy BW): pages at the left, the preview, and the text with its colors"}
+  ]
+}
