@@ -1295,6 +1295,8 @@ CASES += [
     ("map-dock-move", ["--script", "{script:dockmove}"], "map"),
     ("map-dock-float", ["--script", "{script:dockfloat}"], "map"),
     ("map-dock-copy", ["--script", "{script:dockcopy}"], "map"),
+    # Three groups in a low window: what has no room in a group is not shown (it lay over the group under it).
+    ("map-dock-low", ["--size", "1600x700", "--script", "{script:docklow}"], "map"),
     ("map-dock-fold", ["--size", "700x600", "--script", "{script:dockfold}"], "map"),
     # The selection bar (VIEW-99): its buttons for a unit, Select same type, its player menu's owner, Delete; off with
     # the tool that places.
@@ -2484,6 +2486,15 @@ click 1577,124:Menu2
 wait 100
 dock
 panel list
+""",
+    "docklow": """mode units
+wait 100
+drag 1450,124-200,600
+wait 100
+dock
+mode terrain
+wait 100
+dock
 """,
     "dockfold": """mode units
 wait 100
@@ -6276,8 +6287,10 @@ def check_inspector_doodads(output):
 
 
 def check_panels(want):
-    """The dock lines, each with the wanted text."""
+    """The dock lines, each with the wanted text; no panel over its group's edge."""
     def check(output):
+        if "dock over: " in output:
+            return "a panel lies over the group under it: " + lines_of(output, "dock over")[0]
         s = lines_of(output, "dock")
         if len(s) != len(want):
             return f"{len(s)} dock lines, not {len(want)}: {s}"
@@ -6500,6 +6513,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
                                        "*minimap;*terrain,sprites,locations,layers;*inspector|*doodads;*units; shows",
                                        "*minimap;terrain,*doodads,sprites,locations,layers;*inspector|*units; shows"]),
           "map-dock-float": check_panels(["floats: minimap inspector", "|*units;*inspector; shows: minimap terrain units inspector; floats: none"]),
+          "map-dock-low": check_panels([";*units|*inspector; shows: minimap terrain units inspector"] * 2),
           "map-dock-copy": check_panels(["|*units;*copy1;*inspector; shows: minimap terrain units copy1 inspector"]),
           "map-dock-fold": check_panels(["folded: left", "shows: minimap terrain; floats: none; folded: right", "folded: right"]),
           "map-unitprops-cycle": check_dialog_cycle(["Invincible", "OK", "Cancel"]),

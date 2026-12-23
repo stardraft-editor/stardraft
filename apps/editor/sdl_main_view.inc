@@ -1397,7 +1397,7 @@ struct MainView final : draw::View {
         const bool tiles = terrain && panelShowsTiles(dockedPanel(Mode::Terrain));
         gTilesShown = tiles;
         PaneSlot tilesSlot;
-        if (tiles) tilesSlot = slotOf(RECT{terrain->search.rc.left, terrain->search.rc.top, terrain->list.rc.right, terrain->list.rc.bottom});
+        if (tiles) tilesSlot = slotOf(RECT{terrain->search.rc.left, terrain->search.rc.top, terrain->list.rc.right, terrain->list.rc.bottom}), tilesSlot.placed = terrain->list.placed;
         // The floating panels (sdl_palette_float.inc, sdl_palette_panels.inc, sdl_panel_windows.inc): a panel can be in a
         // window of its own; its tab is not in the side bar then (it is back when the window closes).
         {

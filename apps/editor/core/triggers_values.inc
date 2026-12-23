@@ -240,7 +240,10 @@ void trigEditParam(TrigParamHit h) {
         }
         const bool player = triggerPlayerType(typeName);
         if (player) {  // a player can also be a number: a variable, a typed value, or a value from the game (Player 1 is 0)
-            for (auto& it : trigVariableItems("Number")) items.push_back(it);
+            size_t front = 0;  // (an own block's parameters first)
+            for (auto& it : trigVariableItems("Number"))
+                if (it.section == L"Parameters") items.insert(items.begin() + int(front++), it);
+                else items.push_back(it);
             items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
             items.push_back({L"A value from the game\x2026", L"Other", "\x01game"});
         }

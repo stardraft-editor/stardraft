@@ -13,7 +13,7 @@ A demo is a JSON file. Places are in the window's client area:
         {"rclick": [700, 650]}, {"altclick": [120, 668]}, {"shiftclick": [700, 650]}, {"ctrlclick": [700, 650]}, {"move": [700, 650]},
         {"drag": [640, 560, 820, 700]}, {"wheel": [145, 491, 3]}, {"key": "^a"}, {"wait": 500}]}
 
-"altwheel": [x, y, n] turns the wheel n notches with Alt held ("ctrlwheel": with Ctrl held). "caption_at": [x, top, width] places the caption
+"pos": [-8, 0] puts the window at that place of the screen (default 40, 40: a window as large as the screen needs another). "altwheel": [x, y, n] turns the wheel n notches with Alt held ("ctrlwheel": with Ctrl held). "caption_at": [x, top, width] places the caption
 box. A step's "text" is the caption from that step on ("label": a word over it, as New, for the video tools' captions);
 "hold" is how long the step stays, in ms (default 900). Each caption's time (ms from the recording's start), label and
 text go to <out>.captions.tsv; "draw_captions": false leaves them off the recording, for tools/video_cards/stitch.py to
@@ -62,8 +62,8 @@ if !main
     ExitApp 2
 win := "ahk_id " main
 WinActivate win
-WinMove 40, 40, , , win
-WinMove 40, 40, {w} + 16, {h} + 39 + 16, win
+WinMove {px}, {py}, , , win
+WinMove {px}, {py}, {w} + 16, {h} + 39 + 16, win
 Sleep 800
 WinGetClientPos &cx, &cy, &cw, &ch, win
 FileAppend cx " " cy " " cw " " ch, "{rect}"
@@ -177,7 +177,7 @@ def main():
             capx, capy, capw = demo.get("caption_at", [w // 2, h - 120, 1200])  # the caption box's middle and top, in the client area
             captions = os.path.splitext(out)[0] + ".captions.tsv"
             if os.path.exists(captions): os.remove(captions)
-            f.write(HEADER.format(pid=program.pid, w=w, h=h, rect=rect, go=go, capx=capx, capy=capy, capw=capw,
+            f.write(HEADER.format(pid=program.pid, w=w, h=h, rect=rect, go=go, px=demo.get("pos", [40, 40])[0], py=demo.get("pos", [40, 40])[1], capx=capx, capy=capy, capw=capw,
                                   captions=captions, draw="true" if demo.get("draw_captions", True) else "false",
                                   font=os.path.join(os.path.dirname(exe), "fonts", "NotoSans-Regular.ttf")))
             for step in demo["steps"]:

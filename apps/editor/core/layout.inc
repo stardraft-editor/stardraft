@@ -144,14 +144,22 @@ inline MainLayout computeLayout(const LayoutInput& in) {
             } else if (p == kPanelInspector) {
                 hs[size_t(i)] = own > 0 ? std::max(sc(own), sc(80)) : sc(300), least[size_t(i)] = sc(80);
             } else {
-                hs[size_t(i)] = own > 0 ? std::max(sc(own), sc(160)) : room / n, least[size_t(i)] = sc(160);
+                // Its tools, its rows and a few items of its list, when the side has them.
+                int need = tabsRowH + pad + sc(100);
+                if (p < kModeCount) {
+                    const Mode m = Mode(p);
+                    const int rows = (m == Mode::Units || m == Mode::Sprites) + (m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites) + (m != Mode::Layers);
+                    need += in.toolStripOf(inner, m) + pad + rows * (rowH + pad);
+                }
+                hs[size_t(i)] = own > 0 ? std::max(sc(own), sc(160)) : std::max(room / n, std::min(need, room * 45 / 100)), least[size_t(i)] = sc(160);
             }
             if (i != fill) sum += hs[size_t(i)];
         }
-        // Too much for the side: the last ones give first, each down to its least; then all alike.
+        // Too much for the side: the minimap and the Inspector give first, then the lists, each from the last one, down to its least; then all alike.
         int over = sum + std::max(std::min(sc(200), room), std::min(sc(340), room * 55 / 100)) - room;
-        for (int i = n - 1; i >= 0 && over > 0; --i) {
-            if (i == fill) continue;
+        for (int k = 2 * n - 1; k >= 0 && over > 0; --k) {  // (the minimap and the Inspector before the lists)
+            const int i = k % n;
+            if (i == fill || panelIsList(shows[size_t(i)]) == (k >= n)) continue;
             const int give = std::min(over, std::max(0, hs[size_t(i)] - least[size_t(i)]));
             hs[size_t(i)] -= give, sum -= give, over -= give;
         }
@@ -188,6 +196,11 @@ inline MainLayout computeLayout(const LayoutInput& in) {
                 out.sort = S(x + inner - viewW - rowH, ry, rowH, rowH, search, search);
                 if (search) ry += rowH + pad;
                 out.list = S(x, ry, inner, std::max(1, bottomY - ry), true, true);
+                // A short group: what has no room is not shown (it would lie over the group under it).
+                out.tool.rc.bottom = std::min(int(out.tool.rc.bottom), std::max(by + 1, bottomY));
+                for (PaneSlot* slot : {&out.owner, &out.section, &out.search, &out.view, &out.sort})
+                    if (slot->rc.bottom > bottomY) slot->placed = slot->visible = false;
+                if (ry + sc(24) > bottomY) out.list.placed = out.list.visible = false;
             }
             if (i + 1 < n) {
                 const bool below = i >= fill;

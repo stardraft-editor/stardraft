@@ -225,6 +225,18 @@ void sdlDockLine() {
         if (p < kModeCount ? paletteFloats(Mode(p)) : hostedPanelFloats(p)) floats += (floats.empty() ? "" : " ") + dockPanelNames()[size_t(p)];
     for (int s = 0; s < 2; ++s)
         if (gRoot->sideFolded[s]) folds += std::string(folds.empty() ? "" : " ") + (s ? "right" : "left") + (gRoot->sideOpen[s] ? " (open)" : "");
+    // A view of a panel that goes over its group's edge (nothing of a short group may lie on the next one).
+    std::string over;
+    for (const draw::View* v : gRoot->children()) {
+        if (!v->visible()) continue;
+        const draw::Rect f = v->frame();
+        for (const GroupLayout& g : gRoot->groups) {
+            const draw::Rect b(g.body);
+            if (f.left >= b.left - scale(5) && f.right <= b.right + scale(5) && f.top >= b.top - scale(5) && f.top < b.bottom && f.bottom > b.bottom + scale(5))
+                over += (over.empty() ? "" : " ") + dockPanelNames()[size_t(g.panel)];
+        }
+    }
+    if (!over.empty()) std::printf("dock over: %s\n", over.c_str());
     std::printf("dock: %s; shows: %s; floats: %s; folded: %s\n", gDock.panels.text(dockPanelNames()).c_str(), shows.c_str(), floats.empty() ? "none" : floats.c_str(),
                 folds.empty() ? "none" : folds.c_str());
 }
