@@ -46,7 +46,7 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
                     (k == TriggerVariable::Kind::Flag && type != "NumberTarget") || (k == TriggerVariable::Kind::Constant && type == "Number");
         const TriggerNode* t = trigSelected();
         const bool param = t && !t->params.empty() && node >= t->params.data() && node < t->params.data() + t->params.size();
-        if (fits) items.push_back({widen(name) + L"   " + widen(TriggerVariable::kindLabel(k)), param ? L"Parameters" : L"Variables", name});
+        if (fits) items.push_back({widen(name) + L"   " + (param ? trigParamTypeName(TriggerSet::paramType(*node)) : widen(TriggerVariable::kindLabel(k))), param ? L"Parameters" : L"Variables", name});
     }
     return items;
 }
@@ -240,9 +240,11 @@ void trigEditParam(TrigParamHit h) {
         }
         const bool player = triggerPlayerType(typeName);
         if (player) {  // a player can also be a number: a variable, a typed value, or a value from the game (Player 1 is 0)
-            size_t front = 0;  // (an own block's parameters first)
+            // An own block's player parameters first; the other numbers after the players.
+            const auto vars = trigVariables();
+            size_t front = 0;
             for (auto& it : trigVariableItems("Number"))
-                if (it.section == L"Parameters") items.insert(items.begin() + int(front++), it);
+                if (vars.at(it.value)->variable.holds == "Player") items.insert(items.begin() + int(front++), it);
                 else items.push_back(it);
             items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
             items.push_back({L"A value from the game\x2026", L"Other", "\x01game"});
@@ -422,6 +424,8 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
     ValuePopSpec spec;
     spec.type = triggerParamType(*d, call->args, hp);
     bool wantsGame = false, wantsMap = false;
+    std::string ownValue;
+    spec.ownValue = &ownValue;
     spec.wantsGame = &wantsGame;  // (also a value block's own values: values inside values)
     // A block's point (TRG-137): its x or y has Select on the map, and takes "x, y" for both.
     const bool point = (hp == d->pointX || hp == d->pointY) && d->pointX >= 0 && d->pointY >= 0 && !gTrigEditOverride;
@@ -486,8 +490,8 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
     std::string out;
     if (!trigPopValue(spec, at, out)) {
         if (wantsMap) return trigStartPointPick(h.ref, h.param, h.inner);
-        if (!wantsGame) return;
-        const std::string id = trigPopValueBlock(at, "");
+        if (!wantsGame && ownValue.empty()) return;
+        const std::string id = ownValue.empty() ? trigPopValueBlock(at, "") : ownValue;
         if (TriggerCall* c = trigHitCall(h); c && !id.empty() && hp < int(c->argBlocks.size()))
             c->argBlocks[size_t(hp)] = {TriggerCall::make(*TriggerDef::find(id))}, trigChanged();
         return;

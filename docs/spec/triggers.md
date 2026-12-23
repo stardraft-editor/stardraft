@@ -178,7 +178,7 @@ Users:
 - TRG-46: Renaming a trigger in Definitions also renames its uses. No two of them have one name.
 - TRG-197: A trigger in Definitions is a block of the map's own: an action, a condition or a value (`TriggerNode::own`). Its
   id is `own:` and its name. The pickers list it with the other blocks of its kind, first, in My blocks: an action wherever
-  actions go, a condition in a trigger's conditions and in an If, a value in every number value. An icon of its kind marks
+  actions go, a condition in a trigger's conditions and in an If, a value in every number value (the number box lists the own values; typing the name takes it). An icon of its kind marks
   it in the tree, in the block picker and before its sentence. Run a trigger is hidden: a file that has it opens with the action itself.
 - TRG-198: An own block has parameters (`TriggerNode::params`): a number, a player, a unit type, a location or a unit, each with a
   name and a default value. In its blocks a parameter is a variable of that kind. A use gives a value for each. When a parameter

@@ -18,6 +18,7 @@ struct ValuePopSpec {
     bool constantOnly = false;   // a number known when the map builds (a variable's size or starting value)
     bool constantsNamed = false;  // ... which may be a constant, by name (a list's size)
     bool* wantsGame = nullptr;    // set: a "From the game..." button, which closes the pop-out and sets it
+    std::string* ownValue = nullptr;  // set: the own values (Definitions) are in the list; one that is picked closes the pop-out, its id here
     bool* wantsMap = nullptr;     // set: a "Select on the map..." button (a block's point, TRG-137), which closes the pop-out and sets it
     bool pointPaste = false;      // a point's x or y: "x, y" (Copy position) is taken too, and sets both
     bool insertValues = false;    // a text with values: an "Insert value" button
@@ -35,6 +36,7 @@ struct ValueSuggestion {
     enum class Kind { Heading, Note, Item } kind = Kind::Item;
     std::wstring name, tag, about;
     std::wstring insert;
+    std::string block;                   // an own value's id: it takes the value's place (nothing is put in)
     int selectFrom = -1, selectLen = 0;  // what to select after putting it in (an array's index)
     bool dim = false;                    // fits the kind but not here (a constant out of range)
 };
@@ -146,6 +148,19 @@ inline std::vector<ValueSuggestion> valuePopSuggestions(const ValuePopSpec& spec
     if (!vars.empty()) {
         rows.push_back({ValueSuggestion::Kind::Heading, spec.constantOnly ? L"Constants" : L"Variables"});
         rows.insert(rows.end(), vars.begin(), vars.end());
+    }
+    if (spec.ownValue) {  // the own values, by what is typed (their names can have spaces)
+        auto lower = [](std::wstring s) { return std::transform(s.begin(), s.end(), s.begin(), ::towlower), s; };
+        const std::wstring typed = lower(text);
+        bool heading = false;
+        for (const TriggerDef* d : TriggerDef::ownBlocks()) {
+            const std::wstring name = widen(d->title);
+            if (!d->value || (lower(name).rfind(typed, 0) != 0 && !typed.empty() && typed != lower(widen(spec.initial)))) continue;
+            if (!std::exchange(heading, true)) rows.push_back({ValueSuggestion::Kind::Heading, tr(L"My blocks")});
+            ValueSuggestion s;
+            s.name = name, s.tag = tr(L"value"), s.about = widen(d->docs.substr(0, d->docs.find('\n'))), s.block = d->id;
+            rows.push_back(s);
+        }
     }
     if (rows.empty()) rows.push_back({ValueSuggestion::Kind::Note, L"", L"", word.empty() ? L"No variables" : L"No match"});
     return rows;
@@ -519,6 +534,9 @@ public:
 
     // OK: the value, when it can be used as it is.
     void accept() {
+        if (number_ && spec_.ownValue)  // (an own value's name, typed)
+            for (const ValueSuggestion& r : rows_)
+                if (!r.block.empty() && sameName(r.name, field_.text())) return takeOwn(r.block);
         if (!check()) return invalidate();
         if (rich_) {
             result_ = text_->bytes();
@@ -530,6 +548,13 @@ public:
         }
         accepted_ = true;
         finish(true);
+    }
+    static bool sameName(const std::wstring& a, const std::wstring& b) {
+        return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](wchar_t x, wchar_t y) { return towlower(x) == towlower(y); });
+    }
+    void takeOwn(const std::string& id) {
+        *spec_.ownValue = id;
+        finish(false);
     }
     void finish(bool ok) {
         if (done_) return;
@@ -746,6 +771,7 @@ private:
     void putIn() {
         if (sel_ < 0 || sel_ >= int(rows_.size()) || rows_[size_t(sel_)].kind != ValueSuggestion::Kind::Item) return;
         const ValueSuggestion row = rows_[size_t(sel_)];
+        if (!row.block.empty()) return takeOwn(row.block);
         auto& m = field_.model();
         if (sounds_) {  // (in place of the sound's name: in quotes the text between them, else the whole value)
             if (!soundArg_.in) return;
