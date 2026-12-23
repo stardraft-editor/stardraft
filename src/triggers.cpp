@@ -4265,15 +4265,13 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             std::string cond = g.conditions(n.conditions, "&&");
             const std::string acts = g.actions(n.actions);
             if (!g.asPlayerFns.empty()) functions += "// Conditions checked as another player\n" + std::exchange(g.asPlayerFns, {}) + "\n";
-            if (n.conditions.empty()) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "no conditions: it never runs"});
             functions += g.nodeMark(n) + "// " + where + n.name + "\n";
             if (!n.comment.empty()) {  // the trigger's comment (roadmap R62), under its name
                 std::istringstream lines(n.comment);
                 for (std::string line; std::getline(lines, line);) functions += "// " + line + "\n";
             }
             functions += "function " + fn + "(" + params + ") {\n";
-            if (cond.empty()) cond = "Never()";
-            const bool always = stripMarks(cond) == "Always()";
+            const bool always = cond.empty() || stripMarks(cond) == "Always()";  // (no conditions: its actions run, with no if)
             if (cat == 0 && n.own != TriggerNode::Own::Action) {  // a condition gives 1 or 0, a value what Return a value gives (else 0)
                 const std::string end = n.own == TriggerNode::Own::Condition ? "return 1;\n" : "";
                 if (always) functions += indentLines(acts + (end.empty() ? "return 0;\n" : end), "    ");

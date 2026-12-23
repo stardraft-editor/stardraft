@@ -929,6 +929,23 @@ int main(int argc, char** argv) {
             const TriggerCall& use = rs.roots[1].children[0].actions.back().lists[1][0];
             check(rw.actions[0].args[1] == "minerals * 2" && use.args == std::vector<std::string>({"50", "P2", "0", "boss"}), "other parameters: the block and its uses follow");
         }
+        {  // no conditions, or all of them off: the actions run, with no if (once: a plain once)
+            TriggerSet ns;
+            for (const char* name : {"none", "off", "one time"}) {
+                TriggerNode n = TriggerSet::newTrigger(name);
+                n.conditions = {block("cond.never", {})};
+                n.conditions[0].enabled = false;
+                if (std::string(name) != "off") n.conditions.clear();
+                n.once = std::string(name) == "one time";
+                n.actions = {block("act.victory", {})};
+                ns.roots[2].children.push_back(n);
+            }
+            ri.clear();
+            const std::string nc = ns.generate(map, ri);
+            check(nc.find("function t_none() {\n    ") != std::string::npos && nc.find("if (") == std::string::npos && nc.find("Never()") == std::string::npos && nc.find("    once {\n") != std::string::npos &&
+                      !hasIssue(ri, "it never runs", TriggerIssue::Level::Warning),
+                  "a trigger with no conditions runs its actions, with no if");
+        }
         const fs::path of = dir / "own.json";
         std::string oe;
         TriggerSet rb;
@@ -1535,7 +1552,6 @@ int main(int argc, char** argv) {
             {"changing a constant", [&](TriggerNode& t) { t.actions = {block("act.setvar", {"SetTo", "1", "MAX_WAVES"})}; }, "is a constant. You cannot change it",
              TriggerIssue::Level::Error},
             {"Pause outside a Sequence", [&](TriggerNode& t) { t.actions = {make("act.pause")}; }, "Put Pause in a Sequence", TriggerIssue::Level::Error},
-            {"no conditions", [&](TriggerNode& t) { t.conditions.clear(); }, "no conditions: it never runs", TriggerIssue::Level::Warning},
         };
         int caught = 0;
         for (const auto& sm : samples) {

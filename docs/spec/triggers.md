@@ -243,8 +243,8 @@ Users:
   Triggers run in tree order from `onPluginStart` (On map start) or `afterTriggerExec` (On every trigger cycle).
 - TRG-67: An own block is a function (`act_`, `cond_` or `val_` and its name) before the functions that use it. One that no
   trigger uses gets an Info.
-- TRG-68: Disabled triggers, folders, and blocks are not emitted. A trigger with no conditions is not called by an
-  `if` and gets a warning.
+- TRG-68: Disabled triggers, folders, and blocks are not emitted. A trigger with no conditions (or all of them off) runs its
+  actions each time, with no `if`, as with Always.
 - TRG-69: Conditions join with `&&`. A trigger whose only condition is Always has no `if`.
 - TRG-181: A trigger in Definitions or On every trigger cycle has a Run once check box at the right of its name, off for a new trigger (`TriggerNode::once`,
   `"once": true` in the file). Its code is `once (conditions) { ... }` in place of the `if` (`once { ... }` for Always):
