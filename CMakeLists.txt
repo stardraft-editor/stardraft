@@ -401,6 +401,8 @@ target_link_libraries(ramp_test PRIVATE stardraft)
 
 add_executable(layers_test tools/tests/layers_test.cpp)  # map layers: the file, moves, merges, flattening
 target_link_libraries(layers_test PRIVATE stardraft)
+add_executable(dock_layout_test tools/tests/dock_layout_test.cpp)  # the Map workspace's panels: moves, the settings' text
+target_include_directories(dock_layout_test PRIVATE apps/editor/core)
 
 add_executable(map_history_test tools/tests/map_history_test.cpp)  # the map's history: random edits, back and forward, saved and opened
 target_link_libraries(map_history_test PRIVATE stardraft)

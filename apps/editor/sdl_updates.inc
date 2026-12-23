@@ -401,9 +401,7 @@ bool sdlUpdateCheck(const std::string& what, std::string& out) {
         line("settings: language " + narrow(gLanguage));
         line("settings: theme " + std::string(gLightTheme ? "light" : "dark") + ", accent " + narrow(theme::kAccents[gAccentIndex].name));
         for (const AppSetting& a : appSettings()) line("settings: " + narrow(a.name) + " " + std::to_string(a.get()));
-        std::string sides;
-        for (int m = 0; m < kModeCount; ++m) sides += (m ? ", " : "") + narrow(kModeNames[m]) + (gDock.toolsRight[m] ? " right" : " left");
-        line("settings: layout minimap " + std::string(gDock.minimapRight ? "right" : "left") + (gDock.minimapHidden ? " hidden" : "") + "; " + sides);
+        line("settings: layout panels " + gDock.panels.text(dockPanelNames()) + (gDock.minimapHidden ? ", minimap hidden" : ""));
         line("settings: layout widths " + std::to_string(gDock.leftW) + " " + std::to_string(gDock.rightW) + " " + std::to_string(gDock.dataListW) + ", log " +
              std::to_string(gDock.logH) + ", grid " + std::to_string(gDock.gridW) + "x" + std::to_string(gDock.gridH) + "+" + std::to_string(gDock.gridX) +
              "+" + std::to_string(gDock.gridY) + ", trigger zoom " + std::to_string(gDock.triggerZoom) + ", volume " + std::to_string(gDock.volume) +

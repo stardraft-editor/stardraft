@@ -69,7 +69,6 @@ public:
         note_.setWrap(true);
         targetLabel_.setText(L"Target");
         target_.setItems({{tr(L"StarCraft: Remastered"), -1, -1}, {tr(L"Classic: 1.16.1 and Remastered"), -1, -1}});
-        target_.wheelSteps = false;  // (a change of the target clears the checks: only the list or the keys change it)
         target_.onChange = [this](int i) { setTarget(i == 1 ? stardraft::CampaignTarget::Classic : stardraft::CampaignTarget::Remastered); };
         checksTitle_.setText(L"Checks");
         checks_.label = [this](int i) {

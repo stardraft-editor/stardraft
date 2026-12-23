@@ -129,6 +129,7 @@ void takeUnitCopy(Editor& ed);
 
 void mapPickCancel(bool back);  // (core/map_pick.inc)
 void activateDoc(int i) {
+    inspectorFlush();
     AppState& app = shellState();
     if (i < 0 || i >= int(gDocs.size()) || (i == gActive && app.ed)) return;
     mapPickCancel(true);  // (a trigger value's pick on the map stops: its tab keeps the workspace it came from)

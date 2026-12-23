@@ -28,6 +28,7 @@ extern InspectorView gInspectorSdl;  // (sdl_inspector.inc)
 void sdlInspectorSync();
 void sdlSelectionBarSync();  // (sdl_selection_bar.inc)
 std::string sdlSelectionBarLine();
+void sdlDockLine();  // (sdl_panel_windows.inc)
 void sdlVariationsSync();  // (the Variations strip after the mouse changed the selection or a tile: below)
 bool gTilesShown = false;  // the Tiles panel shows (Rectangle mode, in the Map workspace with a map: MainView::relayout)
 
@@ -287,6 +288,7 @@ bool remixBarMouse(const draw::MouseEvent& e, draw::Rect view);
 bool collabMapClick(int x, int y);                          // (sdl_collab.inc)
 bool collabChatKey(const draw::KeyEvent& e, bool typing);    // (sdl_collab.inc: cursor chat)
 bool collabChatText(const std::string& utf8);
+void sdlSidesClose();  // (below)
 struct MapView final : draw::View {
     bool rightDown = false;  // the right button went down on the map: its release opens the map's menu
     // The middle button held: Options > Middle mouse click and hold. Drag map: the map follows the mouse; Pan map (the
@@ -380,6 +382,7 @@ struct MapView final : draw::View {
     std::wstring focusedItem() const override { return L"Map"; }
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Down && sdlPieClickAway()) return true;  // (a click away from the pie palette closes it)
+        if (e.kind == draw::MouseKind::Down && e.button != 2) sdlSidesClose();  // (a folded side bar that is open over the map)
         if (remixBarMouse(e, {0, 0, width(), height()})) return true;  // (the remix's bar: Stop; a press on it stays off the map)
         {  // the mask's chip: a press on it stays off the map (its close button clears the mask), with its release
             const bool shown = maskChip.right > maskChip.left, onChip = shown && maskChip.contains(e.pt), onClose = shown && maskClose.contains(e.pt);
@@ -600,6 +603,37 @@ bool collabChatShown();
 // the palette's views move into it or back (true: they are in its window; `slot` is their place in the side bar, in
 // the main window).
 bool floatPaletteSync(Mode m, bool shown, bool alt, draw::Rect slot);
+// The ground of a side bar: a shade darker than the panels, with a rounded card behind each group. It is over the map (a
+// folded side bar opens over it) and under the panels; it gives the edges and the menus to the main window.
+struct SideGround final : draw::View {
+    int side = 0;
+    bool over = false;  // (open over the map: a press between the panels stays off the map)
+    static draw::Color ground() {
+        const auto part = [](int v) { return gLightTheme ? v * 94 / 100 : v * 62 / 100; };
+        return draw::rgb(part(GetRValue(kBg)), part(GetGValue(kBg)), part(GetBValue(kBg)));
+    }
+    void paint(draw::Canvas& c) override;
+    bool mouse(const draw::MouseEvent& e) override;
+    draw::Cursor cursor(draw::Point p) override;
+    int wheelScrolls(draw::Point) override { return 0; }
+};
+// A folded side bar: an icon for each of its panels. A click opens the side bar over the map, with that panel; a click on the
+// one that shows, or on the map, closes it.
+struct SideStrip final : draw::View {
+    int side = 0;
+    std::vector<int> panels;
+    int hot = -1;
+    int cell() const { return width(); }
+    int at(draw::Point p) const { return p.y >= 0 && p.x >= 0 && p.x < width() && p.y / std::max(1, cell()) < int(panels.size()) ? p.y / cell() : -1; }
+    void paint(draw::Canvas& c) override;
+    bool mouse(const draw::MouseEvent& e) override;
+    draw::Cursor cursor(draw::Point p) override { return at(p) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    std::wstring tip(draw::Point p) override { return at(p) >= 0 ? panelName(panels[size_t(at(p))]) : std::wstring(); }
+    bool hoverTip() const override { return true; }
+};
+void palettePanelsLoad(int doc);  // (sdl_palette_panels.inc)
+void palettePanelsPlace();
+void panelWindowsSync(bool shown);  // (sdl_panel_windows.inc: the minimap's and the Inspector's windows)
 void palettePanelsSync();  // (sdl_palette_panels.inc: the active tab's panels show in the Map workspace)
 
 void paintTabDrag(draw::Canvas& c);  // (sdl_palette_panels.inc: a side bar tab's drag, over the main window)
@@ -664,15 +698,13 @@ struct MainView final : draw::View {
         add(gTimelineView, draw::Rect(0, 0, 0, 0));  // (core/views_timeline.inc)
         add(collabChatView(), draw::Rect(0, 0, 0, 0));
         add(map, draw::Rect(0, 0, 0, 0));
+        for (int s = 0; s < 2; ++s) sideGround[s].side = sideStrip[s].side = s, add(sideGround[s], draw::Rect(0, 0, 0, 0)), add(sideStrip[s], draw::Rect(0, 0, 0, 0));
         add(minimap, draw::Rect(0, 0, 0, 0));
         add(gInspectorSdl, draw::Rect(0, 0, 0, 0));  // (core/views_inspector.inc)
         add(gToolStripView, draw::Rect(0, 0, 0, 0));  // the tool strip (core/views_toolstrip.inc)
-        add(gToolStripView2, draw::Rect(0, 0, 0, 0));  // the other side's mode's strip
-        add(gToolStripView3, draw::Rect(0, 0, 0, 0));
         add(gLayersPanel, draw::Rect(0, 0, 0, 0));  // (core/views_layers.inc)
         add(modes, draw::Rect(0, 0, 0, 0));
-        add(gPanelTabsSdl[0], draw::Rect(0, 0, 0, 0));
-        add(gPanelTabsSdl[1], draw::Rect(0, 0, 0, 0));
+        for (PanelTabsView& t : gPanelTabsSdl) add(t, draw::Rect(0, 0, 0, 0));
         add(gOwnerBox, draw::Rect(0, 0, 0, 0));
         add(gFilterSdl, draw::Rect(0, 0, 0, 0));
         add(gSearchSdl, draw::Rect(0, 0, 0, 0));
@@ -686,9 +718,10 @@ struct MainView final : draw::View {
         gTilesDockPanel.holdGrid(gTilesDockGrid);  // the Tiles panel (core/views_tiles.inc): the grid is in the panel on this system
         add(gTilesDockPanel, draw::Rect(0, 0, 0, 0));
         add(gLocList, draw::Rect(0, 0, 0, 0));
-        add(gPal2List, draw::Rect(0, 0, 0, 0));
-        add(gPal3List, draw::Rect(0, 0, 0, 0));
-        for (OtherSearchRow* r : {&gSearchRow2, &gSearchRow3}) {
+        for (OtherPanel& o : gOther) {
+            OtherSearchRow* r = &o.row;
+            add(o.strip, draw::Rect(0, 0, 0, 0));
+            add(o.list, draw::Rect(0, 0, 0, 0));
             add(r->owner, draw::Rect(0, 0, 0, 0));
             add(r->ownerCatch, draw::Rect(0, 0, 0, 0));
             add(r->section, draw::Rect(0, 0, 0, 0));
@@ -736,7 +769,9 @@ struct MainView final : draw::View {
         };
         relayout();
     }
-    ~MainView() override {  // (the children go before the members do: their views unlink here)
+    ~MainView() override {
+        panelWindowsSync(false);  // (the minimap and the Inspector come back from their windows)
+        // (the children go before the members do: their views unlink here)
         const auto kids = children();
         for (View* c : kids) remove(*c);
     }
@@ -912,8 +947,9 @@ struct MainView final : draw::View {
         if (e.kind == draw::MouseKind::Swipe) return swipeTabs(e.swipe), true;
         if (splitMouse(e)) return true;
         if (e.kind != draw::MouseKind::Up || e.button != 1) return false;
-        auto over = [&](const draw::View& v) { return v.shown() && v.frame().contains(e.pt); };
-        const bool mini = over(minimap), tools = !mini && (over(gToolStripView) || over(gToolStripView2) || over(gToolStripView3) || over(modes));
+        auto over = [&](const draw::View& v) { return v.parent() == this && v.shown() && v.frame().contains(e.pt); };
+        const bool mini = over(minimap), strips = std::any_of(gOther.begin(), gOther.end(), [&](const OtherPanel& o) { return over(o.strip); });
+        const bool tools = !mini && (over(gToolStripView) || strips || over(modes));
         if (!mini && !tools) {
             // Nothing took the right click: a menu with only Report feedback (the Windows feedbackAfterRightClick), when
             // no menu opened for it (a view's menu may open after the event: the check waits for that); on a mode's
@@ -934,17 +970,10 @@ struct MainView final : draw::View {
             });
             return true;
         }
-        const bool right = mini ? gDock.minimapRight : gDock.toolsRight[int(gState.mode)];
-        std::vector<kit::MenuItem> items = sdlModelItems(dockMenuModel(mini, right, gState.mode), [](int id) { command(id); });
-        if (!mini && gState.mode != Mode::Locations && gState.mode != Mode::Layers) {  // (the tool strip, the Isometric | Rectangle | Tile | Custom row, the modes: as a panel tab's menu)
-            const Mode m = gState.mode;
-            items.push_back(kit::MenuItem{}), items.back().separator = true;
-            items.push_back(sdlPaletteFloatItem(m));
-            items.push_back(kit::MenuItem{});
-            items.back().label = std::wstring(shellTr(L"New floating ")) + shellTr(kModeNames[int(m)]) + shellTr(L" panel");
-            items.back().run = [m] { shellNewPalettePanel(int(m)); };
-        }
-        sdlPopupMenu(*this, e.pt, std::move(items), mini ? L"the minimap" : sdlFeedbackOn(*this, e.pt, L""));
+        int panel = mini ? kPanelMinimap : int(gState.mode);  // (the tool strip, the modes: as the panel's tab's menu)
+        for (int k = 0; !mini && k < kModeCount; ++k)
+            if (over(gOther[size_t(k)].strip)) panel = k;
+        shellPanelMenu(panel, e.pt.x, e.pt.y, mini ? std::wstring(L"the minimap") : sdlFeedbackOn(*this, e.pt, L""));
         return true;
     }
 
@@ -952,67 +981,87 @@ struct MainView final : draw::View {
     // the width cursor over them; a drag with the left button changes the side's width (96-dpi pixels, kMinSideW to
     // kMaxSideW) while the map keeps its middle in place; the release saves the width in the dock settings (core/
     // dock_prefs.inc: saveDock), as the Windows main window's WM_LBUTTONDOWN, WM_MOUSEMOVE and WM_LBUTTONUP did.
-    // The minimap's bottom edge (splitter 2): the height cursor; a drag changes its height (more room for the panel
-    // under it, or a bigger minimap); a double click gives it the map's shape again.
-    draw::Rect splitters[4] = {};
+    // The edge between two groups: the height cursor; a drag changes the height of the group that does not fill the side; a
+    // double click gives it the panel's own height again (the minimap: the map's shape).
+    std::vector<LayoutSplitter> splitters;
+    std::vector<GroupLayout> groups;  // the side bars' groups as they show, top down
     bool mapOnlyBefore = false;  // (View > Map only at the last layout)
     const void* mapOnlyTab = nullptr;  // (the tab's editor at the last layout)
     bool mapOnlyTimeline = false;  // (Map only has the timeline under the map)
+    SideGround sideGround[2];
+    SideStrip sideStrip[2];
+    bool sideOpen[2] = {};  // (a folded side bar is open over the map)
     draw::Rect docks[2], mapAt;  // the side bars' columns (empty: the side takes no room) and the map, in the Map workspace
     void paintOver(draw::Canvas& c) override { paintTabDrag(c); }  // (a tab's drag: its drop target and its ghost)
     int splitDrag = -1, splitGrab = 0;
     int splitAt(draw::Point pt) const {
-        for (int i = 0; i < 4; ++i)
-            if (splitters[i].width() > 0 && splitters[i].contains(pt)) return i;
+        for (size_t i = 0; i < splitters.size(); ++i)
+            if (draw::Rect(splitters[i].rc).contains(pt)) return int(i);
         return -1;
     }
     draw::Cursor cursor(draw::Point pt) override {
         const int i = splitDrag >= 0 ? splitDrag : splitAt(pt);
-        return i >= 2 ? draw::Cursor::SizeNS : i >= 0 ? draw::Cursor::SizeWE : draw::Cursor::Arrow;
+        if (i < 0 || i >= int(splitters.size())) return draw::Cursor::Arrow;
+        return splitters[size_t(i)].kind == LayoutSplitter::Height ? draw::Cursor::SizeNS : draw::Cursor::SizeWE;
+    }
+    const GroupLayout* groupAt(int side, int group) const {
+        for (const GroupLayout& g : groups)
+            if (g.side == side && g.group == group) return &g;
+        return nullptr;
+    }
+    const GroupLayout* groupShowing(int panel) const {
+        for (const GroupLayout& g : groups)
+            if (g.panel == panel) return &g;
+        return nullptr;
+    }
+    int groupHeight(const LayoutSplitter& s) const {
+        const GroupLayout* g = groupAt(s.side, s.group);
+        return g ? int(g->frame.bottom - g->frame.top) : 0;
+    }
+    static DockGroup* dockGroup(const LayoutSplitter& s) {
+        auto& gs = gDock.panels.sides[s.side];
+        return s.group >= 0 && s.group < int(gs.size()) ? &gs[size_t(s.group)] : nullptr;
     }
     bool splitMouse(const draw::MouseEvent& e) {
-        if (e.kind == draw::MouseKind::DoubleClick && e.button == 0 && splitAt(e.pt) == 2) {
-            gDock.minimapH = 0;  // (the map's shape again)
-            relayout();
-            saveDock();
-            return true;
-        }
+        if (e.kind == draw::MouseKind::DoubleClick && e.button == 0)
+            if (const int i = splitAt(e.pt); i >= 0 && splitters[size_t(i)].kind == LayoutSplitter::Height) {
+                if (DockGroup* g = dockGroup(splitters[size_t(i)])) g->height = 0;  // (the panel's own height again)
+                relayout();
+                saveDock();
+                return true;
+            }
         if (e.kind == draw::MouseKind::Down && e.button == 0 && splitDrag < 0) {
             const int i = splitAt(e.pt);
             if (i < 0) return false;
-            splitDrag = i, splitGrab = i >= 2 ? e.pt.y : e.pt.x;
-            if (i == 2 && gDock.minimapH <= 0) gDock.minimapH = MulDiv(minimap.height(), 96, int(gDpi));  // (from its height now)
+            const LayoutSplitter s = splitters[size_t(i)];
+            const bool high = s.kind == LayoutSplitter::Height;
+            splitDrag = i, splitGrab = high ? e.pt.y : e.pt.x;
+            if (DockGroup* g = high ? dockGroup(s) : nullptr) g->height = MulDiv(groupHeight(s), 96, int(gDpi));  // (from its height now)
             if (draw::Host* h = host()) h->capture(*this, true);
             return true;
         }
         if (splitDrag < 0) return false;
-        if (e.kind == draw::MouseKind::Move && splitDrag == 3) {  // the Inspector's top edge
-            const int nh = std::max(kInspectorMinH, gDock.inspectorH - MulDiv(e.pt.y - splitGrab, 96, int(gDpi)));
-            if (nh != gDock.inspectorH) {
-                const int before = gInspectorSdl.height();
-                gDock.inspectorH = nh;
+        const LayoutSplitter s = splitDrag < int(splitters.size()) ? splitters[size_t(splitDrag)] : LayoutSplitter{};
+        const bool high = s.kind == LayoutSplitter::Height;
+        if (e.kind == draw::MouseKind::Move && high) {
+            const int dy = MulDiv(e.pt.y - splitGrab, 96, int(gDpi)), way = s.below ? -1 : 1;
+            DockGroup* g = dockGroup(s);
+            if (!g) return true;
+            const int nh = std::max(80, g->height + way * dy);
+            if (nh != g->height) {
+                const int before = groupHeight(s);
+                g->height = nh;
                 relayout();
-                splitGrab -= gInspectorSdl.height() - before;  // (the edge stays under the mouse, also at its limits)
-            }
-            return true;
-        }
-        if (e.kind == draw::MouseKind::Move && splitDrag == 2) {
-            const int dpi = int(gDpi), dy = MulDiv(e.pt.y - splitGrab, 96, dpi);
-            const int nh = std::max(40, gDock.minimapH + dy);
-            if (nh != gDock.minimapH) {
-                const int before = minimap.height();
-                gDock.minimapH = nh;
-                relayout();
-                splitGrab += minimap.height() - before;  // (the edge stays under the mouse, also at its limits)
+                splitGrab += way * (groupHeight(s) - before);  // (the edge stays under the mouse, also at its limits)
             }
             return true;
         }
         if (e.kind == draw::MouseKind::Move) {
             const int dpi = int(gDpi), dx = MulDiv(e.pt.x - splitGrab, 96, dpi);
-            int& w = splitDrag == 0 ? gDock.leftW : gDock.rightW;
-            const int nw = std::clamp(w + (splitDrag == 0 ? dx : -dx), kMinSideW, kMaxSideW);
+            int& w = s.side == 0 ? gDock.leftW : gDock.rightW;
+            const int nw = std::clamp(w + (s.side == 0 ? dx : -dx), kMinSideW, kMaxSideW);
             if (nw != w) {
-                splitGrab += MulDiv(splitDrag == 0 ? nw - w : w - nw, dpi, 96);
+                splitGrab += MulDiv(s.side == 0 ? nw - w : w - nw, dpi, 96);
                 const float z = gState.zoom > 0 ? gState.zoom : 1.0f;
                 const float cx = gState.camX + float(map.width()) / 2.0f / z, cy = gState.camY + float(map.height()) / 2.0f / z;
                 w = nw;
@@ -1024,8 +1073,7 @@ struct MainView final : draw::View {
             return true;
         }
         if (e.kind == draw::MouseKind::Up && e.button == 0) {
-            if (splitDrag == 2) gDock.minimapH = MulDiv(minimap.height(), 96, int(gDpi));  // (as it is: within its limits)
-            if (splitDrag == 3) gDock.inspectorH = std::max(kInspectorMinH, MulDiv(gInspectorSdl.height(), 96, int(gDpi)));
+            if (DockGroup* g = high ? dockGroup(s) : nullptr) g->height = MulDiv(groupHeight(s), 96, int(gDpi));  // (as it is: within its limits)
             splitDrag = -1;
             if (draw::Host* h = host()) h->capture(*this, false);
             saveDock();
@@ -1202,6 +1250,48 @@ struct MainView final : draw::View {
         return r;
     }
 
+    // The side bars in a window that has no room for them (SHL-152): both get narrower, down to the least width; then the side
+    // that does not have the active mode's panel folds to its strip, then the other. A side that the user folded stays so.
+    bool sideFolded[2] = {};  // (as the last layout has them)
+    void foldSides(LayoutInput& in) {
+        const auto px = [&](int v) { return MulDiv(v, int(gDpi), 96); };
+        const int room = in.clientW - in.railW, least = px(400), strip = px(36);
+        bool used[2] = {}, fold[2] = {gDock.folded[0], gDock.folded[1]};
+        int width[2] = {in.leftW, in.rightW};
+        for (const LayoutInput::Group& g : in.groups) used[g.side] = true;
+        const auto over = [&] {
+            int need = least;
+            for (int s = 0; s < 2; ++s) need += !used[s] ? 0 : fold[s] ? strip : px(width[s]);
+            return MulDiv(need - room, 96, int(gDpi));
+        };
+        const auto narrow = [&] {
+            for (int s : {0, 1}) width[s] = s ? in.rightW : in.leftW;
+            for (int turn = 0; turn < 2; ++turn)
+                for (int s = 0; s < 2; ++s) {
+                    const int other = 1 - s, too = over();
+                    if (too <= 0 || !used[s] || fold[s]) continue;
+                    const bool share = turn == 0 && used[other] && !fold[other];
+                    width[s] = std::max(kMinSideW, width[s] - (share ? (too + 1) / 2 : too));
+                }
+        };
+        const int active = gDock.panels.sideOf(int(gState.mode));
+        narrow();
+        for (int s : {1 - active, active})
+            if (over() > 0 && used[s] && !fold[s]) fold[s] = true, narrow();
+        in.leftW = width[0], in.rightW = width[1];
+        for (int s = 0; s < 2; ++s) {
+            if (!fold[s] || !in.mapWs) sideOpen[s] = false;
+            sideFolded[s] = fold[s];
+            in.fold[s] = !fold[s] ? 0 : sideOpen[s] ? 2 : 1;
+            if (fold[s]) (s ? in.rightW : in.leftW) = std::min(s ? gDock.rightW : gDock.leftW, std::max(kMinSideW, MulDiv(room - strip, 96, int(gDpi))));
+        }
+    }
+    void closeSides() {
+        if (!sideOpen[0] && !sideOpen[1]) return;
+        sideOpen[0] = sideOpen[1] = false;
+        relayout();
+    }
+
     // Places the panes for the window's size and the state (computeLayout; the same rules as the Windows layout).
     void relayout() {
         const draw::Rect mapBefore = map.frame();  // (View > Map only on or off: the view keeps its middle, below)
@@ -1225,55 +1315,48 @@ struct MainView final : draw::View {
         in.mapWs = mapWs;
         in.timelineH = mapWs && timelineShown() ? scale(TimelineView::kH) : 0;
         // Each docked list's tools are its side bar panel's (panel_state.inc: its tools, sizes and options).
-        in.toolStrip = [](int width) { return toolStripHeight(width, &dockedPanel(gState.mode)); };
         in.toolStripOf = [](int width, Mode m) { return toolStripHeight(width, &dockedPanel(m)); };
         in.modeBarH = 0, in.modeBar = modeBarRect();  // (the modes are in the top bar)
         in.mapOpen = mapOpen;
         if (in.mapOpen) in.mapW = gState.ed->width(), in.mapH = gState.ed->height();
-        in.minimapHidden = gDock.minimapHidden;
-        in.inspectorHidden = gDock.inspectorHidden, in.inspectorRight = gDock.inspectorRight, in.inspectorH = gDock.inspectorH;
-        in.minimapRight = gDock.minimapRight;
-        in.leftW = gDock.leftW, in.rightW = gDock.rightW, in.minimapH = gDock.minimapH;
-        std::copy(gDock.toolsRight, gDock.toolsRight + kModeCount, in.toolsRight);
-        in.lastOnSide[0] = gLastOnSide[0], in.lastOnSide[1] = gLastOnSide[1];
-        in.hasPanelTab[0] = in.hasPanelTab[1] = true;
-        in.hasSectionBox = true;
-        in.hasPal2 = true;
-        in.pal2Shown = gPal2Shown, in.pal2Mode = gPal2Mode;
-        in.hasPal3 = true;
-        in.pal3Shown = gPal3Shown, in.pal3Mode = gPal3Mode;
-        for (int k = 0; k < kModeCount; ++k) in.floats[k] = !paletteDocked(Mode(k));  // (a floating or hidden panel has no tab)
-        const std::vector<Mode> order = dockTabOrder(gDock);
-        std::copy(order.begin(), order.end(), in.order);
+        in.leftW = gDock.leftW, in.rightW = gDock.rightW;
+        if (mapWs) palettePanelsLoad(activeDocKey());  // (the tab's own palette panels: some are docked)
+        for (int p = kPanelCopy; p < kPanelCount; ++p)  // (a duplicate that the layout does not have, after Reset panels in another map: by its mode)
+            if (int s, g, at; panelCopyDocked(p) && !gDock.panels.find(p, s, g, at)) {
+                gDock.panels.find(int(panelCopyMode(p)), s, g, at);
+                gDock.panels.move(p, {DockTarget::Below, s, g, -1});
+            }
+        for (int s = 0; s < 2; ++s)
+            for (int g = 0; g < int(gDock.panels.sides[s].size()); ++g) {
+                const DockGroup& dg = gDock.panels.sides[s][size_t(g)];
+                LayoutInput::Group group{s, g, {}, dg.selected, dg.height};
+                for (int p : dg.panels)
+                    if (panelDocked(p)) group.panels.push_back(p);  // (a floating or hidden panel has no tab)
+                if (!group.panels.empty()) in.groups.push_back(std::move(group));
+            }
+        foldSides(in);
         const MainLayout L = computeLayout(in);
-        for (int i = 0; i < 4; ++i) splitters[i] = mapWs ? draw::Rect(L.splitters[i]) : draw::Rect{};
+        splitters = mapWs ? L.splitters : std::vector<LayoutSplitter>{};
+        groups = mapWs ? L.groups : std::vector<GroupLayout>{};
         for (int i = 0; i < 2; ++i) docks[i] = mapWs ? draw::Rect(L.dockRects[i]) : draw::Rect{};
         mapAt = mapWs ? draw::Rect(L.view.rc) : draw::Rect{};
-        // The state the layout sets (as the Win32 layout): the sides' tabs, the second palette's mode and its shown state.
-        gPanelTab[0] = L.panelTab[0], gPanelTab[1] = L.panelTab[1];
-        gPal2Shown = L.palette2.visible;
-        if (gPal2Shown) {
-            gPal2Mode = L.secondMode;
-            if (L.palette2Changed) rebuildSecondRows();
-        }
-        gPal3Shown = L.palette3.visible;
-        if (gPal3Shown) {
-            gPal3Mode = L.thirdMode;
-            if (L.palette3Changed) rebuildThirdRows();
-        }
-        // Which panes show in the mode, as the Windows program shows them (main.cpp's SetMode): the list and the filter
-        // in Locations; the palette and the search in the other modes; the owner in Units and Sprites; the section box
-        // in Units, Doodads and Sprites. The layout places the rows that share a place, so only these are shown.
+        // The active mode's panel has the lists and boxes of the program; the panels of the other modes that show have
+        // their own (gOther). A panel that shows from now on gets its rows.
         const Mode m = gState.mode;
         const bool locs = m == Mode::Locations;
-        // The side bar's lists and strips show their panels (the side bar's panel of their mode, in the active tab).
+        const GroupLayout* const at = groupShowing(int(m));  // (none: its panel floats, or another tab of its group shows)
+        const GroupLayout away{};
+        const GroupLayout& A = at ? *at : away;
+        for (int k = 0; k < kModeCount; ++k) {
+            OtherPanel& o = gOther[size_t(k)];
+            o.list.state = o.strip.state = &dockedPanel(Mode(k));
+            const bool shown = k != int(m) && groupShowing(k);
+            if (shown && !std::exchange(o.shown, shown)) rebuildOtherRows(Mode(k));
+            o.shown = shown;
+        }
         gPalList.state = &dockedPanel(m), gToolStripView.state = &dockedPanel(m);
-        gPal2List.state = gToolStripView2.state = &dockedPanel(L.secondMode);
-        gPal3List.state = gToolStripView3.state = &dockedPanel(L.thirdMode);
         const bool owners = m == Mode::Units || m == Mode::Sprites;
         if (owners) gOwnerBox.setValue(panelFresh(dockedPanel(m)).owner);  // (its panel's player)
-        const bool sections = m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites;
-        const bool toolsRight = gDock.toolsRight[int(m)];
         // The top, down: the menus, the tabs, the tool bar (the layout gives the three one height: L.topBar and L.tabs).
         PaneSlot menuSlot = L.topBar, tabsSlot = L.tabs, barSlot = L.topBar;
         menuSlot.rc.bottom = menuSlot.rc.top + menuBarHeight();
@@ -1297,89 +1380,84 @@ struct MainView final : draw::View {
         }
         apply(gTimelineView, L.timeline, in.timelineH > 0);
         apply(map, L.view, mapWs);
-        apply(minimap, L.minimap, L.minimap.visible && mapWs);
-        apply(gInspectorSdl, L.inspector, L.inspector.visible && mapWs);
         apply(modes, L.modeBar, mapWs);
-        apply(gPanelTabsSdl[toolsRight ? 1 : 0], L.panelTabActive, L.panelTabActive.visible && mapWs);
-        apply(gPanelTabsSdl[toolsRight ? 0 : 1], L.panelTabOther, L.panelTabOther.visible && mapWs);
-        // Rectangle mode's Tiles panel takes the palette's place: from its search box down to its end (the Win32 tilesSync),
-        // where the side bar's Terrain panel is in Rectangle (its own Isometric or Rectangle: panel_state.inc).
-        const bool rectT = mapWs && panelShowsTiles(dockedPanel(Mode::Terrain)) && !paletteFloats(Mode::Terrain);
-        const bool tiles = rectT && m == Mode::Terrain;
-        gTilesShown = tiles;
-        PaneSlot tilesSlot = L.search;
-        tilesSlot.placed = L.search.placed && L.palette.placed;
-        tilesSlot.rc = RECT{L.search.rc.left, L.search.rc.top, L.palette.rc.right, L.palette.rc.bottom};
-        // The floating panels (sdl_palette_float.inc, sdl_palette_panels.inc): the active mode's whole panel (its tools,
-        // Isometric and Rectangle, its options, its list) can be in a window of its own; then the side bar shows
-        // another tab's list in their place (gPal3List, as the other side's; its tab is not in the tabs: it is back when the window closes).
-        PaneSlot noteSlot = tilesSlot;
-        noteSlot.rc.top = L.tool.rc.top;
-        const bool floated = floatPaletteSync(m, mapWs && noteSlot.placed, tiles, draw::Rect(noteSlot.rc));
-        palettePanelsSync();
-        if (gLayersPanel.parent() == this) {  // The Layer List: Map Layers' list in the side bar, also as the other side's list
-            PaneSlot slot = L.palette;
-            bool shown = false;
-            if (gState.mode == Mode::Layers && !floated) slot.rc.top = L.search.rc.top, shown = mapWs;
-            else if (L.palette2.visible && L.secondMode == Mode::Layers) slot = L.palette2, shown = mapWs;
-            else if (L.palette3.visible && L.thirdMode == Mode::Layers) slot = L.palette3, shown = mapWs;
-            apply(gLayersPanel, slot, shown);
+        const auto slotOf = [](const RECT& r) { return PaneSlot{r, true, true}; };
+        for (size_t i = 0; i < gPanelTabsSdl.size(); ++i) {
+            PanelTabsView& t = gPanelTabsSdl[i];
+            const bool shown = i < groups.size();
+            if (shown) t.panels = groups[i].panels, t.shows = groups[i].panel, t.invalidate();
+            apply(t, shown ? slotOf(groups[i].tabs) : PaneSlot{}, shown);
         }
-        const bool here = mapWs && !floated;  // (the active mode's panel is in the side bar)
-        apply(gToolStripView, L.tool, here);
-        const auto side = [this](draw::View& v, const PaneSlot& s, bool shown) {
+        const auto side = [this](draw::View& v, const PaneSlot& s, bool shown) {  // (not a view that a window has now)
             if (v.parent() == this) apply(v, s, shown);
         };
-        side(gOwnerBox, oneRow(L.owner), owners && here);       // (a closed owner list is one row high)
-        side(gSectionDropSdl, oneRow(L.sectionBox), sections && here);
-        // Rectangle mode with Terrain's list in the side bar but not active (the other side's list, or the active side's
-        // while the active mode floats): its list is the Tiles panel, as Terrain's floating window shows it in every mode.
-        const bool tiles2 = !tiles && rectT && L.palette2.visible && L.secondMode == Mode::Terrain;
-        const bool tiles3 = !tiles && !tiles2 && rectT && L.palette3.visible && L.thirdMode == Mode::Terrain;
-        if (tiles2 || tiles3) gTilesShown = true;
-        // (the Tiles panel has its own search row: it takes the list's row too)
-        PaneSlot tilesSlot2 = L.palette2, tilesSlot3 = L.palette3;
-        tilesSlot2.rc.top = L.search2.rc.top, tilesSlot3.rc.top = L.search3.rc.top;
-        side(gTilesDockPanel, tiles2 ? tilesSlot2 : tiles3 ? tilesSlot3 : tilesSlot, (tiles && !floated) || tiles2 || tiles3);
-        const bool layersMode = m == Mode::Layers;  // (its list: the Layer List, above)
-        side(gSearchSdl, L.search, !locs && !layersMode && here && !tiles);
+        // Rectangle mode's Tiles panel takes the list's place, from its search box down, where the side bar's Terrain panel
+        // is in Rectangle (its own Isometric or Rectangle: panel_state.inc), its mode active or not.
+        const GroupLayout* const terrain = groupShowing(int(Mode::Terrain));
+        const bool tiles = terrain && panelShowsTiles(dockedPanel(Mode::Terrain));
+        gTilesShown = tiles;
+        PaneSlot tilesSlot;
+        if (tiles) tilesSlot = slotOf(RECT{terrain->search.rc.left, terrain->search.rc.top, terrain->list.rc.right, terrain->list.rc.bottom});
+        // The floating panels (sdl_palette_float.inc, sdl_palette_panels.inc, sdl_panel_windows.inc): a panel can be in a
+        // window of its own; its tab is not in the side bar then (it is back when the window closes).
+        {
+            const int s = gDock.panels.sideOf(int(m)), pad = scale(6), w = scale(s ? gDock.rightW : gDock.leftW), x = int(L.dockRects[s].left);
+            floatPaletteSync(m, mapWs, tiles && m == Mode::Terrain, at ? draw::Rect(A.body) : draw::Rect(x + pad, int(L.dockRects[s].top), x + w - pad, int(L.dockRects[s].bottom)));
+        }
+        palettePanelsSync();
+        palettePanelsPlace();
+        panelWindowsSync(mapWs);
+        // (after the windows: a view that comes back from one is placed here)
+        for (auto [v, p] : {std::pair<draw::View*, int>{&minimap, kPanelMinimap}, {&gInspectorSdl, kPanelInspector}, {&gLayersPanel, int(Mode::Layers)}}) {
+            const GroupLayout* g = groupShowing(p);
+            side(*v, !g ? PaneSlot{} : p == int(Mode::Layers) ? g->list : slotOf(g->body), g != nullptr);
+        }
+        for (int s = 0; s < 2; ++s) {
+            sideGround[s].over = in.fold[s] == 2;
+            apply(sideGround[s], PaneSlot{L.dockRects[s], true, true}, mapWs && !docks[s].empty());
+            sideStrip[s].panels.clear();
+            for (const LayoutInput::Group& g : in.groups)
+                if (g.side == s) sideStrip[s].panels.insert(sideStrip[s].panels.end(), g.panels.begin(), g.panels.end());
+            apply(sideStrip[s], PaneSlot{L.strips[s], true, true}, mapWs && in.fold[s] != 0);
+        }
+        const bool list = at && m != Mode::Layers && !(tiles && m == Mode::Terrain);  // (the active mode's rows and list show)
+        apply(gToolStripView, A.tool, at != nullptr);
+        side(gOwnerBox, A.owner, A.owner.visible);
+        side(gSectionDropSdl, A.section, A.section.visible);
+        side(gTilesDockPanel, tilesSlot, tiles);
+        side(gSearchSdl, A.search, list && !locs);
         gSearchSdl.setPlaceholder(paletteSearchCue(m));  // (the mode's: "Search units")
-        side(gViewBtnSdl, L.viewBtn, !locs && !layersMode && here && !tiles);
+        side(gViewBtnSdl, A.view, list && !locs);
         sortTipsSdl();
-        side(gSortBtnSdl, L.sortBtn, L.sortBtn.visible && !locs && !layersMode && here && !tiles && m != Mode::Terrain);
-        side(gPieBtnSdl, L.sortBtn, here && !tiles && m == Mode::Terrain);
-        side(gLocSortBtnSdl, L.sortBtn, locs && here);
+        side(gSortBtnSdl, A.sort, list && !locs && m != Mode::Terrain);
+        side(gPieBtnSdl, A.sort, list && m == Mode::Terrain);
+        side(gLocSortBtnSdl, A.sort, list && locs);
         // Terrain with a terrain selection: the Variations strip under the list (the list keeps at least 96 px).
-        PaneSlot palSlot = L.palette, varSlot = L.palette;
-        const bool listShown = !locs && !layersMode && here && !tiles;
-        const int varH = listShown && m == Mode::Terrain && L.palette.placed
-                             ? std::min(gVariationsView.heightFor(int(L.palette.rc.right - L.palette.rc.left)), std::max(VariationsView::titleH(), int(L.palette.rc.bottom - L.palette.rc.top) - scale(96)))
-                             : 0;
+        PaneSlot palSlot = A.list, varSlot = A.list;
+        varCanShow = list && m == Mode::Terrain;
+        varW = int(A.list.rc.right - A.list.rc.left), varCap = std::max(VariationsView::titleH(), int(A.list.rc.bottom - A.list.rc.top) - scale(96));
+        const int varH = varCanShow ? std::min(gVariationsView.heightFor(varW), varCap) : 0;
         if (varH > 0) palSlot.rc.bottom -= varH, varSlot.rc.top = palSlot.rc.bottom;
-        varCanShow = listShown && m == Mode::Terrain && L.palette.placed, varShownH = varH;
-        varW = int(L.palette.rc.right - L.palette.rc.left), varCap = std::max(VariationsView::titleH(), int(L.palette.rc.bottom - L.palette.rc.top) - scale(96));
+        varShownH = varH;
         if (varCanShow) gVariationsView.capH = varCap;
-        side(gPalList, palSlot, listShown);
+        side(gPalList, palSlot, list && !locs);
         side(gVariationsView, varSlot, varH > 0);
-        side(gFilterSdl, L.filter, locs && here);
-        side(gLocList, L.list, locs && here);
-        apply(gPal2List, L.palette2, L.palette2.visible && mapWs && !tiles2 && L.secondMode != Mode::Layers);
-        const auto searchRow = [&](OtherSearchRow& r, const PaneSlot& owner, const PaneSlot& section, const PaneSlot& box, const PaneSlot& view, const PaneSlot& sort, bool shown) {
-            if (shown && owner.visible) r.owner.setValue(panelFresh(dockedPanel(r.mode)).owner);  // (the panel's player, as now)
-            apply(r.owner, owner, shown && owner.visible);
-            apply(r.ownerCatch, owner, shown && owner.visible);
-            apply(r.section, section, shown && section.visible);
-            apply(r.sectionCatch, section, shown && section.visible);
-            apply(r.box, box, shown && box.visible);
-            apply(r.catcher, box, shown && box.visible);
-            apply(r.view, view, shown && view.visible);
-            apply(r.sort, sort, shown && sort.visible);
-        };
-        searchRow(gSearchRow2, L.owner2, L.section2, L.search2, L.view2, L.sort2, mapWs && !tiles2);
-        searchRow(gSearchRow3, L.owner3, L.section3, L.search3, L.view3, L.sort3, mapWs && !tiles3);
-        apply(gToolStripView2, L.tool2, L.tool2.visible && mapWs);
-        apply(gToolStripView3, L.tool3, L.tool3.visible && mapWs);
-        apply(gPal3List, L.palette3, L.palette3.visible && mapWs && !tiles3 && L.thirdMode != Mode::Layers);
+        side(gFilterSdl, A.search, list && locs);
+        side(gLocList, A.list, list && locs);
+        for (int k = 0; k < kModeCount; ++k) {
+            OtherPanel& o = gOther[size_t(k)];
+            const GroupLayout* g = o.shown ? groupShowing(k) : nullptr;
+            const GroupLayout& G = g ? *g : away;
+            const bool rows = g && Mode(k) != Mode::Layers && !(tiles && Mode(k) == Mode::Terrain);
+            OtherSearchRow& r = o.row;
+            if (G.owner.visible) r.owner.setValue(panelFresh(dockedPanel(Mode(k))).owner);  // (the panel's player, as now)
+            apply(o.strip, G.tool, g != nullptr);
+            apply(r.owner, G.owner, rows && G.owner.visible), apply(r.ownerCatch, G.owner, rows && G.owner.visible);
+            apply(r.section, G.section, rows && G.section.visible), apply(r.sectionCatch, G.section, rows && G.section.visible);
+            apply(r.box, G.search, rows), apply(r.catcher, G.search, rows);
+            apply(r.view, G.view, rows && G.view.visible), apply(r.sort, G.sort, rows);
+            apply(o.list, G.list, rows);
+        }
         // The workspace area: the registered view of the workspace shown, else the "Not on this system yet" view.
         const auto found = gWorkspaceViews.find(gWorkspace);
         draw::View* wsView = mapWs || found == gWorkspaceViews.end() ? nullptr : found->second;
@@ -1406,7 +1484,8 @@ struct MainView final : draw::View {
             map.setFrame({0, 0, width(), mapH});
             if (mapOnlyTimeline) gTimelineView.setFrame({0, mapH, width(), height()});
             mapAt = map.frame();
-            for (draw::Rect& s : splitters) s = {};
+            splitters.clear(), groups.clear();
+            sideOpen[0] = sideOpen[1] = false;
             for (draw::Rect& d : docks) d = {};
             floatingCardsPlace(map.frame());
         }
@@ -1439,17 +1518,67 @@ struct MainView final : draw::View {
         return false;
     }
 
-    // A pane whose drop-down is tall in the layout (the owner, the section box) is one row high when closed.
-    PaneSlot oneRow(PaneSlot s) const {
-        s.rc.bottom = s.rc.top + scale(24);
-        return s;
-    }
     // Shown only when the pane is placed (the layout placed it) and the mode wants it.
     static void apply(draw::View& v, const PaneSlot& s, bool shown) {
         if (s.placed) v.setFrame(draw::Rect(s.rc));
         v.setVisible(s.placed && shown);
     }
 };
+
+void sdlSidesClose() {
+    if (gRoot && (gRoot->sideOpen[0] || gRoot->sideOpen[1])) shellPost([] { if (gRoot) gRoot->closeSides(); });
+}
+void SideGround::paint(draw::Canvas& c) {
+    c.fill({0, 0, width(), height()}, ground());
+    const draw::Point o = origin();
+    const int m = scale(4);
+    for (const GroupLayout& g : gRoot->groups)
+        if (g.side == side)
+            c.roundBox({int(g.frame.left) - o.x - m, int(g.frame.top) - o.y - m, int(g.frame.right) - o.x + m, int(g.frame.bottom) - o.y + m}, kBg, kBorder, float(scale(8)));
+    if (over) c.fill({side ? 0 : width() - 1, 0, side ? 1 : width(), height()}, kBorder);
+}
+bool SideGround::mouse(const draw::MouseEvent& e) {
+    if (!over) return false;  // (the main window: the edges, the menus)
+    draw::MouseEvent r = e;
+    const draw::Point o = origin();
+    r.pt = {e.pt.x + o.x, e.pt.y + o.y};
+    gRoot->mouse(r);
+    return true;
+}
+draw::Cursor SideGround::cursor(draw::Point p) {
+    const draw::Point o = origin();
+    return gRoot->cursor({p.x + o.x, p.y + o.y});
+}
+void SideStrip::paint(draw::Canvas& c) {
+    c.fill({0, 0, width(), height()}, SideGround::ground());
+    for (size_t i = 0; i < panels.size(); ++i) {
+        const int y = int(i) * cell(), in = scale(3);
+        const draw::Rect r{in, y + in, width() - in, y + cell() - in};
+        const bool on = gRoot->sideOpen[side] && gRoot->groupShowing(panels[i]);
+        if (on || hot == int(i)) c.roundBox(r, on ? kSel : kRowHot, draw::kNone, float(scale(4)));
+        c.icon(r, int(panelIcon(panels[i])), on ? kAccent : hot == int(i) ? kText : kDim, scale(16));
+    }
+    c.fill({side ? 0 : width() - 1, 0, side ? 1 : width(), height()}, kBorder);
+}
+bool SideStrip::mouse(const draw::MouseEvent& e) {
+    const int i = e.kind == draw::MouseKind::Leave ? -1 : at(e.pt);
+    if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) {
+        if (i != hot) hot = i, invalidate();
+        return true;
+    }
+    if (e.kind == draw::MouseKind::Up && e.button == 1) {
+        const draw::Point o = origin();
+        if (!panels.empty()) shellPanelMenu(panels[size_t(std::max(0, i))], o.x + e.pt.x, o.y + e.pt.y);
+        return true;
+    }
+    if (e.kind != draw::MouseKind::Down || e.button != 0) return true;
+    const int p = i < 0 ? -1 : panels[size_t(i)];
+    const bool shows = p >= 0 && gRoot->sideOpen[side] && gRoot->groupShowing(p);
+    gRoot->sideOpen[side] = p >= 0 && !shows;
+    if (p >= 0 && !shows) panelSelect(p);
+    else gRoot->relayout();
+    return true;
+}
 
 // The Tiles panel shows in the palette's place while Rectangle mode is on (the core calls this when the tool or the mode
 // changes): the panes are placed again when that changes.
@@ -1458,10 +1587,9 @@ struct MainView final : draw::View {
 PanelState* sidePanelAt(draw::Point pt) {
     if (!gRoot || !docOpen()) return nullptr;
     auto in = [&](const draw::View& v) { return v.parent() == gRoot && v.shown() && v.frame().contains(pt); };
-    for (ToolStripView* t : {&gToolStripView, &gToolStripView2, &gToolStripView3})
-        if (in(*t)) return t->state;
-    for (PaletteGridView* l : {static_cast<PaletteGridView*>(&gPalList), static_cast<PaletteGridView*>(&gPal2List), static_cast<PaletteGridView*>(&gPal3List)})
-        if (in(*l)) return l->state;
+    if (in(gToolStripView) || in(gPalList)) return gToolStripView.state;
+    for (OtherPanel& o : gOther)
+        if (in(o.strip) || in(o.list)) return o.strip.state;
     if (in(gTilesDockPanel)) return &dockedPanel(Mode::Terrain);
     for (draw::View* v : std::initializer_list<draw::View*>{&gSearchSdl, &gViewBtnSdl, &gSortBtnSdl, &gPieBtnSdl, &gSectionDropSdl, &gOwnerBox})
         if (in(*v)) return &dockedPanel(gState.mode);

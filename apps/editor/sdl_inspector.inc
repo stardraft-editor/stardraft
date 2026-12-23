@@ -21,3 +21,5 @@ void sdlInspectorSync() {
     sdlInspectorSetup();
     if (gInspectorSdl.shown()) gInspectorSdl.sync();
 }
+
+void inspectorFlush() { gInspectorSdl.flush(); }

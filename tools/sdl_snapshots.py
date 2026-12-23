@@ -337,8 +337,8 @@ CASES += [
     # (more parts, at the places that tools/help_rclick sweep found: a panel tab, the Symmetry and Brushes fields,
     # the brush size, the top bar's Overlays; and Report feedback's own name of the Players page)
     ("map-help-panel-tab", ["--mode", "terrain", "--rclick", "170,390:99"], "map"),  # (:99: no item; this menu waits for a pick)
-    ("map-help-symmetry", ["--mode", "terrain", "--rclick", "70,510"], "map"),
-    ("map-help-brushes", ["--mode", "terrain", "--rclick", "130,510"], "map"),
+    ("map-help-symmetry", ["--mode", "terrain", "--rclick", "88,526"], "map"),
+    ("map-help-brushes", ["--mode", "terrain", "--rclick", "132,526"], "map"),
     ("map-help-brush-size", ["--mode", "terrain", "--rclick", "150,490"], "map"),
     ("map-help-overlays", ["--rclick", "430,80"], "map"),
     ("map-help-players-page", ["--workspace", "players", "--rclick", "800,500"], "map"),
@@ -755,7 +755,7 @@ CASES += [
     # not of each group it showed (each is 16 tiles). The last notch shows that it is at its end: the list stays.
     ("map-terrain-rect-quick-scroll", ["--rect", "--key", "Q", "--wheel", "832,500,0,-1:Repeat200", "--wheel", "832,500,0,-1"], "map"),
     # The Tiles list at the side bar's widths that give it 240, 320 and 480 px ({leftwidth:<n>}: a settings file with
-    # that side width; the list is the side less 6 px at each side, and less its scroll bar), and 480 px at the scale 1.5 (GitHub #128, #139):
+    # that side width; the list is the side less 10 px at each side, and less its scroll bar), and 480 px at the scale 1.5 (GitHub #128, #139):
     # 16 tiles in a row, the tiles scaled to fill the width with 1 px between them; a click at the middle of slot 37
     # (group 2, tile 5) and of slot 63 (group 3, tile 15, the last column) picks that tile.
     ("map-tiles-grid-240", ["--settings", "{leftwidth:252}", "--rect", "--click", "tile37", "--click", "tile63"], "map"),
@@ -766,8 +766,8 @@ CASES += [
     # The Diamond's height (#dev, 2026-10-27): two clicks on the height's up arrow make it 2 x 4 (no longer linked), the
     # size's up arrow makes it 3 x 4 (diamonds, Isometric); Rectangle keeps its own brush (GitHub #155): 2 x 1 tiles,
     # its up arrow makes it 3 x 1.
-    ("map-brush-diamond-height", ["--mode", "terrain", "--click", "330,487", "--click", "296,485:Repeat2", "--click", "198,485",
-                                  "--click", "246,427", "--click", "198,487"], "map"),
+    ("map-brush-diamond-height", ["--mode", "terrain", "--click", "326,491", "--click", "293,489:Repeat2", "--click", "198,489",
+                                  "--click", "246,431", "--click", "198,491"], "map"),
     # The Circle's and the Diamond's brush in Rectangle mode drawn as their outline on the tile edges, not as tiles
     # (GitHub #135, #136): size 7 (five clicks on the size's up arrow) with the height linked (330,487: the link; the
     # Rectangle brush is 2 x 1 at first), the mouse over the map. The Square (Rectangle's first shape) stays as it
@@ -1035,7 +1035,7 @@ CASES += [
                                   "--click", "1157,746", "--click", "1195,746", "--wait", "300"], "data"),
     ("map-edited-graphics-remake", ["--newproject", "{newdir}", "--check", "editedgraphics:remake", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
     ("data-quick-toggle", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "554,285:Repeat8"], "data"),
-    ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,485,0,1", "--click", "296,485:Repeat8"], "map"),
+    ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,489,0,1", "--click", "293,489:Repeat8"], "map"),
     # A double click needs both clicks on the same row (--click x,y:Quick: a click that comes quickly after the one
     # before, which SDL counts as a double click): two quick clicks on two rows select the second one and play nothing;
     # a double click on one row plays its sound. The Assets page's game sounds and the SFX data list.
@@ -1272,7 +1272,7 @@ CASES += [
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
     # bar (26 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 31 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
+    ("map-tab-press", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 32 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
@@ -1286,7 +1286,16 @@ CASES += [
     # every unit that has them, in one step; a location's name and edge; the doodads and the terrain selection.
     ("map-inspector-units", ["--script", "{script:inspunits}"], "map"),
     ("map-inspector-location", ["--script", "{script:insploc}"], "map"),
+    # A typed value goes into the map when a panel's tab is clicked, and when the map is saved.
+    ("map-inspector-flush", ["--script", "{script:inspflush}"], "map"),
     ("map-inspector-doodads", ["--script", "{script:inspdoodads}"], "map"),
+    # The side bars' panels (SHL-151): a drag of a tab to the other side's lower third, to an upper third and into a group's
+    # tabs; the minimap and the Inspector float and come back; Duplicate; the menu's Fold; a narrow window folds a side, its
+    # icon opens it over the map and a press on the map closes it (SHL-152).
+    ("map-dock-move", ["--script", "{script:dockmove}"], "map"),
+    ("map-dock-float", ["--script", "{script:dockfloat}"], "map"),
+    ("map-dock-copy", ["--script", "{script:dockcopy}"], "map"),
+    ("map-dock-fold", ["--size", "700x600", "--script", "{script:dockfold}"], "map"),
     # The selection bar (VIEW-99): its buttons for a unit, Select same type, its player menu's owner, Delete; off with
     # the tool that places.
     ("map-selection-bar", ["--script", "{script:selbar}"], "map"),
@@ -1301,7 +1310,7 @@ CASES += [
     # (not to a hidden option of the tab before).
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
-    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 37 + ["--key", "Enter"] +
+    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 38 + ["--key", "Enter"] +
      ["--key", "Tab"] * 14 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
@@ -1602,8 +1611,8 @@ def check_korean_save(output):
 # Units at the right). A view with parts of its own is one entry for all its parts. The left side bar's search row: its
 # search box is no Tab stop (the other panel's keys go to the active one: sdl_panels.inc OtherSearchRow), its pie
 # palette button ("view") and View are.
-MAIN_TAB_KINDS = ["menu bar", "tabs", "top bar", "modes", "top bar", "rail", "minimap", "panel tabs", "tool strip", "view", "button", "palette", "map",
-                  "panel tabs", "tool strip", "dropdown", "text field", "view", "button", "palette", "log"]
+MAIN_TAB_KINDS = ["menu bar", "tabs", "top bar", "modes", "top bar", "rail", "panel tabs", "minimap", "panel tabs", "tool strip", "view", "button", "palette", "map",
+                  "panel tabs", "tool strip", "dropdown", "text field", "view", "button", "palette", "panel tabs", "log"]
 
 
 def check_main_tab(output):
@@ -2329,7 +2338,7 @@ inspector
 click 825,128
 wait 100
 inspector
-click 1495,750
+click 1495,783
 key Ctrl+A
 type 42
 key Enter
@@ -2341,7 +2350,7 @@ inspector
 key Ctrl+A
 wait 100
 inspector
-click 1495,782
+click 1495,815
 type 9000
 key Tab
 wait 100
@@ -2354,14 +2363,27 @@ inspector
 wait 100
 drag 500,300-700,450
 wait 100
-click 1495,718
+click 1495,751
 key Ctrl+A
 type Base one
 key Enter
-click 1495,750
+click 1495,783
 key Ctrl+A
 type 0
 key Enter
+wait 100
+inspector
+""",
+    "inspflush": """mode units
+click 825,128
+wait 100
+click 1495,783
+key Ctrl+A
+type 55
+click 112,398
+wait 100
+mode units
+click 825,128
 wait 100
 inspector
 """,
@@ -2374,6 +2396,48 @@ key V
 drag 600,300-800,500
 wait 100
 inspector
+""",
+    "dockmove": """mode units
+wait 100
+dock
+drag 1450,657-200,900
+wait 100
+dock
+drag 178,398-1450,300
+wait 100
+dock
+drag 1450,124-120,398
+wait 100
+dock
+""",
+    "dockfloat": """mode units
+wait 100
+drag 1450,657-800,500
+wait 100
+drag 190,124-700,200
+wait 100
+dock
+command view.floatPalette.minimap
+command view.resetPanels
+wait 100
+dock
+""",
+    "dockcopy": """mode units
+wait 100
+click 1577,124:Menu2
+wait 100
+dock
+panel list
+""",
+    "dockfold": """mode units
+wait 100
+dock
+click 81,155
+wait 100
+dock
+click 500,400
+wait 100
+dock
 """,
     "selbar": """mode units
 wait 100
@@ -2403,7 +2467,7 @@ selbar
     # stays in the other modes)
     "floatpaltwo": "wait 0\ncommand view.floatPalette.terrain\nwait 0\nmode units\ncommand view.floatPalette.units\nwait 0\nmode doodads\nmode terrain\n",
     "panelsown": "mode terrain\npanel new\nwait 0\nclick 1144,196\nclick 1157,254\nclick pal=Space\nclick 1157,254\nkey U\nkey T\n",
-    "panelsfloat": "mode terrain\nclick 246,427\nclick 198,485\ncommand view.floatPalette.terrain\nwait 0\nclick 400,196\n"
+    "panelsfloat": "mode terrain\nclick 246,431\nclick 198,489\ncommand view.floatPalette.terrain\nwait 0\nclick 400,196\n"
                    "command view.floatPalette.terrain\nwait 0\n",
     "locmulti": "mode locations\ndrag 500,200-600,280\ndrag 650,200-760,300\ndrag 520,500-640,600\nclick 540,240\n"
                 "click 700,250:Ctrl\nclick 560,540:Shift\ndrag 560,540-620,600\nkey Ctrl+C\nmove 900,700\nkey Ctrl+V\nclick 900,700\nkey Esc\nkey Del\n"
@@ -4563,7 +4627,7 @@ def check_settings_read(expected):
 OLD_SETTINGS_LINES = ["settings: language es", "settings: theme light, accent Red", "settings: Quality 1", "settings: Carbot 1",
                       "settings: ShowGrid 1", "settings: AllowStacking 1", "settings: SnapUnits 1", "settings: BrushShape 1",
                       "settings: LayerDoodads 0", "settings: PaletteViews 12345",
-                      "settings: layout minimap right hidden; Terrain right, Units left, Doodads right, Locations right, Sprites right, Map layers left",
+                      "settings: layout panels layers,*units|*minimap;terrain,doodads,locations,*sprites;*inspector, minimap hidden",
                       "settings: layout widths 411 248 333, log 294, grid 48x16+3+5, trigger zoom 90, volume 40, unit names 1, code pane yes, "
                       "script preview yes",
                       "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map /home/user/maps/Ice \uc5bc\uc74c.scx",
@@ -4594,8 +4658,7 @@ def check_update_checks(output):
 
 # The registry of 0.5.0.7 that write_legacy_hive writes: the lines of --check settings.
 LEGACY_LINES = ["settings: language ko", "settings: theme light, accent Green", "settings: Quality 0", "settings: ShowGrid 1",
-                "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout minimap right; Terrain left, Units left, Doodads left, "
-                "Locations left, Sprites left, Map layers left",
+                "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout panels terrain,doodads,sprites,locations,layers,*units|*minimap;*inspector",
                 "settings: layout widths 350 280 300, log 220, grid 64x32+0+0, trigger zoom 150, volume 25, unit names 2, code pane no, "
                 "script preview no",
                 "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map C:\\Maps\\Ice \uc5bc\uc74c.scx",
@@ -5160,8 +5223,8 @@ click 742,78
 # With an earlier state, the Layers panel makes no layer. The strip is gray while the Decorate options have their doodads
 # on the map (an entry of their own until they go).
 SCRIPTS["timelinelayers"] = SCRIPTS["timeline"] + """click 500,928
-click 313,393
-click 84,464
+click 291,397
+click 88,468
 """
 SCRIPTS["timelinedecorate"] = SCRIPTS["timeline"] + """command edit.decorate.options
 wait 0
@@ -6144,10 +6207,28 @@ def check_inspector_location(output):
     return None if s and "name Base one | edge 0 |" in s[-1] else f"the name or the left edge is not the typed one: {s}"
 
 
+def check_inspector_flush(output):
+    s = lines_of(output, "inspector")
+    return None if s and "| hp 55 |" in s[-1] else f"the typed hit points are not in the map: {s}"
+
+
 def check_inspector_doodads(output):
     s = lines_of(output, "inspector")
     ok = len(s) == 2 and "doodads selected" in s[0] and "doodad types" in s[0] and "tiles selected" in s[1]
     return None if ok else f"not the doodads, then the tiles: {s}"
+
+
+def check_panels(want):
+    """The dock lines, each with the wanted text."""
+    def check(output):
+        s = lines_of(output, "dock")
+        if len(s) != len(want):
+            return f"{len(s)} dock lines, not {len(want)}: {s}"
+        for got, w in zip(s, want):
+            if w not in got:
+                return f"the panels are {got!r}, not {w!r}"
+        return None
+    return check
 
 
 def check_selection_bar(output):
@@ -6273,8 +6354,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-rect-paint": check_rect_paint, "map-terrain-paste": check_terrain_paste,
           "map-terrain-rect-scroll": check_rect_scroll, "map-terrain-brush-over-tiles": check_brush_over_tiles,
           # (the panel less its scroll bar: 12 px, 18 px at the scale 1.5)
-          "map-tiles-grid-240": check_tiles_grid(240 - 12), "map-tiles-grid-320": check_tiles_grid(320 - 12),
-          "map-tiles-grid-480": check_tiles_grid(480 - 12), "map-tiles-grid-480-scale15": check_tiles_grid(480 - 18),
+          "map-tiles-grid-240": check_tiles_grid(240 - 20), "map-tiles-grid-320": check_tiles_grid(320 - 20),
+          "map-tiles-grid-480": check_tiles_grid(480 - 20), "map-tiles-grid-480-scale15": check_tiles_grid(480 - 30),
           "map-brush-diamond-height": check_diamond_height, "map-tiles-brush-diamond": check_tiles_brush("diamond", True, "3,7,7,3"),
           "map-tiles-brush-circle": check_tiles_brush("circle", True, "3,5,7,7,7,5,3"), "map-tiles-brush-square": check_tiles_brush("square", False, ",".join(["7"] * 7)),
           "map-terrain-select-square": check_select_square, "map-terrain-select-diamond": check_select_shape("diamond"), "map-terrain-select-circle": check_select_shape("circle"),
@@ -6354,13 +6435,20 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-text-input": check_text_input, "map-text-korean-save": check_korean_save, "map-dialog-tab": check_dialog_tab,
           "map-tab-focus": check_main_tab, "map-tab-press": check_tab_press, "map-message-tab": check_message_tab,
           "map-inspector-units": check_inspector_units, "map-inspector-location": check_inspector_location,
-          "map-inspector-doodads": check_inspector_doodads, "map-selection-bar": check_selection_bar,
+          "map-inspector-doodads": check_inspector_doodads, "map-inspector-flush": check_inspector_flush, "map-selection-bar": check_selection_bar,
+          "map-dock-move": check_panels(["*minimap;*terrain,doodads,sprites,locations,layers|*units;*inspector; shows: minimap terrain units inspector",
+                                       "*minimap;*terrain,doodads,sprites,locations,layers;*inspector|*units; shows",
+                                       "*minimap;*terrain,sprites,locations,layers;*inspector|*doodads;*units; shows",
+                                       "*minimap;terrain,*doodads,sprites,locations,layers;*inspector|*units; shows"]),
+          "map-dock-float": check_panels(["floats: minimap inspector", "|*units;*inspector; shows: minimap terrain units inspector; floats: none"]),
+          "map-dock-copy": check_panels(["|*units;*copy1;*inspector; shows: minimap terrain units copy1 inspector"]),
+          "map-dock-fold": check_panels(["folded: left", "shows: minimap terrain; floats: none; folded: right", "folded: right"]),
           "map-unitprops-cycle": check_dialog_cycle(["Invincible", "OK", "Cancel"]),
           "map-locprops-cycle": check_dialog_cycle(["Location 2", "Low ground", "High air", "OK", "Cancel"]),
           "map-prompt-cycle": check_dialog_cycle(["Location 2", "OK", "Cancel"]),
           "map-options-ctrltab": check_options_ctrltab,
           "map-options-cycle": check_dialog_cycle(["General", "Open last project on start", "Reset all settings…", "Close"]),
-          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=41),
+          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=42),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,

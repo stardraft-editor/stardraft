@@ -1097,7 +1097,7 @@ void simHold() {
     const draw::Rect m = gRoot->map.frame();
     const int top = gRoot->menus.shown() ? int(gRoot->menus.frame().bottom) : 0;
     // The minimap stays usable (a click moves the view): the shields go round it.
-    const draw::Rect hole = gRoot->minimap.shown() ? gRoot->minimap.frame() : draw::Rect(0, 0, 0, 0);
+    const draw::Rect hole = gRoot->minimap.parent() == gRoot && gRoot->minimap.shown() ? gRoot->minimap.frame() : draw::Rect(0, 0, 0, 0);
     std::vector<draw::Rect> rects;
     for (const draw::Rect& r : {draw::Rect(0, top, w, m.top), draw::Rect(0, m.bottom, w, h), draw::Rect(0, m.top, m.left, m.bottom), draw::Rect(m.right, m.top, w, m.bottom)}) {
         const bool cut = hole.right > r.left && hole.left < r.right && hole.bottom > r.top && hole.top < r.bottom;

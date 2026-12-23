@@ -1028,6 +1028,12 @@ public:
     bool hoverTip() const override { return true; }
 
     // The bar: the list's height, its page (the visible height) and its position.
+    draw::Rect wheelTarget(draw::Point p) override {  // (a value chip: draw::WheelGesture)
+        if (!triggers_)
+            for (const Chip& ch : chips_)
+                if (ch.r.contains(p)) return ch.r;
+        return {};
+    }
     bool windowScrollBar(int& range, int& page, int& pos) override {
         range = std::max(0, height_ - 1), page = height(), pos = scroll_;
         return true;

@@ -840,6 +840,14 @@ private:
         std::wstring tip, name;
         draw::Cursor cursor = draw::Cursor::Arrow;
     };
+    // The settings that the wheel steps (draw::WheelGesture), and whether their column scrolls.
+    draw::Rect wheelTarget(draw::Point p) override {
+        if (!previewRect.contains(p))
+            for (const Hit& h : hits_)
+                if (h.wheel && h.r.contains(p)) return h.r;
+        return {};
+    }
+    int wheelScrolls(draw::Point) override { return height_ > bodyH_; }
     // A widget on the preview: a base (node), the size handle of a main, a ramp or a choke (link), the symmetry's middle.
     struct Widget {
         enum Kind { Node, Size, Ramp, Choke, Center, Feature } kind = Node;

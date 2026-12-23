@@ -261,6 +261,7 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     bool ctFlushTextDraft(Editor& ed, std::wstring& why);  // (core/views_classic_text.inc)
     std::wstring textWhy;
     const bool textIn = ctFlushTextDraft(*app.ed, textWhy);
+    inspectorFlush();
     // The game the map is for, in its data (it opens as that game on another computer too). Without the mod: as it was.
     if (cmbwInstalled()) app.ed->setMapValue("Mod", std::string(cmbwMode() ? "cmbw" : "none"), false);
     // The mod runs on the 1.16.1 engine (it does not open Remastered maps): VER 206 -> 205, the strings in STR. It and a
@@ -417,6 +418,7 @@ std::string mapSaveRoundTrip(const fs::path& path) {
 // View > Floating palettes: the palette of the mode `m` in a window of its own (on) or in the side bar (off). The
 // program's (sdl_palette_float.inc).
 void shellFloatPalette(Mode m, bool on);
+void shellResetPanels();  // (sdl_panel_windows.inc)
 
 bool commandMapEdit(AppState&, int);
 
@@ -529,10 +531,14 @@ void registerMapCommands() {
         gMapOnly = !gMapOnly;
         shellRelayout(), shellMenusChanged();
     }, [] { return gMapOnly; });
+    addCommand(ID_VIEW_RESETPANELS, "view.resetPanels", L"&Reset panels", "View", [] { shellResetPanels(); });
     addCommand(ID_VIEW_UNITLIST, "view.unitsList", L"&Unit list", "View", [] { showUnitsList(); });
     for (const Mode m : kModeOrder)  // View > Floating palettes: an item for each mode's palette
         addCommand(ID_VIEW_FLOATPAL + int(m), kFloatPalNames[int(m)].command, kFloatPalNames[int(m)].menu, "View/Floating palettes",
                    [m] { shellFloatPalette(m, !paletteFloats(m)); }, [m] { return paletteFloats(m); });
+    for (const int p : {kPanelMinimap, kPanelInspector})  // (and the minimap's, the Inspector's)
+        addCommand(ID_VIEW_FLOATPAL + p, kFloatPalNames[p].command, kFloatPalNames[p].menu, "View/Floating palettes",
+                   [p] { shellPanelFloat(p, !hostedPanelFloats(p)); }, [p] { return hostedPanelFloats(p); });
     addCommand(ID_LAYER, "view.layer.terrain", L"&Terrain", "View/Layers", [] { toggleLayer(0); }, [] { return gLayers.terrain; });
     addCommand(ID_LAYER + 1, "view.layer.doodads", L"&Doodads", "View/Layers", [] { toggleLayer(1); }, [] { return gLayers.doodads; });
     addCommand(ID_LAYER + 2, "view.layer.sprites", L"&Sprites", "View/Layers", [] { toggleLayer(2); }, [] { return gLayers.sprites; });

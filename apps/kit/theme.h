@@ -41,6 +41,8 @@ struct Theme {
 
 // The theme every widget uses.
 Theme& theme();
+// The ring of a control that the mouse wheel steps now (draw::WheelGesture): as the focus ring.
+void drawWheelRing(draw::Canvas& c, draw::Rect r);
 inline int px(int v) { return theme().px(v); }
 
 // Sizes at 100 % (docs/dev/CONTROLS.md): spacing 4 / 8 / 12 / 16 / 24 / 32.

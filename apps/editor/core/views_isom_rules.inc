@@ -16,7 +16,7 @@ public:
         search_.onChange = [this] { filter(); };
         sideBar_.onScroll = [this](int pos) { sideScroll_ = pos, invalidate(); };
         ground_.onChange = [this](int i) { setGround(i); };
-        refPick_.searchable = true, refPick_.wheelSteps = false;
+        refPick_.searchable = true;
         refPick_.setTip(L"Reference border rendered in the same shape (Template: the terrain's own; any tileset's border). Ctrl+R: the overlay on or off");
         refPick_.onChange = [this](int) {
             if (!refOn_ && refOf(terrain()) >= 0) refOn_ = true, refShow_.setOn(true);  // (a border picked: the overlay shows it)

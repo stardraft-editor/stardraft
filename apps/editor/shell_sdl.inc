@@ -137,15 +137,14 @@ void palettePanelsToolsChanged();  // (sdl_palette_panels.inc: the floating pane
 void palettePanelsChanged();
 // The active panel changed (panel_state.inc): each panel's strip, list and boxes show their own state again.
 void shellPanelsChanged() {
-    gToolStripView.invalidate(), gToolStripView2.invalidate(), gToolStripView3.invalidate();
-    gPalList.invalidate(), gPal2List.invalidate(), gPal3List.invalidate(), gTilesDockGrid.invalidate();
+    gToolStripView.invalidate(), gPalList.invalidate(), otherPanelsInvalidate(), gTilesDockGrid.invalidate();
     palettePanelsChanged();
     if (gFloatPalOpen) gFloatPalView.invalidate();
 }
 void sdlAreaMeasureFrame();  // (sdl_area_measure.inc)
 void shellToolsChanged() {
     if (gRoot) gRoot->topBar.invalidate();  // (its turn and mirror buttons)
-    gToolStripView.invalidate(), gToolStripView2.invalidate(), gToolStripView3.invalidate();
+    gToolStripView.invalidate(), otherPanelsInvalidate();
     palettePanelsToolsChanged();
     sdlAreaMeasureFrame();  // (a Measure tool picked or left: the Measure card shows or hides at once)
 }
@@ -248,16 +247,14 @@ bool shellPaletteStep(int dir) {
 }
 void shellPaletteChanged() {
     gPalList.invalidate();
-    gPal2List.invalidate();
-    gPal3List.invalidate();
+    otherPanelsInvalidate();
     palettePanelsChanged();
     invalidateMapView();
 }
 // The palette's entries are made again: the list of its mode, its section box and the second palette's list.
 void shellPaletteRebuilt() {
     rebuildPaletteRows();
-    if (gPal2Shown) rebuildSecondRows();
-    if (gPal3Shown) rebuildThirdRows();
+    rebuildOtherPanels();
     palettePanelsRebuild();
 }
 // The folder of the projects that are not saved yet (core/documents.inc): StarDraft/Unsaved in the user's data folder
@@ -327,9 +324,9 @@ bool shellSaveChanges(bool project) {
     });
     return false;
 }
-// The side the mode's tools are docked on (the Win32 rule: the mode last used on that side is remembered).
-void shellModeSide(Mode m) {  // (a floating mode is not its side's: the side keeps showing its last docked tab)
-    if (!paletteFloats(m)) gLastOnSide[gDock.toolsRight[int(m)] ? 1 : 0] = m;
+// The mode's panel shows in its group of the side bars (a floating one: the group keeps showing its last docked tab).
+void shellModeSide(Mode m) {
+    if (!paletteFloats(m)) gDock.panels.select(int(m));
 }
 void shellModeWindows(Mode) {}  // (the palette, list and player windows are not on this system yet)
 std::wstring shellTr(const wchar_t* english) { return tr(english); }
@@ -400,31 +397,6 @@ int shellAskUnapplied(const std::wstring& text, const std::wstring& title) {
     const int r = msgbox::ask(*gRoot, title, text, {shellTr(L"&Apply"), shellTr(L"Do &not apply"), shellTr(L"Cancel")},
                               msgbox::Icon::Question);
     return r == 0 ? 0 : r == 1 ? 1 : 2;
-}
-// A side panel's tab, right-clicked: its menu at the mouse (the title, then Left and Right with the side's check). The
-// call waits for the pick: 1 Left, 2 Right, 0 none.
-int shellTabSideMenu(const std::wstring& title, int side, int mode) {
-    const Mode m = Mode(mode);
-    if (!gRoot || !gHost) return 0;
-    struct Pick {
-        bool closed = false;
-        int id = 0;
-    };
-    auto pick = std::make_shared<Pick>();
-    MenuModel model;
-    model.push_back(menuItem(0, title, {}, true));
-    model.push_back(menuSeparator());
-    model.push_back(menuItem(1, L"&Left", {}, false, side == 0));
-    model.push_back(menuItem(2, L"&Right", {}, false, side == 1));
-    model.push_back(menuSeparator());
-    model.push_back(menuItem(3, floatPaletteMenuLabel(m)));
-    if (m != Mode::Locations) model.push_back(menuItem(4, L"&New panel like this"));
-    stardraft::kit::MenuOptions opts;
-    opts.closed = [pick](bool) { shellPost([pick] { pick->closed = true; }); };  // (after the picked item ran)
-    const draw::Point at = gHost->mouse(*gRoot);
-    if (!sdlPopupMenu(*gRoot, at, sdlModelItems(model, [pick](int id) { pick->id = id; }), sdlFeedbackOn(*gRoot, at, title), opts)) return 0;
-    gHost->waitUntil([pick] { return pick->closed; });
-    return pick->id;
 }
 void shellRecentMenu(bool, const std::vector<std::wstring>&, const std::wstring&) { gMenusDirty = true; }  // (the lists are the menus' own: sdl_menus.inc)
 void shellShowQuickPicker(bool replace, bool open) { showQuickPickerSdl(replace, open); }  // (sdl_map_dialogs.inc)

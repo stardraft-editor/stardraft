@@ -26,6 +26,7 @@ struct DropdownItem {
     // A section heading in the list (dim, not an item to pick: the keys and the clicks pass it by; a search shows it
     // over its matches).
     bool heading = false;
+    bool command = false;  // an item that does something (Another map...): a click or Enter in the list only, no step reaches it
     bool numberHidden = false;  // the number is not shown, only typed (an advanced pick: a byte's value)
 };
 
@@ -42,9 +43,6 @@ public:
     std::function<void()> onOpen;
     // Enter opens the list (the default). Off: a closed list passes Enter on, as a Windows combo box does in a dialog.
     bool enterOpens = true;
-    // The mouse wheel over the closed field steps the value (the default; see above). Off: the wheel goes on to the view under it (a
-    // choice that changes much, as Program options' Game, changes only by the list or the keys).
-    bool wheelSteps = true;
     // The open list has a search row: typing shows only the items whose name (or number) has the typed text (a long
     // list: the players' colors). Off: typing jumps to the next item that starts with it.
     bool searchable = false;
@@ -90,6 +88,10 @@ public:
     std::wstring tip(draw::Point) override { return tip_; }
     bool focusable() const override { return enabled_; }
     void focusChanged(bool) override { invalidate(); }
+    // The mouse wheel over the closed field steps the value: every dropdown of the program (draw::WheelGesture).
+    draw::Rect wheelTarget(draw::Point) override {
+        return enabled_ && !listOpen_ && !items_.empty() && !onOpen ? draw::Rect{0, 0, width(), height()} : draw::Rect{};
+    }
 
 private:
     class List;

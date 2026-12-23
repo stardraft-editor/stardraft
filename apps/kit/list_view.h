@@ -93,6 +93,7 @@ public:
     const ScrollBar& scrollBar() const { return bar_; }
 
     bool focusable() const override { return true; }
+    int wheelScrolls(draw::Point) override { return maxTop() > 0; }
     void focusChanged(bool) override { invalidate(); }
     void resized() override { layout(); }
     void paint(draw::Canvas& c) override;

@@ -11,6 +11,8 @@ struct PanelWindow {
     int fullH = 0;         // its height while it is not collapsed (points; a snapshot's: pixels)
     bool open = false;     // its window is open
     bool closing = false;  // the program closes the window (its tab is hidden): the panel stays
+    int slot = 0;          // the panel's number in the side bars' layout (kPanelCopy and up; 0: a mode's floating palette)
+    bool docked = false;   // it is in a side bar, not in a window (`open`: it shows there)
 };
 std::vector<std::unique_ptr<PanelWindow>> gPanels;
 
@@ -119,7 +121,7 @@ void palettePanelsChanged() {  // (the picks changed, or the active panel: shell
 
 // Opens the panel's window at its place (its tab is active and the Map workspace shows the map).
 void palettePanelOpen(PanelWindow& p) {
-    if (p.open || !gHost || !gRoot || gRoot->width() <= 0 || gRoot->map.frame().empty()) return;  // (not before the window has its layout)
+    if (p.open || p.docked || !gHost || !gRoot || gRoot->width() <= 0 || gRoot->map.frame().empty()) return;  // (not before the window has its layout)
     PanelWindow* pp = &p;
     const bool lone = !gRoot->host();  // (a snapshot's script: the root is in the host only while a picture is made)
     if (lone) gRoot->attach(gHost);
@@ -154,6 +156,11 @@ void palettePanelOpen(PanelWindow& p) {
     p.view->place();
 }
 void palettePanelHide(PanelWindow& p) {
+    if (p.docked) {
+        if (p.view->parent()) p.view->parent()->remove(*p.view);
+        p.open = false;
+        return;
+    }
     if (!p.open || !gHost) return;
     p.closing = true;
     gHost->closeWindow(*p.view);
@@ -215,7 +222,7 @@ void sdlPanelCollapse(PanelStripView& v, bool on, int& fullH) {
 }
 void palettePanelCollapse(PalettePanelView& v, bool on) {
     PanelWindow* p = palettePanelOf(v);
-    if (!p) return;
+    if (!p || p->docked) return;
     if (!gHost || !gHost->sdlWindow(v)) {  // (a snapshot: the window's picture is its place: it opens again at the new size)
         if (on) p->fullH = p->at.height(), p->at.bottom = p->at.top + v.titleH;
         else p->at.bottom = p->at.top + std::max(p->fullH, scale(kFloatPalMinH));
@@ -230,6 +237,77 @@ void palettePanelCollapse(PalettePanelView& v, bool on) {
     v.place();
 }
 
+// The palette panel of the active tab with the number `slot` in the layout.
+PanelWindow* panelCopyOf(int slot) {
+    if (slot < kPanelCopy) return nullptr;
+    for (auto& p : gPanels)
+        if (p->slot == slot && p->doc == activeDocKey()) return p.get();
+    return nullptr;
+}
+// A docked panel is a view of the main window (the layout places it), with no strip of its own.
+void panelCopyShow(PanelWindow& p) {
+    if (p.open || !gRoot) return;
+    PalettePanelView& v = *p.view;
+    v.titleH = 0, v.drawFrame = false, v.collapsed = false;
+    gRoot->add(v, draw::Rect(0, 0, 0, 0));
+    gRoot->add(gLoadingView, gLoadingView.frame());  // (over it: the loading view, then the pies)
+    gRoot->add(gRoot->pie, gRoot->pie.frame());
+    gRoot->add(gRoot->pickPie, gRoot->pickPie.frame());
+    p.open = true;
+    palettePanelRebuild(v);
+}
+// The layout's place for the docked panels (MainView::relayout, after palettePanelsSync).
+void palettePanelsPlace() {
+    for (auto& p : gPanels) {
+        if (!p->docked || !p->open) continue;
+        const GroupLayout* g = gRoot->groupShowing(p->slot);
+        p->view->setVisible(g != nullptr);
+        const int m = scale(4);
+        if (g) p->view->setFrame({int(g->frame.left) - m, int(g->tabs.bottom), int(g->frame.right) + m, int(g->frame.bottom) + m});
+    }
+}
+bool panelCopyDocked(int slot) {
+    const PanelWindow* p = panelCopyOf(slot);
+    return p && p->docked;
+}
+Mode panelCopyMode(int slot) {
+    const PanelWindow* p = panelCopyOf(slot);
+    return p ? p->view->mode : Mode::Units;
+}
+std::wstring panelCopyName(int slot) {  // ("Units 2": the second panel of the mode)
+    const Mode m = panelCopyMode(slot);
+    int n = 2;
+    for (const auto& p : gPanels) n += p->slot && p->slot < slot && p->doc == activeDocKey() && p->view->mode == m;
+    return shellTr(kModeNames[int(m)]) + L" " + std::to_wstring(n);
+}
+// A number for a new panel of the tab (0: too many).
+int panelCopySlot(int doc, const std::set<int>& taken = {}) {
+    for (int s = kPanelCopy; s < kPanelCount; ++s)
+        if (!taken.count(s) && std::none_of(gPanels.begin(), gPanels.end(), [&](const auto& p) { return p->doc == doc && p->slot == s; })) return s;
+    return 0;
+}
+bool panelCopyTaken(int doc, int slot) {
+    return std::any_of(gPanels.begin(), gPanels.end(), [&](const auto& p) { return p->doc == doc && p->slot == slot; });
+}
+void panelCopyFloat(int slot, bool on) {
+    PanelWindow* p = panelCopyOf(slot);
+    if (!p || p->docked == !on) return;
+    palettePanelHide(*p);
+    p->docked = !on;
+    if (on && gRoot) {
+        const draw::Rect map = gRoot->map.frame();
+        const int w = scale(280), h = std::clamp(map.height() - scale(32), scale(300), scale(600));
+        p->at = gFloatDropAt ? *gFloatDropAt : draw::Rect(map.left + scale(16), map.top + scale(16), map.left + scale(16) + w, map.top + scale(16) + h);
+    }
+    shellRelayout();
+}
+void panelCopyClose(int slot) {
+    if (PanelWindow* p = panelCopyOf(slot)) palettePanelClose(*p->view), shellRelayout();
+}
+void shellPanelCopyShown(int slot) {
+    if (PanelWindow* p = panelCopyOf(slot)) activatePanel(&p->view->state());
+}
+
 void palettePanelsLoad(int doc);  // (below: the map's own file's panels, once a tab)
 void palettePanelsSave();
 
@@ -241,27 +319,30 @@ void palettePanelsSync() {
             if (d.key == p->doc) return false;
         palettePanelTilesGone(*p->view);
         for (PanelState& st : p->view->states) panelForget(&st);  // (no pointer to its states stays: the active panel, each mode's last)
-        if (p->open && gHost) p->closing = true, gHost->closeWindow(*p->view);
+        palettePanelHide(*p);
         return true;
     });
     const bool mapShown = gRoot && gWorkspace == Workspace::Map && gRoot->map.shown() && docOpen();
     const int doc = activeDocKey();
     if (mapShown) palettePanelsLoad(doc);
     for (auto& p : gPanels) {
-        if (mapShown && p->doc == doc) palettePanelOpen(*p);
-        else palettePanelHide(*p);
+        if (!mapShown || p->doc != doc) palettePanelHide(*p);
+        else if (p->docked) panelCopyShow(*p);
+        else palettePanelOpen(*p);
     }
 }
 
-void tabDragWindowFrame(Mode m, SDL_Window* w, bool live = false);  // (below)
-SDL_Window* floatingSdlWindowOf(Mode m);
+void tabDragWindowFrame(int panel, SDL_Window* w, bool live = false);  // (below)
+SDL_Window* floatingSdlWindowOf(int panel);
+void sdlPanelWindowsFrame();  // (sdl_panel_windows.inc)
 PanelWindow* floatingPanelOf(int doc, Mode m);
 // Each turn of the event loop: each open panel's place as the user moves it (kept on a screen), and the
 // active tab's panels in its map's own file when they changed.
 void sdlPalettePanelsFrame() {
     palettePanelsSync();
     palettePanelsSave();
-    for (const Mode m : kModeOrder) tabDragWindowFrame(m, floatingSdlWindowOf(m));  // (a floating palette moved near a side's tabs docks)
+    sdlPanelWindowsFrame();
+    for (int k = 0; k < kPanelCount; ++k) tabDragWindowFrame(k, floatingSdlWindowOf(k));  // (a panel's window moved over a side bar docks)
     if (gFloatPalSaveAt && SDL_GetTicks() >= gFloatPalSaveAt) gFloatPalSaveAt = 0, saveDock();
     SDL_Window* main = gHost ? gHost->mainWindow() : nullptr;
     if (!main) return;
@@ -269,7 +350,7 @@ void sdlPalettePanelsFrame() {
     SDL_GetWindowPosition(main, &mx, &my);
     const float d = SDL_GetWindowPixelDensity(main);
     for (auto& p : gPanels) {
-        SDL_Window* w = p->open ? gHost->sdlWindow(*p->view) : nullptr;
+        SDL_Window* w = p->open && !p->docked ? gHost->sdlWindow(*p->view) : nullptr;
         if (!w) continue;
         sdlPanelKeepOnScreenAfterDrag(w);
         int x = 0, y = 0, ww = 0, wh = 0;
@@ -357,7 +438,11 @@ std::unique_ptr<PanelWindow> palettePanelMake(Mode m, const PaletteView& view, P
             pv->list.scrollTo(0);
         }
         palettePanelRebuild(*pv);
-        if (docks) panelLoadFromDocked(*pv, palettePanelOf(*pv)->doc), pv->floating = false;
+        if (docks) {
+            PanelWindow* w = palettePanelOf(*pv);
+            panelLoadFromDocked(*pv, w->doc), pv->floating = false;
+            w->slot = panelCopySlot(w->doc);  // (a palette panel from now on: it can dock)
+        }
         retitle(*pv);
         if (activeNext) activatePanel(activeNext);  // (the same mode: its panel in its new place)
         if (wasFloating && gRoot) gRoot->relayout(), shellMenusChanged();
@@ -421,7 +506,10 @@ std::unique_ptr<PanelWindow> palettePanelMake(Mode m, const PaletteView& view, P
 // a panel: a step down and right of it), else over the map by the side bar.
 void palettePanelNew(Mode m, const PaletteView& view, PaletteSort sort, draw::View* nearView) {
     if (!gRoot || !docOpen() || m == Mode::Locations || m == Mode::Layers) return;
+    const int slot = panelCopySlot(activeDocKey());
+    if (!slot) return setMessage(tr(L"This map has the most palette panels that are possible"));
     auto p = palettePanelMake(m, view, sort, activeDocKey());
+    p->slot = slot;
     PalettePanelView& v = *p->view;
     // Its place: a step from the window it comes from (its size too), else over the map by the side bar.
     const int step = scale(24);
@@ -455,10 +543,27 @@ void palettePanelNew(Mode m, const PaletteView& view, PaletteSort sort, draw::Vi
     setMessage(shellTr(L"New palette panel: ") + shellTr(v.name.c_str()));
 }
 
+// Duplicate, in a panel's menu: a palette panel like the panel `like` (its mode, view, order and state), with no window yet.
+// Its number, -1: none.
+int panelCopyMake(int like) {
+    const int doc = activeDocKey(), slot = panelCopySlot(doc);
+    PanelWindow* from = panelCopyOf(like);
+    if (!gRoot || !docOpen() || (like >= kModeCount && !from)) return -1;
+    if (!slot) return setMessage(tr(L"This map has the most palette panels that are possible")), -1;
+    const Mode m = from ? from->view->mode : Mode(like);
+    auto p = palettePanelMake(m, from ? from->view->view : gViewByMode[int(m)], from ? from->view->sort : gSortByMode[int(m)], doc);
+    p->slot = slot;
+    panelCopy(p->view->state(), from ? from->view->state() : dockedPanel(m));
+    gPanels.push_back(std::move(p));
+    return slot;
+}
+
 // The host closes all the snapshot's windows after its inputs (sdlFloatPaletteInputEnd): before, the panels know the
 // program closes them; after, they are closed (the relayout after it opens them again for the picture).
 void palettePanelsWindowsGone(bool before) {
+    panelHostWindowsGone(before);
     for (auto& p : gPanels) {
+        if (p->docked) continue;
         if (before) p->closing = true;
         else p->closing = false, p->open = false;
     }
@@ -504,7 +609,7 @@ std::vector<std::string> palettePanelsText(int doc) {
         char head[160];
         std::snprintf(head, sizeof head, "%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d", int(v.mode), int(v.sort), bits, int(v.collapsed), int(p->at.left / k),
                       int(p->at.top / k), int(p->at.width() / k), int(p->at.height() / k), full);
-        out.push_back(std::string(head) + "\t" + clean(v.section) + "\t" + clean(v.search.text()) + "\t" + (v.floating ? "1" : "0") + "\t" +
+        out.push_back(std::string(head) + "\t" + clean(v.section) + "\t" + clean(v.search.text()) + "\t" + (v.floating ? "1" : (p->docked ? "d" : "") + std::to_string(p->slot)) + "\t" +
                       panelStateText(p->view->state()));  // (its own state: panel_state.inc)
     }
     return out;
@@ -559,6 +664,12 @@ void palettePanelsLoad(int doc) {
         return;  // (no window kept: nothing floats until the user pops a palette out)
     }
     const float k = palettePanelPointPx();
+    std::set<int> taken;  // (the numbers in the file: a line with none, from before, does not take one of them)
+    for (const std::string& line : *list) {
+        size_t a = 0;
+        for (int n = 0; n < 11 && a != std::string::npos; ++n) a = line.find('\t', a ? a + 1 : 0);
+        if (a != std::string::npos) taken.insert(std::atoi(line.c_str() + a + 1 + (line.compare(a + 1, 1, "d") == 0)));
+    }
     for (const std::string& line : *list) {
         std::vector<std::string> part;
         size_t a = 0;
@@ -578,6 +689,14 @@ void palettePanelsLoad(int doc) {
         p->view->section = widen(part[9]);
         p->view->search.setText(widen(part[10]));
         p->view->floating = part.size() > 11 && part[11] == "1";
+        // (a palette panel's number in the side bars' layout, "d" before it: it is docked)
+        if (!p->view->floating) {
+            const std::string at = part.size() > 11 ? part[11] : std::string();
+            p->docked = !at.empty() && at[0] == 'd';
+            const int slot = std::atoi(at.c_str() + p->docked);
+            p->slot = slot >= kPanelCopy && slot < kPanelCount && !panelCopyTaken(doc, slot) ? slot : panelCopySlot(doc, taken);
+            if (!p->slot) continue;
+        }
         panelStateRead(p->view->state(), part, 12, Mode(mode));  // (its own state, when kept)
         gPanels.push_back(std::move(p));
     }
@@ -666,7 +785,7 @@ draw::Rect floatingPanelPlace(Mode m) {
         return draw::Rect(int((kept.x - mx) * d), int((kept.y - my) * d), int((kept.x - mx + kept.w) * d), int((kept.y - my + kept.h) * d));
     }
     if (kept.w > 0 && kept.h > 0) w = kept.w, h = kept.h;  // (a snapshot: its size, one pixel a point)
-    const bool right = gDock.toolsRight[int(m)];
+    const bool right = gDock.panels.sideOf(int(m)) == 1;
     const int x = right ? std::max(map.left, map.right - scale(16) - w) : map.left + scale(16), y = map.top + scale(16);
     return draw::Rect(x, y, x + w, y + h);
 }
@@ -766,7 +885,7 @@ bool SDLCALL palettePanelsPress(void*, SDL_Event* e) {
     };
     draw::Point pt;
     for (auto& p : gPanels)
-        if (p->open && at(*p->view, pt)) {
+        if (p->open && !p->docked && at(*p->view, pt)) {
             // (not the type box: its change keeps the mode, v.type.onChange)
             if (pt.y >= p->view->titleH && !p->view->type.frame().contains(pt) && &p->view->state() != gActivePanel) activatePanel(&p->view->state());
             return true;
@@ -775,6 +894,13 @@ bool SDLCALL palettePanelsPress(void*, SDL_Event* e) {
         if (pt.y >= gFloatPalView.titleH && gFloatPalMode != Mode::Layers && gState.mode != gFloatPalMode) setMode(gFloatPalMode);  // (Map Layers': its list does it)
         return true;
     }
+    if (gRoot && at(*gRoot, pt))
+        for (auto& p : gPanels)
+            if (p->docked && p->open && p->view->shown() && p->view->frame().contains(pt)) {
+                const draw::Point in{pt.x - p->view->frame().left, pt.y - p->view->frame().top};
+                if (!p->view->type.frame().contains(in) && &p->view->state() != gActivePanel) activatePanel(&p->view->state());
+                return true;
+            }
     if (gRoot && at(*gRoot, pt))
         if (PanelState* s = sidePanelAt(pt); s && s != gActivePanel && s->mode == gState.mode) activatePanel(s);  // (another mode's: its pick)
     // (The location list's window: its pick makes Locations the mode, locationListPicked.)
@@ -789,131 +915,115 @@ void palettePanelsSetup() {
     SDL_AddEventWatch(palettePanelsLive, nullptr);  // (below: a floating palette's drop target during the system's move)
 }
 
-// --- A side bar tab's drag (core/views_panel_tabs.inc: PanelTabsView): it docks or floats --------------------------
-// While a tab is dragged, the side bar under the mouse shows a blue outline (a side with no room: the side bar that
-// opens at the map's edge, with the tab at its top), and its tabs a line where the tab goes. The release there docks
-// the mode's panel on that side, at that place in its tabs (in its own tabs: a new order); elsewhere its panel floats,
-// its window's strip under the mouse. A floating palette's window that is moved (by its strip) near a side's tabs, or
-// to the map's edge where a side has no room, shows the same target; let go while it shows, the palette docks there.
-// The tabs' order and sides are in the settings (Layout/<Mode>TabOrder, <Mode>Right: dock_prefs.inc); a floating
-// palette's place is its kept place (gFloatPal).
+// --- A side bar tab's drag (core/views_panel_tabs.inc: PanelTabsView): it docks or floats (SHL-151) -------------------
+// While a tab is dragged, the place that takes it shows in blue: a line in a group's tabs (the tab goes there), a group's
+// whole frame (its tabs' end), its upper or lower third (a group of its own over or under it), or at the map's edge the
+// side bar that opens when the side has no panel. The release there docks the panel; elsewhere it floats, its window's strip
+// under the mouse. A panel's window that is moved by its strip shows the same places; let go while one shows, it docks.
+// The places are in the settings (Layout/Panels: dock_prefs.inc); a panel's window has its kept place (gFloatPal).
 struct PanelDragState {
     bool on = false;
-    bool window = false;  // a floating palette's window is moved (else: a tab of the side bars)
-    Mode m = Mode::Terrain;
+    bool window = false;  // a panel's window is moved (else: a tab of the side bars)
+    int panel = 0;
     draw::Point at;       // the mouse, in the main window's pixels
-    int side = -1;        // the drop target: 0 left, 1 right; -1 none (it floats)
-    int index = 0;        // ... the place in that side's tabs (the dragged one not counted)
+    DockTarget to;        // where it goes (None: over its own place, Float: a window)
+    draw::Rect mark;      // ... and the place that shows
 };
 PanelDragState gPanelDrag;
 
-// The tabs of side `s` with their places in the main window, less the dragged mode's.
-std::vector<std::pair<Mode, draw::Rect>> tabDragTabs(int s) {
-    std::vector<std::pair<Mode, draw::Rect>> out;
-    const PanelTabsView& t = gPanelTabsSdl[s];
-    if (!t.shown() || t.frame().empty()) return out;
-    const draw::Point o = t.origin();
-    for (const auto& tab : t.tabs)
-        if (tab.m != gPanelDrag.m) out.push_back({tab.m, draw::Rect(tab.r.left + o.x, tab.r.top + o.y, tab.r.right + o.x, tab.r.bottom + o.y)});
-    return out;
-}
-// The side bar that a drop on side `s` opens when the side has no room now: the side's width, at the map's edge.
+// The side bar that a drop at the map's edge opens when the side has no panel: the side's width.
 draw::Rect tabNewSideRect(int s) {
     const draw::Rect m = gRoot->mapAt;
     const int w = std::min(layoutScale(s == 0 ? gDock.leftW : gDock.rightW, int(gDpi)), m.width() / 2);
     return s == 0 ? draw::Rect(m.left, m.top, m.left + w, m.bottom) : draw::Rect(m.right - w, m.top, m.right, m.bottom);
 }
-// The place that takes a drop on side `s`: its column, else (no room) the side bar that opens; empty: none.
-draw::Rect tabDropRect(int s) {
-    if (!gRoot || gRoot->mapAt.empty()) return {};
-    if (!gRoot->docks[s].empty()) return gRoot->docks[s];
-    return tabNewSideRect(s);
+const PanelTabsView* tabStripOf(const GroupLayout& g) {
+    for (size_t i = 0; i < gRoot->groups.size(); ++i)
+        if (&gRoot->groups[i] == &g) return &gPanelTabsSdl[i];
+    return nullptr;
 }
-// Where the mouse makes side `s` the drop target. A side with no room: a band at the map's edge. A tab: else the side's
-// column. A floating palette's window (the mouse is on its strip): near the side's tabs (no tabs: its column), so that
-// a window put over the side bar or the map stays floating; its mouse can be a little out of the main window. While
-// the target shows (`held`) the place is larger: a side with no room, the side bar that opens.
-draw::Rect tabDragZone(int s, bool held) {
-    if (!gRoot || gRoot->mapAt.empty()) return {};
-    const draw::Rect col = gRoot->docks[s], m = gRoot->mapAt;
-    auto outward = [s](draw::Rect r, int by) {
-        if (s == 0) r.left -= by;
-        else r.right += by;
-        return r;
-    };
-    const int out = gPanelDrag.window ? scale(24) : 0;
-    if (col.empty()) {
-        if (held) return outward(tabNewSideRect(s), out);
-        const int band = scale(48);
-        return outward(s == 0 ? draw::Rect(m.left, m.top, m.left + band, m.bottom) : draw::Rect(m.right - band, m.top, m.right, m.bottom), out);
-    }
-    if (!gPanelDrag.window) return col;
-    const PanelTabsView& pt = gPanelTabsSdl[s];
-    if (!pt.shown() || pt.frame().empty()) return outward(col, out);
-    const int reach = scale(held ? 64 : 40), y = pt.origin().y;
-    return outward(draw::Rect(col.left, std::max(col.top, y - reach), col.right, std::min(col.bottom, y + pt.height() + reach)), out);
+// The tabs of a group with their places in the main window, less the dragged one.
+std::vector<draw::Rect> tabDragTabs(const GroupLayout& g) {
+    std::vector<draw::Rect> out;
+    const PanelTabsView* t = tabStripOf(g);
+    if (!t) return out;
+    const draw::Point o = t->origin();
+    for (const auto& tab : t->tabs)
+        if (tab.p != gPanelDrag.panel) out.push_back({tab.r.left + o.x, tab.r.top + o.y, tab.r.right + o.x, tab.r.bottom + o.y});
+    return out;
 }
-// The drop target under the mouse (the one that shows stays while the mouse is near it: tabDragZone).
+// The place under the mouse (gPanelDrag.at), into gPanelDrag.to and .mark.
 void tabDragTarget() {
-    const int was = gPanelDrag.side;
-    gPanelDrag.side = -1, gPanelDrag.index = 0;
-    for (int s = 0; s < 2; ++s) {
-        const draw::Rect r = tabDragZone(s, s == was);
-        if (r.empty() || !r.contains(gPanelDrag.at)) continue;
-        const std::vector<std::pair<Mode, draw::Rect>> tabs = tabDragTabs(s);
-        const PanelTabsView& pt = gPanelTabsSdl[s];
-        const draw::Point o = pt.origin();
-        const bool stripShown = pt.shown() && !pt.frame().empty();
-        const draw::Rect strip = stripShown ? draw::Rect(o.x, o.y - scale(8), o.x + pt.width(), o.y + pt.height() + scale(8)) : draw::Rect();
-        const bool overTabs = stripShown && (gPanelDrag.window || strip.contains(gPanelDrag.at));  // (a window: only near the tabs)
-        gPanelDrag.side = s;
-        if (overTabs) {  // the place between the tabs nearest to the mouse
-            for (const auto& [m, tr] : tabs)
-                if ((tr.left + tr.right) / 2 < gPanelDrag.at.x) ++gPanelDrag.index;
-            return;
-        }
-        // Elsewhere on the side: at the end; on its own side the tab keeps its place.
-        gPanelDrag.index = int(tabs.size());
-        if (gDock.toolsRight[int(gPanelDrag.m)] == (s == 1) && !paletteFloats(gPanelDrag.m)) {
-            gPanelDrag.index = 0;
-            for (Mode m : dockTabOrder(gDock)) {
-                if (m == gPanelDrag.m) break;
-                if (gDock.toolsRight[int(m)] == (s == 1) && paletteDocked(m)) ++gPanelDrag.index;
-            }
+    PanelDragState& d = gPanelDrag;
+    const DockTarget was = d.to;
+    d.to = {DockTarget::Float, 0, 0, -1}, d.mark = {};
+    if (!gRoot || gRoot->mapAt.empty()) return;
+    for (const GroupLayout& g : gRoot->groups) {
+        const draw::Rect f(g.frame);
+        if (!f.contains(d.at)) continue;
+        const bool own = std::find(g.panels.begin(), g.panels.end(), d.panel) != g.panels.end();
+        if (own && g.panels.size() == 1) return void(d.to = {});  // (over its own group, alone in it: it stays)
+        const int head = int(g.tabs.bottom) + scale(4), third = (f.bottom - head) / 3;
+        if (d.at.y < head) {
+            const std::vector<draw::Rect> tabs = tabDragTabs(g);
+            int index = 0;
+            for (const draw::Rect& t : tabs) index += (t.left + t.right) / 2 < d.at.x;
+            d.to = {DockTarget::Tab, g.side, g.group, index}, d.mark = draw::Rect(g.tabs);
+        } else if (d.at.y < head + third) {
+            d.to = {DockTarget::Above, g.side, g.group, -1}, d.mark = {f.left, f.top, f.right, f.top + f.height() / 3};
+        } else if (d.at.y >= f.bottom - third) {
+            d.to = {DockTarget::Below, g.side, g.group, -1}, d.mark = {f.left, f.bottom - f.height() / 3, f.right, f.bottom};
+        } else if (own) {
+            d.to = {};
+        } else {
+            d.to = {DockTarget::Tab, g.side, g.group, -1}, d.mark = f;
         }
         return;
     }
+    // A side with no panel: a band at the map's edge (while it shows: the side bar that opens).
+    const draw::Rect m = gRoot->mapAt;
+    for (int s = 0; s < 2; ++s) {
+        if (!gRoot->docks[s].empty()) continue;
+        const draw::Rect opens = tabNewSideRect(s);
+        const int out = d.window ? scale(24) : 0, band = scale(48);
+        const bool held = was.kind == DockTarget::Column && was.side == s;
+        draw::Rect zone = held ? opens : s == 0 ? draw::Rect(m.left, m.top, m.left + band, m.bottom) : draw::Rect(m.right - band, m.top, m.right, m.bottom);
+        (s == 0 ? zone.left : zone.right) += s == 0 ? -out : out;
+        if (zone.contains(d.at)) return void((d.to = {DockTarget::Column, s, 0, -1}, d.mark = opens));
+    }
+}
+bool tabDocks(const DockTarget& t) { return t.kind != DockTarget::None && t.kind != DockTarget::Float; }
+
+// The panel docks at `t` (the places of the layout that shows); it shows there.
+void tabDockAt(int panel, DockTarget t) {
+    // The tab's place counts the tabs that show: a hidden or floating panel's place in the group stays.
+    if (t.kind == DockTarget::Tab && t.index >= 0 && t.group < int(gDock.panels.sides[t.side].size())) {
+        std::vector<int> all = gDock.panels.sides[t.side][size_t(t.group)].panels, shown;
+        std::erase(all, panel);
+        for (int x : all)
+            if (panelDocked(x)) shown.push_back(x);
+        if (shown.empty()) t.index = -1;
+        else {
+            const bool end = t.index >= int(shown.size());
+            t.index = int(std::find(all.begin(), all.end(), end ? shown.back() : shown[size_t(t.index)]) - all.begin()) + end;
+        }
+    }
+    gDock.panels.move(panel, t);
+    shellPanelFloat(panel, false);
+    panelSelect(panel);
+    setMessage(panelName(panel) + (gDock.panels.sideOf(panel) ? tr(L" panel on the right") : tr(L" panel on the left")));
 }
 
-// The panel of `m` docks on side `s`, at place `index` of its tabs (the other tabs keep their order); it is the mode.
-void tabDockAt(Mode m, int s, int index) {
-    if (paletteFloats(m)) shellFloatPalette(m, false);
-    std::vector<Mode> order = dockTabOrder(gDock);
-    order.erase(std::find(order.begin(), order.end(), m));
-    std::vector<Mode> on;
-    for (Mode x : order)
-        if (gDock.toolsRight[int(x)] == (s == 1) && paletteDocked(x)) on.push_back(x);
-    auto at = order.end();
-    if (index < int(on.size())) at = std::find(order.begin(), order.end(), on[size_t(std::max(0, index))]);
-    else if (!on.empty()) at = std::find(order.begin(), order.end(), on.back()) + 1;
-    order.insert(at, m);
-    for (size_t k = 0; k < order.size(); ++k) gDock.tabOrder[int(order[k])] = int(k);
-    gDock.toolsRight[int(m)] = s == 1;
-    gLastOnSide[s] = m;
-    saveDock();
-    setMode(m);
-    shellRelayout();
-    setMessage(std::wstring(kModeNames[int(m)]) + L" panel on the " + (s == 1 ? L"right" : L"left"));
-}
-
-// The panel of `m` floats, its window's strip under `at` (the main window's pixels): its kept size, else the program's.
-void tabFloatAt(Mode m, draw::Point at) {
-    if (paletteFloats(m) || !gRoot || (m != Mode::Locations && !docOpen())) return;
-    FloatPalette& kept = gFloatPal[int(m)];
+// The panel floats, its window's strip under `at` (the main window's pixels): its kept size, else the program's.
+void tabFloatAt(int panel, draw::Point at) {
+    if (!gRoot || (panel < kModeCount && panel != int(Mode::Locations) && !docOpen())) return;
+    if (panel < kModeCount ? paletteFloats(Mode(panel)) : panel < kPanelCopy && hostedPanelFloats(panel)) return;
+    FloatPalette noPlace;
+    FloatPalette& kept = panel < kPanelFixed ? gFloatPal[panel] : noPlace;
     SDL_Window* main = gHost ? gHost->mainWindow() : nullptr;
     const float d = main ? SDL_GetWindowPixelDensity(main) : 1.0f;
     const bool sized = kept.w > 0 && kept.h > 0;
-    const int w = sized ? int(kept.w * d) : scale(280), h = sized ? int(kept.h * d) : scale(420);
+    const int w = sized ? int(kept.w * d) : scale(280), h = sized ? int(kept.h * d) : scale(panelFirstHeight(panel));
     const int x = at.x - std::min(w / 2, scale(60)), y = at.y - scale(12);
     gFloatDropAt = draw::Rect(x, y, x + w, y + h);
     if (main) {  // (the kept place too: on the screens, in points)
@@ -921,15 +1031,15 @@ void tabFloatAt(Mode m, draw::Point at) {
         SDL_GetWindowPosition(main, &mx, &my);
         kept.x = mx + int(x / d), kept.y = my + int(y / d), kept.w = int(w / d), kept.h = int(h / d);
     }
-    shellFloatPalette(m, true);
+    shellPanelFloat(panel, true);
     gFloatDropAt.reset();
 }
 
-void shellTabDrag(int phase, int mode, int x, int y) {
-    if (mode < 0 || mode >= kModeCount) return;
-    gPanelDrag.m = Mode(mode), gPanelDrag.window = false;
+void shellTabDrag(int phase, int panel, int x, int y) {
+    if (panel < 0 || panel >= kPanelCount) return;
+    gPanelDrag.panel = panel, gPanelDrag.window = false;
     gPanelDrag.at = {x, y};
-    if (phase == 0) gPanelDrag.side = -1;  // (no target held from the last drag)
+    if (phase == 0) gPanelDrag.to = {};  // (no target held from the last drag)
     if (phase == 0 || phase == 1) {
         gPanelDrag.on = true;
         tabDragTarget();
@@ -937,9 +1047,9 @@ void shellTabDrag(int phase, int mode, int x, int y) {
         const bool drop = phase == 2;
         if (drop) tabDragTarget();
         gPanelDrag.on = false;
-        if (drop && gPanelDrag.side >= 0) tabDockAt(gPanelDrag.m, gPanelDrag.side, gPanelDrag.index);
-        else if (drop) tabFloatAt(gPanelDrag.m, gPanelDrag.at);
-        else setMessage(L"The panel did not move");
+        if (drop && tabDocks(gPanelDrag.to)) tabDockAt(panel, gPanelDrag.to);
+        else if (drop && gPanelDrag.to.kind == DockTarget::Float) tabFloatAt(panel, gPanelDrag.at);
+        else setMessage(tr(L"The panel did not move"));
     }
     if (gRoot) gRoot->invalidate();
 }
@@ -952,36 +1062,38 @@ void paintTabDrag(draw::Canvas& c) {
         c.fill({r.left, r.top, r.right, r.top + width}, kAccent), c.fill({r.left, r.bottom - width, r.right, r.bottom}, kAccent);
         c.fill({r.left, r.top, r.left + width, r.bottom}, kAccent), c.fill({r.right - width, r.top, r.right, r.bottom}, kAccent);
     };
-    const std::wstring name = shellTr(kModeNames[int(gPanelDrag.m)]);
-    if (gPanelDrag.side >= 0) {
-        const draw::Rect r = tabDropRect(gPanelDrag.side);
-        const bool opens = gRoot && gRoot->docks[gPanelDrag.side].empty();
+    const std::wstring name = panelName(gPanelDrag.panel);
+    const DockTarget& to = gPanelDrag.to;
+    if (tabDocks(to)) {
+        const draw::Rect r = gPanelDrag.mark;
+        const bool opens = to.kind == DockTarget::Column;
         if (opens) c.fill(r, kBg, 230);  // (the side bar that opens: its panel's tab at its top, as the side bar shows it)
         c.fill(r, kAccent, 40);
         frame(r, scale(2));
         if (opens) {
-            const int pad = scale(4);
+            const int pad = scale(6);
             const draw::Rect tab(r.left + pad, r.top + pad, r.right - pad, r.top + pad + scale(30));
             c.fill(tab, kSel);
             c.fill({tab.left, tab.bottom - scale(2), tab.right, tab.bottom}, kAccent);
             c.text(tab, name, kAccent, draw::kCenter | draw::kMiddle);
         }
-        const std::vector<std::pair<Mode, draw::Rect>> tabs = tabDragTabs(gPanelDrag.side);
+        const GroupLayout* g = to.kind == DockTarget::Tab && to.index >= 0 && gRoot ? gRoot->groupAt(to.side, to.group) : nullptr;
+        const std::vector<draw::Rect> tabs = g ? tabDragTabs(*g) : std::vector<draw::Rect>{};
         if (!tabs.empty()) {  // the line where the tab goes
-            const size_t i = size_t(std::clamp(gPanelDrag.index, 0, int(tabs.size())));
-            const draw::Rect& ref = tabs[std::min(i, tabs.size() - 1)].second;
+            const size_t i = size_t(std::clamp(to.index, 0, int(tabs.size())));
+            const draw::Rect& ref = tabs[std::min(i, tabs.size() - 1)];
             const int lx = i < tabs.size() ? ref.left : ref.right;
             c.fill({lx - scale(2), ref.top, lx + scale(2), ref.bottom}, kAccent);
         }
     }
     if (gPanelDrag.window) return;  // (the window itself follows the mouse)
     const draw::Point p = gPanelDrag.at;
-    if (gPanelDrag.side < 0) {  // the window's outline, where it opens
-        const FloatPalette& kept = gFloatPal[int(gPanelDrag.m)];
+    if (to.kind == DockTarget::Float) {  // the window's outline, where it opens
+        const FloatPalette kept = gPanelDrag.panel < kPanelFixed ? gFloatPal[gPanelDrag.panel] : FloatPalette{};
         const bool sized = kept.w > 0 && kept.h > 0;
         SDL_Window* main = gHost ? gHost->mainWindow() : nullptr;  // (the size tabFloatAt gives the window)
         const float d = main ? SDL_GetWindowPixelDensity(main) : 1.0f;
-        const int w = sized ? int(kept.w * d) : scale(280), h = sized ? int(kept.h * d) : scale(420);
+        const int w = sized ? int(kept.w * d) : scale(280), h = sized ? int(kept.h * d) : scale(panelFirstHeight(gPanelDrag.panel));
         const int x = p.x - std::min(w / 2, scale(60)), y = p.y - scale(12);
         c.fill({x, y, x + w, y + h}, kPanel, 120);
         frame({x, y, x + w, y + h}, scale(1));
@@ -993,51 +1105,50 @@ void paintTabDrag(draw::Canvas& c) {
     c.text(g, name, kText, draw::kCenter | draw::kMiddle);
 }
 
-// The SDL window of mode `m`'s floating palette (floatingWindowOf), null: none is open.
-SDL_Window* floatingSdlWindowOf(Mode m) {
-    draw::View* v = gHost ? floatingWindowOf(m) : nullptr;
+// The SDL window of a panel (a mode's floating palette, the minimap's or the Inspector's window), null: none is open.
+SDL_Window* floatingSdlWindowOf(int panel) {
+    const PanelWindow* copy = panelCopyOf(panel);
+    draw::View* v = !gHost ? nullptr : panel < kModeCount ? floatingWindowOf(Mode(panel)) : panel < kPanelCopy ? panelWindowOf(panel)
+                  : copy && copy->open && !copy->docked ? copy->view.get() : nullptr;
     return v ? gHost->sdlWindow(*v) : nullptr;
 }
 
-// A floating palette's window of mode `m` moved by the user, the mouse at `at` (the main window's pixels), the left
-// button `down`: while it is held the drop target shows, as a tab's drag (`paint`: the main window paints at once, as
-// the event loop waits for the system's move); let go while it shows, the palette docks there (else it stays where it
-// is). `stop`: the move stops with no dock (Esc). The side it docks on (the release), else -1.
-int tabDragWindowStep(Mode m, draw::Point at, bool down, bool paint, bool stop = false) {
-    const bool was = gPanelDrag.on && gPanelDrag.window && gPanelDrag.m == m;
-    const int shownSide = was ? gPanelDrag.side : -1, shownIndex = was ? gPanelDrag.index : 0;
+// The window of `panel` moved by the user, the mouse at `at` (the main window's pixels), the left button `down`: while it
+// is held the place that takes it shows, as a tab's drag (`paint`: the main window paints at once, as the event loop waits
+// for the system's move); let go while it shows, the panel docks there (else it stays where it is). `stop`: the move stops
+// with no dock (Esc). The place it docks at (the release), else None.
+DockTarget tabDragWindowStep(int panel, draw::Point at, bool down, bool paint, bool stop = false) {
+    const bool was = gPanelDrag.on && gPanelDrag.window && gPanelDrag.panel == panel;
+    const DockTarget shown = was ? gPanelDrag.to : DockTarget{};
     if (stop) {
-        if (was) gPanelDrag.on = false, gPanelDrag.side = -1;
+        if (was) gPanelDrag.on = false, gPanelDrag.to = {};
         if (was && gRoot) gRoot->invalidate();
-        return -1;
+        return {};
     }
-    if (!was) gPanelDrag.side = -1;  // (no target held from the last drag)
-    gPanelDrag.on = true, gPanelDrag.window = true, gPanelDrag.m = m;
+    if (!was) gPanelDrag.to = {};  // (no target held from the last drag)
+    gPanelDrag.on = true, gPanelDrag.window = true, gPanelDrag.panel = panel;
     gPanelDrag.at = at;
     tabDragTarget();
-    const bool changed = !was || gPanelDrag.side != shownSide || (gPanelDrag.side >= 0 && gPanelDrag.index != shownIndex);
+    const bool changed = !was || !(gPanelDrag.to == shown);
     if (down) {
         if (changed && gRoot) gRoot->invalidate();
         if (changed && paint && gHost) gHost->paintNow();
-        return -1;
+        return {};
     }
-    // The release: the target that showed (a target first seen at the release does not dock: the user did not see it).
+    // The release: the place that showed (one first seen at the release does not dock: the user did not see it).
     gPanelDrag.on = false;
     if (gRoot) gRoot->invalidate();
-    const int docks = shownSide >= 0 && gPanelDrag.side == shownSide ? shownSide : -1;
-    if (docks >= 0) {
-        const int i = gPanelDrag.index;
-        shellPost([m, docks, i] { tabDockAt(m, docks, i); });  // (after the frame: the window closes)
-    }
-    gPanelDrag.side = -1;
-    return docks;
+    const DockTarget to = tabDocks(shown) && gPanelDrag.to == shown ? shown : DockTarget{};
+    if (tabDocks(to)) shellPost([panel, to] { tabDockAt(panel, to); });  // (after the frame: the window closes)
+    gPanelDrag.to = {};
+    return to;
 }
 
-// For a floating palette's window `w` of mode `m` (null: it is not open), each turn of the event loop and (`live`) at
+// For the window `w` of `panel` (null: it is not open), each turn of the event loop and (`live`) at
 // each of SDL's updates while the system moves it (Windows: the strip's drag is the system's move loop, and the event
 // loop waits until it ends; SDL's timer in that loop sends SDL_EVENT_WINDOW_EXPOSED with data1 1, palettePanelsLive):
 // while the user moves it with the left button held, the drop target shows (tabDragWindowStep).
-void tabDragWindowFrame(Mode m, SDL_Window* w, bool live) {
+void tabDragWindowFrame(int m, SDL_Window* w, bool live) {
     struct Kept {
         SDL_Window* win = nullptr;
         int x = 0, y = 0, wi = 0, he = 0;
@@ -1045,8 +1156,8 @@ void tabDragWindowFrame(Mode m, SDL_Window* w, bool live) {
         bool live = false;     // the system's move loop sent updates (it was on since the last turn of the event loop)
         bool stopped = false;  // ... and it ended with the button still held (Esc): nothing until the release
     };
-    static Kept kept[kModeCount];
-    Kept& k = kept[int(m)];
+    static Kept kept[kPanelCount];
+    Kept& k = kept[m];
     SDL_Window* main = gHost ? gHost->mainWindow() : nullptr;
     if (!w || !main || !gRoot) {
         if (k.moving) tabDragWindowStep(m, {}, false, false, true);
@@ -1084,7 +1195,7 @@ void tabDragWindowFrame(Mode m, SDL_Window* w, bool live) {
 // the floating palette's window that moves (tabDragWindowFrame), so that the drop target shows during the move.
 bool SDLCALL palettePanelsLive(void*, SDL_Event* e) {
     if (e->type != SDL_EVENT_WINDOW_EXPOSED || e->window.data1 != 1 || !gHost) return true;
-    for (const Mode m : kModeOrder)
+    for (int m = 0; m < kPanelCount; ++m)
         if (SDL_Window* w = floatingSdlWindowOf(m); w && SDL_GetWindowID(w) == e->window.windowID) tabDragWindowFrame(m, w, true);
     return true;
 }
@@ -1097,10 +1208,14 @@ void sdlFloatMoveShot(const std::string& value) {
     const std::string how = colon == std::string::npos ? "" : value.substr(colon + 1);
     int x = 0, y = 0;
     if (std::sscanf(value.c_str(), "%d,%d", &x, &y) != 2 && how != "esc") return sdlInputLine("floatmove " + value + ": no point (WRONG)");
-    const Mode m = gState.mode;
-    if (!paletteFloats(m)) return sdlInputLine("floatmove " + value + ": the palette does not float (WRONG)");
-    const int docks = tabDragWindowStep(m, {x, y}, how != "up", false, how == "esc");
-    const int s = gPanelDrag.on ? gPanelDrag.side : docks;
-    const char* sideName = s < 0 ? "none" : s == 0 ? "left" : "right";
-    sdlInputLine("floatmove " + value + (how == "up" ? std::string(s < 0 ? ": stays floating" : ": docks ") + (s < 0 ? "" : sideName) : how == "esc" ? std::string(": stopped") : std::string(": target ") + sideName + (s < 0 ? "" : " at " + std::to_string(gPanelDrag.index))));
+    int m = int(gState.mode);
+    if (!paletteFloats(Mode(m)))  // (else the minimap's window, or the Inspector's)
+        for (int k = kModeCount; k < kPanelFixed; ++k)
+            if (hostedPanelFloats(k)) m = k;
+    if (m < kModeCount && !paletteFloats(Mode(m))) return sdlInputLine("floatmove " + value + ": the palette does not float (WRONG)");
+    const DockTarget docks = tabDragWindowStep(m, {x, y}, how != "up", false, how == "esc");
+    const DockTarget to = gPanelDrag.on ? gPanelDrag.to : docks;
+    static const char* const kinds[] = {"none", "tab", "above", "below", "column", "none"};
+    const std::string place = tabDocks(to) ? std::string(to.side ? "right " : "left ") + kinds[to.kind] + " " + std::to_string(to.group) + (to.index >= 0 ? " at " + std::to_string(to.index) : "") : "none";
+    sdlInputLine("floatmove " + value + (how == "up" ? (tabDocks(to) ? ": docks " + place : ": stays floating") : how == "esc" ? std::string(": stopped") : ": target " + place));
 }

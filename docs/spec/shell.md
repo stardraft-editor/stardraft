@@ -33,24 +33,40 @@ SHL-2: The top bar is 40 px high and the document tabs are 30 px high, at 100 % 
 SHL-3: `computeLayout` (`apps/editor/core/layout.inc`) gives the place and the visible state of each pane. It is a pure
 function of the window size, the dock state and the sizes that the host measured. It makes no window call.
 
-SHL-4: In the Map workspace, the map is between two side columns. Each mode's panel is docked to the left or to the
-right. Panels on the same side are tabs. The minimap is at the top of its column. A side with nothing on it takes no
-room.
+SHL-4: In the Map workspace, the map is between two side columns. Each column is a stack of groups, and each group is a
+rounded card with a row of square tabs, one for each panel in it: a mode's panel (Terrain, Units, Doodads, Sprites,
+Locations, Map layers), the minimap, the Inspector, or a duplicate of a palette. A side with no panel takes no room. The
+first layout: at the left the minimap over the modes' tabs, at the right Units over the Inspector.
 
-SHL-5: A mode's panel can be in a window of its own (View > Floating palettes). Its side then shows another of its
-tabs' lists, or takes no room when no tab is left.
+SHL-5: A panel can be in a window of its own (its menu's Make floating, a double click on its tab, a drag off the side
+bars, View > Floating palettes). Its group then shows another of its tabs, or takes no room when no tab is left. A
+hidden or floating panel keeps its place in the side bars and comes back there.
 
-SHL-6: A side column is from 200 to 640 px wide (96-dpi pixels). The left edge, the right edge and the minimap's bottom
-edge are splitters that the user drags.
+SHL-6: A side column is from 200 to 640 px wide (96-dpi pixels). The edge between a column and the map, and the gap
+between two groups, are splitters that the user drags. A double click on a gap gives the group its own height again.
 
-SHL-7: The minimap is as high as the map's shape asks, at most half of the column. A dragged height is from 40 px to
-three quarters of the column. The minimap letterboxes the map.
+SHL-7: One group of a column takes the room that is left: the last one that shows a palette, else the last. The minimap is as high
+as the map's shape asks, at most half of the column; dragged, from 80 px to three quarters of the column. It letterboxes the
+map.
+
+SHL-151: A drag of a tab, or of a panel's window by its strip, shows in blue where the panel goes: a line between a
+group's tabs; the whole group (the end of its tabs); its upper or lower third (a group of its own over or under it); at the
+map's edge, the side that opens when it has no panel. The release puts it there; elsewhere the panel floats. Esc stops the drag. The arrow at the
+right end of the tabs, or a right click, opens the panel's menu: Move to (left or right, top, middle or bottom), Make
+floating, Duplicate (a palette: a panel under it with its own pick, tools and search), Hide or Close, Fold the side,
+Reset panels (also in the View menu).
+
+SHL-152: A folded side is a strip of its panels' icons. A click on one opens the side over the map with that panel; a second
+click, or a press on the map, closes it. A window that is too narrow for both sides and 400 px of map (96-dpi pixels)
+makes the sides narrower first, down to 200 px; then the side without the active mode's panel folds, then the other. A
+wider window shows them again. A side that the user folded stays folded.
 
 SHL-8: The closed Log is a 24 px bar. The open Log has the height that the user dragged (up to 1200 px, 96-dpi); the
 workspace keeps at least 200 px. A drag that leaves less than 12 px of lines closes the Log.
 
-SHL-9: The widths of the sides, the minimap, the Log, the dock sides and the tab order are kept in the settings file
-(`Layout/...`, `apps/editor/core/dock_prefs.inc`) and read at the start.
+SHL-9: The places of the panels (`Layout/Panels`: `DockLayout::text`), the widths of the sides, the folded sides and the Log's height are kept
+in the settings file (`Layout/...`, `apps/editor/core/dock_prefs.inc`) and read at the start. The duplicates of the palettes are kept with
+their map.
 
 SHL-10: View > Map only (F11) shows only the map in the whole window, with the menus hidden. Esc or F11 shows the rest
 again. It ends when the user goes to another workspace or tab.
@@ -184,15 +200,16 @@ width) to 400%; the tile under the mouse pointer stays under it. Tiles wider tha
 Shift+wheel or a sideways scroll. A docked panel shows no zoom: there Ctrl+wheel changes the side bar's width
 (feedback #294).
 
-SHL-142: The mouse wheel over a control that it steps (a closed dropdown, a number box, a stepper, a slider, a value
-chip of the classic triggers or the trigger page, the tool strip's number boxes, the Data form's dropdowns and numbers)
-changes the control only when the user means it. A wheel event steps the control only when (a) the wheel event before
-it stepped a control too, less than 600 ms before, or (b) the pointer moved (more than 6 px) after the last scroll of
-the page, as onto the control, and then rested there for 500 ms. Else the control does not take the event and the
-page under it scrolls: a scroll of a page that brings a control under the pointer goes on and the control does not
-change, also when the user pauses the scroll and goes on. A sideways scroll never steps a control. An open dropdown's list scrolls with the
-wheel as before. One record for the program (draw::wheelMayStep in apps/common/view.h; the router notes each wheel
-event and each move); `kit_test` `wheel_gesture_test.cpp` checks it.
+SHL-142: The mouse wheel steps the control under the pointer (every closed dropdown, a slider, a step box, a number box, a
+value chip of the classic triggers, the Data form's dropdowns and numbers) only while the control is armed. An armed
+control has a ring, as the keyboard's focus. Where the wheel can scroll nothing under the pointer, a control is armed at
+once; on a page that scrolls, when the pointer moved onto it (more than 6 px after the last scroll) and rested there for
+250 ms. It stays armed until the pointer leaves it or the page scrolls. A wheel that turned over another place less than
+250 ms ago arms nothing. A control that is not armed does not take the event, and the page under it scrolls: a scroll of a
+page that brings a control under the pointer changes nothing, also after a pause. A sideways scroll never steps a
+control. An open dropdown's list scrolls with the wheel. There is one rule for the program and no dropdown is left out:
+`draw::WheelGesture` and `Router::wheelLook` in `apps/common/view.h`; a view gives its controls with `wheelTarget` and says
+with `wheelScrolls` whether it can scroll. `kit_test` `wheel_gesture_test.cpp` checks it.
 
 ### Document tabs
 
@@ -504,7 +521,7 @@ command's key takes the key from the keymap (`tipKey`): the user's key, or no ke
 
 SHL-116: The status bar is flat (`kPanel`, a hairline on top and between the parts). The map's parts (mode and tool, mouse
 place, zoom, selection, count) show only in the Map workspace with a map shown: mode and tool, mouse place and zoom at
-the left; selection and count at the right, before the session's part. Key hints show in the room between them,
+the left; selection and count at the right, before the session's part. Key hints (on by default) show in the room between them,
 when Program options > Status bar is on. A narrow window leaves out the count first, then the selection. The corner has 16 px for the size grip.
 
 SHL-117: The latest message shows in the Log's bar. The status bar does not repeat it while the Log's bar is in the window.
@@ -664,7 +681,7 @@ version and kind ("StarDraft 2 - v0.9.4 alpha 2026-12-07 15:17", its tag's time 
 
 | Part | Files |
 | --- | --- |
-| Layout, docks | `apps/editor/core/layout.inc`, `apps/editor/core/dock_prefs.inc`, `apps/editor/sdl_dock.inc`, `apps/editor/sdl_main_view.inc` |
+| Layout, docks | `apps/editor/core/dock_layout.h` (`tools/tests/dock_layout_test.cpp`; the snapshot cases `map-dock-*`), `apps/editor/sdl_panel_windows.inc`, `apps/editor/core/layout.inc`, `apps/editor/core/dock_prefs.inc`, `apps/editor/sdl_dock.inc`, `apps/editor/sdl_main_view.inc` |
 | Rail | `apps/editor/core/views_rail.inc` |
 | Commands, ids, modes | `apps/editor/core/ids.inc`, `apps/editor/core/commands_core.inc`, `apps/editor/core/documents.inc`, `apps/editor/core/map_edit_commands.inc`, `include/stardraft/commands.h` |
 | Keyboard shortcuts | `apps/editor/core/keymap.inc` (the defaults, the fixed keys, the ids, the settings), `apps/editor/core/views_shortcuts.inc` (the tab), `apps/editor/sdl_menus.inc` (`shortcutRun`, `sequenceKey`), `src/commands.cpp` (`Keymap`) |

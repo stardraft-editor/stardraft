@@ -195,6 +195,7 @@ bool gKeysFromOpener = false;
 #include "sdl_main_view.inc"
 #include "sdl_bar_frame.inc"  // a kit scroll bar beside a core view that scrolls itself (the pages and the lists)
 #include "sdl_palette_float.inc"  // the floating palettes: a mode's palette in a window of its own (core/views_palette_float.inc)
+#include "sdl_panel_windows.inc"  // the minimap and the Inspector in windows of their own, the panel tabs' menu
 #include "sdl_palette_panels.inc"  // the palette panels: palettes of their own in windows of their own, of a map tab
 #include "sdl_pending.inc"
 #include "sdl_menus.inc"

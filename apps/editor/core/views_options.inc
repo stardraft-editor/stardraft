@@ -37,7 +37,7 @@ struct OptionsValues {
     int immersiveLevel = 4;   // ... its strength, 1 to 4 (a slider while it is on)
     bool smoothZoom = true, smoothPan = true;  // Map > Map view: the zoom and the jumps glide (view.smoothZoom, view.smoothPan)
     bool mapLayers = false;   // Map > Map view: Map layers for a map without layers too (options.mapLayers)
-    bool keyHints = false;    // Appearance > Status bar: the tool's keys (view.keyHints)
+    bool keyHints = true;    // Appearance > Status bar: the tool's keys (view.keyHints)
     bool askStartLocations = true;  // Saving maps: a save asks when the map has no start locations (AskStartLocations)
     bool manyStartLocations = false;  // Placing units: more than one start location for each player (ManyStartLocations)
     int detailedTiles = 5;    // Painting terrain: the chance (0 to 100%) of a detailed tile variant (stardraft/isom.h)
@@ -183,6 +183,7 @@ public:
     void set(int v) {
         if (v != value) value = v, invalidate();
     }
+    draw::Rect wheelTarget(draw::Point) override { return {0, 0, width(), height()}; }  // (draw::WheelGesture)
     void paint(draw::Canvas& c) override {
         paintStepBox(c, {0, 0, width(), height()}, format ? format(value) : std::to_wstring(value), hot_, down_, value <= lo, value >= hi, hasFocus());
     }

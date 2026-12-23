@@ -12,7 +12,7 @@ struct FloatPalette {
     int x = 0, y = 0, w = 0, h = 0;
     bool operator==(const FloatPalette& o) const { return floating == o.floating && x == o.x && y == o.y && w == o.w && h == o.h; }
 };
-FloatPalette gFloatPal[kModeCount];  // (by int(Mode))
+FloatPalette gFloatPal[kPanelFixed];  // (by the panel: a mode's, the minimap, the Inspector)
 constexpr int kFloatPalMinW = 160, kFloatPalMinH = 200;  // (the window's smallest size, in points)
 
 // Each mode's palette: the name of its settings (Layout/<key>Floating, <key>X, <key>Y, <key>Width, <key>Height), of its
@@ -27,7 +27,7 @@ struct FloatPaletteNames {
     const wchar_t* later;
     const wchar_t* docked;
 };
-constexpr FloatPaletteNames kFloatPalNames[kModeCount] = {
+constexpr FloatPaletteNames kFloatPalNames[kPanelFixed] = {
     {"TerrainPalette", "view.floatPalette.terrain", L"&Terrain palette", L"Terrain palette",
      L"Put Terrain back in the side bar", L"Moved Terrain to its own window",
      L"The terrain palette shows in its own window in Terrain mode", L"Moved Terrain back to the side bar"},
@@ -46,6 +46,12 @@ constexpr FloatPaletteNames kFloatPalNames[kModeCount] = {
     {"MapLayersPalette", "view.floatPalette.layers", L"&Layer list", L"Layer list",
      L"Put the layers back in the side bar", L"Moved the layers to their own window",
      L"The layer list shows in its own window", L"Moved the layers back to the side bar"},
+    {"Minimap", "view.floatPalette.minimap", L"M&inimap", L"Minimap",
+     L"Put the minimap back in the side bar", L"Moved the minimap to its own window",
+     L"The minimap shows in its own window", L"Moved the minimap back to the side bar"},
+    {"Inspector", "view.floatPalette.inspector", L"I&nspector", L"Inspector",
+     L"Put the Inspector back in the side bar", L"Moved the Inspector to its own window",
+     L"The Inspector shows in its own window", L"Moved the Inspector back to the side bar"},
 };
 
 // Does the palette of `m` float in the active tab? (The program: Terrain, Units, Doodads and Sprites float as palettes of
@@ -54,6 +60,30 @@ constexpr FloatPaletteNames kFloatPalNames[kModeCount] = {
 bool paletteFloats(Mode m);
 // The panel of `m` is a tab of a side bar: not in a window of its own, and shown at all (Map layers can be hidden).
 inline bool paletteDocked(Mode m) { return !paletteFloats(m) && (m != Mode::Layers || mapLayersShown()); }
+bool panelCopyDocked(int p);  // (sdl_palette_panels.inc: the active tab has that palette panel, in a side bar)
+std::wstring panelCopyName(int p);
+Mode panelCopyMode(int p);
+// The panel `p` (a mode's, the minimap, the Inspector, a palette panel) shows in a side bar.
+inline bool hostedPanelFloats(int p) { return gFloatPal[p].floating; }  // (the minimap or the Inspector in a window of its own: sdl_panel_windows.inc)
+inline bool panelDocked(int p) {
+    if (p < kModeCount) return paletteDocked(Mode(p));
+    if (p >= kPanelCopy) return panelCopyDocked(p);
+    return !(p == kPanelMinimap ? gDock.minimapHidden : gDock.inspectorHidden) && !hostedPanelFloats(p);
+}
+// The panel goes to side `s` (its menu's Left and Right): the minimap to the top, the Inspector to the bottom, a mode's
+// panel to the tabs of the modes there.
+inline void dockToSide(int p, int s) {
+    DockLayout& l = gDock.panels;
+    if (l.sideOf(p) == s) return;
+    DockTarget t{DockTarget::Column, s, 0, -1};
+    for (int g = 0; p < kModeCount && g < int(l.sides[s].size()); ++g)
+        if (const auto& ps = l.sides[s][size_t(g)].panels; std::any_of(ps.begin(), ps.end(), [](int x) { return x < kModeCount; })) {
+            t = {DockTarget::Tab, s, g, -1};
+            break;
+        }
+    if (p == kPanelMinimap && !l.sides[s].empty()) t = {DockTarget::Above, s, 0, -1};
+    l.move(p, t);
+}
 // The item of a palette's context menus that floats it, or docks it while it floats.
 const wchar_t* floatPaletteMenuLabel(Mode m) { return paletteFloats(m) ? L"&Dock in side bar" : L"Make &floating"; }
 
@@ -94,19 +124,23 @@ bool floatPaletteOnScreens(const FloatPalette& p, const std::vector<RECT>& scree
 
 void loadDock() {
     auto get = [](const wchar_t* name, bool& v) { prefs::flag(std::wstring(L"Layout/") + name, v); };
-    get(L"MinimapRight", gDock.minimapRight);
+    get(L"LeftFolded", gDock.folded[0]), get(L"RightFolded", gDock.folded[1]);
+    if (std::wstring text; prefs::text(L"Layout/Panels", text)) DockLayout::read(narrow(text), dockPanelNames(), gDock.panels);
+    else {  // (the settings of 0.9.7 and before: a side for each mode's panel and the minimap)
+        static const wchar_t* const sides[] = {L"TerrainRight", L"UnitsRight", L"DoodadsRight", L"LocationsRight", L"SpritesRight", L"MapLayersRight", L"MinimapRight"};
+        for (int p = 0; p < int(std::size(sides)); ++p)
+            if (bool right = gDock.panels.sideOf(p) == 1; prefs::flag(std::wstring(L"Layout/") + sides[p], right)) dockToSide(p, right);
+    }
+    gDock.panels.normalize(kPanelCount, {-1, int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), -1, -1}, kPanelFixed);
     get(L"MinimapHidden", gDock.minimapHidden);
     get(L"SelectionBar", gDock.selectionBar);
-    get(L"InspectorRight", gDock.inspectorRight), get(L"InspectorHidden", gDock.inspectorHidden);
+    get(L"InspectorHidden", gDock.inspectorHidden);
     get(L"TimelineHidden", gDock.timelineHidden);
     get(L"TimelineEdges", gDock.timelineEdges);
     get(L"TimelineFollow", gDock.timelineFollow);
-    for (int i = 0; i < kModeCount; ++i) get(kDockSideNames[i], gDock.toolsRight[i]);
     auto number = [](const wchar_t* name, int& v, int lo, int hi) { prefs::number(std::wstring(L"Layout/") + name, v, lo, hi); };
-    for (int i = 0; i < kModeCount; ++i) number(kDockOrderNames[i], gDock.tabOrder[i], 0, kModeCount - 1);
     number(L"LeftWidth", gDock.leftW, kMinSideW, kMaxSideW), number(L"RightWidth", gDock.rightW, kMinSideW, kMaxSideW);
     number(L"DataListWidth", gDock.dataListW, kMinSideW, kMaxSideW);
-    number(L"MinimapHeight", gDock.minimapH, 0, 4000), number(L"InspectorHeight", gDock.inspectorH, kInspectorMinH, 4000);
     number(L"TimelineImmersive", gDock.timelineImmersive, 0, 2);
     get(L"TriggerCode", gDock.triggerCode);
     get(L"AiScriptCode", gDock.aiCode);
@@ -126,7 +160,7 @@ void loadDock() {
     number(L"TriggerZoom", gDock.triggerZoom, 70, 200);
     number(L"UnitWinX", gDock.unitWinX, -20000, 20000), number(L"UnitWinY", gDock.unitWinY, -20000, 20000);
     number(L"UnitWinW", gDock.unitWinW, 0, 16000), number(L"UnitWinH", gDock.unitWinH, 0, 16000);
-    for (int m = 0; m < kModeCount; ++m) gFloatPal[m] = floatPaletteLoad(prefs::store(), Mode(m));
+    for (int m = 0; m < kPanelFixed; ++m) gFloatPal[m] = floatPaletteLoad(prefs::store(), Mode(m));
 }
 
 // The Triggers workspaces' code pane width in pixels, in a workspace `w` pixels wide whose list ends at `listRight`:
@@ -147,20 +181,18 @@ int triggerBottomHeight(int h, int keep) {
 void saveDock() {
     if (gSelfTest || gSettingsOff) return;  // the self-test and the screenshot runs move panels without touching the user's layout
     auto put = [](const wchar_t* name, int v) { prefs::setNumber(std::wstring(L"Layout/") + name, v); };
-    put(L"MinimapRight", gDock.minimapRight);
+    prefs::setText(L"Layout/Panels", widen(gDock.panels.text(dockPanelNames())));
     put(L"MinimapHidden", gDock.minimapHidden);
+    put(L"LeftFolded", gDock.folded[0]), put(L"RightFolded", gDock.folded[1]);
     put(L"SelectionBar", gDock.selectionBar);
-    put(L"InspectorRight", gDock.inspectorRight), put(L"InspectorHidden", gDock.inspectorHidden), put(L"InspectorHeight", gDock.inspectorH);
+    put(L"InspectorHidden", gDock.inspectorHidden);
     put(L"TimelineHidden", gDock.timelineHidden);
     put(L"TimelineEdges", gDock.timelineEdges);
     put(L"TimelineFollow", gDock.timelineFollow);
     put(L"TimelineImmersive", gDock.timelineImmersive);
     put(L"UnitNames", gDock.unitNames);
     put(L"Volume", gDock.volume);
-    for (int i = 0; i < kModeCount; ++i) put(kDockSideNames[i], gDock.toolsRight[i]);
-    for (int i = 0; i < kModeCount; ++i) put(kDockOrderNames[i], gDock.tabOrder[i]);
     put(L"LeftWidth", gDock.leftW), put(L"RightWidth", gDock.rightW), put(L"DataListWidth", gDock.dataListW);
-    put(L"MinimapHeight", gDock.minimapH);
     put(L"LogHeight", gDock.logH);
     put(L"GridWidth", gDock.gridW), put(L"GridHeight", gDock.gridH), put(L"GridX", gDock.gridX), put(L"GridY", gDock.gridY);
     put(L"TriggerCode", gDock.triggerCode);
@@ -175,7 +207,7 @@ void saveDock() {
     put(L"RecentRows", gDock.recentRows);
     put(L"TriggerZoom", gDock.triggerZoom);
     put(L"UnitWinX", gDock.unitWinX), put(L"UnitWinY", gDock.unitWinY), put(L"UnitWinW", gDock.unitWinW), put(L"UnitWinH", gDock.unitWinH);
-    for (int m = 0; m < kModeCount; ++m) floatPaletteSave(prefs::store(), Mode(m), gFloatPal[m]);
+    for (int m = 0; m < kPanelFixed; ++m) floatPaletteSave(prefs::store(), Mode(m), gFloatPal[m]);
 }
 
 // The trigger pane's zoom back to 100% (Ctrl+0): the pane is drawn again (trigPaneRepaint: the Win32 program's trigger

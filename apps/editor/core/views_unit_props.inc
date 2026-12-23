@@ -299,6 +299,11 @@ public:
         return v;
     }
 
+    draw::Rect wheelTarget(draw::Point p) override {  // (a number field: draw::WheelGesture)
+        for (const stardraft::kit::TextField* f : {&hp_, &shields_, &energy_, &resources_, &hangar_, &x_, &y_, &unitId_})
+            if (f->visible() && !f->readOnly() && f->frame().contains(p)) return f->frame();
+        return {};
+    }
     // The mouse wheel over a number field steps its value, as over a dropdown (up: one more; Shift: 10, Ctrl: 100), within
     // what the value can be, when the wheel's gesture allows it (draw::wheelMayStep); a field the units do not have (read
     // only) stays.

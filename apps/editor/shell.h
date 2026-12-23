@@ -72,12 +72,14 @@ void shellFocusView();
 // 2 (Right), or 0 when none is picked.
 // The menu of a side bar tab of mode `mode` (int(Mode); its right click): 1 Left, 2 Right, 3 Make floating (or Dock),
 // 4 New panel like this; 0 none.
-int shellTabSideMenu(const std::wstring& title, int side, int mode);
+void shellPanelMenu(int panel, int x, int y, const std::wstring& on = {});       // the menu of a panel's tab, at the main window's pixels
+void shellPanelCopyShown(int panel);               // a docked palette panel's tab was selected: it is the active panel
+void shellPanelFloat(int panel, bool on);           // the panel in a window of its own, or back in its side bar
 void shellNewPalettePanel(int mode);  // a palette panel of the mode (int(Mode)), as its palette (sdl_palette_panels.inc)
 // The drag of a side bar tab of mode `mode` (int(Mode)), at x, y (the main window's root view, pixels): phase 0 it
 // starts, 1 the mouse moved, 2 the button went up (it docks at the drop target, else it floats there), 3 it is
 // cancelled (Esc: no change). sdl_palette_panels.inc.
-void shellTabDrag(int phase, int mode, int x, int y);
+void shellTabDrag(int phase, int panel, int x, int y);
 // Runs `fn` on the UI thread, later. Safe to call from any thread; `fn` runs once.
 void shellPost(std::function<void()> fn);
 // The map view's timer for a held spray (25 ms): on starts it, off stops it.

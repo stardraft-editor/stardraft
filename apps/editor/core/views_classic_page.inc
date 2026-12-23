@@ -1175,6 +1175,7 @@ public:
         return true;
     }
     draw::Cursor cursor(draw::Point) override { return draw::Cursor::Hand; }
+    draw::Rect wheelTarget(draw::Point) override { return onStep ? draw::Rect{0, 0, width(), height()} : draw::Rect{}; }  // (draw::WheelGesture)
     std::wstring tip(draw::Point) override { return tip_; }
     bool focusable() const override { return true; }
     void focusChanged(bool) override { invalidate(); }

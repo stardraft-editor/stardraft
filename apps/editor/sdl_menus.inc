@@ -1730,12 +1730,12 @@ void commandSdl(int id) {
         return;
     case ID_DOCK_MINI_LEFT:
     case ID_DOCK_MINI_RIGHT:
-        gDock.minimapRight = id == ID_DOCK_MINI_RIGHT, gDock.minimapHidden = false;
+        dockToSide(kPanelMinimap, id == ID_DOCK_MINI_RIGHT), gDock.minimapHidden = false;
         saveDock(), shellRelayout();
         return;
     case ID_DOCK_TOOLS_LEFT:
     case ID_DOCK_TOOLS_RIGHT:
-        gDock.toolsRight[int(gState.mode)] = id == ID_DOCK_TOOLS_RIGHT;
+        dockToSide(int(gState.mode), id == ID_DOCK_TOOLS_RIGHT);
         saveDock(), shellRelayout();
         setMessage(std::wstring(kModeNames[int(gState.mode)]) + L" toolbar on the " + (id == ID_DOCK_TOOLS_RIGHT ? L"right" : L"left"));
         return;

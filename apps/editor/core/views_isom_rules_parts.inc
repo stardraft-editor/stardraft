@@ -29,10 +29,10 @@ bool shellPopupMenuAt(draw::View& from, draw::Point at, std::vector<stardraft::k
 
 namespace isomrules {
 
-// A header's dropdown: Up, Down and the wheel do not step it while its list is closed (they are the editor's: the rects,
+// A header's dropdown: Up and Down do not step it while its list is closed (they are the editor's: the rects,
 // the palette), so a pick leaves no trap for the keys.
 struct HeaderPick final : stardraft::kit::Dropdown {
-    HeaderPick() : Dropdown({}, -1) { wheelSteps = false; }
+    HeaderPick() : Dropdown({}, -1) {}
     bool key(const draw::KeyEvent& e) override {
         if (!listOpen() && (e.key == draw::Key::Up || e.key == draw::Key::Down) && !(e.mods & draw::kAlt)) return false;
         return Dropdown::key(e);

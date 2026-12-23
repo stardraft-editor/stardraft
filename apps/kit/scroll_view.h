@@ -60,6 +60,7 @@ public:
     bool key(const draw::KeyEvent& e) override;
     // Tab stops on the view only when nothing inside it takes the focus, so keys can scroll it.
     bool focusable() const override;
+    int wheelScrolls(draw::Point) override { return maxOffsetY() > 0; }
 
 private:
     class Port;  // the viewport: clips the content

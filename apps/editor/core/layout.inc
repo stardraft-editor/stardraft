@@ -22,47 +22,48 @@ struct LayoutInput {
     int railW = 0;                 // the workspace rail's width
     int modeBarH = 0;              // the mode bar's band (0: the modes are in the top bar)
     RECT modeBar{};                // the mode bar's place (in the top bar)
-    std::function<int(int)> toolStrip;  // the active mode's tool strip height at a width (the host measures it)
-    std::function<int(int, Mode)> toolStripOf;  // another mode's tool strip height at a width (none: no strip for it)
+    std::function<int(int, Mode)> toolStripOf;  // a mode's tool strip height at a width (the host measures it)
     Mode mode = Mode::Units;       // the active mode
     bool mapWs = false;            // the Map workspace is shown
-    bool toolsRight[kModeCount] = {false, true, false, false, false, false};  // the dock: each mode's tools side (true: right)
-    bool minimapRight = false, minimapHidden = false;
     int leftW = 280, rightW = 280;                       // the side widths (96-dpi pixels)
-    bool inspectorRight = true, inspectorHidden = true;  // the Inspector, at the bottom of its side
-    int inspectorH = 300;                                // its height (96-dpi pixels)
-    int minimapH = 0;                                    // the minimap's height (96-dpi pixels; 0: the map's shape)
-    Mode lastOnSide[2] = {Mode::Terrain, Mode::Units};   // the mode last used on each side (left, right)
     bool mapOpen = false;          // a map is open
     int mapW = 0, mapH = 0;        // its size in tiles (mapW 0: no shape for the minimap)
-    bool hasPanelTab[2] = {false, false};  // the side's tab strip exists (left, right)
-    bool hasSectionBox = false;    // the palette's section box exists
-    bool hasPal2 = false;          // the second palette exists (the other side's list)
-    bool pal2Shown = false;        // ... and was shown before (for "changed")
-    Mode pal2Mode = Mode::Units;   // ... and what it showed before
-    bool hasPal3 = false;          // the third palette exists (the active side's list while the active mode floats)
-    bool pal3Shown = false;        // ... and was shown before (for "changed")
-    Mode pal3Mode = Mode::Terrain; // ... and what it showed before
-    bool floats[kModeCount] = {};  // each mode's panel is in a window of its own (no tab, not the other side's list)
-    Mode order[kModeCount] = {Mode::Terrain, Mode::Units, Mode::Doodads, Mode::Sprites, Mode::Locations, Mode::Layers};  // the tabs' order (dockTabOrder)
+    // The groups of the side bars that have a panel to show, top down (dock_layout.h; `group`: the place in its side).
+    struct Group {
+        int side = 0, group = 0;
+        std::vector<int> panels;  // the shown ones
+        int selected = 0;
+        int height = 0;  // 96-dpi pixels, as dragged (0: the panel's own)
+    };
+    std::vector<Group> groups;
+    int fold[2] = {};  // a side bar: 0 beside the map, 1 folded to a strip of icons, 2 ... and open over the map
+};
+inline bool panelIsList(int p) { return p < kModeCount || p >= kPanelCopy; }  // (a palette: it takes the room it gets)
+
+// A group of the side bars: its tabs, and under them the panel that shows. A mode's panel: its tools, its own options,
+// its search row and its list, in the same places whether its mode is the active one or not.
+struct GroupLayout {
+    int side = 0, group = 0, panel = 0;
+    std::vector<int> panels;
+    RECT frame{}, tabs{}, body{};
+    PaneSlot tool, owner, section, search, view, sort, list;
+};
+// An edge that the user drags: a side bar's (its width), or the one between two groups (the height of `group`, which is
+// above the edge, or under it: `below`).
+struct LayoutSplitter {
+    RECT rc{};
+    enum Kind { Width, Height } kind = Width;
+    int side = 0, group = 0;
+    bool below = false;
 };
 
-// The layout's result: every pane's place and state, and the state the layout sets (the sides' tabs, the splitters,
-// the dock columns, the second palette's mode).
+// The layout's result: every pane's place and state.
 struct MainLayout {
-    PaneSlot status, log, timeline, topBar, tabs, wsRail, workspace, minimap, modeBar;
-    PaneSlot panelTabActive, tool, owner, sectionBox, search, viewBtn, sortBtn, filter, palette, list;
-    PaneSlot panelTabOther, palette2, palette3, view, inspector;
-    PaneSlot tool2, tool3;  // the other side's mode's tools over its list, and the third list's mode's tools
-    PaneSlot owner2, section2, search2, view2, sort2, owner3, section3, search3, view3, sort3;  // their rows, as the active panel's
-    RECT splitters[4] = {};  // the left side's edge, the right side's, the minimap's bottom edge, the Inspector's top edge
+    PaneSlot status, log, timeline, topBar, tabs, wsRail, workspace, modeBar, view;
+    std::vector<GroupLayout> groups;
+    std::vector<LayoutSplitter> splitters;
     RECT dockRects[2] = {};
-    Mode panelTab[2] = {Mode::Terrain, Mode::Units};  // the tab each side shows
-    Mode secondMode = Mode::Units;                    // the mode of the other side's list
-    bool secondShown = false;                         // the other side has a list (and a tab)
-    bool palette2Changed = false;                     // its mode or its shown state changed (the list is rebuilt)
-    Mode thirdMode = Mode::Terrain;                   // the active side's list while the active mode floats
-    bool palette3Changed = false;                     // its mode or its shown state changed (the list is rebuilt)
+    RECT strips[2] = {};  // the folded side bars' strips
 };
 
 // The scale of `v` (96-dpi pixels) at `dpi`: the same rounding as MulDiv (halves away from zero).
@@ -83,7 +84,7 @@ inline MainLayout computeLayout(const LayoutInput& in) {
     };
     const auto sc = [&](int v) { return layoutScale(v, in.dpi); };
     const int pad = sc(6), rowH = sc(24);
-    const int rcR = in.clientW, rcB = in.clientH;
+    const int rcR = in.clientW, rcB = in.clientH, edge = sc(10), gap = sc(14);  // (edge: the side's edge to its panels; gap: between two)
 
     // The bottom: the status bar, the Log above it, then the timeline (right of the rail). The workspace fills what is left
     // under the top bar and the tabs.
@@ -98,142 +99,108 @@ inline MainLayout computeLayout(const LayoutInput& in) {
     L.wsRail = S(0, top, left, std::max(1, bottom - top), true, true);
     L.workspace = S(left, top, std::max(1, rcR - left), std::max(1, h - top), true, true);
 
-    // The map workspace: the map between two side columns. Each mode's panel is docked left or right; panels on the
-    // same side are tabs. The minimap tops its side. A side with nothing on it takes no room.
-    const int mtop = top + in.modeBarH;
-    const bool toolsRight = in.toolsRight[int(in.mode)], miniRight = in.minimapRight;
-    const int otherSide = toolsRight ? 0 : 1;
-    std::vector<Mode> others;
-    for (Mode m : in.order)
-        if (in.toolsRight[int(m)] == (otherSide == 1) && !in.floats[int(m)]) others.push_back(m);
-    Mode second = in.lastOnSide[otherSide];
-    if (std::find(others.begin(), others.end(), second) == others.end()) second = others.empty() ? in.mode : others.front();
-    const bool secondShown = !others.empty();
-    // The active mode's panel in a window of its own: its side shows another of its tabs' lists, as the other side does
-    // (the one last used there, else the first); a side with no tab left takes no room.
-    const int activeSide = toolsRight ? 1 : 0;
-    const bool floated = in.floats[int(in.mode)];
-    std::vector<Mode> mine;
-    for (Mode m : in.order)
-        if (in.toolsRight[int(m)] == toolsRight && !in.floats[int(m)]) mine.push_back(m);
-    Mode third = in.lastOnSide[activeSide];
-    if (std::find(mine.begin(), mine.end(), third) == mine.end()) third = mine.empty() ? in.mode : mine.front();
-    const bool activeUsed = !floated || !mine.empty();
-    L.panelTab[activeSide] = floated ? third : in.mode, L.panelTab[otherSide] = second;
-    L.secondMode = second, L.secondShown = secondShown, L.thirdMode = third;
-    const bool miniShown = !in.minimapHidden;
-    const bool inspShown = !in.inspectorHidden, inspRight = in.inspectorRight;
-    const bool leftUsed = (inspShown && !inspRight) || (miniShown && !miniRight) || (!toolsRight && activeUsed) || (secondShown && otherSide == 0),
-               rightUsed = (inspShown && inspRight) || (miniShown && miniRight) || (toolsRight && activeUsed) || (secondShown && otherSide == 1);
-    const int leftW = sc(in.leftW), rightW = sc(in.rightW);
-    const int lx = left, rx = rcR - rightW;
-    const int viewL = left + (leftUsed ? leftW : 0), viewR = rcR - (rightUsed ? rightW : 0);
-    L.splitters[0] = leftUsed ? RECT{viewL - pad, mtop, viewL, h} : RECT{};
-    L.splitters[1] = rightUsed ? RECT{viewR, mtop, viewR + pad, h} : RECT{};
-
-    // The minimap spans its column, as tall as the map's shape asks (at most half the column).
-    const int miniW = (miniRight ? rightW : leftW) - 2 * pad;
-    int mini = miniW;
-    if (in.mapOpen && in.mapW) mini = miniW * in.mapH / in.mapW;
-    mini = std::clamp(mini, sc(40), std::max(sc(40), (h - mtop) / 2));
-    // Its height as dragged (its bottom edge): from a strip to most of the side (the minimap letterboxes the map).
-    if (in.minimapH > 0) mini = std::clamp(sc(in.minimapH), sc(40), std::max(sc(40), (h - mtop) * 3 / 4));
-    const int miniX = miniRight ? rx : lx;
-    if (!miniShown) mini = -pad;  // (no room for it: the panel starts at the top)
-    L.minimap = S(miniX + pad, mtop + pad, miniW, mini, miniShown, miniShown && in.mapWs);
-    // Its bottom edge: the gap under it, dragged up or down.
-    L.splitters[2] = miniShown ? RECT{miniX + pad, mtop + pad + mini, miniX + pad + miniW, mtop + pad + mini + pad} : RECT{};
+    // The map workspace: the map between two side columns, each a stack of groups. A side with nothing on it takes no room.
+    const int mtop = top + in.modeBarH, tabsRowH = sc(30);
     L.modeBar = S(in.modeBar.left, in.modeBar.top, in.modeBar.right - in.modeBar.left, in.modeBar.bottom - in.modeBar.top, true, true);
-
-    // The active mode's side: its tabs, then its tools (icons), its options, its list.
-    const int belowMini = mtop + pad + mini + pad;
-    // The Inspector: at the bottom of its side, under the panel there (which keeps at least 200 px); alone on a side, all of it.
-    int ends[2] = {h, h};  // where each side's panel ends
-    if (inspShown) {
-        const int s = inspRight ? 1 : 0, w = inspRight ? rightW : leftW, x = (inspRight ? rx : lx) + pad;
-        const int from = miniRight == inspRight && miniShown ? belowMini : mtop + pad;
-        const bool panel = s == activeSide ? activeUsed : secondShown;
-        const int room = std::max(1, h - pad - from);
-        const int ih = panel ? std::clamp(sc(in.inspectorH), std::min(sc(80), room), std::max(std::min(sc(80), room), room - sc(200))) : room;
-        const int top0 = h - pad - ih;
-        L.inspector = S(x, top0, w - 2 * pad, ih, true, in.mapWs);
-        if (panel) L.splitters[3] = RECT{x, top0 - pad, x + w - 2 * pad, top0}, ends[s] = top0;
-        if (!panel) ends[s] = top0;
+    const int sideW[2] = {sc(in.leftW), sc(in.rightW)}, sideX[2] = {left, rcR - sideW[1]};
+    bool used[2] = {};
+    for (const LayoutInput::Group& g : in.groups) used[g.side] = true;
+    const int stripW = sc(36);
+    int beside[2] = {};  // the room each side takes from the map
+    for (int s = 0; s < 2; ++s) beside[s] = !used[s] ? 0 : in.fold[s] ? stripW : sideW[s];
+    const int viewL = left + beside[0], viewR = rcR - beside[1];
+    if (used[0] && in.fold[0]) L.strips[0] = RECT{left, mtop, left + stripW, h};
+    if (used[1] && in.fold[1]) L.strips[1] = RECT{rcR - stripW, mtop, rcR, h};
+    const int columnX[2] = {sideX[0] + (in.fold[0] ? stripW : 0), sideX[1] - (in.fold[1] ? stripW : 0)};
+    if (used[0] && !in.fold[0]) L.splitters.push_back({RECT{viewL - pad, mtop, viewL, h}, LayoutSplitter::Width, 0, 0, false});
+    if (used[1] && !in.fold[1]) L.splitters.push_back({RECT{viewR, mtop, viewR + pad, h}, LayoutSplitter::Width, 1, 0, false});
+    for (int s = 0; s < 2; ++s) {
+        std::vector<const LayoutInput::Group*> gs;
+        for (const LayoutInput::Group& g : in.groups)
+            if (g.side == s) gs.push_back(&g);
+        if (gs.empty() || in.fold[s] == 1) continue;
+        const int n = int(gs.size()), inner = sideW[s] - 2 * edge, x = columnX[s] + edge;
+        std::vector<int> shows(size_t(n), 0), hs(size_t(n), 0), least(size_t(n), 0);
+        // One group takes the room that is left: the last one that shows a mode's panel, else the last.
+        int fill = n - 1;
+        for (int i = 0; i < n; ++i) {
+            const auto& ps = gs[size_t(i)]->panels;
+            shows[size_t(i)] = std::find(ps.begin(), ps.end(), gs[size_t(i)]->selected) != ps.end() ? gs[size_t(i)]->selected : ps.front();
+        }
+        for (int i = 0; i < n; ++i)
+            if (panelIsList(shows[size_t(i)])) fill = i;
+        const int room = std::max(1, h - mtop - 2 * edge - (n - 1) * gap);
+        int sum = 0;
+        for (int i = 0; i < n; ++i) {
+            const int p = shows[size_t(i)], own = gs[size_t(i)]->height;
+            // The minimap: as tall as the map's shape asks, at most half the side; as dragged: up to most of the side (it
+            // letterboxes the map).
+            if (p == kPanelMinimap) {
+                int mini = inner;
+                if (in.mapOpen && in.mapW) mini = inner * in.mapH / in.mapW;
+                mini = std::clamp(mini, sc(80), std::max(sc(80), (h - mtop) / 2));
+                hs[size_t(i)] = own > 0 ? std::clamp(sc(own), sc(80), std::max(sc(80), (h - mtop) * 3 / 4)) : mini;
+                least[size_t(i)] = sc(80);
+            } else if (p == kPanelInspector) {
+                hs[size_t(i)] = own > 0 ? std::max(sc(own), sc(80)) : sc(300), least[size_t(i)] = sc(80);
+            } else {
+                hs[size_t(i)] = own > 0 ? std::max(sc(own), sc(160)) : room / n, least[size_t(i)] = sc(160);
+            }
+            if (i != fill) sum += hs[size_t(i)];
+        }
+        // Too much for the side: the last ones give first, each down to its least; then all alike.
+        int over = sum + std::max(std::min(sc(200), room), std::min(sc(340), room * 55 / 100)) - room;
+        for (int i = n - 1; i >= 0 && over > 0; --i) {
+            if (i == fill) continue;
+            const int give = std::min(over, std::max(0, hs[size_t(i)] - least[size_t(i)]));
+            hs[size_t(i)] -= give, sum -= give, over -= give;
+        }
+        if (over > 0)
+            for (int i = 0; i < n; ++i) hs[size_t(i)] = room / n;
+        else hs[size_t(fill)] = room - sum;
+        int y = mtop + edge;
+        for (int i = 0; i < n; ++i) {
+            const LayoutInput::Group& g = *gs[size_t(i)];
+            GroupLayout out;
+            out.side = s, out.group = g.group, out.panel = shows[size_t(i)], out.panels = g.panels;
+            out.frame = layoutRect(x, y, inner, std::max(1, hs[size_t(i)]));
+            out.tabs = layoutRect(x, y, inner, tabsRowH);
+            const int by = y + tabsRowH + pad, bottomY = out.frame.bottom;
+            out.body = layoutRect(x, by, inner, std::max(1, bottomY - by));
+            if (out.panel < kModeCount) {
+                const Mode m = Mode(out.panel);
+                int ry = by;
+                const int stripH = in.toolStripOf(inner, m);
+                out.tool = S(x, ry, inner, std::max(1, stripH), true, true);
+                ry += stripH + pad;
+                const auto row = [&](PaneSlot& slot, bool on) {
+                    slot = S(x, ry, inner, rowH, on, on);
+                    if (on) ry += rowH + pad;
+                };
+                row(out.owner, m == Mode::Units || m == Mode::Sprites);
+                row(out.section, m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites);
+                // The search row: the search (Locations: the filter), the Sort button (Terrain: the pie palette's button in
+                // its place), the View button. The Layer List has none.
+                const bool search = m != Mode::Layers, view = search && m != Mode::Locations;
+                const int btnW = sc(64), viewW = view ? btnW + pad : 0;
+                out.search = S(x, ry, inner - viewW - rowH - pad, rowH, search, search);
+                out.view = S(x + inner - btnW, ry, btnW, rowH, view, view);
+                out.sort = S(x + inner - viewW - rowH, ry, rowH, rowH, search, search);
+                if (search) ry += rowH + pad;
+                out.list = S(x, ry, inner, std::max(1, bottomY - ry), true, true);
+            }
+            if (i + 1 < n) {
+                const bool below = i >= fill;
+                L.splitters.push_back({RECT{x, int(out.frame.bottom) + sc(4), x + inner, int(out.frame.bottom) + gap - sc(4)}, LayoutSplitter::Height, s,
+                                       below ? gs[size_t(i) + 1]->group : g.group, below});
+            }
+            y += hs[size_t(i)] + gap;
+            L.groups.push_back(std::move(out));
+        }
     }
-    const int ha = ends[activeSide], ho = ends[otherSide];
-    const int tabsRowH = sc(30);
-    const int sideW = toolsRight ? rightW : leftW, inner = sideW - 2 * pad;
-    const int sx = toolsRight ? rx : lx;
-    int y = toolsRight == miniRight ? belowMini : mtop + pad;
-    const bool hasTabActive = in.hasPanelTab[toolsRight ? 1 : 0];
-    L.panelTabActive = S(sx + pad, y, inner, tabsRowH, hasTabActive, in.mapWs && activeUsed);
-    if (hasTabActive) y += tabsRowH + pad;
-    const int stripH = in.toolStrip(inner);
-    L.tool = S(sx + pad, y, inner, stripH, true, true);
-    y += stripH + pad;
-    // Each mode's own options: the owner row (Units and Sprites).
-    const bool ownerRow = in.mode == Mode::Units || in.mode == Mode::Sprites;
-    L.owner = S(sx + pad, y, inner, sc(300), ownerRow, true);
-    if (ownerRow) y += rowH + pad;
-    const bool sectionShown = in.hasSectionBox && (in.mode == Mode::Units || in.mode == Mode::Doodads || in.mode == Mode::Sprites);
-    L.sectionBox = S(sx + pad, y, inner, sc(400), sectionShown, true);
-    if (sectionShown) y += rowH + pad;
-    // The search row: the search, the Sort button (a square: the lists of objects; Terrain: the pie palette's button
-    // in its place), the View button; Locations: the filter, then the Sort button.
-    const int btnW = sc(64), sortW = rowH + pad;
-    L.search = S(sx + pad, y, inner - pad - btnW - sortW, rowH, true, true);
-    L.viewBtn = S(sx + sideW - pad - btnW, y, btnW, rowH, true, true);
-    const int sortX = in.mode == Mode::Locations ? sx + sideW - pad - rowH : sx + sideW - pad - btnW - pad - rowH;
-    L.sortBtn = S(sortX, y, rowH, rowH, true, true);
-    L.filter = S(sx + pad, y, inner - rowH - pad, rowH, true, true);
-    y += rowH + pad;
-    L.palette = S(sx + pad, y, inner, std::max(1, ha - y - pad), true, true);
-    L.list = S(sx + pad, y, inner, std::max(1, ha - y - pad), true, true);
-    // A list's rows under its mode's tools, in the same place as when the panel is active. (The Layer List has none.)
-    const auto searchRow = [&](int x, int& top, int width, Mode m, bool shown, PaneSlot& owner, PaneSlot& section, PaneSlot& box, PaneSlot& view, PaneSlot& sort) {
-        const bool on = shown && m != Mode::Layers, locs = m == Mode::Locations;
-        const bool hasOwner = on && (m == Mode::Units || m == Mode::Sprites);
-        owner = S(x, top, width, rowH, hasOwner, hasOwner);
-        if (hasOwner) top += rowH + pad;
-        const bool hasSection = on && in.hasSectionBox && (m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites);
-        section = S(x, top, width, rowH, hasSection, hasSection);
-        if (hasSection) top += rowH + pad;
-        const int viewW = locs ? 0 : btnW + pad, orderW = rowH + pad;  // (Terrain: the pie palette's button in the Sort button's place)
-        box = S(x, top, width - viewW - orderW, rowH, on, on);
-        view = S(x + width - btnW, top, btnW, rowH, on && !locs, on && !locs);
-        sort = S(x + width - viewW - rowH, top, rowH, rowH, on, on);
-        if (on) top += rowH + pad;
-    };
-    int ty = L.tool.rc.top;  // (the floated mode's tools are not here: the third list's mode's tools, then its list)
-    const bool tools3 = floated && !mine.empty() && in.mapWs && in.toolStripOf;
-    const int h3 = tools3 ? in.toolStripOf(inner, third) : 0;
-    L.tool3 = S(sx + pad, ty, inner, std::max(1, h3), tools3, tools3);
-    if (tools3) ty += h3 + pad;
-    const bool show3 = floated && !mine.empty() && in.mapWs;  // (Locations: its locations, by name)
-    searchRow(sx + pad, ty, inner, third, in.hasPal3 && show3, L.owner3, L.section3, L.search3, L.view3, L.sort3);
-    L.palette3Changed = third != in.pal3Mode || show3 != in.pal3Shown;
-    L.palette3 = S(sx + pad, ty, inner, std::max(1, ha - ty - pad), in.hasPal3 && show3, show3);
-
-    // The other side: its tabs, and the list of its tab's mode (a click there goes to that mode and picks).
-    const int ox = otherSide ? rx : lx, ow = otherSide ? rightW : leftW;
-    int oy = miniRight == (otherSide == 1) ? belowMini : mtop + pad;
-    const bool hasTabOther = in.hasPanelTab[otherSide];
-    const bool tabOtherPlaced = in.hasPal2 && hasTabOther && secondShown;
-    L.panelTabOther = S(ox + pad, oy, ow - 2 * pad, tabsRowH, tabOtherPlaced, in.mapWs && secondShown);
-    if (in.hasPal2 && hasTabOther && secondShown) oy += tabsRowH + pad;
-    // The other side's mode's tools (each docked side shows its tools; a press on them makes that mode active).
-    const bool tools2 = secondShown && in.mapWs && in.toolStripOf;
-    const int h2 = tools2 ? in.toolStripOf(ow - 2 * pad, second) : 0;
-    L.tool2 = S(ox + pad, oy, ow - 2 * pad, std::max(1, h2), tools2, tools2);
-    if (tools2) oy += h2 + pad;
-    const bool show = secondShown && in.mapWs;  // (Locations: its locations, by name)
-    searchRow(ox + pad, oy, ow - 2 * pad, second, in.hasPal2 && show, L.owner2, L.section2, L.search2, L.view2, L.sort2);
-    L.palette2Changed = second != in.pal2Mode || show != in.pal2Shown;
-    L.palette2 = S(ox + pad, oy, ow - 2 * pad, std::max(1, ho - oy - pad), in.hasPal2 && show, show);
 
     // The columns and the map.
-    L.dockRects[0] = {lx, mtop, lx + (leftUsed ? leftW : 0), h};
-    L.dockRects[1] = {rx, mtop, rightUsed ? rcR : rx, h};
+    for (int s = 0; s < 2; ++s) L.dockRects[s] = used[s] && in.fold[s] != 1 ? RECT{columnX[s], mtop, columnX[s] + sideW[s], h} : RECT{sideX[s], mtop, sideX[s], h};
     L.view = S(viewL, mtop, std::max(1, viewR - viewL), std::max(1, h - mtop), true, true);
     return L;
 }

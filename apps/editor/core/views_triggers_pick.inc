@@ -23,6 +23,8 @@ std::wstring blockAliases(const std::string& id) {
     // The classic triggers' names (StarEdit's) of the blocks with another title.
     static const std::map<std::string, const wchar_t*> words = {
         {"cond.anyof", L"or|either"},
+        {"cond.not", L"not"},
+        {"act.randomize", L"random seed"},
         {"cond.bring", L"bring"},
         {"cond.command", L"command"},
         {"cond.commandmost", L"command the most"},

@@ -687,7 +687,7 @@ bool TilesGridView::mouse(const draw::MouseEvent& e) {
             return true;
         }
         if (e.mods & draw::kCtrl) {  // Ctrl+wheel: bigger or smaller tiles; a row keeps 16 tiles, so the side bar grows or shrinks
-            int& side = gDock.toolsRight[int(Mode::Terrain)] ? gDock.rightW : gDock.leftW;
+            int& side = gDock.panels.sideOf(int(Mode::Terrain)) ? gDock.rightW : gDock.leftW;
             const int was = side;
             const int steps = ctrlWheelSteps(e.wheel);
             side = std::clamp(side + 32 * steps, kMinSideW, kMaxSideW);  // (2 px more for each of the 16 tiles)

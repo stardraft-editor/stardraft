@@ -291,6 +291,7 @@ public:
             c.icon(k, int(sign), !can ? kFaint : over ? kText : kDim, scale(16));
         }
     }
+    draw::Rect wheelTarget(draw::Point) override { return enabled_ ? draw::Rect{0, 0, width(), height()} : draw::Rect{}; }  // (draw::WheelGesture)
     bool mouse(const draw::MouseEvent& e) override {
         const draw::Rect up = arrow(1), down = arrow(-1);
         const int part = e.kind == draw::MouseKind::Leave ? 0 : up.contains(e.pt) ? 1 : down.contains(e.pt) ? -1 : 0;
@@ -412,7 +413,6 @@ public:
         std::vector<kit::DropdownItem> items;
         for (const wchar_t* name : kSimRaceNames) items.push_back({name});
         races.setItems(std::move(items));
-        races.wheelSteps = false;  // (each pick starts the mining again)
         races.onChange = [](int i) {
             prefs::setNumber(L"SimRaces", std::clamp(i, 0, 3));
             shellPost([] { simMiningRestart(); });
@@ -550,6 +550,7 @@ public:
         if (e.down && e.key == draw::Key::Space && !e.mods && !focusInside()) { simPlayPause(); return true; }
         return false;
     }
+    int wheelScrolls(draw::Point) override { return contentH_ > height(); }
     bool mouse(const draw::MouseEvent& e) override {  // (the map under it gets none)
         if (e.kind == draw::MouseKind::Wheel && !e.horizontal && contentH_ > height()) {
             const int most = contentH_ - height(), was = scroll_;

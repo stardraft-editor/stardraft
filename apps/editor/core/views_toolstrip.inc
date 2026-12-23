@@ -1058,6 +1058,11 @@ public:
         return k < 0 ? std::wstring() : hits_[size_t(k)].tip;
     }
 
+    draw::Rect wheelTarget(draw::Point p) override {  // (a number box: draw::WheelGesture)
+        for (const auto& n : numbers_)
+            if (n.first.contains(p)) return n.first;
+        return {};
+    }
     bool mouse(const draw::MouseEvent& e) override {
         gStripInUse = this;
         const bool overNumber = std::any_of(numbers_.begin(), numbers_.end(), [&](const auto& n) { return n.first.contains(e.pt); });
@@ -1249,4 +1254,3 @@ ToolStripView gToolStripView;  // the strip (its window shows it: main.cpp, sdl_
 ToolStripView* gStripInUse = &gToolStripView;
 // The side bar's other strips (sdl_main_view.inc): the other side's mode's tools, and the tools of the list that shows
 // in the active side while the active mode is in a window of its own.
-ToolStripView gToolStripView2, gToolStripView3;

@@ -92,6 +92,11 @@ public:
         rebuild(other);
     }
     Kind kind() const { return kind_; }
+    // A value that is being typed goes into the map now (the mode changes, the map is saved, another tab shows).
+    void flush() {
+        for (const Row& r : rows_)
+            if (auto* f = dynamic_cast<stardraft::kit::TextField*>(r.field); f && f->hasFocus()) return commit(*f);
+    }
     // For the tests: the state as a line.
     std::wstring stateLine() const {
         std::wstring s = headline_ + L" | " + subline_;
@@ -109,7 +114,7 @@ public:
         return s;
     }
 
-    void paint(draw::Canvas& c) override { c.fill({0, 0, width(), height()}, kPanel); }
+    void paint(draw::Canvas& c) override { c.fill({0, 0, width(), height()}, kBg); }
     void resized() override { scroll_.setFrame({0, 0, width(), height()}), place(); }
     std::wstring feedbackName(draw::Point) override { return tr(L"Inspector"); }
 
@@ -509,7 +514,7 @@ private:
         scroll_.refresh();
     }
     void paintBody(draw::Canvas& c) {
-        c.fill({0, 0, body_.width(), body_.height()}, kPanel);
+        c.fill({0, 0, body_.width(), body_.height()}, kBg);
         const int pad = scale(kPad), w = body_.width() - pad;
         if (kind_ == Kind::None) return;
         if (kind_ == Kind::Map) return paintMap(c);

@@ -89,6 +89,7 @@ public:
     bool text(const draw::TextEvent& e) override;
     draw::Cursor cursor(draw::Point pt) override;
     bool focusable() const override { return true; }
+    int wheelScrolls(draw::Point) override { return maxScroll() > 0; }
     void focusChanged(bool) override { invalidate(); }
     void resized() override;
 

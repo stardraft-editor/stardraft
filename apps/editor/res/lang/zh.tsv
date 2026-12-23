@@ -5781,3 +5781,31 @@ No units and no start locations	没有单位和起始位置
 Select same type	选择相同类型
 The player that owns the selected units	拥有所选单位的玩家
 Turn clockwise	顺时针旋转
+ panel on the left	面板移到左侧
+ panel on the right	面板移到右侧
+&Reset panels	重置面板(&R)
+Reset panels	重置面板
+Drag to move, double click to float.	拖动可移动，双击可浮动。
+Fold left side	折叠左侧
+Fold right side	折叠右侧
+Show left side	显示左侧
+Show right side	显示右侧
+Move to	移动到
+Left, top	左侧顶部
+Left, middle	左侧中部
+Left, bottom	左侧底部
+Right, top	右侧顶部
+Right, middle	右侧中部
+Right, bottom	右侧底部
+M&inimap	小地图(&I)
+Moved the Inspector back to the side bar	检查器已移回侧栏
+Moved the Inspector to its own window	检查器已移到单独的窗口
+Moved the minimap back to the side bar	小地图已移回侧栏
+Moved the minimap to its own window	小地图已移到单独的窗口
+Put the Inspector back in the side bar	将检查器放回侧栏
+Put the minimap back in the side bar	将小地图放回侧栏
+The Inspector shows in its own window	检查器显示在单独的窗口中
+The minimap shows in its own window	小地图显示在单独的窗口中
+Panel menu	面板菜单
+The panels are at their first places	面板已恢复到初始位置
+This map has the most palette panels that are possible	此地图的调色板面板数量已达上限

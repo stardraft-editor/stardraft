@@ -470,7 +470,7 @@ void Dropdown::step(int dir) {
     const int n = int(items_.size());
     if (!n || onOpen) return;
     int next = value_ < 0 ? (dir > 0 ? 0 : n - 1) : std::clamp(value_ + dir, 0, n - 1);
-    while (next >= 0 && next < n && items_[size_t(next)].heading) next += value_ < 0 ? (dir > 0 ? 1 : -1) : dir;
+    while (next >= 0 && next < n && (items_[size_t(next)].heading || items_[size_t(next)].command)) next += value_ < 0 ? (dir > 0 ? 1 : -1) : dir;
     if (next < 0 || next >= n || next == value_) return;
     value_ = next;
     invalidate();
@@ -538,9 +538,9 @@ bool Dropdown::mouse(const MouseEvent& e) {
         return true;
     case MouseKind::DoubleClick: return enabled_;  // the press has opened (or closed) the list already
     case MouseKind::Wheel: {
-        // Only when the wheel's gesture allows it (draw::wheelMayStep: a new gesture, a step before, or a move onto it);
-        // else the wheel goes to the page under it, so that a scroll past the field changes nothing.
-        if (!enabled_ || listOpen_ || items_.empty() || !wheelSteps) return false;
+        // Only while the field is armed (draw::WheelGesture); else the wheel goes to the page under it, so that a scroll
+        // past the field changes nothing.
+        if (!enabled_ || listOpen_ || items_.empty() || onOpen) return false;
         if (!draw::wheelStep(e)) return wheelAcc_ = 0, false;
         wheelAcc_ += e.wheel;
         while (wheelAcc_ >= 1) wheelAcc_ -= 1, step(-1);

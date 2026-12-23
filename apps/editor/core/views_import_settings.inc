@@ -27,7 +27,6 @@ public:
             add(part_[k], {0, 0, 0, 0});
         }
         part_[2].setVisible(modTab());
-        maps_.wheelSteps = false;
         maps_.onChange = [this](int i) {
             if (i >= 0 && i < int(sources().size())) at_ = i, sync();
             else if (!browse()) fill();  // (no file picked: the map that was chosen stays)
@@ -81,6 +80,7 @@ private:
         std::vector<stardraft::kit::DropdownItem> items;
         for (const auto& [name, ed] : sources()) items.push_back({name, int(UiIcon::Map)});
         items.push_back({tr(L"Another map\x2026"), int(UiIcon::Open)});
+        items.back().command = true;
         maps_.setItems(std::move(items));
         maps_.setValue(source() ? at_ : -1);
         sync();

@@ -112,6 +112,7 @@ public:
         return true;  // (the map under the card gets no clicks)
     }
     void captureLost() override { dragging_ = false; }
+    int wheelScrolls(draw::Point) override { return 0; }  // (it keeps the wheel off the map)
     draw::Cursor cursor(draw::Point pt) override {
         return pt.y < headerH() && !closeRect().contains(pt) ? draw::Cursor::SizeAll : closeRect().contains(pt) ? draw::Cursor::Hand
                                                                                                                 : draw::Cursor::Arrow;

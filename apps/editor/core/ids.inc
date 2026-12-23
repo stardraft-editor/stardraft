@@ -1,6 +1,8 @@
 // The command ids, the grid presets, the modes and the dock layout: portable (core.inc), moved from main.cpp as they
 // were.
 
+#include "dock_layout.h"
+
 // The Ramp and Bridge tools, the ramps that a terrain edit fits again, and Tools > Cosmonarchy > Ramp and bridge mapper:
 // in every build (docs/spec/terrain.md TER-70). The switches stay, to hide them again in a build if necessary.
 constexpr bool kRampTools = true;
@@ -120,6 +122,7 @@ enum : int {
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
     ID_VIEW_MINIMAP = 976,  // View > Minimap (GitHub feedback #127)
     ID_VIEW_INSPECTOR = 1187,  // View > Inspector (core/views_inspector.inc)
+    ID_VIEW_RESETPANELS = 1189,  // View > Reset panels
     ID_VIEW_SELECTIONBAR = 1188,  // View > Selection bar (sdl_selection_bar.inc)
     ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
     ID_PATHING_PROBLEMS = 1190,  // View > Display > Pathing > Pathing problems (core/pathing_layer.inc)
@@ -213,15 +216,28 @@ constexpr int kModeCount = 6;
 // The modes in the order the mode bar shows them.
 constexpr Mode kModeOrder[kModeCount] = {Mode::Terrain, Mode::Units, Mode::Doodads, Mode::Sprites, Mode::Locations, Mode::Layers};
 
-// Where the map workspace's panels sit. The minimap is always at the top of its side; each layer's toolbar
+// Where the map workspace's panels sit (dock_layout.h). The minimap is always at the top of its side; each layer's toolbar
 // (Terrain / Units / Doodads / Locations: the layer buttons, its options, its palette) docks left or right
 // on its own. Right-click the minimap or a toolbar to move it. Kept in HKCU\Software\StarDraft\Layout.
+// The Map workspace's panels: the modes' (by int(Mode)), then the minimap and the Inspector (dock_layout.h).
+constexpr int kPanelMinimap = kModeCount, kPanelInspector = kModeCount + 1, kPanelFixed = kModeCount + 2;
+// ... and the palette panels that the user made (Duplicate: sdl_palette_panels.inc), each map tab its own.
+constexpr int kPanelCopy = kPanelFixed, kMaxCopies = 12, kPanelCount = kPanelCopy + kMaxCopies;
+inline const std::vector<std::string>& dockPanelNames() {  // (in the settings; by the panel)
+    static const std::vector<std::string> names = {"terrain", "units", "doodads", "locations", "sprites", "layers", "minimap", "inspector",
+                                                   "copy1", "copy2", "copy3", "copy4", "copy5", "copy6", "copy7", "copy8", "copy9", "copy10", "copy11", "copy12"};
+    return names;
+}
+inline DockLayout dockDefaults() {
+    DockLayout l;
+    DockLayout::read("*minimap;*terrain,doodads,sprites,locations,layers|*units;*inspector", dockPanelNames(), l);
+    return l;
+}
 struct Dock {
-    bool minimapRight = false;
+    DockLayout panels = dockDefaults();
+    bool folded[2] = {};  // a side bar is a strip of icons; a click on one opens it over the map
     bool minimapHidden = false;  // View > Minimap off: its side has the panel only (GitHub feedback #127)
-    bool inspectorRight = true, inspectorHidden = false;  // View > Inspector: at the bottom of its side
-    bool toolsRight[kModeCount] = {false, true, false, false, false, false};  // units on the right, the rest on the left
-    int tabOrder[kModeCount] = {0, 1, 2, 4, 3, 5};  // each mode's place in the side bars' tabs (by int(Mode); a drag of a tab changes it)
+    bool inspectorHidden = false;  // View > Inspector
     int leftW = 280, rightW = 280, dataListW = 300;    // column widths, 96-dpi pixels; drag their edges
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
     int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
@@ -238,9 +254,7 @@ struct Dock {
     int volume = 100;                                  // every sound StarDraft plays, percent (Program options, an SFX entry)
     int unitNames = 2;  // how lists name a unit with a custom name: 0 game, 1 game (custom), 2 custom (game), 3 custom
     int logH = 220;     // the open Log's height, 96-dpi pixels; drag its top edge
-    int minimapH = 0;   // the minimap's height, 96-dpi pixels; drag its bottom edge (0: the map's shape, at most half the side)
     bool selectionBar = true;  // View > Selection bar: the selection's actions at the bottom of the map
-    int inspectorH = 300;  // the Inspector's height, 96-dpi pixels; drag its top edge
     int gridW = 32, gridH = 32, gridX = 0, gridY = 0;  // the map grid: cell size and offset, map pixels (View > Grid size)
     bool timelineEdges = true;    // the timeline's playback: a stroke of the isometric brush has its borders while it comes
     bool timelineFollow = false;  // ... and the view goes to what changes
@@ -248,32 +262,18 @@ struct Dock {
     bool timelineHidden = false;  // View > Timeline off: no strip for a map that keeps its history
 };
 constexpr int kMinSideW = 200, kMaxSideW = 640;
-constexpr int kInspectorMinH = 80;
 Dock gDock;
 bool gMapLayersOption = false;  // Program options > Map > Map layers: shown for a map without layers too
 bool mapLayersShown();          // (core/map_layers.inc)
 stardraft::HistoryLook* timelineLook();  // the earlier state in the map's place, or null (core/views_timeline.inc)
 bool mapHeld();                          // the map view shows a live game or an earlier state: nothing changes the map (the same)
 void mapLayersShownUpdate();
+// The modes that show in the mode bar (kModeOrder's first ones: Map layers is its last).
+inline int modesShown() { return mapLayersShown() ? kModeCount : kModeCount - 1; }
 RECT gDockRects[2] = {};  // the left and right columns, for right-clicks on their empty space
 RECT gSplitters[2] = {};  // the strips between the columns and the map: drag to resize
 int gSplitDrag = -1, gSplitGrab = 0;  // which strip is being dragged (0 left, 1 right), and where it was grabbed
 
-// The registry name of each mode's tool bar side (Mode order). One entry per mode: a mode without one would read past
-// the end (that crashed saveDock when Sprites came).
-constexpr const wchar_t* kDockSideNames[] = {L"TerrainRight", L"UnitsRight", L"DoodadsRight", L"LocationsRight", L"SpritesRight", L"MapLayersRight"};
-static_assert(std::size(kDockSideNames) == kModeCount, "a dock side name for each mode");
-// The settings' name of each mode's place in the tabs (Dock::tabOrder; Mode order).
-constexpr const wchar_t* kDockOrderNames[] = {L"TerrainTabOrder", L"UnitsTabOrder", L"DoodadsTabOrder", L"LocationsTabOrder", L"SpritesTabOrder", L"MapLayersTabOrder"};
-static_assert(std::size(kDockOrderNames) == kModeCount, "a tab order name for each mode");
-// The modes that show in the mode bar (kModeOrder's first ones: Map layers is its last).
-inline int modesShown() { return mapLayersShown() ? kModeCount : kModeCount - 1; }
-// The modes in the order of the side bars' tabs (Dock::tabOrder; the mode bar's order for equal places).
-inline std::vector<Mode> dockTabOrder(const Dock& d) {
-    std::vector<Mode> out(std::begin(kModeOrder), std::end(kModeOrder));
-    std::stable_sort(out.begin(), out.end(), [&](Mode a, Mode b) { return d.tabOrder[int(a)] < d.tabOrder[int(b)]; });
-    return out;
-}
 enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, AiScripts, Properties, Players, ClassicTriggers, ClassicSettings };
 // The recent maps and the recent projects: kRecentMax of each are kept (the start page and the quick pick show them
 // all); a menu shows the newest kRecentMenu.

@@ -1,26 +1,18 @@
 // The Map workspace's side panels on this system (research/ports/MAC-BUILD-PLAN.md step 6): the palette's list (the
 // mode's items, with the search box, the section box and the View button), the owner dropdown, the Locations filter and
-// list, and the second palette (the other side's mode) with its panel tabs. Each control drives the core function that
+// list, and the lists of the modes that are not the active one (gOther) with the panel tabs. Each control drives the core function that
 // the Win32 control drives (pickUnit, setPlayer, rebuildList, setMode, selectLocation). The rows are the core's
 // (paletteItems, core/palette_items.inc). Included by sdl_main_view.inc before MainView, which places the views.
 
-// The panel tabs' sides (the core's PanelTabsView) and the modes last used on each side: main.cpp has them for Windows.
-Mode gPanelTab[2] = {Mode::Terrain, Mode::Units};    // the tab each side shows
-Mode gLastOnSide[2] = {Mode::Terrain, Mode::Units};  // the mode last used on each side (left, right)
-bool gPal2Shown = false;                             // the second palette (the other side) was shown
-Mode gPal2Mode = Mode::Units;                        // ... and the mode it showed
-bool gPal3Shown = false;                             // the third palette (the active side's, while the active mode floats)
-Mode gPal3Mode = Mode::Terrain;                      // ... and the mode it showed
-
-// A pick in the second or the third palette goes to its mode first (the Win32 program's secondPick): that mode becomes the
+// A pick in another mode's list goes to its mode first (the Win32 program's secondPick): that mode becomes the
 // active one, its list is the main palette's, and the item is picked there. (The picks are the active mode's: the other
 // lists show none.)
 void pickLocationElsewhere(int v, bool add);
 // A pick in another mode's list in the side bar: its panel (the side bar's of that mode) is the active one, and picks.
 bool paletteShiftPick(AppState& app, const std::vector<PaletteRow>& rows, int row, bool ctrl);  // (core/palette_view.inc)
-// A click in the second or third palette with its keys: Ctrl adds to the pick, Shift picks a range (as the first palette).
+// A click in such a list with its keys: Ctrl adds to the pick, Shift picks a range (as the first palette).
 void pickInOtherModeMods(PanelState* panel, std::vector<PaletteRow> rows, int row, int v, unsigned mods) {
-    // (`rows`: a copy, the list's rows at the click; activatePanel's relayout fills the second and third lists again)
+    // (`rows`: a copy, the list's rows at the click; activatePanel's relayout fills the other lists again)
     const bool ctrl = (mods & draw::kCtrl) != 0;
     if (panel && panel->mode == Mode::Locations) return pickLocationElsewhere(v, ctrl);
     if (panel) activatePanel(panel);
@@ -56,7 +48,7 @@ struct LocationListPanel final : kit::ListView {
 
 // The palette's list and the second palette, the Locations list, the owner, the filter, the search and the section box,
 // and the View button. The views are the MainView's children (sdl_main_view.inc places them).
-PalettePanel gPalList, gPal2List, gPal3List;
+PalettePanel gPalList;
 LocationListPanel gLocList;
 kit::Dropdown gOwnerBox;
 SearchBox gFilterSdl;   // the Locations filter
@@ -117,9 +109,22 @@ struct OtherSearchRow {
         box.field().setTabStop(false);
     }
 };
-OtherSearchRow gSearchRow2{gPal2List}, gSearchRow3{gPal3List};
+// The side bars' panel of a mode while another mode is active: its list, its tools and its rows. One for each mode (a side
+// bar can show several).
+struct OtherPanel {
+    PalettePanel list;
+    ToolStripView strip;
+    OtherSearchRow row{list};
+    bool shown = false;
+};
+std::array<OtherPanel, kModeCount> gOther;
+void otherPanelsInvalidate() {
+    for (OtherPanel& o : gOther)
+        if (o.shown) o.list.invalidate(), o.strip.invalidate();
+}
 void otherRowsOwnerItems(const std::vector<kit::DropdownItem>& owners) {
-    for (OtherSearchRow* r : {&gSearchRow2, &gSearchRow3}) {
+    for (OtherPanel& o : gOther) {
+        OtherSearchRow* r = &o.row;
         const int value = panelFresh(dockedPanel(r->mode)).owner;
         r->owner.setItems(owners);
         r->owner.setValue(value);
@@ -127,7 +132,8 @@ void otherRowsOwnerItems(const std::vector<kit::DropdownItem>& owners) {
 }
 // The Sort buttons' tips: the orders now.
 void sortTipsSdl() {
-    for (OtherSearchRow* r : {&gSearchRow2, &gSearchRow3}) {
+    for (OtherPanel& o : gOther) {
+        OtherSearchRow* r = &o.row;
         r->sort.setGlyph(kit::IconGlyph::ofIcon(int(r->mode == Mode::Terrain ? UiIcon::Pie : UiIcon::Sort)));
         r->sort.setTip(r->mode == Mode::Terrain ? std::wstring(tr(L"Terrain pie palette (hold Space on the map)"))
                                                 : paletteSortTip(r->mode, gSortByMode[int(r->mode)]));
@@ -142,7 +148,7 @@ void sortChangedSdl(Mode mode) {
     shellPaletteRebuilt();
     sortTipsSdl();
 }
-PanelTabsView gPanelTabsSdl[2];
+std::array<PanelTabsView, kPanelCount> gPanelTabsSdl;  // (one for each group that shows, in the layout's order)
 
 
 
@@ -219,7 +225,7 @@ void paletteMenuSdl(PaletteGridView& pal, draw::View& from, draw::Point at, int 
         if (id == kPalPin) return doodadPinToggle(value);
         if (id == kPalMask) {
             paletteMaskToggle(gState, value);
-            gPalList.invalidate(), gPal2List.invalidate(), gPal3List.invalidate();
+            gPalList.invalidate(), otherPanelsInvalidate();
             return invalidateMapView();
         }
         if (id == kPalPinUp || id == kPalPinDown) return doodadPinMove(value, id == kPalPinUp ? -1 : 1, shown);
@@ -233,10 +239,10 @@ void paletteMenuSdl(PaletteGridView& pal, draw::View& from, draw::Point at, int 
             if (applyPaletteViewCommand(mode, id, panel->view, panel->sort)) palettePanelRebuild(*panel);
             return;
         }
-        if (id >= ID_VIEW_FLOATPAL && id < ID_VIEW_FLOATPAL + kModeCount) return shellFloatPalette(Mode(id - ID_VIEW_FLOATPAL), !paletteFloats(Mode(id - ID_VIEW_FLOATPAL)));
         if (applyPaletteViewCommand(mode, id)) {
             if (paletteSortCommand(id)) sortChangedSdl(mode);  // (the rows in the new order)
-            gPalList.layout(), gPal2List.layout(), gPal3List.layout();  // (each palette shows the view of its mode)
+            gPalList.layout();
+            for (OtherPanel& o : gOther) o.list.layout();  // (each palette shows the view of its mode)
             shellSettingsChanged();
         }
     }), on);
@@ -419,12 +425,13 @@ void rebuildPaletteRows() {
     if (switched) gPalList.scrollTo(m >= 0 && m < kModeCount ? gPalMemoryByTab[tab][size_t(m)].scroll : 0);
 }
 
-// The second (or the third) palette's rows: its mode's items, with its mode's search (the box of its row shows it).
+// The rows of a mode's list while another mode is active: its mode's items, with its mode's search (the box of its row shows it).
 // Locations: the map's locations, in Locations' order (as the Locations list).
 PaletteMemory dockedPaletteGet(int tab, Mode m);
-void rebuildOtherRows(PalettePanel& list, Mode m) {
+void rebuildOtherRows(Mode m) {
     int pinned = 0;
-    OtherSearchRow& row = &list == &gPal2List ? gSearchRow2 : gSearchRow3;
+    PalettePanel& list = gOther[size_t(m)].list;
+    OtherSearchRow& row = gOther[size_t(m)].row;
     const std::wstring search = m == Mode::Locations || m == Mode::Layers ? std::wstring() : dockedPaletteGet(activeDocKey(), m).search;
     row.mode = row.catcher.mode = row.ownerCatch.mode = row.sectionCatch.mode = m;
     row.box.setPlaceholder(paletteSearchCue(m));
@@ -459,7 +466,10 @@ void rebuildOtherRows(PalettePanel& list, Mode m) {
     std::vector<PaletteRow> rows = paletteRows(units, m, list.searchWords, section, pinned, gSortByMode[int(m)]);
     list.setRows(std::move(rows), m, pinned);
 }
-void rebuildSecondRows() { rebuildOtherRows(gPal2List, gPal2Mode); }
+void rebuildOtherPanels() {
+    for (int k = 0; k < kModeCount; ++k)
+        if (gOther[size_t(k)].shown) rebuildOtherRows(Mode(k));
+}
 
 // A mode's palette state in the side bar (its scroll, search and section) of tab `tab`: the side bar's boxes while its
 // palette has that mode's rows, else the mode's memory. A mode's floating palette is that palette in a window: it shows
@@ -484,12 +494,10 @@ void dockedPaletteSet(int tab, Mode m, const PaletteMemory& s) {
     if (gState.mode == m && activeDocKey() == tab) rebuildPaletteRows();
     gPalList.scrollTo(s.scroll);
 }
-void rebuildThirdRows() { rebuildOtherRows(gPal3List, gPal3Mode); }
 // The map's locations changed while another mode is active: a side's list of the locations shows them.
 void shellOtherLocationRows() {
     if (gState.mode != Mode::Locations) shellListFill({});  // (the location list's window: the locations)
-    if (gPal2Shown && gPal2Mode == Mode::Locations) rebuildSecondRows();
-    if (gPal3Shown && gPal3Mode == Mode::Locations) rebuildThirdRows();
+    if (gOther[size_t(Mode::Locations)].shown) rebuildOtherRows(Mode::Locations);
 }
 // A location picked in a side's list of the locations while another mode is active: Locations becomes the mode and the
 // location is selected (Ctrl+click: in or out of the selection), the camera going to it.
@@ -514,12 +522,10 @@ void initPanels() {
     if (done) return;
     done = true;
     gLocList.setRowHeight(30);
-    gPal2List.second = gPal3List.second = true;
     gPalList.chosen = &shellPaletteChosen();
-    gPalList.picture = gPal2List.picture = gPal3List.picture = panelPicture;
-    gPalList.pictureBudget = gPal2List.pictureBudget = gPal3List.pictureBudget = panelPictureBudget;
-    // A click picks the item (Ctrl adds to the pick; Shift picks every item from the last pick, as on Windows); the second
-    // and the third palette pick in their own mode (pickInOtherMode). The keyboard goes to the map after a pick (Windows:
+    gPalList.picture = panelPicture, gPalList.pictureBudget = panelPictureBudget;
+    // A click picks the item (Ctrl adds to the pick; Shift picks every item from the last pick, as on Windows); the
+    // other modes' lists pick in their own mode (pickInOtherModeMods). The keyboard goes to the map after a pick (Windows:
     // SetFocus on the view), so the map's keys and undo run.
     gPalList.picked = [](int row, unsigned mods) {
         const int v = gPalList.rows[size_t(row)].value;
@@ -535,33 +541,27 @@ void initPanels() {
         invalidateMapView();
         shellFocusView();
     };
-    gPal2List.picked = [](int row, unsigned mods) {
-        const int v = gPal2List.rows[size_t(row)].value;
-        if ((mods & draw::kAlt) && gPal2List.mode == Mode::Terrain) {  // (the mask)
-            paletteMaskToggle(gState, v);
-            gPal2List.invalidate();
-            return invalidateMapView();
-        }
-        pickInOtherModeMods(gPal2List.state, gPal2List.rows, row, v, mods);
-        gPal2List.invalidate();
-        invalidateMapView();
-        shellFocusView();
-    };
+    for (int k = 0; k < kModeCount; ++k) {
+        OtherPanel& o = gOther[size_t(k)];
+        OtherPanel* po = &o;
+        o.list.second = true;
+        o.list.picture = panelPicture, o.list.pictureBudget = panelPictureBudget;
+        o.row.mode = o.row.catcher.mode = o.row.ownerCatch.mode = o.row.sectionCatch.mode = Mode(k);
+        o.list.picked = [po](int row, unsigned mods) {
+            const int v = po->list.rows[size_t(row)].value;
+            if ((mods & draw::kAlt) && po->list.mode == Mode::Terrain) {  // (the mask)
+                paletteMaskToggle(gState, v);
+                po->list.invalidate();
+                return invalidateMapView();
+            }
+            pickInOtherModeMods(po->list.state, po->list.rows, row, v, mods);
+            po->list.invalidate();
+            invalidateMapView();
+            shellFocusView();
+        };
+        o.list.context = [po](int row, draw::Point pt) { paletteMenuSdl(po->list, po->list, pt, row); };
+    }
     gPalList.context = [](int row, draw::Point pt) { paletteMenuSdl(gPalList, gPalList, pt, row); };
-    gPal2List.context = [](int row, draw::Point pt) { paletteMenuSdl(gPal2List, gPal2List, pt, row); };
-    gPal3List.picked = [](int row, unsigned mods) {
-        const int v = gPal3List.rows[size_t(row)].value;
-        if ((mods & draw::kAlt) && gPal3List.mode == Mode::Terrain) {  // (the mask)
-            paletteMaskToggle(gState, v);
-            gPal3List.invalidate();
-            return invalidateMapView();
-        }
-        pickInOtherModeMods(gPal3List.state, gPal3List.rows, row, v, mods);
-        gPal3List.invalidate();
-        invalidateMapView();
-        shellFocusView();
-    };
-    gPal3List.context = [](int row, draw::Point pt) { paletteMenuSdl(gPal3List, gPal3List, pt, row); };
     gLocList.label = [](int i) { return i >= 0 && i < int(gListRows.size()) ? gListRows[size_t(i)] : std::wstring(); };
     gLocList.setMode(kit::SelectMode::Multiple);
     gLocList.onSelect = [] { locationListPicked(); };
@@ -595,5 +595,4 @@ void initPanels() {
         gPalList.scrollTo(0);
         rebuildPaletteRows();
     };
-    for (int s = 0; s < 2; ++s) gPanelTabsSdl[s].side = s;
 }

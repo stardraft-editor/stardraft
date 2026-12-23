@@ -244,6 +244,15 @@ public:
     draw::Cursor cursor(draw::Point pt) override;
     std::wstring feedbackName(draw::Point pt) override;
     bool vscroll(int code, int pos, int track, int page) override;
+    draw::Rect wheelTarget(draw::Point p) override {  // (a dropdown or a number: draw::WheelGesture)
+        for (const auto& h : hits_)
+            if ((h.bit == -1 || h.bit == -4) && h.r.contains(p)) {
+                const DatField* f = field(h.field);
+                const DatTable* t = host_.table();
+                if (f && t && (h.bit == -4 || fieldIsNumber(t->schema().name, *f))) return h.r;
+            }
+        return {};
+    }
     bool windowScrollBar(int& range, int& page, int& pos) override {
         range = std::max(0, height_ - 1), page = height(), pos = host_.scroll();
         return true;

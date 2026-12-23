@@ -83,9 +83,7 @@ public:
         };
         name_.setPlaceholder(L"Name");
         facing_.onChange = [this](int i) { pickFacing(i); };
-        facing_.wheelSteps = false;
         grid_.onChange = [this](int i) { pickGrid(i); };
-        grid_.wheelSteps = false;
         grid_.setTip(L"Where the ISOM corners are in the canvas (Auto: from the tiles' rect halves)");
         repeat_.setLabel(L"Repeat"), repeat_.setPlainLabel(true);
         repeat_.setTip(L"The slope repeats along the edge (any width); off: as painted");
@@ -98,7 +96,7 @@ public:
         jump_.onEnter = [this] { scrollPaletteTo(jump_.text().empty() ? 0 : std::stoi(jump_.text())); };
         for (int r = 0; r < passagemap::kMaxTerrainRows; ++r)
             for (int c = 0; c < 3; ++c) {
-                terr_[r][c].searchable = true, terr_[r][c].wheelSteps = false;
+                terr_[r][c].searchable = true;
                 terr_[r][c].onChange = [this, r, c](int i) { pickTerrain(r, c, i); };
                 add(terr_[r][c], {0, 0, 0, 0});
             }

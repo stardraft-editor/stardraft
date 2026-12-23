@@ -13,7 +13,7 @@ public:
     SimRushPanelView() {
         std::vector<kit::DropdownItem> items;
         for (const auto* name : kSimRaceNames) items.push_back({name});
-        races.setItems(std::move(items)), races.wheelSteps = false;
+        races.setItems(std::move(items));
         races.onChange = [](int n) {
             prefs::setNumber(L"SimRaces",std::clamp(n,0,3));
             shellPost([] { simRushAgain(); });

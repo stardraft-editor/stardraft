@@ -47,6 +47,7 @@ public:
     draw::Cursor cursor(draw::Point) override { return draw::Cursor::Arrow; }
     std::wstring tip(draw::Point) override { return tip_; }
     bool focusable() const override { return enabled_; }
+    draw::Rect wheelTarget(draw::Point) override { return enabled_ ? draw::Rect{0, 0, width(), height()} : draw::Rect{}; }  // (draw::WheelGesture)
     void captureLost() override;
 
 private:
