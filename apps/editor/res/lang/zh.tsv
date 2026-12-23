@@ -5741,3 +5741,12 @@ Train as a player	以玩家身份生产
 Ping the minimap as a player	以玩家身份在小地图上标记
 Pause as a player	以玩家身份暂停
 Resume as a player	以玩家身份恢复
+Edit triggers as te&xt	以文本编辑触发器(&X)
+Edit as text	以文本编辑
+No errors	没有错误
+The triggers changed after you started. Apply again to replace them.	开始编辑后触发器已更改。再次应用即可替换它们。
+The trigger text is not in the map: 	触发器文本不在地图中：
+The changed trigger text is not in the map. Discard it?	更改的触发器文本不在地图中。要放弃吗？
+Discard	放弃
+the map's triggers are read-only now	地图的触发器现在为只读
+the triggers changed in the list too	列表中的触发器也已更改

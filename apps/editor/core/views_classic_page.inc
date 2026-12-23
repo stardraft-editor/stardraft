@@ -1572,10 +1572,19 @@ struct CtPageRects {
 };
 constexpr int kCtSplit = 8;  // (the edges to drag: this wide, a line in the middle)
 constexpr int kCtDetailsMinW = 360, kCtCodeMinW = 240;
+constexpr int kCtCodeRoomW = 420;  // (the code pane's width at the right that the details column leaves, else the column hides)
+// The columns' least width without the details and the code: the list and the entries.
+inline int ctColumnsMinWidth() { return 2 * scale(stardraft::kit::kDialogPad) + scale(240) + scale(16) + scale(420); }
+// The details column at the right shows: always without the code pane beside it, else only where both have room.
+inline bool ctDetailsFit(int W) {
+    const bool codeRight = gDock.ctCode && !gDock.triggerCodeBelow;
+    return gDock.ctDetailsBelow || !codeRight || W >= ctColumnsMinWidth() + scale(16 + kCtDetailsMinW + kCtSplit + kCtCodeRoomW);
+}
 // The least width the columns take (a narrower page is made this wide, and its view scrolls).
 inline int ctPageMinWidth(bool withCode = true) {
     const bool both = withCode && gDock.ctCode && gDock.triggerCodeBelow && gDock.ctDetailsBelow;  // (side by side under the entries)
-    return 2 * scale(stardraft::kit::kDialogPad) + scale(240) + scale(16) + (both ? scale(kCtDetailsMinW + 16 + kCtCodeMinW) : scale(420)) + (gDock.ctDetailsBelow ? 0 : scale(16) + scale(360)) +
+    return 2 * scale(stardraft::kit::kDialogPad) + scale(240) + scale(16) + (both ? scale(kCtDetailsMinW + 16 + kCtCodeMinW) : scale(420)) +
+           (gDock.ctDetailsBelow || (withCode && gDock.ctCode && !gDock.triggerCodeBelow) ? 0 : scale(16) + scale(360)) +
            (withCode && gDock.ctCode && !gDock.triggerCodeBelow ? scale(kCtSplit) + scale(240) : 0);
 }
 
@@ -1587,21 +1596,23 @@ inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int entriesContent
     const int headH = scale(40) + step;
     const bool below = gDock.ctDetailsBelow, codeBelow = gDock.ctCode && gDock.triggerCodeBelow, codeRight = gDock.ctCode && !codeBelow;
     // The code pane at the right edge: the columns keep their least width. R: where they end.
-    const int codeW = codeRight ? std::clamp(triggerCodeWidth(W, 0), scale(240), std::max(scale(240), W - ctPageMinWidth(false) - split)) : 0;
+    const bool details = ctDetailsFit(W);  // (too narrow for the details beside the code: the column hides)
+    const int columns = ctColumnsMinWidth() + (below || !details ? 0 : scale(16 + kCtDetailsMinW));
+    const int codeW = codeRight ? std::clamp(triggerCodeWidth(W, 0), scale(240), std::max(scale(240), W - columns - split)) : 0;
     const int R = codeRight ? W - codeW - split : W;
     if (codeRight) L.splitX = {R, 0, R + split, H}, L.code = {R + split, 0, W, H};
     // The panels at the bottom.
     const int topMin = pad + headH + gap + scale(160), bottomMin = std::max(scale(120), below ? gap + editorH + pad : 0);
     const bool bottom = below || codeBelow;
     L.needH = bottom ? topMin + split + bottomMin : topMin + pad;
-    if (!below) L.needH = std::max(L.needH, pad + editorH + (codeBelow ? split + bottomMin : pad));
+    if (!below && details) L.needH = std::max(L.needH, pad + editorH + (codeBelow ? split + bottomMin : pad));
     const int bottomTop = bottom ? H - std::max(bottomMin, triggerBottomHeight(H, (below ? topMin : std::max(topMin, pad + editorH)) + split)) : H;
     const int mainBottom = bottom ? bottomTop - split : H - pad;
 
     const int leftW = std::clamp(R * 22 / 100, scale(240), scale(380));
     const int editW = std::clamp(R * 30 / 100, scale(360), scale(520));
     const int x0 = pad + leftW + colGap;
-    const int midW = std::max(scale(420), R - x0 - pad - (below ? 0 : colGap + editW));
+    const int midW = std::max(scale(420), R - x0 - pad - (below || !details ? 0 : colGap + editW));
     const int x1 = x0 + midW + colGap;
     L.rightW = midW;
     // Left: the search and the filter, the list, the note.
@@ -1617,7 +1628,7 @@ inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int entriesContent
     y = pad + headH + gap;
     L.entries = {x0, y, x0 + midW, std::max(y + scale(160), mainBottom)};
     // Right: the editor, from the top to the bottom.
-    if (!below) L.editor = {x1, pad, x1 + editW, std::max(pad + editorH, mainBottom)};
+    if (!below && details) L.editor = {x1, pad, x1 + editW, std::max(pad + editorH, mainBottom)};
     if (!bottom) return L;
     // The bottom: the details, the code, or the details and the code beside them.
     L.splitY = {x0, bottomTop - split, R, bottomTop};

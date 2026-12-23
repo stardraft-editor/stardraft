@@ -5737,6 +5737,15 @@ constexpr UiText kRows[] = {
     {L"Ping the minimap as a player", L"\u4EE5\u73A9\u5BB6\u8EAB\u4EFD\u5728\u5C0F\u5730\u56FE\u4E0A\u6807\u8BB0"},
     {L"Pause as a player", L"\u4EE5\u73A9\u5BB6\u8EAB\u4EFD\u6682\u505C"},
     {L"Resume as a player", L"\u4EE5\u73A9\u5BB6\u8EAB\u4EFD\u6062\u590D"},
+    {L"Edit triggers as te&xt", L"\u4EE5\u6587\u672C\u7F16\u8F91\u89E6\u53D1\u5668(&X)"},
+    {L"Edit as text", L"\u4EE5\u6587\u672C\u7F16\u8F91"},
+    {L"No errors", L"\u6CA1\u6709\u9519\u8BEF"},
+    {L"The triggers changed after you started. Apply again to replace them.", L"\u5F00\u59CB\u7F16\u8F91\u540E\u89E6\u53D1\u5668\u5DF2\u66F4\u6539\u3002\u518D\u6B21\u5E94\u7528\u5373\u53EF\u66FF\u6362\u5B83\u4EEC\u3002"},
+    {L"The trigger text is not in the map: ", L"\u89E6\u53D1\u5668\u6587\u672C\u4E0D\u5728\u5730\u56FE\u4E2D\uFF1A"},
+    {L"The changed trigger text is not in the map. Discard it?", L"\u66F4\u6539\u7684\u89E6\u53D1\u5668\u6587\u672C\u4E0D\u5728\u5730\u56FE\u4E2D\u3002\u8981\u653E\u5F03\u5417\uFF1F"},
+    {L"Discard", L"\u653E\u5F03"},
+    {L"the map's triggers are read-only now", L"\u5730\u56FE\u7684\u89E6\u53D1\u5668\u73B0\u5728\u4E3A\u53EA\u8BFB"},
+    {L"the triggers changed in the list too", L"\u5217\u8868\u4E2D\u7684\u89E6\u53D1\u5668\u4E5F\u5DF2\u66F4\u6539"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

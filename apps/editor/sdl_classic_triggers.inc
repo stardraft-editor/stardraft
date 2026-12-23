@@ -187,7 +187,7 @@ class SdlClassicTrigPage final : public draw::View {
 public:
     explicit SdlClassicTrigPage(SdlClassicTrigModel& m)
         : m_(m), side_(filterNames(m), filterGroups()), triggers_(gSdlTrigList, true), entries_(gSdlTrigList, false),
-          head_(headCallbacks()), editor_(editorCallbacks()) {
+          head_(headCallbacks()), editor_(editorCallbacks()), code_(paneHost()) {
         gSdlTrigPage = this;
         gSdlTrigList.list = &triggers_, gSdlTrigList.entries = &entries_;
         side_.onSearch = [](const std::wstring& q) {
@@ -239,7 +239,6 @@ public:
     unsigned mods() const { return host() ? host()->modifiers() : 0; }
 
     void invalidateLists() {
-        codeOld_ = true;
         triggers_.invalidate();
         entries_.invalidate();
     }
@@ -251,7 +250,6 @@ public:
         ctShowPlayers(head_, m_, sdlTrigNames(m_));
         ctUpdateHead(head_, m_);
         entries_.resetScroll();
-        codeOld_ = true;
         const auto at = std::find(m_.shown.begin(), m_.shown.end(), m_.sel);
         if (at != m_.shown.end()) triggers_.revealShown(int(at - m_.shown.begin()));
         selectEntry(0, t && t->conditionCount() ? 0 : -1);
@@ -307,32 +305,16 @@ public:
         ctPlaceHead(head_, L.rightW);
         entriesFrame_.setFrame(L.entries);
         editor_.setFrame(L.editor);
+        editor_.setVisible(L.editor.width() > 0);  // (hidden where the code leaves it no room: ctDetailsFit)
         code_.setFrame(L.code);
         code_.setVisible(L.code.width() > 0);
         invalidate();
     }
-    // The code pane: the selected trigger (the checked ones) in the text of Edit triggers as text, read-only.
+    // The code pane: all triggers as text (core/views_classic_text.inc).
     void refreshCode() {
-        if (!code_.visible() || !codeOld_ || !gState.ed) return;
-        codeOld_ = false;
-        ClassicTriggers some;
-        for (int i = 0; i < int(m_.trig.triggers.size()); ++i)
-            if (m_.marked.empty() ? i == m_.sel : m_.marked.count(i) != 0) some.triggers.push_back(m_.trig.triggers[size_t(i)]);
-        StringTable strings = m_.strings;
-        const ClassicTriggers commands = stardraft::cmbw::crigExpand(some, strings);
-        ClassicTriggers all = classicExpandBatches(commands, strings);
-        // (a long trigger's parts are linked by a switch that no other trigger uses: the one that the whole map gives)
-        if (all.triggers.size() > commands.triggers.size() && m_.marked.empty()) {
-            const ClassicTriggers map = classicExpandBatches(stardraft::cmbw::crigExpand(m_.trig, strings), strings);
-            const size_t from = size_t(std::max(0, ctMapTriggerIndex(m_, m_.sel)));
-            if (from + all.triggers.size() <= map.triggers.size())
-                std::copy_n(map.triggers.begin() + ptrdiff_t(from), all.triggers.size(), all.triggers.begin());
-        }
-        std::string text = classicTriggersToText(all.triggers, strings, ctTextNames(*gState.ed, m_.ai));
-        if (const size_t line = text.rfind("//--"); line != std::string::npos) text.erase(line);  // (the separator after the last one)
-        while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
-        code_.show(text, {}, 0, false);
+        if (code_.visible()) code_.refresh();
     }
+    CtTextPane& pane() { return code_; }
     // (--check classicrows: where the panels are, and the code pane's lines)
     std::string layoutCheck() {
         refreshCode();
@@ -340,10 +322,10 @@ public:
             const draw::Rect f = v.frame();
             return !v.visible() || f.width() <= 0 ? std::string("off") : f.top > entriesFrame_.frame().top ? std::string("bottom") : std::string("right");
         };
-        std::string code = code_.visible() ? narrow(code_.field().text()) : std::string();
+        std::string code = code_.visible() ? narrow(code_.textView().field().text()) : std::string();
         for (char& ch : code)
             if (ch == '\n' || ch == '\r') ch = ch == '\n' ? '|' : ' ';
-        return "layout: details " + at(editor_) + ", code " + at(code_) + ", sizes " + std::to_string(code_.width()) + "x" + std::to_string(editor_.height()) + ", text " + code;
+        return "layout: details " + at(editor_) + ", code " + at(code_) + ", sizes " + std::to_string(code_.width()) + "x" + std::to_string(editor_.height()) + ", " + (code_.changed() ? "changed" : "as the map") + ", note " + narrow(code_.textView().note()) + ", text " + code;
     }
     // The edges of the code pane and of the panels at the bottom: a drag changes their size (kept with the dock).
     int splitAt(draw::Point pt) const { return parts_.splitX.contains(pt) ? 1 : parts_.splitY.contains(pt) ? 2 : 0; }
@@ -373,6 +355,28 @@ public:
     void captureLost() override { split_ = 0; }
 
 private:
+    CtTextPane::Host paneHost() {
+        CtTextPane::Host h;
+        h.ed = [] { return gState.ed && gState.ed->isOpen() ? gState.ed.get() : nullptr; };
+        h.names = [this] { return ctTextNames(*gState.ed, m_.ai); };
+        h.ai = [this]() -> const std::vector<ClassicAiScript>& { return m_.ai; };
+        h.selected = [this] {  // (each paint asks: found again only when the map or the selection changed)
+            const uint64_t rev = gState.ed ? gState.ed->revision() : 0;
+            if (rev != atRev_ || m_.sel != atSel_) atRev_ = rev, atSel_ = m_.sel, atMap_ = ctMapTriggerIndex(m_, m_.sel);
+            return atMap_;
+        };
+        h.locked = [] { return collabTriggersLocked(); };
+        h.flush = [] { sdlMapPageApply(); };
+        h.file = [](bool import) {
+            shellPost([import] {
+                if (!gSdlTrigPage) return;
+                CtTextPane& pane = gSdlTrigPage->pane();
+                if (!import) ctExportTriggerText(pane.textView());
+                else if (ctImportTriggerText(pane.textView())) pane.typed();
+            });
+        };
+        return h;
+    }
     static std::vector<std::wstring> filterNames(const SdlClassicTrigModel& m) {
         std::vector<std::wstring> names;
         std::vector<int> groups;
@@ -439,9 +443,10 @@ private:
     CtHeadView head_;
     CtEditorView editor_;
     stardraft::kit::Label note_;
-    TrigCodeView code_;
+    uint64_t atRev_ = ~0ull;  // (paneHost: the selected trigger's place in the map, and what it was found for)
+    int atSel_ = -2, atMap_ = -1;
+    CtTextPane code_;
     CtPageRects parts_;
-    bool codeOld_ = true;  // the code pane's text is of an earlier trigger or change
     int need_ = 0;         // the height that the page was fitted for (refit)
     int split_ = 0;        // the edge that a drag moves: 1 the code pane's, 2 the bottom panels'; 0: none
     int menuW_ = 0;
@@ -520,37 +525,20 @@ void sdlClassicTrigPopShot(const std::string& spec) {
         else ctValuePopout(gSdlTrigHost, param);
     });
 }
-// Edit as text (the trigger list's menu, Edit > Edit triggers as text): the text window (core/views_classic_text.inc) with
-// the map's triggers, the caret at trigger `at`. The page's change goes into the map first; after the window the page
-// reads the map again (its reload timer: the map's revision is newer). A shared map's triggers: read only.
-CtClassicTextView* gSdlCtClassicText = nullptr;  // the window while it is open
-bool gSdlCtTextShot = false;                     // --classictext: the window goes into the snapshot (sdl_popshot.inc)
+// Edit > Edit triggers as text, and Edit as text in the trigger list's menu: the code pane with all triggers, the caret at
+// trigger `at` of the list.
+void sdlClassicToggleCode();  // (sdl_map_pages.inc)
 void sdlClassicEditTextAt(int at) {
-    if (!gSdlTrigPage || !gRoot || !gState.ed) return;
-    sdlMapPageApply();
-    at = ctMapTriggerIndex(gSdlTrigPage->model(), at);
-    const bool readOnly = collabTriggersLocked();
-    if (gSdlCtTextShot) {  // (a snapshot: the window in the picture, as it opens)
-        const Editor& ed = *gState.ed;
-        auto view = std::make_unique<CtClassicTextView>();
-        const ClassicTextNames names = ctTextNames(*gState.ed, gSdlTrigPage->model().ai);
-        int line = 1;
-        view->field().setText(ctTriggersText(*gState.ed, names, at, line));
-        const size_t count = ed.classicTriggers().triggers.size();
-        view->setNote(std::to_wstring(count) + (count == 1 ? tr(L" trigger") : tr(L" triggers")) + L".", false);
-        gSdlCtClassicText = view.get();
-        auto dlg = std::make_unique<stardraft::kit::Dialog>();
-        ctClassicTextParts(*dlg, *view, readOnly);
-        if (at >= 0) view->goToLine(line);
-        sdlCtShotDialog(std::move(dlg), std::move(view), tr(L"Classic triggers as text"), {scale(820), scale(600)});
-        return;
-    }
-    ctRunClassicText(*gRoot, at, readOnly, gSdlTrigPage->model().ai, gSdlCtClassicText);
+    if (!gSdlTrigPage) return;
+    if (!gDock.ctCode) sdlClassicToggleCode();
+    if (gSdlTrigPage) gSdlTrigPage->pane().show(ctMapTriggerIndex(gSdlTrigPage->model(), at));
 }
 void sdlClassicEditText() {
     if (gSdlTrigPage) sdlClassicEditTextAt(gSdlTrigPage->model().sel);
 }
 void SdlCtPageHost::editAsText(int i) { shellPost([i] { sdlClassicEditTextAt(i); }); }
+// The map has trigger text that is not in it: one with an error, or that was typed just now (docMapPagesChanged).
+bool sdlClassicTextWaits(const Editor* ed) { return ed && ctTextDrafts().count(ed->openMark()) != 0; }
 
 // Q on the Classic triggers page from the Edit menu: Quick add (core/views_trigger_quick.inc).
 // (each needs the page: the workspace can be Classic triggers a moment without it, as a save question closes it)
@@ -587,7 +575,7 @@ void sdlClassicAdd(int what) {
 // --check classicrows: the selected trigger's conditions and actions as their rows say them (a value chip in brackets),
 // and the TRIG the page would write (a Cosmonarchy map's command rows back in their Comments): each Comment's text.
 void sdlClassicRowsCheck() {
-    if (!gState.ed) return (void)std::printf("classic rows: no map open (WRONG)\n");  // (the map did not open: the names need it)
+    if (!gState.ed || !gSdlTrigPage) return (void)std::printf("classic rows: no map open, or not on the page (WRONG)\n");  // (the map did not open: the names need it)
     CtModel& m = gSdlTrigHost.model();
     const ClassicTrigger* t = ctModelSelected(m);
     if (!t) return (void)std::printf("classic rows: no trigger\n");
@@ -636,7 +624,7 @@ void sdlClassicRowsCheck() {
     std::printf("%s\n", gSdlTrigPage->layoutCheck().c_str());
 }
 
-// --check classictext: the text window's program part on the open map (core/views_classic_text.inc): the map's text
+// --check classictext: the text's program part on the open map (core/views_classic_text.inc): the map's text
 // applied again changes nothing, a trigger added in the text is set (one undo step, which undo takes back), and an error
 // keeps the triggers and gives its line. "(WRONG)" on a line that is not as it should be.
 void sdlClassicTextCheck() {
@@ -662,7 +650,7 @@ void sdlClassicTextCheck() {
     std::printf("classic text: undo: %zu triggers %s\n", ed.classicTriggers().triggers.size(), ed.classicTriggers().triggers.size() == count ? "(yes)" : "(WRONG)");
     v.field().setText(L"Trigger(\"Player 1\"){\nConditions:\n\tBring(\"Player 1\", \"Terran Marin\", \"Anywhere\", At least, 1);\nActions:\n}\n");
     const uint64_t before = ed.revision();
-    const bool failed = !ctApplyTriggerText(v, ed, names) && ed.revision() == before && narrow(v.note()).rfind("Line 3: ", 0) == 0;
+    const bool failed = !ctApplyTriggerText(v, ed, names) && ed.revision() == before && narrow(v.note()).rfind("Line 3: ", 0) == 0 && v.errorLine == 3;
     std::printf("classic text: an error: %s %s\n", narrow(v.note()).c_str(), failed ? "(yes)" : "(WRONG)");
 }
 

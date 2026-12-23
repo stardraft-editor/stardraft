@@ -257,6 +257,10 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     if (!app.ed) return err = "No map is open.", false;
     bool cmbwMode();  // (core/cmbw.inc)
     bool cmbwInstalled();
+    // Trigger text of the code pane that is not in the map yet goes in (one with an error stays there: the status says so).
+    bool ctFlushTextDraft(Editor& ed, std::wstring& why);  // (core/views_classic_text.inc)
+    std::wstring textWhy;
+    const bool textIn = ctFlushTextDraft(*app.ed, textWhy);
     // The game the map is for, in its data (it opens as that game on another computer too). Without the mod: as it was.
     if (cmbwInstalled()) app.ed->setMapValue("Mod", std::string(cmbwMode() ? "cmbw" : "none"), false);
     // The mod runs on the 1.16.1 engine (it does not open Remastered maps): VER 206 -> 205, the strings in STR. It and a
@@ -284,7 +288,7 @@ bool saveMapFile(const fs::path& path, std::string& err) {
         return setMessage(std::wstring(tr(L"Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built."))), true;
     if (dyn.saved && !dyn.built && !dyn.error.empty())
         return setMessage(std::wstring(tr(L"Saved the map with no dynamic triggers. The blocks have an error: ")) + widen(dyn.error)), true;
-    setMessage(L"Saved " + path.filename().wstring());
+    setMessage(L"Saved " + path.filename().wstring() + (textIn ? std::wstring() : L". " + (tr(L"The trigger text is not in the map: ") + textWhy)));
     return true;
 }
 // The same for the map `asked` (the map whose Save as dialog answers): only while it is the open map. A dialog's answer

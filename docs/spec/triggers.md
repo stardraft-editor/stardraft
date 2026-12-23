@@ -92,8 +92,9 @@ Users:
 - TRG-188: The triggers pages (Classic triggers, Dynamic triggers, the Triggers workspace) have `</>` at the top right, which shows
   the code pane, and an arrow beside it with the places: Code at right or at bottom (one choice for the three pages) and, on
   Classic triggers, Details at right or at bottom (the selected condition's or action's values). With both at the bottom the
-  code is right of the details. Classic triggers' code is the selected trigger (or the checked ones) in the text of Edit
-  triggers as text (TRG-176), read-only. A drag of a panel's edge changes its size; the places and the sizes are kept in the
+  code is right of the details. With the code at the right of a window too narrow for both (420 px for the code), the details
+  column hides; a click on a value in the list still changes it. Classic triggers' code is all triggers as text, to edit
+  (TRG-176). A drag of a panel's edge changes its size; the places and the sizes are kept in the
   settings. View > Triggers > Trigger code pane (Ctrl+K, X) works on the three pages. Tests: `map-classictrig-code`,
   `map-classictrig-layout`.
 - TRG-189: The details of a classic action have its text in place, in a game text box of several lines (Enter makes a line; the
@@ -681,12 +682,13 @@ Users:
 
 ### Classic triggers as text
 
-- TRG-176: Edit > Edit triggers as text (and Edit as text in the trigger list's menu) opens a window with all classic
-  triggers of the map in SCMDraft 2's text syntax: `Trigger("players"){`, `Conditions:`, `Actions:`, an optional
+- TRG-176: The Classic triggers page's code pane (TRG-188) has all classic triggers of the map as text that can be edited
+  or replaced. Edit > Edit triggers as text opens it at the selected trigger; Edit as text in the trigger list's menu at
+  that trigger. The syntax is SCMDraft 2's: `Trigger("players"){`, `Conditions:`, `Actions:`, an optional
   `Flags:` line of 32 binary digits, `}` and SCMDraft's separator line. Each entry is `Name(values);`, with the names,
   value words and argument order of SCMDraft (Chkdraft's TextTrigCompiler is the reference). A disabled entry starts
-  with `;`. The caret starts at the selected trigger. The line numbers are left of the text (the caret's line
-  brighter), as the errors give them.
+  with `;`. The line numbers are left of the text (the caret's line brighter), as the errors give them. The selected
+  trigger's lines are tinted, and a trigger selected in the list comes into view.
 - TRG-177: The text writes a location, switch, force, unit or AI script by its quoted name; a name that an earlier one
   has, and a value with no name, is a number. A Deaths condition or Set Deaths action for a player above 28 is
   `Memory(...)` or `Set Memory(...)` (with `Masked` when it has a mask); a type that has no name is `Custom(...)` with
@@ -694,14 +696,19 @@ Users:
 - TRG-178: Reading is lenient as SCMDraft's: any case, spaces in names ignored, `//` comments, numbers in place of
   names, StarEdit's longer unit names, and the old names of renamed actions. A trigger has at most 16 conditions and 64
   actions.
-- TRG-179: OK and Apply read the whole text. An error changes nothing: the line under the text gives its line and what
-  is wrong, and the caret goes to that line. Read with no error, the text sets the map's triggers in one undo step; a
-  trigger (or an entry) whose text did not change keeps its bytes, also when triggers or entries before it were added or
-  deleted. A string that an earlier Apply of the window made and no trigger uses now is emptied. The map's text read
-  again changes nothing.
-- TRG-180: Import file reads a text file (UTF-8, else Korean or Western, as map texts are read) into the window;
-  Export file saves the window's text as UTF-8 with Windows line ends. Neither changes the map until OK or Apply. A
-  shared map's triggers (TRG-140) open read-only, without OK and Apply.
+- TRG-179: While the text is typed, the line under it says what is wrong and where (300 ms after the last key; that line is
+  tinted), or "No errors" and the number of triggers. Revert and Apply (Ctrl+Enter) show while the text is changed. Apply
+  reads the whole text. An error changes nothing, and the caret goes to its line. Read with no error, the text sets the
+  map's triggers in one undo step; a trigger (or an entry) whose text did not change keeps its bytes, also when triggers
+  or entries before it were added or deleted. A string that an earlier Apply made and no trigger uses now is emptied. The
+  map's text read again changes nothing. Triggers changed on the page after the typing started: Apply says so first.
+- TRG-180: Import file reads a text file (UTF-8, else Korean or Western, as map texts are read) into the pane;
+  Export file saves the pane's text as UTF-8 with Windows line ends. Neither changes the map until Apply. A shared map's
+  triggers (TRG-140) are read-only there.
+- TRG-196: A changed text stays in the pane, for its map, while another trigger, workspace or tab shows. Save and
+  the close of the map apply it when it reads and the triggers are as they were when the typing started. Else it stays: the
+  status bar says so after a Save, and a close asks before the text is discarded. Undo, a tab switch and the page's own
+  changes do not touch it. The caret, the scroll and the keyboard stay in the pane after Apply.
 
 ## 3. Invariants
 

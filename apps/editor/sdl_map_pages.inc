@@ -1087,6 +1087,7 @@ void sdlMapPageReload() {
     if (gSdlPage.kind == kSdlProps) sdlLoadKind(kSdlPlayers, *all);  // (players and forces are on this page too)
     sdlMakeContent();
     if (gSdlPage.est) gSdlPage.est->focusAgain(estFocus);  // (Alt+Down twice moves the shot's page two places)
+    if (gSdlTrigPage && gSdlPage.kind == kSdlClassicTrig) gSdlTrigPage->refreshCode();  // (the text pane has the keyboard again)
     gSdlMapPages.scroll.scrollTo(x, y);
     if (draw::Host* h = sdlPageHost())  // (and again once the page has laid out its parts: their heights may come later)
         h->timer(30, [x, y] { gSdlMapPages.scroll.scrollTo(x, y); });
@@ -1359,6 +1360,7 @@ bool sdlPageKindChanged(int kind) {
 // Tab i's map pages have changes that are not applied (a size or tileset not applied yet): the quit asks about them.
 bool docMapPagesChanged(int i) {
     if (i < 0 || i >= int(gDocs.size())) return false;
+    if (sdlClassicTextWaits(docEditor(i))) return true;  // (trigger text that is not in the map, in the code pane)
     const auto& sp = gDocs[size_t(i)].mapPages;
     if (!sp || sp->owner != docEditor(i)) return false;
     for (const auto& k : sp->kinds)
@@ -1403,6 +1405,13 @@ bool sdlWorkspacePage(Workspace w) {
 
 // Leaving the map (closing its tab, or StarDraft) with changes that are not applied: apply them, or not, or stay.
 bool mapPagesConfirm() {
+    if (sdlClassicTextWaits(gState.ed.get())) {  // (trigger text that is not in the map: one that reads goes in now)
+        mapPageFlush();
+        if (std::wstring why; !ctFlushTextDraft(*gState.ed, why)) {
+            if (!shellAskYesNo(tr(L"The changed trigger text is not in the map. Discard it?") + (L"\n\n" + why), tr(L"Classic triggers"), tr(L"Discard"), tr(L"Cancel"))) return false;
+            ctTextDrafts().erase(gState.ed->openMark());
+        }
+    }
     if (gSdlPage.kind >= 0 && gSdlPage.ed == gState.ed.get()) sdlMapPageStopTyping(), sdlCloseOpenPage();
     MapPageCopies* all = sdlCopies(false);
     if (!all) return true;

@@ -5737,6 +5737,15 @@ constexpr UiText kRows[] = {
     {L"Ping the minimap as a player", L"Se\u00F1alar el minimapa como un jugador"},
     {L"Pause as a player", L"Pausar como un jugador"},
     {L"Resume as a player", L"Reanudar como un jugador"},
+    {L"Edit triggers as te&xt", L"Editar disparadores como te&xto"},
+    {L"Edit as text", L"Editar como texto"},
+    {L"No errors", L"Sin errores"},
+    {L"The triggers changed after you started. Apply again to replace them.", L"Los disparadores cambiaron despu\u00E9s de empezar. Aplique otra vez para reemplazarlos."},
+    {L"The trigger text is not in the map: ", L"El texto de los disparadores no est\u00E1 en el mapa: "},
+    {L"The changed trigger text is not in the map. Discard it?", L"El texto cambiado de los disparadores no est\u00E1 en el mapa. \u00BFDescartarlo?"},
+    {L"Discard", L"Descartar"},
+    {L"the map's triggers are read-only now", L"los disparadores del mapa ahora son de solo lectura"},
+    {L"the triggers changed in the list too", L"los disparadores tambi\u00E9n cambiaron en la lista"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

@@ -94,6 +94,14 @@ def classic_page(types, docs):
            'Preserve trigger.</li>',
            '<li>Wait holds up the other triggers of the same player until it is complete.</li>',
            '<li>In each value, <em>[name]</em> shows where the value goes in the trigger\'s sentence.</li>',
+           '</ul>',
+           '<h2 id="edit-triggers-as-text">Edit triggers as text</h2>',
+           '<p>Click the code button (&lt;/&gt;) at the top right, or Edit &gt; Edit triggers as text. The pane has all the triggers of the map as text, and you can edit it or replace all of it. Then click Apply (Ctrl+Enter).</p>',
+           '<ul>',
+           '<li>While you type, the line under the text tells what is wrong and in which line. A text with an error does not change the triggers.</li>',
+           "<li>Apply sets the triggers in one undo step. Revert gives the text of the map's triggers again.</li>",
+           '<li>Import file reads triggers from a text file, and Export file saves them to one.</li>',
+           '<li>Select a trigger in the list to go to its text.</li>',
            '</ul>']
     for part, title, key in (("conditions", "Conditions", "conditions"), ("actions", "Actions", "actions")):
         out.append('<h2 id="%s">%s</h2>' % (part, title))

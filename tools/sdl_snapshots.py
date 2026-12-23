@@ -175,6 +175,19 @@ CASES += [
     ("map-classictrig", ["--workspace", "classictriggers", "--classictrig", "1:1:0"], "map"),
     # Edit as text: the Classic triggers in SCMDraft's text, the caret at the selected trigger (core/views_classic_text.inc)
     ("map-classictext", ["--workspace", "classictriggers", "--classictrig", "2:1:0", "--classictext"], "map"),
+    # TRG-179, TRG-196: the code pane's text replaced by one trigger and applied (Ctrl+Enter); an error, which stays in the
+    # pane while another workspace shows and does not go into the map; Undo with the text applied.
+    ("map-classictext-apply", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1300,500", "--key", "Ctrl+A",
+                               "--type", 'Trigger("Player 2"){{Conditions: Always(); Actions: Victory();}}', "--wait", "400", "--key", "Ctrl+Enter", "--wait", "400", "--check", "classicrows"], "map"),
+    ("map-classictext-error", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1300,500", "--key", "Ctrl+A",
+                               "--type", 'Trigger("Player 2"){{Conditions: Alwys(); Actions: Victory();}}', "--wait", "400", "--script", "{script:awayandback}", "--check", "classicrows"], "map"),
+    # The pane keeps the keyboard and the caret after Apply (the page is made again); a Save in another workspace takes the
+    # text along; Undo leaves the typed text alone.
+    ("map-classictext-focus", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--script", "{script:classictextfocus}", "--check", "classicrows"], "map"),
+    ("map-classictext-save", ["--workspace", "classictriggers", "--size", "1600x950", "--script", "{script:classictextsave}", "{watchmap}"], "map"),  # (it saves: a copy, never the installed map)
+    ("map-classictext-undo", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--script", "{script:classictextundo}", "--check", "classicrows"], "map"),
+    # Too narrow for the details beside the code: the details hide; the code at the bottom: they show.
+    ("map-classictext-narrow", ["--workspace", "classictriggers", "--size", "1280x720", "--classictext", "--check", "classicrows"], "map"),
     ("map-classictext-check", ["--workspace", "classictriggers", "--check", "classictext"], "map"),
     ("map-dialog-unitprops", ["--dialog", "unitprops"], "map"),
     ("map-dialog-locprops", ["--dialog", "locprops"], "map"),
@@ -2137,6 +2150,39 @@ workspace help
 key Ctrl+Z
 workspace map
 history
+""",
+    "classictextfocus": """click 1300,500
+key Ctrl+A
+type Trigger("Player 2"){{Conditions: Always(); Actions: Victory();}}
+key Ctrl+Enter
+wait 700
+type  //more
+wait 400
+""",
+    "classictextsave": """click 1551,127
+wait 200
+click 1300,500
+key Ctrl+A
+type Trigger("Player 2"){{Conditions: Always(); Actions: Victory();}}
+workspace map
+command file.save
+history
+""",
+    "classictextundo": """click 150,219
+wait 700
+click 1300,500
+key Ctrl+A
+type Trigger("Player 2"){{Conditions: Always(); Actions: Victory();}}
+wait 100
+click 150,255
+key Ctrl+Z
+wait 700
+history
+""",
+    "awayandback": """workspace map
+wait 100
+workspace classictriggers
+wait 400
 """,
     "public": """mode units
 key Ctrl+A
@@ -6076,6 +6122,12 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,
           "map-help-no-undo": lambda o: None if re.search(r"^history: .*Delete", o, re.M) and " units=0 " in o.rsplit("history", 1)[0] else "the units came back",
+          "map-classictext-apply": lambda o: None if re.search(r"^layout: .* as the map, note 1 trigger, text Trigger\(.Player 2.\)", o, re.M) else "the new text is not the map's triggers",
+          "map-classictext-error": lambda o: None if re.search(r"^layout: .* changed, note Line 1: .*, text Trigger\(.Player 2.\)\{Conditions: Alwys", o, re.M) and not re.search(r"^map: .*Victory", o, re.M) else "the text with the error went",
+          "map-classictext-focus": lambda o: None if re.search(r"^layout: .* changed, note .*//more", o, re.M) else "the pane lost the keyboard after Apply",
+          "map-classictext-save": lambda o: None if re.search(r"^history: 1 done, .*: Change the triggers", o, re.M) and "is not in the map" not in o else "the Save left the text out",
+          "map-classictext-undo": lambda o: None if re.search(r"^history: 0 done, 1 to redo", o, re.M) and re.search(r"^layout: .* changed, note No errors", o, re.M) else "Undo took the typed text",
+          "map-classictext-narrow": lambda o: None if re.search(r"^layout: details off, code right", o, re.M) else "the details do not hide",
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False),
           "dialog-options-public": check_dev_features(False),
@@ -6133,7 +6185,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-multi-drag": lambda o: None if "blocks: act.victory act.dotdraw act.gamespeed* act.defeat*" in o else "the two actions chosen are not at the end",
           "data-triggers-multi-copy": lambda o: None if "act.dotdraw act.gamespeed* act.victory*" in o else "the two actions copied are not after the last one",
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits,
-          "map-classictrig-code": lambda o: None if re.search(r"^layout: details right, code right, sizes 3\d\dx\d+, text Trigger\(", o, re.M) else "the code pane is not at the right, 98 px narrower",
+          "map-classictrig-code": lambda o: None if re.search(r"^layout: details right, code right, sizes 3\d\dx\d+, as the map, note .*, text Trigger\(", o, re.M) else "the code pane is not at the right, 98 px narrower",
           "map-classictrig-layout": lambda o: None if re.search(r"^layout: details bottom, code bottom, .* text Trigger\(", o, re.M) else "the details and the code are not at the bottom",
           "map-classictrig-text": lambda o: check_classic_text(o, "Display Text Message", "4"), "cmbw-classictrig-text": lambda o: check_classic_text(o, "Display Text Message", "4"),
           "map-classictrig-objectives": lambda o: check_classic_text(o, "Set Mission Objectives", "3"), "cmbw-classictrig-objectives": lambda o: check_classic_text(o, "Set Mission Objectives", "3"),
@@ -7422,7 +7474,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x == "{watchmap}" for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)

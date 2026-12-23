@@ -5741,3 +5741,12 @@ Train as a player	Als Spieler trainieren
 Ping the minimap as a player	Die Minikarte als Spieler anpingen
 Pause as a player	Als Spieler pausieren
 Resume as a player	Als Spieler fortsetzen
+Edit triggers as te&xt	Auslöser als Te&xt bearbeiten
+Edit as text	Als Text bearbeiten
+No errors	Keine Fehler
+The triggers changed after you started. Apply again to replace them.	Die Auslöser haben sich geändert, seit Sie begonnen haben. Klicken Sie erneut auf Anwenden, um sie zu ersetzen.
+The trigger text is not in the map: 	Der Auslösertext ist nicht in der Karte: 
+The changed trigger text is not in the map. Discard it?	Der geänderte Auslösertext ist nicht in der Karte. Verwerfen?
+Discard	Verwerfen
+the map's triggers are read-only now	die Auslöser der Karte sind jetzt schreibgeschützt
+the triggers changed in the list too	die Auslöser haben sich auch in der Liste geändert

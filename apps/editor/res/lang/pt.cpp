@@ -5737,6 +5737,15 @@ constexpr UiText kRows[] = {
     {L"Ping the minimap as a player", L"Pingar o minimapa como um jogador"},
     {L"Pause as a player", L"Pausar como um jogador"},
     {L"Resume as a player", L"Retomar como um jogador"},
+    {L"Edit triggers as te&xt", L"Editar gatilhos como te&xto"},
+    {L"Edit as text", L"Editar como texto"},
+    {L"No errors", L"Sem erros"},
+    {L"The triggers changed after you started. Apply again to replace them.", L"Os gatilhos mudaram depois que voc\u00EA come\u00E7ou. Aplique de novo para substitu\u00ED-los."},
+    {L"The trigger text is not in the map: ", L"O texto dos gatilhos n\u00E3o est\u00E1 no mapa: "},
+    {L"The changed trigger text is not in the map. Discard it?", L"O texto alterado dos gatilhos n\u00E3o est\u00E1 no mapa. Descartar?"},
+    {L"Discard", L"Descartar"},
+    {L"the map's triggers are read-only now", L"os gatilhos do mapa agora s\u00E3o somente leitura"},
+    {L"the triggers changed in the list too", L"os gatilhos tamb\u00E9m mudaram na lista"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

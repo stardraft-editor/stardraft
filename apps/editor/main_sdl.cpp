@@ -776,7 +776,7 @@ int main(int argc, char** argv) {
         else if (a == "--textpop") textPopArg = next();  // rename, tooltip or unitname: that game text pop-out shows (sdl_data.inc), for a snapshot
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
         else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
-        else if (a == "--classictext") ctTextArg = true;  // the Classic triggers page's text window (Edit as text) in the snapshot, at the selected trigger
+        else if (a == "--classictext") ctTextArg = true;  // the Classic triggers page's code pane (Edit triggers as text) in the snapshot, at the selected trigger
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--aiscripts") aiArg = next();  // demo[:block]: the AI scripts workspace with a demo script, that block selected, for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
@@ -1544,9 +1544,7 @@ int main(int argc, char** argv) {
             if (!trigSelArg.empty()) sdlTrigFocusFirstValue();  // (the pane's hit areas are the first frame's)
             if (trigPopArg != -1) sdlTrigPopShot(trigPopArg), host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             if (ctTextArg) {
-                gSdlCtTextShot = true;
-                popShotOpen([] { sdlClassicEditText(); });
-                gSdlCtTextShot = false;
+                sdlClassicEditText();
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }
             if (!ctArg.empty()) sdlClassicTrigPopShot(ctArg), host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);

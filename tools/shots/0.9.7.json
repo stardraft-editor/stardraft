@@ -12,7 +12,7 @@
   ],
   "shots": [
     {"run": 0, "from": "map-classictrig-text.png", "to": "classic-text.png", "crop": [65, 108, 1500, 470],
-     "alt": "Classic triggers: a message typed on two lines, with the game's colors under it and the trigger as text at the right"},
+     "alt": "Classic triggers: a message typed on two lines, with the game's colors under it and all triggers as text at the right"},
     {"run": 0, "from": "map-classictrig-props.png", "to": "unit-properties.png", "crop": [68, 100, 1420, 330],
      "alt": "Create unit with properties: the properties show by name (cloaked, invincible)"},
     {"run": 0, "from": "data-triggers-tree-multi.png", "to": "several-triggers.png", "crop": [62, 92, 700, 215],

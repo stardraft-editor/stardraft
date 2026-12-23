@@ -164,7 +164,7 @@ inline std::vector<CtMenuItem> ctTriggerMenuItems(bool off, bool canPaste) {
             {kCtmPaste, L"Paste\tCtrl+V", canPaste},
             {0, L""},
             {kCtmHeading, L"Add heading\x2026"},
-            {kCtmText, L"Edit as text\x2026"}};
+            {kCtmText, L"Edit as text"}};
 }
 // What an entry's menu depends on: a condition or an action, a block (its edit replaces the turn off), the turn off state,
 // a Cosmonarchy command (CRIG: Edit as text, its line as typed text), the moves (actions only), and whether the clipboard

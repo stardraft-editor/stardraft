@@ -5741,3 +5741,12 @@ Train as a player	Treinar como um jogador
 Ping the minimap as a player	Pingar o minimapa como um jogador
 Pause as a player	Pausar como um jogador
 Resume as a player	Retomar como um jogador
+Edit triggers as te&xt	Editar gatilhos como te&xto
+Edit as text	Editar como texto
+No errors	Sem erros
+The triggers changed after you started. Apply again to replace them.	Os gatilhos mudaram depois que você começou. Aplique de novo para substituí-los.
+The trigger text is not in the map: 	O texto dos gatilhos não está no mapa: 
+The changed trigger text is not in the map. Discard it?	O texto alterado dos gatilhos não está no mapa. Descartar?
+Discard	Descartar
+the map's triggers are read-only now	os gatilhos do mapa agora são somente leitura
+the triggers changed in the list too	os gatilhos também mudaram na lista

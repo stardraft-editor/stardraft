@@ -5741,3 +5741,12 @@ Train as a player	Обучить от имени игрока
 Ping the minimap as a player	Отметить миникарту от имени игрока
 Pause as a player	Пауза от имени игрока
 Resume as a player	Продолжить от имени игрока
+Edit triggers as te&xt	Изменить триггеры как те&кст
+Edit as text	Изменить как текст
+No errors	Ошибок нет
+The triggers changed after you started. Apply again to replace them.	Триггеры изменились после начала правки. Примените ещё раз, чтобы заменить их.
+The trigger text is not in the map: 	Текста триггеров нет в карте: 
+The changed trigger text is not in the map. Discard it?	Изменённого текста триггеров нет в карте. Отменить его?
+Discard	Отменить изменения
+the map's triggers are read-only now	триггеры карты теперь только для чтения
+the triggers changed in the list too	триггеры изменились и в списке

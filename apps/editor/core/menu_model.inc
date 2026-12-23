@@ -150,7 +150,7 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_EDIT_SELECTALL, L"Select &all"),
                    menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"),
-                   menuItem(ID_CT_TEXT, L"Edit triggers as te&xt\x2026"),
+                   menuItem(ID_CT_TEXT, L"Edit triggers as te&xt"),
                    menuSeparator(),
                    menuItem(ID_EDIT_RENAME, L"Re&name location")};
     if (!devFeatures()) std::erase_if(edit, [](const MenuItem& it) { return it.id == ID_MAP_HISTORY; });

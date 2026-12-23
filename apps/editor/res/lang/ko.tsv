@@ -5756,3 +5756,12 @@ Train as a player	플레이어로서 생산
 Ping the minimap as a player	플레이어로서 미니맵 핑
 Pause as a player	플레이어로서 일시정지
 Resume as a player	플레이어로서 재개
+Edit triggers as te&xt	트리거를 텍스트로 편집(&X)
+Edit as text	텍스트로 편집
+No errors	오류 없음
+The triggers changed after you started. Apply again to replace them.	편집을 시작한 뒤 트리거가 바뀌었습니다. 바꾸려면 다시 적용하세요.
+The trigger text is not in the map: 	트리거 텍스트가 맵에 없습니다: 
+The changed trigger text is not in the map. Discard it?	바뀐 트리거 텍스트가 맵에 없습니다. 버릴까요?
+Discard	버리기
+the map's triggers are read-only now	맵의 트리거가 이제 읽기 전용입니다
+the triggers changed in the list too	목록에서도 트리거가 바뀌었습니다

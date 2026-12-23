@@ -185,6 +185,12 @@ void TextField::relayout(draw::Canvas& c) {
     piece_.assign(n + 1, 0);
     size_t pieceStart = n;  // (none yet)
     int pieceX = 0;
+    // (a fixed-pitch font: the width of k ASCII characters is the same for any of them, so that a long code text is not
+    // measured again for each character)
+    int fixed[kPiece + 1];
+    std::fill(std::begin(fixed), std::end(fixed), -1);
+    const std::wstring zeros(fontDesc_.face == draw::Face::Mono ? kPiece : 0, L'0');
+    bool ascii = false;  // the piece has only ASCII so far
     for (size_t d = 0; d < n;) {
         const bool b = fontDesc_.bold || attrAt(d).bold;
         if (b != bold) {
@@ -203,8 +209,15 @@ void TextField::relayout(draw::Canvas& c) {
             w = tab - (x - lineX0) % tab;  // to the next tab stop, counted from the line's start
             pieceStart = n;
         } else {
-            if (pieceStart == n || d - pieceStart >= kPiece) pieceStart = d, pieceX = x, piece_[d] = 1;
-            w = std::max(0, pieceX + c.measure(std::wstring_view(shown_).substr(pieceStart, d + len - pieceStart)) - x);
+            if (pieceStart == n || d - pieceStart >= kPiece) pieceStart = d, pieceX = x, piece_[d] = 1, ascii = !zeros.empty() && b == fontDesc_.bold;
+            ascii = ascii && shown_[d] >= 32 && shown_[d] < 127;
+            const size_t k = d + len - pieceStart;
+            if (ascii && k <= kPiece) {
+                if (fixed[k] < 0) fixed[k] = c.measure(std::wstring_view(zeros).substr(0, k));
+                w = std::max(0, pieceX + fixed[k] - x);
+            } else {
+                w = std::max(0, pieceX + c.measure(std::wstring_view(shown_).substr(pieceStart, k)) - x);
+            }
         }
         px_[d] = x;
         if (len == 2) px_[d + 1] = x;  // the second unit of a pair has no place of its own

@@ -5741,3 +5741,12 @@ Train as a player	Entrenar como un jugador
 Ping the minimap as a player	Señalar el minimapa como un jugador
 Pause as a player	Pausar como un jugador
 Resume as a player	Reanudar como un jugador
+Edit triggers as te&xt	Editar disparadores como te&xto
+Edit as text	Editar como texto
+No errors	Sin errores
+The triggers changed after you started. Apply again to replace them.	Los disparadores cambiaron después de empezar. Aplique otra vez para reemplazarlos.
+The trigger text is not in the map: 	El texto de los disparadores no está en el mapa: 
+The changed trigger text is not in the map. Discard it?	El texto cambiado de los disparadores no está en el mapa. ¿Descartarlo?
+Discard	Descartar
+the map's triggers are read-only now	los disparadores del mapa ahora son de solo lectura
+the triggers changed in the list too	los disparadores también cambiaron en la lista

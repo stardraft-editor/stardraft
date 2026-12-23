@@ -5741,3 +5741,12 @@ Train as a player	Produire en tant que joueur
 Ping the minimap as a player	Signaler sur la minicarte en tant que joueur
 Pause as a player	Mettre en pause en tant que joueur
 Resume as a player	Reprendre en tant que joueur
+Edit triggers as te&xt	Modifier les déclencheurs en te&xte
+Edit as text	Modifier en texte
+No errors	Aucune erreur
+The triggers changed after you started. Apply again to replace them.	Les déclencheurs ont changé depuis le début. Appliquez à nouveau pour les remplacer.
+The trigger text is not in the map: 	Le texte des déclencheurs n’est pas dans la carte : 
+The changed trigger text is not in the map. Discard it?	Le texte modifié des déclencheurs n’est pas dans la carte. L’abandonner ?
+Discard	Abandonner
+the map's triggers are read-only now	les déclencheurs de la carte sont maintenant en lecture seule
+the triggers changed in the list too	les déclencheurs ont aussi changé dans la liste
