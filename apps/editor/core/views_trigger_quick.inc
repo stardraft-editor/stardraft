@@ -119,7 +119,7 @@ inline void ctQuickAdd(CtPageHost& h) {
 }
 
 // --- Trigger search (roadmap R60) -------------------------------------------------------------------------------------
-// Edit > Find in triggers (Ctrl+Shift+F) in the Triggers workspace and on the Classic triggers page: the quick picker
+// Edit > Triggers > Find in triggers (Ctrl+Shift+F) in the Triggers workspace and on the Classic triggers page: the quick picker
 // lists every trigger, condition, action and block (inside other blocks too), each with its trigger under it, found by
 // the words of its sentence and its comment. A pick goes to it: the editor shows and selects it. The list of triggers
 // stays as it is.

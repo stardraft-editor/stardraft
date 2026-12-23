@@ -579,7 +579,7 @@ void strokeMove(float wx, float wy) {
     if (appState().mode != Mode::Units) appState().lastPlaceX = wx, appState().lastPlaceY = wy;  // boxes decide the room: follow the mouse
 }
 
-// Edit > Snap selection to the grid: units, doodads or sprites are selected in their mode, and that layer shows.
+// Edit > Arrange > Snap selection to the grid: units, doodads or sprites are selected in their mode, and that layer shows.
 bool modeLayerHidden();
 bool canSnapToGrid(const AppState& app) {
     if (!app.ed || !app.ed->isOpen() || app.pasting || app.pastingItems || modeLayerHidden()) return false;

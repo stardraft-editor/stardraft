@@ -190,7 +190,7 @@ static void layersKeepSelections(Editor& ed, const LayerObjectLists& before) {
     if (!sameSprites()) app.selSprites.clear();
 }
 
-// The map view shows an earlier state (View > Timeline): the layers are of the map as it is now, and stay as they are.
+// The map view shows an earlier state (View > Panels > Timeline): the layers are of the map as it is now, and stay as they are.
 static bool layersPast() {
     if (!timelineLook()) return false;
     setMessage(L"Restore this snapshot to edit it");

@@ -448,7 +448,7 @@ void shellInvalidateWorkspaceBar() {
     if (gRoot) gRoot->invalidate();
 }
 void shellForgetAnims() {  // (the units' idle animations: core/map_scene.inc)
-    gAnims.clear(), gAnimsFor = nullptr;
+    gAnims.clear(), gBurrowed.clear(), gAnimsFor = nullptr;
     funForgetDeaths();  // (Immersive mode: core/fun_mode.inc)
 }
 void shellRendererReloadImages() {

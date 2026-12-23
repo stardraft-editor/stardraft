@@ -204,7 +204,7 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
             gRenderer->setColorMap([stops](uint8_t& r, uint8_t& g, uint8_t& b) { stardraft::cmbw::recolorRgb(stops, r, g, b); },
                                    std::hash<std::string>{}(line) | 1);
     } else gRenderer->setColorGrade(nullptr, 0), gRenderer->setColorMap(nullptr, 0);
-    // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Animate units).
+    // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Graphics > Animate units).
     if (gState.animate || gState.animateSprites) advanceAnims();
     render::Scene scene = buildScene();
     gameViewScene(scene, w, h);  // (View > In-game view: core/map_scene.inc)
@@ -313,7 +313,7 @@ struct MapView final : draw::View {
             {
                 const stardraft::HistoryLook::On past(*gState.ed, timelineLook());  // (the timeline: the units of then)
                 mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
-                mapOldGraphicsPaint(c, all);  // (View > Edited graphics: the units that keep the old graphics, core/map_scene.inc)
+                mapOldGraphicsPaint(c, all);  // (View > Graphics > Edited graphics: the units that keep the old graphics, core/map_scene.inc)
             }
             mapResizePaint(c, all);    // (Edit > Resize map: the new size, core/map_resize_mode.inc)
             collabCursorsPaint(c, all);  // (a shared map: the others' cursors, sdl_collab.inc)
@@ -1534,7 +1534,7 @@ void SideGround::paint(draw::Canvas& c) {
     const int m = scale(4);
     for (const GroupLayout& g : gRoot->groups)
         if (g.side == side)
-            c.roundBox({int(g.frame.left) - o.x - m, int(g.frame.top) - o.y - m, int(g.frame.right) - o.x + m, int(g.frame.bottom) - o.y + m}, kBg, kBorder, float(scale(8)));
+            c.roundBox({int(g.frame.left) - o.x - m, int(g.frame.top) - o.y - m, int(g.frame.right) - o.x + m, int(g.frame.bottom) - o.y + m}, kBg, kBorder, float(scale(stardraft::kit::kRadius)));
     if (over) c.fill({side ? 0 : width() - 1, 0, side ? 1 : width(), height()}, kBorder);
 }
 bool SideGround::mouse(const draw::MouseEvent& e) {
@@ -1555,7 +1555,7 @@ void SideStrip::paint(draw::Canvas& c) {
         const int y = int(i) * cell(), in = scale(3);
         const draw::Rect r{in, y + in, width() - in, y + cell() - in};
         const bool on = gRoot->sideOpen[side] && gRoot->groupShowing(panels[i]);
-        if (on || hot == int(i)) c.roundBox(r, on ? kSel : kRowHot, draw::kNone, float(scale(4)));
+        if (on || hot == int(i)) c.roundBox(r, on ? kSel : kRowHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
         c.icon(r, int(panelIcon(panels[i])), on ? kAccent : hot == int(i) ? kText : kDim, scale(16));
     }
     c.fill({side ? 0 : width() - 1, 0, side ? 1 : width(), height()}, kBorder);
@@ -1643,7 +1643,7 @@ void sdlPieShot() {
     for (const uint16_t t : p.items) names += (names.empty() ? "" : "; ") + narrow(p.terrainName(t));
     std::printf("pie: terrains %s\n", names.c_str());
 }
-// View > Pie palette: the ring that Space held opens (Terrain mode's, from a mode with no pie), open until a click (the slice in the
+// View > Quick access > Pie palette: the ring that Space held opens (Terrain mode's, from a mode with no pie), open until a click (the slice in the
 // mouse's direction, anywhere: its terrain; in the middle: no change), another button or Esc.
 static void sdlPieOpenIn(bool terrain) {
     if (!gRoot || !gState.ed || !gState.ed->isOpen()) return;

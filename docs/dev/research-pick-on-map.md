@@ -88,7 +88,7 @@ Gaps in the existing pick:
 - One workspace shows at a time (`setWorkspace`, `apps/editor/sdl_pending.inc:20`). Triggers and the Classic page
   replace the map. The map shows only in the Map workspace (SHL-25, SHL-116).
 - There is no split view and no own window for the triggers. Own windows exist only for palettes
-  (View > Floating palettes, SHL-5, `apps/editor/sdl_palette_float.inc`).
+  (View > Panels > Floating palettes, SHL-5, `apps/editor/sdl_palette_float.inc`).
 - Floating cards (SHL-122, `apps/editor/sdl_floating_card.inc`) float over the map with a title, a close button and
   Esc. Overlays, Symmetry options, Mining simulation and Measure area use them.
 - Locations draw only with View > Show locations or in Locations mode (`apps/editor/core/map_scene.inc:831`).

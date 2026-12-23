@@ -70,7 +70,6 @@ public:
             elev_[k].onChange = [this, k](bool on) { setElevation(k, on); };
         }
         disabled_.setLabel(tr(L"Disabled")), disabled_.setPlainLabel(true);
-        disabled_.setTip(tr(L"The game does not make this sprite (THG2 flag 0x8000)"));
         disabled_.onChange = [this](bool on) { setDisabled(on); };
         link_.setText(tr(L"Link selected units")), link_.onClick = [this] { linkUnits(); };
         jump_.setText(tr(L"Go to linked unit")), jump_.onClick = [this] { goToLinked(); };
@@ -337,10 +336,11 @@ private:
     void showSprites(const Editor& ed) {
         kind_ = Kind::Sprites;
         std::set<int> owners, ids;
-        size_t off = 0;
+        size_t off = 0, units = 0;
         for (int i : key_.things) {
             if (i < 0 || i >= int(ed.sprites().size())) continue;
             const MapSprite& s = ed.sprites()[size_t(i)];
+            units += !(s.flags & SpriteFlag::DrawAsSprite);
             sprites_.push_back(i), owners.insert(s.owner), ids.insert(int(mapSpriteKey(s)));
             off += (s.flags & SpriteFlag::Disabled) != 0;
         }
@@ -355,8 +355,9 @@ private:
         owner_.setValue(owners.size() == 1 ? std::min(*owners.begin(), 11) : -1);
         row(L"Owner", owner_);
         if (single) numberRow(L"X (pixels)", x_, {s.x}), numberRow(L"Y (pixels)", y_, {s.y});
+        disabled_.setTip(spriteDisabledTip(unit ? int(s.id) : -1));
         disabled_.setOn(off == sprites_.size()), disabled_.setEnabled(!key_.held);
-        row(L"", disabled_);
+        if (units || off) row(L"", disabled_);  // (plain sprites: the game ignores it, so only to take it away)
     }
 
     void showDoodads(const Editor& ed) {
@@ -372,9 +373,25 @@ private:
         picture_ = {int(d.id), 0};
         const bool single = key_.things.size() == 1;
         headline_ = single ? name : std::to_wstring(key_.things.size()) + tr(L" doodads selected");
-        if (!single) return void(subline_ = ids.size() == 1 ? name : std::to_wstring(ids.size()) + tr(L" doodad types"));
+        if (!single) {
+            subline_ = ids.size() == 1 ? name : std::to_wstring(ids.size()) + tr(L" doodad types");
+            return stateRow(ed);
+        }
         info(L"Position", std::to_wstring(d.x) + L", " + std::to_wstring(d.y));
         if (t) info(L"Size", std::to_wstring(t->width) + L" x " + std::to_wstring(t->height) + tr(L" tiles"));
+        stateRow(ed);
+    }
+    // Disabled, for the selected doors and traps.
+    void stateRow(const Editor& ed) {
+        size_t have = 0, off = 0;
+        for (int i : key_.things) have += ed.doodadHasState(i), off += ed.doodadDisabled(i);
+        if (!have) return;
+        int type = -1;  // (the first one's door or trap)
+        for (int i : key_.things)
+            if (ed.doodadHasState(i) && type < 0) type = ed.doodadTypes().find(ed.doodads()[size_t(i)].id)->overlaySprite;
+        disabled_.setTip(spriteDisabledTip(type));
+        disabled_.setOn(off == have), disabled_.setEnabled(!key_.held);
+        row(L"", disabled_);
     }
 
     void showTerrain(const Editor&) {
@@ -484,6 +501,10 @@ private:
     }
     void setDisabled(bool on) {
         if (!canEdit()) return refresh();
+        if (kind_ == Kind::Doodads) {
+            if (editor()->setDoodadsDisabled(key_.things, on)) edited(tr(L"Changed the doodad"));
+            return;
+        }
         updateSprites([&](MapSprite& s) { s.flags = uint16_t(on ? s.flags | SpriteFlag::Disabled : s.flags & ~SpriteFlag::Disabled); });
     }
     void linkUnits() {

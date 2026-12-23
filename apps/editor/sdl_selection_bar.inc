@@ -1,12 +1,20 @@
 // The selection bar (VIEW-99): what can be done with what is selected on the map, or with the copy on the mouse, as buttons
-// at the bottom of the map. Each button runs the menus' own command (its key is in the tooltip). View > Selection bar turns
+// at the bottom of the map. Each button runs the menus' own command (its key is in the tooltip). View > Panels > Selection bar turns
 // it off. The bar is a child of the map view; sdlSelectionBarSync places it after each frame of the map. Included by
 // main_sdl.cpp after sdl_inspector.inc.
 
 class SelectionBarView final : public draw::View {
 public:
-    enum Act { None, Line, Player, Props, Duplicate, Copy, SameType, Delete, Turn, MirrorSides, MirrorUpDown, Cancel };
+    enum Act { None, Line, Player, Props, Duplicate, Copy, SameType, Fight, Delete, Turn, MirrorSides, MirrorUpDown, Cancel };
 
+    // Two or more units can fight each other (Simulate combat; not on a Cosmonarchy map).
+    static bool canFight() {
+#ifdef STARDRAFT_SIMULATION
+        return gState.ed->selection().size() > 1 && !modTab();
+#else
+        return false;
+#endif
+    }
     // What the bar has now: nothing while something else holds the map.
     static std::vector<Act> actsNow() {
         if (!gDock.selectionBar || !gState.ed || !gState.ed->isOpen() || mapHeld() || simBarShown() || remixBusy() || mapResizeOn() || mapPickActive() || gMapPeek.on) return {};
@@ -19,6 +27,7 @@ public:
         switch (gState.mode) {
         case Mode::Units:
             if (ed.selection().empty() || gState.palette >= 0) return {};
+            if (canFight()) return {Player, Line, Props, Duplicate, Copy, SameType, Fight, Line, Delete};
             return {Player, Line, Props, Duplicate, Copy, SameType, Line, Delete};
         case Mode::Doodads:
             if (gState.selDoodads.empty() || gState.palette >= 0) return {};
@@ -56,7 +65,7 @@ public:
         setFrame(at), setVisible(true), invalidate();
     }
     void paint(draw::Canvas& c) override {
-        c.roundBox({0, 0, width(), height()}, kPanel, kBorderStrong, float(scale(8)));
+        c.roundBox({0, 0, width(), height()}, kPanel, kBorderStrong, float(scale(stardraft::kit::kRadius)));
         for (size_t i = 0; i < acts_.size(); ++i) {
             const draw::Rect r = rectOf(i);
             if (acts_[i] == Line) {
@@ -64,7 +73,7 @@ public:
                 continue;
             }
             const bool hot = hot_ == int(i);
-            if (hot) c.roundBox(r, kCtlHot, draw::kNone, float(scale(4)));
+            if (hot) c.roundBox(r, kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
             if (acts_[i] == Player) {
                 paintPlayer(c, r);
                 continue;
@@ -92,6 +101,7 @@ public:
         case Duplicate: return tipKey(L"Duplicate", ID_EDIT_DUPLICATE);
         case Copy: return tipKey(L"Copy", ID_EDIT_COPY);
         case SameType: return tr(L"Select same type");
+        case Fight: return tr(L"Simulate combat");
         case Delete: return tipKey(L"Delete", ID_EDIT_DELETE);
         case Turn: return std::wstring(tr(L"Turn clockwise")) + L" (R)";
         case MirrorSides: return std::wstring(tr(L"Mirror left and right")) + L" (M)";
@@ -103,7 +113,7 @@ public:
     std::wstring feedbackName(draw::Point) override { return tr(L"Selection bar"); }
     // For the tests: the buttons, as text.
     std::string stateLine() const {
-        static const char* const names[] = {"", "|", "player", "properties", "duplicate", "copy", "same-type", "delete", "turn", "mirror", "mirror-up-down", "cancel"};
+        static const char* const names[] = {"", "|", "player", "properties", "duplicate", "copy", "same-type", "fight", "delete", "turn", "mirror", "mirror-up-down", "cancel"};
         std::string s;
         if (visible())
             for (size_t i = 0; i < acts_.size(); ++i)
@@ -134,6 +144,7 @@ private:
         case Duplicate: return UiIcon::Duplicate;
         case Copy: return UiIcon::Copy;
         case SameType: return UiIcon::SelectAll;
+        case Fight: return UiIcon::Attack;
         case Delete: return UiIcon::Delete;
         case Turn: return UiIcon::TurnRight;
         case MirrorSides: return UiIcon::MirrorLeftRight;
@@ -148,7 +159,7 @@ private:
     // The owner's color; two when the selection has several.
     void paintPlayer(draw::Canvas& c, draw::Rect r) const {
         const int s = scale(16), x = r.left + scale(6), y = (r.top + r.bottom - s) / 2;
-        const float round = float(scale(4));
+        const float round = float(scale(stardraft::kit::kRadius));
         if (owners_.size() > 1) c.roundBox({x + scale(4), y, x + scale(4) + s, y + s}, playerColor(owners_[1]), kBorderHot, round);
         if (!owners_.empty()) c.roundBox({x, y, x + s, y + s}, playerColor(owners_[0]), kBorderHot, round);
         c.icon({r.right - scale(18), r.top, r.right - scale(2), r.bottom}, int(UiIcon::Dropdown), kDim, scale(16));
@@ -164,6 +175,9 @@ private:
             case Copy: command(ID_EDIT_COPY); break;
             case Delete: command(ID_EDIT_DELETE); break;
             case SameType: sameType(); break;
+#ifdef STARDRAFT_SIMULATION
+            case Fight: command(ID_SIM_COMBAT); break;
+#endif
             case Turn: mapTurnPaste(gState, false); break;
             case MirrorSides: mapMirrorPaste(gState, false); break;
             case MirrorUpDown: mapMirrorPaste(gState, true); break;

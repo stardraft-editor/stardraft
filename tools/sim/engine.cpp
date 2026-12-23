@@ -621,6 +621,12 @@ void World::images(std::vector<LiveImage>& out) const {
         out.push_back(li);
         return true;
     };
+    // The first offset of an image's special overlay list at the frame that shows (x mirrored with it).
+    auto special = [&](int image, const LiveImage& main) {
+        for (const auto& [img, frames] : t.carryOffsets)
+            if (img == image && main.frame < int(frames.size())) return std::pair{(main.flip ? -1 : 1) * frames[size_t(main.frame)].first, frames[size_t(main.frame)].second};
+        return std::pair{0, 0};
+    };
     for (const Unit& u : units) {
         if (!u.alive || u.hidden) continue;
         const UnitData& d = t.units[u.type];
@@ -650,18 +656,20 @@ void World::images(std::vector<LiveImage>& out) const {
             LiveImage li = main;
             li.image = carried + (u.carry < t.rules.mineralLoad ? 1 : 0);
             if (u.carryGas) li.frame = 0;  // (gas: a fixed frame; minerals: the worker's)
-            for (const auto& [img, frames] : t.carryOffsets)
-                if (img == image && main.frame < int(frames.size())) {
-                    li.x += (li.flip ? -1 : 1) * frames[size_t(main.frame)].first;
-                    li.y += frames[size_t(main.frame)].second;
-                }
+            const auto [ox, oy] = special(image, main);
+            li.x += ox, li.y += oy;
             li.order = 1;
             out.push_back(li);
         }
         if (d.subunit != kNoUnit) {
             if (add(t.flingyImage(t.units[size_t(d.subunit)].flingy), u.turret, u.heading, u.x, u.y, u.owner, false,
-                    level))
+                    level)) {
+                if (drawn) {  // (its turret, at the place that the base's frame gives; ordered with the base)
+                    const auto [ox, oy] = special(image, out[mainAt]);
+                    out.back().x += ox, out.back().y += oy;
+                }
                 out.back().order = 1;
+            }
         }
     }
     for (const Bullet& b : bullets) {  // (not a projectile whose sprite the game never draws: flame, spines, Scourge)

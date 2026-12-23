@@ -2475,8 +2475,8 @@ int main(int argc, char** argv) {
                 ++carried;
                 if (images[i].x != images[i - 1].x || images[i].y != images[i - 1].y) ++offset;
             }
-        bool ok = carried > 0 && offset == carried && tables.carryOffsets.size() == 3;
-        std::printf("Live mining: frame %d, %d loads drawn (%d at an offset from the worker), offsets of %zu workers: "
+        bool ok = carried > 0 && offset == carried && tables.carryOffsets.size() == 6;  // (3 workers; the Goliath and the Siege Tank's two modes: their turrets)
+        std::printf("Live mining: frame %d, %d loads drawn (%d at an offset from the worker), offsets of %zu images: "
                     "%s\n", sim->frame(), carried, offset, tables.carryOffsets.size(), ok ? "OK" : "FAIL");
         failures += ok ? 0 : 1;
         sim->stop();

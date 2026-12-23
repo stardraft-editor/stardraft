@@ -824,7 +824,7 @@ private:
             if (rr.bottom < list_.top || rr.top > list_.bottom) continue;
             const ValueSuggestion& row = rows_[i];
             if (int(i) == sel_ && row.kind == ValueSuggestion::Kind::Item)
-                c.roundBox({rr.left + scale(2), rr.top + scale(1), rr.right - scale(2), rr.bottom - scale(1)}, kSel, kSel, float(scale(6)));
+                c.roundBox({rr.left + scale(2), rr.top + scale(1), rr.right - scale(2), rr.bottom - scale(1)}, kSel, kSel, float(scale(stardraft::kit::kRadius)));
             const draw::Rect r{rr.left + scale(10), rr.top, rr.right - scale(10), rr.bottom};
             if (row.kind == ValueSuggestion::Kind::Heading) {
                 const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));  // (ui::smallFont)

@@ -132,7 +132,7 @@ inline float gameViewW(const AppState& app) { return app.quality == GraphicsQual
 float fitZoom(const AppState& app, int w, int h) {
     return std::clamp(std::min(w / (app.ed->width() * 32.0f), h / (app.ed->height() * 32.0f)), 1.0f / 16, 4.0f);
 }
-// View > Fit map: the view glides to the whole map (fitMap, below, is there at once: a map that opens).
+// View > Zoom > Fit map: the view glides to the whole map (fitMap, below, is there at once: a map that opens).
 void fitMapGlide() {
     AppState& app = appState();
     int w, h;

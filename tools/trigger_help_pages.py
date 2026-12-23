@@ -96,7 +96,7 @@ def classic_page(types, docs):
            '<li>In each value, <em>[name]</em> shows where the value goes in the trigger\'s sentence.</li>',
            '</ul>',
            '<h2 id="edit-triggers-as-text">Edit triggers as text</h2>',
-           '<p>Click the code button (&lt;/&gt;) at the top right, or Edit &gt; Edit triggers as text. The pane has all the triggers of the map as text, and you can edit it or replace all of it. Then click Apply (Ctrl+Enter).</p>',
+           '<p>Click the code button (&lt;/&gt;) at the top right, or Edit &gt; Triggers &gt; Edit triggers as text. The pane has all the triggers of the map as text, and you can edit it or replace all of it. Then click Apply (Ctrl+Enter).</p>',
            '<ul>',
            '<li>While you type, the line under the text tells what is wrong and in which line. A text with an error does not change the triggers.</li>',
            "<li>Apply sets the triggers in one undo step. Revert gives the text of the map's triggers again.</li>",

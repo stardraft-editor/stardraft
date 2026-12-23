@@ -663,7 +663,7 @@ bool commandMapEdit(AppState& app, int id) {
         shellForgetAnims();
         app.dirty = true;
         break;
-    case ID_OPT_ANIMATESPRITES:  // (View > Animate sprites: core/map_scene.inc mapSpriteAnim)
+    case ID_OPT_ANIMATESPRITES:  // (View > Graphics > Animate sprites: core/map_scene.inc mapSpriteAnim)
         app.animateSprites = !app.animateSprites;
         shellForgetAnims();
         setMessage(app.animateSprites ? L"Sprites: they play their animations" : L"Sprites: still, as the game starts them");
@@ -750,7 +750,7 @@ bool commandMapEdit(AppState& app, int id) {
 bool dataTableViewOn();  // (core/data_table.inc: the Data workspace shows its Table view)
 extern bool gClassicTableOn;  // (classic_table.inc: Map data's Form | Table)
 bool collabMinimapShown();  // (sdl_collab.inc: View > Collaborators on the minimap)
-bool collabFlashesShown();  // (sdl_collab.inc: View > Collaborators' changes)
+bool collabFlashesShown();  // (sdl_collab.inc: View > Collaborators > Collaborators' changes)
 int mapMenuCheck(int id) {
     const AppState& app = shellState();
     if (id == ID_COLLAB_MINIMAP) return collabMinimapShown();

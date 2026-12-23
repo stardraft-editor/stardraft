@@ -1258,7 +1258,7 @@ private:
     // Centered on the first line of the sentence (9 px of room above it, lines 22 px high; the grip is 12 px high).
     static void grip(draw::Canvas& c, RECT block, bool on) { kitpaint::drawGrip(c, block.left + scale(7), block.top + scale(9 + 11 - 6), on); }
     static void insertMark(draw::Canvas& c, int x, int w, int y) { kitpaint::drawDropLine(c, x, x + w, y - scale(2)); }
-    static void roundRect(draw::Canvas& c, RECT r, COLORREF fill, COLORREF line) { c.roundBox(r, fill, line, float(scale(8)) / 2); }
+    static void roundRect(draw::Canvas& c, RECT r, COLORREF fill, COLORREF line) { c.roundBox(r, fill, line, float(scale(stardraft::kit::kRadius))); }
 
     // "Add a condition" / "Add an action" under a list: a row as wide as the blocks (the kit's add row).
     void drawAdd(draw::Canvas& c, const TrigListRef& ref, bool condition, int x, int w, int& y) {

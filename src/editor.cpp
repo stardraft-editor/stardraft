@@ -2041,6 +2041,45 @@ int Editor::updateSprites(const std::vector<std::pair<int, MapSprite>>& changes)
     return n;
 }
 
+// A doodad's own overlay sprite: its place in `sprites`, or -1.
+static int overlayOf(const std::vector<MapSprite>& sprites, const DoodadType* t, const Doodad& d) {
+    if (t && t->overlaySprite)
+        for (size_t s = 0; s < sprites.size(); ++s)
+            if (t->overlayIs(sprites[s]) && sprites[s].x == d.x && sprites[s].y == d.y) return int(s);
+    return -1;
+}
+
+bool Editor::doodadHasState(int index) const {
+    if (index < 0 || index >= int(doodads_.size())) return false;
+    const DoodadType* t = doodadTypes_.find(doodads_[size_t(index)].id);
+    return t && t->overlayUnit && overlayOf(sprites_, t, doodads_[size_t(index)]) >= 0;
+}
+
+bool Editor::doodadDisabled(int index) const {
+    if (!doodadHasState(index)) return false;
+    const Doodad& d = doodads_[size_t(index)];
+    return (sprites_[size_t(overlayOf(sprites_, doodadTypes_.find(d.id), d))].flags & SpriteFlag::Disabled) != 0;
+}
+
+int Editor::setDoodadsDisabled(const std::vector<int>& indices, bool disabled) {
+    const Chk before = chk_;
+    int n = 0;
+    for (int i : indices) {
+        if (!doodadHasState(i)) continue;
+        Doodad& d = doodads_[size_t(i)];
+        MapSprite& s = sprites_[size_t(overlayOf(sprites_, doodadTypes_.find(d.id), d))];
+        const uint16_t flags = uint16_t(disabled ? s.flags | SpriteFlag::Disabled : s.flags & ~SpriteFlag::Disabled);
+        if (s.flags == flags && d.disabled == uint8_t(disabled)) continue;
+        s.flags = flags, d.disabled = uint8_t(disabled), ++n;
+    }
+    if (!n) return 0;
+    writeSprites(chk_, sprites_), writeDoodads(chk_, doodads_);
+    pushUndo(before);
+    sprites_ = readSprites(chk_), doodads_ = readDoodads(chk_);
+    commit(false);
+    return n;
+}
+
 bool Editor::moveSprite(int index, int x, int y) {
     if (index < 0 || index >= int(sprites_.size()) || x < 0 || y < 0 || x >= int(width_) * 32 || y >= int(height_) * 32) return false;
     const Chk before = chk_;
@@ -2122,9 +2161,12 @@ bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<
     const Chk before = chk_;
     const std::vector<Doodad> doodadsBefore = doodads_;
     const std::vector<MapSprite> spritesBefore = sprites_;
+    std::vector<bool> off;  // (the doors and traps that are disabled: they stay so)
+    for (int i : idx) off.push_back(doodadDisabled(i));
     removeDoodads(idx);
     std::string why;
-    for (const Doodad& d : moving) {
+    for (size_t k = 0; k < moving.size(); ++k) {
+        const Doodad& d = moving[k];
         const DoodadType* t = doodadTypes_.find(d.id);
         if (!t) continue;
         const auto [dx, dy] = delta(d);
@@ -2135,6 +2177,11 @@ bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<
         if (!why.empty()) break;
         if (d.noOverlay) dropPlacedOverlay(chk_);
         doodads_ = readDoodads(chk_);
+        if (off[k]) {
+            sprites_ = readSprites(chk_);
+            if (const int s = overlayOf(sprites_, t, doodads_.back()); s >= 0) sprites_[size_t(s)].flags |= SpriteFlag::Disabled, writeSprites(chk_, sprites_);
+            doodads_.back().disabled = 1, writeDoodads(chk_, doodads_);
+        }
     }
     if (!why.empty()) {  // all or none: back as it was
         chk_ = before, doodads_ = doodadsBefore, sprites_ = spritesBefore;

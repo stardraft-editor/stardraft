@@ -374,7 +374,7 @@ private:
     // size, a row to click, with a check when all its rows are checked and a dash when some are).
     void paintRow(draw::Canvas& c, int i, draw::Rect r) {
         const int idx = rows_.shown[size_t(i)];
-        if (i == sel_ && (idx >= 0 || groups_)) c.roundBox({r.left + scale(2), r.top + scale(1), r.right - scale(2), r.bottom - scale(1)}, kSel, kSel, float(scale(6)));
+        if (i == sel_ && (idx >= 0 || groups_)) c.roundBox({r.left + scale(2), r.top + scale(1), r.right - scale(2), r.bottom - scale(1)}, kSel, kSel, float(scale(stardraft::kit::kRadius)));
         if (idx < 0 && groups_) {
             const int h = -idx - 1;
             const auto [all, on] = groupCounts(h);

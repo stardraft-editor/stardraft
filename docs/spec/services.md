@@ -275,14 +275,14 @@ ended; and the requests that a limit refuses. They have no address, room id, tok
 minutes with no data, or when its host has been away for 120 s.
 
 SVC-63: The feature is in the program in every build with `STARDRAFT_COLLAB` on, and `stardraft://` links open a session in
-every such build. The entry points (the File menu items, Invite, Join session, View > Collaborators on minimap and Collaborators' changes) show in
+every such build. The entry points (the File menu items, Invite, Join session, View > Collaborators > Collaborators on minimap and Collaborators' changes) show in
 every such build (TRD-13).
 
 SVC-64: A guest gets the session's controls while in a session. A build with `STARDRAFT_COLLAB` off says that it cannot join
 sessions.
 
 SVC-108: Another member's change shows for 1.2 seconds on the changed places as a faint tint and a thin edge in that
-member's color, which fade out. View > Collaborators' changes (on by default) turns this off; turning it off removes the
+member's color, which fade out. View > Collaborators > Collaborators' changes (on by default) turns this off; turning it off removes the
 marks that show.
 
 SVC-65: A shared Cosmonarchy map has its mod in the welcome, and each member opens the map with that mod's data.
@@ -435,6 +435,10 @@ them, "..." and Close. "..." has Restart, Skip to end (when the simulation has a
 feedback. Report shows, highlighted, only when there are results: the simulation ended, or the mining (which has no end) measured for a
 game minute; before that the mining's "..." has Show report. Report, the speed, "..." and Close have their places: none moves when
 Report comes or when the simulation ends (the bar gets wider to the left for the result). Test: `map-sim-bar`.
+
+SVC-126: A combat plays at once. It needs two units that can fight. When the alliances leave one side only, each player fights alone,
+and one player's units fight each other (the bar's "Who fights whom" shows it; the setting stays). Turrets sit at the place that
+the base's frame gives them, as on the map. Test: `map-sim-combat-one`.
 
 SVC-81: Mining works at the map's bases (start locations and placed depots), at most 8 at a time. The default is Player 1's start
 location. Workers are 1 to 8 for each mineral field or 1 to 60 for each base. Fields do not run out. The

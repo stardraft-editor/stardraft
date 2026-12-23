@@ -751,6 +751,11 @@ public:
     // placing); after the move they are the last doodads(). Placing: each that fits; returns how many.
     bool moveDoodads(const std::vector<int>& indices, int dx, int dy, bool checkTerrain, std::string* reason = nullptr);
     bool deleteDoodads(const std::vector<int>& indices);
+    // A door's or a trap's doodad: its overlay is a unit with an enabled and a disabled state (Set doodad state). The state
+    // is its overlay's THG2 flag, and DD2 has it too. Returns how many changed; one undo step (none when 0).
+    bool doodadHasState(int index) const;
+    bool doodadDisabled(int index) const;
+    int setDoodadsDisabled(const std::vector<int>& indices, bool disabled);
     // Convert to terrain: the doodads' tiles stay where they are, as placed tiles (MTXM and TILE, as placeTiles puts
     // them; the ISOM does not change), and their doodad entries (DD2) go; their overlay sprites (THG2) stay, as
     // sprites of their own. The tiles are

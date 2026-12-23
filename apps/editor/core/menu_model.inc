@@ -72,7 +72,7 @@ MenuItem menuPopup(std::wstring label, MenuModel items, std::string recent = {})
 std::vector<std::pair<int, std::wstring>> railMenuItems();  // (core/views_rail.inc: the side bar's items)
 
 // The menu items' shortcuts from the keymap (core/keymap.inc: a fixed key first, else the first key of the command); an
-// item that has a text of its own keeps it (View > Workspaces' Ctrl+1 to 9, View > Pie palette's "Space (held)").
+// item that has a text of its own keeps it (View > Workspaces' Ctrl+1 to 9, View > Quick access > Pie palette's "Space (held)").
 void assignMenuKeys(MenuModel& items) {
     for (MenuItem& it : items) {
         if (it.kind == MenuItem::Kind::Popup) assignMenuKeys(it.items);
@@ -140,23 +140,25 @@ MenuModel buildMenuModel() {
     MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo"),
                    menuItem(ID_EDIT_REDO, L"&Redo"),
                    menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026"),
-                   menuItem(ID_MAP_HISTORY, L"&Map history\x2026"),
                    menuSeparator(),
                    menuItem(ID_EDIT_CUT, L"Cu&t"),
                    menuItem(ID_EDIT_COPY, L"&Copy"),
                    menuItem(ID_EDIT_PASTE, L"&Paste"),
                    menuItem(ID_EDIT_DUPLICATE, L"&Duplicate"),
                    menuItem(ID_EDIT_DELETE, L"De&lete"),
-                   menuSeparator(),
                    menuItem(ID_EDIT_SELECTALL, L"Select &all"),
-                   menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"),
-                   menuItem(ID_CT_TEXT, L"Edit triggers as te&xt"),
-                   menuSeparator(),
-                   menuItem(ID_EDIT_RENAME, L"Re&name location")};
-    if (!devFeatures()) std::erase_if(edit, [](const MenuItem& it) { return it.id == ID_MAP_HISTORY; });
-    menuCommand(edit, "edit.snapToGrid");
-    edit.push_back(menuPopup(L"Arran&ge", arrangeMenuModel()));
-    edit.push_back(menuSeparator());
+                   menuSeparator()};
+    if (devFeatures())  // (History: the undo steps, and the versions that the map keeps)
+        edit[2] = menuPopup(L"&History", {menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026"), menuItem(ID_MAP_HISTORY, L"&Map history\x2026")});
+    {
+        MenuModel arrange;
+        menuCommand(arrange, "edit.snapToGrid");
+        arrange.push_back(menuSeparator());
+        for (MenuItem& it : arrangeMenuModel()) arrange.push_back(std::move(it));
+        edit.push_back(menuPopup(L"Arran&ge", arrange));
+    }
+    edit.push_back(menuPopup(L"T&riggers", {menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"), menuItem(ID_CT_TEXT, L"Edit triggers as te&xt")}));
+    edit.push_back(menuItem(ID_EDIT_RENAME, L"Re&name location"));
     menuCommand(edit, "edit.resizeMap");
     // The Tools menu: the checks of the map, doodads where they fit (roadmap R37), the map revealers and the simulation.
     MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check map")};
@@ -185,17 +187,20 @@ MenuModel buildMenuModel() {
         tools.push_back(menuPopup(L"&Simulation (experimental)", simulation));
 #endif
     }
-    // The View menu in groups: the graphics, the grid, what shows on the map (overlays, layers), the zoom, the panels,
-    // the workspaces.
+    // The View menu: what the map shows (its graphics, grid, overlays and content), how much of it, the panels round it, the
+    // workspaces. Each group of more than two is a submenu, so that the menu stays short.
     MenuModel view;
     {
         MenuModel graphics;
         for (const char* id : {"view.hd2", "view.hd", "view.sd", "view.carbot"}) menuCommand(graphics, id);
         graphics.push_back(menuSeparator());
         menuCommand(graphics, "view.stars");
+        graphics.push_back(menuSeparator());
+        graphics.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));         // (the units' idle animations on the map)
+        graphics.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
+        if (activeProject()) menuCommands(graphics, "View/Edited graphics");  // (an EUD project's .dat edits on the map: core/map_scene.inc)
         view.push_back(menuPopup(L"Grap&hics", graphics));
     }
-    view.push_back(menuSeparator());
     {  // Grid: Show grid, then the grid's sizes (GitHub feedback #87)
         MenuModel grid;
         menuCommand(grid, "view.grid");
@@ -208,7 +213,6 @@ MenuModel buildMenuModel() {
         grid.push_back(menuItem(ID_GRID_CUSTOM, L"&Custom\x2026"));
         view.push_back(menuPopup(L"&Grid", grid));
     }
-    view.push_back(menuSeparator());
     {  // what shows over the map: the town areas, the pathing (core/pathing_layer.inc), the terrain flags
        // (core/terrain_flags_layer.inc), the ranges of the selected units
         // (first the overlays that are on or off, then those with views: a submenu each, whose item that is on turns off
@@ -250,43 +254,34 @@ MenuModel buildMenuModel() {
         layers.push_back(menuItem(ID_VIEW_HIDDENLOCS, L"&Hidden locations"));
         view.push_back(menuPopup(L"Map conten&t", layers));
     }
-    view.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));  // (the units' idle animations on the map)
-    view.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
-    if (activeProject()) menuCommands(view, "View/Edited graphics");  // (an EUD project's .dat edits on the map: core/map_scene.inc)
     view.push_back(menuSeparator());
     // (Smooth zoom and Smooth pan: Program options > Map; Show key hints: Program options > Appearance; set once and left)
-    for (const char* id : {"view.zoomIn", "view.zoomOut", "view.actualSize", "view.fit", "view.gameView"}) menuCommand(view, id);
-    view.push_back(menuSeparator());
-    view.push_back(menuItem(ID_QUICKPICK, L"&Quick picker\x2026"));
-    // (Space is held on the map: the text says it, no key of the menu's)
-    view.push_back(menuItem(ID_PIE_PALETTE, L"Pie palett&e", L"Space (held)"));
-    view.push_back(menuItem(ID_COMMANDS, L"Find &command\x2026"));  // (each menu item, on or off: sdl_menus.inc)
-    view.push_back(menuSeparator());
-    menuCommand(view, "view.minimap");
-    menuCommand(view, "view.inspector");
-    menuCommand(view, "view.selectionBar");
-    menuCommand(view, "view.resetPanels");
-    if (devFeatures()) menuCommand(view, "view.timeline");
-    menuCommand(view, "view.mapOnly");
-    bool collabMapShared();  // (sdl_collab.inc: in a session; without the entry points (collabUi), the item only then)
-    if (collabUi() || (kCollab && collabMapShared())) {  // (collaborative editing: their views, and a mark on their changes)
-        view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on minimap"));
-        view.push_back(menuItem(ID_COLLAB_FLASHES, L"Collaborators' cha&nges"));
+    {
+        MenuModel zoom;
+        for (const char* id : {"view.zoomIn", "view.zoomOut", "view.actualSize", "view.fit"}) menuCommand(zoom, id);
+        view.push_back(menuPopup(L"&Zoom", zoom));
     }
-    {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)
+    menuCommand(view, "view.gameView");
+    menuCommand(view, "view.mapOnly");
+    view.push_back(menuSeparator());
+    {  // the panels and bars round the map, and each mode's palette in a window of its own (core/dock_prefs.inc, kFloatPalNames)
+        MenuModel panels;
+        for (const char* id : {"view.minimap", "view.inspector", "view.selectionBar", "view.unitsList"}) menuCommand(panels, id);
+        panels.push_back(menuItem(ID_VIEW_LOG, L"&Log"));
+        if (devFeatures()) menuCommand(panels, "view.timeline");
+        panels.push_back(menuSeparator());
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");
         if (!mapLayersShown()) std::erase_if(floating, [](const MenuItem& it) { return it.id == ID_VIEW_FLOATPAL + int(Mode::Layers); });
-        view.push_back(menuPopup(L"Floating palette&s", floating));
+        panels.push_back(menuPopup(L"Floating palette&s", floating));
+        menuCommand(panels, "view.resetPanels");
+        view.push_back(menuPopup(L"&Panels", panels));
     }
-    menuCommand(view, "view.unitsList");  // (the Units mode's side bar: the list of the units; Discord feedback #126)
-    view.push_back(menuItem(ID_VIEW_LOG, L"&Log"));
-    {  // each workspace's own views, in a submenu with its name (gray outside it)
-        MenuModel data{menuItem(ID_DATA_ENTRY, L"&Entry view"), menuItem(ID_DATA_TABLE, L"&Table view")};
-        view.push_back(menuPopup(L"&Data", data));
-        MenuModel triggers{menuItem(ID_VIEW_TRIGCODE, L"Trigger &code pane")};
-        view.push_back(menuPopup(L"T&riggers", triggers));
-    }
+    bool collabMapShared();  // (sdl_collab.inc: in a session; without the entry points (collabUi), the item only then)
+    if (collabUi() || (kCollab && collabMapShared()))  // (collaborative editing: their views, and a mark on their changes)
+        view.push_back(menuPopup(L"Colla&borators", {menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on minimap"), menuItem(ID_COLLAB_FLASHES, L"Collaborators' cha&nges")}));
+    // (Space is held on the map: the text says it, no key of the menu's; Find command: each menu item, on or off: sdl_menus.inc)
+    view.push_back(menuPopup(L"&Quick access", {menuItem(ID_QUICKPICK, L"&Quick picker\x2026"), menuItem(ID_PIE_PALETTE, L"Pie palett&e", L"Space (held)"), menuItem(ID_COMMANDS, L"Find &command\x2026")}));
 #ifndef NDEBUG  // the control kit is for developers: only in debug builds (the kit: datashot opens it in any build)
     view.push_back(menuItem(ID_VIEW_KIT, L"Control &kit"));
 #endif
@@ -298,6 +293,11 @@ MenuModel buildMenuModel() {
             ++n;
             workspaces.push_back(menuItem(id, L"&" + name, n <= 9 ? L"Ctrl+" + std::to_wstring(n) : L""));
         }
+        // The workspaces' own views (gray outside them).
+        workspaces.push_back(menuSeparator());
+        workspaces.push_back(menuItem(ID_DATA_ENTRY, L"&Entry view"));
+        workspaces.push_back(menuItem(ID_DATA_TABLE, L"&Table view"));
+        workspaces.push_back(menuItem(ID_VIEW_TRIGCODE, L"Trigger &code pane"));
         view.push_back(menuPopup(L"&Workspaces", workspaces));
     }
     MenuModel mode, terrainTools;

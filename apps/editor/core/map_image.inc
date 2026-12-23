@@ -222,7 +222,8 @@ inline render::Scene mapImageScene(const MapImageOptions& o, float x, float y, f
             const UnitType& ut = ed.unitTypes()[m.id];
             d.air = ut.is(UnitFlag::Flyer) && !ut.is(UnitFlag::Building);
         }
-        addImage(s, d, &sp);
+        if (spriteHasState(sp, m, d.image)) addSimSprites(s, mapSpriteAnim(m).main, d, &sp);  // (a door or a trap: open or closed, as on the map)
+        else addImage(s, d, &sp);
     }
     for (const Unit& u : ed.units())
         if (mapImageHasUnit(o, u)) addUnitSprites(s, u, 0, 0, 1, false, false);

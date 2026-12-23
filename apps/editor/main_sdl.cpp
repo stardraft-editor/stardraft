@@ -229,7 +229,7 @@ bool gKeysFromOpener = false;
 #include "sdl_triggers.inc"  // the Triggers workspace (the tree, the pane and the block picker are core/views_triggers_*.inc; the model core/triggers_model.inc)
 #include "sdl_history.inc"  // Undo, Redo and Edit > Undo history (the model is core/undo_history.inc)
 #include "sdl_timeline_video.inc"  // its Export video
-#include "sdl_timeline.inc"  // View > Timeline: its menus and Restore (the strip and the playback are core/views_timeline.inc)
+#include "sdl_timeline.inc"  // View > Panels > Timeline: its menus and Restore (the strip and the playback are core/views_timeline.inc)
 #include "sdl_collab.inc"  // File > Shared map: shared maps (include/stardraft/collab.h)
 #include "sdl_shot_state.inc"  // a snapshot's input lines: what the workspace holds after each input
 #include "sdl_updates.inc"  // Help > Check for updates, the crash reports' choice (core/releases.inc)
@@ -795,7 +795,7 @@ int main(int argc, char** argv) {
         }
         else if (a == "--solid") solidArg = true;  // Terrain mode's Solid (the terrain list, Rectangle's tools), for a snapshot
         else if (a == "--scriptpreview") previewArg = true;  // the Project page's script preview on (not saved), for a snapshot
-        else if (a == "--log") logArg = true;  // the Log open (View > Log), for a snapshot
+        else if (a == "--log") logArg = true;  // the Log open (View > Panels > Log), for a snapshot
         else if (a == "--build") buildArg = true;  // Build (Ctrl+B) runs first: its lines go to the Log; a snapshot waits for its end
         else if (a == "--importproject") importArg = next();
         else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Convert map to project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
@@ -1705,7 +1705,7 @@ int main(int argc, char** argv) {
                             gShotPaint->strokes() ? "on" : "off");
             if (hasCheck("devfeatures")) sdlDevFeaturesCheck();  // (what a public build does not have)
             if (hasCheck("maphistory")) sdlMapHistoryCheck();  // (Edit > Map history: the entries of the map)
-            if (hasCheck("timeline")) sdlTimelineCheck();      // (View > Timeline: the state that shows)
+            if (hasCheck("timeline")) sdlTimelineCheck();      // (View > Panels > Timeline: the state that shows)
             if (hasCheck("timelineway")) sdlTimelineWayCheck();  // (its first way back over a long history)
             if (hasCheck("recolor")) sdlRecolorCheck();  // (Tools > Cosmonarchy > Recolor preview: its line and its preview)
             if (std::string out; hasCheck("protect") && protectCheck("protect", out)) std::printf("%s", out.c_str());  // (after the inputs: core/protected_layer.inc)

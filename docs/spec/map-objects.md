@@ -165,12 +165,17 @@ except that layers are flattened into the sections.
 
 - OBJ-58: A map sprite is a THG2 entry: a sprites.dat sprite (draw as sprite) or a unit's sprite (flags 0). A place off
   the map is refused. Symmetry places copies.
+- OBJ-118: What Disabled does in the game: a plain sprite (DrawAsSprite) ignores it, so the Inspector and Sprite properties show it
+  there only when it is set. A door is open and units walk through it; a trap stays hidden and never attacks (an enabled one is
+  hidden too until an enemy is near, the map shows it out so that the two differ); any other unit cannot move or attack.
+- OBJ-117: The Inspector has Disabled for the selected door and trap doodads (`Editor::setDoodadsDisabled`: the overlay's THG2 flag
+  and the DD2 byte, one undo step). A moved doodad keeps the state.
 - OBJ-59: A sprite is picked as the nearest within 24 pixels. A doodad's own overlay is not a sprite of its own here:
   it is not picked, not selected by Select all, and not in Select same type.
 - OBJ-60: Sprite properties edit owner (player color), X, Y and Disabled. The type stays (use Replace with). With
   several sprites selected, owner and Disabled go to all and the place only to a single sprite. A place off the map is
   not taken. It is one undo step.
-- OBJ-61: Sprites play their animations only while View > Animate sprites is on (the default value is off).
+- OBJ-61: Sprites play their animations only while View > Graphics > Animate sprites is on (the default value is off).
 
 ### Locations
 
@@ -301,7 +306,7 @@ except that layers are flattened into the sections.
   them and a click does not find them. The list keeps them, with "(hidden)". A selected location shows. Show in the menu
   takes it back, and View > Map content > Hidden locations shows them all while it is on. The map's data keeps which are
   hidden; hiding is no change of the map and no undo step.
-- OBJ-115: The Inspector (View > Inspector, shown by default) is a panel beside the map with the properties of what is
+- OBJ-115: The Inspector (View > Panels > Inspector, shown by default) is a panel beside the map with the properties of what is
   selected: units, a location, sprites, doodads or a terrain selection. A changed value applies to every selected thing at
   Enter or when the field loses the keyboard, a list or a check box at once; each change is one undo step. A value that the
   selected things do not share shows as Mixed, and stays as it is in each of them until the user gives one. A row shows

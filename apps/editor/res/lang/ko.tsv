@@ -1855,7 +1855,7 @@ StarDraft 2 stopped with an error last time. Send the crash report to the develo
 Terran Marine	테란 마린
 The language of the program's texts	프로그램 텍스트의 언어
 The map has 	맵에 
-The minimap is hidden (View > Minimap shows it again)	미니맵이 숨겨져 있습니다 (보기 > 미니맵으로 다시 표시합니다)
+The minimap is hidden (View > Panels > Minimap shows it again)	미니맵이 숨겨져 있습니다 (보기 > 패널 > 미니맵으로 다시 표시합니다)
 The minimap shows	미니맵이 표시됩니다
 player array	플레이어 배열
 Player arrays	플레이어 배열
@@ -5285,7 +5285,6 @@ The terrain of the ground that the change adds	변경으로 추가되는 지면�
 Offset (tiles)	오프셋 (타일)
 Change size	크기 변경
 Crop or extend map	맵 자르기 또는 늘이기
-The game does not make this sprite (THG2 flag 0x8000)	게임이 이 스프라이트를 만들지 않습니다 (THG2 플래그 0x8000)
 Sprite	스프라이트
 Sprite properties	스프라이트 속성
 Select tiles on the map.	맵에서 타일을 선택하세요.
@@ -5766,11 +5765,11 @@ the triggers changed in the list too	목록에서도 트리거가 바뀌었습�
 Inspector	인스펙터
 I&nspector	인스펙터(&N)
 The Inspector shows	인스펙터를 표시합니다
-The Inspector is hidden (View > Inspector shows it again)	인스펙터를 숨겼습니다 (보기 > 인스펙터로 다시 표시)
+The Inspector is hidden (View > Panels > Inspector shows it again)	인스펙터를 숨겼습니다 (보기 > 패널 > 인스펙터로 다시 표시)
 Selection bar	선택 막대
 Selection &bar	선택 막대(&B)
 The selection bar shows	선택 막대를 표시합니다
-The selection bar is hidden (View > Selection bar shows it again)	선택 막대를 숨겼습니다 (보기 > 선택 막대로 다시 표시)
+The selection bar is hidden (View > Panels > Selection bar shows it again)	선택 막대를 숨겼습니다 (보기 > 패널 > 선택 막대로 다시 표시)
 Mixed	혼합
  units selected	개 유닛 선택됨
  tiles selected	 타일 선택됨
@@ -5852,3 +5851,14 @@ Return a value	값 반환
 Return true or false	참 또는 거짓 반환
 Item of 	목록 항목: 
 Lists	목록
+&Panels	패널(&P)
+&Zoom	확대/축소(&Z)
+&Quick access	빠른 실행(&Q)
+Colla&borators	공동 작업자(&B)
+&History	기록(&H)
+Changed the doodad	두대드를 바꿨습니다
+Select at least two units that can fight (in Units mode: drag a box, or Ctrl+click), then try again.	싸울 수 있는 유닛을 둘 이상 선택한 뒤 다시 시도하세요 (유닛 모드에서 끌어서 선택하거나 Ctrl+클릭).
+The game ignores this on a plain sprite (THG2 flag 0x8000)	게임은 일반 스프라이트에서 이 설정을 무시합니다 (THG2 플래그 0x8000)
+A disabled door is open. Triggers change it with Set doodad state.	비활성 문은 열려 있습니다. 트리거의 두대드 상태 설정으로 바꿉니다.
+A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.	비활성 함정은 숨어서 공격하지 않습니다. 활성 함정은 적이 가까이 오면 나타납니다. 트리거의 두대드 상태 설정으로 바꿉니다.
+A disabled unit cannot move or attack	비활성 유닛은 움직이거나 공격할 수 없습니다

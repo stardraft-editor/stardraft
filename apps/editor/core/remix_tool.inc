@@ -308,7 +308,7 @@ int gRemixBarHot = 0, gRemixBarPressed = 0;  // (1: Stop under the mouse, presse
 void remixBarPaint(draw::Canvas& c, draw::Rect view) {
     const RemixBarLayout l = remixBarLayout(view);
     if (l.bar.empty()) return;
-    c.roundBox(l.bar, kPanel, kBorderStrong, float((l.bar.bottom - l.bar.top) / 2));  // (the floating cards' border)
+    c.roundBox(l.bar, kPanel, kBorderStrong, float(scale(stardraft::kit::kRadius)));  // (the floating cards' border)
     c.text(l.text, remixBarText(), kText, draw::kMiddle | draw::kEllipsis);
     int done = 0, total = 0, attempt = 0;
     remixProgressTiles(done, total, attempt);
@@ -318,7 +318,7 @@ void remixBarPaint(draw::Canvas& c, draw::Rect view) {
     if (fill > l.track.left) c.roundBox({l.track.left, l.track.top, fill, l.track.bottom}, kAccent, draw::kNone, rr);
     // Stop: a fill under the mouse, darker while pressed (as the kit's bare buttons).
     const bool down = gRemixBarPressed && gRemixBarHot, over = gRemixBarHot && !gRemixBarPressed;
-    const float br = float((l.stop.bottom - l.stop.top) / 2);
+    const float br = float(scale(stardraft::kit::kRadius));
     if (down) c.roundBox(l.stop, kCtlDown, draw::kNone, br);
     else if (over) c.roundBox(l.stop, kCtlHot, draw::kNone, br);
     else c.roundBox(l.stop, kCtl, draw::kNone, br);

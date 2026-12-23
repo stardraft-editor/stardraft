@@ -1854,7 +1854,7 @@ StarDraft 2 stopped with an error last time. Send the crash report to the develo
 Terran Marine	Terranischer Marine
 The language of the program's texts	Die Sprache der Programmtexte
 The map has 	Die Karte hat
-The minimap is hidden (View > Minimap shows it again)	Die Minikarte ist ausgeblendet (Ansicht > Minikarte blendet sie wieder ein)
+The minimap is hidden (View > Panels > Minimap shows it again)	Die Minikarte ist ausgeblendet (Ansicht > Bereiche > Minikarte blendet sie wieder ein)
 The minimap shows	Die Minikarte zeigt
 player array	Spielerfeld
 Player arrays	Spielerfelder
@@ -5270,7 +5270,6 @@ The terrain of the ground that the change adds	Das Gelände des Bodens, den die 
 Offset (tiles)	Versatz (Felder)
 Change size	Größe ändern
 Crop or extend map	Karte zuschneiden oder erweitern
-The game does not make this sprite (THG2 flag 0x8000)	Das Spiel erzeugt diesen Sprite nicht (THG2-Flag 0x8000)
 Sprite	Sprite
 Sprite properties	Sprite-Eigenschaften
 Select tiles on the map.	Wählen Sie Felder auf der Karte aus.
@@ -5751,11 +5750,11 @@ the triggers changed in the list too	die Auslöser haben sich auch in der Liste 
 Inspector	Inspektor
 I&nspector	I&nspektor
 The Inspector shows	Der Inspektor wird angezeigt
-The Inspector is hidden (View > Inspector shows it again)	Der Inspektor ist ausgeblendet (Ansicht > Inspektor zeigt ihn wieder)
+The Inspector is hidden (View > Panels > Inspector shows it again)	Der Inspektor ist ausgeblendet (Ansicht > Bereiche > Inspektor zeigt ihn wieder)
 Selection bar	Auswahlleiste
 Selection &bar	Auswahl&leiste
 The selection bar shows	Die Auswahlleiste wird angezeigt
-The selection bar is hidden (View > Selection bar shows it again)	Die Auswahlleiste ist ausgeblendet (Ansicht > Auswahlleiste zeigt sie wieder)
+The selection bar is hidden (View > Panels > Selection bar shows it again)	Die Auswahlleiste ist ausgeblendet (Ansicht > Bereiche > Auswahlleiste zeigt sie wieder)
 Mixed	Gemischt
  units selected	 Einheiten ausgewählt
  tiles selected	 Kacheln ausgewählt
@@ -5837,3 +5836,14 @@ Return a value	Einen Wert zurückgeben
 Return true or false	Wahr oder falsch zurückgeben
 Item of 	Element von 
 Lists	Listen
+&Panels	&Bereiche
+&Zoom	&Zoom
+&Quick access	&Schnellzugriff
+Colla&borators	&Mitwirkende
+&History	&Verlauf
+Changed the doodad	Doodad geändert
+Select at least two units that can fight (in Units mode: drag a box, or Ctrl+click), then try again.	Mindestens zwei kampffähige Einheiten auswählen (im Einheitenmodus: Rahmen ziehen oder Strg+Klick), dann erneut versuchen.
+The game ignores this on a plain sprite (THG2 flag 0x8000)	Das Spiel ignoriert dies bei einem einfachen Sprite (THG2-Flag 0x8000)
+A disabled door is open. Triggers change it with Set doodad state.	Eine deaktivierte Tür ist offen. Auslöser ändern diesen Zustand.
+A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.	Eine deaktivierte Falle bleibt verborgen und greift nie an. Eine aktive erscheint, wenn ein Gegner nah ist. Auslöser ändern diesen Zustand.
+A disabled unit cannot move or attack	Eine deaktivierte Einheit kann sich nicht bewegen oder angreifen

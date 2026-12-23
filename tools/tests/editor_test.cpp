@@ -3031,6 +3031,25 @@ int main(int argc, char** argv) {
         CHECK(!moved && ed.doodads()[0].x == d0.x, "a doodad move off the map changes nothing");
     }
 
+    {  // A door's doodad (Installation): its Disabled state is its overlay's flag and its DD2 byte; a move keeps it (OBJ-117)
+        Editor in(data);
+        std::string why;
+        bool made = false;
+        for (uint16_t t = 1; t < 40 && !made; ++t) made = in.newMap(64, 64, 2, t, why);
+        uint16_t door = 0, plain = 0;
+        for (const DoodadType& t : in.doodadTypes().all())
+            if (t.overlayUnit && !door) door = t.id;
+            else if (!t.overlaySprite && t.inPalette && !plain) plain = t.id;
+        CHECK(made && door && plain && in.placeDoodad(door, 608, 848, false) && in.placeDoodad(plain, 1408, 848, false), "a door and a plain doodad on an Installation map");
+        CHECK(in.doodadHasState(0) && !in.doodadDisabled(0) && !in.doodadHasState(1), "only the door has a state, enabled at first");
+        const int steps = in.undoSteps();
+        CHECK(in.setDoodadsDisabled({0, 1}, true) == 1 && in.doodadDisabled(0) && in.doodads()[0].disabled == 1 && in.undoSteps() == steps + 1, "Disabled: one undo step, for the door only");
+        CHECK(in.setDoodadsDisabled({0}, true) == 0, "the same state again changes nothing");
+        CHECK(in.moveDoodads({0}, 128, 0, false) && in.doodadDisabled(int(in.doodads().size()) - 1) && in.doodads().back().disabled == 1, "a moved door stays disabled");
+        in.undo(), in.undo();
+        CHECK(!in.doodadDisabled(0) && in.doodads()[0].disabled == 0, "undo enables it again");
+    }
+
     // Save + reopen.
     fs::path out = fs::path(argv[3]) / ("editor_test" + fs::path(argv[2]).extension().string());
     CHECK(ed.save(out, err), "save");

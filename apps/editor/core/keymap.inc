@@ -165,12 +165,12 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"view.fit", kAll, {"Ctrl+H"}},
 #endif
     {"view.quickPicker", kAll, {"Q"}}, {"view.findCommand", kAll, {"Ctrl+P"}}, {"view.mapOnly", kAll, {"F11"}},
-#ifndef __APPLE__  // (macOS: Cmd+M is the system's Window > Minimize; View > Log has no key there)
+#ifndef __APPLE__  // (macOS: Cmd+M is the system's Window > Minimize; View > Panels > Log has no key there)
     {"view.log", kAll, {"Ctrl+M"}},
 #endif
     {"view.data.table", kAll, {"Ctrl+E"}}, {"help.docs", kAll, {"F1"}},
     // The two-key shortcuts (sdl_menus.inc: the first key, then the second: one letter or digit, with no Shift): Ctrl+K
-    // the View menu's (View > Map content, View > Floating palettes and the newer View items: Ctrl+Shift+L), Ctrl+J the
+    // the View menu's (View > Map content, View > Panels > Floating palettes and the newer View items: Ctrl+Shift+L), Ctrl+J the
     // Options menu's, Ctrl+Shift+K the others' (File, Tools, Help).
     {"project.open", kAll, {"Ctrl+Shift+K, O"}}, {"project.fromMap", kAll, {"Ctrl+Shift+K, M"}}, {"file.importProject", kAll, {"Ctrl+Shift+K, I"}},
     {"project.addScript", kAll, {"Ctrl+Shift+K, S"}}, {"project.openFolder", kAll, {"Ctrl+Shift+K, F"}},

@@ -20,7 +20,7 @@ constexpr int kFloatPalMinW = 160, kFloatPalMinH = 200;  // (the window's smalle
 struct FloatPaletteNames {
     const char* key;
     const char* command;
-    const wchar_t* menu;    // View > Floating palettes
+    const wchar_t* menu;    // View > Panels > Floating palettes
     const wchar_t* title;   // the window's title
     const wchar_t* tip;     // Dock's tooltip
     const wchar_t* moved;   // the messages

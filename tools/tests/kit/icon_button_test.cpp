@@ -58,7 +58,7 @@ KIT_TEST(icon_button_bare_look) {
     CHECK(!host.paint().drew("roundBox"));
     host.move(12, 12);
     auto hot = host.paint();
-    CHECK(hot.drew("roundBox 0,0,24,24 " + C(th.ctlHot) + " none 4 1"));
+    CHECK(hot.drew("roundBox 0,0,24,24 " + C(th.ctlHot) + " none 3 1"));
     CHECK(hot.drew("icon 0,0,24,24 7 " + C(th.text)));
     host.move(100, 100);
     b.setOn(true);  // a toggle that is on: the accent, lit under the mouse
@@ -91,10 +91,10 @@ KIT_TEST(icon_button_boxed_look) {
     CHECK(!host.paint().drew("roundBox"));
     CHECK(host.paint().drew("icon 0,0,24,24 9 " + C(th.dim)));
     host.move(12, 12);
-    CHECK(host.paint().drew("roundBox 0,0,24,24 " + C(th.ctlHot) + " none 4 1"));
+    CHECK(host.paint().drew("roundBox 0,0,24,24 " + C(th.ctlHot) + " none 3 1"));
     b.setOn(true);  // on: the accent box, and the lit glyph
     auto on = host.paint();
-    CHECK(on.drew("roundBox 0,0,24,24 " + C(th.sel) + " " + C(th.accentLine) + " 4 1"));
+    CHECK(on.drew("roundBox 0,0,24,24 " + C(th.sel) + " " + C(th.accentLine) + " 3 1"));
     CHECK(on.drew("icon 0,0,24,24 9 " + C(th.accentBright)));
     b.setOn(false);
     b.setTone(kit::Tone::Danger);
@@ -108,7 +108,7 @@ KIT_TEST(icon_button_focus_ring) {
     kit::IconButton b(kit::IconGlyph::ofIcon(7), kit::IconStyle::Bare, L"Open", nullptr);
     root.add(b, {0, 0, 24, 24});
     b.focus();
-    CHECK(host.paint().drew("roundBox 0,0,24,24 none " + C(th.accent) + " 4 1"));
+    CHECK(host.paint().drew("roundBox 0,0,24,24 none " + C(th.accent) + " 3 1"));
 }
 
 KIT_TEST(icon_button_square_in_place) {

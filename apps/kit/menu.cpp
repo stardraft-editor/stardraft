@@ -24,7 +24,7 @@ namespace {
 
 // Sizes at 100 %, as the painted context menu of the editor (apps/editor/context_menu.inc).
 constexpr int kMenuRowH = 30, kSepH = 9, kPad = 5, kIconCol = 34, kSubW = 22, kMinW = 200, kKeysGap = 36, kRightPad = 18;
-constexpr int kPanelRadius = 8, kRowRadius = 6, kNamePad = 10;
+constexpr int kPanelRadius = kRadius, kRowRadius = kRadius, kNamePad = 10;
 constexpr int kHoverMs = 200;  // a submenu opens when the mouse rests on its item this long
 constexpr int kIconCheck = 76;
 constexpr int kArrowBand = 16;  // a scrolling menu's band with an arrow at the edge that has more rows  // UiIcon::Check (apps/editor/res/ui_icons.h)

@@ -1854,7 +1854,7 @@ StarDraft 2 stopped with an error last time. Send the crash report to the develo
 Terran Marine	Marine terran
 The language of the program's texts	La langue des textes du programme
 The map has 	La carte a 
-The minimap is hidden (View > Minimap shows it again)	La minicarte est masquée (Affichage > Minicarte l'affiche à nouveau)
+The minimap is hidden (View > Panels > Minimap shows it again)	La minicarte est masquée (Affichage > Panneaux > Minicarte l'affiche à nouveau)
 The minimap shows	La minicarte est affichée
 player array	tableau par joueur
 Player arrays	Tableaux par joueur
@@ -5270,7 +5270,6 @@ The terrain of the ground that the change adds	Le terrain du sol ajouté par la 
 Offset (tiles)	Décalage (tuiles)
 Change size	Modifier la taille
 Crop or extend map	Recadrer ou agrandir la carte
-The game does not make this sprite (THG2 flag 0x8000)	Le jeu ne crée pas ce sprite (indicateur THG2 0x8000)
 Sprite	Sprite
 Sprite properties	Propriétés du sprite
 Select tiles on the map.	Sélectionnez des tuiles sur la carte.
@@ -5751,11 +5750,11 @@ the triggers changed in the list too	les déclencheurs ont aussi changé dans la
 Inspector	Inspecteur
 I&nspector	I&nspecteur
 The Inspector shows	L'inspecteur est affiché
-The Inspector is hidden (View > Inspector shows it again)	L'inspecteur est masqué (Affichage > Inspecteur l'affiche de nouveau)
+The Inspector is hidden (View > Panels > Inspector shows it again)	L'inspecteur est masqué (Affichage > Panneaux > Inspecteur l'affiche de nouveau)
 Selection bar	Barre de sélection
 Selection &bar	&Barre de sélection
 The selection bar shows	La barre de sélection est affichée
-The selection bar is hidden (View > Selection bar shows it again)	La barre de sélection est masquée (Affichage > Barre de sélection l'affiche de nouveau)
+The selection bar is hidden (View > Panels > Selection bar shows it again)	La barre de sélection est masquée (Affichage > Panneaux > Barre de sélection l'affiche de nouveau)
 Mixed	Mixte
  units selected	 unités sélectionnées
  tiles selected	 tuiles sélectionnées
@@ -5837,3 +5836,14 @@ Return a value	Renvoyer une valeur
 Return true or false	Renvoyer vrai ou faux
 Item of 	Élément de 
 Lists	Listes
+&Panels	&Panneaux
+&Zoom	&Zoom
+&Quick access	Accès &rapide
+Colla&borators	Colla&borateurs
+&History	&Historique
+Changed the doodad	Élément de décor modifié
+Select at least two units that can fight (in Units mode: drag a box, or Ctrl+click), then try again.	Sélectionnez au moins deux unités capables de combattre (mode Unités : tracez un cadre ou Ctrl+clic), puis réessayez.
+The game ignores this on a plain sprite (THG2 flag 0x8000)	Le jeu ignore ceci sur un sprite simple (drapeau THG2 0x8000)
+A disabled door is open. Triggers change it with Set doodad state.	Une porte désactivée est ouverte. Les déclencheurs changent cet état.
+A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.	Un piège désactivé reste caché et n'attaque pas. Un piège activé sort quand un ennemi approche. Les déclencheurs changent cet état.
+A disabled unit cannot move or attack	Une unité désactivée ne peut ni bouger ni attaquer

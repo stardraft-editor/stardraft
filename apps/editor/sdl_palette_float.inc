@@ -263,7 +263,7 @@ bool locationListSync(bool shown, draw::Rect slot) {
     return gFloatPalOpen;
 }
 
-// View > Floating palettes, a palette's View menu, Dock: the state of the palette of `m` changes, is saved, and its
+// View > Panels > Floating palettes, a palette's View menu, Dock: the state of the palette of `m` changes, is saved, and its
 // window opens (in its mode) or closes.
 bool floatingPanelSet(Mode m, bool on);  // (sdl_palette_panels.inc: the active tab's floating palette of m)
 void shellFloatPalette(Mode m, bool on) {

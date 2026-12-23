@@ -127,11 +127,11 @@
 #include "triggers_model.inc"  // the Triggers workspace's program parts (the set, the tree's commands, the menus' models)
 #include "undo_history.inc"  // Edit > Undo history: the steps of the workspace's undo, with their names
 #include "views_map_history.inc"  // Edit > Map history: the entries of the map's own history, restore and export
-#include "views_timeline.inc"  // View > Timeline: the history as a strip under the map, to and fro, and its playback
+#include "views_timeline.inc"  // View > Panels > Timeline: the history as a strip under the map, to and fro, and its playback
 #include "views_triggers_help.inc"  // the block help page, the code pane, the build errors' line map
 #include "views_value_pop.inc"
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
-#include "units_list.inc"  // View > Unit list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
+#include "units_list.inc"  // View > Panels > Unit list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
 #include "views_unit_props.inc"
 #include "views_sprite_props.inc"  // Sprites mode: right-click a sprite > Properties
 #include "views_location_props.inc"

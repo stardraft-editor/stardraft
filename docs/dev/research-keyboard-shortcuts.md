@@ -61,7 +61,7 @@ These must move into one key table before a user can change them:
   are in `kProgramKeys` (`ID_TOOL_KEY`, `ID_SHAPE_KEY`), but their tooltip names are a separate table (`stripKeyName`).
 - **The map's own keys in `MainView::key` and `mapKey`.** R, Shift+R, M, Shift+M, Enter, the arrows. They have no
   command id.
-- **Held keys.** Space (pie palette) and Ctrl+Space (overview) act while held. View > Pie palette shows "Space
+- **Held keys.** Space (pie palette) and Ctrl+Space (overview) act while held. View > Quick access > Pie palette shows "Space
   (held)", which `parseShortcut` cannot read.
 - **The number row.** Players 1 to 12 go by the key's place, not its character (VIEW-18). Ctrl with - + = zooms.
 - **Page-local keys.** Classic triggers (Q, Del, Up, Down, Ctrl+C, X, V, D, Ctrl+Left, Ctrl+Right), the Triggers pane
@@ -89,7 +89,7 @@ These must move into one key table before a user can change them:
   (`apps/kit/text_field.cpp`), so a field types the letter. On the map these keys run the command. This was not
   checked on a real Polish or German layout.
 - **macOS.** `platformShortcut` removes Ctrl+M (Cmd+M is Minimize) and F1 from the menu. Cmd+H is the system's Hide,
-  and View > Fit map is Ctrl+H, which is Cmd+H there. No code removes it. This needs a check on a Mac.
+  and View > Zoom > Fit map is Ctrl+H, which is Cmd+H there. No code removes it. This needs a check on a Mac.
 - **Number keys.** `=` and Shift+= are player 12 in `kProgramKeys`, and `MainView::key` gives player 12 by place
   first. Recent files use 1 to 9 and 0 as menu access keys.
 - **Key names.** `parseShortcut` reads F1 to F24, but `keyOfChord` (sdl_menus.inc) knows only F1 to F12, and no
@@ -373,7 +373,7 @@ the help page with the user's keys.
   used keys, and the ones that differ most between editors.
 - Should a command keep two keys (Ctrl+Y and Ctrl+Shift+Z for Redo) in the list, or one key and an "alternative"?
 - Should the Ctrl+Alt defaults move off Ctrl+Alt to avoid AltGr letters? That is a change of default keys (UX-14).
-- Does Cmd+H on macOS run View > Fit map, or hide the program? Check on a Mac.
+- Does Cmd+H on macOS run View > Zoom > Fit map, or hide the program? Check on a Mac.
 - Is the ScmDraft 2 sprite key Ctrl+R? The only source is a comment in the code.
 - Should the keymap be per user only, or also per project (a team's keys in the project folder)? This report
   assumes per user.

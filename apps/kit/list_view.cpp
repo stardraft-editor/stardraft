@@ -468,8 +468,8 @@ void ListView::paintRowAt(draw::Canvas& c, int i, draw::Rect row) {
     const draw::Color text = s.selected ? th.accent : th.text;
     if (!cols_.empty()) {  // the table's row: a rounded pill when selected or under the mouse
         const draw::Rect pill{row.left + px(2), row.top + px(1), row.right - px(2), row.bottom - px(1)};
-        if (s.selected) c.roundBox(pill, th.sel, th.sel, px(6));
-        else if (s.hot) c.roundBox(pill, th.rowHot, th.rowHot, px(6));
+        if (s.selected) c.roundBox(pill, th.sel, th.sel, px(kRadius));
+        else if (s.hot) c.roundBox(pill, th.rowHot, th.rowHot, px(kRadius));
         for (size_t k = 0; k < cols_.size(); ++k) {
             draw::Rect cr = colRect(row, k);
             cr.left += px(kCellInset), cr.right -= px(kCellInset);

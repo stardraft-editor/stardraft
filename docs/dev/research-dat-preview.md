@@ -14,7 +14,7 @@ button set preview.
   and the overlays). It does not apply the selection circle, sizes, placement box or elevation.
 - The game makes preplaced units before the .dat edits run. So "what the game shows at start" and "what the edits
   look like" are two different pictures. The view must say which one it shows.
-- Recommendation: a View toggle, **View > Edited graphics**, apart from the Build option. On: every unit and sprite
+- Recommendation: a View toggle, **View > Graphics > Edited graphics**, apart from the Build option. On: every unit and sprite
   shows the project's edits. A unit that will keep the old graphics in the game (remake option off, or a PRJ-51 case)
   gets a small marker. Off: the game's graphics, as today with the option off.
 - Smallest first version (section 10): the toggle, a cache key on graphics bytes only, the selection circle from
@@ -180,7 +180,7 @@ So the toggle shows the edits on every unit, and the marker shows which ones wil
 
 ### 6.1 The toggle
 
-- **View > Edited graphics** (command `view.editedGraphics`), shown only in an EUD project (UX-11, shown by context).
+- **View > Graphics > Edited graphics** (command `view.editedGraphics`), shown only in an EUD project (UX-11, shown by context).
   Same item in the Units mode's View menu. No new panel (UX-10).
 - Default: on in a project whose edits change graphics (`changedUnitGraphics` not empty, or a sprite or image edit);
   stored per project in the user's settings, like the Data pins (not in the project file).
@@ -253,7 +253,7 @@ So the toggle shows the edits on every unit, and the marker shows which ones wil
 
 - PRJ-55 (change): "The map view's Edited graphics (VIEW-72) uses the same plan as Build to mark the units that keep
   the old graphics."
-- VIEW-72: In an EUD project, View > Edited graphics shows every unit with the project's units.dat, flingy.dat,
+- VIEW-72: In an EUD project, View > Graphics > Edited graphics shows every unit with the project's units.dat, flingy.dat,
   sprites.dat and images.dat edits: image, subunit, facing, draw function, remapping, iscript (first frame, overlays,
   idle) and selection circle.
 - VIEW-73: A unit that the game makes before the edits run, and that the remake code does not make, has the "old
@@ -284,7 +284,7 @@ So the toggle shows the edits on every unit, and the marker shows which ones wil
 
 ## 10. Smallest first version
 
-1. View > Edited graphics, apart from the Build option, per project; on when the project has graphics edits.
+1. View > Graphics > Edited graphics, apart from the Build option, per project; on when the project has graphics edits.
 2. The graphics key in place of the edit count (no flash on other edits).
 3. Kept units and map sprites drawn with the game's `UnitSprites`; the "old graphics" marker.
 4. Selection circle and Unit Direction from the edited tables.

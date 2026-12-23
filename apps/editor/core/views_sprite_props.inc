@@ -3,6 +3,15 @@
 // the owner and Disabled go to all of them and the place only to the clicked one when it is the only one. One undo
 // step (Editor::updateSprites). The sprite's type stays: right-click > Replace with changes it.
 
+// What Disabled (THG2 flag 0x8000) does in the game (checked in the game, 2026-12-23): nothing to a plain sprite (DrawAsSprite); a
+// unit's sprite is made disabled. `unitType` -1: a plain sprite.
+inline std::wstring spriteDisabledTip(int unitType) {
+    if (unitType < 0) return tr(L"The game ignores this on a plain sprite (THG2 flag 0x8000)");
+    if (unitType >= 205 && unitType <= 208) return tr(L"A disabled door is open. Triggers change it with Set doodad state.");
+    if (unitType >= 203 && unitType <= 213) return tr(L"A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.");
+    return tr(L"A disabled unit cannot move or attack");
+}
+
 constexpr int kSpritePropsOk = 1, kSpritePropsCancel = 2;
 
 class SpritePropsView final : public stardraft::kit::Form {
@@ -21,13 +30,13 @@ public:
         const bool place = count == 1;
         x_.setReadOnly(!place), y_.setReadOnly(!place);
         disabled_.setLabel(tr(L"Disabled"));
-        disabled_.setTip(tr(L"The game does not make this sprite (THG2 flag 0x8000)"));
+        disabled_.setTip(spriteDisabledTip(unitSprite ? int(s.id) : -1));
         disabled_.setOn((s.flags & SpriteFlag::Disabled) != 0);
         addRow(tr(L"Sprite"), name_);
         addRow(tr(L"Owner"), owner_);
         addRow(tr(L"X (pixels)"), x_, place ? stardraft::kit::RowMark::Normal : stardraft::kit::RowMark::Disabled);
         addRow(tr(L"Y (pixels)"), y_, place ? stardraft::kit::RowMark::Normal : stardraft::kit::RowMark::Disabled);
-        addRow(L"", disabled_);
+        if (unitSprite || disabled_.on()) addRow(L"", disabled_);  // (a plain sprite: only to take it away)
     }
     // The values to put in: the owner and Disabled for all, the place for the only one (unchanged fields stay).
     MapSprite apply(MapSprite s, bool place) const {

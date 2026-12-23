@@ -52,7 +52,7 @@ extern bool gUnitHitboxes;  // View > Display > Unit collision boxes (core/unit_
 void unitHitboxesToggle();
 extern bool gResourceZones[2];  // View > Display > Invalid resource depot, node (core/resource_zones.inc)
 void resourceZonesToggle(int k);
-bool editedGraphicsOn();  // View > Edited graphics (core/map_scene.inc)
+bool editedGraphicsOn();  // View > Graphics > Edited graphics (core/map_scene.inc)
 void editedGraphicsToggle();
 const std::vector<int>& paletteChosen();
 
@@ -213,7 +213,7 @@ enum class TerrainFlagsView;  // View > Display > Terrain flags (core/terrain_fl
 TerrainFlagsView terrainFlagsView();
 void terrainFlagsSet(TerrainFlagsView v);
 void pathingCheckCommand();
-void showUnitsList();   // View > Unit list: the Unit properties window with the list (core/units_list.inc)
+void showUnitsList();   // View > Panels > Unit list: the Unit properties window with the list (core/units_list.inc)
 
 void toggleCreep();  // View > Layers > Creep (core/creep_layer.inc)
 void mapLayersNew();  // (core/map_layers.inc)
@@ -415,7 +415,7 @@ std::string mapSaveRoundTrip(const fs::path& path) {
     return line + " different (WRONG)";
 }
 
-// View > Floating palettes: the palette of the mode `m` in a window of its own (on) or in the side bar (off). The
+// View > Panels > Floating palettes: the palette of the mode `m` in a window of its own (on) or in the side bar (off). The
 // program's (sdl_palette_float.inc).
 void shellFloatPalette(Mode m, bool on);
 void shellResetPanels();  // (sdl_panel_windows.inc)
@@ -507,24 +507,24 @@ void registerMapCommands() {
     addCommand(ID_VIEW_MINIMAP, "view.minimap", L"&Minimap", "View", [] {
         gDock.minimapHidden = !gDock.minimapHidden;
         saveDock(), shellRelayout(), shellMenusChanged();
-        setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Minimap shows it again)" : L"The minimap shows");
+        setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Panels > Minimap shows it again)" : L"The minimap shows");
     }, [] { return !gDock.minimapHidden; });
     addCommand(ID_VIEW_INSPECTOR, "view.inspector", L"I&nspector", "View", [] {
         gDock.inspectorHidden = !gDock.inspectorHidden;
         saveDock(), shellRelayout(), shellMenusChanged();
-        setMessage(tr(gDock.inspectorHidden ? L"The Inspector is hidden (View > Inspector shows it again)" : L"The Inspector shows"));
+        setMessage(tr(gDock.inspectorHidden ? L"The Inspector is hidden (View > Panels > Inspector shows it again)" : L"The Inspector shows"));
     }, [] { return !gDock.inspectorHidden; });
     addCommand(ID_VIEW_SELECTIONBAR, "view.selectionBar", L"Selection &bar", "View", [] {
         gDock.selectionBar = !gDock.selectionBar;
         saveDock(), shellMenusChanged();
         shellState().dirty = true;
         invalidateMapView();
-        setMessage(tr(gDock.selectionBar ? L"The selection bar shows" : L"The selection bar is hidden (View > Selection bar shows it again)"));
+        setMessage(tr(gDock.selectionBar ? L"The selection bar shows" : L"The selection bar is hidden (View > Panels > Selection bar shows it again)"));
     }, [] { return gDock.selectionBar; });
     bool timelineWanted();  // (core/views_timeline.inc)
     void timelineToggle();
     addCommand(ID_VIEW_TIMELINE, "view.timeline", L"Tim&eline", "View", [] { timelineToggle(); }, [] { return timelineWanted(); });
-    // View > Edited graphics (an EUD project): the units with the project's .dat edits (core/map_scene.inc).
+    // View > Graphics > Edited graphics (an EUD project): the units with the project's .dat edits (core/map_scene.inc).
     addCommand(ID_VIEW_EDITED_GRAPHICS, "view.editedGraphics", L"&Edited graphics", "View/Edited graphics", [] { editedGraphicsToggle(); },
                [] { return editedGraphicsOn(); });
     addCommand(ID_VIEW_MAPONLY, "view.mapOnly", L"Map &only", "View", [] {
@@ -533,7 +533,7 @@ void registerMapCommands() {
     }, [] { return gMapOnly; });
     addCommand(ID_VIEW_RESETPANELS, "view.resetPanels", L"&Reset panels", "View", [] { shellResetPanels(); });
     addCommand(ID_VIEW_UNITLIST, "view.unitsList", L"&Unit list", "View", [] { showUnitsList(); });
-    for (const Mode m : kModeOrder)  // View > Floating palettes: an item for each mode's palette
+    for (const Mode m : kModeOrder)  // View > Panels > Floating palettes: an item for each mode's palette
         addCommand(ID_VIEW_FLOATPAL + int(m), kFloatPalNames[int(m)].command, kFloatPalNames[int(m)].menu, "View/Floating palettes",
                    [m] { shellFloatPalette(m, !paletteFloats(m)); }, [m] { return paletteFloats(m); });
     for (const int p : {kPanelMinimap, kPanelInspector})  // (and the minimap's, the Inspector's)

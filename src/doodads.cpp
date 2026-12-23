@@ -217,7 +217,7 @@ bool placeDoodad(Chk& chk, const DoodadType& type, const Tileset& ts, int tileX,
         writeDoodads(chk, dds);
     }
     if (type.overlaySprite) {
-        const MapSprite sp{type.overlaySprite, d.x, d.y, owner, 0, type.overlayFlags()};
+        const MapSprite sp{type.overlaySprite, d.x, d.y, owner, 0, type.overlayFlags()};  // (its Disabled state: Editor::moveDoodadsBy puts it back)
         if (Section* thg2 = onlySection(chk, "THG2"); thg2 && thg2->data.size() % 10 == 0) {
             appendU16(thg2->data, sp.id);
             appendU16(thg2->data, sp.x);

@@ -675,7 +675,7 @@ std::vector<int> sdlClassicBarTabs() {
     return out;
 }
 
-// View > Triggers > Trigger code pane and </>, on the Classic triggers page (its Dynamic triggers have a pane of their own).
+// View > Workspaces > Trigger code pane and </>, on the Classic triggers page (its Dynamic triggers have a pane of their own).
 void sdlClassicToggleCode() {
     if (gSdlPage.kind != kSdlClassicTrig) return;
     if (sdlDynamicShown()) return gSdlPage.dynamic->toggleCode();

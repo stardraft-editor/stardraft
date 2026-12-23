@@ -46,7 +46,7 @@ void drawWheelRing(draw::Canvas& c, draw::Rect r);
 inline int px(int v) { return theme().px(v); }
 
 // Sizes at 100 % (docs/dev/CONTROLS.md): spacing 4 / 8 / 12 / 16 / 24 / 32.
-constexpr int kRadius = 4;       // every box: buttons, fields, chips, cards, pop-outs
+constexpr int kRadius = 3;       // every box: buttons, fields, chips, cards, pop-outs, panels, bars, menus
 constexpr int kRowH = 26;        // a list row, a row of a dense form
 constexpr int kFormRowH = 32;    // a row of a dialog's form
 constexpr int kFieldH = 24;      // a field, a dropdown, a search box

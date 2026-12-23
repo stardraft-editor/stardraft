@@ -1741,7 +1741,7 @@ StarDraft 2 stopped with an error last time. Send the crash report to the develo
 Terran Marine	人类机枪兵
 The language of the program's texts	程序文本的语言
 The map has 	地图有 
-The minimap is hidden (View > Minimap shows it again)	小地图已隐藏（视图 > 小地图即可再次显示）
+The minimap is hidden (View > Panels > Minimap shows it again)	小地图已隐藏（视图 > 面板 > 小地图即可再次显示）
 The minimap shows	小地图已显示
 Segoe UI	Segoe UI
 StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*	StarCraft 地图 (*.scx;*.scm)*.scx;*.scm场景数据 (*.chk)*.chk所有文件*.*
@@ -5270,7 +5270,6 @@ The terrain of the ground that the change adds	更改新增区域所使用的地
 Offset (tiles)	偏移（图块）
 Change size	更改大小
 Crop or extend map	裁剪或扩展地图
-The game does not make this sprite (THG2 flag 0x8000)	游戏不生成此精灵（THG2 标记 0x8000）
 Sprite	精灵
 Sprite properties	精灵属性
 Select tiles on the map.	在地图上选择图块。
@@ -5751,11 +5750,11 @@ the triggers changed in the list too	列表中的触发器也已更改
 Inspector	检查器
 I&nspector	检查器(&N)
 The Inspector shows	检查器已显示
-The Inspector is hidden (View > Inspector shows it again)	检查器已隐藏（视图 > 检查器可再次显示）
+The Inspector is hidden (View > Panels > Inspector shows it again)	检查器已隐藏（视图 > 面板 > 检查器可再次显示）
 Selection bar	选择栏
 Selection &bar	选择栏(&B)
 The selection bar shows	选择栏已显示
-The selection bar is hidden (View > Selection bar shows it again)	选择栏已隐藏（视图 > 选择栏可再次显示）
+The selection bar is hidden (View > Panels > Selection bar shows it again)	选择栏已隐藏（视图 > 面板 > 选择栏可再次显示）
 Mixed	混合
  units selected	 个单位已选择
  tiles selected	 个图块已选择
@@ -5837,3 +5836,14 @@ Return a value	返回一个值
 Return true or false	返回真或假
 Item of 	列表项: 
 Lists	列表
+&Panels	面板(&P)
+&Zoom	缩放(&Z)
+&Quick access	快速访问(&Q)
+Colla&borators	协作者(&B)
+&History	历史(&H)
+Changed the doodad	已更改装饰物
+Select at least two units that can fight (in Units mode: drag a box, or Ctrl+click), then try again.	请至少选择两个能战斗的单位（在单位模式下拖动框选或按 Ctrl 点击），然后重试。
+The game ignores this on a plain sprite (THG2 flag 0x8000)	游戏会忽略普通精灵的此设置（THG2 标志 0x8000）
+A disabled door is open. Triggers change it with Set doodad state.	禁用的门是打开的。触发器可用“设置装饰物状态”更改。
+A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.	禁用的陷阱保持隐藏且不会攻击。启用的陷阱会在敌人靠近时出现。触发器可更改此状态。
+A disabled unit cannot move or attack	禁用的单位无法移动或攻击

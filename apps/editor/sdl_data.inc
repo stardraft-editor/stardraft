@@ -964,7 +964,7 @@ void SdlDataWorkspaceHost::setViewKind(int k) {
                        : shellTr(L"Opened the entry's form"));
     sdlDataRepaint();
 }
-// View > Data > Entry view and Table view; Ctrl+E (view -1): the other one. Only in the Data workspace.
+// View > Workspaces > Entry view and Table view; Ctrl+E (view -1): the other one. Only in the Data workspace.
 void sdlDataTableCommand(int view) {
     if (gWorkspace != Workspace::Data) return;  // (the menu grays it outside the Data workspace)
     if (!sdlDataTableTab(gSdlDataState.datTab)) return setMessage(shellTr(L"The Table view shows the .dat tabs and Strings"));

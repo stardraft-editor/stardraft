@@ -1,4 +1,4 @@
-// The timeline's parts of this program (View > Timeline; the strip and the playback are core/views_timeline.inc): what it
+// The timeline's parts of this program (View > Panels > Timeline; the strip and the playback are core/views_timeline.inc): what it
 // asks of the window, its menus, Restore, and the check of the tests.
 
 void timelineRepaint() {

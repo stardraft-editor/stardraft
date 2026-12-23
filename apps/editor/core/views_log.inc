@@ -1,4 +1,4 @@
-// The Log (bottom of the window; View > Log, Ctrl+M): everything the status bar said, euddraft's build output and the
+// The Log (bottom of the window; View > Panels > Log, Ctrl+M): everything the status bar said, euddraft's build output and the
 // start-up checks, newest last. Collapsed it is one line: the latest message. It opens by itself on an error. A drag on
 // its bar changes its height (gDock.logH), also from collapsed; below 12 pixels of lines it collapses. A click on the bar
 // opens or closes it; it opens to its height from before it closed, but at least 4 lines. The model and its view are portable; the
@@ -120,7 +120,7 @@ public:
         invalidate();
     }
     // Opens or closes the Log (the host places the panes again).
-    // Opened not by a drag (a click on the bar, View > Log, an error), it has its height from before it closed, but at
+    // Opened not by a drag (a click on the bar, View > Panels > Log, an error), it has its height from before it closed, but at
     // least 4 lines.
     void setExpanded(bool on) {
         LogState& s = logState();
@@ -230,13 +230,13 @@ public:
     stardraft::kit::TextField& lines() { return text_; }
 
 private:
-    // 96-dpi pixels: the bar and 4 lines of the text (the least height that a click or View > Log opens to).
+    // 96-dpi pixels: the bar and 4 lines of the text (the least height that a click or View > Panels > Log opens to).
     int fourLinesH() const {
         const int line = text_.lineHeight() > 0 ? text_.lineHeight() * 96 / int(std::max(1u, shellDpi())) : 16;
         return kLogBarH + 2 + 4 * line + 6;
     }
     // The drag on the bar ends: open, the height is kept; collapsed, the height from before the drag stays (a click on the
-    // bar and View > Log open the Log to it).
+    // bar and View > Panels > Log open the Log to it).
     void endDrag() {
         LogState& s = logState();
         if (!std::exchange(s.sizing, false) || !s.moved) return;

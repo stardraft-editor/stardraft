@@ -182,7 +182,7 @@ void addImage(render::Scene& s, const render::SpriteDraw& in, UnitSprites* from 
     }
 }
 
-// View > Edited graphics (VIEW-72 to VIEW-76): while it shows, the editor's UnitSprites has the project's graphics
+// View > Graphics > Edited graphics (VIEW-72 to VIEW-76): while it shows, the editor's UnitSprites has the project's graphics
 // edits, and gGameSprites is a copy with the game's graphics (syncMapUnitGraphics; nullptr while the view shows the
 // game's graphics). The game makes the preplaced units and the map sprites before the .dat edits run: a unit that
 // the remake code does not make (New graphics for preplaced units off, or a case of PRJ-51) and every map sprite keep
@@ -221,11 +221,17 @@ draw::Rect oldGraphicsMarkRect(const OldGraphicsMark& m, draw::Rect view) {
 
 // Each map unit plays its idle animation (iscript: Init, or Built for buildings, as a preplaced unit
 // does), at the game's speed: one tick per 42 ms.
+// A burrowed unit (Unit properties) plays Burrow (iscript animation 25) when it gets the state and Unburrow (26) when it
+// loses it; one that has it when it first shows is in the ground.
 // A unit's sprite as the game runs it (SpriteSim, as the Data workspace's image player): its images, overlays, shadow,
 // turret and the sprites its scripts make, each with its own script, place, direction and draw function.
 struct UnitAnim {
     SpriteSim main, sub;
     uint64_t seen = 0;  // scene that last drew it
+    bool off = false;  // the state its sprite shows, or is on its way to: burrowed or lifted (a unit), disabled (a door or a trap)
+    bool cloaked = false, lifted = false;
+    int lift = 0;   // how far a lifted building is over its shadow, 0 to kLiftHeight pixels
+    int cloak = 0;  // how far its cloak is now, 0 to kCloakLevel: a step each tick
 };
 std::unordered_map<uint64_t, UnitAnim> gAnims;  // by serial and type
 const Editor* gAnimsFor = nullptr;
@@ -247,6 +253,52 @@ constexpr uint64_t kTickMs = 42;
 // (the key has the graphics too: a unit that the remake plan makes or keeps after another unit's change gets the
 // animation of its new image)
 uint64_t unitAnimKey(const Unit& u) { return uint64_t(keepsGameGraphics(u)) << 63 | uint64_t(u.serial) << 16 | u.type; }
+
+// A building that can lift does the same with Lift off (18) and Landing (17).
+constexpr int kAnimBurrow = 25, kAnimUnburrow = 26, kAnimLiftOff = 18, kAnimLanding = 17;
+struct UnitStateAnim {
+    int on = 0, off = 0;  // (0: the unit has no such state)
+    bool now = false;     // it is burrowed, or lifted
+};
+UnitStateAnim unitStateAnim(const Unit& u) {
+    UnitStateAnim a;
+    if (u.validState & UnitState::Burrowed) a.on = kAnimBurrow, a.off = kAnimUnburrow, a.now = (u.state & UnitState::Burrowed) != 0;
+    else if (u.validState & UnitState::InTransit) a.on = kAnimLiftOff, a.off = kAnimLanding, a.now = (u.state & UnitState::InTransit) != 0;
+    else return a;
+    UnitSprites& sp = spritesFor(u);
+    return sp.animOffset(sp.imageFor(u.type), a.on) ? a : UnitStateAnim{};
+}
+bool unitIsCloaked(const Unit& u) { return (u.state & u.validState & UnitState::Cloaked) != 0; }
+// How far a cloaked unit's cloak goes (of the game's 0 to 8): half, so that it can still be seen and picked.
+constexpr int kCloakLevel = 4;
+constexpr int kLiftHeight = 42;  // (a lifted building's height over its shadow, pixels)
+// Doors and traps (map sprites that are units, and their doodads): the Disabled flag opens a door and hides a trap (iscript
+// animation 24); without it a door is closed and a trap is out (23, what StarEdit's own picture plays).
+constexpr int kAnimEnabled = 23, kAnimDisable = 24;
+bool spriteHasState(const UnitSprites& sp, const MapSprite& m, int image) {
+    return !(m.flags & SpriteFlag::DrawAsSprite) && image >= 0 && sp.animOffset(image, kAnimDisable) && sp.animOffset(image, kAnimEnabled);
+}
+// The animation played to its rest at once.
+void playToRest(SpriteSim& sim, int anim) {
+    sim.takeHandoff();
+    sim.playAnim(anim);
+    for (int t = 0; t < 200 && sim.running(); ++t) {
+        sim.tick();
+        if (sim.takeHandoff() >= 2) break;
+    }
+    sim.takeSounds(), sim.takeAttack();
+}
+// The still picture of a burrowed unit or a lifted building (Animate units off, a picture of the map, a copy at the mouse), by type and direction.
+std::unordered_map<uint32_t, SpriteSim> gBurrowed;
+const SpriteSim& stateStill(const Unit& u) {
+    AppState& app = shellState();
+    UnitSprites& sp = spritesFor(u);
+    const int dir = sp.facingDirection(u.type, app.randomFacing ? int((u.serial * 2654435761u) >> 27) : -1);
+    if (gAnimsFor != app.ed.get()) gAnims.clear(), gBurrowed.clear(), gAnimsFor = app.ed.get();
+    auto [it, fresh] = gBurrowed.try_emplace(uint32_t(keepsGameGraphics(u)) << 31 | uint32_t(dir & 31) << 16 | u.type);
+    if (fresh) it->second = SpriteSim(sp, sp.imageFor(u.type), 0, dir, 1, app.ed->tileset().era), playToRest(it->second, unitStateAnim(u).on);
+    return it->second;
+}
 
 UnitAnim& unitAnim(const Unit& u) {
     AppState& app = shellState();
@@ -270,12 +322,20 @@ UnitAnim& unitAnim(const Unit& u) {
         it->second.main = SpriteSim(sp, image, building && sp.animOffset(image, 16) ? 16 : 0, dir, u.serial, era);
         settle(it->second.main, image);
         if (sub >= 0) it->second.sub = SpriteSim(sp, sub, 0, dir, u.serial + 1, era), settle(it->second.sub, sub);
+        if (const UnitStateAnim st = unitStateAnim(u); st.now) it->second.off = true, playToRest(it->second.main, st.on);
+        it->second.cloak = unitIsCloaked(u) ? kCloakLevel : 0;
+        if (const UnitStateAnim st = unitStateAnim(u); st.on == kAnimLiftOff && st.now) it->second.lift = kLiftHeight;
+    }
+    it->second.cloaked = unitIsCloaked(u);
+    if (const UnitStateAnim st = unitStateAnim(u); st.on) {
+        it->second.lifted = st.on == kAnimLiftOff && st.now;
+        if (st.now != it->second.off) it->second.off = st.now, it->second.main.playAnim(st.now ? st.on : st.off);
     }
     it->second.seen = gSceneNo;
     return it->second;
 }
 
-// View > Animate sprites: a map sprite (THG2) plays its iscript as the game does from its start (Init, then its loop),
+// View > Graphics > Animate sprites: a map sprite (THG2) plays its iscript as the game does from its start (Init, then its loop),
 // in the same ticks as the units' animations. Its key: bit 62, then its place and id (a moved sprite starts again).
 UnitAnim& mapSpriteAnim(const MapSprite& m) {
     AppState& app = shellState();
@@ -287,18 +347,27 @@ UnitAnim& mapSpriteAnim(const MapSprite& m) {
         bool flip = false;
         const int image = sp.mapSpriteImage(m.id, !(m.flags & SpriteFlag::DrawAsSprite), app.ed->era(), frame, flip);
         it->second.main = SpriteSim(sp, image, 0, 0, uint32_t(m.x) * 31u + m.y, app.ed->tileset().era);
+        if (spriteHasState(sp, m, image)) it->second.off = (m.flags & SpriteFlag::Disabled) != 0, playToRest(it->second.main, it->second.off ? kAnimDisable : kAnimEnabled);
+    } else if (const bool off = (m.flags & SpriteFlag::Disabled) != 0; off != it->second.off) {
+        it->second.off = off;
+        it->second.main.playAnim(off ? kAnimDisable : kAnimEnabled);
+        if (!app.animate && !app.animateSprites) playToRest(it->second.main, off ? kAnimDisable : kAnimEnabled);
     }
     it->second.seen = gSceneNo;
     return it->second;
 }
 
+void stepCloak(UnitAnim& a) {
+    a.cloak = std::clamp(a.cloak + (a.cloaked ? 1 : -1), 0, kCloakLevel);
+    a.lift = std::clamp(a.lift + (a.lifted ? 2 : -2), 0, kLiftHeight);
+}
 // Runs the game ticks due since the last call; true if any frame changed.
 bool advanceAnims() {
     AppState& app = shellState();
     // The animations hold the sprites of the editor they were made for: after another tab, a closed tab or a new map,
     // that editor may be gone. Start again (buildScene makes them again for this editor).
     if (gAnimsFor != app.ed.get()) {
-        gAnims.clear(), gAnimsFor = app.ed.get();
+        gAnims.clear(), gBurrowed.clear(), gAnimsFor = app.ed.get();
         return false;
     }
     const uint64_t now = animNowMs();
@@ -306,7 +375,7 @@ bool advanceAnims() {
     bool changed = false;
     for (; now - gAnimLast >= kTickMs; gAnimLast += kTickMs)
         for (auto& [k, a] : gAnims) {
-            a.main.tick(), a.sub.tick();
+            a.main.tick(), a.sub.tick(), stepCloak(a);
             a.main.takeSounds(), a.sub.takeSounds(), a.main.takeAttack(), a.sub.takeAttack();  // (the map plays none)
             changed = true;
         }
@@ -337,7 +406,7 @@ void addSimSprites(render::Scene& s, const SpriteSim& sim, const render::SpriteD
 void advanceAnimsFor(int ms) {
     for (int t = 0; t < ms / int(kTickMs); ++t)
         for (auto& [k, a] : gAnims) {
-            a.main.tick(), a.sub.tick();
+            a.main.tick(), a.sub.tick(), stepCloak(a);
             a.main.takeSounds(), a.sub.takeSounds(), a.main.takeAttack(), a.sub.takeAttack();
         }
 }
@@ -371,7 +440,14 @@ void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float a
     d.alpha = alpha;
     d.air = t.is(UnitFlag::Flyer) && !t.is(UnitFlag::Building);
     d.tintRed = red;
-    if (running) {  // (the frame and direction its script shows, for the add-on's connector and the turret)
+    const size_t firstSprite = s.sprites.size();
+    const UnitStateAnim st = unitStateAnim(u);
+    if (st.on == kAnimLiftOff && st.now) d.air = true;  // (a lifted building: over the ground units)
+    if (!anim && st.now) {
+        const SpriteSim& still = stateStill(u);
+        d.frame = still.mainFrame();
+        addSimSprites(s, still, d, &sp);
+    } else if (running) {  // (the frame and direction its script shows, for the add-on's connector and the turret)
         d.frame = anim->main.mainFrame();
         sp.facingIndex(d.image, anim->main.direction(), d.flip);
         if (!sp.turns(d.image)) d.flip = false;
@@ -404,6 +480,20 @@ void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float a
         if (anim && anim->sub.running()) addSimSprites(s, anim->sub, st, &sp);
         else addImage(s, st, &sp);
     }
+    if (const int lift = anim ? anim->lift : st.on == kAnimLiftOff && st.now ? kLiftHeight : 0; lift)  // (its shadow, on the ground)
+        for (size_t i = firstSprite; i < s.sprites.size(); ++i)
+            if (s.sprites[i].shadow) s.sprites[i].y += float(lift);
+    // A cloaked unit (Unit properties): what is under it shows through, bent, as the game draws the owner's cloak. A
+    // hallucination: the game's blue. Not their shadows and glows.
+    const int cloak = anim ? anim->cloak : unitIsCloaked(u) ? kCloakLevel : 0;
+    const bool blue = (u.state & u.validState & UnitState::Hallucinated) != 0;
+    if (cloak || blue)
+        for (size_t i = firstSprite; i < s.sprites.size(); ++i) {
+            render::SpriteDraw& h = s.sprites[i];
+            if (h.shadow || h.glow || h.drawFunction > 1) continue;
+            h.drawFunction = cloak ? 5 : 16;
+            if (cloak) h.level = cloak;
+        }
 }
 
 // The outlines' colors: one scheme for every brush, selection and tool (feedback). A brush (also Spray, Jumble, a shape, a
@@ -800,7 +890,7 @@ render::Scene buildScene() {
     ghostTiles.clear();
     gOldGraphicsMarks.clear();
 
-    if (gAnimsFor != app.ed.get()) gAnims.clear(), gAnimsFor = app.ed.get();
+    if (gAnimsFor != app.ed.get()) gAnims.clear(), gBurrowed.clear(), gAnimsFor = app.ed.get();
     ++gSceneNo;
     s.camera = {app.camX, app.camY, app.zoom};
     Editor& ed = *app.ed;
@@ -876,9 +966,10 @@ render::Scene buildScene() {
             const UnitType& ut = ed.unitTypes()[m.id];
             d.air = ut.is(UnitFlag::Flyer) && !ut.is(UnitFlag::Building);
         }
-        if (app.animateSprites && d.image >= 0) {  // (View > Animate sprites: its script's frames)
+        const bool state = spriteHasState(sp, m, d.image);  // (a door or a trap: as its Disabled flag has it)
+        if ((app.animateSprites || state) && d.image >= 0) {  // (View > Graphics > Animate sprites: its script's frames)
             UnitAnim& a = mapSpriteAnim(m);
-            if (a.main.running()) {
+            if (a.main.running() || (state && !a.main.draws().empty())) {
                 addSimSprites(s, a.main, d, &sp);
                 continue;
             }
@@ -1769,7 +1860,7 @@ void rangesScene(render::Scene& s, float dx, float dy) {
 // so they keep the game's graphics. With the option on, Build adds code that makes them again (PRJ-47).
 void applyProjectGraphics(UnitSprites& sp);  // the project's graphics edits on `sp` (core/project_build.inc)
 
-// --- View > Edited graphics (VIEW-72 to VIEW-76) ---------------------------------------------------------------------
+// --- View > Graphics > Edited graphics (VIEW-72 to VIEW-76) ---------------------------------------------------------------------
 // In an EUD project, the map shows the units with the project's units.dat, flingy.dat, sprites.dat and images.dat
 // edits. The user's choice is kept for each project in the settings (EditedGraphics/<the project folder's key>, not in
 // the project file); with no choice, it is on when the edits change graphics (datGraphicsEdited).
@@ -1825,7 +1916,7 @@ bool editedGraphicsOn() {
     const int c = editedGraphicsChoice(*pr);
     return c >= 0 ? c != 0 : projectGraphics().edited;
 }
-// View > Edited graphics: the other state, kept as the user's choice for this project.
+// View > Graphics > Edited graphics: the other state, kept as the user's choice for this project.
 void editedGraphicsToggle() {
     const EudProject* pr = activeProject();
     if (!pr) return;
@@ -1851,7 +1942,7 @@ void syncMapUnitGraphics() {
     static std::set<const Editor*> edited;  // editors that show edited graphics (or did)
     static const bool released = (mapCacheReleases().push_back(+[] {
         gGameSprites = nullptr, gGameSpritesOwn.reset(), gGameSpritesData = nullptr, gGameSpritesSynced = false;
-        gChangedLook.clear(), gAnims.clear();
+        gChangedLook.clear(), gAnims.clear(), gBurrowed.clear();
     }), true);
     (void)released;
     if (!app.ed) return;
@@ -1882,11 +1973,11 @@ void syncMapUnitGraphics() {
             std::string err;
             sp.load(data, err);
         } else {
-            gAnims.clear();  // (the kept units' animations held the game's graphics)
+            gAnims.clear(), gBurrowed.clear();  // (the kept units' animations held the game's graphics)
             return;
         }
     }
-    gAnims.clear();  // the animations of the old images
+    gAnims.clear(), gBurrowed.clear();  // the animations of the old images
     shellRendererReloadImages();  // their glows (draw function, remapping)
     ++gUnitGraphics;  // the Units palette's pictures
     ++gGraphicsReloads;
@@ -2043,11 +2134,11 @@ void tilesScene(render::Scene& s, float wx, float wy) {
     if (x0 <= x1) outline(s, Rect{x0 * 32, y0 * 32, (x1 + 1) * 32, (y1 + 1) * 32}, kOutlineMain, 1.5f);
 }
 
-// --check editedgraphics[:off|:remake] (a snapshot of a new project, --newproject): View > Edited graphics end to end
+// --check editedgraphics[:off|:remake] (a snapshot of a new project, --newproject): View > Graphics > Edited graphics end to end
 // (VIEW-72 to VIEW-76). The Marine gets the Firebat's graphics (units.dat Graphics) and a selection circle of its own,
 // saved in the project; two Marines go in the middle of the view. Edited graphics: on by default (the edits change
 // graphics); each Marine keeps the game's image (the Build option is off: VIEW-73) and has the marker, whose hover text
-// the status bar gets; a hit point edit loads no graphics again (VIEW-76). ":off": View > Edited graphics turns it off
+// the status bar gets; a hit point edit loads no graphics again (VIEW-76). ":off": View > Graphics > Edited graphics turns it off
 // (no marker, the game's graphics). ":remake": the Build option on, so the remake code makes the Marines: the edited
 // image, no marker. The snapshot shows the map after it. Each line ends in (yes) or (WRONG).
 // --check outlines (a snapshot with a map): the outlines' colors with a mirror (left and right) and 2 turns: the brush, the
@@ -2149,7 +2240,7 @@ bool editedGraphicsCheck(const std::string& what, std::string& out) {
     if (what == "editedgraphics:off") {
         editedGraphicsToggle();
         s = buildScene();
-        line("View > Edited graphics: off", !editedGraphicsOn() && !gGameSprites);
+        line("View > Graphics > Edited graphics: off", !editedGraphicsOn() && !gGameSprites);
     }
     const UnitSprites& sp = ed.unitSprites();
     const bool on = editedGraphicsOn(), remake = what == "editedgraphics:remake";

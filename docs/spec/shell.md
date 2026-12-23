@@ -39,7 +39,7 @@ Locations, Map layers), the minimap, the Inspector, or a duplicate of a palette.
 first layout: at the left the minimap over the modes' tabs, at the right Units over the Inspector.
 
 SHL-5: A panel can be in a window of its own (its menu's Make floating, a double click on its tab, a drag off the side
-bars, View > Floating palettes). Its group then shows another of its tabs, or takes no room when no tab is left. A
+bars, View > Panels > Floating palettes). Its group then shows another of its tabs, or takes no room when no tab is left. A
 hidden or floating panel keeps its place in the side bars and comes back there.
 
 SHL-6: A side column is from 200 to 640 px wide (96-dpi pixels). The edge between a column and the map, and the gap
@@ -145,18 +145,18 @@ File > Collaborative editing when `collabUi()` is true (SHL-79); Tools > Simulat
 
 SHL-32: Every menu item has an access key (`&`), and its shortcut after a tab. A menu command with no single key of
 its own has a default two-key shortcut in the keymap (`kDefaultKeys`, by its command id): Ctrl+K for View, Ctrl+J for
-Options, Ctrl+Shift+K for File, Tools and Help, Ctrl+Shift+L for View > Map content and View > Floating palettes.
+Options, Ctrl+Shift+K for File, Tools and Help, Ctrl+Shift+L for View > Map content and View > Panels > Floating palettes.
 
 SHL-145: Menu item names. A command is a verb and its object with no article (Add script, Decorate terrain, Find
 command). An item that shows or hides a panel has the panel's name (Minimap, Unit list, Log). An item says what it
-changes when another menu has an item with the same words (Edit > Snap selection to grid, Options > Units > Snap
+changes when another menu has an item with the same words (Edit > Arrange > Snap selection to grid, Options > Units > Snap
 units to the grid). A submenu of experimental commands has "(experimental)" in its own name, not in each item. A text
 that names a menu path uses the menu's names as they are now.
 
 SHL-33: After the first key of a two-key shortcut, the status message says "press the second key (Esc: none)". Esc ends
 the wait. A key with no command gives the message "no command has that second key".
 
-SHL-34: On macOS, Ctrl in a shortcut is Cmd, and the shortcut texts show the Mac symbols. View > Log has no default
+SHL-34: On macOS, Ctrl in a shortcut is Cmd, and the shortcut texts show the Mac symbols. View > Panels > Log has no default
 key there (Cmd+M is the system's). Redo is Cmd+Shift+Z first, and Delete is also Cmd+Delete. The system's menu bar does
 not take F1 (SHL-137).
 
@@ -177,7 +177,7 @@ thing>…". A right click that no view takes, in a dialog or a pop-out, opens a 
 its own menu and gets none. On the New page the report names the page and its choices (the kind of map, the format,
 Start from, the features, the settings), not only the workspace.
 
-SHL-40: View > Find command (Ctrl+P) lists each item of the menu bar and the on-or-off options of Program options.
+SHL-40: View > Quick access > Find command (Ctrl+P) lists each item of the menu bar and the on-or-off options of Program options.
 It finds by name, by menu or by key. Enter runs the item as its menu item does. An item that cannot run is gray.
 
 SHL-41: The Options menu has a submenu for Units and one for Doodads (their snap and placement rules, the same items in
@@ -532,8 +532,8 @@ one before is not added again, but an error always is. The Log opens by itself o
 bar. At 400 000 characters the newest half stays. A fact for reports (the graphics driver and video card at the start)
 goes only into the open Log, not onto its bar.
 
-SHL-119: A click on the Log's bar opens or closes the Log. View > Log is Ctrl+M (not on macOS). A drag on the Log's bar
-changes its height, also when the Log is closed. A click, View > Log and an error open the Log to its height from before
+SHL-119: A click on the Log's bar opens or closes the Log. View > Panels > Log is Ctrl+M (not on macOS). A drag on the Log's bar
+changes its height, also when the Log is closed. A click, View > Panels > Log and an error open the Log to its height from before
 it closed, but at least 4 lines.
 
 ### Message boxes, floating cards and keyboard
@@ -747,11 +747,11 @@ Other files of this area:
 
 - CONTROLS.md ("New page and start page", "The Options menu and the Program options window") describes a New page with
   two screens (cards, then settings), seven options tabs and "Properties (Ctrl+M)". The code has the cards on the start
-  page, nine tabs, and Ctrl+M for View > Log. Which text should change?
+  page, nine tabs, and Ctrl+M for View > Panels > Log. Which text should change?
 - The 4.5:1 contrast rule has a function (`contrast()`) but the code does not show a test that checks every accent.
 - The status messages "Sent the feedback. Thank you." and "Thank you" in the feedback dialog may conflict with the "no
   praise" rule of PRINCIPLES.md. It is not clear whether the lint baseline accepts them.
-- macOS: Cmd+H is the system's Hide, which takes it before the window, so View > Fit map (Ctrl+H elsewhere) has no
+- macOS: Cmd+H is the system's Hide, which takes it before the window, so View > Zoom > Fit map (Ctrl+H elsewhere) has no
   default key there. Should Fit map get another key on macOS? (Not checked on a Mac.)
 - `kRecentMenu` (15) is the menu's length. The start page and the quick open show all 50. The code does not say whether
   50 is a limit by design.

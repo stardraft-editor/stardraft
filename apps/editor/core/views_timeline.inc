@@ -1,4 +1,4 @@
-// View > Timeline (portable, core.inc; VIEW-91 to VIEW-95): the map's history (stardraft/map_history.h) as a strip under the
+// View > Panels > Timeline (portable, core.inc; VIEW-91 to VIEW-95): the map's history (stardraft/map_history.h) as a strip under the
 // map. A press on it shows the map of then in the map's place (stardraft::HistoryLook, for the drawing only: the map itself
 // does not change), Play goes through the entries, and with Immersive mode on the tiles of an entry come one after the
 // other, as a brush lays them. The host has the rest (sdl_timeline.inc): the menus, Restore, the views to paint again.
@@ -67,7 +67,7 @@ const MapHistory* timelineHistory() {
     const AppState& app = shellState();
     return app.ed && app.ed->isOpen() && app.ed->keepsHistory() ? app.ed->history() : nullptr;
 }
-// View > Timeline is on for the open map: one that keeps its history.
+// View > Panels > Timeline is on for the open map: one that keeps its history.
 bool timelineWanted() { return timelineHistory() && !gDock.timelineHidden; }
 bool timelineShown() { return gWorkspace == Workspace::Map && !newPageCovers() && timelineWanted(); }
 // The strip works: not over a live game, a trigger value's pick, Resize map or the Decorate card (its doodads are on the map).
@@ -354,7 +354,7 @@ void timelineToStart() {
     timelineRepaint();
 }
 
-// View > Timeline, Timeline in the Log's bar, and the strip's Close. A map that keeps no history begins one: the strip shows
+// View > Panels > Timeline, Timeline in the Log's bar, and the strip's Close. A map that keeps no history begins one: the strip shows
 // at once, with nothing more to turn on. Close only hides the strip.
 void timelineToggle() {
     AppState& app = shellState();

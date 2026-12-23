@@ -525,7 +525,7 @@ void sdlClassicTrigPopShot(const std::string& spec) {
         else ctValuePopout(gSdlTrigHost, param);
     });
 }
-// Edit > Edit triggers as text, and Edit as text in the trigger list's menu: the code pane with all triggers, the caret at
+// Edit > Triggers > Edit triggers as text, and Edit as text in the trigger list's menu: the code pane with all triggers, the caret at
 // trigger `at` of the list.
 void sdlClassicToggleCode();  // (sdl_map_pages.inc)
 void sdlClassicEditTextAt(int at) {
@@ -545,7 +545,7 @@ bool sdlClassicTextWaits(const Editor* ed) { return ed && ctTextDrafts().count(e
 void sdlClassicQuickAdd() {
     if (gSdlTrigPage) ctQuickAdd(gSdlTrigHost);
 }
-void sdlClassicFind() {  // Edit > Find in triggers (core/views_trigger_quick.inc)
+void sdlClassicFind() {  // Edit > Triggers > Find in triggers (core/views_trigger_quick.inc)
     if (gSdlTrigPage) ctFind(gSdlTrigHost);
 }
 // A location's or a unit's Find in triggers (core/views_map_menu.inc, OBJ-100): the map's trigger page with only the

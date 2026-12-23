@@ -198,7 +198,7 @@ MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort
     m.push_back(menuSeparator());
     if (mode != Mode::Terrain) paletteSortItems(m, mode, sort, tiers);  // (the Sort button's too)
     else m.pop_back();  // (terrains: in their own order)
-    // (View > Floating palettes: this mode's palette in a window of its own, or back in the side bar)
+    // (View > Panels > Floating palettes: this mode's palette in a window of its own, or back in the side bar)
     m.push_back(menuSeparator());
     m.push_back(menuItem(ID_PAL_NEW_PANEL, L"&New panel like this"));
     if (panel) m.push_back(menuItem(ID_PAL_CLOSE_PANEL, L"&Close panel"));

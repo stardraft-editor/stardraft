@@ -1,6 +1,6 @@
 #pragma once
 
-// The map view's preview of a project's .dat edits (View > Edited graphics; docs/spec/map-view.md VIEW-72 to VIEW-76):
+// The map view's preview of a project's .dat edits (View > Graphics > Edited graphics; docs/spec/map-view.md VIEW-72 to VIEW-76):
 // which .dat fields the view shows on the map, which it does not, and a key of the graphics values only, so that an
 // edit of another value (hit points) does not reload the pictures.
 

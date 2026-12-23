@@ -7,7 +7,7 @@
 
 void collabFollowToggle(uint32_t id);  // (below: the top bar's circles, the pop-out)
 
-bool collabFlashesShown();  // (below: View > Collaborators' changes)
+bool collabFlashesShown();  // (below: View > Collaborators > Collaborators' changes)
 namespace collabui {
 
 namespace cb = stardraft::collab;
@@ -526,7 +526,7 @@ struct Flash {
 };
 std::vector<Flash> gFlashes;
 constexpr double kFlashFor = 1.2;
-bool gFlashesOn = true;  // View > Collaborators' changes (prefs CollabFlashes)
+bool gFlashesOn = true;  // View > Collaborators > Collaborators' changes (prefs CollabFlashes)
 struct Activity {
     uint32_t who = 0;
     std::wstring name;
@@ -1378,7 +1378,7 @@ bool collabMinimapShown() {
     if (!read) read = true, prefs::flag(L"CollabMinimap", collabui::gMinimapOthers);
     return collabui::gMinimapOthers;
 }
-// View > Collaborators' changes: the others' changes show for a moment in their colors (the default: on).
+// View > Collaborators > Collaborators' changes: the others' changes show for a moment in their colors (the default: on).
 bool collabFlashesShown() {
     static bool read = false;
     if (!read) read = true, prefs::flag(L"CollabFlashes", collabui::gFlashesOn);

@@ -114,7 +114,7 @@ void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details);  // (sdl
 void sdlClassicQuickAdd();  // (sdl_classic_triggers.inc: Q on the Classic triggers page)
 void sdlClassicFind();
 void sdlClassicAdd(int what);  // (sdl_classic_triggers.inc: T, C, A)
-void sdlClassicEditText();  // (sdl_classic_triggers.inc: Edit > Edit triggers as text)
+void sdlClassicEditText();  // (sdl_classic_triggers.inc: Edit > Triggers > Edit triggers as text)
 bool sdlOptionsRuns(int id);     // (sdl_options.inc: the Program options commands)
 bool sdlOptionsCommand(int id);
 
@@ -1684,7 +1684,7 @@ void commandSdl(int id) {
     case ID_TRIG_FIND:  // the Classic triggers page (the Triggers workspace's: core/commands_core.inc)
         if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicFind();
         return;
-    case ID_CT_TEXT:  // Edit > Edit triggers as text (sdl_classic_triggers.inc)
+    case ID_CT_TEXT:  // Edit > Triggers > Edit triggers as text (sdl_classic_triggers.inc)
         if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicEditText();
         return;
     case ID_CT_ADD_TRIGGER:  // T, C, A on the Classic triggers page (sdl_classic_triggers.inc)

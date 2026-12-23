@@ -442,7 +442,7 @@ bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std
     for (const Doodad& d : doodadList)
         if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlaySprite) {
             if (d.noOverlay) ++withoutOverlay[{t->overlayKey(), d.x, d.y}];
-            else sprites.push_back(MapSprite{t->overlaySprite, d.x, d.y, d.owner, 0, t->overlayFlags()});
+            else sprites.push_back(MapSprite{t->overlaySprite, d.x, d.y, d.owner, 0, uint16_t(t->overlayFlags() | (t->overlayUnit && d.disabled ? SpriteFlag::Disabled : 0))});
         }
     const auto addSprites = [&](MapLayer& l, bool show, bool background) {
         for (auto& o : l.sprites) {

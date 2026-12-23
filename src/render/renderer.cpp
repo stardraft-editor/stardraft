@@ -1407,7 +1407,7 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
             if (msSince(frameStart) > frameBudgetMs) return ++stats.imagesPending, false;
             return atlasFrame(im, id, k);
         };
-        // An SD image with another glow than its own (View > Edited graphics: drawn with the game's graphics).
+        // An SD image with another glow than its own (View > Graphics > Edited graphics: drawn with the game's graphics).
         if (t->sd && s.glowLook >= 0 && unitSprites && s.glowLook != unitSprites->glowLook(s.image)) {
             ImageTex& e = glowImages[uint64_t(uint32_t(s.image)) << 8 | uint8_t(s.glowLook)];
             if (!e.loaded) e.glow = s.glowLook, loadImage(s.image, e), e.glow = s.glowLook;

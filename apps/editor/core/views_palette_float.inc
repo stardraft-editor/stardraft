@@ -293,7 +293,7 @@ struct PalettePanelView final : PanelStripView {
     std::wstring section;          // the section it shows ("": all)
     std::function<void()> onView;  // the View button: the panel's View menu
     std::function<void()> onSort;  // the Sort button: the panel's order
-    // A mode's floating palette (View > Floating palettes, Make floating): its type is the mode's (no type box), its view
+    // A mode's floating palette (View > Panels > Floating palettes, Make floating): its type is the mode's (no type box), its view
     // and order are the mode's (gViewByMode, gSortByMode), the close box docks it; it shows in every mode. Terrain's holds
     // Rectangle mode's Tiles panel (`alt`) in Terrain mode while Rectangle mode is on.
     bool floating = false;

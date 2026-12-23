@@ -153,7 +153,7 @@ void shellPanelFloat(int panel, bool on) {
     setMessage(on ? kFloatPalNames[panel].moved : kFloatPalNames[panel].docked);
 }
 
-// View > Reset panels: the first layout, every panel shown and docked.
+// View > Panels > Reset panels: the first layout, every panel shown and docked.
 void shellResetPanels() {
     for (int p = 0; p < kPanelFixed; ++p) shellPanelFloat(p, false);
     for (int p = kPanelCopy; p < kPanelCount; ++p)

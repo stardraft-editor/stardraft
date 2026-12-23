@@ -1854,7 +1854,7 @@ StarDraft 2 stopped with an error last time. Send the crash report to the develo
 Terran Marine	Marine Terran
 The language of the program's texts	Idioma de los textos del programa
 The map has 	El mapa tiene 
-The minimap is hidden (View > Minimap shows it again)	El minimapa está oculto (Ver > Minimapa lo muestra de nuevo)
+The minimap is hidden (View > Panels > Minimap shows it again)	El minimapa está oculto (Ver > Paneles > Minimapa lo muestra de nuevo)
 The minimap shows	El minimapa se muestra
 player array	matriz por jugador
 Player arrays	Matrices por jugador
@@ -5270,7 +5270,6 @@ The terrain of the ground that the change adds	El terreno del suelo que añade e
 Offset (tiles)	Desplazamiento (tiles)
 Change size	Cambiar tamaño
 Crop or extend map	Recortar o ampliar mapa
-The game does not make this sprite (THG2 flag 0x8000)	El juego no crea este sprite (indicador THG2 0x8000)
 Sprite	Sprite
 Sprite properties	Propiedades del sprite
 Select tiles on the map.	Seleccione tiles en el mapa.
@@ -5751,11 +5750,11 @@ the triggers changed in the list too	los disparadores también cambiaron en la l
 Inspector	Inspector
 I&nspector	I&nspector
 The Inspector shows	Se muestra el inspector
-The Inspector is hidden (View > Inspector shows it again)	El inspector está oculto (Ver > Inspector lo muestra de nuevo)
+The Inspector is hidden (View > Panels > Inspector shows it again)	El inspector está oculto (Ver > Paneles > Inspector lo muestra de nuevo)
 Selection bar	Barra de selección
 Selection &bar	&Barra de selección
 The selection bar shows	Se muestra la barra de selección
-The selection bar is hidden (View > Selection bar shows it again)	La barra de selección está oculta (Ver > Barra de selección la muestra de nuevo)
+The selection bar is hidden (View > Panels > Selection bar shows it again)	La barra de selección está oculta (Ver > Paneles > Barra de selección la muestra de nuevo)
 Mixed	Varios
  units selected	 unidades seleccionadas
  tiles selected	 casillas seleccionadas
@@ -5837,3 +5836,14 @@ Return a value	Devolver un valor
 Return true or false	Devolver verdadero o falso
 Item of 	Elemento de 
 Lists	Listas
+&Panels	&Paneles
+&Zoom	&Zoom
+&Quick access	Acceso &rápido
+Colla&borators	Cola&boradores
+&History	&Historial
+Changed the doodad	Se cambió el elemento decorativo
+Select at least two units that can fight (in Units mode: drag a box, or Ctrl+click), then try again.	Selecciona al menos dos unidades que puedan luchar (en el modo Unidades: arrastra un recuadro o usa Ctrl+clic) e inténtalo de nuevo.
+The game ignores this on a plain sprite (THG2 flag 0x8000)	El juego ignora esto en un sprite simple (indicador THG2 0x8000)
+A disabled door is open. Triggers change it with Set doodad state.	Una puerta desactivada está abierta. Los disparadores lo cambian con el estado del elemento decorativo.
+A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.	Una trampa desactivada sigue oculta y no ataca. Una activada sale cuando hay un enemigo cerca. Los disparadores lo cambian.
+A disabled unit cannot move or attack	Una unidad desactivada no puede moverse ni atacar

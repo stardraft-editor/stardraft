@@ -528,7 +528,7 @@ private:
     // A grid's cell: the picture, as large as the cell takes, the name under it (cut to the cell).
     void paintCell(draw::Canvas& c, const PaletteUnit& u, bool sel, draw::Rect r) {
         c.fill(r, kBg);
-        if (sel) c.roundBox({r.left + scale(2), r.top + scale(2), r.right - scale(2), r.bottom - scale(2)}, kSel, kSel, float(scale(6)));
+        if (sel) c.roundBox({r.left + scale(2), r.top + scale(2), r.right - scale(2), r.bottom - scale(2)}, kSel, kSel, float(scale(stardraft::kit::kRadius)));
         const int pic = std::min(r.width(), r.height() - scale(18)) - scale(12), px = r.left + (r.width() - pic) / 2;  // (a wider cell: in its middle)
         const draw::Rect box{px, r.top + scale(4), px + pic, r.top + scale(4) + pic};
         if (!(mode_ != Mode::Locations && host_->drawPicture(c, kind_, mode_, u, box)))
@@ -609,7 +609,7 @@ private:
     void paintRow(draw::Canvas& c, const PaletteUnit& u, bool sel, draw::Rect r) {
         using namespace quickPickLayout;
         c.fill(r, kBg);
-        if (sel) c.roundBox({r.left + scale(2), r.top + scale(2), r.right - scale(2), r.bottom - scale(2)}, kSel, kSel, float(scale(6)));
+        if (sel) c.roundBox({r.left + scale(2), r.top + scale(2), r.right - scale(2), r.bottom - scale(2)}, kSel, kSel, float(scale(stardraft::kit::kRadius)));
         const int pic = scale(kPic);
         const draw::Rect box{r.left + scale(10), (r.top + r.bottom - pic) / 2, r.left + scale(10) + pic, (r.top + r.bottom - pic) / 2 + pic};
         if (kind_ == QuickPickKind::Open) {  // a tab, a recent project or map, or Browse

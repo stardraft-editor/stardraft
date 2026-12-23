@@ -149,6 +149,7 @@ int simTeamOf(const Editor& ed, int player, int a) {
     }
 }
 
+int gSimCombatAlliances = kComputersAllied;  // the alliances of the fight that shows (the setting, or what gives two sides)
 std::set<int> gSimCombatSelection;  // the units that fought last (the gear starts the fight again with them)
 std::vector<std::pair<int, int>> gSimCombatPlaced;  // the fight's placed units (type, player): the last unit standing
 
@@ -834,7 +835,7 @@ void simMakeReport() {
             std::swprintf(b, 1024, tr(L"%ls (the others have only units that cannot attack)"), winner.c_str());
             winner = b;
         }
-        if (simAlliances() == kUnitFreeForAll && r.winnerUnit >= 0 && size_t(r.winnerUnit) < gSimCombatPlaced.size()) {
+        if (gSimCombatAlliances == kUnitFreeForAll && r.winnerUnit >= 0 && size_t(r.winnerUnit) < gSimCombatPlaced.size()) {
             const auto [type, owner] = gSimCombatPlaced[size_t(r.winnerUnit)];
             wchar_t b[1024];
             std::swprintf(b, 1024, tr(L"%ls of Player %d is the last unit standing"), simUnitName(type).c_str(), int(owner) + 1);
@@ -1470,7 +1471,7 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
                          label.field, widen(label.detail));
     const SimBarLayout l = simLayout(r);
     if (l.bar.empty()) return;
-    const float round = float((l.bar.bottom - l.bar.top) / 2);
+    const float round = float(scale(stardraft::kit::kRadius));
     c.roundBox(l.bar, kPanel, kBorderStrong, round);  // (the floating cards' border)
     sim::Simulator& e = simEngine();
     // What runs and the game time; at the end the result.
@@ -1512,7 +1513,7 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
     }
     // The buttons: a fill under the mouse, darker while pressed (as the kit's bare buttons); Report is the primary.
     auto face = [&](int id, draw::Rect b, bool primary) {
-        const float rr = float((b.bottom - b.top) / 2);
+        const float rr = float(scale(stardraft::kit::kRadius));
         const bool down = gSim.pressed == id && gSim.hot == id, over = gSim.hot == id && gSim.pressed < 0;
         if (primary) c.roundBox(b, kAccentFill, over && !down ? kAccentBright : draw::kNone, rr);
         else if (down) c.roundBox(b, kCtlDown, draw::kNone, rr);
@@ -1599,7 +1600,7 @@ void simMenuEnd(std::vector<stardraft::kit::MenuItem>& items) {
 
 // The combat's settings: who fights whom; a pick saves it and starts the fight again with the same units.
 void simCombatSettingsItems(std::vector<stardraft::kit::MenuItem>& items) {
-    const int now = simAlliances();
+    const int now = gSimCombatAlliances;
     items.push_back(stardraft::kit::MenuItem{}), items.back().label = L"Who fights whom", items.back().enabled = false;
     const std::pair<int, const wchar_t*> kinds[] = {{kComputersAllied, L"Computers together, each human alone"},
                                                     {kHumansVsComputers, L"Humans against computers"},
@@ -1998,7 +1999,8 @@ void simulateRushPointsCommand() { simulateRushCommand(); }
 // players are one team (allies); each other player fights alone, against the computers and the other players. No unit
 // of the map goes: the selected buildings are targets (only the static defense attacks), and the units that are not
 // selected, resources, invincible units and the rescuable and neutral players' units stay where they are (they block
-// the way; they are not attacked).
+// the way; they are not attacked). When the alliances leave one side only (one player's units, allied computers), each
+// player fights alone, and one player's units fight each other. The fight plays at once.
 void simulateCombatCommand() {
     if (!gState.ed || !gState.ed->isOpen()) return;
     simulateCombatOf(std::set<int>(gState.ed->selection().begin(), gState.ed->selection().end()));
@@ -2006,35 +2008,40 @@ void simulateCombatCommand() {
 void simulateCombatOf(std::set<int> selected) {
     if (!gState.ed || !gState.ed->isOpen()) return;
     const Editor& ed = *gState.ed;
+    const auto fighter = [&](int i) {
+        const Unit& u = ed.units()[size_t(i)];
+        if (!selected.count(i) || u.owner >= 8 || u.type >= ed.unitTypes().size() || u.type == 214 || u.type == kMapRevealerUnit) return false;
+        const Editor::Controller who = ed.player(u.owner).controller;
+        return who != Editor::Controller::Rescue && who != Editor::Controller::Neutral && !ed.unitTypes()[u.type].is(UnitFlag::ResourceContainer | UnitFlag::Invincible);
+    };
+    int alliances = simAlliances();
+    {
+        std::set<int> sides, players;
+        int count = 0;
+        for (size_t i = 0; i < ed.units().size(); ++i)
+            if (fighter(int(i))) players.insert(ed.units()[i].owner), sides.insert(simTeamOf(ed, ed.units()[i].owner, alliances)), ++count;
+        if (count < 2) {
+            if (gRoot) msgbox::ask(*gRoot, L"Simulate combat", L"Select at least two units that can fight (in Units mode: drag a box, or Ctrl+click), then try again.", {L"OK"}, msgbox::Icon::Info);
+            return;
+        }
+        if (alliances != kUnitFreeForAll && sides.size() < 2) alliances = players.size() > 1 ? kFreeForAll : kUnitFreeForAll;
+    }
     std::vector<int> owners;
     sim::CombatOptions o;
     o.byPlayer = true;
-    o.unitFreeForAll = simAlliances() == kUnitFreeForAll;
+    o.unitFreeForAll = alliances == kUnitFreeForAll;
     o.frames = 10 * 60 * 1000 / 42;  // (a safety cap: the fight ends when no team can reach an enemy)
-    const int alliances = simAlliances();
-    std::set<int> teams;
     for (size_t i = 0; i < ed.units().size(); ++i) {
         const Unit& u = ed.units()[i];
         // (Start Locations and map revealers are not units in the game)
         if (u.type >= ed.unitTypes().size() || u.type == 214 || u.type == kMapRevealerUnit) continue;
-        const Editor::Controller who = u.owner < 8 ? ed.player(u.owner).controller : Editor::Controller::Neutral;
-        const bool fights = selected.count(int(i)) && u.owner < 8 && who != Editor::Controller::Rescue && who != Editor::Controller::Neutral &&
-                            !ed.unitTypes()[u.type].is(UnitFlag::ResourceContainer | UnitFlag::Invincible);
+        const bool fights = fighter(int(i));
         sim::PlacedUnit p{int(u.type), int(u.owner), int(u.x), int(u.y)};
         p.passive = !fights;
         o.placed.push_back(p);
         if (!fights) continue;
         if (std::find(owners.begin(), owners.end(), int(u.owner)) == owners.end()) owners.push_back(u.owner);
         o.team[u.owner] = simTeamOf(ed, u.owner, alliances);
-        teams.insert(o.team[u.owner]);
-        if (o.unitFreeForAll) teams.insert(1000 + int(i));  // (each unit its own side)
-    }
-    if (teams.size() < 2 || (o.unitFreeForAll && o.placed.size() < 2)) {
-        if (gRoot)
-            msgbox::ask(*gRoot, L"Simulate combat",
-                        L"Select the units of two players that are enemies (in Units mode: drag a box, or Ctrl+click), then try again. The bar's settings say who are allies.",
-                        {L"OK"}, msgbox::Icon::Info);
-        return;
     }
     std::sort(owners.begin(), owners.end());
     if (owners.size() < 2) owners.push_back(owners.front());  // (every unit against every other: one player's units)
@@ -2042,6 +2049,8 @@ void simulateCombatOf(std::set<int> selected) {
     std::map<int, std::wstring> names;
     for (const sim::PlacedUnit& p : o.placed) names[p.unitType] = widen(ed.unitTypes().statText(uint32_t(p.unitType)));
     if (!simBegin(true, [o](std::string& err) { return simEngine().startCombat(o, err); })) return;
+    gSimCombatAlliances = alliances;
+    if (!gSimKeepPlay) gSim.playing = true;  // (a new fight plays at once; one that the settings start again stays as it was)
     gSimCombatSelection = std::move(selected);
     gSimCombatPlaced.clear();
     for (const sim::PlacedUnit& pu : o.placed) gSimCombatPlaced.push_back({pu.unitType, pu.side});

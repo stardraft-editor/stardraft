@@ -462,7 +462,7 @@ CASES += [
     ("map-terrain-paste-other-map", ["--script", "{script:terraincrossmap}"], "map"),
     ("map-units-paste-other-map", ["--script", "{script:unitscrossmap}"], "map"),
     ("map-revealers-hidden", ["--script", "{script:revealersHidden}"], "map"),
-    # View > Unit list: the Unit properties window with the list in its left column (the first unit, its picture and fields
+    # View > Panels > Unit list: the Unit properties window with the list in its left column (the first unit, its picture and fields
     # on the right), and the pick, Delete and undo of the list (the script).
     ("map-units-list", ["--dialog", "unitslist"], "map"),
     # The same window sorted by a header (a click gives the same order): by owner, and by index descending.
@@ -627,7 +627,7 @@ CASES += [
                             "--type", "layouts assign", "--key", "Enter", "--click", "1219,294", "--type", "select on", "--key", "Enter",
                             "--move", "688,902", "--click", "688,902", "{crigmap}"], "cmbw"),
 ]
-# The floating palettes (Roadmap R40; sdl_palette_float.inc): View > Floating palettes > Terrain palette puts the
+# The floating palettes (Roadmap R40; sdl_palette_float.inc): View > Panels > Floating palettes > Terrain palette puts the
 # Terrain palette in a window of its own over the map (a snapshot shows it there); a pick in it paints with that
 # terrain; the map's keys (U, T) work while it has the keyboard, and it closes in another mode (whose palette is docked)
 # and opens again in Terrain mode; the close box of its strip (core/views_palette_float.inc: its title bar of its own,
@@ -1020,7 +1020,7 @@ CASES += [
     # armor 8), a check box of the Data form (Shield enable: eight changes, eight undo steps, off again) and the brush
     # height's up arrow (Terrain: 2 to 10).
     ("data-quick-armor", ["--newproject", "{newdir}", "--workspace", "data", "--data", "weapons:0", "--click", "1084,404:Repeat8"], "data"),
-    # View > Edited graphics (VIEW-72 to VIEW-76; --check editedgraphics, core/map_scene.inc): a new project whose Marine
+    # View > Graphics > Edited graphics (VIEW-72 to VIEW-76; --check editedgraphics, core/map_scene.inc): a new project whose Marine
     # has the Firebat's graphics, two Marines in the view. On by default: the Marines keep the game's graphics (the Build
     # option is off) and have the "old graphics" marker. Off (the View item): no marker. Remake (the Build option on):
     # the Firebat's graphics, no marker. Each run also edits hit points: no graphics load again. The wheel then zooms in
@@ -2039,7 +2039,7 @@ rect
     "revealers": """command edit.revealers.place
 key Enter
 """,
-    # View > Unit list: the search types "mineral" (the rows that match), a pick (Enter on the first row) shows that unit
+    # View > Panels > Unit list: the search types "mineral" (the rows that match), a pick (Enter on the first row) shows that unit
     # again in the window, Delete deletes it (the map has one unit less, and the window shows the map again), and Ctrl+Z
     # gives it back.
     "unitslist": """command view.unitsList
@@ -5175,7 +5175,7 @@ rclick 590,665:14
 key Ctrl+A
 rclick 900,300:15
 """
-# View > Timeline (VIEW-90 to VIEW-95): a new map, Keep history turned on in the strip, 13 strokes of terrain and 4 units;
+# View > Panels > Timeline (VIEW-90 to VIEW-95): a new map, Keep history turned on in the strip, 13 strokes of terrain and 4 units;
 # then two snapshots get a name from the strip's menu: "Corners" (entry 7) and "Terrain done" (entry 13). The strip's
 # track goes from x 172 to 1208 (17 entries). --check timeline: the state that shows, and what the map view has of it.
 SCRIPTS["timelinenew"] = """command view.timeline
@@ -5308,7 +5308,7 @@ wait 50
 """
 TIMELINE = ["--newpage", "classic", "--click", "1444,922", "--check", "timeline", "--check", "maphistory", "--script"]
 CASES += [(name, TIMELINE + args, "data") for name, args in (
-    # A map with no history: View > Timeline and Timeline in the Log's bar begin it. A second click hides the strip, and the
+    # A map with no history: View > Panels > Timeline and Timeline in the Log's bar begin it. A second click hides the strip, and the
     # history stays. Keep history in the strip's menu ends it (no question: it has no entries).
     ("map-timeline-new", ["{script:timelinenew}"]),
     ("map-timeline-button", ["{script:timelinebutton}"]),
@@ -5853,7 +5853,7 @@ def check_map_history(entries, steps):
 
 
 def check_timeline(want, entries=17, names="7 Corners, 13 Terrain done", menu=()):
-    """View > Timeline (--check timeline): the state that shows; so many entries in the history (the oldest first); the
+    """View > Panels > Timeline (--check timeline): the state that shows; so many entries in the history (the oldest first); the
     snapshots' names; the first items of the menu that a right click opened."""
     def check(output):
         m = re.search(r"^timeline: (.*?)(?:; names: (.*?))?\r?$", output, re.M)
@@ -5874,8 +5874,8 @@ def check_timeline(want, entries=17, names="7 Corners, 13 Terrain done", menu=()
 def check_timeline_gray(output):
     """With an earlier state: the commands that work on the map of now are gray, the history's are not."""
     lines = [l[len("menubar: "):] for l in output.splitlines() if l.startswith("menubar: ")]
-    for name, gray in (("Edit > Undo", True), ("View > Unit list", True), ("Tools > Check pathing", True), ("Mode > Terrain", True),
-                       ("Edit > Map history\u2026", False), ("View > Timeline", False)):
+    for name, gray in (("Edit > Undo", True), ("View > Panels > Unit list", True), ("Tools > Check pathing", True), ("Mode > Terrain", True),
+                       ("Edit > History > Map history\u2026", False), ("View > Panels > Timeline", False)):
         line = next((l for l in lines if l == name or l.startswith((name + " [", name + " ("))), None)
         if line is None or ("(gray)" in line) != gray:
             return f"{name}: {line}"
@@ -6105,7 +6105,7 @@ def check_palette_float(output):
         return f"the inputs are {got}, not {want}"
     w = s[0]
     if w.get("state") != "floating" or not w["size"] or w["size"][0] < 200 or w["size"][1] < 300 or w["shows"] != "list":
-        return f"View > Floating palettes > Terrain palette did not open the palette's window with its list: {w}"
+        return f"View > Panels > Floating palettes > Terrain palette did not open the palette's window with its list: {w}"
     pick = s[1]
     if pick.get("state") != "floating" or int(pick.get("palette", -1)) <= 0 or pick.get("tool") != "0" or "High Platform" not in pick["message"]:
         return f"the click in the floating palette did not pick High Platform for the brush: {pick}"
@@ -6309,7 +6309,7 @@ def check_panels(want):
 
 def check_selection_bar(output):
     b, s = lines_of(output, "selection bar"), lines_of(output, "inspector")
-    if len(b) != 3 or b[0] != "none" or not re.match(r"player@\S+ properties@\S+ duplicate@\S+ copy@\S+ same-type@\S+ delete@\S+$", b[1]) or b[2] != "none":
+    if len(b) != 3 or b[0] != "none" or not re.match(r"player@\S+ properties@\S+ duplicate@\S+ copy@\S+ same-type@\S+( fight@\S+)? delete@\S+$", b[1]) or b[2] != "none":
         return f"the bar is {b}"
     if len(s) != 2 or not re.match(r"\d+ units selected \| Mineral Field", s[0]) or "players 2" not in s[1]:
         return f"Select same type or Delete did not work: {s}"
@@ -6327,7 +6327,7 @@ def check_palette_units(output):
         return f"the inputs are {got}, not {want}"
     w = s[0]
     if w.get("state") != "floating" or w.get("of") != "units" or not w["size"] or w["size"][0] < 260 or w["shows"] != "list":
-        return f"View > Floating palettes > Unit palette did not open the unit palette's window with its list: {w}"
+        return f"View > Panels > Floating palettes > Unit palette did not open the unit palette's window with its list: {w}"
     pick = s[1]
     if pick.get("state") != "floating" or "Marine" not in pick["message"] or int(pick.get("palette", -1)) != 0:
         return f"the click in the floating unit palette did not pick the Marine: {pick}"
@@ -7230,6 +7230,20 @@ CHECKS.update({
 # The simulation bar (Tools > Simulate, experimental): mining after 900 game frames (the bar with its timeline, each
 # base's workers), rush distance after 400 frames (the workers on their way, their lines) and at its end (the bar's
 # result: the shortest and longest walk; the lines stay), and the reports of mining and rush distance.
+# A fight of one player's units, from the selection bar's button (SVC-126): three Marines placed, then selected; it plays at once.
+SCRIPTS["simcombatone"] = """mode units
+click 1390,434
+click 700,520
+click 760,520
+click 820,520
+key V
+drag 640,470-880,570
+wait 100
+selbar
+click 899,922
+wait 100
+simstep 60
+"""
 SCRIPTS["simmining"] = """command edit.simulate.mining
 simstep 900
 """
@@ -7405,6 +7419,7 @@ history
 CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "map"),
           ("map-sim-mining", ["--script", "{script:simmining}"], "map"),
           ("map-sim-bar", ["--script", "{script:simbar}"], "map"),
+          ("map-sim-combat-one", ["--script", "{script:simcombatone}"], "map"),
           ("map-sim-mining-gas", ["--settings", "{simgassettings}", "--script", "{script:simgas}"], "map"),
           ("map-sim-mining-zoom", ["--script", "{script:simminingzoom}"], "map"),
           ("map-sim-mining-panel", ["--script", "{script:simpanel}"], "map"),
@@ -7434,6 +7449,7 @@ def check_sim_step(want_end):
     return check
 CHECKS.update({
     "map-sim-mining": check_sim_step(False),
+    "map-sim-combat-one": lambda o: None if "fight@899,922" in o and re.search(r"simstep: frame 6[1-9]", o) else "no fight from the selection bar, or it did not play at once",
     "map-sim-bar": lambda o: check_sim_step(False)(o) or (None if "sim-bar: report=1" in o and "menu: Restart" in o and "menu: Report feedback on simulation" in o else "no Report on the bar, or no menu from its ..."),
     "map-sim-mining-gas": lambda o: check_sim_step(False)(o) or (None if re.search(r"^sim-gas-value: \S+ [1-9][\d.]* gas/min \| .* \d+ / \d+ / \d+", o, re.M) else "no gas income and trips over the gas building"),
     "map-sim-mining-zoom": check_sim_step(False),

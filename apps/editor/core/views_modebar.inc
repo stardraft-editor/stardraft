@@ -9,7 +9,7 @@ bool collabModeLocked(int mode);  // (sdl_collab.inc: a collaborative editing se
 void topBarBesideModes(bool back);
 
 // The box's corner radius: the kit's kRadius (main.cpp's ui namespace).
-constexpr int kModeBoxRadius = 4;
+constexpr int kModeBoxRadius = stardraft::kit::kRadius;
 bool topBarModesCollapsed();  // (core/views_topbar.inc: no room for a segment each)
 void shellMenuAt(stardraft::draw::View& from, stardraft::draw::Point at, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);  // (sdl_panels.inc)
 

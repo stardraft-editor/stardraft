@@ -339,7 +339,7 @@ private:
     // On the window's ground; the selected row a rounded pill (as the quick search and the lists).
     static void rowGround(draw::Canvas& c, draw::Rect r, bool sel) {
         c.fill(r, kBg);
-        if (sel) c.roundBox({r.left + scale(2), r.top + scale(1), r.right - scale(2), r.bottom - scale(1)}, kSel, kSel, float(scale(6)));
+        if (sel) c.roundBox({r.left + scale(2), r.top + scale(1), r.right - scale(2), r.bottom - scale(1)}, kSel, kSel, float(scale(stardraft::kit::kRadius)));
     }
     void paintCategory(draw::Canvas& c, int i, draw::Rect row, stardraft::kit::RowState s) {
         if (i < 0 || i >= int(categories_.size())) return;

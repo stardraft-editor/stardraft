@@ -350,8 +350,8 @@ inline void drawTableHeader(draw::Canvas& c, draw::Rect row, const std::vector<C
 // A row: on the page's ground; selected or under the mouse a rounded pill (as the lists and pickers).
 inline void drawTableRow(draw::Canvas& c, draw::Rect row, bool selected, bool over) {
     const draw::Rect pill{row.left + scale(2), row.top + scale(1), row.right - scale(2), row.bottom - scale(1)};
-    if (selected) c.roundBox(pill, kSel, kSel, float(scale(6)));
-    else if (over) c.roundBox(pill, kRowHot, kRowHot, float(scale(6)));
+    if (selected) c.roundBox(pill, kSel, kSel, float(scale(stardraft::kit::kRadius)));
+    else if (over) c.roundBox(pill, kRowHot, kRowHot, float(scale(stardraft::kit::kRadius)));
 }
 // One cell's text.
 inline void drawTableText(draw::Canvas& c, draw::Rect row, const std::vector<Column>& cols, size_t k, const std::wstring& text, draw::Color color) {

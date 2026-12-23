@@ -447,7 +447,7 @@ int main(int argc, char** argv) {
               !fs::exists(again.folder() / "generated" / "units.eps"),
           "no edits: no generated code");
 
-    // View > Edited graphics (VIEW-72): the selection circle and the Unit Direction come from the edited tables, and a
+    // View > Graphics > Edited graphics (VIEW-72): the selection circle and the Unit Direction come from the edited tables, and a
     // change of them is a change of the unit's look (the remake plan and the "old graphics" marker). A change of hit
     // points keeps the graphics key (VIEW-76).
     {

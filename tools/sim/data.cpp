@@ -186,9 +186,11 @@ bool Tables::load(const FileReader& reader, std::string& error) {
             if (!damageOffsets[i].empty())
                 for (size_t s = 0; s < damageOffsets[i][0].size(); ++s)
                     if (damageOffsets[i][0][s] != std::make_pair(127, 127)) damageSlots[i].push_back(int(s));
-        for (int worker = 0; worker < int(units.size()); ++worker) {  // (the workers: SCV, Drone, Probe)
-            if (!(units[size_t(worker)].flags & kWorker)) continue;
-            int image = flingyImage(units[size_t(worker)].flingy);
+        // (the workers, SCV, Drone and Probe: their load; the units with a turret, such as the Siege Tank: its place)
+        for (int type = 0; type < int(units.size()); ++type) {
+            if (!(units[size_t(type)].flags & kWorker) && units[size_t(type)].subunit == kNoUnit) continue;
+            int image = flingyImage(units[size_t(type)].flingy);
+            if (std::any_of(carryOffsets.begin(), carryOffsets.end(), [&](const auto& c) { return c.first == image; })) continue;
             int entry = image >= 0 ? ri.u32(0x6576 + size_t(image) * 4) : 0;  // (Special Overlay: an images.tbl entry)
             std::string name = tblName(entry);
             if (name.empty() || !reader(name, lo) || lo.size() < 8) continue;

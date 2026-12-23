@@ -37,7 +37,7 @@ translates events and shows windows.
 - VIEW-8: Terrain is edited on the map only. A tool that paints where it is pressed does nothing outside the map and the
   status bar says so. The selection tools and the shapes may start outside it. To have terrain outside the map, paint
   on a layer and move the layer.
-- VIEW-9: Each mode's palette is in the side bar or in a floating window (View > Floating palettes). Its search box has the
+- VIEW-9: Each mode's palette is in the side bar or in a floating window (View > Panels > Floating palettes). Its search box has the
   cue "Search <things>" (terrains, units, doodads, locations, sprites, layers). Q opens the quick picker of the mode's
   items.
 - VIEW-10: Holding Space on the map opens the pie palette (the mouse only) in Units, Doodads and Sprites mode, and in
@@ -125,7 +125,7 @@ translates events and shows windows.
 - VIEW-34: A click on the minimap glides the view there. A drag moves the view at once. A right click opens the dock's
   menu. Alt+click makes a ping for the others in a shared session.
 - VIEW-35: The arrow keys on the focused minimap move the view by a quarter of its size. The minimap is one Tab stop.
-- VIEW-36: View > Minimap shows or hides it. It is shown by default.
+- VIEW-36: View > Panels > Minimap shows or hides it. It is shown by default.
 
 ### Undo and redo
 
@@ -188,10 +188,10 @@ Public builds do not have the history and its timeline yet (SHL-150).
   entry. Naming is no undo step, but the map counts as modified. An undo takes the name out with its entry, and Redo
   brings it back. A right click on the entry (in the window, on the timeline) names it, F2 does in the window; an empty
   name removes the name.
-- VIEW-91: View > Timeline shows the map's history as a strip under the map: Go to start, Play, the speed, a track with a mark for each
+- VIEW-91: View > Panels > Timeline shows the map's history as a strip under the map: Go to start, Play, the speed, a track with a mark for each
   named snapshot, and the newest edit of the state that shows with its number and time. A map that keeps its history has
   the strip until the user hides it (one setting for all maps); the history goes on without it. Timeline at the right end of the Log's bar
-  does the same as View > Timeline. For a map that keeps none, both begin its history and show the strip. A protected map, a
+  does the same as View > Panels > Timeline. For a map that keeps none, both begin its history and show the strip. A protected map, a
   `.chk` file and a map with a history of a newer version say why it cannot. The strip's menu has Map history, and Keep history to turn
   the history off (it asks as VIEW-89). In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
   value's pick, Resize map and the Decorate options, and participants of a shared map have none.
@@ -223,9 +223,15 @@ Public builds do not have the history and its timeline yet (SHL-150).
   the map that the view shows; with Follow edits it starts and ends with the whole map. Cancel leaves no file, and a file
   with the same name stays as it was until the video is complete.
 - VIEW-99: With units, doodads, sprites or locations selected, the selection bar at the bottom of the map has their
-  actions: the owner (units), Properties, Duplicate, Copy, Select same type (units), Delete. With a copy on the mouse that
+  actions: the owner (units), Properties, Duplicate, Copy, Select same type (units), Simulate combat (two or more units, not on
+  a Cosmonarchy map), Delete. With a copy on the mouse that
   can turn: Turn, the two mirrors, Cancel. Each button runs the menus' command. It hides while a drag goes on, a tool
-  places, a live game or an earlier state shows, and in a view that is too small. View > Selection bar turns it off.
+  places, a live game or an earlier state shows, and in a view that is too small. View > Panels > Selection bar turns it off.
+- VIEW-100: A unit shows its states (Unit properties, the Inspector): burrowed in the ground, a lifted building in the air, cloaked half
+  see-through and bent (so that it can still be seen), hallucinated in the game's blue. While Animate units is on, a change of
+  the state plays the game's own animation; a unit that has the state when it first shows is there at once.
+- VIEW-101: A door or a trap (a unit's sprite, or its doodad) shows its Disabled state: a disabled door is open and a disabled trap is
+  in the wall or the floor. A change plays the game's animation.
 - VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,
   Restore and Export snapshot (VIEW-86), and Map history with that entry chosen.
 
@@ -292,7 +298,7 @@ Public builds do not have the history and its timeline yet (SHL-150).
 
 ### Edited graphics (an EUD project's .dat edits)
 
-- VIEW-72: In an EUD project, View > Edited graphics shows the units with the project's units.dat, flingy.dat,
+- VIEW-72: In an EUD project, View > Graphics > Edited graphics shows the units with the project's units.dat, flingy.dat,
   sprites.dat and images.dat edits: image, subunit, facing (Unit Direction), draw function, remapping, iscript (first
   frame, overlays, idle) and selection circle. The item shows only in a project. The default value is on when the edits
   change one of these values, else off. The user's choice is kept for each project in the user's settings, not in the

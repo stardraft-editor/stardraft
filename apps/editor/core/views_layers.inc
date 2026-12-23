@@ -1,4 +1,4 @@
-// The Layer List (Map Layers' list: in the side bar, or in a window of its own in every mode, View > Floating palettes;
+// The Layer List (Map Layers' list: in the side bar, or in a window of its own in every mode, View > Panels > Floating palettes;
 // a prototype; the model: map_layers.inc): a row of icons (new, delete, the selected layer's opacity in the view,
 // settings, help), then the layers from the top down, with
 // the Background at the bottom. Each row: the eye (show or hide), the name, and under the mouse the grip and the lock (a

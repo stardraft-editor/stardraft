@@ -231,7 +231,7 @@ Make StarDraft 2 a more powerful creation suite.
   Large maps have many triggers. Mappers cannot find the trigger that changes a value or uses a unit fast. Classic
   triggers can be searched by their text since 0.5.0.8, but not by comments, and the Triggers workspace has no search.
 
-  Done (2026-10-18): Edit > Find in triggers (Ctrl+Shift+F) in the Triggers workspace and on the Classic triggers
+  Done (2026-10-18): Edit > Triggers > Find in triggers (Ctrl+Shift+F) in the Triggers workspace and on the Classic triggers
   page. A folded heading opens to show what was found.
 - [x] **R61 Quick add.** *Tag:* Capability.
   Press Q in the Triggers workspace or on the Classic triggers page: a search box opens, and the block, condition or

@@ -88,7 +88,7 @@
 <tr><td>Esc</td><td>Cancel what is under way: a paste, a drag, a selection. While a trigger's value is selected on the map: stop, with no change</td></tr>
 <tr><td>R, Shift+R</td><td>Turn what is on the cursor (terrain or tiles to paste, the Brush's copied tiles or custom terrain) clockwise, the other way. Isometric terrain makes its edges again; tiles keep their pictures</td></tr>
 <tr><td>M, Shift+M</td><td>Mirror what is on the cursor left and right, top and bottom</td></tr>
-<tr><td>Space (held)</td><td>Terrain mode: the pie palette; let go over a slice to paint with its terrain (View &gt; Pie palette: a click on a slice). With Shift held (or Ctrl, pressed after Space): the terrain goes into the selected terrains that Spray and Fill use, or comes out of them, as a Ctrl+click in the palette</td></tr>
+<tr><td>Space (held)</td><td>Terrain mode: the pie palette; let go over a slice to paint with its terrain (View &gt; Quick access &gt; Pie palette: a click on a slice). With Shift held (or Ctrl, pressed after Space): the terrain goes into the selected terrains that Spray and Fill use, or comes out of them, as a Ctrl+click in the palette</td></tr>
 <tr><td>Space (held)</td><td>Units, Doodads and Sprites modes: the pie palette of the mode's list. The first ring has Recent (the last picks) and the groups; the mouse over a group opens its ring outside it. Let go over an item to place it; let go in the middle or on a group for no change. The pie palette is for the mouse only: to find an item by its name, press Q</td></tr>
 <tr><td>Space (held)</td><td>Terrain mode with Custom on: the pie palette of the tileset's custom terrain. The first ring has the folders (with no folders: the custom terrain). Let go over a custom terrain to paint with it</td></tr>
 <tr><td>Ctrl+Space (held)</td><td>Overview: the view shows the whole map with an outline at the mouse; let go to put that place in the view</td></tr>
@@ -98,7 +98,7 @@
 <p>The mouse: the wheel zooms the map at the mouse; a trackpad scrolls it with two fingers and zooms with a pinch; the middle button held pans it (Options &gt; Middle button hold).</p>
 <!-- Not in the public builds yet (docs/spec/shell.md SHL-150):
 <h3 id="timeline">Timeline</h3>
-<p>These keys work while the timeline (View &gt; Timeline) shows an earlier state of the map.</p>
+<p>These keys work while the timeline (View &gt; Panels &gt; Timeline) shows an earlier state of the map.</p>
 <table>
 <tr><th>Key</th><th>What it does</th></tr>
 <tr><td>Space</td><td>Play or pause</td></tr>
@@ -110,7 +110,7 @@
 <h2 id="data-workspace">Data workspace</h2>
 <table>
 <tr><th>Key</th><th>What it does</th></tr>
-<tr><td>Ctrl+E</td><td>The Table view of the open .dat file, or the entry's form again (View &gt; Data &gt; Entry view, Table view)</td></tr>
+<tr><td>Ctrl+E</td><td>The Table view of the open .dat file, or the entry's form again (View &gt; Workspaces &gt; Entry view, Table view)</td></tr>
 <tr><td>Ctrl+click, Shift+click</td><td>In the entry list: select more entries. The Table view then shows only them</td></tr>
 <tr><td>Shift+Up, Shift+Down, Ctrl+A</td><td>In the entry list: select more entries, or all of them</td></tr>
 </table>
@@ -216,13 +216,13 @@
 <tr><td>Ctrl+K, D</td><td>View &gt; Display &gt; Unit vision and ranges &gt; Detection</td></tr>
 <tr><td>Ctrl+K, I</td><td>View &gt; Display &gt; Unit vision and ranges &gt; Psi field</td></tr>
 <tr><td>Ctrl+K, O</td><td>View &gt; Display &gt; Turn off all overlays</td></tr>
-<tr><td>Ctrl+K, N</td><td>View &gt; Animate units</td></tr>
-<tr><td>Ctrl+K, M</td><td>View &gt; Minimap</td></tr>
-<tr><td>Ctrl+K, U</td><td>View &gt; Unit list</td></tr>
-<tr><td>Ctrl+K, L</td><td>View &gt; Data &gt; Entry view</td></tr>
-<tr><td>Ctrl+K, X</td><td>View &gt; Triggers &gt; Trigger code pane</td></tr>
+<tr><td>Ctrl+K, N</td><td>View &gt; Graphics &gt; Animate units</td></tr>
+<tr><td>Ctrl+K, M</td><td>View &gt; Panels &gt; Minimap</td></tr>
+<tr><td>Ctrl+K, U</td><td>View &gt; Panels &gt; Unit list</td></tr>
+<tr><td>Ctrl+K, L</td><td>View &gt; Workspaces &gt; Entry view</td></tr>
+<tr><td>Ctrl+K, X</td><td>View &gt; Workspaces &gt; Trigger code pane</td></tr>
 </table>
-<h3 id="ctrl-shift-l-view-map-content-view-floating-palettes-and-pathing-problems">Ctrl+Shift+L: View &gt; Map content, View &gt; Floating palettes and Pathing problems</h3>
+<h3 id="ctrl-shift-l-view-map-content-view-floating-palettes-and-pathing-problems">Ctrl+Shift+L: View &gt; Map content, View &gt; Panels &gt; Floating palettes and Pathing problems</h3>
 <table>
 <tr><th>Keys</th><th>Menu command</th></tr>
 <tr><td>Ctrl+Shift+L, T</td><td>View &gt; Map content &gt; Terrain</td></tr>
@@ -233,11 +233,11 @@
 <tr><td>Ctrl+Shift+L, R</td><td>View &gt; Map content &gt; Map revealers</td></tr>
 <tr><td>Ctrl+Shift+L, C</td><td>View &gt; Map content &gt; Creep</td></tr>
 <tr><td>Ctrl+Shift+L, L</td><td>View &gt; Map content &gt; Locations</td></tr>
-<tr><td>Ctrl+Shift+L, 1</td><td>View &gt; Floating palettes &gt; Terrain palette</td></tr>
-<tr><td>Ctrl+Shift+L, 2</td><td>View &gt; Floating palettes &gt; Unit palette</td></tr>
-<tr><td>Ctrl+Shift+L, 3</td><td>View &gt; Floating palettes &gt; Doodad palette</td></tr>
-<tr><td>Ctrl+Shift+L, 4</td><td>View &gt; Floating palettes &gt; Sprite palette</td></tr>
-<tr><td>Ctrl+Shift+L, 5</td><td>View &gt; Floating palettes &gt; Location list</td></tr>
+<tr><td>Ctrl+Shift+L, 1</td><td>View &gt; Panels &gt; Floating palettes &gt; Terrain palette</td></tr>
+<tr><td>Ctrl+Shift+L, 2</td><td>View &gt; Panels &gt; Floating palettes &gt; Unit palette</td></tr>
+<tr><td>Ctrl+Shift+L, 3</td><td>View &gt; Panels &gt; Floating palettes &gt; Doodad palette</td></tr>
+<tr><td>Ctrl+Shift+L, 4</td><td>View &gt; Panels &gt; Floating palettes &gt; Sprite palette</td></tr>
+<tr><td>Ctrl+Shift+L, 5</td><td>View &gt; Panels &gt; Floating palettes &gt; Location list</td></tr>
 <tr><td>Ctrl+Shift+L, V</td><td>View &gt; Display &gt; Pathing &gt; Pathing problems</td></tr>
 <tr><td>Ctrl+Shift+L, H</td><td>View &gt; Display &gt; Sight height (per tile)</td></tr>
 </table>

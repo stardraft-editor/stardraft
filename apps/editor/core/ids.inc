@@ -53,7 +53,7 @@ enum : int {
     ID_EDIT_UNDO = 300, ID_EDIT_REDO, ID_EDIT_CUT, ID_EDIT_COPY, ID_EDIT_PASTE, ID_EDIT_DELETE, ID_EDIT_SELECTALL,
     ID_EDIT_CORRECTION, ID_EDIT_DOODADCHECK, ID_EDIT_SNAPLOC, ID_EDIT_RENAME, ID_EDIT_SNAPUNITS, ID_EDIT_DUPLICATE,
     ID_EDIT_HISTORY,  // Edit > Undo history (core/undo_history.inc)
-    ID_EDIT_SNAPGRID,  // Edit > Snap selection to the grid: the selected units, doodads or sprites (View > Grid size's grid)
+    ID_EDIT_SNAPGRID,  // Edit > Arrange > Snap selection to the grid: the selected units, doodads or sprites (View > Grid size's grid)
     ID_EDIT_ARRANGE,  // + stardraft::Arrange (12 of them): Edit > Arrange, the selected units
     ID_VIEW_HD = 400, ID_VIEW_HD2, ID_VIEW_SD, ID_VIEW_CARBOT, ID_VIEW_LOCATIONS, ID_VIEW_ZOOMIN, ID_VIEW_ZOOMOUT, ID_VIEW_ZOOM100, ID_VIEW_FIT, ID_VIEW_GRID,
     ID_VIEW_WALK, ID_VIEW_PATHS, ID_VIEW_TOWNS, ID_PATHSIZE_SMALL, ID_PATHSIZE_MEDIUM, ID_PATHSIZE_LARGE, ID_VIEW_KEYHINTS, ID_VIEW_SMOOTHZOOM, ID_VIEW_SMOOTHPAN, ID_VIEW_GAMEVIEW, ID_OPT_MAPLAYERS,  // the R24 overlays (path_overlay.inc)
@@ -64,8 +64,8 @@ enum : int {
     ID_CAMPAIGN_NEW = 663, ID_CAMPAIGN_OPEN, ID_CAMPAIGN_SHOW,  // File > Campaign (roadmap R25: core/views_campaign.inc)
     ID_GAME_MODE = 670,  // + 0 no plugin, 1 Cosmonarchy BW: Program options > Plugins (core/cmbw.inc gameMode)
     ID_CT_ADD_TRIGGER = 666, ID_CT_ADD_CONDITION, ID_CT_ADD_ACTION,  // T, C, A on the Classic triggers page: as its Add links
-    ID_CT_TEXT = 669,  // Edit > Edit triggers as text: the Classic triggers page's text window (core/views_classic_text.inc)
-    ID_TRIG_FIND = 662,  // Edit > Find in triggers (Ctrl+Shift+F): the Triggers workspace and the Classic triggers page (roadmap R60)  // File > Quick open (Ctrl+Shift+O): an open tab, a recent project or map
+    ID_CT_TEXT = 669,  // Edit > Triggers > Edit triggers as text: the Classic triggers page's text window (core/views_classic_text.inc)
+    ID_TRIG_FIND = 662,  // Edit > Triggers > Find in triggers (Ctrl+Shift+F): the Triggers workspace and the Classic triggers page (roadmap R60)  // File > Quick open (Ctrl+Shift+O): an open tab, a recent project or map
     ID_PROJ_NEW = 700, ID_PROJ_OPEN, ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCRIPT, ID_PROJ_SETTINGS, ID_PROJ_FROMMAP, ID_PROJ_IMPORT,
     ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS,  // File > Project > Add music, Add dot images (the Assets workspace: core/media_model.inc)
     ID_FILE_SCMSCX,  // File > Import from SCMSCX: maps from scmscx.com (sdl_scmscx.inc)
@@ -120,11 +120,11 @@ enum : int {
     ID_VIEW_RANGES = 975,  // View > Ranges > All ranges (of the selected units: GitHub feedback #109)
     ID_GO_TRIGGERS = 1100, ID_GO_BRIEFING, ID_GO_PROPS, ID_GO_ASSETS, ID_GO_DATA,  // Ctrl+Shift+T, B, Enter, A, D: the tab's page or workspace
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
-    ID_VIEW_MINIMAP = 976,  // View > Minimap (GitHub feedback #127)
-    ID_VIEW_INSPECTOR = 1187,  // View > Inspector (core/views_inspector.inc)
-    ID_VIEW_RESETPANELS = 1189,  // View > Reset panels
-    ID_VIEW_SELECTIONBAR = 1188,  // View > Selection bar (sdl_selection_bar.inc)
-    ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
+    ID_VIEW_MINIMAP = 976,  // View > Panels > Minimap (GitHub feedback #127)
+    ID_VIEW_INSPECTOR = 1187,  // View > Panels > Inspector (core/views_inspector.inc)
+    ID_VIEW_RESETPANELS = 1189,  // View > Panels > Reset panels
+    ID_VIEW_SELECTIONBAR = 1188,  // View > Panels > Selection bar (sdl_selection_bar.inc)
+    ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Panels > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
     ID_PATHING_PROBLEMS = 1190,  // View > Display > Pathing > Pathing problems (core/pathing_layer.inc)
     ID_MAPMENU_PATHNODE = 1191,  // the map's menu on a marked pathing node: Select the tiles
     ID_SELECT_TERRAIN = 1192,  // + Select terrain: a kind of tile, 0 to 7 (selectTerrainKind; the map's menu in Terrain; TER-125)
@@ -155,12 +155,12 @@ enum : int {
     ID_OPT_TERRAINOVERRIDE = 1110, ID_OPT_TERRAINOVERRIDEFILE,  // Program options > Plugins > Terrain rules override, and its Browse
     ID_OPT_CMBWFOLDER = 1097,  // Program options > Cosmonarchy folder's Browse (Cosmonarchy only: shell_sdl.inc)
     ID_CMBW_CHECKCOMMENTS = 1098,  // Tools > Cosmonarchy > Check the CRIG commands (a Cosmonarchy map's tab only: core/cmbw.inc)
-    ID_VIEW_UNITLIST = 1060,  // View > Unit list (core/units_list.inc: the list of the Units mode's units, in its side bar)
+    ID_VIEW_UNITLIST = 1060,  // View > Panels > Unit list (core/units_list.inc: the list of the Units mode's units, in its side bar)
     ID_FOG = 1035,  // View > Display > Fog of war of the selected player (roadmap R32)
     ID_RESOURCE_ZONES = 1046,  // + View > Display: 0 Invalid resource depot, 1 Invalid resource node (core/resource_zones.inc)
     ID_OVERLAYS_OFF = 1037,  // View > Display > Turn off all overlays (the ranges too)
-    ID_COMMANDS = 1038,      // View > Find command (Ctrl+P: the menus' items in a searchable list, sdl_menus.inc)
-    ID_PIE_PALETTE = 1039,   // View > Pie palette (Space held on the map; from the menu: until a click, sdl_main_view.inc)
+    ID_COMMANDS = 1038,      // View > Quick access > Find command (Ctrl+P: the menus' items in a searchable list, sdl_menus.inc)
+    ID_PIE_PALETTE = 1039,   // View > Quick access > Pie palette (Space held on the map; from the menu: until a click, sdl_main_view.inc)
     ID_TERRAIN_FLAGS = 1030,  // + View > Display > Terrain flags: 0 walkable, 1 height, 2 blocks view, 3 buildable, 4 isometric terrain
     ID_SCEN_PATHCHECK = 997,  // Scenario > Check pathing (core/pathing_layer.inc)
     ID_RAIL_KEY = 1000,     // + n: Ctrl+1 to Ctrl+9, the n-th item of the side bar (the tab's mode: a classic map or a project)
@@ -174,23 +174,23 @@ enum : int {
     ID_MODE_LAYERS = 233,     // Mode > Map Layers
     ID_LAYER_CMD = 234,       // + 0 to 9: Mode > Layer (core/map_layers.inc)
     ID_FILE_EXPORTIMAGE = 230,  // File > Export map image (core/map_image.inc)
-    ID_DATA_TABLE = 1080,  // View > Data > Table view (Ctrl+E: the table, or the entry's form again; core/views_data_table.inc)
-    ID_DATA_ENTRY = 1081,  // View > Data > Entry view: the form of the open entry
+    ID_DATA_TABLE = 1080,  // View > Workspaces > Table view (Ctrl+E: the table, or the entry's form again; core/views_data_table.inc)
+    ID_DATA_ENTRY = 1081,  // View > Workspaces > Entry view: the form of the open entry
     // File > Collaborative editing (sdl_collab.inc): invite, the invite links, the session window, end, leave, join, the server
     ID_COLLAB_SHARE = 1400, ID_COLLAB_COPYEDIT, ID_COLLAB_COPYVIEW, ID_COLLAB_PEOPLE, ID_COLLAB_NEWLINKS, ID_COLLAB_STOP, ID_COLLAB_LEAVE,
     ID_COLLAB_JOIN, ID_COLLAB_SERVER, ID_COLLAB_MINIMAP,  // (1400-1409: 1410 is ID_CREATE_MIRRORED)
-    ID_COLLAB_FLASHES = 1419,  // View > Collaborators' changes (sdl_collab.inc)
+    ID_COLLAB_FLASHES = 1419,  // View > Collaborators > Collaborators' changes (sdl_collab.inc)
     ID_EDIT_RESIZEMAP = 1420,  // Edit > Resize map (core/map_resize_mode.inc)
     ID_VIEW_STARS = 1421,  // View > Graphics > Stars in space (core/stars_layer.inc)
     ID_VIEW_PSI_POWER = 1422,  // View > Display > Psi power (core/psi_power.inc)
-    ID_VIEW_TIMELINE = 1423,  // View > Timeline: the map's history as a strip under the map (core/views_timeline.inc)
+    ID_VIEW_TIMELINE = 1423,  // View > Panels > Timeline: the map's history as a strip under the map (core/views_timeline.inc)
     ID_TERRAIN_FLAGS_CREEP = 1600,  // View > Display > Creep: the tiles that can carry creep (core/terrain_flags_layer.inc)
     ID_OVERLAYS_WINDOW = 1601,      // View > Display > Display options (sdl_overlays_panel.inc)
     ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Display > Provides cover, Doodad tiles
     ID_VIEW_HITBOXES = 1604,  // View > Display > Unit collision boxes (core/unit_hitboxes.inc)
-    ID_OPT_ANIMATESPRITES = 1605,  // View > Animate sprites (core/map_scene.inc)
+    ID_OPT_ANIMATESPRITES = 1605,  // View > Graphics > Animate sprites (core/map_scene.inc)
     ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
-    ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
+    ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Graphics > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)
     ID_VIEW_HIDDENLOCS = 1609,  // View > Map content > Hidden locations (core/hidden_locations.inc)
     ID_TERRAIN_FLAGS_SIGHT = 1608,  // View > Display > Sight height: the tiles' heights for vision (core/terrain_flags_layer.inc)
@@ -236,8 +236,8 @@ inline DockLayout dockDefaults() {
 struct Dock {
     DockLayout panels = dockDefaults();
     bool folded[2] = {};  // a side bar is a strip of icons; a click on one opens it over the map
-    bool minimapHidden = false;  // View > Minimap off: its side has the panel only (GitHub feedback #127)
-    bool inspectorHidden = false;  // View > Inspector
+    bool minimapHidden = false;  // View > Panels > Minimap off: its side has the panel only (GitHub feedback #127)
+    bool inspectorHidden = false;  // View > Panels > Inspector
     int leftW = 280, rightW = 280, dataListW = 300;    // column widths, 96-dpi pixels; drag their edges
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
     int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
@@ -254,12 +254,12 @@ struct Dock {
     int volume = 100;                                  // every sound StarDraft plays, percent (Program options, an SFX entry)
     int unitNames = 2;  // how lists name a unit with a custom name: 0 game, 1 game (custom), 2 custom (game), 3 custom
     int logH = 220;     // the open Log's height, 96-dpi pixels; drag its top edge
-    bool selectionBar = true;  // View > Selection bar: the selection's actions at the bottom of the map
+    bool selectionBar = true;  // View > Panels > Selection bar: the selection's actions at the bottom of the map
     int gridW = 32, gridH = 32, gridX = 0, gridY = 0;  // the map grid: cell size and offset, map pixels (View > Grid size)
     bool timelineEdges = true;    // the timeline's playback: a stroke of the isometric brush has its borders while it comes
     bool timelineFollow = false;  // ... and the view goes to what changes
     int timelineImmersive = 0;    // ... with Immersive mode: 0 as the program's, 1 on, 2 off
-    bool timelineHidden = false;  // View > Timeline off: no strip for a map that keeps its history
+    bool timelineHidden = false;  // View > Panels > Timeline off: no strip for a map that keeps its history
 };
 constexpr int kMinSideW = 200, kMaxSideW = 640;
 Dock gDock;

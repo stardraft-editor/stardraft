@@ -95,7 +95,7 @@ Users:
   code is right of the details. With the code at the right of a window too narrow for both (420 px for the code), the details
   column hides; a click on a value in the list still changes it. Classic triggers' code is all triggers as text, to edit
   (TRG-176). A drag of a panel's edge changes its size; the places and the sizes are kept in the
-  settings. View > Triggers > Trigger code pane (Ctrl+K, X) works on the three pages. Tests: `map-classictrig-code`,
+  settings. View > Workspaces > Trigger code pane (Ctrl+K, X) works on the three pages. Tests: `map-classictrig-code`,
   `map-classictrig-layout`.
 - TRG-189: The details of a classic action have its text in place, in a game text box of several lines (Enter makes a line; the
   Preview in the game's colors and Raw, the color swatches, the alignment), not in a one-line field. What is typed goes into the
@@ -694,7 +694,7 @@ Users:
 ### Classic triggers as text
 
 - TRG-176: The Classic triggers page's code pane (TRG-188) has all classic triggers of the map as text that can be edited
-  or replaced. Edit > Edit triggers as text opens it at the selected trigger; Edit as text in the trigger list's menu at
+  or replaced. Edit > Triggers > Edit triggers as text opens it at the selected trigger; Edit as text in the trigger list's menu at
   that trigger. The syntax is SCMDraft 2's: `Trigger("players"){`, `Conditions:`, `Actions:`, an optional
   `Flags:` line of 32 binary digits, `}` and SCMDraft's separator line. Each entry is `Name(values);`, with the names,
   value words and argument order of SCMDraft (Chkdraft's TextTrigCompiler is the reference). A disabled entry starts

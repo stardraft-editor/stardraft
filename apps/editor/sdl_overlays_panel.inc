@@ -260,7 +260,7 @@ public:
                 const bool preview = hover_ == int(i) && previewing_;
                 const draw::Rect rr{scale(6), y, W - scale(6), y + r.height(rowH(), preview)};
                 const bool over = hover_ == int(i);
-                if (over) c.roundBox(rr, kRowHot, kRowHot, float(scale(6)));
+                if (over) c.roundBox(rr, kRowHot, kRowHot, float(scale(stardraft::kit::kRadius)));
                 // (a preview: the eye shows the overlay as off; a click keeps it on)
                 const bool on = r.on() && !(over && previewing_);
                 const std::wstring label = tr(r.label);
