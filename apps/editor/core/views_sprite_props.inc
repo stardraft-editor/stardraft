@@ -13,7 +13,7 @@ inline std::wstring spriteDisabledTip(int unitType) {
     // the 228 unit types, more than 100 stop the game when the map starts (2026-12-23, the game test tool; not checked in Remastered).
     if (Editor* ed = appState().ed.get(); ed && !ed->unitSprites().animOffset(ed->unitSprites().imageFor(uint16_t(unitType)), 15))
         return tr(L"The game can stop when the map starts: this unit has no animation for Disabled");
-    return tr(L"A disabled unit cannot move or attack");
+    return tr(L"A disabled unit cannot move or attack, and units walk through it");
 }
 
 constexpr int kSpritePropsOk = 1, kSpritePropsCancel = 2;

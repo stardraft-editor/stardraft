@@ -5841,7 +5841,7 @@ constexpr UiText kRows[] = {
     {L"The game ignores this on a plain sprite (THG2 flag 0x8000)", L"Das Spiel ignoriert dies bei einem einfachen Sprite (THG2-Flag 0x8000)"},
     {L"A disabled door is open. Triggers change it with Set doodad state.", L"Eine deaktivierte T\u00FCr ist offen. Ausl\u00F6ser \u00E4ndern diesen Zustand."},
     {L"A disabled trap stays hidden and never attacks. An enabled one comes out when an enemy is near. Triggers change it with Set doodad state.", L"Eine deaktivierte Falle bleibt verborgen und greift nie an. Eine aktive erscheint, wenn ein Gegner nah ist. Ausl\u00F6ser \u00E4ndern diesen Zustand."},
-    {L"A disabled unit cannot move or attack", L"Eine deaktivierte Einheit kann sich nicht bewegen oder angreifen"},
+    {L"A disabled unit cannot move or attack, and units walk through it", L"Eine deaktivierte Einheit kann sich nicht bewegen oder angreifen, und andere gehen durch sie hindurch"},
     {L"The game can stop when the map starts: this unit has no animation for Disabled", L"Das Spiel kann beim Start der Karte h\u00E4ngen: Diese Einheit hat keine Animation f\u00FCr Deaktiviert"},
 };
 }  // namespace
