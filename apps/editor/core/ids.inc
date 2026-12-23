@@ -119,6 +119,8 @@ enum : int {
     ID_GO_TRIGGERS = 1100, ID_GO_BRIEFING, ID_GO_PROPS, ID_GO_ASSETS, ID_GO_DATA,  // Ctrl+Shift+T, B, Enter, A, D: the tab's page or workspace
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
     ID_VIEW_MINIMAP = 976,  // View > Minimap (GitHub feedback #127)
+    ID_VIEW_INSPECTOR = 1187,  // View > Inspector (core/views_inspector.inc)
+    ID_VIEW_SELECTIONBAR = 1188,  // View > Selection bar (sdl_selection_bar.inc)
     ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
     ID_PATHING_PROBLEMS = 1190,  // View > Display > Pathing > Pathing problems (core/pathing_layer.inc)
     ID_MAPMENU_PATHNODE = 1191,  // the map's menu on a marked pathing node: Select the tiles
@@ -217,6 +219,7 @@ constexpr Mode kModeOrder[kModeCount] = {Mode::Terrain, Mode::Units, Mode::Dooda
 struct Dock {
     bool minimapRight = false;
     bool minimapHidden = false;  // View > Minimap off: its side has the panel only (GitHub feedback #127)
+    bool inspectorRight = true, inspectorHidden = false;  // View > Inspector: at the bottom of its side
     bool toolsRight[kModeCount] = {false, true, false, false, false, false};  // units on the right, the rest on the left
     int tabOrder[kModeCount] = {0, 1, 2, 4, 3, 5};  // each mode's place in the side bars' tabs (by int(Mode); a drag of a tab changes it)
     int leftW = 280, rightW = 280, dataListW = 300;    // column widths, 96-dpi pixels; drag their edges
@@ -236,6 +239,8 @@ struct Dock {
     int unitNames = 2;  // how lists name a unit with a custom name: 0 game, 1 game (custom), 2 custom (game), 3 custom
     int logH = 220;     // the open Log's height, 96-dpi pixels; drag its top edge
     int minimapH = 0;   // the minimap's height, 96-dpi pixels; drag its bottom edge (0: the map's shape, at most half the side)
+    bool selectionBar = true;  // View > Selection bar: the selection's actions at the bottom of the map
+    int inspectorH = 300;  // the Inspector's height, 96-dpi pixels; drag its top edge
     int gridW = 32, gridH = 32, gridX = 0, gridY = 0;  // the map grid: cell size and offset, map pixels (View > Grid size)
     bool timelineEdges = true;    // the timeline's playback: a stroke of the isometric brush has its borders while it comes
     bool timelineFollow = false;  // ... and the view goes to what changes
@@ -243,6 +248,7 @@ struct Dock {
     bool timelineHidden = false;  // View > Timeline off: no strip for a map that keeps its history
 };
 constexpr int kMinSideW = 200, kMaxSideW = 640;
+constexpr int kInspectorMinH = 80;
 Dock gDock;
 bool gMapLayersOption = false;  // Program options > Map > Map layers: shown for a map without layers too
 bool mapLayersShown();          // (core/map_layers.inc)

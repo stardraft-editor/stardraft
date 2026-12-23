@@ -507,6 +507,18 @@ void registerMapCommands() {
         saveDock(), shellRelayout(), shellMenusChanged();
         setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Minimap shows it again)" : L"The minimap shows");
     }, [] { return !gDock.minimapHidden; });
+    addCommand(ID_VIEW_INSPECTOR, "view.inspector", L"I&nspector", "View", [] {
+        gDock.inspectorHidden = !gDock.inspectorHidden;
+        saveDock(), shellRelayout(), shellMenusChanged();
+        setMessage(tr(gDock.inspectorHidden ? L"The Inspector is hidden (View > Inspector shows it again)" : L"The Inspector shows"));
+    }, [] { return !gDock.inspectorHidden; });
+    addCommand(ID_VIEW_SELECTIONBAR, "view.selectionBar", L"Selection &bar", "View", [] {
+        gDock.selectionBar = !gDock.selectionBar;
+        saveDock(), shellMenusChanged();
+        shellState().dirty = true;
+        invalidateMapView();
+        setMessage(tr(gDock.selectionBar ? L"The selection bar shows" : L"The selection bar is hidden (View > Selection bar shows it again)"));
+    }, [] { return gDock.selectionBar; });
     bool timelineWanted();  // (core/views_timeline.inc)
     void timelineToggle();
     addCommand(ID_VIEW_TIMELINE, "view.timeline", L"Tim&eline", "View", [] { timelineToggle(); }, [] { return timelineWanted(); });

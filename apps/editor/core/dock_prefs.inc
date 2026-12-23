@@ -96,6 +96,8 @@ void loadDock() {
     auto get = [](const wchar_t* name, bool& v) { prefs::flag(std::wstring(L"Layout/") + name, v); };
     get(L"MinimapRight", gDock.minimapRight);
     get(L"MinimapHidden", gDock.minimapHidden);
+    get(L"SelectionBar", gDock.selectionBar);
+    get(L"InspectorRight", gDock.inspectorRight), get(L"InspectorHidden", gDock.inspectorHidden);
     get(L"TimelineHidden", gDock.timelineHidden);
     get(L"TimelineEdges", gDock.timelineEdges);
     get(L"TimelineFollow", gDock.timelineFollow);
@@ -104,7 +106,7 @@ void loadDock() {
     for (int i = 0; i < kModeCount; ++i) number(kDockOrderNames[i], gDock.tabOrder[i], 0, kModeCount - 1);
     number(L"LeftWidth", gDock.leftW, kMinSideW, kMaxSideW), number(L"RightWidth", gDock.rightW, kMinSideW, kMaxSideW);
     number(L"DataListWidth", gDock.dataListW, kMinSideW, kMaxSideW);
-    number(L"MinimapHeight", gDock.minimapH, 0, 4000);
+    number(L"MinimapHeight", gDock.minimapH, 0, 4000), number(L"InspectorHeight", gDock.inspectorH, kInspectorMinH, 4000);
     number(L"TimelineImmersive", gDock.timelineImmersive, 0, 2);
     get(L"TriggerCode", gDock.triggerCode);
     get(L"AiScriptCode", gDock.aiCode);
@@ -147,6 +149,8 @@ void saveDock() {
     auto put = [](const wchar_t* name, int v) { prefs::setNumber(std::wstring(L"Layout/") + name, v); };
     put(L"MinimapRight", gDock.minimapRight);
     put(L"MinimapHidden", gDock.minimapHidden);
+    put(L"SelectionBar", gDock.selectionBar);
+    put(L"InspectorRight", gDock.inspectorRight), put(L"InspectorHidden", gDock.inspectorHidden), put(L"InspectorHeight", gDock.inspectorH);
     put(L"TimelineHidden", gDock.timelineHidden);
     put(L"TimelineEdges", gDock.timelineEdges);
     put(L"TimelineFollow", gDock.timelineFollow);

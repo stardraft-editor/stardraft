@@ -210,6 +210,8 @@ bool gKeysFromOpener = false;
 #include "sdl_options.inc"  // Program options and Report feedback (core/views_options.inc, core/views_feedback.inc)
 #include "sdl_map_dialogs.inc"  // Unit and Location properties, the text prompt, the quick picker and the map's menu
 #include "sdl_floating_card.inc"  // (the panels over the map: Overlays, Symmetry options, Mining simulation, Measure)
+#include "sdl_inspector.inc"  // the Inspector's pictures, its actions and its place in the frame
+#include "sdl_selection_bar.inc"  // the actions of the selection, at the bottom of the map
 #include "sdl_symmetry_options.inc"
 #include "sdl_overlays_panel.inc"  // (View > Display > Display options)
 #include "sdl_decorate_card.inc"  // (Tools > Decorate terrain > Options, the map's menu: Decorate...)

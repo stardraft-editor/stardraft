@@ -100,7 +100,7 @@ bool sdlReadScript(const std::string& spec, std::vector<std::pair<char, std::str
         {"wheel", 'h'},   {"pinch", 'p'},   {"wait", 'w'},      {"command", 'C'},   {"mode", 'M'},      {"rect", 'Q'},
         {"workspace", 'W'}, {"open", 'O'},  {"roundtrip", 'R'}, {"undocheck", 'U'}, {"stats", 'S'}, {"minimap", 'P'},
         {"history", 'H'}, {"palette", 'F'}, {"pathing", 'G'}, {"panel", 'J'}, {"simstep", 'X'}, {"frame", 'Y'}, {"rclick", 'r'},
-        {"floatmove", 'V'}, {"hold", 'K'}, {"simstate", 'Z'}};
+        {"floatmove", 'V'}, {"hold", 'K'}, {"simstate", 'Z'}, {"inspector", '1'}, {"selbar", '2'}};
     std::vector<std::pair<char, std::string>> lines;
     int lineNo = 0;
     for (std::string line; std::getline(in, line);) {
@@ -417,6 +417,8 @@ bool sdlScriptStep(char kind, const std::string& value) {
     }
     case 'G': std::printf("%s\n", pathingStateLine().c_str()); return true;  // the pathing layer and check (core/pathing_layer.inc)
     case 'Z': simWorkbenchTrace(); return true;
+    case '2': sdlSelectionBarSync(), std::printf("selection bar: %s\n", sdlSelectionBarLine().c_str()); return true;
+    case '1': gInspectorSdl.sync(), std::printf("inspector: %s\n", narrow(gInspectorSdl.stateLine()).c_str()); return true;
     case 'S': sdlSoakStats(); return true;
     case 'K': {
         SDL_Keymod held = SDL_KMOD_NONE;

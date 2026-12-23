@@ -1282,6 +1282,14 @@ CASES += [
     # The dialogs: Tab goes round all their controls and comes back to the first; Shift+Tab goes back (CHECKS:
     # check_dialog_cycle). Unit properties, Location properties, the text prompt (F2: Rename location), Program
     # options (Ctrl+,) and Report feedback (Tab from the map to the top bar's Report feedback, then Enter).
+    # The Inspector (OBJ-115, OBJ-116): with nothing selected the map; one unit's hit points and two undos; the resources of
+    # every unit that has them, in one step; a location's name and edge; the doodads and the terrain selection.
+    ("map-inspector-units", ["--script", "{script:inspunits}"], "map"),
+    ("map-inspector-location", ["--script", "{script:insploc}"], "map"),
+    ("map-inspector-doodads", ["--script", "{script:inspdoodads}"], "map"),
+    # The selection bar (VIEW-99): its buttons for a unit, Select same type, its player menu's owner, Delete; off with
+    # the tool that places.
+    ("map-selection-bar", ["--script", "{script:selbar}"], "map"),
     ("map-unitprops-cycle", ["--mode", "units", "--click", "825,128:Double"] + ["--key", "Tab"] * 40 + ["--key", "Shift+Tab"] * 3 +
      ["--key", "Esc"], "map"),
     ("map-locprops-cycle", ["--mode", "locations", "--drag", "520,640-600,700", "--key", "Enter"] + ["--key", "Tab"] * 40 +
@@ -2315,6 +2323,72 @@ stats
     # (map-palette-float: the window is at 360,114 of the main window: High Platform's row, Dock, the first tile)
     "floatpal": "command view.floatPalette.terrain\nwait 0\nclick pal=High Platform\nkey U\nkey T\nclick 627,126\ncommand view.floatPalette.terrain\nwait 0\n"
                 "palette close\ncommand view.floatPalette.terrain\nwait 0\nrect on\nclick 386,412\n",
+    "inspunits": """mode units
+wait 100
+inspector
+click 825,128
+wait 100
+inspector
+click 1495,750
+key Ctrl+A
+type 42
+key Enter
+wait 100
+inspector
+key Ctrl+Z
+wait 100
+inspector
+key Ctrl+A
+wait 100
+inspector
+click 1495,782
+type 9000
+key Tab
+wait 100
+inspector
+key Ctrl+Z
+wait 100
+inspector
+""",
+    "insploc": """mode locations
+wait 100
+drag 500,300-700,450
+wait 100
+click 1495,718
+key Ctrl+A
+type Base one
+key Enter
+click 1495,750
+key Ctrl+A
+type 0
+key Enter
+wait 100
+inspector
+""",
+    "inspdoodads": """mode doodads
+drag 480,200-900,900
+wait 100
+inspector
+mode terrain
+key V
+drag 600,300-800,500
+wait 100
+inspector
+""",
+    "selbar": """mode units
+wait 100
+selbar
+click 825,128
+wait 100
+selbar
+click 884,922
+wait 100
+inspector
+click 923,922
+wait 100
+inspector
+selbar
+""",
     "floatdockshot": "command view.floatPalette.terrain\nwait 0\nfloatmove 1400,120\nframe\n",
     "floatpaldock": "command view.floatPalette.terrain\nwait 0\ncommand view.floatPalette.terrain\nwait 0\n",
     # (map-palette-float-keys: the window's search box, then High Platform's row in the list that it filters)
@@ -6050,6 +6124,41 @@ def check_palette_float_multi(output):
     return None
 
 
+def lines_of(output, name):
+    return [ln[len(name) + 2:].strip() for ln in output.splitlines() if ln.startswith(name + ": ")]
+
+
+def check_inspector_units(output):
+    s = lines_of(output, "inspector")
+    want = ["players 2", "hp 100", "hp 42", "hp 100", "owner (mixed) | hp 100 | resources (mixed)", "resources 9000", "resources (mixed)"]
+    if len(s) != len(want):
+        return f"{len(s)} Inspector lines, not {len(want)}"
+    for got, w in zip(s, want):
+        if w not in got:
+            return f"the Inspector says {got!r}, not {w!r}"
+    return None
+
+
+def check_inspector_location(output):
+    s = lines_of(output, "inspector")
+    return None if s and "name Base one | edge 0 |" in s[-1] else f"the name or the left edge is not the typed one: {s}"
+
+
+def check_inspector_doodads(output):
+    s = lines_of(output, "inspector")
+    ok = len(s) == 2 and "doodads selected" in s[0] and "doodad types" in s[0] and "tiles selected" in s[1]
+    return None if ok else f"not the doodads, then the tiles: {s}"
+
+
+def check_selection_bar(output):
+    b, s = lines_of(output, "selection bar"), lines_of(output, "inspector")
+    if len(b) != 3 or b[0] != "none" or not re.match(r"player@\S+ properties@\S+ duplicate@\S+ copy@\S+ same-type@\S+ delete@\S+$", b[1]) or b[2] != "none":
+        return f"the bar is {b}"
+    if len(s) != 2 or not re.match(r"\d+ units selected \| Mineral Field", s[0]) or "players 2" not in s[1]:
+        return f"Select same type or Delete did not work: {s}"
+    return None
+
+
 def check_palette_units(output):
     """The unit palette in its window (with the owner and section boxes: as wide as the side bar or more); a pick in it
     picks the Marine and a click on the map places one; the location list floats too: Locations mode shows its window,
@@ -6244,6 +6353,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "update-registry": check_settings_read(LEGACY_LINES),
           "map-text-input": check_text_input, "map-text-korean-save": check_korean_save, "map-dialog-tab": check_dialog_tab,
           "map-tab-focus": check_main_tab, "map-tab-press": check_tab_press, "map-message-tab": check_message_tab,
+          "map-inspector-units": check_inspector_units, "map-inspector-location": check_inspector_location,
+          "map-inspector-doodads": check_inspector_doodads, "map-selection-bar": check_selection_bar,
           "map-unitprops-cycle": check_dialog_cycle(["Invincible", "OK", "Cancel"]),
           "map-locprops-cycle": check_dialog_cycle(["Location 2", "Low ground", "High air", "OK", "Cancel"]),
           "map-prompt-cycle": check_dialog_cycle(["Location 2", "OK", "Cancel"]),

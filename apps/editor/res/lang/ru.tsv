@@ -5750,3 +5750,34 @@ The changed trigger text is not in the map. Discard it?	Изменённого �
 Discard	Отменить изменения
 the map's triggers are read-only now	триггеры карты теперь только для чтения
 the triggers changed in the list too	триггеры изменились и в списке
+Inspector	Инспектор
+I&nspector	&Инспектор
+The Inspector shows	Инспектор показан
+The Inspector is hidden (View > Inspector shows it again)	Инспектор скрыт (Вид > Инспектор покажет его снова)
+Selection bar	Панель выделения
+Selection &bar	Панель &выделения
+The selection bar shows	Панель выделения показана
+The selection bar is hidden (View > Selection bar shows it again)	Панель выделения скрыта (Вид > Панель выделения покажет её снова)
+Mixed	Разные
+ units selected	 юнитов выделено
+ tiles selected	 тайлов выделено
+ doodads selected	 декораций выделено
+ locations selected	 локаций выделено
+ sprites selected	 спрайтов выделено
+ unit types	 типов юнитов
+ doodad types	 типов декораций
+ sprite types	 типов спрайтов
+Changed the unit	Юнит изменён
+Changed the selected units	Выделенные юниты изменены
+Changed the location	Локация изменена
+Linked the selected units	Выделенные юниты связаны
+#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g тайлов
+Elevations	Высоты
+Go to its start location, or its first unit	Перейти к стартовой точке или первому юниту
+Mineral fields: %d	Минеральные поля: %d
+Vespene geysers: %d	Гейзеры веспена: %d
+No start location	Нет стартовой точки
+No units and no start locations	Нет юнитов и стартовых точек
+Select same type	Выделить тот же тип
+The player that owns the selected units	Игрок, которому принадлежат выделенные юниты
+Turn clockwise	Повернуть по часовой стрелке

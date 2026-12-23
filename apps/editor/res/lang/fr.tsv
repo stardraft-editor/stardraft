@@ -5750,3 +5750,34 @@ The changed trigger text is not in the map. Discard it?	Le texte modifié des d�
 Discard	Abandonner
 the map's triggers are read-only now	les déclencheurs de la carte sont maintenant en lecture seule
 the triggers changed in the list too	les déclencheurs ont aussi changé dans la liste
+Inspector	Inspecteur
+I&nspector	I&nspecteur
+The Inspector shows	L'inspecteur est affiché
+The Inspector is hidden (View > Inspector shows it again)	L'inspecteur est masqué (Affichage > Inspecteur l'affiche de nouveau)
+Selection bar	Barre de sélection
+Selection &bar	&Barre de sélection
+The selection bar shows	La barre de sélection est affichée
+The selection bar is hidden (View > Selection bar shows it again)	La barre de sélection est masquée (Affichage > Barre de sélection l'affiche de nouveau)
+Mixed	Mixte
+ units selected	 unités sélectionnées
+ tiles selected	 tuiles sélectionnées
+ doodads selected	 décors sélectionnés
+ locations selected	 emplacements sélectionnés
+ sprites selected	 sprites sélectionnés
+ unit types	 types d'unité
+ doodad types	 types de décor
+ sprite types	 types de sprite
+Changed the unit	Unité modifiée
+Changed the selected units	Unités sélectionnées modifiées
+Changed the location	Emplacement modifié
+Linked the selected units	Unités sélectionnées liées
+#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g tuiles
+Elevations	Altitudes
+Go to its start location, or its first unit	Aller à son point de départ ou à sa première unité
+Mineral fields: %d	Champs de minerais : %d
+Vespene geysers: %d	Geysers de vespène : %d
+No start location	Pas de point de départ
+No units and no start locations	Aucune unité ni point de départ
+Select same type	Sélectionner le même type
+The player that owns the selected units	Le joueur qui possède les unités sélectionnées
+Turn clockwise	Tourner dans le sens horaire

@@ -135,6 +135,7 @@
 #include "views_unit_props.inc"
 #include "views_sprite_props.inc"  // Sprites mode: right-click a sprite > Properties
 #include "views_location_props.inc"
+#include "views_inspector.inc"  // the Inspector: the selection's properties in a panel, or the map's state (OBJ-115)
 #include "views_symmetry_copies.inc"
 #include "views_revealers_dialog.inc"  // Tools > Place map revealers: the players' dialog (Discord feedback #125)
 #include "views_decorate.inc"   // the Decorate card's content: the doodad filter, the doodads, the placement (roadmap R37)

@@ -24,6 +24,10 @@ bool isFloatingCard(const draw::View* v);  // (sdl_floating_card.inc)
 LoadingView gLoadingView;  // the map's loading view (core/views_loading.inc): over the workspace while a map opens
 bool sdlPieClickAway();  // (the pie palette that shows: a click on the map closes it, below)
 bool sdlPieShown();
+extern InspectorView gInspectorSdl;  // (sdl_inspector.inc)
+void sdlInspectorSync();
+void sdlSelectionBarSync();  // (sdl_selection_bar.inc)
+std::string sdlSelectionBarLine();
 void sdlVariationsSync();  // (the Variations strip after the mouse changed the selection or a tile: below)
 bool gTilesShown = false;  // the Tiles panel shows (Rectangle mode, in the Map workspace with a map: MainView::relayout)
 
@@ -215,6 +219,8 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
     }
     past.reset();
     mapFrameDone(gState);  // the title, the Locations list and the status bar (core/map_scene.inc)
+    sdlSelectionBarSync();
+    sdlInspectorSync();    // the Inspector shows the selection as it is now
     sdlVariationsSync();   // the Variations strip after an undo or a new selection (it does nothing when they are as before)
 }
 
@@ -659,6 +665,7 @@ struct MainView final : draw::View {
         add(collabChatView(), draw::Rect(0, 0, 0, 0));
         add(map, draw::Rect(0, 0, 0, 0));
         add(minimap, draw::Rect(0, 0, 0, 0));
+        add(gInspectorSdl, draw::Rect(0, 0, 0, 0));  // (core/views_inspector.inc)
         add(gToolStripView, draw::Rect(0, 0, 0, 0));  // the tool strip (core/views_toolstrip.inc)
         add(gToolStripView2, draw::Rect(0, 0, 0, 0));  // the other side's mode's strip
         add(gToolStripView3, draw::Rect(0, 0, 0, 0));
@@ -947,7 +954,7 @@ struct MainView final : draw::View {
     // dock_prefs.inc: saveDock), as the Windows main window's WM_LBUTTONDOWN, WM_MOUSEMOVE and WM_LBUTTONUP did.
     // The minimap's bottom edge (splitter 2): the height cursor; a drag changes its height (more room for the panel
     // under it, or a bigger minimap); a double click gives it the map's shape again.
-    draw::Rect splitters[3] = {};
+    draw::Rect splitters[4] = {};
     bool mapOnlyBefore = false;  // (View > Map only at the last layout)
     const void* mapOnlyTab = nullptr;  // (the tab's editor at the last layout)
     bool mapOnlyTimeline = false;  // (Map only has the timeline under the map)
@@ -955,13 +962,13 @@ struct MainView final : draw::View {
     void paintOver(draw::Canvas& c) override { paintTabDrag(c); }  // (a tab's drag: its drop target and its ghost)
     int splitDrag = -1, splitGrab = 0;
     int splitAt(draw::Point pt) const {
-        for (int i = 0; i < 3; ++i)
+        for (int i = 0; i < 4; ++i)
             if (splitters[i].width() > 0 && splitters[i].contains(pt)) return i;
         return -1;
     }
     draw::Cursor cursor(draw::Point pt) override {
         const int i = splitDrag >= 0 ? splitDrag : splitAt(pt);
-        return i == 2 ? draw::Cursor::SizeNS : i >= 0 ? draw::Cursor::SizeWE : draw::Cursor::Arrow;
+        return i >= 2 ? draw::Cursor::SizeNS : i >= 0 ? draw::Cursor::SizeWE : draw::Cursor::Arrow;
     }
     bool splitMouse(const draw::MouseEvent& e) {
         if (e.kind == draw::MouseKind::DoubleClick && e.button == 0 && splitAt(e.pt) == 2) {
@@ -973,12 +980,22 @@ struct MainView final : draw::View {
         if (e.kind == draw::MouseKind::Down && e.button == 0 && splitDrag < 0) {
             const int i = splitAt(e.pt);
             if (i < 0) return false;
-            splitDrag = i, splitGrab = i == 2 ? e.pt.y : e.pt.x;
+            splitDrag = i, splitGrab = i >= 2 ? e.pt.y : e.pt.x;
             if (i == 2 && gDock.minimapH <= 0) gDock.minimapH = MulDiv(minimap.height(), 96, int(gDpi));  // (from its height now)
             if (draw::Host* h = host()) h->capture(*this, true);
             return true;
         }
         if (splitDrag < 0) return false;
+        if (e.kind == draw::MouseKind::Move && splitDrag == 3) {  // the Inspector's top edge
+            const int nh = std::max(kInspectorMinH, gDock.inspectorH - MulDiv(e.pt.y - splitGrab, 96, int(gDpi)));
+            if (nh != gDock.inspectorH) {
+                const int before = gInspectorSdl.height();
+                gDock.inspectorH = nh;
+                relayout();
+                splitGrab -= gInspectorSdl.height() - before;  // (the edge stays under the mouse, also at its limits)
+            }
+            return true;
+        }
         if (e.kind == draw::MouseKind::Move && splitDrag == 2) {
             const int dpi = int(gDpi), dy = MulDiv(e.pt.y - splitGrab, 96, dpi);
             const int nh = std::max(40, gDock.minimapH + dy);
@@ -1008,6 +1025,7 @@ struct MainView final : draw::View {
         }
         if (e.kind == draw::MouseKind::Up && e.button == 0) {
             if (splitDrag == 2) gDock.minimapH = MulDiv(minimap.height(), 96, int(gDpi));  // (as it is: within its limits)
+            if (splitDrag == 3) gDock.inspectorH = std::max(kInspectorMinH, MulDiv(gInspectorSdl.height(), 96, int(gDpi)));
             splitDrag = -1;
             if (draw::Host* h = host()) h->capture(*this, false);
             saveDock();
@@ -1213,6 +1231,7 @@ struct MainView final : draw::View {
         in.mapOpen = mapOpen;
         if (in.mapOpen) in.mapW = gState.ed->width(), in.mapH = gState.ed->height();
         in.minimapHidden = gDock.minimapHidden;
+        in.inspectorHidden = gDock.inspectorHidden, in.inspectorRight = gDock.inspectorRight, in.inspectorH = gDock.inspectorH;
         in.minimapRight = gDock.minimapRight;
         in.leftW = gDock.leftW, in.rightW = gDock.rightW, in.minimapH = gDock.minimapH;
         std::copy(gDock.toolsRight, gDock.toolsRight + kModeCount, in.toolsRight);
@@ -1227,7 +1246,7 @@ struct MainView final : draw::View {
         const std::vector<Mode> order = dockTabOrder(gDock);
         std::copy(order.begin(), order.end(), in.order);
         const MainLayout L = computeLayout(in);
-        for (int i = 0; i < 3; ++i) splitters[i] = mapWs ? draw::Rect(L.splitters[i]) : draw::Rect{};
+        for (int i = 0; i < 4; ++i) splitters[i] = mapWs ? draw::Rect(L.splitters[i]) : draw::Rect{};
         for (int i = 0; i < 2; ++i) docks[i] = mapWs ? draw::Rect(L.dockRects[i]) : draw::Rect{};
         mapAt = mapWs ? draw::Rect(L.view.rc) : draw::Rect{};
         // The state the layout sets (as the Win32 layout): the sides' tabs, the second palette's mode and its shown state.
@@ -1279,6 +1298,7 @@ struct MainView final : draw::View {
         apply(gTimelineView, L.timeline, in.timelineH > 0);
         apply(map, L.view, mapWs);
         apply(minimap, L.minimap, L.minimap.visible && mapWs);
+        apply(gInspectorSdl, L.inspector, L.inspector.visible && mapWs);
         apply(modes, L.modeBar, mapWs);
         apply(gPanelTabsSdl[toolsRight ? 1 : 0], L.panelTabActive, L.panelTabActive.visible && mapWs);
         apply(gPanelTabsSdl[toolsRight ? 0 : 1], L.panelTabOther, L.panelTabOther.visible && mapWs);

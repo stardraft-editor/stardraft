@@ -29,6 +29,8 @@ struct LayoutInput {
     bool toolsRight[kModeCount] = {false, true, false, false, false, false};  // the dock: each mode's tools side (true: right)
     bool minimapRight = false, minimapHidden = false;
     int leftW = 280, rightW = 280;                       // the side widths (96-dpi pixels)
+    bool inspectorRight = true, inspectorHidden = true;  // the Inspector, at the bottom of its side
+    int inspectorH = 300;                                // its height (96-dpi pixels)
     int minimapH = 0;                                    // the minimap's height (96-dpi pixels; 0: the map's shape)
     Mode lastOnSide[2] = {Mode::Terrain, Mode::Units};   // the mode last used on each side (left, right)
     bool mapOpen = false;          // a map is open
@@ -50,10 +52,10 @@ struct LayoutInput {
 struct MainLayout {
     PaneSlot status, log, timeline, topBar, tabs, wsRail, workspace, minimap, modeBar;
     PaneSlot panelTabActive, tool, owner, sectionBox, search, viewBtn, sortBtn, filter, palette, list;
-    PaneSlot panelTabOther, palette2, palette3, view;
+    PaneSlot panelTabOther, palette2, palette3, view, inspector;
     PaneSlot tool2, tool3;  // the other side's mode's tools over its list, and the third list's mode's tools
     PaneSlot owner2, section2, search2, view2, sort2, owner3, section3, search3, view3, sort3;  // their rows, as the active panel's
-    RECT splitters[3] = {};  // the left side's edge, the right side's, the minimap's bottom edge
+    RECT splitters[4] = {};  // the left side's edge, the right side's, the minimap's bottom edge, the Inspector's top edge
     RECT dockRects[2] = {};
     Mode panelTab[2] = {Mode::Terrain, Mode::Units};  // the tab each side shows
     Mode secondMode = Mode::Units;                    // the mode of the other side's list
@@ -120,8 +122,9 @@ inline MainLayout computeLayout(const LayoutInput& in) {
     L.panelTab[activeSide] = floated ? third : in.mode, L.panelTab[otherSide] = second;
     L.secondMode = second, L.secondShown = secondShown, L.thirdMode = third;
     const bool miniShown = !in.minimapHidden;
-    const bool leftUsed = (miniShown && !miniRight) || (!toolsRight && activeUsed) || (secondShown && otherSide == 0),
-               rightUsed = (miniShown && miniRight) || (toolsRight && activeUsed) || (secondShown && otherSide == 1);
+    const bool inspShown = !in.inspectorHidden, inspRight = in.inspectorRight;
+    const bool leftUsed = (inspShown && !inspRight) || (miniShown && !miniRight) || (!toolsRight && activeUsed) || (secondShown && otherSide == 0),
+               rightUsed = (inspShown && inspRight) || (miniShown && miniRight) || (toolsRight && activeUsed) || (secondShown && otherSide == 1);
     const int leftW = sc(in.leftW), rightW = sc(in.rightW);
     const int lx = left, rx = rcR - rightW;
     const int viewL = left + (leftUsed ? leftW : 0), viewR = rcR - (rightUsed ? rightW : 0);
@@ -144,6 +147,20 @@ inline MainLayout computeLayout(const LayoutInput& in) {
 
     // The active mode's side: its tabs, then its tools (icons), its options, its list.
     const int belowMini = mtop + pad + mini + pad;
+    // The Inspector: at the bottom of its side, under the panel there (which keeps at least 200 px); alone on a side, all of it.
+    int ends[2] = {h, h};  // where each side's panel ends
+    if (inspShown) {
+        const int s = inspRight ? 1 : 0, w = inspRight ? rightW : leftW, x = (inspRight ? rx : lx) + pad;
+        const int from = miniRight == inspRight && miniShown ? belowMini : mtop + pad;
+        const bool panel = s == activeSide ? activeUsed : secondShown;
+        const int room = std::max(1, h - pad - from);
+        const int ih = panel ? std::clamp(sc(in.inspectorH), std::min(sc(80), room), std::max(std::min(sc(80), room), room - sc(200))) : room;
+        const int top0 = h - pad - ih;
+        L.inspector = S(x, top0, w - 2 * pad, ih, true, in.mapWs);
+        if (panel) L.splitters[3] = RECT{x, top0 - pad, x + w - 2 * pad, top0}, ends[s] = top0;
+        if (!panel) ends[s] = top0;
+    }
+    const int ha = ends[activeSide], ho = ends[otherSide];
     const int tabsRowH = sc(30);
     const int sideW = toolsRight ? rightW : leftW, inner = sideW - 2 * pad;
     const int sx = toolsRight ? rx : lx;
@@ -170,8 +187,8 @@ inline MainLayout computeLayout(const LayoutInput& in) {
     L.sortBtn = S(sortX, y, rowH, rowH, true, true);
     L.filter = S(sx + pad, y, inner - rowH - pad, rowH, true, true);
     y += rowH + pad;
-    L.palette = S(sx + pad, y, inner, std::max(1, h - y - pad), true, true);
-    L.list = S(sx + pad, y, inner, std::max(1, h - y - pad), true, true);
+    L.palette = S(sx + pad, y, inner, std::max(1, ha - y - pad), true, true);
+    L.list = S(sx + pad, y, inner, std::max(1, ha - y - pad), true, true);
     // A list's rows under its mode's tools, in the same place as when the panel is active. (The Layer List has none.)
     const auto searchRow = [&](int x, int& top, int width, Mode m, bool shown, PaneSlot& owner, PaneSlot& section, PaneSlot& box, PaneSlot& view, PaneSlot& sort) {
         const bool on = shown && m != Mode::Layers, locs = m == Mode::Locations;
@@ -195,7 +212,7 @@ inline MainLayout computeLayout(const LayoutInput& in) {
     const bool show3 = floated && !mine.empty() && in.mapWs;  // (Locations: its locations, by name)
     searchRow(sx + pad, ty, inner, third, in.hasPal3 && show3, L.owner3, L.section3, L.search3, L.view3, L.sort3);
     L.palette3Changed = third != in.pal3Mode || show3 != in.pal3Shown;
-    L.palette3 = S(sx + pad, ty, inner, std::max(1, h - ty - pad), in.hasPal3 && show3, show3);
+    L.palette3 = S(sx + pad, ty, inner, std::max(1, ha - ty - pad), in.hasPal3 && show3, show3);
 
     // The other side: its tabs, and the list of its tab's mode (a click there goes to that mode and picks).
     const int ox = otherSide ? rx : lx, ow = otherSide ? rightW : leftW;
@@ -212,7 +229,7 @@ inline MainLayout computeLayout(const LayoutInput& in) {
     const bool show = secondShown && in.mapWs;  // (Locations: its locations, by name)
     searchRow(ox + pad, oy, ow - 2 * pad, second, in.hasPal2 && show, L.owner2, L.section2, L.search2, L.view2, L.sort2);
     L.palette2Changed = second != in.pal2Mode || show != in.pal2Shown;
-    L.palette2 = S(ox + pad, oy, ow - 2 * pad, std::max(1, h - oy - pad), in.hasPal2 && show, show);
+    L.palette2 = S(ox + pad, oy, ow - 2 * pad, std::max(1, ho - oy - pad), in.hasPal2 && show, show);
 
     // The columns and the map.
     L.dockRects[0] = {lx, mtop, lx + (leftUsed ? leftW : 0), h};

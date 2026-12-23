@@ -222,6 +222,10 @@ Public builds do not have the history and its timeline yet (SHL-150).
   1920 x 1080, 60 pictures a second, at the strip's speed, with the sounds when the strip's Immersive mode is on. It shows the part of
   the map that the view shows; with Follow edits it starts and ends with the whole map. Cancel leaves no file, and a file
   with the same name stays as it was until the video is complete.
+- VIEW-99: With units, doodads, sprites or locations selected, the selection bar at the bottom of the map has their
+  actions: the owner (units), Properties, Duplicate, Copy, Select same type (units), Delete. With a copy on the mouse that
+  can turn: Turn, the two mirrors, Cancel. Each button runs the menus' command. It hides while a drag goes on, a tool
+  places, a live game or an earlier state shows, and in a view that is too small. View > Selection bar turns it off.
 - VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,
   Restore and Export snapshot (VIEW-86), and Map history with that entry chosen.
 
@@ -360,6 +364,7 @@ Public builds do not have the history and its timeline yet (SHL-150).
 
 Other files of this area:
 
+- `apps/editor/sdl_selection_bar.inc`: the selection bar (VIEW-99; the snapshot case `map-selection-bar`).
 - `apps/editor/core/modes.inc`: the drags on the map, the tools of each mode and the layers.
 - `apps/editor/core/palette_items.inc`: the palette's items (units, terrains, doodads, sprites) and the recent picks.
 - `apps/editor/core/panel_state.inc`: each palette panel's own state.

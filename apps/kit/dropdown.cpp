@@ -512,6 +512,8 @@ void Dropdown::paint(Canvas& c) {
         c.text({tx, r.top, r.right - (hasNumber ? px(56) : px(22)), r.bottom}, it.label, !enabled_ ? th.faint : changed_ ? th.good : th.text,
                draw::kMiddle | draw::kEllipsis);
         if (hasNumber) c.text({r.right - px(64), r.top, r.right - px(22), r.bottom}, std::to_wstring(it.number), th.dim, draw::kMiddle | draw::kRight);
+    } else if (!placeholder_.empty()) {
+        c.text({r.left + px(8), r.top, r.right - px(22), r.bottom}, placeholder_, th.faint, draw::kMiddle | draw::kEllipsis);
     }
     if (enabled_) c.icon({r.right - px(20), r.top, r.right - px(6), r.bottom}, kIconChevron, hover_ || listOpen_ ? th.text : th.dim, px(16));
 }

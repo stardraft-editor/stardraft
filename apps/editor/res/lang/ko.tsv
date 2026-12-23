@@ -5765,3 +5765,34 @@ The changed trigger text is not in the map. Discard it?	바뀐 트리거 텍스�
 Discard	버리기
 the map's triggers are read-only now	맵의 트리거가 이제 읽기 전용입니다
 the triggers changed in the list too	목록에서도 트리거가 바뀌었습니다
+Inspector	인스펙터
+I&nspector	인스펙터(&N)
+The Inspector shows	인스펙터를 표시합니다
+The Inspector is hidden (View > Inspector shows it again)	인스펙터를 숨겼습니다 (보기 > 인스펙터로 다시 표시)
+Selection bar	선택 막대
+Selection &bar	선택 막대(&B)
+The selection bar shows	선택 막대를 표시합니다
+The selection bar is hidden (View > Selection bar shows it again)	선택 막대를 숨겼습니다 (보기 > 선택 막대로 다시 표시)
+Mixed	혼합
+ units selected	개 유닛 선택됨
+ tiles selected	 타일 선택됨
+ doodads selected	개 장식물 선택됨
+ locations selected	개 로케이션 선택됨
+ sprites selected	개 스프라이트 선택됨
+ unit types	개 유닛 종류
+ doodad types	개 장식물 종류
+ sprite types	개 스프라이트 종류
+Changed the unit	유닛을 변경했습니다
+Changed the selected units	선택한 유닛을 변경했습니다
+Changed the location	로케이션을 변경했습니다
+Linked the selected units	선택한 유닛을 연결했습니다
+#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g 타일
+Elevations	고도
+Go to its start location, or its first unit	시작 위치 또는 첫 유닛으로 이동
+Mineral fields: %d	광물 지대: %d
+Vespene geysers: %d	베스핀 간헐천: %d
+No start location	시작 위치 없음
+No units and no start locations	유닛과 시작 위치 없음
+Select same type	같은 종류 선택
+The player that owns the selected units	선택한 유닛을 소유한 플레이어
+Turn clockwise	시계 방향으로 회전

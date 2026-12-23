@@ -5750,3 +5750,34 @@ The changed trigger text is not in the map. Discard it?	O texto alterado dos gat
 Discard	Descartar
 the map's triggers are read-only now	os gatilhos do mapa agora são somente leitura
 the triggers changed in the list too	os gatilhos também mudaram na lista
+Inspector	Inspetor
+I&nspector	I&nspetor
+The Inspector shows	O inspetor é mostrado
+The Inspector is hidden (View > Inspector shows it again)	O inspetor está oculto (Exibir > Inspetor mostra de novo)
+Selection bar	Barra de seleção
+Selection &bar	&Barra de seleção
+The selection bar shows	A barra de seleção é mostrada
+The selection bar is hidden (View > Selection bar shows it again)	A barra de seleção está oculta (Exibir > Barra de seleção mostra de novo)
+Mixed	Misto
+ units selected	 unidades selecionadas
+ tiles selected	 blocos selecionados
+ doodads selected	 adornos selecionados
+ locations selected	 locais selecionados
+ sprites selected	 sprites selecionados
+ unit types	 tipos de unidade
+ doodad types	 tipos de adorno
+ sprite types	 tipos de sprite
+Changed the unit	A unidade foi alterada
+Changed the selected units	As unidades selecionadas foram alteradas
+Changed the location	O local foi alterado
+Linked the selected units	As unidades selecionadas foram vinculadas
+#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g blocos
+Elevations	Alturas
+Go to its start location, or its first unit	Ir para o ponto inicial ou a primeira unidade
+Mineral fields: %d	Campos de minério: %d
+Vespene geysers: %d	Gêiseres de vespeno: %d
+No start location	Sem ponto inicial
+No units and no start locations	Sem unidades nem pontos iniciais
+Select same type	Selecionar o mesmo tipo
+The player that owns the selected units	O jogador dono das unidades selecionadas
+Turn clockwise	Girar no sentido horário

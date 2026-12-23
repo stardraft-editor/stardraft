@@ -301,6 +301,14 @@ except that layers are flattened into the sections.
   them and a click does not find them. The list keeps them, with "(hidden)". A selected location shows. Show in the menu
   takes it back, and View > Map content > Hidden locations shows them all while it is on. The map's data keeps which are
   hidden; hiding is no change of the map and no undo step.
+- OBJ-115: The Inspector (View > Inspector, shown by default) is a panel beside the map with the properties of what is
+  selected: units, a location, sprites, doodads or a terrain selection. A changed value applies to every selected thing at
+  Enter or when the field loses the keyboard, a list or a check box at once; each change is one undo step. A value that the
+  selected things do not share shows as Mixed, and stays as it is in each of them until the user gives one. A row shows
+  only when a selected thing can have the value. Over a live game or an earlier state it only shows.
+- OBJ-116: With nothing selected, the Inspector shows the map: its name, size and tileset, the players with their number of
+  units (a click goes to the start location, or to the first unit), the mineral fields and geysers and what they hold. It
+  does not judge the map.
 - OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
   copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
 - OBJ-92: Protected terrain (View > Map content > Protected terrain) is a set of tiles that no terrain edit changes. It is
@@ -387,6 +395,7 @@ Other files of this area:
 - `apps/editor/core/path_overlay.inc`: the Paths and Town areas overlays (View menu).
 - `apps/editor/core/views_map_menu.inc`: the map's right-click menu and a location's menu (Copy position, Copy edges,
   Find in triggers: `shellFindInTriggers` in `apps/editor/sdl_classic_triggers.inc`).
+- `apps/editor/core/views_inspector.inc`, `apps/editor/sdl_inspector.inc`: the Inspector (OBJ-115, OBJ-116).
 - `apps/editor/sdl_map_dialogs.inc`: Unit properties, Location properties and the text prompt on this system.
 - `apps/editor/core/fog_players_pick.inc`: the fog tools' players box.
 
@@ -397,7 +406,7 @@ Other files of this area:
 - `tools/tests/unit_test.cpp`, `layers_test.cpp`, `pathing_test.cpp`, `pathing_regions_test.cpp`,
   `area_measurement_test.cpp`.
 - Snapshot cases (`tools/sdl_snapshots.py`): `map-click-place`, `map-drag-select`, `map-drag-unit`, `map-stack-list`,
-  `map-stack-cycle`, `map-stack-menu`, `map-stack-pipette`, `map-dialog-unitprops`, `map-units-list`,
+  `map-stack-cycle`, `map-inspector-units`, `map-inspector-location`, `map-inspector-doodads`, `map-stack-menu`, `map-stack-pipette`, `map-dialog-unitprops`, `map-units-list`,
   `map-units-list-drag`, `map-units-nogo`, `map-paste-ghost`, `map-paste-ghost-red`, `map-paste-owner`,
   `map-building-snap`, `map-building-nosnap`, `map-revealers-place`, `map-revealers-hidden`, `map-doodad-place`,
   `map-doodad-ghost`, `map-sprite-place`, `map-location-make`, `map-location-inverted`, `map-location-multi`,

@@ -5750,3 +5750,34 @@ The changed trigger text is not in the map. Discard it?	更改的触发器文本
 Discard	放弃
 the map's triggers are read-only now	地图的触发器现在为只读
 the triggers changed in the list too	列表中的触发器也已更改
+Inspector	检查器
+I&nspector	检查器(&N)
+The Inspector shows	检查器已显示
+The Inspector is hidden (View > Inspector shows it again)	检查器已隐藏（视图 > 检查器可再次显示）
+Selection bar	选择栏
+Selection &bar	选择栏(&B)
+The selection bar shows	选择栏已显示
+The selection bar is hidden (View > Selection bar shows it again)	选择栏已隐藏（视图 > 选择栏可再次显示）
+Mixed	混合
+ units selected	 个单位已选择
+ tiles selected	 个图块已选择
+ doodads selected	 个装饰物已选择
+ locations selected	 个位置已选择
+ sprites selected	 个精灵已选择
+ unit types	 种单位类型
+ doodad types	 种装饰物类型
+ sprite types	 种精灵类型
+Changed the unit	已更改单位
+Changed the selected units	已更改所选单位
+Changed the location	已更改位置
+Linked the selected units	已链接所选单位
+#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g 图块
+Elevations	高度
+Go to its start location, or its first unit	前往其起始位置或第一个单位
+Mineral fields: %d	晶体矿: %d
+Vespene geysers: %d	高能瓦斯喷泉: %d
+No start location	没有起始位置
+No units and no start locations	没有单位和起始位置
+Select same type	选择相同类型
+The player that owns the selected units	拥有所选单位的玩家
+Turn clockwise	顺时针旋转
