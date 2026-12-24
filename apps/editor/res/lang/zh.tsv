@@ -5854,3 +5854,10 @@ Keep the edits of this map in its file	将此地图的编辑保留在其文件�
 History	历史
  entry	 条
  entries	 条
+Not included	不包括
+Show timeline	显示时间线
+Show the list of edits with a picture of the map after each one	显示编辑列表以及每次编辑后的地图图片
+Go to the map and play or drag through its edits	转到地图并播放或拖动查看其编辑
+Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	地形、单位、装饰物、精灵、位置、战争迷雾、图层、受保护的地形、地图大小和图块集
+Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	触发器、简报、玩家和队伍、地图文本、声音和其他文件、单位设置和数据编辑
+The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	历史保存在此地图文件中，会使文件变大。要发布地图，请使用“文件 > 导出”：导出的地图不含历史。

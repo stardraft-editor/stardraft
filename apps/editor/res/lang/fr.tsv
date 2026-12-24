@@ -5854,3 +5854,10 @@ Keep the edits of this map in its file	Garder les modifications de cette carte d
 History	Historique
  entry	 entrée
  entries	 entrées
+Not included	Non inclus
+Show timeline	Afficher la chronologie
+Show the list of edits with a picture of the map after each one	Afficher la liste des modifications avec une image de la carte après chacune
+Go to the map and play or drag through its edits	Aller à la carte et lire ou parcourir ses modifications
+Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	Terrain, unités, décors, sprites, emplacements, brouillard de guerre, calques, terrain protégé, taille de la carte et jeu de tuiles
+Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Déclencheurs, briefing, joueurs et forces, textes de la carte, sons et autres fichiers, réglages des unités et modifications de données
+The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	L'historique est enregistré dans ce fichier de carte et l'agrandit. Pour publier la carte, utilisez Fichier > Exporter : la carte exportée n'a pas d'historique.

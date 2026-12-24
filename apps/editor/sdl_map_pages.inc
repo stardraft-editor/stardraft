@@ -434,6 +434,8 @@ public:
     void applyTerrain() override;
     void reset() override;
     void cropOrExtend() override;
+    void showHistory() override { shellPost([] { command(ID_MAP_HISTORY); }); }
+    void showTimeline() override;
     void historyChanged() override { updateTitle(), shellMenusChanged(); }
     void resizeOnMap() override;
     int textHeight(bool description, int boxW, int boxH) override;
@@ -867,6 +869,15 @@ void sdlMapPageResize();
 void SdlPropsHost::cropOrExtend() { shellPost([] { sdlMapPageResize(); }); }  // (after the click: the page's views can go)
 void sdlMapPageStopTyping();
 void sdlPropsAutoApply();
+void SdlPropsHost::showTimeline() {  // (the page's changes go in first, then the map with the strip)
+    shellPost([] {
+        sdlMapPageStopTyping();
+        sdlPropsAutoApply();
+        gDock.timelineHidden = false, saveDock();
+        if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map);
+        shellRelayout(), shellMenusChanged();
+    });
+}
 void SdlPropsHost::resizeOnMap() {  // (Edit > Resize map: the page's changes go in first, then the map)
     shellPost([] {
         sdlMapPageStopTyping();

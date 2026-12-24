@@ -5869,3 +5869,10 @@ Keep the edits of this map in its file	이 맵의 편집 내용을 파일에 유
 History	기록
  entry	개 항목
  entries	개 항목
+Not included	포함되지 않음
+Show timeline	타임라인 표시
+Show the list of edits with a picture of the map after each one	편집 목록과 각 편집 후의 맵 그림 표시
+Go to the map and play or drag through its edits	맵으로 이동해 편집 과정을 재생하거나 끌어서 보기
+Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	지형, 유닛, 장식물, 스프라이트, 로케이션, 전장의 안개, 레이어, 보호된 지형, 맵 크기와 타일셋
+Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	트리거, 브리핑, 플레이어와 포스, 맵 텍스트, 소리와 기타 파일, 유닛 설정과 데이터 편집
+The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	기록은 이 맵 파일에 저장되어 파일이 커집니다. 맵을 배포하려면 파일 > 내보내기를 사용하세요. 내보낸 맵에는 기록이 없습니다.

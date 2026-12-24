@@ -5854,3 +5854,10 @@ Keep the edits of this map in its file	Хранить правки этой ка
 History	Журнал
  entry	 запись
  entries	 записей
+Not included	Не входит
+Show timeline	Показать шкалу времени
+Show the list of edits with a picture of the map after each one	Показать список правок с картинкой карты после каждой
+Go to the map and play or drag through its edits	Перейти к карте и проиграть или прокрутить её правки
+Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	Местность, юниты, декорации, спрайты, локации, туман войны, слои, защищённая местность, размер карты и тайлсет
+Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Триггеры, брифинг, игроки и команды, тексты карты, звуки и другие файлы, настройки юнитов и правки данных
+The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	Журнал хранится в этом файле карты и увеличивает его. Чтобы опубликовать карту, используйте Файл > Экспорт: в экспортированной карте журнала нет.

@@ -5226,7 +5226,9 @@ key End
 """
 # The names: one changes, the other goes.
 SCRIPTS["timelineforget"] = SCRIPTS["timeline"] + "workspace props\nclick 680,390\nworkspace map\nwait 50\n"
-SCRIPTS["timelineclear"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 950,390\nworkspace map\nwait 50\n"
+SCRIPTS["timelinefromprops"] = SCRIPTS["timeline"] + "click 1577,928\nworkspace props\nwait 50\nclick 952,560\nwait 50\n"
+SCRIPTS["timelinelistprops"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 842,560\nkey Down\nkey Down\nkey Enter\nkey Enter\nwait 50\n"
+SCRIPTS["timelineclear"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 1064,560\nworkspace map\nwait 50\n"
 SCRIPTS["timelinenames"] = SCRIPTS["timeline"] + """rclick 599,928:0
 key Ctrl+A
 type Four corners
@@ -5320,6 +5322,9 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     # Map properties > History: Keep history off (a question first), and Clear history: it goes on, with no entries.
     ("map-timeline-forget", ["{script:timelineforget}", "--box", "0"]),
     ("map-timeline-clear", ["{script:timelineclear}", "--box", "0"]),
+    # Map properties > History > Show timeline: the Map workspace with the strip that was hidden; Map history: its window.
+    ("map-timeline-from-props", ["{script:timelinefromprops}"]),
+    ("map-timeline-list-from-props", ["{script:timelinelistprops}"]),
     ("map-timeline", ["{script:timeline}"]),
     ("map-timeline-past", ["{script:timeline}", "--click", "500,928"]),
     ("map-timeline-drag", ["{script:timeline}", "--drag", "1208,928-300,935-720,930"]),
@@ -5916,6 +5921,8 @@ def timeline_checks():
     return {
         "map-timeline-new": check_timeline(now % (0, 0, 0, 0), 0, names=""),
         "map-timeline-empty": also(lambda o: None if re.search(r"^timeline: no history\r?$", o, re.M) else "no empty strip", lambda o: None if "map history: off" in o else "the strip turned the history on"),
+        "map-timeline-from-props": check_timeline(here),
+        "map-timeline-list-from-props": lambda o: None if re.search(r"^map history: on \[(?:[^;\]]+; ){17}[^;\]]+\]", o, re.M) else "the window did not open, or did not restore an entry",
         "map-timeline-clear": check_timeline(now % (0, 0, 4, 4), 0, names=""),
         "map-timeline-button": check_timeline(now % (0, 0, 0, 0), 0, names=""),
         "map-timeline-button-hide": also(check_timeline("hidden", 0), lambda o: None if "map history: on []" in o else "the history went"),

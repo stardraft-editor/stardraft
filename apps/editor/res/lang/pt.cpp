@@ -5849,6 +5849,13 @@ constexpr UiText kRows[] = {
     {L"History", L"Hist\u00F3rico"},
     {L" entry", L" entrada"},
     {L" entries", L" entradas"},
+    {L"Not included", L"N\u00E3o inclu\u00EDdo"},
+    {L"Show timeline", L"Mostrar linha do tempo"},
+    {L"Show the list of edits with a picture of the map after each one", L"Mostrar a lista de edi\u00E7\u00F5es com uma imagem do mapa depois de cada uma"},
+    {L"Go to the map and play or drag through its edits", L"Ir ao mapa e reproduzir ou percorrer suas edi\u00E7\u00F5es"},
+    {L"Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset", L"Terreno, unidades, adornos, sprites, locais, n\u00E9voa de guerra, camadas, terreno protegido, tamanho do mapa e conjunto de blocos"},
+    {L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", L"Gatilhos, briefing, jogadores e for\u00E7as, textos do mapa, sons e outros arquivos, configura\u00E7\u00F5es de unidades e edi\u00E7\u00F5es de dados"},
+    {L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.", L"O hist\u00F3rico \u00E9 salvo neste arquivo de mapa e o deixa maior. Para publicar o mapa, use Arquivo > Exportar: o mapa exportado n\u00E3o tem hist\u00F3rico."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

@@ -5849,6 +5849,13 @@ constexpr UiText kRows[] = {
     {L"History", L"Verlauf"},
     {L" entry", L" Eintrag"},
     {L" entries", L" Eintr\u00E4ge"},
+    {L"Not included", L"Nicht enthalten"},
+    {L"Show timeline", L"Zeitleiste anzeigen"},
+    {L"Show the list of edits with a picture of the map after each one", L"Liste der Bearbeitungen mit einem Bild der Karte nach jeder zeigen"},
+    {L"Go to the map and play or drag through its edits", L"Zur Karte gehen und ihre Bearbeitungen abspielen oder durchziehen"},
+    {L"Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset", L"Gel\u00E4nde, Einheiten, Doodads, Sprites, Orte, Kriegsnebel, Ebenen, gesch\u00FCtztes Gel\u00E4nde, Kartengr\u00F6\u00DFe und Tileset"},
+    {L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", L"Ausl\u00F6ser, Einsatzbesprechung, Spieler und B\u00FCndnisse, Kartentexte, Kl\u00E4nge und andere Dateien, Einheiteneinstellungen und Daten\u00E4nderungen"},
+    {L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.", L"Der Verlauf wird in dieser Kartendatei gespeichert und vergr\u00F6\u00DFert sie. Zum Ver\u00F6ffentlichen Datei > Exportieren verwenden: Die exportierte Karte hat keinen Verlauf."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

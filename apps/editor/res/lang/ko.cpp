@@ -5864,6 +5864,13 @@ constexpr UiText kRows[] = {
     {L"History", L"\uAE30\uB85D"},
     {L" entry", L"\uAC1C \uD56D\uBAA9"},
     {L" entries", L"\uAC1C \uD56D\uBAA9"},
+    {L"Not included", L"\uD3EC\uD568\uB418\uC9C0 \uC54A\uC74C"},
+    {L"Show timeline", L"\uD0C0\uC784\uB77C\uC778 \uD45C\uC2DC"},
+    {L"Show the list of edits with a picture of the map after each one", L"\uD3B8\uC9D1 \uBAA9\uB85D\uACFC \uAC01 \uD3B8\uC9D1 \uD6C4\uC758 \uB9F5 \uADF8\uB9BC \uD45C\uC2DC"},
+    {L"Go to the map and play or drag through its edits", L"\uB9F5\uC73C\uB85C \uC774\uB3D9\uD574 \uD3B8\uC9D1 \uACFC\uC815\uC744 \uC7AC\uC0DD\uD558\uAC70\uB098 \uB04C\uC5B4\uC11C \uBCF4\uAE30"},
+    {L"Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset", L"\uC9C0\uD615, \uC720\uB2DB, \uC7A5\uC2DD\uBB3C, \uC2A4\uD504\uB77C\uC774\uD2B8, \uB85C\uCF00\uC774\uC158, \uC804\uC7A5\uC758 \uC548\uAC1C, \uB808\uC774\uC5B4, \uBCF4\uD638\uB41C \uC9C0\uD615, \uB9F5 \uD06C\uAE30\uC640 \uD0C0\uC77C\uC14B"},
+    {L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", L"\uD2B8\uB9AC\uAC70, \uBE0C\uB9AC\uD551, \uD50C\uB808\uC774\uC5B4\uC640 \uD3EC\uC2A4, \uB9F5 \uD14D\uC2A4\uD2B8, \uC18C\uB9AC\uC640 \uAE30\uD0C0 \uD30C\uC77C, \uC720\uB2DB \uC124\uC815\uACFC \uB370\uC774\uD130 \uD3B8\uC9D1"},
+    {L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.", L"\uAE30\uB85D\uC740 \uC774 \uB9F5 \uD30C\uC77C\uC5D0 \uC800\uC7A5\uB418\uC5B4 \uD30C\uC77C\uC774 \uCEE4\uC9D1\uB2C8\uB2E4. \uB9F5\uC744 \uBC30\uD3EC\uD558\uB824\uBA74 \uD30C\uC77C > \uB0B4\uBCF4\uB0B4\uAE30\uB97C \uC0AC\uC6A9\uD558\uC138\uC694. \uB0B4\uBCF4\uB0B8 \uB9F5\uC5D0\uB294 \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

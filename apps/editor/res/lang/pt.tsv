@@ -5854,3 +5854,10 @@ Keep the edits of this map in its file	Manter as edições deste mapa no arquivo
 History	Histórico
  entry	 entrada
  entries	 entradas
+Not included	Não incluído
+Show timeline	Mostrar linha do tempo
+Show the list of edits with a picture of the map after each one	Mostrar a lista de edições com uma imagem do mapa depois de cada uma
+Go to the map and play or drag through its edits	Ir ao mapa e reproduzir ou percorrer suas edições
+Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	Terreno, unidades, adornos, sprites, locais, névoa de guerra, camadas, terreno protegido, tamanho do mapa e conjunto de blocos
+Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Gatilhos, briefing, jogadores e forças, textos do mapa, sons e outros arquivos, configurações de unidades e edições de dados
+The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	O histórico é salvo neste arquivo de mapa e o deixa maior. Para publicar o mapa, use Arquivo > Exportar: o mapa exportado não tem histórico.

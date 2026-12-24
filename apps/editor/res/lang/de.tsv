@@ -5854,3 +5854,10 @@ Keep the edits of this map in its file	Die Bearbeitungen dieser Karte in ihrer D
 History	Verlauf
  entry	 Eintrag
  entries	 Einträge
+Not included	Nicht enthalten
+Show timeline	Zeitleiste anzeigen
+Show the list of edits with a picture of the map after each one	Liste der Bearbeitungen mit einem Bild der Karte nach jeder zeigen
+Go to the map and play or drag through its edits	Zur Karte gehen und ihre Bearbeitungen abspielen oder durchziehen
+Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	Gelände, Einheiten, Doodads, Sprites, Orte, Kriegsnebel, Ebenen, geschütztes Gelände, Kartengröße und Tileset
+Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Auslöser, Einsatzbesprechung, Spieler und Bündnisse, Kartentexte, Klänge und andere Dateien, Einheiteneinstellungen und Datenänderungen
+The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	Der Verlauf wird in dieser Kartendatei gespeichert und vergrößert sie. Zum Veröffentlichen Datei > Exportieren verwenden: Die exportierte Karte hat keinen Verlauf.
