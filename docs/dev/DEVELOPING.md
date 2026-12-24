@@ -46,6 +46,10 @@ renderer are; about half a minute instead of a minute and a half), and starts a 
 does until StarDraft is there. It asks when the checkout is on another branch, when a pull needs a merge and when the build fails.
 "Start last build" starts the newest build as it is; a build that runs goes on. Measure speed (KPIs) and test with `stardraft_editor`, not
 with the quick build. Neither is in a release. After a change of the launcher itself (`apps/latest`), delete `StarDraft-dev-launcher.exe`.
+
+**On macOS:** double-click `StarDraft-dev-launcher.command` (it runs in Terminal). The same steps and questions, but it is a
+script: it builds `stardraft_editor` (there is no quick build), and starts `build/stardraft.app` next to a StarDraft that is open.
+
 The first build takes long: CMake fetches SDL3, StormLib, CascLib, stb, zstd, libvpx, libogg, libvorbis, dr_libs and Dear ImGui, and the fonts.
 
 ### Snapshots
