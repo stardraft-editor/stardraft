@@ -5847,3 +5847,10 @@ The entry for the MCP settings of other programs	Запись для настр�
 Copied. Paste it in a terminal.	Скопировано. Вставьте в терминал.
 Copied. Paste it in the program's MCP settings.	Скопировано. Вставьте в настройки MCP программы.
 Copy &as	Копировать &как
+This map keeps no history	Эта карта не ведёт журнал
+This map keeps no history. Map properties has Keep history.	Эта карта не ведёт журнал. «Вести журнал» есть в свойствах карты.
+Clear history…	Очистить журнал…
+Keep the edits of this map in its file	Хранить правки этой карты в её файле
+History	Журнал
+ entry	 запись
+ entries	 записей

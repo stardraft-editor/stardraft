@@ -5857,6 +5857,13 @@ constexpr UiText kRows[] = {
     {L"Copied. Paste it in a terminal.", L"\uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4. \uD130\uBBF8\uB110\uC5D0 \uBD99\uC5EC \uB123\uC73C\uC138\uC694."},
     {L"Copied. Paste it in the program's MCP settings.", L"\uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4. \uD504\uB85C\uADF8\uB7A8\uC758 MCP \uC124\uC815\uC5D0 \uBD99\uC5EC \uB123\uC73C\uC138\uC694."},
     {L"Copy &as", L"\uB2E4\uB978 \uD615\uC2DD\uC73C\uB85C \uBCF5\uC0AC(&A)"},
+    {L"This map keeps no history", L"\uC774 \uB9F5\uC740 \uAE30\uB85D\uC744 \uC720\uC9C0\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4"},
+    {L"This map keeps no history. Map properties has Keep history.", L"\uC774 \uB9F5\uC740 \uAE30\uB85D\uC744 \uC720\uC9C0\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB9F5 \uC18D\uC131\uC5D0 \uAE30\uB85D \uC720\uC9C0\uAC00 \uC788\uC2B5\uB2C8\uB2E4."},
+    {L"Clear history\u2026", L"\uAE30\uB85D \uC9C0\uC6B0\uAE30\u2026"},
+    {L"Keep the edits of this map in its file", L"\uC774 \uB9F5\uC758 \uD3B8\uC9D1 \uB0B4\uC6A9\uC744 \uD30C\uC77C\uC5D0 \uC720\uC9C0"},
+    {L"History", L"\uAE30\uB85D"},
+    {L" entry", L"\uAC1C \uD56D\uBAA9"},
+    {L" entries", L"\uAC1C \uD56D\uBAA9"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

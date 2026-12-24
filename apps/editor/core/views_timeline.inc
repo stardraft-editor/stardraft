@@ -14,6 +14,7 @@ constexpr float kTimelineSpeeds[] = {0.5f, 1, 2, 4, 8, 16, 32, 64};
 struct TimelineState {
     const Editor* ed = nullptr;  // the map that the walk and the look are of
     uint64_t open = 0;           // (Editor::openMark: a new map can have a closed one's address)
+    uint64_t asked = UINT64_MAX;  // the open mark of a map with no history whose strip the user opened (it has Keep history)
     size_t size = 0;             // its history as it was in the last frame: the number of entries
     uint32_t tip = 0;            // ...and the newest one's hash
     stardraft::HistoryWalk walk;
@@ -67,8 +68,12 @@ const MapHistory* timelineHistory() {
     const AppState& app = shellState();
     return app.ed && app.ed->isOpen() && app.ed->keepsHistory() ? app.ed->history() : nullptr;
 }
-// View > Panels > Timeline is on for the open map: one that keeps its history.
-bool timelineWanted() { return timelineHistory() && !gDock.timelineHidden; }
+// View > Panels > Timeline is on for the open map: one that keeps its history, or one whose strip the user opened.
+bool timelineWanted() {
+    if (timelineHistory()) return !gDock.timelineHidden;
+    const AppState& app = shellState();
+    return app.ed && app.ed->isOpen() && gTimeline.asked == app.ed->openMark();
+}
 bool timelineShown() { return gWorkspace == Workspace::Map && !newPageCovers() && timelineWanted(); }
 // The strip works: not over a live game, a trigger value's pick, Resize map or the Decorate card (its doodads are on the map).
 bool timelineAble() { return timelineShown() && !simBarShown() && !mapPickActive() && !mapResizeOn() && !decorateCardShown(); }
@@ -354,8 +359,8 @@ void timelineToStart() {
     timelineRepaint();
 }
 
-// View > Panels > Timeline, Timeline in the Log's bar, and the strip's Close. A map that keeps no history begins one: the strip shows
-// at once, with nothing more to turn on. Close only hides the strip.
+// View > Panels > Timeline, Timeline in the Log's bar, and the strip's Close: they only show and hide the strip (VIEW-91). For a
+// map that keeps no history, the strip has Keep history.
 void timelineToggle() {
     AppState& app = shellState();
     if (!app.ed || !app.ed->isOpen()) return;
@@ -364,22 +369,20 @@ void timelineToggle() {
     if (!ed.keepsHistory()) {
         if (ed.isProtectedMap()) return setMessage(tr(L"The map is protected: it cannot keep a history"));
         if (!ed.canKeepHistory()) return setMessage(tr(L"Save the map as .scx or .scm to keep a history"));
-        if (!ed.historyProblem().empty()) return setMessage(tr(widen(ed.historyProblem())));  // (Map history can delete it)
-        if (decorateCardShown()) return setMessage(tr(L"Close Decorate options to turn on the map history"));  // (its doodads are on the map)
-        ed.setKeepHistory(true);
-        updateTitle(), setMessage(tr(L"Map history on: the map file keeps the edits from now on"));
+        gTimeline.asked = show ? ed.openMark() : UINT64_MAX;
+    } else {
+        gDock.timelineHidden = !show, saveDock();
     }
-    gDock.timelineHidden = !show, saveDock();
     if (!show) timelineNow();
     shellRelayout(), shellMenusChanged();
 }
-// The strip's menu > Keep history: off, the entries go (a question first).
-void timelineHistoryOff() {
+// The empty strip's Keep history (else Map properties has it).
+void timelineKeep() {
     AppState& app = shellState();
-    timelinePause();
-    if (!timelineHistory() || !setMapHistoryKept(*app.ed, false)) return;
-    timelineNow();
-    updateTitle(), shellRelayout(), shellMenusChanged();
+    if (!app.ed || !timelineAble() || app.ed->keepsHistory() || !setMapHistoryKept(*app.ed, true)) return;
+    gTimeline.asked = UINT64_MAX, gDock.timelineHidden = false, saveDock();
+    updateTitle(), setMessage(tr(L"Map history on: the map file keeps the edits from now on"));
+    shellRelayout(), shellMenusChanged();
 }
 
 // The keys of the strip, and of the window while an earlier state shows.
@@ -418,8 +421,9 @@ public:
             if (const MapHistory* h = timelineHistory()) timelineRestore(timelineAt(*h));
         };
         close_.onClick = [] { timelineToggle(); };
+        keep_.onClick = [] { timelineKeep(); };
         more_.onClick = [this] { timelineMoreMenu(more_, {0, 0}); };
-        for (draw::View* v : std::initializer_list<draw::View*>{&start_, &play_, &speed_, &more_, &restore_, &close_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
+        for (draw::View* v : std::initializer_list<draw::View*>{&start_, &play_, &speed_, &more_, &restore_, &keep_, &close_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
     }
 
     // The parts for the state now (each frame, before the paint).
@@ -434,16 +438,18 @@ public:
         p.entries = h && h->size(), p.shared = collabMapShared();
         if (p == parts_) return;
         parts_ = p;
-        restore_.setText(p.restore), speed_.setText(p.speed);
+        keep_.setText(tr(L"Keep history")), restore_.setText(p.restore), speed_.setText(p.speed);
         play_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(p.playing ? UiIcon::Pause : UiIcon::Play)));
         start_.setEnabled(p.able && p.entries && !p.atStart);
         play_.setEnabled(p.able && p.entries), speed_.setEnabled(p.able && p.entries), more_.setEnabled(p.able), restore_.setEnabled(p.able && !p.shared);
         start_.setVisible(p.kept), play_.setVisible(p.kept), speed_.setVisible(p.kept), more_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), close_.setVisible(true);
+        keep_.setVisible(!p.kept), keep_.setEnabled(p.able && !p.shared);
         const auto put = [&](draw::View& v, int x, int w, int h) { v.setFrame({x, (p.h - scale(h)) / 2, x + w, (p.h - scale(h)) / 2 + scale(h)}); };
         const int pad = scale(10), closeX = p.w - pad - scale(24);
         put(start_, pad, scale(28), 28), put(play_, pad + scale(34), scale(28), 28), put(speed_, pad + scale(68), scale(44), 24);
         const int moreX = closeX - scale(4 + 28);
         put(close_, closeX, scale(24), 24), put(more_, moreX, scale(28), 28);
+        put(keep_, pad, keepW_, 28);
         put(restore_, moreX - scale(8) - p.restoreW, p.restoreW, 28);
         const int labelW = std::clamp(p.w * 28 / 100, scale(180), scale(330));
         labelX_ = closeX - scale(8) - labelW;
@@ -455,11 +461,17 @@ public:
     void paint(draw::Canvas& c) override {
         const auto& th = stardraft::kit::theme();
         if (const int r = restore_.preferredWidth(c); r != restoreW_) restoreW_ = r, sync();
+        if (const int k = keep_.preferredWidth(c); k != keepW_) keepW_ = k, parts_ = {}, sync();
         const int w = width(), y = height() / 2;
         c.fill({0, 0, w, height()}, kPanel);
         c.fill({0, 0, w, 1}, kBorder);
         const MapHistory* h = timelineHistory();
-        if (!h) return;
+        if (!h) {  // (the map keeps none: Keep history begins one)
+            const AppState& app = shellState();
+            const std::string problem = app.ed ? app.ed->historyProblem() : std::string();
+            c.text({keep_.frame().right + scale(12), 0, close_.frame().left - scale(8), height()}, problem.empty() ? tr(L"This map keeps no history") : tr(widen(problem)), th.dim, draw::kMiddle | draw::kEllipsis);
+            return;
+        }
         const TimelineState& t = gTimeline;
         const int size = int(h->size()), at = timelineAt(*h), half = scale(2), over = t.held ? at : hover_;
         const bool able = timelineAble() && size;
@@ -641,9 +653,10 @@ private:
     Part<stardraft::kit::IconButton> play_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Play)), stardraft::kit::IconStyle::Boxed, std::wstring(), nullptr};
     Part<stardraft::kit::IconButton> more_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::More)), stardraft::kit::IconStyle::Boxed, std::wstring(), nullptr};
     Part<stardraft::kit::IconButton> close_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Close)), stardraft::kit::IconStyle::Bare, std::wstring(), nullptr};
+    Part<stardraft::kit::Button> keep_{std::wstring(), stardraft::kit::Tone::Normal, nullptr};
     Part<stardraft::kit::Button> speed_{std::wstring(), stardraft::kit::Tone::Normal, nullptr}, restore_{std::wstring(), stardraft::kit::Tone::Primary, nullptr};
     Parts parts_;
-    int restoreW_ = 0;
+    int restoreW_ = 0, keepW_ = 0;
     int trackA_ = 0, trackB_ = 0, labelX_ = 0;
     int hover_ = -1, grab_ = 0, timer_ = 0;
     float wheel_ = 0;

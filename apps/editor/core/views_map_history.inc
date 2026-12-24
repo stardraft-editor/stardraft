@@ -42,15 +42,11 @@ constexpr int kMapHistoryRestore = 1, kMapHistoryClose = 2, kMapHistoryExport = 
 
 class MapHistoryView final : public draw::View {
 public:
-    static constexpr int kPad = 16, kListW = 372, kPictureW = 336, kTop = 24 + 12, kH = kTop + kPictureW;
+    static constexpr int kPad = 16, kListW = 372, kPictureW = 336, kTop = 0, kH = kTop + kPictureW;
     static constexpr int kNumberW = 44, kTimeW = 116;
 
     // `canRestore`: false in a shared session (its terrain is everyone's). `walk`: the timeline's.
     MapHistoryView(Editor& ed, stardraft::HistoryWalk& walk, bool canRestore) : ed_(ed), walk_(walk), canRestore_(canRestore) {
-        keep_.setLabel(tr(L"Keep history"));
-        keep_.setPlainLabel(true);
-        keep_.onChange = [this](bool on) { setKeep(on); };
-        add(keep_, {0, 0, 0, 0});
         list_.paintRow = [this](draw::Canvas& c, int i, draw::Rect row, stardraft::kit::RowState s) { paintRow(c, i, row, s); };
         list_.label = [this](int i) { return rowName(i); };
         list_.onSelect = [this] { show(); };
@@ -92,16 +88,10 @@ private:
         return h->label(n).empty() ? historyStateName(*h, n) : widen(h->label(n));
     }
 
-    void setKeep(bool on) {
-        if (setMapHistoryKept(ed_, on)) fill();
-        else keep_.setOn(!on);
-    }
     void fill() {
         const MapHistory* h = ed_.history();
         count_ = h ? h->size() : 0;
-        keep_.setOn(h != nullptr);
-        keep_.setEnabled(h || ed_.canKeepHistory());
-        list_.setEmptyHint(ed_.historyProblem().empty() ? std::wstring() : tr(widen(ed_.historyProblem())));
+        list_.setEmptyHint(ed_.historyProblem().empty() ? tr(L"This map keeps no history. Map properties has Keep history.") : tr(widen(ed_.historyProblem())));
         list_.setCount(h ? int(count_) + 1 : 0);
         shownN_ = -1;
         if (h) list_.selectOnly(0);
@@ -185,7 +175,7 @@ private:
         if (s.focused) c.frame(row, th.accent);
     }
     void paint(draw::Canvas& c) override {
-        if (!focused_ && host()) focused_ = true, (list_.count() ? static_cast<draw::View&>(list_) : keep_).focus();
+        if (!focused_ && host()) focused_ = true, list_.focus();
         c.fill({0, 0, width(), height()}, kBg);
         c.frame({0, scale(kTop) , scale(kListW), scale(kH)}, kBorder);
         const draw::Rect box{width() - scale(kPictureW), scale(kTop), width(), scale(kH)};
@@ -198,7 +188,6 @@ private:
         c.bitmap(picture_, {0, 0, picture_.width(), picture_.height()}, {x, y, x + w, y + hh});
     }
     void resized() override {
-        keep_.setFrame({0, 0, scale(kListW), scale(stardraft::kit::kFieldH)});
         list_.setFrame({1, scale(kTop) + 1, scale(kListW) - 1, scale(kH) - 1});
     }
 
@@ -213,7 +202,6 @@ private:
     int timer_ = 0;  // the next part of that way
     draw::Bitmap picture_;
     std::map<uint16_t, std::vector<uint32_t>> colors_;  // the tiles' colors of each tileset that a state has
-    stardraft::kit::CheckBox keep_;
     stardraft::kit::ListView list_;
 };
 

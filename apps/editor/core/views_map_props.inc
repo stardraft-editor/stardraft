@@ -65,6 +65,7 @@ public:
     virtual void applyTerrain() = 0;  // "Change the size and tileset"
     virtual void reset() = 0;         // "Reset": the map's values again
     virtual void cropOrExtend() = 0;  // "Crop or extend": the size and the offset on a picture of the map (a dialog)
+    virtual void historyChanged() {}  // History: Keep history on or off, or Clear history (the map is modified)
     virtual void resizeOnMap() = 0;   // "Resize on the map": Edit > Resize map (the map's edges, dragged on the map)
     // The height of a game text editor (its box of boxH, and its tools under it) at boxW.
     virtual int textHeight(bool description, int boxW, int boxH) = 0;
@@ -73,6 +74,10 @@ public:
     // The width that the page can use (Terrain goes beside Map where both fit). 0: not known.
     virtual int availableWidth() { return 0; }
 };
+
+bool setMapHistoryKept(Editor& ed, bool on);  // (core/views_map_history.inc)
+std::wstring sizeText(size_t n);              // (core/sound_lists.inc)
+bool commandEnabled(int id);                  // (the program)
 
 class MapPropsView : public draw::View {
 public:
@@ -98,6 +103,21 @@ public:
         onMap_.setTip(L"Edit > Resize map: drag the map's edges on the map itself (one undo step)");
         onMap_.onClick = [this] { host_.resizeOnMap(); };
         add(tileset_, {0, 0, 0, 0}), add(crop_, {0, 0, 0, 0}), add(onMap_, {0, 0, 0, 0});
+        // History (VIEW-96): the one place that turns the map's history off.
+        keep_.setLabel(L"Keep history"), keep_.setPlainLabel(true);
+        keep_.setTip(L"Keep the edits of this map in its file");
+        keep_.onChange = [this](bool on) {
+            if (Editor* ed = appState().ed.get(); ed && setMapHistoryKept(*ed, on)) host_.historyChanged();
+            invalidate();  // (the check mark is the map's: Cancel leaves it)
+        };
+        clear_.setText(L"Clear history\x2026");
+        clear_.onClick = [this] {
+            Editor* ed = appState().ed.get();
+            if (!ed || !setMapHistoryKept(*ed, false)) return;
+            ed->setKeepHistory(true);
+            host_.historyChanged(), invalidate();
+        };
+        add(keep_, {0, 0, 0, 0}), add(clear_, {0, 0, 0, 0}), keep_.setVisible(false), clear_.setVisible(false);
         syncControls();
     }
 
@@ -143,12 +163,38 @@ public:
         crop_.setFrame({cropX, l.sizeY, cropX + cw, l.sizeY + l.rowH});
         const int mapX = cropX + cw + scale(stardraft::kit::kButtonGap);
         onMap_.setFrame({mapX, l.sizeY, mapX + onMap_.preferredWidth(c), l.sizeY + l.rowH});
+        paintHistory(c, l, heading);
     }
 
 private:
     struct PropsRows {
-        int pad, rowH, pitch, x1, boxW, right, tx0, tx1, width, nameY, nameH, descY, descH, notesY, notesH, terrainY, tilesetY, sizeY, formatY, height;
+        int pad, rowH, pitch, x1, boxW, right, tx0, tx1, width, nameY, nameH, descY, descH, notesY, notesH, terrainY, tilesetY, sizeY, formatY, historyY, height;
     };
+    // History: Keep history, how many entries there are and what they take in the map's file, and Clear history.
+    template <class Heading>
+    void paintHistory(draw::Canvas& c, const PropsRows& l, const Heading& heading) {
+        Editor* ed = appState().ed.get();
+        const bool on = l.historyY > 0 && ed && ed->isOpen();
+        const MapHistory* h = on ? ed->history() : nullptr;
+        keep_.setVisible(on), clear_.setVisible(h && h->size());
+        if (!on) return;
+        const int right = l.tx1 + l.boxW, y = l.historyY + l.pitch;
+        heading(L"History", l.historyY, l.tx0, right);
+        const bool able = commandEnabled(ID_MAP_HISTORY);
+        keep_.setOn(h != nullptr), keep_.setEnabled(able && (h || ed->canKeepHistory())), clear_.setEnabled(able);
+        keep_.setFrame({l.tx0, y, l.tx1 - scale(4), y + l.rowH});
+        int x = l.tx1;
+        if (h) {
+            if (h->revision() != historyRevision_) historyRevision_ = h->revision(), historyBytes_ = h->serialize().size();
+            const std::wstring n = std::to_wstring(h->size()) + tr(h->size() == 1 ? L" entry" : L" entries") + L" \x00B7 " + sizeText(historyBytes_);
+            c.text({x, y, right, y + l.rowH}, n, kDim, draw::kMiddle);
+            x += c.measure(n) + scale(16);
+            clear_.setFrame({x, y, x + clear_.preferredWidth(c), y + l.rowH});
+        } else if (!ed->canKeepHistory() || !ed->historyProblem().empty()) {
+            c.text({x, y, right, y + l.rowH}, ed->isProtectedMap() ? tr(L"The map is protected: it cannot keep a history") : !ed->canKeepHistory() ? tr(L"Save the map as .scx or .scm to keep a history") : tr(widen(ed->historyProblem())),
+                   kDim, draw::kMiddle | draw::kEllipsis);
+        }
+    }
     PropsRows rows() {
         PropsRows l{};
         l.pad = scale(stardraft::kit::kDialogPad), l.rowH = scale(stardraft::kit::kFieldH), l.pitch = l.rowH + scale(8);
@@ -167,7 +213,8 @@ private:
         l.tilesetY = l.terrainY + l.pitch;
         l.sizeY = l.tilesetY + l.pitch;
         l.formatY = l.sizeY + l.pitch;  // (the game that the map is saved for: text only)
-        l.height = std::max(l.formatY + l.rowH, beside ? mapEnd : 0) + l.pad;
+        l.historyY = devFeatures() ? l.formatY + l.pitch + scale(8) : 0;  // (not in the public builds yet: SHL-150)
+        l.height = std::max(l.historyY ? l.historyY + l.pitch + l.rowH : l.formatY + l.rowH, beside ? mapEnd : 0) + l.pad;
         return l;
     }
     // A value changed by the page: the program takes it (the copy), then the page again.
@@ -181,5 +228,8 @@ private:
     MapPropsHost& host_;
     MapPropsValues& v_;
     stardraft::kit::Dropdown tileset_;
-    stardraft::kit::Button crop_, onMap_;
+    stardraft::kit::Button crop_, onMap_, clear_;
+    stardraft::kit::CheckBox keep_;
+    uint64_t historyRevision_ = 0;  // the history that historyBytes_ is of
+    size_t historyBytes_ = 0;
 };

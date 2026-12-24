@@ -154,7 +154,9 @@ translates events and shows windows.
 Public builds do not have the history and its timeline yet (SHL-150).
 
 - VIEW-96: A map can keep a history: a log of its edits in the map's own file (FMT-94). It is off by default and set for
-  each map (`Editor::setKeepHistory`). It starts with the map as it is when it goes on. Off removes the entries; the
+  each map (`Editor::setKeepHistory`) in Map properties > History: Keep history, with the number of entries and what they take in the
+  file, and Clear history, which begins it again. Off and Clear ask first when there are entries, and so does on when the file has a history that this
+  version cannot read. It starts with the map as it is when it goes on. Off removes the entries; the
   next save writes a file without them. A protected map and a `.chk` file cannot keep one.
 - VIEW-83: An entry is one undo step that changed the size, the tileset, the terrain (ISOM, MTXM, TILE), the units, the
   doodads, the sprites, the locations with their names, the fog of war, the protected tiles or the map layers. A step
@@ -180,9 +182,7 @@ Public builds do not have the history and its timeline yet (SHL-150).
   history keeps its seed and its count, and each entry says which seeds its edit took. Pictures that move (sprites, Immersive
   mode) and the creep that the view draws are not edits and take none.
 - VIEW-89: Edit > Map history shows the entries, the newest first, with their numbers and times, and a picture of the map
-  after the chosen one (the terrain, units and start locations, as the minimap has them). Keep history turns the map's
-  history on or off; off asks first when there are entries, and so does on when the file has a history that this version
-  cannot read. Restore (Enter) is gray on the newest entry and in a shared session. Export snapshot asks for a file and
+  after the chosen one (the terrain, units and start locations, as the minimap has them). Restore (Enter) is gray on the newest entry and in a shared session. Export snapshot asks for a file and
   keeps the window open. Participants of a shared map have no Map history.
 - VIEW-90: An entry, and the start, can have a name of the user's: a snapshot. The name goes into the map's file with its
   entry. Naming is no undo step, but the map counts as modified. An undo takes the name out with its entry, and Redo
@@ -191,9 +191,9 @@ Public builds do not have the history and its timeline yet (SHL-150).
 - VIEW-91: View > Panels > Timeline shows the map's history as a strip under the map: Go to start, Play, the speed, a track with a mark for each
   named snapshot, and the newest edit of the state that shows with its number and time. A map that keeps its history has
   the strip until the user hides it (one setting for all maps); the history goes on without it. Timeline at the right end of the Log's bar
-  does the same as View > Panels > Timeline. For a map that keeps none, both begin its history and show the strip. A protected map, a
-  `.chk` file and a map with a history of a newer version say why it cannot. The strip's menu has Map history, and Keep history to turn
-  the history off (it asks as VIEW-89). In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
+  does the same as View > Panels > Timeline. Both only show and hide the strip: for a map that keeps none, it has Keep history, which
+  begins one. A protected map, a
+  `.chk` file and a map with a history of a newer version say why it cannot. The strip's menu has Map history. In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
   value's pick, Resize map and the Decorate options, and participants of a shared map have none.
 - VIEW-92: A drag on the track, the wheel over it, Left, Right and Home show the map as it was after an entry, in the map
   view and on the minimap, with the size and the tileset of then. Only the drawing changes: a save, Export and Build take

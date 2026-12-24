@@ -434,6 +434,7 @@ public:
     void applyTerrain() override;
     void reset() override;
     void cropOrExtend() override;
+    void historyChanged() override { updateTitle(), shellMenusChanged(); }
     void resizeOnMap() override;
     int textHeight(bool description, int boxW, int boxH) override;
     void fitHeight(int w, int h) override;

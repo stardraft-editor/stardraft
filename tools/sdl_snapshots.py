@@ -1887,9 +1887,8 @@ click 60,43
 wait 100
 """,
     # The map gets a history and is saved, before another program writes its file again with no history.
-    "watchhistory": """command edit.mapHistory
-key Space
-key Esc
+    "watchhistory": """command view.timeline
+click 124,928
 mode locations
 drag 500,300-900,700
 command file.save
@@ -2269,9 +2268,8 @@ wait 400
 key Ctrl+A
 key Del
 """,
-    "maphistory": """command edit.mapHistory
-key Space
-key Esc
+    "maphistory": """command view.timeline
+click 124,928
 mode units
 key Ctrl+A
 key Del
@@ -5179,9 +5177,12 @@ rclick 900,300:9
 # then two snapshots get a name from the strip's menu: "Corners" (entry 7) and "Terrain done" (entry 13). The strip's
 # track goes from x 172 to 1208 (17 entries). --check timeline: the state that shows, and what the map view has of it.
 SCRIPTS["timelinenew"] = """command view.timeline
+click 124,928
 """
-SCRIPTS["timelinebutton"] = "click 1555,965\n"
+SCRIPTS["timelineempty"] = "click 1555,965\n"
+SCRIPTS["timelinebutton"] = "click 1555,965\nclick 124,928\n"
 SCRIPTS["timeline"] = """command view.timeline
+click 124,928
 key Ctrl+H
 mode terrain
 key B
@@ -5224,6 +5225,8 @@ key Enter
 key End
 """
 # The names: one changes, the other goes.
+SCRIPTS["timelineforget"] = SCRIPTS["timeline"] + "workspace props\nclick 680,390\nworkspace map\nwait 50\n"
+SCRIPTS["timelineclear"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 950,390\nworkspace map\nwait 50\n"
 SCRIPTS["timelinenames"] = SCRIPTS["timeline"] + """rclick 599,928:0
 key Ctrl+A
 type Four corners
@@ -5308,12 +5311,15 @@ wait 50
 """
 TIMELINE = ["--newpage", "classic", "--click", "1444,922", "--check", "timeline", "--check", "maphistory", "--script"]
 CASES += [(name, TIMELINE + args, "data") for name, args in (
-    # A map with no history: View > Panels > Timeline and Timeline in the Log's bar begin it. A second click hides the strip, and the
-    # history stays. Keep history in the strip's menu ends it (no question: it has no entries).
+    # A map with no history: View > Panels > Timeline and Timeline in the Log's bar show the strip with Keep history, which
+    # begins one. A second click hides the strip, and the history stays.
     ("map-timeline-new", ["{script:timelinenew}"]),
     ("map-timeline-button", ["{script:timelinebutton}"]),
     ("map-timeline-button-hide", ["{script:timelinebutton}", "--click", "1555,965"]),
-    ("map-timeline-forget", ["{script:timelinebutton}", "--click", "1548,928:Pick7"]),
+    ("map-timeline-empty", ["{script:timelineempty}"]),
+    # Map properties > History: Keep history off (a question first), and Clear history: it goes on, with no entries.
+    ("map-timeline-forget", ["{script:timelineforget}", "--box", "0"]),
+    ("map-timeline-clear", ["{script:timelineclear}", "--box", "0"]),
     ("map-timeline", ["{script:timeline}"]),
     ("map-timeline-past", ["{script:timeline}", "--click", "500,928"]),
     ("map-timeline-drag", ["{script:timeline}", "--drag", "1208,928-300,935-720,930"]),
@@ -5909,6 +5915,8 @@ def timeline_checks():
         "a new layer, a menu, or no message"
     return {
         "map-timeline-new": check_timeline(now % (0, 0, 0, 0), 0, names=""),
+        "map-timeline-empty": also(lambda o: None if re.search(r"^timeline: no history\r?$", o, re.M) else "no empty strip", lambda o: None if "map history: off" in o else "the strip turned the history on"),
+        "map-timeline-clear": check_timeline(now % (0, 0, 4, 4), 0, names=""),
         "map-timeline-button": check_timeline(now % (0, 0, 0, 0), 0, names=""),
         "map-timeline-button-hide": also(check_timeline("hidden", 0), lambda o: None if "map history: on []" in o else "the history went"),
         "map-timeline-forget": also(check_timeline("hidden", 0), lambda o: None if "map history: off" in o else "the history stayed"),

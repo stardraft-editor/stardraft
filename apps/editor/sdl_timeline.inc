@@ -63,11 +63,10 @@ void timelineMoreMenu(draw::View& from, draw::Point at) {
         video.label = tr(L"Export video\x2026"), video.enabled = timelineHistory() && timelineHistory()->size(), video.run = [] { sdlExportTimelineVideo(); };
         items.push_back(line), items.push_back(std::move(video));
     }
-    kit::MenuItem line, list, keep;
+    kit::MenuItem line, list;
     line.separator = true;
     list.label = tr(L"Map history\x2026"), list.run = [] { sdlShowMapHistory(gTimeline.at); };
-    keep.label = tr(L"Keep history"), keep.checked = true, keep.run = [] { timelineHistoryOff(); };
-    items.push_back(line), items.push_back(std::move(list)), items.push_back(std::move(keep));
+    items.push_back(line), items.push_back(std::move(list));
     sdlPopupMenu(from, at, std::move(items), sdlFeedbackOn(from, at, L"Timeline"));
 }
 void timelineRestore(int n) {

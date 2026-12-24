@@ -5842,6 +5842,13 @@ constexpr UiText kRows[] = {
     {L"Copied. Paste it in a terminal.", L"Kopiert. In ein Terminal einf\u00FCgen."},
     {L"Copied. Paste it in the program's MCP settings.", L"Kopiert. In die MCP-Einstellungen des Programms einf\u00FCgen."},
     {L"Copy &as", L"Kopieren &als"},
+    {L"This map keeps no history", L"Diese Karte beh\u00E4lt keinen Verlauf"},
+    {L"This map keeps no history. Map properties has Keep history.", L"Diese Karte beh\u00E4lt keinen Verlauf. \u201EVerlauf behalten\u201C ist in den Karteneigenschaften."},
+    {L"Clear history\u2026", L"Verlauf l\u00F6schen\u2026"},
+    {L"Keep the edits of this map in its file", L"Die Bearbeitungen dieser Karte in ihrer Datei behalten"},
+    {L"History", L"Verlauf"},
+    {L" entry", L" Eintrag"},
+    {L" entries", L" Eintr\u00E4ge"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

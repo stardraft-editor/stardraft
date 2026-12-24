@@ -5842,6 +5842,13 @@ constexpr UiText kRows[] = {
     {L"Copied. Paste it in a terminal.", L"\u5DF2\u590D\u5236\u3002\u8BF7\u7C98\u8D34\u5230\u7EC8\u7AEF\u4E2D\u3002"},
     {L"Copied. Paste it in the program's MCP settings.", L"\u5DF2\u590D\u5236\u3002\u8BF7\u7C98\u8D34\u5230\u8BE5\u7A0B\u5E8F\u7684 MCP \u8BBE\u7F6E\u4E2D\u3002"},
     {L"Copy &as", L"\u590D\u5236\u4E3A(&A)"},
+    {L"This map keeps no history", L"\u6B64\u5730\u56FE\u4E0D\u4FDD\u7559\u5386\u53F2"},
+    {L"This map keeps no history. Map properties has Keep history.", L"\u6B64\u5730\u56FE\u4E0D\u4FDD\u7559\u5386\u53F2\u3002\u201C\u4FDD\u7559\u5386\u53F2\u201D\u5728\u5730\u56FE\u5C5E\u6027\u4E2D\u3002"},
+    {L"Clear history\u2026", L"\u6E05\u9664\u5386\u53F2\u2026"},
+    {L"Keep the edits of this map in its file", L"\u5C06\u6B64\u5730\u56FE\u7684\u7F16\u8F91\u4FDD\u7559\u5728\u5176\u6587\u4EF6\u4E2D"},
+    {L"History", L"\u5386\u53F2"},
+    {L" entry", L" \u6761"},
+    {L" entries", L" \u6761"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -5847,3 +5847,10 @@ The entry for the MCP settings of other programs	用于其他程序 MCP 设置�
 Copied. Paste it in a terminal.	已复制。请粘贴到终端中。
 Copied. Paste it in the program's MCP settings.	已复制。请粘贴到该程序的 MCP 设置中。
 Copy &as	复制为(&A)
+This map keeps no history	此地图不保留历史
+This map keeps no history. Map properties has Keep history.	此地图不保留历史。“保留历史”在地图属性中。
+Clear history…	清除历史…
+Keep the edits of this map in its file	将此地图的编辑保留在其文件中
+History	历史
+ entry	 条
+ entries	 条

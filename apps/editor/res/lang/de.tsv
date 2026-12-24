@@ -5847,3 +5847,10 @@ The entry for the MCP settings of other programs	Der Eintrag für die MCP-Einste
 Copied. Paste it in a terminal.	Kopiert. In ein Terminal einfügen.
 Copied. Paste it in the program's MCP settings.	Kopiert. In die MCP-Einstellungen des Programms einfügen.
 Copy &as	Kopieren &als
+This map keeps no history	Diese Karte behält keinen Verlauf
+This map keeps no history. Map properties has Keep history.	Diese Karte behält keinen Verlauf. „Verlauf behalten“ ist in den Karteneigenschaften.
+Clear history…	Verlauf löschen…
+Keep the edits of this map in its file	Die Bearbeitungen dieser Karte in ihrer Datei behalten
+History	Verlauf
+ entry	 Eintrag
+ entries	 Einträge
