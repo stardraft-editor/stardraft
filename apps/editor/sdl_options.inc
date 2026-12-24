@@ -289,23 +289,56 @@ fs::path sdlAgentFolder() {
     prefs::text(L"AgentFolder", f);
     return f.empty() ? defaultProjectsFolder().make_preferred() : fs::path(f);
 }
+releases::Packaged sdlPackaged();  // (sdl_xdg.inc)
 fs::path sdlAgentServer() {
     const fs::path cli = stardraft::platform::programFile().parent_path() / releases::releaseCliName();
     std::error_code ec;
     return fs::is_regular_file(cli, ec) ? cli : fs::path();
 }
+// macOS: the app runs from its disk image, or from the read-only copy that macOS makes of a download that was not moved
+// (App Translocation): its path is another one the next time, so no program can start the server there.
+bool sdlAgentMoveFirst() {
+#ifdef __APPLE__
+    const std::string self = narrow(stardraft::platform::programFile().wstring());
+    return self.rfind("/Volumes/StarDraft", 0) == 0 || self.find("/AppTranslocation/") != std::string::npos;
+#else
+    return false;
+#endif
+}
+// A path or a word in the command that adds the server: PowerShell takes "...", a shell of macOS or Linux '...' (nothing in it is special).
+std::wstring sdlAgentQuoted(const std::wstring& s) {
+    if (!s.empty() && std::all_of(s.begin(), s.end(), [](wchar_t ch) { return (ch >= L'a' && ch <= L'z') || (ch >= L'A' && ch <= L'Z') || (ch >= L'0' && ch <= L'9') || (ch && std::wcschr(L"-_.=", ch)); }))
+        return s;  // (a plain word)
+#ifdef _WIN32
+    return L"\"" + s + L"\"";
+#else
+    std::wstring out = L"'";
+    for (const wchar_t ch : s) out += ch == L'\'' ? std::wstring(L"'\\''") : std::wstring(1, ch);
+    return out + L"'";
+#endif
+}
+// The program and its first words that start stardraft-cli from outside: `server` itself; an AppImage, whose program is in a
+// mount with another path at each start, is started with the word stardraft-cli (its AppRun: tools/ci/linux_appimage.sh);
+// a Flatpak's program is in its sandbox, which flatpak starts.
+std::vector<std::wstring> sdlAgentStart(releases::Packaged packaged, const fs::path& server, const fs::path& image) {
+    if (packaged == releases::Packaged::AppImage) return {image.wstring(), L"stardraft-cli"};
+    if (packaged == releases::Packaged::Flatpak) return {L"flatpak", L"run", L"--command=stardraft-cli", L"io.github.stardraft_editor.StarDraft"};
+    return {server.wstring()};
+}
 // What starts the server for an agent: `json`, an entry of an MCP settings file, else the command that adds it to Claude Code.
-std::wstring sdlAgentSetup(const fs::path& server, const fs::path& folder, bool json) {
-    std::vector<std::wstring> words{L"mcp", L"--workspace", folder.wstring()};
-    if (words[2].ends_with(L"\\")) words[2] += L".";  // (a drive: "D:\" would end with an escaped quotation mark)
+// `start`: sdlAgentStart's.
+std::wstring sdlAgentSetup(const std::vector<std::wstring>& start, const fs::path& folder, bool json) {
+    std::vector<std::wstring> words(start.begin() + 1, start.end());
+    words.insert(words.end(), {L"mcp", L"--workspace", folder.wstring()});
+    if (words.back().ends_with(L"\\")) words.back() += L".";  // (a drive: "D:\" would end with an escaped quotation mark)
     const fs::path self = stardraft::platform::programFile();
     if (self.filename() != releases::releaseProgramName()) words.insert(words.end(), {L"--editor", self.wstring()});  // (another name than the server looks for)
-    std::wstring out = json ? L"{\n  \"mcpServers\": {\n    \"stardraft\": {\n      \"command\": " + widen(stardraft::quote(narrow(server.wstring()))) + L",\n      \"args\": ["
-                            : L"claude mcp add --scope user stardraft \"--\" \""  // (quoted: PowerShell takes a plain -- out for a script, as npm installs Claude Code)
-                              + server.wstring() + L"\"";
+    std::wstring out = json ? L"{\n  \"mcpServers\": {\n    \"stardraft\": {\n      \"command\": " + widen(stardraft::quote(narrow(start[0]))) + L",\n      \"args\": ["
+                            : L"claude mcp add --scope user stardraft \"--\" "  // (quoted: PowerShell takes a plain -- out for a script, as npm installs Claude Code)
+                              + sdlAgentQuoted(start[0]);
     for (size_t i = 0; i < words.size(); ++i) {
         if (json) out += (i ? L", " : L"") + widen(stardraft::quote(narrow(words[i])));
-        else out += i == 0 || words[i].starts_with(L"--") ? L" " + words[i] : L" \"" + words[i] + L"\"";
+        else out += L" " + sdlAgentQuoted(words[i]);
     }
     return json ? out + L"]\n    }\n  }\n}\n" : out;
 }
@@ -328,7 +361,7 @@ public:
         v.restartDue = sdlLanguageChosen(gLanguage) != gUiLang;  // another language than the one in use
         v.unitNames = gDock.unitNames;
         prefs::text(L"CollabName", v.collabName), prefs::text(L"CollabServer", v.collabServer);
-        v.agentFolder = sdlAgentFolder().wstring(), v.agentServer = !sdlAgentServer().empty();
+        v.agentFolder = sdlAgentFolder().wstring(), v.agentServer = !sdlAgentServer().empty(), v.agentMove = sdlAgentMoveFirst();
         v.unitLimit[0] = gUnitLimitClassic, v.unitLimit[1] = gUnitLimitEud;
         v.detailedTiles = stardraft::detailedTilePercent();
         flag = false;
@@ -476,10 +509,14 @@ void OptionsProgramSdl::browseAgentFolder() {
 }
 bool OptionsProgramSdl::copyAgentSetup(bool json) {
     const fs::path server = sdlAgentServer(), folder = sdlAgentFolder();
-    if (server.empty() || folder.empty()) return false;
+    if (server.empty() || folder.empty() || sdlAgentMoveFirst()) return false;
     std::error_code ec;
     fs::create_directories(folder, ec);  // (the server does not start without it)
-    shellSetClipboardText(narrow(sdlAgentSetup(server, folder, json)));
+    fs::path image;
+#if defined(STARDRAFT_XDG)
+    image = stardraft::xdg::appImageFile();
+#endif
+    shellSetClipboardText(narrow(sdlAgentSetup(sdlAgentStart(sdlPackaged(), server, image), folder, json)));
     return true;
 }
 void OptionsProgramSdl::useDefaultWorkingFolder() {

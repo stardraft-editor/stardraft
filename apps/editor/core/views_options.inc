@@ -62,6 +62,7 @@ struct OptionsValues {
     std::wstring collabName;      // Collaboration: the display name in sessions ("": asked at the next host or join)
     std::wstring agentFolder;     // Integrations, MCP: the only folder that it can use
     bool agentServer = false;     // ... stardraft-cli, which has the MCP server, is beside this program
+    bool agentMove = false;       // ... macOS: the app is not in a place of its own yet, so what Setup copies would stop working
     std::wstring collabServer;    // ... the server for new sessions (the default one when none is set)
 };
 
@@ -126,9 +127,7 @@ inline const Tab kTabs[] = {
     {L"Collaboration", kCollab},
 #endif
     {L"Folders", kWorkingFolder | kStarCraftFolder},
-#ifdef _WIN32  // (the MCP server is in stardraft-cli, which only the Windows download has beside the program)
     {L"Integrations", kAgents},
-#endif
 };
 constexpr int kTabCount = int(sizeof kTabs / sizeof kTabs[0]);
 inline int tabCount() { return kTabCount; }
@@ -714,7 +713,7 @@ void OptionsView::sync(const OptionsValues& v) {
     };
     if (folder_.text() != v.projectsFolder) folder_.setText(v.projectsFolder);
     if (agentFolder_.text() != v.agentFolder) agentFolder_.setText(v.agentFolder), agentCopied_ = 0;
-    for (auto& b : agentCopy_) b.setEnabled(v.agentServer);
+    for (auto& b : agentCopy_) b.setEnabled(v.agentServer && !v.agentMove);
     const std::wstring inst = v.installInUse.empty() ? std::wstring(L"\x2014") : v.installInUse;
     if (install_.text() != inst) install_.setText(inst);
     const std::wstring mod = v.cmbwFolder.empty() ? std::wstring(L"\x2014") : v.cmbwFolder;
@@ -1152,7 +1151,8 @@ void OptionsView::paint(draw::Canvas& c) {
         buttonAt(agentCopy_[1], agentCopy_[0].frame().right + gap, buttonTop(y), btnH, "agents.json");
         y += rowH;
         if (agentCopied_) note(fx, y, agentCopied_ == 1 ? L"Copied. Paste it in a terminal." : L"Copied. Paste it in the program's MCP settings."), y += scale(20);
-        if (!v.agentServer) note(fx, y, L"stardraft-cli.exe is not beside this program"), y += scale(20);
+        if (v.agentMove) note(fx, y, L"Move StarDraft to the Applications folder first"), y += scale(20);
+        else if (!v.agentServer) note(fx, y, L"stardraft-cli is not beside this program"), y += scale(20);
         y += pad;
     }
 

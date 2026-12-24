@@ -403,6 +403,7 @@ jobs:
           build-gcc/map_preview_test "$RUNNER_TEMP/preview"
           "$inst/usr/bin/stardraft-thumbnailer" -s 128 "file://$RUNNER_TEMP/preview/test.scx" thumbnail-linux.png
           file thumbnail-linux.png | grep -q "PNG image data"
+          python3 -I tools/mcp/start_test.py -- "$inst/usr/bin/stardraft-cli"
 
       # The UI text rules, trigger_test's checks without the game (the block library, the checker, epScript), the other
       # tests that need no game data (creep rules, the project imports, music and dot images) and the renderer on Vulkan
@@ -503,7 +504,7 @@ jobs:
 
       - name: Pack the editor
         if: always()
-        run: tar -C build-gcc -czf stardraft-linux.tar.gz stardraft res fonts
+        run: tar -C build-gcc -czf stardraft-linux.tar.gz stardraft stardraft-cli res fonts
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -642,6 +643,12 @@ jobs:
 
       - name: Make the AppImage
         run: bash tools/ci/linux_appimage.sh build StarDraft-x86_64.AppImage
+
+      # The MCP server through the AppImage, as Program options > Integrations sets it up.
+      - name: Start the AppImage's MCP server
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1  # (no FUSE on these machines)
+        run: python3 -I tools/mcp/start_test.py -- ./StarDraft-x86_64.AppImage stardraft-cli
 
       - uses: actions/upload-artifact@v4
         with:

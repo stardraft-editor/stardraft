@@ -12,7 +12,7 @@
 #                        self-signed "StarDraft Local": the signature stays the same from build to build, so macOS keeps
 #                        what the app was allowed (the Documents folder), not notarized
 # With the certificate: each Quick Look extension (with its sandbox, apps/quicklook/quicklook.entitlements), then the
-# app (apps/editor/stardraft.entitlements) are signed with the Developer ID, the hardened runtime and a timestamp, then
+# command-line program and the app (apps/editor/stardraft.entitlements) are signed with the Developer ID, the hardened runtime and a timestamp, then
 # the .dmg; with the Apple ID too, the .dmg is notarized and its ticket stapled. Without the certificate: signed ad hoc
 # (with the hardened runtime and the same entitlements) and a line says that signing was skipped.
 set -euo pipefail
@@ -76,6 +76,7 @@ sign() {  # <path> <entitlements>
 for ext in "$app"/Contents/PlugIns/*.appex; do
     if [ -d "$ext" ]; then sign "$ext" "$qlEntitlements"; fi
 done
+sign "$app/Contents/MacOS/stardraft-cli" "$appEntitlements"  # (the MCP server: it downloads maps)
 sign "$app" "$appEntitlements"
 codesign --verify --strict --deep --verbose=2 "$app"
 # What the app says of itself: its document types, its extensions and their signatures (sdl_dist.inc: --check bundle).

@@ -17,7 +17,7 @@ hyphen of `stardraft-editor` becomes an underscore.)
 
 | File | What it is |
 | --- | --- |
-| `bin/stardraft`, `bin/stardraft-thumbnailer` | The editor and the map thumbnailer |
+| `bin/stardraft`, `bin/stardraft-cli`, `bin/stardraft-thumbnailer` | The editor, the command-line program with the MCP server (`docs/dev/agent-interface.md`; `StarDraft-x86_64.AppImage stardraft-cli <words>` in the AppImage) and the map thumbnailer |
 | `share/stardraft/fonts`, `share/stardraft/res` | The fonts and the icon atlases (the editor looks there when they are not beside it) |
 | `share/applications/<id>.desktop` | The menu entry, "Open with StarDraft 2" for the file types |
 | `share/mime/packages/<id>.xml` | The file types: `application/x-starcraft-scm`, `-scx`, `application/x-stardraft-project`, `application/x-euddraft-project` |

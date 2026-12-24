@@ -4730,7 +4730,7 @@ Close Decorate options to turn on the map history	Закройте параме�
 Maps folder	Папка карт
 Copy command	Копировать команду
 Copy JSON	Копировать JSON
-stardraft-cli.exe is not beside this program	stardraft-cli.exe нет рядом с этой программой
+stardraft-cli is not beside this program	stardraft-cli нет рядом с этой программой
 Quality	Качество
 Carbot	Carbot
 This unit has no shields.	У этого юнита нет щитов.
@@ -5952,3 +5952,4 @@ image	изображение
 order	приказ
 portrait	портрет
 unit	юнит
+Move StarDraft to the Applications folder first	Сначала переместите StarDraft в папку «Программы»

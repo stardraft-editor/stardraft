@@ -1,5 +1,5 @@
 #!/bin/bash
-# The editor's AppImage (Linux, x86_64): `cmake --install` of a build into an AppDir (usr/bin/stardraft and
+# The editor's AppImage (Linux, x86_64): `cmake --install` of a build into an AppDir (usr/bin/stardraft, stardraft-cli and
 # stardraft-thumbnailer, usr/share/stardraft: the fonts and the icon atlases, the .desktop file, the icons, the file
 # types, the metainfo), then appimagetool. The build should be made on the oldest system that the AppImage is for
 # (glibc), with -DSTARDRAFT_STATIC_LIBSTDCXX=ON (the C++ library in the program). SDL loads the rest itself (X11,
@@ -22,6 +22,11 @@ DESTDIR=$app cmake --install "$build" --prefix /usr --component stardraft
 cat > "$app/AppRun" <<'EOF'
 #!/bin/sh
 here=$(dirname "$(readlink -f "$0")")
+# StarDraft-x86_64.AppImage stardraft-cli <words>: the command-line program (its MCP server: Program options > Integrations)
+if [ "${1:-}" = stardraft-cli ]; then
+    shift
+    exec "$here/usr/bin/stardraft-cli" "$@"
+fi
 exec "$here/usr/bin/stardraft" "$@"
 EOF
 chmod +x "$app/AppRun"

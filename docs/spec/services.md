@@ -563,7 +563,7 @@ its own files.
 | Feedback screenshots host | `tools/feedback-shots/README.md`, `tools/feedback-shots/worker/wrangler.toml`, `tools/feedback-shots/worker/src/index.js` |
 | Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/common/websocket.h`, `websocket_win32.cpp`, `websocket_mac.mm`, `websocket_posix.cpp`, `websocket_proto.h`, `tools/collab-relay/` |
 | CLI | `apps/cli/main.cpp` and its `.inc` files, `apps/cli/pathing_repair.cpp`, `apps/cli/SKILL.md`, `docs/dev/CLI.md`, `include/stardraft/remix_run.h`, `src/remix_run.cpp` |
-| Agent interface | `apps/cli/mcp.inc`, `apps/cli/mcp_files.inc`, `apps/cli/mcp_repair.inc`, `apps/cli/mcp_system.cpp`, `apps/cli/mcp_system.h`, `apps/cli/mcp_tools.json`, `apps/common/public_address.h`, `tools/mcp/smoke_test.py`, `apps/editor/sdl_mcp.inc`, `apps/editor/sdl_mcp_actions.inc`, `docs/dev/agent-interface.md`, `docs/skills/stardraft-pathing-repair/` |
+| Agent interface | `apps/cli/mcp.inc`, `apps/cli/mcp_files.inc`, `apps/cli/mcp_repair.inc`, `apps/cli/mcp_system.cpp`, `apps/cli/mcp_system.h`, `apps/cli/mcp_tools.json`, `apps/common/public_address.h`, `tools/mcp/smoke_test.py`, `tools/mcp/start_test.py`, `apps/editor/sdl_mcp.inc`, `apps/editor/sdl_mcp_actions.inc`, `docs/dev/agent-interface.md`, `docs/skills/stardraft-pathing-repair/` |
 | Simulation | `tools/sim/`, `tools/map_lab/`, `third_party/map-simulation/`, `apps/editor/sdl_simulation.inc`, `apps/editor/sdl_mining_panel.inc`, `apps/editor/sdl_rush_panel.inc`, `apps/cli/simulate.inc`, `docs/dev/SIMULATION.md` |
 | KPIs | `tools/kpi.py`, `docs/dev/kpi/`, `docs/dev/KPI.md` |
 | Harness | `tools/sdl_snapshots.py`, `tools/sdl_window_test.py`, `apps/editor/main_sdl.cpp` (the options), `apps/editor/sdl_soak.inc`, `apps/editor/sdl_files.inc` (`openPlaybackSdl`) |
@@ -602,6 +602,7 @@ Other files of this area:
 - `--check crashes`, `--check settings`, `--check update`, and `--update-test <zip>` print what the next start does.
 - `tools/kpi.py gate <version>` (KPI targets), `tools/ci/pdb_check.py` (the symbols match the program).
 - `build.yml` builds `stardraft_cli` and runs `stardraft-cli ops`.
+- `tools/mcp/start_test.py -- <start>` (the server starts from a package: CI, the Linux install and the AppImage);
 - `tools/mcp/smoke_test.py --cli <cli> [--install <game>]` (the server's tools, and the paths and downloads it refuses);
   `--editor-api-exe <editor>` also tests the managed editor in a small window that never takes the focus: the session's
   refusals at its start, live batches, render, save, the listed commands, the key, the paths, broken requests, and that

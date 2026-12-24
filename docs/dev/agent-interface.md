@@ -7,16 +7,30 @@ beside it, which runs through StarDraft's own commands and renderer, without inj
 
 ## Setup
 
-Program options > Integrations (Windows) has the maps folder and copies the setup. By hand, for Claude Code:
+Program options > Integrations has the maps folder and copies the setup, for the way StarDraft is installed. By hand, for Claude Code, on Windows:
 
     claude mcp add --scope user stardraft "--" "C:\StarDraft\stardraft-cli.exe" mcp --workspace "D:\Maps"
+
+On macOS the program is in the app (move StarDraft to Applications first):
+
+    claude mcp add --scope user stardraft -- /Applications/StarDraft.app/Contents/MacOS/stardraft-cli mcp --workspace ~/Maps
+
+On Linux, with the AppImage, with the Flatpak, and with a package or a build:
+
+    claude mcp add --scope user stardraft -- ~/StarDraft-x86_64.AppImage stardraft-cli mcp --workspace ~/Maps
+    claude mcp add --scope user stardraft -- flatpak run --command=stardraft-cli io.github.stardraft_editor.StarDraft mcp --workspace ~/Maps
+    claude mcp add --scope user stardraft -- /usr/bin/stardraft-cli mcp --workspace ~/Maps
+
+The Flatpak can use only folders in the home folder. When the AppImage or the program moves, copy the setup again. On macOS, a maps
+folder in Documents, Desktop or Downloads needs the user's permission for the program that starts the agent (Terminal, Claude);
+a tool's error says so when it is missing. A build with Visual Studio has the server when the target `stardraft_cli` is built too.
 
 Other agents take the same program and words in their MCP settings (`mcpServers`: `command` and `args`).
 
 | Option | |
 | --- | --- |
 | `--workspace <folder>` | The only folder that the agent can use, and where relative paths start (the current folder by default). |
-| `--editor <program>` | The StarDraft 2 for the editor tools. Without it: `StarDraft 2.exe` beside `stardraft-cli.exe`. |
+| `--editor <program>` | The StarDraft 2 for the editor tools. Without it: `StarDraft 2.exe` beside `stardraft-cli.exe` (`stardraft` beside `stardraft-cli` on macOS and Linux). |
 | `--no-editor` | No editor tools. |
 | `--allow-build` | Also `project_build`, which runs euddraft and the project's plugins. |
 | `--install <folder>` | Another StarCraft folder. |

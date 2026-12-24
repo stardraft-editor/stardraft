@@ -126,6 +126,15 @@ public:
         } catch (const std::exception& e) {
             r.result = failure(e.what()), r.images.clear();
         }
+        // The system does not let the agent's program use the workspace (macOS: Documents, Desktop and Downloads, until the
+        // user allows it): the answer says so, as the tool's own error only names a file.
+        if (!r.result.boolean("ok", false)) {
+            std::error_code ec;
+            fs::directory_iterator(workspace_, ec);
+            if (ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted)
+                r.result = failure(r.result.str("error") + " The system does not let this program use the workspace " + ustr(workspace_) +
+                                   ". Allow it (macOS: System Settings > Privacy & Security > Files and Folders, for the program that started the agent), or use another folder.");
+        }
         Json content = jarr();
         content.items.push_back(Obj().add("type", "text").add("text", jsonText(r.result)));
         for (const Bytes& png : r.images) content.items.push_back(Obj().add("type", "image").add("mimeType", "image/png").add("data", base64(png)));

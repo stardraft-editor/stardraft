@@ -4729,7 +4729,7 @@ Close Decorate options to turn on the map history	Fermez les options de décorat
 Maps folder	Dossier des cartes
 Copy command	Copier la commande
 Copy JSON	Copier le JSON
-stardraft-cli.exe is not beside this program	stardraft-cli.exe n'est pas à côté de ce programme
+stardraft-cli is not beside this program	stardraft-cli n'est pas à côté de ce programme
 Quality	Qualité
 Carbot	Carbot
 This unit has no shields.	Cette unité n'a pas de boucliers.
@@ -5952,3 +5952,4 @@ image	image
 order	ordre
 portrait	portrait
 unit	unité
+Move StarDraft to the Applications folder first	Déplacez d'abord StarDraft dans le dossier Applications

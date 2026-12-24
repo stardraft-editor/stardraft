@@ -93,9 +93,7 @@ std::vector<MacSettingsTab> sdlSettingsTabs() {
                                            "person.2",
 #endif
                                            "folder",
-#ifdef _WIN32  // (Integrations: as kTabs)
                                            "link",
-#endif
     };
     static_assert(std::size(kSymbols) == size_t(optionsview::kTabCount), "an icon for each Settings tab");
     std::vector<MacSettingsTab> tabs;

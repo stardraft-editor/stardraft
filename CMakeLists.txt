@@ -1054,6 +1054,13 @@ if(STARDRAFT_RENDERER)
         endforeach()
     endif()
     if(APPLE)
+        # The command-line program, with the MCP server (docs/dev/agent-interface.md), beside the program in the app.
+        add_dependencies(${sdlEditor} stardraft_cli)
+        add_custom_command(TARGET ${sdlEditor} POST_BUILD
+                           # (a new file, not the old one written over: macOS stops a program whose file changed under its signature, and an agent can have it open)
+                           COMMAND ${CMAKE_COMMAND} -E rm -f $<TARGET_FILE_DIR:${sdlEditor}>/stardraft-cli
+                           COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:stardraft_cli> $<TARGET_FILE_DIR:${sdlEditor}>/stardraft-cli
+                           VERBATIM)
         set(editorDir $<TARGET_BUNDLE_CONTENT_DIR:${sdlEditor}>/Resources)
     else()
         set(editorDir $<TARGET_FILE_DIR:${sdlEditor}>)
@@ -1076,7 +1083,7 @@ if(STARDRAFT_RENDERER)
 endif()
 
 # --- Linux and the BSDs: the desktop's files and the install (packaging/linux, docs/dev/linux-packaging.md) ----------
-# `cmake --install <build> --component stardraft` puts the editor in <prefix>/bin, its fonts and icon atlases in <prefix>/share/stardraft (the
+# `cmake --install <build> --component stardraft` puts the editor and stardraft-cli in <prefix>/bin, their fonts and icon atlases in <prefix>/share/stardraft (the
 # program looks there when they are not beside it), the .desktop file, the icons (hicolor), the file types
 # (shared-mime-info), the metainfo and the map thumbnailer (stardraft-thumbnailer) in <prefix>/share. The AppImage
 # (tools/ci/linux_appimage.sh) and the Flatpak (packaging/flatpak) are made from it.
@@ -1085,7 +1092,9 @@ if(UNIX AND NOT APPLE AND STARDRAFT_RENDERER)
     option(STARDRAFT_STATIC_LIBSTDCXX "Link libstdc++ and libgcc statically (the AppImage)" OFF)
     if(STARDRAFT_STATIC_LIBSTDCXX)
         target_link_options(stardraft_editor PRIVATE -static-libstdc++ -static-libgcc)
+        target_link_options(stardraft_cli PRIVATE -static-libstdc++ -static-libgcc)
     endif()
+    add_dependencies(stardraft_editor stardraft_cli)  # (the MCP server, beside the program: docs/dev/agent-interface.md)
     # The file dialogs are the desktop portal's (SDL: org.freedesktop.portal.FileChooser, over D-Bus), else zenity's: SDL
     # has the portal only when it was built with D-Bus (libdbus-1-dev). STARDRAFT_REQUIRE_DBUS (CI, the packages)
     # stops the build without it.
@@ -1121,7 +1130,7 @@ if(UNIX AND NOT APPLE AND STARDRAFT_RENDERER)
     stardraft_linux_desktop_files(${linuxDesktopDir} "${STARDRAFT_VERSION_NAME}")
     set(linuxId io.github.stardraft_editor.StarDraft)
     include(GNUInstallDirs)
-    install(TARGETS stardraft_editor stardraft_thumbnailer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT stardraft)
+    install(TARGETS stardraft_editor stardraft_cli stardraft_thumbnailer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT stardraft)
     install(FILES ${STARDRAFT_ATLASES} ${CMAKE_SOURCE_DIR}/apps/editor/res/stardraft.ico DESTINATION ${CMAKE_INSTALL_DATADIR}/stardraft/res COMPONENT stardraft)
     if(STARDRAFT_FONT_FILES)
         install(FILES ${STARDRAFT_FONT_FILES} DESTINATION ${CMAKE_INSTALL_DATADIR}/stardraft/fonts COMPONENT stardraft)

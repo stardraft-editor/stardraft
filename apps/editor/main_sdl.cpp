@@ -1658,14 +1658,18 @@ int main(int argc, char** argv) {
             sdlChangelogShotLines(dialogArg, shown == &root);  // (the HTML view's layout, the release notes, the top bar's Update)
             sdlHelpShotLines(shown == &gHelpView);  // (the help window: its page, its place, its list)
             if (gOptionsView.tab() >= 0) std::printf("options tab %d: content %d px high\n", gOptionsView.tab(), gOptionsView.contentHeight());
+            if (shown == &gOptionsView && gOptionsView.tab() == optionsview::kTabCount - 1)  // (Integrations: what its two buttons copy, for each kind of package)
+                for (const auto packaged : {releases::Packaged::None, releases::Packaged::AppImage, releases::Packaged::Flatpak})
+                    for (const bool json : {false, true}) {
 #ifdef _WIN32
-            if (shown == &gOptionsView && gOptionsView.tab() == optionsview::kTabCount - 1)  // (Integrations: what its two buttons copy)
-                for (const bool json : {false, true}) {
-                    std::wstring setup = sdlAgentSetup(L"C:\\Star Draft\\stardraft-cli.exe", L"D:\\", json);
-                    std::erase(setup, L'\n');
-                    std::printf("agent setup: %s\n", narrow(setup).c_str());
-                }
+                        const fs::path server = L"C:\\Star Draft\\stardraft-cli.exe", folder = L"D:\\";
+#else
+                        const fs::path server = L"/Star Draft/stardraft-cli", folder = L"/Ann's $maps";
 #endif
+                        std::wstring setup = sdlAgentSetup(sdlAgentStart(packaged, server, L"/My apps/StarDraft.AppImage"), folder, json);
+                        std::erase(setup, L'\n');
+                        std::printf("agent setup: %s\n", narrow(setup).c_str());
+                    }
             if (shown == &gOptionsView && gOptionsView.shortcuts().visible()) {  // (Keyboard shortcuts: the commands that show, and the parts' places)
                 for (const std::string& l : gOptionsView.shortcuts().lines()) std::printf("shortcuts: %s\n", l.c_str());
                 if (hasCheck("shortcuts")) gOptionsView.shortcuts().printParts(gOptionsView.shortcuts().frame().left, gOptionsView.shortcuts().frame().top);

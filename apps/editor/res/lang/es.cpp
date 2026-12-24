@@ -4726,7 +4726,7 @@ constexpr UiText kRows[] = {
     {L"Maps folder", L"Carpeta de mapas"},
     {L"Copy command", L"Copiar comando"},
     {L"Copy JSON", L"Copiar JSON"},
-    {L"stardraft-cli.exe is not beside this program", L"stardraft-cli.exe no est\u00E1 junto a este programa"},
+    {L"stardraft-cli is not beside this program", L"stardraft-cli no est\u00E1 junto a este programa"},
     {L"Quality", L"Calidad"},
     {L"Carbot", L"Carbot"},
     {L"This unit has no shields.", L"Esta unidad no tiene escudos."},
@@ -5947,6 +5947,7 @@ constexpr UiText kRows[] = {
     {L"order", L"orden"},
     {L"portrait", L"retrato"},
     {L"unit", L"unidad"},
+    {L"Move StarDraft to the Applications folder first", L"Primero mueve StarDraft a la carpeta Aplicaciones"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

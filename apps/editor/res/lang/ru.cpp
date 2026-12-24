@@ -4726,7 +4726,7 @@ constexpr UiText kRows[] = {
     {L"Maps folder", L"\u041F\u0430\u043F\u043A\u0430 \u043A\u0430\u0440\u0442"},
     {L"Copy command", L"\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u043C\u0430\u043D\u0434\u0443"},
     {L"Copy JSON", L"\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C JSON"},
-    {L"stardraft-cli.exe is not beside this program", L"stardraft-cli.exe \u043D\u0435\u0442 \u0440\u044F\u0434\u043E\u043C \u0441 \u044D\u0442\u043E\u0439 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u043E\u0439"},
+    {L"stardraft-cli is not beside this program", L"stardraft-cli \u043D\u0435\u0442 \u0440\u044F\u0434\u043E\u043C \u0441 \u044D\u0442\u043E\u0439 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u043E\u0439"},
     {L"Quality", L"\u041A\u0430\u0447\u0435\u0441\u0442\u0432\u043E"},
     {L"Carbot", L"Carbot"},
     {L"This unit has no shields.", L"\u0423 \u044D\u0442\u043E\u0433\u043E \u044E\u043D\u0438\u0442\u0430 \u043D\u0435\u0442 \u0449\u0438\u0442\u043E\u0432."},
@@ -5947,6 +5947,7 @@ constexpr UiText kRows[] = {
     {L"order", L"\u043F\u0440\u0438\u043A\u0430\u0437"},
     {L"portrait", L"\u043F\u043E\u0440\u0442\u0440\u0435\u0442"},
     {L"unit", L"\u044E\u043D\u0438\u0442"},
+    {L"Move StarDraft to the Applications folder first", L"\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u0435 StarDraft \u0432 \u043F\u0430\u043F\u043A\u0443 \u00AB\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B\u00BB"},
 };
 }  // namespace
 std::span<const UiText> langTableRu() { return kRows; }

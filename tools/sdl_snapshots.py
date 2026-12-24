@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -4669,10 +4670,10 @@ def check_dock(output):
             return f"no {w!r}"
     # (a build without collaborative editing, STARDRAFT_COLLAB off as in a release: no Collaboration tab)
     # (the Mouse and the Updates tabs' settings are on General: SHL-41)
-    tabs = ["settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
-            "\"Map\" \"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\"; selected",
-            "settings: toolbar style preference; 7 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
-            "\"Map\" \"Overlays\" \"Plugins\" \"Folders\"; selected"]
+    tabs = ["settings: toolbar style preference; 9 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
+            "\"Map\" \"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\" \"Integrations\"; selected",
+            "settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
+            "\"Map\" \"Overlays\" \"Plugins\" \"Folders\" \"Integrations\"; selected"]
     if not any(t in output for t in tabs):
         return f"no {tabs[0]!r}"
     return None
@@ -4685,15 +4686,23 @@ def check_options_tab(output):
         return "no options tab line"
     return None if 100 < int(m.group(2)) <= 680 else f"the tab is {m.group(2)} px high"
 def check_agent_setup(output):
-    """None when the AI agents tab (Windows) copies a command and a JSON entry that start the server for the folder."""
-    if sys.platform != "win32":
-        return None
+    """None when the Integrations tab copies a command and a JSON entry that start the server for the folder, from the program
+    itself, from an AppImage and from a Flatpak."""
+    server, folder = ("C:\\Star Draft\\stardraft-cli.exe", "D:\\.") if sys.platform == "win32" else ("/Star Draft/stardraft-cli", "/Ann's $maps")
     lines = re.findall(r"^agent setup: (.*?)\r?$", output, re.M)
-    if len(lines) != 2 or not lines[0].startswith('claude mcp add --scope user stardraft "--" "C:\\Star Draft\\stardraft-cli.exe" mcp --workspace "D:\\."'):
+    starts = [[server], ["/My apps/StarDraft.AppImage", "stardraft-cli"],
+              ["flatpak", "run", "--command=stardraft-cli", "io.github.stardraft_editor.StarDraft"]]
+    if len(lines) != 2 * len(starts):
         return f"the setup is {lines}"
-    entry = json.loads(lines[1])["mcpServers"]["stardraft"]
-    if entry["command"] != "C:\\Star Draft\\stardraft-cli.exe" or entry["args"][:3] != ["mcp", "--workspace", "D:\\."]:
-        return f"the entry is {entry}"
+    if sys.platform == "win32" and not lines[0].startswith(f'claude mcp add --scope user stardraft "--" "{server}" mcp --workspace "{folder}"'):
+        return f"the setup is {lines[0]}"
+    for start, command, entry in zip(starts, lines[::2], lines[1::2]):
+        words = [*start, "mcp", "--workspace", folder]
+        if sys.platform != "win32" and shlex.split(command)[:7 + len(words)] != ["claude", "mcp", "add", "--scope", "user", "stardraft", "--", *words]:  # (as the shell reads it)
+            return f"the setup is {command}"
+        entry = json.loads(entry)["mcpServers"]["stardraft"]
+        if [entry["command"], *entry["args"]][:len(words)] != words:
+            return f"the entry is {entry}"
     return check_options_tab(output)
 def check_bundle(output):
     """None when the app bundle (macOS) has the map types, the Quick Look extensions in their sandbox; or not macOS."""
@@ -6623,7 +6632,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-terrain-mapper-copy-mod": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
           "cmbw-terrain-mapper-stand-in": lambda o: None if re.search(r"^canvas: .* others: none", o, re.M) else "the canvas shows the stand-in's tiles",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
-          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-immersive": check_options_tab, "dialog-options-tab-agents": check_agent_setup,  # (Windows only)
+          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-immersive": check_options_tab, "dialog-options-tab-agents": check_agent_setup,
            "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
           "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-plugins": check_options_tab,

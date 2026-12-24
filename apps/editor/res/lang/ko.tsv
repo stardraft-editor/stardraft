@@ -4758,7 +4758,7 @@ Close Decorate options to turn on the map history	맵 기록을 켜려면 장식
 Maps folder	맵 폴더
 Copy command	명령 복사
 Copy JSON	JSON 복사
-stardraft-cli.exe is not beside this program	이 프로그램 옆에 stardraft-cli.exe가 없습니다
+stardraft-cli is not beside this program	이 프로그램 옆에 stardraft-cli가 없습니다
 Quality	품질
 Carbot	Carbot
 This unit has no shields.	이 유닛에는 실드가 없습니다.
@@ -5967,3 +5967,4 @@ image	이미지
 order	명령
 portrait	초상화
 unit	유닛
+Move StarDraft to the Applications folder first	먼저 StarDraft를 응용 프로그램 폴더로 옮기세요

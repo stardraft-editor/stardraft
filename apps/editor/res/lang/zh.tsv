@@ -4730,7 +4730,7 @@ Close Decorate options to turn on the map history	关闭装饰选项以开启地
 Maps folder	地图文件夹
 Copy command	复制命令
 Copy JSON	复制 JSON
-stardraft-cli.exe is not beside this program	此程序旁边没有 stardraft-cli.exe
+stardraft-cli is not beside this program	此程序旁边没有 stardraft-cli
 Quality	画质
 Carbot	Carbot
 This unit has no shields.	该单位没有护盾。
@@ -5952,3 +5952,4 @@ image	图像
 order	命令
 portrait	肖像
 unit	单位
+Move StarDraft to the Applications folder first	请先将 StarDraft 移到“应用程序”文件夹

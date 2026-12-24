@@ -4730,7 +4730,7 @@ Close Decorate options to turn on the map history	Schließen Sie die Dekorieren-
 Maps folder	Kartenordner
 Copy command	Befehl kopieren
 Copy JSON	JSON kopieren
-stardraft-cli.exe is not beside this program	stardraft-cli.exe liegt nicht neben diesem Programm
+stardraft-cli is not beside this program	stardraft-cli liegt nicht neben diesem Programm
 Quality	Qualität
 Carbot	Carbot
 This unit has no shields.	Diese Einheit hat keine Schilde.
@@ -5952,3 +5952,4 @@ image	Bild
 order	Befehl
 portrait	Porträt
 unit	Einheit
+Move StarDraft to the Applications folder first	StarDraft zuerst in den Ordner „Programme“ bewegen
