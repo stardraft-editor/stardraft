@@ -174,8 +174,8 @@ Users:
 - TRG-42: Unit types are saved by id (groups 229-232 are Any unit, Men, Buildings, Factories). Locations are saved by
   number (1-255, Anywhere 64). Names in older files are changed to ids when the file opens (`upgradeNames`).
 - TRG-43: `triggers.json` is the source of the triggers. `generated/triggers.eps` is output and is never read back.
-- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text or UnitGroup. New kinds go at
-  the end of the list.
+- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup or Timer (TRG-207). New
+  kinds go at the end of the list.
 - TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
   A rename changes every use of the variable in values and expressions.
 - TRG-46: Renaming a trigger in Definitions also renames its uses. No two of them have one name.
@@ -200,7 +200,8 @@ Users:
 - TRG-51: A file from a newer format opens as far as it is understood and is never saved over. A file that is not
   valid trigger data is never saved over either. Both stay as they are on disk.
 - TRG-52: The file saves in the same text for the same triggers (diff-friendly). Old versions (1, 2, 3) load and are
-  saved in the current version (4).
+  saved in the current version: 5 for a set with a timer or a timer block, which an older StarDraft does not save over
+  (TRG-51), else 4.
 - TRG-53: Every edit saves `triggers.json`, checks the set again, and records an undo step. Undo and redo restore the
   whole set and what was selected.
 - TRG-54: Paste puts a block after the selected block of the same kind, else at the end of the trigger's conditions or
@@ -730,6 +731,28 @@ Users:
 - TRG-203: A leaderboard's label is a text, or one text variable alone (it follows the variable). A sum or a value in it is an error.
 - TRG-204: Set to of a map building's hit points above its maximum (units.dat in use) is a warning: the game can stop when it is hit.
 
+### Timers
+
+- TRG-207: A timer is a kind of variable: a length in seconds (up to 3 decimals) or frames, or a constant; what happens when it
+  ends (repeats or stops); when it starts (at map start or by a trigger); one for the whole game or one for each player (all 8).
+  A new one has 30 seconds, repeats, starts at map start and is one for the whole game. An unknown setting in a file loads as
+  the default.
+- TRG-208: A timer is stopped, running or paused. "Ends" is no state: it is true in one trigger cycle, the first at or after
+  the end, for all triggers of that cycle. A timer that repeats is running in that cycle, one that stops is stopped.
+- TRG-209: The time is exact: a frame is 42 ms, and the ms that whole frames leave over go into the next round, so a timer that repeats
+  does not drift. When several rounds end in one cycle, each later cycle has one end until it has caught up: no round is lost.
+- TRG-210: Start begins a round with the full length, also for a timer that runs. A length in Start is for that round only. A pause keeps
+  the time left. The time left can be changed while the timer runs or is paused, and at 0 the timer ends.
+- TRG-211: Frames passed is 0 in the cycle in which a round starts and goes up with each frame while the timer runs. Only a timer
+  whose frames or seconds passed a block reads has a counter for them.
+- TRG-212: In a number, a timer is its seconds left, rounded up. In a text, `{name:m}` shows it as minutes and seconds
+  (1:05). A timer for each player takes a player: `name[player]`, or the current player.
+- TRG-213: The timers are counted after all the triggers of a cycle, so each trigger of one cycle sees the same time and state,
+  except for what the triggers change in it. A timer that waits costs almost nothing. A set with no timer has no code for them.
+- TRG-214: Warnings: a timer that starts by a trigger with no Start that is on (epScript with its name can start it); a timer
+  condition in a While loop; Ends in On map start; and without EUD Turbo a length below 31 frames, or frames passed. EUD Turbo changes
+  the problems only, never the code. In Run local block a timer action has the warning of the variables (TRG-97).
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -886,7 +909,7 @@ Other files of this area:
 - Snapshot cases in `tools/sdl_snapshots.py`: `map-classictrig`, `map-classictrig-value`, `map-classictrig-find`, `map-classictext`, `map-classictext-check` (TRG-179),
   `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
   `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
-  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`,
+  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214),
   `project-varpop-player`, `project-rclick-code`, `data-triggers-edits`, `data-triggers-quickadd`,
   `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
   `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,

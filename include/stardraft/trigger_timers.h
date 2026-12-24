@@ -30,7 +30,7 @@ struct TimerDecl {
     std::string comment;  // lines before its constant (its description), each with its end
     std::string length;   // the length in words, for the code's comment: "30 seconds"
     int64_t ms = 0;       // the length: at least one frame
-    bool again = true;    // it starts again when it ends
+    bool again = true;    // it repeats when it ends
     bool atStart = true;  // it starts at map start
     bool eachPlayer = false;
     bool counted = false;  // a trigger uses its frames or seconds passed

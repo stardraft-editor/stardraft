@@ -85,6 +85,7 @@ inline std::string trigIssueTopic(const std::string& message) {
     else if (has("memory") || has("address")) part = "memory";
     else if (has("Slow") || has("actions each run")) part = "speed";
     else if (has("Unknown ") || has("cannot build this block")) part = "unknown";
+    else if (has("while a loop") || has(" timer") || has("Timers do not") || has("No trigger starts ") || has("Frames passed") || has("The length ")) part = "time";
     else if (has("has a value only") || has("Leave the loop") || has("Pause") || has("For each") || has("Put it in For each player")) part = "scope";
     else if (has("On map start") || has("Exactly") || has("trigger cycle")) part = "time";
     else if (has("chat text") || has("{}") || has("value in the text") || has("text variable")) part = "texts";
@@ -1555,8 +1556,10 @@ private:
         if (v.variable.kind == TriggerVariable::Kind::Unit)
             row(L"Default value", v.variable.initial.empty() ? L"\x2014" : trigPickedUnitName(v.variable.initial), 2, true);
         if (v.variable.kind == TriggerVariable::Kind::Timer) {
-            row(L"Length", widen(triggerTimerLengthText(v.variable, trigVariables())), 2, true);
-            row(L"When it ends", tr(v.variable.timerAgain ? L"start again" : L"stop"), 20, true);
+            std::wstring length = widen(triggerTimerLengthText(v.variable, trigVariables()));
+            if (const size_t unit = length.rfind(L' '); unit != std::wstring::npos) length = length.substr(0, unit + 1) + tr(length.substr(unit + 1));  // ("30 seconds")
+            row(L"Length", length, 2, true);
+            row(L"When it ends", tr(v.variable.timerAgain ? L"repeats" : L"stops"), 20, true);
             row(L"Starts", tr(v.variable.timerAtStart ? L"at map start" : L"when a trigger starts it"), 21, true);
             row(L"One for", tr(v.variable.timerEachPlayer ? L"each player" : L"the whole game"), 22, true);
         }
@@ -1587,7 +1590,7 @@ private:
         if (v.variable.kind == TriggerVariable::Kind::Timer) {  // what the field under the mouse means
             const wchar_t* about = overVar_ == 0    ? L"A timer counts by itself. No trigger has to count for it."
                                    : overVar_ == 2  ? L"How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest."
-                                   : overVar_ == 20 ? L"Stop: the timer runs one time. Start again: the timer runs in a loop, and the loop does not drift."
+                                   : overVar_ == 20 ? L"Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift."
                                    : overVar_ == 21 ? L"At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer."
                                    : overVar_ == 22 ? L"The whole game: one timer. Each player: every player has their own time and state."
                                                    : nullptr;

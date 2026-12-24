@@ -2055,6 +2055,9 @@ struct Gen {
     int loops = 0;        // any loop's depth (Leave the loop)
     int sequenceDepth = 0;  // inside a Sequence (its Pauses belong to it)
     bool atMapStart = false;  // the trigger runs one time: in On map start or with Run once (a timer there never goes on)
+    bool inMapStart = false;  // the trigger is in On map start
+    int whileDepth = 0;       // inside a While loop, or its conditions
+    bool turbo = true;        // the project has EUD Turbo (TriggerBuildOptions)
     int localDepth = 0;   // inside Run local block, or an action only this computer sees (text, sound)
     std::set<uint32_t> pickedUnits;
     // The chat blocks: how a line is compared (0 the whole line, 1 its start, 2 its end, 3 anywhere, 4 any line) with a
@@ -2194,6 +2197,10 @@ struct Gen {
         value(c, d, d.param("player"));  // (one of its choices)
         return code + " + " + playerNumber(c, d.param("player"), raw(c, d, "player"));
     }
+    // Without EUD Turbo the triggers run one time in 31 frames: a shorter timer cannot end at each of its ends.
+    void shortTimer(int64_t ms, const TriggerCall* c, int param) {
+        if (!turbo && ms < 31 * kGameFrameMs) issue(TriggerIssue::Level::Warning, c, param, "This timer can be shorter than a trigger cycle. Turn on EUD Turbo");
+    }
     // A time in a timer block, as the two values that a timer function takes: exact frames and a rest. `add`: a time that is
     // added to the time left or taken from it, else one that starts now. A calculated one in seconds needs a line `before`.
     std::string timerTime(const TriggerCall& c, const TriggerDef& d, const char* name, bool add, std::string& before) {
@@ -2223,6 +2230,7 @@ struct Gen {
                                 : ms < 0                     ? "The time must be a number from 0 or a constant"
                                                              : nullptr;
             if (wrong) return issue(TriggerIssue::Level::Error, &c, i, wrong), "0, 0";
+            if (length) shortTimer(ms, &c, i);
             const TimerSpan t = add ? timerSpan(ms) : timerSpanFromNow(ms);
             return std::to_string(t.frames) + ", " + std::to_string(t.rest);
         }
@@ -2248,6 +2256,7 @@ struct Gen {
         if (id == "val.timer") {
             const std::string what = raw(c, *d, "what"), place = timerPlace(c, *d);
             if (place.empty()) return "0";
+            if (what == "frames" && !turbo) issue(TriggerIssue::Level::Warning, &c, d->param("what"), "Frames passed can skip numbers. Turn on EUD Turbo");
             if (what != "passed" && what != "frames") return "sd_timerLeft(" + place + ")";
             const TriggerNode* timer = vars.find(raw(c, *d, "timer"))->second;
             const size_t plus = place.find(" + ");  // (its place in the timer: a player's)
@@ -2825,6 +2834,10 @@ struct Gen {
         if (d->id == "cond.timer") {
             const std::string place = timerPlace(c, *d), state = arg(c, *d, "state");
             if (place.empty()) return "Never()";
+            if (whileDepth)
+                issue(TriggerIssue::Level::Warning, &c, -1, "Timers do not go on while a loop runs. The loop can run up to its limit");
+            else if (state == "ends" && inMapStart)
+                issue(TriggerIssue::Level::Warning, &c, d->param("state"), "A timer does not end in On map start. Put this in a trigger in On every trigger cycle");
             return state == "ends" ? "(tmEnds[" + place + "] == 1)" : "(tmState[" + place + "] == " + (state == "running" ? "1" : state == "paused" ? "2" : "0") + ")";
         }
         // Game data read at its address: the unit types a player can make (228 bytes for each player), the stances
@@ -3511,11 +3524,12 @@ struct Gen {
         }
         if (id == "act.while") {
             const std::string limit = arg(c, *d, "limit"), w = "wl" + std::to_string(++timers);
+            ++whileDepth;
             std::string cond = c.lists.empty() ? "" : conditions(c.lists[0], "&&");
             if (cond.empty()) cond = "Always()";
             ++loops;
             const std::string inner = body(c, 1);
-            --loops;
+            --loops, --whileDepth;
             return "{" + tag + "\n    var " + w + " = 0;\n    while (" + w + " < " + limit + ") {\n        if (!(" + cond + ")) break;\n        " + w + "++;\n" +
                    indentLines(inner, "    ") + "    }\n}\n";
         }
@@ -4303,7 +4317,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     publishBlocks();
     Gen g{map, issues};
     g.vars = variables();
-    g.debug = options.debug;
+    g.debug = options.debug, g.turbo = options.turbo;
     // Unit types the map has or the triggers make: their deaths are not free to use as numbers.
     for (const auto& u : map.units) g.realUnitTypes.insert(u.type);
     std::function<void(const std::vector<TriggerCall>&)> made = [&](const std::vector<TriggerCall>& list) {
@@ -4326,6 +4340,29 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             if (what != "passed" && what != "frames") return;
             if (const auto it = g.vars.find(Gen::raw(c, *TriggerDef::find(c.def), "timer")); it != g.vars.end()) g.timerCounters[it->second] = -1;
         });
+    // Something starts a timer: a Start that is on, or its name (v_<name>) in the epScript that somebody typed.
+    const auto timerStarted = [&](const std::string& name) {
+        const std::string code = triggerVariableCode(name);
+        const auto named = [&](const std::string& text) {
+            for (size_t at = text.find(code); at != std::string::npos; at = text.find(code, at + 1))
+                if ((!at || !identChar(text[at - 1])) && (at + code.size() == text.size() || !identChar(text[at + code.size()]))) return true;
+            return false;
+        };
+        std::function<bool(const std::vector<TriggerCall>&)> in = [&](const std::vector<TriggerCall>& list) {
+            return std::any_of(list.begin(), list.end(), [&](const TriggerCall& c) {
+                const TriggerDef* d = c.enabled ? TriggerDef::find(c.def) : nullptr;
+                if (!d) return false;
+                if (c.def == "act.timerdo" && Gen::raw(c, *d, "do") == "start" && Gen::raw(c, *d, "timer") == name) return true;
+                for (size_t i = 0; i < d->params.size() && i < c.args.size(); ++i)
+                    if (d->params[i].type == "Code" && named(c.args[i])) return true;
+                return std::any_of(c.lists.begin(), c.lists.end(), in) || std::any_of(c.argBlocks.begin(), c.argBlocks.end(), in);
+            });
+        };
+        std::function<bool(const TriggerNode&)> inNode = [&](const TriggerNode& n) {
+            return n.enabled && (in(n.conditions) || in(n.actions) || std::any_of(n.children.begin(), n.children.end(), inNode));
+        };
+        return std::any_of(roots.begin(), roots.end(), inNode);
+    };
     std::vector<TimerDecl> timers;
     // Variables (Definitions), in tree order.
     std::string decls, constDecls;
@@ -4348,6 +4385,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 for (std::string line; std::getline(lines, line);) t.comment += "// " + line + "\n";
                 if (!error.empty() || !triggerTimerMs(v.initial, v.timerFrames, g.vars, t.ms)) t.ms = 10000;
                 t.again = v.timerAgain, t.atStart = v.timerAtStart, t.eachPlayer = v.timerEachPlayer, t.counted = g.timerCounters.count(&n) > 0;
+                if (error.empty()) g.trigger = &n, g.shortTimer(t.ms, nullptr, -1);
+                if (!t.atStart && !timerStarted(n.name))
+                    issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No trigger starts " + n.name + ". Add the action Start, or set Starts to at map start"});
                 timers.push_back(t), timerNodes.push_back(&n);
                 return;
             }
@@ -4490,7 +4530,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             if (!n.enabled) return;
             g.trigger = &n;
             g.counters = g.unitLoops = g.playerLoops = 0;
-            g.atMapStart = cat == 1 || n.once;
+            g.atMapStart = cat == 1 || n.once, g.inMapStart = cat == 1;
             const std::string fn = g.fnOf[&n];
             const auto shared = g.vars;
             g.inDefinition = cat == 0;
@@ -4851,9 +4891,9 @@ bool parseMapPoint(const std::string& text, int& x, int& y) {
 
 std::string mapPointText(int x, int y) { return std::to_string(x) + ", " + std::to_string(y); }
 
-std::vector<TriggerIssue> TriggerSet::check(const TriggerMapInfo& map) const {
+std::vector<TriggerIssue> TriggerSet::check(const TriggerMapInfo& map, const TriggerBuildOptions& options) const {
     std::vector<TriggerIssue> issues;
-    generate(map, issues);
+    generate(map, issues, options);
     return issues;
 }
 

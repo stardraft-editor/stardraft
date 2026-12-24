@@ -36,6 +36,15 @@
 <li>Example: "Elapsed time is exactly 60 seconds". The check says to use At least or At most.</li>
 <li>It does not find: a trigger in On every trigger cycle whose conditions stop it before the delay ends.</li>
 </ul>
+<h3 id="timers">Timers</h3>
+<p>The check knows when a timer cannot work as you expect:</p>
+<ul>
+<li>A timer that starts by a trigger, and no trigger has the action Start for it. Add Start, or set Starts to at map start.</li>
+<li>A timer shorter than 31 frames (1.3 seconds) in a project without EUD Turbo. The triggers then run one time in 31 frames, so they cannot see each end. Turn on EUD Turbo on the Project page.</li>
+<li>Frames passed in a project without EUD Turbo: the number goes up by 31 at a time.</li>
+<li>Ends in On map start. That trigger runs one time, before a timer can end.</li>
+<li>A timer condition in a While loop. All the rounds of a loop run in one moment, so the timer does not change in it.</li>
+</ul>
 <h2 id="desync">Desync</h2>
 <p>All the computers in a game run the same triggers. A Run local block runs its actions on one computer only (the player's own). Inside it, an action may change only what each computer keeps for itself: what the player sees and hears (texts, sounds, the screen, the camera). An action that changes the game (units, resources, a location, a wait, the game speed, a random number) makes the computers different, and the game desyncs: it ends for the players.</p>
 <ul>

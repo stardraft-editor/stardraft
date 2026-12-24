@@ -176,7 +176,7 @@ private:
 
 // The epScript the triggers build to (as Build writes it, with the project's debug setting).
 std::string trigGeneratedCode(std::vector<TriggerIssue>& issues) {
-    return gTE.set.generate(trigMapInfo(), issues, TriggerBuildOptions{gTE.project && gTE.project->debugBuild()});
+    return gTE.set.generate(trigMapInfo(), issues, {.debug = gTE.project && gTE.project->debugBuild(), .turbo = !gTE.project || gTE.project->turbo()});
 }
 
 // The code the pane shows: the generated code, with a first line that counts the problems when there are errors.

@@ -68,7 +68,12 @@ TriggerMapInfo trigMapInfo() {
 void trigRecheck() {
     gTE.set.publishBlocks();  // (the own blocks: the pickers list them)
     gTE.set.fitCalls();       // (a block that is back, or a pasted use: its values by their names)
-    gTE.issues = gTE.set.check(trigMapInfo());
+    gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo()});
+}
+
+// A setting of the project's build changed (EUD Turbo): the triggers' problems can be others.
+void trigBuildChanged() {
+    if (gTE.project) trigRecheck();
 }
 
 bool collabTriggersLocked();          // (sdl_collab.inc: the open map is shared: its triggers are read-only)

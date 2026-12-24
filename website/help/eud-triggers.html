@@ -16,13 +16,24 @@
 <li>Add parameter gives the block a value that each use fills in: a number, a player, a unit type, a location or a unit.</li>
 </ul>
 <p><strong>Example:</strong> an action Reward with the parameters player and amount: Change resources, add amount minerals for player. In a trigger it reads Reward: player Player 1, amount 50.</p>
+<h2 id="timers">Timers</h2>
+<p>A timer is a variable that counts by itself. Right-click Definitions, then New variable, and set Kind to timer. A map can have as many as you need.</p>
+<ul>
+<li><strong>Length</strong>: seconds (0.5 is possible) or frames. A frame is 42 ms at Fastest. A constant can be the length too.</li>
+<li><strong>When it ends</strong>: repeats starts the next round at once, and the rounds do not drift. Stops runs the timer one time.</li>
+<li><strong>Starts</strong>: at map start, or when a trigger starts it with <a href="#act-timerdo">Start, stop or pause a timer</a>.</li>
+<li><strong>One for</strong>: the whole game, or each player. With each player, all 8 players have their own time.</li>
+</ul>
+<p>The condition <a href="#cond-timer">Timer</a> with ends is true in the one trigger cycle in which the time is over. In a number, the name of a timer is its seconds left. In a text, {waveTimer} shows the seconds left and {waveTimer:m} shows minutes and seconds (1:05).</p>
+<p><strong>Example:</strong> a timer waveTimer of 30 seconds that repeats. A trigger in On every trigger cycle with the condition timer waveTimer ends creates the next wave of enemies.</p>
+<p><strong>Watch out:</strong> turn on EUD Turbo on the Project page for timers shorter than 31 frames (1.3 seconds) and for frames passed. A project with a timer does not save in older versions of StarDraft.</p>
 <h2 id="conditions">Conditions</h2>
 <p>A condition is true or false. A trigger runs its actions when its conditions are true.</p>
 <p><strong>Units</strong>: <a href="#cond-bring">Units at a location</a>, <a href="#cond-command">Units owned</a>, <a href="#cond-commandmost">Owns the most</a>, <a href="#cond-commandmostat">Owns the most at a location</a>, <a href="#cond-commandleast">Owns the fewest</a>, <a href="#cond-commandleastat">Owns the fewest at a location</a>, <a href="#cond-unitis">A unit is (state)</a>, <a href="#cond-unittype">A unit's type is</a>, <a href="#cond-unitordertarget">A unit's order is on a unit</a>, <a href="#cond-unitcasts">A unit casts an order on a point</a>, <a href="#cond-unitcastsunit">A unit casts an order on a unit</a>, <a href="#cond-unitkilledby">A unit was killed by a player</a>, <a href="#cond-unitowner">A unit's owner is</a>, <a href="#cond-unitprop">Check a unit's property</a>, <a href="#cond-unitselected">A unit is selected</a>, <a href="#cond-unitin">A unit is in a location</a>, <a href="#cond-near">Two units are near</a>, <a href="#cond-unitdead">A unit is dead</a>, <a href="#cond-unitalive">A unit is alive</a>, <a href="#cond-trains">A unit trains a unit type</a>, <a href="#cond-queueempty">A unit's build queue is empty</a>.</p>
 <p><strong>Players</strong>: <a href="#cond-kills">Kills</a>, <a href="#cond-mostkills">Has the most kills</a>, <a href="#cond-leastkills">Has the fewest kills</a>, <a href="#cond-deaths">Deaths</a>, <a href="#cond-accumulate">Resources</a>, <a href="#cond-mostresources">Has the most resources</a>, <a href="#cond-leastresources">Has the fewest resources</a>, <a href="#cond-score">Score</a>, <a href="#cond-highestscore">Has the highest score</a>, <a href="#cond-lowestscore">Has the lowest score</a>, <a href="#cond-opponents">Opponents left</a>, <a href="#cond-playerin">Player is in the game</a>, <a href="#cond-playerkind">A player's kind is</a>, <a href="#cond-upgrade">A player's upgrade level</a>, <a href="#cond-tech">A technology is researched</a>, <a href="#cond-prop-player">Check a player's property</a>, <a href="#cond-unitallowed">A player can make a unit type</a>, <a href="#cond-allied">A player is allied with a player</a>, <a href="#cond-sharesvision">A player shares vision with a player</a>, <a href="#cond-locale">The game's language</a>, <a href="#cond-pname">A player's name</a>, <a href="#cond-curplayer">Which player is the current player</a>.</p>
 <p><strong>Variables</strong>: <a href="#cond-switch">Switch</a>, <a href="#cond-compare">Compare numbers</a>, <a href="#cond-flag">Flag is on</a>, <a href="#cond-listitem">Check an item of a list</a>.</p>
 <p><strong>Logic and flow</strong>: <a href="#cond-always">Always</a>, <a href="#cond-never">Never</a>, <a href="#cond-anyof">Any of these</a>, <a href="#cond-not">None of these</a>, <a href="#cond-raw">epScript condition</a>, <a href="#cond-chance">A random chance</a>.</p>
-<p><strong>Time</strong>: <a href="#cond-elapsed">Game time</a>, <a href="#cond-countdown">Countdown timer</a>.</p>
+<p><strong>Time</strong>: <a href="#cond-timer">Timer</a>, <a href="#cond-elapsed">Game time</a>, <a href="#cond-countdown">Countdown timer</a>.</p>
 <p><strong>Keyboard and mouse</strong>: <a href="#cond-keydown">Key pressed</a>, <a href="#cond-keyup">Key released</a>, <a href="#cond-keyheld">Key held</a>, <a href="#cond-mousedown">Mouse button pressed</a>, <a href="#cond-mouseup">Mouse button released</a>, <a href="#cond-mouseheld">Mouse button held</a>, <a href="#cond-mousein">Mouse in location</a>, <a href="#cond-mousenear">Mouse near a unit</a>, <a href="#cond-herekey">Key held on this computer</a>, <a href="#cond-heremouse">Mouse button held on this computer</a>, <a href="#cond-chatstarts">Chat line starts with</a>, <a href="#cond-chatends">Chat line ends with</a>, <a href="#cond-chatcontains">Chat line contains</a>, <a href="#cond-chat">Chat command</a>, <a href="#cond-chatany">Any chat line</a>.</p>
 <p><strong>Game</strong>: <a href="#cond-memory">Memory value</a>, <a href="#cond-prop-unittype">Check a unit type's stats</a>, <a href="#cond-prop-weapon">Check a weapon's stats</a>, <a href="#cond-prop-upgrade">Check an upgrade's stats</a>, <a href="#cond-prop-tech">Check a technology's stats</a>, <a href="#cond-prop-flingy">Check a flingy's movement</a>, <a href="#cond-prop-sprite">Check a sprite's settings</a>, <a href="#cond-prop-image">Check an image's settings</a>, <a href="#cond-prop-order">Check an order's settings</a>, <a href="#cond-deathsx">Deaths (bits)</a>, <a href="#cond-memoryx">Memory (bits)</a>, <a href="#cond-multiplayer">The game is multiplayer</a>.</p>
 <h3 id="cond-bring">Units at a location</h3>
@@ -533,6 +544,16 @@
 <li><strong>[pct]</strong> (percent (0-100), 0 to 100, default: 50): The chance in percent, 0 to 100. The result is the same for all players.</li>
 </ul>
 <p><strong>Example:</strong> with a 25% chance: the enemy drops a reward one time in four kills.</p>
+<h3 id="cond-timer">Timer</h3>
+<p><em>Timer <em>[timer]</em> <em>[state]</em> for <em>[player]</em></em></p>
+<p>Ends is true for one trigger cycle, when the time is over. The other states are true for as long as the timer has that state.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[timer]</strong> (timer): The timer to check: a timer variable from Definitions.</li>
+<li><strong>[state]</strong> (timer's state, default: ends): Ends is true in the one trigger cycle in which the time is over. Is running, is paused and is stopped are true for as long as the timer has that state.</li>
+<li><strong>[player]</strong> (player, default: the current player): Whose timer it is. This value shows only for a timer that each player has.</li>
+</ul>
+<p><strong>Example:</strong> timer waveTimer ends: 30 seconds are over. Create the next wave of enemies.</p>
 <h3 id="cond-elapsed">Game time</h3>
 <p><em>The game has run <em>[cmp]</em> <em>[s]</em> seconds</em></p>
 <p>Counts the game seconds since the start of the game, at the game speed that the players selected.</p>
@@ -545,7 +566,7 @@
 <p><strong>Watch out:</strong> Triggers do not run each second, so Exactly can miss the time. Use At least.</p>
 <h3 id="cond-countdown">Countdown timer</h3>
 <p><em>The countdown timer is <em>[cmp]</em> <em>[s]</em> seconds</em></p>
-<p>Checks the countdown timer at the top of the screen.</p>
+<p>Checks the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Timer.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[cmp]</strong> (comparison, default: at most): How the countdown timer compares with the number of seconds. Use at most or at least, because exactly can miss the time.</li>
@@ -847,7 +868,7 @@
 <p><strong>Players</strong>: <a href="#act-setresources">Change resources</a>, <a href="#act-setscore">Change score</a>, <a href="#act-setdeaths">Change deaths</a>, <a href="#act-setcurplayer">Set the current player</a>, <a href="#act-alliance">Set alliance</a>, <a href="#act-unitallow">A player can make a unit type</a>, <a href="#act-sharevision">Share vision</a>, <a href="#act-ai">Run an AI script</a>, <a href="#act-aiat">Run an AI script at a location</a>, <a href="#act-setkills">Set kills</a>, <a href="#act-playername">Set a player's name</a>, <a href="#act-upgrade">Set a player's upgrade level</a>, <a href="#act-tech">Set a technology researched</a>, <a href="#act-prop-player">Change a player's property</a>.</p>
 <p><strong>Variables</strong>: <a href="#act-setswitch">Switch</a>, <a href="#act-setvar">Change a variable</a>, <a href="#act-setflag">Turn a flag on or off</a>, <a href="#act-random">Random number</a>, <a href="#act-setunitvartarget">Set a unit variable to a unit's order target</a>, <a href="#act-setunitvar">Set a unit variable</a>, <a href="#act-listset">Change an item of a list</a>, <a href="#act-srand">Set the random seed</a>, <a href="#act-randomize">Randomize the random numbers</a>.</p>
 <p><strong>Logic and flow</strong>: <a href="#act-once">Once</a>, <a href="#act-local">Run local block</a>, <a href="#act-donothing">Do nothing</a>, <a href="#act-comment">Comment</a>, <a href="#act-raw">epScript</a>, <a href="#act-stop">Stop this trigger</a>, <a href="#act-return">Return a value</a>, <a href="#act-returncond">Return true or false</a>, <a href="#act-break">Leave the loop</a>.</p>
-<p><strong>Time</strong>: <a href="#act-timer">Countdown timer</a>, <a href="#act-pausetimer">Pause the timer</a>, <a href="#act-unpausetimer">Resume the timer</a>, <a href="#act-wait">Wait (holds up triggers)</a>.</p>
+<p><strong>Time</strong>: <a href="#act-timerdo">Start, stop or pause a timer</a>, <a href="#act-timertime">Change a timer's time left</a>, <a href="#act-timer">Countdown timer</a>, <a href="#act-pausetimer">Pause the timer</a>, <a href="#act-unpausetimer">Resume the timer</a>, <a href="#act-wait">Wait (holds up triggers)</a>.</p>
 <p><strong>Text and screen</strong>: <a href="#act-brightness">Screen brightness</a>, <a href="#act-showtext">Display text</a>, <a href="#act-text-set">Set a text variable</a>, <a href="#act-text-add">Add to a text variable</a>, <a href="#act-text-clear">Clear a text variable</a>, <a href="#act-clearmessages">Clear the messages</a>, <a href="#act-objectives">Set mission objectives</a>, <a href="#act-playsound">Play a sound</a>, <a href="#act-portrait">Talking portrait</a>, <a href="#act-transmission">Transmission (holds up triggers)</a>, <a href="#act-mute">Mute unit speech</a>, <a href="#act-unmute">Unmute unit speech</a>, <a href="#act-centerview">Center the camera</a>, <a href="#act-camerafollow">Center the camera on a unit</a>, <a href="#act-camerapan">Pan the camera</a>, <a href="#act-camerashake">Shake the camera</a>, <a href="#act-musicplay">Play music</a>, <a href="#act-musicstop">Stop the music</a>, <a href="#act-trackplay">Play music track</a>, <a href="#act-trackstop">Stop the music track</a>, <a href="#act-trackpause">Pause the music track</a>, <a href="#act-trackresume">Resume the music track</a>, <a href="#act-scrolllock">Scroll lock</a>, <a href="#act-ping">Minimap ping</a>, <a href="#act-lb-control">Leaderboard: units owned</a>, <a href="#act-lb-controlat">Leaderboard: units at a location</a>, <a href="#act-lb-kills">Leaderboard: kills</a>, <a href="#act-lb-resources">Leaderboard: resources</a>, <a href="#act-lb-score">Leaderboard: score</a>, <a href="#act-lb-greed">Leaderboard: greed</a>, <a href="#act-lb-goalkills">Leaderboard: kills toward a goal</a>, <a href="#act-lb-goalscore">Leaderboard: score toward a goal</a>, <a href="#act-lb-computers">Leaderboard: computer players</a>, <a href="#act-lb-goalcontrol">Leaderboard: owning units, with a goal</a>, <a href="#act-lb-goalcontrolat">Leaderboard: units in a place, with a goal</a>, <a href="#act-lb-goalresources">Leaderboard: resources, with a goal</a>, <a href="#act-unitname">Rename a unit type</a>, <a href="#act-unitnamevar">Name a unit type with a text variable</a>, <a href="#act-settbl">Change a game text</a>.</p>
 <p><strong>Keyboard and mouse</strong>: <a href="#act-locmouse">Move a location to the mouse</a>, <a href="#act-share">Share a local value</a>, <a href="#act-qgc-rightclick">Right-click as a player</a>, <a href="#act-qgc-select">Select a unit as a player</a>, <a href="#act-qgc-train">Train as a player</a>, <a href="#act-qgc-ping">Ping the minimap as a player</a>, <a href="#act-qgc-pause">Pause as a player</a>, <a href="#act-qgc-resume">Resume as a player</a>.</p>
 <p><strong>Game</strong>: <a href="#act-damagemult">Damage against a unit size</a>, <a href="#act-gamespeed">Set the game speed</a>, <a href="#act-victory">Victory</a>, <a href="#act-defeat">Defeat</a>, <a href="#act-draw">Draw</a>, <a href="#act-pausegame">Pause the game</a>, <a href="#act-unpausegame">Resume the game</a>, <a href="#act-setmemory">Change memory</a>, <a href="#act-prop-unittype">Change a unit type's stats</a>, <a href="#act-prop-weapon">Change a weapon's stats</a>, <a href="#act-prop-upgrade">Change an upgrade's stats</a>, <a href="#act-prop-tech">Change a technology's stats</a>, <a href="#act-prop-flingy">Change a flingy's movement</a>, <a href="#act-prop-sprite">Change a sprite's settings</a>, <a href="#act-prop-image">Change an image's settings</a>, <a href="#act-prop-order">Change an order's settings</a>, <a href="#act-nextscenario">Set the next map</a>, <a href="#act-wireframe">Change a unit type's wireframe</a>, <a href="#act-setdeathsx">Set deaths (bits)</a>, <a href="#act-setmemoryx">Set memory (bits)</a>, <a href="#act-btnreplace">Replace a button</a>, <a href="#act-unitbuttons">Give a unit type another button set</a>, <a href="#act-refreshbuttons">Refresh the buttons</a>.</p>
@@ -1712,9 +1733,33 @@
 <p><em>Leave the loop</em></p>
 <p>Leaves the innermost loop (Repeat, While or For each) immediately. The blocks after the loop run as usual.</p>
 <p><strong>Example:</strong> leave the loop: inside For each unit, stop at the first Terran Ghost. The blocks after the loop then run.</p>
+<h3 id="act-timerdo">Start, stop or pause a timer</h3>
+<p><em><em>[do]</em> <em>[timer]</em> with <em>[len]</em> <em>[unit]</em> for <em>[player]</em></em></p>
+<p>Start on a timer that runs starts it again from its full length. Resume continues a paused timer with the time that was left.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[do]</strong> (what to do, default: Start): Start begins a round. Stop ends the round, and the condition Ends is not true. Pause keeps the time left, and Resume goes on with it.</li>
+<li><strong>[timer]</strong> (timer): The timer to change: a timer variable from Definitions.</li>
+<li><strong>[len]</strong> (length): How long this round is, for Start only. Empty is the timer's own length. The next rounds of a timer that repeats have its own length again.</li>
+<li><strong>[unit]</strong> (unit of time, default: seconds): The unit of the length: seconds or frames. A frame is 42 ms at the game speed Fastest.</li>
+<li><strong>[player]</strong> (player, default: the current player): Whose timer it is. This value shows only for a timer that each player has.</li>
+</ul>
+<p><strong>Example:</strong> start spellCooldown with its own length for the current player: the player cast the spell and waits 8 seconds for the next one.</p>
+<h3 id="act-timertime">Change a timer's time left</h3>
+<p><em>Change the time left of <em>[timer]</em> for <em>[player]</em>: <em>[mod]</em> <em>[n]</em> <em>[unit]</em></em></p>
+<p>The time left does not go below 0. At 0 the timer ends. A stopped timer has no time left.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[timer]</strong> (timer): The timer to change: a timer variable from Definitions. It must run or be paused.</li>
+<li><strong>[player]</strong> (player, default: the current player): Whose timer it is. This value shows only for a timer that each player has.</li>
+<li><strong>[mod]</strong> (change, default: add): Set the time left to the time, or add or subtract time from it.</li>
+<li><strong>[n]</strong> (time): How much time, from 0. It can be a number, a constant or a calculated number.</li>
+<li><strong>[unit]</strong> (unit of time, default: seconds): The unit of the time: seconds or frames. A frame is 42 ms at the game speed Fastest.</li>
+</ul>
+<p><strong>Example:</strong> change the time left of waveTimer: add 5 seconds: the players get more time before the next wave.</p>
 <h3 id="act-timer">Countdown timer</h3>
 <p><em><em>[mod]</em> <em>[s]</em> seconds on the countdown timer</em></p>
-<p>Sets or changes the countdown timer at the top of the screen.</p>
+<p>Sets or changes the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Start, stop or pause a timer.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[mod]</strong> (change, default: set to): Set the countdown timer to the time, or add or subtract time from it.</li>
@@ -2428,6 +2473,7 @@
 <p><strong>Units</strong>: <a href="#val-unitprop">A unit's property</a>, <a href="#val-countat">Units a player has at a location</a>, <a href="#val-selcount">Units a player has selected</a>, <a href="#val-locx">A location's center x</a>, <a href="#val-locy">A location's center y</a>, <a href="#val-tileatunit">The tile under a unit</a>, <a href="#val-distance">Distance between two units</a>, <a href="#val-locdistance">Distance between two locations</a>, <a href="#val-pointdistance">Distance between two points</a>, <a href="#val-angle">Direction between two units</a>, <a href="#val-locangle">Direction between two locations</a>.</p>
 <p><strong>Players</strong>: <a href="#val-resources">A player's resources</a>, <a href="#val-deaths">Deaths of a unit type</a>, <a href="#val-curplayer">The current player</a>, <a href="#val-prop-player">A player's property</a>, <a href="#val-upgrade">A player's upgrade level</a>, <a href="#val-unitcount">Units a player has</a>, <a href="#val-unitcountdone">Finished units a player has</a>, <a href="#val-playerstat">A player's count</a>, <a href="#val-startx">Start location X</a>, <a href="#val-starty">Start location Y</a>, <a href="#val-kills">Kills of a unit type</a>, <a href="#val-playercount">The number of players</a>, <a href="#val-localplayer">This computer's player</a>, <a href="#val-playerkind">A player's kind</a>.</p>
 <p><strong>Variables</strong>: <a href="#val-listitem">An item of a list</a>, <a href="#val-random">A random number</a>, <a href="#val-frames">Game time in frames</a>, <a href="#val-max">The larger of two</a>, <a href="#val-min">The smaller of two</a>, <a href="#val-sqrt">A square root</a>, <a href="#val-seconds">Game time in seconds</a>, <a href="#val-diff">The difference of two</a>, <a href="#val-clamp">A number kept in a range</a>, <a href="#val-mod">A remainder</a>, <a href="#val-bitand">Bits: AND</a>, <a href="#val-bitor">Bits: OR</a>, <a href="#val-bitxor">Bits: XOR</a>, <a href="#val-shl">Bits: shift left</a>, <a href="#val-shr">Bits: shift right</a>, <a href="#val-dirx">A point at a direction: x</a>, <a href="#val-diry">A point at a direction: y</a>.</p>
+<p><strong>Time</strong>: <a href="#val-timer">A timer's value</a>.</p>
 <p><strong>Keyboard and mouse</strong>: <a href="#val-chatnumber">The number in the chat line</a>, <a href="#val-mousex">Mouse X</a>, <a href="#val-mousey">Mouse Y</a>, <a href="#val-screenx">Screen X on this computer</a>, <a href="#val-screeny">Screen Y on this computer</a>, <a href="#val-heremousex">Mouse X on this computer</a>, <a href="#val-heremousey">Mouse Y on this computer</a>.</p>
 <p><strong>Game</strong>: <a href="#val-prop-unittype">A unit type's stat</a>, <a href="#val-prop-weapon">A weapon's stat</a>, <a href="#val-tileat">The tile at a location</a>, <a href="#val-tileatxy">The tile at a point</a>, <a href="#val-countdown">Countdown timer</a>, <a href="#val-damagemult">Damage against a unit size</a>, <a href="#val-memory">A number in memory</a>.</p>
 <h3 id="val-unitprop">A unit's property</h3>
@@ -2795,6 +2841,16 @@
 <li><strong>[a]</strong> (number, default: 0): The direction, 0 to 255. 0 is up, 64 is right, 128 is down and 192 is left.</li>
 </ul>
 <p><strong>Example:</strong> Set y to y + the y offset of 64 pixels in direction dir: put a location 2 tiles in front of the hero.</p>
+<h3 id="val-timer">A timer's value</h3>
+<p><em><em>[what]</em> of <em>[timer]</em> for <em>[player]</em></em></p>
+<p>Frames passed is 0 in the cycle in which the timer starts, and in the cycle in which a new round starts. For a pattern, put one trigger for each frame number after the trigger that starts the timer.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[what]</strong> (timer's value, default: seconds left): Seconds left is rounded up, so it is 0 only when the timer is over or stopped. Seconds passed and frames passed count from the start of the round.</li>
+<li><strong>[timer]</strong> (timer): The timer to read: a timer variable from Definitions.</li>
+<li><strong>[player]</strong> (player, default: the current player): Whose timer it is. This value shows only for a timer that each player has.</li>
+</ul>
+<p><strong>Example:</strong> frames passed of pattern: 0 to 59, then 0 again. Shoot a missile at frame 0, 20 and 40.</p>
 <h3 id="val-chatnumber">The number in the chat line</h3>
 <p><em>The <em>[which]</em> number in <em>[player]</em>'s chat line after <em>[text]</em></em></p>
 <p>A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.</p>

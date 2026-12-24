@@ -48,7 +48,7 @@ TimerCode timerCode(const std::vector<TimerDecl>& timers) {
         out.place.push_back(count);
         out.counter.push_back(t.counted ? counters : -1);
         names += t.comment + "const v_" + t.name + " = " + std::to_string(count) + ";  // " + t.name + " (timer: " + t.length + ", " +
-                 (t.again ? "starts again" : "stops") + (t.eachPlayer ? ", each player" : "") + ")\n";
+                 (t.again ? "repeats" : "stops") + (t.eachPlayer ? ", each player" : "") + ")\n";
         const TimerSpan round = timerSpan(t.ms), first = timerSpanFromNow(t.ms);
         const std::string length = std::to_string(first.frames) + ", " + std::to_string(first.rest);
         if (t.atStart)
@@ -106,7 +106,7 @@ TimerCode timerCode(const std::vector<TimerDecl>& timers) {
     d += "function sd_timersRing() {  // only in a cycle in which the gate is open\n"
          "    dwwrite_epd(tmGateAt, TM_OFF - 1);\n";
     if (!again.empty()) {  // the next round starts at the old end, not at this cycle
-        d += "    foreach (i : " + list(again) + ") {  // the places that start again\n"
+        d += "    foreach (i : " + list(again) + ") {  // the places that repeat\n"
              "        const due = EPD(tmDue[i]) + 2;\n"
              "        const low = EPD(tmLow[i]) + 2;\n"
              "        const end = EPD(tmEnd) + 18 * i + 87;\n"

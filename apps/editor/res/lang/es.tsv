@@ -5875,3 +5875,45 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Disparadores, briefing, jugadores y fuerzas, textos del mapa, sonidos y otros archivos, ajustes de unidades y cambios de datos
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	El historial se guarda en este archivo de mapa y lo hace más grande. Para publicar el mapa, usa Archivo > Exportar: el mapa exportado no tiene historial.
 Clear the Log	Borrar el registro
+timer	temporizador
+(a timer)	(un temporizador)
+When it ends	Al terminar
+repeats	se repite
+stops	se detiene
+Starts	Empieza
+at map start	al iniciar el mapa
+when a trigger starts it	cuando un disparador lo inicia
+One for	Uno para
+the whole game	toda la partida
+each player	cada jugador
+A timer counts by itself. No trigger has to count for it.	Un temporizador cuenta por sí solo. Ningún disparador tiene que contar por él.
+How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest.	Cuánto dura el temporizador, en segundos o en fotogramas. Un fotograma dura 42 ms a velocidad máxima.
+Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift.	Se detiene: el temporizador se ejecuta una vez. Se repite: el temporizador se ejecuta en bucle, y el bucle no se desfasa.
+At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer.	Al iniciar el mapa: no se necesita ningún disparador. Cuando un disparador lo inicia: use la acción Iniciar, detener o pausar un temporizador.
+The whole game: one timer. Each player: every player has their own time and state.	Toda la partida: un temporizador. Cada jugador: cada jugador tiene su propio tiempo y estado.
+There is no timer. Add one in Definitions.	No hay ningún temporizador. Añada uno en Definiciones.
+Empty: the timer's own length. A length typed here is for this round only.	Vacío: la duración propia del temporizador. Una duración escrita aquí vale solo para esta ronda.
+The timer's own length	La duración propia del temporizador
+its own length	su propia duración
+About %lld frames at Fastest	Unos %lld fotogramas a velocidad máxima
+%ls seconds at Fastest	%ls segundos a velocidad máxima
+frames	fotogramas
+seconds left	segundos restantes
+minutes and seconds	minutos y segundos
+: seconds left	: segundos restantes
+: minutes and seconds left	: minutos y segundos restantes
+: seconds passed	: segundos transcurridos
+Start, stop or pause a timer	Iniciar, detener o pausar un temporizador
+Change a timer's time left	Cambiar el tiempo restante de un temporizador
+A timer's value	El valor de un temporizador
+Select a timer	Seleccione un temporizador
+The length must be a number above 0 or a constant	La duración debe ser un número mayor que 0 o una constante
+The length is at least one frame (0.042 seconds)	La duración es de al menos un fotograma (0,042 segundos)
+The length is at most 1000000 seconds	La duración es de 1000000 segundos como máximo
+The time must be a number from 0 or a constant	El tiempo debe ser un número a partir de 0 o una constante
+The time is at most 1000000 seconds	El tiempo es de 1000000 segundos como máximo
+Minutes and seconds works only with a timer	Minutos y segundos solo funciona con un temporizador
+This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Este temporizador puede ser más corto que un ciclo de disparadores. Active EUD Turbo
+Frames passed can skip numbers. Turn on EUD Turbo	Los fotogramas transcurridos pueden saltarse números. Active EUD Turbo
+A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Un temporizador no termina en Al iniciar el mapa. Ponga esto en un disparador de En cada ciclo de disparadores
+Timers do not go on while a loop runs. The loop can run up to its limit	Los temporizadores no avanzan mientras se ejecuta un bucle. El bucle puede llegar hasta su límite

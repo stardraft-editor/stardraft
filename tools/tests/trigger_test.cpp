@@ -174,8 +174,8 @@ static void timerTests(const fs::path& dir) {
     {
         TriggerSet s = project({timerBlock("cond.timer", {"waveTimer", "ends", "CurrentPlayer"})}, {timerBlock("act.donothing", {})});
         std::string code = generate(s, is);
-        for (const char* line : {"const v_waveTimer = 0;  // waveTimer (timer: 30 seconds, starts again)", "const v_spellCooldown = 1;  // spellCooldown (timer: 8 seconds, stops, each player)",
-                                 "const v_pattern = 9;  // pattern (timer: 60 frames, starts again)", "    sd_timerStart(v_waveTimer, 715, 11);\n",
+        for (const char* line : {"const v_waveTimer = 0;  // waveTimer (timer: 30 seconds, repeats)", "const v_spellCooldown = 1;  // spellCooldown (timer: 8 seconds, stops, each player)",
+                                 "const v_pattern = 9;  // pattern (timer: 60 frames, repeats)", "    sd_timerStart(v_waveTimer, 715, 11);\n",
                                  "    foreach (i : py_range(8)) {\n        sd_timerStart(v_spellCooldown + i, 191, 19);\n", "    sd_timerStart(v_pattern, 60, 41);\n", "(tmEnds[v_waveTimer] == 1)"})
             check(has(code, line), std::string("the timers' code has ") + line);
         check(is.empty() && !has(code, "tmPassed") && !has(code, "tmNow"), "timers that no block counts have no counters");
@@ -272,6 +272,70 @@ static void timerTests(const fs::path& dir) {
         problem({}, {text("{waveTimer[1]}")}, "waveTimer");
         problem({}, {text("{spellCooldown[8]}")}, "Use a player from 0 to 7");
         problem({}, {timerBlock("act.setvar", {"SetTo", "1", "waveTimer"})}, "waveTimer is a timer");
+        // The warnings, each with a set that does not have it. `cat`: the category of the trigger.
+        using Setup = std::function<void(TriggerSet&)>;
+        const auto warns = [&](const TriggerSet& s, const std::string& message, bool turbo = true) {
+            is = s.check({}, {.turbo = turbo});
+            return int(std::count_if(is.begin(), is.end(), [&](const TriggerIssue& i) { return i.level == TriggerIssue::Level::Warning && i.message == message; }));
+        };
+        const TriggerCall nothing = make("act.donothing"), ends = timerBlock("cond.timer", {"waveTimer", "ends", "CurrentPlayer"});
+        const std::string never = "No trigger starts waveTimer. Add the action Start, or set Starts to at map start";
+        const auto byTrigger = [&](std::vector<TriggerCall> actions, const Setup& more = {}) {
+            TriggerSet s = project({}, std::move(actions));
+            s.roots[0].children[0].variable.timerAtStart = false;
+            if (more) more(s);
+            return s;
+        };
+        TriggerCall inIf = make("act.if"), off = start("", "s"), raw = make("act.raw"), other = raw;
+        inIf.lists.resize(std::max<size_t>(inIf.lists.size(), 2)), inIf.lists[1] = {start("", "s")}, off.enabled = false;
+        raw.args = {"sd_timerStart(v_waveTimer, 10, 0);"}, other.args = {"v_waveTimer2 = 1;"};
+        check(warns(byTrigger({nothing}), never) == 1 && is[0].node && is[0].node->name == "waveTimer" && !is[0].call, "a timer that nothing starts has a warning");
+        check(warns(project({}, {nothing}), never) == 0, "a timer that starts at map start needs no Start");
+        check(warns(byTrigger({start("", "s")}), never) == 0 && warns(byTrigger({inIf}), never) == 0, "a Start, also one in another block, starts the timer");
+        check(warns(byTrigger({off}), never) == 1 && warns(byTrigger({start("", "s")}, [](TriggerSet& s) { s.roots[2].children[0].enabled = false; }), never) == 1,
+              "a Start that is off, or in a trigger that is off, starts no timer");
+        check(warns(byTrigger({raw}), never) == 0 && warns(byTrigger({other}), never) == 1, "epScript with the timer's name can start it");
+        const std::string shorter = "This timer can be shorter than a trigger cycle. Turn on EUD Turbo", skips = "Frames passed can skip numbers. Turn on EUD Turbo";
+        const auto length = [&](const char* text, bool inFrames) {
+            TriggerSet s = project({}, {nothing});
+            s.roots[0].children[0].variable.initial = text, s.roots[0].children[0].variable.timerFrames = inFrames;
+            return s;
+        };
+        check(warns(length("30", true), shorter, false) == 1 && warns(length("1.3", false), shorter, false) == 1 && warns(length("31", true), shorter, false) == 0 &&
+                  warns(length("1.5", false), shorter, false) == 0 && warns(length("30", true), shorter) == 0,
+              "a length below 31 frames needs EUD Turbo");
+        check(warns(project({}, {start("1", "s")}), shorter, false) == 1 && is[0].call && is[0].param == 2 && warns(project({}, {start("2", "s")}), shorter, false) == 0 &&
+                  warns(project({}, {start("1", "s")}), shorter) == 0 && warns(project({}, {start("", "s")}), shorter, false) == 0,
+              "a typed length below 31 frames needs EUD Turbo");
+        const auto passed = [&](const char* what) {
+            TriggerCall c = make("act.setvar");
+            c.args = {"SetTo", "0", "gold"}, c.argBlocks.resize(3), c.argBlocks[1] = {timerBlock("val.timer", {what, "pattern", "CurrentPlayer"})};
+            return project({}, {c});
+        };
+        check(warns(passed("frames"), skips, false) == 1 && warns(passed("frames"), skips) == 0 && warns(passed("passed"), skips, false) == 0, "frames passed needs EUD Turbo");
+        TriggerSet same = passed("frames");
+        check(same.generate({}, is, {.turbo = false}) == same.generate({}, is), "EUD Turbo changes the problems, not the code");
+        const std::string atStart = "A timer does not end in On map start. Put this in a trigger in On every trigger cycle";
+        const auto inMapStart = [&](const char* state) {
+            TriggerSet s = project({timerBlock("cond.timer", {"waveTimer", state, "CurrentPlayer"})}, {nothing});
+            std::swap(s.roots[1].children, s.roots[2].children);
+            return s;
+        };
+        TriggerSet once = project({ends}, {nothing});
+        once.roots[2].children[0].once = true;
+        check(warns(inMapStart("ends"), atStart) == 1 && warns(inMapStart("running"), atStart) == 0 && warns(project({ends}, {nothing}), atStart) == 0 && warns(once, atStart) == 0,
+              "a timer does not end in On map start");
+        const std::string holds = "Timers do not go on while a loop runs. The loop can run up to its limit";
+        TriggerCall loop = make("act.while"), inside = loop, check1 = make("act.if");
+        loop.lists = {{ends}, {nothing}}, check1.lists.resize(std::max<size_t>(check1.lists.size(), 2));
+        check1.lists[0] = {ends}, check1.lists[1] = {nothing}, inside.lists = {{make("cond.always")}, {check1}};
+        check(warns(project({}, {loop}), holds) == 1 && warns(project({}, {inside}), holds) == 1 && warns(project({}, {check1, start("", "s")}), holds) == 0,
+              "a timer condition in a While loop has a warning");
+        TriggerCall local = make("act.local");
+        local.lists = {{start("", "s")}};
+        generate(project({}, {local}), is);
+        check(hasIssue(is, "Run local block: the value changes on this computer only", TriggerIssue::Level::Warning) && std::none_of(is.begin(), is.end(), [](const TriggerIssue& i) { return i.level == TriggerIssue::Level::Error; }),
+              "a timer action in Run local block has the warning of the variables");
         // A value that the sentence leaves out gives no problem.
         generate(project({}, {timerBlock("act.timerdo", {"stop", "waveTimer", "2000000", "s", "P1"}), timerBlock("act.timerdo", {"start", "waveTimer", "", "f", "P1"})}), is);
         check(is.empty(), "a length and a player that mean nothing give no problem");

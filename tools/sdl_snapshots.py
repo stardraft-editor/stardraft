@@ -18,7 +18,7 @@ one that needs a project, only with --project. The others run everywhere (CI has
 To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (its argument loop in main()). In a
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
-name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {release} (GitHub's answer for the newest release, with a
+name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tiles off)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
@@ -5128,6 +5128,17 @@ CASES += [("data-triggers-sound-comment", MULTI[:10] + ["--click", "460,371", "-
            "--key", "Tab", "--wait", "100", "--check", "trigblocks"], "data")]
 # TRG-206: the same trigger with the compact list.
 CASES += [("data-triggers-compact", MULTI + ["--command", "view.triggers.compact"], "data")]
+# Timers (TRG-207 to TRG-214): the form of a timer with the mouse on When it ends, its length, a timer with two problems, the
+# blocks, one in German, a Start's length, and the blocks that the search finds.
+TIMERS = ["--size", "1280x720", "--workspace", "triggers"]
+CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{timers}"], "map"),
+          ("timers-form-length", TIMERS + ["--trig", "0:0", "--trigpop", "var:2", "{timers}"], "map"),
+          ("timers-form-ends", TIMERS + ["--trig", "0:0", "--trigpop", "var:20", "{timers}"], "map"),
+          ("timers-warnings", TIMERS + ["--trig", "0:1", "{timers}"], "map"),
+          ("timers-blocks", TIMERS + ["--trig", "2:0", "{timers}"], "map"),
+          ("timers-blocks-german", TIMERS + ["--lang", "de", "--trig", "2:0", "{timers}"], "map"),
+          ("timers-form-german", TIMERS + ["--lang", "de", "--trig", "0:1", "{timers}"], "map"),
+          ("timers-start-length", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--trigpop", "2", "{timers}"], "map")]
 CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--key", "Del", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-drag", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--drag", "1200,377-1200,540", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-copy", MULTI + ["--click", "1200,377", "--click", "1200,426:Shift", "--key", "Ctrl+C", "--click", "1200,524", "--key", "Ctrl+V",
@@ -7783,6 +7794,37 @@ def write_campaign(folder, map_path, missing):
         json.dump(doc, f, indent=2)
 
 
+def write_timer_project(folder, map_path):
+    # Three timers (one that nothing starts and that is shorter than a cycle) and a trigger with each of their blocks.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Timers.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Timers\nmap: Timers.scx\noutput: Timers_EUD.scx\n\n[generated/triggers.eps]\n")
+
+    def timer(name, length, unit, end, start, per, comment=""):
+        return {"kind": "variable", "name": name, "comment": comment, "type": "timer", "initial": length, "unit": unit, "end": end, "start": start, "per": per}
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    trigger = {"kind": "trigger", "name": "Timers", "conditions": [block("cond.timer", timer="waveTimer", state="ends", player="CurrentPlayer")], "actions": [
+        block("act.timerdo", do="start", timer="waveTimer", len="10", unit="s", player="CurrentPlayer"),
+        block("act.timerdo", do="start", timer="waveTimer", len="", unit="s", player="CurrentPlayer"),
+        block("act.timerdo", do="pause", timer="spellCooldown", len="", unit="s", player="P2"),
+        block("act.timertime", timer="waveTimer", player="CurrentPlayer", mod="Add", n="5", unit="s"),
+        block("act.showtext", text="Next wave: {waveTimer:m}", where="line1", to="all")]}
+    doc = {"format": "stardraft-triggers", "version": 5, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+            timer("waveTimer", "30", "s", "again", "map", "game", "Time until the next wave"), timer("blink", "10", "f", "stop", "trigger", "game"),
+            timer("spellCooldown", "8", "s", "stop", "map", "player")]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
@@ -7858,7 +7900,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x == "{watchmap}" for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -7901,6 +7943,9 @@ def main():
             write_once(campaign, lambda: write_campaign(campaign, a.map, False))
         if any("{campaignmissing}" in x for x in args):
             write_once(campaignmissing, lambda: write_campaign(campaignmissing, a.map, True))
+        timers = os.path.join(a.out, "timers")
+        if any("{timers}" in x for x in args):
+            write_once(timers, lambda: write_timer_project(timers, a.map))
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -7964,7 +8009,7 @@ def main():
         paths = dict(watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmissing=campaignmissing)
+                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

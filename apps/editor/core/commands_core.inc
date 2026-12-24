@@ -11,6 +11,7 @@ bool aiScriptsCommand(int id);  // (sdl_ai_scripts.inc)
 void trigCopy(bool cut);
 void trigPaste();
 void trigDuplicate();
+void trigBuildChanged();  // (core/triggers_model.inc)
 void dataCopySelected();
 void dataPasteSelected();
 void classicCopySelected();  // the Map data page's selected entry (sdl_map_pages.inc)

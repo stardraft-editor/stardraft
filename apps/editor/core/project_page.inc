@@ -388,6 +388,7 @@ public:
         case BuildOption::EudTurbo:
             p->setPlugin("eudTurbo", !set);
             projectSave(*p, set ? L"EUD Turbo off" : L"EUD Turbo on");
+            trigBuildChanged();  // (timers need it)
             break;
         case BuildOption::MoreUnits:
             p->setPlugin("unlimiter", !set);

@@ -227,7 +227,26 @@ def eud_page(data, pdocs):
            'unit.</li>',
            '</ul>',
            '<p><strong>Example:</strong> an action Reward with the parameters player and amount: Change resources, add amount '
-           'minerals for player. In a trigger it reads Reward: player Player 1, amount 50.</p>']
+           'minerals for player. In a trigger it reads Reward: player Player 1, amount 50.</p>',
+           '<h2 id="timers">Timers</h2>',
+           '<p>A timer is a variable that counts by itself. Right-click Definitions, then New variable, and set Kind to timer. A map '
+           'can have as many as you need.</p>',
+           '<ul>',
+           '<li><strong>Length</strong>: seconds (0.5 is possible) or frames. A frame is 42 ms at Fastest. A constant can be '
+           'the length too.</li>',
+           '<li><strong>When it ends</strong>: repeats starts the next round at once, and the rounds do not drift. Stops runs the timer '
+           'one time.</li>',
+           '<li><strong>Starts</strong>: at map start, or when a trigger starts it with <a href="#act-timerdo">Start, stop or pause a '
+           'timer</a>.</li>',
+           '<li><strong>One for</strong>: the whole game, or each player. With each player, all 8 players have their own time.</li>',
+           '</ul>',
+           '<p>The condition <a href="#cond-timer">Timer</a> with ends is true in the one trigger cycle in which the time is over. '
+           'In a number, the name of a timer is its seconds left. In a text, {waveTimer} shows the seconds left and {waveTimer:m} '
+           'shows minutes and seconds (1:05).</p>',
+           '<p><strong>Example:</strong> a timer waveTimer of 30 seconds that repeats. A trigger in On every trigger cycle with the '
+           'condition timer waveTimer ends creates the next wave of enemies.</p>',
+           '<p><strong>Watch out:</strong> turn on EUD Turbo on the Project page for timers shorter than 31 frames (1.3 seconds) and '
+           'for frames passed. A project with a timer does not save in older versions of StarDraft.</p>']
     for kind, title, intro in KINDS:
         cats = [c["category"] for c in data["categories"] if c["kind"] == kind]
         mine = [b for b in blocks if b["kind"] == kind]

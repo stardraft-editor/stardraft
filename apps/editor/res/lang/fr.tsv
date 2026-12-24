@@ -5875,3 +5875,45 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Déclencheurs, briefing, joueurs et forces, textes de la carte, sons et autres fichiers, réglages des unités et modifications de données
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	L'historique est enregistré dans ce fichier de carte et l'agrandit. Pour publier la carte, utilisez Fichier > Exporter : la carte exportée n'a pas d'historique.
 Clear the Log	Effacer le journal
+timer	minuteur
+(a timer)	(un minuteur)
+When it ends	À la fin
+repeats	se répète
+stops	s'arrête
+Starts	Démarre
+at map start	au début de la carte
+when a trigger starts it	quand un déclencheur le démarre
+One for	Un pour
+the whole game	toute la partie
+each player	chaque joueur
+A timer counts by itself. No trigger has to count for it.	Un minuteur compte tout seul. Aucun déclencheur n'a besoin de compter pour lui.
+How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest.	Durée du minuteur, en secondes ou en images. Une image dure 42 ms à la vitesse maximale.
+Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift.	S'arrête : le minuteur s'exécute une fois. Se répète : le minuteur tourne en boucle, et la boucle ne dérive pas.
+At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer.	Au début de la carte : aucun déclencheur n'est nécessaire. Quand un déclencheur le démarre : utilisez l'action Démarrer, arrêter ou mettre en pause un minuteur.
+The whole game: one timer. Each player: every player has their own time and state.	Toute la partie : un seul minuteur. Chaque joueur : chaque joueur a son propre temps et son propre état.
+There is no timer. Add one in Definitions.	Il n'y a pas de minuteur. Ajoutez-en un dans Définitions.
+Empty: the timer's own length. A length typed here is for this round only.	Vide : la durée propre du minuteur. Une durée saisie ici ne vaut que pour ce tour.
+The timer's own length	La durée propre du minuteur
+its own length	sa propre durée
+About %lld frames at Fastest	Environ %lld images à la vitesse maximale
+%ls seconds at Fastest	%ls secondes à la vitesse maximale
+frames	images
+seconds left	secondes restantes
+minutes and seconds	minutes et secondes
+: seconds left	 : secondes restantes
+: minutes and seconds left	 : minutes et secondes restantes
+: seconds passed	 : secondes écoulées
+Start, stop or pause a timer	Démarrer, arrêter ou mettre en pause un minuteur
+Change a timer's time left	Modifier le temps restant d'un minuteur
+A timer's value	La valeur d'un minuteur
+Select a timer	Sélectionnez un minuteur
+The length must be a number above 0 or a constant	La durée doit être un nombre supérieur à 0 ou une constante
+The length is at least one frame (0.042 seconds)	La durée est d'au moins une image (0,042 seconde)
+The length is at most 1000000 seconds	La durée est de 1000000 secondes au maximum
+The time must be a number from 0 or a constant	Le temps doit être un nombre à partir de 0 ou une constante
+The time is at most 1000000 seconds	Le temps est de 1000000 secondes au maximum
+Minutes and seconds works only with a timer	Minutes et secondes ne fonctionne qu'avec un minuteur
+This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Ce minuteur peut être plus court qu'un cycle de déclencheurs. Activez EUD Turbo
+Frames passed can skip numbers. Turn on EUD Turbo	Les images écoulées peuvent sauter des nombres. Activez EUD Turbo
+A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Un minuteur ne se termine pas dans Au début de la carte. Mettez ceci dans un déclencheur de À chaque cycle de déclencheurs
+Timers do not go on while a loop runs. The loop can run up to its limit	Les minuteurs n'avancent pas pendant une boucle. La boucle peut aller jusqu'à sa limite

@@ -5875,3 +5875,45 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	触发器、简报、玩家和队伍、地图文本、声音和其他文件、单位设置和数据编辑
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	历史保存在此地图文件中，会使文件变大。要发布地图，请使用“文件 > 导出”：导出的地图不含历史。
 Clear the Log	清除日志
+timer	计时器
+(a timer)	(计时器)
+When it ends	结束时
+repeats	重复
+stops	停止
+Starts	启动
+at map start	地图开始时
+when a trigger starts it	由触发器启动时
+One for	每个计时器用于
+the whole game	整局游戏
+each player	每个玩家
+A timer counts by itself. No trigger has to count for it.	计时器会自己计时，不需要触发器来计数。
+How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest.	计时器运行的时长，以秒或帧为单位。在最快速度下，一帧为 42 毫秒。
+Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift.	停止：计时器只运行一次。重复：计时器循环运行，且循环不会产生偏差。
+At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer.	地图开始时：不需要触发器。由触发器启动时：使用动作“启动、停止或暂停计时器”。
+The whole game: one timer. Each player: every player has their own time and state.	整局游戏：一个计时器。每个玩家：每个玩家有自己的时间和状态。
+There is no timer. Add one in Definitions.	没有计时器。请在定义中添加一个。
+Empty: the timer's own length. A length typed here is for this round only.	留空：使用计时器自身的时长。在此输入的时长只用于这一轮。
+The timer's own length	计时器自身的时长
+its own length	自身的时长
+About %lld frames at Fastest	在最快速度下约 %lld 帧
+%ls seconds at Fastest	在最快速度下为 %ls 秒
+frames	帧
+seconds left	剩余秒数
+minutes and seconds	分和秒
+: seconds left	：剩余秒数
+: minutes and seconds left	：剩余分和秒
+: seconds passed	：已过秒数
+Start, stop or pause a timer	启动、停止或暂停计时器
+Change a timer's time left	更改计时器的剩余时间
+A timer's value	计时器的值
+Select a timer	请选择一个计时器
+The length must be a number above 0 or a constant	时长必须是大于 0 的数字或常量
+The length is at least one frame (0.042 seconds)	时长至少为一帧（0.042 秒）
+The length is at most 1000000 seconds	时长最多为 1000000 秒
+The time must be a number from 0 or a constant	时间必须是不小于 0 的数字或常量
+The time is at most 1000000 seconds	时间最多为 1000000 秒
+Minutes and seconds works only with a timer	“分和秒”只能用于计时器
+This timer can be shorter than a trigger cycle. Turn on EUD Turbo	此计时器可能短于一个触发周期。请开启 EUD Turbo
+Frames passed can skip numbers. Turn on EUD Turbo	已过帧数可能会跳过一些数字。请开启 EUD Turbo
+A timer does not end in On map start. Put this in a trigger in On every trigger cycle	计时器不会在“地图开始时”中结束。请将其放入“每个触发周期”的触发器中
+Timers do not go on while a loop runs. The loop can run up to its limit	循环运行时计时器不会前进。循环可能一直运行到上限

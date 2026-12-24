@@ -224,7 +224,7 @@ struct TriggerVariable {
     std::vector<std::string> playerValues;
     // Timer: its length is `initial` (a number above 0, also with up to 3 decimals, or a constant's name).
     bool timerFrames = false;     // the length is in frames, else in seconds
-    bool timerAgain = true;       // when it ends: it starts again, else it stops
+    bool timerAgain = true;       // when it ends: it repeats, else it stops
     bool timerAtStart = true;     // it starts at map start, else when a trigger starts it
     bool timerEachPlayer = false;  // one for each player, else one for the whole game
     static constexpr const char* kTimerLength = "10";  // a new timer's length (seconds)
@@ -287,6 +287,9 @@ struct TriggerBuildOptions {
     // before it is used. An index out of range shows a message on the screen one time ("Debug: <trigger> / <block>:
     // index 12 is not from 0 to 9"), and item 0 is used in its place. The game does not crash or desync.
     bool debug = false;
+    // The project has EUD Turbo: the triggers run in every frame. Without it the checks warn about a timer that needs it.
+    // It changes the problems only, never the code.
+    bool turbo = true;
 };
 
 // The trigger (or variable) and block that made a line of the generated code. call is nullptr for a line that
@@ -369,7 +372,7 @@ public:
     std::map<std::string, const TriggerNode*> variablesIn(const TriggerNode* trigger) const;
 
     // Problems that would stop the build (errors) or deserve a look (warnings), and unclear types (info).
-    std::vector<TriggerIssue> check(const TriggerMapInfo& map) const;
+    std::vector<TriggerIssue> check(const TriggerMapInfo& map, const TriggerBuildOptions& options = {}) const;
     // The epScript the triggers build to (deterministic). Issues are those of check(); with errors the code is
     // still produced (for viewing) but should not be built.
     // `lines` (when given) gets the block that made each line (lines[0] is line 1), so that an error that euddraft

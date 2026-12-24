@@ -94,6 +94,16 @@
     "cmp": "How the game time compares with the number of seconds. Use at least or at most, because triggers do not run every second.",
     "s": "The number of game seconds, counted at the game speed that the players chose."
   },
+  "cond.timer": {
+    "timer": "The timer to check: a timer variable from Definitions.",
+    "state": "Ends is true in the one trigger cycle in which the time is over. Is running, is paused and is stopped are true for as long as the timer has that state.",
+    "player": "Whose timer it is. This value shows only for a timer that each player has."
+  },
+  "val.timer": {
+    "what": "Seconds left is rounded up, so it is 0 only when the timer is over or stopped. Seconds passed and frames passed count from the start of the round.",
+    "timer": "The timer to read: a timer variable from Definitions.",
+    "player": "Whose timer it is. This value shows only for a timer that each player has."
+  },
   "cond.countdown": {
     "cmp": "How the countdown timer compares with the number of seconds. Use at most or at least, because exactly can miss the time.",
     "s": "The number of seconds to compare with the countdown timer at the top of the screen."

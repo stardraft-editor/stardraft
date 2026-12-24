@@ -5875,3 +5875,45 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Gatilhos, briefing, jogadores e forças, textos do mapa, sons e outros arquivos, configurações de unidades e edições de dados
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	O histórico é salvo neste arquivo de mapa e o deixa maior. Para publicar o mapa, use Arquivo > Exportar: o mapa exportado não tem histórico.
 Clear the Log	Limpar o registro
+timer	temporizador
+(a timer)	(um temporizador)
+When it ends	Ao terminar
+repeats	repete
+stops	para
+Starts	Começa
+at map start	ao iniciar o mapa
+when a trigger starts it	quando um gatilho o inicia
+One for	Um para
+the whole game	o jogo inteiro
+each player	cada jogador
+A timer counts by itself. No trigger has to count for it.	Um temporizador conta sozinho. Nenhum gatilho precisa contar por ele.
+How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest.	Quanto tempo o temporizador dura, em segundos ou em quadros. Um quadro dura 42 ms na velocidade máxima.
+Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift.	Para: o temporizador roda uma vez. Repete: o temporizador roda em ciclo, e o ciclo não se desvia.
+At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer.	Ao iniciar o mapa: nenhum gatilho é necessário. Quando um gatilho o inicia: use a ação Iniciar, parar ou pausar um temporizador.
+The whole game: one timer. Each player: every player has their own time and state.	O jogo inteiro: um temporizador. Cada jogador: cada jogador tem seu próprio tempo e estado.
+There is no timer. Add one in Definitions.	Não há temporizador. Adicione um em Definições.
+Empty: the timer's own length. A length typed here is for this round only.	Vazio: a duração própria do temporizador. Uma duração digitada aqui vale só para esta rodada.
+The timer's own length	A duração própria do temporizador
+its own length	sua própria duração
+About %lld frames at Fastest	Cerca de %lld quadros na velocidade máxima
+%ls seconds at Fastest	%ls segundos na velocidade máxima
+frames	quadros
+seconds left	segundos restantes
+minutes and seconds	minutos e segundos
+: seconds left	: segundos restantes
+: minutes and seconds left	: minutos e segundos restantes
+: seconds passed	: segundos decorridos
+Start, stop or pause a timer	Iniciar, parar ou pausar um temporizador
+Change a timer's time left	Alterar o tempo restante de um temporizador
+A timer's value	O valor de um temporizador
+Select a timer	Selecione um temporizador
+The length must be a number above 0 or a constant	A duração deve ser um número maior que 0 ou uma constante
+The length is at least one frame (0.042 seconds)	A duração é de pelo menos um quadro (0,042 segundo)
+The length is at most 1000000 seconds	A duração é de no máximo 1000000 segundos
+The time must be a number from 0 or a constant	O tempo deve ser um número a partir de 0 ou uma constante
+The time is at most 1000000 seconds	O tempo é de no máximo 1000000 segundos
+Minutes and seconds works only with a timer	Minutos e segundos só funciona com um temporizador
+This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Este temporizador pode ser mais curto que um ciclo de gatilhos. Ative o EUD Turbo
+Frames passed can skip numbers. Turn on EUD Turbo	Os quadros decorridos podem pular números. Ative o EUD Turbo
+A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Um temporizador não termina em Ao iniciar o mapa. Coloque isto em um gatilho em A cada ciclo de gatilhos
+Timers do not go on while a loop runs. The loop can run up to its limit	Os temporizadores não avançam enquanto um ciclo roda. O ciclo pode ir até o seu limite

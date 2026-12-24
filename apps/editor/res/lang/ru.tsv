@@ -5875,3 +5875,45 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Триггеры, брифинг, игроки и команды, тексты карты, звуки и другие файлы, настройки юнитов и правки данных
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	Журнал хранится в этом файле карты и увеличивает его. Чтобы опубликовать карту, используйте Файл > Экспорт: в экспортированной карте журнала нет.
 Clear the Log	Очистить журнал
+timer	таймер
+(a timer)	(таймер)
+When it ends	По окончании
+repeats	повторяется
+stops	останавливается
+Starts	Запуск
+at map start	при запуске карты
+when a trigger starts it	когда его запускает триггер
+One for	Один на
+the whole game	всю игру
+each player	каждого игрока
+A timer counts by itself. No trigger has to count for it.	Таймер считает сам. Триггеру не нужно считать за него.
+How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest.	Сколько работает таймер, в секундах или кадрах. Кадр длится 42 мс на максимальной скорости.
+Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift.	Останавливается: таймер работает один раз. Повторяется: таймер работает по кругу, и отставание не накапливается.
+At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer.	При запуске карты: триггер не нужен. Когда его запускает триггер: используйте действие «Запустить, остановить или приостановить таймер».
+The whole game: one timer. Each player: every player has their own time and state.	Всю игру: один таймер. Каждого игрока: у каждого игрока своё время и состояние.
+There is no timer. Add one in Definitions.	Таймера нет. Добавьте его в «Определениях».
+Empty: the timer's own length. A length typed here is for this round only.	Пусто: собственная длительность таймера. Введённая здесь длительность действует только на этот раз.
+The timer's own length	Собственная длительность таймера
+its own length	собственной длительностью
+About %lld frames at Fastest	Около %lld кадров на максимальной скорости
+%ls seconds at Fastest	%ls секунд на максимальной скорости
+frames	кадров
+seconds left	осталось секунд
+minutes and seconds	минуты и секунды
+: seconds left	: осталось секунд
+: minutes and seconds left	: осталось минут и секунд
+: seconds passed	: прошло секунд
+Start, stop or pause a timer	Запустить, остановить или приостановить таймер
+Change a timer's time left	Изменить оставшееся время таймера
+A timer's value	Значение таймера
+Select a timer	Выберите таймер
+The length must be a number above 0 or a constant	Длительность должна быть числом больше 0 или константой
+The length is at least one frame (0.042 seconds)	Длительность не меньше одного кадра (0,042 секунды)
+The length is at most 1000000 seconds	Длительность не больше 1000000 секунд
+The time must be a number from 0 or a constant	Время должно быть числом от 0 или константой
+The time is at most 1000000 seconds	Время не больше 1000000 секунд
+Minutes and seconds works only with a timer	Минуты и секунды работают только с таймером
+This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Этот таймер может быть короче цикла триггеров. Включите EUD Turbo
+Frames passed can skip numbers. Turn on EUD Turbo	Число прошедших кадров может пропускать значения. Включите EUD Turbo
+A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Таймер не заканчивается в «При запуске карты». Поместите это в триггер в «В каждом цикле триггеров»
+Timers do not go on while a loop runs. The loop can run up to its limit	Таймеры не идут, пока выполняется цикл. Цикл может дойти до своего предела

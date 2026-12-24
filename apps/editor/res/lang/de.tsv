@@ -5875,3 +5875,45 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Auslöser, Einsatzbesprechung, Spieler und Bündnisse, Kartentexte, Klänge und andere Dateien, Einheiteneinstellungen und Datenänderungen
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	Der Verlauf wird in dieser Kartendatei gespeichert und vergrößert sie. Zum Veröffentlichen Datei > Exportieren verwenden: Die exportierte Karte hat keinen Verlauf.
 Clear the Log	Protokoll leeren
+timer	Timer
+(a timer)	(ein Timer)
+When it ends	Am Ende
+repeats	wiederholt sich
+stops	stoppt
+Starts	Startet
+at map start	beim Kartenstart
+when a trigger starts it	wenn ein Auslöser ihn startet
+One for	Einer für
+the whole game	das ganze Spiel
+each player	jeden Spieler
+A timer counts by itself. No trigger has to count for it.	Ein Timer zählt von selbst. Kein Auslöser muss für ihn zählen.
+How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest.	Wie lange der Timer läuft, in Sekunden oder in Frames. Ein Frame dauert 42 ms bei Schnellster.
+Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift.	Stoppt: Der Timer läuft einmal. Wiederholt sich: Der Timer läuft in einer Schleife, und die Schleife weicht nicht ab.
+At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer.	Beim Kartenstart: Kein Auslöser ist nötig. Wenn ein Auslöser ihn startet: die Aktion „Timer starten, stoppen oder pausieren“ verwenden.
+The whole game: one timer. Each player: every player has their own time and state.	Das ganze Spiel: ein Timer. Jeden Spieler: Jeder Spieler hat eine eigene Zeit und einen eigenen Zustand.
+There is no timer. Add one in Definitions.	Es gibt keinen Timer. In den Definitionen einen hinzufügen.
+Empty: the timer's own length. A length typed here is for this round only.	Leer: die eigene Länge des Timers. Eine hier eingegebene Länge gilt nur für diese Runde.
+The timer's own length	Die eigene Länge des Timers
+its own length	seiner eigenen Länge
+About %lld frames at Fastest	Etwa %lld Frames bei Schnellster
+%ls seconds at Fastest	%ls Sekunden bei Schnellster
+frames	Frames
+seconds left	verbleibende Sekunden
+minutes and seconds	Minuten und Sekunden
+: seconds left	: verbleibende Sekunden
+: minutes and seconds left	: verbleibende Minuten und Sekunden
+: seconds passed	: vergangene Sekunden
+Start, stop or pause a timer	Timer starten, stoppen oder pausieren
+Change a timer's time left	Restzeit eines Timers ändern
+A timer's value	Wert eines Timers
+Select a timer	Einen Timer auswählen
+The length must be a number above 0 or a constant	Die Länge muss eine Zahl über 0 oder eine Konstante sein
+The length is at least one frame (0.042 seconds)	Die Länge beträgt mindestens einen Frame (0,042 Sekunden)
+The length is at most 1000000 seconds	Die Länge beträgt höchstens 1000000 Sekunden
+The time must be a number from 0 or a constant	Die Zeit muss eine Zahl ab 0 oder eine Konstante sein
+The time is at most 1000000 seconds	Die Zeit beträgt höchstens 1000000 Sekunden
+Minutes and seconds works only with a timer	Minuten und Sekunden funktioniert nur mit einem Timer
+This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Dieser Timer kann kürzer als ein Auslöserzyklus sein. EUD Turbo einschalten
+Frames passed can skip numbers. Turn on EUD Turbo	Vergangene Frames können Zahlen überspringen. EUD Turbo einschalten
+A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Ein Timer endet nicht in „Beim Kartenstart“. In einen Auslöser in „In jedem Auslöserzyklus“ setzen
+Timers do not go on while a loop runs. The loop can run up to its limit	Timer laufen nicht weiter, während eine Schleife läuft. Die Schleife kann bis zu ihrer Grenze laufen

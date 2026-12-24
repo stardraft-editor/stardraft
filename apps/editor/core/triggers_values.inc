@@ -762,8 +762,8 @@ void trigEditVariableField(TrigVarHit h) {
     if (v->variable.kind == TriggerVariable::Kind::Timer && h.field >= 20) {  // the lists of two: the second item is the setting's "true"
         bool& on = h.field == 20 ? v->variable.timerAgain : h.field == 21 ? v->variable.timerAtStart : v->variable.timerEachPlayer;
         const wchar_t* title = h.field == 20 ? L"When it ends" : h.field == 21 ? L"Starts" : L"One for";
-        const std::vector<ListPickItem> items = {{h.field == 20 ? L"stop" : h.field == 21 ? L"when a trigger starts it" : L"the whole game", L"", "0"},
-                                                 {h.field == 20 ? L"start again" : h.field == 21 ? L"at map start" : L"each player", L"", "1"}};
+        const std::vector<ListPickItem> items = {{h.field == 20 ? L"stops" : h.field == 21 ? L"when a trigger starts it" : L"the whole game", L"", "0"},
+                                                 {h.field == 20 ? L"repeats" : h.field == 21 ? L"at map start" : L"each player", L"", "1"}};
         at.y += scale(4);
         std::string pick;
         if (!trigPopList(title, items, on ? "1" : "0", at, pick) || pick.empty() || (pick == "1") == on) return;

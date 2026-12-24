@@ -305,6 +305,20 @@
   "act.lb.computers": {
     "state": "Show computer players on the leaderboard (on) or hide them (off)."
   },
+  "act.timerdo": {
+    "do": "Start begins a round. Stop ends the round, and the condition Ends is not true. Pause keeps the time left, and Resume goes on with it.",
+    "timer": "The timer to change: a timer variable from Definitions.",
+    "len": "How long this round is, for Start only. Empty is the timer's own length. The next rounds of a timer that repeats have its own length again.",
+    "unit": "The unit of the length: seconds or frames. A frame is 42 ms at the game speed Fastest.",
+    "player": "Whose timer it is. This value shows only for a timer that each player has."
+  },
+  "act.timertime": {
+    "timer": "The timer to change: a timer variable from Definitions. It must run or be paused.",
+    "player": "Whose timer it is. This value shows only for a timer that each player has.",
+    "mod": "Set the time left to the time, or add or subtract time from it.",
+    "n": "How much time, from 0. It can be a number, a constant or a calculated number.",
+    "unit": "The unit of the time: seconds or frames. A frame is 42 ms at the game speed Fastest."
+  },
   "act.timer": {
     "mod": "Set the countdown timer to the time, or add or subtract time from it.",
     "s": "The number of seconds."
