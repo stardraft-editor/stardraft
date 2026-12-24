@@ -5859,6 +5859,7 @@ constexpr UiText kRows[] = {
     {L"Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset", L"Terreno, unidades, decorados, sprites, ubicaciones, niebla de guerra, capas, terreno protegido, tama\u00F1o del mapa y tileset"},
     {L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", L"Disparadores, briefing, jugadores y fuerzas, textos del mapa, sonidos y otros archivos, ajustes de unidades y cambios de datos"},
     {L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.", L"El historial se guarda en este archivo de mapa y lo hace m\u00E1s grande. Para publicar el mapa, usa Archivo > Exportar: el mapa exportado no tiene historial."},
+    {L"Clear the Log", L"Borrar el registro"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

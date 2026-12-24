@@ -5864,3 +5864,4 @@ Go to the map and play or drag through its edits	Ir al mapa y reproducir o recor
 Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	Terreno, unidades, decorados, sprites, ubicaciones, niebla de guerra, capas, terreno protegido, tamaño del mapa y tileset
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Disparadores, briefing, jugadores y fuerzas, textos del mapa, sonidos y otros archivos, ajustes de unidades y cambios de datos
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	El historial se guarda en este archivo de mapa y lo hace más grande. Para publicar el mapa, usa Archivo > Exportar: el mapa exportado no tiene historial.
+Clear the Log	Borrar el registro

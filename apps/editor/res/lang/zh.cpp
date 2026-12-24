@@ -5859,6 +5859,7 @@ constexpr UiText kRows[] = {
     {L"Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset", L"\u5730\u5F62\u3001\u5355\u4F4D\u3001\u88C5\u9970\u7269\u3001\u7CBE\u7075\u3001\u4F4D\u7F6E\u3001\u6218\u4E89\u8FF7\u96FE\u3001\u56FE\u5C42\u3001\u53D7\u4FDD\u62A4\u7684\u5730\u5F62\u3001\u5730\u56FE\u5927\u5C0F\u548C\u56FE\u5757\u96C6"},
     {L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", L"\u89E6\u53D1\u5668\u3001\u7B80\u62A5\u3001\u73A9\u5BB6\u548C\u961F\u4F0D\u3001\u5730\u56FE\u6587\u672C\u3001\u58F0\u97F3\u548C\u5176\u4ED6\u6587\u4EF6\u3001\u5355\u4F4D\u8BBE\u7F6E\u548C\u6570\u636E\u7F16\u8F91"},
     {L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.", L"\u5386\u53F2\u4FDD\u5B58\u5728\u6B64\u5730\u56FE\u6587\u4EF6\u4E2D\uFF0C\u4F1A\u4F7F\u6587\u4EF6\u53D8\u5927\u3002\u8981\u53D1\u5E03\u5730\u56FE\uFF0C\u8BF7\u4F7F\u7528\u201C\u6587\u4EF6 > \u5BFC\u51FA\u201D\uFF1A\u5BFC\u51FA\u7684\u5730\u56FE\u4E0D\u542B\u5386\u53F2\u3002"},
+    {L"Clear the Log", L"\u6E05\u9664\u65E5\u5FD7"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

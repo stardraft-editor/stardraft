@@ -45,6 +45,12 @@ bool logAdd(LogState& s, const std::wstring& line, bool error, bool quiet = fals
     return true;
 }
 
+// Empties the Log. The next message is added also when it is the same as the last one.
+void logClear(LogState& s) {
+    s.text.clear(), s.latest.clear(), s.latestTime.clear();
+    s.latestError = false, s.errors = 0;
+}
+
 // The Log's height in the window: the bar when it is closed; open, the height that the user dragged, but the workspace
 // keeps at least 200 pixels (with the top bar, the tabs and the status bar above and below it).
 int logPaneHeight(int clientH, int topBarH, int tabsH, int statusH) {
@@ -54,8 +60,9 @@ int logPaneHeight(int clientH, int topBarH, int tabsH, int statusH) {
     return std::clamp(scale(gDock.logH), scale(kLogMinH), std::max(scale(kLogMinH), room));
 }
 
-// The Log's view: the bar (the toggle, "Log", the error count, the time and the latest line) and, open, the lines under
-// it in a read-only text (select and copy them).
+// The Log's view: the bar (the toggle, "Log", the error count, the time and the latest line) and, open, a button that
+// clears the Log and the lines in a read-only text (select and copy them). A line that is wider than the Log wraps; its
+// following lines start right of the time.
 // Timeline at the right end of the Log's bar, under the strip that it opens and closes (VIEW-91): the way in that shows
 // without a menu. A chevron and its name, as the Log's own.
 class TimelineTab final : public draw::View {
@@ -98,14 +105,25 @@ private:
 class LogPaneView final : public draw::View {
 public:
     LogPaneView() {
-        text_.setMultiline(true), text_.setWrap(false), text_.setReadOnly(true), text_.setPlain(true);
+        text_.setMultiline(true), text_.setHangingIndent(10), text_.setReadOnly(true), text_.setPlain(true);  // (10: "hh:mm:ss  ")
         text_.setFont({draw::Face::Mono, 0});
         add(text_, draw::Rect(0, 0, 0, 0));
         text_.setVisible(false);
         add(timeline_, draw::Rect(0, 0, 0, 0));
         timeline_.setVisible(false);
+        clear_.onClick = [this] { clear(); };
+        add(clear_, draw::Rect(0, 0, 0, 0));
+        clear_.setVisible(false);
     }
-    ~LogPaneView() override { remove(timeline_), remove(text_); }
+    ~LogPaneView() override { remove(clear_), remove(timeline_), remove(text_); }
+
+    // Takes out all lines, the count of errors and the latest message (a crash report keeps its own last lines).
+    void clear() {
+        logClear(logState());
+        text_.setText(L"");
+        clear_.setEnabled(false);
+        invalidate();
+    }
 
     // Timeline shows for a map in the Map workspace (the host places the panes).
     void setTimeline(bool on) {
@@ -116,6 +134,7 @@ public:
     void changed() {
         LogState& s = logState();
         if (text_.text() != s.text) text_.setText(s.text);  // (the caret at the end: the newest lines in view)
+        clear_.setEnabled(!s.text.empty());
         dimLater();
         invalidate();
     }
@@ -127,7 +146,8 @@ public:
         if (s.expanded == on) return;
         s.expanded = on;
         if (on && !s.sizing) gDock.logH = std::clamp(gDock.logH, fourLinesH(), 1200);
-        text_.setVisible(on);
+        text_.setVisible(on), clear_.setVisible(on);
+        clear_.setEnabled(!s.text.empty()), clear_.setTip(tr(L"Clear the Log"));
         if (on) text_.setText(s.text);
         shellRelayout();
     }
@@ -151,6 +171,10 @@ public:
             const int tw = timeline_.preferredWidth(c);
             timeline_.setFrame({w - tw, scale(1), w, bar});
             end = w - tw - scale(12);
+        }
+        if (clear_.visible()) {
+            clear_.setFrame({end - scale(20), scale(2), end, scale(22)});
+            end -= scale(20 + 8);
         }
         if (s.errors) {
             const std::wstring e = std::to_wstring(s.errors) + tr(s.errors == 1 ? L" error" : L" errors");
@@ -256,6 +280,7 @@ private:
     }
     stardraft::kit::TextField text_;
     TimelineTab timeline_;
+    stardraft::kit::IconButton clear_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Delete)), stardraft::kit::IconStyle::Bare, L"", nullptr};
     int dimTimer_ = 0;
     bool keyFocus_ = false;  // the focus came from Tab: the outline shows
 };

@@ -5864,3 +5864,4 @@ Go to the map and play or drag through its edits	Zur Karte gehen und ihre Bearbe
 Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	Gelände, Einheiten, Doodads, Sprites, Orte, Kriegsnebel, Ebenen, geschütztes Gelände, Kartengröße und Tileset
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Auslöser, Einsatzbesprechung, Spieler und Bündnisse, Kartentexte, Klänge und andere Dateien, Einheiteneinstellungen und Datenänderungen
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	Der Verlauf wird in dieser Kartendatei gespeichert und vergrößert sie. Zum Veröffentlichen Datei > Exportieren verwenden: Die exportierte Karte hat keinen Verlauf.
+Clear the Log	Protokoll leeren
