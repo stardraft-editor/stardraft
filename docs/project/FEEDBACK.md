@@ -73,7 +73,7 @@ repository).
 ## When an alpha has it
 
 When a published alpha build has a fix or a feature, reply in its Discord thread (the forum post, or the message where it
-was raised) that it can be tested now: the alpha's version, what is different, and how to get the build. A change that is
+was raised) that it can be tested now, in one line: the alpha's version with its link, and what changed. A change that is
 only on `master` waits until an alpha is out. One reply for each thread. The tags stay: Implemented waits for a release.
 
 ## After each release
