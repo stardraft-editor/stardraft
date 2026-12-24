@@ -114,6 +114,7 @@
 #include "stardraft/terrain_gen.h"
 #include "stardraft/terrain_stamp.h"
 #include "stardraft/bridges.h"
+#include "stardraft/game_time.h"
 #include "stardraft/passages.h"
 #include "stardraft/ramps.h"
 #include "stardraft/triggers.h"
