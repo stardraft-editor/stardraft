@@ -5917,3 +5917,38 @@ This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Este temporiza
 Frames passed can skip numbers. Turn on EUD Turbo	Los fotogramas transcurridos pueden saltarse números. Active EUD Turbo
 A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Un temporizador no termina en Al iniciar el mapa. Ponga esto en un disparador de En cada ciclo de disparadores
 Timers do not go on while a loop runs. The loop can run up to its limit	Los temporizadores no avanzan mientras se ejecuta un bucle. El bucle puede llegar hasta su límite
+Parameter	Parámetro
+Sentence	Frase
+Which field	Qué campo
+Game data	Datos del juego
+yes or no	sí o no
+switch	interruptor
+(switch)	(interruptor)
+game sound	sonido del juego
+field of a unit (CUnit)	campo de una unidad (CUnit)
+field of a player	campo de un jugador
+field of units.dat	campo de units.dat
+field of weapons.dat	campo de weapons.dat
+field of flingy.dat	campo de flingy.dat
+field of sprites.dat	campo de sprites.dat
+field of images.dat	campo de images.dat
+field of upgrades.dat	campo de upgrades.dat
+field of techdata.dat	campo de techdata.dat
+field of orders.dat	campo de orders.dat
+The value that a new use of the block starts with. Each use has its own value.	El valor con el que empieza cada uso nuevo del bloque. Cada uso tiene su propio valor.
+How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Cómo se lee un uso del bloque en un disparador. Haz clic para escribirlo, con cada parámetro donde quieras.
+Sentence   {name}: the place of a parameter; empty: the usual sentence	Frase   {name}: el lugar de un parámetro; vacío: la frase habitual
+An upgrade's stat	Una estadística de mejora
+A technology's stat	Una estadística de tecnología
+A flingy's movement value	Un valor de movimiento de un flingy
+A sprite's setting	Un ajuste de un sprite
+An image's setting	Un ajuste de una imagen
+An order's setting	Un ajuste de una orden
+upgrade	mejora
+technology	tecnología
+weapon	arma
+sprite	sprite
+image	imagen
+order	orden
+portrait	retrato
+unit	unidad

@@ -5917,3 +5917,38 @@ This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Dieser Timer k
 Frames passed can skip numbers. Turn on EUD Turbo	Vergangene Frames können Zahlen überspringen. EUD Turbo einschalten
 A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Ein Timer endet nicht in „Beim Kartenstart“. In einen Auslöser in „In jedem Auslöserzyklus“ setzen
 Timers do not go on while a loop runs. The loop can run up to its limit	Timer laufen nicht weiter, während eine Schleife läuft. Die Schleife kann bis zu ihrer Grenze laufen
+Parameter	Parameter
+Sentence	Satz
+Which field	Welches Feld
+Game data	Spieldaten
+yes or no	ja oder nein
+switch	Schalter
+(switch)	(Schalter)
+game sound	Spielsound
+field of a unit (CUnit)	Feld einer Einheit (CUnit)
+field of a player	Feld eines Spielers
+field of units.dat	Feld aus units.dat
+field of weapons.dat	Feld aus weapons.dat
+field of flingy.dat	Feld aus flingy.dat
+field of sprites.dat	Feld aus sprites.dat
+field of images.dat	Feld aus images.dat
+field of upgrades.dat	Feld aus upgrades.dat
+field of techdata.dat	Feld aus techdata.dat
+field of orders.dat	Feld aus orders.dat
+The value that a new use of the block starts with. Each use has its own value.	Der Wert, mit dem eine neue Verwendung des Blocks beginnt. Jede Verwendung hat ihren eigenen Wert.
+How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Wie eine Verwendung des Blocks in einem Auslöser zu lesen ist. Zum Schreiben klicken, mit jedem Parameter an der gewünschten Stelle.
+Sentence   {name}: the place of a parameter; empty: the usual sentence	Satz   {name}: die Stelle eines Parameters; leer: der übliche Satz
+An upgrade's stat	Ein Wert einer Verbesserung
+A technology's stat	Ein Wert einer Technologie
+A flingy's movement value	Ein Bewegungswert eines Flingy
+A sprite's setting	Eine Einstellung eines Sprites
+An image's setting	Eine Einstellung eines Bildes
+An order's setting	Eine Einstellung eines Befehls
+upgrade	Verbesserung
+technology	Technologie
+weapon	Waffe
+sprite	Sprite
+image	Bild
+order	Befehl
+portrait	Porträt
+unit	Einheit

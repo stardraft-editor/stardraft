@@ -5917,3 +5917,38 @@ This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Ce minuteur pe
 Frames passed can skip numbers. Turn on EUD Turbo	Les images écoulées peuvent sauter des nombres. Activez EUD Turbo
 A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Un minuteur ne se termine pas dans Au début de la carte. Mettez ceci dans un déclencheur de À chaque cycle de déclencheurs
 Timers do not go on while a loop runs. The loop can run up to its limit	Les minuteurs n'avancent pas pendant une boucle. La boucle peut aller jusqu'à sa limite
+Parameter	Paramètre
+Sentence	Phrase
+Which field	Quel champ
+Game data	Données du jeu
+yes or no	oui ou non
+switch	interrupteur
+(switch)	(interrupteur)
+game sound	son du jeu
+field of a unit (CUnit)	champ d'une unité (CUnit)
+field of a player	champ d'un joueur
+field of units.dat	champ de units.dat
+field of weapons.dat	champ de weapons.dat
+field of flingy.dat	champ de flingy.dat
+field of sprites.dat	champ de sprites.dat
+field of images.dat	champ de images.dat
+field of upgrades.dat	champ de upgrades.dat
+field of techdata.dat	champ de techdata.dat
+field of orders.dat	champ de orders.dat
+The value that a new use of the block starts with. Each use has its own value.	La valeur de départ d'une nouvelle utilisation du bloc. Chaque utilisation a sa propre valeur.
+How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Comment une utilisation du bloc se lit dans un déclencheur. Cliquez pour l'écrire, avec chaque paramètre où vous voulez.
+Sentence   {name}: the place of a parameter; empty: the usual sentence	Phrase   {name} : la place d'un paramètre ; vide : la phrase habituelle
+An upgrade's stat	Une stat d'amélioration
+A technology's stat	Une stat de technologie
+A flingy's movement value	Une valeur de mouvement d'un flingy
+A sprite's setting	Un paramètre d'un sprite
+An image's setting	Un paramètre d'une image
+An order's setting	Un paramètre d'un ordre
+upgrade	amélioration
+technology	technologie
+weapon	arme
+sprite	sprite
+image	image
+order	ordre
+portrait	portrait
+unit	unité

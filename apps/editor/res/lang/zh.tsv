@@ -5917,3 +5917,38 @@ This timer can be shorter than a trigger cycle. Turn on EUD Turbo	此计时器�
 Frames passed can skip numbers. Turn on EUD Turbo	已过帧数可能会跳过一些数字。请开启 EUD Turbo
 A timer does not end in On map start. Put this in a trigger in On every trigger cycle	计时器不会在“地图开始时”中结束。请将其放入“每个触发周期”的触发器中
 Timers do not go on while a loop runs. The loop can run up to its limit	循环运行时计时器不会前进。循环可能一直运行到上限
+Parameter	参数
+Sentence	句子
+Which field	哪个字段
+Game data	游戏数据
+yes or no	是或否
+switch	开关
+(switch)	(开关)
+game sound	游戏声音
+field of a unit (CUnit)	单位的字段 (CUnit)
+field of a player	玩家的字段
+field of units.dat	units.dat 的字段
+field of weapons.dat	weapons.dat 的字段
+field of flingy.dat	flingy.dat 的字段
+field of sprites.dat	sprites.dat 的字段
+field of images.dat	images.dat 的字段
+field of upgrades.dat	upgrades.dat 的字段
+field of techdata.dat	techdata.dat 的字段
+field of orders.dat	orders.dat 的字段
+The value that a new use of the block starts with. Each use has its own value.	新使用此块时的初始值。每次使用都有自己的值。
+How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	此块在触发器中显示的句子。单击即可编写，并把每个参数放在想要的位置。
+Sentence   {name}: the place of a parameter; empty: the usual sentence	句子   {name}：参数的位置；留空：默认句子
+An upgrade's stat	升级的数值
+A technology's stat	科技的数值
+A flingy's movement value	flingy 的移动数值
+A sprite's setting	精灵的设置
+An image's setting	图像的设置
+An order's setting	命令的设置
+upgrade	升级
+technology	科技
+weapon	武器
+sprite	精灵
+image	图像
+order	命令
+portrait	肖像
+unit	单位

@@ -5917,3 +5917,38 @@ This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Este temporiza
 Frames passed can skip numbers. Turn on EUD Turbo	Os quadros decorridos podem pular números. Ative o EUD Turbo
 A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Um temporizador não termina em Ao iniciar o mapa. Coloque isto em um gatilho em A cada ciclo de gatilhos
 Timers do not go on while a loop runs. The loop can run up to its limit	Os temporizadores não avançam enquanto um ciclo roda. O ciclo pode ir até o seu limite
+Parameter	Parâmetro
+Sentence	Frase
+Which field	Qual campo
+Game data	Dados do jogo
+yes or no	sim ou não
+switch	interruptor
+(switch)	(interruptor)
+game sound	som do jogo
+field of a unit (CUnit)	campo de uma unidade (CUnit)
+field of a player	campo de um jogador
+field of units.dat	campo de units.dat
+field of weapons.dat	campo de weapons.dat
+field of flingy.dat	campo de flingy.dat
+field of sprites.dat	campo de sprites.dat
+field of images.dat	campo de images.dat
+field of upgrades.dat	campo de upgrades.dat
+field of techdata.dat	campo de techdata.dat
+field of orders.dat	campo de orders.dat
+The value that a new use of the block starts with. Each use has its own value.	O valor com que um novo uso do bloco começa. Cada uso tem o seu próprio valor.
+How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Como um uso do bloco é lido em um gatilho. Clique para escrever, com cada parâmetro onde quiser.
+Sentence   {name}: the place of a parameter; empty: the usual sentence	Frase   {name}: o lugar de um parâmetro; vazio: a frase padrão
+An upgrade's stat	Um atributo de melhoria
+A technology's stat	Um atributo de tecnologia
+A flingy's movement value	Um valor de movimento de um flingy
+A sprite's setting	Uma configuração de um sprite
+An image's setting	Uma configuração de uma imagem
+An order's setting	Uma configuração de uma ordem
+upgrade	melhoria
+technology	tecnologia
+weapon	arma
+sprite	sprite
+image	imagem
+order	ordem
+portrait	retrato
+unit	unidade

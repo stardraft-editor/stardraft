@@ -5932,3 +5932,38 @@ This timer can be shorter than a trigger cycle. Turn on EUD Turbo	이 타이머�
 Frames passed can skip numbers. Turn on EUD Turbo	지난 프레임은 숫자를 건너뛸 수 있습니다. EUD 터보를 켜세요
 A timer does not end in On map start. Put this in a trigger in On every trigger cycle	타이머는 맵 시작 시에서 끝나지 않습니다. 매 트리거 주기마다의 트리거에 넣으세요
 Timers do not go on while a loop runs. The loop can run up to its limit	반복이 실행되는 동안 타이머는 진행되지 않습니다. 반복이 한도까지 실행될 수 있습니다
+Parameter	매개변수
+Sentence	문장
+Which field	어느 필드
+Game data	게임 데이터
+yes or no	예 또는 아니요
+switch	스위치
+(switch)	(스위치)
+game sound	게임 소리
+field of a unit (CUnit)	유닛의 필드(CUnit)
+field of a player	플레이어의 필드
+field of units.dat	units.dat의 필드
+field of weapons.dat	weapons.dat의 필드
+field of flingy.dat	flingy.dat의 필드
+field of sprites.dat	sprites.dat의 필드
+field of images.dat	images.dat의 필드
+field of upgrades.dat	upgrades.dat의 필드
+field of techdata.dat	techdata.dat의 필드
+field of orders.dat	orders.dat의 필드
+The value that a new use of the block starts with. Each use has its own value.	블록을 새로 사용할 때 처음에 들어가는 값입니다. 사용하는 곳마다 값이 따로 있습니다.
+How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	트리거에서 블록이 어떤 문장으로 보이는지입니다. 클릭해서 문장을 쓰고 매개변수를 원하는 곳에 넣으세요.
+Sentence   {name}: the place of a parameter; empty: the usual sentence	문장   {name}: 매개변수의 자리, 비워 두면 기본 문장
+An upgrade's stat	업그레이드 능력치
+A technology's stat	기술 능력치
+A flingy's movement value	플링가 이동 값
+A sprite's setting	스프라이트 설정
+An image's setting	이미지 설정
+An order's setting	명령 설정
+upgrade	업그레이드
+technology	기술
+weapon	무기
+sprite	스프라이트
+image	이미지
+order	명령
+portrait	초상화
+unit	유닛

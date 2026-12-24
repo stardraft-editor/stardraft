@@ -5917,3 +5917,38 @@ This timer can be shorter than a trigger cycle. Turn on EUD Turbo	Этот та�
 Frames passed can skip numbers. Turn on EUD Turbo	Число прошедших кадров может пропускать значения. Включите EUD Turbo
 A timer does not end in On map start. Put this in a trigger in On every trigger cycle	Таймер не заканчивается в «При запуске карты». Поместите это в триггер в «В каждом цикле триггеров»
 Timers do not go on while a loop runs. The loop can run up to its limit	Таймеры не идут, пока выполняется цикл. Цикл может дойти до своего предела
+Parameter	Параметр
+Sentence	Фраза
+Which field	Какое поле
+Game data	Данные игры
+yes or no	да или нет
+switch	переключатель
+(switch)	(переключатель)
+game sound	звук игры
+field of a unit (CUnit)	поле юнита (CUnit)
+field of a player	поле игрока
+field of units.dat	поле из units.dat
+field of weapons.dat	поле из weapons.dat
+field of flingy.dat	поле из flingy.dat
+field of sprites.dat	поле из sprites.dat
+field of images.dat	поле из images.dat
+field of upgrades.dat	поле из upgrades.dat
+field of techdata.dat	поле из techdata.dat
+field of orders.dat	поле из orders.dat
+The value that a new use of the block starts with. Each use has its own value.	Значение, с которого начинается новое использование блока. У каждого использования своё значение.
+How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Как использование блока читается в триггере. Нажмите, чтобы написать фразу и поставить каждый параметр, где нужно.
+Sentence   {name}: the place of a parameter; empty: the usual sentence	Фраза   {name}: место параметра; пусто: обычная фраза
+An upgrade's stat	Характеристика улучшения
+A technology's stat	Характеристика технологии
+A flingy's movement value	Значение движения (flingy)
+A sprite's setting	Настройка спрайта
+An image's setting	Настройка изображения
+An order's setting	Настройка приказа
+upgrade	улучшение
+technology	технология
+weapon	оружие
+sprite	спрайт
+image	изображение
+order	приказ
+portrait	портрет
+unit	юнит
