@@ -256,6 +256,12 @@ void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details) {
         items.emplace_back().separator = true;
     }
     choice(L"Code at right", gDock.triggerCodeBelow, false), choice(L"Code at bottom", gDock.triggerCodeBelow, true);
+    if (&from == &gSdlTrigPane) {
+        items.emplace_back().separator = true;
+        stardraft::kit::MenuItem it;
+        it.label = tr(L"Compact list"), it.checked = gDock.triggersCompact, it.run = [] { trigCompactToggle(); };
+        items.push_back(std::move(it));
+    }
     sdlPopupMenu(from, at, std::move(items), tr(L"the trigger layout"));
 }
 void SdlTrigPaneHost::codeMenu(draw::Point pt) { sdlTrigLayoutMenu(gSdlTrigPane, pt, false); }

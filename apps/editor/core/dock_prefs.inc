@@ -147,6 +147,7 @@ void loadDock() {
     get(L"AiScriptCode", gDock.aiCode);
     number(L"TriggerCodeWidth", gDock.triggerCodeW, 0, 4000);
     get(L"TriggerCodeBelow", gDock.triggerCodeBelow);
+    get(L"TriggersCompact", gDock.triggersCompact);
     number(L"TriggerBottomHeight", gDock.triggerBottomH, 0, 4000);
     get(L"ClassicTriggerCode", gDock.ctCode);
     get(L"ClassicTriggerDetailsBelow", gDock.ctDetailsBelow);
@@ -200,6 +201,7 @@ void saveDock() {
     put(L"AiScriptCode", gDock.aiCode);
     put(L"TriggerCodeWidth", gDock.triggerCodeW);
     put(L"TriggerCodeBelow", gDock.triggerCodeBelow);
+    put(L"TriggersCompact", gDock.triggersCompact);
     put(L"TriggerBottomHeight", gDock.triggerBottomH);
     put(L"ClassicTriggerCode", gDock.ctCode);
     put(L"ClassicTriggerDetailsBelow", gDock.ctDetailsBelow);

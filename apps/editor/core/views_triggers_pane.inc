@@ -1293,20 +1293,27 @@ private:
         return y + lineH - y0;
     }
 
-    // Centered on the first line of the sentence (9 px of room above it, lines 22 px high; the grip is 12 px high).
-    static void grip(draw::Canvas& c, RECT block, bool on) { kitpaint::drawGrip(c, block.left + scale(7), block.top + scale(9 + 11 - 6), on); }
+    // The rows' heights: the usual ones, or the compact list's (TRG-206), which has the same text with less room round it.
+    static int rowPad() { return scale(gDock.triggersCompact ? 2 : 9); }    // above and below a block's sentence
+    static int rowGap() { return scale(gDock.triggersCompact ? 1 : 5); }    // under a block, before its lists
+    static int blockGap() { return scale(gDock.triggersCompact ? 1 : 4); }  // under a block and its lists
+    static int addRowH() { return scale(gDock.triggersCompact ? 22 : 30); }
+    static int listLabelH() { return scale(gDock.triggersCompact ? 20 : 24); }
+
+    // Centered on the first line of the sentence (rowPad() above it, lines 22 px high; the grip is 12 px high).
+    static void grip(draw::Canvas& c, RECT block, bool on) { kitpaint::drawGrip(c, block.left + scale(7), block.top + rowPad() + scale(11 - 6), on); }
     static void insertMark(draw::Canvas& c, int x, int w, int y) { kitpaint::drawDropLine(c, x, x + w, y - scale(2)); }
     static void roundRect(draw::Canvas& c, RECT r, COLORREF fill, COLORREF line) { c.roundBox(r, fill, line, float(scale(stardraft::kit::kRadius))); }
 
     // "Add a condition" / "Add an action" under a list: a row as wide as the blocks (the kit's add row).
     void drawAdd(draw::Canvas& c, const TrigListRef& ref, bool condition, int x, int w, int& y) {
         const wchar_t* label = condition ? L"Add condition" : L"Add action";
-        RECT r{x, y, x + w, y + scale(30)};
+        RECT r{x, y, x + w, y + addRowH()};
         const bool over = hot(r);
         kitpaint::drawAddRowFace(c, r, label, over);
         lastText_ = over ? kAccent : kDim;
         gTP.adds.push_back({ref, r});
-        y += scale(36);
+        y += addRowH() + scale(gDock.triggersCompact ? 3 : 6);
     }
 
     void drawList(draw::Canvas& c, TriggerNode& t, const TrigListRef& ref, int x, int w, int& y, bool dimAll) {
@@ -1330,7 +1337,7 @@ private:
             const int own = d && d->own ? scale(22) : 0;  // (an own block's icon before its sentence)
             const int notW = cond ? scale(40) : 0;  // a condition's NOT button (before on/off)
             if (d) hgt = sentence(c, *d, call, textX + own + (d->lists.empty() ? 0 : scale(18)), 0, w - scale(130) - notW - own - (d->lists.empty() ? 0 : scale(18)), me, true, false, false);
-            const int padY = scale(9);  // room above and below the sentence
+            const int padY = rowPad();
             RECT head{x, y, x + w, y + hgt + 2 * padY};
             const bool container = d && !d->lists.empty();
             // A comment (roadmap R62) is a row with no box of its own: it reads as a note between the blocks.
@@ -1338,7 +1345,7 @@ private:
             if (note && !on && !moving) roundRect(c, head, kBg, rowHot || hasError ? border : kBg);
             else roundRect(c, head, moving ? kCtlDown : on ? kSel : container ? trigContainerFill() : kCtl, container && !on && !hasError ? trigContainerLine() : border);
             if (on || rowHot || moving) grip(c, head, on);  // the drag handle: on the row under the mouse
-            if (!dim && !note) c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, trigCategoryColor(d));
+            if (!dim && !note) c.fill({head.left + scale(2), head.top + scale(gDock.triggersCompact ? 3 : 5), head.left + scale(4), head.bottom - scale(gDock.triggersCompact ? 3 : 5)}, trigCategoryColor(d));
             // On the row under the mouse, or selected: on/off, duplicate, delete.
             if (((on && !trigIsMarked(me)) || trigSameBlock(gTP.hoverRow, me)) && !gTP.dragging) {
                 const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
@@ -1384,7 +1391,7 @@ private:
                 gTP.tips.push_back({badge, tt + L"\n" + tr(L"Click: what the check looks at (Help)"), tc});
                 gTP.issueHelp.push_back({badge, trigIssueTopic(issues.front()->message)});
             }
-            y = head.bottom + scale(5);
+            y = head.bottom + rowGap();
             if (container && !call.folded) {
                 const int ix = x + scale(28), iw = w - scale(28);
                 for (size_t l = 0; l < d->lists.size(); ++l) {
@@ -1392,13 +1399,13 @@ private:
                     // Labels say which list is which; an If's own conditions and a single "Do" need none.
                     const bool label = !((d->id == "act.if" || d->id == "act.ifthen") && l == 0) && d->lists.size() > 1;
                     if (label) {
-                        text(c, {ix, y, ix + iw, y + scale(24)}, widen(ld.title), ld.condition ? trigConditionLabel() : ld.title == "Else" ? trigElseLabel() : kGood,
+                        text(c, {ix, y, ix + iw, y + listLabelH()}, widen(ld.title), ld.condition ? trigConditionLabel() : ld.title == "Else" ? trigElseLabel() : kGood,
                              draw::kMiddle);
-                        y += scale(26);
+                        y += listLabelH() + scale(gDock.triggersCompact ? 0 : 2);
                     }
                     drawList(c, t, trigInside(me, int(l)), ix, iw, y, dim);
                 }
-                c.fill({x + scale(10), head.bottom, x + scale(12), y - scale(4)}, on ? kTrigBlue : trigContainerLine());
+                c.fill({x + scale(10), head.bottom, x + scale(12), y - blockGap()}, on ? kTrigBlue : trigContainerLine());
             } else if (container) {
                 size_t n = 0;
                 for (const auto& l : call.lists) n += l.size();
@@ -1406,11 +1413,11 @@ private:
                 y += scale(20);
             }
             gTP.lines[lineAt].whole = {x, head.top, x + w, y};
-            y += scale(4);
+            y += blockGap();
         }
         if (calls->empty()) {
             // An empty list: no box of its own. The Add row below it is where a dragged block drops (the same place).
-            RECT empty{x, y, x + w, y + scale(30)};
+            RECT empty{x, y, x + w, y + addRowH()};
             gTP.lines.push_back({{ref, -1}, empty, {}, empty, false});
             if (gTP.dragging && gTP.dropList == ref) insertMark(c, x, w, y);
         } else if (gTP.dragging && gTP.dropList == ref && gTP.dropIdx == int(calls->size())) {
@@ -1683,9 +1690,9 @@ private:
                 glyph(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, gTP.collapsed[sec] ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
                 text(c, {hr.left + scale(20), hr.top, hr.right, hr.bottom}, titles[sec], kText, draw::kMiddle);
                 c.fill({x0, hr.bottom, x0 + w, hr.bottom + 1}, kBorder);
-                y += scale(36);
+                y += scale(gDock.triggersCompact ? 32 : 36);
                 if (!gTP.collapsed[sec]) drawList(c, *t, {{}, sec}, x0, w, y, false);
-                y += scale(14);
+                y += scale(gDock.triggersCompact ? 6 : 14);
             }
         }
         gTE.contentH = y + gTE.scroll;

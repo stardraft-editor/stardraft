@@ -5083,6 +5083,8 @@ CASES += [("data-triggers-tree-multi", MULTI[:10] + ["--click", "200,158", "--ke
 CASES += [("data-triggers-sound-comment", MULTI[:10] + ["--click", "460,371", "--type", "play wav", "--key", "Enter", "--click", "470,378", "--wait", "200",
            "--type", "blastcan", "--key", "Enter", "--wait", "100", "--click", "530,378", "--click", "440,160", "--type", "One", "--key", "Enter", "--type", "Two",
            "--key", "Tab", "--wait", "100", "--check", "trigblocks"], "data")]
+# TRG-206: the same trigger with the compact list.
+CASES += [("data-triggers-compact", MULTI + ["--command", "view.triggers.compact"], "data")]
 CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--key", "Del", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-drag", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--drag", "1200,377-1200,540", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-copy", MULTI + ["--click", "1200,377", "--click", "1200,426:Shift", "--key", "Ctrl+C", "--click", "1200,524", "--key", "Ctrl+V",

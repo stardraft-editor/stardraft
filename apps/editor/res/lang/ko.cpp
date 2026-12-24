@@ -5467,6 +5467,8 @@ constexpr UiText kRows[] = {
     {L"Details at bottom", L"\uC544\uB798\uC5D0 \uC790\uC138\uD788"},
     {L"Code at right", L"\uC624\uB978\uCABD\uC5D0 \uCF54\uB4DC"},
     {L"Code at bottom", L"\uC544\uB798\uC5D0 \uCF54\uB4DC"},
+    {L"Co&mpact trigger list", L"\uAC04\uACB0\uD55C \uD2B8\uB9AC\uAC70 \uBAA9\uB85D(&M)"},
+    {L"Compact list", L"\uAC04\uACB0\uD55C \uBAA9\uB85D"},
     {L"The release page opens: get the zip from there.", L"\uB9B4\uB9AC\uC2A4 \uD398\uC774\uC9C0\uB97C \uC5FD\uB2C8\uB2E4. \uAC70\uAE30\uC11C zip \uD30C\uC77C\uC744 \uBC1B\uC73C\uC138\uC694."},
     {L"This is not a release build. Open the release page?", L"\uB9B4\uB9AC\uC2A4 \uBE4C\uB4DC\uAC00 \uC544\uB2D9\uB2C8\uB2E4. \uB9B4\uB9AC\uC2A4 \uD398\uC774\uC9C0\uB97C \uC5EC\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?"},
     {L"Quit", L"\uC885\uB8CC"},

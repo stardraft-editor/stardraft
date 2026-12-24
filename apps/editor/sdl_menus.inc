@@ -208,6 +208,7 @@ bool sdlRuns(int id) {
     case ID_DOCK_MINI_RIGHT:
     case ID_DOCK_TOOLS_LEFT:
     case ID_DOCK_TOOLS_RIGHT: return true;
+    case ID_VIEW_TRIGCOMPACT: return gWorkspace == Workspace::Triggers;  // (the EUD triggers' page)
     case ID_VIEW_TRIGCODE: return gWorkspace == Workspace::Triggers || gWorkspace == Workspace::ClassicTriggers;  // the triggers pages' code pane
     case ID_DATA_TABLE:  // the Data workspace's views (sdl_data.inc): on a tab that has the Table view; Map data's (sdl_classic_table.inc)
     case ID_DATA_ENTRY: return (gWorkspace == Workspace::Data && sdlDataTableTab(dataState().datTab)) || (gWorkspace == Workspace::ClassicSettings && gClassic);

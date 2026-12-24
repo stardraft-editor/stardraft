@@ -191,6 +191,7 @@ enum : int {
     ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Graphics > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)
+    ID_VIEW_TRIGCOMPACT = 1612,  // View > Workspaces > Compact trigger list (core/views_triggers_pane.inc)
     ID_VIEW_HIDDENLOCS = 1609,  // View > Map content > Hidden locations (core/hidden_locations.inc)
     ID_TERRAIN_FLAGS_SIGHT = 1608,  // View > Display > Sight height: the tiles' heights for vision (core/terrain_flags_layer.inc)
 };
@@ -240,6 +241,7 @@ struct Dock {
     int leftW = 280, rightW = 280, dataListW = 300;    // column widths, 96-dpi pixels; drag their edges
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
     int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
+    bool triggersCompact = false;                      // the trigger pane's rows are close together (TRG-206)
     bool triggerCodeBelow = false;                     // the triggers pages' code pane is at the bottom (else at the right)
     int triggerBottomH = 0;                            // the height of the panels at their bottom, 96-dpi pixels (0: the program's); drag its edge
     bool ctCode = false;                               // the Classic triggers page's code pane is shown

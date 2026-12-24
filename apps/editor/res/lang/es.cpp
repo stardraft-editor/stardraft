@@ -5452,6 +5452,8 @@ constexpr UiText kRows[] = {
     {L"Details at bottom", L"Detalles abajo"},
     {L"Code at right", L"C\u00F3digo a la derecha"},
     {L"Code at bottom", L"C\u00F3digo abajo"},
+    {L"Co&mpact trigger list", L"Lista de disparadores co&mpacta"},
+    {L"Compact list", L"Lista compacta"},
     {L"The release page opens: get the zip from there.", L"Se abre la p\u00E1gina de la versi\u00F3n: descargue el zip desde all\u00ED."},
     {L"This is not a release build. Open the release page?", L"Esta no es una versi\u00F3n de publicaci\u00F3n. \u00BFAbrir la p\u00E1gina de versiones?"},
     {L"Quit", L"Salir"},
