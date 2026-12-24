@@ -5961,9 +5961,18 @@ Snap to grid	Ajustar a la cuadrícula
 Place anywhere	Colocar en cualquier lugar
 Keep as doodad	Mantener como decorado
 Convert to terrain	Convertir en terreno
+Any walkability	Cualquier transitabilidad
+Fully walkable	Totalmente transitable
+Mostly walkable	Mayormente transitable
+Walkable pattern	Patrón transitable
+Show the tiles with this many walkable blocks, of the 16 in a tile	Mostrar los tiles con esta cantidad de bloques transitables, de los 16 de un tile
+Mark the walkable blocks	Marca los bloques transitables
+The list shows the tiles with exactly these walkable blocks	La lista muestra los tiles con exactamente estos bloques transitables
 Add this tile	Añadir este tile
- tiles: the Brush, Spray and Fill place them at random	 tiles: el Pincel, el Spray y el Relleno los colocan al azar
 No custom terrain is selected	No hay terreno personalizado seleccionado
+ tiles: the Brush, Spray and Fill place them at random	 tiles: el Pincel, el Spray y el Relleno los colocan al azar
  custom terrains: the Brush and Spray place them at random	 terrenos personalizados: el Pincel y el Spray los colocan al azar
 Spray: 	Spray: 
 . Hold the button to place it at random.	. Mantén pulsado el botón para colocarlo al azar.
+Walkable: 	Transitables: 
+ of 16	 de 16

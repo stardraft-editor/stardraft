@@ -8,7 +8,7 @@ void tilesScrollTo(int pos);        // the grid scrolls to a position
 RECT tilesCellRect(int k);          // the k-th tile's cell in the grid's content
 void tilesPanelRepaint();           // the panel's grid is painted again
 void tilesPanelClearSearch();       // the search box is emptied (its change rebuilds the grid)
-void tilesPanelShowAllFilter();     // the filter box shows its first entry, All tiles
+void tilesPanelShowAllFilter();     // the filter boxes show their first entries, All tiles and Any walkability
 
 constexpr uint16_t kTilesNone = 0xFFFF;  // a slot of the grid with no tile: one that the filter hides
 // The tile grid's right-click menu, Zoom without resizing the panel (TER-120): Ctrl+wheel in the side bar's grid makes
@@ -71,6 +71,8 @@ struct TilesView {
     };
     std::vector<Filter> filters;
     int filter = 0;  // the filters' index that the grid shows
+    int walk = 0;    // the walkability box's choice (TilesWalk), with the filter; walkPattern: its pattern (tilesWalkBits)
+    uint16_t walkPattern = 0;
     std::wstring search;  // the search box's text
     int filtersEra = -1;
 };
@@ -285,7 +287,7 @@ void tilesReveal(int value) {
     int k = find();
     if (k >= int(gTiles->values.size())) {
         tilesPanelClearSearch();  // (its change rebuilds the grid)
-        gTiles->filter = 0;
+        gTiles->filter = 0, gTiles->walk = 0;
         tilesPanelShowAllFilter();
         tilesRebuild();
         k = find();

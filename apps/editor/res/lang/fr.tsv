@@ -5961,9 +5961,18 @@ Snap to grid	Aligner sur la grille
 Place anywhere	Placer n'importe où
 Keep as doodad	Garder comme décor
 Convert to terrain	Convertir en terrain
+Any walkability	Toute praticabilité
+Fully walkable	Entièrement praticable
+Mostly walkable	Surtout praticable
+Walkable pattern	Motif praticable
+Show the tiles with this many walkable blocks, of the 16 in a tile	Afficher les tuiles avec ce nombre de blocs praticables, sur les 16 d'une tuile
+Mark the walkable blocks	Marquez les blocs praticables
+The list shows the tiles with exactly these walkable blocks	La liste montre les tuiles avec exactement ces blocs praticables
 Add this tile	Ajouter cette tuile
- tiles: the Brush, Spray and Fill place them at random	 tuiles : le Pinceau, l'Aérographe et le Remplissage les placent au hasard
 No custom terrain is selected	Aucun terrain personnalisé n'est sélectionné
+ tiles: the Brush, Spray and Fill place them at random	 tuiles : le Pinceau, l'Aérographe et le Remplissage les placent au hasard
  custom terrains: the Brush and Spray place them at random	 terrains personnalisés : le Pinceau et l'Aérographe les placent au hasard
 Spray: 	Aérographe : 
 . Hold the button to place it at random.	. Maintenez le bouton pour le placer au hasard.
+Walkable: 	Praticables : 
+ of 16	 sur 16

@@ -5961,9 +5961,18 @@ Snap to grid	对齐到网格
 Place anywhere	放置在任意位置
 Keep as doodad	保留为装饰物
 Convert to terrain	转换为地形
+Any walkability	任意可通行性
+Fully walkable	完全可通行
+Mostly walkable	大部分可通行
+Walkable pattern	可通行图案
+Show the tiles with this many walkable blocks, of the 16 in a tile	显示具有此数量可通行小块的瓦片（每个瓦片 16 个小块）
+Mark the walkable blocks	标记可通行的小块
+The list shows the tiles with exactly these walkable blocks	列表显示恰好具有这些可通行小块的瓦片
 Add this tile	添加此瓦片
- tiles: the Brush, Spray and Fill place them at random	 个瓦片：画笔、喷洒和填充会随机放置它们
 No custom terrain is selected	未选择自定义地形
+ tiles: the Brush, Spray and Fill place them at random	 个瓦片：画笔、喷洒和填充会随机放置它们
  custom terrains: the Brush and Spray place them at random	 个自定义地形：画笔和喷洒会随机放置它们
 Spray: 	喷洒：
 . Hold the button to place it at random.	。按住按钮可随机放置。
+Walkable: 	可通行：
+ of 16	 / 16

@@ -134,6 +134,14 @@ Users (STRATEGY.md, "Users"):
 - TER-36: Tile places tiles as they are (no ISOM change, no correction). The Tiles list picks one tile or several (box,
   Shift adds, Ctrl removes). Several tiles are placed as a pattern (Brush), at random (Spray, or Shift with the Brush).
   Fill repeats the pattern.
+- TER-128: The Tiles list has a second filter box, for walkability. A tile has 16 blocks of 8 x 8 pixels (4 x 4
+  minitiles), and the choices go by how many of them are walkable: Any walkability (all tiles, the default), Fully
+  walkable (16), Mostly walkable (8 to 15), Partly walkable (1 to 7), Not walkable (0) and Walkable pattern. The list
+  shows the tiles that pass both boxes and the search. A null tile passes only with the filter Null tiles.
+- TER-129: With Walkable pattern, a box of 4 x 4 blocks shows under the filter box. A click marks a block as walkable
+  (a check mark) or takes the mark away, and a drag does the same with the blocks that it goes over. The list shows
+  the tiles with exactly these walkable blocks, and "None" when no tile has them. The arrow keys and Space work too.
+  A pick on the map of a tile that the boxes hide sets them back to All tiles and Any walkability.
 - TER-37: Rectangle places the tiles that the isometric brush puts inside a terrain (its solid rects), in rects of 2 x 1
   tiles, as tiles: the ISOM does not change. It uses the terrain list, not the Tiles list. The brush size is a count of
   rects (2n tiles wide).
@@ -879,7 +887,7 @@ Users (STRATEGY.md, "Users"):
 - Editor terrain edits: `src/editor.cpp` (`paintBrush`, `applyCore`, `applyTerrain`, `resizeMap`, protected tiles,
   symmetry), `include/stardraft/editor.h`.
 - Tools and input: `apps/editor/core/palette_tools.inc`, `map_input.inc`, `map_edit.inc`, `map_edit_commands.inc`,
-  `terrain_shapes.inc`, `tiles_edit.inc`, `tile_variations.inc`, `views_tiles.inc`, `views_toolstrip.inc`,
+  `terrain_shapes.inc`, `tiles_edit.inc`, `tiles_walk.inc`, `tile_variations.inc`, `views_tiles.inc`, `views_toolstrip.inc`,
   `remix_tool.inc` (the Remix brush and fill).
 - Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
 - Melee generator: `src/map_gen.cpp`, `src/map_gen_image.cpp` (maps from a picture), `src/map_gen_parts.h`, `include/stardraft/map_gen.h`, `apps/editor/core/views_new_page.inc`, `views_new_page_rows.inc`, `views_new_page_paint.inc`,

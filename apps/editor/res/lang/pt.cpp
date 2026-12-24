@@ -5956,12 +5956,21 @@ constexpr UiText kRows[] = {
     {L"Place anywhere", L"Colocar em qualquer lugar"},
     {L"Keep as doodad", L"Manter como adorno"},
     {L"Convert to terrain", L"Converter em terreno"},
+    {L"Any walkability", L"And\u00E1vel ou n\u00E3o"},
+    {L"Fully walkable", L"Totalmente and\u00E1vel"},
+    {L"Mostly walkable", L"Na maior parte and\u00E1vel"},
+    {L"Walkable pattern", L"Padr\u00E3o and\u00E1vel"},
+    {L"Show the tiles with this many walkable blocks, of the 16 in a tile", L"Mostrar os blocos com esta quantidade de partes and\u00E1veis, das 16 de um bloco"},
+    {L"Mark the walkable blocks", L"Marque as partes and\u00E1veis"},
+    {L"The list shows the tiles with exactly these walkable blocks", L"A lista mostra os blocos com exatamente estas partes and\u00E1veis"},
     {L"Add this tile", L"Adicionar este bloco"},
-    {L" tiles: the Brush, Spray and Fill place them at random", L" blocos: o Pincel, o Spray e o Preenchimento os colocam ao acaso"},
     {L"No custom terrain is selected", L"Nenhum terreno personalizado selecionado"},
+    {L" tiles: the Brush, Spray and Fill place them at random", L" blocos: o Pincel, o Spray e o Preenchimento os colocam ao acaso"},
     {L" custom terrains: the Brush and Spray place them at random", L" terrenos personalizados: o Pincel e o Spray os colocam ao acaso"},
     {L"Spray: ", L"Spray: "},
     {L". Hold the button to place it at random.", L". Segure o bot\u00E3o para coloc\u00E1-lo ao acaso."},
+    {L"Walkable: ", L"And\u00E1veis: "},
+    {L" of 16", L" de 16"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

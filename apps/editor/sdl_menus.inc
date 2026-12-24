@@ -1108,6 +1108,14 @@ void sdlMouseShot(const std::string& spec, char kind) {
         if (tilesSlotCenter(std::atoi(at.c_str() + 4), x0, y0)) got = 2;
         else return void(std::printf("%s%s: the Tiles list does not show that slot (WRONG)\n", name.c_str(), spec.c_str()));
     }
+    if (!drag && at.rfind("walk", 0) == 0 && gRoot && gHost) {  // walkbox: the Tiles list's walkability box; walk<k>: the k-th block of its pattern
+        gHost->snapshotLayout(*gRoot);
+        draw::View& v = at == "walkbox" ? static_cast<draw::View&>(gTilesPanel->walk()) : gTilesPanel->pattern();
+        if (!v.shown()) return void(std::printf("%s%s: the Tiles list does not show that (WRONG)\n", name.c_str(), spec.c_str()));
+        const draw::Rect r = at == "walkbox" ? draw::Rect{0, 0, v.width(), v.height()} : gTilesPanel->pattern().cellRect(std::clamp(std::atoi(at.c_str() + 4), 0, 15));
+        const draw::Point o = v.origin();
+        x0 = o.x + (r.left + r.right) / 2, y0 = o.y + (r.top + r.bottom) / 2, got = 2;
+    }
     if (!drag && at.rfind("shortcut=", 0) == 0) {  // shortcut=<part>: the middle of a part of Program options > Keyboard shortcuts ('@' for ':')
         std::string part = at.substr(9);
         for (char& ch : part)

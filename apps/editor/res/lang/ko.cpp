@@ -5971,12 +5971,21 @@ constexpr UiText kRows[] = {
     {L"Place anywhere", L"\uC5B4\uB514\uB4E0 \uBC30\uCE58"},
     {L"Keep as doodad", L"\uC7A5\uC2DD\uBB3C\uB85C \uC720\uC9C0"},
     {L"Convert to terrain", L"\uC9C0\uD615\uC73C\uB85C \uBCC0\uD658"},
+    {L"Any walkability", L"\uBAA8\uB4E0 \uC774\uB3D9 \uAC00\uB2A5 \uC5EC\uBD80"},
+    {L"Fully walkable", L"\uC804\uBD80 \uC774\uB3D9 \uAC00\uB2A5"},
+    {L"Mostly walkable", L"\uB300\uBD80\uBD84 \uC774\uB3D9 \uAC00\uB2A5"},
+    {L"Walkable pattern", L"\uC774\uB3D9 \uAC00\uB2A5 \uD328\uD134"},
+    {L"Show the tiles with this many walkable blocks, of the 16 in a tile", L"\uD0C0\uC77C\uC758 16\uAC1C \uBE14\uB85D \uC911 \uC774\uB3D9 \uAC00\uB2A5\uD55C \uBE14\uB85D\uC774 \uC774\uB9CC\uD07C\uC778 \uD0C0\uC77C \uD45C\uC2DC"},
+    {L"Mark the walkable blocks", L"\uC774\uB3D9 \uAC00\uB2A5\uD55C \uBE14\uB85D \uD45C\uC2DC"},
+    {L"The list shows the tiles with exactly these walkable blocks", L"\uBAA9\uB85D\uC5D0 \uC815\uD655\uD788 \uC774 \uBE14\uB85D\uB9CC \uC774\uB3D9 \uAC00\uB2A5\uD55C \uD0C0\uC77C\uC774 \uD45C\uC2DC\uB429\uB2C8\uB2E4"},
     {L"Add this tile", L"\uC774 \uD0C0\uC77C \uCD94\uAC00"},
-    {L" tiles: the Brush, Spray and Fill place them at random", L"\uAC1C \uD0C0\uC77C: \uBE0C\uB7EC\uC2DC, \uC2A4\uD504\uB808\uC774, \uCC44\uC6B0\uAE30\uAC00 \uBB34\uC791\uC704\uB85C \uBC30\uCE58\uD569\uB2C8\uB2E4"},
     {L"No custom terrain is selected", L"\uC120\uD0DD\uD55C \uC0AC\uC6A9\uC790 \uC9C0\uD615\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L" tiles: the Brush, Spray and Fill place them at random", L"\uAC1C \uD0C0\uC77C: \uBE0C\uB7EC\uC2DC, \uC2A4\uD504\uB808\uC774, \uCC44\uC6B0\uAE30\uAC00 \uBB34\uC791\uC704\uB85C \uBC30\uCE58\uD569\uB2C8\uB2E4"},
     {L" custom terrains: the Brush and Spray place them at random", L"\uAC1C \uC0AC\uC6A9\uC790 \uC9C0\uC815 \uC9C0\uD615: \uBE0C\uB7EC\uC2DC\uC640 \uC2A4\uD504\uB808\uC774\uAC00 \uBB34\uC791\uC704\uB85C \uBC30\uCE58\uD569\uB2C8\uB2E4"},
     {L"Spray: ", L"\uC2A4\uD504\uB808\uC774: "},
     {L". Hold the button to place it at random.", L". \uBC84\uD2BC\uC744 \uB204\uB974\uACE0 \uC788\uC73C\uBA74 \uBB34\uC791\uC704\uB85C \uBC30\uCE58\uD569\uB2C8\uB2E4."},
+    {L"Walkable: ", L"\uC774\uB3D9 \uAC00\uB2A5: "},
+    {L" of 16", L" / 16"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -5956,12 +5956,21 @@ constexpr UiText kRows[] = {
     {L"Place anywhere", L"Colocar en cualquier lugar"},
     {L"Keep as doodad", L"Mantener como decorado"},
     {L"Convert to terrain", L"Convertir en terreno"},
+    {L"Any walkability", L"Cualquier transitabilidad"},
+    {L"Fully walkable", L"Totalmente transitable"},
+    {L"Mostly walkable", L"Mayormente transitable"},
+    {L"Walkable pattern", L"Patr\u00F3n transitable"},
+    {L"Show the tiles with this many walkable blocks, of the 16 in a tile", L"Mostrar los tiles con esta cantidad de bloques transitables, de los 16 de un tile"},
+    {L"Mark the walkable blocks", L"Marca los bloques transitables"},
+    {L"The list shows the tiles with exactly these walkable blocks", L"La lista muestra los tiles con exactamente estos bloques transitables"},
     {L"Add this tile", L"A\u00F1adir este tile"},
-    {L" tiles: the Brush, Spray and Fill place them at random", L" tiles: el Pincel, el Spray y el Relleno los colocan al azar"},
     {L"No custom terrain is selected", L"No hay terreno personalizado seleccionado"},
+    {L" tiles: the Brush, Spray and Fill place them at random", L" tiles: el Pincel, el Spray y el Relleno los colocan al azar"},
     {L" custom terrains: the Brush and Spray place them at random", L" terrenos personalizados: el Pincel y el Spray los colocan al azar"},
     {L"Spray: ", L"Spray: "},
     {L". Hold the button to place it at random.", L". Mant\u00E9n pulsado el bot\u00F3n para colocarlo al azar."},
+    {L"Walkable: ", L"Transitables: "},
+    {L" of 16", L" de 16"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

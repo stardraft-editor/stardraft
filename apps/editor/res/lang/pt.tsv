@@ -5961,9 +5961,18 @@ Snap to grid	Ajustar à grade
 Place anywhere	Colocar em qualquer lugar
 Keep as doodad	Manter como adorno
 Convert to terrain	Converter em terreno
+Any walkability	Andável ou não
+Fully walkable	Totalmente andável
+Mostly walkable	Na maior parte andável
+Walkable pattern	Padrão andável
+Show the tiles with this many walkable blocks, of the 16 in a tile	Mostrar os blocos com esta quantidade de partes andáveis, das 16 de um bloco
+Mark the walkable blocks	Marque as partes andáveis
+The list shows the tiles with exactly these walkable blocks	A lista mostra os blocos com exatamente estas partes andáveis
 Add this tile	Adicionar este bloco
- tiles: the Brush, Spray and Fill place them at random	 blocos: o Pincel, o Spray e o Preenchimento os colocam ao acaso
 No custom terrain is selected	Nenhum terreno personalizado selecionado
+ tiles: the Brush, Spray and Fill place them at random	 blocos: o Pincel, o Spray e o Preenchimento os colocam ao acaso
  custom terrains: the Brush and Spray place them at random	 terrenos personalizados: o Pincel e o Spray os colocam ao acaso
 Spray: 	Spray: 
 . Hold the button to place it at random.	. Segure o botão para colocá-lo ao acaso.
+Walkable: 	Andáveis: 
+ of 16	 de 16

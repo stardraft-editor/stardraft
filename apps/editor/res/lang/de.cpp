@@ -5956,12 +5956,21 @@ constexpr UiText kRows[] = {
     {L"Place anywhere", L"\u00DCberall platzieren"},
     {L"Keep as doodad", L"Als Doodad behalten"},
     {L"Convert to terrain", L"In Gel\u00E4nde umwandeln"},
+    {L"Any walkability", L"Beliebige Begehbarkeit"},
+    {L"Fully walkable", L"Ganz begehbar"},
+    {L"Mostly walkable", L"\u00DCberwiegend begehbar"},
+    {L"Walkable pattern", L"Begehbares Muster"},
+    {L"Show the tiles with this many walkable blocks, of the 16 in a tile", L"Felder mit so vielen begehbaren Bl\u00F6cken zeigen, von den 16 eines Felds"},
+    {L"Mark the walkable blocks", L"Begehbare Bl\u00F6cke markieren"},
+    {L"The list shows the tiles with exactly these walkable blocks", L"Die Liste zeigt die Felder mit genau diesen begehbaren Bl\u00F6cken"},
     {L"Add this tile", L"Dieses Feld hinzuf\u00FCgen"},
-    {L" tiles: the Brush, Spray and Fill place them at random", L" Felder: Pinsel, Spr\u00FChen und F\u00FCllen setzen sie zuf\u00E4llig"},
     {L"No custom terrain is selected", L"Kein eigenes Gel\u00E4nde ist ausgew\u00E4hlt"},
+    {L" tiles: the Brush, Spray and Fill place them at random", L" Felder: Pinsel, Spr\u00FChen und F\u00FCllen setzen sie zuf\u00E4llig"},
     {L" custom terrains: the Brush and Spray place them at random", L" eigene Gel\u00E4nde: Pinsel und Spr\u00FChen setzen sie zuf\u00E4llig"},
     {L"Spray: ", L"Spr\u00FChen: "},
     {L". Hold the button to place it at random.", L". Halten Sie die Taste, um es zuf\u00E4llig zu platzieren."},
+    {L"Walkable: ", L"Begehbar: "},
+    {L" of 16", L" von 16"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

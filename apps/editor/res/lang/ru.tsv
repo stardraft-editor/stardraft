@@ -5961,9 +5961,18 @@ Snap to grid	Привязать к сетке
 Place anywhere	Размещать где угодно
 Keep as doodad	Оставить декорацией
 Convert to terrain	Превратить в ландшафт
+Any walkability	Любая проходимость
+Fully walkable	Полностью проходимые
+Mostly walkable	В основном проходимые
+Walkable pattern	Узор проходимости
+Show the tiles with this many walkable blocks, of the 16 in a tile	Показать тайлы с таким числом проходимых блоков из 16 в тайле
+Mark the walkable blocks	Отметьте проходимые блоки
+The list shows the tiles with exactly these walkable blocks	Список показывает тайлы ровно с этими проходимыми блоками
 Add this tile	Добавить этот тайл
- tiles: the Brush, Spray and Fill place them at random	 тайлов: Кисть, Распыление и Заливка ставят их случайно
 No custom terrain is selected	Свой ландшафт не выбран
+ tiles: the Brush, Spray and Fill place them at random	 тайлов: Кисть, Распыление и Заливка ставят их случайно
  custom terrains: the Brush and Spray place them at random	 своих ландшафтов: Кисть и Распыление ставят их случайно
 Spray: 	Распыление: 
 . Hold the button to place it at random.	. Удерживайте кнопку, чтобы ставить его случайно.
+Walkable: 	Проходимых: 
+ of 16	 из 16

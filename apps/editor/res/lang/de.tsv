@@ -5961,9 +5961,18 @@ Snap to grid	Am Raster ausrichten
 Place anywhere	Überall platzieren
 Keep as doodad	Als Doodad behalten
 Convert to terrain	In Gelände umwandeln
+Any walkability	Beliebige Begehbarkeit
+Fully walkable	Ganz begehbar
+Mostly walkable	Überwiegend begehbar
+Walkable pattern	Begehbares Muster
+Show the tiles with this many walkable blocks, of the 16 in a tile	Felder mit so vielen begehbaren Blöcken zeigen, von den 16 eines Felds
+Mark the walkable blocks	Begehbare Blöcke markieren
+The list shows the tiles with exactly these walkable blocks	Die Liste zeigt die Felder mit genau diesen begehbaren Blöcken
 Add this tile	Dieses Feld hinzufügen
- tiles: the Brush, Spray and Fill place them at random	 Felder: Pinsel, Sprühen und Füllen setzen sie zufällig
 No custom terrain is selected	Kein eigenes Gelände ist ausgewählt
+ tiles: the Brush, Spray and Fill place them at random	 Felder: Pinsel, Sprühen und Füllen setzen sie zufällig
  custom terrains: the Brush and Spray place them at random	 eigene Gelände: Pinsel und Sprühen setzen sie zufällig
 Spray: 	Sprühen: 
 . Hold the button to place it at random.	. Halten Sie die Taste, um es zufällig zu platzieren.
+Walkable: 	Begehbar: 
+ of 16	 von 16

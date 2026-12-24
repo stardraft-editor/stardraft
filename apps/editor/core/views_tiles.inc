@@ -227,9 +227,11 @@ public:
     bool wheeling = false;
 };
 
+#include "tiles_walk.inc"  // the walkability filter
 #include "views_stamps.inc"  // the Custom list, which the panel shows in place of its grid while its Custom is on
 
 void tilesHScrollTo(int pos);  // (below)
+void tilesSetWalk(int choice, uint16_t pattern);
 class TilesPanelView final : public draw::View {
 public:
     TilesPanelView() {
@@ -244,7 +246,22 @@ public:
             tilesSetFilter(i);
             if (!filter_.wheeling) shellFocusView();
         };
+        walk_.setItems({{L"Any walkability"}, {L"Fully walkable"}, {L"Mostly walkable"}, {L"Partly walkable"}, {L"Not walkable"}, {L"Walkable pattern"}});
+        walk_.setValue(0);
+        walk_.setTip(L"Show the tiles with this many walkable blocks, of the 16 in a tile");
+        walk_.onChange = [this](int i) {
+            const TilesScope scope = here();
+            tilesSetWalk(i, gTiles->walkPattern);
+            if (!walk_.wheeling) shellFocusView();
+        };
+        pattern_.onChange = [this](uint16_t bits) {
+            const TilesScope scope = here();
+            tilesSetWalk(gTiles->walk, bits);
+        };
         add(filter_, {0, 0, 0, 0});
+        add(walk_, {0, 0, 0, 0});
+        add(pattern_, {0, 0, 0, 0});
+        pattern_.setVisible(false);
         add(search_, {0, 0, 0, 0});
         add(bar_, {0, 0, 0, 0});
         bar_.onScroll = [this](int pos) {
@@ -264,7 +281,7 @@ public:
         const bool on = data && data->stamps;
         stamps_.data = data, stamps_.panel = this, stamps_.grid = grid_, stamps_.state = grid_ ? grid_->state : nullptr;
         if (stamps_.visible() != on) {
-            filter_.setVisible(!on), search_.setVisible(!on), bar_.setVisible(!on), hbar_.setVisible(!on), stamps_.setVisible(on);
+            filter_.setVisible(!on), walk_.setVisible(!on), pattern_.setVisible(!on && hasPattern()), search_.setVisible(!on), bar_.setVisible(!on), hbar_.setVisible(!on), stamps_.setVisible(on);
             if (grid_) grid_->setVisible(!on);
             stamps_.changed();
         }
@@ -284,6 +301,7 @@ public:
         for (const auto& f : d->filters) items.push_back({f.label});
         filter_.setItems(std::move(items));
         filter_.setValue(d->filter);
+        syncWalk();
         if (search_.text() != d->search) search_.setText(d->search);
         d->layoutW = -1;  // (its grid's width: built again)
         if (grid_) grid_->invalidate();
@@ -299,22 +317,36 @@ public:
     }
     SearchBox& search() { return search_; }
     stardraft::kit::Dropdown& filter() { return filter_; }
+    stardraft::kit::Dropdown& walk() { return walk_; }
+    TilesWalkPattern& pattern() { return pattern_; }
+    // The walkability box and its pattern show the tiles' choice (the pattern box takes its room from the grid).
+    void syncWalk() {
+        walk_.setValue(data->walk);
+        pattern_.setValue(data->walkPattern);
+        const bool on = hasPattern() && !data->stamps;
+        if (pattern_.visible() != on) pattern_.setVisible(on), resized(), invalidate();
+    }
     // The SDL program: the grid is a child of the panel, under the search box (the Win32 program places its window there).
     void holdGrid(TilesGridView& g) {
         grid_ = &g, g.panel = this, g.data = data, add(g, gridRect());
         remove(hbar_), add(hbar_, hbar_.frame());  // (over the grid)
         syncStamps();
     }
-    // Where the grid goes: under the filter box and the search box, to the panel's bottom; its scroll bar at its right.
+    bool hasPattern() const { return data && data->walk == int(TilesWalk::Pattern); }
+    // Where the search box goes: under the two filter boxes, and under the pattern box while it shows.
+    int searchTop() const { return 2 * (scale(24) + scale(6)) + (hasPattern() ? TilesWalkPattern::heightNow() + scale(6) : 0); }
+    // Where the grid goes: under the filter boxes and the search box, to the panel's bottom; its scroll bar at its right.
     draw::Rect gridRect() const {
-        const int y = 2 * (scale(24) + scale(6));
+        const int y = searchTop() + scale(24) + scale(6);
         return {0, y, std::max(1, width() - barW()), std::max(y + 1, height())};
     }
     static int barW() { return scale(stardraft::kit::kScrollBarW); }
     void resized() override {
         const int rowH = scale(24), pad = scale(6);
         filter_.setFrame({0, 0, width(), scale(kFilterH)});
-        search_.setFrame({0, rowH + pad, width(), rowH + pad + rowH});
+        walk_.setFrame({0, rowH + pad, width(), rowH + pad + scale(kFilterH)});
+        pattern_.setFrame({0, 2 * (rowH + pad), width(), 2 * (rowH + pad) + TilesWalkPattern::heightNow()});
+        search_.setFrame({0, searchTop(), width(), searchTop() + rowH});
         if (grid_) grid_->setFrame(gridRect());
         const draw::Rect g = gridRect();
         bar_.setFrame({g.right, g.top, width(), std::max(g.top, g.bottom - tilesFooterH())});  // (beside the tiles, above the footer)
@@ -331,7 +363,8 @@ public:
     static constexpr int kFilterH = 23;  // the native drop-down list was 23 px high (its height follows the UI font)
 
 private:
-    TilesFilterBox filter_;
+    TilesFilterBox filter_, walk_;
+    TilesWalkPattern pattern_;
     SearchBox search_;
     stardraft::kit::ScrollBar bar_;  // the grid's scroll bar (the wheel scrolls the grid too)
     stardraft::kit::ScrollBar hbar_{stardraft::kit::Axis::Horizontal};  // to the side: tiles wider than the panel (a zoom)
@@ -355,7 +388,7 @@ void stampsPanelSync() {
     gTilesPanel->invalidate();
 }
 void tilesPanelClearSearch() { gTilesPanel->search().setText(L""); }
-void tilesPanelShowAllFilter() { gTilesPanel->filter().setValue(0); }
+void tilesPanelShowAllFilter() { gTilesPanel->filter().setValue(0), gTilesPanel->syncWalk(); }
 
 // The filter box for the map's tileset: all tiles, the favorites; each terrain type of Isometric mode that has tiles,
 // with its sub-categories under it (that terrain alone, then its edges with each other terrain); the doodads' tiles,
@@ -412,8 +445,16 @@ void tilesFillFilters() {
     gTilesPanel->filter().setItems(std::move(items));
     gTilesPanel->filter().setValue(gTiles->filter);
 }
-// Is the tile value in the filter's set?
+// Does the tile fit the walkability box? A null tile does only with the Null tiles filter: it is no terrain to look for.
+bool tilesWalkOk(uint16_t v) {
+    if (!gTiles->walk) return true;
+    const bool nulls = gTiles->filter > 0 && gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 3;
+    if (!nulls && tilesIsNull(v)) return false;
+    return tilesWalkFits(tilesWalkBits(v), TilesWalk(gTiles->walk), gTiles->walkPattern);
+}
+// Is the tile value in the filters' set?
 bool tilesInFilter(uint16_t v) {
+    if (!tilesWalkOk(v)) return false;
     if (gTiles->filter <= 0 || gTiles->filter >= int(gTiles->filters.size())) return true;
     const auto& f = gTiles->filters[size_t(gTiles->filter)];
     if (f.kind == 3) return tilesIsNull(v);
@@ -449,7 +490,7 @@ void tilesRebuild() {
     gTiles->hscroll = std::clamp(gTiles->hscroll, 0, std::max(0, tilesEdge(kTilesPerRow) - 1 - w));
     // A row is a tile group (the tiles that the filter hides are empty slots), but the favorites follow one another.
     const bool byGroup = !(gTiles->filter > 0 && gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 5);
-    const bool hideNull = gTiles->filter > 0 && gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 4;
+    const bool hideNull = gTiles->walk || (gTiles->filter > 0 && gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 4);
     std::wstring text = gTilesPanel->search().text();
     std::transform(text.begin(), text.end(), text.begin(), ::towlower);
     std::vector<std::wstring> words;
@@ -523,6 +564,14 @@ void tilesSetFilter(int index) {
     if (gTiles->filters.empty()) return;
     gTiles->filter = std::clamp(index, 0, int(gTiles->filters.size()) - 1);
     gTilesPanel->filter().setValue(gTiles->filter);
+    gTiles->scroll = 0;
+    tilesRebuild();
+}
+
+// The walkability box's choice and its pattern: the grid shows the tiles that fit them and the filter.
+void tilesSetWalk(int choice, uint16_t pattern) {
+    gTiles->walk = std::clamp(choice, 0, int(TilesWalk::Count) - 1), gTiles->walkPattern = pattern;
+    gTilesPanel->syncWalk();
     gTiles->scroll = 0;
     tilesRebuild();
 }

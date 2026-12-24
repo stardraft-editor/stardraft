@@ -5258,6 +5258,10 @@ CASES += [("map-custom-spray", ["--custom", "--stamps", "{newdir}", "--key", "V"
                                 "--key", "Enter", "--drag", "720,640-750,650", "--click", "735,645:Menu8", "--type", "BB", "--key", "Enter", "--key", "B",
                                 "--click", "custom=AA", "--click", "custom=BB:Ctrl", "--click", "830,520", "--key", "A", "--drag", "800,350-860,350",
                                 "--key", "Ctrl+Z", "--click", "custom=AA:Ctrl"], "map")]
+# The Tiles list's walkability box (TER-128) and its pattern (TER-129): Fully walkable, then a pattern of one block, and of
+# the 16 blocks (the same tiles as Fully walkable).
+CASES += [("map-tiles-walkable", ["--rect", "--click", "walkbox", "--key", "Down", "--key", "Enter", "--click", "walkbox", "--key", "End", "--key", "Enter",
+                                  "--click", "walk0"] + [x for k in range(1, 16) for x in ("--click", f"walk{k}")], "map")]
 # A right click on the empty space of the trigger lists: Paste (TRG-220, TRG-221).
 CASES += [("map-classictrig-paste-menu", ["--workspace", "classictriggers", "--key", "T", "--click", "200,253", "--key", "Ctrl+C", "--click", "200,800:Menu0"], "map"),
           ("triggers-paste-menu", ["--size", "1600x1000", "--workspace", "triggers", "--trig", "2:0", "--key", "Ctrl+C", "--click", "200,850:Menu4", "{timers}"], "map")]
@@ -7019,6 +7023,11 @@ CHECKS.update({
                                    and s[-4][1]["terrain"] == s[-5][1]["terrain"] and int(s[-3][1]["customsprayed"]) >= 1
                                    and s[-3][1]["terrain"] != s[-4][1]["terrain"] and s[-2][1]["terrain"] == s[-4][1]["terrain"]
                                    and s[-1][1]["custompicks"] == "1" else f"the spray of two custom terrains: {[(i, d['custompicks'], d['customsprayed'], d['terrain']) for i, d in s[-7:]]}")(custom_steps(o)),
+    "map-tiles-walkable": lambda o: expect(o, 22, [
+        ("Fully walkable does not show fewer tiles", lambda s: s[2]["walk"] == "1" and 0 < int(s[2]["tileslisted"]) < int(s[0]["tileslisted"])),
+        ("the pattern of the first block is not 1", lambda s: s[6]["walk"] == "5" and s[6]["walkpattern"] == "1"),
+        ("the pattern of all blocks does not show the fully walkable tiles", lambda s: s[21]["walkpattern"] == "65535" and
+         s[21]["tileslisted"] == s[2]["tileslisted"])]),
     "map-classictrig-paste-menu": lambda o: None if "menu: Paste" in o and "Pasted the trigger" in o else "the empty space's Paste did not paste the trigger",
     "triggers-paste-menu": lambda o: None if "menu: Paste" in o and "Pasted Timers 2" in o else "the empty space's Paste did not paste the trigger",
     "map-custom-terrain": check_custom_terrain, "map-custom-other-tileset": check_custom_other_tileset,

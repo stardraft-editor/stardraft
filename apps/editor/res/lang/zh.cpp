@@ -5956,12 +5956,21 @@ constexpr UiText kRows[] = {
     {L"Place anywhere", L"\u653E\u7F6E\u5728\u4EFB\u610F\u4F4D\u7F6E"},
     {L"Keep as doodad", L"\u4FDD\u7559\u4E3A\u88C5\u9970\u7269"},
     {L"Convert to terrain", L"\u8F6C\u6362\u4E3A\u5730\u5F62"},
+    {L"Any walkability", L"\u4EFB\u610F\u53EF\u901A\u884C\u6027"},
+    {L"Fully walkable", L"\u5B8C\u5168\u53EF\u901A\u884C"},
+    {L"Mostly walkable", L"\u5927\u90E8\u5206\u53EF\u901A\u884C"},
+    {L"Walkable pattern", L"\u53EF\u901A\u884C\u56FE\u6848"},
+    {L"Show the tiles with this many walkable blocks, of the 16 in a tile", L"\u663E\u793A\u5177\u6709\u6B64\u6570\u91CF\u53EF\u901A\u884C\u5C0F\u5757\u7684\u74E6\u7247\uFF08\u6BCF\u4E2A\u74E6\u7247 16 \u4E2A\u5C0F\u5757\uFF09"},
+    {L"Mark the walkable blocks", L"\u6807\u8BB0\u53EF\u901A\u884C\u7684\u5C0F\u5757"},
+    {L"The list shows the tiles with exactly these walkable blocks", L"\u5217\u8868\u663E\u793A\u6070\u597D\u5177\u6709\u8FD9\u4E9B\u53EF\u901A\u884C\u5C0F\u5757\u7684\u74E6\u7247"},
     {L"Add this tile", L"\u6DFB\u52A0\u6B64\u74E6\u7247"},
-    {L" tiles: the Brush, Spray and Fill place them at random", L" \u4E2A\u74E6\u7247\uFF1A\u753B\u7B14\u3001\u55B7\u6D12\u548C\u586B\u5145\u4F1A\u968F\u673A\u653E\u7F6E\u5B83\u4EEC"},
     {L"No custom terrain is selected", L"\u672A\u9009\u62E9\u81EA\u5B9A\u4E49\u5730\u5F62"},
+    {L" tiles: the Brush, Spray and Fill place them at random", L" \u4E2A\u74E6\u7247\uFF1A\u753B\u7B14\u3001\u55B7\u6D12\u548C\u586B\u5145\u4F1A\u968F\u673A\u653E\u7F6E\u5B83\u4EEC"},
     {L" custom terrains: the Brush and Spray place them at random", L" \u4E2A\u81EA\u5B9A\u4E49\u5730\u5F62\uFF1A\u753B\u7B14\u548C\u55B7\u6D12\u4F1A\u968F\u673A\u653E\u7F6E\u5B83\u4EEC"},
     {L"Spray: ", L"\u55B7\u6D12\uFF1A"},
     {L". Hold the button to place it at random.", L"\u3002\u6309\u4F4F\u6309\u94AE\u53EF\u968F\u673A\u653E\u7F6E\u3002"},
+    {L"Walkable: ", L"\u53EF\u901A\u884C\uFF1A"},
+    {L" of 16", L" / 16"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }
