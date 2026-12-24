@@ -1218,12 +1218,29 @@ Image renderBase(Editor& ed, const RenderOptions& o, int scale) {
         const int image = sp.imageForSprite(m.id);
         const Grp* g = sp.grp(image);
         if (!g) continue;
+        // Its image with the overlays that its script makes: the ones on top, then the shadows (they only fill empty
+        // pixels), as makeUnitSprite does.
+        const ImageScript& script = sp.script(image);
+        const int frame = script.startFrameOn(ed.era());
+        const bool flip = script.startFlipped;
+        const uint8_t owner = uint8_t(std::min<int>(m.owner, 11));
         Sprite s;
-        s.width = g->width, s.height = g->height, s.originX = g->width / 2, s.originY = g->height / 2;
+        s.width = g->width, s.height = g->height;
+        for (const auto* list : {&script.under, &script.over})
+            for (const ImageScript::Overlay& ov : *list)
+                if (const Grp* og = sp.grp(ov.image))
+                    s.width = std::max(s.width, og->width + 2 * std::abs(ov.x)), s.height = std::max(s.height, og->height + 2 * std::abs(ov.y));
+        s.originX = s.width / 2, s.originY = s.height / 2;
         s.rgba.assign(size_t(s.width) * s.height * 4, 0);
-        const int fn = sp.drawFunction(image);
-        sp.drawImage(s, image, sp.script(image).startFrameOn(ed.era()), sp.script(image).startFlipped, uint8_t(std::min<int>(m.owner, 11)), ts, 0, 0,
-                     fn == 10 ? UnitSprites::Blend::Shadow : fn == 9 ? UnitSprites::Blend::Glow : UnitSprites::Blend::Normal);
+        const auto blendOf = [&](int img) {
+            const int fn = sp.drawFunction(img);
+            return fn == 10 ? UnitSprites::Blend::Shadow : fn == 9 ? UnitSprites::Blend::Glow : UnitSprites::Blend::Normal;
+        };
+        sp.drawImage(s, image, frame, flip, owner, ts, 0, 0, blendOf(image));
+        for (const ImageScript::Overlay& ov : script.over)
+            sp.drawImage(s, ov.image, sp.script(ov.image).initFrame, sp.script(ov.image).startFlipped, owner, ts, flip ? -ov.x : ov.x, ov.y, blendOf(ov.image));
+        for (const ImageScript::Overlay& ov : script.under)
+            if (sp.isShadow(ov.image)) sp.drawImage(s, ov.image, frame, flip, owner, ts, flip ? -ov.x : ov.x, ov.y, UnitSprites::Blend::Shadow);
         blit(s, m.x, m.y);
     }
     return base;
