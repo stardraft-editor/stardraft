@@ -183,7 +183,11 @@ public:
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Down && e.button == 1) {  // the right button: select the node, then its menu
             stardraft::kit::TreeNode* n = nodeAt(e.pt);
-            if (!n) return true;
+            if (!n) {  // the empty space: the menu of the category that has the selected node (New trigger, Paste); the selection stays
+                const std::vector<int> sel = selectedPath();
+                host_.treeMenu({sel.empty() ? 1 : sel[0]});
+                return true;
+            }
             const std::vector<int> path = pathOf(n);
             if (n != selected() && !marks_.count(path)) marks_.clear();
             if (n != selected()) {

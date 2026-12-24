@@ -386,7 +386,10 @@ void trigTreeMenuPick(const std::vector<int>& path, int pick) {
     case kTrigTreeDelete: trigDelete(path); break;
     case kTrigTreeCopy: trigFocusTree(), trigCopy(false); break;
     case kTrigTreeCut: trigFocusTree(), trigCopy(true); break;
-    case kTrigTreePaste: trigFocusTree(), trigPaste(); break;
+    case kTrigTreePaste:
+        if (path != gTE.sel) trigRefreshTree(path);  // (the menu of the empty space: into that category)
+        trigFocusTree(), trigPaste();
+        break;
     case kTrigTreeFind:
         if (const auto o = trigNodeObject(path)) trigFind(o, widen(n->name));
         break;

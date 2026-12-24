@@ -124,6 +124,8 @@ Users:
   if it is still free.
 - TRG-30: New batch blocks are not offered now (`kClassicBatchesOffered` is false). A map's batches still show and can
   be edited.
+- TRG-221: A right click on the empty space of the trigger list opens a menu with Paste (Ctrl+V; off when the clipboard
+  has no classic triggers) and Add heading. Paste puts the triggers after the selected trigger, else at the end.
 
 ### Classic unit, upgrade and tech settings
 
@@ -162,6 +164,9 @@ Users:
 - TRG-194: Ctrl+click and Shift+click in the triggers' list choose several triggers, folders and variables. A drag, Copy, Cut,
   Paste, Duplicate, Delete and Turn on or off act on all of them, each as one undo step. They keep their order and go
   one after the other with no gap (2, 3 and 5 dragged before 1: 2, 3, 5, 1, 4).
+- TRG-220: A right click on the empty space of the triggers' tree opens the menu of the category that has the selected
+  node (On map start when nothing is selected): a new item, and Paste when the clipboard has triggers or variables.
+  Paste there puts them at the end of that category. The selection does not change before a menu item is clicked.
 - TRG-195: A variable's menu, and that of a trigger in Definitions, has Find in triggers with the number of uses
   (`triggerUsesOf`; a variable in a sum, a text's {value} or an epScript block counts). The list of uses, also a
   location's and a unit's, is at the window's right and stays open after a pick; Esc or a click outside closes it.

@@ -915,6 +915,11 @@ inline void ctAddHeading(CtPageHost& h) {
 // is not checked selects it first (and the checks go).
 inline void ctTriggerMenu(CtPageHost& h, int i, const draw::View& from, draw::Point at) {
     CtModel& m = h.model();
+    if (i < 0)  // the list's empty space: a paste goes where Ctrl+V puts it (after the selected trigger, else at the end)
+        return h.menu(from, at, ctTriggerListMenuItems(gCtClip.kind == 2), [&h](int pick) {
+            if (pick == kCtmPaste) ctPaste(h);
+            else if (pick == kCtmHeading) ctAddHeading(h);
+        });
     if (!m.marked.count(i)) m.marked.clear(), h.selectTrigger(i);
     const ClassicTrigger* t = ctModelSelected(m);
     h.menu(from, at, ctTriggerMenuItems(t && t->disabled(), gCtClip.kind == 2), [&h](int pick) {

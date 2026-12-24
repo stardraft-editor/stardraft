@@ -5258,6 +5258,9 @@ CASES += [("map-custom-spray", ["--custom", "--stamps", "{newdir}", "--key", "V"
                                 "--key", "Enter", "--drag", "720,640-750,650", "--click", "735,645:Menu8", "--type", "BB", "--key", "Enter", "--key", "B",
                                 "--click", "custom=AA", "--click", "custom=BB:Ctrl", "--click", "830,520", "--key", "A", "--drag", "800,350-860,350",
                                 "--key", "Ctrl+Z", "--click", "custom=AA:Ctrl"], "map")]
+# A right click on the empty space of the trigger lists: Paste (TRG-220, TRG-221).
+CASES += [("map-classictrig-paste-menu", ["--workspace", "classictriggers", "--key", "T", "--click", "200,253", "--key", "Ctrl+C", "--click", "200,800:Menu0"], "map"),
+          ("triggers-paste-menu", ["--size", "1600x1000", "--workspace", "triggers", "--trig", "2:0", "--key", "Ctrl+C", "--click", "200,850:Menu4", "{timers}"], "map")]
 # Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 8); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
@@ -7016,6 +7019,8 @@ CHECKS.update({
                                    and s[-4][1]["terrain"] == s[-5][1]["terrain"] and int(s[-3][1]["customsprayed"]) >= 1
                                    and s[-3][1]["terrain"] != s[-4][1]["terrain"] and s[-2][1]["terrain"] == s[-4][1]["terrain"]
                                    and s[-1][1]["custompicks"] == "1" else f"the spray of two custom terrains: {[(i, d['custompicks'], d['customsprayed'], d['terrain']) for i, d in s[-7:]]}")(custom_steps(o)),
+    "map-classictrig-paste-menu": lambda o: None if "menu: Paste" in o and "Pasted the trigger" in o else "the empty space's Paste did not paste the trigger",
+    "triggers-paste-menu": lambda o: None if "menu: Paste" in o and "Pasted Timers 2" in o else "the empty space's Paste did not paste the trigger",
     "map-custom-terrain": check_custom_terrain, "map-custom-other-tileset": check_custom_other_tileset,
     "map-solid-brush": check_solid_brush, "map-solid-size3": check_solid_size3, "map-solid-mirror": check_solid_mirror,
     "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),

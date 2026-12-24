@@ -166,6 +166,10 @@ inline std::vector<CtMenuItem> ctTriggerMenuItems(bool off, bool canPaste) {
             {kCtmHeading, L"Add heading\x2026"},
             {kCtmText, L"Edit as text"}};
 }
+// The menu of the trigger list's empty space.
+inline std::vector<CtMenuItem> ctTriggerListMenuItems(bool canPaste) {
+    return {{kCtmPaste, L"Paste\tCtrl+V", canPaste}, {kCtmHeading, L"Add heading\x2026"}};
+}
 // What an entry's menu depends on: a condition or an action, a block (its edit replaces the turn off), the turn off state,
 // a Cosmonarchy command (CRIG: Edit as text, its line as typed text), the moves (actions only), and whether the clipboard
 // holds this kind of entry.
@@ -854,7 +858,7 @@ public:
     virtual void deleteTrigger(int i) = 0;
     virtual void moveShown(int from, int to) = 0;
     virtual void addTrigger() = 0;
-    virtual void triggerMenu(int i, draw::Point at) = 0;  // `at`: in the list's coordinates
+    virtual void triggerMenu(int i, draw::Point at) = 0;  // `at`: in the list's coordinates; i -1: the list's empty space
     virtual void selectEntry(int kind, int i) = 0;
     virtual void clickEntry(int kind, int i) { selectEntry(kind, i); }  // a click: Ctrl and Shift choose several (R23)
     virtual bool entryMarked(int kind, int i) const { return false; }
@@ -979,6 +983,7 @@ public:
         case draw::MouseKind::Up: {
             if (e.button == 1) {  // the right button: the menu of the row
                 const CtHit* hit = contextAt(e.pt);
+                if (!hit && triggers_) return host_.triggerMenu(-1, e.pt), true;  // (the list's empty space: Paste)
                 if (!hit) return false;
                 auto context = hit->context;
                 context(e.pt);
