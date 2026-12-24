@@ -401,6 +401,9 @@ CASES += [
     ("dialog-blockpick", ["--dialog", "blockpick", "--size", "1266x861"], "data"),
     ("dialog-options-light", ["--dialog", "options", "--size", "720x480", "--theme", "light"], ""),
     ("map-log", ["--log"], "map"),
+    # The Log in a narrow window: a long line wraps, its following lines start right of the time. Then its Clear button.
+    ("map-log-wrap", ["--log", "--size", "900x800", "--scale", "2"], "map"),
+    ("map-log-clear", ["--log", "--size", "700x600", "--click", "593,368"], "map"),
 ]
 # Edits, Undo and the save (the Windows self-test's steps): each key's line in the output says the units, the doodads,
 # the selection and the status bar (CHECKS reads them). --saveas saves the map into the --out folder ({out}) as File >
@@ -506,6 +509,10 @@ CASES += [
 # first unit at 825,128) and at the right at 1225..1260,560..600.
 CASES += [
     # Units mode: a palette pick (Marine), a click on the map places it, Undo removes it.
+    # Ctrl+Z held (VIEW-103): seven units placed; a short hold takes one step, 1000 ms takes four (at the press, then
+    # after 500 ms one step every 150 ms or more). Ctrl+Y held gives them back, and stops at the last one.
+    ("map-undo-hold", ["--mode", "units", "--click", "1386,429"] + [v for x in range(500, 1200, 100) for v in ("--click", f"{x},650")]
+     + ["--key", "Ctrl+Z:hold400", "--key", "Ctrl+Z:hold1000", "--key", "Ctrl+Y:hold3000"], "map"),
     ("map-click-place", ["--mode", "units", "--click", "1386,429", "--click", "700,650", "--key", "Ctrl+Z"], "map"),
     # The selected units are let go when another mode starts (GitHub #145): a box selects the mineral fields at the top,
     # T (Terrain) lets them go, U (Units) gives no selection back.
@@ -719,6 +726,8 @@ CASES += [
     # the fitted zoom is at 405,627): where it does not fit (red), then where it fits (green).
     ("map-doodad-ghost", ["--mode", "doodads", "--click", "115,600", "--key", "+", "--key", "+", "--move", "830,520",
                           "--move", "405,627"], "map"),
+    # The same place with a symmetry (Alt+1): the doodad shows at its mirrored place too.
+    ("map-doodad-ghost-copies", ["--mode", "doodads", "--click", "115,600", "--move", "559,590", "--key", "Alt+1", "--move", "559,590"], "map"),
     # Sprites: a palette pick, a click places the sprite, Esc, a click selects it, Undo removes it.
     ("map-sprite-place", ["--mode", "sprites", "--click", "115,661", "--click", "560,690", "--key", "Esc", "--click", "560,690",
                           "--key", "Ctrl+Z"], "map"),
@@ -2800,6 +2809,14 @@ def check_doodad_ghost(output):
     ])
 
 
+def check_doodad_ghost_copies(output):
+    """With a symmetry, the ghost has the tiles of the doodad and of its copy."""
+    return expect(output, 4, [
+        ("the ghost does not fit", lambda s: s[1]["ghost"] == "fits" and s[3]["ghost"] == "fits"),
+        ("the copy does not show the doodad's tiles", lambda s: int(s[3]["ghosttiles"]) == 2 * int(s[1]["ghosttiles"]) > 0),
+    ])
+
+
 def check_sprite_place(output):
     """A sprite placed with the mouse, selected by a click; Undo removes it and its selection."""
     return expect(output, 5, [
@@ -4854,6 +4871,16 @@ def check_saveas_tab(output):
     return None
 
 
+def check_undo_hold(output):
+    """None when a short hold of Ctrl+Z takes one step, a longer one a step at a time, and Ctrl+Y gives all back."""
+    return expect(output, 11, [
+        ("the clicks did not place seven units", lambda s: s[7]["units"] == s[0]["units"] + 7),
+        ("Ctrl+Z held for 400 ms did not take one step", lambda s: s[8]["units"] == s[7]["units"] - 1),
+        ("Ctrl+Z held for 1000 ms did not take four steps", lambda s: s[9]["units"] == s[8]["units"] - 4),
+        ("Ctrl+Y held did not give the units back", lambda s: s[10]["units"] == s[7]["units"]),
+    ])
+
+
 def check_undo_midstroke(output):
     """None when the stroke painted (the Ctrl+Z during it did nothing) and one Undo after it took the stroke back."""
     return expect(output, 4, [
@@ -6442,7 +6469,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit, "map-doodad-place": check_doodad_place,
-          "map-doodad-ghost": check_doodad_ghost, "map-sprite-place": check_sprite_place,
+          "map-doodad-ghost": check_doodad_ghost, "map-doodad-ghost-copies": check_doodad_ghost_copies, "map-undo-hold": check_undo_hold, "map-sprite-place": check_sprite_place,
           "map-location-make": check_location_make, "map-terrain-brush": check_terrain_brush,
           "map-terrain-rect-paint": check_rect_paint, "map-terrain-paste": check_terrain_paste,
           "map-terrain-rect-scroll": check_rect_scroll, "map-terrain-brush-over-tiles": check_brush_over_tiles,

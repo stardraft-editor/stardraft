@@ -1350,18 +1350,27 @@ render::Scene buildScene() {
             ed.doodadOrigin(*d, int(wx), int(wy), tx, ty);
             Rect r{tx * 32, ty * 32, (tx + d->width) * 32, (ty + d->height) * 32};
             bool ok = doodadFits(ed.chk(), *d, tx, ty, app.doodadCheck) && !ed.doodadOverlaps(*d, tx, ty);  // as a click places
-            // The doodad's own tiles where it would go (in the terrain pass), then the fit tint on top.
-            std::vector<std::pair<int, uint16_t>> cells;
-            for (int r0 = 0; r0 < d->height; ++r0) {
-                const size_t g = size_t(d->firstGroup) + r0;
-                if (g >= ed.tileset().groups.size()) break;
-                for (int c = 0; c < d->width; ++c)
-                    if (ed.tileset().groups[g].megatiles[size_t(c)] && tx + c >= 0 && ty + r0 >= 0 && tx + c < ed.width() && ty + r0 < ed.height())
-                        cells.push_back({(ty + r0) * ed.width() + tx + c, uint16_t(g << 4 | c)});
-            }
-            ghostTiles = std::move(cells);
-            s.rects.push_back({float(r.left), float(r.top), float(r.right), float(r.bottom), ok ? 0x40FF4018u : 0xFF404040u, true});
-            outline(s, r, ok ? 0x40FF40FFu : 0xFF4040FFu, 1.5f);
+            // The doodad's own tiles where it would go (in the terrain pass), its overlay sprite, then the fit tint on top.
+            auto ghost = [&](int gx, int gy, bool fits) {
+                const Rect gr{gx * 32, gy * 32, (gx + d->width) * 32, (gy + d->height) * 32};
+                for (int r0 = 0; r0 < d->height; ++r0) {
+                    const size_t g = size_t(d->firstGroup) + r0;
+                    if (g >= ed.tileset().groups.size()) break;
+                    for (int c = 0; c < d->width; ++c)
+                        if (ed.tileset().groups[g].megatiles[size_t(c)] && gx + c >= 0 && gy + r0 >= 0 && gx + c < ed.width() && gy + r0 < ed.height())
+                            ghostTiles.push_back({(gy + r0) * ed.width() + gx + c, uint16_t(g << 4 | c)});
+                }
+                s.rects.push_back({float(gr.left), float(gr.top), float(gr.right), float(gr.bottom), fits ? 0x40FF4018u : 0xFF404040u, true});
+                outline(s, gr, fits ? 0x40FF40FFu : 0xFF4040FFu, 1.5f);
+                if (d->overlaySprite) {
+                    render::SpriteDraw g;
+                    g.image = sp.mapSpriteImage(d->overlaySprite, d->overlayUnit, ed.era(), g.frame, g.flip);
+                    g.x = gr.left + d->width * 16.0f, g.y = gr.top + d->height * 16.0f;
+                    g.alpha = 0.6f;
+                    s.sprites.push_back(g);
+                }
+            };
+            ghost(tx, ty, ok);
             // The mirror images and turned copies, as a click places them: none when the doodad itself would not be placed;
             // each one is left out where it overlaps another doodad, or a doodad placed before it, or does not fit.
             if (ok) {
@@ -1375,16 +1384,9 @@ render::Scene buildScene() {
                     bool clash = false;
                     for (const Rect& o : taken) clash = clash || (cr.left < o.right && o.left < cr.right && cr.top < o.bottom && o.top < cr.bottom);
                     if (clash) continue;
-                    outline(s, cr, 0x40FF40FFu, 1.5f);
+                    ghost(cx, cy, true);
                     taken.push_back(cr);
                 }
-            }
-            if (d->overlaySprite) {
-                render::SpriteDraw g;
-                g.image = sp.mapSpriteImage(d->overlaySprite, d->overlayUnit, ed.era(), g.frame, g.flip);
-                g.x = r.left + d->width * 16.0f, g.y = r.top + d->height * 16.0f;
-                g.alpha = 0.6f;
-                s.sprites.push_back(g);
             }
         }
     } else if (terrainEditBlockedAt(app, wx, wy)) {  // (off the map: no brush; the cursor says No: map_input.inc)

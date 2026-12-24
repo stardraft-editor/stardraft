@@ -159,6 +159,8 @@ except that layers are flattened into the sections.
   are removed. A tile placed over a doodad (Tile, Custom) removes it.
 - OBJ-56: A doodad cannot be turned or mirrored (its tiles face one way). R and M on a doodad or sprite copy on the cursor
   move the places of the copied items only. Turning or mirroring a terrain copy drops its doodads.
+- OBJ-120: The doodad to place shows at the mouse as it would be on the map (its tiles and its overlay sprite), green where it
+  fits and red where it does not. Where it fits, each symmetric copy that the click places shows the same way.
 - OBJ-57: Replace with puts the new doodad where the old one was when it fits there. Else the old one stays.
 
 ### Sprites
