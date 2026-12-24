@@ -614,6 +614,7 @@ void remixScene(render::Scene& s, float wx, float wy);  // (the Remix tools: the
 void remixRefScene(render::Scene& s);  // (the Remix tools: the reference and the area while it is made, also with no cursor on the map)
 void addResourceZones(render::Scene& s);
 void addPsiPower(render::Scene& s);  // (core/psi_power.inc)
+void addUnitWarnings(render::Scene& s, float moveDX, float moveDY);  // (core/unit_warnings.inc)
 void addUnitHitboxes(render::Scene& s);  // (core/unit_hitboxes.inc)
 void tilesScene(render::Scene& s, float wx, float wy);
 void tilesBrushTile(float wx, float wy, int& tx, int& ty);  // (tiles_edit.inc)
@@ -1115,6 +1116,7 @@ render::Scene buildScene() {
     addUnitHitboxes(s);  // View > Display > Unit collision boxes (core/unit_hitboxes.inc)
     addResourceZones(s);  // View > Display > Invalid resource depot, node (core/resource_zones.inc)
     addFogLayer(s);  // View > Display > Fog of war (core/fog_layer.inc)
+    addUnitWarnings(s, moveDX, moveDY);  // View > Map content > Unit warnings (core/unit_warnings.inc)
     if (ed.looking()) return s;  // (an earlier state: no tool works on it)
     if (gRangeKinds && app.mode == Mode::Units) rangesScene(s, moveDX, moveDY);  // (they follow a unit being moved)
 

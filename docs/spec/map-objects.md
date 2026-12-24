@@ -76,6 +76,8 @@ except that layers are flattened into the sections.
 - OBJ-23: Units on top of each other are a stack. A click picks the top one: the smallest box, then the unit placed
   last. A click again within 4 pixels on the selected unit of a stack selects the next one when the button comes up
   with no drag. Alt+click on two or more units opens the list of the stack.
+- OBJ-122: Select > Stacked units in the map's menu (Units mode) selects every unit whose center is less than 8 pixels from
+  another one's (air and ground units apart, no start locations). The view goes to the first when none of them is in it.
 - OBJ-24: Map revealers are not picked while View > Layers > Map revealers is off: not by a click, a box, Select all or
   the list. They leave the selection. The map keeps them.
 - OBJ-25: Arrow keys move the selected units (Units mode, not while pasting) by 1 pixel, Shift by 8, Ctrl by 16. With
@@ -261,6 +263,12 @@ except that layers are flattened into the sections.
   player powers it, red when none does. A Pylon's field is 16 by 10 tiles with cut corners. Cosmonarchy BW maps have
   no marks.
 - OBJ-83: Unit collision boxes draws each unit's units.dat box. It is off by default.
+- OBJ-121: Unit warnings (View > Map content, and the Display card; on by default, kept in the settings) puts a yellow warning
+  triangle over each unit that the game leaves out when the map starts ("Unit unplaceable"), and the status bar says why for
+  the selected unit. The rule is the game's, not StarEdit's (`unitsNotCreated`): a unit whose box is partly outside the
+  map, or a ground unit whose box touches ground that it cannot walk on (the last row of tiles and five tiles at each end of the
+  row above count as such), unless it overlaps an earlier unit and its center is walkable. Buildings on any ground, units on units
+  and air units have no warning. Traps and doors were not tested and have none, and Cosmonarchy BW maps have none.
 - OBJ-84: Stars in space (View > Graphics) is on by default and draws the game's parallax stars over tiles that are all space.
 - OBJ-85: The Measure tools are read only: their marked tiles are not in the map's undo (TER-121).
 
@@ -378,7 +386,7 @@ except that layers are flattened into the sections.
 - Units: `include/stardraft/units.h`, `src/units.cpp` (types, defaults, placement checks), `src/editor.cpp` (placeUnit,
   findValidPosition, replaceUnits, setSelectionOwner, updateUnits, sprayUnits, placeMapRevealers, linkUnits,
   moveUnits), `src/editor_selection.cpp` (selection, move, snap, arrange, copy, paste).
-- Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `views_revealers_dialog.inc`,
+- Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `unit_warnings.inc`, `views_revealers_dialog.inc`,
   `map_edit.inc`.
 - Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor.cpp` (placeDoodad, moveDoodads, pruneDoodads).
 - Hidden locations (OBJ-114): `apps/editor/core/hidden_locations.inc`.

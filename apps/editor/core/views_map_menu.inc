@@ -237,13 +237,14 @@ int selectTerrainKind(int kind, int sameX = -1, int sameY = -1) {
     return selectTerrainTiles(tiles, tr(names[kind]));
 }
 
+int selectStackedUnits();  // (core/unit_warnings.inc)
 // The map's right-click menu, for the active mode: what is under the mouse is selected first (when it is not
 // already), then Cut, Copy, Paste, Duplicate, Delete and Select all act on the mode's selection and its own copy
 // buffer. Units add Properties; a location adds its own menu (rename, elevations).
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
        ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
-       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE, ID_MAPMENU_UNITLOCATION };
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_SELSTACKED, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE, ID_MAPMENU_UNITLOCATION };
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
 // Drawing areas (sdl_collab.inc): only the host of a session has people to give an area; a member's protected tiles
@@ -587,6 +588,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         select.push_back(menuSeparator());
         select.push_back(menuItem(ID_MAPMENU_SELVIEW, L"Units in the &view"));
         if (gMapMenuUnit >= 0) select.push_back(menuItem(ID_MAPMENU_SELPLAYER, L"All units of &Player " + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
+        select.push_back(menuItem(ID_MAPMENU_SELSTACKED, L"Stac&ked units"));
         select.push_back(menuItem(ID_MAPMENU_SELINVERT, L"&Invert selection"));
     }
     // Locations one over another: the ones under the click, the smallest first, to select the one that a click does
@@ -770,6 +772,7 @@ void mapMenuPick(int pick) {
     else if (pick == ID_MAPMENU_PROTECT || pick == ID_MAPMENU_UNPROTECT) protectSelection(pick == ID_MAPMENU_PROTECT);
     else if (pick == ID_MAPMENU_FEEDBACKSEL && app.ed) shellReportFeedback(L"the selected terrain", selectedTilesText(*app.ed));
     else if (pick == ID_MAPMENU_SAMETYPE || pick == ID_MAPMENU_SAMETYPE_PLAYER) selectSameType(pick == ID_MAPMENU_SAMETYPE_PLAYER);
+    else if (pick == ID_MAPMENU_SELSTACKED) selectStackedUnits();
     else if (pick == ID_MAPMENU_SELVIEW || pick == ID_MAPMENU_SELPLAYER || pick == ID_MAPMENU_SELINVERT) selectMoreUnits(pick);
     else if (pick == ID_MAPMENU_TOTERRAIN && app.ed) {
         // The selected doodads (the one under the mouse is selected by the menu): their tiles stay as plain terrain.

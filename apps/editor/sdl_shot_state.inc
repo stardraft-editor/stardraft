@@ -190,6 +190,7 @@ std::string shotMapState() {
         s += " stack=" + std::to_string(stack.size()) + " stacksel=" + (at.empty() ? std::string("-") : at);
         s += " stackcount=" + std::to_string(unitStackCount(app));
     }
+    s += " unitwarnings=" + std::to_string(std::count(unitWarnings(ed).begin(), unitWarnings(ed).end(), char(1)));
     s += " paste=";
     if (app.pasting && ed.canPaste()) {
         int red = 0;

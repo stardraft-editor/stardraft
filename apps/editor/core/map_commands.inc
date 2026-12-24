@@ -215,6 +215,7 @@ void terrainFlagsSet(TerrainFlagsView v);
 void pathingCheckCommand();
 void showUnitsList();   // View > Panels > Unit list: the Unit properties window with the list (core/units_list.inc)
 
+void toggleUnitWarnings();  // View > Map content > Unit warnings (core/unit_warnings.inc)
 void toggleCreep();  // View > Layers > Creep (core/creep_layer.inc)
 void mapLayersNew();  // (core/map_layers.inc)
 void mapLayersCurrentHide();
@@ -551,6 +552,8 @@ void registerMapCommands() {
         shellState().dirty = true;
     }, [] { return gLayers.starts; });
     addCommand(ID_LAYER_REVEALERS, "view.layer.revealers", L"Map &revealers", "View/Layers", [] { toggleRevealers(); }, [] { return gLayers.revealers; });
+    addCommand(ID_LAYER_UNITWARNINGS, "view.layer.unitWarnings", L"Unit &warnings", "View/Layers", [] { toggleUnitWarnings(); },
+               [] { return gLayers.unitWarnings; });
     addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });
     addCommand(ID_LAYER_PROTECTED, "view.layer.protected", L"&Protected terrain", "View/Layers", [] { toggleProtectedLayer(); },
                [] { return gLayers.protectedTerrain; });

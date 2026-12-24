@@ -77,7 +77,7 @@ translates events and shows windows.
   of each, one "x, y" for each line. The status bar says what was copied.
 
 - VIEW-79: What the map shows (View > Map content, and Map content on the Display card): Terrain, Doodads, Sprites, Units,
-  Start locations, Locations, all on by default. Start locations off: the start locations are not drawn or picked
+  Start locations, Unit warnings (OBJ-121), Locations, all on by default. Start locations off: the start locations are not drawn or picked
   (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
   mode. The View menu's overlays submenu and the card are named Display.
 
