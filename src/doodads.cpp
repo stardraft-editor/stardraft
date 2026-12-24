@@ -136,6 +136,24 @@ void writeSprites(Chk& chk, const std::vector<MapSprite>& sprites) {
     chk.set("THG2", std::move(d));
 }
 
+// Whether cell (c, r) of `type` with its top-left tile at (tileX, tileY) has the terrain that it needs. The cell is on the
+// map. `under`: the editor's terrain (TILE, without doodads), else MTXM.
+// The top row of a doodad taller than one row is not checked: it draws over the ground above the doodad (a cliff's
+// high ground), and the game's own maps put it over other tiles than dddata.bin names (an Ice cliff's top row on
+// plain high snow, where it names the cliff's edge: such cliffs fit nowhere else). With it, 95 % of the doodads on
+// Blizzard's maps fit, against 73 % when it is checked. The cells a doodad puts no tile on need nothing (load):
+// then 98 % of the taller doodads fit (tools/probes/doodad_needs).
+static bool cellGroundFits(const Chk& chk, SectionName under, uint16_t mapW, const DoodadType& type, int tileX, int tileY, int c, int r) {
+    if (type.height > 1 && r == 0) return true;
+    const uint16_t need = type.required[size_t(r) * type.width + c];
+    if (!need) return true;
+    const uint16_t g = uint16_t(terrainTileAt(chk, under, size_t(tileY + r) * mapW + tileX + c) >> 4);
+    // The required group, or another variant of the same piece (a cliff piece that stacks another way: the
+    // terrain tools pick among them).
+    const DoodadGroundInfo* gi = type.ground.get();
+    return g == need || (gi && g < gi->piece.size() && need < gi->piece.size() && gi->piece[g] == gi->piece[need]);
+}
+
 bool doodadFits(const Chk& chk, const DoodadType& type, int tileX, int tileY, bool checkTerrain, std::string* reason) {
     uint16_t w = 0, h = 0;
     if (!readDimensions(chk, w, h)) {
@@ -147,29 +165,27 @@ bool doodadFits(const Chk& chk, const DoodadType& type, int tileX, int tileY, bo
         return false;
     }
     if (!checkTerrain) return true;
-    // Compare against the editor's terrain (TILE, without doodads), falling back to MTXM.
     // Only the footprint tiles are read (a spray or a nearest-fit search checks many places).
     const SectionName under = chk.has("TILE") ? "TILE" : "MTXM";
-    const DoodadGroundInfo* gi = type.ground.get();
-    // The top row of a doodad taller than one row is not checked: it draws over the ground above the doodad (a cliff's
-    // high ground), and the game's own maps put it over other tiles than dddata.bin names (an Ice cliff's top row on
-    // plain high snow, where it names the cliff's edge: such cliffs fit nowhere else). With it, 95 % of the doodads on
-    // Blizzard's maps fit, against 73 % when it is checked. The cells a doodad puts no tile on need nothing (load):
-    // then 98 % of the taller doodads fit (tools/probes/doodad_needs).
-    for (int r = type.height > 1 ? 1 : 0; r < type.height; ++r)
-        for (int c = 0; c < type.width; ++c) {
-            const size_t cell = size_t(r) * type.width + c;
-            const uint16_t need = type.required[cell];
-            const uint16_t g = uint16_t(terrainTileAt(chk, under, size_t(tileY + r) * w + tileX + c) >> 4);
-            // The required group, or another variant of the same piece (a cliff piece that stacks another way: the
-            // terrain tools pick among them).
-            const bool ok = !need || g == need || (gi && g < gi->piece.size() && need < gi->piece.size() && gi->piece[g] == gi->piece[need]);
-            if (!ok) {
+    for (int r = 0; r < type.height; ++r)
+        for (int c = 0; c < type.width; ++c)
+            if (!cellGroundFits(chk, under, w, type, tileX, tileY, c, r)) {
                 if (reason) *reason = "terrain underneath does not fit this doodad";
                 return false;
             }
-        }
     return true;
+}
+
+std::vector<uint8_t> doodadCellsFit(const Chk& chk, const DoodadType& type, int tileX, int tileY, bool checkTerrain) {
+    std::vector<uint8_t> out(size_t(type.width) * type.height, 0);
+    uint16_t w = 0, h = 0;
+    if (!readDimensions(chk, w, h)) return out;
+    const SectionName under = chk.has("TILE") ? "TILE" : "MTXM";
+    for (int r = 0; r < type.height; ++r)
+        for (int c = 0; c < type.width; ++c)
+            out[size_t(r) * type.width + c] = tileX + c >= 0 && tileY + r >= 0 && tileX + c < w && tileY + r < h &&
+                                              (!checkTerrain || cellGroundFits(chk, under, w, type, tileX, tileY, c, r));
+    return out;
 }
 
 bool placeDoodad(Chk& chk, const DoodadType& type, const Tileset& ts, int tileX, int tileY, uint8_t owner,

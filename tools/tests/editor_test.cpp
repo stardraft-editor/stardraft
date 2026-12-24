@@ -414,6 +414,17 @@ static void placementRules(const GameData& data, const char* map) {
                       pe.placeDoodad(holed->id, (hx + ox) * 32 + holed->width * 16, (hy + oy) * 32 + holed->height * 16, false) && pe.doodads().size() == n0 + 2,
                   "doodads: a doodad goes where the rectangles overlap but no tiles do (the next piece of a ramp)");
             CHECK(pe.doodadOverlaps(*holed, hx, hy), "doodads: a doodad on another doodad's tiles is refused");
+            // Cell by cell: on the first one, exactly the cells with a tile are red, and none when that one does not count;
+            // off the map's left edge, the first column is.
+            const std::vector<uint8_t> on = pe.doodadCellsFit(*holed, hx, hy, false), edge = pe.doodadCellsFit(*holed, -1, hy, false);
+            bool cells = on.size() == size_t(holed->width) * holed->height && edge.size() == on.size();
+            for (int r = 0; cells && r < holed->height; ++r)
+                for (int c = 0; c < holed->width; ++c)
+                    cells &= (on[size_t(r) * holed->width + c] == 0) == tile(*holed, c, r) && (c || !edge[size_t(r) * holed->width]);
+            CHECK(cells, "doodads: the cells of a doodad on another one's tiles, and off the map, do not fit");
+            const std::vector<uint8_t> alone = pe.doodadCellsFit(*holed, hx, hy, false, {int(n0)});
+            CHECK(std::count(alone.begin(), alone.end(), 0) == 0 || pe.doodadCellsFit(*holed, hx, hy, false, {int(n0), int(n0) + 1}) == std::vector<uint8_t>(on.size(), 1),
+                  "doodads: a dragged doodad does not count against itself");
             std::printf("      doodad %u (%ux%u): a second one at the offset %d,%d\n", holed->id, holed->width, holed->height, ox, oy);
             pe.undo(), pe.undo();
         } else std::printf("      no doodad with tiles and empty cells: the overlap check by cells is not tested\n");
@@ -427,14 +438,18 @@ static void placementRules(const GameData& data, const char* map) {
     }
     // dddata.bin rows are the doodad's width long (GitHub feedback #93, #100): the map's own doodads fit their terrain.
     {
-        int placed = 0, fit = 0;
+        int placed = 0, fit = 0, agree = 0;
         for (const Doodad& d : pe.doodads())
             if (const DoodadType* t = pe.doodadTypes().find(d.id)) {
                 ++placed;
-                fit += doodadFits(pe.chk(), *t, d.x / 32 - t->width / 2, d.y / 32 - t->height / 2, true);
+                const bool fits = doodadFits(pe.chk(), *t, d.x / 32 - t->width / 2, d.y / 32 - t->height / 2, true);
+                fit += fits;
+                const auto cells = stardraft::doodadCellsFit(pe.chk(), *t, d.x / 32 - t->width / 2, d.y / 32 - t->height / 2, true);
+                agree += (std::count(cells.begin(), cells.end(), 0) == 0) == fits;
             }
         std::printf("      %d of the map's %d doodads fit their terrain\n", fit, placed);
         CHECK(placed == 0 || fit * 10 >= placed * 9, "doodads: the map's own doodads fit the terrain check");
+        CHECK(agree == placed, "doodads: all cells fit exactly when the doodad fits");
     }
     // Place only where valid: the terrain check; the nearest place with the check fits the terrain.
     if (const auto fit = pe.nearestDoodadFit(type->id, a.x, a.y, true)) {

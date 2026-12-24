@@ -130,6 +130,9 @@ void writeSprites(Chk& chk, const std::vector<MapSprite>& sprites);
 // Whether `type` fits with its top-left tile at (tileX, tileY): on the map and, with
 // `checkTerrain`, on the terrain dddata.bin asks for. Sets `reason` when it does not.
 bool doodadFits(const Chk& chk, const DoodadType& type, int tileX, int tileY, bool checkTerrain, std::string* reason = nullptr);
+// The same for each of its cells, row by row (width x height): 1 where the cell is on the map and on its terrain, else 0.
+// All are 1 exactly when doodadFits() is true.
+std::vector<uint8_t> doodadCellsFit(const Chk& chk, const DoodadType& type, int tileX, int tileY, bool checkTerrain);
 
 // Place a doodad with its top-left tile at (tileX, tileY): writes its tiles into MTXM (only where
 // the doodad has a megatile), appends a DD2 entry and, if it has one, its overlay sprite in THG2.

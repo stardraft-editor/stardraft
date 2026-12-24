@@ -794,6 +794,12 @@ public:
     int takeDoodadsRemovedByTerrain() { return std::exchange(doodadsRemovedByTerrain_, 0); }
     // Does a doodad at this origin overlap an existing doodad's footprint?
     bool doodadOverlaps(const DoodadType& t, int tileX, int tileY) const;
+    // Which cells of a doodad at this origin fit (row by row, 1 or 0): on the map, on their terrain (`checkTerrain`) and
+    // on no tile of another doodad. `without`: doodads that do not count (those that a drag moves).
+    std::vector<uint8_t> doodadCellsFit(const DoodadType& t, int tileX, int tileY, bool checkTerrain, const std::vector<int>& without = {}) const;
+    // Does the doodad put a tile on its cell (c, r), or on any cell (a doodad of only a sprite puts none)?
+    bool doodadPutsTile(const DoodadType& t, int c, int r) const;
+    bool doodadPutsTiles(const DoodadType& t) const;
     // Scattered doodads (Spray, Decorate) only where they belong: besides doodadFits, the cells that need no tile group
     // have the doodad's own terrain under them (the terrains of the groups its other cells need, or an edge between
     // them); a doodad that needs none lies on one terrain (no edge): the one its palette group is named after, when
@@ -1484,6 +1490,7 @@ private:
     // The tiles of rects that the corners touch and that the ISOM does not give (tiles placed in Rectangle mode, null
     // tiles) are made again from the ISOM on the next store (GitHub #143).
     void markPlacedTilesDirty(const std::vector<CornerValue>& corners);
+    bool eachDoodadOverlap(const DoodadType& t, int tileX, int tileY, const std::vector<int>& without, const std::function<bool(int, int)>& at) const;
     void removeDoodads(const std::vector<int>& indices);  // DD2, overlay sprites, tiles back to TILE
     bool moveDoodadsBy(const std::vector<int>& indices, const std::function<std::pair<int, int>(const Doodad&)>& delta, bool checkTerrain, std::string* reason);
     std::vector<int> placeableUnitsIn(const Rect& area) const;

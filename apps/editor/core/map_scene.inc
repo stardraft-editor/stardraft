@@ -879,6 +879,28 @@ const PlaceGhost& placeGhost(const Unit& u, float gx, float gy) {
     return g;
 }
 
+// A doodad to place at (tx, ty): each of its tiles green where it fits and red with a cross where it does not (off the
+// map, on other terrain than it needs, or on another doodad), and its box. An empty cell shows only when it is red.
+void doodadFitTint(render::Scene& s, const Editor& ed, const DoodadType& t, int tx, int ty, const std::vector<uint8_t>& fits) {
+    const bool tiles = ed.doodadPutsTiles(t);
+    for (int r = 0; r < t.height; ++r)
+        for (int c = 0; c < t.width; ++c) {
+            const bool ok = fits[size_t(r) * t.width + c] != 0;
+            if (ok && tiles && !ed.doodadPutsTile(t, c, r)) continue;
+            const float x = float(tx + c) * 32, y = float(ty + r) * 32;
+            s.rects.push_back({x, y, x + 32, y + 32, ok ? 0x40FF4040u : 0xFF303068u, true});
+            if (!ok)
+                for (const bool down : {true, false}) {
+                    render::RectDraw l;
+                    l.x0 = x + 10, l.x1 = x + 22, l.y0 = y + (down ? 10 : 22), l.y1 = y + (down ? 22 : 10);
+                    l.rgba = 0xFFFFFFB0u, l.thickness = 1.5f, l.line = true;
+                    s.rects.push_back(l);
+                }
+        }
+    const bool all = std::all_of(fits.begin(), fits.end(), [](uint8_t f) { return f != 0; });
+    outline(s, {tx * 32, ty * 32, (tx + t.width) * 32, (ty + t.height) * 32}, all ? 0x40FF40FFu : 0xFF4040FFu, 1.5f);
+}
+
 int cursorTurnable(const AppState& app);  // (map_input.inc)
 void funScaleUnit(render::Scene& s, const Unit& u, size_t from);  // (core/fun_mode.inc)
 render::Scene buildScene() {
@@ -1311,11 +1333,10 @@ render::Scene buildScene() {
         }
     } else if (app.mode == Mode::Doodads && app.palette < 0) {
         // The selected doodads, where a drag puts them (green fits, red does not); the copy being pasted; the box.
-        auto ghost = [&](uint16_t id, int x, int y, bool fitTint) {
+        auto ghost = [&](uint16_t id, int x, int y, const std::vector<int>& without) {
             if (const DoodadType* t = ed.doodadTypes().find(id)) {
                 int tx, ty;
                 ed.doodadOrigin(*t, x, y, tx, ty);
-                const bool ok = !fitTint || doodadFits(ed.chk(), *t, tx, ty, app.doodadCheck);
                 // (the doodad's own tiles where it goes, as the doodad palette's preview shows them)
                 for (int r0 = 0; r0 < t->height; ++r0) {
                     const size_t g = size_t(t->firstGroup) + r0;
@@ -1324,7 +1345,7 @@ render::Scene buildScene() {
                         if (ed.tileset().groups[g].megatiles[size_t(c)] && tx + c >= 0 && ty + r0 >= 0 && tx + c < ed.width() && ty + r0 < ed.height())
                             ghostTiles.push_back({(ty + r0) * ed.width() + tx + c, uint16_t(g << 4 | c)});
                 }
-                outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, ok ? 0x40FF40FFu : 0xFF4040FFu, 2);
+                doodadFitTint(s, ed, *t, tx, ty, ed.doodadCellsFit(*t, tx, ty, app.doodadCheck, without));
             }
         };
         for (int i : app.selDoodads)
@@ -1334,7 +1355,7 @@ render::Scene buildScene() {
                     const auto [tx, ty] = doodadTileOrigin(sd, t->width, t->height);  // (on the tile grid, as its tiles)
                     outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, kOutlineSelect, 2);
                 }
-                if (app.drag == Drag::MoveDoodad && app.dragMoved) ghost(sd.id, int(sd.x) + int(wx - app.dragWX), int(sd.y) + int(wy - app.dragWY), true);
+                if (app.drag == Drag::MoveDoodad && app.dragMoved) ghost(sd.id, int(sd.x) + int(wx - app.dragWX), int(sd.y) + int(wy - app.dragWY), app.selDoodads);
             }
         if (app.pastingItems)
             for (Editor::ItemAt it : ed.symmetricItems([&] {  // the paste and its symmetry copies, where a click puts them
@@ -1342,7 +1363,7 @@ render::Scene buildScene() {
                      for (auto& i : items) i.x += int(wx), i.y += int(wy);
                      return items;
                  }()))
-                ghost(it.id, it.x, it.y, true);
+                ghost(it.id, it.x, it.y, {});
         if (app.drag == Drag::BoxSelect)
             s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectLine(), false, 1, true}),
                 s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectFill(), true, 1, true});
@@ -1351,9 +1372,10 @@ render::Scene buildScene() {
             int tx, ty;
             ed.doodadOrigin(*d, int(wx), int(wy), tx, ty);
             Rect r{tx * 32, ty * 32, (tx + d->width) * 32, (ty + d->height) * 32};
-            bool ok = doodadFits(ed.chk(), *d, tx, ty, app.doodadCheck) && !ed.doodadOverlaps(*d, tx, ty);  // as a click places
+            const std::vector<uint8_t> cells = ed.doodadCellsFit(*d, tx, ty, app.doodadCheck);  // as a click places
+            const bool ok = std::all_of(cells.begin(), cells.end(), [](uint8_t f) { return f != 0; });
             // The doodad's own tiles where it would go (in the terrain pass), its overlay sprite, then the fit tint on top.
-            auto ghost = [&](int gx, int gy, bool fits) {
+            auto ghost = [&](int gx, int gy, const std::vector<uint8_t>& fits) {
                 const Rect gr{gx * 32, gy * 32, (gx + d->width) * 32, (gy + d->height) * 32};
                 for (int r0 = 0; r0 < d->height; ++r0) {
                     const size_t g = size_t(d->firstGroup) + r0;
@@ -1362,8 +1384,7 @@ render::Scene buildScene() {
                         if (ed.tileset().groups[g].megatiles[size_t(c)] && gx + c >= 0 && gy + r0 >= 0 && gx + c < ed.width() && gy + r0 < ed.height())
                             ghostTiles.push_back({(gy + r0) * ed.width() + gx + c, uint16_t(g << 4 | c)});
                 }
-                s.rects.push_back({float(gr.left), float(gr.top), float(gr.right), float(gr.bottom), fits ? 0x40FF4018u : 0xFF404040u, true});
-                outline(s, gr, fits ? 0x40FF40FFu : 0xFF4040FFu, 1.5f);
+                doodadFitTint(s, ed, *d, gx, gy, fits);
                 if (d->overlaySprite) {
                     render::SpriteDraw g;
                     g.image = sp.mapSpriteImage(d->overlaySprite, d->overlayUnit, ed.era(), g.frame, g.flip);
@@ -1372,7 +1393,7 @@ render::Scene buildScene() {
                     s.sprites.push_back(g);
                 }
             };
-            ghost(tx, ty, ok);
+            ghost(tx, ty, cells);
             // The mirror images and turned copies, as a click places them: none when the doodad itself would not be placed;
             // each one is left out where it overlaps another doodad, or a doodad placed before it, or does not fit.
             if (ok) {
@@ -1386,7 +1407,7 @@ render::Scene buildScene() {
                     bool clash = false;
                     for (const Rect& o : taken) clash = clash || (cr.left < o.right && o.left < cr.right && cr.top < o.bottom && o.top < cr.bottom);
                     if (clash) continue;
-                    ghost(cx, cy, true);
+                    ghost(cx, cy, std::vector<uint8_t>(cells.size(), 1));  // (only copies that fit)
                     taken.push_back(cr);
                 }
             }

@@ -2857,7 +2857,7 @@ def check_doodad_ghost(output):
     """The picked doodad's ghost: red where it does not fit, green (fits) where a click places it."""
     return expect(output, 5, [
         ("the ghost is not red where the doodad does not fit", lambda s: s[3]["ghost"] == "red"),
-        ("the ghost does not fit where the doodad fits", lambda s: s[4]["ghost"] == "fits"),
+        ("the ghost does not fit where the doodad fits", lambda s: s[4]["ghost"] == "fits" and s[4]["ghostred"] == "0"),
     ])
 
 

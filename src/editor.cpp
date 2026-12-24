@@ -4755,35 +4755,48 @@ void Editor::doodadOrigin(const DoodadType& t, int x, int y, int& tileX, int& ti
     tileY = int(std::lround((y - t.height * 16) / 32.0));
 }
 
+bool Editor::doodadPutsTile(const DoodadType& t, int c, int r) const {
+    const size_t g = size_t(t.firstGroup) + size_t(r);
+    return g < tileset_.groups.size() && size_t(c) < tileset_.groups[g].megatiles.size() && tileset_.groups[g].megatiles[size_t(c)] != 0;
+}
+
+bool Editor::doodadPutsTiles(const DoodadType& t) const {
+    for (int r = 0; r < t.height; ++r)
+        for (int c = 0; c < t.width; ++c)
+            if (doodadPutsTile(t, c, r)) return true;
+    return false;
+}
+
 // Two doodads overlap only where both have a tile: the empty corners of a ramp or cliff piece take the next piece (a
 // test of the rectangles refused the next segment of a ramp, Discord 2026-10-14). A doodad with no tile at all (only
-// its sprite) takes its whole rectangle.
-bool Editor::doodadOverlaps(const DoodadType& t, int tileX, int tileY) const {
-    auto tile = [&](const DoodadType& k, int c, int r) {
-        const size_t g = size_t(k.firstGroup) + size_t(r);
-        return g < tileset_.groups.size() && size_t(c) < tileset_.groups[g].megatiles.size() && tileset_.groups[g].megatiles[size_t(c)] != 0;
-    };
-    auto hasTiles = [&](const DoodadType& k) {
-        for (int r = 0; r < k.height; ++r)
-            for (int c = 0; c < k.width; ++c)
-                if (tile(k, c, r)) return true;
-        return false;
-    };
-    const bool tTiles = hasTiles(t);
-    auto solid = [&](const DoodadType& k, bool kTiles, int c, int r) { return !kTiles || tile(k, c, r); };
-    for (const Doodad& d : doodads_) {
+// its sprite) takes its whole rectangle. `at(c, r)` gets each cell of `t` on another doodad, until it returns true.
+bool Editor::eachDoodadOverlap(const DoodadType& t, int tileX, int tileY, const std::vector<int>& without, const std::function<bool(int, int)>& at) const {
+    const bool tTiles = doodadPutsTiles(t);
+    auto solid = [&](const DoodadType& k, bool kTiles, int c, int r) { return !kTiles || doodadPutsTile(k, c, r); };
+    for (size_t i = 0; i < doodads_.size(); ++i) {
+        const Doodad& d = doodads_[i];
         const DoodadType* o = doodadTypes_.find(d.id);
         if (!o) continue;
         int ox = doodadTileStart(int(d.x), o->width), oy = doodadTileStart(int(d.y), o->height);
         const int x0 = std::max(tileX, ox), x1 = std::min(tileX + int(t.width), ox + int(o->width));
         const int y0 = std::max(tileY, oy), y1 = std::min(tileY + int(t.height), oy + int(o->height));
-        if (x0 >= x1 || y0 >= y1) continue;
-        const bool oTiles = hasTiles(*o);
+        if (x0 >= x1 || y0 >= y1 || std::find(without.begin(), without.end(), int(i)) != without.end()) continue;
+        const bool oTiles = doodadPutsTiles(*o);
         for (int y = y0; y < y1; ++y)
             for (int x = x0; x < x1; ++x)
-                if (solid(t, tTiles, x - tileX, y - tileY) && solid(*o, oTiles, x - ox, y - oy)) return true;
+                if (solid(t, tTiles, x - tileX, y - tileY) && solid(*o, oTiles, x - ox, y - oy) && at(x - tileX, y - tileY)) return true;
     }
     return false;
+}
+
+bool Editor::doodadOverlaps(const DoodadType& t, int tileX, int tileY) const {
+    return eachDoodadOverlap(t, tileX, tileY, {}, [](int, int) { return true; });
+}
+
+std::vector<uint8_t> Editor::doodadCellsFit(const DoodadType& t, int tileX, int tileY, bool checkTerrain, const std::vector<int>& without) const {
+    std::vector<uint8_t> out = stardraft::doodadCellsFit(chk_, t, tileX, tileY, checkTerrain);
+    eachDoodadOverlap(t, tileX, tileY, without, [&](int c, int r) { return out[size_t(r) * t.width + c] = 0, false; });
+    return out;
 }
 
 std::optional<std::pair<int, int>> Editor::nearestDoodadFit(uint16_t id, int x, int y, bool checkTerrain, int radiusTiles) const {
