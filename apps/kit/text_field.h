@@ -53,6 +53,9 @@ public:
     void setTrailing(int px) { trailing_ = px; }
     int trailing() const { return trailing_; }
     bool wrap() const { return wrap_; }
+    // The indent of a wrapped line's following lines, in characters of the font (a log: the text stays right of the time).
+    // It is at most half of the field's width. 0: none.
+    void setHangingIndent(int chars);
     void setReadOnly(bool on);
     bool readOnly() const { return model_.readOnly(); }
     // With nothing selected, Copy (and Ctrl+C) takes the whole text (a read-only code view, as the old edit box did).
@@ -163,6 +166,7 @@ private:
     size_t caretFromPoint(draw::Point pt) const;
     int padX() const { return px(plain_ ? 2 : 6); }
     int padY() const { return plain_ ? 0 : px(3); }
+    int lineIndent(size_t line) const { return line > 0 && !lines_[line - 1].last ? hangPx_ : 0; }  // (setHangingIndent)
     int alignOff() const;  // the text's shift to the right (align right), in px
     draw::Rect inner() const;
     bool inTrailing(draw::Point pt) const { return trailing_ > 0 && pt.x >= width() - trailing_; }
@@ -215,6 +219,7 @@ private:
     bool wrap_ = true, changed_ = false, copyWhole_ = false, tabStop_ = true;
     bool plain_ = false, alignRight_ = false;
     int trailing_ = 0;
+    int hang_ = 0, hangPx_ = 0;  // the hanging indent: in characters, and in px as last laid out
     unsigned style_ = 0;  // changes with what the layout depends on besides the text and the width
 
     // The layout of the last paint.

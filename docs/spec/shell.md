@@ -537,6 +537,10 @@ SHL-119: A click on the Log's bar opens or closes the Log. View > Panels > Log i
 changes its height, also when the Log is closed. A click, View > Panels > Log and an error open the Log to its height from before
 it closed, but at least 4 lines.
 
+SHL-153: A line that is wider than the Log wraps. Its following lines start right of the time (10 characters in). The open
+Log's bar has a button that clears the Log: the lines, the count of errors and the latest message. A crash report keeps its own last
+lines, also those from before a clear.
+
 ### Message boxes, floating cards and keyboard
 
 SHL-120: A message box has an icon at the left (Error, Warning, Question, Info), the text wrapped at 420 px, and buttons at

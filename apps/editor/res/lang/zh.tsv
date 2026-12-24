@@ -5864,3 +5864,4 @@ Go to the map and play or drag through its edits	转到地图并播放或拖动�
 Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	地形、单位、装饰物、精灵、位置、战争迷雾、图层、受保护的地形、地图大小和图块集
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	触发器、简报、玩家和队伍、地图文本、声音和其他文件、单位设置和数据编辑
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	历史保存在此地图文件中，会使文件变大。要发布地图，请使用“文件 > 导出”：导出的地图不含历史。
+Clear the Log	清除日志

@@ -72,6 +72,12 @@ void TextField::setWrap(bool on) {
     invalidate();
 }
 
+void TextField::setHangingIndent(int chars) {
+    hang_ = std::max(0, chars);
+    ++style_;
+    invalidate();
+}
+
 void TextField::setReadOnly(bool on) {
     model_.setReadOnly(on);
     invalidate();
@@ -225,12 +231,14 @@ void TextField::relayout(draw::Canvas& c) {
         px_[d + len] = x;
         d += len;
     }
+    c.setFont(c.font(fontDesc_));
+    const int vw = std::max(1, width() - 2 * padX());
+    hangPx_ = hang_ > 0 && multiline() && wrap_ ? std::min(vw / 2, c.measure(std::wstring(size_t(hang_), L'0'))) : 0;
     c.setFont(prev);
 
-    const int vw = std::max(1, width() - 2 * padX());
     auto widest = [this] {
         int w = 0;
-        for (const Line& L : lines_) w = std::max(w, px_[L.end] - px_[L.start]);
+        for (size_t i = 0; i < lines_.size(); ++i) w = std::max(w, lineIndent(i) + px_[lines_[i].end] - px_[lines_[i].start]);
         return w;
     };
     buildLines(vw);
@@ -261,10 +269,11 @@ void TextField::buildLines(int vw) {
             // Greedy: as many characters as fit; the break goes after the last space that fits, else inside the word.
             size_t s = ps;
             for (;;) {
+                const int room = s == ps ? vw : std::max(1, vw - hangPx_);  // (a following line starts at the indent)
                 size_t e = s, space = kNone;
                 while (e < pe) {
                     const size_t ne = nextIndex(shown_, e, pe);
-                    if (px_[ne] - px_[s] > vw) break;
+                    if (px_[ne] - px_[s] > room) break;
                     if (shown_[e] == ' ') space = e;
                     e = ne;
                 }
@@ -326,7 +335,7 @@ size_t TextField::caretFromPoint(draw::Point pt) const {
         const int y = pt.y - in.top + scrollY_;
         li = y < 0 ? 0 : std::min(lines_.size() - 1, size_t(y / lineH_));
     }
-    return modelOf(posAtX(li, pt.x - in.left + scrollX_ - alignOff()));
+    return modelOf(posAtX(li, pt.x - in.left + scrollX_ - alignOff() - lineIndent(li)));
 }
 
 draw::Rect TextField::inner() const {
@@ -377,7 +386,7 @@ void TextField::updateCaretRect() {
     if (!fresh()) return;
     const size_t dc = displayCaret();
     const size_t li = caretLine();
-    const int x = inner().left - scrollX_ + alignOff() + (px_[dc] - px_[lines_[li].start]);
+    const int x = inner().left - scrollX_ + alignOff() + lineIndent(li) + (px_[dc] - px_[lines_[li].start]);
     const int top = lineTop(li);
     caretRect_ = draw::Rect{x, top, x + 1, top + lineH_};
 }
@@ -473,10 +482,10 @@ void TextField::paint(draw::Canvas& c) {
         }
         for (size_t li = first; li < last; ++li) {
             const Line& L = lines_[li];
-            const int top = lineTop(li);
+            const int top = lineTop(li), lineX = baseX + lineIndent(li);
             const bool newlineAfter = L.last && L.end < shown_.size();  // a line that ends in a newline shows it selected
             for (const Run& run : runs(L.start, L.end)) {
-                const int x0 = baseX + (px_[run.from] - px_[L.start]);
+                const int x0 = lineX + (px_[run.from] - px_[L.start]);
                 const int w = px_[run.to] - px_[run.from];
                 if (run.attr.selected) c.fill(draw::Rect{x0, top, x0 + w + (newlineAfter && run.to == L.end ? spaceW : 0), top + lineH_}, th.sel);
                 draw::FontDesc d = fontDesc_;
@@ -489,7 +498,7 @@ void TextField::paint(draw::Canvas& c) {
                     for (size_t a = run.from; a < run.to;) {
                         size_t b = a + 1;
                         while (b < run.to && !piece_[b]) ++b;
-                        const int xa = baseX + (px_[a] - px_[L.start]);
+                        const int xa = lineX + (px_[a] - px_[L.start]);
                         const std::wstring_view s = std::wstring_view(shown_).substr(a, b - a);
                         c.text(draw::Rect{xa, top, xa + (px_[b] - px_[a]) + lineH_, top + lineH_}, s, run.attr.color, draw::kLeft | draw::kMiddle);
                         if (li == caretLine()) textRight_ = std::max(textRight_, xa + c.measure(s));
@@ -502,7 +511,7 @@ void TextField::paint(draw::Canvas& c) {
     if (focused_ && caretOn_ && !lines_.empty()) {  // (an empty field has its caret too)
         const size_t dc = displayCaret();
         const size_t li = caretLine();
-        const int x = in.left - scrollX_ + alignOff() + (px_[dc] - px_[lines_[li].start]);
+        const int x = in.left - scrollX_ + alignOff() + lineIndent(li) + (px_[dc] - px_[lines_[li].start]);
         const int top = lineTop(li);
         c.fill(draw::Rect{x, top, x + std::max(1, px(1)), top + lineH_}, th.text);
     }
@@ -581,7 +590,7 @@ void TextField::vertical(int dir, bool extend, int count) {
     }
     const size_t dc = displayCaret();
     size_t li = caretLine();
-    if (goalX_ < 0) goalX_ = px_[dc] - px_[lines_[li].start];
+    if (goalX_ < 0) goalX_ = lineIndent(li) + px_[dc] - px_[lines_[li].start];
     size_t moved = 0;
     for (int k = 0; k < count; ++k) {
         if (dir < 0) {
@@ -594,7 +603,7 @@ void TextField::vertical(int dir, bool extend, int count) {
         ++moved;
     }
     // Up on the first line goes to the start of the text, Down on the last to its end.
-    const size_t target = moved ? modelOf(posAtX(li, goalX_)) : (dir < 0 ? 0 : n);
+    const size_t target = moved ? modelOf(posAtX(li, goalX_ - lineIndent(li))) : (dir < 0 ? 0 : n);
     moveTo(target, extend, true);
 }
 

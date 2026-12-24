@@ -346,6 +346,33 @@ KIT_TEST(text_field_wrap_follows_width) {
     CHECK(r.host.paint().texts().size() == 1);
 }
 
+// The following lines of a wrapped line start at the indent: they are drawn there, they break earlier, and the mouse
+// finds their letters there. A new line of the text starts at the left again.
+KIT_TEST(text_field_hanging_indent) {
+    Rig r(12 + 7 * 10, 100);  // 10 characters inside
+    r.field.setMultiline(true);
+    r.field.setHangingIndent(3);
+    r.field.setText(L"aaa bbbbb cccccc dd\neee");
+    auto c = r.host.paint();
+    CHECK((c.texts() == std::vector<std::string>{"aaa bbbbb ", "cccccc ", "dd", "eee"}));
+    std::vector<int> left;
+    for (const auto& o : c.ops)
+        if (o.rfind("text ", 0) == 0) left.push_back(std::stoi(o.substr(5)));
+    CHECK((left == std::vector<int>{6, 6 + 21, 6 + 21, 6}));
+    r.field.model().setCaret(10);  // the first c
+    r.host.paint();
+    CHECK(r.field.caretRect().left == 6 + 21);
+    const int y = r.field.caretRect().top + 3;
+    r.host.click(6 + 21 + 7 * 2 + 1, y);  // the third c
+    CHECK(r.field.model().caret() == 12);
+    r.host.click(8, y);  // in the indent: the line's start
+    CHECK(r.field.model().caret() == 10);
+    r.field.setHangingIndent(100);  // at most half of the width
+    r.field.model().setCaret(10);
+    r.host.paint();
+    CHECK(r.field.caretRect().left == 6 + 35);
+}
+
 KIT_TEST(text_field_wrap_off_scrolls_sideways) {
     Rig r(61, 100);
     r.field.setMultiline(true);
