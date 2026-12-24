@@ -110,6 +110,42 @@ Make StarDraft 2 a more powerful creation suite.
 
   Open question (2026-10-14): "center the screen" exists (act.centerview), and R53 Camera controls covers the camera.
   Take it out of this item? The other tasks have no block yet (2026-10-18).
+- [ ] **R72 Set the hangar count.** *Tag:* EUD.
+  A trigger block sets how many Scarabs, Interceptors or Spider Mines a unit has, to any number.
+
+  Mappers can only fill a Reaver or a Carrier, which uses many of the map's units, or write epScript. The Scarabs and
+  Interceptors are units inside the Reaver or the Carrier, so the block must add or remove them safely, and at a low cost
+  in the game.
+- [ ] **R65 Map history and versions.** *Tag:* Capability.
+  Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
+  time machine, and keep named versions that you can export one at a time or all together.
+
+  To go back to an earlier map, mappers must keep copies of the file by hand, and the undo history is gone when the
+  map closes. The history is in the map file (CHK), compressed so that the file stays small, and each map edit is
+  deterministic, so that the same changes always make the same map.
+
+  Requirement: no edit can have random or non-deterministic results. A tool that uses random values (Spray, Fill's
+  Mix, Jumble, the isometric brush's tile variants, the map generator) must keep its seed in the history, or the map
+  cannot be made again from the history. An edit whose result depends on something outside the map (the program's
+  version, the settings, the time) must keep its result instead.
+
+  From the feedback (2026-10-17, the "undo-redo" post: ayylmao, TheNitesWhoSay, In Fact Did): keep every edit in one log,
+  show the versions as a tree, and when the mapper edits after going back, start a branch instead of deleting the
+  later edits; a list of the recent changes to select from. From "Holding onto Bad Map State" (2026-11-16): mappers
+  also edit their maps in other editors (SCMDraft 2), so when the map file was changed outside StarDraft 2, the history
+  must see it and start again from the map as it is, instead of going back to an old state.
+  Immersive mode (placing terrain and units with animations and sounds) can play the history back as a time-lapse of
+  how the map was made.
+
+  From #feedback-and-bugs (2026-12-09), two threads that Milestone keeps apart for now but that use the same history:
+  "Backup system for Map version management" (김택천): a local backup of the map's earlier versions, as a folder or
+  repository, as in git, with no branches necessary; finding an old version of a map is the problem today. "Step by step
+  playback" (Btyb88): record each terrain edit and play it back as a replay of how the map was made (Milestone: rewind
+  and play, export as a video, together with Immersive mode).
+- [ ] **R47 Version history.** *Tag:* Capability.
+  Compare two versions of a map or project, and merge the changes.
+
+  Mappers cannot see what changed between two versions of a map.
 - [x] **R55 Stacked units.** *Tag:* Capability.
   Place units on top of each other, as in SCMDraft 2, and see a list of all the units under the cursor.
 
@@ -322,32 +358,6 @@ Exploring how to enable the next evolution of StarCraft creations.
   Find a map on [scmscx.com](https://scmscx.com), and open it in StarDraft 2.
 
   To edit a map from scmscx.com, mappers must download it and then open the file.
-- [ ] **R65 Map history and versions.** *Tag:* Capability.
-  Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
-  time machine, and keep named versions that you can export one at a time or all together.
-
-  To go back to an earlier map, mappers must keep copies of the file by hand, and the undo history is gone when the
-  map closes. The history is in the map file (CHK), compressed so that the file stays small, and each map edit is
-  deterministic, so that the same changes always make the same map.
-
-  Requirement: no edit can have random or non-deterministic results. A tool that uses random values (Spray, Fill's
-  Mix, Jumble, the isometric brush's tile variants, the map generator) must keep its seed in the history, or the map
-  cannot be made again from the history. An edit whose result depends on something outside the map (the program's
-  version, the settings, the time) must keep its result instead.
-
-  From the feedback (2026-10-17, the "undo-redo" post: ayylmao, TheNitesWhoSay, In Fact Did): keep every edit in one log,
-  show the versions as a tree, and when the mapper edits after going back, start a branch instead of deleting the
-  later edits; a list of the recent changes to select from. From "Holding onto Bad Map State" (2026-11-16): mappers
-  also edit their maps in other editors (SCMDraft 2), so when the map file was changed outside StarDraft 2, the history
-  must see it and start again from the map as it is, instead of going back to an old state.
-  Immersive mode (placing terrain and units with animations and sounds) can play the history back as a time-lapse of
-  how the map was made.
-
-  From #feedback-and-bugs (2026-12-09), two threads that Milestone keeps apart for now but that use the same history:
-  "Backup system for Map version management" (김택천): a local backup of the map's earlier versions, as a folder or
-  repository, as in git, with no branches necessary; finding an old version of a map is the problem today. "Step by step
-  playback" (Btyb88): record each terrain edit and play it back as a replay of how the map was made (Milestone: rewind
-  and play, export as a video, together with Immersive mode).
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
   Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
 
@@ -393,10 +403,6 @@ Exploring how to enable the next evolution of StarCraft creations.
   maps of the mod open, show, edit and save with the mod's own data (units, terrain and triggers). The unit palette
   has the mod's unit sections, Terrain > Custom has its ramps, caves, bridges and trees, and an ISOM terrain editor
   (experimental) makes terrains from the mod's tiles.
-- [ ] **R47 Version history.** *Tag:* Capability.
-  Compare two versions of a map or project, and merge the changes.
-
-  Mappers cannot see what changed between two versions of a map.
 - [ ] **R48 Map templates.** *Tag:* UMS.
   Start a map from a template, such as a defense map or an RPG, with its layout and triggers.
 
