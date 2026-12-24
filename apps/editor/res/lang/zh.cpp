@@ -5460,6 +5460,8 @@ constexpr UiText kRows[] = {
     {L"Details at bottom", L"\u8BE6\u7EC6\u4FE1\u606F\u5728\u5E95\u90E8"},
     {L"Code at right", L"\u4EE3\u7801\u5728\u53F3\u4FA7"},
     {L"Code at bottom", L"\u4EE3\u7801\u5728\u5E95\u90E8"},
+    {L"Co&mpact trigger list", L"\u7D27\u51D1\u89E6\u53D1\u5668\u5217\u8868(&M)"},
+    {L"Compact list", L"\u7D27\u51D1\u5217\u8868"},
     {L"The release page opens: get the zip from there.", L"\u5C06\u6253\u5F00\u53D1\u5E03\u9875\u9762\uFF1A\u8BF7\u4ECE\u90A3\u91CC\u4E0B\u8F7D zip \u538B\u7F29\u5305\u3002"},
     {L"This is not a release build. Open the release page?", L"\u8FD9\u4E0D\u662F\u6B63\u5F0F\u53D1\u5E03\u7248\u672C\u3002\u8981\u6253\u5F00\u53D1\u5E03\u9875\u9762\u5417\uFF1F"},
     {L"Quit", L"\u9000\u51FA"},

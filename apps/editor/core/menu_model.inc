@@ -298,6 +298,7 @@ MenuModel buildMenuModel() {
         workspaces.push_back(menuItem(ID_DATA_ENTRY, L"&Entry view"));
         workspaces.push_back(menuItem(ID_DATA_TABLE, L"&Table view"));
         workspaces.push_back(menuItem(ID_VIEW_TRIGCODE, L"Trigger &code pane"));
+        menuCommands(workspaces, "View/Workspaces");  // Compact trigger list
         view.push_back(menuPopup(L"&Workspaces", workspaces));
     }
     MenuModel mode, terrainTools;

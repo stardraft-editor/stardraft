@@ -216,6 +216,14 @@ void pathingCheckCommand();
 void showUnitsList();   // View > Panels > Unit list: the Unit properties window with the list (core/units_list.inc)
 
 void toggleUnitWarnings();  // View > Map content > Unit warnings (core/unit_warnings.inc)
+void trigPaneRepaint();
+// View > Workspaces > Compact trigger list: less room round each row, so that more of a long trigger shows (TRG-206).
+void trigCompactToggle() {
+    gDock.triggersCompact = !gDock.triggersCompact;
+    saveDock();
+    shellMenusChanged();
+    trigPaneRepaint();
+}
 void toggleCreep();  // View > Layers > Creep (core/creep_layer.inc)
 void mapLayersNew();  // (core/map_layers.inc)
 void mapLayersCurrentHide();
@@ -758,6 +766,8 @@ void registerMapCommands() {
         else gameViewFit(app);
         app.dirty = true;
     }, [] { return shellState().gameView; });
+    addCommand(ID_VIEW_TRIGCOMPACT, "view.triggers.compact", L"Co&mpact trigger list", "View/Workspaces", [] { trigCompactToggle(); },
+               [] { return gDock.triggersCompact; });
     addCommand(ID_VIEW_KEYHINTS, "view.keyHints", L"Show &key hints", "View", [] { shellState().keyHints = !shellState().keyHints, shellState().dirty = true, shellStatusChanged(); }, [] { return shellState().keyHints; });
 }
 // An overlay of View > Display is on: the tool bar's Overlays eye has a dot then, so that a map that looks wrong (all dark

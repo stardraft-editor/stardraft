@@ -151,6 +151,9 @@ Users:
   people type for it that are not in its title. Any of these has "or" and "either"; a block with another title than its
   classic condition or action has the classic name ("bring" finds Units at a location, "play wav" Play a sound). In the block picker the block
   whose other name is the whole typed text is first, and typing selects the first row.
+- TRG-206: Compact trigger list (View > Workspaces, or the arrow beside `</>`, Compact list; off by default, kept in the settings) puts
+  the rows of a project's trigger close together: a row is 26 px high in place of 40, and the gaps are smaller. The text size
+  and what a click does stay the same. Test: `data-triggers-compact`.
 - TRG-192: A sound value of a project's trigger has a play button at its right. A click plays the sound; a click while it
   plays stops it. A trigger's comment and a variable's description can have several lines (Enter makes a line, OK
   applies), and show on as many.
