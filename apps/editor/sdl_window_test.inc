@@ -631,6 +631,14 @@ void sdlWinTestPump() {
         const bool closed = !gHost->sdlWindow(dialog);
         winTestLine(closed, std::string("quit while a dialog waits: the dialog's window ") + (closed ? "closed" : "is still open"));
         std::printf("wintest: %d checks, %d wrong\n", gWinTestChecks, gWinTestWrong);
+        // The program quits while a window of a view that goes at exit (as Program options) is open: the view does not
+        // call the host, which is gone by then (the run would end with a crash).
+        static struct ExitWindow final : draw::View {
+            draw::View child;
+            ExitWindow() { add(child, {0, 0, 10, 10}); }
+            void paint(draw::Canvas& c) override { c.fill({0, 0, width(), height()}, kit::theme().bg); }
+        } atExit;
+        gHost->openWindow(*gRoot, atExit, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(240), scale(120)), L"Exit"}, nullptr);
         gHost->quit();
         return;
     }

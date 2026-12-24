@@ -383,6 +383,17 @@ bool SdlHost::show(draw::View& root, const std::wstring& title, int w, int h) {
 void SdlHost::run() {
     activeAt_ = SDL_GetTicks();  // (the first second: every frame, as after an event)
     while (!quit_ && !wins_.empty()) pump(true);
+    letGo();
+}
+
+// The loop ended: the open menus and pop-outs close (a drop-down closes its list through the host). The other windows
+// stay until the host goes, and their close is not said (a panel's window opens again at the next start), but their
+// views do not know the host any more: most are the program's own, which go at exit, after the host (a view that goes
+// tells its host).
+void SdlHost::letGo() {
+    dismissPopupsExcept(mainId_);
+    for (const auto& w : wins_)
+        if (w->root && w->id != mainId_) w->root->attach(nullptr);
 }
 
 void SdlHost::snapshot(draw::View& root, SDL_GPUTexture* target, int w, int h, SDL_GPUTextureFormat format) {

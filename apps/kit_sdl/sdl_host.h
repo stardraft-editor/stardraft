@@ -235,6 +235,7 @@ private:
     void applyScale(float s);
     void sizeInPixels(SDL_Window* sdl, int w, int h);
     void retire(SDL_WindowID id);  // (the window only; see closeTree)
+    void letGo();  // the end of run()
     void closeTree(SDL_WindowID id);  // the window, the windows opened from it, and so on: children first
     void collectTree(SDL_WindowID id, std::vector<SDL_WindowID>& out) const;
     bool inModal(SDL_WindowID id) const;  // the window is the modal dialog or opened from it
