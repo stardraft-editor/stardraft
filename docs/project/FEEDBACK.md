@@ -70,6 +70,12 @@ repository).
 - Removing behavior that users can see.
 - `git push`. A push to `main` replaces the release that users download.
 
+## When an alpha has it
+
+When a published alpha build has a fix or a feature, reply in its Discord thread (the forum post, or the message where it
+was raised) that it can be tested now: the alpha's version, what is different, and how to get the build. A change that is
+only on `master` waits until an alpha is out. One reply for each thread. The tags stay: Implemented waits for a release.
+
 ## After each release
 
 Go through the #feedback-and-bugs forum posts that have no Implemented tag. For each post whose fix or feature is in
