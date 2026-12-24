@@ -382,7 +382,9 @@ private:
                 k = end + 1;
                 continue;
             }
-            sentence += wchar_t(static_cast<unsigned char>(def.sentence[k++]));
+            const size_t next = std::min(def.sentence.find('{', k), def.sentence.size());
+            sentence += widen(def.sentence.substr(k, next - k));
+            k = next;
         }
         if (!sentence.empty() && sentence[0] != L'(') sentence[0] = wchar_t(towupper(sentence[0]));
         c.text({r.left, r.top + scale(23), r.right, r.bottom - scale(3)}, sentence, kDim, draw::kLeft | draw::kEllipsis);

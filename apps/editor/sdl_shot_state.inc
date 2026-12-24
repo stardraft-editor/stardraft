@@ -67,6 +67,7 @@ std::string shotTriggersState() {
     if (gTE.sel.size() > 1 && gTE.sel[0] == 0) {  // an own block: its kind and its parameters
         s += n->own == TriggerNode::Own::Condition ? "; own condition" : n->own == TriggerNode::Own::Value ? "; own value" : "; own action";
         for (const TriggerNode& p : n->params) s += " " + p.name + ":" + TriggerSet::paramType(p) + "=" + p.variable.initial;
+        if (!n->sentence.empty()) s += "; reads " + n->sentence;
     }
     return s;
 }

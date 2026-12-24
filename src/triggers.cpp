@@ -954,6 +954,8 @@ struct ExprParser {
         case TriggerVariable::Kind::Unit: return fail(name + " is a unit, not a number");
         case TriggerVariable::Kind::UnitGroup: return fail(name + " is a unit group, not a number");
         case TriggerVariable::Kind::Text:
+            if (v.holds == "Text") return fail(name + " is a text parameter. Use it in a text, as {" + name + "}");
+            if (!v.holds.empty()) return fail(name + " says which property. Select it where a block asks for the property");
             if (indexed) return fail(name + " is a text, not a list");
             out = {code + ".epd"};  // the text's place in memory (a StringBuffer; shown with :t)
             return true;
@@ -1079,6 +1081,10 @@ TriggerNode TriggerSet::newVariable(const std::string& name, TriggerVariable::Ki
 
 namespace {
 
+void replaceAll(std::string& text, const std::string& from, const std::string& to) {
+    for (size_t at = 0; (at = text.find(from, at)) != std::string::npos; at += to.size()) text.replace(at, from.size(), to);
+}
+
 // An own block's definition, from its trigger in Definitions.
 TriggerDef ownDef(const TriggerNode& n) {
     TriggerDef d;
@@ -1090,14 +1096,12 @@ TriggerDef ownDef(const TriggerNode& n) {
     d.category = TriggerDef::kOwnCategory;
     d.tier = "basic";
     d.docs = n.comment;
-    // "Reward: player {player}, amount {amount}" (a brace in the name would start a value)
-    for (char ch : n.name)
-        if (ch != '{' && ch != '}') d.sentence += ch;
+    d.sentence = TriggerSet::ownSentence(n);
     for (size_t i = 0; i < n.params.size(); ++i) {
         const TriggerNode& p = n.params[i];
         TriggerParam tp;
         tp.name = TriggerDef::kOwnParam + p.name;  // ("$who": no built-in rule about a value named who is meant)
-        d.sentence += (i ? ", " : ": ") + p.name + " {" + tp.name + "}";
+        replaceAll(d.sentence, "{" + p.name + "}", "{" + tp.name + "}");
         tp.type = TriggerSet::paramType(p), tp.def = p.variable.initial;
         d.params.push_back(tp);
     }
@@ -1105,7 +1109,7 @@ TriggerDef ownDef(const TriggerNode& n) {
     return d;
 }
 bool sameDef(const TriggerDef& a, const TriggerDef& b) {
-    return a.id == b.id && a.condition == b.condition && a.value == b.value && a.docs == b.docs && a.cost == b.cost && a.params.size() == b.params.size() &&
+    return a.id == b.id && a.condition == b.condition && a.value == b.value && a.docs == b.docs && a.cost == b.cost && a.sentence == b.sentence && a.params.size() == b.params.size() &&
            std::equal(a.params.begin(), a.params.end(), b.params.begin(),
                       [](const TriggerParam& x, const TriggerParam& y) { return x.name == y.name && x.type == y.type && x.def == y.def; });
 }
@@ -1219,6 +1223,7 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
     if (!n.enabled) o << ", \"enabled\": false";
     if (n.once) o << ", \"once\": true";
     if (!n.comment.empty()) o << ", \"comment\": " << quote(n.comment);
+    if (!n.sentence.empty()) o << ", \"sentence\": " << quote(n.sentence);
     if (n.kind == TriggerNode::Kind::Trigger && n.own != TriggerNode::Own::Action) o << ", \"own\": \"" << (n.own == TriggerNode::Own::Condition ? "condition" : "value") << "\"";
     if (!n.params.empty()) {
         o << ",\n" << pad << " \"params\": [";
@@ -1441,6 +1446,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
             for (const Json& x : pv->items) n.variable.playerValues.push_back(x.type == Json::Type::String ? x.s : jsonText(x));
     }
     if (n.kind == TriggerNode::Kind::Trigger) {
+        n.sentence = j.str("sentence");
         const std::string own = j.str("own");
         n.own = own == "condition" ? TriggerNode::Own::Condition : own == "value" ? TriggerNode::Own::Value : TriggerNode::Own::Action;
         if (const Json* ps = j.get("params"))
@@ -1452,7 +1458,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
     if (blocks) n.conditions = readCalls(j.get("conditions")), n.actions = readCalls(j.get("actions"));
     if (const Json* c = j.get("children"))
         for (const Json& child : c->items) n.children.push_back(readNode(child, blocks));
-    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "own", "params", "conditions", "actions", "children"});
+    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "own", "params", "conditions", "actions", "children"});
     return n;
 }
 
@@ -1572,15 +1578,65 @@ void TriggerSet::nameArgs(TriggerNode& node) {
     for (auto& c : node.children) nameArgs(c);
 }
 
+const std::vector<std::string>& TriggerSet::paramTypes() {
+    static const std::vector<std::string> types = {
+        "Number", "Player", "UnitType", "Location", "UnitRef", "Switch", "YesNo", "Text",
+        "Dat:upgrades", "Dat:techdata", "Dat:weapons", "Dat:flingy", "Dat:sprites", "Dat:images", "Dat:orders", "Dat:sfxdata", "Dat:portdata",
+        "Property:CUnit", "Property:TrgPlayer", "Property:TrgUnit", "Property:Weapon", "Property:Flingy", "Property:Sprite", "Property:Image",
+        "Property:Upgrade", "Property:Tech", "Property:UnitOrder"};
+    return types;
+}
+
+std::string TriggerSet::ownSentence(const TriggerNode& n, bool usual) {
+    std::string out;
+    const bool own = !usual && !n.sentence.empty();
+    if (own) {
+        for (size_t i = 0; i < n.sentence.size();) {  // (a brace that is no parameter would start a value: left out)
+            const size_t end = n.sentence[i] == '{' ? n.sentence.find('}', i) : std::string::npos;
+            const std::string name = end == std::string::npos ? "" : n.sentence.substr(i + 1, end - i - 1);
+            if (!name.empty() && std::any_of(n.params.begin(), n.params.end(), [&](const TriggerNode& p) { return p.name == name; })) {
+                out += n.sentence.substr(i, end + 1 - i), i = end + 1;
+                continue;
+            }
+            const char ch = n.sentence[i++];
+            if (ch != '{' && ch != '}') out += ch == '\n' || ch == '\r' ? ' ' : ch;
+        }
+    } else {
+        for (char ch : n.name)
+            if (ch != '{' && ch != '}') out += ch;
+    }
+    bool first = true;  // "Reward: player {player}, amount {amount}"
+    for (const TriggerNode& p : n.params) {
+        if (own && out.find("{" + p.name + "}") != std::string::npos) continue;
+        out += (first && !own ? ": " : ", ") + p.name + " {" + p.name + "}";
+        first = false;
+    }
+    return out;
+}
+
+bool TriggerSet::paramFixed(const std::string& type) { return type == "Text" || type.rfind("Property:", 0) == 0; }
+
 std::string TriggerSet::paramType(const TriggerNode& p) {
     if (p.variable.kind == TriggerVariable::Kind::Unit) return "UnitRef";
+    if (p.variable.kind == TriggerVariable::Kind::Flag) return "YesNo";
     return p.variable.holds.empty() ? "Number" : p.variable.holds;
 }
 
 TriggerNode TriggerSet::newParam(const std::string& name, const std::string& type) {
-    TriggerNode p = newVariable(name, type == "UnitRef" ? TriggerVariable::Kind::Unit : TriggerVariable::Kind::Number);
-    if (type == "Player" || type == "UnitType" || type == "Location") p.variable.holds = type;
-    p.variable.initial = type == "UnitRef" ? "" : type == "Player" ? "P1" : type == "Location" ? "64" : "0";
+    const auto& types = paramTypes();
+    const bool known = std::find(types.begin(), types.end(), type) != types.end();
+    TriggerNode p = newVariable(name, type == "UnitRef" ? TriggerVariable::Kind::Unit
+                                      : type == "YesNo" ? TriggerVariable::Kind::Flag
+                                      : known && paramFixed(type) ? TriggerVariable::Kind::Text
+                                                                  : TriggerVariable::Kind::Number);
+    if (known && type != "Number" && type != "UnitRef" && type != "YesNo") p.variable.holds = type;
+    p.variable.initial = type == "UnitRef" || type == "Text" ? "" : type == "Player" ? "P1" : type == "Location" ? "64" : type == "Switch" ? "1" : known && paramFixed(type) ? triggerTypeDefault(type) : "0";
+    if (type.rfind("Property:", 0) == 0)  // the first one that is a number: what adds to it is right too
+        for (const TriggerProperty& prop : triggerProperties(type.substr(9)))
+            if (prop.type == "Number" && !prop.advanced) {
+                p.variable.initial = prop.code;
+                break;
+            }
     return p;
 }
 
@@ -1592,8 +1648,10 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 }
 
 int TriggerSet::formatVersion() const {
-    bool timer = false;
+    bool timer = false, params = false;
+    static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+        for (const auto& p : n.params) params |= !old.count(paramType(p));
         timer |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer;
         for (const auto& c : n.children) walk(c);
     };
@@ -1604,7 +1662,7 @@ int TriggerSet::formatVersion() const {
             timer |= d && !d->own && d->param("timer") >= 0;
         });
     }
-    return timer ? kFormatVersion : 4;
+    return params ? kFormatVersion : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {
@@ -1825,7 +1883,9 @@ static int replaceVariable(const std::string& type, std::string& v, const std::s
     const TriggerType* t = triggerType(type);
     if (!t) return 0;
     const bool unitType = t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter;
-    if ((unitType || t->picker == TriggerPicker::Location) && v == from) return v = to, 1;  // a variable as a unit type or a location (GH#108)
+    // A variable as a unit type or a location (GH#108); a parameter as a switch or as yes or no.
+    if ((unitType || t->picker == TriggerPicker::Location || t->picker == TriggerPicker::Switch || type == "YesNo") && v == from) return v = to, 1;
+    if (t->picker == TriggerPicker::Property && v == TriggerDef::kOwnParam + from) return v = TriggerDef::kOwnParam + to, 1;  // a parameter that says which property
     // An item of a list or a player array (GitHub #140): its name, and the variables of its index.
     if ((unitType || t->picker == TriggerPicker::Location) && v.find('[') != std::string::npos && v.back() == ']') return replaceIdent(v, from, to);
     if (type == "TextValues") {  // the sums in a text: {gold}, {wave + 1}
@@ -1907,10 +1967,20 @@ void TriggerSet::setParams(TriggerNode& trigger, std::vector<TriggerNode> params
             if (was < 0 || was >= int(trigger.params.size()) || trigger.params[size_t(was)].name == params[i].name) continue;
             const std::string temp = "sd_renamed_" + std::to_string(i);
             const std::string &a = pass ? temp : trigger.params[size_t(was)].name, &b = pass ? params[i].name : temp;
+            replaceAll(trigger.sentence, "{" + a + "}", "{" + b + "}");
+            const bool words = paramType(trigger.params[size_t(was)]) == "Text";  // ({name} in a text with no other values)
             eachCall(trigger, [&](TriggerCall& c) {
                 if (const TriggerDef* d = TriggerDef::find(c.def))
-                    for (size_t k = 0; k < d->params.size() && k < c.args.size(); ++k) replaceVariable(d->params[k].type, c.args[k], a, b);
+                    for (size_t k = 0; k < d->params.size() && k < c.args.size(); ++k)
+                        if (words && d->params[k].type == "Text") replaceAll(c.args[k], "{" + a + "}", "{" + b + "}");
+                        else replaceVariable(d->params[k].type, c.args[k], a, b);
             });
+        }
+    for (size_t was = 0; was < trigger.params.size(); ++was)  // (a parameter that goes also goes from the sentence, with a space beside it)
+        if (std::find(from.begin(), from.end(), int(was)) == from.end() &&
+            std::none_of(params.begin(), params.end(), [&](const TriggerNode& p) { return p.name == trigger.params[was].name; })) {
+            replaceAll(trigger.sentence, " {" + trigger.params[was].name + "}", "");
+            replaceAll(trigger.sentence, "{" + trigger.params[was].name + "}", "");
         }
     trigger.params = std::move(params);
     const std::string id = TriggerDef::kOwnPrefix + trigger.name;
@@ -2015,6 +2085,80 @@ struct Gen {
         if (inDefinition) return cpDefs.insert(trigger), false;
         return true;
     }
+    // Copies of the own blocks with a parameter that is known when the map is built (TriggerSet::paramFixed: a text, which
+    // property): the code has a function for each text and property that the block is used with. A copy is the trigger with
+    // the values in the parameters' places. What the checks and the code's marks name is the trigger itself (originNode,
+    // originCall).
+    struct Copy {
+        TriggerNode node;
+        std::string with;  // the properties, for a message: "cooldown (frames)"
+    };
+    std::map<const TriggerNode*, std::map<std::vector<std::string>, std::unique_ptr<Copy>>> copies;
+    std::map<const TriggerNode*, const TriggerNode*> originNodes;
+    std::map<const TriggerCall*, const TriggerCall*> originCalls;
+    std::set<const TriggerCall*> copiedProperty;  // blocks of copies whose property was a parameter: their value is a number
+    const TriggerNode* originNode(const TriggerNode* n) const {
+        const auto it = originNodes.find(n);
+        return it == originNodes.end() ? n : it->second;
+    }
+    static bool hasFixed(const TriggerNode& n) {
+        return std::any_of(n.params.begin(), n.params.end(), [](const TriggerNode& p) { return TriggerSet::paramFixed(TriggerSet::paramType(p)); });
+    }
+    // The values of the block's fixed parameters in a use.
+    static std::vector<std::string> fixedValues(const TriggerNode& n, const std::vector<std::string>& args) {
+        std::vector<std::string> out;
+        for (size_t i = 0; i < n.params.size(); ++i)
+            if (TriggerSet::paramFixed(TriggerSet::paramType(n.params[i]))) out.push_back(i < args.size() ? args[i] : n.params[i].variable.initial);
+        return out;
+    }
+    const TriggerNode* findCopy(const TriggerNode& n, const std::vector<std::string>& values) const {
+        const auto of = copies.find(&n);
+        if (of == copies.end()) return nullptr;
+        const auto it = of->second.find(values);
+        return it == of->second.end() ? nullptr : &it->second->node;
+    }
+    const TriggerNode& makeCopy(const TriggerNode& n, const std::vector<std::string>& values) {
+        std::unique_ptr<Copy>& copy = copies[&n][values];
+        copy = std::make_unique<Copy>();
+        copy->node = n;
+        originNodes[&copy->node] = &n;
+        std::vector<const TriggerCall*> from;
+        eachCall(const_cast<TriggerNode&>(n), [&](TriggerCall& c) { from.push_back(&c); });  // (only looked at)
+        size_t at = 0;
+        eachCall(copy->node, [&](TriggerCall& c) { originCalls[&c] = from[at++]; });
+        size_t k = 0;
+        for (const TriggerNode& p : n.params) {
+            const std::string type = TriggerSet::paramType(p);
+            if (!TriggerSet::paramFixed(type)) continue;
+            const std::string& v = values[k++];
+            const bool text = type == "Text";
+            if (!text)
+                if (const TriggerProperty* prop = triggerProperty(type.substr(9), v)) copy->with += (copy->with.empty() ? "" : ", ") + prop->label;
+            eachCall(copy->node, [&](TriggerCall& c) {
+                const TriggerDef* d = TriggerDef::find(c.def);
+                for (size_t i = 0; d && i < d->params.size() && i < c.args.size(); ++i) {
+                    std::string& a = c.args[i];
+                    const std::string& slot = d->params[i].type;
+                    if (text && slot == "Text") replaceAll(a, "{" + p.name + "}", v);
+                    else if (text && slot == "TextValues") {
+                        std::vector<TriggerTextPart> parts = triggerTextParts(a);
+                        bool found = false;
+                        for (TriggerTextPart& part : parts)
+                            if (part.kind == TriggerTextPart::Kind::Expression && part.text == p.name) {
+                                part = {TriggerTextPart::Kind::Words, v, -1};
+                                found = true;
+                            }
+                        if (found) a = triggerTextJoin(parts);
+                    } else if (!text && slot == type && a == TriggerDef::kOwnParam + p.name) {
+                        a = v;
+                        if (!d->own) copiedProperty.insert(&c);
+                    }
+                }
+            });
+        }
+        return copy->node;
+    }
+
     // Whether an own block has a block like this in it, also through the own blocks that it uses.
     bool ownHas(const TriggerCall& use, const std::function<bool(const TriggerCall&, const TriggerDef&)>& like) const {
         std::set<const TriggerNode*> seen;
@@ -2037,13 +2181,20 @@ struct Gen {
             issue(TriggerIssue::Level::Error, &c, -1, d.title + " is off. Turn it on in Definitions");
             return "";
         }
-        if (trigger) runs[trigger].insert(it->second);
-        if (cpDefs.count(it->second) && noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, -1, d.title + " acts for the current player. Put it in For each player");
-        std::string out = fnOf[it->second] + "(";
-        for (size_t i = 0; i < d.params.size(); ++i)
-        {
+        if (trigger) runs[originNode(trigger)].insert(it->second);
+        const TriggerNode* node = it->second;
+        if (hasFixed(*node)) {
+            for (size_t i = 0; i < d.params.size(); ++i)
+                if (d.params[i].type.rfind("Property:", 0) == 0) value(c, d, int(i));  // (its check)
+            node = findCopy(*node, fixedValues(*node, c.args));
+            if (!node) return "";  // (a block that uses itself: an error of its own)
+        }
+        if (cpDefs.count(node) && noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, -1, d.title + " acts for the current player. Put it in For each player");
+        std::string out = fnOf[node] + "(";
+        for (size_t i = 0; i < d.params.size(); ++i) {
+            if (TriggerSet::paramFixed(d.params[i].type)) continue;  // (in the function itself)
             const std::string v = raw(c, d, d.params[i].name.c_str());
-            out += (i ? ", " : "") + (d.params[i].type == "Player" ? playerNumber(c, int(i), v) : value(c, d, int(i)));
+            out += (out.back() != '(' ? ", " : "") + (d.params[i].type == "Player" ? playerNumber(c, int(i), v) : value(c, d, int(i)));
             if (d.params[i].type == "UnitRef") out += ", " + unitGenNow(c, int(i), v);
         }
         return out + ")";
@@ -2296,11 +2447,11 @@ struct Gen {
             const std::string structure = d->code.substr(6);
             const TriggerProperty* prop = triggerCallProperty(*d, c.args);
             if (!prop) {
-                issue(TriggerIssue::Level::Error, &c, d->param("prop"), "Select a property");
+                noProperty(c, *d);
                 return "0";
             }
             const std::string ref = structure == "CUnit" ? unitRef(c, d->param("unit"), raw(c, *d, "unit")) : structure + "(" + value(c, *d, 0) + ")";
-            const std::string member = ref + "." + prop->code;
+            const std::string member = memberOf(ref, prop->code);
             return prop->scale > 1 ? "(" + member + " / " + std::to_string(prop->scale) + ")" : member;
         }
         if (id == "val.resources") {
@@ -2391,6 +2542,11 @@ struct Gen {
         return triggerVariableCode(v) + "[getcurpl()]";
     }
 
+    bool isFlag(const std::string& v) const {
+        const auto it = vars.find(v);
+        return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::Flag;
+    }
+
     std::string unitCode(int n) const {
         if (n < 0 || n >= int(std::size(kEudUnitNames)) || !kEudUnitNames[n]) return std::to_string(n);
         const std::string name = kEudUnitNames[n];
@@ -2431,8 +2587,8 @@ struct Gen {
         if (i < 0 || i >= int(d.params.size())) return "";
         if (i < int(c.argBlocks.size()) && !c.argBlocks[size_t(i)].empty()) {  // a value block
             const TriggerType* t = triggerType(triggerParamType(d, c.args, i));
-            if (!t || (t->picker != TriggerPicker::Number && t->picker != TriggerPicker::DatEntry && t->picker != TriggerPicker::Unclear &&
-                       !triggerPlayerType(t->name)))
+            if (!copiedProperty.count(&c) && (!t || (t->picker != TriggerPicker::Number && t->picker != TriggerPicker::DatEntry && t->picker != TriggerPicker::Unclear &&
+                       !triggerPlayerType(t->name))))
                 issue(TriggerIssue::Level::Error, &c, i, "A value from the game is a number. You cannot use it here");
             return valueBlock(c.argBlocks[size_t(i)][0]);
         }
@@ -2442,6 +2598,7 @@ struct Gen {
             const TriggerProperty* prop = triggerCallProperty(d, c.args);
             p.type = triggerParamType(d, c.args, i);
             if (prop) p.min = prop->min, p.max = prop->max;
+            if (copiedProperty.count(&c)) p.type = "Number";
         }
         const TriggerType* t = triggerType(p.type);
         if (p.type == "UnitProperties") return unitPropsCode(v);
@@ -2455,6 +2612,7 @@ struct Gen {
         }
         switch (t->picker) {
         case TriggerPicker::Choice:
+            if (p.type == "YesNo" && isFlag(v)) return triggerVariableCode(v);
             for (const auto& ch : t->choices)
                 if (ch.code == v) {
                     if (p.type == "AIScript" && map.aiKeep != "all" && map.aiKeep != "auto" &&  // (a project script with the game script's id replaces it)
@@ -2598,6 +2756,7 @@ struct Gen {
             return std::to_string(li + 1);
         }
         case TriggerPicker::Switch: {
+            if (const std::string pp = perPlayerValue(v, "Switch"); !pp.empty()) return pp;  // (an own block's parameter: 0 to 255)
             const int n = std::atoi(v.c_str());
             if (n < 1 || n > 256) issue(TriggerIssue::Level::Error, &c, i, "Use a switch from 1 to 256");
             return std::to_string(std::clamp(n, 1, 256) - 1);
@@ -2616,7 +2775,8 @@ struct Gen {
             return r.code;
         }
         case TriggerPicker::Property:
-            if (!triggerProperty(t->of, v)) issue(TriggerIssue::Level::Error, &c, i, "A " + triggerStructureLabel(t->of) + " has no property " + v);
+            if (v.rfind(TriggerDef::kOwnParam, 0) == 0) issue(TriggerIssue::Level::Error, &c, i, "There is no parameter with the name " + v.substr(1) + " for a " + t->label);
+            else if (!triggerProperty(t->of, v)) issue(TriggerIssue::Level::Error, &c, i, "A " + triggerStructureLabel(t->of) + " has no property " + v);
             return v;
         case TriggerPicker::Unclear: break;
         }
@@ -2929,12 +3089,25 @@ struct Gen {
         return list + "[" + (r.constant ? r.code : checkIndex(r.code, listSize)) + "]";
     }
 
+    // A structure's field. epScript reads SetDoodadState as its action, also after a point: that field is asked for by name.
+    static std::string memberOf(const std::string& ref, const std::string& code) {
+        const std::string action = ".SetDoodadState";
+        if (code.size() <= action.size() || code.compare(code.size() - action.size(), action.size(), action) != 0) return ref + "." + code;
+        return "py_getattr(" + ref + "." + code.substr(0, code.size() - action.size()) + ", \"" + action.substr(1) + "\")";
+    }
+
+    void noProperty(const TriggerCall& c, const TriggerDef& d) {
+        const std::string v = raw(c, d, "prop");
+        issue(TriggerIssue::Level::Error, &c, d.param("prop"),
+              v.rfind(TriggerDef::kOwnParam, 0) == 0 ? "There is no parameter with the name " + v.substr(1) + " that says which property" : "Select a property");
+    }
+
     // A property block: "<structure>.<member> = value" (actions) or "<structure>.<member> >= value" (conditions).
     std::string property(const TriggerCall& c, const TriggerDef& d, bool condition) {
         const std::string structure = d.code.substr(6);
         const TriggerProperty* prop = triggerCallProperty(d, c.args);
         if (!prop) {
-            issue(TriggerIssue::Level::Error, &c, d.param("prop"), "Select a property");
+            noProperty(c, d);
             return condition ? "Never()" : "";
         }
         const std::string ref = structure == "CUnit" ? unitRef(c, d.param("unit"), raw(c, d, "unit")) : structure + "(" + value(c, d, 0) + ")";
@@ -2943,10 +3116,11 @@ struct Gen {
             const bool literal = !v.empty() && std::all_of(v.begin(), v.end(), [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)); });
             v = literal ? std::to_string(std::atoll(v.c_str()) * prop->scale) : "(" + v + ") * " + std::to_string(prop->scale);
         }
-        const std::string member = ref + "." + prop->code;
+        const std::string member = memberOf(ref, prop->code);
         const bool number = prop->type == "Number" || prop->type.rfind("Unclear:", 0) == 0;
         if (condition) {
             const std::string cmp = raw(c, d, "cmp");
+            if (copiedProperty.count(&c) || (prop->type == "YesNo" && isFlag(raw(c, d, "value")))) return "(" + member + " " + value(c, d, d.param("cmp")) + " " + v + ")";
             if (prop->type == "YesNo") {
                 if (cmp != "==" && cmp != "!=") issue(TriggerIssue::Level::Error, &c, d.param("cmp"), "This is yes or no. Use exactly or not");
                 const bool wantSet = (raw(c, d, "value") != "0") == (cmp != "!=");
@@ -2966,6 +3140,7 @@ struct Gen {
                           "The building has at most " + std::to_string(map.buildingHp[size_t(mu.type)]) + " hit points. With more, the game can stop when it is hit");
         }
         if (!number && mod != "SetTo") issue(TriggerIssue::Level::Error, &c, d.param("mod"), prop->label + " is not a number. Use set to");
+        if (member.rfind("py_getattr(", 0) == 0) return "py_setattr(" + member.substr(11, member.size() - 12) + ", " + v + ");";
         return member + (mod == "Add" ? " += " : mod == "Subtract" ? " -= " : " = ") + v + ";";
     }
 
@@ -3311,7 +3486,7 @@ struct Gen {
         auto textVar = [&](const char* param) -> std::string {
             const std::string name = raw(c, *d, param);
             const auto it = vars.find(name);
-            if (it == vars.end() || it->second->variable.kind != TriggerVariable::Kind::Text) {
+            if (it == vars.end() || it->second->variable.kind != TriggerVariable::Kind::Text || !it->second->variable.holds.empty()) {
                 issue(TriggerIssue::Level::Error, &c, d->param(param), name.empty() ? "Select a text variable" : name + " is not a text variable");
                 return "";
             }
@@ -4312,6 +4487,36 @@ static bool returnsValue(const std::vector<TriggerCall>& list) {
     });
 }
 
+// The problems found in an own block's copies (Gen::Copy) are the block's: one time each, and with the property when not
+// every copy has it.
+static void mergeCopyIssues(Gen& g) {
+    using Key = std::tuple<const TriggerNode*, const TriggerCall*, int, std::string>;
+    std::map<const TriggerNode*, std::string> withOf;
+    for (const auto& [n, copies] : g.copies)
+        for (const auto& [values, copy] : copies) withOf[&copy->node] = copy->with;
+    const auto keyOf = [&](const TriggerIssue& i) {
+        const auto c = g.originCalls.find(i.call);
+        return Key{g.originNode(i.node), c == g.originCalls.end() ? i.call : c->second, i.param, i.message};
+    };
+    std::map<Key, std::set<const TriggerNode*>> in;
+    for (const auto& i : g.issues)
+        if (withOf.count(i.node)) in[keyOf(i)].insert(i.node);
+    std::set<Key> seen;
+    std::vector<TriggerIssue> out;
+    for (TriggerIssue i : g.issues) {
+        if (const auto with = withOf.find(i.node); with != withOf.end()) {
+            Key key = keyOf(i);
+            const TriggerNode* origin = std::get<0>(key);
+            i.node = origin, i.call = std::get<1>(key);
+            if (in[key].size() < g.copies[origin].size() && !with->second.empty()) i.message += " (" + with->second + ")";
+            std::get<3>(key) = i.message;
+            if (!seen.insert(key).second) continue;
+        }
+        out.push_back(std::move(i));
+    }
+    g.issues = std::move(out);
+}
+
 std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerIssue>& issues, const TriggerBuildOptions& options,
                                  std::vector<TriggerCodeLine>* lines) const {
     publishBlocks();
@@ -4511,6 +4716,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         fnNames.insert(unique);
         return unique;
     };
+    const auto ownPrefix = [](const TriggerNode& n) { return n.own == TriggerNode::Own::Condition ? "cond_" : n.own == TriggerNode::Own::Value ? "val_" : "act_"; };
     std::function<void(const TriggerNode&, int)> name = [&](const TriggerNode& n, int cat) {
         if (n.kind == TriggerNode::Kind::Trigger) {
             if (cat == 0) {
@@ -4518,7 +4724,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                     issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "Another trigger in Definitions has the name " + n.name + ". Give it a different name"});
                 else g.definitions[n.name] = &n;
             }
-            if (n.enabled) g.fnOf[&n] = functionName(n.name, cat > 0 ? "t_" : n.own == TriggerNode::Own::Condition ? "cond_" : n.own == TriggerNode::Own::Value ? "val_" : "act_");
+            if (n.enabled) g.fnOf[&n] = cat == 0 && Gen::hasFixed(n) ? "" : functionName(n.name, cat > 0 ? "t_" : ownPrefix(n));  // ("": copyOf names each copy)
             return;
         }
         if (n.kind == TriggerNode::Kind::Folder && !n.enabled) return;
@@ -4532,28 +4738,34 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             g.counters = g.unitLoops = g.playerLoops = 0;
             g.atMapStart = cat == 1 || n.once, g.inMapStart = cat == 1;
             const std::string fn = g.fnOf[&n];
+            const TriggerNode& origin = *g.originNode(&n);
             const auto shared = g.vars;
             g.inDefinition = cat == 0;
             std::string params, passed;  // (passed: the parameters by name, for a function that a block of it needs)
             std::set<std::string> names;
             if (cat == 0)
-                for (const auto& p : n.params) {
+                for (const auto& p : origin.params) {
                     const std::string v = triggerVariableCode(p.name);
                     if (p.name.empty() || !identStart(p.name[0]) || !std::all_of(p.name.begin(), p.name.end(), identChar) || p.name == "counter" || p.name == "current")
                         issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + p.name + "\" cannot be a parameter's name: letters, digits and _ only"});
                     else if (!names.insert(p.name).second || shared.count(p.name))
                         issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "Another parameter or variable has the name " + p.name + ". Give the parameter a different name"});
+                    g.vars[p.name] = &p;
+                    if (TriggerSet::paramFixed(TriggerSet::paramType(p))) continue;  // (its value is in the blocks)
                     params += (params.empty() ? "" : ", ") + v, passed += ", " + v;
                     if (p.variable.kind == TriggerVariable::Kind::Unit) {
                         params += ": CUnit, " + v + "_gen", passed += ", " + v + "_gen";  // (with the unit's generation: another unit in its slot is not it)
                     }
-                    g.vars[p.name] = &p;
                 }
+            std::string with;  // (a copy: the properties that it is for)
+            if (const auto of = g.copies.find(&origin); of != g.copies.end())
+                for (const auto& [values, copy] : of->second)
+                    if (&copy->node == &n) with = copy->with;
             g.paramList = params.empty() ? "" : ", " + params, g.paramNames = passed;
             std::string cond = g.conditions(n.conditions, "&&");
             const std::string acts = g.actions(n.actions);
             if (!g.asPlayerFns.empty()) functions += "// Conditions checked as another player\n" + std::exchange(g.asPlayerFns, {}) + "\n";
-            functions += g.nodeMark(n) + "// " + where + n.name + "\n";
+            functions += g.nodeMark(n) + "// " + where + n.name + (with.empty() ? "" : ": " + with) + "\n";
             if (!n.comment.empty()) {  // the trigger's comment (roadmap R62), under its name
                 std::istringstream lines(n.comment);
                 for (std::string line; std::getline(lines, line);) functions += "// " + line + "\n";
@@ -4589,15 +4801,53 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             for (const auto& c : n.children) places(c, n.kind == TriggerNode::Kind::Folder ? where + n.name + " / " : where);
     };
     if (!roots.empty()) places(roots[0], roots[0].name + " / ");
+    std::vector<const TriggerNode*> defining;  // (a block that uses itself has no end of copies)
+    std::function<const TriggerNode&(const TriggerNode&, const std::vector<std::string>&)> copyOf;
+    std::function<void(const TriggerNode&)> useOwn;
     std::function<void(const TriggerNode&)> define = [&](const TriggerNode& n) {
         if (!whereOf.count(&n) || !done.insert(&n).second) return;
-        eachCall(const_cast<TriggerNode&>(n), [&](TriggerCall& c) {  // (only looked at)
-            const std::string name = ownId(c.def) ? c.def.substr(std::strlen(TriggerDef::kOwnPrefix)) : c.def == "act.runtrigger" && !c.args.empty() ? c.args[0] : "";
-            if (const auto it = g.definitions.find(name); it != g.definitions.end()) define(*it->second);
-        });
+        defining.push_back(g.originNode(&n));
+        useOwn(n);
+        defining.pop_back();
         walk(n, 0, whereOf[&n]);
     };
-    eachDefinition(*this, define);
+    // An own block's function for these values of its fixed parameters (Gen::Copy).
+    copyOf = [&](const TriggerNode& n, const std::vector<std::string>& args) -> const TriggerNode& {
+        const std::vector<std::string> values = Gen::fixedValues(n, args);
+        if (const TriggerNode* made = g.findCopy(n, values)) return *made;
+        const TriggerNode& copy = g.makeCopy(n, values);
+        std::string title = n.name;  // the function's name has the properties: act_Buff_cooldown
+        for (size_t i = 0, k = 0; i < n.params.size(); ++i)
+            if (const std::string type = TriggerSet::paramType(n.params[i]); TriggerSet::paramFixed(type)) {
+                if (type != "Text") title += " " + values[k];
+                ++k;
+            }
+        g.fnOf[&copy] = functionName(title, ownPrefix(n));
+        whereOf[&copy] = whereOf[&n];
+        return copy;
+    };
+    useOwn = [&](const TriggerNode& n) {
+        eachCall(const_cast<TriggerNode&>(n), [&](TriggerCall& c) {  // (only looked at)
+            const std::string name = ownId(c.def) ? c.def.substr(std::strlen(TriggerDef::kOwnPrefix)) : c.def == "act.runtrigger" && !c.args.empty() ? c.args[0] : "";
+            if (const auto it = g.definitions.find(name); it != g.definitions.end()) {
+                const TriggerNode& to = *it->second;
+                if (!Gen::hasFixed(to)) define(to);
+                else if (c.enabled && whereOf.count(&to) && std::find(defining.begin(), defining.end(), &to) == defining.end()) define(copyOf(to, c.args));
+            }
+        });
+    };
+    std::function<void(const TriggerNode&)> defineUsed = [&](const TriggerNode& n) {  // the copies that a category's triggers use
+        if (n.kind == TriggerNode::Kind::Trigger && n.enabled) useOwn(n);
+        if (n.kind == TriggerNode::Kind::Category || (n.kind == TriggerNode::Kind::Folder && n.enabled))
+            for (const auto& c : n.children) defineUsed(c);
+    };
+    eachDefinition(*this, [&](const TriggerNode& n) {
+        if (!Gen::hasFixed(n)) define(n);
+    });
+    for (size_t i = 1; i < roots.size() && i < 3; ++i) defineUsed(roots[i]);
+    eachDefinition(*this, [&](const TriggerNode& n) {  // (one that no trigger uses: checked with its default values)
+        if (Gen::hasFixed(n) && !g.copies.count(&n) && whereOf.count(&n)) define(copyOf(n, {}));
+    });
     for (size_t i = 1; i < roots.size() && i < 3; ++i) walk(roots[i], int(i), roots[i].name + " / ");
     // An own block that uses itself (directly or through others) never ends. Unused own blocks.
     std::set<const TriggerNode*> runTargets;
@@ -4766,6 +5016,13 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
            (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + "}\n";
+    if (!g.copies.empty()) {
+        mergeCopyIssues(g);
+        for (auto& m : g.marks) {
+            m.node = g.originNode(m.node);
+            if (const auto it = g.originCalls.find(m.call); it != g.originCalls.end()) m.call = it->second;
+        }
+    }
     std::string code = stripMarks(out, g.marks, lines);
     unwrapNameCalls(code);
     return code;

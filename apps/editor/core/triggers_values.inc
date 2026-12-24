@@ -58,6 +58,8 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
     std::vector<ListPickItem> items;
     for (const auto& [name, node] : trigVariables()) {
         const auto k = node->variable.kind;
+        const std::string& holds = node->variable.holds;
+        if (holds == "Switch" || holds == "Text" || holds.rfind("Property:", 0) == 0) continue;  // (parameters that are no numbers)
         bool fits = false;
         if (type == "Flag" || type == "FlagTarget") fits = k == TriggerVariable::Kind::Flag;
         else if (type == "UnitTarget" || type == "UnitRef") fits = k == TriggerVariable::Kind::Unit;
@@ -211,6 +213,11 @@ void trigEditParam(TrigParamHit h) {
         for (const auto& pr : triggerProperties(type->of))
             if (pr.advanced) advanced.push_back({widen(pr.label) + L"   \x2192 " + widen(pr.code), L"Advanced (eudplib names)", pr.code});
         items.insert(items.end(), advanced.begin(), advanced.end());
+        // An own block's parameters that say which property, first.
+        std::vector<ListPickItem> params;
+        for (const auto& pn : t->params)
+            if (TriggerSet::paramType(pn) == typeName) params.push_back({widen(pn.name), L"Parameters", TriggerDef::kOwnParam + pn.name});
+        items.insert(items.begin(), params.begin(), params.end());
         got = trigPopList(L"Search " + widen(triggerStructureLabel(type->of)) + L"'s properties", items, value, at, picked);
         if (got && picked != value) {
             // The values whose type follows this property start over when their type changes.
@@ -234,6 +241,8 @@ void trigEditParam(TrigParamHit h) {
     }
     case TriggerPicker::DatEntry: {
         std::vector<ListPickItem> items = trigVariableItems("Number");
+        const auto vars = trigVariables();  // (a parameter of this kind first)
+        std::stable_partition(items.begin(), items.end(), [&](const ListPickItem& it) { return vars.at(it.value)->variable.holds == typeName; });
         dataLoadForProject();  // the icons come from the project's .dat tables
         const bool icons = datHasIcons(type->of);
         for (int i = 0; i < type->count; ++i) {
@@ -257,6 +266,8 @@ void trigEditParam(TrigParamHit h) {
             }
             items.push_back({widen(ch.label), L"", ch.code});
         }
+        if (typeName == "YesNo")
+            for (auto& it : trigVariableItems("Flag")) items.push_back(it);
         if (typeName == "AIScript") {  // the project's own AI scripts first (the AI scripts workspace), by ID
             std::vector<ListPickItem> mine;
             for (const auto& [name, id] : aiProjectScripts()) mine.push_back({widen(name) + L"   (" + widen(id) + L")", L"This project's AI scripts", id});
@@ -323,7 +334,7 @@ void trigEditParam(TrigParamHit h) {
         break;
     }
     case TriggerPicker::Switch: {
-        std::vector<ListPickItem> items;
+        std::vector<ListPickItem> items = trigPerPlayerItems("Switch");  // (an own block's parameters)
         for (int i = 1; i <= 256; ++i) {
             const std::string n = appState().ed ? appState().ed->switchName(i - 1) : std::string();
             items.push_back({n.empty() ? L"Switch " + std::to_wstring(i) : widen(n) + L" (" + std::to_wstring(i) + L")", L"", std::to_string(i)});
@@ -646,7 +657,8 @@ void trigToggleOnce() {
 // the block keep their values.
 std::vector<ListPickItem> trigParamTypeItems() {
     std::vector<ListPickItem> items;
-    for (const char* type : {"Number", "Player", "UnitType", "Location", "UnitRef"}) items.push_back({trigParamTypeName(type), L"", type});
+    for (const std::string& type : TriggerSet::paramTypes())
+        items.push_back({trigParamTypeName(type), type.rfind("Dat:", 0) == 0 ? L"Game data" : type.rfind("Property:", 0) == 0 ? L"Which field" : L"Values", type});
     return items;
 }
 void trigEditParamField(TrigVarHit h) {
@@ -665,12 +677,31 @@ void trigEditParamField(TrigVarHit h) {
         trigChanged();
     };
     std::string pick;
+    if (h.field == kTrigOwnSentence) {  // empty, or as it was: the usual one, which follows the names
+        ValuePopSpec spec;
+        const std::string usual = TriggerSet::ownSentence(*t, true);
+        spec.type = "Text", spec.initial = TriggerSet::ownSentence(*t);
+        spec.title = tr(L"Sentence   {name}: the place of a parameter; empty: the usual sentence");
+        std::string out;
+        if (!trigPopValue(spec, at, out)) return;
+        TriggerNode* now = trigSelected();
+        if (!now) return;
+        if (out == usual) out.clear();
+        if (out == now->sentence) return;
+        now->sentence = out;
+        return trigChanged();
+    }
     if (h.field == kTrigParamAdd) {
         if (!trigPopList(tr(L"Kind of parameter"), trigParamTypeItems(), "Number", at, pick) || pick.empty()) return;
-        static const std::map<std::string, const char*> names = {{"Number", "amount"}, {"Player", "player"}, {"UnitType", "unitType"}, {"Location", "place"}, {"UnitRef", "unit"}};
+        static const std::map<std::string, const char*> names = {
+            {"Number", "amount"}, {"Player", "player"}, {"UnitType", "unitType"}, {"Location", "place"}, {"UnitRef", "unit"}, {"Switch", "switchNumber"},
+            {"YesNo", "yes"}, {"Text", "text"}, {"Dat:upgrades", "upgrade"}, {"Dat:techdata", "tech"}, {"Dat:weapons", "weapon"}, {"Dat:flingy", "flingy"},
+            {"Dat:sprites", "sprite"}, {"Dat:images", "image"}, {"Dat:orders", "order"}, {"Dat:sfxdata", "sound"}, {"Dat:portdata", "portrait"}};
         const auto vars = trigVariables();
-        std::string name = names.at(pick);
-        for (int k = 2; vars.count(name); ++k) name = names.at(pick) + std::to_string(k);
+        const auto known = names.find(pick);
+        const std::string base = known != names.end() ? known->second : "field";
+        std::string name = base;
+        for (int k = 2; vars.count(name); ++k) name = base + std::to_string(k);
         params.push_back(TriggerSet::newParam(name, pick)), from.push_back(-1);
         return apply();
     }
@@ -714,6 +745,24 @@ void trigEditParamField(TrigVarHit h) {
         spec.title = L"Default value", spec.type = "Number", spec.constantOnly = true, spec.initial = p.variable.initial;
         if (!trigPopValue(spec, at, p.variable.initial)) return;
         return apply();
+    } else if (type == "Text") {
+        ValuePopSpec spec;
+        spec.title = tr(L"Default value"), spec.type = "Text", spec.lines = true, spec.initial = p.variable.initial;
+        if (!trigPopValue(spec, at, p.variable.initial)) return;
+        return apply();
+    } else if (const TriggerType* vt = triggerType(type); !vt) {
+        return;
+    } else if (vt->picker == TriggerPicker::Switch) {
+        for (int s = 1; s <= 256; ++s) items.push_back({trigValueText(type, std::to_string(s)), L"", std::to_string(s)});
+    } else if (vt->picker == TriggerPicker::Choice) {
+        for (const auto& ch : vt->choices) items.push_back({widen(ch.label), L"", ch.code});
+    } else if (vt->picker == TriggerPicker::DatEntry) {
+        dataLoadForProject();
+        for (int e = 0; e < vt->count; ++e) items.push_back({trigValueText(type, std::to_string(e)) + L"   #" + std::to_wstring(e), L"", std::to_string(e), vt->of, datHasIcons(vt->of) ? e : -1});
+    } else if (vt->picker == TriggerPicker::Property) {
+        for (const bool advanced : {false, true})
+            for (const auto& pr : triggerProperties(vt->of))
+                if (pr.advanced == advanced) items.push_back({widen(pr.label), advanced ? L"Advanced (eudplib names)" : widen(pr.group), pr.code});
     } else {
         return;
     }
@@ -724,7 +773,7 @@ void trigEditParamField(TrigVarHit h) {
 
 // The variable form's fields.
 void trigEditVariableField(TrigVarHit h) {
-    if (h.field == kTrigParamAdd || h.field >= kTrigParamField) return trigEditParamField(h);
+    if (h.field == kTrigOwnSentence || h.field == kTrigParamAdd || h.field >= kTrigParamField) return trigEditParamField(h);
     TriggerNode* v = trigSelectedNode();
     if (!v || v->kind != TriggerNode::Kind::Variable) return;
     draw::Point at{h.r.left, h.r.bottom};

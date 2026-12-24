@@ -237,8 +237,13 @@ struct TriggerNode {
     // when its conditions are) or a value (what its Return a value block gives).
     enum class Own { Action, Condition, Value } own = Own::Action;
     // Its parameters: variables that hold what each use gives (initial: the value a new use starts with). A number, or with
-    // `holds` a player ("Player"), a unit type or a location; or one unit (Kind::Unit).
+    // `holds` a player ("Player"), a unit type, a location, a switch or a .dat's entry ("Dat:weapons"); one unit (Kind::Unit);
+    // yes or no (Kind::Flag); a text or which property (Kind::Text, `holds`: "Text" or "Property:Weapon"). A block names the
+    // parameter that says which property as "$name", and a text parameter as {name}.
     std::vector<TriggerNode> params;
+    // How a use of the block reads, with each parameter as {name}: "Kill {amount} {kind} at {place}". Empty: the block's name,
+    // then each parameter's name and value (TriggerSet::ownSentence).
+    std::string sentence;
     std::string name;
     std::vector<TriggerNode> children;             // categories and folders
     std::vector<TriggerCall> conditions, actions;  // triggers
@@ -314,8 +319,9 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 5;  // 4: values can be value blocks; 5: timers
-    // The version that this set is saved as: 5 only with a timer in it, so that an older StarDraft still opens the others.
+    static constexpr int kFormatVersion = 6;  // 4: values can be value blocks; 5: timers; 6: more types of parameters
+    // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
+    // a unit type, a location or a unit, so that an older StarDraft still opens the others.
     int formatVersion() const;
     TriggerSet();  // the three empty categories
     // The categories: Definitions, On map start, On every trigger cycle.
@@ -365,8 +371,15 @@ public:
     // Gives a trigger in Definitions other parameters: `from[i]` is the old place of the new parameter i (-1: a new one). Its
     // uses keep the values of the ones that stay. A parameter with another name is renamed in the trigger's blocks.
     void setParams(TriggerNode& trigger, std::vector<TriggerNode> params, const std::vector<int>& from);
-    // A parameter's type as the value it takes: "Number", "Player", "UnitType", "Location" or "UnitRef".
+    // The types a parameter can have, as the value it takes: "Number", "Player", "UnitType", "Location", "UnitRef", "Switch",
+    // "YesNo", "Text", an entry of a .dat ("Dat:weapons") or which property of a structure ("Property:CUnit").
+    static const std::vector<std::string>& paramTypes();
     static std::string paramType(const TriggerNode& param);
+    // A text or a property: known when the map is built. The code has a function for each one that the block is used with.
+    static bool paramFixed(const std::string& type);
+    // An own block's sentence, with each parameter as {name}: its own (a parameter that it leaves out comes after it), or
+    // with `usual` the one made from the names.
+    static std::string ownSentence(const TriggerNode& trigger, bool usual = false);
     static TriggerNode newParam(const std::string& name, const std::string& type);
     // The variables a trigger's blocks can use: the set's, and its own parameters.
     std::map<std::string, const TriggerNode*> variablesIn(const TriggerNode* trigger) const;

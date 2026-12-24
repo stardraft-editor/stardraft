@@ -1250,6 +1250,105 @@ int main(int argc, char** argv) {
             const TriggerCall& use = rs.roots[1].children[0].actions.back().lists[1][0];
             check(rw.actions[0].args[1] == "minerals * 2" && use.args == std::vector<std::string>({"50", "P2", "0", "boss"}), "other parameters: the block and its uses follow");
         }
+        {  // the sentence of an own block, as its author writes it
+            TriggerSet ss;
+            TriggerNode kill = TriggerSet::newTrigger("Slay");
+            kill.params = {TriggerSet::newParam("amount", "Number"), TriggerSet::newParam("kind", "UnitType"), TriggerSet::newParam("place", "Location")};
+            check(TriggerSet::ownSentence(kill) == "Slay: amount {amount}, kind {kind}, place {place}", "an own block with no sentence reads as its name and its parameters");
+            kill.sentence = "Kill {amount} {kind} {now}";
+            ss.roots[0].children = {kill};
+            ss.publishBlocks();
+            check(TriggerDef::find("own:Slay")->sentence == "Kill {$amount} {$kind} now, place {$place}", "an own sentence has the parameters in their places, one that it leaves out at its end");
+            TriggerNode& k = ss.roots[0].children[0];
+            std::vector<TriggerNode> to = {k.params[1], k.params[0]};
+            to[1].name = "count";
+            ss.setParams(k, to, {1, 0});
+            check(k.sentence == "Kill {count} {kind} {now}" && TriggerDef::find("own:Slay")->sentence == "Kill {$count} {$kind} now", "a renamed parameter changes in the sentence");
+            ss.setParams(k, {k.params[0]}, {0});
+            check(k.sentence == "Kill {kind} {now}", "a parameter that goes leaves the sentence");
+            check(ss.text().find("\"sentence\": \"Kill {kind} {now}\"") != std::string::npos && ss.formatVersion() == 4, "the sentence is in the file, and an older StarDraft still opens it");
+            rs.publishBlocks();
+        }
+        {  // more types of parameters: a switch, yes or no and a weapon are values; a text and a property make a function each
+            TriggerSet ps;
+            TriggerNode tune = TriggerSet::newTrigger("Tune");
+            tune.params = {TriggerSet::newParam("sw", "Switch"), TriggerSet::newParam("on", "YesNo"), TriggerSet::newParam("gun", "Dat:weapons"), TriggerSet::newParam("stat", "Property:Weapon"),
+                           TriggerSet::newParam("amount", "Number"), TriggerSet::newParam("msg", "Text")};
+            check(TriggerSet::paramType(tune.params[1]) == "YesNo" && TriggerSet::paramType(tune.params[2]) == "Dat:weapons" && TriggerSet::paramType(tune.params[3]) == "Property:Weapon" &&
+                      TriggerSet::paramType(tune.params[5]) == "Text",
+                  "a parameter keeps its type");
+            tune.actions = {block("act.setswitch", {"Set", "sw"}), block("act.prop.weapon", {"gun", "$stat", "SetTo", "amount"}), block("act.unitprop", {"@1", "isBlind", "SetTo", "1"}),
+                            block("act.display", {"Now: {msg}", "all"}), block("act.showtext", {"{msg:s} {amount}", "chat", "all"})};
+            tune.actions[2] = block("act.prop.sprite", {"0", "isVisible", "SetTo", "on"});
+            TriggerNode read = TriggerSet::newTrigger("Read");
+            read.own = TriggerNode::Own::Value;
+            read.params = {TriggerSet::newParam("kind", "UnitType"), TriggerSet::newParam("field", "Property:TrgUnit")};
+            TriggerCall ret = block("act.return", {"0"}), prop = block("val.prop.unittype", {"kind", "$field"});
+            ret.argBlocks[0] = {prop};
+            read.actions = {ret};
+            TriggerNode outer = TriggerSet::newTrigger("Outer");  // (passes its own property on)
+            outer.params = {TriggerSet::newParam("which", "Property:TrgUnit")};
+            TriggerCall keep = block("act.setvar", {"SetTo", "0", "kept"});
+            keep.argBlocks[size_t(TriggerDef::find("act.setvar")->param("value"))] = {use("own:Read", {"0", "$which"})};
+            outer.actions = {keep};
+            ps.roots[0].children = {outer, read, tune, TriggerSet::newVariable("kept", TriggerVariable::Kind::Number)};
+            check(ps.formatVersion() == 6 && rs.formatVersion() < 6, "only a set with the newer types of parameters has the newer format");
+            ps.publishBlocks();
+            TriggerNode go = TriggerSet::newTrigger("Go");
+            go.actions = {use("own:Tune", {"3", "1", "0", "cooldown", "10", "Hi {there}"}), use("own:Tune", {"4", "0", "1", "cooldown", "12", "Hi {there}"}),
+                          use("own:Tune", {"5", "0", "1", "damage", "12", "Hi {there}"}), use("own:Outer", {"mineralCost"})};
+            ps.roots[1].children = {go};
+            ri.clear();
+            std::string pc = ps.generate(map, ri);
+            const auto count = [&](const std::string& what) {
+                int n = 0;
+                for (size_t at = pc.find(what); at != std::string::npos; at = pc.find(what, at + 1)) ++n;
+                return n;
+            };
+            check(count("function act_Tune_") == 2 && count("function act_Tune_cooldown(v_sw, v_on, v_gun, v_amount) {") == 1 && count("act_Tune_cooldown(") == 3, "a function for each property, not for each use");
+            check(pc.find("SetSwitch(v_sw, Set)") != std::string::npos && pc.find("act_Tune_cooldown(2, 1, ") != std::string::npos, "a switch parameter is the switch");
+            check(pc.find("Weapon(v_gun).cooldown = v_amount;") != std::string::npos && pc.find("Weapon(v_gun).damage = v_amount;") != std::string::npos, "a property parameter is the property");
+            check(pc.find(".isVisible = v_on;") != std::string::npos, "a yes or no parameter is a value");
+            check(pc.find("\"Now: Hi {there}\"") != std::string::npos && pc.find("Hi {{there}} {}") != std::string::npos, "a text parameter is in the texts");
+            check(pc.find("function val_Read_mineralCost(v_kind) {") != std::string::npos && pc.find("function val_Read_mineralCost(") < pc.find("function act_Outer_mineralCost(") &&
+                      pc.find("TrgUnit(v_kind).mineralCost") != std::string::npos,
+                  "a block passes its property parameter on");
+            for (const auto& i : ri) if (i.level == TriggerIssue::Level::Error) std::printf("      %s\n", i.message.c_str());
+            check(std::none_of(ri.begin(), ri.end(), [](const TriggerIssue& i) { return i.level == TriggerIssue::Level::Error; }), "the new types of parameters have no error");
+            // What the checks name is the set's own trigger and block, not a copy; a problem of one property says which.
+            TriggerSet bad = ps;
+            bad.roots[0].children[2].actions.push_back(block("act.prop.weapon", {"gun", "$stat", "Add", "1"}));
+            bad.roots[1].children[0].actions.push_back(use("own:Tune", {"5", "0", "1", "damageType", "1", ""}));
+            bad.roots[0].children[2].actions.push_back(block("act.prop.weapon", {"gun", "$none", "SetTo", "1"}));
+            ri.clear();
+            bad.generate(map, ri);
+            const TriggerNode& bt = bad.roots[0].children[2];
+            check(std::count_if(ri.begin(), ri.end(), [&](const TriggerIssue& i) { return i.message.find("is not a number. Use set to (") != std::string::npos && i.node == &bt && i.call == &bt.actions[5]; }) == 1 &&
+                      std::count_if(ri.begin(), ri.end(), [&](const TriggerIssue& i) { return i.message == "There is no parameter with the name none that says which property" && i.call == &bt.actions[6]; }) == 1,
+                  "a problem in a block with a property parameter is reported at the block, one time");
+            // A block that uses itself with another text each time: an error, and no end of copies.
+            TriggerSet loop;
+            TriggerNode self = TriggerSet::newTrigger("Self");
+            self.params = {TriggerSet::newParam("msg", "Text")};
+            loop.roots[0].children = {self};
+            loop.publishBlocks();
+            loop.roots[0].children[0].actions = {use("own:Self", {"{msg}!"})};
+            loop.roots[1].children = {TriggerSet::newTrigger("Start")};
+            loop.roots[1].children[0].actions = {use("own:Self", {"a"})};
+            ri.clear();
+            loop.generate(map, ri);
+            check(hasIssue(ri, "This block uses itself", TriggerIssue::Level::Error), "a block with a text parameter that uses itself is an error");
+            // Other names: the property, the switch and the text follow.
+            TriggerNode& t2 = ps.roots[0].children[2];
+            std::vector<TriggerNode> to = t2.params;
+            to[0].name = "gate", to[3].name = "which", to[5].name = "words";
+            ps.setParams(t2, to, {0, 1, 2, 3, 4, 5});
+            check(t2.actions[0].args[1] == "gate" && t2.actions[1].args[1] == "$which" && t2.actions[3].args[0] == "Now: {words}" && t2.actions[4].args[0].find("words") != std::string::npos,
+                  "a renamed parameter changes in the blocks");
+            const std::string saved = ps.text();
+            check(saved.find("\"type\": \"Property:Weapon\"") != std::string::npos && saved.find("\"version\": 6") != std::string::npos, "the types are in the file");
+            rs.publishBlocks();
+        }
         {  // no conditions, or all of them off: the actions run, with no if (once: a plain once)
             TriggerSet ns;
             for (const char* name : {"none", "off", "one time"}) {

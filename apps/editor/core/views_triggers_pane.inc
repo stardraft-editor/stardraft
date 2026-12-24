@@ -67,9 +67,20 @@ TriggerCall trigNewCall(const TriggerDef& d) {
 }
 
 // The parameters' places in the pane (TrigVarHit::field): the add row, and four of each: name, kind, default value, remove.
-constexpr int kTrigParamAdd = 999, kTrigParamField = 1000;
+constexpr int kTrigOwnSentence = 998, kTrigParamAdd = 999, kTrigParamField = 1000;
 inline std::wstring trigParamTypeName(const std::string& type) {
-    return tr(type == "Player" ? L"player" : type == "UnitType" ? L"unit type" : type == "Location" ? L"location" : type == "UnitRef" ? L"unit" : L"number");
+    if (type.rfind("Property:", 0) == 0) {  // which value of a unit in the game, or of a .dat
+        for (const auto& [of, label] : {std::pair{"CUnit", L"field of a unit (CUnit)"}, {"TrgPlayer", L"field of a player"}, {"TrgUnit", L"field of units.dat"},
+                                        {"Weapon", L"field of weapons.dat"}, {"Flingy", L"field of flingy.dat"}, {"Sprite", L"field of sprites.dat"},
+                                        {"Image", L"field of images.dat"}, {"Upgrade", L"field of upgrades.dat"}, {"Tech", L"field of techdata.dat"},
+                                        {"UnitOrder", L"field of orders.dat"}})
+            if (type.substr(9) == of) return tr(label);
+    }
+    if (type == "Dat:sfxdata") return tr(L"game sound");
+    if (type.rfind("Dat:", 0) == 0)
+        if (const TriggerType* t = triggerType(type)) return tr(widen(t->label).c_str());
+    return tr(type == "Player" ? L"player" : type == "UnitType" ? L"unit type" : type == "Location" ? L"location" : type == "UnitRef" ? L"unit"
+              : type == "Switch" ? L"switch" : type == "YesNo" ? L"yes or no" : type == "Text" ? L"text" : L"number");
 }
 void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
@@ -475,13 +486,14 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
         return v.empty() ? L"(location)" : widen(v) + (trigIsPerPlayer(v, "Location") ? tr(L" (the current player's)") : L"");
     case TriggerPicker::Property:
         if (const TriggerProperty* pr = triggerProperty(t->of, v)) return widen(pr->label);
-        return v.empty() ? L"(a property)" : widen(v);
+        return v.empty() ? L"(a property)" : widen(v.substr(v.rfind(TriggerDef::kOwnParam, 0) == 0));  // (an own block's parameter)
     case TriggerPicker::DatEntry: return v.empty() ? L"(" + widen(t->label) + L")" : trigDatEntryText(t->of, v);
     case TriggerPicker::Choice:
         for (const auto& c : t->choices)
             if (c.code == v) return widen(c.label);
         return widen(v);
     case TriggerPicker::Switch: {
+        if (!trigIsNumberText(v)) return v.empty() ? L"(switch)" : widen(v);  // (an own block's parameter)
         const int s = std::atoi(v.c_str());
         const std::string n = appState().ed && s >= 1 && s <= 256 ? appState().ed->switchName(s - 1) : std::string();
         return n.empty() ? L"Switch " + widen(v) : widen(n);
@@ -1172,12 +1184,12 @@ private:
             std::string s = trigShownSentence(dd, cc);
             if (depth == 0 && !s.empty() && s[0] != '{') s[0] = char(std::toupper(static_cast<unsigned char>(s[0])));
             const COLORREF plain = depth > 0 ? trigValueColor(depth) : kText;
-            std::wstring word;
+            std::string word;
             // A value block's own words open its menu (another value, or a number or variable instead), like its brackets.
             auto flush = [&] {
                 if (word.empty()) return;
-                if (depth > topDepth) put(word, plain, true, top, path, true);
-                else put(word, plain, false, -1, none, false);
+                if (depth > topDepth) put(widen(word), plain, true, top, path, true);
+                else put(widen(word), plain, false, -1, none, false);
                 word.clear();
             };
             for (size_t i = 0; i < s.size();) {
@@ -1284,7 +1296,7 @@ private:
                         continue;
                     }
                 }
-                word += wchar_t(static_cast<unsigned char>(s[i]));
+                word += s[i];
                 if (s[i] == ' ') flush();
                 ++i;
             }
@@ -1498,6 +1510,11 @@ private:
             gTP.varHits.push_back({field, r});
         };
         const int col = std::clamp((w - scale(40)) / 3, scale(70), scale(180));
+        if (!t.params.empty()) {  // the columns
+            const wchar_t* heads[] = {L"Parameter", L"Kind", L"Default"};
+            for (int k = 0; k < 3; ++k) text(c, {x0 + k * col, y, x0 + (k + 1) * col - scale(8), y + scale(22)}, tr(heads[k]), kDim, draw::kMiddle | draw::kEllipsis);
+            y += scale(22);
+        }
         for (size_t i = 0; i < t.params.size(); ++i) {
             const TriggerNode& p = t.params[i];
             const std::string type = TriggerSet::paramType(p);
@@ -1505,7 +1522,10 @@ private:
             const RECT row{x0, y, x0 + 3 * col + scale(36), y + scale(28)};
             link(widen(p.name), x0, x0 + col - scale(8), field, kTrigBlue);
             link(trigParamTypeName(type), x0 + col, x0 + 2 * col - scale(8), field + 1, kText);
-            if (type != "UnitRef") link(trigValueText(type, p.variable.initial), x0 + 2 * col, x0 + 3 * col - scale(8), field + 2, kText);
+            if (type != "UnitRef") {
+                link(trigValueText(type, p.variable.initial), x0 + 2 * col, x0 + 3 * col - scale(8), field + 2, kText);
+                gTP.tips.push_back({gTP.varHits.back().r, tr(L"The value that a new use of the block starts with. Each use has its own value."), kBorderHot});
+            }
             if (hot(row)) {
                 const RECT del{row.right - scale(28), y + scale(1), row.right - scale(4), y + scale(25)};
                 kitpaint::drawIconFace(c, del, UiIcon::Delete, kitpaint::Tone::Danger, false, hot(del));
@@ -1521,6 +1541,43 @@ private:
         text(c, {r.left + scale(20), r.top, r.right, r.bottom}, add, over ? kTrigBlue : kFaint, draw::kMiddle);
         gTP.varHits.push_back({kTrigParamAdd, r});
         y += scale(32);
+        if (t.params.empty()) return;
+        // How a use reads: its words, with each parameter as a chip. A click edits it.
+        const std::wstring head = tr(L"Sentence");
+        const int left = x0 + c.measure(head) + scale(12), right = x0 + w - scale(40), top = y;
+        text(c, {x0, y, left, y + scale(26)}, head, kDim, draw::kMiddle);
+        int x = left;
+        const auto place = [&](int width) {
+            if (x > left && x + width > right) x = left, y += scale(26);
+        };
+        const std::string s = TriggerSet::ownSentence(t);
+        const RECT area{left, top, right, top + scale(26)};
+        for (size_t i = 0; i < s.size();) {
+            if (s[i] == '{') {
+                const size_t end = s.find('}', i);
+                const std::wstring name = widen(s.substr(i + 1, end - i - 1));
+                const int cw = c.measure(name) + 2 * scale(6);
+                place(cw);
+                kitpaint::drawChipFace(c, {x, y + scale(2), x + cw, y + scale(24)}, hot(area), false, false, false);
+                text(c, {x + scale(6), y, x + cw, y + scale(26)}, name, kTrigBlue, draw::kMiddle);
+                x += cw + scale(2);
+                i = end + 1;
+                continue;
+            }
+            const size_t next = std::min({s.find(' ', i) == std::string::npos ? s.size() : s.find(' ', i) + 1, s.find('{', i), s.size()});
+            const std::wstring words = widen(s.substr(i, next - i));
+            const int ww = c.measure(words);
+            place(ww);
+            text(c, {x, y, x + ww + scale(2), y + scale(26)}, words, kText, draw::kMiddle);
+            x += ww;
+            i = next;
+        }
+        glyph(c, {x + scale(8), y, x + scale(24), y + scale(26)}, UiIcon::Edit, hot(area) ? kTrigBlue : kFaint);
+        y += scale(26);
+        const RECT whole{left, top, right + scale(30), y};
+        gTP.varHits.push_back({kTrigOwnSentence, whole});
+        gTP.tips.push_back({whole, tr(L"How a use of the block reads in a trigger. Click to write it, with each parameter where you want it."), kBorderHot});
+        y += scale(10);
     }
 
     // The variable form: kind, size, starting value, description.

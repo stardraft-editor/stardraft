@@ -346,7 +346,7 @@ inline std::vector<ListPickItem> valuePopInsertItems(const ValuePopSpec& spec) {
     if (spec.inPlayerLoop) items.push_back({L"current player", L"This loop", "current player"});
     for (const auto& [name, node] : trigVariables()) {
         const auto k = node->variable.kind;
-        if (k == TriggerVariable::Kind::Unit) continue;
+        if (k == TriggerVariable::Kind::Unit || node->variable.holds == "Switch" || node->variable.holds.rfind("Property:", 0) == 0) continue;
         if (k == TriggerVariable::Kind::Timer) {  // its three values (the last one is a value from the game)
             items.push_back({widen(name) + tr(L": seconds left"), L"Timers", name});
             items.push_back({widen(name) + tr(L": minutes and seconds left"), L"Timers", name + ":m"});
@@ -385,7 +385,9 @@ inline std::vector<ListPickItem> valueBlockPickItems() {
                         i = end + 1;
                         continue;
                     }
-                    sentence += wchar_t(static_cast<unsigned char>(d.sentence[i++]));
+                    const size_t next = std::min(d.sentence.find('{', i), d.sentence.size());
+                    sentence += widen(d.sentence.substr(i, next - i));
+                    i = next;
                 }
                 items.push_back({widen(d.title) + L"   \x2192 " + sentence, widen(cat), d.id});
             }
@@ -420,7 +422,9 @@ inline std::wstring trigPlainSentence(const TriggerCall& c, std::vector<RichSeg>
                 continue;
             }
         }
-        out += wchar_t(static_cast<unsigned char>(s[i++]));
+        const size_t next = std::min(s.find('{', i + 1), s.size());
+        out += widen(s.substr(i, next - i));
+        i = next;
     }
     return out;
 }

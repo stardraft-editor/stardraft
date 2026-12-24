@@ -1907,6 +1907,51 @@ drag 500,300-900,700
 command file.save
 """,
     # A value with a parameter and a condition of the map's own (Definitions), and a trigger that uses both.
+    "trigfield": """click 200,110
+wait 100
+click 433,171
+wait 100
+type Tune
+key Enter
+wait 100
+click 440,194
+wait 100
+type weapons.dat
+key Enter
+wait 100
+click 520,277
+wait 100
+key Ctrl+A
+type Set {{field}} now
+key Enter
+wait 100
+click 480,512
+wait 100
+type weapon's
+key Enter
+wait 100
+click 740,518
+wait 100
+type field
+key Enter
+wait 100
+click 152,158
+wait 100
+click 433,171
+wait 100
+key Enter
+wait 100
+click 460,371
+wait 100
+type Tune
+key Enter
+wait 100
+click 480,378
+wait 100
+type cooldown
+key Enter
+wait 100
+""",
     "trigown": """click 200,110
 wait 100
 click 642,171
@@ -1918,13 +1963,13 @@ click 440,194
 wait 100
 key Enter
 wait 100
-click 410,194
+click 410,216
 wait 100
 key Ctrl+A
 type times
 key Enter
 wait 100
-click 462,460
+click 462,518
 wait 100
 key Ctrl+A
 type times * 10
@@ -5111,6 +5156,7 @@ MULTI = ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "
 CASES += [("data-triggers-tree-multi", MULTI[:10] + ["--click", "200,158", "--key", "Ctrl+D", "--wait", "50", "--key", "Ctrl+D", "--wait", "50", "--click", "200,158",
            "--click", "200,206:Ctrl", "--drag", "200,206-200,228", "--wait", "100", "--key", "Ctrl+C", "--key", "Ctrl+V", "--wait", "100", "--check", "trignames"], "data"),
           # TRG-195: Find in triggers of a trigger in Definitions: the second row, with the list still open.
+          ("data-triggers-own-field", ["--newproject", "{newdir}", "--workspace", "triggers", "--script", "{script:trigfield}"], "data"),
           ("data-triggers-own", ["--newproject", "{newdir}", "--workspace", "triggers", "--script", "{script:trigown}"], "data"),
           ("data-triggers-find-uses", ["--newproject", "{newdir}", "--workspace", "triggers", "--script", "{script:trigfinduses}", "--check", "trigblocks"], "data"),
           # SHL-148: a map file that another program changed.
@@ -6474,6 +6520,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-history-restore-undo": check_map_history(3, 3),
           "map-location-hide": lambda o: None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data", o, re.M) else "the location is not hidden",
           "data-triggers-tree-multi": lambda o: None if "names: On map start: New trigger 2; On every trigger cycle: New trigger, New trigger 2, New trigger 2 2 2, New trigger 2 2;" in o else "not the order",
+          "data-triggers-own-field": lambda o: None if "field:Property:Weapon=minRange; reads Set {field} now" in o and "act.prop.weapon(0,$field,SetTo,15)" in o and "own:Tune(cooldown)" in o else "the field parameter or its sentence",
           "data-triggers-own": lambda o: None if ('"Score"; 1 conditions: cond.always(); 1 actions: act.return(times * 10); own value times:Number=0' in o
                                                   and '"New trigger"; 1 conditions: own:Is ready(); 1 actions: act.setresources(Add,[own:Score(0)],Ore,[own:Score(0)])' in o) else "the own blocks",
           "data-triggers-find-uses": lambda o: None if "blocks: own:New action*" in o else "the use is not selected",

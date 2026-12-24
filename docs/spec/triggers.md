@@ -186,6 +186,18 @@ Users:
 - TRG-198: An own block has parameters (`TriggerNode::params`): a number, a player, a unit type, a location or a unit, each with a
   name and a default value. In its blocks a parameter is a variable of that kind. A use gives a value for each. When a parameter
   is renamed, added or removed, the uses keep the values of the others; a parameter with another kind starts from its default.
+- TRG-215: A parameter can also be yes or no, a switch, an entry of a .dat file (an upgrade, a technology, a weapon, a flingy, a sprite, an
+  image, an order, a game sound or a portrait), a text, or a field: which stat of a .dat file, of a unit in memory (CUnit) or of a player. A set with one of
+  these is format version 6.
+- TRG-216: A text or a field parameter is known when the map is built. The code has a copy of the block for each different one that
+  the uses give, so a block with two of them can have many copies. Such a parameter takes no variable, only a value or the same
+  kind of parameter of the block around it. In a block's field value the parameter is saved as `$name`.
+- TRG-217: The kind picker lists the fields of a .dat file or of memory under Which field. A field value in the block lists the
+  block's own field parameters of that structure first.
+- TRG-218: An own block with parameters can have a sentence (`TriggerNode::sentence`): words with each parameter as `{name}`, in any
+  order. The uses show it with the values as chips. A parameter that it leaves out comes after it with its name. With no sentence the block
+  reads as its name, then each parameter's name and value. A rename of a parameter changes the sentence too.
+- TRG-219: The parameters on a block's page have the columns Parameter, Kind and Default. The default is what a new use starts with.
 - TRG-199: An own condition is true when its conditions are true, after its actions ran; Return true or false gives the result
   at once. An own value is what Return a value gives, else 0 (a warning when it has none). Each Return works only in its kind.
 - TRG-200: "The current player" in an own block is the current player of the place that uses it. A use outside For each player has the
@@ -950,6 +962,9 @@ Other files of this area:
   too before the next generate.
 - The text of Game time in frames (a second is about 23.81 frames, not 24) is corrected in `src/data/trigger_blocks.inc`
   only: the generator's data needs the correction too before the next generate.
+- The value blocks `val.prop.upgrade`, `.tech`, `.flingy`, `.sprite`, `.image` and `.order` are in `src/data/trigger_blocks.inc` only: the
+  generator's data needs them too before the next generate.
+- Fields of a sprite and an image in memory (CSprite, CImage) are no parameter kind yet.
 - Which classic action types (Cosmonarchy excluded) have no batch variable field? `classicVarAllowed` decides, and this
   spec does not list them.
 - Change a player's kind is hidden: it writes the byte at 0x57EEE8 + 36 x player, which other blocks only read (TRG-167). Not checked in

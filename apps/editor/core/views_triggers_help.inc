@@ -43,12 +43,15 @@ std::wstring blockHelpSentence(const TriggerDef& d) {
         if (d.sentence[i] == '{') {
             const size_t end = d.sentence.find('}', i);
             if (end != std::string::npos) {
-                s += L"[" + widen(d.sentence.substr(i + 1, end - i - 1)) + L"]";
+                const size_t own = d.sentence.compare(i + 1, 1, TriggerDef::kOwnParam) == 0;  // (an own block's parameter: "$who")
+                s += L"[" + widen(d.sentence.substr(i + 1 + own, end - i - 1 - own)) + L"]";
                 i = end + 1;
                 continue;
             }
         }
-        s += wchar_t(static_cast<unsigned char>(d.sentence[i++]));
+        const size_t next = std::min(d.sentence.find('{', i + 1), d.sentence.size());
+        s += widen(d.sentence.substr(i, next - i));
+        i = next;
     }
     return s;
 }

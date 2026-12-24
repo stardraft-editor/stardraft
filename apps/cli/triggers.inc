@@ -191,13 +191,18 @@ void readOwn(TriggerSet& set, TriggerNode& n, const Json& op) {
         if (own != "action" && own != "condition" && own != "value") fail("\"own\" is action, condition or value");
         n.own = own == "condition" ? TriggerNode::Own::Condition : own == "value" ? TriggerNode::Own::Value : TriggerNode::Own::Action;
     }
+    if (op.get("sentence")) n.sentence = textOf(op, "sentence");  // ("Kill {amount} {kind}": each parameter as {name})
     if (op.get("params")) {
         std::vector<TriggerNode> params;
         std::vector<int> from;  // (a parameter with the same name and type stays: its uses keep their values)
         for (const Json& j : arrayOf(op, "params")) {
             const std::string type = j.str("type", "Number");
             params.push_back(TriggerSet::newParam(j.str("name"), type));
-            if (TriggerSet::paramType(params.back()) != type) fail("a parameter's type is Number, Player, UnitType, Location or UnitRef");
+            if (TriggerSet::paramType(params.back()) != type) {
+                std::string known;
+                for (const std::string& t : TriggerSet::paramTypes()) known += (known.empty() ? "" : ", ") + t;
+                fail("a parameter's type is one of: " + known);
+            }
             if (j.get("default")) params.back().variable.initial = j.str("default");
             const auto was = std::find_if(n.params.begin(), n.params.end(), [&](const TriggerNode& p) { return p.name == params.back().name && TriggerSet::paramType(p) == type; });
             from.push_back(was == n.params.end() ? -1 : int(was - n.params.begin()));
