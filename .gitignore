@@ -1,6 +1,9 @@
 build/
 /.venv/
 /StarDraft-latest.exe
+/StarDraft-latest.pdb
+/StarDraft-dev.exe
+/StarDraft-dev.pdb
 /.issues-token
 /.shots-read-key
 out/

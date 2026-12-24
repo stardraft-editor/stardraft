@@ -1,0 +1,49 @@
+// The precompiled header of the quick development build (CMakeLists.txt: stardraft_quick): the system's, SDL's and the
+// library's headers of main_sdl.cpp. Only for speed: main_sdl.cpp includes each header that it needs itself.
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <charconv>
+#include <chrono>
+#include <climits>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <cwctype>
+#include <deque>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <future>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <random>
+#include <regex>
+#include <set>
+#include <span>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+#include "stardraft/classic_text.h"
+#include "stardraft/collab.h"
+#include "stardraft/commands.h"
+#include "stardraft/dat_edit.h"
+#include "stardraft/dat_extras.h"
+#include "stardraft/dat_preview.h"
+#include "stardraft/dat_units.h"
+#include "stardraft/editor.h"
+#include "stardraft/eud_project.h"
+#include "stardraft/game_data.h"
+#include "stardraft/new_map.h"

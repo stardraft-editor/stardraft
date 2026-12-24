@@ -1143,11 +1143,25 @@ if(WIN32 AND STARDRAFT_RENDERER AND CMAKE_BINARY_DIR STREQUAL "${CMAKE_SOURCE_DI
     set_target_properties(stardraft_latest PROPERTIES OUTPUT_NAME StarDraft-latest RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_SOURCE_DIR}
                                                        RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_SOURCE_DIR} RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
     target_compile_definitions(stardraft_latest PRIVATE STARDRAFT_BUILD_DIR=L"$<TARGET_FILE_DIR:stardraft_editor>" STARDRAFT_EDITOR_NAME=L"${STARDRAFT_EXE_NAME}")
-    # -DSTARDRAFT_LATEST_REBUILD=ON: it builds the editor first when a source is newer than the editor (a development checkout).
-    option(STARDRAFT_LATEST_REBUILD "StarDraft-latest.exe builds the editor first when its sources changed" OFF)
-    if(STARDRAFT_LATEST_REBUILD)
-        target_compile_definitions(stardraft_latest PRIVATE STARDRAFT_REBUILD_CMAKE=L"${CMAKE_COMMAND}" STARDRAFT_REBUILD_BINARY=L"${CMAKE_BINARY_DIR}"
-                                                           STARDRAFT_REBUILD_SOURCE=L"${CMAKE_SOURCE_DIR}")
-    endif()
     add_dependencies(stardraft_editor stardraft_latest)  # built with the editor
+    # stardraft_quick: the editor for a quick look at a change, made by StarDraft-dev.exe. The same sources, libraries and settings as
+    # stardraft_editor, but main_sdl.cpp is not optimized and has a precompiled header: a build takes less than half of the time.
+    add_executable(stardraft_quick WIN32 EXCLUDE_FROM_ALL $<TARGET_PROPERTY:stardraft_editor,SOURCES>)
+    foreach(p COMPILE_DEFINITIONS INCLUDE_DIRECTORIES LINK_LIBRARIES)
+        get_target_property(v stardraft_editor ${p})
+        set_property(TARGET stardraft_quick PROPERTY ${p} "${v}")
+    endforeach()
+    target_compile_options(stardraft_quick PRIVATE /utf-8 /bigobj $<$<CONFIG:Release>:/Od /Ob0 /GS- /w>)
+    target_precompile_headers(stardraft_quick PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_SOURCE_DIR}/apps/editor/dev_pch.h>)
+    target_link_options(stardraft_quick PRIVATE $<$<CONFIG:Release>:/INCREMENTAL>)
+    set_target_properties(stardraft_quick PROPERTIES OUTPUT_NAME stardraft-quick)
+    add_dependencies(stardraft_quick stardraft_build_info)
+    # StarDraft-dev.exe: the same, but first it takes the newest commits of master and builds the editor when its sources changed
+    # (apps/latest/update.h). Built by name (stardraft_dev), not with the editor: a build that it runs cannot replace it.
+    add_executable(stardraft_dev WIN32 EXCLUDE_FROM_ALL apps/latest/main.cpp apps/latest/update.h apps/latest/dev.rc)
+    target_link_libraries(stardraft_dev PRIVATE shell32 ole32 advapi32 comctl32)
+    set_target_properties(stardraft_dev PROPERTIES OUTPUT_NAME StarDraft-dev RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_SOURCE_DIR}
+                                                    RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_SOURCE_DIR} RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
+    target_compile_definitions(stardraft_dev PRIVATE UNICODE _UNICODE STARDRAFT_BUILD_DIR=L"$<TARGET_FILE_DIR:stardraft_editor>" STARDRAFT_EDITOR_NAME=L"${STARDRAFT_EXE_NAME}"
+                                                     STARDRAFT_DEV_CMAKE=L"${CMAKE_COMMAND}" STARDRAFT_DEV_BINARY=L"${CMAKE_BINARY_DIR}" STARDRAFT_DEV_SOURCE=L"${CMAKE_SOURCE_DIR}")
 endif()
