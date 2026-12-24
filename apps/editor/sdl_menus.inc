@@ -650,12 +650,45 @@ bool eventChord(const draw::KeyEvent& e, stardraft::KeyChord& c) {
     return true;
 }
 
+// Undo or Redo with its shortcut held down: the first step at the press, then, after a wait, one step at a time at a
+// steady pace (VIEW-103). The pace is the program's, not the system's key repeat (often 30 a second, too fast to stop at
+// the right step), and it counts from the end of a step: a slow step leaves no row of steps to run after the release.
+// Another key, the release or a key with it (Shift) ends it.
+struct UndoHold {
+    static constexpr double kWaitMs = 500, kStepMs = 150;
+    int id = 0;  // the command (0: none held)
+    stardraft::KeyChord chord;
+    double nextAt = 0;
+    void begin(int command, const stardraft::KeyChord& c, double now) { id = command, chord = c, nextAt = now + kWaitMs; }
+    void end() { id = 0; }
+};
+UndoHold gUndoHold;
+double gUndoHoldTestMs = -1;  // a snapshot's clock (--key <keys>:hold<ms>); -1: the real one
+double undoHoldNow() {
+    if (gUndoHoldTestMs >= 0) return gUndoHoldTestMs;
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+// A key's repeat (the system sends it while the key is held). True when it is the held Undo or Redo.
+bool undoHoldRepeat(const draw::KeyEvent& e) {
+    stardraft::KeyChord c;
+    if (!gUndoHold.id || !eventChord(e, c)) return false;
+    if (!(c == gUndoHold.chord)) return gUndoHold.end(), false;
+    const int id = gUndoHold.id;
+    if (undoHoldNow() < gUndoHold.nextAt || !sdlEnabled(id)) return true;  // (no step left: nothing, until the release)
+    keymapRun(id);
+    gUndoHold.nextAt = undoHoldNow() + UndoHold::kStepMs;
+    return true;
+}
+
 // A key that a shortcut runs (the window's keys, after the views that take them). True when one ran. The fixed keys
 // first (core/keymap.inc: kFixedKeys; Ctrl+2 is the side bar's second item, T on the Classic triggers page adds a
 // trigger), then the keymap's (each command of the key whose scope is on and that is enabled), then the first key of
 // a two-key shortcut. Right Alt (AltGr) with a key runs nothing: it types a character on many keyboards.
 bool shortcutRun(const draw::KeyEvent& e) {
-    if (!e.down || e.repeat || e.rightAlt) return false;
+    if (e.down && e.repeat && !e.rightAlt) return undoHoldRepeat(e);
+    if (!e.down || e.rightAlt) return false;
+    gUndoHold.end();
     for (const ProgramKey& k : kFixedKeys)
         if (const auto c = stardraft::parseShortcut(k.chord);
             c && chordIs(*c, e) && (!k.mapOnly || gWorkspace == Workspace::Map) && sdlEnabled(k.id)) {
@@ -671,6 +704,7 @@ bool shortcutRun(const draw::KeyEvent& e) {
         const int id = nativeOfKeyId(c->id);
         if (id && keymapScopeOn(*c) && sdlEnabled(id)) {
             keymapRun(id);
+            if (id == ID_EDIT_UNDO || id == ID_EDIT_REDO) gUndoHold.begin(id, chord, undoHoldNow());
             return true;
         }
     }
@@ -838,7 +872,10 @@ void sdlFocusLine() {
 
 void sdlPressKey(const std::string& chordIn) {
     const bool up = chordIn.size() > 3 && chordIn.compare(chordIn.size() - 3, 3, ":up") == 0;  // (<key>:up: the key's release, after a --key that holds it)
-    const std::string chord = up ? chordIn.substr(0, chordIn.size() - 3) : chordIn;
+    // (<key>:hold<ms>: the key held for that long, with the system's repeats every 33 ms, then its release)
+    const size_t holdAt = up ? std::string::npos : chordIn.rfind(":hold");
+    const int holdMs = holdAt == std::string::npos ? 0 : std::clamp(std::atoi(chordIn.c_str() + holdAt + 5), 0, 60000);
+    const std::string chord = up ? chordIn.substr(0, chordIn.size() - 3) : chordIn.substr(0, holdAt);
     // (RAlt+: the right Alt key, as AltGr gives it on Windows: Ctrl and Alt, the right one)
     const bool rightAlt = chord.rfind("RAlt+", 0) == 0;
     const auto c = stardraft::parseShortcut(rightAlt ? "Ctrl+Alt+" + chord.substr(5) : chord);
@@ -854,9 +891,17 @@ void sdlPressKey(const std::string& chordIn) {
     draw::Point size;
     draw::View& target = sdlShotTarget(size);
     gHost->snapshotLayout(target);  // (a window that an input opened has painted before a key comes, as on the screen)
+    if (holdMs) gUndoHoldTestMs = 0;
     gHost->snapshotKey(target, size.x, size.y, e);  // (the view with the focus first, then its parents: the window's keys)
+    if (holdMs) {
+        e.repeat = true;
+        for (gUndoHoldTestMs = 250; gUndoHoldTestMs <= holdMs; gUndoHoldTestMs += 33) gHost->snapshotKey(target, size.x, size.y, e);
+        gUndoHoldTestMs = -1;
+        e.repeat = false, e.down = false;
+        gHost->snapshotKey(target, size.x, size.y, e);
+    }
     runPosted();
-    sdlInputLine("key " + chord);
+    sdlInputLine("key " + chord + (holdMs ? " held " + std::to_string(holdMs) + " ms" : ""));
     sdlFocusLine();
     if (gStartView.shown()) std::printf("key %s: start page: keys on %s\n", chord.c_str(), gStartView.keysOn().c_str());
 }
