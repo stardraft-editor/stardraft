@@ -107,7 +107,9 @@ public:
             [&](stardraft::kit::TreeNode& parent, const TriggerNode& n, std::vector<int> path, const std::string& key) {
                 static const UiIcon glyphs[4] = {UiIcon::Log, UiIcon::Folder, UiIcon::Triggers, UiIcon::Tag};
                 stardraft::kit::TreeNode& t = parent.addChild(trigTreeLabel(n, issues, path[0] == 0),
-                    int(path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own) : glyphs[int(n.kind) & 3]), paths_.size());
+                    int(path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own)
+                        : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer ? UiIcon::Recent  // (a clock)
+                                                                                                                  : glyphs[int(n.kind) & 3]), paths_.size());
                 t.expanded = !closed_.count(key);
                 t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder;
                 Info inf;

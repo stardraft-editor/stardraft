@@ -33,6 +33,39 @@ TriggerNode* trigSelected() {
 // The variables the selected trigger's blocks can use: the set's, and in an own block (Definitions) its parameters.
 std::map<std::string, const TriggerNode*> trigVariables() { return gTE.set.variablesIn(!gTE.sel.empty() && gTE.sel[0] == 0 ? trigSelected() : nullptr); }
 
+// A block's sentence as it reads now (a timer block: without the values that mean nothing for its timer).
+std::string trigShownSentence(const TriggerDef& d, const TriggerCall& call) {
+    if (d.param("timer") < 0) return d.shownSentence(call.args);
+    const auto vars = trigVariables();
+    return d.shownSentence(call, &vars);
+}
+// A timer block that has no timer yet, also in the values: the project's first timer.
+void trigFillTimer(TriggerCall& call) {
+    std::function<const TriggerNode*(const TriggerNode&)> first = [&](const TriggerNode& n) -> const TriggerNode* {
+        if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer) return &n;
+        for (const auto& c : n.children)
+            if (const TriggerNode* t = first(c)) return t;
+        return nullptr;
+    };
+    if (const TriggerDef* d = TriggerDef::find(call.def); d && !d->own)
+        if (const int t = d->param("timer"); t >= 0 && t < int(call.args.size()) && call.args[size_t(t)].empty())
+            for (const auto& r : gTE.set.roots)
+                if (const TriggerNode* n = first(r)) {
+                    call.args[size_t(t)] = n->name;
+                    break;
+                }
+    for (auto& b : call.argBlocks)
+        for (auto& v : b) trigFillTimer(v);
+    if (auto* values = call.textValues())
+        for (auto& v : *values) trigFillTimer(v);
+}
+// A new block, as the editor puts it in.
+TriggerCall trigNewCall(const TriggerDef& d) {
+    TriggerCall c = TriggerCall::make(d);
+    trigFillTimer(c);
+    return c;
+}
+
 // The parameters' places in the pane (TrigVarHit::field): the add row, and four of each: name, kind, default value, remove.
 constexpr int kTrigParamAdd = 999, kTrigParamField = 1000;
 inline std::wstring trigParamTypeName(const std::string& type) {
@@ -177,7 +210,7 @@ struct TrigAddHit {  // "+ Add" under a list
     RECT r{};
 };
 struct TrigVarHit {  // a field of the variable form
-    int field = 0;   // 0 kind, 1 size, 2 starting value, 3 description
+    int field = 0;   // 0 kind, 1 size, 2 starting value (a timer: its length), 3 description; a timer: 20 when it ends, 21 starts, 22 one for
     RECT r{};
 };
 
@@ -453,9 +486,9 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
         return n.empty() ? L"Switch " + widen(v) : widen(n);
     }
     case TriggerPicker::Text: return v.empty() ? L"(text)" : L"\"" + gameTextPlain(v) + L"\"";
-    case TriggerPicker::Number: return type == "Count" && v == "0" ? L"all" : v.empty() ? L"0" : widen(v);
+    case TriggerPicker::Number: return type == "TimerLength" && v.empty() ? L"its own length" : type == "Count" && v == "0" ? L"all" : v.empty() ? L"0" : widen(v);
     case TriggerPicker::UnitRef: return v.empty() ? L"(a unit)" : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : widen(v);
-    case TriggerPicker::Variable: return v.empty() ? L"(a variable)" : widen(v);
+    case TriggerPicker::Variable: return v.empty() ? (type == "TimerTarget" ? L"(a timer)" : L"(a variable)") : widen(v);
     case TriggerPicker::Sound: return v.empty() ? L"(a sound)" : widen(fs::path(v).filename().string());
     case TriggerPicker::MusicTrack: return v.empty() ? L"(a music track)" : L"\"" + widen(v) + L"\"";
     case TriggerPicker::DotImage: return v.empty() ? L"(a dot image)" : L"\"" + widen(v) + L"\"";
@@ -560,7 +593,7 @@ std::wstring trigButtonIndexText(const TriggerDef& d, const TriggerCall& c, cons
 
 // A value's format after its words ("" for a number): " · name", " · color", ...
 std::wstring textFormatSuffix(const std::string& f) {
-    static const std::map<std::string, std::wstring> names = {{"n", L"name"}, {"c", L"color"}, {"x", L"hex"}, {"X", L"HEX"}, {"s", L"text"}, {"t", L"text (EPD)"}};
+    static const std::map<std::string, std::wstring> names = {{"n", L"name"}, {"c", L"color"}, {"x", L"hex"}, {"X", L"HEX"}, {"s", L"text"}, {"t", L"text (EPD)"}, {"m", L"minutes and seconds"}};
     const auto it = names.find(f);
     return it == names.end() ? L"" : L" \x00B7 " + it->second;
 }
@@ -859,6 +892,7 @@ private:
     bool overTitle_ = false;   // the mouse on the name at the top
     int overAdd_ = -1;         // the category page's button under the mouse
     int overTip_ = -1;         // the tip under the mouse
+    int overVar_ = -1;         // the field of the variable form under the mouse
 
     draw::Point mousePt() const {
         const draw::Host* h = host();
@@ -989,7 +1023,7 @@ private:
         const TriggerDef* def = id.empty() ? nullptr : TriggerDef::find(id);
         if (!now || !def) return;
         if (TriggerCall* c = trigBlock(*now, ref)) {
-            *c = TriggerCall::make(*def);
+            *c = trigNewCall(*def);
             gTP.sel = ref;
             host_.changed();
         }
@@ -1002,6 +1036,10 @@ private:
             for (size_t i = 0; i < gTP.addButtons.size(); ++i)
                 if (PtInRect(&gTP.addButtons[i].first, pt)) nowAdd = int(i);
             if (nowAdd != overAdd_) overAdd_ = nowAdd, invalidate();
+            int nowVar = -1;
+            for (const auto& h : gTP.varHits)
+                if (PtInRect(&h.r, pt)) nowVar = h.field;
+            if (nowVar != overVar_) overVar_ = nowVar, invalidate();
             int nowTip = -1;
             for (size_t i = 0; i < gTP.tips.size(); ++i)
                 if (PtInRect(&gTP.tips[i].r, pt)) nowTip = int(i);
@@ -1130,7 +1168,7 @@ private:
         std::function<void(const TriggerDef&, const TriggerCall&, int, const std::vector<int>&, int)> words =
             [&](const TriggerDef& dd, const TriggerCall& cc, int top, const std::vector<int>& path, int depth) {
             // A condition or action reads as a sentence: its first letter capitalized (values inside it stay as they are).
-            std::string s = dd.shownSentence(cc.args);
+            std::string s = trigShownSentence(dd, cc);
             if (depth == 0 && !s.empty() && s[0] != '{') s[0] = char(std::toupper(static_cast<unsigned char>(s[0])));
             const COLORREF plain = depth > 0 ? trigValueColor(depth) : kText;
             std::wstring word;
@@ -1509,6 +1547,12 @@ private:
             row(L"Default value", v.variable.initial.empty() ? L"0" : widen(v.variable.initial), 2, true);
         if (v.variable.kind == TriggerVariable::Kind::Unit)
             row(L"Default value", v.variable.initial.empty() ? L"\x2014" : trigPickedUnitName(v.variable.initial), 2, true);
+        if (v.variable.kind == TriggerVariable::Kind::Timer) {
+            row(L"Length", widen(triggerTimerLengthText(v.variable, trigVariables())), 2, true);
+            row(L"When it ends", tr(v.variable.timerAgain ? L"start again" : L"stop"), 20, true);
+            row(L"Starts", tr(v.variable.timerAtStart ? L"at map start" : L"when a trigger starts it"), 21, true);
+            row(L"One for", tr(v.variable.timerEachPlayer ? L"each player" : L"the whole game"), 22, true);
+        }
         if (v.variable.kind == TriggerVariable::Kind::PerPlayer) {  // what it holds, then each player's default value (GH#108)
             const std::string& holds = v.variable.holds;
             row(L"Holds", holds == "UnitType" ? L"Unit types" : holds == "Location" ? L"Locations" : L"Numbers", 4, true);
@@ -1533,6 +1577,20 @@ private:
                 text(c, {x0, y, x0 + w, y + scale(20)}, widen(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : kTrigAmber, draw::kMiddle);
                 y += scale(22);
             }
+        if (v.variable.kind == TriggerVariable::Kind::Timer) {  // what the field under the mouse means
+            const wchar_t* about = overVar_ == 0    ? L"A timer counts by itself. No trigger has to count for it."
+                                   : overVar_ == 2  ? L"How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest."
+                                   : overVar_ == 20 ? L"Stop: the timer runs one time. Start again: the timer runs in a loop, and the loop does not drift."
+                                   : overVar_ == 21 ? L"At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer."
+                                   : overVar_ == 22 ? L"The whole game: one timer. Each player: every player has their own time and state."
+                                                   : nullptr;
+            if (about) {
+                const std::wstring words = tr(about);
+                const int h = c.measureBox(words, w, draw::kWrap).y;
+                text(c, {x0, y, x0 + w, y + h}, words, kDim, draw::kWrap);
+                y += h;
+            }
+        }
     }
 
     // Under the heavy trigger's cost: each fix with Apply. Returns the y under them.

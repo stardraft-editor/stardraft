@@ -19,6 +19,7 @@
 #include "stardraft/msqc.h"
 #include "stardraft/project_build.h"
 #include "stardraft/units.h"
+#include "stardraft/trigger_timers.h"
 #include "stardraft/triggers.h"
 
 using namespace stardraft;
@@ -58,9 +59,9 @@ static std::set<std::string> schemaFacts() {
         }
     for (const auto& t : choiceTypes)
         for (const auto& c : triggerType(t)->choices) f.insert("choice " + t + " " + c.code);
-    for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant"}) f.insert(std::string("variable ") + k);
+    for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant", "text", "unitgroup", "timer"}) f.insert(std::string("variable ") + k);
     for (const char* c : {"definitions", "map_start", "trigger_cycle"}) f.insert(std::string("category ") + c);
-    f.insert("format " + std::to_string(TriggerSet::kFormatVersion));
+    for (int v : {4, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
     return f;
 }
 
@@ -68,6 +69,260 @@ static bool hasIssue(const std::vector<TriggerIssue>& issues, const std::string&
     for (const auto& i : issues)
         if (i.level == level && i.message.find(text) != std::string::npos) return true;
     return false;
+}
+
+// --- Timers ----------------------------------------------------------------------------------------------------------
+
+static TriggerNode timerNode(const char* name, const char* length, bool frames, bool again, bool atStart, bool eachPlayer) {
+    TriggerNode n = TriggerSet::newVariable(name, TriggerVariable::Kind::Timer);
+    n.variable.initial = length, n.variable.timerFrames = frames, n.variable.timerAgain = again, n.variable.timerAtStart = atStart, n.variable.timerEachPlayer = eachPlayer;
+    return n;
+}
+static TriggerCall timerBlock(const char* id, std::vector<std::string> args) {
+    TriggerCall c = make(id);
+    c.args = std::move(args);
+    return c;
+}
+// The code of timers alone, as a file that tools/timer_check.py runs: its first line tells it what each place is.
+static void writeTimerCase(const fs::path& file, const std::vector<TimerDecl>& timers) {
+    const TimerCode c = timerCode(timers);
+    std::ofstream o(file, std::ios::binary);
+    const char* comma = "";
+    o << "// {\"places\": [";
+    for (size_t k = 0; k < timers.size(); ++k)
+        for (int i = 0; i < (timers[k].eachPlayer ? 8 : 1); ++i, comma = ", ")
+            o << comma << "{\"ms\": " << timers[k].ms << ", \"again\": " << (timers[k].again ? "true" : "false") << ", \"start\": "
+              << (timers[k].atStart ? "true" : "false") << ", \"counter\": " << (c.counter[k] < 0 ? -1 : c.counter[k] + i) << "}";
+    o << "]}\n" << c.declarations << "function onPluginStart() {\n" << c.starts << "}\nfunction afterTriggerExec() {\n" << c.cycle << "}\n";
+}
+
+static void timerTests(const fs::path& dir) {
+    using Kind = TriggerVariable::Kind;
+    const auto has = [](const std::string& code, const std::string& part) { return code.find(part) != std::string::npos; };
+    const auto generate = [](const TriggerSet& s, std::vector<TriggerIssue>& issues) { return issues.clear(), s.generate({}, issues); };
+    // The three timers of the form's example, and a trigger with `actions` and `conditions`.
+    const auto project = [](std::vector<TriggerCall> conditions, std::vector<TriggerCall> actions) {
+        TriggerSet s;
+        s.roots[0].children = {timerNode("waveTimer", "30", false, true, true, false), timerNode("spellCooldown", "8", false, false, true, true),
+                               timerNode("pattern", "60", true, true, true, false), TriggerSet::newVariable("gold", Kind::Number), TriggerSet::newVariable("LONG", Kind::Constant)};
+        s.roots[0].children[4].variable.initial = "45";
+        TriggerNode t = TriggerSet::newTrigger("T");
+        t.conditions = std::move(conditions), t.actions = std::move(actions);
+        s.roots[2].children.push_back(t);
+        return s;
+    };
+    std::vector<TriggerIssue> is;
+    std::string err;
+
+    // The file
+    {
+        TriggerSet s = project({}, {});
+        const std::string text = s.text();
+        check(has(text, "\"version\": 5") && has(text, "\"unit\": \"s\", \"end\": \"stop\", \"start\": \"map\", \"per\": \"player\""), "a set with a timer saves as version 5");
+        check(s.save(dir / "timers.json", err), "a set with timers saves");
+        TriggerSet back;
+        const bool loads = back.load(dir / "timers.json", err);
+        check(loads && back.fileVersion == 5 && back.text() == text, "a set with timers loads and saves the same");
+        std::string odd = text;
+        const std::string from = "\"unit\": \"f\", \"end\": \"again\", \"start\": \"map\", \"per\": \"game\"";
+        odd.replace(odd.find(from), from.size(), "\"unit\": \"h\", \"end\": \"x\", \"start\": \"y\", \"per\": \"z\"");
+        std::ofstream(dir / "timers_odd.json", std::ios::binary) << odd;
+        TriggerSet o;
+        check(o.load(dir / "timers_odd.json", err), "a timer with unknown settings loads");
+        const TriggerVariable& v = o.roots[0].children[2].variable;
+        check(v.kind == Kind::Timer && !v.timerFrames && v.timerAgain && v.timerAtStart && !v.timerEachPlayer, "an unknown setting of a timer becomes the default");
+        TriggerSet plain;
+        plain.roots[0].children = {TriggerSet::newVariable("gold", Kind::Number)};
+        check(plain.formatVersion() == 4 && has(plain.text(), "\"version\": 4") && !has(plain.text(), "\"unit\""), "a set without a timer saves as version 4");
+        TriggerNode t = TriggerSet::newTrigger("T");
+        t.conditions = {make("cond.timer")};
+        plain.roots[2].children.push_back(t);
+        check(plain.formatVersion() == 5, "a set with a timer block only saves as version 5");
+    }
+
+    // The numbers
+    {
+        const auto vars = project({}, {}).variables();
+        const auto span = [&](const char* length, bool frames) {
+            int64_t ms = 0;
+            if (!triggerTimerMs(length, frames, vars, ms)) return std::string("-");
+            const TimerSpan a = timerSpanFromNow(ms), b = timerSpan(ms);
+            return std::to_string(a.frames) + "," + std::to_string(a.rest) + " " + std::to_string(b.frames) + "," + std::to_string(b.rest);
+        };
+        check(span("30", false) == "715,11 714,12", "30 seconds: " + span("30", false));
+        check(span("8", false) == "191,19 190,20", "8 seconds: " + span("8", false));
+        check(span("10", false) == "239,3 238,4", "10 seconds: " + span("10", false));
+        check(span("0.5", false) == "12,37 11,38", "0.5 seconds: " + span("0.5", false));
+        check(span("60", true) == "60,41 60,0", "60 frames: " + span("60", true));
+        check(span("LONG", false) == "1072,17 1071,18", "a constant's 45 seconds: " + span("LONG", false));
+        const std::pair<const char*, const char*> lengths[] = {
+            {"0", "The length must be a number above 0 or a constant"}, {"", "The length must be a number above 0 or a constant"},
+            {"-1", "The length must be a number above 0 or a constant"}, {"soon", "The length must be a number above 0 or a constant"},
+            {"gold", "The length must be a number above 0 or a constant"}, {"0.0005", "The length must be a number above 0 or a constant"},
+            {"0.01", "The length is at least one frame (0.042 seconds)"}, {"2000000", "The length is at most 1000000 seconds"},
+            {"0.042", ""}, {"1000000", ""}, {"LONG", ""}};
+        for (const auto& [text, error] : lengths) {
+            TriggerSet s = project({}, {});
+            s.roots[0].children[0].variable.initial = text;
+            generate(s, is);
+            check(*error ? is.size() == 1 && is[0].message == error && is[0].node == &s.roots[0].children[0] : is.empty(),
+                  "a timer of \"" + std::string(text) + "\" seconds: " + (is.empty() ? "no problem" : is[0].message));
+        }
+    }
+
+    // The code
+    {
+        TriggerSet s = project({timerBlock("cond.timer", {"waveTimer", "ends", "CurrentPlayer"})}, {timerBlock("act.donothing", {})});
+        std::string code = generate(s, is);
+        for (const char* line : {"const v_waveTimer = 0;  // waveTimer (timer: 30 seconds, starts again)", "const v_spellCooldown = 1;  // spellCooldown (timer: 8 seconds, stops, each player)",
+                                 "const v_pattern = 9;  // pattern (timer: 60 frames, starts again)", "    sd_timerStart(v_waveTimer, 715, 11);\n",
+                                 "    foreach (i : py_range(8)) {\n        sd_timerStart(v_spellCooldown + i, 191, 19);\n", "    sd_timerStart(v_pattern, 60, 41);\n", "(tmEnds[v_waveTimer] == 1)"})
+            check(has(code, line), std::string("the timers' code has ") + line);
+        check(is.empty() && !has(code, "tmPassed") && !has(code, "tmNow"), "timers that no block counts have no counters");
+        const size_t start = code.find("function onPluginStart"), cycle = code.find("function afterTriggerExec");
+        check(start != std::string::npos && cycle != std::string::npos && code.find("sd_timersRing()", cycle) != std::string::npos, "the timers run in the trigger cycle");
+
+        // Each block and value
+        TriggerCall frames = make("act.setvar"), seconds = frames, left = frames, name = frames, item = frames;
+        frames.argBlocks.resize(3);
+        frames.args = {"SetTo", "0", "gold"}, seconds = left = name = item = frames;
+        frames.argBlocks[1] = {timerBlock("val.timer", {"frames", "pattern", "P3"})};
+        seconds.argBlocks[1] = {timerBlock("val.timer", {"passed", "spellCooldown", "CurrentPlayer"})};
+        left.argBlocks[1] = {timerBlock("val.timer", {"left", "spellCooldown", "P3"})};
+        name.args[1] = "waveTimer + spellCooldown", item.args[1] = "spellCooldown[2]";
+        TriggerCall text = make("act.showtext");
+        const size_t words = size_t(TriggerDef::find("act.showtext")->param("text"));
+        text.args[words] = "Next wave: {waveTimer:m} ({spellCooldown[2]:m}, {waveTimer})";
+        s = project({timerBlock("cond.timer", {"spellCooldown", "running", "P2"}), timerBlock("cond.timer", {"waveTimer", "paused", "P2"}),
+                     timerBlock("cond.timer", {"spellCooldown", "stopped", "CurrentPlayer"})},
+                    {timerBlock("act.timerdo", {"start", "waveTimer", "", "s", "CurrentPlayer"}), timerBlock("act.timerdo", {"start", "spellCooldown", "2.5", "s", "P3"}),
+                     timerBlock("act.timerdo", {"start", "pattern", "gold", "f", "CurrentPlayer"}), timerBlock("act.timerdo", {"start", "pattern", "gold + 1", "s", "CurrentPlayer"}),
+                     timerBlock("act.timerdo", {"start", "pattern", "LONG", "s", "CurrentPlayer"}), timerBlock("act.timerdo", {"stop", "waveTimer", "bad text", "s", "CurrentPlayer"}),
+                     timerBlock("act.timerdo", {"pause", "waveTimer", "", "s", "CurrentPlayer"}), timerBlock("act.timerdo", {"resume", "spellCooldown", "", "s", "P1"}),
+                     timerBlock("act.timertime", {"waveTimer", "CurrentPlayer", "Add", "5", "s"}), timerBlock("act.timertime", {"waveTimer", "CurrentPlayer", "SetTo", "10", "s"}),
+                     timerBlock("act.timertime", {"waveTimer", "CurrentPlayer", "Subtract", "gold", "s"}), timerBlock("act.timertime", {"waveTimer", "CurrentPlayer", "Add", "gold", "f"}),
+                     timerBlock("act.timertime", {"waveTimer", "CurrentPlayer", "Subtract", "0", "s"}), frames, seconds, left, name, item, text});
+        code = generate(s, is);
+        for (const auto& i : is) std::printf("      %s\n", i.message.c_str());
+        check(std::none_of(is.begin(), is.end(), [](const TriggerIssue& i) { return i.level == TriggerIssue::Level::Error; }), "all timer blocks and values have no errors");
+        for (const char* line :
+             {"(tmState[v_spellCooldown + 1] == 1)", "(tmState[v_waveTimer] == 2)", "(tmState[v_spellCooldown + getcurpl()] == 0)", "sd_timerStart(v_waveTimer, 715, 11);",
+              "sd_timerStart(v_spellCooldown + 2, 60, 21);", "sd_timerStart(v_pattern, v_gold, 41);", "const tl1 = sd_timerLength((", "sd_timerStart(v_pattern, tl1[0], tl1[1]);",
+              "sd_timerStart(v_pattern, 1072, 17);", "sd_timerStop(v_waveTimer);", "sd_timerPause(v_waveTimer);", "sd_timerResume(v_spellCooldown + 0);", "sd_timerAdd(v_waveTimer, 119, 2);",
+              "sd_timerSet(v_waveTimer, 239, 3);", "const tl2 = sd_timerAmount((v_gold) * 1000);", "sd_timerSubtract(v_waveTimer, tl2[0], tl2[1]);", "sd_timerAdd(v_waveTimer, v_gold, 0);",
+              "sd_timerSubtract(v_waveTimer, 0, 0);", "(tmPassed[0 + getcurpl()] * 42 / 1000)", "tmPassed[8]", "sd_timerLeft(v_spellCooldown + 2)", "sd_timerLeft(v_waveTimer)",
+              "sd_timerLeft(v_spellCooldown + getcurpl())", "const tc3 = sd_timerClock(v_waveTimer);", "const tc4 = sd_timerClock(v_spellCooldown + 2);", "Next wave: {}:{}{} ({}:{}{}, {})",
+              "tc3[0], tc3[1], tc3[2], tc4[0], tc4[1], tc4[2], sd_timerLeft(v_waveTimer)", "    tmNow = getgametick();\n"})
+            check(has(code, line), std::string("a timer block's code has ") + line);
+        // (whole triggers.eps files, for a build by hand; the debug build checks a calculated index)
+        fs::create_directories(dir / "timers");
+        std::ofstream(dir / "timers" / "all_blocks.txt", std::ios::binary) << code;
+        TriggerSet indexed = s;
+        indexed.roots[2].children[0].actions.push_back(name);
+        indexed.roots[2].children[0].actions.back().args[1] = "spellCooldown[gold]";
+        check(has(generate(indexed, is), "sd_timerLeft(v_spellCooldown + v_gold)"), "a calculated player of a timer");
+        code = indexed.generate({}, is, {.debug = true});
+        check(has(code, "sd_timerLeft(v_spellCooldown + sd_idx") || has(code, "sd_timerLeft(v_spellCooldown + sdlib.sd_idx"), "a debug build checks a calculated player of a timer");
+        std::ofstream(dir / "timers" / "all_blocks_debug.txt", std::ios::binary) << code;
+        std::ofstream(dir / "timers" / "sdlib.txt", std::ios::binary) << TriggerSet::helperLibrary();
+
+        // A set without a timer has no code of timers.
+        TriggerSet plain = project({}, {timerBlock("act.setvar", {"SetTo", "1", "gold"})});
+        plain.roots[0].children.erase(plain.roots[0].children.begin(), plain.roots[0].children.begin() + 3);
+        code = generate(plain, is);
+        check(is.empty() && !has(code, "sd_timer") && !has(code, "tmEnd"), "a set without a timer has no code of timers");
+
+        // A rename
+        const int uses = s.renameVariable("waveTimer", "nextWave");
+        const auto& a = s.roots[2].children[0].actions;
+        check(uses > 0 && a[0].args[1] == "nextWave" && a.back().args[words] == "Next wave: {nextWave:m} ({spellCooldown[2]:m}, {nextWave})" && a[16].args[1] == "nextWave + spellCooldown",
+              "a rename of a timer changes the blocks, the texts and the numbers: " + a.back().args[words]);
+        generate(s, is);
+        check(!hasIssue(is, ""), "after the rename there are no errors");
+    }
+
+    // The checks
+    {
+        const auto problem = [&](std::vector<TriggerCall> c, std::vector<TriggerCall> a, const std::string& message) {
+            generate(project(std::move(c), std::move(a)), is);
+            const auto errors = std::count_if(is.begin(), is.end(), [](const TriggerIssue& i) { return i.level == TriggerIssue::Level::Error; });
+            check(errors == 1 && hasIssue(is, message), "one error: " + message + (hasIssue(is, message) ? "" : " (got " + std::to_string(errors) + (is.empty() ? "" : ", " + is[0].message) + ")"));
+        };
+        const auto text = [](const char* words) {
+            TriggerCall c = make("act.showtext");
+            c.args[size_t(TriggerDef::find("act.showtext")->param("text"))] = words;
+            return c;
+        };
+        const auto start = [](const char* length, const char* unit) { return timerBlock("act.timerdo", {"start", "waveTimer", length, unit, "CurrentPlayer"}); };
+        const auto add = [](const char* amount) { return timerBlock("act.timertime", {"waveTimer", "CurrentPlayer", "Add", amount, "s"}); };
+        problem({timerBlock("cond.timer", {"gold", "ends", "CurrentPlayer"})}, {}, "gold is a number. Use a timer here");
+        problem({timerBlock("cond.timer", {"", "ends", "CurrentPlayer"})}, {}, "Select a timer");
+        problem({}, {timerBlock("act.timerdo", {"stop", "", "", "s", "CurrentPlayer"})}, "Select a timer");
+        problem({}, {timerBlock("act.timertime", {"gold", "CurrentPlayer", "Add", "5", "s"})}, "gold is a number. Use a timer here");
+        problem({}, {start("0", "s")}, "The length must be a number above 0 or a constant");
+        problem({}, {start("1.5", "f")}, "The length must be a number above 0 or a constant");
+        problem({}, {start("0.01", "s")}, "The length is at least one frame (0.042 seconds)");
+        problem({}, {start("2000000", "s")}, "The length is at most 1000000 seconds");
+        problem({}, {start("silver", "s")}, "silver");
+        problem({}, {add("0 - 1")}, "The time must be a number from 0 or a constant");
+        problem({}, {add("")}, "The time must be a number from 0 or a constant");
+        problem({}, {add("2000000")}, "The time is at most 1000000 seconds");
+        problem({}, {text("{gold:m}")}, "Minutes and seconds works only with a timer");
+        problem({}, {text("{waveTimer + 1:m}")}, "Minutes and seconds works only with a timer");
+        problem({}, {text("{waveTimer[1]}")}, "waveTimer");
+        problem({}, {text("{spellCooldown[8]}")}, "Use a player from 0 to 7");
+        problem({}, {timerBlock("act.setvar", {"SetTo", "1", "waveTimer"})}, "waveTimer is a timer");
+        // A value that the sentence leaves out gives no problem.
+        generate(project({}, {timerBlock("act.timerdo", {"stop", "waveTimer", "2000000", "s", "P1"}), timerBlock("act.timerdo", {"start", "waveTimer", "", "f", "P1"})}), is);
+        check(is.empty(), "a length and a player that mean nothing give no problem");
+    }
+
+    // The sentences
+    {
+        const TriggerSet s = project({}, {});
+        const auto vars = s.variables();
+        const auto sentence = [&](const TriggerCall& c, const char* want, const char* withoutVariables) {
+            const TriggerDef& d = *TriggerDef::find(c.def);
+            check(d.shownSentence(c, &vars) == want, "the sentence " + d.shownSentence(c, &vars));
+            check(d.shownSentence(c, nullptr) == withoutVariables, "without the variables: " + d.shownSentence(c, nullptr));
+        };
+        const char *cond = "timer {timer} {state} for {player}", *action = "{do} {timer} with {len} {unit} for {player}", *value = "{what} of {timer} for {player}";
+        sentence(timerBlock("cond.timer", {"waveTimer", "ends", "P1"}), "timer {timer} {state}", cond);
+        sentence(timerBlock("cond.timer", {"spellCooldown", "ends", "P1"}), cond, cond);
+        sentence(timerBlock("cond.timer", {"", "ends", "P1"}), cond, cond);
+        sentence(timerBlock("act.timerdo", {"start", "spellCooldown", "", "s", "P1"}), "{do} {timer} with {len} for {player}", action);
+        sentence(timerBlock("act.timerdo", {"start", "spellCooldown", "5", "s", "P1"}), action, action);
+        sentence(timerBlock("act.timerdo", {"start", "waveTimer", "5", "s", "P1"}), "{do} {timer} with {len} {unit}", action);
+        sentence(timerBlock("act.timerdo", {"pause", "waveTimer", "5", "s", "P1"}), "{do} {timer}", action);
+        sentence(timerBlock("act.timerdo", {"stop", "spellCooldown", "", "s", "P1"}), "{do} {timer} for {player}", action);
+        TriggerCall calculated = timerBlock("act.timerdo", {"start", "waveTimer", "", "s", "P1"});
+        calculated.argBlocks.resize(5), calculated.argBlocks[2] = {make("val.random")};
+        sentence(calculated, "{do} {timer} with {len} {unit}", action);
+        sentence(timerBlock("act.timertime", {"waveTimer", "P1", "Add", "5", "s"}), "change the time left of {timer}: {mod} {n} {unit}",
+                 "change the time left of {timer} for {player}: {mod} {n} {unit}");
+        sentence(timerBlock("val.timer", {"left", "waveTimer", "P1"}), "{what} of {timer}", value);
+    }
+
+    // The files for tools/timer_check.py
+    {
+        const fs::path out = dir / "timers";
+        std::vector<TimerDecl> three = {{"waveTimer", "", "30 seconds", 30000, true, true, false, false}, {"spellCooldown", "", "8 seconds", 8000, false, false, true, false},
+                                        {"pattern", "", "60 frames", 2520, true, true, false, true}};
+        writeTimerCase(out / "three.eps", three);
+        three[2].counted = false;
+        writeTimerCase(out / "three_plain.eps", three);
+        writeTimerCase(out / "one.eps", {{"a", "", "1 second", 1000, true, true, false, true}});
+        writeTimerCase(out / "stops.eps", {{"a", "", "0.5 seconds", 500, false, true, true, true}, {"b", "", "1 frame", 42, false, true, false, false}});
+        writeTimerCase(out / "many.eps", {{"a", "", "1 second", 1000, true, true, true, true}, {"b", "", "0.5 seconds", 500, true, true, true, false},
+                                          {"c", "", "60 frames", 2520, false, true, true, true}, {"d", "", "0.777 seconds", 777, true, false, true, false},
+                                          {"e", "", "0.043 seconds", 43, true, true, false, true}, {"f", "", "1 frame", 42, true, true, false, true}});
+        for (int n : {1, 10, 100})
+            for (bool counted : {false, true}) {
+                std::vector<TimerDecl> v;
+                for (int i = 0; i < n; ++i) v.push_back({"t" + std::to_string(i), "", "100 seconds", 100000, true, false, false, counted});
+                writeTimerCase(out / ("cost_" + std::to_string(n) + (counted ? "_counted.eps" : ".eps")), v);
+            }
+    }
 }
 
 int main(int argc, char** argv) {
@@ -2407,6 +2662,7 @@ H1: 00
             check(!parseMapPoint(bad, x, y), std::string("\"") + bad + "\" is not a point");
         check(mapPointText(5, 6) == "5, 6", "a point's text is \"x, y\"");
     }
+    timerTests(dir);
     std::printf("%d failures\n", failures);
     return failures ? 1 : 0;
 }

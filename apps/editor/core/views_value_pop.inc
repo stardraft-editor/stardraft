@@ -26,6 +26,8 @@ struct ValuePopSpec {
     bool colorsOnly = false;      // the game's text with its colors, as rich text (no values; braces are braces)
     bool lines = false;           // words of several lines (a description): Enter makes a line, OK or Tab applies
     bool code = false;            // epScript: a box of several lines in the code font (Enter: a new line; OK applies)
+    bool timerFrames = false;     // a time (TimerLength, TimerAmount): in frames, else in seconds
+    bool* timerUnit = nullptr;    // set: the pop-out has the buttons seconds and frames, and OK sets it (a timer's own length)
     std::string initial;
     // A property block's .dat value: shown in a picture with the value it would have (set, add or subtract).
     std::string previewDat, previewField;
@@ -62,6 +64,30 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
                : spec.type == "Sound" ? (text.empty() ? L"The path of a sound file in the map (sound\\\x2026\\name.wav)" : L"Build makes sure that this file is in the map")
                                       : L"";  // (no letter count: a name or a text needs none)
         return true;
+    }
+    if (spec.type == "TimerLength" || spec.type == "TimerAmount") {  // a time; one that the game calculates: as every number
+        const bool length = spec.type == "TimerLength";
+        if (length && !spec.timerUnit && text.empty()) return hint = tr(L"The timer's own length"), true;
+        const auto vars = trigVariables();
+        int64_t ms = 0;
+        const bool constant = triggerTimerMs(text, spec.timerFrames, vars, ms);
+        if (constant || spec.constantOnly || text.empty() || text.find('.') != std::string::npos) {
+            const std::string error = length                                ? triggerTimerLengthError(text, spec.timerFrames, vars)
+                                      : !constant                           ? "The time must be a number from 0 or a constant"
+                                      : ms > int64_t(1000000) * 1000 ? "The time is at most 1000000 seconds"
+                                                                            : "";
+            if (!error.empty()) return hint = tr(widen(error)), bad = true, false;
+            wchar_t b[96];
+            if (spec.timerFrames) {  // (exact: up to 3 decimals, without zeros at the end)
+                std::string s = std::to_string(ms / 1000) + "." + std::to_string(1000 + ms % 1000).substr(1);
+                s.erase(s.find_last_not_of('0') + 1);
+                if (s.back() == '.') s.pop_back();
+                std::swprintf(b, 96, tr(L"%ls seconds at Fastest"), widen(s).c_str());
+            } else {
+                std::swprintf(b, 96, tr(L"About %lld frames at Fastest"), std::llround(double(ms) / kGameFrameMs));
+            }
+            return hint = b, true;
+        }
     }
     if (int px, py; spec.pointPaste && parseMapPoint(text, px, py)) return hint = tr(L"Sets x and y"), true;  // (TRG-137)
     std::map<std::string, const TriggerNode*> names = trigVariables();
@@ -135,6 +161,7 @@ inline std::vector<ValueSuggestion> valuePopSuggestions(const ValuePopSpec& spec
         case TriggerVariable::Kind::Number: s.tag = L"number"; break;
         case TriggerVariable::Kind::Flag: s.tag = L"flag"; break;
         case TriggerVariable::Kind::PerPlayer: s.tag = L"player array"; break;
+        case TriggerVariable::Kind::Timer: s.tag = L"timer", s.about = tr(L"seconds left"); break;
         case TriggerVariable::Kind::Array:
             s.tag = L"list of " + std::to_wstring(v.size);
             s.about.clear();
@@ -320,6 +347,12 @@ inline std::vector<ListPickItem> valuePopInsertItems(const ValuePopSpec& spec) {
     for (const auto& [name, node] : trigVariables()) {
         const auto k = node->variable.kind;
         if (k == TriggerVariable::Kind::Unit) continue;
+        if (k == TriggerVariable::Kind::Timer) {  // its three values (the last one is a value from the game)
+            items.push_back({widen(name) + tr(L": seconds left"), L"Timers", name});
+            items.push_back({widen(name) + tr(L": minutes and seconds left"), L"Timers", name + ":m"});
+            items.push_back({widen(name) + tr(L": seconds passed"), L"Timers", "\x01timer:" + name});
+            continue;
+        }
         const std::string v = k == TriggerVariable::Kind::PerPlayer ? name + "[current player]"
                               : k == TriggerVariable::Kind::Array   ? name + "[0]"
                               : k == TriggerVariable::Kind::Text    ? name + ":s"
@@ -370,7 +403,7 @@ inline std::wstring trigPlainSentence(const TriggerCall& c, std::vector<RichSeg>
     const TriggerDef* d = TriggerDef::find(c.def);
     if (!d) return widen(c.def);
     std::wstring out;
-    const std::string& s = d->sentence;
+    const std::string s = d->param("timer") < 0 ? d->sentence : trigShownSentence(*d, c);
     for (size_t i = 0; i < s.size();) {
         if (s[i] == '{') {
             const size_t end = s.find('}', i);
@@ -457,6 +490,16 @@ public:
                 if (sounds_) refreshSounds(false);
             };
             add(field_, {0, 0, 0, 0});
+        }
+        if (spec.timerUnit) {
+            seconds_ = std::make_unique<stardraft::kit::RadioButton>(tr(L"seconds"), units_, !spec.timerFrames);
+            frames_ = std::make_unique<stardraft::kit::RadioButton>(tr(L"frames"), units_, spec.timerFrames);
+            units_.onChange = [this](stardraft::kit::RadioButton& b) {
+                spec_.timerFrames = &b == frames_.get();
+                refresh();
+            };
+            add(*seconds_, {0, 0, 0, 0});
+            add(*frames_, {0, 0, 0, 0});
         }
         ok_.setText(tr(L"OK")), ok_.setTone(stardraft::kit::Tone::Primary), ok_.onClick = [this] { accept(); };
         cancel_.setText(tr(L"Cancel")), cancel_.onClick = [this] { finish(false); };
@@ -550,6 +593,7 @@ public:
             if (spec_.code || spec_.lines) std::erase(result_, '\r');  // the lines as \n
             if (spec_.lines) result_.erase(result_.find_last_not_of(" \n") + 1);  // (no empty lines at the end; only those: no text)
         }
+        if (spec_.timerUnit) *spec_.timerUnit = spec_.timerFrames;
         accepted_ = true;
         finish(true);
     }
@@ -648,7 +692,12 @@ private:
             y += th + scale(6);
         } else {
             const int rows = spec_.code ? 8 : spec_.lines ? 5 : 1;
-            field_.setFrame({pad, y, w - pad - 2, y + eh * rows});
+            const int unitW = spec_.timerUnit ? scale(96) : 0;  // (each of the two buttons, at the right of the box)
+            field_.setFrame({pad, y, w - pad - 2 - 2 * unitW, y + eh * rows});
+            if (spec_.timerUnit) {
+                seconds_->setFrame({w - pad - 2 * unitW + scale(8), y, w - pad - unitW, y + eh});
+                frames_->setFrame({w - pad - unitW + scale(8), y, w - pad, y + eh});
+            }
             y += eh * rows + scale(6);
             hintRect_ = {pad, y, w - pad, y + scale(kHintH)};
             y += scale(kHintH);
@@ -898,7 +947,12 @@ private:
         } else if (picked.rfind("\x01v:", 0) == 0) {  // a value from the game
             const TriggerDef* d = TriggerDef::find(picked.substr(3));
             if (!d || !d->value) return;
-            values_.push_back(TriggerCall::make(*d));
+            values_.push_back(trigNewCall(*d));
+            token = "{#" + std::to_string(values_.size()) + "}", label = trigPlainSentence(values_.back());
+        } else if (picked.rfind("\x01timer:", 0) == 0) {  // a timer's seconds passed
+            TriggerCall c = TriggerCall::make(*TriggerDef::find("val.timer"));
+            c.args = {"passed", picked.substr(7), "CurrentPlayer"};
+            values_.push_back(std::move(c));
             token = "{#" + std::to_string(values_.size()) + "}", label = trigPlainSentence(values_.back());
         } else {
             const auto parts = triggerTextParts("{" + picked + "}");
@@ -919,7 +973,7 @@ private:
         const bool game = part.kind == TriggerTextPart::Kind::GameValue;
         std::vector<ListPickItem> items{{game ? L"Another value from the game\x2026" : L"Change value\x2026", L"", "value"}};
         for (const auto& [code, name] : triggerTextFormats())
-            if (code != "c") items.push_back({L"Show as " + widen(name), L"Show as", "f:" + code});  // (a player's color: the color row)
+            if (code != "c" && (code != "m" || (!game && triggerTimerAlone(part.text, trigVariables())))) items.push_back({L"Show as " + widen(name), L"Show as", "f:" + code});  // (a player's color: the color row)
         items.push_back({L"Remove", L"", "remove"});
         const std::string choice = pick(tr(L"Value"), std::move(items), "f:" + part.format, box);
         if (choice == "remove") return text_->removeValue(index);
@@ -929,7 +983,7 @@ private:
             const std::string id = pick(tr(L"Search values from game"), valueBlockPickItems(), values_[size_t(part.value)].def, box);
             const TriggerDef* nd = id.empty() ? nullptr : TriggerDef::find(id);
             if (!nd || !nd->value) return;
-            values_[size_t(part.value)] = TriggerCall::make(*nd);
+            values_[size_t(part.value)] = trigNewCall(*nd);
         } else if (choice == "value") {
             ValuePopSpec spec;
             spec.type = "Number", spec.title = L"A value in the text", spec.initial = part.text;
@@ -937,6 +991,7 @@ private:
             std::string out;
             if (!nested(spec, box, out) || out.empty()) return;
             part.text = out;
+            if (part.format == "m" && !triggerTimerAlone(part.text, trigVariables())) part.format.clear();  // (only a timer has it)
         } else {
             return;
         }
@@ -957,6 +1012,8 @@ private:
     bool number_ = false, rich_ = false;
     std::unique_ptr<GameTextView> text_;
     ValuePopField field_;
+    stardraft::kit::RadioGroup units_;
+    std::unique_ptr<stardraft::kit::RadioButton> seconds_, frames_;  // (timerUnit)
     stardraft::kit::ScrollBar bar_;
     stardraft::kit::Button ok_, cancel_, game_, map_, insert_, soundList_;
     std::vector<TriggerCall> values_;  // the text's values from the game ({#n}), changed here until OK

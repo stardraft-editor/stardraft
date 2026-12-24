@@ -9,6 +9,7 @@
 #include "json.h"
 #include "stardraft/media.h"
 #include "stardraft/msqc.h"
+#include "stardraft/trigger_timers.h"
 
 #include <algorithm>
 #include <cctype>
@@ -162,6 +163,16 @@ std::map<std::string, TriggerType> makeTypes() {
         "Which item: counted from 0. A number, a variable or constant, the loop's counter, or the current player (Player 1 is 0).");
     add("UnitProperties", "unit properties", TriggerPicker::Code, {}, "Hit points, shields, energy and states (such as invincible) of created units.");
     add("ChatNumber", "which number", TriggerPicker::Choice, {{"1", "first"}, {"2", "second"}, {"3", "third"}, {"4", "fourth"}, {"5", "fifth"}});
+    add("TimerTarget", "timer", TriggerPicker::Variable, {}, "A timer (a variable in Definitions).");
+    add("TimerState", "timer's state", TriggerPicker::Choice, {{"ends", "ends"}, {"running", "is running"}, {"paused", "is paused"}, {"stopped", "is stopped"}});
+    add("TimerDo", "what to do", TriggerPicker::Choice, {{"start", "Start"}, {"stop", "Stop"}, {"pause", "Pause"}, {"resume", "Resume"}});
+    add("TimerLength", "length", TriggerPicker::Number, {}, "How long this round runs. Empty: the timer's own length.");
+    add("TimerAmount", "time", TriggerPicker::Number, {}, "A number, also with decimals (0.5), or an expression.");
+    add("TimeUnit", "unit of time", TriggerPicker::Choice, {{"s", "seconds"}, {"f", "frames"}}, "A frame is 42 ms at Fastest.");
+    add("TimerWhat", "timer's value", TriggerPicker::Choice, {{"left", "seconds left"}, {"passed", "seconds passed"}, {"frames", "frames passed"}});
+    std::vector<TriggerChoice> timerPlayers{{"CurrentPlayer", "the current player"}};
+    for (int i = 1; i <= 8; ++i) timerPlayers.push_back({"P" + std::to_string(i), "Player " + std::to_string(i)});
+    add("TimerPlayer", "player", TriggerPicker::Choice, timerPlayers, "Whose time it is, for a timer that each player has.");
     add("YesNo", "yes or no", TriggerPicker::Choice, {{"1", "yes"}, {"0", "no"}});
     add("Locale", "language", TriggerPicker::Choice,
         {{"\"enUS\"", "English"}, {"\"frFR\"", "French"}, {"\"itIT\"", "Italian"}, {"\"deDE\"", "German"}, {"\"esES\"", "Spanish (Spain)"},
@@ -454,7 +465,7 @@ int triggerPlaceholders(const std::string& text) {
 const std::vector<std::pair<std::string, std::string>>& triggerTextFormats() {
     static const std::vector<std::pair<std::string, std::string>> f = {
         {"", "a number"}, {"n", "a player's name"}, {"c", "a player's color"}, {"x", "hex"}, {"X", "hex (capitals)"},
-        {"s", "the text at an address"}, {"t", "the text at an EPD"}};
+        {"s", "the text at an address"}, {"t", "the text at an EPD"}, {"m", "minutes and seconds"}};
     return f;
 }
 namespace {
@@ -578,6 +589,27 @@ std::string TriggerDef::shownSentence(const std::vector<std::string>& args) cons
     std::string s = sentence;
     const std::string both = " with {a} and {b}";
     if (const size_t at = s.find(both); at != std::string::npos) s.replace(at, both.size(), n == 1 ? " with {a}" : "");
+    return s;
+}
+
+std::string TriggerDef::shownSentence(const TriggerCall& call, const std::map<std::string, const TriggerNode*>* variables) const {
+    std::string s = shownSentence(call.args);
+    const int ti = param("timer");
+    if (!variables || ti < 0 || ti >= int(call.args.size())) return s;
+    auto without = [&](const char* part) {
+        if (const size_t at = s.find(part); at != std::string::npos) s.erase(at, std::char_traits<char>::length(part));
+    };
+    auto given = [&](const char* name) {
+        const int i = param(name);
+        return i >= 0 && i < int(call.args.size()) ? call.args[size_t(i)] : std::string();
+    };
+    const auto it = variables->find(call.args[size_t(ti)]);
+    if (it != variables->end() && it->second->variable.kind == TriggerVariable::Kind::Timer && !it->second->variable.timerEachPlayer) without(" for {player}");
+    if (const int len = param("len"); len >= 0) {
+        const bool calculated = len < int(call.argBlocks.size()) && !call.argBlocks[size_t(len)].empty();
+        if (given("do") != "start") without(" with {len} {unit}");
+        else if (given("len").empty() && !calculated) without(" {unit}");
+    }
     return s;
 }
 
@@ -717,6 +749,7 @@ const char* TriggerVariable::kindLabel(Kind k) {
     case Kind::Constant: return "constant number";
     case Kind::Text: return "text";
     case Kind::UnitGroup: return "unit group";
+    case Kind::Timer: return "timer";
     }
     return "number";
 }
@@ -924,11 +957,59 @@ struct ExprParser {
             if (indexed) return fail(name + " is a text, not a list");
             out = {code + ".epd"};  // the text's place in memory (a StringBuffer; shown with :t)
             return true;
+        case TriggerVariable::Kind::Timer:  // its seconds left (trigger_timers.h)
+            if (!v.timerEachPlayer) {
+                if (indexed) return fail(name + " is one timer for the whole game, not a list");
+                out = {"sd_timerLeft(" + code + ")"};
+                return true;
+            }
+            if (idx.constant && (idx.v < 0 || idx.v > 7)) return fail("Use a player from 0 to 7");
+            if (indexed && !idx.constant && wrap) idx.code = (*wrap)(idx.code, 8);
+            out = {"sd_timerLeft(" + code + " + " + (indexed ? idx.code : "getcurpl()") + ")"};
+            return true;
         }
         return fail("?");
     }
 };
 }  // namespace
+
+bool triggerTimerMs(const std::string& text, bool frames, const std::map<std::string, const TriggerNode*>& variables, int64_t& ms) {
+    ms = 0;
+    std::string t = text;
+    if (const auto it = variables.find(t); it != variables.end() && it->second->variable.kind == TriggerVariable::Kind::Constant) t = it->second->variable.initial;
+    const size_t point = t.find('.');
+    const std::string whole = t.substr(0, point), part = point == std::string::npos ? "" : t.substr(point + 1);
+    const auto digits = [](const std::string& s) { return std::all_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; }); };
+    if (whole.empty() || whole.size() > 12 || part.size() > 3 || (point != std::string::npos && (part.empty() || frames)) || !digits(whole) || !digits(part)) return false;
+    ms = std::atoll(whole.c_str()) * (frames ? kGameFrameMs : 1000) + (part.empty() ? 0 : std::atoll((part + std::string(3 - part.size(), '0')).c_str()));
+    return true;
+}
+std::string triggerTimerLengthError(const std::string& text, bool frames, const std::map<std::string, const TriggerNode*>& variables) {
+    int64_t ms = 0;
+    if (!triggerTimerMs(text, frames, variables, ms) || ms <= 0) return "The length must be a number above 0 or a constant";
+    if (ms < kGameFrameMs) return "The length is at least one frame (0.042 seconds)";
+    if (ms > kTimerMaxMs) return "The length is at most 1000000 seconds";
+    return "";
+}
+std::string triggerTimerLengthText(const TriggerVariable& v, const std::map<std::string, const TriggerNode*>& variables) {
+    const auto it = variables.find(v.initial);
+    const std::string number = it == variables.end() ? v.initial : it->second->variable.initial;
+    return (it == variables.end() ? "" : v.initial + " = ") + number + (v.timerFrames ? " frame" : " second") + (number == "1" ? "" : "s");
+}
+const TriggerNode* triggerTimerAlone(const std::string& text, const std::map<std::string, const TriggerNode*>& variables) {
+    const size_t open = text.find('[');
+    std::string name = text.substr(0, open);
+    while (!name.empty() && name.back() == ' ') name.pop_back();
+    const auto it = variables.find(name);
+    if (it == variables.end() || it->second->variable.kind != TriggerVariable::Kind::Timer) return nullptr;
+    if (open == std::string::npos) return it->second;
+    int depth = 0;
+    for (size_t i = open; i < text.size(); ++i) {
+        depth += text[i] == '[' ? 1 : text[i] == ']' ? -1 : 0;
+        if (!depth) return i + 1 == text.size() ? it->second : nullptr;  // (the index goes to the end)
+    }
+    return nullptr;
+}
 
 int triggerListSize(const TriggerVariable& v, const std::map<std::string, const TriggerNode*>& variables) {
     if (v.kind == TriggerVariable::Kind::PerPlayer) return 8;
@@ -991,7 +1072,7 @@ TriggerNode TriggerSet::newVariable(const std::string& name, TriggerVariable::Ki
     v.kind = TriggerNode::Kind::Variable;
     v.name = name;
     v.variable.kind = kind;
-    v.variable.initial = kind == TriggerVariable::Kind::Unit || kind == TriggerVariable::Kind::Text ? "" : "0";
+    v.variable.initial = kind == TriggerVariable::Kind::Unit || kind == TriggerVariable::Kind::Text ? "" : kind == TriggerVariable::Kind::Timer ? TriggerVariable::kTimerLength : "0";
     if (kind == TriggerVariable::Kind::Text) v.variable.size = TriggerVariable::kTextRoom;
     return v;
 }
@@ -1066,6 +1147,7 @@ const char* varKindName(TriggerVariable::Kind k) {
     case TriggerVariable::Kind::Constant: return "constant";
     case TriggerVariable::Kind::Text: return "text";
     case TriggerVariable::Kind::UnitGroup: return "unitgroup";
+    case TriggerVariable::Kind::Timer: return "timer";
     default: return "number";
     }
 }
@@ -1077,6 +1159,7 @@ TriggerVariable::Kind varKindOf(const std::string& s) {
     if (s == "constant") return TriggerVariable::Kind::Constant;
     if (s == "text") return TriggerVariable::Kind::Text;
     if (s == "unitgroup") return TriggerVariable::Kind::UnitGroup;
+    if (s == "timer") return TriggerVariable::Kind::Timer;
     return TriggerVariable::Kind::Number;
 }
 
@@ -1154,6 +1237,9 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
             for (size_t k = 0; k < n.variable.playerValues.size(); ++k) o << (k ? ", " : "") << quote(n.variable.playerValues[k]);
             o << "]";
         }
+        if (n.variable.kind == TriggerVariable::Kind::Timer)
+            o << ", \"unit\": \"" << (n.variable.timerFrames ? "f" : "s") << "\", \"end\": \"" << (n.variable.timerAgain ? "again" : "stop") << "\", \"start\": \""
+              << (n.variable.timerAtStart ? "map" : "trigger") << "\", \"per\": \"" << (n.variable.timerEachPlayer ? "player" : "game") << "\"";
         o << ", \"initial\": " << quote(n.variable.initial) << n.extra
           << "}";
         return;
@@ -1347,6 +1433,10 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
         n.variable.initial = j.str("initial");
         n.variable.sizeConstant = j.str("sizeFrom");
         n.variable.holds = j.str("holds");
+        if (n.variable.kind == TriggerVariable::Kind::Timer) {  // (a value that this StarDraft does not know: the default)
+            n.variable.timerFrames = j.str("unit") == "f", n.variable.timerAgain = j.str("end") != "stop";
+            n.variable.timerAtStart = j.str("start") != "trigger", n.variable.timerEachPlayer = j.str("per") == "player";
+        }
         if (const Json* pv = j.get("values"))
             for (const Json& x : pv->items) n.variable.playerValues.push_back(x.type == Json::Type::String ? x.s : jsonText(x));
     }
@@ -1362,7 +1452,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
     if (blocks) n.conditions = readCalls(j.get("conditions")), n.actions = readCalls(j.get("actions"));
     if (const Json* c = j.get("children"))
         for (const Json& child : c->items) n.children.push_back(readNode(child, blocks));
-    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "type", "size", "sizeFrom", "initial", "holds", "values", "own", "params", "conditions", "actions", "children"});
+    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "own", "params", "conditions", "actions", "children"});
     return n;
 }
 
@@ -1501,6 +1591,22 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
     return out;
 }
 
+int TriggerSet::formatVersion() const {
+    bool timer = false;
+    const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+        timer |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer;
+        for (const auto& c : n.children) walk(c);
+    };
+    for (const auto& r : roots) {
+        walk(r);
+        eachCall(const_cast<TriggerNode&>(r), [&](TriggerCall& c) {  // (only looked at)
+            const TriggerDef* d = TriggerDef::find(c.def);
+            timer |= d && !d->own && d->param("timer") >= 0;
+        });
+    }
+    return timer ? kFormatVersion : 4;
+}
+
 std::string TriggerSet::text() const {
     // This set's own blocks count for their uses' values by name; the ones in use come back after it (a part of the set, or an
     // old one, is written too: the undo history).
@@ -1513,7 +1619,7 @@ std::string TriggerSet::text() const {
         ~Back() { gOwnBlocks.now = was; }
     } back{inUse};
     std::ostringstream o;
-    o << "{\"format\": \"stardraft-triggers\", \"version\": " << kFormatVersion << ",\n\"categories\": [\n";
+    o << "{\"format\": \"stardraft-triggers\", \"version\": " << formatVersion() << ",\n\"categories\": [\n";
     for (size_t i = 0; i < roots.size(); ++i) {
         if (i) o << ",\n";
         writeNode(o, roots[i], "", i < 3 ? kCategoryIds[i] : nullptr);
@@ -1896,6 +2002,8 @@ struct Gen {
     std::string locAddr(const std::string& loc) { return helpers.insert("loc"), "sd_locAddr(" + loc + ")"; }
     int timers = 0;
     int counters = 0;     // Repeat depth
+    std::map<const TriggerNode*, int> timerCounters;  // the timers whose frames or seconds passed are used: each one's first counter
+    int timerValues = 0;                              // values that a timer block keeps in a constant (tl<n>, tc<n>): their numbers
     int unitLoops = 0;    // For each unit depth
     int playerLoops = 0;  // For each player depth
     // Own blocks. In one, "the current player" is the player of the block that uses it: the use asks for For each player.
@@ -2075,6 +2183,55 @@ struct Gen {
         return cu + ".owner == " + playerNumber(c, pi, owner);
     }
 
+    // The place of a timer block's timer: "v_waveTimer", or a player's, "v_spellCooldown + 2"; "" when it has no timer (an error).
+    std::string timerPlace(const TriggerCall& c, const TriggerDef& d) {
+        const std::string name = raw(c, d, "timer");
+        if (name.empty()) return issue(TriggerIssue::Level::Error, &c, d.param("timer"), "Select a timer"), "";
+        const std::string code = target(c, d.param("timer"), "TimerTarget", name);
+        const auto it = vars.find(name);
+        if (it == vars.end() || it->second->variable.kind != TriggerVariable::Kind::Timer) return "";
+        if (!it->second->variable.timerEachPlayer) return code;
+        value(c, d, d.param("player"));  // (one of its choices)
+        return code + " + " + playerNumber(c, d.param("player"), raw(c, d, "player"));
+    }
+    // A time in a timer block, as the two values that a timer function takes: exact frames and a rest. `add`: a time that is
+    // added to the time left or taken from it, else one that starts now. A calculated one in seconds needs a line `before`.
+    std::string timerTime(const TriggerCall& c, const TriggerDef& d, const char* name, bool add, std::string& before) {
+        const int i = d.param(name);
+        const bool length = d.params[size_t(i)].type == "TimerLength", frames = raw(c, d, "unit") == "f";
+        value(c, d, d.param("unit"));  // (one of its choices)
+        const std::string v = raw(c, d, name);
+        int64_t ms = 0;
+        std::string code;
+        bool constant = false;
+        if (i < int(c.argBlocks.size()) && !c.argBlocks[size_t(i)].empty()) {
+            code = value(c, d, i);
+        } else if (!(constant = triggerTimerMs(v, frames, vars, ms))) {
+            const TriggerExprResult r = gx(v);
+            if (r.ok && r.constant) constant = true, ms = r.value < 0 || r.value > kTimerMaxMs ? r.value : r.value * (frames ? kGameFrameMs : 1000);
+            else if (r.ok) code = r.code;
+            else {
+                const std::string need = length ? "The length must be a number above 0 or a constant" : "The time must be a number from 0 or a constant";
+                issue(TriggerIssue::Level::Error, &c, i, v.empty() || v.find('.') != std::string::npos ? need : r.error);
+                return "0, 0";
+            }
+        }
+        if (constant) {
+            const char* wrong = ms > kTimerMaxMs             ? length ? "The length is at most 1000000 seconds" : "The time is at most 1000000 seconds"
+                                : length && ms <= 0          ? "The length must be a number above 0 or a constant"
+                                : length && ms < kGameFrameMs ? "The length is at least one frame (0.042 seconds)"
+                                : ms < 0                     ? "The time must be a number from 0 or a constant"
+                                                             : nullptr;
+            if (wrong) return issue(TriggerIssue::Level::Error, &c, i, wrong), "0, 0";
+            const TimerSpan t = add ? timerSpan(ms) : timerSpanFromNow(ms);
+            return std::to_string(t.frames) + ", " + std::to_string(t.rest);
+        }
+        if (frames) return code + (add ? ", 0" : ", 41");
+        const std::string kept = "tl" + std::to_string(++timerValues);
+        before = "const " + kept + " = " + (add ? "sd_timerAmount((" : "sd_timerLength((") + code + ") * 1000);\n";
+        return kept + "[0], " + kept + "[1]";
+    }
+
     // A value block: a number read from the game.
     std::string valueBlock(const TriggerCall& c) {
         const TriggerDef* d = TriggerDef::find(c.def);
@@ -2088,6 +2245,15 @@ struct Gen {
             return call.empty() ? "0" : call;
         }
         const std::string& id = d->id;
+        if (id == "val.timer") {
+            const std::string what = raw(c, *d, "what"), place = timerPlace(c, *d);
+            if (place.empty()) return "0";
+            if (what != "passed" && what != "frames") return "sd_timerLeft(" + place + ")";
+            const TriggerNode* timer = vars.find(raw(c, *d, "timer"))->second;
+            const size_t plus = place.find(" + ");  // (its place in the timer: a player's)
+            const std::string frames = "tmPassed[" + std::to_string(timerCounters[timer]) + (plus == std::string::npos ? "" : place.substr(plus)) + "]";
+            return what == "frames" ? frames : "(" + frames + " * 42 / 1000)";
+        }
         if (id == "val.dirx" || id == "val.diry") {  // eudplib's lengthdir_256: 0 is up, as the game's directions
             helpers.insert("ldir");
             return std::string(id == "val.dirx" ? "sd_ldirX(" : "sd_ldirY(") + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ")";
@@ -2524,6 +2690,7 @@ struct Gen {
             return code;
         };
         if (type == "Flag" || type == "FlagTarget") return var.kind == TriggerVariable::Kind::Flag ? code : wrong("flag");
+        if (type == "TimerTarget") return var.kind == TriggerVariable::Kind::Timer ? code : wrong("timer");
         if (type == "UnitTarget") return var.kind == TriggerVariable::Kind::Unit ? code : wrong("unit variable");
         if (var.kind == TriggerVariable::Kind::Constant) {
             issue(TriggerIssue::Level::Error, &c, i, name + " is a constant. You cannot change it");
@@ -2654,6 +2821,11 @@ struct Gen {
         if (d->own) {
             const std::string call = ownCall(c, *d);
             return call.empty() ? "Never()" : "(" + call + " != 0)";
+        }
+        if (d->id == "cond.timer") {
+            const std::string place = timerPlace(c, *d), state = arg(c, *d, "state");
+            if (place.empty()) return "Never()";
+            return state == "ends" ? "(tmEnds[" + place + "] == 1)" : "(tmState[" + place + "] == " + (state == "running" ? "1" : state == "paused" ? "2" : "0") + ")";
         }
         // Game data read at its address: the unit types a player can make (228 bytes for each player), the stances
         // (12 bytes for each player; 0: enemy), shared vision (for each player, a bit for each player that gives it
@@ -2860,6 +3032,30 @@ struct Gen {
         const std::string& id = d->id;
         loopChecks(c, *d);
         if (id == "act.donothing") return "";
+        if (id == "act.timerdo") {
+            const std::string place = timerPlace(c, *d), what = arg(c, *d, "do");
+            if (what != "start") return place.empty() ? "" : (what == "stop" ? "sd_timerStop(" : what == "pause" ? "sd_timerPause(" : "sd_timerResume(") + place + ");" + tag + "\n";
+            const int len = d->param("len");
+            const bool own = raw(c, *d, "len").empty() && !(len < int(c.argBlocks.size()) && !c.argBlocks[size_t(len)].empty());
+            std::string before, time;
+            if (!own) time = timerTime(c, *d, "len", false, before);
+            if (place.empty()) return "";
+            if (own) {  // (a length that is wrong: the timer has the error)
+                const TriggerVariable& v = vars.find(raw(c, *d, "timer"))->second->variable;
+                int64_t ms = 0;
+                triggerTimerMs(v.initial, v.timerFrames, vars, ms);
+                const TimerSpan t = timerSpanFromNow(ms);
+                time = std::to_string(t.frames) + ", " + std::to_string(t.rest);
+            }
+            return before + "sd_timerStart(" + place + ", " + time + ");" + tag + "\n";
+        }
+        if (id == "act.timertime") {
+            const std::string place = timerPlace(c, *d), mod = arg(c, *d, "mod");
+            std::string before;
+            const std::string time = timerTime(c, *d, "n", mod != "SetTo", before);
+            if (place.empty()) return "";
+            return before + (mod == "Add" ? "sd_timerAdd(" : mod == "Subtract" ? "sd_timerSubtract(" : "sd_timerSet(") + place + ", " + time + ");" + tag + "\n";
+        }
         if (id == "act.unitorder" || id == "act.unitorderat" || id == "act.unitorderxy" || id == "act.unitorderunit") {  // one unit's order, as a command gives it
             helpers.insert("order");
             const std::string u = unitRef(c, d->param("unit"), raw(c, *d, "unit")), o = datCode("orders", std::atoi(raw(c, *d, "order").c_str()));
@@ -3062,8 +3258,8 @@ struct Gen {
             helpers.insert("clearmsg");
             return std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
         }
-        // A text with values, as eudplib's format text and its values (", a, b").
-        auto formatText = [&](std::string& fmt, std::string& values) {
+        // A text with values, as eudplib's format text and its values (", a, b"). `before`: the lines that it needs first.
+        auto formatText = [&](std::string& fmt, std::string& values, std::string& before) {
             const auto* gameValues = c.textValues();
             for (const auto& p : triggerTextParts(raw(c, *d, "text"))) {
                 if (p.kind == TriggerTextPart::Kind::Words) {
@@ -3073,6 +3269,18 @@ struct Gen {
                 // A text variable shows its text: {:t} with its place (the format typed with it does not matter).
                 const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
                 const bool textVar = tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text;
+                if (p.format == "m") {  // a timer's time left as minutes and seconds: three numbers
+                    const TriggerExprResult r = gx(p.text);
+                    if (p.kind != TriggerTextPart::Kind::Expression || (r.ok && !triggerTimerAlone(p.text, vars)))
+                        issue(TriggerIssue::Level::Error, &c, d->param("text"), "Minutes and seconds works only with a timer");
+                    else if (!r.ok) issue(TriggerIssue::Level::Error, &c, d->param("text"), "{" + p.text + "}: " + r.error);
+                    else {
+                        const std::string kept = "tc" + std::to_string(++timerValues);
+                        before += "const " + kept + " = sd_timerClock" + r.code.substr(std::string("sd_timerLeft").size()) + ";\n";
+                        fmt += "{}:{}{}", values += ", " + kept + "[0], " + kept + "[1], " + kept + "[2]";
+                    }
+                    continue;
+                }
                 fmt += textVar ? "{:t}" : p.format.empty() ? "{}" : "{:" + p.format + "}";
                 if (p.kind == TriggerTextPart::Kind::Expression) {
                     const TriggerExprResult r = gx(p.text);
@@ -3099,8 +3307,8 @@ struct Gen {
         if (id == "act.text.set" || id == "act.text.add") {
             const std::string v = textVar("var");
             if (v.empty()) return "";
-            std::string fmt, values;
-            formatText(fmt, values);
+            std::string fmt, values, before;
+            formatText(fmt, values, before);
             // The letters that the block always writes (its words, and 1 for each number): more than the variable's
             // maximum length writes past its buffer in the game.
             size_t letters = 0;
@@ -3112,8 +3320,8 @@ struct Gen {
             const int room = std::clamp(vars.find(name)->second->variable.size, 1, TriggerVariable::kTextRoomMax);
             if (letters > size_t(room))
                 issue(TriggerIssue::Level::Error, &c, d->param("text"), "The text has " + std::to_string(letters) + " letters; the maximum length of " + name + " is " + std::to_string(room));
-            if (id == "act.text.add") return v + ".appendf(" + quote(fmt) + values + ");" + tag + "\n";
-            return v + ".insertf(0, " + quote(fmt) + values + ");" + tag + "\n" + v + ".append(\"\");\n";
+            if (id == "act.text.add") return before + v + ".appendf(" + quote(fmt) + values + ");" + tag + "\n";
+            return before + v + ".insertf(0, " + quote(fmt) + values + ");" + tag + "\n" + v + ".append(\"\");\n";
         }
         if (id == "act.unitnamevar") {  // the name is a map string: the text variable's own (it follows the variable)
             const std::string v = textVar("var");
@@ -3143,8 +3351,8 @@ struct Gen {
             return v.empty() ? std::string() : v + ".insert(0, \"\");" + tag + "\n" + v + ".append(\"\");\n";
         }
         if (id == "act.settbl" || id == "act.unitname") {  // a text of the game (stat_txt.tbl) written again, on every computer or in one language
-            std::string fmt, values;
-            formatText(fmt, values);
+            std::string fmt, values, before;
+            formatText(fmt, values, before);
             // A unit type's name is the text with the unit type's number + 1.
             const std::string s = id == "act.unitname" ? arg(c, *d, "unit") + " + 1" : arg(c, *d, "string"), lang = raw(c, *d, "lang");
             if (id == "act.settbl" && isNumber(s) && std::atoi(s.c_str()) < 1) issue(TriggerIssue::Level::Error, &c, d->param("string"), "Select a text of the game");
@@ -3156,8 +3364,8 @@ struct Gen {
             if (values.empty() && !plain.empty() && plain.find_first_of("{}\\") == std::string::npos &&
                 std::all_of(plain.begin(), plain.end(), [](unsigned char ch) { return ch >= 0x20 && ch < 0x7F; }))
                 set += " bwrite(GetTBLAddr(" + s + ") + " + std::to_string(plain.size()) + ", 0);";
-            if (lang.empty() || lang == "any") return set + tag + "\n";
-            return "if (LocalLocale == " + lang + ") {" + tag + "\n    " + set + "\n}\n";
+            if (lang.empty() || lang == "any") return before + set + tag + "\n";
+            return before + "if (LocalLocale == " + lang + ") {" + tag + "\n    " + set + "\n}\n";
         }
         if (id == "act.groupadd") {
             const std::string g = raw(c, *d, "group");
@@ -3239,19 +3447,19 @@ struct Gen {
             return "if (" + who + ") {" + tag + "\n    " + cmd + "\n}\n";
         }
         if (id == "act.showtext") {
-            std::string fmt, values;
-            formatText(fmt, values);
+            std::string fmt, values, before;
+            formatText(fmt, values, before);
             const std::string where = raw(c, *d, "where");
             if (where.rfind("line", 0) == 0)
-                return std::string(all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
-            if (where == "middle") return std::string(all ? "eprintAll(" : "eprintf(") + quote(fmt) + values + ");" + tag + "\n";
+                return before + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
+            if (where == "middle") return before + (all ? "eprintAll(" : "eprintf(") + quote(fmt) + values + ");" + tag + "\n";
             if (all && values.empty()) {  // printAll with no values shows the text as it is (not as a format): braces are single
                 std::string plain;
                 for (const auto& p : triggerTextParts(raw(c, *d, "text")))
                     if (p.kind == TriggerTextPart::Kind::Words) plain += p.text;
                 return "printAll(" + shown(quote(plain)) + ");" + tag + "\n";
             }
-            return std::string(all ? "printAll(" : "println(") + shown(quote(fmt)) + values + ");" + tag + "\n";
+            return before + (all ? "printAll(" : "println(") + shown(quote(fmt)) + values + ");" + tag + "\n";
         }
         // A text with values: as many values as the text has {} (two at most).
         auto textArgs = [&] {
@@ -3416,7 +3624,7 @@ struct Gen {
             static const std::set<std::string> safe = {"act.comment", "act.donothing", "act.break",   "act.stop",
                                                        "act.unitcolor", "act.wireframe", "act.prop.image", "act.playername",
                                                        "act.btnreplace", "act.unitbuttons", "act.settbl", "act.unitname", "act.share"};
-            static const std::set<std::string> variables = {"act.setvar", "act.setflag", "act.listset", "act.setunitvar", "act.setunitvartarget"};
+            static const std::set<std::string> variables = {"act.setvar", "act.setflag", "act.listset", "act.setunitvar", "act.setunitvartarget", "act.timerdo", "act.timertime"};
             static const std::set<std::string> unknown = {"act.setmemory", "act.setmemoryx", "act.raw", "act.runtrigger"};
             // A random number moves the game's random numbers: on one computer only, they are no longer the same.
             std::function<bool(const TriggerCall&)> random = [&](const TriggerCall& x) {
@@ -4111,8 +4319,17 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         for (const auto& ch : n.children) madeIn(ch);
     };
     for (const auto& r : roots) madeIn(r);
+    // The timers whose frames or seconds passed a block reads: only these have counters.
+    for (const auto& r : roots)
+        eachCall(const_cast<TriggerNode&>(r), [&](TriggerCall& c) {  // (only looked at)
+            const std::string what = c.def == "val.timer" ? Gen::raw(c, *TriggerDef::find(c.def), "what") : "";
+            if (what != "passed" && what != "frames") return;
+            if (const auto it = g.vars.find(Gen::raw(c, *TriggerDef::find(c.def), "timer")); it != g.vars.end()) g.timerCounters[it->second] = -1;
+        });
+    std::vector<TimerDecl> timers;
     // Variables (Definitions), in tree order.
     std::string decls, constDecls;
+    std::vector<const TriggerNode*> timerNodes;
     std::string textStarts;  // the text variables' default texts, set at the start for every player
     std::set<std::string> seen;
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
@@ -4121,6 +4338,19 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                                n.name != "current";
             if (!valid) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + n.name + "\" cannot be a variable name: letters, digits and _ only"});
             if (!seen.insert(n.name).second) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "two variables are called " + n.name});
+            if (n.variable.kind == TriggerVariable::Kind::Timer) {  // (with the other timers: trigger_timers.h)
+                const TriggerVariable& v = n.variable;
+                const std::string error = triggerTimerLengthError(v.initial, v.timerFrames, g.vars);
+                if (!error.empty()) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, error});
+                TimerDecl t;
+                t.name = n.name, t.comment = g.nodeMark(n), t.length = triggerTimerLengthText(v, g.vars);
+                std::istringstream lines(n.comment);
+                for (std::string line; std::getline(lines, line);) t.comment += "// " + line + "\n";
+                if (!error.empty() || !triggerTimerMs(v.initial, v.timerFrames, g.vars, t.ms)) t.ms = 10000;
+                t.again = v.timerAgain, t.atStart = v.timerAtStart, t.eachPlayer = v.timerEachPlayer, t.counted = g.timerCounters.count(&n) > 0;
+                timers.push_back(t), timerNodes.push_back(&n);
+                return;
+            }
             const std::string code = triggerVariableCode(n.name);
             std::string& out = n.variable.kind == TriggerVariable::Kind::Constant ? constDecls : decls;
             out += g.nodeMark(n);
@@ -4208,6 +4438,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 textStarts += "    " + code + ".insert(0, " + quote(n.variable.initial) + ");\n    " + code + ".append(\"\");\n";
                 break;
             }
+            case TriggerVariable::Kind::Timer: break;  // (above)
             case TriggerVariable::Kind::UnitGroup: {  // how many, then each unit's address and its slot's generation
                 const int room = std::clamp(n.variable.size, 1, 1700);
                 decls += "const " + code + " = EUDArray(" + std::to_string(1 + 2 * room) + ");  // " + n.name + " (unit group, room for " + std::to_string(room) +
@@ -4219,6 +4450,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         for (const auto& c : n.children) declare(c);
     };
     for (const auto& r : roots) declare(r);
+    const TimerCode timer = timerCode(timers);
+    for (size_t i = 0; i < timers.size(); ++i)
+        if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.
     std::string functions, calls[3];
     std::set<std::string> fnNames;
@@ -4422,6 +4656,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     }
     if (!constDecls.empty()) out += "// Constants\n" + constDecls + "\n";
     if (!decls.empty()) out += "// Variables\n" + decls + "\n";
+    if (!timer.declarations.empty()) out += timer.declarations + "\n";
     // Keys and mouse buttons the triggers read: euddraft's MSQC plugin fills these (Build writes its [MSQC] lines).
     if (const std::string inputs = msqcDeclarations(stripMarks(functions + calls[1] + calls[2])); !inputs.empty())
         out += "// Keyboard and mouse (sent to every player by euddraft's MSQC plugin; msqc_Here: this computer only)\n" + inputs + "\n";
@@ -4487,10 +4722,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!picked.empty()) out += "    foreach (cu : EUDLoopCUnit()) {\n" + picked + "    }\n";
     if (!textStarts.empty())  // StringBuffer changes only the current player's copy: as each player, on their own computer
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
-    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + calls[1] + "}\n\n";
+    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + calls[1] + "}\n\n";
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + calls[2] + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + "}\n";
     std::string code = stripMarks(out, g.marks, lines);
     unwrapNameCalls(code);
     return code;

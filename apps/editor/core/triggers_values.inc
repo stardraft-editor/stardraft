@@ -61,12 +61,13 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
         bool fits = false;
         if (type == "Flag" || type == "FlagTarget") fits = k == TriggerVariable::Kind::Flag;
         else if (type == "UnitTarget" || type == "UnitRef") fits = k == TriggerVariable::Kind::Unit;
+        else if (type == "TimerTarget") fits = k == TriggerVariable::Kind::Timer;
         else if (type == "UnitGroupTarget") fits = k == TriggerVariable::Kind::UnitGroup;
         else if (type == "TextTarget") fits = k == TriggerVariable::Kind::Text;
         else if (k == TriggerVariable::Kind::UnitGroup) fits = false;
         else if (type == "ListTarget") fits = k == TriggerVariable::Kind::Array || k == TriggerVariable::Kind::PerPlayer;
         else fits = k == TriggerVariable::Kind::Number || k == TriggerVariable::Kind::PerPlayer || k == TriggerVariable::Kind::Array ||
-                    (k == TriggerVariable::Kind::Flag && type != "NumberTarget") || (k == TriggerVariable::Kind::Constant && type == "Number");
+                    (k == TriggerVariable::Kind::Flag && type != "NumberTarget") || ((k == TriggerVariable::Kind::Constant || k == TriggerVariable::Kind::Timer) && type == "Number");
         const TriggerNode* t = trigSelected();
         const bool param = t && !t->params.empty() && node >= t->params.data() && node < t->params.data() + t->params.size();
         if (fits) items.push_back({widen(name) + L"   " + (param ? trigParamTypeName(TriggerSet::paramType(*node)) : widen(TriggerVariable::kindLabel(k))), param ? L"Parameters" : L"Variables", name});
@@ -86,7 +87,7 @@ void trigValueBlockMenu(TrigParamHit h) {
     if (pick == 1) {
         const std::string id = trigPopValueBlock(at, call->argBlocks[size_t(slot)][0].def);
         call = trigHitCall(h);
-        if (call && !id.empty()) call->argBlocks[size_t(slot)] = {TriggerCall::make(*TriggerDef::find(id))}, trigChanged();
+        if (call && !id.empty()) call->argBlocks[size_t(slot)] = {trigNewCall(*TriggerDef::find(id))}, trigChanged();
     } else if (pick == 2) {
         const TriggerDef* d = TriggerDef::find(call->def);
         call->argBlocks[size_t(slot)].clear();
@@ -277,7 +278,7 @@ void trigEditParam(TrigParamHit h) {
         if (got && player && picked == "\x01game") {
             const std::string id = trigPopValueBlock(at, "");
             if (TriggerCall* c = trigHitCall(h); c && !id.empty() && hp < int(c->argBlocks.size()))
-                c->argBlocks[size_t(hp)] = {TriggerCall::make(*TriggerDef::find(id))}, trigChanged();
+                c->argBlocks[size_t(hp)] = {trigNewCall(*TriggerDef::find(id))}, trigChanged();
             return;
         }
         break;
@@ -358,7 +359,7 @@ void trigEditParam(TrigParamHit h) {
     case TriggerPicker::Variable: {
         auto items = trigVariableItems(typeName);
         if (items.empty()) {
-            setMessage(L"There is no variable of this kind. Right-click Definitions, then New variable.");
+            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
             return;
         }
         got = trigPopList(L"Search variables", items, value, at, picked);
@@ -484,6 +485,11 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
     }
     spec.help = spec.prop ? widen(spec.prop->notes) : L"";
     spec.code = type && type->picker == TriggerPicker::Code;
+    if (spec.type == "TimerLength" || spec.type == "TimerAmount") {
+        const int unit = d->param("unit");
+        spec.timerFrames = unit >= 0 && unit < int(call->args.size()) && call->args[size_t(unit)] == "f";
+        if (spec.type == "TimerLength") spec.help = L"Empty: the timer's own length. A length typed here is for this round only.";
+    }
     // A text the game shows (mission objectives, a transmission, a leaderboard's label, a player's name): its colors
     // and lines in the rich box (Preview and Raw), as Display text has them.
     if (p.type == "Text" && (d->id == "act.objectives" || d->id == "act.transmission" || d->id == "act.playername" || d->id.rfind("act.lb.", 0) == 0))
@@ -522,7 +528,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
         if (!wantsGame && ownValue.empty()) return;
         const std::string id = ownValue.empty() ? trigPopValueBlock(at, "") : ownValue;
         if (TriggerCall* c = trigHitCall(h); c && !id.empty() && hp < int(c->argBlocks.size()))
-            c->argBlocks[size_t(hp)] = {TriggerCall::make(*TriggerDef::find(id))}, trigChanged();
+            c->argBlocks[size_t(hp)] = {trigNewCall(*TriggerDef::find(id))}, trigChanged();
         return;
     }
     if (int px, py; point && parseMapPoint(out, px, py)) {  // ("x, y": both values, one undo step)
@@ -572,6 +578,7 @@ void trigEditTextPart(TrigParamHit h) {
         spec.type = "Number", spec.title = L"A value in the text", spec.initial = part.text;
         if (!trigPopValue(spec, at, out)) return;
         part.text = out.empty() ? "0" : out;
+        if (part.format == "m" && !triggerTimerAlone(part.text, trigVariables())) part.format.clear();  // (only a timer has it)
     } else if (part.kind == TriggerTextPart::Kind::GameValue) {
         std::string choice;
         if (!trigPopList(L"Value", {{L"Another value from the game\x2026", L"", "1"}, {L"A number or variable instead\x2026", L"", "2"}, {L"Remove", L"", "3"}},
@@ -595,6 +602,7 @@ void trigEditTextPart(TrigParamHit h) {
     if (!(call = trigHitCall(h))) return;
     call->args[size_t(h.param)] = triggerTextJoin(parts);
     call->normalizeText();
+    trigFillTimer(*call);
     trigChanged();
 }
 
@@ -730,7 +738,7 @@ void trigEditVariableField(TrigVarHit h) {
         if (!trigPopList(L"Kind", items, std::to_string(int(v->variable.kind) + 1), at, kind)) return;
         const int pick = std::atoi(kind.c_str());
         if (pick > 0) {
-            const bool wasText = v->variable.kind == TriggerVariable::Kind::Text;
+            const bool wasText = v->variable.kind == TriggerVariable::Kind::Text, wasTimer = v->variable.kind == TriggerVariable::Kind::Timer;
             v->variable.kind = TriggerVariable::Kind(pick - 1);
             if (v->variable.kind == TriggerVariable::Kind::Text && !wasText)  // a text: its default length, and no number as its text
                 v->variable.size = TriggerVariable::kTextRoom, v->variable.initial.clear();
@@ -738,9 +746,29 @@ void trigEditVariableField(TrigVarHit h) {
             if (v->variable.kind != TriggerVariable::Kind::PerPlayer) v->variable.holds.clear(), v->variable.playerValues.clear();
             if (v->variable.kind == TriggerVariable::Kind::Unit) v->variable.initial.clear();
             else if (!v->variable.initial.empty() && v->variable.initial[0] == '@') v->variable.initial = "0";
+            if (const bool timer = v->variable.kind == TriggerVariable::Kind::Timer; timer != wasTimer) {  // (its length is no default value)
+                const TriggerVariable fresh;
+                v->variable.timerFrames = fresh.timerFrames, v->variable.timerAgain = fresh.timerAgain;
+                v->variable.timerAtStart = fresh.timerAtStart, v->variable.timerEachPlayer = fresh.timerEachPlayer;
+                if (timer) v->variable.initial = TriggerVariable::kTimerLength;
+                else if (v->variable.kind != TriggerVariable::Kind::Text && v->variable.kind != TriggerVariable::Kind::Unit) v->variable.initial = "0";
+                else v->variable.initial.clear();
+            }
             trigChanged();
             trigRefreshTree(gTE.sel);
         }
+        return;
+    }
+    if (v->variable.kind == TriggerVariable::Kind::Timer && h.field >= 20) {  // the lists of two: the second item is the setting's "true"
+        bool& on = h.field == 20 ? v->variable.timerAgain : h.field == 21 ? v->variable.timerAtStart : v->variable.timerEachPlayer;
+        const wchar_t* title = h.field == 20 ? L"When it ends" : h.field == 21 ? L"Starts" : L"One for";
+        const std::vector<ListPickItem> items = {{h.field == 20 ? L"stop" : h.field == 21 ? L"when a trigger starts it" : L"the whole game", L"", "0"},
+                                                 {h.field == 20 ? L"start again" : h.field == 21 ? L"at map start" : L"each player", L"", "1"}};
+        at.y += scale(4);
+        std::string pick;
+        if (!trigPopList(title, items, on ? "1" : "0", at, pick) || pick.empty() || (pick == "1") == on) return;
+        on = pick == "1";
+        trigChanged();
         return;
     }
     if (v->variable.kind == TriggerVariable::Kind::PerPlayer && (h.field == 4 || (h.field >= 10 && h.field < 18))) {
@@ -789,7 +817,11 @@ void trigEditVariableField(TrigVarHit h) {
         return;
     }
     ValuePopSpec spec;
-    if (h.field == 1 && v->variable.kind == TriggerVariable::Kind::Text) {
+    bool frames = v->variable.timerFrames;
+    if (h.field == 2 && v->variable.kind == TriggerVariable::Kind::Timer) {
+        spec.title = L"Length", spec.type = "TimerLength", spec.constantOnly = spec.constantsNamed = true;
+        spec.initial = v->variable.initial, spec.timerFrames = frames, spec.timerUnit = &frames;
+    } else if (h.field == 1 && v->variable.kind == TriggerVariable::Kind::Text) {
         spec.title = L"Maximum length (letters)   1 to " + std::to_wstring(TriggerVariable::kTextRoomMax);
         spec.help = L"Each text variable reserves space in the map for this many letters. A longer text overwrites other data in the map.";
         spec.type = "Number", spec.min = 1, spec.max = TriggerVariable::kTextRoomMax, spec.constantOnly = true;
@@ -829,7 +861,7 @@ void trigEditVariableField(TrigVarHit h) {
             v->variable.sizeConstant = out, v->variable.size = triggerListSize(v->variable, vars);
         else v->variable.sizeConstant.clear(), v->variable.size = std::clamp(std::atoi(out.c_str()), 1, 4096);
     }
-    else if (h.field == 2) v->variable.initial = out;
+    else if (h.field == 2) v->variable.initial = out, v->variable.timerFrames = frames;
     else v->comment = out;
     trigChanged();
 }

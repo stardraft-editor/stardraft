@@ -257,6 +257,7 @@ add_library(stardraft
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
+    src/trigger_timers.cpp
     src/triggers.cpp
     src/editor.cpp
     src/symmetry_copies.cpp

@@ -118,7 +118,7 @@ std::vector<TriggerCall>& blockList(TriggerNode& node, const std::string& list, 
 TriggerVariable::Kind variableKind(const std::string& name) {
     for (int k = 0; k < TriggerVariable::kKinds; ++k)
         if (name == TriggerVariable::kindLabel(TriggerVariable::Kind(k))) return TriggerVariable::Kind(k);
-    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group");
+    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer");
 }
 
 Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
@@ -130,6 +130,9 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
     case TriggerNode::Kind::Trigger: o.add("kind", "trigger"); break;
     case TriggerNode::Kind::Variable: o.add("kind", "variable").add("variable_kind", TriggerVariable::kindLabel(n.variable.kind)).add("initial", n.variable.initial); break;
     }
+    if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer)
+        o.add("unit", n.variable.timerFrames ? "f" : "s").add("end", n.variable.timerAgain ? "again" : "stop").add("start", n.variable.timerAtStart ? "map" : "trigger")
+            .add("per", n.variable.timerEachPlayer ? "player" : "game");
     if (n.kind == TriggerNode::Kind::Trigger) {
         Json conds = jarr(), acts = jarr();
         for (const TriggerCall& c : n.conditions) conds.items.push_back(blockJson(c));
@@ -146,6 +149,19 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
         o.add("children", kids);
     }
     return o;
+}
+
+// A timer's settings, by the names and values of triggers.json.
+void readTimer(TriggerNode& n, const Json& op) {
+    if (n.kind != TriggerNode::Kind::Variable || n.variable.kind != TriggerVariable::Kind::Timer) return;
+    const auto set = [&](const char* key, bool& to, const char* no, const char* yes) {
+        if (!op.get(key)) return;
+        const std::string s = textOf(op, key);
+        if (s != no && s != yes) fail(std::string("\"") + key + "\" is " + no + " or " + yes);
+        to = s == yes;
+    };
+    set("unit", n.variable.timerFrames, "s", "f"), set("end", n.variable.timerAgain, "stop", "again");
+    set("start", n.variable.timerAtStart, "trigger", "map"), set("per", n.variable.timerEachPlayer, "game", "player");
 }
 
 // The category index of a parent word: a number, or the category's name.
@@ -206,6 +222,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
             n = TriggerSet::newVariable(title, variableKind(op.str("kind", "number")));
             if (op.get("initial")) n.variable.initial = textOf(op, "initial");
             if (op.get("size")) n.variable.size = int(num(op, "size"));
+            readTimer(n, op);
         } else {
             n = TriggerSet::newTrigger(title);
             readOwn(set, n, op);
@@ -233,6 +250,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
         if (op.get("comment")) n.comment = textOf(op, "comment");
         if (op.get("enabled")) n.enabled = op.boolean("enabled", true);
         if (op.get("initial") && n.kind == TriggerNode::Kind::Variable) n.variable.initial = textOf(op, "initial");
+        readTimer(n, op);
         if (op.get("conditions") || op.get("actions")) {
             if (n.kind != TriggerNode::Kind::Trigger) fail("only a trigger has conditions and actions");
             if (op.get("conditions")) {

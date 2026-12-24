@@ -127,9 +127,9 @@ bool trigLoadSet() {
     if (pr && !gTE.set.load(triggersFile(*pr), err)) shellLogError(widen(err));
     if (pr && gTE.set.newerFormat())
         shellLogError(L"A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.");
-    else if (pr && (gTE.set.upgradeNames(trigMapInfo()) > 0 || gTE.set.fileVersion < TriggerSet::kFormatVersion) && std::filesystem::exists(triggersFile(*pr))) {
+    else if (pr && (gTE.set.upgradeNames(trigMapInfo()) > 0 || gTE.set.fileVersion < gTE.set.formatVersion()) && std::filesystem::exists(triggersFile(*pr))) {
         if (!gTE.set.save(triggersFile(*pr), err)) shellLogError(widen(err));
-        else shellLogLine(L"triggers.json is now in the current format (version " + std::to_wstring(TriggerSet::kFormatVersion) + L")");
+        else shellLogLine(L"triggers.json is now in the current format (version " + std::to_wstring(gTE.set.formatVersion()) + L")");
     }
     trigHistoryReset();
     return true;
@@ -237,7 +237,7 @@ bool trigShowDefinition(const TriggerCall& call) {
 }
 
 void trigAddVariable(const std::vector<int>& at, TriggerVariable::Kind kind) {
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units"};
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer"};
     static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
@@ -512,7 +512,7 @@ void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
     std::erase(gRecentBlocks, d.id);
     gRecentBlocks.insert(gRecentBlocks.begin(), d.id);
     if (gRecentBlocks.size() > 10) gRecentBlocks.resize(10);
-    trigInsert(*t, ref, at, TriggerCall::make(d));
+    trigInsert(*t, ref, at, trigNewCall(d));
     if (ref.via.empty()) gTP.collapsed[ref.list] = false;
     trigChanged();
     setMessage(L"Added " + widen(d.title));

@@ -145,6 +145,9 @@ struct TriggerDef {
     // The sentence as a block with these values reads: a text with values shows only as many value slots as
     // the text has {} (up to two).
     std::string shownSentence(const std::vector<std::string>& args) const;
+    // The same for a block; with the variables, a timer block leaves out what has no meaning for its timer (the player of a
+    // timer for the whole game, the length of an action that is not Start, the unit of a timer's own length).
+    std::string shownSentence(const struct TriggerCall& call, const std::map<std::string, const struct TriggerNode*>* variables) const;
     // How many of the values `a`, `b` a text with values uses (-1: the block has none).
     int textValues(const std::vector<std::string>& args) const;
 
@@ -208,8 +211,8 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 struct TriggerVariable {
     // (New kinds go at the end: the editor lists them in this order.)
     // Text: a text of the map's own (its value, kept as a string in the map; shown with {name:s}).
-    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup } kind = Kind::Number;
-    static constexpr int kKinds = 8;
+    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer } kind = Kind::Number;
+    static constexpr int kKinds = 9;
     int size = 8;              // arrays; unit groups: how many units they hold at most; texts: the most letters (bytes)
     static constexpr int kTextRoom = 218, kTextRoomMax = 2000;  // a text's default and largest maximum length
     std::string sizeConstant;  // arrays: the constant giving the size ("" = size)
@@ -219,6 +222,12 @@ struct TriggerVariable {
     // unit type or a location takes such a variable too: the current player's value.
     std::string holds;
     std::vector<std::string> playerValues;
+    // Timer: its length is `initial` (a number above 0, also with up to 3 decimals, or a constant's name).
+    bool timerFrames = false;     // the length is in frames, else in seconds
+    bool timerAgain = true;       // when it ends: it starts again, else it stops
+    bool timerAtStart = true;     // it starts at map start, else when a trigger starts it
+    bool timerEachPlayer = false;  // one for each player, else one for the whole game
+    static constexpr const char* kTimerLength = "10";  // a new timer's length (seconds)
     static const char* kindLabel(Kind k);
 };
 
@@ -302,7 +311,9 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 4;  // 4: values can be value blocks
+    static constexpr int kFormatVersion = 5;  // 4: values can be value blocks; 5: timers
+    // The version that this set is saved as: 5 only with a timer in it, so that an older StarDraft still opens the others.
+    int formatVersion() const;
     TriggerSet();  // the three empty categories
     // The categories: Definitions, On map start, On every trigger cycle.
     std::vector<TriggerNode> roots;
@@ -404,6 +415,16 @@ TriggerExprResult triggerExpression(const std::string& text, const std::map<std:
 // The line of generated/triggers.eps that a line of euddraft's output names: "[Error 7041] Module "triggers" Line 146 :
 // ..." (-1: none).
 int triggerErrorLine(const std::string& logLine);
+
+// A timer's length, or a time in a block that is not calculated in the game, in ms: "30", "0.5" or a constant's name, in
+// seconds or frames. False: it is not one (then `ms` is 0).
+bool triggerTimerMs(const std::string& text, bool frames, const std::map<std::string, const TriggerNode*>& variables, int64_t& ms);
+// Why a timer cannot have this length ("": it can).
+std::string triggerTimerLengthError(const std::string& text, bool frames, const std::map<std::string, const TriggerNode*>& variables);
+// A timer's length in words: "30 seconds", "1 second", "waveTime = 30 seconds".
+std::string triggerTimerLengthText(const TriggerVariable& v, const std::map<std::string, const TriggerNode*>& variables);
+// The timer that an expression is, alone: "waveTimer", "spellCooldown[2]" (nullptr: it is something else).
+const TriggerNode* triggerTimerAlone(const std::string& text, const std::map<std::string, const TriggerNode*>& variables);
 
 // A variable's name in generated code.
 std::string triggerVariableCode(const std::string& name);
