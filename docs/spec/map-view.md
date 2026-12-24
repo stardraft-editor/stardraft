@@ -131,6 +131,9 @@ translates events and shows windows.
 
 - VIEW-37: Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes in the workspace that shows: Data, Triggers, AI scripts, the
   Assets media lists, else the map. Each has its own steps.
+- VIEW-103: Undo or Redo with its shortcut held down goes on, one step at a time: the first step at the press, the second
+  after 500 ms, then one step each 150 ms, counted from the end of the step before. The release stops it at once, also
+  when a step is slow. Another key, or Shift pressed or released, stops it too.
 - VIEW-38: The map keeps up to 100000 steps or 2 GB of section data. A step shares every section that did not change from
   the step before, so a step costs only what it changed. The oldest steps go first; the newest one always stays.
 - VIEW-39: A stroke (a paint, spray, place or paste that the mouse button holds) is one undo step. A stroke that changed
