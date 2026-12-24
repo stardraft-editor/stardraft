@@ -296,6 +296,7 @@ std::string shotMapState() {
         s += " solidfill=" + fill;
     }
     s += " custombrush=" + (gTiles->stampName.empty() ? std::string("-") : quoted(narrow(gTiles->stampName)));
+    s += " custompicks=" + std::to_string(gTiles->stampPicks.size()) + " customsprayed=" + std::to_string(gStampsSprayed.ed == &ed ? gStampsSprayed.placed.size() : 0);
     {
         std::string files, rows;
         for (const TerrainStamp& st : terrainStamps(shellStampsFolder(), uint16_t(ed.era() & 7)))

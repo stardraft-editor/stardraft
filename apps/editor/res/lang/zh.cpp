@@ -5958,6 +5958,10 @@ constexpr UiText kRows[] = {
     {L"Convert to terrain", L"\u8F6C\u6362\u4E3A\u5730\u5F62"},
     {L"Add this tile", L"\u6DFB\u52A0\u6B64\u74E6\u7247"},
     {L" tiles: the Brush, Spray and Fill place them at random", L" \u4E2A\u74E6\u7247\uFF1A\u753B\u7B14\u3001\u55B7\u6D12\u548C\u586B\u5145\u4F1A\u968F\u673A\u653E\u7F6E\u5B83\u4EEC"},
+    {L"No custom terrain is selected", L"\u672A\u9009\u62E9\u81EA\u5B9A\u4E49\u5730\u5F62"},
+    {L" custom terrains: the Brush and Spray place them at random", L" \u4E2A\u81EA\u5B9A\u4E49\u5730\u5F62\uFF1A\u753B\u7B14\u548C\u55B7\u6D12\u4F1A\u968F\u673A\u653E\u7F6E\u5B83\u4EEC"},
+    {L"Spray: ", L"\u55B7\u6D12\uFF1A"},
+    {L". Hold the button to place it at random.", L"\u3002\u6309\u4F4F\u6309\u94AE\u53EF\u968F\u673A\u653E\u7F6E\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -5963,3 +5963,7 @@ Keep as doodad	Garder comme décor
 Convert to terrain	Convertir en terrain
 Add this tile	Ajouter cette tuile
  tiles: the Brush, Spray and Fill place them at random	 tuiles : le Pinceau, l'Aérographe et le Remplissage les placent au hasard
+No custom terrain is selected	Aucun terrain personnalisé n'est sélectionné
+ custom terrains: the Brush and Spray place them at random	 terrains personnalisés : le Pinceau et l'Aérographe les placent au hasard
+Spray: 	Aérographe : 
+. Hold the button to place it at random.	. Maintenez le bouton pour le placer au hasard.

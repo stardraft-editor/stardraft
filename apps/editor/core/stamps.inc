@@ -96,6 +96,11 @@ void stampsChanged() {
 
 // The custom terrain becomes the Brush's stamp: its tiles as they are, null tiles too (space: a blend with Space
 // Platform's space, GitHub #304), and those not in it left out (0xFFFF: the map keeps its own tile there).
+TilesView::StampPick stampsPickOf(const TerrainStamp& s) {
+    TilesView::StampPick p{widen(s.name), s.width, s.height, {}};
+    for (size_t i = 0; i < s.tiles.size() && i < s.mask.size(); ++i) p.tiles.push_back(s.mask[i] ? s.tiles[i] : uint16_t(0xFFFF));
+    return p;
+}
 void stampsUse(const TerrainStamp& s) {
     AppState& app = appState();
     gTiles->stamp.clear(), gTiles->chosen.clear();
@@ -105,20 +110,42 @@ void stampsUse(const TerrainStamp& s) {
         if (v != 0xFFFF && std::find(gTiles->chosen.begin(), gTiles->chosen.end(), v) == gTiles->chosen.end()) gTiles->chosen.push_back(v);
     }
     if (gTiles->chosen.empty()) {
-        gTiles->stamp.clear();
+        gTiles->stamp.clear(), gTiles->stampPicks.clear();
         return;
     }
     gTiles->stampW = s.width, gTiles->stampH = s.height, gTiles->stampName = widen(s.name), gTiles->stampEra = s.era & 7;
     gTiles->picked = gTiles->anchor = gTiles->chosen.front();
+    gTiles->stampPicks = {stampsPickOf(s)};
     app.terrainPasting = false;
-    if (app.mode == Mode::Terrain && currentTool(app) != TBrush) {  // (the stamp is the Brush's)
+    if (app.mode == Mode::Terrain && currentTool(app) != TBrush && !(gTiles->stamps && currentTool(app) == TSpray)) {  // (the Brush's, or Custom's Spray)
         app.toolByMode[int(Mode::Terrain)] = TBrush;
         fillToolCombo(app);
     }
-    setMessage(tr(L"Brush: ") + widen(s.name) + L" (" + std::to_wstring(s.width) + L" x " + std::to_wstring(s.height) + L", " +
+    if (currentTool(app) == TSpray)
+        setMessage(tr(L"Spray: ") + widen(s.name) + tr(L". Hold the button to place it at random."));
+    else setMessage(tr(L"Brush: ") + widen(s.name) + L" (" + std::to_wstring(s.width) + L" x " + std::to_wstring(s.height) + L", " +
                std::to_wstring(s.count()) + tr(L" tiles). Click to place it. Drag to place it again along the way. Right-click or Esc stops."));
     app.dirty = true;
     stampsPanelsRepaint();
+}
+
+// The Custom list's Ctrl+click and Shift+click: these are the custom terrain selected (by their index in stampsList()).
+// None: nothing is picked. One: as a click on it. More: the Brush and the Spray place one of them at random each time.
+void stampsUseSeveral(const std::vector<int>& indices) {
+    const auto& list = stampsList();
+    std::vector<TilesView::StampPick> picks;
+    for (int i : indices)
+        if (i >= 0 && i < int(list.size()) && list[size_t(i)].count() > 0) picks.push_back(stampsPickOf(list[size_t(i)]));
+    if (picks.empty()) {
+        tilesPick(-1, true);
+        setMessage(L"No custom terrain is selected");
+        stampsPanelsRepaint();
+        return;
+    }
+    stampsUse(list[size_t(indices.back())]);
+    if (picks.size() < 2) return;
+    gTiles->stampPicks = std::move(picks);
+    setMessage(tr(L"Selected ") + std::to_wstring(gTiles->stampPicks.size()) + tr(L" custom terrains: the Brush and Spray place them at random"));
 }
 
 // The name typed in the prompt: no spaces at its ends.
@@ -396,7 +423,7 @@ bool stampsPasteText() {
         setMessage(L"The custom terrain on the clipboard has no tiles to place");
         return true;
     }
-    gTiles->stampName.clear(), gTiles->stampCopied = true;  // (as a copy: in no list)
+    gTiles->stampName.clear(), gTiles->stampPicks.clear(), gTiles->stampCopied = true;  // (as a copy: in no list)
     stampsPanelsRepaint();
     return true;
 }

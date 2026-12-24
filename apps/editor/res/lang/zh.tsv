@@ -5963,3 +5963,7 @@ Keep as doodad	保留为装饰物
 Convert to terrain	转换为地形
 Add this tile	添加此瓦片
  tiles: the Brush, Spray and Fill place them at random	 个瓦片：画笔、喷洒和填充会随机放置它们
+No custom terrain is selected	未选择自定义地形
+ custom terrains: the Brush and Spray place them at random	 个自定义地形：画笔和喷洒会随机放置它们
+Spray: 	喷洒：
+. Hold the button to place it at random.	。按住按钮可随机放置。

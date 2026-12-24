@@ -4,7 +4,7 @@
 // there, or below the folders to take it out); a click on a heading closes or opens it. The row at the top, as the other lists have it (GitHub #258): the search, which shows only the custom terrain
 // whose name has the typed text (any case; GitHub #175), its closed headings open; the Sort button (by name, A to Z, or
 // the newest first); the View button (List or Grid; Normal, Large, Extra large). A click on an item makes it the Brush's
-// stamp; Alt+click puts its tiles into the mask, or takes them out (GitHub #247: painting in Tile and Custom changes only
+// stamp; Ctrl+click and Shift+click select several (the Brush and the Spray place them at random); Alt+click puts its tiles into the mask, or takes them out (GitHub #247: painting in Tile and Custom changes only
 // the tiles of the mask; tilesMaskToggle). A right click: the View menu as the other palettes have it (List or Grid; Normal, Large, Extra large), on an item
 // Rename, Delete, Show in folder first. With no custom terrain for the tileset, two dim lines say how to make it.
 
@@ -188,6 +188,44 @@ public:
                 return int(i);
         return -1;
     }
+    // Is the custom terrain of this name selected (one of several: stampPicks; a turned one has no name)?
+    bool pickedName(const std::wstring& name) const {
+        if (!data) return false;
+        if (data->stampPicks.size() > 1) return std::any_of(data->stampPicks.begin(), data->stampPicks.end(), [&](const auto& p) { return p.name == name; });
+        return !data->stampName.empty() && name == data->stampName;
+    }
+    // Ctrl+click on row `r`: its custom terrain in or out of the selected ones. Shift+click: the rows from the one
+    // clicked last to it go in too.
+    void pickMore(int r, bool range) {
+        std::vector<int> chosen;  // (indices in stampsList(), in the order of the picks; the last one is the stamp)
+        const auto& list = stampsList();
+        const auto find = [&](const std::wstring& name) {
+            for (size_t i = 0; i < list.size(); ++i)
+                if (widen(list[i].name) == name) return int(i);
+            return -1;
+        };
+        for (const auto& p : data->stampPicks)
+            if (const int i = find(p.name); i >= 0 && pickedName(p.name)) chosen.push_back(i);
+        const auto put = [&](int i) {
+            std::erase(chosen, i);
+            chosen.push_back(i);
+        };
+        int from = -1;
+        for (size_t k = 0; range && k < rows_.size(); ++k)
+            if (!rows_[k].heading && rows_[k].label == anchor_) from = int(k);
+        if (range && from >= 0) {
+            for (int k = from; k != r; k += r > from ? 1 : -1)
+                if (!rows_[size_t(k)].heading) put(rows_[size_t(k)].index);
+            put(rows_[size_t(r)].index);
+        } else {
+            const int i = rows_[size_t(r)].index;
+            if (!range && std::find(chosen.begin(), chosen.end(), i) != chosen.end()) std::erase(chosen, i);
+            else put(i);
+            anchor_ = rows_[size_t(r)].label;
+        }
+        stampsUseSeveral(chosen);
+        invalidate();
+    }
     // The rows again (the files, the sort, a heading closed): their places, the scroll kept where it can be.
     void layout() {
         rows_ = stampsRows(search_.text());
@@ -280,7 +318,7 @@ public:
             }
             if (r.index < 0 || r.index >= int(list.size())) continue;
             const TerrainStamp& s = list[size_t(r.index)];
-            const bool picked = !data->stampName.empty() && widen(s.name) == data->stampName;
+            const bool picked = pickedName(r.label);
             if (viewGrid()) {  // a cell: the picture, the name under it (medium and large)
                 const draw::Rect f{rects_[i].left + 1, top + 1, rects_[i].right - 1, bottom - 1};
                 if (picked) kitpaint::drawListRow(c, f, true, false);
@@ -349,7 +387,8 @@ public:
                 if (state) activatePanel(state);
                 else setMode(Mode::Terrain);
             }
-            stampsUse(list[size_t(row.index)]);
+            if (e.mods & (draw::kCtrl | draw::kShift)) pickMore(r, (e.mods & draw::kShift) != 0);
+            else stampsUse(list[size_t(row.index)]), anchor_ = row.label;
             shellFocusView();
             return true;
         }
@@ -436,6 +475,7 @@ private:
     int contentH_ = 0, scroll_ = 0, hover_ = -1, viewShown_ = -1, builtFor_ = -2;
     mutable int grid_ = -1, size_ = -1;  // (its view: setView; -1: the default, read at its first use)
     kitui::ItemDrag drag_;        // the item pressed (its index in stampsList()): a drag moves it to a folder
+    std::wstring anchor_;         // the item clicked last: Shift+click selects from it
     bool dropShown_ = false;
     std::string drop_;            // the folder that the drop goes into (shown while dragging_)
     const std::vector<TerrainStamp>* listShown_ = nullptr;
@@ -457,12 +497,25 @@ void stampsRenamedInPanels(int era, const std::wstring& was, const std::wstring&
     for (StampsListView* v : gStampsViews) all.push_back(v->data);
     for (auto& [doc, d] : gDockedPanels) all.push_back(&d.tiles);
     for (TilesView* t : all) {
-        if (!t || t->stampName != was || t->stampEra != (era & 7)) continue;
+        if (!t || t->stampEra != (era & 7)) continue;
+        if (t->stampPicks.size() > 1) {  // (one of several: it goes from them, or gets its new name)
+            for (auto& p : t->stampPicks)
+                if (p.name == was && !now.empty()) p.name = now;
+            if (now.empty()) std::erase_if(t->stampPicks, [&](const auto& p) { return p.name == was; });
+            if (now.empty() && t->stampName == was) {
+                const auto& p = t->stampPicks.front();
+                t->stamp = p.tiles, t->stampW = p.width, t->stampH = p.height, t->stampName = p.name;
+                continue;
+            }
+        } else if (t->stampName == was) {
+            for (auto& p : t->stampPicks) p.name = now;
+        }
+        if (t->stampName != was) continue;
         if (!now.empty()) {
             t->stampName = now;
             continue;
         }
-        t->stamp.clear(), t->stampW = t->stampH = 0, t->stampName.clear();
+        t->stamp.clear(), t->stampW = t->stampH = 0, t->stampName.clear(), t->stampPicks.clear();
         t->chosen.clear(), t->picked = t->anchor = -1;
     }
 }

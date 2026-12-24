@@ -141,7 +141,7 @@ void setTerrainKind(int kind) {
     const bool rect = kind != 0;
     if ((was == 2) != (kind == 2)) {  // to Custom or from it: the tile or the custom terrain picked before goes
         if (kind == 2 || !gTiles->stampName.empty()) {
-            gTiles->stamp.clear(), gTiles->stampW = gTiles->stampH = 0, gTiles->stampName.clear();
+            gTiles->stamp.clear(), gTiles->stampW = gTiles->stampH = 0, gTiles->stampName.clear(), gTiles->stampPicks.clear();
             gTiles->chosen.clear(), gTiles->picked = gTiles->anchor = -1;
         }
         gTiles->stamps = kind == 2;

@@ -144,6 +144,12 @@ Users (STRATEGY.md, "Users"):
   (`tileFromIsom`). A brush stroke over placed tiles replaces them where it paints (GitHub #143).
 - TER-40: Custom places custom terrain (TER-60 to TER-66) as the Brush's stamp: tiles as they are, null tiles too; tiles
   not in the stamp keep the map's tile. A drag repeats it along the way, as one undo step. Esc or a right click stops.
+- TER-126: Ctrl+click and Shift+click in the Custom list select several custom terrains. The Brush then has one of them at
+  random, and another one after each stroke. A click on custom terrain while the Spray is on keeps the Spray.
+- TER-127: Spray in Custom puts whole custom terrain at random places with their middle in the brush: one of the selected
+  ones each time, as many as cover the density's part of the brush, at least one. None overlaps another one that the
+  Spray put there, also in an earlier stroke, as long as the map still has its tiles; where there is no room, none is
+  placed. Each is whole on the map. The symmetry's copies follow the same rule. A stroke is one undo step.
 - TER-41: Tile edits never run the ISOM correction. `Editor::tilesNotFromIsom` finds the tiles the ISOM does not give.
   The Isometric terrain overlay shows them in orange.
 

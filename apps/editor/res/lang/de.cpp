@@ -5958,6 +5958,10 @@ constexpr UiText kRows[] = {
     {L"Convert to terrain", L"In Gel\u00E4nde umwandeln"},
     {L"Add this tile", L"Dieses Feld hinzuf\u00FCgen"},
     {L" tiles: the Brush, Spray and Fill place them at random", L" Felder: Pinsel, Spr\u00FChen und F\u00FCllen setzen sie zuf\u00E4llig"},
+    {L"No custom terrain is selected", L"Kein eigenes Gel\u00E4nde ist ausgew\u00E4hlt"},
+    {L" custom terrains: the Brush and Spray place them at random", L" eigene Gel\u00E4nde: Pinsel und Spr\u00FChen setzen sie zuf\u00E4llig"},
+    {L"Spray: ", L"Spr\u00FChen: "},
+    {L". Hold the button to place it at random.", L". Halten Sie die Taste, um es zuf\u00E4llig zu platzieren."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

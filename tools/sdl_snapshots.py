@@ -5252,6 +5252,12 @@ CASES += [("map-place-keys-units", ["--mode", "units", "--click", "1430,433", "-
 # Ctrl+click on the map adds its tile to the selected tiles, Alt+click takes it alone (TER-27).
 CASES += [("map-tiles-add", ["--rect", "--click", "tile40", "--click", "560,690:Ctrl", "--click", "560,690:Ctrl", "--key", "V",
                              "--click", "830,350:Ctrl", "--click", "560,690:Alt"], "map")]
+# Two custom terrains selected (TER-126, TER-127): the Brush places one of them, the Spray several, whole and apart; a
+# Ctrl+click takes one out of the selection again.
+CASES += [("map-custom-spray", ["--custom", "--stamps", "{newdir}", "--key", "V", "--drag", "520,640-530,650", "--click", "525,645:Menu8", "--type", "AA",
+                                "--key", "Enter", "--drag", "720,640-750,650", "--click", "735,645:Menu8", "--type", "BB", "--key", "Enter", "--key", "B",
+                                "--click", "custom=AA", "--click", "custom=BB:Ctrl", "--click", "830,520", "--key", "A", "--drag", "800,350-860,350",
+                                "--key", "Ctrl+Z", "--click", "custom=AA:Ctrl"], "map")]
 # Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 8); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
@@ -7006,6 +7012,10 @@ CHECKS.update({
         ("the click in the list picked no tile", lambda s: s[0]["tilepicked"] == "40"),
         ("Ctrl+click did not pick the map's tile", lambda s: s[1]["tilepicked"] == s[1]["tile"])]) or (
             None if o.count("selected: Selected 2 tiles: the Brush") == 2 and o.count("selected: Selected 3 tiles: the Brush") == 1 else "Ctrl+click did not add the map's tile once"),
+    "map-custom-spray": lambda o: (lambda s: None if len(s) > 8 and s[-6][1]["custompicks"] == "2" and s[-5][1]["terrain"] != s[-6][1]["terrain"]
+                                   and s[-4][1]["terrain"] == s[-5][1]["terrain"] and int(s[-3][1]["customsprayed"]) >= 1
+                                   and s[-3][1]["terrain"] != s[-4][1]["terrain"] and s[-2][1]["terrain"] == s[-4][1]["terrain"]
+                                   and s[-1][1]["custompicks"] == "1" else f"the spray of two custom terrains: {[(i, d['custompicks'], d['customsprayed'], d['terrain']) for i, d in s[-7:]]}")(custom_steps(o)),
     "map-custom-terrain": check_custom_terrain, "map-custom-other-tileset": check_custom_other_tileset,
     "map-solid-brush": check_solid_brush, "map-solid-size3": check_solid_size3, "map-solid-mirror": check_solid_mirror,
     "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),

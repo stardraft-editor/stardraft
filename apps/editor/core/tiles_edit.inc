@@ -43,6 +43,14 @@ struct TilesView {
     bool solid = false;
     std::wstring stampName;
     int stampEra = -1;  // (its tileset)
+    // The custom terrain selected in the Custom list (Ctrl+click or Shift+click: several). With two or more, the stamp is
+    // one of them at random, another one after each stroke of the Brush; the Spray puts them all down, whole.
+    struct StampPick {
+        std::wstring name;
+        int width = 0, height = 0;
+        std::vector<uint16_t> tiles;  // row by row; 0xFFFF: not in it
+    };
+    std::vector<StampPick> stampPicks;
     int lastX = 0, lastY = 0;  // the Brush stroke's last tile
     int hover = -1;         // the tile value under the mouse in the list
     // A box dragged over the grid selects the tiles in it (GitHub feedback #110): from the press, in content pixels
@@ -208,7 +216,7 @@ inline bool tileIsNull(uint16_t v) {
 void tilesStampFromCopy() {
     const Editor& ed = *appState().ed;
     const int w = ed.tileClipboardWidth(), h = ed.tileClipboardHeight();
-    gTiles->stamp.clear(), gTiles->stampW = gTiles->stampH = 0, gTiles->stampName.clear();
+    gTiles->stamp.clear(), gTiles->stampW = gTiles->stampH = 0, gTiles->stampName.clear(), gTiles->stampPicks.clear();
     gTiles->chosen.clear();
     int n = 0;
     for (uint16_t v : ed.tileClipboard()) {
@@ -238,13 +246,15 @@ void turnTileBox(std::vector<uint16_t>& v, int& w, int& h, int turn, bool upDown
 void tilesStampTurned(int turn, bool upDown) {
     if (gTiles->stamp.empty() || gTiles->stamp.size() == 1) return;  // (one tile: the same after it; it stays the Brush's)
     turnTileBox(gTiles->stamp, gTiles->stampW, gTiles->stampH, turn, upDown);
-    if (!gTiles->stampName.empty()) gTiles->stampName.clear(), gTiles->stampCopied = true;
+    if (gTiles->stampPicks.size() > 1)  // (several custom terrains: all turn, and stay selected)
+        for (auto& p : gTiles->stampPicks) turnTileBox(p.tiles, p.width, p.height, turn, upDown);
+    else if (!gTiles->stampName.empty()) gTiles->stampName.clear(), gTiles->stampPicks.clear(), gTiles->stampCopied = true;
     tilesPanelRepaint();
 }
 
 void tilesPick(int value, bool fromMap) {
     gTiles->picked = value, gTiles->stampCopied = false;
-    gTiles->stamp.clear(), gTiles->stampW = gTiles->stampH = 0, gTiles->stampName.clear();
+    gTiles->stamp.clear(), gTiles->stampW = gTiles->stampH = 0, gTiles->stampName.clear(), gTiles->stampPicks.clear();
     if ((!fromMap || currentTool(appState()) == TErase) && value >= 0) tilesToBrush();  // (Erase: a Ctrl+click's tile too)
     gTiles->anchor = value;
     gTiles->chosen.clear();
@@ -595,8 +605,68 @@ bool tilesFillMatch(uint16_t v, uint16_t clicked) {
     return a < gt.size() && b < gt.size() && gt[b][0] && gt[a] == gt[b];
 }
 
+// The places that the Spray put custom terrain on: the next one keeps off them (stampsSprayIn), also in a later stroke,
+// while the map still has those tiles (an undo or another edit of one of them frees the place).
+struct StampsSprayed {
+    const Editor* ed = nullptr;
+    std::vector<std::vector<Editor::TileAt>> placed;
+};
+StampsSprayed gStampsSprayed;
+
+// One dab of the Spray in Custom: whole custom terrain (one of the selected ones each time, at random) with its middle on
+// random tiles of the brush, `foot`, none on another that the Spray put there and each whole on the map (one larger than
+// the map: from its corner). As many as cover the density's part of the brush's tiles, at least one; fewer when there is
+// no room. Returns how many tiles changed.
+int stampsSprayIn(const std::vector<std::pair<int, int>>& foot) {
+    Editor& ed = *appState().ed;
+    const int w = ed.width(), h = ed.height();
+    std::vector<TilesView::StampPick> picks = gTiles->stampPicks;
+    if (picks.size() < 2) picks = {{L"", gTiles->stampW, gTiles->stampH, gTiles->stamp}};  // (also a turned one: in no list)
+    size_t tiles = 0;
+    for (const auto& p : picks) tiles += size_t(std::count_if(p.tiles.begin(), p.tiles.end(), [](uint16_t v) { return v != 0xFFFF; }));
+    if (!tiles) return 0;
+    std::vector<uint8_t> taken(size_t(w) * h, 0);
+    if (gStampsSprayed.ed != &ed) gStampsSprayed = {&ed, {}};
+    const std::vector<uint16_t>& map = ed.terrain().tiles;
+    std::erase_if(gStampsSprayed.placed, [&](const std::vector<Editor::TileAt>& cells) {
+        return std::any_of(cells.begin(), cells.end(), [&](const Editor::TileAt& c) { return c.x >= w || c.y >= h || map[size_t(c.y) * w + c.x] != c.value; });
+    });
+    for (const auto& cells : gStampsSprayed.placed)
+        for (const Editor::TileAt& c : cells) taken[size_t(c.y) * w + c.x] = 1;
+    std::mt19937 rng(editSeed());
+    const int want = std::clamp(int(std::lround(double(sprayShare(foot.size())) * double(picks.size()) / double(tiles))), 1, 500);
+    std::vector<Editor::TileAt> all;
+    for (int tries = want * 12, n = 0; tries > 0 && n < want; --tries) {
+        const auto& p = picks[rng() % picks.size()];
+        const auto [cx, cy] = foot[rng() % foot.size()];
+        const int x0 = std::clamp(cx - (p.width - 1) / 2, 0, std::max(0, w - p.width)), y0 = std::clamp(cy - (p.height - 1) / 2, 0, std::max(0, h - p.height));
+        std::vector<Editor::TileAt> cells;
+        for (int y = 0; y < p.height; ++y)
+            for (int x = 0; x < p.width; ++x)
+                if (const uint16_t v = p.tiles[size_t(y) * size_t(p.width) + size_t(x)]; v != 0xFFFF && x0 + x < w && y0 + y < h) cells.push_back({x0 + x, y0 + y, v});
+        cells = tilesMirrored(cells);  // (the symmetry's copies keep off the others too)
+        std::erase_if(cells, [&](const Editor::TileAt& c) { return c.x < 0 || c.y < 0 || c.x >= w || c.y >= h; });
+        if (cells.empty() || std::any_of(cells.begin(), cells.end(), [&](const Editor::TileAt& c) { return taken[size_t(c.y) * w + c.x] != 0; })) continue;
+        for (const Editor::TileAt& c : cells) taken[size_t(c.y) * w + c.x] = 1;
+        cells = tilesMasked(std::move(cells));
+        if (cells.empty()) continue;
+        all.insert(all.end(), cells.begin(), cells.end());
+        gStampsSprayed.placed.push_back(std::move(cells));
+        ++n;
+    }
+    return all.empty() ? 0 : ed.placeTileValues(all);
+}
+
+// Several custom terrains selected: the stamp is another one of them, at random (after a stroke of the Brush).
+void stampsNextPick() {
+    if (gTiles->stampPicks.size() < 2) return;
+    const auto& p = gTiles->stampPicks[std::mt19937(editSeed())() % gTiles->stampPicks.size()];
+    gTiles->stamp = p.tiles, gTiles->stampW = p.width, gTiles->stampH = p.height, gTiles->stampName = p.name;
+}
+
 // One spray in Rectangle mode: the picked tile on random tiles of the brush's footprint (as many as the density's
-// dabs); Solid: the terrain's tiles in random rects of it. Part of the spray's stroke.
+// dabs); Custom: whole custom terrain (stampsSprayIn); Solid: the terrain's tiles in random rects of it. Part of the
+// spray's stroke.
 void tilesSprayAt(float wx, float wy) {
     const SymmetryPointerAt pointer(wx, wy);
     if (!appState().ed || !tilesHavePick()) return;
@@ -622,6 +692,7 @@ void tilesSprayAt(float wx, float wy) {
     auto foot = tilesFootprint(tx, ty);
     std::erase_if(foot, [](const std::pair<int, int>& q) { return q.first < 0 || q.second < 0 || q.first >= appState().ed->width() || q.second >= appState().ed->height(); });
     if (foot.empty()) return;
+    if (gTiles->stamps && tilesStampOn()) return void(gTilesStrokePlaced += stampsSprayIn(foot));
     std::mt19937 rng(editSeed());
     seededShuffle(foot, rng);
     // That part of the brush's tiles on the map, each once: one of the selected tiles, at random (one tile: that tile).
@@ -1112,6 +1183,7 @@ void tilesMouseUp(float, float) {
     if (!appState().ed) return;
     appState().ed->endStroke();
     tilesPlacedMessage(gTilesStrokePlaced, gTilesPasteDrag ? L"Pasted" : gTilesErasing ? L"Made Dirt of" : gTilesJumbling ? L"Jumbled" : L"Placed");
+    if (!gTilesPasteDrag && !gTilesErasing && !gTilesJumbling && currentTool() == TBrush) stampsNextPick();
     gTilesPasteDrag = gTilesErasing = gTilesJumbling = false;
 }
 // The stroke ended another way (Esc): no paste goes on along a later drag.

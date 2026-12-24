@@ -5958,6 +5958,10 @@ constexpr UiText kRows[] = {
     {L"Convert to terrain", L"Converter em terreno"},
     {L"Add this tile", L"Adicionar este bloco"},
     {L" tiles: the Brush, Spray and Fill place them at random", L" blocos: o Pincel, o Spray e o Preenchimento os colocam ao acaso"},
+    {L"No custom terrain is selected", L"Nenhum terreno personalizado selecionado"},
+    {L" custom terrains: the Brush and Spray place them at random", L" terrenos personalizados: o Pincel e o Spray os colocam ao acaso"},
+    {L"Spray: ", L"Spray: "},
+    {L". Hold the button to place it at random.", L". Segure o bot\u00E3o para coloc\u00E1-lo ao acaso."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

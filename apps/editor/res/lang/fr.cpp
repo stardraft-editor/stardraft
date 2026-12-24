@@ -5958,6 +5958,10 @@ constexpr UiText kRows[] = {
     {L"Convert to terrain", L"Convertir en terrain"},
     {L"Add this tile", L"Ajouter cette tuile"},
     {L" tiles: the Brush, Spray and Fill place them at random", L" tuiles : le Pinceau, l'A\u00E9rographe et le Remplissage les placent au hasard"},
+    {L"No custom terrain is selected", L"Aucun terrain personnalis\u00E9 n'est s\u00E9lectionn\u00E9"},
+    {L" custom terrains: the Brush and Spray place them at random", L" terrains personnalis\u00E9s : le Pinceau et l'A\u00E9rographe les placent au hasard"},
+    {L"Spray: ", L"A\u00E9rographe : "},
+    {L". Hold the button to place it at random.", L". Maintenez le bouton pour le placer au hasard."},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }
