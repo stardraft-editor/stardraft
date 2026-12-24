@@ -5956,6 +5956,8 @@ constexpr UiText kRows[] = {
     {L"Place anywhere", L"\u653E\u7F6E\u5728\u4EFB\u610F\u4F4D\u7F6E"},
     {L"Keep as doodad", L"\u4FDD\u7559\u4E3A\u88C5\u9970\u7269"},
     {L"Convert to terrain", L"\u8F6C\u6362\u4E3A\u5730\u5F62"},
+    {L"Add this tile", L"\u6DFB\u52A0\u6B64\u74E6\u7247"},
+    {L" tiles: the Brush, Spray and Fill place them at random", L" \u4E2A\u74E6\u7247\uFF1A\u753B\u7B14\u3001\u55B7\u6D12\u548C\u586B\u5145\u4F1A\u968F\u673A\u653E\u7F6E\u5B83\u4EEC"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

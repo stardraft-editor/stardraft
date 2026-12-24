@@ -103,7 +103,8 @@ Users (STRATEGY.md, "Users"):
   changes nothing leaves the ISOM as it was. On a mod's map (Cosmonarchy BW) the same: a mod terrain's tiles count as
   that terrain, the game's tiles as the game's terrain.
 - TER-27: Ctrl+click on the map picks the terrain under the mouse (the eyedropper). Alt+click is the pipette (units,
-  doodads and tiles too). Selecting a terrain from Select or Erase switches to the Brush.
+  doodads and tiles too). In Tile mode, Alt+click picks one tile, and Ctrl+click adds the tile to the selected tiles; two
+  tiles or more go at random (Brush, Spray, Fill), with no pattern. Selecting a terrain from Select or Erase switches to the Brush.
 - TER-28: A pick hidden by the palette filter clears the filter and shows the terrain.
 - TER-29: The terrain mask (Alt+click in the terrain list) limits painting to the corners of the masked terrains. The
   tile mask does the same for tile values. An empty mask means all. The mask is not saved in the map.
@@ -911,8 +912,8 @@ Other files of this area:
 
 ## 8. Open questions
 
-- The Alt+click pipette and the Ctrl+click eyedropper both pick the terrain under the mouse in `map_input.inc`. Both
-  work in the code. Whether Ctrl+click stays is a product decision.
+- The Alt+click pipette and the Ctrl+click eyedropper both pick the terrain under the mouse in `map_input.inc`
+  (Isometric and Rectangle; in Tile mode Ctrl+click adds the tile, TER-27). Both work in the code. Whether Ctrl+click stays is a product decision.
 - The Replace tool (`TReplace`) is in the tool enum and `Editor::replaceTerrain` exists, but no strip button uses it.
   Whether it is a user feature is not clear.
 - `docs/dev/isom-terrain-plan.md` still has measured numbers from 2026-10-17. They are history, not rules.

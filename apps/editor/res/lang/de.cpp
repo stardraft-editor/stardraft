@@ -5956,6 +5956,8 @@ constexpr UiText kRows[] = {
     {L"Place anywhere", L"\u00DCberall platzieren"},
     {L"Keep as doodad", L"Als Doodad behalten"},
     {L"Convert to terrain", L"In Gel\u00E4nde umwandeln"},
+    {L"Add this tile", L"Dieses Feld hinzuf\u00FCgen"},
+    {L" tiles: the Brush, Spray and Fill place them at random", L" Felder: Pinsel, Spr\u00FChen und F\u00FCllen setzen sie zuf\u00E4llig"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

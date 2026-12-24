@@ -62,8 +62,10 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         } else if (tool == TBrush && tiles && tilesStampOn()) {
             add(L"Shift+drag", L"Jumble", draw::kShift);
         }
-        if (tool != TSelect && tool != TWand && tool != TLasso && !(tiles && gTiles->stamps))
-            add(L"Ctrl+click", tiles && !gTiles->solid ? L"Use this tile" : L"Use this terrain", draw::kCtrl);  // (Solid: its terrain)
+        if (tool != TSelect && tool != TWand && tool != TLasso && !(tiles && gTiles->stamps)) {
+            if (tiles && !gTiles->solid) add(L"Alt+click", L"Use this tile", draw::kAlt), add(L"Ctrl+click", L"Add this tile", draw::kCtrl);
+            else add(L"Ctrl+click", L"Use this terrain", draw::kCtrl);  // (Solid: its terrain)
+        }
         add(L"Alt+wheel", mapBrushActive(app) ? L"Brush size" : L"Next variation", draw::kAlt);  // (mapWheel)
         if (!tiles) add(L"Space", L"Terrain palette");
         break;

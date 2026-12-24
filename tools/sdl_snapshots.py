@@ -5249,6 +5249,9 @@ CASES += [("map-place-keys-units", ["--mode", "units", "--click", "1430,433", "-
           ("map-place-keys-doodads", ["--mode", "doodads", "--click", "115,600", "--click", "830,520:Shift", "--click", "830,350:Shift+Ctrl", "--key", "Ctrl+Z"], "map"),
           ("map-place-keys-locations", ["--mode", "locations", "--drag", "520,640-600,700", "--drag", "700,640-783,701:Ctrl",
                                         "--drag", "520,540-583,601:Shift"], "map")]
+# Ctrl+click on the map adds its tile to the selected tiles, Alt+click takes it alone (TER-27).
+CASES += [("map-tiles-add", ["--rect", "--click", "tile40", "--click", "560,690:Ctrl", "--click", "560,690:Ctrl", "--key", "V",
+                             "--click", "830,350:Ctrl", "--click", "560,690:Alt"], "map")]
 # Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 8); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
@@ -6999,6 +7002,10 @@ CHECKS.update({
         ("Shift+drag did not snap to the grid", lambda s: all(v % 32 == 0 for v in location_box(s[2])))]) or (
             None if "inverted" not in o.split("drag 700,640")[1].splitlines()[0] and "(inverted: it holds air units only)" in o
             else "Shift alone does not make the inverted location"),
+    "map-tiles-add": lambda o: expect(o, 6, [
+        ("the click in the list picked no tile", lambda s: s[0]["tilepicked"] == "40"),
+        ("Ctrl+click did not pick the map's tile", lambda s: s[1]["tilepicked"] == s[1]["tile"])]) or (
+            None if o.count("selected: Selected 2 tiles: the Brush") == 2 and o.count("selected: Selected 3 tiles: the Brush") == 1 else "Ctrl+click did not add the map's tile once"),
     "map-custom-terrain": check_custom_terrain, "map-custom-other-tileset": check_custom_other_tileset,
     "map-solid-brush": check_solid_brush, "map-solid-size3": check_solid_size3, "map-solid-mirror": check_solid_mirror,
     "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),

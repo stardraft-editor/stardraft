@@ -5956,6 +5956,8 @@ constexpr UiText kRows[] = {
     {L"Place anywhere", L"Placer n'importe o\u00F9"},
     {L"Keep as doodad", L"Garder comme d\u00E9cor"},
     {L"Convert to terrain", L"Convertir en terrain"},
+    {L"Add this tile", L"Ajouter cette tuile"},
+    {L" tiles: the Brush, Spray and Fill place them at random", L" tuiles : le Pinceau, l'A\u00E9rographe et le Remplissage les placent au hasard"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

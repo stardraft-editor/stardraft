@@ -44,7 +44,7 @@ UiIcon shapeShiftMark(int tool) {
 // A press in a selection of objects (selectItemAt, Units): on one, the key takes it in or out; on the ground, a box adds.
 UiIcon itemSelectMark(bool hit, bool selected) { return hit && selected ? UiIcon::Remove : UiIcon::Add; }
 
-// Rectangle's Select: a Ctrl click at the map point on a tile out of the selection picks that tile (mapMouseUp; a drag
+// Rectangle's Select: a Ctrl click at the map point on a tile out of the selection adds that tile to the ones to place (mapMouseUp; a drag
 // from it takes the tiles out of the selection).
 bool ctrlClickPicksTile(const AppState& app, float wx, float wy) {
     return app.terrainRect && !gTiles->stamps && !gTiles->solid && !terrainSelHas(int(std::floor(wx / 32)), int(std::floor(wy / 32)));
@@ -85,7 +85,7 @@ UiIcon placeModMark(const AppState& app, bool shift, bool ctrl) {
 UiIcon dragModMark(AppState& app, float wx, float wy, bool shift, bool ctrl) {
     switch (app.drag) {
     case Drag::TerrainSelect:
-        if (app.terrainSelOp == 2 && !app.dragMoved && ctrlClickPicksTile(app, app.dragWX, app.dragWY)) return UiIcon::Pipette;
+        if (app.terrainSelOp == 2 && !app.dragMoved && ctrlClickPicksTile(app, app.dragWX, app.dragWY)) return UiIcon::Add;
         if (!app.hasTerrainSel) return kNoModMark;  // (nothing to add to or take from)
         return app.terrainSelOp == 1 ? UiIcon::Add : app.terrainSelOp == 2 ? UiIcon::Remove : kNoModMark;
     case Drag::BoxSelect: return (shift || ctrl) && modeHasSelection(app) ? UiIcon::Add : kNoModMark;
@@ -126,10 +126,10 @@ UiIcon terrainModMark(AppState& app, float wx, float wy, bool shift, bool ctrl) 
             if (app.terrainPasting && ed.hasTileClipboard()) return kNoModMark;
             if (shift) return app.hasTerrainSel ? UiIcon::Add : kNoModMark;
             if (!ctrl) return kNoModMark;
-            if (ctrlClickPicksTile(app, wx, wy)) return UiIcon::Pipette;
+            if (ctrlClickPicksTile(app, wx, wy)) return UiIcon::Add;
             return app.hasTerrainSel ? UiIcon::Remove : kNoModMark;
         }
-        if (ctrl && !gTiles->stamps) return UiIcon::Pipette;  // (Custom: Ctrl does nothing, Shift still does)
+        if (ctrl && !gTiles->stamps) return UiIcon::Add;  // (the tile joins the selected ones; Custom: Ctrl does nothing, Shift still does)
         if (!shift || !tilesHavePick()) return kNoModMark;
         if (tool == TFill) return UiIcon::SelectAll;
         return tool == TBrush && tilesStampOn() ? UiIcon::Jumble : kNoModMark;

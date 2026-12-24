@@ -255,6 +255,19 @@ void tilesPick(int value, bool fromMap) {
     appState().dirty = true;
 }
 
+// Ctrl+click on the map in Tile mode: the tile there joins the selected tiles (it stays when it is one of them already).
+// Two tiles or more have no pattern then: the Brush and the Spray place one of them at random on each tile, as Fill does
+// in patches.
+void tilesAddFromMap(uint16_t value) {
+    std::vector<uint16_t> chosen = gTiles->picked >= 0 ? gTiles->chosen : std::vector<uint16_t>{};
+    if (chosen.empty()) return tilesPick(value, true), tilesToBrush();
+    if (std::find(chosen.begin(), chosen.end(), value) == chosen.end()) chosen.push_back(value);
+    const int n = int(chosen.size());
+    tilesPick(value, true), tilesToBrush();
+    gTiles->chosen = std::move(chosen);
+    if (n > 1) setMessage(tr(L"Selected ") + std::to_wstring(n) + tr(L" tiles: the Brush, Spray and Fill place them at random"));
+}
+
 // Scrolls the grid so the tile shows (clears the search and the filter if they hide it).
 void tilesReveal(int value) {
     if (value < 0) return;
@@ -873,8 +886,8 @@ int tilesBrushAt(int tx, int ty) {
     return tilesPut(cells);
 }
 
-// A click on the map in Rectangle mode. Select: a rectangle of tiles, or a paste of the copied tiles. Ctrl: pick the
-// tile under the cursor. Brush: the picked tile in the brush's footprint, and on along the drag (one undo step for the
+// A click on the map in Rectangle mode. Select: a rectangle of tiles, or a paste of the copied tiles. Ctrl: add the
+// tile under the cursor to the selected tiles (Alt picks it alone: pipette). Brush: the picked tile in the brush's footprint, and on along the drag (one undo step for the
 // stroke). Spray: random tiles of the footprint, again while the button is held. Fill: the connected tiles.
 bool tilesMouseDown(float wx, float wy, unsigned mods) {
     if (!appState().ed || !appState().ed->isOpen()) return false;
@@ -924,8 +937,8 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
     }
     if ((mods & draw::kCtrl) && !gTiles->stamps && !gTiles->solid) {  // (Custom: the list has no tiles to pick; Solid: map_input picks the terrain)
         const uint16_t v = ed.terrain().tiles[size_t(ty) * ed.width() + tx];
-        tilesPick(v, true);
-        tilesReveal(v);
+        tilesReveal(v);  // (first: a filter that hides it goes)
+        tilesAddFromMap(v);
         appState().drag = Drag::None;
         return true;
     }

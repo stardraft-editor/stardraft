@@ -244,7 +244,7 @@ bool pipette(AppState& app, float wx, float wy) {
             const int tx = int(wx) / 32, ty = int(wy) / 32;
             if (tx < 0 || ty < 0 || tx >= ed.width() || ty >= ed.height()) return false;
             const int v = ed.terrain().tiles[size_t(ty) * ed.width() + tx];
-            tilesReveal(v), tilesPick(v, true);
+            tilesReveal(v), tilesPick(v, true), tilesToBrush();  // (this tile alone; Ctrl+click adds it: tilesAddFromMap)
             return true;
         }
         if (const uint16_t t = ed.terrainAt(int(wx), int(wy))) return pickUnit(app, t, false), true;
@@ -1088,14 +1088,14 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     case Drag::Tiles: tilesMouseUp(wx, wy); break;
     case Drag::Shape: shapeMouseUp(wx, wy, (mods & draw::kShift) != 0); break;
     case Drag::TerrainSelect: {
-        // (Rectangle: a Ctrl+click on a tile that is not selected picks it, as with the Brush: the Tiles list shows it,
+        // (Rectangle: a Ctrl+click on a tile that is not selected adds it to the tiles to place, as with the Brush: the Tiles list shows it,
         // and the Brush places it; Custom and Solid: their list has no tiles)
         if (const int tx = int(std::floor(app.dragWX / 32)), ty = int(std::floor(app.dragWY / 32));  // (the tile pressed)
             app.terrainRect && app.terrainSelOp == 2 && !app.dragMoved && !gTiles->stamps && !gTiles->solid && tx >= 0 && ty >= 0 && tx < ed.width() && ty < ed.height() &&
             !terrainSelHas(tx, ty)) {
             app.terrainSelOp = 0;
             const uint16_t v = ed.terrain().tiles[size_t(ty) * ed.width() + tx];
-            tilesPick(v, true), tilesToBrush(), tilesReveal(v);
+            tilesReveal(v), tilesAddFromMap(v);
             break;
         }
         if (app.terrainSelOp) {  // Shift: the tiles go into the selection; Ctrl: out of it (a click: one tile)
