@@ -163,6 +163,7 @@
 <li>Enforce resource distance: the 3-tile rule between town halls and resources.</li>
 <li>Random unit direction: each new unit faces a random direction.</li>
 <li>Return dragged units to valid place: a unit that you drag to a bad place goes to the nearest good place.</li>
+<li>Hold Shift while you place units to put them anywhere, also on top of each other. Hold Ctrl to do the opposite of Snap units to grid. Hold both keys to do both.</li>
 <li>Allow extra start locations: a player can have more than one start location. Without it, a new start location of a player moves the old one.</li>
 </ul>
 <h3 id="select-and-move-units">Select and move units</h3>
@@ -193,6 +194,9 @@
 <li>A doodad goes on the tile grid. The program places it only where the terrain under it is the terrain that the doodad needs, and where it does not overlap another doodad.</li>
 <li>Options &gt; Doodads: Place only where valid, Move to nearest valid place (within 8 tiles), or Place anywhere (no terrain check; the map edge and the overlap check stay).</li>
 <li>Options &gt; Doodads &gt; Keep doodads when painting keeps doodads when you paint terrain on them, where the new terrain still fits them.</li>
+<li>Options &gt; Doodads &gt; Auto convert to terrain makes each doodad that you place terrain at once, as Convert to terrain does.</li>
+<li>The doodad at the mouse shows green on the tiles where it fits, and red with a cross on the tiles where it does not.</li>
+<li>Hold Shift while you place doodads to put them anywhere. Hold Ctrl to do the opposite of Auto convert to terrain. Hold both keys to do both.</li>
 <li>The arrow keys move the selected doodads by 1 tile (Shift: 4 tiles).</li>
 <li>Delete removes a doodad: the terrain under it shows again. Convert to terrain (right-click menu) keeps its tiles as terrain and removes the doodad; its sprite stays as a sprite.</li>
 <li>You cannot turn or mirror a doodad.</li>
@@ -202,7 +206,7 @@
 <p>Sprites mode (Ctrl+R) places sprites: pictures with no unit, from sprites.dat, or a unit's picture with no unit.</p>
 <p>Tools: Place, Spray, Erase. Shared: <em><a href="#copy-paste-and-delete">Copy, paste and delete</a></em>, <em><a href="#right-click-menu">the right-click menu</a></em>, <em><a href="symmetry-copies.html">Symmetry</a></em>.</p>
 <ul>
-<li>The tools are Place, Spray and Erase. Options &gt; Snap sprites to grid puts them on the grid.</li>
+<li>The tools are Place, Spray and Erase. Options &gt; Snap sprites to grid puts them on the grid. Hold Ctrl while you place sprites to do the opposite.</li>
 <li>Properties (right-click menu) edits the owner (the player color), the X and Y position and, for a sprite that is a unit, Disabled: a door is open, a trap stays hidden and never attacks, another unit cannot move or attack, and units walk through it. The map shows the state.</li>
 <li>The arrow keys move the selected sprites by 1 pixel (Shift: 8 pixels).</li>
 <li>View &gt; Graphics &gt; Animate sprites plays their animations on the map.</li>
@@ -214,8 +218,8 @@
 <h3 id="make-a-location">Make a location</h3>
 <ul>
 <li>Drag on empty ground. The new location gets the first free slot and the name "Location &lt;n&gt;". A Brood War or Remastered map has 255 slots; a map of the original game (not Brood War) has 64.</li>
-<li>Options &gt; Snap locations to grid puts the edges on the grid.</li>
-<li>Ctrl or Shift while you drag makes an inverted location. It shows red and holds only air units.</li>
+<li>Options &gt; Snap locations to grid puts the edges on the grid. Hold Ctrl while you drag to do the opposite.</li>
+<li>Shift while you drag makes an inverted location. It shows red and holds only air units.</li>
 <li>Location 64, Anywhere, always covers the whole map. It is not in the list.</li>
 </ul>
 <h3 id="edit-locations">Edit locations</h3>

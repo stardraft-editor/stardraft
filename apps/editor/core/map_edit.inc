@@ -89,9 +89,13 @@ float snapGridX(float v, bool on) { return on ? snapRound(v, gDock.gridW, gDock.
 float snapGridY(float v, bool on) { return on ? snapRound(v, gDock.gridH, gDock.gridY) : v; }
 
 // A location's edge (Options > Locations > Snap to the grid): the nearest line from the map's edge to its other edge. A
-// grid larger than the map has no lines to use.
+// grid larger than the map has no lines to use. A new or pasted location: Ctrl does the opposite (placeLocationsSnap).
+bool locationSnaps() {
+    const AppState& app = appState();
+    return app.drag == Drag::LocCreate || app.pastingItems ? placeLocationsSnap(app) : app.snapLocations;
+}
 int locationEdge(float v, int g, int o, int size) {
-    if (!appState().snapLocations || g >= size) return int(v);
+    if (!locationSnaps() || g >= size) return int(v);
     int c = int(snapRound(v, g, o));
     if (c > size) c -= g;
     if (c < 0) c += g;
@@ -101,7 +105,7 @@ int locationEdgeX(float v) { return locationEdge(v, gDock.gridW, gDock.gridX, ap
 int locationEdgeY(float v) { return locationEdge(v, gDock.gridH, gDock.gridY, appState().ed->height() * 32); }
 // A drag inside one grid cell: the side is one cell long, in the direction of the drag (a click stays a click).
 void locationSideAtLeastACell(int& lo, int& hi, float from, float to, int g, int size) {
-    if (!appState().snapLocations || lo != hi || std::abs(to - from) < 8) return;
+    if (!locationSnaps() || lo != hi || std::abs(to - from) < 8) return;
     if (to > from ? lo + g <= size : lo - g < 0) hi = lo + g;
     else lo -= g;
 }
@@ -132,11 +136,11 @@ Rect previewLocationRect(float wx, float wy) {
 }
 
 // Unit snap (Options > Units > Snap units to the grid): the grid of View > Grid. Placement with the unit's origin on the grid
-// lines; a drag puts the first selected unit on the lines, and the others keep their places around it.
+// lines (Ctrl held: the opposite of the option); a drag puts the first selected unit on the lines, and the others keep their places around it.
 // Buildings snap to tile edges (snapToGrid) while Options > Units > Snap buildings to tile edges is on (the default, as in
 // StarEdit); with it off they go where they are placed, as other units (setBuildingSnap: core/views_tabs.inc, the command).
 void snapUnitPoint(float& x, float& y) {
-    if (!appState().snapUnits || !appState().ed) return;
+    if (!placeUnitsSnap(appState()) || !appState().ed) return;
     // (the map's edge is a line, but a unit does not fit on it: the first line inside; no line inside: the point stays)
     auto inside = [](float v, int g, int o, int size) {
         v = std::clamp(v, 0.0f, float(size - 1));
@@ -150,15 +154,18 @@ void snapUnitPoint(float& x, float& y) {
 }
 
 // Options > Sprites > Snap to the grid: where a sprite goes for a point on the map, and how far a drag of the selected
-// sprites goes (the first one ends on the lines, the others keep their places around it).
-int spriteSnapX(float x) { return appState().snapSprites ? snapOnMap(x, gDock.gridW, gDock.gridX, appState().ed->width() * 32) : int(x); }
-int spriteSnapY(float y) { return appState().snapSprites ? snapOnMap(y, gDock.gridH, gDock.gridY, appState().ed->height() * 32) : int(y); }
+// sprites goes (the first one ends on the lines, the others keep their places around it). Ctrl held while a sprite is
+// placed: the opposite of the option.
+int spriteSnapX(float x, bool on) { return on ? snapOnMap(x, gDock.gridW, gDock.gridX, appState().ed->width() * 32) : int(x); }
+int spriteSnapY(float y, bool on) { return on ? snapOnMap(y, gDock.gridH, gDock.gridY, appState().ed->height() * 32) : int(y); }
+int spriteSnapX(float x) { return spriteSnapX(x, placeSpritesSnap(appState())); }
+int spriteSnapY(float y) { return spriteSnapY(y, placeSpritesSnap(appState())); }
 void spriteDragDelta(float wx, float wy, int& dx, int& dy) {
     const AppState& app = appState();
     float fx = wx - app.dragWX, fy = wy - app.dragWY;
     if (app.snapSprites && !app.selSprites.empty() && size_t(app.selSprites.front()) < app.ed->sprites().size()) {
         const MapSprite& sp = app.ed->sprites()[size_t(app.selSprites.front())];
-        fx = float(spriteSnapX(sp.x + fx) - sp.x), fy = float(spriteSnapY(sp.y + fy) - sp.y);
+        fx = float(spriteSnapX(sp.x + fx, true) - sp.x), fy = float(spriteSnapY(sp.y + fy, true) - sp.y);
     }
     dx = int(fx), dy = int(fy);
 }
@@ -531,7 +538,8 @@ bool strokePlace(float x, float y) {
     if (appState().placedInStroke && IntersectRect(&overlap, &box, &appState().lastPlacedBox)) return false;  // still on the last one
     bool placed = false;
     if (appState().mode == Mode::Doodads) {
-        placed = ed.placeDoodad(uint16_t(appState().palette), int(x), int(y), appState().doodadCheck);
+        const PlaceKeys keys(appState(), ed);
+        placed = ed.placeDoodad(uint16_t(appState().palette), int(x), int(y), placeDoodadsCheck(appState()));
         if (placed && paletteChosen().size() > 1) {  // several picked: each one placed is one of them, at random
             pickNextChosen();
         }
@@ -547,7 +555,7 @@ bool strokePlace(float x, float y) {
 // they do not touch the last one). A place that does not fit now is tried again as the mouse moves on.
 void strokeMove(float wx, float wy) {
     if (appState().mode == Mode::Sprites) {  // sprites: one at each place on the path, one pixel (or one snap cell) apart (#78)
-        const float step = appState().snapSprites ? float(std::min(gDock.gridW, gDock.gridH)) : 1.0f;
+        const float step = placeSpritesSnap(appState()) ? float(std::min(gDock.gridW, gDock.gridH)) : 1.0f;
         const float dx = wx - appState().lastPlaceX, dy = wy - appState().lastPlaceY, len = std::hypot(dx, dy);
         if (!appState().placedInStroke || len < step) {
             if (strokePlace(wx, wy)) ++appState().placedInStroke;
@@ -560,7 +568,7 @@ void strokeMove(float wx, float wy) {
         appState().lastPlaceX = wx, appState().lastPlaceY = wy;
         return;
     }
-    const float step = appState().mode == Mode::Units && (appState().allowStacking || appState().allowIllegalUnits) ? placeSpacing() : 8.0f;
+    const float step = appState().mode == Mode::Units && (appState().allowStacking || placeUnitsAnywhere(appState())) ? placeSpacing() : 8.0f;
     float dx = wx - appState().lastPlaceX, dy = wy - appState().lastPlaceY, len = std::hypot(dx, dy);
     if (len < step) return;
     const float ux = dx / len, uy = dy / len;
@@ -596,7 +604,7 @@ bool canArrange(const AppState& app) {
 float placeSpacing() {
     const UnitType& t = appState().ed->unitTypes()[uint16_t(appState().palette)];
     const int foot = std::max({int(t.placementWidth), int(t.placementHeight), 16});
-    if (!appState().snapUnits) return float(foot);
+    if (!placeUnitsSnap(appState())) return float(foot);
     const int g = std::max(gDock.gridW, gDock.gridH);
     return float((foot + g - 1) / g * g);
 }
@@ -609,6 +617,7 @@ bool placePaletteUnit(float wx, float wy, bool correct) {
     uint8_t who = (t.availability & UnitAvail::NonNeutral) ? uint8_t(appState().playerOwner) : uint8_t(11);
     snapUnitPoint(wx, wy);
     applyUnitLimit(ed);
+    const PlaceKeys keys(appState(), ed);
     PlaceResult r = ed.placeUnit(type, who, int(wx), int(wy), correct);
     ed.clearSelection();  // placed units are not selected (placing is not selecting)
     if (r.placed) {
@@ -749,8 +758,9 @@ int fillObjectsAt(float wx, float wy) {
         points.push_back({x * 32 + int(rng() % 32), y * 32 + int(rng() % 32)});
     }
     if (app.mode == Mode::Units) applyUnitLimit(ed);
+    const PlaceKeys keys(app, ed);
     const int placed = app.mode == Mode::Units ? ed.sprayUnitsAt(picks, uint8_t(app.playerOwner), points, editSeed())
-                                               : ed.sprayDoodadsAt(picks, points, editSeed(), app.doodadCheck);
+                                               : ed.sprayDoodadsAt(picks, points, editSeed(), placeDoodadsCheck(app));
     if (app.mode == Mode::Units) ed.clearSelection();  // (placed units are not selected)
     return placed;
 }
@@ -772,6 +782,7 @@ int sprayAt(float wx, float wy) {
         }
         return 0;
     }
+    const PlaceKeys keys(appState(), ed);
     std::vector<uint16_t> picks;
     for (int v : selectedPalette()) picks.push_back(uint16_t(v));
     if (appState().mode == Mode::Units) {
@@ -781,12 +792,12 @@ int sprayAt(float wx, float wy) {
         if (atUnitLimit(ed)) setMessage(unitLimitText(ed));
         return n;
     }
-    if (appState().mode == Mode::Doodads) return ed.sprayDoodads(picks, int(wx), int(wy), sprayRadius(), sprayCount(), editSeed(), appState().doodadCheck);
+    if (appState().mode == Mode::Doodads) return ed.sprayDoodads(picks, int(wx), int(wy), sprayRadius(), sprayCount(), editSeed(), placeDoodadsCheck(appState()));
     if (appState().mode == Mode::Sprites && !picks.empty()) {  // random sprites of the selected kinds in the circle
         std::vector<uint16_t> ids, flags;  // (a unit's sprite: its unit type, no DrawAsSprite)
         for (int v : selectedPalette()) ids.push_back(spriteValueId(v)), flags.push_back(spriteValueFlags(v));
-        return ed.spraySprites(ids, uint8_t(appState().playerOwner), wx, wy, sprayRadius(), sprayCount(), editSeed(), appState().snapSprites ? gDock.gridW : 0,
-                               appState().snapSprites ? gDock.gridH : 0, gDock.gridX, gDock.gridY, flags);
+        const bool snap = placeSpritesSnap(appState());
+        return ed.spraySprites(ids, uint8_t(appState().playerOwner), wx, wy, sprayRadius(), sprayCount(), editSeed(), snap ? gDock.gridW : 0, snap ? gDock.gridH : 0, gDock.gridX, gDock.gridY, flags);
     }
     return 0;
 }

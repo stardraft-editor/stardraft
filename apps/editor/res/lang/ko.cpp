@@ -5963,6 +5963,14 @@ constexpr UiText kRows[] = {
     {L"portrait", L"\uCD08\uC0C1\uD654"},
     {L"unit", L"\uC720\uB2DB"},
     {L"Move StarDraft to the Applications folder first", L"\uBA3C\uC800 StarDraft\uB97C \uC751\uC6A9 \uD504\uB85C\uADF8\uB7A8 \uD3F4\uB354\uB85C \uC62E\uAE30\uC138\uC694"},
+    {L"Auto &convert to terrain", L"\uC790\uB3D9\uC73C\uB85C \uC9C0\uD615\uC73C\uB85C \uBCC0\uD658(&C)"},
+    {L"Placed doodads become terrain", L"\uBC30\uCE58\uD55C \uC7A5\uC2DD\uBB3C\uC774 \uC9C0\uD615\uC774 \uB429\uB2C8\uB2E4"},
+    {L"Placed doodads stay doodads", L"\uBC30\uCE58\uD55C \uC7A5\uC2DD\uBB3C\uC774 \uC7A5\uC2DD\uBB3C\uB85C \uB0A8\uC2B5\uB2C8\uB2E4"},
+    {L"Do not snap", L"\uB9DE\uCD94\uC9C0 \uC54A\uAE30"},
+    {L"Snap to grid", L"\uACA9\uC790\uC5D0 \uB9DE\uCD94\uAE30"},
+    {L"Place anywhere", L"\uC5B4\uB514\uB4E0 \uBC30\uCE58"},
+    {L"Keep as doodad", L"\uC7A5\uC2DD\uBB3C\uB85C \uC720\uC9C0"},
+    {L"Convert to terrain", L"\uC9C0\uD615\uC73C\uB85C \uBCC0\uD658"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -5243,6 +5243,12 @@ CASES += [
     ("map-building-snap", ["--mode", "units", "--key", "Q", "--type", "Command Center", "--key", "Enter",
                            "--click", "701,651", "--key", "Esc", "--drag", "701,651-713,659"], "map"),
 ]
+# Shift and Ctrl held while things are placed (OBJ-123): Shift puts a unit on another one and a doodad anywhere, Ctrl does
+# the opposite of the snap (locations) and of Options > Doodads > Auto convert to terrain (OBJ-124).
+CASES += [("map-place-keys-units", ["--mode", "units", "--click", "1430,433", "--click", "900,500", "--click", "900,500", "--click", "900,500:Shift"], "map"),
+          ("map-place-keys-doodads", ["--mode", "doodads", "--click", "115,600", "--click", "830,520:Shift", "--click", "830,350:Shift+Ctrl", "--key", "Ctrl+Z"], "map"),
+          ("map-place-keys-locations", ["--mode", "locations", "--drag", "520,640-600,700", "--drag", "700,640-783,701:Ctrl",
+                                        "--drag", "520,540-583,601:Shift"], "map")]
 # Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 8); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
@@ -6980,6 +6986,19 @@ def check_source_profiles(output):
 CHECKS["symmetry-source-profiles"]=check_source_profiles
 
 CHECKS.update({
+    "map-place-keys-units": lambda o: expect(o, 4, [
+        ("a click placed a unit on another one", lambda s: s[1]["units"] == s[0]["units"] + 1 and s[2]["units"] == s[1]["units"]),
+        ("Shift+click placed no unit on the other one", lambda s: s[3]["units"] == s[2]["units"] + 1)]),
+    "map-place-keys-doodads": lambda o: expect(o, 4, [
+        ("Shift+click placed no doodad where it does not fit", lambda s: s[1]["doodads"] == s[0]["doodads"] + 1),
+        ("Shift+Ctrl+click did not make the doodad terrain", lambda s: s[2]["doodads"] == s[1]["doodads"] and s[2]["terrain"] != s[1]["terrain"]),
+        ("one Undo did not take it back", lambda s: s[3]["doodads"] == s[1]["doodads"] and s[3]["terrain"] == s[1]["terrain"])]),
+    "map-place-keys-locations": lambda o: expect(o, 3, [
+        ("a drag did not snap to the grid", lambda s: all(v % 32 == 0 for v in location_box(s[0]))),
+        ("Ctrl+drag did snap to the grid", lambda s: any(v % 32 for v in location_box(s[1]))),
+        ("Shift+drag did not snap to the grid", lambda s: all(v % 32 == 0 for v in location_box(s[2])))]) or (
+            None if "inverted" not in o.split("drag 700,640")[1].splitlines()[0] and "(inverted: it holds air units only)" in o
+            else "Shift alone does not make the inverted location"),
     "map-custom-terrain": check_custom_terrain, "map-custom-other-tileset": check_custom_other_tileset,
     "map-solid-brush": check_solid_brush, "map-solid-size3": check_solid_size3, "map-solid-mirror": check_solid_mirror,
     "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),

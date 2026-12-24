@@ -69,6 +69,10 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         break;
     }
     case Mode::Units:
+        if (app.pasting || (app.palette >= 0 && tool != UErase && tool != UReplace)) {  // (placeUnitsAnywhere, placeUnitsSnap)
+            if (!app.allowIllegalUnits) add(L"Shift", L"Place anywhere", draw::kShift);
+            if (tool == UPlace || app.pasting) add(L"Ctrl", app.snapUnits ? L"Do not snap" : L"Snap to grid", draw::kCtrl);
+        }
         if (app.palette < 0 && tool == UPlace && !app.ed->selection().empty()) {
             add(L"Shift", L"Add to selection", draw::kShift);
             add(L"Ctrl", L"Add or remove", draw::kCtrl);
@@ -77,18 +81,24 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         if (tool == USpray) add(L"Alt+wheel", L"Brush size", draw::kAlt);
         break;
     case Mode::Doodads:
+        if (app.pastingItems || (app.palette >= 0 && tool != DErase)) {  // (placeDoodadsCheck, placeDoodadsToTerrain)
+            if (app.doodadCheck) add(L"Shift", L"Place anywhere", draw::kShift);
+            add(L"Ctrl", app.doodadsToTerrain ? L"Keep as doodad" : L"Convert to terrain", draw::kCtrl);
+        }
         if (app.palette < 0 && tool == DPlace && !app.selDoodads.empty()) add(L"Shift+click", L"Add or remove", draw::kShift);  // (selectItemAt: Ctrl too)
         add(L"Alt+click", L"Use this doodad", draw::kAlt);
         if (objectSprayOn()) add(L"Alt+wheel", L"Brush size", draw::kAlt);
         else if (app.palette >= 0) add(L"Alt+wheel", L"Next doodad", draw::kAlt);
         break;
     case Mode::Sprites:
+        if (app.pastingItems || (app.palette >= 0 && tool != SErase)) add(L"Ctrl", app.snapSprites ? L"Do not snap" : L"Snap to grid", draw::kCtrl);
         if (app.palette < 0 && !app.selSprites.empty()) add(L"Shift+click", L"Add or remove", draw::kShift);
         add(L"Alt+click", L"Use this sprite", draw::kAlt);
         break;
     case Mode::Locations:
         if (tool == LErase) break;
-        add(L"Shift+drag", L"Inverted location", draw::kShift);
+        if (!app.pastingItems) add(L"Shift+drag", L"Inverted location", draw::kShift);
+        add(app.pastingItems ? L"Ctrl" : L"Ctrl+drag", app.snapLocations ? L"Do not snap" : L"Snap to grid", draw::kCtrl);
         add(L"Alt+drag", L"Select in box", draw::kAlt);
         if (!app.ed->selectedLocations().empty()) add(L"Shift+click", L"Add or remove", draw::kShift);
         break;

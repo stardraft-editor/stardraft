@@ -56,6 +56,11 @@ except that layers are flattened into the sections.
   nothing. With "Move to nearest valid place", the unit goes to the nearest valid place within 320
   pixels (steps of 8 pixels, buildings 32 pixels, rings of growing distance, nearest first), else it is refused. With
   "Place anywhere", no check runs and terrain edits leave units alone.
+- OBJ-123: While Shift is held, units and doodads are placed as with Place anywhere, and units can be on other units. The
+  overlap check of doodads stays. While Ctrl (Cmd on macOS) is held, units, sprites and locations are placed with the
+  opposite of their Snap to grid option, and doodads with the opposite of Auto convert to terrain (OBJ-124). Both keys
+  together do both. It holds for a click, a drag, a paste, Spray and Fill, not for a move of what is on the map. The ghost
+  at the mouse, the mark next to the mouse and the key hints show it.
 - OBJ-16: With "Place anywhere" off, a terrain edit removes the units that it made unplaceable (units that were
   placeable before it). The status bar says how many.
 - OBJ-17: The map's unit limit (Program options > Map: 3400 for standard maps and 1700 for EUD projects by default, 0 for none; Cosmonarchy BW sets its own) stops placing,
@@ -154,6 +159,9 @@ except that layers are flattened into the sections.
 - OBJ-52: A doodad is picked by the tile under the pixel, and only where the doodad has a tile.
 - OBJ-53: Delete removes a doodad's entry and overlay sprite; its tiles give way to the terrain under it (TILE).
   Convert to terrain keeps the tiles as placed tiles and removes the entries; the overlay sprites stay as sprites.
+- OBJ-124: With Options > Doodads > Auto convert to terrain on (the default value is off), each doodad that is placed,
+  pasted, sprayed or filled becomes placed tiles at once, as Convert to terrain (OBJ-53) makes them, in the same undo step.
+  Decorate and a paste of terrain still make doodads.
 - OBJ-54: Moving doodads is all or none: each moves by the same step, with the same rules as placing. After a move
   the moved doodads are the last ones of the list.
 - OBJ-55: Painting terrain over doodads keeps them by default (Options > Doodads > Keep doodads under painted
@@ -193,7 +201,7 @@ except that layers are flattened into the sections.
 - OBJ-63: A drag in empty ground makes a location of at least 8 by 8 pixels in the first free slot, named "Location
   <n>". With no free slot, the status bar says so. With Options > Snap locations to grid on (the default value),
   edges go to the grid.
-- OBJ-64: Ctrl or Shift while drawing makes an inverted location: right left of left, or bottom above top. It holds air
+- OBJ-64: Shift while drawing makes an inverted location: right left of left, or bottom above top. It holds air
   units only and is drawn red. A move or a resize keeps it inverted on the same axes.
 - OBJ-65: Location properties takes the edges as typed: left more than right, or top more than bottom, makes the
   location inverted on that axis (the Type list sets it too). An edge below 0 is refused. Without typed edges (an edit

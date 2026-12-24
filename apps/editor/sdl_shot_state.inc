@@ -205,7 +205,7 @@ std::string shotMapState() {
         if (const DoodadType* d = ed.doodadTypes().find(uint16_t(app.palette))) {
             int tx = 0, ty = 0;
             ed.doodadOrigin(*d, int(wx), int(wy), tx, ty);
-            const auto cells = ed.doodadCellsFit(*d, tx, ty, app.doodadCheck);
+            const auto cells = ed.doodadCellsFit(*d, tx, ty, placeDoodadsCheck(app));
             const auto red = std::count(cells.begin(), cells.end(), 0);
             s += (red ? " ghost=red" : " ghost=fits") + (" ghostred=" + std::to_string(red));
             (void)buildScene();  // (its preview tiles: those of the doodad and of its copies)

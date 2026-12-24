@@ -334,6 +334,7 @@ MenuModel buildMenuModel() {
     units.push_back(menuItem(ID_OPT_MANYSTARTS, L"A&llow extra start locations"));
     append(doodads, placeItems(ID_DOODAD_FIT, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE));
     doodads.push_back(menuItem(ID_DOODAD_KEEP, L"&Keep doodads when painting"));
+    doodads.push_back(menuItem(ID_DOODAD_TO_TERRAIN, L"Auto &convert to terrain"));
     MenuModel options{menuPopup(L"&Units", units),
                       menuPopup(L"&Doodads", doodads),
                       menuItem(ID_SNAP_SPRITES, L"&Snap sprites to grid"),

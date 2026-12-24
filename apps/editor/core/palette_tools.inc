@@ -458,10 +458,12 @@ bool spriteIsOverlay(const AppState& app, int i) {
 bool placePaletteDoodad(AppState& app, float wx, float wy, std::string& why) {
     Editor& ed = *app.ed;
     const uint16_t id = uint16_t(app.palette);
-    if (ed.placeDoodad(id, int(wx), int(wy), app.doodadCheck, &why)) return true;
-    if (!app.doodadNearest) return false;
-    const auto at = ed.nearestDoodadFit(id, int(wx), int(wy), app.doodadCheck);
-    return at && ed.placeDoodad(id, at->first, at->second, app.doodadCheck, &why);
+    const PlaceKeys keys(app, ed);  // (Shift: anywhere; Ctrl: the opposite of Auto convert to terrain)
+    const bool check = placeDoodadsCheck(app);
+    if (ed.placeDoodad(id, int(wx), int(wy), check, &why)) return true;
+    if (!placeDoodadsNearest(app)) return false;
+    const auto at = ed.nearestDoodadFit(id, int(wx), int(wy), check);
+    return at && ed.placeDoodad(id, at->first, at->second, check, &why);
 }
 
 const std::vector<int>& paletteChosen() { return shellPaletteChosen(); }

@@ -3074,6 +3074,40 @@ int main(int argc, char** argv) {
         CHECK(ed.doodads().size() == n0 - 1 && ed.terrain().tiles == before, "redo converts it again");
         convertedTiles = before;
     }
+    // Options > Doodads > Auto convert to terrain: a placed doodad is placed tiles at once, in the step that placed it.
+    if (convertedAt >= 0) {
+        Editor at(data);
+        std::string why;
+        CHECK(at.open(argv[2], why), "open the map again");
+        const size_t n0 = at.doodads().size();
+        CHECK(at.deleteDoodad(0), "delete the doodad to place it again");
+        const auto bare = at.terrain().tiles;
+        const auto same = [&] {  // (the doodad's own tiles are there; the variants of others do not count)
+            const DoodadType* t = at.doodadTypes().find(converted.id);
+            bool all = true;
+            const int tx = doodadTileStart(int(converted.x), t->width), ty = doodadTileStart(int(converted.y), t->height);
+            for (int r = 0; r < t->height; ++r)
+                for (int c = 0; c < t->width; ++c)
+                    if (at.doodadPutsTile(*t, c, r)) {
+                        const size_t k = size_t(ty + r) * at.width() + size_t(tx + c);
+                        all = all && at.terrain().tiles[k] == ((t->firstGroup + r) << 4 | c) && readTerrain(at.chk(), "TILE").tiles[k] == at.terrain().tiles[k];
+                    }
+            return all;
+        };
+        at.setDoodadsToTerrain(true);
+        CHECK(at.placeDoodad(converted.id, converted.x, converted.y, false) && at.doodads().size() == n0 - 1 && same(), "auto convert: a placed doodad is placed tiles");
+        at.undo();
+        CHECK(at.doodads().size() == n0 - 1 && at.terrain().tiles == bare, "auto convert: one undo step takes the tiles back");
+        CHECK(at.placeDoodads({{converted.id, converted.x, converted.y, 0, 0}}, false) == 1 && at.doodads().size() == n0 - 1 && same(), "auto convert: a pasted doodad too");
+        at.undo();
+        at.beginStroke();
+        CHECK(at.sprayDoodadsAt({converted.id}, {{converted.x, converted.y}}, 1, false) == 1 && at.doodads().size() == n0 - 1 && same(), "auto convert: a sprayed doodad too");
+        at.endStroke();
+        at.undo();
+        CHECK(at.terrain().tiles == bare && at.doodads().size() == n0 - 1, "auto convert: a stroke is one undo step");
+        at.setDoodadsToTerrain(false);
+        CHECK(at.placeDoodad(converted.id, converted.x, converted.y, false) && at.doodads().size() == n0, "auto convert off: a doodad stays a doodad");
+    }
 
     // Several doodads at once: a move that does not fit moves none.
     if (!ed.doodads().empty()) {

@@ -5948,6 +5948,14 @@ constexpr UiText kRows[] = {
     {L"portrait", L"portrait"},
     {L"unit", L"unit\u00E9"},
     {L"Move StarDraft to the Applications folder first", L"D\u00E9placez d'abord StarDraft dans le dossier Applications"},
+    {L"Auto &convert to terrain", L"&Convertir en terrain \u00E0 la pose"},
+    {L"Placed doodads become terrain", L"Les d\u00E9cors plac\u00E9s deviennent du terrain"},
+    {L"Placed doodads stay doodads", L"Les d\u00E9cors plac\u00E9s restent des d\u00E9cors"},
+    {L"Do not snap", L"Ne pas aligner"},
+    {L"Snap to grid", L"Aligner sur la grille"},
+    {L"Place anywhere", L"Placer n'importe o\u00F9"},
+    {L"Keep as doodad", L"Garder comme d\u00E9cor"},
+    {L"Convert to terrain", L"Convertir en terrain"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

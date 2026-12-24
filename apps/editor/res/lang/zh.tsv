@@ -5953,3 +5953,11 @@ order	命令
 portrait	肖像
 unit	单位
 Move StarDraft to the Applications folder first	请先将 StarDraft 移到“应用程序”文件夹
+Auto &convert to terrain	自动转换为地形(&C)
+Placed doodads become terrain	放置的装饰物会变成地形
+Placed doodads stay doodads	放置的装饰物仍是装饰物
+Do not snap	不对齐
+Snap to grid	对齐到网格
+Place anywhere	放置在任意位置
+Keep as doodad	保留为装饰物
+Convert to terrain	转换为地形

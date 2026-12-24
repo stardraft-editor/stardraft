@@ -62,6 +62,26 @@ bool modeHasSelection(const AppState& app) {
     }
 }
 
+// What Shift and Ctrl do to what is placed (core/app_state.inc: placeUnitsAnywhere and the others): Unlock places it
+// anywhere, Grid is the opposite of its snap, Terrain or Doodads what a doodad becomes. With both keys, Shift's.
+UiIcon placeModMark(const AppState& app, bool shift, bool ctrl) {
+    const bool erase = objectEraseOn() && !app.pasting && !app.pastingItems;
+    if (erase || !(app.palette >= 0 || app.pasting || app.pastingItems)) return kNoModMark;
+    const int tool = currentTool(app);
+    switch (app.mode) {
+    case Mode::Units:
+        if (tool == UReplace && !app.pasting) return kNoModMark;
+        if (shift && !app.allowIllegalUnits) return UiIcon::Unlock;
+        return ctrl && (tool == UPlace || app.pasting) ? UiIcon::Grid : kNoModMark;
+    case Mode::Doodads:
+        if (shift && app.doodadCheck) return UiIcon::Unlock;
+        return !ctrl ? kNoModMark : app.doodadsToTerrain ? UiIcon::Doodads : UiIcon::Terrain;
+    case Mode::Sprites: return ctrl ? UiIcon::Grid : kNoModMark;
+    case Mode::Locations: return ctrl && app.pastingItems ? UiIcon::Grid : kNoModMark;
+    default: return kNoModMark;
+    }
+}
+
 UiIcon dragModMark(AppState& app, float wx, float wy, bool shift, bool ctrl) {
     switch (app.drag) {
     case Drag::TerrainSelect:
@@ -69,13 +89,16 @@ UiIcon dragModMark(AppState& app, float wx, float wy, bool shift, bool ctrl) {
         if (!app.hasTerrainSel) return kNoModMark;  // (nothing to add to or take from)
         return app.terrainSelOp == 1 ? UiIcon::Add : app.terrainSelOp == 2 ? UiIcon::Remove : kNoModMark;
     case Drag::BoxSelect: return (shift || ctrl) && modeHasSelection(app) ? UiIcon::Add : kNoModMark;
+    case Drag::PlaceStroke:
+    case Drag::PasteUnitsStroke:
+    case Drag::Spray: return app.mode == Mode::Terrain ? kNoModMark : placeModMark(app, shift, ctrl);
     case Drag::Tiles: return gTiles->scatter && !gTilesPasteDrag && tilesStampOn() ? UiIcon::Jumble : kNoModMark;
     case Drag::Shape:
         if (gShape.tool == TRamp) return gShape.unramp ? shapeShiftMark(TRamp) : kNoModMark;
         return shift ? shapeShiftMark(gShape.tool) : kNoModMark;
     case Drag::LocCreate: {
         const Rect r = previewLocationRect(wx, wy);
-        if (r.right - r.left >= 8 && r.bottom - r.top >= 8) return shift || ctrl ? UiIcon::MirrorTopBottom : kNoModMark;
+        if (r.right - r.left >= 8 && r.bottom - r.top >= 8) return shift ? UiIcon::MirrorTopBottom : ctrl ? UiIcon::Grid : kNoModMark;
         if (app.locToggle < 0 || !app.ed->locationUsed(app.locToggle) || !modeHasSelection(app)) return kNoModMark;
         return itemSelectMark(true, app.ed->locationSelected(app.locToggle));
     }
@@ -157,7 +180,9 @@ UiIcon mapModMark(AppState& app, int sx, int sy, unsigned mods) {
         if (pipetteFinds(app, wx, wy)) return app.mode == Mode::Locations ? UiIcon::Copy : UiIcon::Pipette;
         if (const UiIcon w = altWheelMark(app, wx, wy, ctrl); w != kNoModMark) return w;  // (the click does nothing: the wheel's)
     }
-    if (modeLayerHidden() || mapLayersEraseOn(app) || app.mode == Mode::Layers || app.pasting) return kNoModMark;
+    if (modeLayerHidden() || mapLayersEraseOn(app) || app.mode == Mode::Layers) return kNoModMark;
+    if (const UiIcon place = placeModMark(app, shift, ctrl); place != kNoModMark) return place;
+    if (app.pasting) return kNoModMark;
     if (objectEraseOn() && !app.pastingItems) return kNoModMark;
     const int tool = currentTool(app);
     switch (app.mode) {
@@ -184,7 +209,7 @@ UiIcon mapModMark(AppState& app, int sx, int sy, unsigned mods) {
         const int edges = locationEdgesAt(wx, wy), inside = shownLocationAt(ed, int(wx), int(wy));
         if (alt && !edges) return adds ? UiIcon::Add : UiIcon::Select;
         if (!adds) return kNoModMark;
-        if (inside < 0) return UiIcon::MirrorTopBottom;  // (Shift + drag: an inverted location)
+        if (inside < 0) return shift ? UiIcon::MirrorTopBottom : UiIcon::Grid;  // (Shift + drag: an inverted location; Ctrl: its snap)
         return ed.selectedLocations().empty() ? kNoModMark : itemSelectMark(true, ed.locationSelected(inside));
     }
     default: return kNoModMark;

@@ -358,6 +358,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         ed.beginStroke();
         applyUnitLimit(ed);
         const int copied = int(ed.pasteUnits(int(pwx), int(pwy)).size());  // (the symmetric copies too)
+        const PlaceKeys keys(app, ed);
         const int pasted = ed.paste(int(pwx), int(pwy), app.correction);
         setMessage(app, pasted < copied && atUnitLimit(ed) ? unitLimitText(ed)
                    : (pasted < copied ? L"Pasted " + std::to_wstring(pasted) + L" of " + std::to_wstring(copied) + L" units (the other units do not fit here)"
@@ -701,7 +702,8 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 items.push_back(it);
             }
             items = ed.symmetricItems(items);  // (and the symmetry's copies)
-            const int n = items.empty() ? 0 : ed.placeDoodads(items, app.doodadCheck, app.doodadNearest);
+            const PlaceKeys keys(app, ed);
+            const int n = items.empty() ? 0 : ed.placeDoodads(items, placeDoodadsCheck(app), placeDoodadsNearest(app));
             setMessage(app, L"Pasted " + std::to_wstring(n) + L" of " + std::to_wstring(items.size()) + L" doodads (the others do not fit there)");
             // (the copy stays on the mouse: click again to paste again; right-click or Esc stops; GitHub feedback #123)
         } else {
@@ -718,7 +720,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         }
         int edges = locationEdgesAt(wx, wy);
         int inside = shownLocationAt(ed, int(wx), int(wy));
-        // Ctrl or Shift on a location: a click takes it in or out of the selection, a drag makes an inverted location.
+        // Ctrl or Shift on a location: a click takes it in or out of the selection, a drag makes a location.
         const bool adds = (mods & (draw::kShift | draw::kCtrl)) != 0;
         app.locToggle = -1;
         if ((mods & draw::kAlt) && !edges) {  // Alt and a drag: a box selects the locations it touches (Ctrl or Shift keeps the rest)
@@ -859,6 +861,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         snapUnitPoint(pwx, pwy);
         if (std::abs(pwx - app.lastPlaceX) >= std::max(32.0f, x1 - x0) || std::abs(pwy - app.lastPlaceY) >= std::max(32.0f, y1 - y0)) {
             applyUnitLimit(*app.ed);
+            const PlaceKeys keys(app, *app.ed);
             app.placedInStroke += app.ed->paste(int(pwx), int(pwy), app.correction);
             app.ed->clearSelection();
             app.lastPlaceX = pwx, app.lastPlaceY = pwy;
@@ -1048,6 +1051,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         uint8_t who = (t.availability & UnitAvail::NonNeutral) ? uint8_t(app.playerOwner) : uint8_t(11);
         snapUnitPoint(wx, wy);
         applyUnitLimit(ed);
+        const PlaceKeys keys(app, ed);
         PlaceResult r = ed.placeUnit(type, who, int(wx), int(wy), app.correction);
         ed.clearSelection();  // placed units are not selected (placing is not selecting)
         if (r.placed) {
@@ -1117,8 +1121,8 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     case Drag::LocCreate: {
         Rect r = previewLocationRect(wx, wy);
         if (r.right - r.left >= 8 && r.bottom - r.top >= 8) {
-            // Ctrl or Shift while it is made: an inverted location (holds air units only; drawn red).
-            const bool inverted = shellCtrlOrShiftDown();
+            // Shift while it is made: an inverted location (holds air units only; drawn red). (Ctrl: the opposite of its snap)
+            const bool inverted = shellShiftDown();
             int i = ed.createLocation(r, inverted);
             if (i >= 0) rebuildList(app), setMessage(app, L"Created " + widen(ed.locationName(i)) + (inverted ? L" (inverted: it holds air units only)" : L""));
             else setMessage(app, L"Could not create the location: all location slots are in use");

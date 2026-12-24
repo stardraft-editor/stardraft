@@ -571,6 +571,10 @@ public:
     // it paints over, with their tiles (off: it removes them, as StarEdit does).
     void setKeepDoodads(bool keep) { keepDoodads_ = keep; }
     bool keepDoodads() const { return keepDoodads_; }
+    // Options > Doodads > Auto convert to terrain: the doodads that placeDoodad, placeDoodads and the sprays put on the map
+    // become placed tiles at once, as convertDoodadsToTerrain makes them, in the same undo step.
+    void setDoodadsToTerrain(bool on) { doodadsToTerrain_ = on; }
+    bool doodadsToTerrain() const { return doodadsToTerrain_; }
     void setManyStartLocations(bool many) { manyStartLocations_ = many; }
     bool manyStartLocations() const { return manyStartLocations_; }
     bool allowIllegalUnits() const { return allowIllegalUnits_; }
@@ -1478,6 +1482,9 @@ private:
     bool resourceDistance_ = true;
     bool manyStartLocations_ = true;
     bool keepDoodads_ = true;
+    bool doodadsToTerrain_ = false;
+    void doodadsIntoTerrain(std::vector<int> indices);  // (convertDoodadsToTerrain with no undo step and no commit)
+    void placedIntoTerrain(size_t from);  // the doodads from index `from` on, with doodadsToTerrain_
     int doodadsRemovedByTerrain_ = 0;
     // Per doodad: are all its tiles still in MTXM? (1: yes; 2: yes, but the terrain under it does not fit it; 0: no)
     std::vector<uint8_t> doodadsIntact() const;

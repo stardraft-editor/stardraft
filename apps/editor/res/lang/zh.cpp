@@ -5948,6 +5948,14 @@ constexpr UiText kRows[] = {
     {L"portrait", L"\u8096\u50CF"},
     {L"unit", L"\u5355\u4F4D"},
     {L"Move StarDraft to the Applications folder first", L"\u8BF7\u5148\u5C06 StarDraft \u79FB\u5230\u201C\u5E94\u7528\u7A0B\u5E8F\u201D\u6587\u4EF6\u5939"},
+    {L"Auto &convert to terrain", L"\u81EA\u52A8\u8F6C\u6362\u4E3A\u5730\u5F62(&C)"},
+    {L"Placed doodads become terrain", L"\u653E\u7F6E\u7684\u88C5\u9970\u7269\u4F1A\u53D8\u6210\u5730\u5F62"},
+    {L"Placed doodads stay doodads", L"\u653E\u7F6E\u7684\u88C5\u9970\u7269\u4ECD\u662F\u88C5\u9970\u7269"},
+    {L"Do not snap", L"\u4E0D\u5BF9\u9F50"},
+    {L"Snap to grid", L"\u5BF9\u9F50\u5230\u7F51\u683C"},
+    {L"Place anywhere", L"\u653E\u7F6E\u5728\u4EFB\u610F\u4F4D\u7F6E"},
+    {L"Keep as doodad", L"\u4FDD\u7559\u4E3A\u88C5\u9970\u7269"},
+    {L"Convert to terrain", L"\u8F6C\u6362\u4E3A\u5730\u5F62"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -644,6 +644,10 @@ bool commandMapEdit(AppState& app, int id) {
         if (app.ed) app.ed->setKeepDoodads(app.keepDoodads);
         setMessage(app.keepDoodads ? L"Doodads stay when you paint terrain over them" : L"Terrain painted over doodads removes them");
         break;
+    case ID_DOODAD_TO_TERRAIN:
+        app.doodadsToTerrain = !app.doodadsToTerrain;
+        setMessage(app.doodadsToTerrain ? L"Placed doodads become terrain" : L"Placed doodads stay doodads");
+        break;
     case ID_OPT_RESDIST:
         app.resourceDistance = !app.resourceDistance;
         for (auto& d : gDocs)
@@ -775,6 +779,7 @@ int mapMenuCheck(int id) {
     case ID_OPT_STACK: return app.allowStacking;
     case ID_OPT_RESDIST: return app.resourceDistance;
     case ID_DOODAD_KEEP: return app.keepDoodads;
+    case ID_DOODAD_TO_TERRAIN: return app.doodadsToTerrain;
     case ID_OPT_RANDOMFACING: return app.randomFacing;
     case ID_OPT_MANYSTARTS: {
         bool manyStartLocations();  // (views_tabs.inc)

@@ -2209,6 +2209,20 @@ int Editor::convertDoodadsToTerrain(const std::vector<int>& indices) {
         if (i >= 0 && i < int(doodads_.size()) && std::find(order.begin(), order.end(), i) == order.end()) order.push_back(i);
     if (order.empty()) return 0;
     beginEdit();
+    doodadsIntoTerrain(order);
+    commit(true);
+    return int(order.size());
+}
+
+void Editor::placedIntoTerrain(size_t from) {
+    if (!doodadsToTerrain_ || from >= doodads_.size()) return;
+    std::vector<int> placed(doodads_.size() - from);
+    std::iota(placed.begin(), placed.end(), int(from));
+    sprites_ = readSprites(chk_);  // (their overlay sprites stay)
+    doodadsIntoTerrain(std::move(placed));
+}
+
+void Editor::doodadsIntoTerrain(std::vector<int> order) {
     TerrainLayer mtxm = readTerrain(chk_, "MTXM"), tile = readTerrain(chk_, "TILE");
     if (!chk_.has("TILE") || tile.tiles.size() != mtxm.tiles.size()) tile = mtxm;  // a map without StarEdit's copy gets one
     std::sort(order.rbegin(), order.rend());
@@ -2234,12 +2248,11 @@ int Editor::convertDoodadsToTerrain(const std::vector<int>& indices) {
     chk_.set("TILE", std::move(packed));
     writeDoodads(chk_, doodads_);
     writeSprites(chk_, sprites_);
-    commit(true);
-    return int(order.size());
 }
 
 int Editor::placeDoodads(const std::vector<ItemAt>& items, bool checkTerrain, bool nearest) {
     const Chk before = chk_;
+    const size_t had = doodads_.size();
     int n = 0;
     for (const ItemAt& it : items) {
         const DoodadType* t = doodadTypes_.find(it.id);
@@ -2255,6 +2268,7 @@ int Editor::placeDoodads(const std::vector<ItemAt>& items, bool checkTerrain, bo
     if (!n) return 0;
     pushUndo(before);
     doodads_ = readDoodads(chk_);
+    placedIntoTerrain(had);
     sprites_ = readSprites(chk_);
     commit(true);
     return n;
@@ -4877,6 +4891,7 @@ int Editor::sprayDoodadsAt(const std::vector<uint16_t>& ids, const std::vector<s
     if (ids.empty() || points.empty()) return 0;
     std::mt19937 rng(seed);
     Chk before = chk_;
+    const size_t had = doodads_.size();
     int placed = 0;
     const auto terrains = checkTerrain ? tileGroupTerrains(tileset_) : std::vector<std::array<uint16_t, 2>>{};
     const TerrainLayer under = checkTerrain ? readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM") : TerrainLayer{};
@@ -4925,6 +4940,7 @@ int Editor::sprayDoodadsAt(const std::vector<uint16_t>& ids, const std::vector<s
     }
     if (!placed) return 0;
     if (!inStroke_) pushUndo(before);  // in a stroke (a held spray): its first edit took the snapshot
+    placedIntoTerrain(had);
     sprites_ = readSprites(chk_);
     commit(true);
     return placed;
@@ -5228,6 +5244,7 @@ bool Editor::placeDoodad(uint16_t id, int x, int y, bool checkTerrain, std::stri
         return false;
     }
     Chk before = chk_;
+    const size_t had = doodads_.size();
     if (!stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, 0, checkTerrain, reason)) {
         chk_ = std::move(before);
         return false;
@@ -5243,6 +5260,7 @@ bool Editor::placeDoodad(uint16_t id, int x, int y, bool checkTerrain, std::stri
     }
     if (!inStroke_) pushUndo(before);  // in a stroke (a drag that places many), its start took the undo step
     doodads_ = readDoodads(chk_);
+    placedIntoTerrain(had);
     sprites_ = readSprites(chk_);
     commit(true);
     return true;

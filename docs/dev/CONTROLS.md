@@ -385,7 +385,9 @@ A snap puts a click in the middle of a grid cell and moves a drag in whole cells
 (also duplicate), drag and the arrow keys (units move one grid cell). Location edges go to the nearest grid line, for
 a new location, a move, a resize and a paste. Spray scatters at random and does not snap. The place rule of units
 applies to placing, paste, duplicate, drag, the arrow keys and terrain paste (docs/project/ROADMAP.md N.2); the rule of
-doodads applies to placing, paste, drag, spray and Replace with. The options are not kept after StarDraft closes.
+doodads applies to placing, paste, drag, spray and Replace with. Options > Doodads > Auto convert to terrain (default:
+off) makes each placed doodad terrain. While something is placed, Shift held is Place anywhere (units also on units), and
+Ctrl held is the opposite of the snap, or of Auto convert to terrain (OBJ-123). The options are not kept after StarDraft closes.
 
 **The Program options window** (`apps/editor/options_window.inc`, a `ui::Surface`) has the dialog metrics: 16 px
 padding, rows 32 apart, fields 24 high, dim labels, the system scroll bar in the theme when it scrolls, and Close

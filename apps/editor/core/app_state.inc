@@ -81,6 +81,7 @@ struct AppState {
     bool correction = false, doodadCheck = true, showLocations = true;  // units: Place only where it fits (the default)
     bool doodadNearest = false;  // Options > Doodads > Move to the nearest place where it fits (with doodadCheck)
     bool keepDoodads = true;  // Options > Doodads > Keep doodads under painted terrain (Editor::setKeepDoodads)
+    bool doodadsToTerrain = false;  // Options > Doodads > Auto convert to terrain: placed doodads become placed tiles (Editor::setDoodadsToTerrain)
     bool showGrid = false;
     // View > In-game view (experimental): the part of the map that the game shows at one time (640 x 480 pixels with SD graphics, 853 x 480 with HD) at the
     // view's middle; the rest of the view is black (GitHub feedback #264). Not saved.
@@ -112,4 +113,30 @@ struct AppState {
     std::wstring message;
     double frameMs = 0;
     std::deque<std::chrono::steady_clock::time_point> frameTimes;  // the frames of the last second (for fps)
+};
+
+// The keys held while something is placed (a click, a drag, a paste, a spray, a fill; the ghosts at the mouse show it).
+// Shift: units and doodads go anywhere, and units on other units. Ctrl: the opposite of the Snap to the grid option of
+// units, sprites and locations, and of Auto convert to terrain of doodads. Both keys together do both.
+inline bool placeUnitsAnywhere(const AppState& app) { return app.allowIllegalUnits || shellShiftDown(); }
+inline bool placeUnitsSnap(const AppState& app) { return app.snapUnits != shellCtrlDown(); }
+inline bool placeSpritesSnap(const AppState& app) { return app.snapSprites != shellCtrlDown(); }
+inline bool placeLocationsSnap(const AppState& app) { return app.snapLocations != shellCtrlDown(); }
+inline bool placeDoodadsCheck(const AppState& app) { return app.doodadCheck && !shellShiftDown(); }
+inline bool placeDoodadsNearest(const AppState& app) { return app.doodadNearest && !shellShiftDown(); }
+inline bool placeDoodadsToTerrain(const AppState& app) { return app.doodadsToTerrain != shellCtrlDown(); }
+
+// The map's editor has these rules while one of these is there (one placement), then the options' again.
+struct PlaceKeys {
+    PlaceKeys(const AppState& app, Editor& ed) : ed_(ed), anywhere_(ed.allowIllegalUnits()), toTerrain_(ed.doodadsToTerrain()) {
+        ed_.setAllowIllegalUnits(placeUnitsAnywhere(app));
+        ed_.setDoodadsToTerrain(placeDoodadsToTerrain(app));
+    }
+    ~PlaceKeys() { ed_.setAllowIllegalUnits(anywhere_), ed_.setDoodadsToTerrain(toTerrain_); }
+    PlaceKeys(const PlaceKeys&) = delete;
+    PlaceKeys& operator=(const PlaceKeys&) = delete;
+
+private:
+    Editor& ed_;
+    bool anywhere_, toTerrain_;
 };

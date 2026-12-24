@@ -5968,3 +5968,11 @@ order	명령
 portrait	초상화
 unit	유닛
 Move StarDraft to the Applications folder first	먼저 StarDraft를 응용 프로그램 폴더로 옮기세요
+Auto &convert to terrain	자동으로 지형으로 변환(&C)
+Placed doodads become terrain	배치한 장식물이 지형이 됩니다
+Placed doodads stay doodads	배치한 장식물이 장식물로 남습니다
+Do not snap	맞추지 않기
+Snap to grid	격자에 맞추기
+Place anywhere	어디든 배치
+Keep as doodad	장식물로 유지
+Convert to terrain	지형으로 변환

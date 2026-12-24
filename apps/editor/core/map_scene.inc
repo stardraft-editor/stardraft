@@ -633,7 +633,7 @@ std::vector<PasteGhostUnit> unitPasteGhost(float wx, float wy) {
     float pwx = wx, pwy = wy;
     snapUnitPoint(pwx, pwy);
     for (const Unit& u : ed.pasteUnits(int(pwx), int(pwy))) {  // (the symmetric copies too)
-        out.push_back({u, !app.allowIllegalUnits && !placementOk(ed.placementContext(&placed), u)});
+        out.push_back({u, !placeUnitsAnywhere(app) && !placementOk(ed.placementContext(&placed), u)});
         placed.push_back(u);
     }
     return out;
@@ -841,13 +841,14 @@ const PlaceGhost& placeGhost(const Unit& u, float gx, float gy) {
     static Key cachedKey;
     static PlaceGhost cached;
     const PlacementContext ctx = ed.placementContext();
+    const bool anywhere = placeUnitsAnywhere(app);
     const Key key{&ed, ed.revision(), u.type, u.x, u.y, u.owner, int(gx), int(gy), ed.mirrors(), ed.turns(), ed.unitLimit(),
-                  app.allowIllegalUnits, app.correction, ctx.stacking, ctx.resourceDistance, app.snapBuildings};
+                  anywhere, app.correction, ctx.stacking, ctx.resourceDistance, app.snapBuildings};
     if (key == cachedKey) return cached;
     cachedKey = key;
     PlaceGhost& g = cached;
     g = {};
-    g.ok = app.allowIllegalUnits || checkPlacement(ctx, u).empty();
+    g.ok = anywhere || checkPlacement(ctx, u).empty();
     // The main unit's place as a click puts it (where it fits, or where correction moves it). Without one, a click
     // places no copies either, so none are drawn.
     Unit main = u;
@@ -866,7 +867,7 @@ const PlaceGhost& placeGhost(const Unit& u, float gx, float gy) {
             uint16_t mx = uint16_t(std::clamp(points[k].first, 0, ed.width() * 32 - 1)), my = uint16_t(std::clamp(points[k].second, 0, ed.height() * 32 - 1));
             snapToGrid(t, mx, my);
             Unit m = makeUnit(t, u.owner, mx, my);
-            if (!app.allowIllegalUnits && !checkPlacement(ed.placementContext(&placedSoFar), m).empty()) {
+            if (!anywhere && !checkPlacement(ed.placementContext(&placedSoFar), m).empty()) {
                 if (!app.correction) continue;
                 auto p = ed.findValidPosition(m);
                 if (!p) continue;
@@ -1103,8 +1104,8 @@ render::Scene buildScene() {
             for (const auto& c : app.locationClip)
                 outline(s, {c.rect.left + dx, c.rect.top + dy, c.rect.right + dx, c.rect.bottom + dy}, 0x40FF40FFu, 2);
         }
-        if (app.drag == Drag::LocCreate)  // Ctrl or Shift: it is made inverted (red)
-            outline(s, previewLocationRect(wx, wy), shellCtrlOrShiftDown() ? 0xFF5050FFu : 0xFFD040FFu, 2);
+        if (app.drag == Drag::LocCreate)  // Shift: it is made inverted (red)
+            outline(s, previewLocationRect(wx, wy), shellShiftDown() ? 0xFF5050FFu : 0xFFD040FFu, 2);
     }
 
     // Selection boxes.
@@ -1345,7 +1346,7 @@ render::Scene buildScene() {
                         if (ed.tileset().groups[g].megatiles[size_t(c)] && tx + c >= 0 && ty + r0 >= 0 && tx + c < ed.width() && ty + r0 < ed.height())
                             ghostTiles.push_back({(ty + r0) * ed.width() + tx + c, uint16_t(g << 4 | c)});
                 }
-                doodadFitTint(s, ed, *t, tx, ty, ed.doodadCellsFit(*t, tx, ty, app.doodadCheck, without));
+                doodadFitTint(s, ed, *t, tx, ty, ed.doodadCellsFit(*t, tx, ty, without.empty() ? placeDoodadsCheck(app) : app.doodadCheck, without));
             }
         };
         for (int i : app.selDoodads)
@@ -1372,7 +1373,7 @@ render::Scene buildScene() {
             int tx, ty;
             ed.doodadOrigin(*d, int(wx), int(wy), tx, ty);
             Rect r{tx * 32, ty * 32, (tx + d->width) * 32, (ty + d->height) * 32};
-            const std::vector<uint8_t> cells = ed.doodadCellsFit(*d, tx, ty, app.doodadCheck);  // as a click places
+            const std::vector<uint8_t> cells = ed.doodadCellsFit(*d, tx, ty, placeDoodadsCheck(app));  // as a click places
             const bool ok = std::all_of(cells.begin(), cells.end(), [](uint8_t f) { return f != 0; });
             // The doodad's own tiles where it would go (in the terrain pass), its overlay sprite, then the fit tint on top.
             auto ghost = [&](int gx, int gy, const std::vector<uint8_t>& fits) {
@@ -1402,7 +1403,7 @@ render::Scene buildScene() {
                 for (size_t k = 1; k < copies.size(); ++k) {
                     int cx, cy;
                     ed.doodadOrigin(*d, copies[k].first, copies[k].second, cx, cy);
-                    if (ed.doodadOverlaps(*d, cx, cy) || !doodadFits(ed.chk(), *d, cx, cy, app.doodadCheck)) continue;
+                    if (ed.doodadOverlaps(*d, cx, cy) || !doodadFits(ed.chk(), *d, cx, cy, placeDoodadsCheck(app))) continue;
                     const Rect cr{cx * 32, cy * 32, (cx + d->width) * 32, (cy + d->height) * 32};
                     bool clash = false;
                     for (const Rect& o : taken) clash = clash || (cr.left < o.right && o.left < cr.right && cr.top < o.bottom && o.top < cr.bottom);

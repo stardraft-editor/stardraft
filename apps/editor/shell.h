@@ -88,6 +88,9 @@ void shellSprayTimer(bool on);
 void shellTrackMouseLeave();
 // Ctrl or Shift is down now (the keys as they are, not the message's): a location made by a release is inverted by it.
 bool shellCtrlOrShiftDown();
+// Shift, or Ctrl (macOS: Cmd), is down now: what they change while something is placed (core/app_state.inc).
+bool shellShiftDown();
+bool shellCtrlDown();
 // The palette's filter text is cleared (the palette shows all its entries). False when there is no filter field.
 bool shellClearFilter();
 // The window's dpi: scale() gives device pixels for it (96 is 100%).
