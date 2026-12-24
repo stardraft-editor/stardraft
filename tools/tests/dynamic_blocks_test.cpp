@@ -384,9 +384,9 @@ static void timers() {
             start = start || (c.actions[size_t(i)].type == 45 && c.actions[size_t(i)].player == 7 && c.actions[size_t(i)].number == 61);
     }
     CHECK(hyper && start, "timers: the hyper trigger, and 5 seconds is 61 for Player 8's counter");
-    // One minute is 714 cycles of 84 ms, not 720 (a frame is 42 ms, not 1/24 of a second); a constant "/" in an action
-    // keeps the order of its numbers.
-    for (const auto& [secs, counter] : std::vector<std::pair<const char*, uint32_t>>{{"60", 715}, {"120 / 2", 715}}) {
+    // One minute is 714 cycles of 84 ms, not 720 (a frame is 42 ms, not 1/24 of a second); a constant "-" and "/" in an
+    // action calculate.
+    for (const auto& [secs, counter] : std::vector<std::pair<const char*, uint32_t>>{{"60", 715}, {"20 - 15", 61}, {"120 / 2", 715}}) {
         DynProgram q = p;
         q.blocks[0].actions[0].args[1] = val(secs);
         Chk qc = map;

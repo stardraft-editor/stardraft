@@ -64,7 +64,7 @@ namespace LangUMS
         }
 
         private:
-        ExpressionToken Token();
+        ExpressionToken Token(bool afterValue = false);
 
         std::unique_ptr<IASTNode> Unit();
         std::unique_ptr<IASTNode> Expression();

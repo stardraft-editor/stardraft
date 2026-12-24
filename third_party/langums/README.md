@@ -96,5 +96,8 @@ Each change is small; the files are otherwise as upstream (CRLF line ends as in 
 16. `parser/ast_optimizer.cpp`: a constant `-`, `/` or comparison in an action or a statement was folded with its two
     numbers in the wrong order (`10 / 2` gave 0). It keeps the order now; `ConditionValue` and
     `ConditionTerm` make their nodes in the order of the other expressions (the right operand first).
+17. `parser/parser.cpp`, `.h`: a `-` after a value subtracts, with or without spaces. LangUMS read `20 - 15` as the
+    number 20 (also `20 - a`), and in `a -3` it ignored `a`. A number has a `-` only before its digits and no spaces
+    between them, and two values with no operator between them are an error (they were ignored).
 
 Not changed (known): `//` starts a comment also inside a string (StarDraft writes `/` in a text as `<2F>`).

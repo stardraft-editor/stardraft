@@ -370,6 +370,39 @@ static void errorTests() {
     CHECK(DynamicTriggerOutput::parse(ok.output.text(), back) && back == ok.output, "the fingerprint reads back from its text");
 }
 
+// A minus after a value subtracts, with or without spaces (LangUMS read "20 - 15" as the number 20, and "a -3" as two
+// values, the first one ignored). Each expression makes the same map as the one beside it.
+static void expressionTests() {
+    auto build = [](const std::string& source, std::string& error) {
+        Chk chk = makeMap({"Goal"});
+        DynamicTriggerResult r;
+        DynamicTriggerError e;
+        const bool ok = compileDynamicTriggers(chk, source, nullptr, {}, r, e);
+        error = e.message;
+        return ok ? chk.serialize() : Bytes{};
+    };
+    auto constant = [](const std::string& x) {
+        return "#define N 20\nfn main() { }\nelapsed_time(AtLeast, 1) => { set_deaths(Player1, TerranGoliathTurret, " + x + "); }\n";
+    };
+    auto variable = [](const std::string& x) {
+        return "global a = 9;\nfn main() {\n  var b = " + x + ";\n  set_deaths(Player1, TerranGoliathTurret, b);\n}\n";
+    };
+    std::string error, error2;
+    for (const auto& [x, same] : std::vector<std::pair<std::string, std::string>>{
+             {"20 - 15", "5"}, {"20-15", "5"}, {"20 -15", "5"}, {"N - 5", "15"}, {"N -5", "15"}, {"30 - N", "10"}, {"20 - 5 - 3", "12"}, {"2 * 10 - 5", "15"},
+             {"(20) -5", "15"}, {"20 - (10 - 4)", "14"}, {"30 / 2 - 5", "10"}, {"10 + -4", "6"}, {"-5 + 10", "5"}, {"3 * -2 + 10", "4"}, {"20", "20"}}) {
+        const Bytes got = build(constant(x), error), want = build(constant(same), error2);
+        CHECK(!got.empty() && got == want, ("the constant " + x + " is " + same + (error.empty() ? "" : ": " + error)).c_str());
+    }
+    for (const auto& [x, same] : std::vector<std::pair<std::string, std::string>>{
+             {"a - 3", "a - (3)"}, {"a -3", "a - (3)"}, {"a-3", "a - (3)"}, {"20 - a", "(20) - a"}, {"20-a", "(20) - a"}, {"a - 3 - a", "a - (3) - a"}}) {
+        const Bytes got = build(variable(x), error), want = build(variable(same), error2);
+        CHECK(!got.empty() && got == want, ("with a variable, " + x + " is " + same + (error.empty() ? "" : ": " + error)).c_str());
+    }
+    // Two values with no operator between them are an error, not a value that is ignored.
+    for (const char* x : {"a 5", "20 15", "a a", "(20) 5"}) CHECK(build(variable(x), error).empty(), (std::string("an error: ") + x + ": " + error).c_str());
+}
+
 int main(int argc, char** argv) {
     fs::path dir = argc > 1 ? fs::path(argv[1]) : fs::path();
 #ifdef STARDRAFT_SOURCE_DIR
@@ -380,6 +413,7 @@ int main(int argc, char** argv) {
     exampleTests(dir);
     limitTests();
     errorTests();
+    expressionTests();
     std::printf("%d failed\n", failures);
     return failures ? 1 : 0;
 }

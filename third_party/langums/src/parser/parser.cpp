@@ -16,7 +16,8 @@ namespace LangUMS
         return unit;
     }
 
-    ExpressionToken Parser::Token()
+    // StarDraft: afterValue: the token before is a value, so a '-' subtracts; else a '-' before a digit is the number's sign.
+    ExpressionToken Parser::Token(bool afterValue)
     {
         auto c = Peek();
 
@@ -56,7 +57,7 @@ namespace LangUMS
             return token;
         }
 
-        if (IsDigit(c) || (c == '-' && IsDigit(Peek(1))) || PeekKeyword("0x"))
+        if (IsDigit(c) || (!afterValue && c == '-' && IsDigit(Peek(1))) || PeekKeyword("0x"))
         {
             ExpressionToken token;
             token.m_Type = TokenType::NumberLiteral;
@@ -245,6 +246,7 @@ namespace LangUMS
         std::vector<ExpressionToken> output;
 
         int insideFunctionCall = 0;
+        bool afterValue = false;  // StarDraft: the last token ended a value (Token)
 
         while (true)
         {
@@ -254,7 +256,13 @@ namespace LangUMS
                 break;
             }
 
-            auto token = Token();
+            auto token = Token(afterValue);
+            afterValue = token.m_Type == TokenType::BooleanLiteral || token.m_Type == TokenType::StringLiteral ||
+                         token.m_Type == TokenType::NumberLiteral || token.m_Type == TokenType::Identifier ||
+                         token.m_Type == TokenType::RightParenthesis ||
+                         token.m_Type == TokenType::LeftSquareBracket ||  // (read below up to its ']')
+                         (token.m_Type == TokenType::Operator && (token.m_OperatorType == OperatorType::PostfixIncrement ||
+                                                                  token.m_OperatorType == OperatorType::PostfixDecrement));
 
             switch (token.m_Type)
             {
@@ -425,7 +433,13 @@ namespace LangUMS
 
         auto token = output.back();
         output.pop_back();
-        return ExpressionTokenToNode(token, output);
+        auto node = ExpressionTokenToNode(token, output);
+        if (!output.empty())  // StarDraft: LangUMS ignored the values before
+        {
+            throw ParserException(m_CurrentChar, "Syntax error. Two values have no operator between them");
+        }
+
+        return node;
     }
 
     std::unique_ptr<IASTNode> Parser::ExpressionTokenToNode(const ExpressionToken& token, std::vector<ExpressionToken>& next)
@@ -1326,26 +1340,23 @@ namespace LangUMS
             isHex = true;
         }
 
-        while (true)
+        // StarDraft: a '-' only before the digits, and no spaces between them ("20 - 15" was read as "20-15": 20).
+        Whitespace();
+        if (!isHex && Peek() == '-')
         {
-            auto c = Peek();
-
-            if (isHex)
-            {
-                c = std::tolower(c);
-            }
-
-            if ((!isHex && (!IsDigit(c) && c != '-')) || (isHex && !IsXDigit(c)))
-            {
-                break;
-            }
-
-            if (EndOfStream())
-            {
-                break;
-            }
-
             s.push_back(Next());
+            Whitespace();
+        }
+
+        while (!EndOfStream())
+        {
+            auto c = Peek(0, false);
+            if (isHex ? !IsXDigit(c) : !IsDigit(c))
+            {
+                break;
+            }
+
+            s.push_back(Next(false));
         }
 
         Whitespace();
