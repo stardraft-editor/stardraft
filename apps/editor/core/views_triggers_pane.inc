@@ -1370,7 +1370,7 @@ private:
                 gTP.folds.push_back({me, arrow});
                 sx += scale(18);
             }
-            if (own) c.icon({sx, y + padY + scale(3), sx + scale(16), y + padY + scale(19)}, int(trigOwnIcon(*d)), dim ? kFaint : kAccent, scale(16)), sx += own;
+            if (own) c.icon({sx, y + padY + scale(3), sx + scale(16), y + padY + scale(19)}, int(trigOwnIcon(*d)), dim ? kFaint : kDim, scale(16)), sx += own;
             if (d) sentence(c, *d, call, sx, y + padY, w - (sx - x) - scale(100) - notW, me, dim, true, true);
             else text(c, {textX, y + padY, x + w, y + padY + scale(22)}, (call.def.rfind(TriggerDef::kOwnPrefix, 0) == 0 ? tr(L"Not in Definitions: ") + widen(call.def.substr(std::strlen(TriggerDef::kOwnPrefix))) : L"Unknown block: " + widen(call.def)), kTrigRed, draw::kMiddle);
             const size_t lineAt = gTP.lines.size();
