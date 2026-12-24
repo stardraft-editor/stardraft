@@ -371,7 +371,7 @@ private:
         const TriggerDef& def = *shown_[size_t(i)];
         if (!def.own && !seenBlocks().count(def.id)) unseenDot(c, r.right - scale(6), r.top + scale(14));
         const int mark = def.own ? scale(22) : 0;  // (an own block's icon before its name)
-        if (mark) c.icon({r.left, r.top + scale(6), r.left + scale(16), r.top + scale(22)}, int(trigOwnIcon(def)), kAccent, scale(16));
+        if (mark) c.icon({r.left, r.top + scale(6), r.left + scale(16), r.top + scale(22)}, int(trigOwnIcon(def)), kDim, scale(16));
         drawMatched(c, {r.left + mark, r.top + scale(4), r.right, r.top + scale(24)}, widen(def.title), words(), kText);  // (on the pill too)
         std::wstring sentence;
         for (size_t k = 0; k < def.sentence.size();) {

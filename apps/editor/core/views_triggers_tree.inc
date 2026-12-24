@@ -5,9 +5,10 @@
 // as the native tree view's did (the system's Explorer tree style): 24 px rows, an indent of 19 px, bold categories with
 // their number of triggers at the right, the colored icons, and the system's selection box and chevrons.
 
-// The icon of an own block (My blocks): in the tree, the pickers and before its sentence.
+// The icon of an own block (My blocks): in the tree, the pickers and before its sentence. It is a mark, not a button: gray
+// there, and never the look of a control (an action had the sliders of ControlKit, and a user clicked them: feedback #447).
 inline UiIcon trigOwnIcon(TriggerNode::Own own) {
-    return own == TriggerNode::Own::Condition ? UiIcon::Filter : own == TriggerNode::Own::Value ? UiIcon::Ruler : UiIcon::ControlKit;
+    return own == TriggerNode::Own::Condition ? UiIcon::Filter : own == TriggerNode::Own::Value ? UiIcon::Ruler : UiIcon::Flow;
 }
 inline UiIcon trigOwnIcon(const TriggerDef& d) {
     return trigOwnIcon(d.condition ? TriggerNode::Own::Condition : d.value ? TriggerNode::Own::Value : TriggerNode::Own::Action);
