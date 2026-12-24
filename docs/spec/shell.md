@@ -383,9 +383,10 @@ An invite link opens a session in every such build.
 
 ### About window
 
-SHL-80: Help > About StarDraft 2 opens a window of 600 x 668 px (100 %) with the logo, the version, the build time and
-kind (release or debug), the thanks (with links to the projects and people), the Blizzard notice, the GitHub and Discord
-links, and Close. Close, Esc and Enter close it.
+SHL-80: Help > About StarDraft 2 opens a window of 648 x 544 px (100 %). Its header has the logo, the name, what the
+program does, the version, the build time and kind (release or debug). Under it: the thanks in a card, a row for each
+(with links to the projects and people), and the Blizzard notice. The bar at the bottom has Join Discord, GitHub and Close.
+Close, Esc and Enter close it.
 
 SHL-81: A click on the logo makes it squash and spring back, and bits fly out with a sound. It changes no setting.
 
