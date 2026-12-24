@@ -204,6 +204,8 @@ std::string shotMapState() {
             int tx = 0, ty = 0;
             ed.doodadOrigin(*d, int(wx), int(wy), tx, ty);
             s += doodadFits(ed.chk(), *d, tx, ty, app.doodadCheck) && !ed.doodadOverlaps(*d, tx, ty) ? " ghost=fits" : " ghost=red";
+            (void)buildScene();  // (its preview tiles: those of the doodad and of its copies)
+            s += " ghosttiles=" + std::to_string(ghostTiles.size());
         }
     std::uint32_t hash = 2166136261u;  // FNV-1a of the tiles
     for (uint16_t t : ed.terrain().tiles) hash = (hash ^ (t & 0xFF)) * 16777619u, hash = (hash ^ (t >> 8)) * 16777619u;
