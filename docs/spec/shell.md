@@ -722,6 +722,7 @@ Other files of this area:
 - `apps/common/instance.h`: one program for all maps (a named pipe or a socket file).
 - `apps/common/build_stamp.cpp`: the build's commit.
 - `apps/editor/build_time.cpp`: when the editor was built (title, About, reports).
+- `apps/editor/dev_pch.h`: the precompiled header of the quick development build (only for speed).
 
 ## Tests
 
