@@ -1,6 +1,6 @@
 #pragma once
 
-// StarDraft-dev.exe's part before the start: is the checkout on master, has it the newest commits (it takes them when that
+// StarDraft-dev-launcher.exe's part before the start: is the checkout on master, has it the newest commits (it takes them when that
 // needs no merge), do the sources need a build (it makes the quick one: CMakeLists.txt, stardraft_quick). A small window says
 // what goes on: it is there at once, and stays until the window of StarDraft is.
 #define WIN32_LEAN_AND_MEAN
@@ -129,7 +129,7 @@ struct Builds {
 // The worker: the editor to start (empty: none).
 inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const std::wstring& cmake, const Builds& builds) {
     const auto left = [&] { return w.skip || w.closed; };  // (the user did not wait: no question comes any more)
-    const auto ask = [&](const std::wstring& q) { return !left() && MessageBoxW(w.hwnd, q.c_str(), L"StarDraft dev", MB_ICONWARNING | MB_YESNO | MB_SETFOREGROUND) == IDYES; };
+    const auto ask = [&](const std::wstring& q) { return !left() && MessageBoxW(w.hwnd, q.c_str(), L"StarDraft Dev Launcher", MB_ICONWARNING | MB_YESNO | MB_SETFOREGROUND) == IDYES; };
     const auto count = [](const std::string& n, const wchar_t* what) { return wide(n) + L" " + what + (n == "1" ? L"" : L"s"); };
     const auto git = [&](const std::wstring& args, std::string* o, DWORD ms = INFINITE) { return run(L"git -c gc.auto=0 -c maintenance.auto=false " + args, root, o, {}, ms); };
     SetEnvironmentVariableW(L"GIT_TERMINAL_PROMPT", L"0"), SetEnvironmentVariableW(L"GCM_INTERACTIVE", L"never");  // (no question for a password)
@@ -183,7 +183,7 @@ inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const
     const int code = run(L"\"" + cmake + L"\" --build \"" + bin.wstring() + L"\" --config Release --target stardraft_quick --parallel", bin, &out, log);
     std::error_code ec;
     if (code == 0) {
-        std::ofstream(builds.stamp) << "The quick build has the sources up to this file's time (StarDraft-dev.exe)\n";
+        std::ofstream(builds.stamp) << "The quick build has the sources up to this file's time (StarDraft-dev-launcher.exe)\n";
         fs::last_write_time(builds.stamp, newest, ec);
         return w.note(L"Built"), builds.quick;
     }
@@ -196,7 +196,7 @@ inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const
     }
     const std::wstring what = L"The build failed.\n\n" + first + L"\n\nThe log: " + log.wstring();
     if (const fs::path last = builds.newest(); !last.empty()) return ask(what + L"\n\nStart the last build?") ? last : fs::path();
-    if (!left()) MessageBoxW(w.hwnd, what.c_str(), L"StarDraft dev", MB_ICONERROR);
+    if (!left()) MessageBoxW(w.hwnd, what.c_str(), L"StarDraft Dev Launcher", MB_ICONERROR);
     return {};
 }
 
@@ -245,7 +245,7 @@ inline fs::path checkAndBuild(HINSTANCE inst, const fs::path& root, const fs::pa
     RECT r{0, 0, px(400), px(130)};
     AdjustWindowRect(&r, WS_CAPTION | WS_SYSMENU, FALSE);
     const int W = r.right - r.left, H = r.bottom - r.top;
-    w.hwnd = CreateWindowW(L"StarDraftDev", L"StarDraft dev", WS_CAPTION | WS_SYSMENU, (GetSystemMetrics(SM_CXSCREEN) - W) / 2, (GetSystemMetrics(SM_CYSCREEN) - H) / 2, W, H,
+    w.hwnd = CreateWindowW(L"StarDraftDev", L"StarDraft Dev Launcher", WS_CAPTION | WS_SYSMENU, (GetSystemMetrics(SM_CXSCREEN) - W) / 2, (GetSystemMetrics(SM_CYSCREEN) - H) / 2, W, H,
                            nullptr, nullptr, inst, nullptr);
     SetWindowLongPtrW(w.hwnd, GWLP_USERDATA, LONG_PTR(&w));
     NONCLIENTMETRICSW nm{sizeof nm};

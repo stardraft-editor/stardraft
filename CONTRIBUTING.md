@@ -13,7 +13,7 @@ Say what you did, what you saw and what you expected. Attach the map if the prob
 
 ## Change the code
 
-1. Build StarDraft: see [docs/dev/DEVELOPING.md](docs/dev/DEVELOPING.md), "Build and run". On Windows, double-click `StarDraft-dev.cmd`: it
+1. Build StarDraft: see [docs/dev/DEVELOPING.md](docs/dev/DEVELOPING.md), "Build and run". On Windows, double-click `StarDraft-dev-launcher.cmd`: it
    sets up the build the first time, and then builds and starts the newest version.
 2. Read [docs/dev/PRINCIPLES.md](docs/dev/PRINCIPLES.md). Every change follows it: rules from the game's data, one
    undo step for each edit, the speed limits, the control kit, and the text rules (ASD-STE100).

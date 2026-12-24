@@ -2,7 +2,7 @@
 // StarDraft 2.exe, in the build folder) as a copy of its own, so new builds can be made while it is open; earlier copies that are
 // closed are deleted. Arguments (a map or a project) go to StarDraft. Pin it to Start or the taskbar. It also makes
 // project.stardraft files open with it.
-// StarDraft-dev.exe is the same program with STARDRAFT_DEV_CMAKE: first it takes the newest commits of master and builds what
+// StarDraft-dev-launcher.exe is the same program with STARDRAFT_DEV_CMAKE: first it takes the newest commits of master and builds what
 // changed (update.h); project files do not open with it.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
