@@ -3482,6 +3482,14 @@ Select a base in the panel to play	在面板中选择一个基地以播放
 &Export map image…	导出地图图像(&E)…
 &Hyperion	&Hyperion
 &Invert selection	反选(&I)
+Unit warnings	单位警告
+Unit &warnings	单位警告(&W)
+The game does not create this unit: it is partly outside the map	游戏不会创建此单位：它有一部分在地图外
+The game does not create this unit: it cannot stand on this ground	游戏不会创建此单位：它不能站在此地形上
+Unit warnings show: the units that the game does not create	显示单位警告：游戏不会创建的单位
+Unit warnings are hidden (View > Map content shows them again)	单位警告已隐藏（“视图 > 地图内容”可再次显示）
+Stac&ked units	重叠的单位(&K)
+No units are stacked	没有重叠的单位
 &Mod terrain mapper…	Mod 地形映射器(&M)…
 &New Hyperion map	新建 Hyperion 地图(&N)
 &Open…	打开(&O)…

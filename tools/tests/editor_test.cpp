@@ -48,6 +48,43 @@ static int failures = 0;
 // location) keeps 3 tiles between its box and the box of each resource (minerals, a geyser), when the town hall is placed
 // and when the resource is placed. A start location blocks no unit and no unit blocks it; start locations keep out of
 // each other. No terrain: only the units count.
+// The units that the game leaves out (unitsNotCreated), on a map of 64 x 64 tiles that is walkable but for column 20 to
+// 29, and the stacked units.
+static void unitsTheGameLeavesOut(const UnitTypes& types) {
+    Tileset ts;
+    ts.groups.resize(2);
+    ts.groups[1].megatiles.fill(1);
+    ts.megatiles.resize(2);
+    ts.minitileFlags.resize(2);
+    ts.minitileFlags[1].fill(Tileset::kWalkable);
+    TerrainLayer ter;
+    ter.width = ter.height = 64;
+    ter.tiles.assign(64 * 64, 16);
+    for (int y = 0; y < 64; ++y)
+        for (int x = 20; x < 30; ++x) ter.tiles[size_t(y) * 64 + x] = 0;
+    const uint16_t marine = *types.findByName("Terran Marine"), wraith = *types.findByName("Terran Wraith"),
+                   depot = *types.findByName("Terran Supply Depot"), start = *types.findByName("Start Location");
+    auto left = [&](std::vector<Unit> units) {
+        PlacementContext ctx{64, 64, &ter, &ts, &types, &units};
+        return unitsNotCreated(ctx);
+    };
+    auto at = [&](uint16_t type, int x, int y) { return makeUnit(types[type], 0, uint16_t(x), uint16_t(y)); };
+    using List = std::vector<int>;
+    CHECK(left({at(marine, 300, 300), at(marine, 300, 300), at(wraith, 800, 300), at(depot, 800, 400), at(start, 800, 800)}).empty(),
+          "left out: not a unit on another one, an air unit or a building on unwalkable ground, a start location");
+    CHECK((left({at(marine, 800, 300), at(marine, 300, 300)}) == List{0}), "left out: a ground unit on unwalkable ground");
+    CHECK((left({at(marine, 636, 300)}) == List{0}), "left out: a ground unit partly on unwalkable ground");
+    CHECK(left({at(marine, 626, 300), at(marine, 636, 300)}).empty(), "left out: not when it overlaps an earlier unit and its center is walkable");
+    CHECK((left({at(marine, 636, 300), at(marine, 626, 300)}) == List{0}), "left out: the overlap with a later unit does not count");
+    CHECK((left({at(marine, 800, 300), at(marine, 800, 300)}) == List{0, 1}), "left out: both units of a stack on unwalkable ground");
+    CHECK((left({at(marine, 2, 300), at(wraith, 300, 2), at(depot, 300, 2040)}) == List{0, 1, 2}), "left out: every kind partly outside the map");
+    CHECK((left({at(marine, 1000, 2025), at(marine, 1000, 2000), at(marine, 100, 2000), at(wraith, 1000, 2010)}) == List{0, 2}),
+          "left out: ground units in the last row of tiles and at the ends of the row above it");
+    CHECK((stackedUnits(types, {at(marine, 300, 300), at(marine, 303, 296), at(marine, 330, 300), at(wraith, 330, 300), at(start, 500, 500),
+                                at(start, 500, 500), at(depot, 900, 900), at(depot, 900, 900)}) == List{0, 1, 6, 7}),
+          "stacked units: less than 8 pixels apart, air and ground apart, no start locations");
+}
+
 static void townHallDistance(const UnitTypes& types) {
     const uint16_t mineral = 176 /* Mineral Field (Type 1) */, geyser = *types.findByName("Vespene Geyser"),
                    cc = *types.findByName("Terran Command Center"), nexus = *types.findByName("Protoss Nexus"),
@@ -3573,6 +3610,7 @@ int main(int argc, char** argv) {
 
     placementOptions(data, argv[2]);
     townHallDistance(types);
+    unitsTheGameLeavesOut(types);
     soundFileSteps(data, argv[2]);
     importSettingsStep(data, argv[2]);
     placementRules(data, argv[2]);

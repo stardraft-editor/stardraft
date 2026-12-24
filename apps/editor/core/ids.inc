@@ -191,6 +191,7 @@ enum : int {
     ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Graphics > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)
+    ID_LAYER_UNITWARNINGS = 1611,  // View > Map content > Unit warnings (core/unit_warnings.inc)
     ID_VIEW_HIDDENLOCS = 1609,  // View > Map content > Hidden locations (core/hidden_locations.inc)
     ID_TERRAIN_FLAGS_SIGHT = 1608,  // View > Display > Sight height: the tiles' heights for vision (core/terrain_flags_layer.inc)
 };

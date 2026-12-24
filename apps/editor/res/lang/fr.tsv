@@ -3482,6 +3482,14 @@ Select a base in the panel to play	Sélectionnez une base dans le panneau pour l
 &Export map image…	&Exporter l'image de la carte…
 &Hyperion	&Hyperion
 &Invert selection	&Inverser la sélection
+Unit warnings	Avertissements d'unités
+Unit &warnings	A&vertissements d'unités
+The game does not create this unit: it is partly outside the map	Le jeu ne crée pas cette unité : elle est en partie hors de la carte
+The game does not create this unit: it cannot stand on this ground	Le jeu ne crée pas cette unité : elle ne peut pas se tenir sur ce sol
+Unit warnings show: the units that the game does not create	Les avertissements d'unités sont affichés : les unités que le jeu ne crée pas
+Unit warnings are hidden (View > Map content shows them again)	Les avertissements d'unités sont masqués (Affichage > Contenu de la carte les affiche à nouveau)
+Stac&ked units	Unités em&pilées
+No units are stacked	Aucune unité n'est empilée
 &Mod terrain mapper…	&Mappeur de terrains du mod…
 &New Hyperion map	&Nouvelle carte Hyperion
 &Open…	&Ouvrir…

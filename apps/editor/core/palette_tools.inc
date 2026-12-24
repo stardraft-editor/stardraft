@@ -107,6 +107,7 @@ std::wstring unitRangesText(const Unit& u);  // (map_scene.inc)
 // The status bar's selection: one unit or doodad, what it is (its name, owner, place, and a unit's hit points, shields
 // and energy where they are not full, a resource's amount, its ranges); more: how many.
 size_t terrainSelCount();  // (map_edit.inc)
+std::wstring unitWarningText(const Editor& ed, int i);  // (unit_warnings.inc)
 std::wstring selectionStatus(const AppState& app) {
     if (!app.ed) return L"";
     const Editor& ed = *app.ed;
@@ -140,6 +141,7 @@ std::wstring selectionStatus(const AppState& app) {
     const Unit& u = ed.units()[size_t(sel.front())];
     std::swprintf(buf, 256, L"%ls  \x00b7  %ls  \x00b7  %d, %d", unitDisplayName(u.type).c_str(), unitsListOwner(u.owner).c_str(), int(u.x), int(u.y));
     std::wstring out = buf;
+    if (const std::wstring why = unitWarningText(ed, sel.front()); !why.empty()) return out + L"  \x00b7  " + why;  // (it goes before the rest)
     // (only what the unit has: its valid properties)
     if ((u.validProps & UnitProp::HitPoints) && u.hitPoints != 100) out += L"  \x00b7  HP " + std::to_wstring(u.hitPoints) + L"%";
     if ((u.validProps & UnitProp::Shields) && u.shields != 100)

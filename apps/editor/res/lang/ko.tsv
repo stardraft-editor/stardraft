@@ -3512,6 +3512,14 @@ Select a base in the panel to play	재생하려면 패널에서 기지를 선택
 &Export map image…	맵 이미지 내보내기(&E)…
 &Hyperion	&Hyperion
 &Invert selection	선택 반전(&I)
+Unit warnings	유닛 경고
+Unit &warnings	유닛 경고(&W)
+The game does not create this unit: it is partly outside the map	게임이 이 유닛을 만들지 않습니다: 일부가 맵 밖에 있습니다
+The game does not create this unit: it cannot stand on this ground	게임이 이 유닛을 만들지 않습니다: 이 지형에 서 있을 수 없습니다
+Unit warnings show: the units that the game does not create	유닛 경고를 표시합니다: 게임이 만들지 않는 유닛
+Unit warnings are hidden (View > Map content shows them again)	유닛 경고를 숨겼습니다 (보기 > 맵 내용에서 다시 표시합니다)
+Stac&ked units	겹친 유닛(&K)
+No units are stacked	겹친 유닛이 없습니다
 &Mod terrain mapper…	모드 지형 매퍼(&M)…
 &New Hyperion map	새 Hyperion 맵(&N)
 &Open…	열기(&O)…

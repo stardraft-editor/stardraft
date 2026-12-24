@@ -527,6 +527,10 @@ CASES += [
     # selects the next unit of the stack (the top one after the last); a drag moves the selected unit (under the top
     # one). The map's right-click menu has "Select unit here..." (in Select): its list, Down and Enter select the second.
     ("map-stack-list", ["--mode", "units", "--script", "{script:stacklist}"], "map"),
+    # OBJ-121: a Marine in the map's last row of tiles has a warning, one in the middle has none;
+    # the status bar says why. OBJ-122: three Marines on one place, then Select > Stacked units (item 10.5) selects them.
+    ("map-unit-warnings", ["--mode", "units", "--script", "{script:unitwarnings}"], "map"),
+    ("map-select-stacked", ["--mode", "units", "--script", "{script:selectstacked}"], "map"),
     ("map-stack-cycle", ["--mode", "units", "--script", "{script:stackcycle}"], "map"),
     # OBJ-114: Hide in a new location's menu (item 11).
     ("map-location-hide", ["--mode", "locations", "--drag", "500,300-900,700", "--rclick", "600,400:11", "--check", "hiddenlocs"], "map"),
@@ -2398,6 +2402,8 @@ stats
     "stacklist": STACK_PLACE + "click 700,650:Alt\nkey Down\nkey Enter\nclick 700,650:Alt\nkey Down\nkey Shift+Enter\n",
     "stackcycle": STACK_PLACE + "click 700,650\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650\ndrag 700,650-640,680\n",
     "unitlocation": STACK_PLACE + "click 700,650:Menu14\n",
+    "unitwarnings": "click 1386,429\nclick 700,650\nclick 760,949\nkey Esc\nclick 760,949\n",
+    "selectstacked": STACK_PLACE + "click 1386,429\nclick 900,650\nkey Esc\nclick 900,650:Menu10.6\n",
     "stackmenu": STACK_PLACE + "click 700,650:Menu10.3\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
     # (map-palette-float: the window is at 360,114 of the main window: High Platform's row, Dock, the first tile)
@@ -4881,6 +4887,16 @@ def check_undo_hold(output):
     ])
 
 
+def check_unit_warnings(output):
+    """None when the unit at the map's bottom edge is the only one with a warning."""
+    return expect(output, 5, [
+        ("the clicks did not place two units", lambda s: s[2]["units"] == s[0]["units"] + 2),
+        ("the unit in the middle has a warning", lambda s: s[1]["unitwarnings"] == s[0]["unitwarnings"]),
+        ("the unit at the bottom has no warning", lambda s: int(s[2]["unitwarnings"]) == int(s[1]["unitwarnings"]) + 1),
+        ("the unit at the bottom is not selected", lambda s: s[4]["selected"] == 1),
+    ])
+
+
 def check_undo_midstroke(output):
     """None when the stroke painted (the Ctrl+Z during it did nothing) and one Undo after it took the stroke back."""
     return expect(output, 4, [
@@ -6425,7 +6441,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-pathing-problems": check_pathing_problems, "map-pathing-problems-select": check_pathing_select,
           "map-palette-float": check_palette_float, "map-palette-docked": check_palette_docked,
           "map-palette-float-settings": check_palette_settings, "map-palette-float-units": check_palette_units, "map-palette-second-pick": check_palette_second_pick, "map-strip-other-side": check_strip_other_side, "map-palette-float-multi": check_palette_float_multi, "map-palette-float-shared": check_palette_float_shared, "map-location-multi": check_location_multi, "map-panels-own": check_panels_own, "map-panels-float": check_panels_float, "map-palette-float-keys": check_palette_keys,
-          "map-stack-list": check_stack_list, "map-stack-cycle": check_stack_cycle, "map-stack-menu": check_stack_menu,
+          "map-stack-list": check_stack_list, "map-unit-warnings": check_unit_warnings,
+          "map-select-stacked": lambda o: None if steps(o)[-1]["selected"] >= 3 and "stacked units" in o else "the stacked units are not selected", "map-stack-cycle": check_stack_cycle, "map-stack-menu": check_stack_menu,
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
           "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,

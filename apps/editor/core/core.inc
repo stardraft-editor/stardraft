@@ -77,6 +77,7 @@
 #include "fun_mode.inc"  // Immersive mode: sounds, particles and pops when the map is edited
 #include "psi_power.inc"  // View > Display > Psi power: the buildings with and without power from Pylons
 #include "unit_hitboxes.inc"  // View > Display > Unit collision boxes: each unit's collision box
+#include "unit_warnings.inc"  // View > Map content > Unit warnings: the units that the game does not create
 #include "resource_zones.inc"  // View > Display > Invalid resource depot, Invalid resource node (GitHub feedback #181)
 #include "remix_tool.inc"  // Terrain's Remix brush (TER-115)
 #include "fog_layer.inc"  // View > Display > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)

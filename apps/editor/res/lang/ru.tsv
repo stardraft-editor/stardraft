@@ -3482,6 +3482,14 @@ Select a base in the panel to play	Выберите базу на панели, 
 &Export map image…	&Экспорт изображения карты…
 &Hyperion	&Hyperion
 &Invert selection	&Инвертировать выделение
+Unit warnings	Предупреждения о юнитах
+Unit &warnings	&Предупреждения о юнитах
+The game does not create this unit: it is partly outside the map	Игра не создаёт этот юнит: он частично за пределами карты
+The game does not create this unit: it cannot stand on this ground	Игра не создаёт этот юнит: он не может стоять на этой поверхности
+Unit warnings show: the units that the game does not create	Предупреждения о юнитах показаны: юниты, которые игра не создаёт
+Unit warnings are hidden (View > Map content shows them again)	Предупреждения о юнитах скрыты (Вид > Содержимое карты показывает их снова)
+Stac&ked units	Юниты &друг на друге
+No units are stacked	Нет юнитов друг на друге
 &Mod terrain mapper…	&Маппер местности мода…
 &New Hyperion map	&Новая карта Hyperion
 &Open…	&Открыть…
