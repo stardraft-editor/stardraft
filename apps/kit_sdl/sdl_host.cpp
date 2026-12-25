@@ -452,6 +452,17 @@ void SdlHost::snapshot(draw::View& root, SDL_GPUTexture* target, int w, int h, S
             }
     }
     ImGui::Render();
+    if (std::getenv("STARDRAFT_SKIN_STATS")) {  // (the same frame sent and drawn, to the end of the GPU's work)
+        const int n = 30;
+        Uint64 t0 = 0;
+        for (int i = -3; i < n; ++i) {
+            if (!i) t0 = SDL_GetPerformanceCounter();
+            SDL_GPUCommandBuffer* again = SDL_AcquireGPUCommandBuffer(device_);
+            submit(device_, *list, w, h, again, target);
+            SDL_WaitForGPUIdle(device_);
+        }
+        std::printf("skin-stats: draw %.3f ms on %s\n", 1000.0 * double(SDL_GetPerformanceCounter() - t0) / double(SDL_GetPerformanceFrequency()) / n, SDL_GetGPUDeviceDriver(device_));
+    }
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device_);
     submit(device_, *list, w, h, cmd, target);
     SDL_WaitForGPUIdle(device_);

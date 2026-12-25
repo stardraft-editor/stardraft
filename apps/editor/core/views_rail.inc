@@ -88,7 +88,7 @@ struct RailView final : stardraft::draw::View {
         const Rect rc{0, 0, width(), height()};
         const COLORREF acc = kAccent, accBg = kSel;
         c.fill(rc, kRail);
-        c.fill({rc.right - 1, 0, rc.right, rc.bottom}, kBorder);
+        if (!c.skin("barRail", rc)) c.fill({rc.right - 1, 0, rc.right, rc.bottom}, kBorder);
         gWsHits.clear();
         // One item: icon over label.
         const stardraft::draw::Font label = c.font({stardraft::draw::Face::Ui, -railLabelHeight()});

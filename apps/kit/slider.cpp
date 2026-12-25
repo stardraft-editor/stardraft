@@ -92,8 +92,15 @@ void Slider::paint(draw::Canvas& c) {
     const Theme& th = theme();
     const int cy = height() / 2, a = trackLeft(), b = trackRight(), th2 = px(kTrackH), kr = px(kKnobR);
     const draw::Rect track{a, cy - th2, b, cy + th2};
-    c.roundBox(track, th.ctl, th.border, px(2));
     const int kx = a + int(std::lround(fraction() * float(b - a)));
+    if (c.skin("track", {a - px(3), cy - px(4), b + px(3), cy + px(4)})) {
+        if (enabled_ && kx > a) c.skin("trackFill", {a - px(3), cy - px(4), kx + px(3), cy + px(4)});
+        const bool hot = enabled_ && (hot_ || dragging_ || hasFocus());
+        c.skin(hot ? "knobHot" : "knob", {kx - kr, 0, kx + kr, height()});
+        if (hasFocus()) c.roundBox({kx - kr, 0, kx + kr, height()}, draw::kNone, th.accent, px(3));
+        return;
+    }
+    c.roundBox(track, th.ctl, th.border, px(2));
     c.fill({a, cy - th2, kx, cy + th2}, enabled_ ? th.accent : th.faint);
     const bool lit = enabled_ && (hot_ || dragging_ || hasFocus());
     const Color knob = !enabled_ ? th.faint : lit ? th.accentBright : th.accent;

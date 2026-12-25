@@ -111,7 +111,8 @@ inline void drawPickFace(draw::Canvas& c, draw::Rect r, const std::wstring& text
 // --- Check boxes -------------------------------------------------------------------------------------------------
 // The box of a check box (painted ones and the native ones alike): a mark when on.
 inline void drawCheckMark(draw::Canvas& c, draw::Rect b, bool on, bool over, bool enabled) {
-    c.roundBox(b, on ? kAccentFill : kField, on ? kAccent : over ? kBorderHot : kBorderStrong, float(scale(3)));
+    if (on && c.skin("checkMarked", b)) return;
+    if (!c.skin(on ? "checkOn" : over ? "checkHot" : "check", b)) c.roundBox(b, on ? kAccentFill : kField, on ? kAccent : over ? kBorderHot : kBorderStrong, float(scale(3)));
     if (!on) return;
     const int w = b.width(), h = b.height();
     const draw::Point mark[] = {{b.left + w * 22 / 100, b.top + h * 52 / 100}, {b.left + w * 42 / 100, b.top + h * 72 / 100}, {b.left + w * 78 / 100, b.top + h * 30 / 100}};

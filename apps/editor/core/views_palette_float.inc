@@ -63,7 +63,7 @@ struct PanelStripView : draw::View {
     }
     void paintStrip(draw::Canvas& c) {
         if (titleH <= 0) return;
-        c.fill({0, 0, width(), titleH}, kPanel);
+        if (!c.skin("title", {0, 0, width(), titleH})) c.fill({0, 0, width(), titleH}, kPanel);
         if (activeLine) c.fill({0, titleH - std::max(1, scale(2)), width(), titleH}, kAccent);
         else c.line(0, titleH - 1, width(), titleH - 1, kBorder);
         const draw::Rect x = closeBox();  // the close box: an x as the tabs' (core/views_tabs.inc), on kHot under the mouse
@@ -109,7 +109,7 @@ struct PanelStripView : draw::View {
         c.text({inset, -up, std::max(inset, width() - inset), titleH - 1 - up}, shellTr(name.c_str()), kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
     }
     void paintFrame(draw::Canvas& c) {
-        if (!drawFrame) return;
+        if (c.skin("floatFrame", {0, 0, width(), height()}) || !drawFrame) return;
         const int t = scale(1);
         c.fill({0, 0, width(), t}, kBorder), c.fill({0, height() - t, width(), height()}, kBorder);
         c.fill({0, 0, t, height()}, kBorder), c.fill({width() - t, 0, width(), height()}, kBorder);

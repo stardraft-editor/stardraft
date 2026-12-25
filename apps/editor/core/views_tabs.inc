@@ -303,7 +303,7 @@ struct TabsView final : stardraft::draw::View {
             const int w = tabWidths[size_t(i)];
             const RECT r{x, 0, x + w, h};
             const bool active = page ? pageTab : i == gActive;
-            c.fill(r, active ? kCtl : (i == gTabHot ? kHot : kBg));
+            if (!c.skin(active ? "docOn" : i == gTabHot ? "docHot" : "doc", r)) c.fill(r, active ? kCtl : (i == gTabHot ? kHot : kBg));
             if (active) c.fill({r.left, 0, r.right, scale(2)}, kAccent);
             int textLeft = r.left + pad;
             if (const int live = pageTab ? 0 : collabTabState(i)) {  // (a session: a dot, green while others are in it)

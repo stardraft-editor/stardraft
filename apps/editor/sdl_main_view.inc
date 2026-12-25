@@ -374,7 +374,6 @@ struct MapView final : draw::View {
         c.icon(maskClose, int(UiIcon::Close), maskCloseHot ? kText : kAccent, scale(16));
     }
     void paintOver(draw::Canvas& c) override {
-        stardraft::kit_sdl::drawSkinPatch(c, "bezel", {0, 0, width(), height()});
         if (tabbed && hasFocus()) paintFocusOutline(c, {0, 0, width(), height()});
         paintMaskChip(c);
         remixBarPaint(c, {0, 0, width(), height()});  // (a remix being made: its progress and Stop, at the bottom)
@@ -993,7 +992,11 @@ struct MainView final : draw::View {
     SideGround sideGround[2];
     SideStrip sideStrip[2];
     bool sideOpen[2] = {};  // (a folded side bar is open over the map)
+    draw::Rect bezelAt;  // (a skin: the map with its frame)
     draw::Rect docks[2], mapAt;  // the side bars' columns (empty: the side takes no room) and the map, in the Map workspace
+    void paint(draw::Canvas& c) override {
+        if (!bezelAt.empty()) c.skin("ground", bezelAt), c.skin("bezel", bezelAt);
+    }
     void paintOver(draw::Canvas& c) override {
         const int m = scale(4);
         if (gWorkspace == Workspace::Map)
@@ -1342,7 +1345,12 @@ struct MainView final : draw::View {
                 if (!group.panels.empty()) in.groups.push_back(std::move(group));
             }
         foldSides(in);
-        const MainLayout L = computeLayout(in);
+        MainLayout L = computeLayout(in);
+        bezelAt = {};
+        if (mapWs && L.view.placed && !gMapOnly) {  // (a skin's frame goes around the map, not over it)
+            const draw::Rect all(L.view.rc), in_ = stardraft::kit_sdl::skinInside("bezel", all);
+            if (in_ != all) bezelAt = all, L.view.rc = RECT{in_.left, in_.top, in_.right, in_.bottom};
+        }
         splitters = mapWs ? L.splitters : std::vector<LayoutSplitter>{};
         groups = mapWs ? L.groups : std::vector<GroupLayout>{};
         for (int i = 0; i < 2; ++i) docks[i] = mapWs ? draw::Rect(L.dockRects[i]) : draw::Rect{};
@@ -1536,7 +1544,7 @@ void sdlSidesClose() {
     if (gRoot && (gRoot->sideOpen[0] || gRoot->sideOpen[1])) shellPost([] { if (gRoot) gRoot->closeSides(); });
 }
 void SideGround::paint(draw::Canvas& c) {
-    c.fill({0, 0, width(), height()}, ground());
+    if (!c.skin("ground", {0, 0, width(), height()})) c.fill({0, 0, width(), height()}, ground());
     const draw::Point o = origin();
     const int m = scale(4);
     for (const GroupLayout& g : gRoot->groups)
@@ -1557,7 +1565,7 @@ draw::Cursor SideGround::cursor(draw::Point p) {
     return gRoot->cursor({p.x + o.x, p.y + o.y});
 }
 void SideStrip::paint(draw::Canvas& c) {
-    c.fill({0, 0, width(), height()}, SideGround::ground());
+    if (!c.skin("ground", {0, 0, width(), height()})) c.fill({0, 0, width(), height()}, SideGround::ground());
     for (size_t i = 0; i < panels.size(); ++i) {
         const int y = int(i) * cell(), in = scale(3);
         const draw::Rect r{in, y + in, width() - in, y + cell() - in};

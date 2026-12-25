@@ -83,7 +83,8 @@ struct PanelTabsView final : stardraft::draw::View {
             // The tab of the active panel is the selected one (a duplicate's, or the mode's own); the panel that shows and is not the active one gets only a
             // quiet line under it.
             const bool on = shows == m, active = on && (m >= kPanelCopy ? panelCopyActive(m) : m < kModeCount && int(appState().mode) == m && (!gActivePanel || isDockedPanel(gActivePanel))), hot = r.contains(at);
-            if (active) c.fill(r, kSel);
+            if (c.skin(active ? "tabSel" : on ? "tabOn" : hot ? "tabHot" : "tab", r)) {
+            } else if (active) c.fill(r, kSel);
             else if (hot) c.fill(r, kRowHot);
             if (active) c.fill({r.left, r.bottom - scale(2), r.right, r.bottom}, kAccent);
             else if (on) c.fill({r.left, r.bottom - scale(1), r.right, r.bottom}, kBorderStrong);

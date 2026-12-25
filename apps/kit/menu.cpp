@@ -263,6 +263,8 @@ int Panel::rowAt(Point p) const {
 void Panel::paint(Canvas& c) {
     const Theme& th = theme();
     const Font of = c.setFont(c.font(draw::FontDesc{}));
+    if (c.skin("panel", {0, 0, width(), height()})) c.skin("popup", {0, 0, width(), height()});
+    else {
 #if defined(_WIN32)
     // Windows: a square panel; the system rounds the window's corners as it rounds its own menus (Windows 11), and
     // Windows 10 menus are square.
@@ -271,6 +273,7 @@ void Panel::paint(Canvas& c) {
 #else
     c.roundBox({0, 0, width(), height()}, th.bg, th.border, px(kPanelRadius));
 #endif
+    }
     if (maxScroll()) c.pushClip({0, 1, width(), height() - 1});
     const Rect band = listCut_ ? listBand() : Rect{};
     for (int i = 0; i < int(items_.size()); ++i) {
@@ -611,7 +614,7 @@ int MenuBar::nameAt(Point pt) const {
 
 void MenuBar::paint(Canvas& c) {
     const Theme& th = theme();
-    c.fill({0, 0, width(), height()}, th.bg);
+    if (!c.skin("menuBar", {0, 0, width(), height()})) c.fill({0, 0, width(), height()}, th.bg);
     // The text is measured once (the menus are long: every label and shortcut), again only at another scale.
     const float scale = host() ? host()->scale() : 1.0f;
     if (!measured_ || scale != measuredScale_) layout(c), measured_ = true, measuredScale_ = scale;

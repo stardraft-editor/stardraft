@@ -198,6 +198,8 @@ public:
     virtual void externalImage(const void* gpuTexture, Rect dst) { (void)gpuTexture, (void)dst; }
     // `img` in the middle of `box`, made smaller to fit.
     virtual void fitted(const Image& img, Rect box) = 0;
+    // (Exploration) The UI skin's picture for `role` in `r` (kit_sdl/skin.h). False: there is none, the caller paints its own.
+    virtual bool skin(const char* role, Rect r) { (void)role, (void)r; return false; }
 };
 
 }  // namespace stardraft::draw

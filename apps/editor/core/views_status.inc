@@ -25,7 +25,7 @@ struct StatusView final : stardraft::draw::View {
         using stardraft::draw::kMiddle;
         const int w = width(), h = height();
         c.fill({0, 0, w, h}, kPanel);
-        c.fill({0, 0, w, 1}, kBorder);
+        if (!c.skin("barStatus", {0, 0, w, h})) c.fill({0, 0, w, 1}, kBorder);
         bool docOpen();
         bool newPageCovers();
         // (a page: Start, the map pages, the New page over a map; no map open: no map parts)

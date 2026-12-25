@@ -10,6 +10,7 @@ namespace stardraft::kit_sdl {
 bool loadSkin(const std::string& folder);  // false: there is none
 bool skinToken(const char* name, draw::Color& c);  // the token's color in the skin; false: the skin keeps the theme's
 bool skinHas(const char* role);
+draw::Rect skinInside(const char* role, draw::Rect r);  // what the role's frame leaves free in `r` (skin.txt: inset)
 // A role's nine-patch in `r` (the map's bezel, a panel's frame). Nothing without a skin.
 void drawSkinPatch(draw::Canvas& c, const char* role, draw::Rect r);
 }  // namespace stardraft::kit_sdl
