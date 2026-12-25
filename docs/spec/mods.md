@@ -188,6 +188,8 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   tileset's, and when the Border is at another level than the template's ground (Duplicate with offset: Asphalt (Dirt) on High Dirt).
 - MOD-74: A rect takes a piece that the rules have for that rect, on a map as on the mapper's canvas. Only a rect with no piece of its own
   takes another piece of the terrain, the one whose edges meet the tiles around it.
+- MOD-75: On the edge of two game terrains, the brush can put a tile that the mod's maps have there and that looks like the game's.
+  A tile of a mod terrain does not go there: only that terrain's brush paints it (no Asphalt on the edge of Mud and Dirt in Jungle).
 - MOD-73: A question of the mapper (Rename) opens over the mapper's window, and the mapper has the focus after it.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.

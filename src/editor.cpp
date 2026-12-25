@@ -2481,7 +2481,12 @@ void Editor::sprinkleModTiles(const TerrainLayer& before) {
                                      tileset_.groupTerrains.size(), piecesHash);
     if (tables.key != key || tables.terrains.empty()) {
         tables = Tables{key, tileGroupTerrains(tileset_), {}};
-        for (const auto& [left, right, game] : tileset_.groupPieces) tables.pieces[game].push_back({left, right});
+        // (not a tile of a mod terrain: Asphalt's edge looks like Mud's on Jungle, and only Asphalt's brush paints it)
+        std::set<uint16_t> own;
+        for (const auto& m : tileset_.modTerrains)
+            for (const auto& q : m.pieces) own.insert(q[1]), own.insert(q[2]);
+        for (const auto& [left, right, game] : tileset_.groupPieces)
+            if (!own.count(left) && !own.count(right)) tables.pieces[game].push_back({left, right});
     }
     const auto& terrains = tables.terrains;
     const auto& pieces = tables.pieces;

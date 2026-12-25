@@ -382,6 +382,24 @@ int main(int argc, char** argv) {
                         plain.paintBrush(256 + (spot % 12) * (plain.width() * 32 - 512) / 12, 256 + (spot / 12) * 384, t, Brush{Brush::Diamond, 3.0f});
             writePng(fs::path(argv[3]) / "brush-game.png", renderTerrain(ts, readTerrain(plain.chk(), "TILE")));
         }
+        {
+            // A game terrain's brush puts no tile of a mod terrain (Asphalt's edge on Mud and Dirt in Jungle).
+            std::set<uint16_t> own;
+            for (const auto& m : ts.modTerrains)
+                for (const auto& p : m.pieces)
+                    for (int side : {1, 2})
+                        if (modGroups.count(uint16_t(p[size_t(side)] >> 4))) own.insert(p[size_t(side)]);
+            int wrong = 0;
+            for (uint16_t t = 1; table && t <= table->terrainCount(); ++t) {
+                if (!table->isTerrain(t)) continue;
+                Editor clean(data);
+                clean.setTerrainOnly(true);
+                if (!clean.newMap(64, 64, ts.era, 1, err)) continue;
+                for (int i = 0; i < 6; ++i) clean.paintTerrain(700 + i * 64, 700 + i * 32, t, 5);
+                for (uint16_t v : clean.terrain().tiles) wrong += own.count(v) ? 1 : 0;
+            }
+            CHECK(wrong == 0, "a game terrain's brush puts no tile of a mod terrain");
+        }
         // A piece goes only where it looks like the game's piece (Editor::sprinkleModTiles: the mean color within 12, the
         // contrast within a quarter) and its outer edges are near the game piece's (the mean difference of the pixels
         // within 16); a tileset with none that does gets none.
