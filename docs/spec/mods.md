@@ -282,6 +282,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `src/mods/cmbw_recolor.cpp`: the recolor CRIGs. `src/mods/cmbw_registry.cpp`: Crown Launcher's registry entry.
 - `include/stardraft/mods/terrain_rules.h`, `src/mods/terrain_rules.cpp`: the `.isom` rules file.
 - `include/stardraft/mods/tile_match.h`, `src/mods/tile_match.cpp`: suggestions for the Mod terrain mapper.
+- `include/stardraft/mods/tile_sets.h`, `src/mods/tile_sets.cpp`: the mod's edge sets that no terrain has, for the Mod terrain mapper.
 - `include/stardraft/mods/tile_join.h`, `src/mods/tile_join.cpp`: its fill and the unjoined edges.
 - `src/mods/*.inc`: generated tables (`cmbw_mapper_rules`, `cmbw_isom`, `cmbw_isom_pieces`, `cmbw_neighbors`, `cmbw_unit_tiers`, `cmbw_crigs`, ...) and hand-written ones (`cmbw_crig_docs`).
 - `apps/editor/core/cmbw.inc`: install, detection, Reopen as, settings, game data, Tools > Cosmonarchy commands.
