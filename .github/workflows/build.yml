@@ -161,6 +161,10 @@ jobs:
       - name: Start the MCP server
         run: python -I tools/mcp/start_test.py -- build/Release/stardraft-cli.exe
 
+      # The programs start with no Visual C++ Redistributable (the machines of GitHub have it, so a run does not show it).
+      - name: Check the DLLs that the programs load
+        run: python -I tools/ci/imports_check.py "build/Release/StarDraft 2.exe" build/Release/stardraft-cli.exe
+
       # StarDraft 2.pdb is the one of this StarDraft 2.exe (the same GUID and age): crash.dmp files open with it.
       - name: Check the symbols
         run: python -I tools/ci/pdb_check.py "build/Release/StarDraft 2.exe" "build/Release/StarDraft 2.pdb"
