@@ -409,7 +409,7 @@ int main(int argc, char** argv) {
             for (const auto& [left, right, rect] : painter.tileset().groupPieces)
                 for (uint16_t v : {left, right})
                     if (rects && rects->rectsOf(uint16_t((v >> 4) & ~1u)).empty()) modTiles.insert(uint16_t(v >> 4));
-            CHECK(!modTiles.empty() || era == 2, "the mod has tile groups of its own in tileset " + std::to_string(era));
+            CHECK(!modTiles.empty() || era == 2, ("the mod has tile groups of its own in tileset " + std::to_string(era)).c_str());
             int spot = 0;
             for (uint16_t k = 1; k <= game->terrainCount(); ++k)
                 if (game->isTerrain(k))
