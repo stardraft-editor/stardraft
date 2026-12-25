@@ -32,7 +32,7 @@ void shellSetClipboardText(const std::string& utf8);  // (shell_sdl.inc)
 // Find in triggers with only the triggers that use a location or a unit (OBJ-100): the map's trigger page (Classic
 // triggers in a classic map, the Triggers workspace in a project). sdl_classic_triggers.inc.
 void shellFindInTriggers(const TriggerObjectRef& o, const std::wstring& name);
-// A placed unit's Find in triggers: only an EUD project's blocks can name one unit.
+// A placed unit's Find unit in triggers: only an EUD project's blocks can name one unit.
 bool unitFindInTriggers() { return projectMode(); }
 
 // How many triggers use the location (OBJ-102; the triggers that its Find in triggers lists, TRG-139): a classic map's
@@ -244,7 +244,7 @@ int selectStackedUnits();  // (core/unit_warnings.inc)
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
        ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
-       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_SELSTACKED, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE, ID_MAPMENU_UNITLOCATION };
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_SELSTACKED, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE, ID_MAPMENU_UNITLOCATION, ID_MAPMENU_FINDTYPE };
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
 // Drawing areas (sdl_collab.inc): only the host of a session has people to give an area; a member's protected tiles
@@ -636,7 +636,8 @@ MenuModel mapMenuModel(float wx, float wy) {
     if (terrain && (!ed.terrainMask().empty() || !ed.tileMask().empty())) item(ID_MAPMENU_CLEARMASK, L"Clear mas&k", L"", true);
     if (gMapMenuUnit >= 0 || gMapMenuSprite >= 0) {  // (a unit's, or a sprite's: its owner, place and Disabled)
         line();
-        if (gMapMenuUnit >= 0 && unitFindInTriggers()) item(ID_MAPMENU_FINDUNIT, L"&Find in triggers\x2026", L"", true);  // (OBJ-100)
+        if (gMapMenuUnit >= 0 && unitFindInTriggers()) item(ID_MAPMENU_FINDUNIT, L"&Find unit in triggers\x2026", L"", true);  // (OBJ-100)
+        if (gMapMenuUnit >= 0) item(ID_MAPMENU_FINDTYPE, L"Find unit type in tri&ggers\x2026", L"", true);
         if (gMapMenuUnit >= 0) item(ID_MAPMENU_UNITLOCATION, L"Create loca&tion", L"", true);  // (OBJ-112)
         item(ID_MAPMENU_PROPS, L"P&roperties\x2026", L"", true);
     }
@@ -727,6 +728,11 @@ void mapMenuPick(int pick) {
         TriggerObjectRef o;
         o.kind = TriggerObjectRef::Kind::Unit, o.serial = u.serial;
         return shellFindInTriggers(o, unitDisplayName(u.type) + L" (" + std::wstring(tr(L"Player ")) + std::to_wstring(u.owner + 1) + L")");
+    }
+    if (pick == ID_MAPMENU_FINDTYPE && app.ed && gMapMenuUnit >= 0 && gMapMenuUnit < int(app.ed->units().size())) {  // (OBJ-100)
+        TriggerObjectRef o;
+        o.kind = TriggerObjectRef::Kind::UnitType, o.unitType = app.ed->units()[size_t(gMapMenuUnit)].type;
+        return shellFindInTriggers(o, unitDisplayName(o.unitType));
     }
     if (pick == ID_MAPMENU_UNITLOCATION && app.ed && gMapMenuUnit >= 0 && gMapMenuUnit < int(app.ed->units().size())) {  // (OBJ-112)
         const Unit& u = app.ed->units()[size_t(gMapMenuUnit)];

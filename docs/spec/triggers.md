@@ -694,8 +694,10 @@ Users:
   point (their x and y are distances).
 - TRG-138: A Cosmonarchy BW area or position takes only a location with a name that the mod reads; it gives the name
   (quoted when it has a space). A position takes a point too: "(x y)" (Alt+click: the location there).
-- TRG-139: Find in triggers can show only the triggers that use one location or one placed unit (from the map's menus,
-  OBJ-100). A use is a location value with the location's number (not a field that holds a block's variable), a For each
+- TRG-139: Find in triggers can show only the triggers that use one location, one unit type or one placed unit (from the
+  map's menus, OBJ-100). A use of a unit type is a unit value with its number, a For each unit block's values, a unit
+  argument of a Cosmonarchy BW command, or a per-player unit type's values. A group that has the type (Any unit, Men) is no use.
+  Another use is a location value with the location's number (not a field that holds a block's variable), a For each
   location block's values, a Cosmonarchy BW area or position with its name, a per-player location's values, a one-unit
   value `@<serial>` or a unit variable's default value with its serial. With no use, the status bar says so and the
   list does not open.

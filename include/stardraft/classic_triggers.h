@@ -315,6 +315,11 @@ bool classicCanExpand(const ClassicTriggers& t);
 struct ClassicUse {
     int trigger = 0, kind = 0, entry = 0;  // kind 0: a condition, 1: an action
 };
+// The same for any kind of value (`value` as the fields hold it: a unit type's number, a location's number + 1).
+bool classicConditionUses(const ClassicCondition& c, ClassicKind kind, uint32_t value, const std::function<bool(const std::string&)>& crigUses = {});
+bool classicActionUses(const ClassicAction& a, ClassicKind kind, uint32_t value, const std::function<bool(const std::string&)>& crigUses = {});
+std::vector<ClassicUse> classicUsesOf(const std::vector<ClassicTrigger>& triggers, ClassicKind kind, uint32_t value,
+                                      const std::function<bool(const std::string&)>& crigUses = {});
 bool classicConditionUsesLocation(const ClassicCondition& c, int loc, const std::function<bool(const std::string&)>& crigUses = {});
 bool classicActionUsesLocation(const ClassicAction& a, int loc, const std::function<bool(const std::string&)>& crigUses = {});
 std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>& triggers, int loc,

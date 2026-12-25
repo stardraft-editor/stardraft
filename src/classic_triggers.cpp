@@ -1374,48 +1374,60 @@ ClassicTriggers classicExpandBatches(const ClassicTriggers& in, StringTable& str
     return out;
 }
 
-// --- The uses of a location (TRG-139) ----------------------------------------------------------------------------
+// --- The uses of a location or a unit type (TRG-139) -------------------------------------------------------------
 
-bool classicConditionUsesLocation(const ClassicCondition& c, int loc, const std::function<bool(const std::string&)>& crigUses) {
+bool classicConditionUses(const ClassicCondition& c, ClassicKind kind, uint32_t value, const std::function<bool(const std::string&)>& crigUses) {
     if (c.type == kClassicCrigType) return c.crig && crigUses && crigUses(c.crig->line);
     const ClassicDef* d = classicConditionDef(c.type);
-    if (!d || loc < 0) return false;
+    if (!d) return false;
     for (const ClassicParam& p : d->params)
-        if (p.kind == ClassicKind::Location && classicValue(c, p.field) == uint32_t(loc + 1)) return true;
+        if (p.kind == kind && classicValue(c, p.field) == value) return true;
     return false;
 }
 
-bool classicActionUsesLocation(const ClassicAction& a, int loc, const std::function<bool(const std::string&)>& crigUses) {
+bool classicActionUses(const ClassicAction& a, ClassicKind kind, uint32_t value, const std::function<bool(const std::string&)>& crigUses) {
     if (a.type == kClassicCrigType) return a.crig && crigUses && crigUses(a.crig->line);
-    if (loc < 0) return false;
-    if (a.type == kClassicBlockType)  // (a For each location block: its values)
-        return a.batch && a.batch->kind == ClassicBatchKind::Location &&
-               std::find(a.batch->values.begin(), a.batch->values.end(), uint32_t(loc + 1)) != a.batch->values.end();
+    if (a.type == kClassicBlockType)  // (a For each block: its values)
+        return a.batch && classicBatchValueKind(a.batch->kind) == kind &&
+               std::find(a.batch->values.begin(), a.batch->values.end(), value) != a.batch->values.end();
     const ClassicDef* d = classicActionDef(a.type);
     if (!d) return false;
     for (const ClassicParam& p : d->params) {
-        if (p.kind != ClassicKind::Location) continue;
-        bool variable = false;  // (the field holds a block's variable, not a location)
+        if (p.kind != kind) continue;
+        bool variable = false;  // (the field holds a block's variable, not a value)
         for (int k = 0; k < kClassicVarFields; ++k)
             if (classicVarField(k) == p.field && a.var[size_t(k)]) variable = true;
-        if (!variable && classicValue(a, p.field) == uint32_t(loc + 1)) return true;
+        if (!variable && classicValue(a, p.field) == value) return true;
     }
     return false;
 }
 
-std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>& triggers, int loc,
-                                              const std::function<bool(const std::string&)>& crigUses) {
+std::vector<ClassicUse> classicUsesOf(const std::vector<ClassicTrigger>& triggers, ClassicKind kind, uint32_t value,
+                                      const std::function<bool(const std::string&)>& crigUses) {
     std::vector<ClassicUse> out;
     for (int i = 0; i < int(triggers.size()); ++i) {
         const ClassicTrigger& t = triggers[size_t(i)];
         for (int j = 0; j < t.conditionCount(); ++j)
-            if (classicConditionUsesLocation(t.conditions[size_t(j)], loc, crigUses)) out.push_back({i, 0, j});
+            if (classicConditionUses(t.conditions[size_t(j)], kind, value, crigUses)) out.push_back({i, 0, j});
         for (int j = 0; j < t.actionCount(); ++j)
-            if (classicActionUsesLocation(t.actions[size_t(j)], loc, crigUses)) out.push_back({i, 1, j});
+            if (classicActionUses(t.actions[size_t(j)], kind, value, crigUses)) out.push_back({i, 1, j});
     }
     return out;
 }
 
+// (a location's value is its number: the slot + 1; 0 is none)
+bool classicConditionUsesLocation(const ClassicCondition& c, int loc, const std::function<bool(const std::string&)>& crigUses) {
+    return (loc >= 0 || c.type == kClassicCrigType) && classicConditionUses(c, ClassicKind::Location, uint32_t(loc + 1), crigUses);
+}
+
+bool classicActionUsesLocation(const ClassicAction& a, int loc, const std::function<bool(const std::string&)>& crigUses) {
+    return (loc >= 0 || a.type == kClassicCrigType) && classicActionUses(a, ClassicKind::Location, uint32_t(loc + 1), crigUses);
+}
+
+std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>& triggers, int loc,
+                                              const std::function<bool(const std::string&)>& crigUses) {
+    return loc < 0 ? std::vector<ClassicUse>{} : classicUsesOf(triggers, ClassicKind::Location, uint32_t(loc + 1), crigUses);
+}
 
 // --- Unit properties (UPRP, UPUS) ------------------------------------------------------------------------------------
 // A slot: u16 the states that count (bit 0 cloaked, 1 burrowed, 2 in transit, 3 hallucination, 4 invincible), u16 the values

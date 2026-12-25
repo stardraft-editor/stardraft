@@ -559,11 +559,11 @@ void shellFindInTriggers(const TriggerObjectRef& o, const std::wstring& name) {
         if (gWorkspace == Workspace::Triggers) trigFind(o, name);
         return;
     }
-    if (o.kind != TriggerObjectRef::Kind::Location) return;
+    if (o.kind != TriggerObjectRef::Kind::Location && o.kind != TriggerObjectRef::Kind::UnitType) return;
     sdldyn::gTab = 0;  // (the classic triggers' page: Dynamic triggers has no Find)
     setWorkspace(Workspace::ClassicTriggers);
     if (gWorkspace == Workspace::ClassicTriggers) sdlDynamicTabSync();
-    if (gWorkspace == Workspace::ClassicTriggers && gSdlTrigPage) ctFind(gSdlTrigHost, o.location);
+    if (gWorkspace == Workspace::ClassicTriggers && gSdlTrigPage) ctFind(gSdlTrigHost, o, name);
 }
 // T, C or A on the page (`what` 0, 1, 2): Add a trigger, or the Add a condition or action link's picker.
 void sdlClassicAdd(int what) {

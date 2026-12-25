@@ -5060,8 +5060,12 @@ bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o) {
             continue;
         }
         if (i >= c.args.size()) continue;
-        const TriggerType* t = triggerType(triggerParamType(*d, c.args, int(i)));
+        const std::string type = triggerParamType(*d, c.args, int(i));
+        const TriggerType* t = triggerType(type);
         if (!t) continue;
+        if (o.kind == TriggerObjectRef::Kind::UnitType && o.unitType >= 0 && c.args[i] == std::to_string(o.unitType) &&
+            (t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter || type == "Dat:units"))
+            return true;
         if (o.kind == TriggerObjectRef::Kind::Location && t->picker == TriggerPicker::Location && o.location >= 0 && c.args[i] == loc) return true;
         if (o.kind == TriggerObjectRef::Kind::Unit && t->picker == TriggerPicker::UnitRef && c.args[i] == serial) return true;
         if (o.kind == TriggerObjectRef::Kind::Trigger && t->picker == TriggerPicker::Trigger && c.args[i] == o.name) return true;
@@ -5078,9 +5082,10 @@ bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o) {
         return !o.name.empty() && (v.sizeConstant == o.name || (v.kind != TriggerVariable::Kind::Text && replaceIdent(initial, o.name, o.name) > 0));
     }
     if (o.kind == TriggerObjectRef::Kind::Trigger) return false;
-    if (v.kind != TriggerVariable::Kind::PerPlayer || v.holds != "Location" || o.location < 0) return false;
-    const std::string loc = std::to_string(o.location + 1);
-    return std::find(v.playerValues.begin(), v.playerValues.end(), loc) != v.playerValues.end();
+    const bool unitType = o.kind == TriggerObjectRef::Kind::UnitType;
+    if (v.kind != TriggerVariable::Kind::PerPlayer || v.holds != (unitType ? "UnitType" : "Location") || (unitType ? o.unitType : o.location) < 0) return false;
+    const std::string value = std::to_string(unitType ? o.unitType : o.location + 1);
+    return std::find(v.playerValues.begin(), v.playerValues.end(), value) != v.playerValues.end();
 }
 
 std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObjectRef& o) {

@@ -150,6 +150,8 @@ CrigLine parseCrigLine(const std::string& line);
 std::string crigRenameLocation(const std::string& text, const std::string& from, const std::string& to);
 // The line's command names the location (any case; quoted or not) as an area or as a position (TRG-139).
 bool crigLineUsesLocation(const std::string& line, const std::string& name);
+// The line's command names the unit type (its number, as the unit pickers write it) in a unit argument (TRG-139).
+bool crigLineUsesUnitType(const std::string& line, int unitType);
 std::string crigLineText(const CrigLine& l);
 // The words an argument of kind "word" takes, as the mod's documentation lists them (spawn types, factions, races, ...);
 // empty: any word (typed).

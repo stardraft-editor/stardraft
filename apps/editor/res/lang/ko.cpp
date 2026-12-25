@@ -5986,6 +5986,8 @@ constexpr UiText kRows[] = {
     {L". Hold the button to place it at random.", L". \uBC84\uD2BC\uC744 \uB204\uB974\uACE0 \uC788\uC73C\uBA74 \uBB34\uC791\uC704\uB85C \uBC30\uCE58\uD569\uB2C8\uB2E4."},
     {L"Walkable: ", L"\uC774\uB3D9 \uAC00\uB2A5: "},
     {L" of 16", L" / 16"},
+    {L"&Find unit in triggers\u2026", L"\uD2B8\uB9AC\uAC70\uC5D0\uC11C \uC720\uB2DB \uCC3E\uAE30(&F)\u2026"},
+    {L"Find unit type in tri&ggers\u2026", L"\uD2B8\uB9AC\uAC70\uC5D0\uC11C \uC720\uB2DB \uC885\uB958 \uCC3E\uAE30(&G)\u2026"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

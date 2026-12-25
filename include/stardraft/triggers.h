@@ -453,15 +453,16 @@ std::vector<std::string> triggerChatLines(const std::string& code);
 // --- Map objects in values (Find in triggers from the map, TRG-139) ---------------------------------------------
 // What values can name: a location (its slot, 0-based), a placed unit (its serial), a variable or a trigger (its name).
 struct TriggerObjectRef {
-    enum class Kind { Location, Unit, Variable, Trigger } kind = Kind::Location;
+    enum class Kind { Location, Unit, UnitType, Variable, Trigger } kind = Kind::Location;
     int location = -1;
     uint32_t serial = 0;
+    int unitType = -1;
     std::string name;  // a variable, or a trigger in Definitions
 };
 // The block's own values (and those of its value blocks) that name the object: a location value with the number
-// slot + 1, a one-unit value "@<serial>". The blocks in its lists are not its values.
+// slot + 1, a one-unit value "@<serial>", a unit type's number (not a group that has it, as Any unit). The blocks in its lists are not its values.
 bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o);
-// A variable that names the object: a per-player location's values, a unit variable's default value.
+// A variable that names the object: the values of a per-player location or unit type, a unit variable's default value.
 bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o);
 // Each trigger or variable that uses the object (the node's path), with the block (nullptr: the variable), in the
 // tree's order. A block inside another block is a use of its own.

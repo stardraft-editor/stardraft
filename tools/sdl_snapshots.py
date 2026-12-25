@@ -1222,6 +1222,10 @@ CASES += [
 # Esc leaves it.
 PICK_CLASSIC = ["--mode", "locations", "--drag", "480,280-560,340", "--key", "Ctrl+3", "--key", "Q", "--type", "create unit", "--key", "Enter",
                 "--click", "1385,318", "--type", "select on", "--key", "Enter", "--move", "520,310"]
+# UNIT_EUD: a new project with one Marine on the map and a trigger that creates Marines, back in the Map workspace.
+UNIT_EUD = ["--size", "1600x1000", "--newproject", "{newdir}", "--mode", "units", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
+            "--click", "1430,433", "--click", "900,500", "--key", "Esc", "--key", "Ctrl+3", "--click", "433,169", "--key", "Enter",
+            "--click", "900,700", "--type", "q", "--type", "create units", "--key", "Enter", "--wait", "500", "--key", "Ctrl+1"]
 # The same in a new project's Triggers workspace (Ctrl+3): two new locations, a new trigger in On map start, Quick add's
 # Move a location to a point (act.setloc: a location, and x and y).
 PICK_EUD = ["--newproject", "{newdir}", "--mode", "locations", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
@@ -1234,6 +1238,13 @@ CASES += [
     # with Find in triggers that lists only the trigger and the action that use Location 2.
     ("map-locmenu-find", PICK_CLASSIC + ["--click", "520,310", "--key", "Ctrl+1", "--rclick", "520,310:7.1", "--rclick", "520,310:10",
                                          "--check", "clipboard", "--check", "ui"], "map"),
+    # A unit's menu on the map, Find unit type in triggers: only the trigger and the action that use its type, on the Classic
+    # triggers page and in a project's Triggers workspace. Find unit in triggers (a project): no trigger uses that unit.
+    ("map-unitmenu-findtype", ["--size", "1600x1000", "--mode", "units", "--click", "1430,433", "--click", "900,500", "--key", "Esc", "--key", "Ctrl+3",
+                               "--click", "150,220", "--key", "A", "--type", "create unit", "--key", "Enter", "--wait", "500", "--key", "Ctrl+1",
+                               "--rclick", "900,500:14", "--check", "ui"], "map"),
+    ("data-unitmenu-findtype", UNIT_EUD + ["--rclick", "900,500:15", "--check", "ui"], "data"),
+    ("data-unitmenu-find", UNIT_EUD + ["--rclick", "900,500:14", "--check", "ui"], "data"),
     # Dynamic triggers: a trigger's repeat, Add action in it (Create units), its location's list, Select on map...,
     # a click on the map's location testend: the value is testend, back on the Dynamic triggers page.
     ("map-dyntrig-pickloc", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
@@ -7723,6 +7734,19 @@ def check_locmenu_find(output):
     return None
 
 
+def check_unitmenu_find(workspace, found):
+    """None when the unit's menu opened `workspace` and, when `found`, its Find with only the trigger and its action
+    that use the Marine (else no Find)."""
+    def check(output):
+        ui = re.search(r"^ui after: (.*)$", output, re.M)
+        if not ui:
+            return "no ui line"
+        u = ui.group(1)
+        want = 'quickrows=2 quickcue="Triggers that use Terran Marine"' if found else "quickopen=no"
+        return None if "ws=" + workspace + " " in u and want in u else "after the unit's Find: " + u
+    return check
+
+
 def check_trig_pick(output, want, undone=None):
     """None when the block's values match `want` after the pick (and `undone` after Ctrl+Z), back in the Triggers
     workspace."""
@@ -7762,6 +7786,9 @@ CHECKS.update({
     "map-classictrig-pickloc-esc": lambda o: check_pick_classic(o, True),
     "map-classictrig-textundo": lambda output: None if re.search(r'^action 0: .*\["act one"\]', output, re.M) else "the text did not stay after undo",
     "map-locmenu-find": check_locmenu_find,
+    "map-unitmenu-findtype": check_unitmenu_find("classictriggers", True),
+    "data-unitmenu-findtype": check_unitmenu_find("triggers", True),
+    "data-unitmenu-find": check_unitmenu_find("triggers", False),
     "map-menu-copypos": lambda o: None if re.search(r'^clipboard: "\d+, \d+"', o, re.M) else "no position on the clipboard",
     "data-trig-pickloc": lambda o: check_trig_pick(o, r"act\.setloc\(2,0,0\)"),
     "data-trig-pickpoint": lambda o: check_trig_pick(o, r"act\.setloc\(1,[1-9]\d*,[1-9]\d*\)", "act.setloc(1,0,0)"),

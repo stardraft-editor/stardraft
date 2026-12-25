@@ -1106,6 +1106,9 @@ int main(int argc, char** argv) {
                   cmbw::crigLineUsesLocation("set_start_location 1 Base", "base") && !cmbw::crigLineUsesLocation("set_start_location 1 (32 64)", "Base") &&
                   !cmbw::crigLineUsesLocation("The Base is safe", "Base") && !cmbw::crigLineUsesLocation("kill Base 1 men 5 false", "Gate"),
               "a CRIG line uses a location as an area or a position (any case, quoted), not in a note (TRG-139)");
+        CHECK(cmbw::crigLineUsesUnitType("kill Base 1 37 5 false", 37) && !cmbw::crigLineUsesUnitType("kill Base 1 37 5 false", 5) &&
+                  !cmbw::crigLineUsesUnitType("kill Base 1 men 37 false", 37),
+              "a CRIG line uses a unit type by its number in a unit argument, not as an amount (TRG-139)");
         Editor ed(data);
         std::string e;
         if (ed.open(argv[2], e)) {

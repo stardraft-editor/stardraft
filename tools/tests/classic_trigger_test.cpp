@@ -188,6 +188,11 @@ int main(int argc, char** argv) {
         check(classicUsesOfLocation({t}, 4, [](const std::string& l) { return l.find("Base") != std::string::npos; }).size() == 3,
               "a mod's command row is a use when its line names the location");
         check(classicUsesOfLocation({t}, 9).empty(), "location 10 has no use");
+        // A unit type (TRG-139): a value of kind Unit with its number.
+        t.conditions[1].unit = 37, t.actions[0].unit = 37, t.actions[1].unit = 5, t.actions[1].number = 37;
+        const auto units = classicUsesOf({t}, ClassicKind::Unit, 37);
+        check(units.size() == 2 && units[0].kind == 0 && units[1].kind == 1 && units[1].entry == 0, "unit type 37 is used by Bring and the first Create unit (not by an amount of 37)");
+        check(classicUsesOf({t}, ClassicKind::Unit, 38).empty(), "unit type 38 has no use");
     }
     {
         ClassicTrigger t = ClassicTrigger::make();

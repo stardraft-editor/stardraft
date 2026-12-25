@@ -1410,6 +1410,15 @@ bool crigLineUsesLocation(const std::string& line, const std::string& name) {
     return false;
 }
 
+bool crigLineUsesUnitType(const std::string& line, int unitType) {
+    if (unitType < 0 || crigLooksLikeNote(line)) return false;
+    const CrigLine l = parseCrigLine(line);
+    if (!l.command) return false;
+    for (size_t i = 0; i < l.values.size() && i < l.command->args.size(); ++i)
+        if ((l.command->args[i].kind == "unit" || l.command->args[i].kind == "units") && l.values[i] == std::to_string(unitType)) return true;
+    return false;
+}
+
 std::string crigRenameLocation(const std::string& text, const std::string& from, const std::string& to) {
     auto lower = [](std::string s) {
         for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));

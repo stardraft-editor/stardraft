@@ -216,9 +216,10 @@ except that layers are flattened into the sections.
   comments, in the same undo step. Delete empties the name string and clears the slot.
 - OBJ-69: A pasted location is whole (size, inversion, elevations). Its name is the old name with " copy" and the lowest
   number no location has. The pasted locations are selected; the paste is one undo step.
-- OBJ-100: The location's menu has Find in triggers, and a unit's menu has it in an EUD project. It opens Find in
-  triggers on the map's trigger page (the Classic triggers page in a classic map, the Triggers workspace in a project)
-  with only the triggers that use the location or the unit (TRG-139).
+- OBJ-100: The location's menu has Find in triggers. A unit's menu has Find unit type in triggers, and in an EUD project
+  also Find unit in triggers (this one placed unit: a classic trigger cannot name one). Each opens Find in triggers on the
+  map's trigger page (the Classic triggers page in a classic map, the Triggers workspace in a project) with only the
+  triggers that use the location, the unit type or the unit (TRG-139).
 - OBJ-101: The location's menu has Copy edges: "left, top, right, bottom" in pixels.
 - OBJ-102: The location's Find in triggers item shows how many triggers use the location: "Find in triggers (3)…".
   It counts the triggers that its Find lists (a classic map's triggers, an EUD project's triggers).

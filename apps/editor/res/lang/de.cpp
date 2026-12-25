@@ -5971,6 +5971,8 @@ constexpr UiText kRows[] = {
     {L". Hold the button to place it at random.", L". Halten Sie die Taste, um es zuf\u00E4llig zu platzieren."},
     {L"Walkable: ", L"Begehbar: "},
     {L" of 16", L" von 16"},
+    {L"&Find unit in triggers\u2026", L"&Einheit in Ausl\u00F6sern suchen\u2026"},
+    {L"Find unit type in tri&ggers\u2026", L"Einheitent&yp in Ausl\u00F6sern suchen\u2026"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

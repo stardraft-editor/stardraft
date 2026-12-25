@@ -2757,6 +2757,23 @@ H1: 00
         const auto locUses = triggerUsesOf(set, loc), unitUses = triggerUsesOf(set, unit);
         check(locUses.size() == 2 && unitUses.size() == 2, "the uses of location 3 and unit 7: " + std::to_string(locUses.size()) + ", " + std::to_string(unitUses.size()));
         check(!locUses.empty() && locUses[0].path == std::vector<int>{0, 0} && !locUses[0].call, "the variable is found in Definitions first");
+        // A unit type: its number in a unit value; the group Any unit, a location and a placed unit are no uses of it.
+        TriggerObjectRef type;
+        type.kind = TriggerObjectRef::Kind::UnitType, type.unitType = 3;
+        TriggerCall typeCall;
+        for (const TriggerDef& d : TriggerDef::all()) {
+            for (size_t k = 0; k < d.params.size() && typeCall.def.empty(); ++k)
+                if (d.params[k].type == "UnitFilter") typeCall = TriggerCall::make(d), typeCall.args[k] = "3";
+            if (!typeCall.def.empty()) break;
+        }
+        check(!typeCall.def.empty() && triggerCallUses(typeCall, type) && !triggerCallUses(setloc, type) && !triggerCallUses(order, type),
+              "a unit type's number in a unit value is a use; location 3 is not");
+        type.unitType = 4;
+        check(!triggerCallUses(typeCall, type), "another unit type is no use");
+        TriggerNode army = TriggerSet::newVariable("army", TriggerVariable::Kind::PerPlayer);
+        army.variable.holds = "UnitType", army.variable.playerValues = {"4", "", "", "", "", "", "", ""};
+        check(triggerVariableUses(army.variable, type) && !triggerVariableUses(pp.variable, type) && !triggerVariableUses(army.variable, loc),
+              "a per-player unit type's values are uses of it");
         // A value block in the value's place: its own values count.
         TriggerCall withBlock = TriggerCall::make(*TriggerDef::find("act.setloc"));
         withBlock.args[0] = "9";
