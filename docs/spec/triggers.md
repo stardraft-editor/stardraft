@@ -698,9 +698,12 @@ Users:
   map's menus, OBJ-100). A use of a unit type is a unit value with its number, a For each unit block's values, a unit
   argument of a Cosmonarchy BW command, or a per-player unit type's values. A group that has the type (Any unit, Men) is no use.
   Another use is a location value with the location's number (not a field that holds a block's variable), a For each
-  location block's values, a Cosmonarchy BW area or position with its name, a per-player location's values, a one-unit
+  location block's values, a Cosmonarchy BW area or position with its name, a per-player location's values, epScript code
+  (the epScript blocks) that names it, a one-unit
   value `@<serial>` or a unit variable's default value with its serial. With no use, the status bar says so and the
-  list does not open.
+  list does not open. epScript code names a location by its name in quotes, or by its number where a function of the game
+  or of eudplib takes a location (`MoveLocation`, `Bring`, `setloc`, `$L`...). Comments, longer texts and the texts of
+  functions that show them (`printAll("Base")`) are no use; a name in quotes in an unknown function is one.
 ### In a collaborative session
 
 - TRG-140: While the open map is shared (SVC-50), its triggers are read-only for the host and the guests: Classic

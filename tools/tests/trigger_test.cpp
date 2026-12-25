@@ -2,6 +2,7 @@
 // builds, compiled by euddraft into a real map when one is given.
 // usage: trigger_test <scratch dir> [<install dir> <Brood War map .scx>]
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -2757,6 +2758,43 @@ H1: 00
         const auto locUses = triggerUsesOf(set, loc), unitUses = triggerUsesOf(set, unit);
         check(locUses.size() == 2 && unitUses.size() == 2, "the uses of location 3 and unit 7: " + std::to_string(locUses.size()) + ", " + std::to_string(unitUses.size()));
         check(!locUses.empty() && locUses[0].path == std::vector<int>{0, 0} && !locUses[0].call, "the variable is found in Definitions first");
+        // epScript code: the location's name in quotes, or its number where a function takes a location.
+        {
+            TriggerObjectRef base = loc;  // (location number 3)
+            base.name = "Base";
+            const auto uses = [&](const std::string& code) {
+                TriggerCall raw = TriggerCall::make(*TriggerDef::find("act.raw"));
+                raw.args[0] = code;
+                return triggerCallUses(raw, base);
+            };
+            for (const char* code : {"MoveLocation(\"Base\", \"Terran Marine\", P1, \"Anywhere\");", "MoveLocation(1, 0, P1, 3);", "f_setloc(3, x, y);",
+                                     "const l = $L(\"Base\");", "if (Bring(P1, AtLeast, 1, \"Terran Marine\", /* where */ \"Base\")) { x = 1; }",
+                                     "myFunction(1, \"Base\");", "printAll(\"{}\", count(\"Base\"));", "CreateUnit(1, u[f(1, 2)], 0x3, P1);",
+                                     "// a comment\nCenterView((\"Base\"));", "CenterView(\"\\x42ase\");"})
+                check(uses(code), std::string("epScript that uses location 3, Base: ") + code);
+            for (const char* code : {"// MoveLocation(\"Base\", 0, P1, 3);", "/* $L(\"Base\") */ x = 3;", "printAll(\"Base\");", "DisplayText(\"Go to the Base\");",
+                                     "MoveLocation(1, 3, P1, 2);", "setloc(1, 3, 3);", "setloc(3 + x, 0, 0);", "myFunction(3);", "CenterView(\"base\");",
+                                     "CenterView(\"Base 2\");", "SetSwitch(\"Base\", Set);", ""})
+                check(!uses(code), std::string("epScript that does not use location 3, Base: ") + code);
+            TriggerCall cond = TriggerCall::make(*TriggerDef::find("cond.raw"));
+            cond.args[0] = "Bring(P1, AtLeast, 1, \"Any unit\", \"Base\")";
+            TriggerSet s;
+            TriggerNode tr = TriggerSet::newTrigger("T");
+            tr.conditions = {cond};
+            s.roots[1].children.push_back(tr);
+            check(triggerUsesOf(s, base).size() == 1, "Find in triggers has the epScript condition with the location");
+            // Much epScript: 2,000 blocks of 4 KB.
+            std::string big;
+            while (big.size() < 4096) big += "if (Deaths(P1, AtLeast, 1, \"Terran Marine\")) { MoveLocation(\"Other\", 0, P1, 12); }\n";
+            TriggerCall many = TriggerCall::make(*TriggerDef::find("act.raw"));
+            many.args[0] = big;
+            s.roots[1].children[0].actions.assign(2000, many);
+            const auto t0 = std::chrono::steady_clock::now();
+            const size_t found = triggerUsesOf(s, base).size();
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            std::printf("  Find in triggers in 8 MB of epScript: %.0f ms\n", ms);
+            check(found == 1 && ms < 2000, "a search of 8 MB of epScript is quick");
+        }
         // A unit type: its number in a unit value; the group Any unit, a location and a placed unit are no uses of it.
         TriggerObjectRef type;
         type.kind = TriggerObjectRef::Kind::UnitType, type.unitType = 3;
