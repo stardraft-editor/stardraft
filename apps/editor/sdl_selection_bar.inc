@@ -170,7 +170,7 @@ private:
         shellPost([a] {  // (after the button's event: a command can hide the bar)
             if (!gState.ed || !gState.ed->isOpen()) return;
             switch (a) {
-            case Props: properties(); break;
+            case Props: showSelectionProperties(); break;
             case Duplicate: command(ID_EDIT_DUPLICATE); break;
             case Copy: command(ID_EDIT_COPY); break;
             case Delete: command(ID_EDIT_DELETE); break;
@@ -187,12 +187,6 @@ private:
             gState.dirty = true;
             invalidateMapView();
         });
-    }
-    static void properties() {
-        const Editor& ed = *gState.ed;
-        if (gState.mode == Mode::Units && !ed.selection().empty()) showUnitProperties(ed.selection().front());
-        else if (gState.mode == Mode::Sprites && !gState.selSprites.empty()) showSpriteProperties(gState.selSprites.front());
-        else if (gState.mode == Mode::Locations && ed.locationUsed(ed.selectedLocation())) showLocationEdit(ed.selectedLocation());
     }
     // Every unit of the selected units' types.
     static void sameType() {

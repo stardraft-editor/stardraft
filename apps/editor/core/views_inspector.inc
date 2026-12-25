@@ -2,7 +2,8 @@
 // A change applies as it is made, to every selected thing, as one undo step; what the selected things do not have in common
 // shows as Mixed. With nothing selected it shows the map: its name and size, its players and its resources.
 // The program (sdl_inspector.inc) gives the pictures and calls sync() after each frame of the map; the panel's place is the
-// layout's. Unit properties, Location properties and Sprite properties edit the same values in windows of their own.
+// layout's. Unit properties, Location properties and Sprite properties edit the same values in windows of their own: Edit
+// properties, under the rows, opens the one for what shows (OBJ-125).
 
 
 // What the Inspector shows for the map with nothing selected: made again only when the map changed.
@@ -44,11 +45,18 @@ public:
     // The picture of what is selected (the palette's), and the type's page in Data or Map data. The program sets them.
     std::function<void(draw::Canvas&, draw::Rect, Mode, int value, int owner)> paintPicture;
     std::function<void(int type)> openType;
+    std::function<void()> openProperties;  // the properties of what is selected, or of the map
 
     InspectorView() {
         using stardraft::kit::LabelTone;
         scroll_.setContent(&body_);
         add(scroll_, {});
+        add(edit_, {});
+        edit_.setVisible(false);
+        edit_.setText(tr(L"Edit properties")), edit_.onClick = [this] {
+            flush();
+            if (openProperties && hasProperties()) openProperties();
+        };
         body_.owner = this;
         body_.add(form_, {});
         form_.setLabelWidth(92);
@@ -99,6 +107,10 @@ public:
     // For the tests: the state as a line.
     std::wstring stateLine() const {
         std::wstring s = headline_ + L" | " + subline_;
+        if (edit_.visible()) {
+            const draw::Point o = edit_.origin();
+            s += L" | edit@" + std::to_wstring(o.x + edit_.width() / 2) + L"," + std::to_wstring(o.y + edit_.height() / 2);
+        }
         const auto field = [&](const wchar_t* n, const stardraft::kit::TextField& f) {
             if (f.parent() == &form_) s += std::wstring(L" | ") + n + L" " + (f.text().empty() ? L"(mixed)" : f.text());
         };
@@ -114,7 +126,7 @@ public:
     }
 
     void paint(draw::Canvas& c) override { c.fill({0, 0, width(), height()}, kBg); }
-    void resized() override { scroll_.setFrame({0, 0, width(), height()}), place(); }
+    void resized() override { place(); }
     std::wstring feedbackName(draw::Point) override { return tr(L"Inspector"); }
 
 private:
@@ -174,6 +186,17 @@ private:
     bool canEdit() const {
         const Editor* ed = editor();
         return ed && ed == key_.ed && ed->revision() == key_.revision && !mapHeld();
+    }
+    // Is there a properties window or page for what shows? (Doodads and tiles have none; several locations have no values in common.)
+    bool hasProperties() const {
+        if (!canEdit()) return false;
+        switch (kind_) {
+        case Kind::Map:
+        case Kind::Units:
+        case Kind::Sprites: return true;
+        case Kind::Locations: return location_ >= 0;
+        default: return false;
+        }
     }
     void edited(const std::wstring& message) {
         AppState& app = shellState();
@@ -524,6 +547,9 @@ private:
 
     int headerH() const { return kind_ == Kind::None ? 0 : scale(kPad + kIcon + kPad); }
     void place() {
+        const bool edit = hasProperties();
+        const int foot = edit ? scale(stardraft::kit::kButtonH + kPad) : 0, room = std::max(0, height() - foot);
+        scroll_.setFrame({0, 0, width(), room});
         const int pad = scale(kPad), w = std::max(scale(60), scroll_.viewportWidth() > 0 ? scroll_.viewportWidth() : width());
         form_.setFrame({pad, headerH(), std::max(pad + 1, w - pad), headerH() + form_.contentHeight()});
         int h = headerH() + (rows_.empty() ? 0 : form_.contentHeight() + pad);
@@ -532,6 +558,10 @@ private:
             h = playersY_ + scale(kLineH) * int(1 + std::max<size_t>(1, map_.players.size()) + 3) + scale(16);
         }
         body_.setSize(w, std::max(h, 1));
+        // Edit properties is under the content, and stays at the panel's bottom when the content scrolls.
+        const int top = std::min(std::max(h, 1), room);
+        edit_.setVisible(edit);
+        if (edit) scroll_.setFrame({0, 0, width(), top}), edit_.setFrame({pad, top, std::max(pad + 1, width() - pad), top + scale(stardraft::kit::kButtonH)});
         scroll_.refresh();
     }
     void paintBody(draw::Canvas& c) {
@@ -622,7 +652,7 @@ private:
     stardraft::kit::TextField hp_, shields_, energy_, resources_, hangar_, x_, y_, name_, edge_[4];
     stardraft::kit::CheckBox state_[5], elev_[6], disabled_;
     stardraft::kit::Label info_[2];
-    stardraft::kit::Button link_, jump_, type_;
+    stardraft::kit::Button link_, jump_, type_, edit_;
 
     Key key_;
     Kind kind_ = Kind::None;

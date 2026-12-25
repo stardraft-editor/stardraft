@@ -5988,6 +5988,7 @@ constexpr UiText kRows[] = {
     {L" of 16", L" \u0438\u0437 16"},
     {L"&Find unit in triggers\u2026", L"&\u041D\u0430\u0439\u0442\u0438 \u044E\u043D\u0438\u0442 \u0432 \u0442\u0440\u0438\u0433\u0433\u0435\u0440\u0430\u0445\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"\u041D\u0430\u0439\u0442\u0438 \u0442\u0438\u043F \u044E\u043D\u0438\u0442\u0430 \u0432 \u0442\u0440\u0438&\u0433\u0433\u0435\u0440\u0430\u0445\u2026"},
+    {L"Edit properties", L"\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430"},
 };
 }  // namespace
 std::span<const UiText> langTableRu() { return kRows; }

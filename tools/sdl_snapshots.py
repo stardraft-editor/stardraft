@@ -1338,6 +1338,9 @@ CASES += [
     # A typed value goes into the map when a panel's tab is clicked, and when the map is saved.
     ("map-inspector-flush", ["--script", "{script:inspflush}"], "map"),
     ("map-inspector-doodads", ["--script", "{script:inspdoodads}"], "map"),
+    # Edit properties (OBJ-125): a location's window (Tab goes round in it, Esc closes it), then with nothing selected the
+    # Map properties page. Doodads have no such button (map-inspector-doodads).
+    ("map-inspector-edit", ["--script", "{script:inspedit}"], "map"),
     # The side bars' panels (SHL-151): a drag of a tab to the other side's lower third, to an upper third and into a group's
     # tabs; the minimap and the Inspector float and come back; Duplicate; the menu's Fold; a narrow window folds a side, its
     # icon opens it over the map and a press on the map closes it (SHL-152).
@@ -2554,6 +2557,23 @@ key V
 drag 600,300-800,500
 wait 100
 inspector
+""",
+    "inspedit": """mode locations
+wait 100
+drag 500,300-700,450
+wait 100
+inspector
+click 1460,908
+wait 100
+key Tab
+key Esc
+wait 100
+key Esc
+key Del
+wait 100
+inspector
+click 1460,908
+wait 100
 """,
     "dockmove": """mode units
 wait 100
@@ -6529,7 +6549,21 @@ def check_inspector_flush(output):
 def check_inspector_doodads(output):
     s = lines_of(output, "inspector")
     ok = len(s) == 2 and "doodads selected" in s[0] and "doodad types" in s[0] and "tiles selected" in s[1]
+    if ok and any("edit@" in ln for ln in s):
+        return f"Edit properties shows for doodads or tiles: {s}"
     return None if ok else f"not the doodads, then the tiles: {s}"
+
+
+def check_inspector_edit(output):
+    s = lines_of(output, "inspector")
+    if len(s) != 2 or not all("edit@" in ln for ln in s) or "name Location" not in s[0] or "players" not in s[1]:
+        return f"no Edit properties for the location, then for the map: {s}"
+    parts = output.split("inspector: ")
+    if 'focus: text field at 80,48 ' not in parts[1]:
+        return "Edit properties did not open Location properties"
+    if "ws=props" not in parts[2]:
+        return "Edit properties did not open the Map properties page"
+    return None
 
 
 def check_panels(want):
@@ -6768,7 +6802,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-text-input": check_text_input, "map-text-korean-save": check_korean_save, "map-dialog-tab": check_dialog_tab,
           "map-tab-focus": check_main_tab, "map-tab-press": check_tab_press, "map-message-tab": check_message_tab,
           "map-inspector-units": check_inspector_units, "map-inspector-location": check_inspector_location,
-          "map-inspector-doodads": check_inspector_doodads, "map-inspector-flush": check_inspector_flush, "map-selection-bar": check_selection_bar,
+          "map-inspector-doodads": check_inspector_doodads, "map-inspector-flush": check_inspector_flush, "map-inspector-edit": check_inspector_edit, "map-selection-bar": check_selection_bar,
           "map-dock-move": check_panels(["*minimap;*terrain,doodads,sprites,locations,layers|*units;*inspector; shows: minimap terrain units inspector",
                                        "*minimap;*terrain,doodads,sprites,locations,layers;*inspector|*units; shows",
                                        "*minimap;*terrain,sprites,locations,layers;*inspector|*doodads;*units; shows",

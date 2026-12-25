@@ -5988,6 +5988,7 @@ constexpr UiText kRows[] = {
     {L" of 16", L" de 16"},
     {L"&Find unit in triggers\u2026", L"&Localizar unidade nos gatilhos\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"Localizar tipo de unidade nos &gatilhos\u2026"},
+    {L"Edit properties", L"Editar propriedades"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

@@ -338,6 +338,10 @@ except that layers are flattened into the sections.
 - OBJ-116: With nothing selected, the Inspector shows the map: its name, size and tileset, the players with their number of
   units (a click goes to the start location, or to the first unit), the mineral fields and geysers and what they hold. It
   does not judge the map.
+- OBJ-125: Edit properties, under the Inspector's rows, opens the properties of what shows: Unit properties (all selected
+  units), Location properties (one location), Sprite properties (all selected sprites), and with nothing selected the Map
+  properties page. It stays in view when the rows scroll. It does not show where there is no such window (doodads,
+  tiles, several locations), nor over a live game or an earlier state.
 - OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
   copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
 - OBJ-92: Protected terrain (View > Map content > Protected terrain) is a set of tiles that no terrain edit changes. It is
@@ -435,7 +439,7 @@ Other files of this area:
 - `tools/tests/unit_test.cpp`, `layers_test.cpp`, `pathing_test.cpp`, `pathing_regions_test.cpp`,
   `area_measurement_test.cpp`.
 - Snapshot cases (`tools/sdl_snapshots.py`): `map-click-place`, `map-drag-select`, `map-drag-unit`, `map-stack-list`,
-  `map-stack-cycle`, `map-inspector-units`, `map-inspector-location`, `map-inspector-doodads`, `map-stack-menu`, `map-stack-pipette`, `map-dialog-unitprops`, `map-units-list`,
+  `map-stack-cycle`, `map-inspector-units`, `map-inspector-location`, `map-inspector-doodads`, `map-inspector-edit`, `map-stack-menu`, `map-stack-pipette`, `map-dialog-unitprops`, `map-units-list`,
   `map-units-list-drag`, `map-units-nogo`, `map-paste-ghost`, `map-paste-ghost-red`, `map-paste-owner`,
   `map-building-snap`, `map-building-nosnap`, `map-revealers-place`, `map-revealers-hidden`, `map-doodad-place`,
   `map-doodad-ghost`, `map-sprite-place`, `map-location-make`, `map-location-inverted`, `map-location-multi`,
