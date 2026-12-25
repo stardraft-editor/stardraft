@@ -134,7 +134,9 @@ bool IsomRulesView::mouse(const draw::MouseEvent& e) {
         if (e.kind == draw::MouseKind::Down && e.button == 0) {  // (a tile: selected; a drag: the block)
             int row = 0, col = 0;
             if ((e.mods & (draw::kCtrl | draw::kSuper)) && modShown() && matchPlaceAt(e.pt, row, col)) {  // (Ctrl+click: the Mod tiles block selected, picked for the template block of its shape here)
-                matchSelectBlock(row, col, row + modRows() - 1, std::min(15, col + modCols() - 1));
+                if (wide_ && modCols() % 2 == 0 && modLeft() % 2 == 0 && rectRow(row) && packedAt(modTop(), modLeft()))  // (pairs of a packed set: whole rects)
+                    matchSelectBlock(row, col, std::min(int(matchRows_.size()), row + 2 * modRows()) - 1, std::min(15, col + modCols() / 2 - 1));
+                else matchSelectBlock(row, col, row + modRows() - 1, std::min(15, col + modCols() - 1));
                 matchStamp(modTop(), modLeft(), (e.mods & draw::kShift) != 0);
                 return true;
             }

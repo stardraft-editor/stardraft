@@ -233,6 +233,7 @@ add_library(stardraft
     src/mods/cmbw_recolor.cpp
     src/mods/terrain_rules.cpp
     src/mods/tile_match.cpp
+    src/mods/tile_sets.cpp
     src/mods/tile_join.cpp
     src/tileset.cpp
     src/terrain.cpp

@@ -16,6 +16,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <set>
 #include <vector>
 
@@ -73,6 +74,18 @@ struct Suggestion {
 std::vector<Suggestion> suggest(const Input& in);
 // The mod tile groups suggest() takes its candidates from: onlyGroups when set, else a window around each matched tile's.
 std::set<int> searchGroups(const Input& in);
+
+// Another terrain made from the same game border, in any tileset: its mod tile at each of the border's tiles. The mod's
+// sets of one art are laid out alike, whatever ground they are on.
+struct Sibling {
+    std::shared_ptr<const Tileset> ts;
+    std::map<uint16_t, uint16_t> tiles;  // (template tile -> mod tile)
+};
+// The tiles a step away from a sibling's, the step that a match has: for each rect (its template tiles) whose pictures
+// there are the sibling's art, template tile -> mod tile. None when less than half of the rects show it.
+std::map<uint16_t, uint16_t> bySiblings(const Tileset& mod, const std::vector<Sibling>& siblings, const std::map<uint16_t, uint16_t>& known,
+                                        const std::vector<std::vector<uint16_t>>& rects);
+constexpr float kSameArt = 0.6f;  // (the least mean pixel match of a rect: below it, other art)
 
 // How alike two tiles are pixel by pixel, 0..1: both in gray, each with its brightness and contrast made the same (the
 // shapes count, not the colours), or along each one's own main colour line when that is more alike (the same picture in

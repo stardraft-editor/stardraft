@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -35,8 +36,9 @@ Layout layoutAt(const Tileset& t, uint16_t v, int half, const Known& known, cons
 // The variants of the rect with tile v as that half: v's pair first, then the next ones in its tile group, round to its
 // first. Only pairs with two pictures; empty: v has no other half there.
 std::vector<Pair> variantsAt(const Tileset& t, uint16_t v, int half, const Layout& l);
-// The pair in the tile groups near p that is its mirror image; {0, 0}: none.
-Pair mirrorAt(const Tileset& t, Pair p, const Layout& l);
+// The pair in the tile groups near p that is its mirror image; {0, 0}: none. like: how much a pair has of the shapes of the
+// template's mirrored rect, 0..1 (a set can have several mirror images of one rect).
+Pair mirrorAt(const Tileset& t, Pair p, const Layout& l, const std::function<float(Pair)>& like = nullptr);
 // The shape of a template rect (terrainrules::TemplateRect::shape), mirrored left to right.
 std::string mirrorShape(const std::string& shape);
 

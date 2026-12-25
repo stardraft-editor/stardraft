@@ -144,6 +144,7 @@
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_join.h"
 #include "stardraft/mods/tile_match.h"
+#include "stardraft/mods/tile_sets.h"
 #include "stardraft/hd_assets.h"
 #include "stardraft/isom_lay.h"      // (core/views_timeline.inc)
 #include "stardraft/video_writer.h"  // (sdl_timeline_video.inc)

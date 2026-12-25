@@ -222,7 +222,7 @@ public:
         if (pageOn_) return false;  // (the New terrain page: its own keys only, not the terrain's behind it)
         const bool ctrl = e.mods == draw::kCtrl;  // (the window's letter keys: Ctrl+ only)
         if (!ctrl || (e.key != draw::Key::Left && e.key != draw::Key::Right && e.key != draw::Key::Up && e.key != draw::Key::Down)) nudgeSlot_ = -1;
-        if (matchMode_ && e.key == draw::Key::Enter && (!e.mods || e.mods == draw::kShift)) return acceptSuggestions(e.mods == draw::kShift), true;
+        if (matchMode_ && e.key == draw::Key::Enter && (!e.mods || e.mods == draw::kShift)) return e.repeat || (acceptSuggestions(e.mods == draw::kShift), true);
         if (matchMode_ && e.mods == (draw::kCtrl | draw::kShift) && e.key == draw::Key::Enter) return matchMirror(mirrorSource()), true;
         if (matchMode_ && ctrl && e.key == draw::Key::Enter) return acceptSuggestions(false, false, true), true;  // (with the fill)
         if (matchMode_ && ctrl && e.key == static_cast<draw::Key>('C')) return copyMapping(), true;
@@ -266,6 +266,7 @@ public:
         if (e.key == static_cast<draw::Key>('M') && ctrl) return nextMyRows(), true;
         if (e.key == static_cast<draw::Key>('D') && ctrl) return toggleDraft(), true;
         if (e.key == static_cast<draw::Key>('G') && ctrl) return togglePalMine(), true;
+        if (matchMode_ && e.key == static_cast<draw::Key>('U') && ctrl) return pickUnmappedSet(), true;
         if (e.key == static_cast<draw::Key>('T') && ctrl) return toggleWidth(), true;
         if ((e.key == draw::Key::Up || e.key == draw::Key::Down) && !e.mods) return stepTarget(e.key == draw::Key::Down ? 1 : -1), true;
         if (e.key == static_cast<draw::Key>('S') && (e.mods & draw::kCtrl)) return save((e.mods & draw::kShift) != 0), true;
@@ -414,7 +415,7 @@ private:
         const int gen = ++openGen_;
         ++buildGen_, building_ = false, loading_ = true, shownId_ = -1;
         busySince_ = std::chrono::steady_clock::now(), armBusy();
-        undo_.clear(), redo_.clear(), endStroke(), brush_ = -1, slotKeys_ = false, pins_.clear(), savedPins_.clear();
+        undo_.clear(), redo_.clear(), filled_.clear(), endStroke(), brush_ = -1, slotKeys_ = false, pins_.clear(), savedPins_.clear();
         shown_.clear(), sideRows_.clear(), familyCache_.clear(), sel_ = -1, target_ = -1, places_.clear(), holes_.clear(), absent_.clear(), strays_ = 0, strayTiles_.clear(), picture_.reset();
         invalidate();
         background([this, gen, e, plain] {
@@ -1077,7 +1078,9 @@ private:
         s.push_back({kHalfSpot + 18, j});                                           // (a spot alone)
         return s;
     }
+    bool holdCanvas_ = false;  // (the clicks test: its canvas once, at the end)
     void rebuild() {
+        if (holdCanvas_) return;
         const auto* t = terrain();
         std::string err;
         const GameData* data = (t || std_ >= 0) && !loading_ ? cmbwGameData(err) : nullptr;
@@ -2445,7 +2448,7 @@ private:
         nudgeSlot_ = -1;  // (another undo step: the arrow keys' run ends)
         const auto* t = terrain();
         if (!t) return true;
-        undo_.push_back({t->t.id, *t, target_, targetHalf_, pins_}), redo_.clear();
+        undo_.push_back({t->t.id, *t, target_, targetHalf_, pins_, filled_[t->t.id]}), redo_.clear();
         if (undo_.size() > 200) undo_.erase(undo_.begin());
         return true;
     }
@@ -2464,7 +2467,8 @@ private:
         from.pop_back();
         const bool same = sel_ == i && std_ < 0;
         if (!same) keepPins();  // (the terrain shown now: its pins wait for it)
-        to.push_back({e.id, ts.terrains[size_t(i)], same ? target_ : -1, same ? targetHalf_ : 0, same ? pins_ : savedPins_[e.id]});
+        to.push_back({e.id, ts.terrains[size_t(i)], same ? target_ : -1, same ? targetHalf_ : 0, same ? pins_ : savedPins_[e.id], filled_[e.id]});
+        filled_[e.id] = std::move(e.filled);
         pins_ = std::move(e.pins);
         ts.terrains[size_t(i)] = std::move(e.before);
         if (!same) sel_ = i, std_ = -1, variantView_ = 0, revealSideRow();
@@ -2804,6 +2808,7 @@ public:
         return "repeat test: " + std::to_string(clicked.size()) + " tiles clicked, " + std::to_string(wrong) + " have another tile, " + std::to_string(shared) + " pieces repeat; wrong after: " + edits;
     }
     std::string fillTest(bool pictures);  // (the snapshot's <name>!fill)
+    std::string suggestTest();
     std::string clicksTest(const std::string& clicks);  // (the snapshot's <name>!clicks=<rect>:<group>.<subtile>,...)
     std::string matchGridTest(int from, int to) {
         setMatchModeTest(true);
@@ -3689,14 +3694,15 @@ private:
         if (std::all_of(q.begin(), q.end(), [](wchar_t ch) { return ch >= L'0' && ch <= L'9'; })) {
             const int g = q.size() > 6 ? n : std::stoi(q);
             if (g >= n) return setMessage(L"No group " + q + L" (0 to " + std::to_wstring(n - 1) + L")");
-            return showRow(g, -1);
+            goneTo_ = true, showRow(g, -1);
+            return focus();  // (the mapper's keys work again; a name keeps the field: Enter finds the next)
         }
         auto lower = [](std::wstring t) { std::transform(t.begin(), t.end(), t.begin(), ::towlower); return t; };
         const std::wstring lq = lower(q);
         const int from = std::max(0, palScroll_ / std::max(1, palCell()) + 1);  // (after the row at the top: Enter again finds the next)
         for (int k = 0; k < n; ++k) {
             const int g = (from + k) % n;
-            if (g < int(rowNames_.size()) && lower(rowNames_[size_t(g)]).find(lq) != std::wstring::npos) return showRow(g, -1);
+            if (g < int(rowNames_.size()) && lower(rowNames_[size_t(g)]).find(lq) != std::wstring::npos) return goneTo_ = true, showRow(g, -1);
         }
         setMessage(L"No group of " + q);
     }
@@ -3922,6 +3928,8 @@ private:
         if (!building_) updateBadJoins();
         if (!building_ && !badRects_.empty()) c.text({x + c.measure(count), y, r, y + L.lh}, L" \x00b7 " + std::to_wstring(badRects_.size()) + L" unjoined (F8)", kMarkOrange, draw::kMiddle | draw::kEllipsis);
         y += L.lh;
+        if (!building_ && !offHeight_.empty())
+            c.text({x, y, r, y + lh}, std::to_wstring(offHeight_.size()) + (offHeight_.size() == 1 ? L" rect" : L" rects") + L" at another height (F8)", kMarkOrange, draw::kMiddle | draw::kEllipsis), y += lh;
         if (sugg_.empty() && !edgeKnown_ && !insideKnown_) {  // (no match yet: nothing to learn from)
             c.text({x, y, r, y + lh}, L"Not enough data for suggestions.", text, draw::kMiddle | draw::kEllipsis), y += lh;
             c.text({x, y, r, y + lh}, L"Map more tiles.", dim, draw::kMiddle | draw::kEllipsis), y += lh + scale(6);
@@ -3981,9 +3989,10 @@ private:
         if (!matchSelOn_ || matchHoverRow_ < 0 || !matchCtrl_) return;  // (the block's shape where Ctrl+click puts it)
         c.pushClip(palette_);
         const int x = palX(matchHoverCol_), y = palette_.top + matchHoverRow_ * cell - palScroll_;
-        const int w = std::min(matchSelCols(), 16 - matchHoverCol_);
-        c.fill({x, y, x + w * cell + 1, y + matchSelRows() * cell + 1}, kAccent, 60);
-        c.frame({x, y, x + w * cell + 1, y + matchSelRows() * cell + 1}, kAccent, scale(2));
+        const bool folded = foldedAt(matchHoverRow_, matchHoverCol_);
+        const int w = std::min(matchSelCols() * (folded ? 2 : 1), 16 - matchHoverCol_), h = matchSelRows() / (folded ? 2 : 1);
+        c.fill({x, y, x + w * cell + 1, y + h * cell + 1}, kAccent, 60);
+        c.frame({x, y, x + w * cell + 1, y + h * cell + 1}, kAccent, scale(2));
         c.popClip();
     }
     int matchCellAt(draw::Point pt) const {
@@ -4022,6 +4031,7 @@ private:
     std::map<uint16_t, stardraft::tilematch::Suggestion> sugg_;  // (template tile -> its suggestion)
     std::string suggKey_;  // (the terrain and its pieces the suggestions were made for)
     static constexpr float kSure = 0.5f;
+    static constexpr float kBySibling = 2;  // (the confidence of a suggestion that another terrain of the border has: more than any other)
     // (in the background: the ones shown stay until the new ones come, and Accept takes the shown ones)
     void updateSuggestions();
     std::string suggFor_;  // (the terrain and tilesets of the ones shown)
@@ -4040,7 +4050,7 @@ private:
     std::wstring allLabel() const { return L"Accept all \x2265 " + std::to_wstring(allMatch_) + L"%"; }
     void setAllMatch(int pct) {
         allMatch_ = pct;
-        cmpAll_.setText(L"Accept all"), cmpAll_.setTip(L"Accept every suggestion at " + std::to_wstring(pct) + L"% or more (Ctrl+Shift+A)");
+        cmpAll_.setText(L"Accept all"), cmpAll_.setTip(pct ? L"Accept every clear suggestion at " + std::to_wstring(pct) + L"% or more (Ctrl+Shift+A)" : std::wstring(L"Accept every suggestion (Ctrl+Shift+A)"));
         invalidate();
     }
     void acceptSuggestions(bool sureOnly, bool all = false, bool fill = false) {  // (fill: the fill from them too)
@@ -4051,7 +4061,8 @@ private:
             const auto s = sugg_.find(m.v);
             if (s == sugg_.end()) continue;
             if (!all && (sureOnly ? s->second.confidence < kSure : !(matchSelOn_ && matchInSel(m.row, m.col)))) continue;
-            if (all && (!matchTs_ || stardraft::tilematch::pixelMatch(*matchTs_, m.v, tileset_, s->second.mod) < allMatch())) continue;  // (all: the near ones only)
+            // (all: as another terrain of the border has them, or clear and near; at 0%: every one)
+            if (all && allMatch_ > 0 && s->second.confidence < kBySibling && (s->second.confidence < kSure || pct(m.v, s->second.mod) < allMatch())) continue;
             puts.push_back({&m, s->second.mod});
         }
         if (puts.empty()) return setMessage(noSuggestion(all ? L"None \x2265 " + std::to_wstring(allMatch_) + L"%" : sureOnly ? L"None clear" : matchSelOn_ ? L"No suggestions in the selected block" : L"Select a block of template tiles first"));
@@ -4075,6 +4086,7 @@ private:
             if (m.row > row || (m.row == row && m.col > col)) { first = &m; break; }
         }
         if (!first) return;
+        goneTo_ = false;
         const int r = first->row, c = first->col;
         matchRow0_ = matchRow1_ = r, matchCol0_ = matchCol1_ = c, matchSelOn_ = true;
         matchRowInView(r), revealShown();
@@ -4089,6 +4101,7 @@ private:
             if (it->row < row || (it->row == row && it->col < col)) { last = &*it; break; }
         }
         if (!last) return;
+        goneTo_ = false;
         matchRow0_ = matchRow1_ = last->row, matchCol0_ = matchCol1_ = last->col, matchSelOn_ = true;
         matchRowInView(last->row), revealShown();
     }
@@ -4175,8 +4188,10 @@ private:
         const auto s = sugg_.find(m->v);
         return s != sugg_.end() ? s->second.mod : kNullId;
     }
+    bool goneTo_ = false;  // (Go to group: Mod tiles stays there while tiles are clicked, until the next suggestion is asked for)
     void revealShown() {
         const uint16_t v = shownMod();
+        if (goneTo_ && selectedCell() && !matchAny(*selectedCell())) return;
         const int i = v == kNullId ? -1 : palIndexOf(v >> 4);
         if (i < 0) return;
         const int cell = std::max(1, palCell()), y = i * cell, page = palette_.height();
@@ -4290,8 +4305,19 @@ private:
     void matchPutTile(const MatchCell& m, uint16_t v) {
         for (const MatchTarget& x : m.targets) matchPutHalf(x, v);
     }
+    // The halves a fill put in, each with its tile: a later fill from a tile of that rect may change them. (Another tile
+    // there now, by an edit: the user's. An undo step has them too.)
+    using Filled = std::map<std::array<int, 3>, uint16_t>;  // (rect, variant, half)
+    std::map<int, Filled> filled_;                          // (a terrain's id -> its)
+    bool isFilled(const MatchTarget& x) const {
+        const auto of = terrain() ? filled_.find(int(terrain()->t.id)) : filled_.end();
+        if (of == filled_.end()) return false;
+        const auto it = of->second.find({x.g, x.k, x.h});
+        return it != of->second.end() && it->second == matchTile(x);
+    }
     void matchPutHalf(const MatchTarget& x, uint16_t v) {
         auto& tm = rules().terrains[size_t(sel_)];
+        filled_[tm.t.id].erase({x.g, x.k, x.h});  // (the user's, until a fill says else)
         {
             int pi = matchPiece(x.g, x.k);
             if (pi < 0) {  // (a variant with no piece yet: a NULL one, in the gaps (a rect of the template) or the fill (the inside))
@@ -4338,13 +4364,38 @@ private:
     using CellPuts = std::vector<std::pair<const MatchCell*, uint16_t>>;  // (a template tile, its mod tile)
     CellPuts stampPuts(int pr, int pc) const {
         CellPuts puts;
+        const bool folded = foldedAt(pr, pc);
         for (const MatchCell& m : matchCells_) {
             if (!matchInSel(m.row, m.col)) continue;
-            const int g = palGroupAt(pr + m.row - matchSelTop()), sub = pc + m.col - matchSelLeft();
+            const int dr = m.row - matchSelTop(), dc = m.col - matchSelLeft();
+            const int g = palGroupAt(pr + (folded ? dr / 2 : dr)), sub = pc + (folded ? 2 * dc + dr % 2 : dc);
             if (g < 0 || g >= int(tileset_.groups.size()) || sub < 0 || sub >= 16 || tileset_.megatileFor(uint16_t(g << 4 | sub)) <= 0) continue;
             puts.push_back({&m, uint16_t(g << 4 | sub)});
         }
         return puts;
+    }
+    // Tile pair: the template has a rect's left tile over its right one, a packed set of the mod has the two side by side.
+    // A selected block of whole rects goes on such a set folded: each rect a row, each variant two subtiles.
+    bool foldedAt(int pr, int pc) const {
+        if (!wide_ || !matchSelOn_ || matchSelRows() % 2 || pr < 0 || pc < 0 || (pc & 1)) return false;
+        for (int r = matchSelTop(); r < matchSelTop() + matchSelRows(); r += 2)
+            if (!rectRow(r)) return false;
+        return packedAt(pr, pc);
+    }
+    bool packedAt(int pr, int pc) const {
+        const int g = palGroupAt(pr);
+        if (g < 0 || g >= int(std::min<size_t>(4096, tileset_.groups.size())) || tileset_.megatileFor(uint16_t(g << 4 | pc)) <= 0) return false;
+        return stardraft::tilejoin::layoutAt(tileset_, uint16_t(g << 4 | pc), 0, knownPairs()).packed;
+    }
+    bool rectRow(int row) const {  // (Template tiles' row: the left tiles of a rect, its right ones in the next; not the inside)
+        const int sg = terrain() ? insideGroup(terrain()->t) : -1;
+        std::set<int> left, right;
+        for (const MatchCell& m : matchCells_)
+            if (m.row == row || m.row == row + 1)
+                for (const MatchTarget& x : m.targets)
+                    if (sg >= 0 && (x.g == sg || x.g == sg + 1)) return false;
+                    else if (x.h == m.row - row) (x.h ? right : left).insert(x.g);
+        return !left.empty() && left == right;
     }
     enum class Mirror { No, Clicked, Selected };  // (Selected: from the selected tiles; one that is matched stays as it is)
     bool matchAny(const MatchCell& m) const {  // (matched in at least one of its rects)
@@ -4383,6 +4434,17 @@ private:
     void updatePreview();
     // F8: the next rect with an edge that does not join, the likeliest wrong one first. The mapping as text: Ctrl+C, Ctrl+V.
     void nextUnjoined(int step);
+    std::vector<std::pair<uint16_t, int>> offHeight_;  // (the rects with tiles at another height than on the template: how many)
+    void updateOffHeight();
+    void pickUnmappedSet();  // (Terrain > Unmapped sets: the mod's edge sets that no terrain has, each to go to)
+    int heightsApart(uint16_t tmpl, uint16_t mod, int step) const {  // (of its 16 parts)
+        int n = 0;
+        for (int k = 0; k < 16; ++k) {
+            const int a = heightKind(tmpl, k, matchTs_), b = heightKind(mod, k);
+            if (a && b) n += std::clamp((a - 1) % 3 + step, 0, 2) != (b - 1) % 3;
+        }
+        return n;
+    }
     std::string mappingText(bool selection) const;
     void copyMapping();
     void pasteMapping();
@@ -4423,6 +4485,11 @@ private:
     bool fillOnMatch_ = false;
     using MatchPuts = std::vector<std::pair<MatchTarget, uint16_t>>;
     MatchPuts fillOf(const MatchTarget& x, uint16_t v, const stardraft::tilejoin::Known& known, bool siblings = true) const;
+    void updateSiblings();
+    std::vector<stardraft::tilematch::Sibling> siblings_;
+    std::string siblingsKey_;
+    int siblingsRev_ = 0;
+    std::shared_ptr<std::map<std::pair<int, bool>, std::shared_ptr<const stardraft::Tileset>>> siblingTs_ = std::make_shared<std::map<std::pair<int, bool>, std::shared_ptr<const stardraft::Tileset>>>();  // (the worker's)
     MatchPuts fillAsSibling(const MatchTarget& x, uint16_t v) const;  // (as another terrain of the template has them)
     stardraft::tilejoin::Known knownPairs() const;  // (the terrain's rects with both tiles, each its variants)
     std::map<uint16_t, uint16_t> mirrorRects() const;  // (a template rect -> its mirror image)
@@ -4744,6 +4811,7 @@ private:
         stardraft::terrainrules::Terrain before;
         int target = -1, half = 0;
         std::map<std::pair<int, int>, std::pair<uint16_t, int>> pins;  // (the example's pins then: they follow the pieces)
+        Filled filled;
     };
     std::vector<Edit> undo_, redo_;
     stardraft::kit::TextField search_;

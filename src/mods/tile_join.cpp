@@ -225,7 +225,7 @@ std::vector<Pair> variantsAt(const Tileset& t, uint16_t v, int half, const Layou
     return out;
 }
 
-Pair mirrorAt(const Tileset& t, Pair p, const Layout& l) {
+Pair mirrorAt(const Tileset& t, Pair p, const Layout& l, const std::function<float(Pair)>& like) {
     const std::vector<Pair> own = variantsAt(t, p[0], 0, l);
     const int step = l.packed ? 1 : 16, g0 = p[0] >> 4;
     auto place = [&](const std::vector<Pair>& list, Pair q) {  // (which variant of its rect, in their order)
@@ -233,6 +233,9 @@ Pair mirrorAt(const Tileset& t, Pair p, const Layout& l) {
     };
     std::vector<std::array<Rgbf, 128>> mine;
     for (const Pair& q : own) mine.push_back(blocks(t, q));
+    // (measured on 29 finished terrains, from one tile and no other terrain of the border: 0, 1, 5 and 15 gave 71, 73, 73
+    // and 72 % of the mirrored tiles right)
+    constexpr float kShape = 1.f;
     Pair best{0, 0};
     float low = 1e9f;
     std::set<uint16_t> seen;
@@ -252,6 +255,8 @@ Pair mirrorAt(const Tileset& t, Pair p, const Layout& l) {
                         for (size_t x = 0; x < 16; ++x) d += distance(a[y * 16 + x], other[y * 16 + 15 - x]);
             }
             d = d / float(128 * mine.size() * std::min<size_t>(4, list.size())) * (1 + 0.02f * float(std::abs(g - g0)));  // (as alike: the nearer one)
+            if (d >= low) continue;
+            if (like) d *= 1 + kShape * (1 - like(list[0]));
             if (d >= low) continue;
             low = d, best = list[0];
             for (const Pair& q : list)

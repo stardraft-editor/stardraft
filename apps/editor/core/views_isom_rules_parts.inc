@@ -747,4 +747,13 @@ public:
         if (e.down && (e.mods & draw::kCtrl) && mapperKey && passCtrl && passCtrl()) return false;  // (to the window: IsomRulesView::key)
         return TextField::key(e);
     }
+    bool mouse(const draw::MouseEvent& e) override {  // (the first click takes the whole text, so typing replaces it)
+        if (e.kind == draw::MouseKind::Down && e.button == 0 && !hasFocus()) fresh_ = true;
+        const bool took = TextField::mouse(e);
+        if (e.kind == draw::MouseKind::Up && std::exchange(fresh_, false) && !model().hasSelection()) model().selectAll(), invalidate();
+        return took;
+    }
+
+private:
+    bool fresh_ = false;
 };

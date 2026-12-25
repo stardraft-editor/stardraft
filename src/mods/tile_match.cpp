@@ -245,6 +245,60 @@ float pixelMatch(const Tileset& a, uint16_t va, const Tileset& b, uint16_t vb) {
     return x.ok && y.ok ? std::clamp(std::max(corr(x.norm, y.norm), std::abs(corr(x.pc, y.pc))), 0.f, 1.f) : 0.f;  // (another tint: along the colour line)
 }
 
+std::map<uint16_t, uint16_t> bySiblings(const Tileset& mod, const std::vector<Sibling>& siblings, const std::map<uint16_t, uint16_t>& known,
+                                        const std::vector<std::vector<uint16_t>>& rects) {
+    std::map<uint16_t, uint16_t> out;
+    // (once most rects show the sibling's art, the ones that show less of it are its too: the ground's colours differ)
+    // (on 29 finished terrains, from one match: as strict as kSameArt gave 6009 of 6140 clear suggestions right, 0.35
+    // 6588 of 6734)
+    constexpr float kRest = 0.35f;
+    std::vector<float> best(rects.size(), kRest);
+    std::vector<std::map<uint16_t, uint16_t>> found(rects.size());
+    std::set<std::map<uint16_t, uint16_t>> tried;  // (siblings with the same tiles at a step: once)
+    for (const Sibling& s : siblings) {
+        std::map<int, int> steps;  // (a step -> how many matches have it)
+        for (const auto& [t, m] : known)
+            if (const auto it = s.tiles.find(t); it != s.tiles.end()) ++steps[int(m) - int(it->second)];
+        std::vector<std::pair<int, int>> most;
+        for (const auto& [d, n] : steps) most.push_back({-n, d});
+        std::sort(most.begin(), most.end());
+        if (most.size() > 3) most.resize(3);  // (the ones that most matches have)
+        for (const auto& [n, d] : most) {
+            std::map<uint16_t, uint16_t> moved;
+            for (const auto& [t, a] : s.tiles)
+                if (const int v = int(a) + d; v >= 16 && v < int(std::min<size_t>(4096, mod.groups.size())) * 16 && mod.megatileFor(uint16_t(v)) > 0) moved[t] = uint16_t(v);
+            if (!tried.insert(moved).second) continue;
+            std::vector<float> mean(rects.size(), 0.f);
+            std::vector<uint8_t> whole(rects.size(), 0);
+            std::atomic<int> asked{0}, alike{0};
+            parallelFor(rects.size(), [&](size_t r) {
+                float sum = 0;
+                int count = 0;
+                for (uint16_t t : rects[r]) {
+                    const auto a = s.tiles.find(t);
+                    if (a == s.tiles.end()) return;  // (the sibling does not have this rect)
+                    const auto v = moved.find(t);
+                    const auto k = known.find(t);
+                    if (v == moved.end() || (k != known.end() && k->second != v->second)) return void(++asked);
+                    sum += pixelMatch(*s.ts, a->second, mod, v->second), ++count;
+                }
+                ++asked;
+                if (!count) return;
+                mean[r] = sum / float(count), whole[r] = 1;
+                if (mean[r] >= kSameArt) ++alike;
+            });
+            if (alike * 2 < asked) continue;
+            for (size_t r = 0; r < rects.size(); ++r) {
+                if (!whole[r] || mean[r] <= best[r]) continue;
+                best[r] = mean[r], found[r].clear();
+                for (uint16_t t : rects[r]) found[r][t] = moved.at(t);
+            }
+        }
+    }
+    for (const auto& f : found) out.insert(f.begin(), f.end());
+    return out;
+}
+
 std::set<int> searchGroups(const Input& in) {
     std::set<int> near;
     if (!in.modTs) return near;

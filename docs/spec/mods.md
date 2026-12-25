@@ -194,12 +194,19 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   offset, undo, a save) changes only the tiles it is for.
 - MOD-108: In the mapper, Ctrl+click (or a double-click) on a mod tile matches only the template tiles selected. Edit > Fill rect, variants
   and mirror (Ctrl+Shift+click for one match) also fills the rect: its other half, its variants, the inside's other tiles, and the mirrored
-  rect. Edit > Fill on Ctrl+click does that for each Ctrl+click; it is off at first. A fill never changes a tile that is matched, and one undo
-  takes back the match and its fill. The file's format is the same.
-- MOD-109: The fill takes another terrain's arrangement when that terrain has the same template and its tiles a step away show the same art.
+  rect. Edit > Fill on Ctrl+click does that for each Ctrl+click; it is off at first. A fill never changes a tile that the user matched; it
+  changes the tiles that an earlier fill put in the same rect, and in its mirrored rect while no tile there is the user's. One undo takes back
+  the match and its fill. The file's format is the same.
+- MOD-117: In the mapper, with Tile pair on, a selected block of whole rects (the left tile over the right one) goes on a packed set of the mod
+  (the two side by side) as such: each rect a row, each variant two tiles. The frame under the mouse shows it. Ctrl+click in Template tiles puts
+  selected pairs of Mod tiles in the same way.
+- MOD-109: The fill takes another terrain's arrangement when that terrain is made from the same game border, in any tileset of the file, and
+  its tiles a step away show the same art.
   Else it takes the arrangement that the terrain's matched rects show, exactly, else it reads one from the mod's tiles around the one
   clicked (`tilejoin::layoutAt`). No repeat length is the usual one: each mod terrain can repeat its tiles after a different number of them.
-- MOD-110: The suggestions are made in the background, the window stays free; Accept takes the ones shown.
+- MOD-110: The suggestions are made in the background, the window stays free; Accept takes the ones shown. When another terrain made from the
+  same game border shows the same art a step away, its tiles there are the suggestions, and they are clear. Accept all takes those, and the
+  other clear ones with at least the match picked beside it; at 0% it takes every suggestion.
 - MOD-111: In the mapper, an eye button beside the tileset opens a menu of the overlays: Matched, Suggested, Unmapped, Other terrains, Height,
   Walkability (red: only one of the template tile and the mod tile is walkable there), then the terrain canvas's Unjoined edges and Rect frames. A row under the mouse lights up and shows its overlay at once, a click turns it on or off,
   and the menu stays open. The View menu has the same ones. Unjoined edges (on at first) marks the canvas's edges where the terrain meets the
@@ -208,14 +215,21 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   Fill on Ctrl+click: the fill too), exactly. Nothing changes until the click.
 - MOD-113: In the mapper, Ctrl+Enter accepts the selected tiles' suggestions and fills from them, Shift+1 to 6 the same with a choice. The next
   tile with a suggestion and no match is selected then.
-- MOD-114: In the mapper, F8 and Shift+F8 go through the rects with unjoined edges, the one that explains the most of them first. The pane beside
-  the counts says how many there are. When the terrain and its ground look too alike to tell, F8 says so.
+- MOD-114: In the mapper, F8 and Shift+F8 go through the rects with unjoined edges, the one that explains the most of them first, then the
+  rects whose mod tiles are at another height than the Border asks for (not for walls and cliffs: their sets can have heights of their own).
+  The pane beside the counts says how many there are. When the terrain and its ground look too alike to tell, F8 says so.
 - MOD-115: In the mapper, Ctrl+C copies the mapping as text, a line a template tile (`108.0<tab>3267.2`, `-` for none): the selected block's, else
   all. Ctrl+V puts such lines in (tab, spaces, comma or semicolon between), one undo step; it skips and counts the lines that are no tile of the
   template or whose mod tile has no picture.
 - MOD-116: In the mapper, Mirror (the inspector pane's button, the right-click menus of Template tiles and Mod tiles, Ctrl+Shift+Enter) matches each
   selected tile (its match, else its suggestion; in Mod tiles the tile clicked) and the same variant's other half in the mirrored rect. It never
   changes a matched tile there, and one undo takes both back. The mouse on the button shows the result.
+- MOD-118: In the mapper, Terrain > Unmapped sets (Ctrl+U) lists the mod's edge sets that no terrain of the file uses: the tile groups, the
+  height and the two terrains whose colours they mix. A pick goes to the set. The terrains are found by colour, so a name can be a
+  similar terrain's.
+- MOD-119: In the mapper, a click in Go to group selects its text. Enter after a number gives the keys back to the
+  mapper; after a name, Enter again finds the next tile group of that name. Mod tiles then stays there while
+  unmatched template tiles are clicked, until Tab or an accept goes to the next suggestion.
 - MOD-73: A question of the mapper (Rename) opens over the mapper's window, and the mapper has the focus after it.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
