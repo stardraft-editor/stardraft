@@ -157,6 +157,10 @@ jobs:
         run: |
           build/Release/stardraft-cli.exe ops | grep -q '"ok": *true'
 
+      # The MCP server, as Program options > Integrations sets it up: stardraft-cli.exe beside the editor.
+      - name: Start the MCP server
+        run: python -I tools/mcp/start_test.py -- build/Release/stardraft-cli.exe
+
       # StarDraft 2.pdb is the one of this StarDraft 2.exe (the same GUID and age): crash.dmp files open with it.
       - name: Check the symbols
         run: python -I tools/ci/pdb_check.py "build/Release/StarDraft 2.exe" "build/Release/StarDraft 2.pdb"
@@ -852,6 +856,10 @@ jobs:
             plutil -p "build/stardraft.app/Contents/PlugIns/$x.appex/Contents/Info.plist" | grep -E "NSExtensionPointIdentifier|map-scx"
             codesign -d --entitlements - "build/stardraft.app/Contents/PlugIns/$x.appex" | grep -q app-sandbox
           done
+
+      # The MCP server, as Program options > Integrations sets it up: stardraft-cli in the app.
+      - name: Start the app's MCP server
+        run: python3 -I tools/mcp/start_test.py -- build/stardraft.app/Contents/MacOS/stardraft-cli
 
       - name: Run the tests that need no game data
         run: |
