@@ -533,8 +533,8 @@ void IsomRulesView::paintBody(draw::Canvas& c) {
             const CheckRow& row = rows[i];
             const bool isTarget = t && target_ >= 0 && row.piece >= 0 && t->t.pieces[size_t(target_)][0] == row.group;
             // (the target's row: the target (a variant too), with the tile under the mouse in the Tiles in it)
-            const std::array<uint16_t, 3> rowPiece = isTarget ? shownPiece(target_) : t && row.piece >= 0 && row.piece < int(t->t.pieces.size()) ? t->t.pieces[size_t(row.piece)] : std::array<uint16_t, 3>{};
-            const std::array<uint16_t, 3>* p = t && row.piece >= 0 && row.piece < int(t->t.pieces.size()) ? &rowPiece : nullptr;
+            const stardraft::TerrainPiece rowPiece = isTarget ? shownPiece(target_) : t && row.piece >= 0 && row.piece < int(t->t.pieces.size()) ? t->t.pieces[size_t(row.piece)] : stardraft::TerrainPiece{};
+            const stardraft::TerrainPiece* p = t && row.piece >= 0 && row.piece < int(t->t.pieces.size()) ? &rowPiece : nullptr;
             const isomrules::PieceState st = p ? stardraft::terrainrules::stateOf(*p) : isomrules::PieceState::Null;
             if (isTarget) c.fill({check_.left, y, check_.right - 1, y + rh}, kSel);
             else if (int(i) == checkHover_ || (t && hoverPiece() >= 0 && t->t.pieces[size_t(hoverPiece())][0] == row.group))

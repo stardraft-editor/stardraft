@@ -387,6 +387,14 @@ uint16_t IsomGrid::shapeAt(int x, int y) const {
     return inGrid(x, y) && !((x + y) & 1) ? shapes_[size_t(y) * (rectCols_ + 1) + x] : 0;
 }
 
+// The pieces a and b are the same variant (a rect that repeats its tiles has several numbers for one piece's values).
+static bool sameVariant(const std::multimap<std::array<uint16_t, 3>, uint8_t>& v, const std::array<uint16_t, 3>& a, const std::array<uint16_t, 3>& b) {
+    for (auto [i, end] = v.equal_range(a); i != end; ++i)
+        for (auto [k, last] = v.equal_range(b); k != last; ++k)
+            if (i->second == k->second) return true;
+    return false;
+}
+
 bool IsomGrid::load(const Chk& chk, std::string& error) {
     uint16_t w = 0, h = 0;
     if (!readDimensions(chk, w, h)) {
@@ -402,7 +410,9 @@ bool IsomGrid::load(const Chk& chk, std::string& error) {
     pieces_.clear(), gameTile_.clear(), pieceVariant_.clear(), foreign_.clear();
     if (table_->hasExtras() && tileset_)
         for (const auto& m : tileset_->modTerrains) {
-            pieceVariant_.push_back(m.pieceVariant);
+            auto& variants = pieceVariant_.emplace_back();
+            for (const auto& p : m.pieces)
+                if (p.variant >= 0) variants.emplace(p, uint8_t(p.variant));
             foreign_.push_back(m.foreign() ? 1 : 0);
             auto& by = pieces_.emplace_back();
             for (size_t i = 0; i < m.pieces.size(); ++i) {
@@ -1585,16 +1595,14 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                     if (ry > 0 && tl && tag <= pieceVariant_.size() && !pieceVariant_[tag - 1u].empty()) {
                         const auto& kv = pieceVariant_[tag - 1u];
                         const std::pair<uint16_t, uint16_t> up{tile.tiles[k - size_t(mapWidth_)], tile.tiles[k + 1 - size_t(mapWidth_)]};
-                        int above = -1;
-                        uint16_t ag = 0;
+                        std::array<uint16_t, 3> above{};  // (the piece above; 0: not one of the rules file's variants)
                         for (const auto& [g, list] : by)
-                            if (above < 0 && std::find(list.begin(), list.end(), up) != list.end())
-                                if (const auto f = kv.find({g, up.first, up.second}); f != kv.end()) above = f->second, ag = g;
-                        const uint16_t link = above >= 0 ? tl->stackBottom(ag) : 0;
+                            if (!above[0] && std::find(list.begin(), list.end(), up) != list.end() && kv.count({g, up.first, up.second})) above = {g, up.first, up.second};
+                        const uint16_t link = above[0] ? tl->stackBottom(above[0]) : 0;
                         if (link && link == tl->stackTop(it->first)) {
                             paired = true;
                             for (auto p = it->second.begin(); p != it->second.end() && next == it->second.end(); ++p)
-                                if (const auto f = kv.find({it->first, p->first, p->second}); f != kv.end() && f->second == above) next = p;
+                                if (sameVariant(kv, above, {it->first, p->first, p->second})) next = p;
                         }
                     }
                     if (next == it->second.end()) next = std::find(it->second.begin(), it->second.end(), std::pair<uint16_t, uint16_t>{uint16_t(ul + 16), uint16_t(ur + 16)});
@@ -1707,22 +1715,20 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                 // (a row of a block's column, under its row above or over its row below: the wall stays one piece)
                 // (the variants as the rules file has them: the same variant of two stacked rects; else one group down at the
                 // same subtiles)
-                auto variantOf = [&](size_t at, uint16_t& group) -> int {  // (the piece's variant and its game group; -1: not known)
-                    if (tag > pieceVariant_.size() || pieceVariant_[tag - 1u].empty()) return -1;
+                auto variantAt = [&](size_t at) -> std::array<uint16_t, 3> {  // (the piece there, with its game group; 0: its variant is not known)
+                    if (tag > pieceVariant_.size() || pieceVariant_[tag - 1u].empty()) return {};
                     const std::pair<uint16_t, uint16_t> p{tile.tiles[at], tile.tiles[at + 1]};
                     for (const auto& [g, list] : pieces_[tag - 1u])
-                        if (std::find(list.begin(), list.end(), p) != list.end())
-                            if (const auto f = pieceVariant_[tag - 1u].find({g, p.first, p.second}); f != pieceVariant_[tag - 1u].end()) return group = g, f->second;
-                    return -1;
+                        if (std::find(list.begin(), list.end(), p) != list.end() && pieceVariant_[tag - 1u].count({g, p.first, p.second})) return {g, p.first, p.second};
+                    return {};
                 };
                 auto continues = [&](size_t upper, size_t lower) {  // (and only rects that stack: the game's stack links)
                     if (tile.tiles[lower] == uint16_t(tile.tiles[upper] + 16) && tile.tiles[lower + 1] == uint16_t(tile.tiles[upper + 1] + 16) && tile.tiles[upper] >= 16)
                         return true;
-                    uint16_t gu = 0, gd = 0;
-                    const int a = variantOf(upper, gu);
-                    if (a < 0 || a != variantOf(lower, gd) || !tl) return false;
-                    const uint16_t link = tl->stackBottom(gu);
-                    return link && link == tl->stackTop(gd);
+                    const std::array<uint16_t, 3> up = variantAt(upper), down = variantAt(lower);
+                    if (!up[0] || !down[0] || !tl || !sameVariant(pieceVariant_[tag - 1u], up, down)) return false;
+                    const uint16_t link = tl->stackBottom(up[0]);
+                    return link && link == tl->stackTop(down[0]);
                 };
                 if ((ry > 0 && continues(k - size_t(mapWidth_), k)) || (ry + 1 < mapHeight_ && continues(k, k + size_t(mapWidth_)))) continue;
                 const double now = seam(tile.tiles[k], tile.tiles[k + 1], 2 * rx, ry);

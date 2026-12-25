@@ -435,9 +435,8 @@ std::vector<Editor::TileAt> tilesMasked(std::vector<Editor::TileAt> cells) {
 int tilesPut(const std::vector<Editor::TileAt>& cells) {
     Editor& ed = *appState().ed;
     if (!gTiles->solid) return ed.placeTileValues(tilesMasked(tilesMirrored(cells)));
-    const Tileset::ModTerrain* m = ed.tileset().modTerrain(uint16_t(std::max(0, appState().palette)));
-    // (no fill of its own: its stand-in's tiles, as a game terrain's; the doodads stay over the terrain, as Isometric's)
-    return ed.placeTileValues(tilesMasked(solidMirrored(cells)), !m || !m->fill, true);
+    // (the doodads stay over the terrain, as Isometric's)
+    return ed.placeTileValues(tilesMasked(solidMirrored(cells)), true);
 }
 int tilesPutCells(const std::vector<std::pair<int, int>>& cells, uint16_t value) {
     std::vector<Editor::TileAt> v;
@@ -865,7 +864,7 @@ int tilesEraseAt(int tx, int ty) {
     for (const auto& [x, y] : foot) rects.push_back({x >> 1, y});
     const uint16_t dirt = eraseTerrain(ed);
     const auto cells = solidTiles(rects, &only, [dirt](int, int) { return dirt; });
-    return ed.placeTileValues(tilesMasked(solidMirrored(cells)), true, true);
+    return ed.placeTileValues(tilesMasked(solidMirrored(cells)), true);
 }
 // The brush's tiles and each copy's (the symmetry, Brush rotation), one list each, the brush's first.
 std::vector<std::vector<std::pair<int, int>>> tilesCopyAreas(const std::vector<std::pair<int, int>>& foot) {

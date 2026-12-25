@@ -346,7 +346,7 @@ private:
     // game's tile for each tile of a piece (the terrain core reads the stack connections of the tiles above).
     std::vector<std::map<uint16_t, std::vector<std::pair<uint16_t, uint16_t>>>> pieces_;
     std::unordered_map<uint16_t, uint16_t> gameTile_;
-    std::vector<std::map<std::array<uint16_t, 3>, uint8_t>> pieceVariant_;  // (per tag: ModTerrain::pieceVariant)
+    std::vector<std::multimap<std::array<uint16_t, 3>, uint8_t>> pieceVariant_;  // (per tag: the variants of its pieces, by the piece's values: the tiles on the map say no number)
     std::vector<uint8_t> foreign_;  // (per tag: a template of another tileset (ModTerrain::foreign): its pieces are that tileset's groups)
     std::function<const struct Tileset*(uint8_t era)> templateTileset_;  // (setTemplateTilesets)
     // A mod terrain a level higher: per rect, the border it is around (rectTemplate), made once for a pass over the map

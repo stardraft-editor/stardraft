@@ -107,9 +107,10 @@ bool modVariations(const Editor& ed, int x, int y, ModVariations& out) {
     if (!free(y)) return false;
     // (the choices: the top row's pieces, by variant)
     const int gTop = rows.front().second;
-    auto variantOf = [&](int gr, std::pair<uint16_t, uint16_t> p) -> int {
-        const auto f = m.pieceVariant.find({uint16_t(gr), p.first, p.second});
-        return f == m.pieceVariant.end() ? -1 : f->second;
+    auto variantOf = [&](int gr, std::pair<uint16_t, uint16_t> p) -> int {  // (its first one, for the order)
+        for (const auto& q : m.pieces)
+            if (q[0] == gr && q[1] == p.first && q[2] == p.second && q.variant >= 0) return q.variant;
+        return -1;
     };
     std::vector<std::pair<uint16_t, uint16_t>> choices;
     for (const auto& q : m.pieces)
@@ -122,15 +123,15 @@ bool modVariations(const Editor& ed, int x, int y, ModVariations& out) {
     std::vector<uint16_t> cur;
     for (const auto& [tx, ty] : out.tiles) cur.push_back(mapTileAt(ed, tx, ty));
     for (const auto& c : choices) {
-        std::vector<uint16_t> v = cur;
         const int k = variantOf(gTop, c);
+        std::vector<uint16_t> v = cur;
         for (size_t d = 0; d < rows.size(); ++d) {
             const int gr = rows[d].second;
             std::pair<uint16_t, uint16_t> pick{0xFFFF, 0xFFFF};
             if (d == 0) pick = c;
             else {
                 for (const auto& q : m.pieces)  // (the same variant)
-                    if (k >= 0 && q[0] == gr && variantOf(gr, {q[1], q[2]}) == k && !stardraft::terrainrules::nullHalf(q[1])) pick = {q[1], q[2]};
+                    if (q[0] == gr && k >= 0 && q.variant == k && !stardraft::terrainrules::nullHalf(q[1])) pick = {q[1], q[2]};
                 if (pick.first == 0xFFFF && groupIn(m, {uint16_t(c.first + 16 * d), uint16_t(c.second + 16 * d)}) == gr)  // (one group down a row)
                     pick = {uint16_t(c.first + 16 * d), uint16_t(c.second + 16 * d)};
             }

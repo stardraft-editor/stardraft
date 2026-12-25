@@ -433,9 +433,7 @@ public:
         int x = 0, y = 0;
         uint16_t value = 0;
     };
-    // modTiles: on a mod's tileset, the mod's pieces of a border go in as the isometric brush puts them
-    // (sprinkleModTiles; tiles of one terrain alone stay the game's), for a brush of a terrain's tiles (Terrain's Rectangle).
-    int placeTileValues(const std::vector<TileAt>& cells, bool modTiles = false, bool keepDoodads = false);
+    int placeTileValues(const std::vector<TileAt>& cells, bool keepDoodads = false);
     // The tile clipboard (Rectangle mode): the tiles of a rectangle (inclusive, in tiles) as they are.
     // (shape: the tiles whose middle is in it; the others are not pasted)
     bool copyTiles(int tx0, int ty0, int tx1, int ty1, SelectShape shape = SelectShape::Rect);
@@ -1289,7 +1287,6 @@ private:
     // leaves a rect without a tile (IsomCore::untileable), `repair` makes the edit instead (the old engine).
     // (x0, y0)-(x1, y1): the edit's grid area.
     bool applyCore(const std::function<bool()>& paint, const std::function<bool()>& repair, int x0, int y0, int x1, int y1);
-    void sprinkleModTiles(const TerrainLayer& before);
     // A mod's terrains (Tileset::modTerrains): the game's terrain table with them (IsomTerrainTable::withExtras), for
     // the old engine (the terrain core knows only the game's shapes); none: the game's table, and the core.
     std::unique_ptr<IsomTerrainTable> modTable_;
@@ -1375,7 +1372,7 @@ private:
     // them stay; -1: no protected tiles near (nothing changed).
     int pinProtected(std::vector<CornerValue>& corners, int margin) const;
     // Dabs (each a set of corners) on the ISOM one after the other, each fitted and its tiles made before the next (the
-    // tiles' cliff fixes keep each dab's own corners), then the mod's tiles, the protected tiles, the doodads and the
+    // tiles' cliff fixes keep each dab's own corners), then the protected tiles, the doodads and the
     // units once. Part of an open edit. Returns the dabs that changed the terrain.
     int applyDabs(const std::vector<std::vector<CornerValue>>& dabs);
     static constexpr int kProtectMargin = 12;  // (grid steps: the reach of an edit's repair around its corners)

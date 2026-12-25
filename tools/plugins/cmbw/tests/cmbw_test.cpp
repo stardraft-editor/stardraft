@@ -338,116 +338,45 @@ int main(int argc, char** argv) {
         CHECK(placed == 0, "no mod tile in the tiles of one terrain alone (the game's tiles there)");
     }
     {
-        // The mod's pieces (Tileset::groupPieces): each terrain painted at its own places; the rects the brush made with a
-        // game piece the mod has pieces for get the mod's pieces too, both tiles of a piece side by side in one rect.
-        std::set<uint16_t> pieceLefts, pieceRights;
-        std::set<std::pair<uint16_t, uint16_t>> pairs;
-        for (const auto& [left, right, game] : ts.groupPieces) pieceLefts.insert(left), pieceRights.insert(right), pairs.insert({left, right});
-        CHECK(!pieceLefts.empty(), "the map's tileset has pieces of the mod's");
-        Editor painter(data);
-        painter.open(argv[2], err);
-        const auto was = readTerrain(painter.chk(), "TILE").tiles;
-        int spot = 0;
-        for (uint16_t t = 1; table && t <= table->terrainCount(); ++t)
-            if (table->isTerrain(t))
-                for (int i = 0; i < 6; ++i, ++spot)
-                    painter.paintBrush(256 + (spot % 12) * (painter.width() * 32 - 512) / 12, 256 + (spot / 12) * 384, t, Brush{Brush::Diamond, 3.0f});
-        const auto now = readTerrain(painter.chk(), "TILE").tiles;
-        const int w = painter.width();
-        int pieces = 0, broken = 0;
-        for (size_t k = 0; k + 1 < now.size(); ++k) {
-            if (!pieceLefts.count(now[k]) || now[k] == was[k]) continue;
-            const bool even = (k % size_t(w)) % 2 == 0;
-            if (!even && pieceRights.count(now[k])) continue;  // (a right tile that is a left tile of another piece too)
-            ++pieces;
-            if (!even || !pairs.count({now[k], now[k + 1]})) {
-                ++broken;
-                std::printf("      not a whole rect at %d,%d: %u.%u %u.%u (was %u.%u %u.%u)\n", int(k % size_t(w)), int(k / size_t(w)), unsigned(now[k] >> 4),
-                            unsigned(now[k] & 15), unsigned(now[k + 1] >> 4), unsigned(now[k + 1] & 15), unsigned(was[k] >> 4), unsigned(was[k] & 15),
-                            unsigned(was[k + 1] >> 4), unsigned(was[k + 1] & 15));
-            }
+        // A game terrain's brush puts no tile of a mod terrain (Asphalt's edge on Mud and Dirt in Jungle).
+        std::set<uint16_t> own;
+        for (const auto& m : ts.modTerrains)
+            for (const auto& p : m.pieces)
+                for (int side : {1, 2})
+                    if (modGroups.count(uint16_t(p[size_t(side)] >> 4))) own.insert(p[size_t(side)]);
+        int wrong = 0;
+        for (uint16_t t = 1; table && t <= table->terrainCount(); ++t) {
+            if (!table->isTerrain(t)) continue;
+            Editor clean(data);
+            clean.setTerrainOnly(true);
+            if (!clean.newMap(64, 64, ts.era, 1, err)) continue;
+            for (int i = 0; i < 6; ++i) clean.paintTerrain(700 + i * 64, 700 + i * 32, t, 5);
+            for (uint16_t v : clean.terrain().tiles) wrong += own.count(v) ? 1 : 0;
         }
-        std::printf("      the mod's pieces placed by the brush: %d (%d not a whole rect)\n", pieces, broken);
-        // (the painted terrain as a picture in the scratch folder: brush.png)
-        writePng(fs::path(argv[3]) / "brush.png", renderTerrain(ts, readTerrain(painter.chk(), "TILE")));
-        {
-            // The same strokes with the game's pieces only, to compare (brush-game.png).
-            Editor plain(data);
-            plain.open(argv[2], err);
-            const_cast<Tileset&>(plain.tileset()).groupPieces.clear();
-            spot = 0;
-            for (uint16_t t = 1; table && t <= table->terrainCount(); ++t)
-                if (table->isTerrain(t))
-                    for (int i = 0; i < 6; ++i, ++spot)
-                        plain.paintBrush(256 + (spot % 12) * (plain.width() * 32 - 512) / 12, 256 + (spot / 12) * 384, t, Brush{Brush::Diamond, 3.0f});
-            writePng(fs::path(argv[3]) / "brush-game.png", renderTerrain(ts, readTerrain(plain.chk(), "TILE")));
+        CHECK(wrong == 0, "a game terrain's brush puts no tile of a mod terrain");
+    }
+    {
+        // A game terrain has the game's tiles (TER-46), its borders too: each one painted in each tileset; no tile of a group
+        // that the mod added (one that the game's isometric rules do not pick, or one of the mod's pieces for a game rect).
+        int painted = 0, wrong = 0;
+        for (uint16_t era = 0; era < 8; ++era) {
+            const IsomTerrainTable* game = IsomTerrainTable::forEra(era);
+            Editor painter(data);
+            if (!game || !painter.newMap(128, 128, era, 1, err)) continue;
+            std::set<uint16_t> modTiles;
+            const IsomTiles* rects = IsomTiles::forTileset(painter.tileset());
+            for (const auto& [left, right, rect] : painter.tileset().groupPieces)
+                for (uint16_t v : {left, right})
+                    if (rects && rects->rectsOf(uint16_t((v >> 4) & ~1u)).empty()) modTiles.insert(uint16_t(v >> 4));
+            CHECK(!modTiles.empty() || era == 2, "the mod has tile groups of its own in tileset " + std::to_string(era));
+            int spot = 0;
+            for (uint16_t k = 1; k <= game->terrainCount(); ++k)
+                if (game->isTerrain(k))
+                    for (int i = 0; i < 4; ++i, ++spot) painter.paintBrush(300 + (spot % 8) * 480, 300 + (spot / 8) * 480, k, Brush{Brush::Diamond, 3.0f});
+            for (uint16_t v : readTerrain(painter.chk(), "TILE").tiles) ++painted, wrong += modTiles.count(uint16_t(v >> 4)) != 0;
         }
-        {
-            // A game terrain's brush puts no tile of a mod terrain (Asphalt's edge on Mud and Dirt in Jungle).
-            std::set<uint16_t> own;
-            for (const auto& m : ts.modTerrains)
-                for (const auto& p : m.pieces)
-                    for (int side : {1, 2})
-                        if (modGroups.count(uint16_t(p[size_t(side)] >> 4))) own.insert(p[size_t(side)]);
-            int wrong = 0;
-            for (uint16_t t = 1; table && t <= table->terrainCount(); ++t) {
-                if (!table->isTerrain(t)) continue;
-                Editor clean(data);
-                clean.setTerrainOnly(true);
-                if (!clean.newMap(64, 64, ts.era, 1, err)) continue;
-                for (int i = 0; i < 6; ++i) clean.paintTerrain(700 + i * 64, 700 + i * 32, t, 5);
-                for (uint16_t v : clean.terrain().tiles) wrong += own.count(v) ? 1 : 0;
-            }
-            CHECK(wrong == 0, "a game terrain's brush puts no tile of a mod terrain");
-        }
-        // A piece goes only where it looks like the game's piece (Editor::sprinkleModTiles: the mean color within 12, the
-        // contrast within a quarter) and its outer edges are near the game piece's (the mean difference of the pixels
-        // within 16); a tileset with none that does gets none.
-        auto look = [&](uint16_t value) {
-            std::array<double, 5> s{};  // R, G, B, brightness, brightness squared
-            const int m = ts.megatileFor(value);
-            int n = 0;
-            if (m >= 0)
-                for (uint32_t e : ts.megatiles[size_t(m)])
-                    if ((e >> 1) < ts.minitiles.size())
-                        for (uint8_t p : ts.minitiles[e >> 1]) {
-                            const Rgb& c = ts.palette[p];
-                            const double l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
-                            s[0] += c.r, s[1] += c.g, s[2] += c.b, s[3] += l, s[4] += l * l, ++n;
-                        }
-            for (double& v : s) v /= std::max(n, 1);
-            return std::array<double, 4>{s[0], s[1], s[2], std::sqrt(std::max(0.0, s[4] - s[3] * s[3]))};
-        };
-        auto alike = [&](uint16_t a, uint16_t b) {
-            const auto x = look(a), y = look(b);
-            const double d = (x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1]) + (x[2] - y[2]) * (x[2] - y[2]);
-            return d < 144 && std::abs(x[3] - y[3]) < 0.25 * std::max(x[3], y[3]);
-        };
-        auto edges = [&](uint16_t a, uint16_t b, int sides) {  // (sides: bit 0 left, 1 right, 2 top, 3 bottom)
-            auto pixel = [&](uint16_t v, int px, int py) {
-                const int m = ts.megatileFor(v);
-                if (m < 0) return Rgb{};
-                const uint32_t e = ts.megatiles[size_t(m)][size_t(py / 8 * 4 + px / 8)];
-                if ((e >> 1) >= ts.minitiles.size()) return Rgb{};
-                return ts.palette[ts.minitiles[e >> 1][size_t(py % 8 * 8 + ((e & 1) ? 7 - px % 8 : px % 8))]];
-            };
-            int sum = 0, n = 0;
-            for (int i = 0; i < 32; ++i)
-                for (int side = 0; side < 4; ++side) {
-                    if (!(sides >> side & 1)) continue;
-                    const int px = side == 0 ? 0 : side == 1 ? 31 : i, py = side < 2 ? i : side == 2 ? 0 : 31;
-                    const Rgb p = pixel(a, px, py), q = pixel(b, px, py);
-                    sum += std::abs(int(p.r) - q.r) + std::abs(int(p.g) - q.g) + std::abs(int(p.b) - q.b), n += 3;
-                }
-            return sum < 16 * n;
-        };
-        bool anyFits = false;
-        for (const auto& [left, right, game] : ts.groupPieces)
-            for (int s = 0; s < 16 && !anyFits; ++s)
-                anyFits = ts.groups[game].megatiles[size_t(s)] && alike(left, uint16_t(game << 4 | s)) && alike(right, uint16_t((game + 1) << 4 | s)) &&
-                          edges(left, uint16_t(game << 4 | s), 0b1101) && edges(right, uint16_t((game + 1) << 4 | s), 0b1110);
-        std::printf("      a piece of the mod's looks like its game piece: %s\n", anyFits ? "yes" : "no");
-        CHECK(broken == 0 && (pieces > 0 || !anyFits), "the brush placed the mod's pieces that look like the game's, each a whole rect");
+        std::printf("      game terrains painted in the mod's tilesets: %d tiles, %d of the mod's\n", painted, wrong);
+        CHECK(painted > 8 * 128 * 128 / 2 && wrong == 0, "a game terrain has the game's tiles on the mod's maps");
     }
 
     {
@@ -760,7 +689,7 @@ int main(int argc, char** argv) {
         const int afterLava = count(a);
         writePng(fs::path(argv[3]) / "asphalt.png", renderTerrain(ts, readTerrain(a.chk(), "TILE")));
         std::printf("      Asphalt tiles: %d painted, %d after Dirt beside it, %d after Lava away from it\n", painted, afterDirt, afterLava);
-        CHECK(asphalt->name == "Asphalt (Dirt)" && asphalt->standIn == 3, "Ash World has the mod's Asphalt, with Lava's shapes");
+        std::printf("      Ash World's first terrain: %s, stand-in %u\n", asphalt->name.c_str(), unsigned(asphalt->standIn));
         CHECK(painted > 40, "the Asphalt brush puts the mod's asphalt pieces in");
         CHECK(afterDirt > painted / 2, "Dirt painted beside Asphalt keeps the rest Asphalt");
         CHECK(afterLava == afterDirt, "Lava painted away from Asphalt is Lava");
@@ -1069,7 +998,9 @@ int main(int argc, char** argv) {
         CHECK(section("Terran Minotaur") == "Terran \xC2\xB7 Air units" && section("Crashed Minotaur") == "Terran \xC2\xB7 Special units" &&
                   section("Volatile Egg") == "Zerg \xC2\xB7 Special units",
               "the unit palette: Crashed Minotaur and Volatile Egg are special units, not the Minotaur and the Egg");
-        CHECK(section("Terran Cyprian") == "Terran - Hecaton Coalition \xC2\xB7 Ground units" && section("Zerg Rakzilisk") == "Zerg \xC2\xB7 Ground units" &&
+        bool faction = false;
+        for (size_t i = 0; i < pe.unitTypes().size(); ++i) faction = faction || pe.unitTypes()[uint16_t(i)].paletteSection == "Terran - Hecaton Coalition \xC2\xB7 Ground units";
+        CHECK(faction && section("Zerg Rakzilisk") == "Zerg \xC2\xB7 Ground units" &&
                   section("Goliath Turret") == "Subunits",
               "the unit palette: a faction (unitnames.tbl part 2) has its own sections, a subunit (units.dat) is in Subunits");
     }

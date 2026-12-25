@@ -619,9 +619,7 @@ private:
         x.t.groundTemplate = ground == tplGround ? 0 : tplGround;
         x.t.name = narrow(name);
         int lost = 0;
-        x.variantOf.clear();
         for (auto& p : x.t.pieces) {
-            const auto old = p;
             if (!inside(p[0]))
                 for (int h = 1; h <= 2; ++h)
                     if (const uint16_t v = p[size_t(h)]; !isomrules::nullHalf(v)) {
@@ -629,7 +627,6 @@ private:
                         if (nv >= 16 && nv <= 0xFFFF && tileset_.megatileFor(uint16_t(nv)) > 0) p[size_t(h)] = uint16_t(nv);
                         else p[size_t(h)] = uint16_t(h - 1), ++lost;  // (no tile there: NULL)
                     }
-            if (const auto it = src.variantOf.find(old); it != src.variantOf.end()) x.variantOf[p] = it->second;
         }
         normalizeOf(x.t);  // (the engine's order: a piece made NULL goes to the gaps)
         rules().terrains.push_back(std::move(x));
@@ -640,7 +637,7 @@ private:
             const auto& t = rules().terrains.back();
             shift_ = {};
             shift_.id = t.t.id, shift_.pieces = src.t.pieces, shift_.shown = t.t.pieces, shift_.n = d / 16;
-            for (const auto& [k, v] : src.variantOf) shift_.variantOf[k] = v;
+            shift_.setPieces = src.t.setPieces, shift_.gapPieces = src.t.gapPieces;
         }
         setMessage(name + L": edge tiles " + (d > 0 ? L"+" : L"") + std::to_wstring(d) + L" tiles" + (lost ? L" \x00b7 " + std::to_wstring(lost) + L" NULL" : L""));
     }
@@ -656,8 +653,8 @@ private:
     // terrain is shifted and nothing else changes it, so a step back brings the tiles back.
     struct ShiftBase {
         uint16_t id = 0;
-        std::vector<std::array<uint16_t, 3>> pieces, shown;  // (at the start; as the last shift left them)
-        std::map<std::array<uint16_t, 3>, int> variantOf;
+        std::vector<stardraft::TerrainPiece> pieces, shown;  // (at the start; as the last shift left them)
+        size_t setPieces = 0, gapPieces = 0;  // (the start's)
         int n = 0;
     } shift_;
     bool shiftInside(const stardraft::terrainrules::Terrain& t, uint16_t g) const {
@@ -679,7 +676,7 @@ private:
         if (shift_.id == t.t.id && shift_.shown == t.t.pieces) return;  // (the same shifting goes on)
         shift_ = {};
         shift_.id = t.t.id, shift_.pieces = t.t.pieces, shift_.shown = t.t.pieces, shift_.n = n;
-        for (const auto& [k, v] : t.variantOf) shift_.variantOf[k] = v;
+        shift_.setPieces = t.t.setPieces, shift_.gapPieces = t.t.gapPieces;
     }
     // The selected terrain's edge tiles to offset n from the start (one undo step).
     void shiftTo(int n) {
@@ -688,10 +685,8 @@ private:
         if (shift_.id != t.t.id || shift_.shown != t.t.pieces) shiftBegin(t, 0);
         if (!remember()) return;
         int lost = 0;
-        t.t.pieces = shift_.pieces;
-        t.variantOf.clear();
+        t.t.pieces = shift_.pieces, t.t.setPieces = shift_.setPieces, t.t.gapPieces = shift_.gapPieces;
         for (auto& p : t.t.pieces) {
-            const auto old = p;
             if (!shiftInside(t, p[0]))
                 for (int h = 1; h <= 2; ++h)
                     if (const uint16_t v = p[size_t(h)]; !isomrules::nullHalf(v)) {
@@ -699,9 +694,8 @@ private:
                         if (nv >= 16 && nv <= 0xFFFF && tileset_.megatileFor(uint16_t(nv)) > 0) p[size_t(h)] = uint16_t(nv);
                         else p[size_t(h)] = uint16_t(h - 1), ++lost;
                     }
-            if (const auto it = shift_.variantOf.find(old); it != shift_.variantOf.end()) t.variantOf[p] = it->second;
         }
-        shift_.n = n, shift_.shown = t.t.pieces;
+        shift_.n = n;
         // (other terrains' tiles among the new ones: said, not changed)
         std::set<uint16_t> mine, theirs;
         for (const auto& p : t.t.pieces)
@@ -713,6 +707,7 @@ private:
                     for (int h = 1; h <= 2; ++h)
                         if (mine.count(p[size_t(h)])) theirs.insert(p[size_t(h)]);
         changed();
+        shift_.shown = t.t.pieces;  // (in the order changed() left them: a piece made NULL is in the gaps now)
         setMessage(L"Edge tiles " + std::wstring(n > 0 ? L"+" : L"") + std::to_wstring(n) + L" groups" + (lost ? L" \x00b7 " + std::to_wstring(lost) + L" NULL" : L"") +
                    (theirs.empty() ? L"" : L" \x00b7 " + std::to_wstring(theirs.size()) + L" shared with other terrains"));
         invalidate();
@@ -1002,15 +997,8 @@ private:
             for (const auto& [n, o] : baseRectsOf(fresh, old)) to[o] = n;
             if (const int os = stardraft::solidTileGroup(tileset_, ot), ns = stardraft::solidTileGroup(tileset_, nt); os >= 0 && ns >= 0)
                 to[uint16_t(os)] = uint16_t(ns), to[uint16_t(os + 1)] = uint16_t(ns + 1);
-            std::map<std::array<uint16_t, 3>, uint8_t> variants, tags;  // (the variant numbers, keyed by the pieces: moved with them)
-            for (auto& p : t.t.pieces) {
-                const auto it = to.find(p[0]);
-                const std::array<uint16_t, 3> was = p;
-                if (it != to.end()) p[0] = it->second;
-                if (const auto v = t.t.pieceVariant.find(was); v != t.t.pieceVariant.end()) variants[p] = v->second;
-                if (const auto v = t.variantOf.find(was); v != t.variantOf.end()) tags[p] = v->second;
-            }
-            t.t.pieceVariant = std::move(variants), t.variantOf = std::move(tags);
+            for (auto& p : t.t.pieces)
+                if (const auto it = to.find(p[0]); it != to.end()) p[0] = it->second;
             for (auto& [at, pin] : pins_)  // (the pins, by group: to the new rects; changed() normalizes and moves the target)
                 if (const auto it = to.find(pin.first); it != to.end()) pin.first = it->second;
         }
@@ -1880,7 +1868,7 @@ private:
             const stardraft::IsomTiles* stackOf = pieceTs ? stardraft::IsomTiles::forTileset(*pieceTs) : nullptr;
             auto leads = [&](size_t i, size_t k) -> int {
                 if (stackOf && !isomrules::anyNull(P[i]) && !isomrules::anyNull(P[k]))
-                    if (const auto a = t->variantOf.find(P[i]), b = t->variantOf.find(P[k]); a != t->variantOf.end() && b != t->variantOf.end() && a->second == b->second)
+                    if (P[i].sameVariant(P[k]))
                         if (const uint16_t link = stackOf->stackBottom(P[i][0]); link && link == stackOf->stackTop(P[k][0])) return 2;
                 return continues(P[i], P[k]) ? 1 : 0;
             };
@@ -2230,7 +2218,7 @@ private:
         const size_t k = size_t(target_);
         if (k >= m.setPieces && k < m.pieces.size() - m.gapPieces) return setMessage(L"Fill pieces cannot have variants");
         const uint16_t g = m.pieces[k][0];
-        std::vector<std::array<uint16_t, 3>> pairs;
+        std::vector<stardraft::TerrainPiece> pairs;
         for (int c = 0; c + 1 < 16; c += 2) {
             const uint16_t l = uint16_t(row << 4 | c), r = uint16_t(row << 4 | (c + 1));
             if (tileset_.megatileFor(l) > 0 && tileset_.megatileFor(r) > 0) pairs.push_back({g, l, r});
@@ -2238,7 +2226,7 @@ private:
         if (pairs.empty()) return setMessage(L"Row " + std::to_wstring(row) + L" has no tile pairs (subtiles 0-1, 2-3, ...)");
         if (!remember()) return;
         // (the rect's pieces go, from the set and the gaps; the row's pairs go into the set: normalize puts them in order)
-        std::vector<std::array<uint16_t, 3>> set, fill, gaps;
+        std::vector<stardraft::TerrainPiece> set, fill, gaps;
         for (size_t i = 0; i < m.pieces.size(); ++i) {
             auto& to = i < m.setPieces ? set : i + m.gapPieces >= m.pieces.size() ? gaps : fill;
             if (m.pieces[i][0] != g || &to == &fill) to.push_back(m.pieces[i]);
@@ -2285,7 +2273,16 @@ private:
         if (pinAt_.first != INT_MIN) keep[pinAt_] = {q[0], ordK + 1};
         else if (!keep.empty()) keep.begin()->second.second = ordK + 1;  // (from the checklist: the rect's first place shows the copy)
         if (!remember()) return;
-        m.pieces.insert(m.pieces.begin() + long(k) + 1, q);
+        auto copied = q;
+        {  // (a new variant after the others: they keep their places)
+            int n = 0;
+            for (const auto& p : m.pieces)
+                if (p[0] == q[0]) n = std::max(n, p.variant + 1);
+            const std::vector<int> cells = stardraft::terrainrules::variantCells(m.pieces, q[0], n);
+            const int free = int(std::find(cells.begin(), cells.end(), -1) - cells.begin());
+            copied.variant = int16_t(free < 256 ? free : -1);
+        }
+        m.pieces.insert(m.pieces.begin() + long(k) + 1, copied);
         if (k < m.setPieces) ++m.setPieces;
         for (const auto& [at, pin] : keep) pins_[at] = pin;
         changed();
@@ -2481,7 +2478,7 @@ private:
         if (sel_ < 0) return setMessage(std_ >= 0 ? L"Standard terrains are read-only" : L"Select a terrain first");
         auto& m = rules().terrains[size_t(sel_)].t;
         if (!remember()) return;
-        std::vector<std::array<uint16_t, 3>> fill(m.pieces.begin() + long(m.setPieces), m.pieces.end() - long(m.gapPieces)), gaps;
+        std::vector<stardraft::TerrainPiece> fill(m.pieces.begin() + long(m.setPieces), m.pieces.end() - long(m.gapPieces)), gaps;
         std::set<uint16_t> games;
         for (size_t k = 0; k < m.pieces.size(); ++k)
             if ((k < m.setPieces || k + m.gapPieces >= m.pieces.size()) && games.insert(m.pieces[k][0]).second) gaps.push_back({m.pieces[k][0], 0, 1});
@@ -2517,8 +2514,8 @@ private:
         bool light = std::exchange(lightEdit_, false);
         if (auto* t = sel_ >= 0 && sel_ < int(rules().terrains.size()) ? &rules().terrains[size_t(sel_)] : nullptr) {
             // (the engine's order: complete pieces first; the target follows its piece)
-            const std::array<uint16_t, 3> was = target_ >= 0 && target_ < int(t->t.pieces.size()) ? t->t.pieces[size_t(target_)] : std::array<uint16_t, 3>{0xFFFF, 0, 0};
-            const std::vector<std::array<uint16_t, 3>> before = t->t.pieces;
+            const stardraft::TerrainPiece was = target_ >= 0 && target_ < int(t->t.pieces.size()) ? t->t.pieces[size_t(target_)] : stardraft::TerrainPiece(0xFFFF, 0, 0);
+            const std::vector<stardraft::TerrainPiece> before = t->t.pieces;
             normalizeOf(t->t);
             if (t->t.pieces != before) remapPins(before, t->t.pieces);
             if (was[0] != 0xFFFF) {  // (the same one of equal pieces: a copy of Make Unique and its original)
@@ -2538,7 +2535,7 @@ private:
     }
     // The pieces' order changed (a variant set to NULL goes to the gaps): each pin follows its piece (the same tiles, the
     // same one of equal pieces: the order keeps equal pieces in their order) to its new number among the rect's pieces.
-    void remapPins(const std::vector<std::array<uint16_t, 3>>& before, const std::vector<std::array<uint16_t, 3>>& after) {
+    void remapPins(const std::vector<stardraft::TerrainPiece>& before, const std::vector<stardraft::TerrainPiece>& after) {
         for (auto& [at, pin] : pins_) {
             const auto [g, nth] = pin;
             int seen = 0, i = -1;
@@ -2649,6 +2646,154 @@ public:
     void setMatchModeTest(bool on) { matchMode_ = on, modePick_.setValue(on ? 1 : 0), layout(), rebuild(), invalidate(); }  // (a snapshot's: Rectangle match)
     // (a snapshot's ...|grid=<first tile>-<last tile>: Rectangle match, the mod's tiles from the first to the last put
     // into the grid's tiles from its first, one each; the message, then each template rect's variant 1)
+    // (<name>!repeat: each template tile gets a mod tile by a click, one after the other; a row of the template has four tiles again
+    // and again, as a rect that repeats its tiles. The template tiles that then have another tile than the one clicked for them)
+    std::string repeatTest() {
+        setMatchModeTest(true), matchLayout();
+        std::vector<std::pair<std::pair<int, int>, uint16_t>> clicked;  // (row and column of the template tile, the mod's tile)
+        const std::vector<MatchCell> cells = matchCells_;
+        if (cells.empty()) return "repeat test: no template tiles";
+        std::vector<int> full;  // (tile groups with a picture for each tile that the test clicks)
+        for (int g = 100; g < int(tileset_.groups.size()) && full.size() < 16; ++g)
+            if (tileset_.megatileFor(uint16_t(g << 4)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 4)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 8)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 12)) > 0) full.push_back(g);
+        if (full.size() < 16) return "repeat test: no full tile groups";
+        for (const MatchCell& m : cells) {
+            const int g = full[size_t(m.row % 16)], sub = 4 * (int(std::count_if(cells.begin(), cells.end(), [&](const MatchCell& o) { return o.row == m.row && o.col < m.col; })) % 4);
+            const uint16_t v = uint16_t(g << 4 | sub);
+            matchPutTile(m, v), matchLayout();
+            clicked.push_back({{m.row, m.col}, v});
+        }
+        int wrong = 0, shared = 0;
+        std::map<std::array<uint16_t, 3>, int> same;
+        for (const auto& p : terrain()->t.pieces) shared += ++same[p] == 2;
+        for (const auto& [at, v] : clicked)
+            for (const MatchCell& m : matchCells_)
+                if (m.row == at.first && m.col == at.second)
+                    wrong += std::any_of(m.targets.begin(), m.targets.end(), [&](const MatchTarget& x) { return matchTile(x) != v; });
+        // (each edit of a terrain: every template tile's half, against what the edit is to change: MOD-107)
+        using Half = std::tuple<uint16_t, int, int>;  // (the rect, its variant, the half)
+        std::map<uint16_t, int> variants;  // (per rect: as many as the grid had for this terrain)
+        for (const MatchCell& m : cells)
+            for (const MatchTarget& x : m.targets) variants[x.g] = std::max(variants[x.g], x.k + 1);
+        auto halves = [&](const stardraft::terrainrules::Terrain& t) {
+            std::map<Half, uint16_t> out;
+            for (const MatchCell& m : cells)
+                for (const MatchTarget& x : m.targets) {
+                    const std::vector<int> c = cellsIn(&t, x.g, variants[x.g]);
+                    const int pi = x.k < int(c.size()) ? c[size_t(x.k)] : -1;
+                    out[{x.g, x.k, x.h}] = pi >= 0 ? t.t.pieces[size_t(pi)][size_t(1 + x.h)] : uint16_t(x.h);
+                }
+            return out;
+        };
+        std::string edits;
+        auto check = [&](const char* name, const std::map<Half, uint16_t>& want, const std::map<Half, uint16_t>& now) {
+            int bad = 0;
+            for (const auto& [h, v] : want) bad += !now.count(h) || now.at(h) != v;
+            edits += std::string(edits.empty() ? "" : ", ") + name + " " + std::to_string(bad);
+        };
+        auto moved = [&](std::map<Half, uint16_t> h, int d) {  // (the edge tiles d on)
+            const int sg = insideGroup(terrain()->t);
+            for (auto& [at, v] : h)
+                if (const int g = std::get<0>(at); !isomrules::nullHalf(v) && !(sg >= 0 && (g == sg || g == sg + 1)))
+                    v = v + d >= 16 && tileset_.megatileFor(uint16_t(v + d)) > 0 ? uint16_t(v + d) : uint16_t(std::get<2>(at));
+            return h;
+        };
+        const auto base = halves(*terrain());
+        // (NULL, both halves of a piece in the middle of a rect, in the canvas and then in the grid; undone)
+        for (size_t i = 0; i < terrain()->t.pieces.size(); ++i)
+            if (const auto p = terrain()->t.pieces[i]; p.variant == 1 && !isomrules::anyNull(p)) {
+                auto want = base;
+                want[{p[0], 1, 0}] = 0, want[{p[0], 1, 1}] = 1;
+                const bool wide = std::exchange(wide_, true);
+                target_ = int(i), setNull();
+                check("NULL", want, halves(*terrain()));
+                undo(false);
+                wide_ = wide;
+                check("undo", base, halves(*terrain()));
+                break;
+            }
+        for (const MatchCell& m : cells)
+            if (!m.targets.empty() && m.targets[0].k == 2) {
+                auto want = base;
+                for (const MatchTarget& x : m.targets) want[{x.g, x.k, x.h}] = uint16_t(x.h);
+                matchSelectBlock(m.row, m.col, m.row, m.col), matchClear();
+                check("clear", want, halves(*terrain()));
+                undo(false);
+                break;
+            }
+        for (size_t i = 0; i < terrain()->t.pieces.size(); ++i)  // (Make Unique: a new variant, the others as they are)
+            if (const auto p = terrain()->t.pieces[i]; p.variant == 1 && !isomrules::anyNull(p) && i < terrain()->t.setPieces) {
+                target_ = int(i), makeUnique();
+                check("unique", base, halves(*terrain()));
+                undo(false);
+                break;
+            }
+        for (int n : {1, 3, 0}) {
+            shiftTo(n);
+            check("shift", moved(base, 16 * n), halves(*terrain()));
+        }
+        const int from = sel_;
+        createDuplicate(from, terrain()->t.ground, 32, L"Repeat copy");
+        check("duplicate", sel_ != from ? moved(base, 32) : std::map<Half, uint16_t>{{{0, 0, 0}, 1}}, halves(*terrain()));
+        matchLayout();
+        int grid = 0;  // (the copy's grid has the same variants)
+        for (const auto& [g, n] : variants) grid += vanillaVariants(g) != n;
+        edits += ", grid " + std::to_string(grid);
+        selectValue(from);
+        // (and a save and a load of the rules)
+        stardraft::terrainrules::Rules file, back;
+        std::string err;
+        file.tilesets = {{uint8_t(era()), 0, 0, {rules().terrains[size_t(sel_)]}}};
+        if (stardraft::terrainrules::read(stardraft::terrainrules::write(file), back, err)) check("save", base, halves(back.tilesets[0].terrains[0]));
+        // (the same on pieces with no numbers: a new terrain's, an old file's: their order is their variant)
+        const auto unnumber = [&] {
+            for (auto& p : rules().terrains[size_t(sel_)].t.pieces) p.variant = -1;
+        };
+        unnumber();
+        const auto plain = halves(*terrain());
+        for (const int what : {0, 1, 2}) {
+            for (size_t i = 0; i < terrain()->t.setPieces; ++i) {
+                const auto p = terrain()->t.pieces[i];
+                if (variants[p[0]] < 4 || isomrules::anyNull(p)) continue;  // (the first piece of a rect with 4 variants or more)
+                auto want = plain;
+                target_ = int(i);
+                if (what == 0) {
+                    const bool wide = std::exchange(wide_, true);
+                    want[{p[0], 0, 0}] = 0, want[{p[0], 0, 1}] = 1, setNull(), wide_ = wide;
+                } else if (what == 1) makeUnique();
+                else {  // (a tile into the third of NULL pieces)
+                    int nth = 0, third = -1;
+                    auto& P = rules().terrains[size_t(sel_)].t.pieces;
+                    remember();
+                    for (auto& q : P)
+                        if (q[0] == p[0]) q = {p[0], 0, 1};
+                    changed();
+                    auto& Q = rules().terrains[size_t(sel_)].t.pieces;
+                    for (size_t k = 0; k < Q.size(); ++k)
+                        if (Q[k][0] == p[0] && nth++ == 2) third = int(k);
+                    for (auto& [at, v] : want)
+                        if (std::get<0>(at) == p[0]) v = uint16_t(std::get<2>(at));
+                    const bool wide = std::exchange(wide_, false);
+                    want[{p[0], 2, 0}] = p[1];
+                    target_ = third, targetHalf_ = 0, place(p[1]), wide_ = wide;
+                }
+                check(what == 0 ? "unnumbered NULL" : what == 1 ? "unique" : "place", want, halves(*terrain()));
+                undo(false);
+                if (what == 2) undo(false);
+                unnumber();
+                break;
+            }
+        }
+        // (all rects cleared, then each tile clicked again from the last to the first)
+        clearTerrain(), matchLayout();
+        for (auto it = cells.rbegin(); it != cells.rend(); ++it)
+            if (!it->targets.empty()) {
+                const MatchTarget& x = it->targets[0];
+                if (const uint16_t v = base.at({x.g, x.k, x.h}); !isomrules::nullHalf(v)) matchPutTile(*it, v);
+            }
+        check("backwards", base, halves(*terrain()));
+        return "repeat test: " + std::to_string(clicked.size()) + " tiles clicked, " + std::to_string(wrong) + " have another tile, " + std::to_string(shared) + " pieces repeat; wrong after: " + edits;
+    }
     std::string matchGridTest(int from, int to) {
         setMatchModeTest(true);
         matchLayout();
@@ -3618,25 +3763,10 @@ private:
         return -1;
     }
     // Rect group g's pieces by the variant they stand for (n cells; -1: none): a piece tagged with its variant
-    // (variantOf) in that cell, then the others in their order in the free cells; pieces past n: more cells.
+    // in that cell, then the others in their order in the free cells; pieces past n: more cells.
     std::vector<int> cellsOf(uint16_t g, int n) const { return cellsIn(terrain(), g, n); }
     static std::vector<int> cellsIn(const stardraft::terrainrules::Terrain* t, uint16_t g, int n) {  // (the same, for terrain t)
-        std::vector<int> cells(size_t(std::max(0, n)), -1), rest;
-        if (!t) return cells;
-        for (size_t i = 0; i < t->t.pieces.size(); ++i) {
-            const auto& p = t->t.pieces[i];
-            if (p[0] != g) continue;
-            const auto it = t->variantOf.find(p);
-            if (it != t->variantOf.end() && it->second < cells.size() && cells[it->second] < 0) cells[it->second] = int(i);
-            else rest.push_back(int(i));
-        }
-        size_t c = 0;
-        for (int i : rest) {
-            while (c < cells.size() && cells[c] >= 0) ++c;
-            if (c < cells.size()) cells[c] = i;
-            else cells.push_back(i), c = cells.size();
-        }
-        return cells;
+        return t ? stardraft::terrainrules::variantCells(t->t.pieces, g, n) : std::vector<int>(size_t(std::max(0, n)), -1);
     }
     int vanillaVariants(uint16_t g) const {  // (the variants of rect g in the grid)
         int n = 0;
@@ -4142,17 +4272,14 @@ private:
             int pi = matchPiece(x.g, x.k);
             if (pi < 0) {  // (a variant with no piece yet: a NULL one, in the gaps (a rect of the template) or the fill (the inside))
                 const bool inTemplate = std::any_of(tmpl_.begin(), tmpl_.end(), [&](const auto& r) { return r.group == x.g; });
-                if (inTemplate) tm.t.pieces.push_back({x.g, 0, 1});
-                else tm.t.pieces.insert(tm.t.pieces.begin() + long(tm.t.pieces.size() - std::min(tm.t.gapPieces, tm.t.pieces.size())), {x.g, 0, 1});
+                if (inTemplate) tm.t.pieces.push_back({x.g, 0, 1, x.k});  // (its number: else it is the first free variant, not this one)
+                else tm.t.pieces.insert(tm.t.pieces.begin() + long(tm.t.pieces.size() - std::min(tm.t.gapPieces, tm.t.pieces.size())), {x.g, 0, 1, x.k});
                 normalizeOf(tm.t);
                 pi = matchPiece(x.g, x.k);
                 if (pi < 0) continue;
             }
-            auto q = tm.t.pieces[size_t(pi)];
-            tm.variantOf.erase(q);
-            q[size_t(1 + x.h)] = v;
-            tm.t.pieces[size_t(pi)] = q;
-            tm.variantOf[q] = uint8_t(x.k);  // (its variant, also while its other half is NULL)
+            auto& q = tm.t.pieces[size_t(pi)];
+            q[size_t(1 + x.h)] = v, q.variant = int16_t(x.k);  // (its number too while its other half is NULL)
             normalizeOf(tm.t);
         }
     }
@@ -4170,11 +4297,8 @@ private:
             for (const MatchTarget& x : m->targets) {
                 const int pi = matchPiece(x.g, x.k);
                 if (pi < 0) continue;
-                auto q = tm.t.pieces[size_t(pi)];
-                tm.variantOf.erase(q);
-                q[size_t(1 + x.h)] = uint16_t(x.h);  // (the null tile's subtiles: 0 left, 1 right)
-                tm.t.pieces[size_t(pi)] = q;
-                tm.variantOf[q] = uint8_t(x.k);
+                auto& q = tm.t.pieces[size_t(pi)];
+                q[size_t(1 + x.h)] = uint16_t(x.h), q.variant = int16_t(x.k);  // (the null tile's subtiles: 0 left, 1 right)
                 normalizeOf(tm.t);
             }
         target_ = -1;
@@ -4531,7 +4655,7 @@ private:
     // rects that stand one under the other on the terrain canvas (and continue each other at least once): a variant
     // that the rect below does not continue, and a variant that continues none above. Piece -> why.
     std::map<int, std::wstring> variantWhy_;
-    std::vector<std::array<uint16_t, 3>> variantFor_;
+    std::vector<stardraft::TerrainPiece> variantFor_;
     int variantEra_ = -1, variantSel_ = -1, variantPlaces_ = -1, placesRev_ = 0;
     std::set<uint16_t> variantChecked_;  // (the rects the check saw: on the canvas)
     // Two pieces one under the other as the brush continues them: b's tiles one row under a's.
@@ -4703,9 +4827,9 @@ private:
     std::vector<std::pair<draw::Rect, int>> variantChips_;  // (the strip's variants: where each is, its piece)
     // Piece k's tiles as they show: the target's as a click in the Tiles would make them while the mouse is on a tile there
     // (a selected slot: the pair, or (single) the tile in its half), else as they are.
-    std::array<uint16_t, 3> shownPiece(int k) const {
+    stardraft::TerrainPiece shownPiece(int k) const {
         const auto* t = terrain();
-        std::array<uint16_t, 3> q = t->t.pieces[size_t(k)];
+        stardraft::TerrainPiece q = t->t.pieces[size_t(k)];
         if (k != target_ || palHover_ < 0 || !slotKeys_ || brushValue() >= 0) return q;
         if (!wide_) q[size_t(1 + targetHalf_)] = uint16_t(palHover_);
         else if ((palHover_ & 15) < 15 && tileset_.megatileFor(uint16_t(palHover_ + 1)) > 0) q[1] = uint16_t(palHover_), q[2] = uint16_t(palHover_ + 1);

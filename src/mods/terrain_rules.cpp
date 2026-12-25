@@ -173,11 +173,48 @@ uint16_t gameTile(const Tileset& t, uint32_t group) {
     return 0;
 }
 
+std::vector<int> variantCells(const std::vector<TerrainPiece>& pieces, uint16_t g, int n) {
+    std::vector<int> cells(size_t(std::max(0, n)), -1), rest, past;
+    for (size_t i = 0; i < pieces.size(); ++i) {
+        const TerrainPiece& p = pieces[i];
+        if (p[0] != g) continue;
+        if (p.variant >= 0 && p.variant < int(cells.size()) && cells[size_t(p.variant)] < 0) cells[size_t(p.variant)] = int(i);
+        else (p.variant >= int(cells.size()) ? past : rest).push_back(int(i));
+    }
+    std::stable_sort(past.begin(), past.end(), [&](int a, int b) { return pieces[size_t(a)].variant < pieces[size_t(b)].variant; });
+    rest.insert(rest.end(), past.begin(), past.end());  // (a number past the cells: after the pieces with none)
+    size_t c = 0;
+    for (int i : rest) {
+        while (c < cells.size() && cells[c] >= 0) ++c;
+        if (c < cells.size()) cells[c] = i;
+        else cells.push_back(i), c = cells.size();
+    }
+    return cells;
+}
+
+// The rects whose complete pieces come after a NULL one: normalize puts these first, so the pieces with no number (their
+// order is their variant) get the number of the place they have now.
+static void numberMoved(std::vector<TerrainPiece>& pieces) {
+    std::set<uint16_t> null, moved;
+    std::map<uint16_t, int> count;
+    for (const TerrainPiece& p : pieces) {
+        if (stateOf(p) == PieceState::Null) null.insert(p[0]);
+        else if (null.count(p[0])) moved.insert(p[0]);
+        count[p[0]] = std::max(count[p[0]], p.variant + 1);
+    }
+    for (uint16_t g : moved) {
+        const std::vector<int> cells = variantCells(pieces, g, count[g]);
+        for (size_t c = 0; c < cells.size() && c < 256; ++c)
+            if (cells[c] >= 0 && pieces[size_t(cells[c])].variant < 0) pieces[size_t(cells[c])].variant = int16_t(c);
+    }
+}
+
 void normalize(const Tileset& t, Tileset::ModTerrain& m) {
+    numberMoved(m.pieces);
     const auto [ground, terrain] = templateOf(t, m);
     const std::vector<uint16_t> groups = borderGroups(t, ground, terrain);
     const std::set<uint16_t> in(groups.begin(), groups.end());
-    std::vector<std::array<uint16_t, 3>> set, fill, gaps;
+    std::vector<TerrainPiece> set, fill, gaps;
     const size_t fillBegin = std::min(m.setPieces, m.pieces.size()), fillEnd = m.pieces.size() - std::min(m.gapPieces, m.pieces.size());
     for (size_t i = 0; i < m.pieces.size(); ++i) {
         const auto& p = m.pieces[i];
@@ -227,11 +264,12 @@ uint64_t fingerprint(const Tileset& t) {
 TilesetRules rulesOf(const Tileset& t) {
     TilesetRules r;
     r.era = uint8_t(t.era & 7), r.groups = uint32_t(t.groups.size()), r.fingerprint = fingerprint(t);
-    for (const Tileset::ModTerrain& m : t.modTerrains) {
-        r.terrains.push_back({m});
-        r.terrains.back().variantOf = m.pieceVariant;  // (each piece's variant, as a rules file gave it: kept on a save)
-    }
+    for (const Tileset::ModTerrain& m : t.modTerrains) r.terrains.push_back({m});
     return r;
+}
+
+static size_t numbered(const Tileset::ModTerrain& m) {  // (its pieces with a variant number)
+    return size_t(std::count_if(m.pieces.begin(), m.pieces.end(), [](const TerrainPiece& p) { return p.variant >= 0; }));
 }
 
 std::vector<uint8_t> write(const Rules& r) {
@@ -240,7 +278,7 @@ std::vector<uint8_t> write(const Rules& r) {
     bool bases = false;  // (version 3 only when it is needed: other builds read 2)
     bool foreign = false;  // (version 5 only with a template from another tileset)
     for (const TilesetRules& ts : r.tilesets)
-        for (const Terrain& x : ts.terrains) bases = bases || x.baseEra >= 0 || !x.variantOf.empty(), foreign = foreign || x.t.foreign();
+        for (const Terrain& x : ts.terrains) bases = bases || x.baseEra >= 0 || numbered(x.t) > 0, foreign = foreign || x.t.foreign();
     bases = bases || foreign;  // (version 5: the version-3 and -4 fields too)
     o.u16(foreign ? kVersion : bases ? 4 : 2), o.u16(uint16_t(r.tilesets.size()));
     for (const TilesetRules& ts : r.tilesets) {
@@ -254,8 +292,9 @@ std::vector<uint8_t> write(const Rules& r) {
             for (const auto& p : m.pieces) o.u16(p[0]), o.u16(p[1]), o.u16(p[2]);
             if (bases) {
                 o.u8(x.baseEra >= 0 ? uint8_t(x.baseEra) : 255), o.u16(x.baseGround), o.u16(x.baseTerrain);
-                o.u16(uint16_t(x.variantOf.size()));
-                for (const auto& [p, k] : x.variantOf) o.u16(p[0]), o.u16(p[1]), o.u16(p[2]), o.u8(k);
+                o.u16(uint16_t(numbered(m)));  // (the pieces with a variant number, in their order: the same piece again, its next number)
+                for (const auto& p : m.pieces)
+                    if (p.variant >= 0) o.u16(p[0]), o.u16(p[1]), o.u16(p[2]), o.u8(uint8_t(p.variant));
                 if (foreign) o.u8(m.templateEra), o.u16(m.templateGround), o.u16(m.templateTerrain);
             }
         }
@@ -293,10 +332,15 @@ bool read(const std::vector<uint8_t>& bytes, Rules& r, std::string& err) {
                 x.baseEra = be == 255 ? -1 : int(be), x.baseGround = in.u16(), x.baseTerrain = in.u16();
                 const uint16_t tags = version >= 4 ? in.u16() : 0;
                 if (!in.need(size_t(tags) * 7)) break;
-                for (uint16_t k = 0; k < tags; ++k) {
+                for (uint16_t i = 0; i < tags; ++i) {
                     std::array<uint16_t, 3> p{};
                     p[0] = in.u16(), p[1] = in.u16(), p[2] = in.u16();
-                    x.variantOf[p] = in.u8();
+                    const uint8_t k = in.u8();
+                    for (auto& q : m.pieces)  // (the same piece again: the next one with its tiles)
+                        if (q.variant < 0 && q == p) {
+                            q.variant = k;
+                            break;
+                        }
                 }
                 if (version >= 5)  // (its pieces: that tileset's groups; 255: this one's)
                     m.templateEra = in.u8(), m.templateGround = in.u16(), m.templateTerrain = in.u16();
@@ -333,7 +377,6 @@ bool apply(Tileset& t, const Rules& r, std::string* why) {
         for (const Terrain& x : ts.terrains) {
             if (x.t.variantOf) continue;  // (a variant is made from its terrain: below)
             Tileset::ModTerrain m = x.t;
-            m.pieceVariant = x.variantOf;  // (the rows of a block: one variant)
             if (!m.foreign()) normalize(t, m);  // (a file's terrain in the engine's order, every template rect present; another tileset's template: as the file has it)
             bool replaced = false;
             for (Tileset::ModTerrain& o : t.modTerrains)
@@ -341,7 +384,7 @@ bool apply(Tileset& t, const Rules& r, std::string* why) {
             if (!replaced) t.modTerrains.push_back(m);
             // (its variants: its set again on another ground, the same pieces)
             for (Tileset::ModTerrain& v : t.modTerrains)
-                if (v.variantOf == m.id) v.pieces = m.pieces, v.setPieces = m.setPieces, v.gapPieces = m.gapPieces, v.pieceVariant = m.pieceVariant,
+                if (v.variantOf == m.id) v.pieces = m.pieces, v.setPieces = m.setPieces, v.gapPieces = m.gapPieces,
                     v.templateEra = m.templateEra, v.templateGround = m.templateGround, v.templateTerrain = m.templateTerrain;  // (the pieces' groups: its template's)
         }
         return true;

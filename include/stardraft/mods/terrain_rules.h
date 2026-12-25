@@ -43,9 +43,6 @@ struct Terrain {
     // same shapes in its own tileset, t's stand-in and ground template); baseEra -1: none.
     int baseEra = -1;
     uint16_t baseGround = 0, baseTerrain = 0;
-    // A piece's vanilla variant (Rectangle match: the base rect's variant it was matched to), by the piece itself
-    // ({group, left tile, right tile}); a piece with none takes a free one in order.
-    std::map<std::array<uint16_t, 3>, uint8_t> variantOf;
 };
 struct TilesetRules {
     uint8_t era = 0;
@@ -97,7 +94,11 @@ uint16_t gameTile(const Tileset& t, uint32_t group);
 // The terrain in the order the engine wants: its pieces with a tile first (the set, partial ones among them), then its
 // fill, then the holes (the gaps); a template rect with no piece gets a NULL one, a NULL piece for a rect outside the
 // template goes. Pieces with tiles for rects outside the template stay in the set.
+// (A piece that moves in its rect's order gets its variant number first: each piece stays the variant it was.)
 void normalize(const Tileset& t, Tileset::ModTerrain& m);
+// Rect group g's pieces by the variant they stand for (n cells at least; a piece's index, -1: none): a piece with a number in
+// that cell, then the others in their order in the free cells; pieces past n: more cells.
+std::vector<int> variantCells(const std::vector<TerrainPiece>& pieces, uint16_t g, int n);
 // How many of the template's rects have a complete piece (own or borrowed), and how many rects there are.
 std::pair<int, int> completeness(const Tileset& t, const Tileset::ModTerrain& m);
 

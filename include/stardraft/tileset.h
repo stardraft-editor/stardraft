@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <tuple>
 #include <unordered_set>
 #include <vector>
 
@@ -32,6 +33,19 @@ struct Rgb {
     uint8_t r = 0, g = 0, b = 0;
 };
 
+
+// A piece of a mod terrain: {the game's left tile group, the mod's left tile, its right tile}, and which variant of that
+// rect it is (a terrain rules file's; -1: not known): the rows of a block are one variant, as the game's rows of a block are
+// one subtile. The number is the piece's own: a change of its tiles keeps it, and pieces with the same tiles each have
+// theirs. (Only an explicit conversion makes a piece from bare tiles: a copy cannot lose its number unseen.)
+struct TerrainPiece : std::array<uint16_t, 3> {
+    int16_t variant = -1;
+    TerrainPiece() : std::array<uint16_t, 3>{} {}
+    TerrainPiece(uint16_t group, uint16_t left, uint16_t right, int k = -1) : std::array<uint16_t, 3>{group, left, right}, variant(int16_t(k)) {}
+    explicit TerrainPiece(const std::array<uint16_t, 3>& tiles, int k = -1) : std::array<uint16_t, 3>(tiles), variant(int16_t(k)) {}
+    bool sameVariant(const TerrainPiece& o) const { return variant >= 0 && variant == o.variant; }
+};
+
 // Classic (SD) tileset graphics: tile groups -> megatiles (32x32) -> minitiles (8x8, palette indexed).
 struct Tileset {
     std::vector<TileGroup> groups;                     // .cv5
@@ -51,8 +65,9 @@ struct Tileset {
     // Terrains of groups that the CV5's isometric fields do not give (a mod's new groups, from its maps):
     // {group, terrain, the other terrain of a border (0: none)}, as tileGroupTerrains gives them.
     std::vector<std::array<uint16_t, 3>> groupTerrains;
-    // A mod's own pieces for the isometric brush (from its maps): {its left tile, its right tile (tile values), the
-    // game's left tile group of the rect it is a piece for}.
+    // A mod's own pieces for the game's rects (from its maps): {its left tile, its right tile (tile values), the game's
+    // left tile group of the rect}. The ramp and bridge mapper reads a tile's place in its rect from them; the brush does
+    // not take them (TER-46: a game terrain has the game's tiles).
     std::vector<std::array<uint16_t, 3>> groupPieces;
     // Which of a mod's pieces stand beside each other on its maps (pieceNeighborKey: a piece's left tile, its neighbor's,
     // the place: 0 under it, 1 a rect to the right and a row down, 2 to the right and a row up), and the left tiles that
@@ -73,16 +88,14 @@ struct Tileset {
         uint32_t fillKey = 0;  // what is inside it (its fill groups, or a game terrain's tiles; 0: not known): two mod
                                // terrains with one fill, stand-in and height look the same inside (twin grounds)
         std::string name;
-        std::vector<std::array<uint16_t, 3>> pieces;  // {the game's left tile group, the mod's left tile, its right tile}
+        using Piece = TerrainPiece;
+        std::vector<Piece> pieces;  // {the game's left tile group, the mod's left tile, its right tile}, and its variant
         int emptyBlocks = 0;
         size_t setPieces = 0;  // pieces' first ones are its set's own; the rest its fill and its gaps
         size_t gapPieces = 0;  // pieces' last ones: the null tile for the border's game groups its set has no piece for
         uint16_t variantOf = 0;  // a variant: that terrain's set on another ground with its ground's tiles (the brush picks it)
         bool fromMaps = false;  // made from the maps, not a hand-made row (a terrain rules file keeps the flag)
         bool draft = false;     // not checked by a person yet (the built-in rows: all of them; the terrain rules file keeps the flag)
-        // Each piece's variant of its rect (a terrain rules file's; empty: not known): the rows of a block are one
-        // variant, as the game's rows of a block are one subtile.
-        std::map<std::array<uint16_t, 3>, uint8_t> pieceVariant;
         // A template from another tileset (this one has no border of its rects): that tileset (0xFF: none, the template
         // is standIn's), its terrain and the terrain that terrain borders there. The pieces are that tileset's tile groups
         // then. standIn and groundTemplate stay this tileset's: the terrain the map's own pass paints in its place.
@@ -121,3 +134,10 @@ struct Tileset {
 };
 
 }  // namespace stardraft
+
+template <>
+struct std::tuple_size<stardraft::TerrainPiece> : std::integral_constant<size_t, 3> {};
+template <size_t I>
+struct std::tuple_element<I, stardraft::TerrainPiece> {
+    using type = uint16_t;
+};

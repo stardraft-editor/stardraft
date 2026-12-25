@@ -177,8 +177,8 @@ Users (STRATEGY.md, "Users"):
   removed. A tile placed in the Tile or Custom tools over a doodad removes it.
 - TER-45: A terrain edit removes the units that were placeable before and are not after it (`pruneUnits`). The status
   bar says how many units and doodads an edit removed.
-- TER-46: A terrain edit near a mod's tiles puts the mod's pieces where the mod has them (`sprinkleModTiles`). A doodad's
-  tiles stay.
+- TER-46: On a mod's map, a game terrain (its borders too) gets the game's tiles, as on a StarCraft map. Only a mod's own terrain has the mod's
+  tiles (MOD-54, MOD-59).
 
 ### Tile variations
 

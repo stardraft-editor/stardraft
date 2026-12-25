@@ -1357,8 +1357,11 @@ int main(int argc, char** argv) {
                 if (const size_t d = name.find("!dup"); d != std::string::npos && name.compare(d, 7, "!dupon=") != 0 && d != std::string::npos) dupStep = std::atoi(name.c_str() + d + 4), name.resize(d);
                 std::string dupOn;  // (<name>!dupon=<border>[=<offset>]: a copy of it on that border, its canvas's tiles printed)
                 if (const size_t d = name.find("!dupon="); d != std::string::npos) dupOn = name.substr(d + 7), name.resize(d), dupStep = -1;
+                bool repeatTest = false;  // (<name>!repeat: views_isom_rules.inc repeatTest)
+                if (const size_t d = name.find("!repeat"); d != std::string::npos) repeatTest = true, name.resize(d);
                 gTerrainMapperView.showFirst(era, name);
                 gTerrainMapperView.open();
+                if (repeatTest) std::printf("%s\n", gTerrainMapperView.repeatTest().c_str());
                 if (newArch && !gTerrainMapperView.newTerrainTest(newArch)) std::printf("no game border of archetype %d\n", newArch);
                 if (matchEra >= 0 && matchName.rfind(L"ref=", 0) == 0) {  // (match:<tileset>:ref=<template>:<border>... as refcheck)
                     const std::wstring rest = matchName.substr(4);

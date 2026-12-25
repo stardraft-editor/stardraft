@@ -587,6 +587,14 @@ CASES += [
     # Duplicate with offset on a border whose ground is not the template's (Asphalt (Dirt) on High Dirt, Compound on Lava), and a
     # new terrain with a stand-in (Badlands Asphalt on Ice World's Dirt): no other ground's tiles in the canvas, and the map brush
     # puts the rects that the canvas shows (CHECKS: the "canvas:" and "map:" lines).
+    # MOD-107: a rect that repeats its tiles: each template tile keeps the mod tile that was clicked for it.
+    ("cmbw-terrain-mapper-repeat", ["--cmbw", "--dialog", "terrainmapper:5/Asphalt (Dirt)!repeat@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-repeat-badlands", ["--cmbw", "--dialog", "terrainmapper:0/High Dirt (Mud)!repeat@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-repeat-platform", ["--cmbw", "--dialog", "terrainmapper:1/Dirt (Space)!repeat@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-repeat-ash", ["--cmbw", "--dialog", "terrainmapper:3/Structure (Dirt)!repeat@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-repeat-jungle", ["--cmbw", "--dialog", "terrainmapper:4/Grass (Dirt)!repeat@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-repeat-ice", ["--cmbw", "--dialog", "terrainmapper:6/Ice (Dirt)!repeat@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-repeat-twilight", ["--cmbw", "--dialog", "terrainmapper:7/Structure (Dirt)!repeat@{mapperfile}", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-copy", ["--cmbw", "--dialog", "terrainmapper:5/Asphalt (Dirt)!dupon=High Dirt@{mapperfile}", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-copy-mod", ["--cmbw", "--dialog", "terrainmapper:5/Compound (Dirt)!dupon=Lava (Dirt)@{mapperfile}", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-stand-in", ["--cmbw", "--dialog", "terrainmapper:6/newon=0:Asphalt:Dirt:Dirt@{mapperfile}", "--size", "1500x900"], "cmbw"),
@@ -6665,6 +6673,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "check-dock": check_dock, "map-check-desktop": check_desktop, "check-bundle": check_bundle,
           "map-check-preview": check_preview, "map-check-spotlight": check_spotlight,
           "cmbw-terrain-mapper-new": lambda o: None if re.search(r"^isom rules: Test, ", o, re.M) else "the mapper did not open the new terrain",
+          "cmbw-terrain-mapper-repeat": lambda o: None if re.search(r"^repeat test: [1-9]\d+ tiles clicked, 0 have another tile, [1-9]\d* pieces repeat; wrong after: NULL 0, undo 0, clear 0, unique 0, shift 0, shift 0, shift 0, duplicate 0, grid 0, save 0, unnumbered NULL 0, unique 0, place 0, backwards 0\s*$", o, re.M) else str(re.findall(r"^repeat test: .*", o, re.M)),
+          "cmbw-terrain-mapper-repeat-badlands": lambda o: None if re.search(r"^repeat test: [1-9]\d+ tiles clicked, 0 have another tile, [1-9]\d* pieces repeat; wrong after: NULL 0, undo 0, clear 0, unique 0, shift 0, shift 0, shift 0, duplicate 0, grid 0, save 0, unnumbered NULL 0, unique 0, place 0, backwards 0\s*$", o, re.M) else str(re.findall(r"^repeat test: .*", o, re.M)),
+          "cmbw-terrain-mapper-repeat-platform": lambda o: None if re.search(r"^repeat test: [1-9]\d+ tiles clicked, 0 have another tile, [1-9]\d* pieces repeat; wrong after: NULL 0, undo 0, clear 0, unique 0, shift 0, shift 0, shift 0, duplicate 0, grid 0, save 0, unnumbered NULL 0, unique 0, place 0, backwards 0\s*$", o, re.M) else str(re.findall(r"^repeat test: .*", o, re.M)),
+          "cmbw-terrain-mapper-repeat-ash": lambda o: None if re.search(r"^repeat test: [1-9]\d+ tiles clicked, 0 have another tile, [1-9]\d* pieces repeat; wrong after: NULL 0, undo 0, clear 0, unique 0, shift 0, shift 0, shift 0, duplicate 0, grid 0, save 0, unnumbered NULL 0, unique 0, place 0, backwards 0\s*$", o, re.M) else str(re.findall(r"^repeat test: .*", o, re.M)),
+          "cmbw-terrain-mapper-repeat-jungle": lambda o: None if re.search(r"^repeat test: [1-9]\d+ tiles clicked, 0 have another tile, [1-9]\d* pieces repeat; wrong after: NULL 0, undo 0, clear 0, unique 0, shift 0, shift 0, shift 0, duplicate 0, grid 0, save 0, unnumbered NULL 0, unique 0, place 0, backwards 0\s*$", o, re.M) else str(re.findall(r"^repeat test: .*", o, re.M)),
+          "cmbw-terrain-mapper-repeat-ice": lambda o: None if re.search(r"^repeat test: [1-9]\d+ tiles clicked, 0 have another tile, [1-9]\d* pieces repeat; wrong after: NULL 0, undo 0, clear 0, unique 0, shift 0, shift 0, shift 0, duplicate 0, grid 0, save 0, unnumbered NULL 0, unique 0, place 0, backwards 0\s*$", o, re.M) else str(re.findall(r"^repeat test: .*", o, re.M)),
+          "cmbw-terrain-mapper-repeat-twilight": lambda o: None if re.search(r"^repeat test: [1-9]\d+ tiles clicked, 0 have another tile, [1-9]\d* pieces repeat; wrong after: NULL 0, undo 0, clear 0, unique 0, shift 0, shift 0, shift 0, duplicate 0, grid 0, save 0, unnumbered NULL 0, unique 0, place 0, backwards 0\s*$", o, re.M) else str(re.findall(r"^repeat test: .*", o, re.M)),
           "cmbw-terrain-mapper-copy": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
           "cmbw-terrain-mapper-copy-mod": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
           "cmbw-terrain-mapper-stand-in": lambda o: None if re.search(r"^canvas: .* others: none", o, re.M) else "the canvas shows the stand-in's tiles",

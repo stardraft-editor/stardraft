@@ -238,7 +238,6 @@ bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std
     std::map<std::pair<int, int>, uint16_t> asked;
     const IsomGrid under = isom_;  // (the Background's: the corners that no layer has keep their terrain, but for the edges)
     if (isomOk_) {
-        const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
         for (const MapLayer& l : stack.layers) {
             if (!l.visible) continue;
             // (each terrain in turn, fitted to the ones before: two terrains that cannot touch are never both locked)
@@ -253,7 +252,6 @@ bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std
         seedTiles();
         std::string err;
         isom_.store(chk_, err);
-        if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
     }
     // A tile of both tile sections.
     const auto setTile = [&](int tx, int ty, uint16_t tile) {

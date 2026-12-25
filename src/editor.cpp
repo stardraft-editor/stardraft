@@ -1204,7 +1204,6 @@ void Editor::paintTerrain(int px, int py, uint16_t terrain, int brushSize) {
             }
         std::string err;
         isom_.store(chk_, err);
-        if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
         commit(true);
         pruneDoodads(intact, true);
         pruneUnits(watch);
@@ -2441,7 +2440,6 @@ bool Editor::applyCore(const std::function<bool()>& paint, const std::function<b
     core_.keepUnfit(isom_.hasUnknownShapes(x0 - kNear, y0 - kNear, x1 + kNear, y1 + kNear));
     const std::vector<int> watch = placeableUnitsIn({x0 * 64 - 256, y0 * 32 - 256, x1 * 64 + 256, y1 * 32 + 256});
     const std::vector<uint8_t> intact = doodadsIntact();
-    const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
     const std::optional<ProtectedBefore> kept = protectedBefore();
     // (The core makes the tiles of each diamond it paints again, also where its terrain does not change: the tiles
     // placed in Rectangle mode there are replaced as StarEdit replaces them, GitHub #143.)
@@ -2450,7 +2448,6 @@ bool Editor::applyCore(const std::function<bool()>& paint, const std::function<b
     // make): the old engine makes this edit instead, as it keeps every rect tileable. The map is still as it was.
     if (core_.untileable()) return repair();
     core_.store(chk_);
-    if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
     restoreProtected(kept);
     if (!isom_.load(chk_, err)) isomOk_ = false;  // (the core writes a full ISOM: this does not fail)
     commit(true);
@@ -2458,153 +2455,6 @@ bool Editor::applyCore(const std::function<bool()>& paint, const std::function<b
     pruneDoodads(intact, true);
     pruneUnits(watch);
     return true;
-}
-
-// A mod's tileset with its own tiles (Cosmonarchy's new groups, learned from its maps): where the brush made a border
-// rect with a game piece that the mod has pieces for too (Tileset::groupPieces: subtile pairs), the rect gets one of the
-// mod's (the game's piece stays only where none of them looks like it). Tiles of one terrain alone stay the game's: the
-// mod's maps also put its other grounds and pieces on a terrain (Ash World's mud and a plated floor's edges on its Dirt),
-// so the groups they give a terrain (Tileset::groupTerrains) are not its variants. A doodad's tiles stay.
-void Editor::sprinkleModTiles(const TerrainLayer& before) {
-    // (what the tileset gives, made once per tileset: each stroke calls this; each thread its own: a window paints its
-    // examples on a worker thread)
-    struct Tables {
-        std::tuple<uint16_t, size_t, size_t, size_t, size_t, uint64_t> key{};
-        std::vector<std::array<uint16_t, 2>> terrains;
-        std::map<uint16_t, std::vector<std::pair<uint16_t, uint16_t>>> pieces;  // the game's left group -> the mod's pieces for its rect
-    };
-    thread_local Tables tables;
-    uint64_t piecesHash = 1469598103934665603ull;  // (the mod terrains' pieces: another set of rules is another table)
-    for (const auto& m : tileset_.modTerrains)
-        for (const auto& q : m.pieces) piecesHash = (piecesHash ^ (uint64_t(q[0]) << 32 | uint64_t(q[1]) << 16 | q[2])) * 1099511628211ull;
-    const auto key = std::make_tuple(uint16_t(era_ & 7), tileset_.groups.size(), tileset_.megatiles.size(), tileset_.modTerrains.size(),
-                                     tileset_.groupTerrains.size(), piecesHash);
-    if (tables.key != key || tables.terrains.empty()) {
-        tables = Tables{key, tileGroupTerrains(tileset_), {}};
-        // (not a tile of a mod terrain: Asphalt's edge looks like Mud's on Jungle, and only Asphalt's brush paints it)
-        std::set<uint16_t> own;
-        for (const auto& m : tileset_.modTerrains)
-            for (const auto& q : m.pieces) own.insert(q[1]), own.insert(q[2]);
-        for (const auto& [left, right, game] : tileset_.groupPieces)
-            if (!own.count(left) && !own.count(right)) tables.pieces[game].push_back({left, right});
-    }
-    const auto& terrains = tables.terrains;
-    const auto& pieces = tables.pieces;
-    if (pieces.empty()) return;
-    TerrainLayer tile = readTerrain(chk_, "TILE"), mtxm = readTerrain(chk_, "MTXM");
-    // The doodads' tiles stay as they are (the core writes MTXM too: a mod tile there would take the doodad away).
-    std::vector<uint8_t> underDoodad(size_t(width_) * height_, 0);
-    for (const Doodad& d : doodads_)
-        if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
-            for (int r = 0; r < t->height; ++r)
-                for (int c = 0; c < t->width; ++c)
-                    if (tx + c >= 0 && ty + r >= 0 && tx + c < width_ && ty + r < height_) underDoodad[size_t(ty + r) * width_ + tx + c] = 1;
-        }
-    bool changed = false;
-    auto hashAt = [](int x, int y) {
-        uint32_t h = uint32_t(x) * 73856093u ^ uint32_t(y) * 19349663u;
-        h ^= h >> 13, h *= 0x5bd1e995u, h ^= h >> 15;
-        return h;
-    };
-    // Which of the mod's tiles look like the game's tile they would replace (the maps' data also has tiles placed over
-    // another terrain's diamonds): the mean color within 12 (RGB) and the contrast (the brightness's spread) within a quarter.
-    // (kept between edits for the tileset: its era and its number of groups; a mod has one tileset of each era)
-    thread_local std::map<std::tuple<uint16_t, size_t, uint16_t>, std::array<float, 4>> looks;  // -> mean R, G, B, brightness spread
-    auto lookOf = [&](uint16_t value) -> const std::array<float, 4>& {
-        auto [it, fresh] = looks.try_emplace({uint16_t(tileset_.era & 7), tileset_.groups.size(), value}, std::array<float, 4>{-1, -1, -1, -1});
-        if (!fresh) return it->second;
-        const int m = tileset_.megatileFor(value);
-        if (m < 0) return it->second;
-        double r = 0, g = 0, b = 0, l = 0, l2 = 0;
-        int n = 0;
-        for (uint32_t e : tileset_.megatiles[size_t(m)]) {
-            if ((e >> 1) >= tileset_.minitiles.size()) continue;
-            for (uint8_t p : tileset_.minitiles[e >> 1]) {
-                const Rgb& c = tileset_.palette[p];
-                const double lum = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
-                r += c.r, g += c.g, b += c.b, l += lum, l2 += lum * lum, ++n;
-            }
-        }
-        if (n) it->second = {float(r / n), float(g / n), float(b / n), float(std::sqrt(std::max(0.0, l2 / n - (l / n) * (l / n))))};
-        return it->second;
-    };
-    // (and buildable as the game's tile is: a group of the mod's maps that is mostly dirt but unbuildable is a structure's
-    // edge, not dirt: CV5 2661 and 2311 in Badlands, a gray piece in the dirt)
-    auto alike = [&](uint16_t a, uint16_t b) {
-        if ((a >> 4) >= tileset_.groups.size() || (b >> 4) >= tileset_.groups.size() ||
-            ((tileset_.groups[a >> 4].buildability ^ tileset_.groups[b >> 4].buildability) & Tileset::kUnbuildable))
-            return false;
-        const auto& x = lookOf(a);
-        const auto& y = lookOf(b);
-        if (x[0] < 0 || y[0] < 0) return false;
-        const float dr = x[0] - y[0], dg = x[1] - y[1], db = x[2] - y[2];
-        return dr * dr + dg * dg + db * db < 12.0f * 12.0f && std::abs(x[3] - y[3]) < 0.25f * std::max(x[3], y[3]);
-    };
-    // The edges of a tile (its outer rows and columns of pixels: left, right, top, bottom): a mod's tile goes in only
-    // where its edges are near the game tile's that it replaces, so that it joins the tiles around it as that one does
-    // (the game's tiles of a border or cliff join only where their edges match).
-    thread_local std::map<std::tuple<uint16_t, size_t, uint16_t>, std::array<std::array<Rgb, 32>, 4>> edgesKept;
-    auto edgesOf = [&](uint16_t value) -> const std::array<std::array<Rgb, 32>, 4>* {
-        auto [it, fresh] = edgesKept.try_emplace({uint16_t(tileset_.era & 7), tileset_.groups.size(), value});
-        const int m = tileset_.megatileFor(value);
-        if (m < 0 || size_t(m) >= tileset_.megatiles.size()) return nullptr;
-        if (fresh) {
-            auto pixel = [&](int px, int py) {
-                const uint32_t e = tileset_.megatiles[size_t(m)][size_t(py / 8 * 4 + px / 8)];
-                if ((e >> 1) >= tileset_.minitiles.size()) return Rgb{};
-                const int mx = (e & 1) ? 7 - px % 8 : px % 8;
-                return tileset_.palette[tileset_.minitiles[e >> 1][size_t(py % 8 * 8 + mx)]];
-            };
-            for (int i = 0; i < 32; ++i)
-                it->second[0][size_t(i)] = pixel(0, i), it->second[1][size_t(i)] = pixel(31, i), it->second[2][size_t(i)] = pixel(i, 0),
-                it->second[3][size_t(i)] = pixel(i, 31);
-        }
-        return &it->second;
-    };
-    // sides: bit 0 left, 1 right, 2 top, 3 bottom. Near: the mean difference of the pixels (R, G and B) within 16.
-    auto edgesFit = [&](uint16_t mine, uint16_t game, int sides) {
-        const auto* a = edgesOf(mine);
-        const auto* b = edgesOf(game);
-        if (!a || !b) return false;
-        int sum = 0, n = 0;
-        for (int s = 0; s < 4; ++s)
-            if (sides >> s & 1)
-                for (int i = 0; i < 32; ++i) {
-                    const Rgb &p = (*a)[size_t(s)][size_t(i)], &q = (*b)[size_t(s)][size_t(i)];
-                    sum += std::abs(int(p.r) - q.r) + std::abs(int(p.g) - q.g) + std::abs(int(p.b) - q.b), n += 3;
-                }
-        return n && sum < 16 * n;
-    };
-    // The pieces: a rect's two tiles (the left one at an even column) as the brush made them.
-    for (int y = 0; y < height_ && !pieces.empty(); ++y)
-        for (int x = 0; x + 1 < width_; x += 2) {
-            const size_t k = size_t(y) * width_ + x;
-            if (k + 1 >= tile.tiles.size() || k + 1 >= mtxm.tiles.size() || underDoodad[k] || underDoodad[k + 1]) continue;
-            if (k + 1 < before.tiles.size() && before.tiles[k] == tile.tiles[k] && before.tiles[k + 1] == tile.tiles[k + 1]) continue;
-            const uint16_t g = uint16_t(tile.tiles[k] >> 4);
-            if (uint16_t(tile.tiles[k + 1] >> 4) != g + 1) continue;
-            // (borders only: the mod's pieces for a rect of one terrain alone stand out as blocks in it)
-            if (g >= terrains.size() || !terrains[g][1]) continue;
-            auto it = pieces.find(g);
-            if (it == pieces.end()) continue;
-            // The mod's pieces that look like the game's piece there.
-            std::vector<std::pair<uint16_t, uint16_t>> fit;
-            for (const auto& [left, right] : it->second)
-                if (alike(left, tile.tiles[k]) && alike(right, tile.tiles[k + 1]) && edgesFit(left, tile.tiles[k], 0b1101) &&
-                    edgesFit(right, tile.tiles[k + 1], 0b1110))
-                    fit.push_back({left, right});
-            if (fit.empty()) continue;  // (the game's piece: the mod has none that looks like it)
-            const auto [left, right] = fit[hashAt(x, y) % uint32_t(fit.size())];
-            tile.tiles[k] = mtxm.tiles[k] = left;
-            tile.tiles[k + 1] = mtxm.tiles[k + 1] = right;
-            changed = true;
-        }
-    if (!changed) return;
-    Bytes t, m;
-    for (uint16_t v : tile.tiles) appendU16(t, v);
-    for (uint16_t v : mtxm.tiles) appendU16(m, v);
-    chk_.set("TILE", std::move(t)), chk_.set("MTXM", std::move(m));
 }
 
 void Editor::clearMasks() {
@@ -2708,7 +2558,6 @@ bool Editor::applyTerrain(const std::vector<CornerValue>& asked, bool overPlaced
 bool Editor::applyOld(const std::vector<CornerValue>& corners, int x0, int y0, int x1, int y1, bool overPlaced, size_t own) {
     const std::vector<int> watch = placeableUnitsIn({x0 * 64 - 256, y0 * 32 - 256, x1 * 64 + 256, y1 * 32 + 256});
     const std::vector<uint8_t> intact = doodadsIntact();
-    const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
     const std::optional<ProtectedBefore> kept = protectedBefore();
     seedTiles();
     holdMasked(corners);  // (the mask: the repair changes only what it lets change)
@@ -2717,7 +2566,6 @@ bool Editor::applyOld(const std::vector<CornerValue>& corners, int x0, int y0, i
         markPlacedTilesDirty(own < corners.size() ? std::vector<CornerValue>(corners.begin(), corners.begin() + long(own)) : corners);
     std::string err;
     isom_.store(chk_, err);
-    if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
     restoreProtected(kept);
     commit(true);
     pruneDoodads(intact, true);
@@ -3093,11 +2941,10 @@ int Editor::placeTileCells(const std::vector<std::pair<int, int>>& cells, uint16
     return placeTileValues(v);
 }
 
-int Editor::placeTileValues(const std::vector<TileAt>& cells, bool modTiles, bool keepDoodads) {
+int Editor::placeTileValues(const std::vector<TileAt>& cells, bool keepDoodads) {
     if (!open_) return 0;
     TerrainLayer mtxm = readTerrain(chk_, "MTXM"), tile = readTerrain(chk_, "TILE");
     if (!chk_.has("TILE")) tile = mtxm;  // a map without StarEdit's copy gets one
-    const TerrainLayer before = tile;
     std::vector<std::pair<size_t, uint16_t>> todo;
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
     for (const TileAt& c : cells) {
@@ -3128,7 +2975,6 @@ int Editor::placeTileValues(const std::vector<TileAt>& cells, bool modTiles, boo
     // Both sections, so StarEdit (which reads TILE) and the game (MTXM) show the same; the ISOM stays as it is.
     chk_.set("MTXM", pack(mtxm));
     chk_.set("TILE", pack(tile));
-    if (modTiles && !tileset_.groupTerrains.empty()) sprinkleModTiles(before);
     commit(true);
     pruneDoodads(intact, keepDoodads);
     pruneUnits(watch);
@@ -3586,7 +3432,6 @@ int Editor::applyDabs(const std::vector<std::vector<CornerValue>>& dabs) {
     if (dabs.empty() || x0 > x1) return 0;
     const std::vector<int> watch = placeableUnitsIn({x0 * 64 - 256, y0 * 32 - 256, x1 * 64 + 256, y1 * 32 + 256});
     const std::vector<uint8_t> intact = doodadsIntact();
-    const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
     const std::optional<ProtectedBefore> kept = protectedBefore();
     seedTiles();
     int changed = 0;
@@ -3607,7 +3452,6 @@ int Editor::applyDabs(const std::vector<std::vector<CornerValue>>& dabs) {
         ++changed;
     }
     if (!changed) return 0;
-    if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
     restoreProtected(kept);
     commit(true);
     pruneDoodads(intact, true);
