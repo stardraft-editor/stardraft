@@ -398,7 +398,7 @@ release of a tag. The jobs of build.yml:
 
 | Job | What it does |
 |---|---|
-| windows | The UI text and translation table checks; `StarDraft 2.exe` with MSVC and Ninja (Ninja Multi-Config: the files go to `build/Release/`, as with Visual Studio's generator); the check that `StarDraft 2.pdb` matches the exe (`tools/ci/pdb_check.py`); the snapshots (also of the exe alone in a folder) and `sdl_snapshots.py --jobs 3`. Its `StarDraft 2.exe` and `StarDraft 2.pdb` are the release's files. |
+| windows | The UI text and translation table checks; `StarDraft 2.exe` with MSVC and Ninja (Ninja Multi-Config: the files go to `build/Release/`, as with Visual Studio's generator); the check that `StarDraft 2.pdb` matches the exe (`tools/ci/pdb_check.py`); the check that the programs need no Visual C++ Redistributable (`tools/ci/imports_check.py`); the snapshots (also of the exe alone in a folder) and `sdl_snapshots.py --jobs 3`. Its `StarDraft 2.exe` and `StarDraft 2.pdb` are the release's files. |
 | windows-targets | All the other targets with MSVC (compiled, not run), beside the job windows, so that they do not wait for its snapshots. A release needs it to pass. |
 | linux | GCC: all targets, the desktop files and the thumbnailer, the tests that need no game data, the snapshots of stardraft-next, the kit demo and the editor. |
 | linux-clang | Clang: all targets; the kit's tests with AddressSanitizer and UndefinedBehaviorSanitizer. |
