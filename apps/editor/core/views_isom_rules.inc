@@ -2648,13 +2648,14 @@ public:
     // into the grid's tiles from its first, one each; the message, then each template rect's variant 1)
     // (<name>!repeat: each template tile gets a mod tile by a click, one after the other; a row of the template has four tiles again
     // and again, as a rect that repeats its tiles. The template tiles that then have another tile than the one clicked for them)
-    std::string repeatTest() {
+    // from: the first of the mod's tile groups that it clicks.
+    std::string repeatTest(int from = 100) {
         setMatchModeTest(true), matchLayout();
         std::vector<std::pair<std::pair<int, int>, uint16_t>> clicked;  // (row and column of the template tile, the mod's tile)
         const std::vector<MatchCell> cells = matchCells_;
         if (cells.empty()) return "repeat test: no template tiles";
         std::vector<int> full;  // (tile groups with a picture for each tile that the test clicks)
-        for (int g = 100; g < int(tileset_.groups.size()) && full.size() < 16; ++g)
+        for (int g = from; g < int(tileset_.groups.size()) && full.size() < 16; ++g)
             if (tileset_.megatileFor(uint16_t(g << 4)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 4)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 8)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 12)) > 0) full.push_back(g);
         if (full.size() < 16) return "repeat test: no full tile groups";
         for (const MatchCell& m : cells) {
@@ -2732,14 +2733,14 @@ public:
             shiftTo(n);
             check("shift", moved(base, 16 * n), halves(*terrain()));
         }
-        const int from = sel_;
-        createDuplicate(from, terrain()->t.ground, 32, L"Repeat copy");
-        check("duplicate", sel_ != from ? moved(base, 32) : std::map<Half, uint16_t>{{{0, 0, 0}, 1}}, halves(*terrain()));
+        const int original = sel_;
+        createDuplicate(original, terrain()->t.ground, 32, L"Repeat copy");
+        check("duplicate", sel_ != original ? moved(base, 32) : std::map<Half, uint16_t>{{{0, 0, 0}, 1}}, halves(*terrain()));
         matchLayout();
         int grid = 0;  // (the copy's grid has the same variants)
         for (const auto& [g, n] : variants) grid += vanillaVariants(g) != n;
         edits += ", grid " + std::to_string(grid);
-        selectValue(from);
+        selectValue(original);
         // (and a save and a load of the rules)
         stardraft::terrainrules::Rules file, back;
         std::string err;
