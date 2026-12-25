@@ -92,6 +92,7 @@
 #include "stardraft/game_data.h"
 #include "stardraft/mods/cmbw.h"
 #include "stardraft/mods/terrain_rules.h"
+#include "stardraft/mods/tile_join.h"
 #include "stardraft/mods/tile_match.h"
 #include "stardraft/pathing.h"
 #include "stardraft/pathing_regions.h"

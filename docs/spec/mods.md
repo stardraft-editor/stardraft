@@ -192,6 +192,15 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-107: In the mapper, each template tile keeps the mod tile that was clicked for it, also when a rect repeats its tiles (several variants with the
   same two tiles). The variant number is part of the piece (`TerrainPiece`), so each edit (NULL, clear, Make Unique, Shift tiles, Duplicate with
   offset, undo, a save) changes only the tiles it is for.
+- MOD-108: In the mapper, Ctrl+click (or a double-click) on a mod tile matches only the template tiles selected. Ctrl+Shift+click also fills the
+  rect: its other half, its variants, the inside's other tiles, and the mirrored rect. Edit > Match options turns the two fills on for each match;
+  then Shift matches only the tiles selected. A fill never changes a tile that is matched, and one undo takes back the match and its fill.
+  All Match options are off at first. The file's format is the same.
+- MOD-109: The fill takes another terrain's arrangement when that terrain has the same template and its tiles a step away show the same art.
+  Else it reads the arrangement from the mod's tiles around the one clicked (`tilejoin::layoutAt`).
+- MOD-110: Match options > Suggest by edges suggests the tiles whose edges meet their neighbors on the canvas. Suggest in background keeps the
+  window free while the suggestions are made; Accept takes the ones shown. Overlays > Unjoined edges marks the canvas's edges where the terrain
+  meets the ground with no transition (orange bars). Off at first.
 - MOD-73: A question of the mapper (Rename) opens over the mapper's window, and the mapper has the focus after it.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
@@ -244,6 +253,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `src/mods/cmbw_recolor.cpp`: the recolor CRIGs. `src/mods/cmbw_registry.cpp`: Crown Launcher's registry entry.
 - `include/stardraft/mods/terrain_rules.h`, `src/mods/terrain_rules.cpp`: the `.isom` rules file.
 - `include/stardraft/mods/tile_match.h`, `src/mods/tile_match.cpp`: suggestions for the Mod terrain mapper.
+- `include/stardraft/mods/tile_join.h`, `src/mods/tile_join.cpp`: its fill, its suggestions by edges and the unjoined edges.
 - `src/mods/*.inc`: generated tables (`cmbw_mapper_rules`, `cmbw_isom`, `cmbw_isom_pieces`, `cmbw_neighbors`, `cmbw_unit_tiers`, `cmbw_crigs`, ...) and hand-written ones (`cmbw_crig_docs`).
 - `apps/editor/core/cmbw.inc`: install, detection, Reopen as, settings, game data, Tools > Cosmonarchy commands.
 - `apps/editor/core/views_isom_rules.inc`, `views_isom_rules_parts.inc`, `views_isom_rules_match.inc`, `views_isom_rules_paint.inc`, `views_isom_rules_input.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
@@ -256,7 +266,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `tools/plugins/cmbw/tests/cmbw_test.cpp` (`cmbw_test <install> <Cosmonarchy map> <scratch dir> [Remastered install]`): the mod author's rules give terrains,
   recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
-  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
+  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.
 - The probes in `tools/plugins/cmbw/probes/` are research tools, not tests, except those that `docs/dev/cmbw-update.md` names for a mod update.
 

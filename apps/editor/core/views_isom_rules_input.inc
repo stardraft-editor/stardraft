@@ -58,10 +58,10 @@ bool IsomRulesView::mouse(const draw::MouseEvent& e) {
         if (hr >= 0 && e.kind == draw::MouseKind::DoubleClick && e.button == 0 && matchSelOn_ && modSelOn_ && palGroupAt(hr) == modG0_ && hc == modC0_) {
             if (modDrag_ && host()) host()->capture(*this, false);
             modDrag_ = false, modSelOn_ = false;
-            return matchStamp(hr, hc), true;
+            return matchStamp(hr, hc, (e.mods & draw::kShift) != 0), true;
         }
         if (hr >= 0 && (e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {  // (another double-click: a click)
-            if (ctrl) return matchStamp(hr, hc), true;
+            if (ctrl) return matchStamp(hr, hc, (e.mods & draw::kShift) != 0), true;  // (Shift: with the fill)
             modSelOn_ = true, modDrag_ = true, modG0_ = modG1_ = palGroupAt(hr), modC0_ = modC1_ = hc;
             if (host()) host()->capture(*this, true);
             invalidate();
@@ -119,7 +119,7 @@ bool IsomRulesView::mouse(const draw::MouseEvent& e) {
             int row = 0, col = 0;
             if ((e.mods & (draw::kCtrl | draw::kSuper)) && modShown() && matchPlaceAt(e.pt, row, col)) {  // (Ctrl+click: the Mod tiles block selected, picked for the template block of its shape here)
                 matchSelectBlock(row, col, row + modRows() - 1, std::min(15, col + modCols() - 1));
-                matchStamp(modTop(), modLeft());
+                matchStamp(modTop(), modLeft(), (e.mods & draw::kShift) != 0);
                 return true;
             }
             if (matchPlaceAt(e.pt, row, col)) {

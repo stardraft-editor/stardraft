@@ -375,6 +375,14 @@ void IsomRulesView::paintBody(draw::Canvas& c) {
                 const int sx = ox + int((x - crop_.left) * ts), sy = oy + int((y - crop_.top) * ts);
                 c.frame({sx, sy, sx + int(ts), sy + int(ts)}, 0x2020FF, scale(2));
             }
+        if (t && ovJoins_ && !refAlone && matchMode_) {  // (Overlays > Unjoined edges: a bar on each edge)
+            updateBadJoins();
+            const int w = std::max(2, scale(3));
+            for (const BadJoin& b : badJoins_) {
+                const int x = ox + int((b.tx - crop_.left) * ts), y = oy + int((b.ty - crop_.top) * ts), s = int(ts);
+                c.fill(b.down ? draw::Rect{x, y + s - w / 2, x + s, y + s - w / 2 + w} : draw::Rect{x + s - w / 2, y, x + s - w / 2 + w, y + s}, kMarkOrange);
+            }
+        }
         for (const Place& p : places_)  // (the slots with a NULL half: red frames while the reference covers their black)
             if (t && refShown && !refAlone && frames_ && p.piece >= 0 && p.piece < int(t->t.pieces.size()) && isomrules::anyNull(t->t.pieces[size_t(p.piece)]))
                 c.frame(rectOf(p), 0x4650E6, scale(2));

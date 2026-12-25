@@ -132,6 +132,12 @@ void IsomRulesView::updateMenus() {
     std::vector<Item> file = {item(L"New", L"", [this] { newFile(); }), item(L"New terrain\x2026", L"Ctrl+N", [this] { newTerrain(); }), sep,
                               item(L"Open\x2026", L"Ctrl+O", [this] { loadFile(); }), item(L"Open default rules", L"", [this] { loadDefault(); }), sep,
                               item(L"Save", L"Ctrl+S", [this] { save(false); }), item(L"Save as\x2026", L"Ctrl+Shift+S", [this] { save(true); })};
+    Item matchOptions;
+    matchOptions.label = L"Match options", matchOptions.enabled = matchMode_;
+    matchOptions.sub = {check(L"Fill rect and variants", L"", fillRect_, [this] { setMatchOption(fillRect_); }),
+                        check(L"Fill mirrored rect", L"", fillMirror_, [this] { setMatchOption(fillMirror_); }), sep,
+                        check(L"Suggest by edges", L"", suggEdges_, [this] { setMatchOption(suggEdges_); }),
+                        check(L"Suggest in background", L"", suggBack_, [this] { setMatchOption(suggBack_); })};
     std::vector<Item> edit = {item(L"Undo", L"Ctrl+Z", [this] { undo(false); }, !undo_.empty()),
                               item(L"Redo", L"Ctrl+Y", [this] { undo(true); }, !redo_.empty()), sep,
                               item(L"Set target to NULL", L"Del", [this] { setNull(); }, own),
@@ -141,6 +147,7 @@ void IsomRulesView::updateMenus() {
                               item(L"Accept selected", L"Ctrl+A", [this] { acceptSuggestions(false); }, own && matchMode_),
                               item(L"Accept clear", L"Shift+Enter", [this] { acceptSuggestions(true); }, own && matchMode_),
                               item(L"Clear mapping", L"Delete", [this] { matchClear(); }, own && matchMode_),
+                              item(L"Fill rect, variants and mirror", L"Ctrl+Shift+Click", [this] { fillSelected(); }, own && matchMode_),
                               item(allLabel(), L"Ctrl+Shift+A", [this] { acceptSuggestions(false, true); }, own && matchMode_),
                               item(L"Next choice", L"Ctrl+F", [this] { nextAlternative(); }, own && matchMode_),
                               pickChoices(own && matchMode_),
@@ -149,7 +156,7 @@ void IsomRulesView::updateMenus() {
                               item(L"Keep original", L"Ctrl+Shift+K", [this] { keepOriginal(); }, own && matchMode_),
                               sep,
                               item(L"Toggle verified/draft", L"Ctrl+D", [this] { toggleDraft(); }, own), sep,
-                              check(L"Linked rows", L"", linkRows_, [this] { toggleLinkRows(); }), sep,
+                              check(L"Linked rows", L"", linkRows_, [this] { toggleLinkRows(); }), matchOptions, sep,
                               item(L"Restore removed pieces", L"", [this] { restoreRemoved(); },
                                    !shapeKey_.empty() && (!hiddenOf(shapeKey_).empty() || !cutOf(shapeKey_).empty())), sep,
                               radio(L"Select a tile pair", L"Ctrl+T", wide_, [this] { toggleWidth(); }),
@@ -177,7 +184,8 @@ void IsomRulesView::updateMenus() {
                               check(L"Matched tiles overlay", L"", ovMine_, [this] { toggleOverlay(ovMine_); }, matchMode_),
                               check(L"Suggested tiles overlay", L"", ovSugg_, [this] { toggleOverlay(ovSugg_); }, matchMode_),
                               check(L"Other terrains' tiles overlay", L"", ovOthers_, [this] { toggleOverlay(ovOthers_); }, matchMode_),
-                              check(L"Unmapped tiles overlay", L"", ovUnmapped_, [this] { toggleOverlay(ovUnmapped_); }, matchMode_), sep, ids, cols};
+                              check(L"Unmapped tiles overlay", L"", ovUnmapped_, [this] { toggleOverlay(ovUnmapped_); }, matchMode_),
+                              check(L"Unjoined edges overlay", L"", ovJoins_, [this] { toggleOverlay(ovJoins_); }, matchMode_), sep, ids, cols};
     bar_.setMenus({{L"File", std::move(file)}, {L"Edit", std::move(edit)}, {L"Terrain", std::move(terrainMenu)}, {L"View", std::move(view)}});
 }
 
@@ -190,8 +198,13 @@ void IsomRulesView::updateSuggestions() {
             for (int g : *sp) key += "s" + std::to_string(g);
         for (const auto& p : t->t.pieces) key += std::to_string(p[0]) + "," + std::to_string(p[1]) + "," + std::to_string(p[2]) + ";";
     }
+    if (!key.empty() && suggEdges_) key += "e" + std::to_string(neighbors_[t->t.id].across.size());  // (again with the canvas's rects)
     if (key == suggKey_) return;
-    suggKey_ = key, sugg_.clear(), searched_.clear();
+    const bool back = suggBack_ && async_ && !key.empty();
+    const std::string shown = key.empty() ? "" : std::to_string(t->t.id) + "/" + std::to_string(reinterpret_cast<uintptr_t>(matchTs_)) + "/" + std::to_string(reinterpret_cast<uintptr_t>(tileset_.groups.data()));
+    suggKey_ = key, searched_.clear(), ++suggGen_;
+    if (!back || shown != suggFor_) sugg_.clear(), altAt_.clear(), altConf_.clear(), pctCache_.clear();
+    suggFor_ = shown;
     if (key.empty()) return;
     stardraft::tilematch::Input in;
     in.tmplTs = matchTs_, in.modTs = &tileset_;
@@ -240,8 +253,482 @@ void IsomRulesView::updateSuggestions() {
             if (!sib.empty()) in.siblings.push_back(std::move(sib));
         }
     if (!in.slots.empty() || !in.onlyGroups.empty()) searched_ = stardraft::tilematch::searchGroups(in);  // (a set search space: shown before the first match too)
-    for (const auto& s : stardraft::tilematch::suggest(in)) sugg_[s.tmpl] = s;
-    altAt_.clear(), altConf_.clear(), pctCache_.clear();
+    struct Out {
+        std::vector<stardraft::tilematch::Suggestion> byPicture;
+        std::map<uint16_t, stardraft::tilejoin::Choice> byEdges;
+    };
+    stardraft::tilejoin::Input joins;
+    if (suggEdges_) joins = joinInput();
+    auto use = [this](const Out& o) {
+        sugg_.clear();
+        for (const auto& s : o.byPicture) sugg_[s.tmpl] = s;
+        if (!o.byEdges.empty())
+            for (const MatchCell& m : matchCells_)
+                for (const MatchTarget& x : m.targets) {
+                    const auto c = o.byEdges.find(x.g);
+                    if (c == o.byEdges.end() || c->second.pairs.empty() || !isomrules::nullHalf(matchTile(x))) continue;
+                    stardraft::tilematch::Suggestion s;
+                    s.tmpl = m.v, s.mod = c->second.pairs[size_t(x.k) % c->second.pairs.size()][size_t(x.h)];
+                    s.score = 1 - c->second.bad, s.confidence = c->second.confidence;
+                    if (const auto was = sugg_.find(m.v); was != sugg_.end()) {  // (the picture's: the choices after it)
+                        if (was->second.mod != s.mod) s.alts.push_back(was->second.mod);
+                        for (uint16_t a : was->second.alts)
+                            if (a != s.mod) s.alts.push_back(a);
+                    }
+                    sugg_[m.v] = std::move(s);
+                    break;
+                }
+        altAt_.clear(), altConf_.clear(), pctCache_.clear();
+    };
+    auto find = [](const stardraft::tilematch::Input& a, const stardraft::tilejoin::Input& b) {
+        Out o{stardraft::tilematch::suggest(a), {}};
+        if (!b.stop || !b.stop()) o.byEdges = stardraft::tilejoin::suggest(b);
+        return o;
+    };
+    if (!back) return use(find(in, joins));
+    for (const MatchCell& m : matchCells_)  // (the ones so far stay meanwhile, but not for a tile matched now)
+        if (matchMapped(m)) sugg_.erase(m.v);
+    altAt_.clear(), altConf_.clear();
+    auto a = std::make_shared<stardraft::tilematch::Input>(std::move(in));
+    auto b = std::make_shared<stardraft::tilejoin::Input>(std::move(joins));
+    auto tmpl = tilesetCopy(*matchTs_), mod = tilesetCopy(tileset_);
+    a->tmplTs = tmpl.get(), a->modTs = mod.get();
+    if (b->t) b->t = mod.get();
+    b->stop = [this, gen = int(suggGen_)] { return gen != suggGen_; };  // (a newer one, or the window closes)
+    background([this, a, b, tmpl, mod, use, find, gen = int(suggGen_)] {
+        if (gen != suggGen_) return;  // (a newer one comes after it)
+        auto o = std::make_shared<Out>(find(*a, *b));
+        foreground([this, o, use, gen] {
+            if (gen != suggGen_) return;
+            use(*o), invalidate();
+        });
+    });
+}
+
+std::shared_ptr<const stardraft::Tileset> IsomRulesView::tilesetCopy(const stardraft::Tileset& t) {
+    auto& c = tilesetCopies_[t.groups.data()];
+    if (!c) {
+        if (tilesetCopies_.size() > 3) {  // (an earlier tileset's: gone)
+            tilesetCopies_.clear();
+            return tilesetCopy(t);
+        }
+        c = std::make_shared<const stardraft::Tileset>(t);
+    }
+    return c;
+}
+
+std::vector<std::vector<stardraft::tilejoin::Pair>> IsomRulesView::knownPairs() const {
+    std::map<uint16_t, std::vector<stardraft::tilejoin::Pair>> by;
+    if (const auto* t = terrain()) {
+        const int sg = insideGroup(t->t);
+        for (const auto& p : t->t.pieces)
+            if (stardraft::terrainrules::stateOf(p) == isomrules::PieceState::Own && p[0] != sg && p[0] != sg + 1) by[p[0]].push_back({p[1], p[2]});
+    }
+    std::vector<std::vector<stardraft::tilejoin::Pair>> out;
+    for (auto& [g, p] : by) out.push_back(std::move(p));
+    return out;
+}
+
+std::map<uint16_t, uint16_t> IsomRulesView::mirrorRects() const {
+    std::map<uint16_t, uint16_t> out;
+    std::map<std::string, std::vector<uint16_t>> by;  // (rects with one shape: the n-th to the n-th)
+    for (const auto& r : tmpl_) by[r.shape].push_back(r.group);
+    for (const auto& [shape, groups] : by) {
+        const auto o = by.find(stardraft::tilejoin::mirrorShape(shape));
+        if (o == by.end()) continue;
+        for (size_t i = 0; i < std::min(groups.size(), o->second.size()); ++i) out[groups[i]] = o->second[i];
+    }
+    // (the rest: the game puts one of the two at more places; the ones with the most places in common, each the other's)
+    auto places = [](const std::string& s) {
+        std::set<std::string> p;
+        std::stringstream in(s.substr(0, s.find('/')));
+        for (std::string one; std::getline(in, one, ',');) p.insert(one);
+        return p;
+    };
+    auto nearest = [&](const auto& r) {
+        const std::string mine = stardraft::tilejoin::mirrorShape(r.shape);
+        const std::set<std::string> want = places(mine);
+        const std::remove_cvref_t<decltype(r)>* best = nullptr;
+        float high = 0.3f;
+        for (const auto& o : tmpl_) {
+            if (&o == &r || out.count(o.group) || o.row != r.row) continue;
+            const std::set<std::string> has = places(o.shape);
+            const auto common = std::count_if(has.begin(), has.end(), [&](const std::string& p) { return want.count(p) > 0; });
+            const float share = float(common) / float(std::max<size_t>(1, has.size() + want.size() - size_t(common)));
+            if (share > high) high = share, best = &o;
+        }
+        return best;
+    };
+    std::vector<std::pair<uint16_t, uint16_t>> more;
+    for (const auto& r : tmpl_)
+        if (!out.count(r.group))
+            if (const auto* o = nearest(r); o && nearest(*o) == &r) more.push_back({r.group, o->group});
+    out.insert(more.begin(), more.end());
+    return out;
+}
+
+IsomRulesView::MatchPuts IsomRulesView::fillOf(const MatchTarget& x, uint16_t v, bool rect, bool mirror,
+                                               const std::vector<std::vector<stardraft::tilejoin::Pair>>& known, bool siblings) const {
+    namespace tj = stardraft::tilejoin;
+    MatchPuts out;
+    const auto* t = terrain();
+    if (!t || (!rect && !mirror)) return out;
+    auto put = [&](uint16_t g, const std::vector<tj::Pair>& pairs) {  // (pairs[0]: x's variant's)
+        const int n = vanillaVariants(g), size = int(pairs.size());
+        for (int k = rect ? 0 : x.k; k < (rect ? n : std::min(n, x.k + 1)); ++k) {
+            const tj::Pair& p = pairs[size_t(((k - x.k) % size + size) % size)];
+            for (int h = 0; h < 2; ++h) out.push_back({{g, k, h}, p[size_t(h)]});
+        }
+    };
+    if (const int sg = insideGroup(t->t); sg >= 0 && (x.g == sg || x.g == sg + 1)) {  // (the inside: both tile groups, each tile a variant)
+        if (!rect) return out;
+        const bool second = (x.g == sg + 1) != (x.h == 1);  // (v is of the inside's second tile group)
+        const std::vector<tj::Pair> pairs = tj::variantsAt(tileset_, v, second ? 1 : 0, {});
+        if (pairs.empty()) return out;
+        std::vector<tj::Pair> back = pairs;
+        for (tj::Pair& p : back) std::swap(p[0], p[1]);
+        put(uint16_t(sg), pairs), put(uint16_t(sg + 1), back);
+        return out;
+    }
+    // As another terrain of the same template has them, a step from its tiles, when the pictures there are the same art.
+    const int sgOf = insideGroup(t->t);
+    if (siblings)
+        if (MatchPuts as = fillAsSibling(x, v, rect, mirror); !as.empty()) return as;
+    const std::vector<uint16_t> ground = groundTilesOf(*t);
+    const bool solid = std::any_of(t->t.pieces.begin(), t->t.pieces.end(), [&](const auto& p) { return (p[0] == sgOf || p[0] == sgOf + 1) && (p[1] == v || p[2] == v); }) ||
+                       std::find(ground.begin(), ground.end(), v) != ground.end();  // (a rect all of the inside or the ground: the game's layout, its mirror the same)
+    const tj::Layout l = solid ? tj::Layout{} : tj::layoutAt(tileset_, v, x.h, known);
+    const std::vector<tj::Pair> pairs = tj::variantsAt(tileset_, v, x.h, l);
+    if (pairs.empty()) return out;
+    if (rect) put(x.g, pairs);
+    if (!mirror) return out;
+    const auto mirrors = mirrorRects();
+    const auto m = mirrors.find(x.g);
+    if (m == mirrors.end() || m->second == x.g) return out;
+    tj::Pair q{0, 0};
+    if (solid) q = pairs[0];
+    else if (l.packed) q = tj::mirrorAt(tileset_, pairs[0], l);
+    else if (const int left = int(pairs[0][0]) + 16 * (int(m->second) - int(x.g)); left > 15 && left + 16 < int(tileset_.groups.size()) * 16)  // (the game's layout: as far as in the template)
+        q = {uint16_t(left), uint16_t(left + 16)};
+    if (!q[0]) return out;
+    if (const std::vector<tj::Pair> other = tj::variantsAt(tileset_, q[0], 0, l); !other.empty()) put(m->second, other);
+    return out;
+}
+
+IsomRulesView::MatchPuts IsomRulesView::fillAsSibling(const MatchTarget& x, uint16_t v, bool rect, bool mirror) const {
+    MatchPuts best;
+    float high = 0.6f;  // (less alike: other art)
+    const auto* t = terrain();
+    const auto* rs = rulesOrNull();
+    if (!t || !rs) return best;
+    const auto mirrors = mirrorRects();
+    const auto m = mirrors.find(x.g);
+    std::vector<uint16_t> rects{x.g};
+    if (mirror && m != mirrors.end() && m->second != x.g) rects.push_back(m->second);
+    std::set<std::vector<int>> tried;  // (terrains with the same steps: once)
+    for (const auto& o : rs->terrains) {
+        if (&o == t || o.t.templateEra != t->t.templateEra || stardraft::terrainrules::templateOf(tileset_, o.t) != stardraft::terrainrules::templateOf(tileset_, t->t)) continue;
+        auto half = [&](uint16_t g, int k, int h) {
+            const std::vector<int> cells = cellsIn(&o, g, vanillaVariants(g));
+            return k < int(cells.size()) && cells[size_t(k)] >= 0 ? o.t.pieces[size_t(cells[size_t(k)])][size_t(1 + h)] : uint16_t(0);
+        };
+        const uint16_t from = half(x.g, x.k, x.h);
+        if (isomrules::nullHalf(from) || ((from ^ v) & 1)) continue;
+        MatchPuts puts;
+        std::vector<int> steps;
+        std::vector<uint16_t> was;
+        bool ok = true;
+        for (uint16_t g : rects)
+            for (int k = rect ? 0 : x.k; ok && k < (rect ? vanillaVariants(g) : x.k + 1); ++k)
+                for (int h = 0; h < 2; ++h) {
+                    const uint16_t a = half(g, k, h);
+                    const int b = int(a) + int(v) - int(from);
+                    if (isomrules::nullHalf(a) || b < 16 || b >= int(tileset_.groups.size()) * 16 || tileset_.megatileFor(uint16_t(b)) <= 0) { ok = false; break; }
+                    steps.push_back(int(a) - int(from)), was.push_back(a), puts.push_back({{g, k, h}, uint16_t(b)});
+                }
+        if (!ok || puts.size() < 2 || !tried.insert(steps).second) continue;
+        std::map<std::pair<uint16_t, uint16_t>, float> alike;
+        for (size_t i = 0; i < puts.size(); ++i)
+            if (const auto [it, fresh] = alike.try_emplace({was[i], puts[i].second}, 0.f); fresh) it->second = stardraft::tilematch::pixelMatch(tileset_, was[i], tileset_, puts[i].second);
+        float mean = 0;
+        for (const auto& [k, a] : alike) mean += a / float(alike.size());
+        if (mean > high) high = mean, best = std::move(puts);
+    }
+    if (!rect) std::erase_if(best, [&](const auto& p) { return p.first.g == x.g; });  // (its own rect: for the likeness only)
+    return best;
+}
+
+IsomRulesView::MatchPuts IsomRulesView::openFill(const MatchPuts& from, bool rect, bool mirror) const {
+    MatchPuts out;
+    if (!rect && !mirror) return out;
+    const auto known = knownPairs();
+    for (const auto& [x, v] : from)
+        for (const auto& p : fillOf(x, v, rect, mirror, known))
+            if (isomrules::nullHalf(matchTile(p.first))) out.push_back(p);
+    return out;
+}
+
+int IsomRulesView::matchFill(const MatchPuts& from, bool rect, bool mirror) {
+    int n = 0;
+    for (const auto& [x, v] : openFill(from, rect, mirror))
+        if (isomrules::nullHalf(matchTile(x))) matchPutHalf(x, v), ++n;  // (two fills for one half: the first)
+    return n;
+}
+
+void IsomRulesView::fillSelected() {
+    if (!matchMode_ || !matchSelOn_ || sel_ < 0 || sel_ >= int(rules().terrains.size())) return setMessage(L"No tile selected");
+    MatchPuts from;
+    for (const MatchCell& m : matchCells_)
+        if (matchInSel(m.row, m.col))
+            for (const MatchTarget& x : m.targets)
+                if (const uint16_t v = matchTile(x); !isomrules::nullHalf(v)) from.push_back({x, v});
+    if (from.empty()) return setMessage(L"Nothing mapped in the selection");
+    if (openFill(from, true, true).empty()) return setMessage(L"Nothing to fill");
+    if (!remember()) return;
+    const int n = matchFill(from, true, true);
+    target_ = -1;
+    changed();
+    updateSuggestions();
+    setMessage(L"Filled " + std::to_wstring(n) + L". Ctrl+Z: undo." + suggestionHint());
+    invalidate();
+}
+
+void IsomRulesView::learnNeighbors() {
+    const auto* t = terrain();
+    if (!t || places_.empty()) return;
+    auto& n = neighbors_[t->t.id];
+    n = {};
+    std::map<std::pair<int, int>, uint16_t> at;  // (a rect's left tile -> the rect)
+    std::set<std::pair<int, int>> taken;
+    for (const Place& p : places_) {
+        taken.insert({p.tx, p.ty}), taken.insert({p.tx + 1, p.ty});
+        if (p.piece >= 0 && p.piece < int(t->t.pieces.size())) at[{p.tx, p.ty}] = t->t.pieces[size_t(p.piece)][0];
+    }
+    auto inCrop = [&](int x, int y) { return x >= crop_.left && x + 1 < crop_.right && y >= crop_.top && y < crop_.bottom; };
+    auto ground = [&](int x, int y) { return inCrop(x, y) && !taken.count({x, y}) && !taken.count({x + 1, y}); };
+    using stardraft::tilejoin::kGround;
+    for (const auto& [xy, g] : at) {
+        const auto [x, y] = xy;
+        if (const auto o = at.find({x + 2, y}); o != at.end()) ++n.across[{g, o->second}];
+        else if (ground(x + 2, y)) ++n.across[{g, kGround}];
+        if (const auto o = at.find({x, y + 1}); o != at.end()) ++n.down[{g, o->second}];
+        else if (ground(x, y + 1)) ++n.down[{g, kGround}];
+        if (ground(x - 2, y)) ++n.across[{kGround, g}];
+        if (ground(x, y - 1)) ++n.down[{kGround, g}];
+    }
+}
+
+std::vector<uint16_t> IsomRulesView::groundTilesOf(const stardraft::terrainrules::Terrain& t) const {
+    std::vector<uint16_t> out;
+    if (const auto* rs = rulesOrNull())
+        for (const auto& o : rs->terrains)
+            if (o.t.id == t.t.ground) {  // (a terrain of the rules: its inside)
+                const int g = insideGroup(o.t);
+                for (const auto& p : o.t.pieces)
+                    if (p[0] == g || p[0] == g + 1)
+                        for (size_t h = 1; h < 3; ++h)
+                            if (!isomrules::nullHalf(p[h])) out.push_back(p[h]);
+                return out;
+            }
+    if (const int g = stardraft::solidTileGroup(tileset_, t.t.ground); g >= 0)
+        for (int v = g * 16; v < (g + 2) * 16; ++v)
+            if (tileset_.megatileFor(uint16_t(v)) > 0) out.push_back(uint16_t(v));
+    return out;
+}
+
+stardraft::tilejoin::Input IsomRulesView::joinInput() const {
+    stardraft::tilejoin::Input in;
+    const auto* t = terrain();
+    if (!t) return in;
+    const auto beside = neighbors_.find(t->t.id);
+    if (beside == neighbors_.end()) return in;
+    in.t = &tileset_, in.beside = beside->second, in.mirror = mirrorRects(), in.groundTiles = groundTilesOf(*t);
+    const int sg = insideGroup(t->t);
+    std::set<uint16_t> partial;
+    for (const auto& p : t->t.pieces) {
+        const bool own = !isomrules::nullHalf(p[1]) && !isomrules::nullHalf(p[2]);
+        if (own) in.known[p[0]].push_back({p[1], p[2]});
+        else if (!isomrules::nullHalf(p[1]) || !isomrules::nullHalf(p[2])) partial.insert(p[0]);
+        if (own && (p[0] == sg || p[0] == sg + 1)) in.insideTiles.push_back(p[1]), in.insideTiles.push_back(p[2]);
+        if (own && p[0] == sg) in.insidePairs.push_back({p[1], p[2]});
+    }
+    for (uint16_t v : in.groundTiles)
+        if (v & 16 ? false : std::find(in.groundTiles.begin(), in.groundTiles.end(), uint16_t(v + 16)) != in.groundTiles.end()) in.groundPairs.push_back({v, uint16_t(v + 16)});
+    for (const auto& r : tmpl_)
+        if (!in.known.count(r.group) && !partial.count(r.group)) in.open.push_back(r.group);
+    if (const auto* sp = searchSpace()) in.groups = *sp;
+    else  // (the sheet the matches are in: the tile groups around with no empty one between)
+        for (const auto& [g, pairs] : in.known) {
+            if (g == sg || g == sg + 1) continue;
+            auto any = [&](int row) {
+                for (int k = 0; k < 16; ++k)
+                    if (tileset_.megatileFor(uint16_t(row * 16 + k)) > 0) return true;
+                return false;
+            };
+            for (const auto& p : pairs) {
+                const int at = p[0] >> 4;
+                for (int row = at; row > std::max(0, at - 9) && any(row); --row) in.groups.insert(row);
+                for (int row = at + 1; row < std::min(int(tileset_.groups.size()), at + 9) && any(row); ++row) in.groups.insert(row);
+            }
+        }
+    return in;
+}
+
+void IsomRulesView::updateBadJoins() {
+    const auto* t = terrain();
+    std::string key;
+    if (t) {
+        key = std::to_string(t->t.id) + "/" + std::to_string(placesRev_) + "/" + std::to_string(places_.size()) + "/";
+        for (const auto& p : t->t.pieces) key += std::to_string(p[0]) + "," + std::to_string(p[1]) + "," + std::to_string(p[2]) + ";";
+    }
+    if (key == badJoinsKey_) return;
+    badJoinsKey_ = key, badJoins_.clear();
+    if (!t || places_.empty()) return;
+    const stardraft::tilejoin::Input in = joinInput();
+    if (!in.t) return;
+    stardraft::tilejoin::Edges edges(tileset_, in.insideTiles, in.groundTiles);
+    // (each two rects that meet on the canvas, by all their variants: once)
+    std::map<std::array<uint16_t, 3>, bool> bad;
+    auto pairsOf = [&](uint16_t g) -> const std::vector<stardraft::tilejoin::Pair>* {
+        if (g == stardraft::tilejoin::kGround) return in.groundPairs.empty() ? nullptr : &in.groundPairs;
+        const auto it = in.known.find(g);
+        return it == in.known.end() ? nullptr : &it->second;
+    };
+    auto unjoined = [&](uint16_t a, uint16_t b, bool down) {
+        const auto [it, fresh] = bad.try_emplace({a, b, uint16_t(down)}, false);
+        if (fresh)
+            if (const auto *p = pairsOf(a), *q = pairsOf(b); p && q) it->second = edges.mismatch(*p, *q, down) >= stardraft::tilejoin::Edges::kBad;
+        return it->second;
+    };
+    std::map<std::pair<int, int>, uint16_t> at;
+    std::set<std::pair<int, int>> taken;
+    for (const Place& p : places_) {
+        taken.insert({p.tx, p.ty}), taken.insert({p.tx + 1, p.ty});
+        if (p.piece >= 0 && p.piece < int(t->t.pieces.size())) at[{p.tx, p.ty}] = t->t.pieces[size_t(p.piece)][0];
+    }
+    auto rectAt = [&](int x, int y) {  // (0: off the canvas, or another terrain's)
+        if (const auto it = at.find({x, y}); it != at.end()) return it->second;
+        const bool in = x >= crop_.left && x + 1 < crop_.right && y >= crop_.top && y < crop_.bottom;
+        return in && !taken.count({x, y}) && !taken.count({x + 1, y}) ? stardraft::tilejoin::kGround : uint16_t(0);
+    };
+    for (const auto& [xy, g] : at) {
+        const auto [x, y] = xy;
+        if (const uint16_t o = rectAt(x + 2, y); o && unjoined(g, o, false)) badJoins_.push_back({x + 1, y, false});
+        if (const uint16_t o = rectAt(x, y + 1); o && unjoined(g, o, true)) badJoins_.push_back({x, y, true}), badJoins_.push_back({x + 1, y, true});
+        if (rectAt(x - 2, y) == stardraft::tilejoin::kGround && unjoined(stardraft::tilejoin::kGround, g, false)) badJoins_.push_back({x - 1, y, false});
+        if (rectAt(x, y - 1) == stardraft::tilejoin::kGround && unjoined(stardraft::tilejoin::kGround, g, true)) badJoins_.push_back({x, y - 1, true}), badJoins_.push_back({x + 1, y - 1, true});
+    }
+}
+
+// Each click: rect g's first variant, its left tile selected in Template tiles, then a click on that mod tile: first with
+// Ctrl (that tile only: how many others it changed), undone, then with Ctrl+Shift (the fill). "all": the inside's rect.
+std::string IsomRulesView::clicksTest(const std::string& clicks) {
+    setMatchModeTest(true), matchLayout();
+    fillRect_ = fillMirror_ = false;
+    int plain = 0, n = 0, missed = 0;
+    auto mapped = [&] { return int(std::count_if(matchCells_.begin(), matchCells_.end(), [&](const MatchCell& m) { return matchMapped(m); })); };
+    std::stringstream in(clicks);
+    for (std::string one; std::getline(in, one, ',');) {
+        int g = 0, group = 0, sub = 0;
+        if (std::sscanf(one.c_str(), "%d:%d.%d", &g, &group, &sub) != 3) continue;
+        if (g < 0) g = terrain() ? insideGroup(terrain()->t) : 0;
+        bool done = false;
+        for (const MatchCell& m : matchCells_) {
+            if (done || std::none_of(m.targets.begin(), m.targets.end(), [&](const MatchTarget& x) { return x.g == g && x.k == 0 && x.h == 0; })) continue;
+            const int row = m.row, col = m.col, before = mapped();
+            const bool had = matchMapped(m);
+            done = true, ++n;
+            matchSelectBlock(row, col, row, col), matchStamp(palRowOf(group), sub, false), matchLayout();
+            plain += mapped() - before != (had ? 0 : 1);
+            undo(false), matchLayout();
+            matchSelectBlock(row, col, row, col), matchStamp(palRowOf(group), sub, true), matchLayout();
+            break;
+        }
+        missed += !done;
+    }
+    const int all = int(matchCells_.size()), now = mapped();
+    learnNeighbors(), badJoinsKey_ = "?", updateBadJoins();
+    return "clicks test: " + std::to_string(n) + " clicks, " + std::to_string(missed) + " missed, " + std::to_string(plain) + " plain clicks changed other tiles; " + std::to_string(now) + "/" + std::to_string(all) +
+           " tiles matched, " + std::to_string(badJoins_.size()) + " unjoined edges";
+}
+
+// Each rect of a finished terrain: from its first variant's left tile alone, what the fill puts in, against the terrain's
+// own tiles; then the rects by their edges, with every fourth one known; then the canvas's edges that do not join.
+std::string IsomRulesView::fillTest(bool pictures) {
+    namespace tj = stardraft::tilejoin;
+    setMatchModeTest(true), matchLayout();
+    const auto* t = terrain();
+    if (!t) return "fill test: no terrain";
+    int right[8] = {}, all[8] = {};  // (4 on: with no other terrain's arrangement)
+    // (0: the first variant's other half, 1: its variants, 2: the mirrored rect, 3: the inside)
+    const int sg = insideGroup(t->t);
+    std::vector<uint16_t> rects;
+    for (const auto& r : tmpl_) rects.push_back(r.group);
+    if (sg >= 0) rects.push_back(uint16_t(sg));
+    std::string bad;
+    for (uint16_t g : rects) {
+        const MatchTarget x{g, 0, 0};
+        const uint16_t v = matchTile(x);
+        if (isomrules::nullHalf(v)) continue;
+        int wrong = 0;
+        for (int alone = 0; alone < 2; ++alone)
+        for (const auto& [at, w] : fillOf(x, v, true, true, {}, !alone)) {
+            const uint16_t is = matchTile(at);
+            if (isomrules::nullHalf(is) || (at.g == g && at.k == 0 && at.h == 0)) continue;
+            const int what = (g == sg ? 3 : at.g != g ? 2 : at.k ? 1 : 0) + 4 * alone;
+            ++all[what], right[what] += is == w, wrong += !alone && is != w;
+        }
+        if (wrong) bad += " " + std::to_string(g);
+    }
+    std::string out = "fill test:";
+    const char* const names[8] = {"half", "variants", "mirror", "inside", "alone half", "alone variants", "alone mirror", "alone inside"};
+    for (int i = 0; i < 8; ++i) out += std::string(i ? ", " : " ") + names[i] + " " + std::to_string(right[i]) + "/" + std::to_string(all[i]);
+    learnNeighbors();
+    tj::Input in = joinInput();
+    int found = 0, asked = 0;
+    if (in.t) {
+        const auto truth = in.known;
+        int i = 0;
+        for (const auto& r : tmpl_)
+            if (truth.count(r.group) && i++ % 4) in.known.erase(r.group), in.open.push_back(r.group);
+        for (const auto& [g, c] : tj::suggest(in)) {
+            const auto is = truth.find(g);
+            if (is == truth.end()) continue;
+            ++asked;
+            const bool ok = std::any_of(is->second.begin(), is->second.end(), [&](const tj::Pair& p) { return std::find(c.pairs.begin(), c.pairs.end(), p) != c.pairs.end(); });
+            found += ok;
+        }
+    }
+    badJoinsKey_ = "?", updateBadJoins();
+    out += "; by edges " + std::to_string(found) + "/" + std::to_string(asked) + "; unjoined edges " + std::to_string(badJoins_.size()) + " of " + std::to_string(places_.size()) + " rects";
+    {  // (the edges, by rects: with their own tiles; with another rect's in one of them, how often an edge shows it)
+        const tj::Input now = joinInput();
+        tj::Edges edges(tileset_, now.insideTiles, now.groundTiles);
+        for (float limit : {0.2f, 0.25f, 0.3f, 0.35f, 0.4f}) {
+            if (!now.t || !edges.ok()) break;
+            int flagged = 0, n = 0, caught = 0, swaps = 0;
+            auto pairsOf = [&](uint16_t g) { const auto it = now.known.find(g); return g == tj::kGround ? now.groundPairs : it != now.known.end() ? it->second : std::vector<tj::Pair>{}; };
+            std::map<std::pair<uint16_t, uint16_t>, bool> seen;
+            for (int down = 0; down < 2; ++down)
+                for (const auto& [k, count] : down ? now.beside.down : now.beside.across) {
+                    const bool f = edges.mismatch(pairsOf(k[0]), pairsOf(k[1]), down != 0) >= limit;
+                    ++n, flagged += f;
+                    int i = 0;
+                    for (const auto& r : tmpl_) {
+                        if (i++ % 6) continue;
+                        for (int side = 0; side < 2; ++side)
+                            if (k[size_t(side)] != r.group && k[size_t(side)] != tj::kGround && k[size_t(side)] != sg)
+                                if (auto& s = seen[{k[size_t(side)], r.group}]; !s) s = edges.mismatch(pairsOf(side ? k[0] : r.group), pairsOf(side ? r.group : k[1]), down != 0) >= limit;
+                    }
+                }
+            for (const auto& [k, f] : seen) ++swaps, caught += f;
+            char b[80];
+            std::snprintf(b, sizeof b, "; at %.2f flagged %d/%d, caught %d/%d", double(limit), flagged, n, caught, swaps);
+            out += b;
+        }
+    }
+    if (pictures) out += "; wrong:" + bad;
+    return out;
 }
 
 void IsomRulesView::matchByOffset() {

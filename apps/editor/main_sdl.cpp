@@ -142,6 +142,7 @@
 #include "stardraft/game_time.h"  // frames and seconds (core/views_ai_scripts.inc, core/views_data_pictures.inc, core/views_value_pop.inc)
 #include "stardraft/mods/cmbw.h"
 #include "stardraft/mods/terrain_rules.h"
+#include "stardraft/mods/tile_join.h"
 #include "stardraft/mods/tile_match.h"
 #include "stardraft/hd_assets.h"
 #include "stardraft/isom_lay.h"      // (core/views_timeline.inc)
@@ -1364,8 +1365,14 @@ int main(int argc, char** argv) {
                         if (d + 7 < s->size() && (*s)[d + 7] == '=') repeatFrom = std::atoi(s->c_str() + d + 8);
                         repeatTest = true, s->resize(d);
                     }
+                std::string clicks;  // (<name>!clicks=<rect>:<group>.<subtile>,...: views_isom_rules_match.inc clicksTest)
+                for (std::string* s : {&name, &newOn})
+                    if (const size_t d = s->find("!clicks="); d != std::string::npos) clicks = s->substr(d + 8), s->resize(d);
+                bool fillTest = false;  // (<name>!fill: views_isom_rules_match.inc fillTest)
+                if (const size_t d = name.find("!fill"); d != std::string::npos) fillTest = true, name.resize(d);
                 gTerrainMapperView.showFirst(era, name);
                 gTerrainMapperView.open();
+                if (fillTest) std::printf("%s\n", gTerrainMapperView.fillTest(true).c_str());
                 if (repeatTest && newOn.empty()) std::printf("%s\n", gTerrainMapperView.repeatTest(repeatFrom).c_str());
                 if (newArch && !gTerrainMapperView.newTerrainTest(newArch)) std::printf("no game border of archetype %d\n", newArch);
                 if (matchEra >= 0 && matchName.rfind(L"ref=", 0) == 0) {  // (match:<tileset>:ref=<template>:<border>... as refcheck)
@@ -1397,6 +1404,7 @@ int main(int argc, char** argv) {
                     f.resize(4);
                     std::printf("%s\n", gTerrainMapperView.newOnTest(std::atoi(f[0].c_str()), widen(f[1]), widen(f[2]), widen(f[3])).c_str());
                     if (repeatTest) std::printf("%s\n", gTerrainMapperView.repeatTest(repeatFrom).c_str());
+                    if (!clicks.empty()) std::printf("%s\n", gTerrainMapperView.clicksTest(clicks).c_str());
                 }
                 if (!dupOn.empty())  // (several: border;border, each a copy of the terrain)
                     for (size_t at = 0; at < dupOn.size();) {
