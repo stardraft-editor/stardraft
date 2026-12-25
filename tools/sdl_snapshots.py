@@ -230,7 +230,8 @@ CASES += [
     ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
     ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
     ("dialog-options-tab-plugins", ["--dialog", "options:5", "--size", "720x480"], ""),
-    ("dialog-options-tab-agents", ["--dialog", "options:8", "--size", "720x480", "--click", "484,131"], ""),
+    ("dialog-options-tab-agents", ["--dialog", "options:8", "--size", "720x480", "--click", "484,193"], ""),
+    ("dialog-options-agents-set-up", ["--dialog", "options:8", "--size", "720x480", "--click", "290,159", "--click", "500,159", "--check", "agentsetup:{agents}"], ""),
     ("dialog-options-tab-folders", ["--dialog", "options:7", "--size", "720x480", "--theme", "light"], ""),
     # What the program sets up for the system (--check, sdl_dist.inc). bundle: on macOS the app's document types,
     # exported types, Quick Look extensions and signatures (elsewhere "not macOS"). preview: the map's Quick Look
@@ -4707,18 +4708,63 @@ def check_agent_setup(output):
     lines = re.findall(r"^agent setup: (.*?)\r?$", output, re.M)
     starts = [[server], ["/My apps/StarDraft.AppImage", "stardraft-cli"],
               ["flatpak", "run", "--command=stardraft-cli", "io.github.stardraft_editor.StarDraft"]]
-    if len(lines) != 2 * len(starts):
+    if len(lines) != 3 * len(starts):
         return f"the setup is {lines}"
     if sys.platform == "win32" and not lines[0].startswith(f'claude mcp add --scope user stardraft "--" "{server}" mcp --workspace "{folder}"'):
         return f"the setup is {lines[0]}"
-    for start, command, entry in zip(starts, lines[::2], lines[1::2]):
+    for start, command, codex, entry in zip(starts, lines[::3], lines[1::3], lines[2::3]):
         words = [*start, "mcp", "--workspace", folder]
         if sys.platform != "win32" and shlex.split(command)[:7 + len(words)] != ["claude", "mcp", "add", "--scope", "user", "stardraft", "--", *words]:  # (as the shell reads it)
             return f"the setup is {command}"
+        if codex != command.replace("claude mcp add --scope user stardraft", "codex mcp add stardraft", 1):
+            return f"the setup for Codex is {codex}"
         entry = json.loads(entry)["mcpServers"]["stardraft"]
         if [entry["command"], *entry["args"]][:len(words)] != words:
             return f"the entry is {entry}"
     return check_options_tab(output)
+def write_agents(folder):
+    """Stand-ins for the programs of Claude Code and Codex ({agents}): each writes its words to a file beside it. Claude Code's
+    has a server of that name already: it refuses to add it until it is removed."""
+    if os.path.isdir(folder):
+        for f in ("claude.log", "codex.log", "removed"):
+            if os.path.exists(os.path.join(folder, f)):
+                os.replace(os.path.join(folder, f), os.path.join(folder, f + ".old"))
+    os.makedirs(folder, exist_ok=True)
+    for name in ("claude", "codex"):
+        if sys.platform == "win32":
+            text = f'@echo %*>>"%~dp0{name}.log"\n'
+            if name == "claude":
+                text += '@if "%~2"=="remove" echo 1>"%~dp0removed"\n@if not exist "%~dp0removed" exit /b 1\n'
+            text += "@exit /b 0\n"
+        else:
+            text = f'#!/bin/sh\nd=$(dirname "$0")\n(printf "[%s]" "$@"; echo) >> "$d/{name}.log"\n'
+            if name == "claude":
+                text += '[ "$2" = remove ] && touch "$d/removed"\n[ -e "$d/removed" ]\n'
+        path = os.path.join(folder, name + (".cmd" if sys.platform == "win32" else ""))
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(path, 0o755)
+
+
+def check_agents_set_up(folder):
+    """A check that Set up ran each agent's own program with the right words (Claude Code: add, remove, add again)."""
+    def check(output):
+        for name in ("claude", "codex"):
+            if not re.search(rf"^agent add {name}: 0\r?$", output, re.M):
+                return f"{name} was not set up"
+        server = ["--", "/Star Draft/stardraft-cli", "mcp", "--workspace", "/Ann's $maps"]
+        scope = ["--scope", "user"]
+        want = {"claude": [["mcp", "add", *scope, "stardraft", *server], ["mcp", "remove", *scope, "stardraft"], ["mcp", "add", *scope, "stardraft", *server]],
+                "codex": [["mcp", "add", "stardraft", *server]]}
+        for name, lines in want.items():
+            with open(os.path.join(folder, name + ".log"), encoding="utf-8") as f:
+                got = [re.findall(r'"([^"]*)"' if sys.platform == "win32" else r"\[([^\]]*)\]", x) for x in f]
+            if got != lines:
+                return f"{name} got {got}"
+        return None
+    return check
+
+
 def check_bundle(output):
     """None when the app bundle (macOS) has the map types, the Quick Look extensions in their sandbox; or not macOS."""
     if "bundle: not macOS" in output:
@@ -8002,6 +8048,7 @@ def main():
         ap.error("--exe and --out are necessary")
     os.makedirs(a.out, exist_ok=True)
     a.out = os.path.abspath(a.out)  # (the {out} of a case: the program may run in another folder)
+    CHECKS["dialog-options-agents-set-up"] = check_agents_set_up(os.path.join(a.out, "agent programs"))
     a.exe = os.path.abspath(a.exe)  # (Windows starts no program by a relative path with "/": build/Release/x.exe)
     # The cases open a copy of --map, never the file itself: one that saves (or whose Save as failed: a full disk) must not
     # write over an installed map.
@@ -8076,6 +8123,9 @@ def main():
             write_once(release, write_text(release, RELEASE_JSON))
         if any("{e2s}" in x for x in args):
             write_once(e2s, write_text(e2s, IMPORT_E2S.replace("{map}", a.map or "")))  # (text mode: CRLF on Windows, as EUD Editor 2 writes)
+        agents = os.path.join(a.out, "agent programs")  # {agents}: stand-ins for the programs of Claude Code and Codex
+        if any("{agents}" in x for x in args):
+            write_once(agents, lambda: write_agents(agents))
         campaign, campaignmissing = os.path.join(a.out, "campaign-classic"), os.path.join(a.out, "campaign-missing")
         if any("{campaign}" in x for x in args):
             write_once(campaign, lambda: write_campaign(campaign, a.map, False))
@@ -8144,7 +8194,7 @@ def main():
         watchmap = os.path.join(a.out, f"{name}-watch-map.scm")  # (the case writes over it)
         if a.install and any("{watchmap}" in x for x in args) and os.path.exists(os.path.join(maps, "(2)Challenger.scm")):
             shutil.copyfile(os.path.join(maps, "(2)Challenger.scm"), watchmap)
-        paths = dict(watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"))

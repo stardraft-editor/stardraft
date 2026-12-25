@@ -7,7 +7,8 @@ beside it, which runs through StarDraft's own commands and renderer, without inj
 
 ## Setup
 
-Program options > Integrations has the maps folder and copies the setup, for the way StarDraft is installed. By hand, for Claude Code, on Windows:
+Program options > Integrations has the maps folder. Set up Claude Code and Set up Codex add the server with one click (they run `claude mcp add`
+or `codex mcp add`), and Manual setup copies the setup, for the way StarDraft is installed. By hand, for Claude Code, on Windows:
 
     claude mcp add --scope user stardraft "--" "C:\StarDraft\stardraft-cli.exe" mcp --workspace "D:\Maps"
 
@@ -25,7 +26,7 @@ The Flatpak can use only folders in the home folder. When the AppImage or the pr
 folder in Documents, Desktop or Downloads needs the user's permission for the program that starts the agent (Terminal, Claude);
 a tool's error says so when it is missing. A build with Visual Studio has the server when the target `stardraft_cli` is built too.
 
-Other agents take the same program and words in their MCP settings (`mcpServers`: `command` and `args`).
+For Codex, the same with `codex mcp add stardraft` in place of `claude mcp add --scope user stardraft`. Other agents take the same program and words in their MCP settings (`mcpServers`: `command` and `args`).
 
 | Option | |
 | --- | --- |

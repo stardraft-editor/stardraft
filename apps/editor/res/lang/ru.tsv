@@ -5855,6 +5855,19 @@ MCP	MCP
 MCP can use only this folder	MCP может использовать только эту папку
 Select maps folder for MCP	Выбрать папку карт для MCP
 Maps folder for MCP	Папка карт для MCP
+Remote control StarDraft with the MCP protocol	Удалённое управление StarDraft по протоколу MCP
+Set up Claude Code	Настроить Claude Code
+Set up Codex	Настроить Codex
+Add StarDraft to the MCP servers of Claude Code	Добавить StarDraft к серверам MCP в Claude Code
+Add StarDraft to the MCP servers of Codex	Добавить StarDraft к серверам MCP в Codex
+Manual setup	Ручная настройка
+Claude Code is set up. Restart it to use StarDraft.	Claude Code настроен. Перезапустите его, чтобы использовать StarDraft.
+Codex is set up. Restart it to use StarDraft.	Codex настроен. Перезапустите его, чтобы использовать StarDraft.
+Claude Code was not found. Paste the copied command in a terminal.	Claude Code не найден. Вставьте скопированную команду в терминал.
+Codex was not found. Paste the copied command in a terminal.	Codex не найден. Вставьте скопированную команду в терминал.
+Setup did not work. Paste the copied command in a terminal.	Не удалось настроить. Вставьте скопированную команду в терминал.
+Setting up Claude Code…	Настройка Claude Code…
+Setting up Codex…	Настройка Codex…
 The setup command for Claude Code	Команда настройки для Claude Code
 The entry for the MCP settings of other programs	Запись для настроек MCP других программ
 Copied. Paste it in a terminal.	Скопировано. Вставьте в терминал.

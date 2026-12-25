@@ -5855,6 +5855,19 @@ MCP	MCP
 MCP can use only this folder	MCP ne peut utiliser que ce dossier
 Select maps folder for MCP	Sélectionner le dossier de cartes pour MCP
 Maps folder for MCP	Dossier de cartes pour MCP
+Remote control StarDraft with the MCP protocol	Contrôler StarDraft à distance avec le protocole MCP
+Set up Claude Code	Configurer Claude Code
+Set up Codex	Configurer Codex
+Add StarDraft to the MCP servers of Claude Code	Ajouter StarDraft aux serveurs MCP de Claude Code
+Add StarDraft to the MCP servers of Codex	Ajouter StarDraft aux serveurs MCP de Codex
+Manual setup	Configuration manuelle
+Claude Code is set up. Restart it to use StarDraft.	Claude Code est configuré. Redémarrez-le pour utiliser StarDraft.
+Codex is set up. Restart it to use StarDraft.	Codex est configuré. Redémarrez-le pour utiliser StarDraft.
+Claude Code was not found. Paste the copied command in a terminal.	Claude Code est introuvable. Collez la commande copiée dans un terminal.
+Codex was not found. Paste the copied command in a terminal.	Codex est introuvable. Collez la commande copiée dans un terminal.
+Setup did not work. Paste the copied command in a terminal.	Échec de la configuration. Collez la commande copiée dans un terminal.
+Setting up Claude Code…	Configuration de Claude Code…
+Setting up Codex…	Configuration de Codex…
 The setup command for Claude Code	La commande de configuration pour Claude Code
 The entry for the MCP settings of other programs	L'entrée pour les réglages MCP d'autres programmes
 Copied. Paste it in a terminal.	Copié. Collez-le dans un terminal.
