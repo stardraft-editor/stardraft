@@ -7,6 +7,11 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Windows: the Visual C++ runtime is in the programs (/MT), so they start on a computer with no Visual C++ Redistributable
+# (Discord feedback #458; tools/ci/imports_check.py checks it). Before any dependency: all the libraries need the same one.
+set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)  # (for the dependencies that declare an older CMake)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 include(FetchContent)
 
 # CMake 4 refuses dependencies that still declare cmake_minimum_required below 3.5 (CascLib).
