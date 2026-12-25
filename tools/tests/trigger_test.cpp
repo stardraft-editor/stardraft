@@ -748,6 +748,7 @@ int main(int argc, char** argv) {
         TriggerCall trains = make("act.if");
         trains.lists[0] = {block("cond.trains", {"boss", "Terran Marine"}), block("cond.queueempty", {"boss"})};
         trains.lists[1] = {block("act.unitremove", {"boss"}), block("act.qgc.select", {"P1", "boss"}), block("act.camerafollow", {"boss", "1", "P2"}),
+                           block("act.stars", {"Enable"}), block("act.stars", {"Disable"}), block("act.stars", {"Toggle"}),
                            block("act.gamespeed", {"200"}), block("act.camerapan", {"1", "1", "3", "1", "all"}),
                            block("act.camerashake", {"1", "1", "8", "1", "P2"})};
         {  // the tile at a location and at a point (roadmap R58), built by euddraft
@@ -1705,7 +1706,7 @@ int main(int argc, char** argv) {
             gt.actions = {setTo("val.unitcountdone", {"0", "P1"}), setTo("val.playerstat", {"P2", "0x581EA4"}), setTo("val.countdown", {}), setTo("val.startx", {"P1"}),
                           setTo("val.starty", {"P3"}), setTo("val.selcount", {"P1"}), setTo("val.damagemult", {"1", "2"}), iff, each,
                           block("act.unitallow", {"P1", "0", "7"}), block("act.sharevision", {"Toggle", "P2", "P1"}), block("act.brightness", {"10", "all"}),
-                          block("act.brightness", {"0", "current"}), block("act.damagemult", {"2", "3", "50"})};
+                          block("act.brightness", {"0", "current"}), block("act.damagemult", {"2", "3", "50"}), block("act.stars", {"Enable"}), block("act.stars", {"Disable"}), block("act.stars", {"Toggle"})};
             gs.roots[1].children.push_back(gt);
             std::vector<TriggerIssue> gis;
             const std::string gc = gs.generate(map, gis);
@@ -1721,6 +1722,9 @@ int main(int argc, char** argv) {
                       has("sd_setDamagePct(2, 3, 50);") && has("const pl1 = 0;") && has("const sel1 = 0x6284E8 + 48 * pl1;") && has("if (pl1 > 7) si1 = 12;") && has("const cu1 = CUnit.from_ptr(sp1);") &&
                       has("import .sdlib.f_sd_shareVision;") && has("import .sdlib.f_sd_selCount;") && has("import .sdlib.f_sd_setDamagePct;"),
                   "game data: stop a unit type, share vision, the screen brightness, a damage percent, For each selected unit");
+            check(has("SetMemoryX(0x57F1DC, SetTo, 1, 0xFFFF);") && has("SetMemoryX(0x57F1DC, SetTo, 0, 0xFFFF);") &&
+                      has("if (MemoryX(0x57F1DC, Exactly, 1, 0xFFFF)) { SetMemoryX(0x57F1DC, SetTo, 0, 0xFFFF); } else { SetMemoryX(0x57F1DC, SetTo, 1, 0xFFFF); }"),
+                  "game data: the stars in space on, off, and the other way");
             TriggerSet ps;  // the selections and start locations are for Player 1 to Player 8
             ps.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
             TriggerNode pt = TriggerSet::newTrigger("player 9");

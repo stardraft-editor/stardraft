@@ -332,6 +332,7 @@ Users:
     the first 0 ends the selection. The game has selections for Player 1 to Player 8: another player is an error
     when it is a constant, and has no selection (and a start location of 0, 0) when it comes from a value. The loop's
     unit is "the unit". The loop is a flow block in Run local block (TRG-94): it changes nothing itself.
+  - Stars in space: 0x57F1DC (the map's tileset, 2 bytes): 1 (Space Platform) shows the stars, 0 hides them, for all players.
   - Screen brightness: 0x657A9C (0 to 31), local data: for one player it is written on that player's computer only.
   - Damage against a unit size (value and action): 0x515B88, 20 bytes for a damage type and 4 for a size; 256 is all
     of the damage, and the blocks use percent.

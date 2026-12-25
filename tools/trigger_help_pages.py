@@ -223,8 +223,13 @@ def eud_page(data, pdocs):
            'the result at once.</li>',
            '<li>A value is the number that <a href="#act-return">Return a value</a> gives. It goes wherever a number goes, for example '
            'in Change a variable.</li>',
-           '<li>Add parameter gives the block a value that each use fills in: a number, a player, a unit type, a location or a '
-           'unit.</li>',
+           '<li>Add parameter gives the block a value that each use fills in: a number, a player, a unit type, a location, a unit, '
+           'a switch, yes or no, a text, or an entry of a .dat file such as an upgrade or a weapon.</li>',
+           '<li>A parameter can also be a field, for example field of weapons.dat. Each use then chooses the stat, such as damage or '
+           'cooldown, and the block reads or changes that one.</li>',
+           '<li>Default is the value that a new use of the block starts with.</li>',
+           '<li>Sentence says how the block reads in a trigger. Put each parameter where it belongs, for example Give {amount} '
+           'minerals to {player}. With no sentence it reads as its name and then its values.</li>',
            '</ul>',
            '<p><strong>Example:</strong> an action Reward with the parameters player and amount: Change resources, add amount '
            'minerals for player. In a trigger it reads Reward: player Player 1, amount 50.</p>',

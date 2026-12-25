@@ -257,6 +257,9 @@
     "where": "The location that moves to the unit. The camera then centers on this location.",
     "to": "The players whose camera follows the unit. The current player is the default."
   },
+  "act.stars": {
+    "mode": "Turn the stars on or off, or the other way from how they are now."
+  },
   "act.scrolllock": {
     "mode": "Turn scroll lock on or off. On stops screen scrolling at the edge and with the arrow keys. Off restores the scroll speeds of the player's options.",
     "to": "The players whose scrolling changes. All players is the default."

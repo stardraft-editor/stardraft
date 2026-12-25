@@ -208,6 +208,30 @@
     "weapon": "The weapon from weapons.dat to read.",
     "prop": "The weapon value to read, such as damage, cooldown or range."
   },
+  "val.prop.upgrade": {
+    "upgrade": "The upgrade from upgrades.dat to read.",
+    "prop": "The upgrade value to read, such as the cost of each level, the research time, or the number of levels."
+  },
+  "val.prop.tech": {
+    "tech": "The technology from techdata.dat to read.",
+    "prop": "The technology value to read, such as the energy cost or the research time."
+  },
+  "val.prop.flingy": {
+    "flingy": "The flingy from flingy.dat to read.",
+    "prop": "The movement value to read, such as the top speed or the acceleration."
+  },
+  "val.prop.sprite": {
+    "sprite": "The sprite from sprites.dat to read.",
+    "prop": "The sprite setting to read, such as whether it is visible."
+  },
+  "val.prop.image": {
+    "image": "The image from images.dat to read.",
+    "prop": "The image setting to read, such as whether it is drawn while cloaked."
+  },
+  "val.prop.order": {
+    "order": "The order from orders.dat to read.",
+    "prop": "The order setting to read, such as whether it can be queued."
+  },
   "val.resources": {
     "res": "The resource to read: minerals, gas, or both added together.",
     "player": "The player whose amount is read. The current player is the default."

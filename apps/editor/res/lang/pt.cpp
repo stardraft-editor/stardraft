@@ -5557,6 +5557,7 @@ constexpr UiText kRows[] = {
     {L"Play music", L"Tocar m\u00FAsica"},
     {L"Stop the music", L"Parar a m\u00FAsica"},
     {L"Scroll lock", L"Bloqueio de rolagem"},
+    {L"Stars in space", L"Estrelas no espa\u00E7o"},
     {L"Set the game speed", L"Definir a velocidade do jogo"},
     {L"Minimap ping", L"Ping no minimapa"},
     {L"Leaderboard: units owned", L"Placar: unidades possu\u00EDdas"},
