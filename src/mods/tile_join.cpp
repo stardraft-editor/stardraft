@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iterator>
 #include <sstream>
 #include <string>
 
@@ -60,26 +59,76 @@ std::array<Rgbf, 128> blocks(const Tileset& t, Pair p) {
     return out;
 }
 
+// The regular arrangements: the variants every `period` subtiles in blocks of `block` from the tile group's start on (the
+// last block can be cut off); the most variants first, the even ones before the others. No repeat length is the usual
+// one: each mod terrain has its own.
+using Plan = std::array<int, 2>;
+int variantsIn(const Plan& p) { return (p[1] + p[0] - 1) / p[0]; }
+bool uneven(const Plan& p) { return 16 % p[1] || p[1] % p[0]; }
+bool samePlace(const Plan& p, int a, int b) { return a / p[1] == b / p[1] && a % p[1] % p[0] == b % p[1] % p[0]; }
+std::vector<int> planAt(const Plan& p, int sub) {  // (the subtiles of sub's variants)
+    std::vector<int> out;
+    for (int k = sub & 1; k < 15; k += 2)
+        if (samePlace(p, k, sub)) out.push_back(k);
+    return out;
+}
+const std::vector<Plan>& plans() {
+    static const std::vector<Plan> kAll = [] {
+        std::vector<Plan> all;
+        for (int period = 2; period < 16; period += 2) {
+            for (int block = 2 * period; block < 16; block += period) all.push_back({period, block});
+            all.push_back({period, 16});
+        }
+        all.push_back({16, 16});  // (no other variant beside it)
+        std::stable_sort(all.begin(), all.end(), [](const Plan& a, const Plan& b) {
+            return uneven(a) != uneven(b) ? uneven(b) : variantsIn(a) > variantsIn(b);
+        });
+        return all;
+    }();
+    return kAll;
+}
+// The subtiles of the variants of the rect at `sub`, by the matched rects': theirs when it is one of them, else as far
+// apart as theirs, at the nearest place clear of them.
+std::vector<int> shownAt(const std::vector<std::vector<int>>& shown, int sub) {
+    for (const auto& s : shown)
+        if (std::find(s.begin(), s.end(), sub) != s.end()) return s;
+    std::vector<int> best{sub};
+    int nearest = 16;
+    for (const auto& s : shown)
+        for (int o : s) {
+            const int d = sub - o;
+            std::vector<int> moved;
+            bool clear = true;
+            for (int k : s) {
+                clear = clear && std::find(s.begin(), s.end(), k + d) == s.end();
+                if (k + d >= 0 && k + d < 15) moved.push_back(k + d);
+            }
+            if (clear && std::abs(d) < nearest) nearest = std::abs(d), best = std::move(moved);
+        }
+    return best;
+}
+
 }  // namespace
 
-Layout layoutAt(const Tileset& t, uint16_t v, int half, const std::vector<std::vector<Pair>>& known) {
+Layout layoutAt(const Tileset& t, uint16_t v, int half, const Known& known, const std::set<uint16_t>& own) {
     Layout out;
     const int beside = half ? -1 : 1, under = half ? -16 : 16;
     const bool canPack = ((v & 1) == half) && pictured(t, v + beside), canGame = pictured(t, v + under);
     int packed = 0, game = 0;
-    std::map<int, int> steps;  // (packed: the subtiles between two variants of a rect)
-    for (const auto& pairs : known) {
-        std::set<uint16_t> lefts;
+    std::vector<std::vector<int>> shown;  // (packed: the subtiles of each matched rect's variants in one tile group)
+    for (const auto& [rect, pairs] : known) {
+        std::map<int, std::set<int>> at;
+        std::map<int, int> pieces;
         for (const Pair& p : pairs) {
             packed += p[1] == p[0] + 1, game += p[1] == p[0] + 16;
-            if (p[1] == p[0] + 1) lefts.insert(p[0]);
+            if (p[1] != p[0] + 1) continue;
+            at[p[0] >> 4].insert(p[0] & 15), ++pieces[p[0] >> 4];
+            if (!own.count(rect)) out.taken.insert(p[0]);
         }
-        uint16_t before = 0;
-        for (uint16_t l : lefts) {
-            if (before && before >> 4 == l >> 4) ++steps[l - before];
-            before = l;
-        }
+        for (const auto& [g, subs] : at)
+            if (pieces[g] > 1) shown.push_back({subs.begin(), subs.end()});
     }
+    std::stable_sort(shown.begin(), shown.end(), [](const auto& a, const auto& b) { return a.size() > b.size(); });
     if (packed != game) out.packed = packed > game;
     else if (canPack != canGame) out.packed = canPack;
     else if (canPack) {  // (the half whose picture goes on from this one's)
@@ -87,22 +136,22 @@ Layout layoutAt(const Tileset& t, uint16_t v, int half, const std::vector<std::v
         out.packed = difference(mine, sideColors(t, uint16_t(v + beside), half ? 1 : 0)) <= difference(mine, sideColors(t, uint16_t(v + under), half ? 1 : 0));
     }
     if (!out.packed) return out;
-    // The arrangements known: the variants every `period` subtiles in blocks of `block`, the most variants first.
-    static constexpr int kPlans[][2] = {{2, 16}, {2, 8}, {4, 16}, {2, 6}, {2, 4}, {4, 8}, {8, 16}, {16, 16}};
-    auto same = [](const int* plan, int a, int b) { return a / plan[1] == b / plan[1] && a % plan[1] % plan[0] == b % plan[1] % plan[0]; };
-    if (!steps.empty()) {  // (as the matched rects have them: every two variants in one place, the fewest others with them)
-        for (int n = int(std::size(kPlans)) - 1; n >= 0; --n) {
-            bool fits = true;
-            for (const auto& pairs : known)
-                for (const Pair& p : pairs) fits = fits && ((p[0] >> 4) != (pairs[0][0] >> 4) || same(kPlans[n], p[0] & 15, pairs[0][0] & 15));
-            if (fits) return out.period = kPlans[n][0], out.block = kPlans[n][1], out;
+    if (!shown.empty()) {  // (as the matched rects have them)
+        for (const auto& plan : plans()) {
+            if (planAt(plan, shown[0][0]) != shown[0]) continue;
+            const bool fits = std::all_of(shown.begin(), shown.end(), [&](const auto& s) {  // (a rect with some of its variants matched: a part)
+                const std::vector<int> all = planAt(plan, s[0]);
+                return std::includes(all.begin(), all.end(), s.begin(), s.end());
+            });
+            if (fits) return out.period = plan[0], out.block = plan[1], out;
         }
+        return out.shown = std::move(shown), out;
     }
     // (else by the pictures: a rect's variants are alike. Over the tile groups around, up to one with no tiles: a
     // single group says too little)
-    constexpr int kPlanCount = int(std::size(kPlans));
-    float score[kPlanCount] = {};
-    int n[kPlanCount] = {};
+    const auto& kPlans = plans();
+    std::vector<float> score(kPlans.size());
+    std::vector<int> n(kPlans.size());
     float seam[2] = {};  // (between two pairs: in the middle of four tiles, at their side)
     int seams[2] = {};
     auto row = [&](int g) {
@@ -128,8 +177,8 @@ Layout layoutAt(const Tileset& t, uint16_t v, int half, const std::vector<std::v
                 float whole = 0;
                 for (size_t q = 0; q < 128; ++q) whole += distance(pic[size_t(a)][q], pic[size_t(b)][q]) / 128;
                 d += whole;
-                for (int i = 0; i < kPlanCount; ++i)
-                    if (same(kPlans[i], 2 * a, 2 * b)) score[i] += d, ++n[i];
+                for (size_t i = 0; i < kPlans.size(); ++i)
+                    if (samePlace(kPlans[i], 2 * a, 2 * b)) score[i] += d, ++n[i];
             }
         return any;
     };
@@ -137,19 +186,21 @@ Layout layoutAt(const Tileset& t, uint16_t v, int half, const std::vector<std::v
     row(g0);
     for (int g = g0 - 1; g >= std::max(1, g0 - 4) && row(g); --g) {}
     for (int g = g0 + 1; g <= std::min(int(t.groups.size()) - 1, g0 + 4) && row(g); ++g) {}
-    for (int i = 0; i < kPlanCount; ++i) score[i] = n[i] ? score[i] / float(n[i]) : 1e9f;
+    for (size_t i = 0; i < kPlans.size(); ++i) score[i] = n[i] ? score[i] / float(n[i]) : 1e9f;
     out.period = 16, out.block = 16;  // (no other variant beside it)
     // (few variants are alike more easily: each halving of their number has to pay for itself)
     // (measured on 24 of the mod's finished terrains: 0.12, 0.2 and 0.3 gave 91, 93 and 95 % of the variants right from
     // one tile; on all 143, 0.3 gives 92 %)
     constexpr float kFewer = 0.3f;
+    // (blocks or variants that do not fill a tile group evenly are rarer, not left out: 1.6, 3 and 5 gave 89, 91 and 92 % on 48 terrains)
+    constexpr float kUneven = 3.f;
     // (a picture four tiles wide, a rect and its mirror image beside it: it goes on over its middle and ends at its side)
     const bool wide = seams[0] && seams[1] && seam[0] / float(seams[0]) < 0.5f * seam[1] / float(seams[1]);
     float low = 1e9f;
-    for (int i = 0; i < kPlanCount; ++i) {
+    for (size_t i = 0; i < kPlans.size(); ++i) {
         if (!n[i] || (wide && kPlans[i][0] == 2)) continue;
-        const float variants = float(kPlans[i][1] / kPlans[i][0]);
-        const float cost = score[i] * (1 + kFewer * std::log2(8 / variants));
+        const float variants = float(variantsIn(kPlans[i]));
+        const float cost = score[i] * (1 + kFewer * std::log2(8 / variants)) * (uneven(kPlans[i]) ? kUneven : 1);
         if (cost < low) low = cost, out.period = kPlans[i][0], out.block = kPlans[i][1];
     }
     return out;
@@ -159,12 +210,17 @@ std::vector<Pair> variantsAt(const Tileset& t, uint16_t v, int half, const Layou
     std::vector<Pair> out;
     const int step = l.packed ? 1 : 16, left = half ? int(v) - step : int(v);
     if (!pictured(t, left) || !pictured(t, left + step) || (l.packed && (left >> 4 != v >> 4 || (left + step) >> 4 != v >> 4))) return out;
-    const int sub = left & 15, period = l.packed ? l.period : 1, start = l.packed ? sub / l.block * l.block : 0, end = std::min(16, start + (l.packed ? l.block : 16));
-    const int first = start + (sub - start) % period, n = (end - 1 - first) / period + 1;
-    for (int i = 0; i < n; ++i) {  // (from v's on, round)
-        const int k = first + ((sub - first) / period + i) % n * period;
+    std::vector<int> subs;
+    if (!l.packed)
+        for (int k = 0; k < 16; ++k) subs.push_back(k);
+    else subs = l.shown.empty() ? planAt({l.period, l.block}, left & 15) : shownAt(l.shown, left & 15);
+    const auto from = std::find(subs.begin(), subs.end(), left & 15);
+    if (from == subs.end()) return out;
+    const bool shared = l.taken.count(uint16_t(left)) > 0;  // (v is another rect's too: the two share their tiles)
+    std::rotate(subs.begin(), from, subs.end());  // (from v's on, round)
+    for (int k : subs) {
         const Pair p{uint16_t((left & ~15) + k), uint16_t((left & ~15) + k + step)};
-        if (pictured(t, p) && std::find(out.begin(), out.end(), p) == out.end()) out.push_back(p);
+        if (pictured(t, p) && (!l.packed || shared || !l.taken.count(p[0]))) out.push_back(p);
     }
     return out;
 }
@@ -285,165 +341,6 @@ float Edges::mismatch(const std::vector<Pair>& a, const std::vector<Pair>& b, bo
             if (upDown) s += (mismatch(p[0], q[0], true) + mismatch(p[1], q[1], true)) / 2, ++n;
             else s += mismatch(p[1], q[0], false), ++n;
     return n ? s / float(n) : 0;
-}
-
-std::map<uint16_t, Choice> suggest(const Input& in) {
-    std::map<uint16_t, Choice> out;
-    if (!in.t || in.open.empty() || in.known.empty()) return out;
-    const Tileset& t = *in.t;
-    Edges edges(t, in.insideTiles, in.groundTiles);
-    if (!edges.ok()) return out;
-    // The choices: the pairs of the groups searched, each with its variants once; then the inside (a rect may be all of it).
-    std::vector<std::vector<Pair>> known;
-    for (const auto& [g, p] : in.known) known.push_back(p);
-    std::vector<std::vector<Pair>> cands;
-    std::vector<int> mirrorOf;
-    std::set<uint16_t> seen;
-    std::vector<Layout> layouts;
-    for (const Pair& p : in.insidePairs) seen.insert(p[0]);
-    for (const Pair& p : in.groundPairs) seen.insert(p[0]);
-    for (int g : in.groups)
-        for (int k = 0; k < 16; ++k) {
-            const int v = g * 16 + k;
-            if (!pictured(t, v) || seen.count(uint16_t(v))) continue;
-            const Layout l = layoutAt(t, uint16_t(v), 0, known);
-            if (l.packed && (k & 1)) continue;
-            std::vector<Pair> pairs = variantsAt(t, uint16_t(v), 0, l);
-            if (pairs.empty()) continue;
-            std::sort(pairs.begin(), pairs.end());
-            for (const Pair& p : pairs) seen.insert(p[0]);
-            cands.push_back(std::move(pairs)), layouts.push_back(l);
-        }
-    if (cands.empty()) return out;
-    for (size_t i = 0; i < cands.size(); ++i) {
-        const Pair m = mirrorAt(t, cands[i][0], layouts[i]);
-        int at = -1;
-        for (size_t j = 0; j < cands.size() && at < 0; ++j)
-            if (std::find(cands[j].begin(), cands[j].end(), m) != cands[j].end()) at = int(j);
-        mirrorOf.push_back(at);
-    }
-    const int N = int(cands.size());
-    if (!in.insidePairs.empty()) cands.push_back(in.insidePairs), mirrorOf.push_back(N);
-    const int all = int(cands.size());
-    // (the sets of pairs: the choices, then the matched rects and the ground)
-    std::vector<std::vector<Pair>> sets = cands;
-    std::map<uint16_t, int> fixed;
-    for (const auto& [g, p] : in.known)
-        if (!p.empty()) fixed[g] = int(sets.size()), sets.push_back(p);
-    if (!in.groundPairs.empty()) fixed[kGround] = int(sets.size()), sets.push_back(in.groundPairs);
-    std::vector<float> cost[2] = {std::vector<float>(sets.size() * sets.size(), -1.f), std::vector<float>(sets.size() * sets.size(), -1.f)};
-    std::unordered_map<uint32_t, std::array<Rgbf, 16>> colors;
-    auto side = [&](uint16_t v, int s) -> const std::array<Rgbf, 16>& {
-        const auto [it, fresh] = colors.try_emplace(uint32_t(v) << 2 | uint32_t(s));
-        if (fresh) it->second = sideColors(t, v, s);
-        return it->second;
-    };
-    auto meet = [&](int a, int b, bool down) {  // (the mean over their variants: the mismatch, then a little of the colours' step)
-        float& c = cost[down][size_t(a) * sets.size() + size_t(b)];
-        if (c >= 0) return c;
-        float s = 0;
-        int n = 0;
-        for (size_t i = 0; i < std::min<size_t>(4, sets[size_t(a)].size()); ++i)
-            for (size_t j = 0; j < std::min<size_t>(4, sets[size_t(b)].size()); ++j) {
-                const Pair &p = sets[size_t(a)][i], &q = sets[size_t(b)][j];
-                if (down)
-                    for (size_t h = 0; h < 2; ++h) s += edges.mismatch(p[h], q[h], true) + difference(side(p[h], 3), side(q[h], 2)) / 100, ++n;
-                else s += edges.mismatch(p[1], q[0], false) + difference(side(p[1], 1), side(q[0], 0)) / 100, ++n;
-            }
-        return c = s / float(std::max(1, n));
-    };
-    struct Near { uint16_t other; float n; bool down, first; };
-    std::map<uint16_t, std::vector<Near>> around;
-    for (int d = 0; d < 2; ++d)
-        for (const auto& [k, n] : d ? in.beside.down : in.beside.across) {
-            const float w = float(std::min(n, 40));
-            around[k[0]].push_back({k[1], w, d == 1, true}), around[k[1]].push_back({k[0], w, d == 1, false});
-        }
-    std::map<uint16_t, int> pick;
-    std::vector<uint16_t> open;
-    for (uint16_t g : in.open)
-        if (!fixed.count(g) && around.count(g)) open.push_back(g);
-    auto setOf = [&](uint16_t g) {
-        if (const auto it = fixed.find(g); it != fixed.end()) return it->second;
-        const auto it = pick.find(g);
-        return it != pick.end() ? it->second : -1;
-    };
-    auto costOf = [&](uint16_t g, int c) {
-        float s = 0, n = 0;
-        for (const Near& x : around[g]) {
-            const int o = x.other == g ? c : setOf(x.other);
-            if (o < 0) continue;
-            s += x.n * (x.first ? meet(c, o, x.down) : meet(o, c, x.down)), n += x.n;
-        }
-        return std::array<float, 2>{s, n};
-    };
-    auto partner = [&](uint16_t g) {
-        const auto it = in.mirror.find(g);
-        return it != in.mirror.end() && it->second != g && std::find(open.begin(), open.end(), it->second) != open.end() ? int(it->second) : -1;
-    };
-    auto bestOf = [&](uint16_t g, Choice* how) {
-        const int m = partner(g);
-        std::vector<std::array<float, 2>> list;  // (the mean cost, the choice)
-        for (int c = 0; c < all; ++c) {
-            const int mc = m >= 0 ? mirrorOf[size_t(c)] : -1;
-            if (m >= 0 && mc < 0) continue;
-            pick[g] = c;
-            if (m >= 0) pick[uint16_t(m)] = mc;
-            std::array<float, 2> s = costOf(g, c);
-            if (m >= 0) { const auto o = costOf(uint16_t(m), mc); s[0] += o[0], s[1] += o[1]; }
-            if (s[1] > 0) list.push_back({s[0] / s[1], float(c)});
-        }
-        if (list.empty()) return -1;
-        std::sort(list.begin(), list.end());
-        if (how) how->bad = list[0][0], how->confidence = list.size() < 2 ? 1.f : std::clamp((list[1][0] - list[0][0]) / std::max(0.02f, list[1][0]) * 2, 0.f, 1.f);
-        return int(list[0][1]);
-    };
-    // Rounds from several starts, the lowest total kept: first the rects in turn (each by its known neighbors), then
-    // the same from fixed other picks.
-    auto total = [&] {
-        float s = 0;
-        for (uint16_t g : open) s += costOf(g, pick[g])[0];
-        return s;
-    };
-    std::map<uint16_t, int> best;
-    float low = 1e30f;
-    for (int start = 0; start < 24; ++start) {
-        pick.clear();
-        if (start)
-            for (size_t i = 0; i < open.size(); ++i) pick[open[i]] = int((i * 7 + size_t(start) * 13 + i * size_t(start) * 5) % size_t(all));
-        for (int round = 0; round < 12; ++round) {
-            if (in.stop && in.stop()) return out;
-            bool moved = false;
-            for (size_t i = 0; i < open.size(); ++i) {
-                const uint16_t g = open[(i * (start % 2 ? 1 : open.size() - 1) + size_t(start)) % open.size()];
-                const int m = partner(g);
-                const auto was = pick.find(g);
-                const int old = was != pick.end() ? was->second : -1, oldM = m >= 0 && pick.count(uint16_t(m)) ? pick[uint16_t(m)] : -1;
-                const int c = bestOf(g, nullptr);
-                if (c < 0) {
-                    if (old >= 0) pick[g] = old;
-                    else pick.erase(g);
-                    if (m >= 0) { if (oldM >= 0) pick[uint16_t(m)] = oldM; else pick.erase(uint16_t(m)); }
-                    continue;
-                }
-                pick[g] = c;
-                if (m >= 0) pick[uint16_t(m)] = mirrorOf[size_t(c)];
-                moved = moved || c != old;
-            }
-            if (!moved) break;
-        }
-        for (uint16_t g : open)
-            if (!pick.count(g)) pick[g] = 0;
-        if (const float s = total(); s < low - 1e-4f) low = s, best = pick;
-    }
-    for (uint16_t g : open) {
-        pick = best;
-        Choice c;
-        if (bestOf(g, &c) < 0) continue;
-        c.pairs = cands[size_t(best[g])];
-        out[g] = std::move(c);
-    }
-    return out;
 }
 
 }  // namespace stardraft::tilejoin

@@ -20,6 +20,7 @@
 #include "stardraft/map_file.h"
 #include "stardraft/mods/cmbw.h"
 #include "stardraft/mods/terrain_rules.h"
+#include "stardraft/mods/tile_join.h"
 #include "stardraft/terrain.h"
 #include "stardraft/tileset.h"
 
@@ -40,6 +41,46 @@ int main(int argc, char** argv) {
     std::string err;
     GameData data;
     if (!cmbw::open(data, argv[1], err)) return std::fprintf(stderr, "cannot open the Cosmonarchy data: %s\n", err.c_str()), 1;
+    {  // The mapper's fill (MOD-109): each repeat length that a matched rect shows, for a tile of another tile group.
+        Tileset t;
+        t.megatiles.resize(2);
+        t.groups.resize(8);
+        for (size_t g = 1; g < t.groups.size(); ++g) t.groups[g].megatiles.fill(1);
+        int tried = 0, wrong = 0;
+        // (a rect matched at these subtiles of one tile group: the variants that the fill takes in another one)
+        auto filled = [&](const std::vector<int>& matched, const std::vector<int>& want) {
+            std::vector<tilejoin::Pair> known, pairs;
+            for (int k : matched) known.push_back({uint16_t(32 + k), uint16_t(33 + k)});
+            for (int k : want) pairs.push_back({uint16_t(64 + k), uint16_t(65 + k)});
+            const uint16_t v = pairs[0][0];
+            const bool ok = tilejoin::variantsAt(t, v, 0, tilejoin::layoutAt(t, v, 0, {{1, known}})) == pairs;
+            if (!ok) std::printf("  matched from subtile %d, %zu variants: wrong at %d\n", matched[0], matched.size(), want[0]);
+            ++tried, wrong += !ok;
+        };
+        for (int period = 2; period <= 8; period += 2)
+            for (int n = 2; n * period <= 16; ++n) {
+                std::vector<int> subs;
+                for (int k = 0; k < n; ++k) subs.push_back(k * period);
+                filled(subs, subs);
+            }
+        // (a last block cut off, a start in the middle, steps that are not even; then another rect beside the matched one)
+        for (const std::vector<int>& s : {std::vector<int>{0, 6, 12}, {2, 8, 14}, {0, 10}, {4, 6, 8, 10}, {2, 4}, {0, 2, 8}, {1, 3, 5}}) filled(s, s);
+        filled({0, 6, 12}, {2, 8, 14}), filled({0, 4}, {10, 14}), filled({0, 2, 4, 6}, {8, 10, 12, 14}), filled({4, 6, 8, 10}, {12, 14}), filled({0, 10}, {4, 14});
+        // (two rects matched, a third beside them: never their tiles; a rect with one picture for all its variants)
+        auto third = [&](const std::vector<int>& a, const std::vector<int>& b, const std::vector<int>& want) {
+            tilejoin::Known known;
+            for (int k : a) known[1].push_back({uint16_t(32 + k), uint16_t(33 + k)});
+            for (int k : b) known[2].push_back({uint16_t(32 + k), uint16_t(33 + k)});
+            std::vector<tilejoin::Pair> pairs;
+            for (int k : want) pairs.push_back({uint16_t(32 + k), uint16_t(33 + k)});
+            const uint16_t v = pairs[0][0];
+            const bool ok = tilejoin::variantsAt(t, v, 0, tilejoin::layoutAt(t, v, 0, known, {3})) == pairs;
+            if (!ok) std::printf("  two rects from %d and %d: wrong at %d\n", a[0], b[0], want[0]);
+            ++tried, wrong += !ok;
+        };
+        third({0, 2, 4, 6}, {8, 12}, {10, 14}), third({0, 6}, {2, 4}, {8}), third({0, 0, 0}, {4, 4}, {2});
+        CHECK(tried == 27 && !wrong, "the fill takes the repeat length of the terrain's matched rects, not a usual one");
+    }
     {  // The program's ISOM terrains: the mod author's terrain rules (cmbw_mapper_rules.inc), with no override.
         Tileset t;
         CHECK(t.load(data, 0, err) && !t.modTerrains.empty(), "the mod author's terrain rules give the Badlands its mod terrains");

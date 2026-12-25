@@ -3,12 +3,11 @@
 // How the mod's tiles join, for the Mod terrain mapper: where a tile's rect goes on in the tile groups (its other half,
 // its variants, its mirror image), and whether two tiles meet with the same terrain at their common edge. Two layouts:
 //  - the game's: a rect's left half in one tile group, its right half in the next, a variant a subtile;
-//  - packed: the halves side by side in one tile group (k, k + 1), the variants every 2, 4 or 8 subtiles.
+//  - packed: the halves side by side in one tile group (k, k + 1), the variants every so many subtiles.
 // The joins need no likeness with the game's template: only the mod's own tiles.
 
 #include <array>
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -23,12 +22,16 @@ using Pair = std::array<uint16_t, 2>;  // (a rect's two tiles: left, right)
 
 struct Layout {
     bool packed = false;
-    int period = 1;   // (packed: the subtiles from a variant to the next, 2, 4 or 8)
+    int period = 1;   // (packed: the subtiles from a variant to the next)
     int block = 16;   // (packed: a rect's variants stay in one block of so many subtiles)
+    std::vector<std::vector<int>> shown;  // (packed, no regular blocks: the subtiles of each matched rect's variants, in place of both)
+    std::set<uint16_t> taken;  // (packed: the left tiles of the other matched rects: no variants)
 };
 // The layout around tile v, the rect's left half (half 0) or right half (1). known: the terrain's rects matched so far,
-// each with its variants (they decide when they show it), else the tiles' pictures do.
-Layout layoutAt(const Tileset& t, uint16_t v, int half, const std::vector<std::vector<Pair>>& known);
+// each with its variants (they decide when they show it), else the tiles' pictures do. own: the rects that it is for (the
+// other ones' tiles are taken).
+using Known = std::map<uint16_t, std::vector<Pair>>;
+Layout layoutAt(const Tileset& t, uint16_t v, int half, const Known& known, const std::set<uint16_t>& own = {});
 // The variants of the rect with tile v as that half: v's pair first, then the next ones in its tile group, round to its
 // first. Only pairs with two pictures; empty: v has no other half there.
 std::vector<Pair> variantsAt(const Tileset& t, uint16_t v, int half, const Layout& l);
@@ -61,29 +64,6 @@ private:
     bool ok_ = false;
 };
 
-// Which rects lie side by side, and one over the other, on a painting of the terrain: left (or upper) rect, right (or
-// lower) rect -> how often. kGround: the ground around.
-constexpr uint16_t kGround = 0xFFFF;
-struct Neighbors {
-    std::map<std::array<uint16_t, 2>, int> across, down;
-};
-struct Choice {
-    std::vector<Pair> pairs;  // (the variants)
-    float bad = 0;         // (its mean mismatch with its neighbors)
-    float confidence = 0;  // (0..1: how far it is ahead of the next best)
-};
-struct Input {
-    const Tileset* t = nullptr;
-    std::vector<uint16_t> insideTiles, groundTiles;
-    std::vector<Pair> insidePairs, groundPairs;     // (whole tile pairs of both)
-    std::map<uint16_t, std::vector<Pair>> known;    // the rects matched so far, each with its variants
-    std::map<uint16_t, uint16_t> mirror;            // a rect -> its mirror image
-    std::vector<uint16_t> open;                     // the rects to find
-    std::set<int> groups;                           // the tile groups searched
-    Neighbors beside;
-    std::function<bool()> stop;                     // (asked now and then: true gives up, with no choices)
-};
-// For each open rect the pair whose edges meet its neighbors' best; a rect and its mirror image get mirror images.
-std::map<uint16_t, Choice> suggest(const Input& in);
+constexpr uint16_t kGround = 0xFFFF;  // (in place of a rect: the ground around)
 
 }  // namespace stardraft::tilejoin

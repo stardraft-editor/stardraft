@@ -2,14 +2,6 @@
 // numeric patch labels, player-colored base selection and three independent timed boost searches.
 // A Cosmonarchy BW map has no boost searches (its mining runs on StarDraft's own engine).
 void simulateMiningCommand();
-// A boost's guides on or off: the eye of the program's lists (the Layer List, the Overlays card), not a check box.
-struct SimEyeCheck final : kit::CheckBox {
-protected:
-    void drawMark(draw::Canvas& c, draw::Rect b, bool over, bool) const override {
-        const int cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2, h = scale(11);
-        c.icon({cx - h, cy - h, cx + h, cy + h}, int(on() ? UiIcon::Show : UiIcon::ShowOff), on() ? kAccent : over ? kText : kFaint, scale(16));
-    }
-};
 sim::MiningOptions simMiningOptions(uint32_t seed, int raceOverride = -1);
 
 // The map's bases that can mine (MiningOptions: the start locations, by player, then the placed depots that are not
@@ -367,7 +359,7 @@ public:
     kit::IconButton slower, faster;
     SimNumberBox workers, gasWorkers, budget[3];
     kit::Dropdown races;
-    SimEyeCheck guides[3];
+    EyeCheck guides[3];
     kit::CheckBox gas, bases[kSimBaseEntriesMax];
     kit::ProgressBar progress[3];
 

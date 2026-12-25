@@ -92,7 +92,14 @@ void IsomRulesView::layout() {
     auto put = [&](draw::View& v, int w) { v.setFrame({x, menuH + pad, x + w, menuH + pad + barH}), x += w + pad; };
     x += scale(52);  // ("Tileset", painted)
     put(era_, scale(150));
-    barEnd_ = x;
+    x += scale(12);
+    bool canvas = false;
+    for (Eye& e : eyes_) {  // (the overlays' eyes, as many as there is room for; the View menu has them all)
+        if (e.canvas && !canvas) canvas = true, x += scale(16);
+        const int w = scale(e.w);
+        if (pageOn_ || (e.matching && !matchMode_) || x + w > W - pad) e.box.setFrame({0, 0, 0, 0});
+        else put(e.box, w), x -= pad / 2;
+    }
     const int top = menuH + pad * 2 + barH;
     // The columns in their order: each its own width, the flexible one (the example, else the last shown) the rest.
     int flex = colShown_[kColExample] ? int(kColExample) : -1;
@@ -149,8 +156,6 @@ void IsomRulesView::layout() {
         minePick_.setFrame(t.width() > 0 ? draw::Rect{std::max(t.left + scale(60), t.right - pad - bw), by, t.right - pad, by + barH} : draw::Rect{0, 0, 0, 0});
         const int pr = minePick_.frame().left - pad;  // (the pick's width when there is room for it; else in Edit and Ctrl+T only)
         pairPick_.setFrame(t.width() > 0 && pr - scale(120) >= t.left + scale(60) ? draw::Rect{pr - scale(120), by, pr, by + barH} : draw::Rect{0, 0, 0, 0});
-        const int orr = pairPick_.frame().left - pad, ow = scale(124);  // (Overlays: left of it, when there is room)
-        overlayPick_.setFrame(matchMode_ && pairPick_.frame().width() > 0 && orr - ow >= t.left + scale(80) ? draw::Rect{orr - ow, by, orr, by + barH} : draw::Rect{0, 0, 0, 0});
     }
     const draw::Rect none{0, 0, 0, 0};
     {  // Terrains: the search, the list with its bar, New terrain at the bottom.

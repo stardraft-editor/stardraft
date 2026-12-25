@@ -160,6 +160,7 @@
 #include "views_new_project.inc"
 #include "views_import_project.inc"  // File > Import a project (EUD Editor 3 and 2, euddraft)
 #include "views_message_box.inc"
+#include "eye_check.inc"  // Show or hide: a check box with the eye (the Mod terrain mapper, the Mining simulation)
 #include "views_isom_rules_parts.inc"  // Tools > Cosmonarchy > Mod terrain mapper (the mod's terrain rules files)
 #include "views_isom_rules.inc"
 #include "views_isom_rules_match.inc"

@@ -38,7 +38,6 @@ public:
         minePick_.setItems({{L"All tile groups"}, {L"This terrain's groups"}}), minePick_.setValue(0);
         minePick_.onChange = [this](int v) { if ((v == 1) != palMine_) togglePalMine(); };
         minePick_.setTip(L"The tile groups shown: all, or this terrain's (its pieces' rows and the rows its maps use). Key: Ctrl+G");
-        overlayPick_.setTip(L"Overlays: height \x00b7 matched (green check) \x00b7 suggested (amber dot: clear, ring: close) \x00b7 other terrains (gray cross) \x00b7 unjoined edges (orange bar).\nFrames in every pane: blue selected, white under the mouse. A light bar by a Mod tiles row: the search space (right-click a row)");
         shiftBack_.setTip(L"Edge tiles: previous valid offset (Ctrl+Shift+Left)");
         shiftOn_.setTip(L"Edge tiles: next valid offset (Ctrl+Shift+Right)");
         cmpAccept_.setTip(L"Accept, then go to the next suggestion (Ctrl+A)");
@@ -55,11 +54,7 @@ public:
             allPick_.setTip(L"Accept all: the least pixel match");
         }
         cmpClear_.setTip(L"Clear the selected tiles' mapping: back to NULL (Delete)");
-        overlayPick_.onOpen = [this] {
-            if (std::chrono::steady_clock::now() - ovClosed_ < std::chrono::milliseconds(250)) return;  // (the click that closed it)
-            openOverlays();
-        };
-        syncOverlays();
+        makeEyes();
         modePick_.setItems({{L"Canvas puzzle"}, {L"Rectangle match"}}), modePick_.setValue(0);
         modePick_.setTip(L"Canvas puzzle: the slots on the terrain canvas. Rectangle match: the template's rects and their variants in a grid; click one, then a tile pair in Tiles");
         modePick_.onChange = [this](int v) {
@@ -69,8 +64,9 @@ public:
             invalidate();
         };
         for (draw::View* v : std::initializer_list<draw::View*>{&bar_, &era_, &row_, &refPick_, &refShow_, &refOpacity_, &search_,
-                                                               &sideBar_, &newTerrain_, &cmpAccept_, &cmpAlt_, &cmpAll_, &allPick_, &cmpClear_, &shiftBack_, &shiftOn_, &ground_, &palBar_, &matchBar_, &minePick_, &pairPick_, &overlayPick_, &modePick_, &newPage_})
+                                                               &sideBar_, &newTerrain_, &cmpAccept_, &cmpAlt_, &cmpAll_, &allPick_, &cmpClear_, &shiftBack_, &shiftOn_, &ground_, &palBar_, &matchBar_, &minePick_, &pairPick_, &modePick_, &newPage_})
             add(*v, {0, 0, 0, 0});
+        for (Eye& e : eyes_) add(e.box, {0, 0, 0, 0});
         newPage_.pic = [this](const isomrules::ArchetypeThumb& a) {
             const auto it = archPics_.find(archKey(a.era, a.ground, a.terrain));
             return it != archPics_.end() ? it->second : nullptr;
@@ -108,7 +104,7 @@ public:
         std::copy(std::begin(kDefaultOrder), std::end(kDefaultOrder), colOrder_);
         std::copy(std::begin(kDefaultW), std::end(kDefaultW), colW_);
         for (bool& s : colShown_) s = true;
-        tileIds_ = 0, frames_ = true;
+        tileIds_ = 0, frames_ = true, syncOverlays();
         if (laidOut_) layout();
     }
     // The program ends: the worker ends (after the job that runs).
@@ -122,11 +118,12 @@ public:
         const AppState& app = shellState();
         title_.clear(), copyAsked_ = false;  // (a new window: its title is set again; the copy question once)
         loadColumns();  // (here, not when the view is made: the program's settings are not read yet then)
+        for (Eye& e : eyes_) e.box.hover(false);  // (before the settings: a preview ends)
         if (int v = 0; prefs::number(L"Layout/IsomTileIds", v, 0, 2)) tileIds_ = v;
         if (int v = 0; prefs::number(L"Layout/IsomRectFrames", v, 0, 1)) frames_ = v != 0;
         if (int v = 0; prefs::number(L"Layout/IsomHeights", v, 0, 1)) heights_ = v != 0;
-        if (int v = 0; prefs::number(L"Layout/IsomOverlays", v, 0, 31)) ovMine_ = (v & 1) != 0, ovSugg_ = (v & 2) != 0, ovOthers_ = (v & 4) != 0, ovUnmapped_ = (v & 8) != 0, ovJoins_ = (v & 16) != 0;
-        if (int v = 0; prefs::number(L"Layout/IsomMatchOptions", v, 0, 15)) fillRect_ = (v & 1) != 0, fillMirror_ = (v & 2) != 0, suggEdges_ = (v & 4) != 0, suggBack_ = (v & 8) != 0;
+        if (int v = 0; prefs::number(L"Layout/IsomOverlays", v, 0, 31)) ovMine_ = (v & 1) != 0, ovSugg_ = (v & 2) != 0, ovOthers_ = (v & 4) != 0, ovUnmapped_ = (v & 8) != 0, ovJoins_ = (v & 16) == 0;  // (16: off, as it is on at first)
+        if (int v = 0; prefs::number(L"Layout/IsomFillOnMatch", v, 0, 1)) fillOnMatch_ = v != 0;
         syncOverlays();
         if (int v = 0; prefs::number(L"Layout/IsomLinkRows", v, 0, 1)) linkRows_ = v != 0;
         {  // (Accept all's least pixel match, as it was left)
@@ -1163,7 +1160,6 @@ private:
                 if (const auto* t = terrain())
                     for (const Place& p : places_)
                         if (p.piece >= 0 && p.piece < int(t->t.pieces.size())) visibleGroups_.insert(t->t.pieces[size_t(p.piece)][0]);
-                learnNeighbors();
                 picture_ = std::move(out->picture), refPicture_ = std::move(out->reference), refIds_ = std::move(out->refIds), refPainted_ = out->refPainted;
                 if (!refPainted_)  // (a terrain with a base, not painted: its template's tiles in the canvas's own rects)
                     if (auto own = placeReference()) refPicture_ = std::move(own), refIds_.clear();
@@ -2420,7 +2416,7 @@ private:
     // The menu bar's menus (File, Edit, View), made again when a check mark or an item's state changes (menuKey()).
     std::string menuKey() const {
         const auto* t = terrain();
-        std::string k{char('0' + wide_), char('0' + checkTodo_), char('0' + palMine_), char('0' + refOn_), char('0' + tileIds_), char('0' + frames_), char('0' + heights_), char('0' + ovMine_), char('0' + ovSugg_), char('0' + ovOthers_), char('0' + ovUnmapped_), char('0' + ovJoins_), char('0' + fillRect_ + 2 * fillMirror_ + 4 * suggEdges_), char('0' + suggBack_), char('0' + allMatch_ / 10),
+        std::string k{char('0' + wide_), char('0' + checkTodo_), char('0' + palMine_), char('0' + refOn_), char('0' + tileIds_), char('0' + frames_), char('0' + heights_), char('0' + ovMine_), char('0' + ovSugg_), char('0' + ovOthers_), char('0' + ovUnmapped_), char('0' + ovJoins_), char('0' + fillOnMatch_), char('0' + allMatch_ / 10),
                       char('0' + (t != nullptr)), char('0' + (t && t->t.draft)), char('0' + !undo_.empty()), char('0' + !redo_.empty())};
         for (int c = 0; c < 4; ++c) k += char('0' + colShown_[c]);
         k += char('0' + linkRows_);
@@ -2650,18 +2646,22 @@ public:
     // into the grid's tiles from its first, one each; the message, then each template rect's variant 1)
     // (<name>!repeat: each template tile gets a mod tile by a click, one after the other; a row of the template has four tiles again
     // and again, as a rect that repeats its tiles. The template tiles that then have another tile than the one clicked for them)
-    // from: the first of the mod's tile groups that it clicks.
-    std::string repeatTest(int from = 100) {
+    // from: the first of the mod's tile groups that it clicks. mixed: each row has its own number of tiles before they repeat, 1 to 16.
+    std::string repeatTest(int from = 100, bool mixed = false) {
         setMatchModeTest(true), matchLayout();
         std::vector<std::pair<std::pair<int, int>, uint16_t>> clicked;  // (row and column of the template tile, the mod's tile)
         const std::vector<MatchCell> cells = matchCells_;
         if (cells.empty()) return "repeat test: no template tiles";
         std::vector<int> full;  // (tile groups with a picture for each tile that the test clicks)
-        for (int g = from; g < int(tileset_.groups.size()) && full.size() < 16; ++g)
-            if (tileset_.megatileFor(uint16_t(g << 4)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 4)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 8)) > 0 && tileset_.megatileFor(uint16_t(g << 4 | 12)) > 0) full.push_back(g);
+        for (int g = from; g < int(tileset_.groups.size()) && full.size() < 16; ++g) {
+            bool all = true;
+            for (int k = 0; k < 16; k += mixed ? 1 : 4) all = all && tileset_.megatileFor(uint16_t(g << 4 | k)) > 0;
+            if (all) full.push_back(g);
+        }
         if (full.size() < 16) return "repeat test: no full tile groups";
         for (const MatchCell& m : cells) {
-            const int g = full[size_t(m.row % 16)], sub = 4 * (int(std::count_if(cells.begin(), cells.end(), [&](const MatchCell& o) { return o.row == m.row && o.col < m.col; })) % 4);
+            const int g = full[size_t(m.row % 16)], nth = int(std::count_if(cells.begin(), cells.end(), [&](const MatchCell& o) { return o.row == m.row && o.col < m.col; }));
+            const int sub = mixed ? nth % (1 + m.row % 16) : 4 * (nth % 4);
             const uint16_t v = uint16_t(g << 4 | sub);
             matchPutTile(m, v), matchLayout();
             clicked.push_back({{m.row, m.col}, v});
@@ -3914,7 +3914,7 @@ private:
             c.text({x, y, r, y + lh}, L"Not enough data for suggestions.", text, draw::kMiddle | draw::kEllipsis), y += lh;
             c.text({x, y, r, y + lh}, L"Map more tiles.", dim, draw::kMiddle | draw::kEllipsis), y += lh + scale(6);
         } else
-            c.text({x, y, r, y + lh}, std::to_wstring(sugg_.size()) + L" suggested \x00b7 " + std::to_wstring(sure) + L" clear", dim, draw::kMiddle | draw::kEllipsis), y += lh;
+            c.text({x, y, r, y + lh}, suggPending_ && sugg_.empty() ? L"Suggestions loading" : std::to_wstring(sugg_.size()) + L" suggested \x00b7 " + std::to_wstring(sure) + L" clear", dim, draw::kMiddle | draw::kEllipsis), y += lh;
         if (const auto* sp = searchSpace()) {
             c.text({x, y, r, y + lh}, L"Search space: " + std::to_wstring(sp->size()) + (sp->size() == 1 ? L" row" : L" rows"), dim, draw::kMiddle | draw::kEllipsis), y += lh;
             c.text({x, y, r, y + lh}, L"Right-click rows to change", dim, draw::kMiddle | draw::kEllipsis), y += lh;
@@ -4013,8 +4013,10 @@ private:
     // (in the background: the ones shown stay until the new ones come, and Accept takes the shown ones)
     void updateSuggestions();
     std::string suggFor_;  // (the terrain and tilesets of the ones shown)
+    bool suggPending_ = false;  // (the worker makes new ones)
+    std::wstring noSuggestion(std::wstring none) const { return suggPending_ ? L"Suggestions loading" : none; }
     std::wstring suggestionHint() const {
-        if (sugg_.empty()) return {};
+        if (sugg_.empty() || suggPending_) return {};  // (the count is the old one's)
         const size_t sure = size_t(std::count_if(sugg_.begin(), sugg_.end(), [](const auto& s) { return s.second.confidence >= kSure; }));
         return L" \x00b7 " + std::to_wstring(sugg_.size()) + L" suggested, " + std::to_wstring(sure) + L" clear";
     }
@@ -4040,7 +4042,7 @@ private:
             if (all && (!matchTs_ || stardraft::tilematch::pixelMatch(*matchTs_, m.v, tileset_, s->second.mod) < allMatch())) continue;  // (all: the near ones only)
             puts.push_back({&m, s->second.mod});
         }
-        if (puts.empty()) return setMessage(all ? L"None \x2265 " + std::to_wstring(allMatch_) + L"%" : sureOnly ? L"None clear" : matchSelOn_ ? L"No suggestions in the selected block" : L"Select a block of template tiles first");
+        if (puts.empty()) return setMessage(noSuggestion(all ? L"None \x2265 " + std::to_wstring(allMatch_) + L"%" : sureOnly ? L"None clear" : matchSelOn_ ? L"No suggestions in the selected block" : L"Select a block of template tiles first"));
         if (!remember()) return;
         const int fromRow = matchSelTop() + matchSelRows() - 1, fromCol = matchSelLeft() + matchSelCols() - 1;
         for (const auto& [m, v] : puts) matchPutTile(*m, v);
@@ -4132,7 +4134,7 @@ private:
         const MatchCell* m = selectedCell();
         if (!m) return setMessage(L"No tile selected");
         const std::vector<uint16_t> list = choicesOf(*m);
-        if (k < 0 || k >= int(list.size())) return setMessage(list.empty() ? L"No suggestion" : L"No choice " + std::to_wstring(k + 1));
+        if (k < 0 || k >= int(list.size())) return setMessage(list.empty() ? noSuggestion(L"No suggestion") : L"No choice " + std::to_wstring(k + 1));
         if (!remember()) return;
         const uint16_t v = list[size_t(k)];
         const int fromRow = m->row, fromCol = m->col;
@@ -4214,7 +4216,7 @@ private:
         updateSuggestions();
         const MatchCell* m = selectedCell();
         const auto s = m ? sugg_.find(m->v) : sugg_.end();
-        if (s == sugg_.end()) return setMessage(m ? L"No suggestion" : L"No tile selected");
+        if (s == sugg_.end()) return setMessage(m ? noSuggestion(L"No suggestion") : L"No tile selected");
         auto& [at, list] = altAt_[m->v];
         if (list.empty()) {  // (the choices by pixel match; the step starts at the one shown)
             list = choicesOf(*m), altConf_[m->v] = {s->second.mod, s->second.confidence};
@@ -4320,8 +4322,8 @@ private:
     // The selected block stamped at Tiles' palette row pr, column pc: each template tile of it gets the mod's tile at the
     // same place in the stamp (one undo step); a place with no tile on either side is left out. Then the next block of
     // the same shape is selected (to its right, else under it).
-    // other: the Match options' fill the other way for this match (Shift: none on: all of it; one on: this tile only).
-    void matchStamp(int pr, int pc, bool other = false) {
+    // fill: with the fill (Shift), as with Fill on Ctrl+click.
+    void matchStamp(int pr, int pc, bool fill = false) {
         if (!matchSelOn_ || sel_ < 0 || pr < 0 || pc < 0) return;
         std::vector<std::pair<const MatchCell*, uint16_t>> puts;
         for (const MatchCell& m : matchCells_) {
@@ -4333,11 +4335,10 @@ private:
         if (puts.empty()) return setMessage(L"No tiles there");
         if (!remember()) return;
         for (const auto& [m, v] : puts) matchPutTile(*m, v);
-        const bool fillOn = fillRect_ || fillMirror_;
         MatchPuts from;
         for (const auto& [m, v] : puts)
             for (const MatchTarget& x : m->targets) from.push_back({x, v});
-        const int filled = matchFill(from, other ? !fillOn : fillRect_, other ? !fillOn : fillMirror_);
+        const int filled = fill || fillOnMatch_ ? matchFill(from) : 0;
         const std::wstring matched = L"Matched " + std::to_wstring(puts.size()) + (puts.size() == 1 ? L" tile" : L" tiles") + (filled ? L", filled " + std::to_wstring(filled) : L"");
         target_ = -1;
         changed();
@@ -4364,25 +4365,21 @@ private:
         return !m.targets.empty() && std::none_of(m.targets.begin(), m.targets.end(), [&](const MatchTarget& x) { return isomrules::nullHalf(matchTile(x)); });
     }
     // The fill (stardraft::tilejoin): from a matched tile, its rect's other half and variants (the inside: all its
-    // tiles), and the same for the mirrored rect. Only the halves with no tile; how many. Off until Match options or Shift.
-    bool fillRect_ = false, fillMirror_ = false, suggEdges_ = false, suggBack_ = false;
+    // tiles), and the same for the mirrored rect. Only the halves with no tile; how many. With Shift, or Fill on Ctrl+click.
+    bool fillOnMatch_ = false;
     using MatchPuts = std::vector<std::pair<MatchTarget, uint16_t>>;
-    MatchPuts fillOf(const MatchTarget& x, uint16_t v, bool rect, bool mirror, const std::vector<std::vector<stardraft::tilejoin::Pair>>& known, bool siblings = true) const;
-    MatchPuts fillAsSibling(const MatchTarget& x, uint16_t v, bool rect, bool mirror) const;  // (as another terrain of the template has them)
-    std::vector<std::vector<stardraft::tilejoin::Pair>> knownPairs() const;  // (the terrain's rects with both tiles, each its variants)
+    MatchPuts fillOf(const MatchTarget& x, uint16_t v, const stardraft::tilejoin::Known& known, bool siblings = true) const;
+    MatchPuts fillAsSibling(const MatchTarget& x, uint16_t v) const;  // (as another terrain of the template has them)
+    stardraft::tilejoin::Known knownPairs() const;  // (the terrain's rects with both tiles, each its variants)
     std::map<uint16_t, uint16_t> mirrorRects() const;  // (a template rect -> its mirror image)
-    MatchPuts openFill(const MatchPuts& from, bool rect, bool mirror) const;  // (what the fill puts in)
-    int matchFill(const MatchPuts& from, bool rect, bool mirror);
+    MatchPuts openFill(const MatchPuts& from) const;  // (what the fill puts in)
+    int matchFill(const MatchPuts& from);
     void fillSelected();  // (from the selected template tiles that have a tile)
-    void setMatchOption(bool& on) {
-        on = !on, invalidate();
-        if (!gSettingsOff) prefs::setNumber(L"Layout/IsomMatchOptions", (fillRect_ ? 1 : 0) | (fillMirror_ ? 2 : 0) | (suggEdges_ ? 4 : 0) | (suggBack_ ? 8 : 0));
+    void toggleFillOnMatch() {
+        fillOnMatch_ = !fillOnMatch_, invalidate();
+        if (!gSettingsOff) prefs::setNumber(L"Layout/IsomFillOnMatch", fillOnMatch_ ? 1 : 0);
     }
-    // The canvas's rects beside and over each other, by terrain id (they stay while a new canvas is painted).
-    std::map<uint16_t, stardraft::tilejoin::Neighbors> neighbors_;
-    void learnNeighbors();
     std::vector<uint16_t> groundTilesOf(const stardraft::terrainrules::Terrain& t) const;
-    stardraft::tilejoin::Input joinInput() const;
     // Overlay: the canvas's edges where two tiles do not join (the terrain meets the ground): the tile left or over it, down.
     struct BadJoin { int tx, ty; bool down; };
     std::vector<BadJoin> badJoins_;
@@ -4425,7 +4422,7 @@ private:
     isomrules::ArchetypeThumb pickThumb_;
     static uint64_t archKey(int e, uint16_t g, uint16_t t) { return uint64_t(e) << 32 | uint64_t(g) << 16 | t; }
     std::filesystem::path pendingFile_;  // (useFile)
-    stardraft::kit::Button newTerrain_;    stardraft::kit::CheckBox refShow_;
+    stardraft::kit::Button newTerrain_;    EyeCheck refShow_;
     stardraft::kit::Button cmpAccept_{L"Accept", stardraft::kit::Tone::Primary, [this] { acceptOne(), focus(); }};  // (Enter stays the view's)
     stardraft::kit::Button shiftBack_{L"<", stardraft::kit::Tone::Normal, [this] { shiftStep(-1), focus(); }};
     stardraft::kit::Button shiftOn_{L">", stardraft::kit::Tone::Normal, [this] { shiftStep(1), focus(); }};
@@ -4436,45 +4433,52 @@ private:
     stardraft::kit::Button cmpClear_{L"Clear", stardraft::kit::Tone::Normal, [this] { matchClear(), focus(); }};  // (the selected tile mapped: back to NULL)
     // The headers' choices: the rects shown, the tile groups shown, what a click on a tile puts in (they follow the keys).
     isomrules::HeaderPick minePick_, pairPick_;
-    // Overlays on Mod tiles (one or more on): the heights (as Ctrl+E), this terrain's matched tiles (a green mark),
-    // the suggested tiles (an amber dot), other terrains' tiles (a gray mark).
-    isomrules::HeaderPick overlayPick_;
-    bool ovMine_ = true, ovSugg_ = true, ovOthers_ = false, ovUnmapped_ = false, ovJoins_ = false;
-    std::chrono::steady_clock::time_point ovClosed_{};  // (the menu closed by a click outside it: when)
-    void syncOverlays() {
-        std::wstring on;
-        auto add = [&](bool b, const wchar_t* n) { if (b) on += (on.empty() ? L"" : L", ") + std::wstring(n); };
-        add(heights_, L"Height"), add(ovMine_, L"Matched"), add(ovSugg_, L"Suggested"), add(ovOthers_, L"Other terrains"), add(ovUnmapped_, L"Unmapped"), add(ovJoins_, L"Unjoined edges");
-        const int n = int(heights_) + int(ovMine_) + int(ovSugg_) + int(ovOthers_) + int(ovUnmapped_) + int(ovJoins_);  // (the label: how many are on; the tip names them)
-        overlayPick_.setItems({{n ? L"Overlays (" + std::to_wstring(n) + L")" : std::wstring(L"Overlays: none")}}), overlayPick_.setValue(0);
+    // The overlays: an eye each, on the bar beside the tileset (as the Display card's rows): the mouse on one shows it at
+    // once, a click keeps it. First the marks on the tiles, then the ones of the terrain canvas.
+    bool ovMine_ = true, ovSugg_ = true, ovOthers_ = false, ovUnmapped_ = false, ovJoins_ = true;
+    struct Eye {
+        EyeCheck box;
+        bool* on = nullptr;
+        std::function<void()> flip;
+        bool canvas = false;     // (a new group on the bar from the first of these on)
+        bool matching = false;  // (Rectangle match only)
+        int w = 0;
+    };
+    std::array<Eye, 7> eyes_;
+    bool* preview_ = nullptr;  // (the overlay that shows only while the mouse is on its eye)
+    void endPreview() {
+        if (preview_) *std::exchange(preview_, nullptr) = false, invalidate();
     }
-    // One overlay on or off (the View menu; the dropdown's list does the same), kept for the next start.
-    void toggleOverlay(bool& on) {
-        on = !on, syncOverlays(), invalidate();
-        if (!gSettingsOff) prefs::setNumber(L"Layout/IsomOverlays", (ovMine_ ? 1 : 0) | (ovSugg_ ? 2 : 0) | (ovOthers_ ? 4 : 0) | (ovUnmapped_ ? 8 : 0) | (ovJoins_ ? 16 : 0));
-    }
-    void openOverlays() {
-        using Item = stardraft::kit::MenuItem;
-        auto check = [this](const wchar_t* label, std::wstring keys, bool on, std::function<void()> flip) {
-            Item it;
-            it.label = label, it.shortcut = std::move(keys), it.checked = on;
-            it.run = [this, flip = std::move(flip)] {  // (the list opens again: more can be turned on or off)
-                flip(), syncOverlays(), invalidate();
-                if (!gSettingsOff) prefs::setNumber(L"Layout/IsomOverlays", (ovMine_ ? 1 : 0) | (ovSugg_ ? 2 : 0) | (ovOthers_ ? 4 : 0) | (ovUnmapped_ ? 8 : 0) | (ovJoins_ ? 16 : 0));
-                openOverlays();
+    void makeEyes() {
+        size_t n = 0;
+        auto eye = [&](const wchar_t* label, int w, bool& on, bool canvas, bool matching, draw::Color dot, const wchar_t* tip, std::function<void()> flip = {}) {
+            Eye& e = eyes_[n++];
+            e.on = &on, e.canvas = canvas, e.matching = matching, e.w = w;
+            e.flip = flip ? std::move(flip) : [this, &on] { toggleOverlay(on); };
+            e.box.setLabel(label), e.box.setTip(tip), e.box.dot = dot;
+            e.box.onHover = [this, &on](bool in) {
+                endPreview();
+                if (in && !on) preview_ = &on, on = true, invalidate();
             };
-            return it;
+            e.box.onChange = [this, &e](bool) { e.flip(), syncOverlays(), focus(); };
         };
-        std::vector<Item> items = {check(L"Height", L"Ctrl+E", heights_, [this] { toggleHeights(); }),
-                                   check(L"Matched tiles", {}, ovMine_, [this] { ovMine_ = !ovMine_; }),
-                                   check(L"Suggested tiles", {}, ovSugg_, [this] { ovSugg_ = !ovSugg_; }),
-                                   check(L"Other terrains' tiles", {}, ovOthers_, [this] { ovOthers_ = !ovOthers_; }),
-                                   check(L"Unmapped tiles", {}, ovUnmapped_, [this] { ovUnmapped_ = !ovUnmapped_; }),
-                                   check(L"Unjoined edges", {}, ovJoins_, [this] { ovJoins_ = !ovJoins_; })};
-        const draw::Rect f = overlayPick_.frame();
-        stardraft::kit::MenuOptions opts;
-        opts.closed = [this](bool outside) { if (outside) ovClosed_ = std::chrono::steady_clock::now(); };
-        shellPopupMenuAt(*this, {f.left, f.bottom}, std::move(items), L"the overlays", std::move(opts));
+        eye(L"Matched", 98, ovMine_, false, true, kMarkGreen, L"Green check: matched");
+        eye(L"Suggested", 108, ovSugg_, false, true, kMarkAmber, L"Amber dot: clear suggestion. Ring: close one");
+        eye(L"Unmapped", 108, ovUnmapped_, false, true, kMarkOrange, L"Orange frame: template tile with no match");
+        eye(L"Other terrains", 126, ovOthers_, false, true, kMarkGray, L"Gray cross: used by another terrain");
+        eye(L"Height", 72, heights_, false, false, draw::kNone, L"Low: blue. Middle: yellow. High: red. Not walkable: dark. Key: Ctrl+E", [this] { toggleHeights(); });
+        eye(L"Unjoined edges", 134, ovJoins_, true, true, kMarkOrange, L"Orange bar on the terrain canvas: the edges of two rects do not meet");
+        eye(L"Rect frames", 104, frames_, true, false, draw::kNone, L"Rect frames on the terrain canvas. Key: Ctrl+H", [this] { toggleFrames(); });
+        syncOverlays();
+    }
+    void syncOverlays() {
+        for (Eye& e : eyes_) e.box.setOn(*e.on && e.on != preview_);
+    }
+    // One overlay on or off (its eye, the View menu), kept for the next start.
+    void toggleOverlay(bool& on) {
+        endPreview();
+        on = !on, syncOverlays(), invalidate();
+        if (!gSettingsOff) prefs::setNumber(L"Layout/IsomOverlays", (ovMine_ ? 1 : 0) | (ovSugg_ ? 2 : 0) | (ovOthers_ ? 4 : 0) | (ovUnmapped_ ? 8 : 0) | (ovJoins_ ? 0 : 16));
     }
     void syncButtons() {
         if (minePick_.value() != (palMine_ ? 1 : 0)) minePick_.setValue(palMine_ ? 1 : 0);
@@ -4666,7 +4670,6 @@ private:
         setMessage(wide_ ? L"Tile pair (both halves)" : L"Single tile (the selected half)");
     }
     int palHover_ = -1;  // (the tile under the mouse in the tiles)
-    int barEnd_ = 0;  // (the bar's controls end: the file's name after them)
     stardraft::Tileset tileset_;
     std::vector<uint16_t> groundIds_;
     std::vector<int> shown_;
@@ -4962,7 +4965,8 @@ private:
     int tileIds_ = 0, idHover_ = -1;
     bool frames_ = true;  // (the example's rect frames: holes red, borrowed blue, the hovered rect; H. The target's stays)
     void toggleFrames() {
-        frames_ = !frames_, prefs::setNumber(L"Layout/IsomRectFrames", frames_ ? 1 : 0), invalidate();
+        endPreview();
+        frames_ = !frames_, prefs::setNumber(L"Layout/IsomRectFrames", frames_ ? 1 : 0), syncOverlays(), invalidate();
         setMessage(frames_ ? L"Rect frames: on" : L"Rect frames: off");
     }  // (tileIds_: the example's tile IDs 0 off, 1 on hover, 2 always; idHover_: the cell in ids_)
     // Linked rows: an edit of a rect moves the tiles of the rects stacked over and under it with it (a cliff's rows that
@@ -4975,6 +4979,7 @@ private:
     }
     bool heights_ = false;  // (the terrain canvas's height overlay: each minitile's VF4 height; Ctrl+E)
     void toggleHeights() {
+        endPreview();
         heights_ = !heights_, prefs::setNumber(L"Layout/IsomHeights", heights_ ? 1 : 0), syncOverlays(), invalidate();
         setMessage(heights_ ? L"Height overlay: low (blue), middle (yellow), high (red); not walkable: dark" : L"Height overlay: off");
     }
