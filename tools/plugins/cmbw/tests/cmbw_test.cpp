@@ -2,6 +2,7 @@
 // lists, and an Askosi player saved and opened again. A standard tileset gets none of the mod's tables.
 //
 // usage: cmbw_test <Cosmonarchy install (the folder with mpq\)> <a Cosmonarchy map> <scratch dir> [Remastered install]
+//        cmbw_test --crigs (only the checks of the trigger comment commands: no game data)
 
 #include <algorithm>
 #include <array>
@@ -36,7 +37,87 @@ static int failures = 0;
         if (!ok_) ++failures;                                \
     } while (0)
 
+// The trigger comment commands (CRIGs): their values and lines. No game data.
+void crigChecks() {
+    {  // Variables ("$name") in the values that the mod reads as numbers (MOD-45, MOD-99).
+        cmbw::CrigMapInfo info;
+        info.variables = {"count", "Who"}, info.variablesKnown = true, info.unitTypes = 228, info.locations = {"anywhere", "base"};
+        const auto bad = [&](const char* text) {  // (how many of its values are marked)
+            const cmbw::CrigLine l = cmbw::parseCrigLine(text);
+            int n = 0;
+            for (size_t k = 0; k < l.values.size(); ++k) n += !cmbw::crigValueProblem(l, k, info).empty();
+            return l.command ? n : -1;
+        };
+        CHECK(bad("kill Anywhere $Who $count $count $count") == 0, "variables for a player, a unit, a number, true or false");
+        CHECK(bad("wait $count") == 0 && bad("music_volume $count $count") == 0, "variables for times and decimals");
+        CHECK(bad("condition unit_count Anywhere $Who $count >= $count") == 0, "a variable after an operator");
+        CHECK(bad("move_location base ($count $count)") <= 0, "variables in a place");
+        CHECK(bad("wait $missing") == 1 && bad("wait $Count") == 1, "a variable that the map does not make, or in another case");
+        CHECK(bad("kill Anywhere $Who $count $count maybe") == 1, "a value that is not true or false stays marked");
+        CHECK(bad("print \"costs $5\"") == 0, "a $ in a text is no variable");
+        info.variablesKnown = false;
+        CHECK(bad("wait $missing") == 0, "not known: not marked");
+        info.variablesKnown = true;
+        // (the rest of a line, where the command reads numbers or a condition there; a recolor's stops; a word's number)
+        const auto rest = [&](const char* text) { return !cmbw::crigRestProblem(cmbw::parseCrigLine(text), info).empty(); };
+        CHECK(rest("var x = $missing") && rest("var x += $missing") && rest("var x = random 1 $missing") && rest("timer t = $missing") &&
+                  !rest("var x = $count") && !rest("var x = random $count 5") && !rest("var x toggle"),
+              "a variable that the map does not make, in what var and timer set");
+        CHECK(rest("wait_until var count >= $missing") && rest("exit_if unit_count Nowhere 1 men >= 1") && !rest("wait_until var count >= $count") &&
+                  !rest("exit_if camera Base"),
+              "the values of a condition after wait_until or exit_if");
+        CHECK(bad("recolor ($missing 1 1 1 1) 2") == 1 && bad("recolor ($count 1 1 1 1) $count") == 0 && rest("recolor (1 1 1 1 1) (1 1 1 1 1) $missing"),
+              "variables in a recolor");
+        CHECK(bad("set_race 1 $missing") == 1 && bad("set_race 1 $count") == 0, "a variable for a word");
+        CHECK(!rest("wait 1s costs $5") && !rest("print \"a\" \"$5\""), "what the game does not read is not marked");
+        info.variables.insert("a.b");
+        CHECK(bad("wait $a.b") == 0 && bad("wait $a") == 1, "a variable's name can have a dot");
+        CHECK(bad("set_cheats_allowed 0x1") == 0 && bad("set_cheats_allowed 0x5") == 1 && bad("playlist_loop 0x0") == 0 && bad("set_player_unit_name 1 0xFFF Guard") == 1,
+              "hexadecimal numbers");
+        CHECK(bad("kill Nowhere 1 men 5 true") == 1 && bad("kill 0x5 1 men 5 true") == 0, "a location by its name or its number");
+    }
+    {  // A set of players or units with spaces is one value; the line writes the same.
+        const char* const spaced = "kill Anywhere 1 | 2 men &!5 5 true";
+        const cmbw::CrigLine l = cmbw::parseCrigLine(spaced);
+        CHECK(l.values.size() == 5 && l.values[1] == "1 | 2" && l.values[2] == "men &!5" && l.values[4] == "true" && cmbw::crigLineText(l) == spaced,
+              "1 | 2 is one value");
+        const cmbw::CrigLine t = cmbw::parseCrigLine("set_unit_kills Anywhere 1| 2 men 5 |= 3");
+        CHECK(t.values.size() == 6 && t.values[1] == "1| 2" && t.values[4] == "|=" && t.values[5] == "3", "|= stays an operator");
+        CHECK(cmbw::crigRenameLocation("kill Anywhere 1 | 2 men 5 true\nmove_location Base Base 1 | 2 men 0 0 0 0", "Base", "Gate") ==
+                  "kill Anywhere 1 | 2 men 5 true\nmove_location Gate Gate 1 | 2 men 0 0 0 0",
+              "a renamed location in a line with such a set");
+        const cmbw::CrigLine v = cmbw::parseCrigLine("condition var z === 0");
+        CHECK(v.values.size() == 2 && v.values[1] == "=== 0" && v.rest.empty(), "=== is an operator");
+    }
+    {  // The lines of a Comment as the game reads them.
+        const auto marks = [](std::vector<std::string> lines) {
+            std::string s;
+            for (const std::string& p : cmbw::crigCommentProblems(lines)) s += p.empty() ? '.' : 'x';
+            return s;
+        };
+        CHECK(marks({"Kill all revealers", "a note", "kill Anywhere 1 men 5 true", "# a note", "  # a note"}) == ".....", "notes before a command, and # notes");
+        CHECK(marks({"wait 1s", "The Base is safe", "wiat 1s", "Kill all revealers", "condition var x == 1"}) == ".xxx.",
+              "after a command: a note without #, a typo, a note that is a command");
+        CHECK(marks({"wait 1s", "", "wait 2s", "  # a note"}) == "...x", "an empty line is skipped; spaces before # after a command");
+        CHECK(marks({"wait 1s", "-----", "wait 2s", "what"}) == ".x.." && marks({"wait 1s", "-----"}) == "..", "a line with no word ends the comment");
+        CHECK(marks({"#lua test", "wait 1s", "x = 1"}) == "...", "a Lua script is not checked");
+    }
+    {  // The help and the first values.
+        std::string without;
+        for (const cmbw::CrigCommand& c : cmbw::crigCommands())
+            if (cmbw::crigHelp(c).empty()) without += " " + c.names.front();
+        if (!without.empty()) std::printf("  no help:%s\n", without.c_str());
+        CHECK(without.empty(), "each command has a help text");
+        CHECK(cmbw::crigDefaultValue("timequota") == "<= 1s" && cmbw::crigDefaultValue("quota") == ">= 1", "a new time condition: within the time");
+        cmbw::RecolorValue v;
+        CHECK(cmbw::parseRecolorLine("recolor (0.5 $a 1 1 1) (1 1 1 1 $b.c) $d", v) && v.stops.size() == 2 && v.stops[0].r == 0.5f && v.stops[0].g == 1 && v.seconds == 1,
+              "a recolor line with variables: each is 1");
+    }
+}
+
 int main(int argc, char** argv) {
+    crigChecks();
+    if (argc == 2 && std::string(argv[1]) == "--crigs") return std::printf("%d failures\n", failures), failures ? 1 : 0;
     if (argc < 4) return std::fprintf(stderr, "usage: cmbw_test <Cosmonarchy install> <Cosmonarchy map> <scratch dir> [Remastered install]\n"), 2;
     std::string err;
     GameData data;
@@ -888,26 +969,6 @@ int main(int argc, char** argv) {
     CHECK(line.command && line.command->names.front() == "set_race" && line.values.size() == 2 && line.values[1] == "askosi",
           "set_race 1 askosi reads as set_race, player 1, askosi");
     CHECK(cmbw::crigLineText(line) == "set_race 1 askosi", "set_race 1 askosi writes the same");
-    {  // Variables ("$name") in the values that the mod reads as numbers (MOD-45, MOD-99).
-        cmbw::CrigMapInfo info;
-        info.variables = {"count", "Who"}, info.variablesKnown = true, info.unitTypes = 228, info.locations = {"anywhere", "base"};
-        const auto bad = [&](const char* text) {  // (how many of its values are marked)
-            const cmbw::CrigLine l = cmbw::parseCrigLine(text);
-            int n = 0;
-            for (size_t k = 0; k < l.values.size(); ++k) n += !cmbw::crigValueProblem(l, k, info).empty();
-            return l.command ? n : -1;
-        };
-        CHECK(bad("kill Anywhere $Who $count $count $count") == 0, "variables for a player, a unit, a number, true or false");
-        CHECK(bad("wait $count") == 0 && bad("music_volume $count $count") == 0, "variables for times and decimals");
-        CHECK(bad("condition unit_count Anywhere $Who $count >= $count") == 0, "a variable after an operator");
-        CHECK(bad("move_location base ($count $count)") <= 0, "variables in a place");
-        CHECK(bad("wait $missing") == 1 && bad("wait $Count") == 1, "a variable that the map does not make, or in another case");
-        CHECK(bad("kill Anywhere $Who $count $count maybe") == 1, "a value that is not true or false stays marked");
-        CHECK(bad("print \"costs $5\"") == 0, "a $ in a text is no variable");
-        info.variablesKnown = false;
-        CHECK(bad("wait $missing") == 0, "not known: not marked");
-    }
-
     {
         // CRIGs as condition and action rows: the map's triggers give the same TRIG back; a new command condition in a
         // trigger with no commands makes a Comment of its own at the top, which reads back as that condition's row.

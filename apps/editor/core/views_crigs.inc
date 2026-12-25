@@ -146,7 +146,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         if (kind == "units") {
             items.push_back({tr(L"All units"), tr(L"Groups"), "*"});
             for (const char* g : {"men", "buildings", "factories", "workers", "military", "combatants", "transports", "townhalls", "depots", "nodes",
-                                  "terran", "protoss", "zerg", "askosi", "tech", "tech_tier", "factional"})
+                                  "terran", "protoss", "zerg", "askosi", "bloodsummon", "tech", "tech_tier", "factional"})
                 items.push_back({widen(g), tr(L"Groups"), g});
         }
         for (uint16_t u = 0; u < ed->unitTypes().size(); ++u)
@@ -277,12 +277,27 @@ inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::R
     ctSetCrigLine(h, stardraft::cmbw::crigLineText(l));
 }
 
+// What the game says of the selected command row's line in its Comment (crigCommentProblems): the action rows before it from
+// the same Comment, then the row. Empty: nothing.
+inline std::string ctCrigRowProblem(CtModel& m) {
+    const ClassicAction* a = ctModelAction(m);
+    const ClassicTrigger* t = ctModelSelectedMut(m);
+    if (!a || a->type != kClassicCrigType || !a->crig) return {};
+    std::vector<std::string> lines = {a->crig->line};
+    for (int i = m.entry - 1; i >= 0; --i) {
+        const ClassicAction& b = t->actions[size_t(i)];
+        if (b.type != kClassicCrigType || !b.crig || b.depth != a->depth || b.flags != a->flags || b.crig->group != a->crig->group) break;
+        lines.insert(lines.begin(), b.crig->line);
+    }
+    return stardraft::cmbw::crigCommentProblems(lines).back();
+}
+
 class CrigView final : public draw::View {
 public:
     // The selected Comment action's page (nullptr: not shown); or the selected Cosmonarchy command's row (one line).
     void show(CtPageHost* h) {
         host_ = h;
-        lines_.clear();
+        lines_.clear(), lineProblems_.clear();
         single_ = false;
         const Editor* ed = appState().ed.get();  // (the map's locations and units: the values' marks)
         info_ = ed && h ? stardraft::cmbw::crigMapInfo(ed->chk(), ed->unitTypes().size()) : stardraft::cmbw::CrigMapInfo{};
@@ -291,10 +306,11 @@ public:
         CtModel& m = h->model();
         if (const ClassicCrig* row = ctModelCrig(m)) {
             lines_ = {row->line}, single_ = true;
+            lineProblems_ = {ctCrigRowProblem(m)};
             return invalidate();
         }
         const ClassicAction* a = ctModelAction(m);
-        if (a && a->text) lines_ = crigSplitLines(m.strings.get(a->text));
+        if (a && a->text) lines_ = crigSplitLines(m.strings.get(a->text)), lineProblems_ = stardraft::cmbw::crigCommentProblems(lines_);
         invalidate();
     }
     // The rows' height (a heading, a row per line, Add a command).
@@ -326,13 +342,15 @@ public:
             const auto l = stardraft::cmbw::parseCrigLine(lines_[i]);
             const bool note = stardraft::cmbw::crigLooksLikeNote(lines_[i]);
             auto problem = [&](size_t k) { return note ? std::wstring() : widen(stardraft::cmbw::crigValueProblem(l, k, info_)); };
+            const std::wstring restProblem = note ? std::wstring() : widen(stardraft::cmbw::crigRestProblem(l, info_));
+            const std::wstring lineProblem = i < lineProblems_.size() ? widen(lineProblems_[i]) : std::wstring();
             int x = 0;
             const draw::Rect del{width() - rowH, y, width(), y + rowH};
             kitpaint::drawIconFace(c, del, UiIcon::Delete, kitpaint::Tone::Danger, false, surface_.hot(del));
             surface_.add({del, nullptr, [this, i] { deleteLine(int(i)); }, tr(L"Delete this command")});
             const int right = del.left - scale(8);
             if (!l.command) {  // plain text
-                chip(c, x, y, right, tr(L"Text"), widen(lines_[i]), [this, i] { editPlain(int(i)); });
+                chip(c, x, y, right, tr(L"Text"), widen(lines_[i]), [this, i] { editPlain(int(i)); }, lineProblem);
                 continue;
             }
             const std::wstring name = (l.condition ? L"condition " : L"") + widen(l.command->names.front());
@@ -351,7 +369,7 @@ public:
                     row(widen(arg.name), given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : L"?", [this, i, k] { editArg(int(i), int(k)); }, problem(k));
                 }
                 if (!l.rest.empty() || l.command->readsMore)
-                    row(tr(L"more"), l.rest.empty() ? L"\x2026" : widen(l.rest), [this, i] { editRest(int(i)); });
+                    row(tr(L"more"), l.rest.empty() ? L"\x2026" : widen(l.rest), [this, i] { editRest(int(i)); }, restProblem);
                 continue;
             }
             const int nw = c.measure(name) + scale(4);
@@ -365,7 +383,7 @@ public:
                 x = chip(c, x, y, right, widen(arg.name), value, [this, i, k] { editArg(int(i), int(k)); }, problem(k));
             }
             if (!l.rest.empty() || l.command->readsMore)
-                chip(c, x, y, right, tr(L"more"), l.rest.empty() ? L"\x2026" : widen(l.rest), [this, i] { editRest(int(i)); });
+                chip(c, x, y, right, tr(L"more"), l.rest.empty() ? L"\x2026" : widen(l.rest), [this, i] { editRest(int(i)); }, restProblem);
         }
         if (single_) return;  // (a row: the lists' Add adds commands)
         const draw::Rect addRow{0, y, std::min(width(), scale(320)), y + rowH};
@@ -383,6 +401,7 @@ public:
 private:
     CtPageHost* host_ = nullptr;
     std::vector<std::string> lines_;
+    std::vector<std::string> lineProblems_;  // crigCommentProblems: one for each line
     bool single_ = false;  // a Cosmonarchy command's row (its one line), not a Comment's lines
     kitui::Surface surface_;
     draw::Rect lastChip_{};
