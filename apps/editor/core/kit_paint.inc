@@ -61,7 +61,7 @@ inline draw::Rect smallButtonRect(draw::Canvas& c, int x, int y, int h, const st
 // --- Fields -------------------------------------------------------------------------------------------------------
 // A text field's box (its ground and its line by state).
 inline void drawFieldBox(draw::Canvas& c, draw::Rect r, Field f) {
-    draw::Color fill = kCtl, line = kBorder;
+    draw::Color fill = kField, line = kBorder;
     if (f == Field::Hot) line = kBorderHot;
     if (f == Field::Focus) line = kAccent;
     if (f == Field::Changed) fill = kGoodFill, line = kGoodLine;
@@ -111,7 +111,7 @@ inline void drawPickFace(draw::Canvas& c, draw::Rect r, const std::wstring& text
 // --- Check boxes -------------------------------------------------------------------------------------------------
 // The box of a check box (painted ones and the native ones alike): a mark when on.
 inline void drawCheckMark(draw::Canvas& c, draw::Rect b, bool on, bool over, bool enabled) {
-    c.roundBox(b, on ? kAccentFill : kCtl, on ? kAccent : over ? kBorderHot : kBorderStrong, float(scale(3)));
+    c.roundBox(b, on ? kAccentFill : kField, on ? kAccent : over ? kBorderHot : kBorderStrong, float(scale(3)));
     if (!on) return;
     const int w = b.width(), h = b.height();
     const draw::Point mark[] = {{b.left + w * 22 / 100, b.top + h * 52 / 100}, {b.left + w * 42 / 100, b.top + h * 72 / 100}, {b.left + w * 78 / 100, b.top + h * 30 / 100}};

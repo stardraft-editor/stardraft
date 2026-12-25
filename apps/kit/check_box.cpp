@@ -83,7 +83,7 @@ void CheckBox::activate() {
 void CheckBox::drawMark(draw::Canvas& c, draw::Rect b, bool over, bool focused) const {
     const Theme& th = theme();
     const Color line = focused || on_ ? th.accent : over ? th.borderHot : th.borderStrong;
-    c.roundBox(b, on_ ? th.accentFill : th.ctl, line, px(3));
+    c.roundBox(b, on_ ? th.accentFill : th.field, line, px(3));
     if (!on_) return;
     const int w = b.width(), h = b.height();
     const draw::Point mark[3] = {{b.left + w * 22 / 100, b.top + h * 52 / 100},
@@ -177,7 +177,7 @@ bool RadioButton::key(const draw::KeyEvent& e) {
 
 void RadioButton::drawMark(draw::Canvas& c, draw::Rect b, bool over, bool focused) const {
     const Theme& th = theme();
-    c.ellipse(b, th.ctl, focused || on_ ? th.accent : over ? th.borderHot : th.borderStrong);
+    c.ellipse(b, th.field, focused || on_ ? th.accent : over ? th.borderHot : th.borderStrong);
     if (!on_) return;
     const int in = b.width() * 3 / 10;
     c.ellipse({b.left + in, b.top + in, b.right - in + 1, b.bottom - in + 1}, th.accent, draw::kNone);

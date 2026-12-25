@@ -520,7 +520,7 @@ void RichField::updateCaretRect() {
 void RichField::paint(draw::Canvas& c) {
     const Theme& th = theme();
     // The field box, as TextField's: Hot, ReadOnly, then Focus over them.
-    draw::Color fill = th.ctl, line = th.border;
+    draw::Color fill = th.field, line = th.border;
     if (hot_) line = th.borderHot;
     if (readOnly()) fill = th.readOnly, line = th.readOnlyLine;
     if (focused_ && !readOnly()) line = th.accent;

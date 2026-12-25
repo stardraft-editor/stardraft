@@ -92,6 +92,49 @@ void applyThemeSdl(bool light, int accent, bool save) {
     gOptionsView.invalidate();
     if (gFbView) gFbView->invalidate();
 }
+// (Exploration: STARDRAFT_SKIN names a skin's folder; kit_sdl/skin.h.)
+void loadSkinSdl() {
+    const char* dir = std::getenv("STARDRAFT_SKIN");
+    if (!dir || !*dir || !stardraft::kit_sdl::loadSkin(dir)) return;
+    gSkinTokens = [] {
+        const auto f = [](const char* n, COLORREF& c) { stardraft::draw::Color v; if (stardraft::kit_sdl::skinToken(n, v)) c = COLORREF(v); };
+            f("bg", kBg);
+        f("panel", kPanel);
+        f("ctl", kCtl);
+        f("ctlHot", kCtlHot);
+        f("ctlDown", kCtlDown);
+        f("field", kField);
+        f("readOnly", kReadOnly);
+        f("readOnlyLine", kReadOnlyLine);
+        f("text", kText);
+        f("dim", kDim);
+        f("faint", kFaint);
+        f("border", kBorder);
+        f("borderHot", kBorderHot);
+        f("borderStrong", kBorderStrong);
+        f("accent", kAccent);
+        f("accentBright", kAccentBright);
+        f("accentLine", kAccentLine);
+        f("accentFill", kAccentFill);
+        f("sel", kSel);
+        f("selHot", kSelHot);
+        f("onText", kOnText);
+        f("chip", kChip);
+        f("chipLine", kChipLine);
+        f("chipDim", kChipDim);
+        f("thumb", kThumb);
+        f("thumbHot", kThumbHot);
+        f("rowLine", kRowLine);
+        f("gripDot", kGripDot);
+        f("rowHot", kRowHot);
+        f("hot", kHot);
+        f("rail", kRail);
+        f("bad", kBad);
+        f("good", kGood);
+        f("goodFill", kGoodFill);
+        f("goodLine", kGoodLine);
+    };
+}
 // At the start: the theme in the settings (`given`: --theme light, dark or system, and --accent (-2: system), for a
 // snapshot). On macOS and Linux the system's theme and accent color are the default (not in a test run: a test sees the same
 // colors on each computer, unless it asks for the system's).
@@ -105,6 +148,7 @@ void loadThemeSdl(const std::string& given, int givenAccent) {
     if (givenAccent >= 0) accent = givenAccent, sysAccent = 0;
     if (givenAccent == -2) sysAccent = kSystemLook ? 1 : 0;
     gThemeAuto = sysTheme != 0, gAccentAuto = sysAccent != 0;
+    loadSkinSdl();
     sdlSetLook(light != 0, int(accent));
     syncKitThemeTokens(int(gDpi));
 }

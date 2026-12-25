@@ -94,6 +94,7 @@ void syncKitThemeTokens(int dpi) {
     t.thumb = kThumb, t.thumbHot = kThumbHot, t.rowLine = kRowLine, t.gripDot = kGripDot;
     t.rowHot = kRowHot, t.hot = kHot;
     t.good = kGood, t.goodFill = kGoodFill, t.goodLine = kGoodLine, t.warn = kWarn, t.bad = kBad;
+    t.field = kField;
     t.light = gLightTheme;
     t.dpi = dpi ? dpi : 96;
 }

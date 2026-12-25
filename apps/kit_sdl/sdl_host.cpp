@@ -416,6 +416,13 @@ void SdlHost::snapshot(draw::View& root, SDL_GPUTexture* target, int w, int h, S
     ImGui_ImplSDLGPU3_NewFrame();
     ImGui::NewFrame();
     auto list = recordView(device_, root, w, h);
+    if (std::getenv("STARDRAFT_SKIN_STATS")) {  // (exploration: what a frame of the whole window costs)
+        const int n = 60;
+        const Uint64 t0 = SDL_GetPerformanceCounter();
+        for (int i = 0; i < n; ++i) list = recordView(device_, root, w, h);
+        std::printf("skin-stats: record %.3f ms, %d draw calls, %d triangles\n", 1000.0 * double(SDL_GetPerformanceCounter() - t0) / double(SDL_GetPerformanceFrequency()) / n,
+                    list->CmdBuffer.Size, list->IdxBuffer.Size / 3);
+    }
     if (!shots_.empty()) {  // the menus and pop-outs opened in the snapshot's views, over the root at their places
         ImguiCanvas canvas(*list, device_);
         for (const Shot& s : shots_) {

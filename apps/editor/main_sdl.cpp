@@ -80,6 +80,7 @@
 #include "http.h"  // apps/common: one HTTPS request (core/feedback_send.inc: Send in Report feedback)
 #include "canvas_imgui.h"
 #include "sdl_host.h"
+#include "skin.h"
 #include "core/tr.h"
 #include "shell.h"
 #include "install.h"  // apps/common: the registry's install folders (Windows)

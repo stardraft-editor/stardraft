@@ -1,0 +1,15 @@
+#pragma once
+// EXPLORATION (not for master): a skin for the whole UI. A folder with skin.txt and atlas.png gives the color tokens and
+// a picture for each role: a nine-patch (the corners keep their size, the edges repeat a whole number of times) or a
+// texture that repeats over a surface. The canvas finds the role from the token's color that it is asked to paint.
+#include <string>
+
+#include "canvas.h"
+
+namespace stardraft::kit_sdl {
+bool loadSkin(const std::string& folder);  // false: there is none
+bool skinToken(const char* name, draw::Color& c);  // the token's color in the skin; false: the skin keeps the theme's
+bool skinHas(const char* role);
+// A role's nine-patch in `r` (the map's bezel, a panel's frame). Nothing without a skin.
+void drawSkinPatch(draw::Canvas& c, const char* role, draw::Rect r);
+}  // namespace stardraft::kit_sdl

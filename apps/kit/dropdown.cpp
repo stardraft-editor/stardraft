@@ -481,7 +481,7 @@ void Dropdown::step(int dir) {
 void Dropdown::paint(Canvas& c) {
     const auto& th = kit::theme();
     const Rect r{0, 0, width(), height()};
-    Color fill = th.ctl, line = th.border;
+    Color fill = th.field, line = th.border;
     if (!enabled_) fill = th.readOnly, line = th.readOnlyLine;
     else if (changed_) fill = th.goodFill, line = th.goodLine;
     if (enabled_ && (hasFocus() || listOpen_)) line = th.accent;

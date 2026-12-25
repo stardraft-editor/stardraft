@@ -814,7 +814,7 @@ public:
         auto spinner = [&](int which, const draw::Rect& vb, const wchar_t* name, const wchar_t* unit, const wchar_t* tip, bool framed = true) {
             const bool editing = editing_ == which;
             const int spin = scale(14), pad = scale(4), mid = (vb.top + vb.bottom) / 2;
-            if (framed) box(c, vb, kCtl, editing ? kAccent : kBorder);
+            if (framed) box(c, vb, kField, editing ? kAccent : kBorder);
             const draw::Rect value{vb.left, vb.top, vb.right - spin, vb.bottom}, up{vb.right - spin, vb.top + pad, vb.right - scale(2), mid},
                 down{vb.right - spin, mid, vb.right - scale(2), vb.bottom - pad};
             const int unitW = [&] {
@@ -873,7 +873,7 @@ public:
             const bool linked = app.brushHeight <= 0;
             const bool editing = editing_ == kNumSize || editing_ == kNumHeight;
             const draw::Rect boxR{0, y, W, y + h};
-            box(c, boxR, kCtl, editing ? kAccent : kBorder);
+            box(c, boxR, kField, editing ? kAccent : kBorder);
             auto divider = [&](int dx) { box(c, {dx, boxR.top + scale(6), dx + 1, boxR.bottom - scale(6)}, kBorder, kNoLine, 0); };
             auto hotFill = [&](const draw::Rect& r) {
                 if (hot(r)) box(c, {r.left + scale(2), r.top + scale(2), r.right - scale(2), r.bottom - scale(2)}, kCtlHot, kNoLine, 3);
@@ -961,7 +961,7 @@ public:
             const int mask = app.ed->mirrors();
             const draw::Rect br{0, y, mb + scale(2), y + mb}, joined{0, y, std::max(br.right + scale(68), W - (stripSymmetryMore() && !stripRotationWraps(W) ? mb + scale(4) : 0)), y + mb};
             const bool on = mask != 0, over2 = hot(br) || gMirrorPopout.open;
-            c.roundBox(joined, kCtl, editing_ == kNumTurns ? kAccent : kBorder, float(scale(kModeBoxRadius)));
+            c.roundBox(joined, kField, editing_ == kNumTurns ? kAccent : kBorder, float(scale(kModeBoxRadius)));
             if (on || over2) {  // (the button's part: its fill inside the frame, the left corners round)
                 c.pushClip({br.left, br.top, br.right, br.bottom});
                 c.roundBox({br.left, br.top, br.right + scale(8), br.bottom}, on ? kSel : kCtlHot, on ? kBorder : kNoLine, float(scale(kModeBoxRadius)));

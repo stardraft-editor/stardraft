@@ -27,6 +27,7 @@ COLORREF kGood = RGB(127, 201, 138), kGoodFill = RGB(28, 49, 34), kGoodLine = RG
 COLORREF kFeedback = RGB(242, 204, 84);
 constexpr UiIcon kFeedbackIcon = UiIcon::Feedback;
 
+COLORREF kField = RGB(43, 43, 43);  // a field's ground
 #include "../theme.inc"
 
 // While it lives, what is painted takes gray for the accent (`on`: a panel that does not have the focus): its chosen tool

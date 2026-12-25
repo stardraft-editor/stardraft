@@ -441,7 +441,7 @@ void TextField::paint(draw::Canvas& c) {
     menuLayout_ = Menu::measure(editMenu(), &c);  // the menu's size (the read-only state sets its rows)
     const Theme& th = theme();
     // The field box, as ui_kit.inc's fieldBox: Hot, ReadOnly, Changed, then Focus over them.
-    draw::Color fill = th.ctl, line = th.border;
+    draw::Color fill = th.field, line = th.border;
     if (hot_) line = th.borderHot;
     if (model_.readOnly()) fill = th.readOnly, line = th.readOnlyLine;
     if (changed_) fill = th.goodFill, line = th.goodLine;

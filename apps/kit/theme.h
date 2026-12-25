@@ -29,6 +29,7 @@ struct Theme {
     // Status: changed or right, a warning, an error or a removal.
     Color good = draw::rgb(127, 201, 138), goodFill = draw::rgb(28, 49, 34), goodLine = draw::rgb(61, 107, 71), warn = draw::rgb(224, 164, 88),
           bad = draw::rgb(232, 104, 96);
+    Color field = draw::rgb(43, 43, 43);  // a text field's and a dropdown's ground (a skin: sunk, where a button is raised)
     bool light = false;
     int dpi = 96;
 

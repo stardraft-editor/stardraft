@@ -37,6 +37,7 @@
 #endif
 
 #include "theme.h"
+#include "skin_paint.h"
 
 namespace stardraft::kit_sdl {
 
@@ -924,11 +925,16 @@ ImguiCanvas::ImguiCanvas(ImDrawList& list, SDL_GPUDevice* device) : dl_(&list), 
 
 void ImguiCanvas::fill(Rect r, Color c, uint8_t alpha) {
     if (c == kNone || r.empty() || !alpha) return;
+    if (alpha == 255 && dev_ && skinFill(*this, r, c, int(origin_.x), int(origin_.y))) return;
     dl_->AddRectFilled(at(float(r.left), float(r.top)), at(float(r.right), float(r.bottom)), colorOf(c, alpha));
 }
 
 void ImguiCanvas::roundBox(Rect r, Color fill, Color line, float radius, int width) {
     if (r.empty()) return;
+    if (fill != kNone && dev_ && skinBox(*this, r, fill, int(origin_.x), int(origin_.y))) {
+        if (skinEdged(fill) && line != kit::theme().accent && line != kit::theme().bad && line != kit::theme().warn) return;  // (the picture has its own edge; the focus and the errors keep their lines)
+        fill = kNone;
+    }
     if (fill != kNone) dl_->AddRectFilled(at(float(r.left), float(r.top)), at(float(r.right), float(r.bottom)), colorOf(fill), radius);
     if (line != kNone) {
         const float h = float(std::max(1, width)) / 2;

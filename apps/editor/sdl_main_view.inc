@@ -374,6 +374,7 @@ struct MapView final : draw::View {
         c.icon(maskClose, int(UiIcon::Close), maskCloseHot ? kText : kAccent, scale(16));
     }
     void paintOver(draw::Canvas& c) override {
+        stardraft::kit_sdl::drawSkinPatch(c, "bezel", {0, 0, width(), height()});
         if (tabbed && hasFocus()) paintFocusOutline(c, {0, 0, width(), height()});
         paintMaskChip(c);
         remixBarPaint(c, {0, 0, width(), height()});  // (a remix being made: its progress and Stop, at the bottom)
@@ -993,7 +994,12 @@ struct MainView final : draw::View {
     SideStrip sideStrip[2];
     bool sideOpen[2] = {};  // (a folded side bar is open over the map)
     draw::Rect docks[2], mapAt;  // the side bars' columns (empty: the side takes no room) and the map, in the Map workspace
-    void paintOver(draw::Canvas& c) override { paintTabDrag(c); }  // (a tab's drag: its drop target and its ghost)
+    void paintOver(draw::Canvas& c) override {
+        const int m = scale(4);
+        if (gWorkspace == Workspace::Map)
+            for (const GroupLayout& g : groups) stardraft::kit_sdl::drawSkinPatch(c, "panelFrame", {int(g.frame.left) - m, int(g.frame.top) - m, int(g.frame.right) + m, int(g.frame.bottom) + m});
+        paintTabDrag(c);
+    }  // (a tab's drag: its drop target and its ghost)
     int splitDrag = -1, splitGrab = 0;
     int splitAt(draw::Point pt) const {
         for (size_t i = 0; i < splitters.size(); ++i)
