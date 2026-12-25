@@ -94,7 +94,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-35: A command has a kind (condition, action, local action), names (the first is the name to write, the others are aliases),
   and arguments with a kind (area, players, player, units, unit, quota, equality, time, seconds, number, bool, text, name,
   position, word, ...). Some arguments are optional. A command can read the rest of its line itself.
-- MOD-36: A word of a line can be quoted text or parentheses; each is one word.
+- MOD-36: A word of a line can be quoted text or parentheses; each is one word. A set with spaces around `|` or `&` (`1 | 2`) is one word too.
 - MOD-37: On the Classic triggers page of a Cosmonarchy map, a Comment whose lines are all commands shows as one row for each
   line: conditions in the conditions, the rest in the actions, where the Comment was.
 - MOD-38: A Comment with a line that is not a command, a turned-off Comment, and a trigger whose rows would not give back the same
@@ -105,18 +105,23 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-41: Each command has a title ("set_race" is "Set race") and a help text from the mod's Scenario Setup page. New lines get a value for each argument that the command needs.
 - MOD-42: A location that is renamed changes in each command line that uses it as a location (any case; a name with a space is quoted).
   Other lines stay.
-- MOD-43: Tools > Cosmonarchy > Check CRIG commands lists the lines that the game skips and the values that the Classic
-  triggers page marks, in one list. The dialog shows at most 30 lines.
+- MOD-43: Tools > Cosmonarchy > Check CRIG commands lists the lines that the game skips, the lines of MOD-120 and the values that
+  the Classic triggers page marks, in one list. The dialog shows at most 30 lines.
 - MOD-44: A line that the game skips is a line whose first word has a `_` and is one letter off a command's name. Turned-off Comments are left out.
 - MOD-45: Values are checked loosely, because the game reads them loosely (the mod's maps were used to decide what to mark). Only these are marked: a location that the
   map does not have, a unit id that is no unit, an order id that is no order, a value that is not true or false, a flag that is not 0 or 1, a `$name` that no command of the map makes,
-  and a word of an enum argument that is not one of its words (MOD-99).
+  and a word of an enum argument that is not one of its words (MOD-99). Numbers can be hexadecimal (`0x1`). A `$name` is also checked in a
+  recolor's stops, in a word, and in the rest of a line that the game reads as numbers (`var x = $y`); a condition after `wait_until`, `exit_if` and the
+  like has the checks of a condition (`crigRestProblem`). A variable's name has letters, digits, `_`, `.` and `*`.
 - MOD-46: A line that starts with a capital letter is a note, and its values are not marked.
+- MOD-120: After the first command of a Comment, the game takes each line as a command, unless it starts with `#`. Marked (`crigCommentProblems`): a line there
+  whose first word is no command, a line there that starts with a capital letter and is a command (the game runs it), and a line with no word (`---`)
+  that has commands after it (the game stops there). A `#lua` Comment is not checked. These lines are not part of the question before a save (MOD-47).
 - MOD-99: The commands and their arguments come from Cosmonarchy-GPTP's development branch (`cmbw_crigs.inc`), and the words of
   each enum argument from its enum there (`cmbw_crig_words.inc`, snake_case; the game also takes the names as written, any case,
   and numbers). Both are made again for each release (`tools/release.py check`). A value that the mod reads as a number (a number, a
   quota, an amount, a time, true or false, a unit, a player, a color, an order) takes a variable and lists the map's variables as `$name`
-  (`crigTakesVariable`; the names that its `var`, `bank_link_var`, `campaign_link_var` and `show_button` lines make). In a time it means seconds.
+  (`crigTakesVariable`; the names that its `var`, `bank_link_var`, `campaign_link_var` and `show_button` lines, and `var` conditions with `===`, make). In a time it means seconds.
 - MOD-47: Before a save of a Cosmonarchy map, the lines that the game skips ask "Save anyway" or "Cancel". The value problems are not part of this question.
 
 ### Establishing shot and recolor
@@ -153,7 +158,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-50: A PNG becomes an 8-bit PCX of the game's size (1920 x 1080) with 256 colors chosen by median cut.
 - MOD-51: The recolor commands (`recolor`, `recolor_loop_add`) have 1 to 16 stops (dark to bright) of 5 numbers each (red, green, blue, gamma,
   saturation) and a time. The color math is the one of the mod's exe plugin: it works on each color's brightness, `(r + g + b) / 3`.
-- MOD-52: A time that cannot be read is 0, and stops past 16 are not read (as the plugin does).
+- MOD-52: A time that cannot be read is 0, and stops past 16 are not read (as the plugin does). A variable (`$name`) is 1 in the preview.
 - MOD-53: Tools > Cosmonarchy > Recolor preview shows the recolor on the map while its window is open, or while Keep recolor preview is on.
   Its line is for a trigger's Comment.
 
@@ -294,7 +299,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 ## Tests
 
 - `tools/plugins/cmbw/tests/cmbw_test.cpp` (`cmbw_test <install> <Cosmonarchy map> <scratch dir> [Remastered install]`): the mod author's rules give terrains,
-  recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists.
+  recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists. `cmbw_test --crigs` has only the checks of the CRIG values and lines, with no game data.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
   `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.

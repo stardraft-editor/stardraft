@@ -74,12 +74,16 @@ bool parseNumber(const std::string& text, double& v) {
     return end == text.c_str() + text.size() && errno != ERANGE && std::isfinite(v) && std::abs(v) <= double(FLT_MAX);
 }
 
-// The parser's get_float: the non-word characters skipped, then a word as a number.
+// The parser's get_float: the non-word characters skipped, then a word as a number. A variable ("$name") is 1 (no change
+// of the color): its value is known only in the game.
 bool readFloat(const std::string& s, size_t& at, float& out) {
-    while (at < s.size() && !wordChar(s[at])) ++at;
+    while (at < s.size() && !wordChar(s[at]) && s[at] != '$') ++at;
+    const bool variable = at < s.size() && s[at] == '$';
+    if (variable) ++at;
     const size_t start = at;
     while (at < s.size() && wordChar(s[at])) ++at;
     if (at == start) return false;
+    if (variable) return out = 1, true;
     double v = 0;
     if (!parseNumber(s.substr(start, at - start), v)) return false;
     out = float(v);
@@ -95,6 +99,10 @@ bool toNumber(const std::string& token, double& v) {
 bool readSeconds(const std::string& s, size_t& at, double& out) {
     out = 0;
     std::string token;
+    if (at + 1 < s.size() && s[at] == '$' && wordChar(s[at + 1])) {  // (a variable: 1 second)
+        for (++at; at < s.size() && wordChar(s[at]);) ++at;
+        return out = 1, true;
+    }
     while (at < s.size() && !spaceChar(s[at]) && s[at] != '|' && s[at] != '&') {
         const char c = s[at];
         if (std::isdigit(static_cast<unsigned char>(c)) || c == '.' || (token.empty() && (c == '+' || c == '-'))) {

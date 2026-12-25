@@ -202,9 +202,17 @@ std::string crigArgKind(const CrigArg& a);
 // players (their ids). Not a location, a text, a name or a word.
 bool crigTakesVariable(const CrigArg& a);
 // What is wrong with value k of a command's line, for a mark on it (empty: nothing found): a location name the map does
-// not have, a unit id that is no unit, a bool that is not true or false. Other values the game reads loosely.
+// not have, a unit id that is no unit, a bool that is not true or false, a "$name" that no command makes. Other values the
+// game reads loosely.
 std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map);
-// Every value problem (crigValueProblem) of the map's turned-on Comments: "Trigger 3, action 2: "line": what".
+// What is wrong with the rest of a command's line (CrigLine::rest) where the command reads it: a condition's values after
+// wait_until and the like, and a "$name" that no command makes in the numbers of var, timer, recolor...
+std::string crigRestProblem(const CrigLine& l, const CrigMapInfo& map);
+// A Comment's lines that the game reports or reads in another way than they look, a text for each line (empty: nothing).
+// After its first command, the game takes each line as a command, unless the line starts with "#"; a line with no word in it ("---") ends the
+// Comment.
+std::vector<std::string> crigCommentProblems(const std::vector<std::string>& lines);
+// Every problem of the map's turned-on Comments (crigCommentProblems, crigValueProblem, crigRestProblem): "Trigger 3, action 2: "line": what".
 std::vector<std::string> crigValueProblems(const Chk& chk, const CrigMapInfo& map);
 // A line that reads as a command but is a note ("Kill map revealers": its first word capitalized): its values are not
 // marked (the mod's maps have 60 such notes).
