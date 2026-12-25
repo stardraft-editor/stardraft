@@ -5326,6 +5326,8 @@ CASES += [("map-custom-names", ["--size", "1600x1000", "--custom", "--stamps", "
                                 "--drag", "720,440-790,460", "--click", "735,445:Menu8", "--type", "CC", "--key", "Enter",
                                 "--click", "252,558:Pick2",
                                 "--click", "custom=AA:Menu18", "--click", "custom=AA:Menu12", "--click", "custom=AA:Menu15", "--click", "custom=AA:Menu18"], "map")]
+# In-game view (VIEW-30): the console's picture from the install (gameconsole: its race; "blocks": the install has none).
+CASES += [("map-gameview", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G"], "map")]
 # The Tiles list's walkability box (TER-128) and its pattern (TER-129): Fully walkable, then a pattern of one block, and of
 # the 16 blocks (the same tiles as Fully walkable).
 CASES += [("map-tiles-walkable", ["--rect", "--click", "walkbox", "--key", "Down", "--key", "Enter", "--click", "walkbox", "--key", "End", "--key", "Enter",
@@ -7094,6 +7096,8 @@ CHECKS.update({
     "map-custom-names": lambda o: (lambda s: None if len(s) > 9 and s[-5][1]["customrows"] == "BB=BB|CC=CC|AA=AA"
                                    and [d["customnames"] for _, d in s[-5:]] == ["yes", "no", "no", "no", "yes"]
                                    else f"the order by size, then Names off and on: {[(i, d['customrows'], d['customnames']) for i, d in s[-5:]]}")(custom_steps(o)),
+    "map-gameview": lambda o: (lambda s: None if len(s) == 3 and s[0][1]["gameconsole"] in ("t", "z", "p") and s[1][1]["gameconsole"] == "-" and s[2] and s[2][1]["gameconsole"] == s[0][1]["gameconsole"]
+                               else f"the console's picture: {[d['gameconsole'] for _, d in s]}")(custom_steps(o)),
     "map-tiles-walkable": lambda o: expect(o, 22, [
         ("Fully walkable does not show fewer tiles", lambda s: s[2]["walk"] == "1" and 0 < int(s[2]["tileslisted"]) < int(s[0]["tileslisted"])),
         ("the pattern of the first block is not 1", lambda s: s[6]["walk"] == "5" and s[6]["walkpattern"] == "1"),

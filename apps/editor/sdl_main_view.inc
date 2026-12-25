@@ -314,6 +314,7 @@ struct MapView final : draw::View {
                 const stardraft::HistoryLook::On past(*gState.ed, timelineLook());  // (the timeline: the units of then)
                 mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
                 mapOldGraphicsPaint(c, all);  // (View > Graphics > Edited graphics: the units that keep the old graphics, core/map_scene.inc)
+                gameConsolePaint(c, all);  // (View > In-game view: the game's console, core/map_scene.inc)
             }
             mapResizePaint(c, all);    // (Edit > Resize map: the new size, core/map_resize_mode.inc)
             collabCursorsPaint(c, all);  // (a shared map: the others' cursors, sdl_collab.inc)
