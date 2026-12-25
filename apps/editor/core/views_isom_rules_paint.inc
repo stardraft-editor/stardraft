@@ -92,14 +92,8 @@ void IsomRulesView::layout() {
     auto put = [&](draw::View& v, int w) { v.setFrame({x, menuH + pad, x + w, menuH + pad + barH}), x += w + pad; };
     x += scale(52);  // ("Tileset", painted)
     put(era_, scale(150));
-    x += scale(12);
-    bool canvas = false;
-    for (Eye& e : eyes_) {  // (the overlays' eyes, as many as there is room for; the View menu has them all)
-        if (e.canvas && !canvas) canvas = true, x += scale(16);
-        const int w = scale(e.w);
-        if (pageOn_ || (e.matching && !matchMode_) || x + w > W - pad) e.box.setFrame({0, 0, 0, 0});
-        else put(e.box, w), x -= pad / 2;
-    }
+    if (pageOn_) eyesButton_.setFrame({0, 0, 0, 0});
+    else put(eyesButton_, EyeMenuButton::preferredWidth());
     const int top = menuH + pad * 2 + barH;
     // The columns in their order: each its own width, the flexible one (the example, else the last shown) the rest.
     int flex = colShown_[kColExample] ? int(kColExample) : -1;
@@ -244,6 +238,7 @@ void IsomRulesView::layout() {
 }
 
 void IsomRulesView::paint(draw::Canvas& c) {
+    if (eyesShot_ > -2 && host()) openEyes(), eyes_.setHot(std::exchange(eyesShot_, -2));
     if (refsDue_ && !refPick_.listOpen()) refsDue_ = false, fillRefs();  // (the Reference list closed: its new tiles)
     c.nearest(true);  // (the tiles, the terrain canvas zoomed in: sharp pixels)
     paintBody(c);
@@ -380,7 +375,24 @@ void IsomRulesView::paintBody(draw::Canvas& c) {
                 const int sx = ox + int((x - crop_.left) * ts), sy = oy + int((y - crop_.top) * ts);
                 c.frame({sx, sy, sx + int(ts), sy + int(ts)}, 0x2020FF, scale(2));
             }
-        if (t && ovJoins_ && !refAlone && matchMode_) {  // (Overlays > Unjoined edges: a bar on each edge)
+        if (t && matchMode_ && !refAlone && ovWalk_ && !building_)  // (Walkability: the parts that differ from the template)
+            for (const MatchCell& m : matchCells_)
+                for (const MatchTarget& x : m.targets)
+                    if (const uint16_t v = matchTile(x); !isomrules::nullHalf(v)) {
+                        const int pi = matchPiece(x.g, x.k);
+                        for (const Place& p : places_)
+                            if (p.piece == pi) paintWalkDiffers(c, m.v, v, halfOf(rectOf(p), x.h));
+                    }
+        if (t && matchMode_ && !refAlone && !building_) {  // (Ctrl over a mod tile: what a click puts in)
+            updatePreview();
+            for (const Place& p : places_)
+                for (int h = 0; h < 2; ++h)
+                    if (const auto it = previewHalves_.find({p.piece, h}); it != previewHalves_.end()) {
+                        drawTile(c, it->second, halfOf(rectOf(p), h));
+                        c.frame(halfOf(rectOf(p), h), kAccent, 1);
+                    }
+        }
+        if (t && ovJoins_ && !refAlone && matchMode_ && !building_ && previewHalves_.empty()) {  // (Unjoined edges: a bar on each edge; while the canvas is made again, its places are the old pieces')
             updateBadJoins();
             const int w = std::max(2, scale(3));
             for (const BadJoin& b : badJoins_) {

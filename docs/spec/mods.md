@@ -200,9 +200,19 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   Else it takes the arrangement that the terrain's matched rects show, exactly, else it reads one from the mod's tiles around the one
   clicked (`tilejoin::layoutAt`). No repeat length is the usual one: each mod terrain can repeat its tiles after a different number of them.
 - MOD-110: The suggestions are made in the background, the window stays free; Accept takes the ones shown.
-- MOD-111: In the mapper, each overlay has an eye on the bar beside the tileset: Matched, Suggested, Unmapped, Other terrains, Height, then the
-  terrain canvas's Unjoined edges and Rect frames. The mouse on an eye that is off shows its overlay at once, a click keeps it. The View menu
-  has the same ones. Unjoined edges (on at first) marks the canvas's edges where the terrain meets the ground with no transition (orange bars).
+- MOD-111: In the mapper, an eye button beside the tileset opens a menu of the overlays: Matched, Suggested, Unmapped, Other terrains, Height,
+  Walkability (red: only one of the template tile and the mod tile is walkable there), then the terrain canvas's Unjoined edges and Rect frames. A row under the mouse lights up and shows its overlay at once, a click turns it on or off,
+  and the menu stays open. The View menu has the same ones. Unjoined edges (on at first) marks the canvas's edges where the terrain meets the
+  ground with no transition (orange bars). There are no bars while the canvas is made again after a match.
+- MOD-112: In the mapper, while Ctrl is down over a mod tile, Template tiles and the canvas show what a click there would put in (with Shift, or
+  Fill on Ctrl+click: the fill too), exactly. Nothing changes until the click.
+- MOD-113: In the mapper, Ctrl+Enter accepts the selected tiles' suggestions and fills from them, Shift+1 to 6 the same with a choice. The next
+  tile with a suggestion and no match is selected then.
+- MOD-114: In the mapper, F8 and Shift+F8 go through the rects with unjoined edges, the one that explains the most of them first. The pane beside
+  the counts says how many there are. When the terrain and its ground look too alike to tell, F8 says so.
+- MOD-115: In the mapper, Ctrl+C copies the mapping as text, a line a template tile (`108.0<tab>3267.2`, `-` for none): the selected block's, else
+  all. Ctrl+V puts such lines in (tab, spaces, comma or semicolon between), one undo step; it skips and counts the lines that are no tile of the
+  template or whose mod tile has no picture.
 - MOD-73: A question of the mapper (Rename) opens over the mapper's window, and the mapper has the focus after it.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
@@ -258,7 +268,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `include/stardraft/mods/tile_join.h`, `src/mods/tile_join.cpp`: its fill and the unjoined edges.
 - `src/mods/*.inc`: generated tables (`cmbw_mapper_rules`, `cmbw_isom`, `cmbw_isom_pieces`, `cmbw_neighbors`, `cmbw_unit_tiers`, `cmbw_crigs`, ...) and hand-written ones (`cmbw_crig_docs`).
 - `apps/editor/core/cmbw.inc`: install, detection, Reopen as, settings, game data, Tools > Cosmonarchy commands.
-- `apps/editor/core/views_isom_rules.inc`, `views_isom_rules_parts.inc`, `views_isom_rules_match.inc`, `views_isom_rules_paint.inc`, `views_isom_rules_input.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
+- `apps/editor/core/views_isom_rules.inc`, `views_isom_rules_parts.inc`, `views_isom_rules_match.inc`, `views_isom_rules_paint.inc`, `views_isom_rules_input.inc`, `eye_check.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
 - `tools/plugins/cmbw/`: the probes that make the learned tables (`-Dcmbw_probes=ON`), `cmbw_update.py`, `fetch_mapper_rules.py`, `cmbw_test`.
 - `docs/dev/cmbw-update.md` (a mod update, a new terrain row), `docs/dev/cmbw-resource-areas.md` (on hold).
 - Not part of this area: `apps/editor/core/map_mod_mark.inc` is the mark for the modifier keys (Shift, Ctrl, Alt) next to the mouse, not mod support.

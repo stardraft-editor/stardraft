@@ -136,11 +136,14 @@ void IsomRulesView::updateMenus() {
                               item(L"Redo", L"Ctrl+Y", [this] { undo(true); }, !redo_.empty()), sep,
                               item(L"Set target to NULL", L"Del", [this] { setNull(); }, own),
                               item(L"Clear all rects", L"", [this] { clearTerrain(); }, own),
+                              item(L"Copy mapping", L"Ctrl+C", [this] { copyMapping(); }, own && matchMode_),
+                              item(L"Paste mapping", L"Ctrl+V", [this] { pasteMapping(); }, own && matchMode_),
                               item(L"Copy tiles from\x2026", L"", [this] { copyFrom(); }, own),
                               item(L"Match by offset", L"Ctrl+Shift+M", [this] { matchByOffset(); }, own), sep,
                               item(L"Accept selected", L"Ctrl+A", [this] { acceptSuggestions(false); }, own && matchMode_),
                               item(L"Accept clear", L"Shift+Enter", [this] { acceptSuggestions(true); }, own && matchMode_),
                               item(L"Clear mapping", L"Delete", [this] { matchClear(); }, own && matchMode_),
+                              item(L"Accept and fill", L"Ctrl+Enter", [this] { acceptSuggestions(false, false, true); }, own && matchMode_),
                               item(L"Fill rect, variants and mirror", L"Ctrl+Shift+Click", [this] { fillSelected(); }, own && matchMode_),
                               check(L"Fill on Ctrl+click", L"", fillOnMatch_, [this] { toggleFillOnMatch(); }, matchMode_),
                               item(allLabel(), L"Ctrl+Shift+A", [this] { acceptSuggestions(false, true); }, own && matchMode_),
@@ -157,6 +160,8 @@ void IsomRulesView::updateMenus() {
                               radio(L"Select a tile pair", L"Ctrl+T", wide_, [this] { toggleWidth(); }),
                               radio(L"Select a single tile", L"Ctrl+T", !wide_, [this] { toggleWidth(); })};
     std::vector<Item> terrainMenu = {item(L"Next NULL rect", L"Ctrl+L", [this] { nextNull(); }, own),
+                                     item(L"Next unjoined rect", L"F8", [this] { nextUnjoined(1); }, own && matchMode_),
+                                     item(L"Previous unjoined rect", L"Shift+F8", [this] { nextUnjoined(-1); }, own && matchMode_),
                                      item(L"Next group block", L"Ctrl+M", [this] { nextMyRows(); }, own), sep,
                                      item(L"Next variant", L"Ctrl+]", [this] { stepVariant(1); }, own),
                                      item(L"Previous variant", L"Ctrl+[", [this] { stepVariant(-1); }, own),
@@ -180,7 +185,8 @@ void IsomRulesView::updateMenus() {
                               check(L"Suggested tiles overlay", L"", ovSugg_, [this] { toggleOverlay(ovSugg_); }, matchMode_),
                               check(L"Other terrains' tiles overlay", L"", ovOthers_, [this] { toggleOverlay(ovOthers_); }, matchMode_),
                               check(L"Unmapped tiles overlay", L"", ovUnmapped_, [this] { toggleOverlay(ovUnmapped_); }, matchMode_),
-                              check(L"Unjoined edges overlay", L"", ovJoins_, [this] { toggleOverlay(ovJoins_); }, matchMode_), sep, ids, cols};
+                              check(L"Unjoined edges overlay", L"", ovJoins_, [this] { toggleOverlay(ovJoins_); }, matchMode_),
+                              check(L"Walkability overlay", L"", ovWalk_, [this] { toggleOverlay(ovWalk_); }, matchMode_), sep, ids, cols};
     bar_.setMenus({{L"File", std::move(file)}, {L"Edit", std::move(edit)}, {L"Terrain", std::move(terrainMenu)}, {L"View", std::move(view)}});
 }
 
@@ -432,9 +438,28 @@ IsomRulesView::MatchPuts IsomRulesView::fillAsSibling(const MatchTarget& x, uint
 IsomRulesView::MatchPuts IsomRulesView::openFill(const MatchPuts& from) const {
     MatchPuts out;
     const auto known = knownPairs();
-    for (const auto& [x, v] : from)
+    const auto mirrors = mirrorRects();
+    const int sg = terrain() ? insideGroup(terrain()->t) : -1;
+    std::set<std::array<int, 3>> put;  // (the halves that have one now)
+    std::map<uint16_t, bool> full;     // (a rect whose halves all have a tile)
+    auto isFull = [&](uint16_t g) {
+        const auto [it, fresh] = full.try_emplace(g, true);
+        if (fresh || !it->second) {
+            it->second = true;
+            for (int k = 0, n = vanillaVariants(g); it->second && k < n; ++k)
+                for (int h = 0; h < 2; ++h)
+                    if (!put.count({g, k, h}) && isomrules::nullHalf(matchTile({g, k, h}))) it->second = false;
+        }
+        return it->second;
+    };
+    for (const auto& [x, v] : from) {
+        const bool inside = sg >= 0 && (x.g == sg || x.g == sg + 1);
+        const auto m = mirrors.find(x.g);
+        const uint16_t other = inside ? uint16_t(2 * sg + 1 - x.g) : m == mirrors.end() ? x.g : m->second;
+        if (isFull(x.g) && isFull(other)) continue;  // (nothing left to fill)
         for (const auto& p : fillOf(x, v, known))
-            if (isomrules::nullHalf(matchTile(p.first))) out.push_back(p);
+            if (isomrules::nullHalf(matchTile(p.first)) && put.insert({p.first.g, p.first.k, p.first.h}).second) out.push_back(p);
+    }
     return out;
 }
 
@@ -489,7 +514,7 @@ void IsomRulesView::updateBadJoins() {
         for (const auto& p : t->t.pieces) key += std::to_string(p[0]) + "," + std::to_string(p[1]) + "," + std::to_string(p[2]) + ";";
     }
     if (key == badJoinsKey_) return;
-    badJoinsKey_ = key, badJoins_.clear();
+    badJoinsKey_ = key, badJoins_.clear(), badRects_.clear(), badAt_ = -1, joinsKnown_ = joinsInside_ = false;
     if (!t || places_.empty()) return;
     using stardraft::tilejoin::Pair;
     std::map<uint16_t, std::vector<Pair>> known;  // (the rects with both tiles, each its variants)
@@ -504,8 +529,10 @@ void IsomRulesView::updateBadJoins() {
     }
     for (uint16_t v : groundTiles)
         if (!(v & 16) && std::find(groundTiles.begin(), groundTiles.end(), uint16_t(v + 16)) != groundTiles.end()) groundPairs.push_back({v, uint16_t(v + 16)});
+    joinsInside_ = !insideTiles.empty();
     stardraft::tilejoin::Edges edges(tileset_, insideTiles, groundTiles);
     if (!edges.ok()) return;
+    joinsKnown_ = true;
     // (each two rects that meet on the canvas, by all their variants: once)
     std::map<std::array<uint16_t, 3>, bool> bad;
     auto pairsOf = [&](uint16_t g) -> const std::vector<Pair>* {
@@ -537,6 +564,146 @@ void IsomRulesView::updateBadJoins() {
         if (rectAt(x - 2, y) == stardraft::tilejoin::kGround && unjoined(stardraft::tilejoin::kGround, g, false)) badJoins_.push_back({x - 1, y, false});
         if (rectAt(x, y - 1) == stardraft::tilejoin::kGround && unjoined(stardraft::tilejoin::kGround, g, true)) badJoins_.push_back({x, y - 1, true}), badJoins_.push_back({x + 1, y - 1, true});
     }
+    // The rects that explain them: the one with the most bad edges, then the most of the rest, until none is left.
+    std::vector<std::array<uint16_t, 3>> left;
+    for (const auto& [e, b] : bad)
+        if (b) left.push_back(e);
+    while (!left.empty()) {
+        std::map<uint16_t, int> count;
+        for (const auto& e : left)
+            for (size_t s = 0; s < (e[0] == e[1] ? 1u : 2u); ++s)
+                if (e[s] != stardraft::tilejoin::kGround) ++count[e[s]];
+        const auto worst = std::max_element(count.begin(), count.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
+        if (worst == count.end()) break;
+        const auto [g, n] = *worst;
+        badRects_.push_back({g, n});
+        left.erase(std::remove_if(left.begin(), left.end(), [g = g](const auto& e) { return e[0] == g || e[1] == g; }), left.end());
+    }
+}
+
+void IsomRulesView::nextUnjoined(int step) {
+    const auto* t = terrain();
+    if (!t || !matchMode_) return;
+    if (building_) return setMessage(L"Canvas loading");
+    updateBadJoins();
+    if (badRects_.empty()) return setMessage(joinsKnown_ ? L"No unjoined edges" : !joinsInside_ ? L"Unjoined edges: match an inside tile first" : L"Unjoined edges: the terrain and its ground look too alike to tell");
+    const int n = int(badRects_.size());
+    badAt_ = badAt_ < 0 ? (step > 0 ? 0 : n - 1) : (badAt_ + step + n) % n;
+    const auto [g, edges] = badRects_[size_t(badAt_)];
+    if (const int pi = matchPiece(g, 0); pi >= 0) selectTemplateOf(pi, 0);
+    std::wstring role = L"rect " + std::to_wstring(g);
+    for (const auto& r : tmpl_)
+        if (r.group == g) role = isomrules::titleCase(widen(r.role));
+    setMessage(L"Unjoined " + std::to_wstring(badAt_ + 1) + L"/" + std::to_wstring(n) + L": " + role + L", " + std::to_wstring(edges) + (edges == 1 ? L" edge" : L" edges"));
+}
+
+void IsomRulesView::updatePreview() {
+    std::string key;
+    if (matchHoverRow_ >= 0 && matchHoverAt_.y >= 0) {  // (Mod tiles can scroll under a still mouse)
+        matchHoverRow_ = (matchHoverAt_.y - palette_.top + palScroll_) / std::max(1, palCell());
+        if (matchHoverRow_ >= palRowCount()) matchHoverRow_ = matchHoverCol_ = -1;
+    }
+    const bool on = matchMode_ && matchSelOn_ && matchCtrl_ && matchHoverRow_ >= 0 && !loading_ && sel_ >= 0 && sel_ < int(rules().terrains.size());
+    if (on) {
+        key = std::to_string(matchHoverRow_) + "," + std::to_string(matchHoverCol_) + "," + std::to_string(matchShift_ || fillOnMatch_) + "," + std::to_string(matchSelTop()) + "," + std::to_string(matchSelLeft()) + "," +
+              std::to_string(matchSelRows()) + "," + std::to_string(matchSelCols()) + "," + std::to_string(palMine_) + "/" + std::to_string(sel_) + "/";
+        for (const auto& p : terrain()->t.pieces) key += std::to_string(p[0]) + "," + std::to_string(p[1]) + "," + std::to_string(p[2]) + ";";
+    }
+    if (key == previewKey_) return;
+    previewKey_ = key, previewTiles_.clear(), previewHalves_.clear();
+    if (!on) return;
+    // (the click itself, on the terrain as it is, taken back: the preview is what it does)
+    const CellPuts puts = stampPuts(matchHoverRow_, matchHoverCol_);
+    if (puts.empty()) return;
+    auto& t = rules().terrains[size_t(sel_)].t;
+    const auto before = t;
+    std::map<const MatchCell*, uint16_t> was;
+    for (const MatchCell& m : matchCells_)
+        if (!m.targets.empty()) was[&m] = matchTile(m.targets.front());
+    std::map<const MatchTarget*, int> pieceOf;
+    for (const MatchCell& m : matchCells_)
+        for (const MatchTarget& x : m.targets) pieceOf[&x] = matchPiece(x.g, x.k);
+    putAll(puts, matchShift_ || fillOnMatch_);
+    for (const MatchCell& m : matchCells_)
+        for (const MatchTarget& x : m.targets) {
+            const uint16_t v = matchTile(x);
+            if (isomrules::nullHalf(v)) continue;
+            const bool stamped = std::any_of(puts.begin(), puts.end(), [&](const auto& p) { return p.first == &m; });
+            if (!stamped && was[&m] == v) continue;
+            previewTiles_[m.v] = v;
+            if (const int pi = pieceOf[&x]; pi >= 0) previewHalves_[{pi, x.h}] = v;
+        }
+    t = before;
+}
+
+// One line a template tile: its group.subtile, a tab, the mod tile's ("-": none).
+std::string IsomRulesView::mappingText(bool selection) const {
+    std::string out;
+    auto tile = [](uint16_t v) { return std::to_string(v >> 4) + "." + std::to_string(v & 15); };
+    for (const MatchCell& m : matchCells_) {
+        if ((selection && !matchInSel(m.row, m.col)) || m.targets.empty()) continue;
+        uint16_t v = matchTile(m.targets.front());
+        for (const MatchTarget& x : m.targets)
+            if (isomrules::nullHalf(v)) v = matchTile(x);
+        out += tile(m.v) + "\t" + (isomrules::nullHalf(v) ? "-" : tile(v)) + "\n";
+    }
+    return out;
+}
+
+void IsomRulesView::copyMapping() {
+    if (!matchMode_ || !terrain() || matchCells_.empty() || !host()) return setMessage(L"Select a terrain first");
+    const bool block = matchSelOn_ && matchSelRows() * matchSelCols() > 1;  // (a block selected: its tiles, else all)
+    const std::string text = mappingText(block);
+    host()->setClipboardText(text);
+    setMessage(L"Copied " + std::to_wstring(std::count(text.begin(), text.end(), '\n')) + (block ? L" selected tiles as text" : L" tiles as text"));
+}
+
+int IsomRulesView::pasteText(const std::string& text, int& skipped) {
+    skipped = 0;
+    std::map<uint16_t, const MatchCell*> cells;
+    for (const MatchCell& m : matchCells_) cells[m.v] = &m;
+    std::vector<std::pair<const MatchCell*, int>> puts;  // (-1: none)
+    std::stringstream in(text);
+    for (std::string line; std::getline(in, line);) {
+        int g = 0, s = 0, mg = 0, ms = 0, at = 0;
+        if (std::sscanf(line.c_str(), " %d.%d%n", &g, &s, &at) != 2) {
+            skipped += line.find_first_not_of(" \t\r") != std::string::npos;
+            continue;
+        }
+        const size_t to = line.find_first_not_of(" \t,;", size_t(at));
+        const std::string mod = to == std::string::npos ? "" : line.substr(to);
+        const auto c = g >= 0 && g < 4096 && s >= 0 && s < 16 ? cells.find(uint16_t(g * 16 + s)) : cells.end();
+        if (c == cells.end()) ++skipped;
+        else if (!mod.empty() && mod[0] == '-') puts.push_back({c->second, -1});
+        else if (std::sscanf(mod.c_str(), "%d.%d", &mg, &ms) == 2 && mg >= 0 && mg < int(std::min<size_t>(4096, tileset_.groups.size())) && ms >= 0 && ms < 16 &&
+                 tileset_.megatileFor(uint16_t(mg * 16 + ms)) > 0)
+            puts.push_back({c->second, mg * 16 + ms});
+        else ++skipped;
+    }
+    if (puts.empty()) return -1;
+    for (const auto& [m, v] : puts)
+        for (const MatchTarget& x : m->targets)
+            if (v >= 0) matchPutHalf(x, uint16_t(v));
+            else if (matchPiece(x.g, x.k) >= 0) matchPutHalf(x, uint16_t(x.h));  // (the null tile's subtiles: 0 left, 1 right)
+    return int(puts.size());
+}
+
+void IsomRulesView::pasteMapping() {
+    if (!matchMode_ || sel_ < 0 || sel_ >= int(rules().terrains.size()) || !host()) return setMessage(L"Select a terrain first");
+    if (loading_) return setMessage(L"Tileset loading");
+    int skipped = 0;
+    const auto redo = redo_;
+    if (!remember()) return;
+    const int n = pasteText(host()->clipboardText(), skipped);
+    if (n < 0) {  // (nothing changed: no undo step)
+        undo_.pop_back(), redo_ = redo;
+        return setMessage(skipped ? L"No tiles of this template in the text (group.subtile, tab, group.subtile)" : L"No mapping on the clipboard");
+    }
+    target_ = -1;
+    changed();
+    updateSuggestions();
+    setMessage(L"Pasted " + std::to_wstring(n) + (n == 1 ? L" tile" : L" tiles") + (skipped ? L", " + std::to_wstring(skipped) + L" lines skipped" : L"") + L". Ctrl+Z: undo." + suggestionHint());
+    invalidate();
 }
 
 // Each click: rect g's first variant, its left tile selected in Template tiles, then a click on that mod tile: first with
@@ -544,7 +711,8 @@ void IsomRulesView::updateBadJoins() {
 std::string IsomRulesView::clicksTest(const std::string& clicks) {
     setMatchModeTest(true), matchLayout();
     fillOnMatch_ = false;
-    int plain = 0, n = 0, missed = 0;
+    int plain = 0, n = 0, missed = 0, other = 0;
+    double slowest = 0;
     auto mapped = [&] { return int(std::count_if(matchCells_.begin(), matchCells_.end(), [&](const MatchCell& m) { return matchMapped(m); })); };
     std::stringstream in(clicks);
     for (std::string one; std::getline(in, one, ',');) {
@@ -561,12 +729,50 @@ std::string IsomRulesView::clicksTest(const std::string& clicks) {
             plain += mapped() - before != (had ? 0 : 1);
             undo(false), matchLayout();
             matchSelectBlock(row, col, row, col), fillOnMatch_ = n % 2 == 0;  // (every other click: by the menu's option)
+            matchHoverRow_ = palRowOf(group), matchHoverCol_ = sub, matchCtrl_ = true, matchShift_ = !fillOnMatch_;  // (the preview of that click: what it does)
+            const std::string was = mappingText(false);
+            const auto from = std::chrono::steady_clock::now();
+            updatePreview();
+            slowest = std::max(slowest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count());
+            const auto shown = previewTiles_;
+            const bool kept = mappingText(false) == was;
+            matchCtrl_ = matchShift_ = false, matchHoverRow_ = -1;
+            std::map<uint16_t, uint16_t> old;
+            for (const MatchCell& c : matchCells_) old[c.v] = matchTile(c.targets.front());
+            const uint16_t clicked = m.v;
             matchStamp(palRowOf(group), sub, !fillOnMatch_), fillOnMatch_ = false, matchLayout();
+            std::map<uint16_t, uint16_t> now;
+            for (const MatchCell& c : matchCells_)
+                if (const uint16_t v = matchTile(c.targets.front()); !isomrules::nullHalf(v) && (v != old[c.v] || c.v == clicked)) now[c.v] = v;
+            other += !kept || now != shown;
             break;
         }
         missed += !done;
     }
     const int all = int(matchCells_.size()), now = mapped();
+    std::printf("preview test: %d of %d previews differ from the click, the slowest %.0f ms\n", other, n, slowest);
+    if (sel_ >= 0 && !matchCells_.empty()) {  // (a block of 16 x 4 with nothing matched: the most that a preview does)
+        const auto kept = rules().terrains[size_t(sel_)];
+        const std::string text = mappingText(false);
+        std::string clear = text;
+        int none = 0;
+        for (size_t at = 0; (at = clear.find('\t', at)) != std::string::npos; ++at) clear.replace(at + 1, clear.find('\n', at) - at - 1, "-");
+        pasteText(clear, none), matchLayout();
+        matchSelectBlock(2, 0, 5, 15), matchHoverRow_ = palRowOf(3264), matchHoverCol_ = 0, matchCtrl_ = matchShift_ = true;
+        const auto from = std::chrono::steady_clock::now();
+        updatePreview();
+        std::printf("preview test: a block of 16 x 4, %d tiles, %.0f ms\n", int(previewTiles_.size()), std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count());
+        matchCtrl_ = matchShift_ = false, matchHoverRow_ = -1, updatePreview();
+        rules().terrains[size_t(sel_)] = kept, matchLayout();
+    }
+    const std::string text = mappingText(false);  // (copied, cleared, pasted: the same)
+    int skipped = 0, none = 0;
+    std::string clear = text;
+    for (size_t at = 0; (at = clear.find('\t', at)) != std::string::npos; ++at) clear.replace(at + 1, clear.find('\n', at) - at - 1, "-");
+    pasteText(clear, none), matchLayout();
+    const int cleared = mapped(), back = pasteText("header\n99999.1\t5.5\n" + text, skipped);
+    matchLayout();
+    std::printf("paste test: %d tiles after the clear, %d pasted, %d skipped, %s\n", cleared, back, skipped, mappingText(false) == text ? "the same" : "NOT the same");
     badJoinsKey_ = "?", updateBadJoins();
     return "clicks test: " + std::to_string(n) + " clicks, " + std::to_string(missed) + " missed, " + std::to_string(plain) + " plain clicks changed other tiles; " + std::to_string(now) + "/" + std::to_string(all) +
            " tiles matched, " + std::to_string(badJoins_.size()) + " unjoined edges";
@@ -606,6 +812,34 @@ std::string IsomRulesView::fillTest(bool pictures) {
     badJoinsKey_ = "?", updateBadJoins();
     out += "; unjoined edges " + std::to_string(badJoins_.size()) + " of " + std::to_string(places_.size()) + " rects";
     if (pictures) out += "; wrong:" + bad;
+    if (places_.empty() || sel_ < 0) return out;
+    // (F8: each rect in turn with another rect's tiles: is it the first one F8 goes to, or among them; the finished
+    // terrain itself: how many)
+    int first = 0, among = 0, tried = 0;
+    const size_t clean = badRects_.size();
+    auto& pieces = rules().terrains[size_t(sel_)].t.pieces;
+    const auto kept = pieces;
+    for (size_t i = 0; joinsKnown_ && i < tmpl_.size(); i += 5) {
+        const uint16_t a = tmpl_[i].group, b = tmpl_[(i + tmpl_.size() / 2) % tmpl_.size()].group;
+        const auto from = std::find_if(kept.begin(), kept.end(), [&](const auto& p) { return p[0] == b && !isomrules::anyNull(p); });
+        if (from == kept.end() || std::none_of(places_.begin(), places_.end(), [&](const Place& p) { return p.piece >= 0 && p.piece < int(kept.size()) && kept[size_t(p.piece)][0] == a; })) continue;
+        for (auto& p : pieces)
+            if (p[0] == a) p[1] = (*from)[1], p[2] = (*from)[2];
+        badJoinsKey_ = "?", updateBadJoins();
+        ++tried, first += !badRects_.empty() && badRects_[0].first == a;
+        among += std::any_of(badRects_.begin(), badRects_.end(), [&](const auto& r) { return r.first == a; });
+        pieces = kept;
+    }
+    out += "; F8 first " + std::to_string(first) + "/" + std::to_string(tried) + ", F8 any " + std::to_string(among) + "/" + std::to_string(tried) + ", F8 clean " + std::to_string(clean) + "/" + std::to_string(tmpl_.size());
+    // (Walkability: the matched tiles with a part that differs)
+    int differ = 0, much = 0, tiles = 0;
+    for (const MatchCell& m : matchCells_)
+        if (const uint16_t v = m.targets.empty() ? uint16_t(0) : matchTile(m.targets.front()); !isomrules::nullHalf(v)) {
+            int k = 0;
+            for (int i = 0; i < 16; ++i) k += walkDiffers(m.v, v, i);
+            ++tiles, differ += k > 0, much += k >= 4;
+        }
+    out += ", walk any " + std::to_string(differ) + "/" + std::to_string(tiles) + ", walk 4 " + std::to_string(much) + "/" + std::to_string(tiles);
     return out;
 }
 
@@ -679,7 +913,7 @@ void IsomRulesView::paintMatch(draw::Canvas& c) {
     matchBar_.setRange(matchTotal_, matchArea_.height()), matchBar_.setPos(matchScroll_);
     const int pad = scale(8), cell = palCell(), x0 = matchX0();
     if (!t || !matchTs_) return c.text({matchArea_.left + pad, matchArea_.top + pad, matchArea_.right, matchArea_.top + scale(30)}, L"Loading the template's tileset", kDim, draw::kMiddle);
-    updateSuggestions();
+    updateSuggestions(), updatePreview();
     c.pushClip(matchArea_);
     for (size_t i = 0; i < matchRows_.size(); ++i) {
         const int y = matchArea_.top + pad + int(i) * cell - matchScroll_;
@@ -694,6 +928,12 @@ void IsomRulesView::paintMatch(draw::Canvas& c) {
         const draw::Rect r{m.r.left + 1, m.r.top + 1, m.r.right, m.r.bottom};
         drawFrom(c, matchTs_, m.v, r);
         if (heights_) paintTileHeights(c, m.v, r, matchTs_);  // (the Overlays: as over Mod tiles)
+        if (ovWalk_ && !m.targets.empty())
+            if (const uint16_t v = matchTile(m.targets.front()); !isomrules::nullHalf(v)) paintWalkDiffers(c, m.v, v, r);
+        if (const auto it = previewTiles_.find(m.v); it != previewTiles_.end()) {  // (Ctrl over a mod tile: what a click puts in)
+            drawTile(c, it->second, r), c.frame(r, kAccent, scale(1));
+            continue;
+        }
         bool matched = !m.targets.empty();
         for (const MatchTarget& x : m.targets) matched = matched && !isomrules::nullHalf(matchTile(x));
         if (matched) {

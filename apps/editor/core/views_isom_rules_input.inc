@@ -13,7 +13,9 @@ bool IsomRulesView::mouse(const draw::MouseEvent& e) {
             hr = (e.pt.y - palette_.top + palScroll_) / std::max(1, cell), hc = std::min(15, (e.pt.x - x0) / std::max(1, cell));
             if (hr >= palRowCount()) hr = hc = -1;
         }
-        if (hr != matchHoverRow_ || hc != matchHoverCol_ || ctrl != matchCtrl_) matchHoverRow_ = hr, matchHoverCol_ = hc, matchCtrl_ = ctrl, invalidate();
+        const bool shift = (e.mods & draw::kShift) != 0;
+        matchHoverAt_ = e.pt;
+        if (hr != matchHoverRow_ || hc != matchHoverCol_ || ctrl != matchCtrl_ || shift != matchShift_) matchHoverRow_ = hr, matchHoverCol_ = hc, matchCtrl_ = ctrl, matchShift_ = shift, invalidate();
         if (modDrag_) {
             if (e.kind == draw::MouseKind::Move && hr >= 0) modG1_ = palGroupAt(hr), modC1_ = hc, invalidate();
             if (e.kind == draw::MouseKind::Up) {
