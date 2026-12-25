@@ -5370,7 +5370,11 @@ CASES += [("map-gameview-zoom", ["--mode", "units", "--key", "Ctrl+Shift+G", "--
           ("map-gameview-pan", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key", "Right", "--key", "Down", "--check", "menus"], "map")]
 # In-game view (VIEW-30): the console's picture from the install (gameconsole: its race; "blocks": the install has none;
 # consoleparts: 3 with HD graphics, 1 with SD), off and on, then with SD graphics.
-CASES += [("map-gameview", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+K", "--key", "S"], "map")]
+CASES += [("map-gameview", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+K", "--key", "S"], "map"),
+          ("cmbw-gameview", ["--cmbw", "--size", "1600x1000", "--mode", "units", "--key", "Ctrl+Shift+G", "{cmbwmap}"], "cmbw"),
+          # (from a mod's tab to a normal one, whose graphics are HD again: its view stays as it was)
+          ("cmbw-gameview-tab", ["--cmbw", "--size", "1600x1000", "--newproject", "{newdir}", "--key", "Ctrl+Shift+Tab", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Tab",
+                                 "{cmbwmap}"], "cmbw")]
 # The Tiles list's walkability box (TER-128) and its pattern (TER-129): Fully walkable, then a pattern of one block, and of
 # the 16 blocks (the same tiles as Fully walkable).
 CASES += [("map-tiles-walkable", ["--rect", "--click", "walkbox", "--key", "Down", "--key", "Enter", "--click", "walkbox", "--key", "End", "--key", "Enter",
@@ -7176,6 +7180,10 @@ CHECKS.update({
                                    and [d["customnames"] for _, d in s[-5:]] == ["yes", "no", "no", "no", "yes"]
                                    else f"the order by size, then Names off and on: {[(i, d['customrows'], d['customnames']) for i, d in s[-5:]]}")(custom_steps(o)),
     "map-gameview-zoom": check_game_view_menu(False), "map-gameview-pan": check_game_view_menu(True),
+    "cmbw-gameview-tab": lambda o: (lambda s: None if [d["gameconsole"] != "-" for _, d in s] == [False, True, False]
+                                    else f"In-game view for each step: {[(i, d['gameconsole']) for i, d in s]}")(custom_steps(o)),
+    "cmbw-gameview": lambda o: (lambda s: None if len(s) == 1 and s[0][1]["gameconsole"] in ("t", "z", "p", "a", "b") and s[0][1]["consoleparts"] == "1"
+                                else f"the mod's console: {[(d['gameconsole'], d['consoleparts']) for _, d in s]}")(custom_steps(o)),
     "map-gameview": lambda o: (lambda s: None if len(s) == 5 and s[0][1]["gameconsole"] in ("t", "z", "p") and [d["consoleparts"] for _, d in s] == ["3", "0", "3", "3", "1"]
                                else f"the console's picture: {[(d['gameconsole'], d['consoleparts']) for _, d in s]}")(custom_steps(o)),
     "map-tiles-walkable": lambda o: expect(o, 22, [

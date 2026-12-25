@@ -12,13 +12,14 @@ void gameViewFit(AppState& app) {
     int w, h;
     viewSize(w, h);
     if (app.zoom <= 0 || w <= 0 || h <= 0) return;
-    app.gameViewZoom = std::clamp(std::min(w / gameViewW(app), h / kGameViewH), 1.0f / 16, 16.0f);
+    app.gameViewZoom = std::clamp(std::min(w / gameViewW(app), h / gameViewH()), 1.0f / 16, 16.0f);
     mapViewGlideTo(app, app.gameViewZoom, app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom);
     app.gameView = true;  // (after the glide: its zoom is not one that sets it off)
 }
 
 void setGraphics(GraphicsQuality q, bool carbot) {
     AppState& app = shellState();
+    gameViewFollow(app);  // (another tab's zoom is in the view already when a switch of the tab changes the graphics)
     const float gameW = gameViewW(app);
     app.quality = q, app.carbot = carbot;
     if (app.gameView && gameViewW(app) != gameW) gameViewFit(app);  // (the game's screen has another width with SD graphics)

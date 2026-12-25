@@ -124,10 +124,12 @@ int gCenterUnitPending = -1;
 void mapZoomGlideStop();
 void mapViewGlideTo(AppState& app, float zoom, float cx, float cy);
 // View > In-game view: the map pixels that the game shows at one time. With SD graphics the game's screen is 4:3
-// (640 x 480); with HD graphics it is as wide as the monitor, 16:9 here (853 x 480). The game's console is on the
-// bottom part of these pixels.
-constexpr float kGameViewH = 480;
-inline float gameViewW(const AppState& app) { return app.quality == GraphicsQuality::SD ? 640.0f : kGameViewH * 16 / 9; }
+// (640 x 480); with HD graphics it is as wide as the monitor, 16:9 here (853 x 480). A Cosmonarchy map: 960 x 540 with all
+// graphics (the mod's screen is 1920 x 1080, and a player's view is at 200% at the start and never further out). The
+// game's console is on the bottom part of these pixels.
+bool cmbwMode();  // (core/cmbw.inc)
+inline float gameViewH() { return cmbwMode() ? 540.0f : 480.0f; }
+inline float gameViewW(const AppState& app) { return cmbwMode() ? 960.0f : app.quality == GraphicsQuality::SD ? 640.0f : 480.0f * 16 / 9; }
 // The zoom at which the whole map is in a view of w x h pixels (at most 4 times).
 float fitZoom(const AppState& app, int w, int h) {
     return std::clamp(std::min(w / (app.ed->width() * 32.0f), h / (app.ed->height() * 32.0f)), 1.0f / 16, 4.0f);
