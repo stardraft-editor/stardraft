@@ -95,6 +95,12 @@ public:
     // The paragraph the caret is in (0 is the first).
     size_t caretParagraph() const;
 
+    // The owner's state of each undo step (TextModel::mark): in onChange a mark that is not the one the owner put in last
+    // is a step that Undo or Redo gave back.
+    const TextModel::Mark& mark() const { return model_.mark(); }
+    void setMark(TextModel::Mark m) { model_.setMark(std::move(m)); }
+    bool addMarkStep(TextModel::Mark m) { return model_.addMarkStep(std::move(m)); }
+
     // The caret and the selection, as positions of the text (a chip is one position).
     size_t caret() const { return model_.caret(); }
     size_t anchor() const { return model_.anchor(); }

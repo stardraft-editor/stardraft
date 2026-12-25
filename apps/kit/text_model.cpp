@@ -116,6 +116,7 @@ void TextModel::setText(std::wstring t) {
     caret_ = anchor_ = text_.size();
     undo_.clear();
     redo_.clear();
+    mark_.reset();
     groupBreak_ = true;
     ++revision_;
 }
@@ -243,6 +244,7 @@ bool TextModel::replace(size_t from, size_t to, std::wstring_view ins, Kind kind
     e.caretBefore = caret_, e.anchorBefore = anchor_;
     e.caretAfter = e.anchorAfter = caret;
     e.kind = kind;
+    e.markBefore = e.markAfter = mark_;
     text_.replace(from, to - from, ins);
     caret_ = anchor_ = caret;
     ++revision_;
@@ -269,12 +271,30 @@ bool TextModel::replace(size_t from, size_t to, std::wstring_view ins, Kind kind
     return true;
 }
 
+void TextModel::setMark(Mark m) {
+    mark_ = std::move(m);
+    if (!undo_.empty()) undo_.back().markAfter = mark_;
+}
+
+bool TextModel::addMarkStep(Mark m) {
+    if (readOnly_) return false;
+    Edit e;
+    e.caretBefore = e.caretAfter = caret_, e.anchorBefore = e.anchorAfter = anchor_;
+    e.markBefore = std::move(mark_), e.markAfter = mark_ = std::move(m);
+    undo_.push_back(std::move(e));
+    if (undo_.size() > kMaxUndo) undo_.erase(undo_.begin());
+    redo_.clear();
+    groupBreak_ = true;
+    return true;
+}
+
 bool TextModel::undo() {
     if (readOnly_ || undo_.empty()) return false;
     Edit e = std::move(undo_.back());
     undo_.pop_back();
     text_.replace(e.pos, e.inserted.size(), e.removed);
     caret_ = e.caretBefore, anchor_ = e.anchorBefore;
+    mark_ = e.markBefore;
     ++revision_;
     groupBreak_ = true;
     redo_.push_back(std::move(e));
@@ -287,6 +307,7 @@ bool TextModel::redo() {
     redo_.pop_back();
     text_.replace(e.pos, e.removed.size(), e.inserted);
     caret_ = e.caretAfter, anchor_ = e.anchorAfter;
+    mark_ = e.markAfter;
     ++revision_;
     groupBreak_ = true;
     undo_.push_back(std::move(e));

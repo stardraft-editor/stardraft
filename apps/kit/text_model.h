@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -74,6 +75,13 @@ public:
     bool canUndo() const { return !undo_.empty(); }
     bool canRedo() const { return !redo_.empty(); }
     void breakUndo() { groupBreak_ = true; }
+    // The owner's state that goes with the text (the colors and the alignments of a game text): the model only keeps it,
+    // so that Undo and Redo give back the state of each step with its text. addMarkStep: the state alone changed, a step
+    // of its own. setMark: the state after the last edit (or after setText, which clears it).
+    using Mark = std::shared_ptr<const void>;
+    const Mark& mark() const { return mark_; }
+    void setMark(Mark m);
+    bool addMarkStep(Mark m);
 
     // Rules of editing. 0 maximum length: none. A filter gets each UTF-16 unit that is typed or pasted and returns
     // false to drop it (digits only: [](wchar_t c) { return c >= '0' && c <= '9'; }).
@@ -97,6 +105,7 @@ private:
         std::wstring removed, inserted;
         size_t caretBefore = 0, anchorBefore = 0, caretAfter = 0, anchorAfter = 0;
         Kind kind = Kind::None;
+        Mark markBefore, markAfter;
     };
     // Replaces [from, to) with `ins` (already sanitized), puts the caret and the anchor at `caret`, and records the step.
     bool replace(size_t from, size_t to, std::wstring_view ins, Kind kind, size_t caret);
@@ -107,6 +116,7 @@ private:
     size_t caret_ = 0, anchor_ = 0;
     unsigned long long revision_ = 0;
     std::vector<Edit> undo_, redo_;
+    Mark mark_;
     bool groupBreak_ = true;
     size_t maxLength_ = 0;
     bool readOnly_ = false, multiline_ = false;

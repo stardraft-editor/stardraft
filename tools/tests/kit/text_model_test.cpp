@@ -364,3 +364,26 @@ KIT_TEST(text_model_newlines_are_words_of_their_own) {
     CHECK(m.backspaceWord());  // Ctrl+Backspace: one newline goes
     CHECK(m.text() == L"abc\n\ndef");
 }
+
+KIT_TEST(text_model_marks_follow_undo) {
+    auto mark = [](int n) { return TextModel::Mark(std::make_shared<const int>(n)); };
+    auto value = [](const TextModel& m) { return m.mark() ? *static_cast<const int*>(m.mark().get()) : 0; };
+    TextModel m;
+    m.setText(L"ab");
+    m.setMark(mark(1));
+    CHECK(!m.canUndo());  // (the state of the text that was put in is no step)
+    m.insert(L"c", true);
+    m.setMark(mark(2));
+    m.insert(L"d", true);
+    m.setMark(mark(3));
+    m.setSelection(0, 2);
+    CHECK(m.addMarkStep(mark(4)));  // a step with no change of the text
+    CHECK(m.text() == L"abcd" && value(m) == 4);
+    CHECK(m.undo() && m.text() == L"abcd" && value(m) == 3 && m.anchor() == 0 && m.caret() == 2);
+    CHECK(m.undo() && m.text() == L"ab" && value(m) == 1);  // (the two characters typed: one step)
+    CHECK(!m.undo());
+    CHECK(m.redo() && m.text() == L"abcd" && value(m) == 3);
+    CHECK(m.redo() && value(m) == 4 && !m.redo());
+    m.setText(L"x");
+    CHECK(!m.mark() && !m.canUndo());
+}

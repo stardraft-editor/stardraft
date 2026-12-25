@@ -1136,6 +1136,10 @@ CASES += [
     ("cmbw-classictrig-objectives", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "objectives",
                 "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,522", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+    # DAT-114: a color and an alignment are undo steps of the text: two times Ctrl+Z take only them back, and the text stays.
+    ("map-classictrig-textundo", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "display text",
+                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Ctrl+A", "--click", "903,498", "--click", "982,498", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
+                "--wait", "900", "--check", "classicrows"], "map"),
     # TRG-187: Create unit with properties: Invincible and Cloaked turned on in the list of its properties, by name.
     ("map-classictrig-props", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit with",
                                "--key", "Enter", "--click", "1300,382", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
@@ -7756,6 +7760,7 @@ def check_pickunit_hidden(output):
 CHECKS.update({
     "map-classictrig-pickloc": check_pick_classic,
     "map-classictrig-pickloc-esc": lambda o: check_pick_classic(o, True),
+    "map-classictrig-textundo": lambda output: None if re.search(r'^action 0: .*\["act one"\]', output, re.M) else "the text did not stay after undo",
     "map-locmenu-find": check_locmenu_find,
     "map-menu-copypos": lambda o: None if re.search(r'^clipboard: "\d+, \d+"', o, re.M) else "no position on the clipboard",
     "data-trig-pickloc": lambda o: check_trig_pick(o, r"act\.setloc\(2,0,0\)"),

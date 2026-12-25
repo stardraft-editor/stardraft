@@ -192,6 +192,9 @@ at its start.
   read as a code is `\<`. A text that did not change keeps its bytes.
 - DAT-61: The editor is the game text editor: Preview (the text in the game's colors, lines aligned as the game aligns
   them) and Raw (the codes). The palette is the in-game one. The Strings page also has a "Game preview" box.
+- DAT-114: In the game text editor a color and an alignment are undo steps as typing is (Ctrl+Z, Ctrl+Y), in Preview and in
+  Raw. Undo gives each letter back in its color. A change that makes no difference is no step, and so is a color
+  picked for the text typed next. The switch between Preview and Raw starts the steps again.
 - DAT-62: A button text has a hotkey and a type as its first two bytes. The Strings page shows them as fields (Hotkey,
   Type: Command, Make unit, Upgrade, Use technology, Research technology, Morph unit) and the editor holds only
   the text after them. A commit writes the old prefix first.

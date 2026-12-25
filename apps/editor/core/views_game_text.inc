@@ -7,7 +7,8 @@
 //
 // The Preview keeps the codes itself: one code for each character of the field's text (0: none, the text's own color)
 // and an alignment for each paragraph; a change in the field (typing, paste, cut, undo) is compared with the text
-// before it, and the new characters take the code at the caret, as the RichEdit box gave them its format there.
+// before it, and the new characters take the code at the caret, as the RichEdit box gave them its format there. Each
+// step of the field's undo keeps the codes and the alignments after it: a color or an alignment is a step too.
 
 constexpr int kGameTextSwatch = 16, kGameTextGap = 4, kGameTextRowH = 24;
 
@@ -159,6 +160,7 @@ public:
         else if (spec_.values) fillValues(bytes);
         else fill(bytes);
         setting_ = false;
+        if (!rawMode_) keepLook();
         base_ = bytes;
         baseRead_ = readNow();
         invalidate();
@@ -188,7 +190,9 @@ public:
         const unsigned char c = code == 1 ? 0 : code;
         const size_t a = std::min(rich_.caret(), rich_.anchor()), b = std::max(rich_.caret(), rich_.anchor());
         if (a < b) {
+            const std::vector<uint8_t> was = codes_;
             for (size_t i = a; i < b && i < codes_.size(); ++i) codes_[i] = c;
+            if (codes_ != was) stepLook();
         } else {
             pending_ = c, pendingAt_ = a;
             if (text_.empty()) startCode_ = c;
@@ -207,7 +211,9 @@ public:
         const size_t a = std::min(rich_.caret(), rich_.anchor()), b = std::max(rich_.caret(), rich_.anchor());
         const size_t pa = size_t(std::count(text_.begin(), text_.begin() + std::min(a, text_.size()), L'\n'));
         const size_t pb = size_t(std::count(text_.begin(), text_.begin() + std::min(b, text_.size()), L'\n'));
+        const std::vector<uint8_t> was = aligns_;
         for (size_t p = pa; p <= pb && p < aligns_.size(); ++p) aligns_[p] = uint8_t(how);
+        if (aligns_ != was) stepLook();
         rich_.setLineAligns(aligns_);
         rich_.focus();
         changed();
@@ -269,6 +275,7 @@ public:
         if (at < codes_.size()) codes_.erase(codes_.begin() + long(at));
         rich_.setParts(std::move(kept));
         rich_.setLineAligns(aligns_);
+        keepLook();
         restyle();
         rich_.focus();
         changed();
@@ -631,6 +638,14 @@ private:
     // The field's text changed: the codes and the alignments follow it.
     void richChanged() {
         const std::wstring now = spec_.values ? posText() : rich_.plainText();
+        if (rich_.mark() && rich_.mark() != look_) {  // Undo or Redo: the step's codes and alignments
+            look_ = rich_.mark();
+            const auto& l = *static_cast<const Look*>(look_.get());
+            text_ = now, codes_ = l.codes, aligns_ = l.aligns, startCode_ = l.start, pending_ = 0xFF;
+            rich_.setLineAligns(aligns_);
+            restyle();
+            return changed();
+        }
         const std::wstring& old = text_;
         size_t p = 0;
         while (p < old.size() && p < now.size() && old[p] == now[p]) ++p;
@@ -651,9 +666,23 @@ private:
         text_ = now;
         if (text_.empty()) startCode_ = code;
         pending_ = 0xFF;
+        keepLook();
         rich_.setLineAligns(aligns_);
         restyle();
         changed();
+    }
+    // The codes and the alignments go with the field's last step (keepLook), or are a step of their own (stepLook).
+    struct Look {
+        std::vector<uint8_t> codes, aligns;
+        unsigned char start = 0;
+    };
+    void keepLook() {
+        look_ = std::make_shared<const Look>(Look{codes_, aligns_, startCode_});
+        rich_.setMark(look_);
+    }
+    void stepLook() {
+        look_ = std::make_shared<const Look>(Look{codes_, aligns_, startCode_});
+        rich_.addMarkStep(look_);
     }
     // The spans of the codes' colors.
     void restyle() {
@@ -702,7 +731,13 @@ private:
         const std::string before = gameTextFromRaw(v.substr(0, from), crlf_) + char(code), after = gameTextFromRaw(v.substr(to), crlf_);
         const std::wstring now = gameTextToRaw(before + after, spec_.multiline);
         const size_t caret = gameTextToRaw(before, spec_.multiline).size();  // (the tag's text does not depend on what follows it)
-        raw_.setText(now);
+        // (an edit of the part that changes: one undo step)
+        size_t p = 0, s = 0;
+        while (p < v.size() && p < now.size() && v[p] == now[p]) ++p;
+        while (s < v.size() - p && s < now.size() - p && v[v.size() - 1 - s] == now[now.size() - 1 - s]) ++s;
+        m.setSelection(p, v.size() - s);
+        if (p + s < now.size()) m.insert(std::wstring_view(now).substr(p, now.size() - s - p));
+        else m.deleteSelection();
         m.setSelection(caret, caret);
         raw_.focus();
         changed();
@@ -729,6 +764,7 @@ private:
     unsigned char startCode_ = 0;  // typing into an empty text (or at the start)
     unsigned char pending_ = 0xFF; // a swatch picked with no selection: the next text typed at pendingAt_ takes it
     size_t pendingAt_ = 0;
+    stardraft::kit::TextModel::Mark look_;  // the Look of the field's step now (keepLook)
     draw::Rect frame_;
     int measured_[2] = {0, 0};
     GameTextToolLayout tools_;
