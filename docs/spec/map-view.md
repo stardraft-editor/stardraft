@@ -111,7 +111,8 @@ translates events and shows windows.
 - VIEW-29: Ctrl+Space (or Space where it is no palette) held shows the whole map with an outline at the mouse. Letting go puts
   that place in the middle of the view at the old zoom. With a mouse that did not move, the old view comes back.
 - VIEW-30: In-game view (Ctrl+Shift+G, experimental) zooms to the part of the map that the game shows: 640 by 480 pixels
-  with SD graphics, 853 by 480 with HD. Any other zoom ends it. The game's console covers the bottom part: the picture of
+  with SD graphics, 853 by 480 with HD. Any other zoom ends it, and its check in
+  the View menu goes. A pan does not end it. The game's console covers the bottom part: the picture of
   the race of the player that new units go to (Terran when the map leaves the race open), read from the user's StarCraft
   (`game\tconsole.pcx`, `pconsole.pcx`, `zconsole.pcx`), never part of StarDraft. With HD graphics the part between the
   minimap and the portrait is wider. An install with no such picture gives three plain blocks.

@@ -257,7 +257,20 @@ void sdlMenuCheckLines(const std::vector<kit::MenuItem>& items, const std::strin
         std::printf("%s\n", line.c_str());
     }
 }
+// (first the check of View > In-game view as the user sees it: "menubar shown: In-game view on" or "off")
 void sdlMenuCheck() {
+    menusIfDirty();
+    if (gRoot) {
+        std::function<const kit::MenuItem*(const std::vector<kit::MenuItem>&)> find = [&](const std::vector<kit::MenuItem>& items) -> const kit::MenuItem* {
+            for (const kit::MenuItem& it : items) {
+                if (it.label.rfind(accessFree(shellTr(L"In-game &view (experimental)")), 0) == 0) return &it;
+                if (const kit::MenuItem* in = find(it.sub)) return in;
+            }
+            return nullptr;
+        };
+        for (const kit::MenuGroup& g : gRoot->menus.menus())
+            if (const kit::MenuItem* it = find(g.items)) std::printf("menubar shown: In-game view %s\n", it->checked ? "on" : "off");
+    }
     rebuildMenus();
 #ifdef __APPLE__
     if (gNativeMenuBar) {

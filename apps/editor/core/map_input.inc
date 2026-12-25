@@ -1549,6 +1549,11 @@ void mapViewGlideTo(AppState& app, float zoom, float cx, float cy) {
     }
     app.dirty = true;
 }
+// Each frame: View > In-game view is only on at its own zoom. Whatever changed the zoom (another tab's view too) sets it
+// off; a pan does not. During the glide to its zoom it stays on.
+void gameViewFollow(AppState& app) {
+    if (app.gameView && !gViewGlide.on && app.zoom != app.gameViewZoom) app.gameView = false, app.dirty = true;
+}
 // A frame's step of the view's glide (`dt`: the seconds since the last one). True while the view moves.
 bool mapViewGlideStep(AppState& app, float dt) {
     ViewGlide& g = gViewGlide;

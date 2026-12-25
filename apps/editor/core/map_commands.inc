@@ -12,7 +12,8 @@ void gameViewFit(AppState& app) {
     int w, h;
     viewSize(w, h);
     if (app.zoom <= 0 || w <= 0 || h <= 0) return;
-    mapViewGlideTo(app, std::min(w / gameViewW(app), h / kGameViewH), app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom);
+    app.gameViewZoom = std::clamp(std::min(w / gameViewW(app), h / kGameViewH), 1.0f / 16, 16.0f);
+    mapViewGlideTo(app, app.gameViewZoom, app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom);
     app.gameView = true;  // (after the glide: its zoom is not one that sets it off)
 }
 

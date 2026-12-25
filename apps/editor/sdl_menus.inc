@@ -626,9 +626,11 @@ void menusIfDirty() {
     sdlKeyRecordingFollow();
     // Undo, Redo and Paste follow the edits (an edit does not say that the menus changed): the menus are made again
     // when one of them goes gray or comes back.
+    // (View > In-game view too: a zoom sets it off, and its check goes)
+    gameViewFollow(gState);
     static int grayed = -1;
     // (and File > Reopen as: its name follows the tab's kind of map)
-    const int now = int(mapMenuGrayed(ID_EDIT_UNDO)) | int(mapMenuGrayed(ID_EDIT_REDO)) << 1 | int(mapMenuGrayed(ID_EDIT_PASTE)) << 2 | int(cmbwMode()) << 3;
+    const int now = int(mapMenuGrayed(ID_EDIT_UNDO)) | int(mapMenuGrayed(ID_EDIT_REDO)) << 1 | int(mapMenuGrayed(ID_EDIT_PASTE)) << 2 | int(cmbwMode()) << 3 | int(gState.gameView) << 4;
     if (now != grayed) grayed = now, gMenusDirty = true;
     sdlNativeMenusPoll();  // (the Window menu's tabs)
     if (gMenusDirty && gRoot && gRoot->menus.openIndex() < 0) rebuildMenus();
