@@ -160,15 +160,24 @@ inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const
         git(L"rev-list --count HEAD..origin/master", &behind), git(L"rev-list --count origin/master..HEAD", &ahead);
         behind = trimmed(behind), ahead = trimmed(ahead);
         // Commits that only this checkout has: a merge, not a rebase (which would change them, and needs a checkout with no
-        // changed files). merge-tree tries it with no file touched, so a conflict leaves the checkout as it was.
+        // changed files). merge-tree tries it with no file touched, so a conflict (1) leaves the checkout as it was. (A git
+        // before 2.38 has no such merge-tree: the merge itself is the try.)
         const bool own = ahead != "0";
-        if (own && git(L"merge-tree --write-tree --name-only --no-messages HEAD origin/master", &out) != 0) {
+        const auto merging = [&] { return git(L"rev-parse -q --verify MERGE_HEAD", nullptr) == 0; };
+        const bool before = own && merging();  // (the user's own merge that is not done: it stays)
+        const auto merge = [&] {
+            if (!own) return git(L"merge --ff-only --quiet origin/master", &out) == 0;
+            if (git(L"merge --no-edit --quiet -m \"Merge the newest master\" origin/master", &out) == 0) return true;
+            if (!before && merging()) git(L"merge --abort", nullptr);  // (a conflict, a hook or a signature stopped it)
+            return false;
+        };
+        if (own && git(L"merge-tree --write-tree --name-only --no-messages HEAD origin/master", &out) == 1) {
             const size_t files = out.find('\n');  // (the first line is the tree)
             if (!ask(L"The " + count(behind, L"newer commit") + L" on GitHub and the " + count(ahead, L"commit") + L" that only this checkout has change the same lines:\n\n" +
                      wide(trimmed(files == std::string::npos ? out : out.substr(files + 1)).substr(0, 700)) + L"\n\nNothing was merged. Build and start what is here?"))
                 return {};
             w.note(L"On master, " + count(behind, L"commit") + L" behind");
-        } else if (git(own ? L"merge --no-edit --quiet -m \"Merge the newest master\" origin/master" : L"merge --ff-only --quiet origin/master", &out) == 0) {
+        } else if (merge()) {
             w.note((own ? L"Merged " : L"Pulled ") + count(behind, L"commit")), newest = newestSource(root);
         } else if (!ask(L"Could not pull " + count(behind, L"commit") + L":\n\n" + wide(out.substr(0, 700)) + L"\n\nBuild and start what is here?")) {
             return {};
