@@ -1,6 +1,6 @@
 // Edit > Map history (portable, core.inc; VIEW-89): the entries of the map's history (stardraft/map_history.h), the newest
-// first, and a picture of the map after the chosen one. Restore makes the map that state again, Export snapshot writes it
-// to a new map, a right click names it. The host (sdl_history.inc: sdlShowMapHistory) runs it and does the three.
+// first, and a picture of the map after the chosen one. Restore to this point makes the map that state again, Save as
+// new map writes it to a new map that opens, a right click names it. The host (sdl_history.inc: sdlShowMapHistory) runs it and does the three.
 
 // What the list and the timeline (core/views_timeline.inc) show of state n, the map after entry n: the entry's own name.
 std::wstring historyStateName(const MapHistory& h, size_t n) {
@@ -38,7 +38,7 @@ bool setMapHistoryKept(Editor& ed, bool on) {
     return true;
 }
 
-constexpr int kMapHistoryRestore = 1, kMapHistoryClose = 2, kMapHistoryExport = 3;
+constexpr int kMapHistoryRestore = 1, kMapHistoryClose = 2, kMapHistoryNewMap = 3;
 
 class MapHistoryView final : public draw::View {
 public:
@@ -69,7 +69,7 @@ public:
     }
     bool allows(int result) const {
         if (result == kMapHistoryRestore) return canRestore_ && has_ && size_t(chosen()) < count_;
-        return result != kMapHistoryExport || has_;
+        return result != kMapHistoryNewMap || has_;
     }
     // The chosen state: the map after entry n (0: the start), -1 for none.
     int chosen() const { return list_.cursor() < 0 ? -1 : int(count_) - list_.cursor(); }
@@ -99,13 +99,13 @@ private:
     }
     void sync() {
         if (!dlg_) return;
-        for (int r : {kMapHistoryRestore, kMapHistoryExport}) dlg_->setEnabledFor(r, allows(r));
+        for (int r : {kMapHistoryRestore, kMapHistoryNewMap}) dlg_->setEnabledFor(r, allows(r));
     }
     void endWay() {
         if (timer_) timerHost_->cancelTimer(std::exchange(timer_, 0));
     }
     // The picture of the chosen state. The first way back over a long history takes a while: the pictures of the places that
-    // it comes to show, and Restore and Export wait.
+    // it comes to show, and the two buttons for it wait.
     void show() {
         const int n = chosen();
         const MapHistory* h = ed_.history();
@@ -210,8 +210,8 @@ inline draw::Point mapHistoryDialogSetup(stardraft::kit::Dialog& dlg, MapHistory
     using V = MapHistoryView;
     dlg.setContent(view);
     std::vector<stardraft::kit::DialogButton> buttons;
-    buttons.push_back({tr(L"Export snapshot\x2026"), kMapHistoryExport, false, false, true, 0, true});
-    buttons.push_back({tr(L"Restore"), kMapHistoryRestore, true, false, false, 0});
+    buttons.push_back({tr(L"Save as new map\x2026"), kMapHistoryNewMap, false, false, true, 0});
+    buttons.push_back({tr(L"Restore to this point"), kMapHistoryRestore, true, false, false, 0});
     buttons.push_back({tr(L"Close"), kMapHistoryClose, false, true, false, 0});
     dlg.setButtons(std::move(buttons));
     dlg.setAllow([&view](int r) { return view.allows(r); });

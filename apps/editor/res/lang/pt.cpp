@@ -4684,8 +4684,6 @@ constexpr UiText kRows[] = {
     {L"Map history", L"Hist\u00F3rico do mapa"},
     {L"Keep history", L"Manter hist\u00F3rico"},
     {L"Delete the history of this map?", L"Excluir o hist\u00F3rico deste mapa?"},
-    {L"Export snapshot\u2026", L"Exportar instant\u00E2neo\u2026"},
-    {L"Export snapshot", L"Exportar instant\u00E2neo"},
     {L"Restore", L"Restaurar"},
     {L"Restore entry %d", L"Restaurar a entrada %d"},
     {L"Restore the start", L"Restaurar o in\u00EDcio"},
@@ -4717,7 +4715,6 @@ constexpr UiText kRows[] = {
     {L"Save the map as .scx or .scm to keep a history", L"Salve o mapa como .scx ou .scm para manter um hist\u00F3rico"},
     {L"Keep the map's edits and play them back", L"Guardar as edi\u00E7\u00F5es do mapa e reproduzi-las"},
     {L"Use a file", L"Usar um arquivo"},
-    {L"Restore this map to the selected snapshot, or save the snapshot as a new map?", L"Restaurar este mapa para o instant\u00E2neo selecionado ou salvar o instant\u00E2neo como um novo mapa?"},
     {L"Save as new map\u2026", L"Salvar como novo mapa\u2026"},
     {L"Low", L"Baixa"},
     {L"High", L"Alta"},
@@ -6001,6 +5998,9 @@ constexpr UiText kRows[] = {
     {L"flag", L"sim ou n\u00E3o"},
     {L"New local variable", L"Nova vari\u00E1vel local"},
     {L"Use only letters, digits and _ in a variable's name", L"Use apenas letras, d\u00EDgitos e _ no nome de uma vari\u00E1vel"},
+    {L"Save as new map", L"Salvar como novo mapa"},
+    {L"Restore to this point", L"Restaurar at\u00E9 este ponto"},
+    {L"Restore the map to this point? The later edits stay in the history.", L"Restaurar o mapa at\u00E9 este ponto? As altera\u00E7\u00F5es posteriores continuam no hist\u00F3rico."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

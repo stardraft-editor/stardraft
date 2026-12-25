@@ -4688,8 +4688,6 @@ This map is protected. Its settings cannot be imported.	Este mapa está protegid
 Map history	Historial del mapa
 Keep history	Guardar historial
 Delete the history of this map?	¿Eliminar el historial de este mapa?
-Export snapshot…	Exportar instantánea…
-Export snapshot	Exportar instantánea
 Restore	Restaurar
 Restore entry %d	Restaurar la entrada %d
 Restore the start	Restaurar el inicio
@@ -4721,7 +4719,6 @@ The map is protected: it cannot keep a history	El mapa está protegido: no puede
 Save the map as .scx or .scm to keep a history	Guarda el mapa como .scx o .scm para tener un historial
 Keep the map's edits and play them back	Guardar las ediciones del mapa y reproducirlas
 Use a file	Usar un archivo
-Restore this map to the selected snapshot, or save the snapshot as a new map?	¿Restaurar este mapa a la instantánea seleccionada o guardar la instantánea como un mapa nuevo?
 Save as new map…	Guardar como mapa nuevo…
 Low	Baja
 High	Alta
@@ -6006,3 +6003,6 @@ constant	constante
 flag	sí o no
 New local variable	Nueva variable local
 Use only letters, digits and _ in a variable's name	Usa solo letras, dígitos y _ en el nombre de una variable
+Save as new map	Guardar como mapa nuevo
+Restore to this point	Restaurar hasta este punto
+Restore the map to this point? The later edits stay in the history.	¿Restaurar el mapa hasta este punto? Los cambios posteriores se quedan en el historial.

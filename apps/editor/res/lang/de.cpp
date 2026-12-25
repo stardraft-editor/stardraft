@@ -4684,8 +4684,6 @@ constexpr UiText kRows[] = {
     {L"Map history", L"Kartenverlauf"},
     {L"Keep history", L"Verlauf behalten"},
     {L"Delete the history of this map?", L"Den Verlauf dieser Karte l\u00F6schen?"},
-    {L"Export snapshot\u2026", L"Schnappschuss exportieren\u2026"},
-    {L"Export snapshot", L"Schnappschuss exportieren"},
     {L"Restore", L"Wiederherstellen"},
     {L"Restore entry %d", L"Eintrag %d wiederherstellen"},
     {L"Restore the start", L"Anfang wiederherstellen"},
@@ -4717,7 +4715,6 @@ constexpr UiText kRows[] = {
     {L"Save the map as .scx or .scm to keep a history", L"Speichern Sie die Karte als .scx oder .scm, um einen Verlauf zu behalten"},
     {L"Keep the map's edits and play them back", L"Die \u00C4nderungen der Karte behalten und abspielen"},
     {L"Use a file", L"Datei verwenden"},
-    {L"Restore this map to the selected snapshot, or save the snapshot as a new map?", L"Diese Karte auf den ausgew\u00E4hlten Schnappschuss zur\u00FCcksetzen oder den Schnappschuss als neue Karte speichern?"},
     {L"Save as new map\u2026", L"Als neue Karte speichern\u2026"},
     {L"Low", L"Niedrig"},
     {L"High", L"Hoch"},
@@ -6001,6 +5998,9 @@ constexpr UiText kRows[] = {
     {L"flag", L"Ja/Nein"},
     {L"New local variable", L"Neue lokale Variable"},
     {L"Use only letters, digits and _ in a variable's name", L"Verwenden Sie im Namen einer Variable nur Buchstaben, Ziffern und _"},
+    {L"Save as new map", L"Als neue Karte speichern"},
+    {L"Restore to this point", L"Bis hierher wiederherstellen"},
+    {L"Restore the map to this point? The later edits stay in the history.", L"Die Karte bis zu diesem Punkt wiederherstellen? Die sp\u00E4teren \u00C4nderungen bleiben im Verlauf."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

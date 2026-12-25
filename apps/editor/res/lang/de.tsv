@@ -4688,8 +4688,6 @@ This map is protected. Its settings cannot be imported.	Diese Karte ist geschüt
 Map history	Kartenverlauf
 Keep history	Verlauf behalten
 Delete the history of this map?	Den Verlauf dieser Karte löschen?
-Export snapshot…	Schnappschuss exportieren…
-Export snapshot	Schnappschuss exportieren
 Restore	Wiederherstellen
 Restore entry %d	Eintrag %d wiederherstellen
 Restore the start	Anfang wiederherstellen
@@ -4721,7 +4719,6 @@ The map is protected: it cannot keep a history	Die Karte ist geschützt: Sie kan
 Save the map as .scx or .scm to keep a history	Speichern Sie die Karte als .scx oder .scm, um einen Verlauf zu behalten
 Keep the map's edits and play them back	Die Änderungen der Karte behalten und abspielen
 Use a file	Datei verwenden
-Restore this map to the selected snapshot, or save the snapshot as a new map?	Diese Karte auf den ausgewählten Schnappschuss zurücksetzen oder den Schnappschuss als neue Karte speichern?
 Save as new map…	Als neue Karte speichern…
 Low	Niedrig
 High	Hoch
@@ -6006,3 +6003,6 @@ constant	Konstante
 flag	Ja/Nein
 New local variable	Neue lokale Variable
 Use only letters, digits and _ in a variable's name	Verwenden Sie im Namen einer Variable nur Buchstaben, Ziffern und _
+Save as new map	Als neue Karte speichern
+Restore to this point	Bis hierher wiederherstellen
+Restore the map to this point? The later edits stay in the history.	Die Karte bis zu diesem Punkt wiederherstellen? Die späteren Änderungen bleiben im Verlauf.

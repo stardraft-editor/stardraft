@@ -4684,8 +4684,6 @@ constexpr UiText kRows[] = {
     {L"Map history", L"\u5730\u56FE\u5386\u53F2"},
     {L"Keep history", L"\u4FDD\u7559\u5386\u53F2"},
     {L"Delete the history of this map?", L"\u5220\u9664\u6B64\u5730\u56FE\u7684\u5386\u53F2\uFF1F"},
-    {L"Export snapshot\u2026", L"\u5BFC\u51FA\u5FEB\u7167\u2026"},
-    {L"Export snapshot", L"\u5BFC\u51FA\u5FEB\u7167"},
     {L"Restore", L"\u6062\u590D"},
     {L"Restore entry %d", L"\u6062\u590D\u6761\u76EE %d"},
     {L"Restore the start", L"\u6062\u590D\u5230\u5F00\u5934"},
@@ -4717,7 +4715,6 @@ constexpr UiText kRows[] = {
     {L"Save the map as .scx or .scm to keep a history", L"\u5C06\u5730\u56FE\u53E6\u5B58\u4E3A .scx \u6216 .scm \u4EE5\u4FDD\u7559\u5386\u53F2"},
     {L"Keep the map's edits and play them back", L"\u4FDD\u7559\u5730\u56FE\u7684\u7F16\u8F91\u5E76\u56DE\u653E"},
     {L"Use a file", L"\u4F7F\u7528\u6587\u4EF6"},
-    {L"Restore this map to the selected snapshot, or save the snapshot as a new map?", L"\u5C06\u6B64\u5730\u56FE\u6062\u590D\u5230\u6240\u9009\u5FEB\u7167\uFF0C\u8FD8\u662F\u5C06\u5FEB\u7167\u53E6\u5B58\u4E3A\u65B0\u5730\u56FE\uFF1F"},
     {L"Save as new map\u2026", L"\u53E6\u5B58\u4E3A\u65B0\u5730\u56FE\u2026"},
     {L"Low", L"\u4F4E"},
     {L"High", L"\u9AD8"},
@@ -6001,6 +5998,9 @@ constexpr UiText kRows[] = {
     {L"flag", L"\u662F/\u5426"},
     {L"New local variable", L"\u65B0\u5EFA\u5C40\u90E8\u53D8\u91CF"},
     {L"Use only letters, digits and _ in a variable's name", L"\u53D8\u91CF\u540D\u53EA\u80FD\u4F7F\u7528\u5B57\u6BCD\u3001\u6570\u5B57\u548C _"},
+    {L"Save as new map", L"\u53E6\u5B58\u4E3A\u65B0\u5730\u56FE"},
+    {L"Restore to this point", L"\u6062\u590D\u5230\u6B64\u5904"},
+    {L"Restore the map to this point? The later edits stay in the history.", L"\u5C06\u5730\u56FE\u6062\u590D\u5230\u6B64\u5904\uFF1F\u4E4B\u540E\u7684\u7F16\u8F91\u4F1A\u4FDD\u7559\u5728\u5386\u53F2\u8BB0\u5F55\u4E2D\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

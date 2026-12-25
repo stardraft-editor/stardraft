@@ -22,8 +22,8 @@ void timelineMenu(draw::View& from, draw::Point at, int n) {
     kit::MenuItem line;
     line.separator = true;
     items.push_back(line);
-    item(L"Restore", n < int(h->size()) && !collabMapShared(), [n] { timelineRestore(n); });
-    item(L"Export snapshot\x2026", true, [n] { sdlExportSnapshot(n); });
+    item(L"Restore to this point", n < int(h->size()) && !collabMapShared(), [n] { timelineRestore(n); });
+    item(L"Save as new map\x2026", true, [n] { sdlSnapshotAsNewMap(n); });
     items.push_back(line);
     item(L"Map history\x2026", true, [n] { sdlShowMapHistory(n); });
     sdlPopupMenu(from, at, std::move(items), sdlFeedbackOn(from, at, L"Timeline"));
@@ -69,6 +69,7 @@ void timelineMoreMenu(draw::View& from, draw::Point at) {
     items.push_back(line), items.push_back(std::move(list));
     sdlPopupMenu(from, at, std::move(items), sdlFeedbackOn(from, at, L"Timeline"));
 }
+void timelineSaveAsNew(int n) { sdlSnapshotAsNewMap(n); }
 void timelineRestore(int n) {
     timelinePause();
     if (const MapHistory* h = timelineHistory(); h && n < int(h->size())) sdlRestoreSnapshot(n);  // (the newest one is the map)
