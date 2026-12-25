@@ -6009,3 +6009,15 @@ Walkable: 	이동 가능:
 &Find unit in triggers…	트리거에서 유닛 찾기(&F)…
 Find unit type in tri&ggers…	트리거에서 유닛 종류 찾기(&G)…
 Edit properties	속성 편집
+no unit type	유닛 종류 없음
+no location	로케이션 없음
+no unit	유닛 없음
+Local variables	지역 변수
+More values	여러 값
+Which player…	어느 플레이어…
+Item number…	항목 번호…
+list	목록
+constant	상수
+flag	예/아니요
+New local variable	새 지역 변수
+Use only letters, digits and _ in a variable's name	변수 이름에는 문자, 숫자, _만 사용하세요

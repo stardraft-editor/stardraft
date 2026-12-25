@@ -5989,6 +5989,18 @@ constexpr UiText kRows[] = {
     {L"&Find unit in triggers\u2026", L"&Einheit in Ausl\u00F6sern suchen\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"Einheitent&yp in Ausl\u00F6sern suchen\u2026"},
     {L"Edit properties", L"Eigenschaften bearbeiten"},
+    {L"no unit type", L"kein Einheitentyp"},
+    {L"no location", L"kein Ort"},
+    {L"no unit", L"keine Einheit"},
+    {L"Local variables", L"Lokale Variablen"},
+    {L"More values", L"Mehrere Werte"},
+    {L"Which player\u2026", L"Welcher Spieler\u2026"},
+    {L"Item number\u2026", L"Elementnummer\u2026"},
+    {L"list", L"Liste"},
+    {L"constant", L"Konstante"},
+    {L"flag", L"Ja/Nein"},
+    {L"New local variable", L"Neue lokale Variable"},
+    {L"Use only letters, digits and _ in a variable's name", L"Verwenden Sie im Namen einer Variable nur Buchstaben, Ziffern und _"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

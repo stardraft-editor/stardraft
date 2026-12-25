@@ -97,6 +97,7 @@ void markBlockSeen(const std::string& id) {
 std::string gLastBlockCategory[2];
 
 std::wstring trigTypeNote(const TriggerParam& p) {
+    if (p.type == "ValueOf:type") return L"a value of the variable's type";
     if (p.type.rfind("ValueOf:", 0) == 0) return L"a value of the property's type";
     const TriggerType* t = triggerType(p.type);
     return t ? widen(t->label) : L"? " + widen(p.type);

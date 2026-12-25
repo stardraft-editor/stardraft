@@ -5994,3 +5994,15 @@ Walkable: 	Проходимых:
 &Find unit in triggers…	&Найти юнит в триггерах…
 Find unit type in tri&ggers…	Найти тип юнита в три&ггерах…
 Edit properties	Изменить свойства
+no unit type	нет типа юнита
+no location	нет локации
+no unit	нет юнита
+Local variables	Локальные переменные
+More values	Несколько значений
+Which player…	Какой игрок…
+Item number…	Номер элемента…
+list	список
+constant	константа
+flag	да или нет
+New local variable	Новая локальная переменная
+Use only letters, digits and _ in a variable's name	В имени переменной используйте только буквы, цифры и _

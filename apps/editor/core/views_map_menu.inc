@@ -53,9 +53,14 @@ int locationTriggerCount(int loc) {
         }
         TriggerObjectRef o;
         o.kind = TriggerObjectRef::Kind::Location, o.location = loc, o.name = ed->locationName(loc);
+        auto vars = set->variables();
+        std::vector<TriggerNode> locals;
+        for (const TriggerNode& r : set->roots)
+            for (TriggerNode& l : TriggerSet::localsIn(r)) locals.push_back(std::move(l));
+        for (const TriggerNode& l : locals) vars.emplace(l.name, &l);
         std::function<bool(const std::vector<TriggerCall>&)> anyUse = [&](const std::vector<TriggerCall>& list) {
             for (const TriggerCall& c : list) {
-                if (triggerCallUses(c, o)) return true;
+                if (triggerCallUses(c, o, &vars)) return true;
                 for (const auto& l : c.lists)
                     if (anyUse(l)) return true;
             }

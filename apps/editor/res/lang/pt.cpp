@@ -5989,6 +5989,18 @@ constexpr UiText kRows[] = {
     {L"&Find unit in triggers\u2026", L"&Localizar unidade nos gatilhos\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"Localizar tipo de unidade nos &gatilhos\u2026"},
     {L"Edit properties", L"Editar propriedades"},
+    {L"no unit type", L"nenhum tipo de unidade"},
+    {L"no location", L"nenhum local"},
+    {L"no unit", L"nenhuma unidade"},
+    {L"Local variables", L"Vari\u00E1veis locais"},
+    {L"More values", L"V\u00E1rios valores"},
+    {L"Which player\u2026", L"Qual jogador\u2026"},
+    {L"Item number\u2026", L"N\u00FAmero do item\u2026"},
+    {L"list", L"lista"},
+    {L"constant", L"constante"},
+    {L"flag", L"sim ou n\u00E3o"},
+    {L"New local variable", L"Nova vari\u00E1vel local"},
+    {L"Use only letters, digits and _ in a variable's name", L"Use apenas letras, d\u00EDgitos e _ no nome de uma vari\u00E1vel"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

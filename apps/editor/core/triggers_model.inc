@@ -241,7 +241,18 @@ bool trigShowDefinition(const TriggerCall& call) {
     return true;
 }
 
-void trigAddVariable(const std::vector<int>& at, TriggerVariable::Kind kind) {
+// The name that a variable or a parameter of this type starts with ("" when it has none).
+std::string trigTypeBaseName(const std::string& type) {
+    static const std::map<std::string, const char*> names = {
+        {"Number", "amount"}, {"Player", "player"}, {"UnitType", "unitType"}, {"Location", "place"}, {"UnitRef", "unit"}, {"Switch", "switchNumber"},
+        {"YesNo", "yes"}, {"Text", "text"}, {"Dat:upgrades", "upgrade"}, {"Dat:techdata", "tech"}, {"Dat:weapons", "weapon"}, {"Dat:flingy", "flingy"},
+        {"Dat:sprites", "sprite"}, {"Dat:images", "image"}, {"Dat:orders", "order"}, {"Dat:sfxdata", "sound"}, {"Dat:portdata", "portrait"}};
+    const auto it = names.find(type);
+    return it != names.end() ? it->second : "";
+}
+
+// `what`: the value of an item of trigVariableKindItems.
+void trigAddVariable(const std::vector<int>& at, const std::string& what) {
     static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer"};
     static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
@@ -249,7 +260,10 @@ void trigAddVariable(const std::vector<int>& at, TriggerVariable::Kind kind) {
     const TriggerNode* parent = n->kind == TriggerNode::Kind::Trigger || n->kind == TriggerNode::Kind::Variable
                                     ? gTE.set.at(std::vector<int>(at.begin(), at.end() - 1))
                                     : n;
-    const std::vector<int> path = trigInsertNode(at, TriggerSet::newVariable(trigUniqueName(*parent, bases[int(kind)], true), kind));
+    const bool typed = !trigIsNumberText(what);
+    const int kind = typed ? 0 : std::clamp(std::atoi(what.c_str()), 0, TriggerVariable::kKinds - 1);
+    const std::string name = trigUniqueName(*parent, typed ? trigTypeBaseName(what) : bases[kind], true);
+    const std::vector<int> path = trigInsertNode(at, typed ? TriggerSet::newParam(name, what) : TriggerSet::newVariable(name, TriggerVariable::Kind(kind)));
     trigSave();
     trigRefreshTree(path);
     setMessage(L"Added a variable. Press F2 to rename it.");
@@ -333,6 +347,10 @@ std::optional<TriggerObjectRef> trigNodeObject(const std::vector<int>& path) {
 void trigFind(std::optional<TriggerObjectRef> only, const std::wstring& name);  // (core/views_trigger_quick.inc)
 
 // The tree's right-button menu of the node at `path` (empty: no node).
+std::wstring trigCapital(std::wstring s) {
+    if (!s.empty()) s[0] = wchar_t(towupper(s[0]));
+    return s;
+}
 MenuModel trigTreeMenuModel(const std::vector<int>& path) {
     const TriggerNode* n = gTE.set.at(path);
     if (!n) return {};
@@ -345,10 +363,13 @@ MenuModel trigTreeMenuModel(const std::vector<int>& path) {
     m.push_back(menuPopup(L"New trigger from a te&mplate", std::move(tpl)));
     m.push_back(menuItem(kTrigTreeNewFolder, L"New &folder"));
     if (path[0] == 0) {  // variables live in Definitions
-        MenuModel vars;
-        for (int k = 0; k < TriggerVariable::kKinds; ++k)
-            if (TriggerVariable::Kind(k) != TriggerVariable::Kind::UnitGroup)  // unit groups: hidden (a map that has one keeps it)
-                vars.push_back(menuItem(kTrigTreeNewVar + k, widen(std::string("A ") + TriggerVariable::kindLabel(TriggerVariable::Kind(k)))));
+        MenuModel vars, data;  // (unit groups: hidden; a map that has one keeps it)
+        const std::vector<ListPickItem> kinds = trigVariableKindItems(false);
+        for (size_t k = 0; k < kinds.size(); ++k) {
+            const bool dat = kinds[k].value.rfind("Dat:", 0) == 0;
+            if (!dat && !data.empty()) vars.push_back(menuPopup(L"Game data", std::exchange(data, {})));
+            (dat ? data : vars).push_back(menuItem(kTrigTreeNewVar + int(k), trigCapital(kinds[k].label)));
+        }
         m.push_back(menuPopup(L"New &variable", std::move(vars)));
     }
     const size_t chosen = path == gTE.sel ? gTrigTree.chosenPaths().size() : 1;
@@ -378,7 +399,8 @@ void trigTreeMenuPick(const std::vector<int>& path, int pick) {
     if (!n) return;
     if (pick >= kTrigTreeTemplate && pick < kTrigTreeTemplate + 50) return trigAddTemplate(size_t(pick - kTrigTreeTemplate));
     if (pick >= kTrigTreeNewOwn && pick < kTrigTreeNewOwn + 3) return trigAddOwn(path, TriggerNode::Own(pick - kTrigTreeNewOwn));
-    if (pick >= kTrigTreeNewVar && pick < kTrigTreeNewVar + TriggerVariable::kKinds) return trigAddVariable(path, TriggerVariable::Kind(pick - kTrigTreeNewVar));
+    if (const auto kinds = trigVariableKindItems(false); pick >= kTrigTreeNewVar && pick < kTrigTreeNewVar + int(kinds.size()))
+        return trigAddVariable(path, kinds[size_t(pick - kTrigTreeNewVar)].value);
     switch (pick) {
     case kTrigTreeNewTrigger: trigAdd(path, false); break;
     case kTrigTreeNewFolder: trigAdd(path, true); break;
@@ -420,7 +442,11 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
             setMessage(L"Use only letters, digits and _ in a variable name. Not accepted: " + widen(name) + L" was not taken");
             return false;
         }
-        if (gTE.set.variables().count(name)) {
+        const auto local = [&](const TriggerNode& r) {
+            const auto l = TriggerSet::localsIn(r);
+            return std::any_of(l.begin(), l.end(), [&](const TriggerNode& k) { return k.name == name; });
+        };
+        if (gTE.set.variables().count(name) || std::any_of(gTE.set.roots.begin(), gTE.set.roots.end(), local)) {
             setMessage(L"There is already a variable with the name " + widen(name));
             return false;
         }
@@ -520,7 +546,9 @@ void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
     std::erase(gRecentBlocks, d.id);
     gRecentBlocks.insert(gRecentBlocks.begin(), d.id);
     if (gRecentBlocks.size() > 10) gRecentBlocks.resize(10);
-    trigInsert(*t, ref, at, trigNewCall(d));
+    TriggerCall call = trigNewCall(d);
+    trigNameLocal(*t, call);
+    trigInsert(*t, ref, at, std::move(call));
     if (ref.via.empty()) gTP.collapsed[ref.list] = false;
     trigChanged();
     setMessage(L"Added " + widen(d.title));
@@ -629,14 +657,12 @@ void trigAddFromPane(int action, RECT button) {
         for (size_t i = 0; i < trigTemplates().size(); ++i)
             if (trigTemplates()[i].category == at[0]) items.push_back({trigTemplates()[i].title, L"", std::to_string(i)});
     } else {
-        for (int k = 0; k < TriggerVariable::kKinds; ++k)
-            if (TriggerVariable::Kind(k) != TriggerVariable::Kind::UnitGroup)
-                items.push_back({widen(std::string("A ") + TriggerVariable::kindLabel(TriggerVariable::Kind(k))), L"", std::to_string(k)});
+        items = trigVariableKindItems(false);
     }
     std::string pick;
     if (!trigPickFromPane(action == 1 ? L"Templates" : L"Kind", items, {button.left, button.bottom + scale(4)}, pick) || pick.empty()) return;
     if (action == 1) trigAddTemplate(size_t(std::stoul(pick)));
-    else trigAddVariable(at, TriggerVariable::Kind(std::stoi(pick)));
+    else trigAddVariable(at, pick);
 }
 
 // --- The pane's menu --------------------------------------------------------------------------------------------------
@@ -997,7 +1023,8 @@ void trigStartLocationPick(TrigBlockRef ref, int param, std::vector<int> inner =
     TriggerNode* n = gTE.set.at(t.node);
     if (!n) return;
     if (t.variable()) {
-        if (t.param <= -10 && -10 - t.param < int(n->variable.playerValues.size())) now = n->variable.playerValues[size_t(-10 - t.param)];
+        if (t.param == -1) now = n->variable.initial;
+        else if (t.param <= -10 && -10 - t.param < int(n->variable.playerValues.size())) now = n->variable.playerValues[size_t(-10 - t.param)];
     } else {
         TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
         if (!c) return;

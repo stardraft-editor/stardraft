@@ -5994,3 +5994,15 @@ Walkable: 	Andáveis:
 &Find unit in triggers…	&Localizar unidade nos gatilhos…
 Find unit type in tri&ggers…	Localizar tipo de unidade nos &gatilhos…
 Edit properties	Editar propriedades
+no unit type	nenhum tipo de unidade
+no location	nenhum local
+no unit	nenhuma unidade
+Local variables	Variáveis locais
+More values	Vários valores
+Which player…	Qual jogador…
+Item number…	Número do item…
+list	lista
+constant	constante
+flag	sim ou não
+New local variable	Nova variável local
+Use only letters, digits and _ in a variable's name	Use apenas letras, dígitos e _ no nome de uma variável

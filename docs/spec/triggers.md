@@ -183,6 +183,20 @@ Users:
   kinds go at the end of the list.
 - TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
   A rename changes every use of the variable in values and expressions.
+- TRG-225: A number, a constant, a list and a player array hold numbers or one type (`TriggerVariable::holds`): a unit type, a
+  location, a player, a switch, or an entry of a .dat file (a weapon, an upgrade, a technology, a flingy, a sprite, an image, an
+  order, a game sound, a portrait). The kind picker lists a typed number as a kind of its own (`location`). A list, a constant and
+  a player array have Holds. The default value has the picker of its type; a unit type can also be no unit type (228), and a
+  location no location (0). Another type starts from that type's default value. A file with a typed variable that is not a
+  player array, or with a local variable, is format version 7.
+- TRG-226: A value that is put in a typed variable or list, or compared with a typed number (is exactly), has the variable's type: the
+  block shows its name and its picker lists the values of that type, the variables, a number or expression and a value from the
+  game. When the block gets a variable of another type, the value starts over. A typed variable of another type is a warning. The
+  pickers of a type list its own variables, then the number variables, and no variable of another type.
+- TRG-227: New local variable (`act.newvar`) makes a variable that the actions after it in the same list can use, and the blocks
+  inside them. It gets its value each time the action runs. In a Sequence, a Pause ends it. Its name is not that of a variable
+  in Definitions or of a local variable that it can see. Its uses follow a rename. A new one gets a name that no variable has. The pickers list
+  it under Local variables. Conditions of the trigger cannot use it.
 - TRG-46: Renaming a trigger in Definitions also renames its uses. No two of them have one name.
 - TRG-197: A trigger in Definitions is a block of the map's own: an action, a condition or a value (`TriggerNode::own`). Its
   id is `own:` and its name. The pickers list it with the other blocks of its kind, first, in My blocks: an action wherever
@@ -749,6 +763,8 @@ Users:
   changes do not touch it. The caret, the scroll and the keyboard stay in the pane after Apply.
 - TRG-202: A set with random blocks starts the random numbers anew in each game (`randomize()` in `onPluginStart`): without it
   they are the same each time. Set the random seed after it keeps its number.
+- TRG-228: A list's item or a player array's value in a text has Item number, or Which player, first in its menu, in the text box and
+  on the block. Insert value asks for it when the variable is a list or a player array.
 - TRG-205: A unit type or a location can also be a number variable or an item of a list (`types[wave]`), checked as in a number. The
   picker lists the lists, then asks for the item.
 - TRG-203: A leaderboard's label is a text, or one text variable alone (it follows the variable). A sum or a value in it is an error.

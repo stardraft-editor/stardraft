@@ -17,8 +17,31 @@ int trigPopAdvance();  // Tab (+1) or Shift+Tab (-1) closed the last pop-out; 0 
 void trigPopSetAdvance(int dir);  // (a pop-out of several steps: its Tab is the whole value's)
 void trigPanePaintNow();
 void trigEditText(TrigParamHit h, const std::string& value, bool number, bool wide);
+// Changes a value of a block. The values whose type it gives (the variable that is set, the first value of a comparison)
+// start over when their type is another one then.
+template <class Change>
+void trigChangeCall(TriggerCall& c, const TriggerDef& d, int changed, Change change) {
+    const auto vars = trigVariables();
+    std::vector<std::string> was;
+    for (int i = 0; i < int(d.params.size()); ++i) was.push_back(triggerCallType(d, c, i, vars));
+    change();
+    for (int i = 0; i < int(std::min(d.params.size(), c.args.size())); ++i) {
+        const std::string now = triggerCallType(d, c, i, vars);
+        if (i == changed || now == was[size_t(i)]) continue;
+        c.args[size_t(i)] = TriggerSet::newParam("", now).variable.initial;
+        if (now == "UnitRef" && i < int(c.argBlocks.size())) c.argBlocks[size_t(i)].clear();  // (a value from the game is a number)
+    }
+    trigChanged();
+}
 void trigEditTextPart(TrigParamHit h);
 void trigEditParam(TrigParamHit h);
+
+// Where the pickers list a variable: with the block's parameters, its local variables or the project's variables.
+const wchar_t* trigVariableSection(const TriggerNode& n) {
+    const TriggerNode* t = trigSelected();
+    if (t && std::any_of(t->params.begin(), t->params.end(), [&](const TriggerNode& p) { return &p == &n; })) return L"Parameters";
+    return gTrigLocals && std::any_of(gTrigLocals->begin(), gTrigLocals->end(), [&](const TriggerNode& l) { return &l == &n; }) ? L"Local variables" : L"Variables";
+}
 
 // The per-player variables that hold `holds` (unit types, locations): a block takes the current player's value (GH#108).
 std::vector<ListPickItem> trigPerPlayerItems(const std::string& holds) {
@@ -26,15 +49,17 @@ std::vector<ListPickItem> trigPerPlayerItems(const std::string& holds) {
     for (const auto& [name, node] : trigVariables())
         if (node->variable.kind == TriggerVariable::Kind::PerPlayer && node->variable.holds == holds)
             items.push_back({widen(name) + L" (the current player's)", L"Player arrays", name});
-        else if (node->variable.kind == TriggerVariable::Kind::Number && node->variable.holds == holds) items.push_back({widen(name), L"Parameters", name});
+        else if ((node->variable.kind == TriggerVariable::Kind::Number || node->variable.kind == TriggerVariable::Kind::Constant) && node->variable.holds == holds)
+            items.push_back({widen(name), trigVariableSection(*node), name});
     return items;
 }
 
-// A list's item as a unit type or a location: the picker's rows (the lists), and then which item ("types[wave]").
-std::vector<ListPickItem> trigListItems() {
+// A list's item as a unit type, a location or a switch: the picker's rows (the lists of it, and of numbers), and then which
+// item ("types[wave]").
+std::vector<ListPickItem> trigListItems(const std::string& type) {
     std::vector<ListPickItem> items;
     for (const auto& [name, node] : trigVariables())
-        if (node->variable.kind == TriggerVariable::Kind::Array) items.push_back({widen(name) + L"[\x2026]", L"Lists", "\x01list:" + name});
+        if (node->variable.kind == TriggerVariable::Kind::Array && (node->variable.holds.empty() ? type != "Switch" : node->variable.holds == type)) items.push_back({widen(name) + L"[\x2026]", L"Lists", "\x01list:" + name});
     return items;
 }
 bool trigPickListItem(TriggerNode& t, const TrigListRef& ref, const std::string& now, draw::Point at, std::string& picked) {
@@ -59,7 +84,7 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
     for (const auto& [name, node] : trigVariables()) {
         const auto k = node->variable.kind;
         const std::string& holds = node->variable.holds;
-        if (holds == "Switch" || holds == "Text" || holds.rfind("Property:", 0) == 0) continue;  // (parameters that are no numbers)
+        if (TriggerSet::paramFixed(holds) || (holds == "Switch" && type != "NumberTarget" && type != "ListTarget")) continue;  // (no numbers)
         bool fits = false;
         if (type == "Flag" || type == "FlagTarget") fits = k == TriggerVariable::Kind::Flag;
         else if (type == "UnitTarget" || type == "UnitRef") fits = k == TriggerVariable::Kind::Unit;
@@ -70,11 +95,51 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
         else if (type == "ListTarget") fits = k == TriggerVariable::Kind::Array || k == TriggerVariable::Kind::PerPlayer;
         else fits = k == TriggerVariable::Kind::Number || k == TriggerVariable::Kind::PerPlayer || k == TriggerVariable::Kind::Array ||
                     (k == TriggerVariable::Kind::Flag && type != "NumberTarget") || ((k == TriggerVariable::Kind::Constant || k == TriggerVariable::Kind::Timer) && type == "Number");
-        const TriggerNode* t = trigSelected();
-        const bool param = t && !t->params.empty() && node >= t->params.data() && node < t->params.data() + t->params.size();
-        if (fits) items.push_back({widen(name) + L"   " + (param ? trigParamTypeName(TriggerSet::paramType(*node)) : widen(TriggerVariable::kindLabel(k))), param ? L"Parameters" : L"Variables", name});
+        if (fits) items.push_back({widen(name) + L"   " + trigVariableText(node->variable), trigVariableSection(*node), name});
+    }
+    // The block's own first: its parameters, then its local variables.
+    const auto rank = [](const ListPickItem& i) { return i.section == L"Parameters" ? 0 : i.section == L"Local variables" ? 1 : 2; };
+    std::stable_sort(items.begin(), items.end(), [&](const ListPickItem& a, const ListPickItem& b) { return rank(a) < rank(b); });
+    return items;
+}
+// The variables that a value of a type takes (a player, a weapon): those for it first, then the numbers; none for another type.
+std::vector<ListPickItem> trigTypedItems(const std::string& type) {
+    std::vector<ListPickItem> items = trigVariableItems("Number");
+    const auto vars = trigVariables();
+    std::erase_if(items, [&](const ListPickItem& i) {
+        const TriggerVariable& v = vars.at(i.value)->variable;
+        return v.kind == TriggerVariable::Kind::Array || (!v.holds.empty() && v.holds != type);
+    });
+    std::stable_partition(items.begin(), items.end(), [&](const ListPickItem& i) { return vars.at(i.value)->variable.holds == type; });
+    for (ListPickItem& i : trigListItems(type)) items.push_back(std::move(i));  // (then which item: trigPickListItem)
+    return items;
+}
+// The values of a type that are known when the map is built, for a default value.
+std::vector<ListPickItem> trigTypeValues(const std::string& type) {
+    std::vector<ListPickItem> items;
+    const TriggerType* t = triggerType(type);
+    if (!t) return items;
+    if (type == "UnitType") {
+        for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value});
+    } else if (type == "Location") {
+        if (const Editor* ed = appState().ed.get())
+            for (int i = 0; i < ed->locationCount(); ++i)
+                if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({widen(ed->locationName(i)), L"", std::to_string(i + 1)});
+    } else if (t->picker == TriggerPicker::Switch) {
+        for (int s = 1; s <= 256; ++s) items.push_back({trigValueText(type, std::to_string(s)), L"", std::to_string(s)});
+    } else if (t->picker == TriggerPicker::Choice) {
+        for (const auto& ch : t->choices) items.push_back({widen(ch.label), L"", ch.code});
+    } else if (t->picker == TriggerPicker::DatEntry) {
+        dataLoadForProject();
+        for (int e = 0; e < t->count; ++e)
+            items.push_back({trigValueText(type, std::to_string(e)) + L"   #" + std::to_wstring(e), L"", std::to_string(e), t->of, datHasIcons(t->of) ? e : -1});
     }
     return items;
+}
+// "No unit type" or "no location", which only a typed variable can hold.
+void trigAddNoValue(std::vector<ListPickItem>& items, const std::string& type) {
+    if (type == "UnitType") items.insert(items.begin(), {tr(L"no unit type"), L"", "228"});
+    if (type == "Location") items.insert(items.begin(), {tr(L"no location"), L"", "0"});
 }
 
 // A value block in a slot: replace it, or go back to a plain value.
@@ -92,11 +157,15 @@ void trigValueBlockMenu(TrigParamHit h) {
         if (call && !id.empty()) call->argBlocks[size_t(slot)] = {trigNewCall(*TriggerDef::find(id))}, trigChanged();
     } else if (pick == 2) {
         const TriggerDef* d = TriggerDef::find(call->def);
+        const TrigScope scope(h.ref);  // (the block's local variables)
+        const std::string type = triggerCallType(*d, *call, slot, trigVariables());
+        const bool held = type != d->params[size_t(slot)].type && !triggerCallProperty(*d, call->args);  // (a typed variable's value: its own picker)
         call->argBlocks[size_t(slot)].clear();
-        call->args[size_t(slot)] = triggerTypeDefault(triggerParamType(*d, call->args, slot));
+        call->args[size_t(slot)] = held ? TriggerSet::newParam("", type).variable.initial : triggerTypeDefault(triggerParamType(*d, call->args, slot));
         trigChanged();
         trigPanePaintNow();
         h.bracket = false;
+        if (held) return trigEditParam(h);
         trigEditText(h, call->args[size_t(slot)], true, false);
     }
 }
@@ -133,21 +202,49 @@ bool unitPropsAsk(const std::wstring& title, bool percent, long long& n, int max
 void trigEditParam(TrigParamHit h) {
     if (h.token != -1) return trigEditTextPart(h);
     if (h.bracket) return trigValueBlockMenu(h);
+    const TrigScope scope(h.ref);  // (the block's local variables)
     TriggerNode* t = trigSelected();
     TriggerCall* call = trigHitCall(h);
     const int hp = trigHitParam(h);
     const TriggerDef* d = call ? TriggerDef::find(call->def) : nullptr;
     if (!d || hp >= int(d->params.size()) || hp >= int(call->args.size())) return;
     const TriggerParam& p = d->params[size_t(hp)];
-    const std::string typeName = triggerParamType(*d, call->args, hp);
+    const auto scoped = trigVariables();
+    const std::string typeName = triggerCallType(*d, *call, hp, scoped);
+    const bool held = typeName != p.type && !triggerCallProperty(*d, call->args);  // (a value put in a typed variable, or compared with one)
     const TriggerType* type = triggerType(typeName);
     const std::string value = call->args[size_t(hp)];
     const draw::Point at{h.r.left, h.r.bottom};
     std::string picked;
     bool got = false;
     auto finish = [&](const std::string& v) {
-        if (TriggerCall* c = trigHitCall(h); c && hp < int(c->args.size())) c->args[size_t(hp)] = v, trigChanged();
+        TriggerCall* c = trigHitCall(h);
+        if (!c || hp >= int(c->args.size())) return;
+        trigChangeCall(*c, *d, hp, [&] { c->args[size_t(hp)] = v; });
     };
+    const auto other = [&](std::vector<ListPickItem>& items) {  // what else a typed variable takes
+        if (!held) return;
+        trigAddNoValue(items, typeName);
+        if (typeName != "Switch") items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
+        items.push_back({L"A value from the game\x2026", L"Other", "\x01game"});
+    };
+    if (p.type == "VarName") {  // a local variable's name: its uses follow
+        ValuePopSpec spec;
+        spec.type = "Text", spec.title = tr(L"Name   letters, digits and _"), spec.initial = value;
+        if (!trigPopValue(spec, at, picked) || picked == value) return;
+        const auto letter = [](char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_'; };
+        if (picked.empty() || !letter(picked[0]) || !std::all_of(picked.begin(), picked.end(), [&](char c) { return letter(c) || std::isdigit(static_cast<unsigned char>(c)); }))
+            return setMessage(tr(L"Use only letters, digits and _ in a variable's name"));
+        if (scoped.count(picked)) return setMessage(tr(L"Another parameter or variable has this name: ") + widen(picked));
+        std::vector<TriggerCall>* list = trigResolve(*t, h.ref.list);
+        if (list && h.ref.index >= 0 && h.ref.index < int(list->size())) {  // (a later one, or one in a block after it)
+            const auto later = TriggerSet::localsIn(std::vector<TriggerCall>(list->begin() + h.ref.index + 1, list->end()));
+            if (std::any_of(later.begin(), later.end(), [&](const TriggerNode& l) { return l.name == picked; }))
+                return setMessage(tr(L"Another parameter or variable has this name: ") + widen(picked));
+        }
+        if (list && h.ref.index >= 0) TriggerSet::renameLocal(*list, size_t(h.ref.index), picked), trigChanged();
+        return;
+    }
     if (typeName == "UnitProperties") {  // a list of the properties: a click on a state turns it on or off, on a value asks for it
         auto fields = unitPropsRead(value);
         for (;;) {
@@ -240,15 +337,14 @@ void trigEditParam(TrigParamHit h) {
         break;
     }
     case TriggerPicker::DatEntry: {
-        std::vector<ListPickItem> items = trigVariableItems("Number");
-        const auto vars = trigVariables();  // (a parameter of this kind first)
-        std::stable_partition(items.begin(), items.end(), [&](const ListPickItem& it) { return vars.at(it.value)->variable.holds == typeName; });
+        std::vector<ListPickItem> items = trigTypedItems(typeName);
         dataLoadForProject();  // the icons come from the project's .dat tables
         const bool icons = datHasIcons(type->of);
         for (int i = 0; i < type->count; ++i) {
             const std::wstring name = entryName(type->of, i);
             items.push_back({(name.empty() ? L"(unnamed)" : name) + L"   #" + std::to_wstring(i), L"All, by number", std::to_string(i), type->of, icons ? i : -1});
         }
+        other(items);
         got = trigPopList(L"Search: " + widen(type->label) + L" (or a variable)", items, value, at, picked);
         break;
     }
@@ -278,20 +374,13 @@ void trigEditParam(TrigParamHit h) {
             // An own block's player parameters first; the other numbers after the players.
             const auto vars = trigVariables();
             size_t front = 0;
-            for (auto& it : trigVariableItems("Number"))
-                if (vars.at(it.value)->variable.holds == "Player") items.insert(items.begin() + int(front++), it);
+            for (auto& it : trigTypedItems("Player"))
+                if (vars.count(it.value) && vars.at(it.value)->variable.holds == "Player") items.insert(items.begin() + int(front++), it);
                 else items.push_back(it);
             items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
             items.push_back({L"A value from the game\x2026", L"Other", "\x01game"});
         }
         got = trigPopList(widen(type->label), items, value, at, picked);
-        if (got && player && picked == "\x01type") return trigEditText(h, value, false, false);
-        if (got && player && picked == "\x01game") {
-            const std::string id = trigPopValueBlock(at, "");
-            if (TriggerCall* c = trigHitCall(h); c && !id.empty() && hp < int(c->argBlocks.size()))
-                c->argBlocks[size_t(hp)] = {trigNewCall(*TriggerDef::find(id))}, trigChanged();
-            return;
-        }
         break;
     }
     case TriggerPicker::UnitType:
@@ -309,13 +398,13 @@ void trigEditParam(TrigParamHit h) {
                     std::swprintf(label, 160, tr(L"%ls of Player %d"), widen(name).c_str(), p + 1);
                     items.push_back({label, L"Player arrays", name + "[" + std::to_string(p) + "]"});
                 }
-            else if ((k == TriggerVariable::Kind::Number && node->variable.holds.empty()) || k == TriggerVariable::Kind::Constant)
-                items.push_back({widen(name), L"Variables", name});
+            else if ((k == TriggerVariable::Kind::Number || k == TriggerVariable::Kind::Constant) && node->variable.holds.empty())
+                items.push_back({widen(name), trigVariableSection(*node), name});
         }
-        for (auto& it : trigListItems()) items.push_back(it);
+        for (auto& it : trigListItems("UnitType")) items.push_back(it);
         for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value});
+        other(items);
         got = trigPopList(L"Search unit types", items, value, at, picked);
-        if (got && picked.rfind("\x01list:", 0) == 0) got = trigPickListItem(*t, h.ref.list, value, at, picked);
         break;
     }
     case TriggerPicker::Location: {
@@ -326,11 +415,11 @@ void trigEditParam(TrigParamHit h) {
         for (auto& it : trigPerPlayerItems("Location")) items.insert(items.begin(), it);
         items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
         for (const auto& [name, node] : trigVariables())  // (a number that holds a location, or a list's item)
-            if (node->variable.kind == TriggerVariable::Kind::Number && node->variable.holds.empty()) items.push_back({widen(name), L"Variables", name});
-        for (auto& it : trigListItems()) items.push_back(it);
+            if (node->variable.kind == TriggerVariable::Kind::Number && node->variable.holds.empty()) items.push_back({widen(name), trigVariableSection(*node), name});
+        for (auto& it : trigListItems("Location")) items.push_back(it);
+        other(items);
         got = trigPopList(L"Search map locations", items, value, at, picked);
         if (got && picked == "\x01map") return trigStartLocationPick(h.ref, h.param, h.inner);
-        if (got && picked.rfind("\x01list:", 0) == 0) got = trigPickListItem(*t, h.ref.list, value, at, picked);
         break;
     }
     case TriggerPicker::Switch: {
@@ -339,6 +428,8 @@ void trigEditParam(TrigParamHit h) {
             const std::string n = appState().ed ? appState().ed->switchName(i - 1) : std::string();
             items.push_back({n.empty() ? L"Switch " + std::to_wstring(i) : widen(n) + L" (" + std::to_wstring(i) + L")", L"", std::to_string(i)});
         }
+        for (auto& it : trigListItems("Switch")) items.push_back(it);
+        other(items);
         got = trigPopList(L"Switch number", items, value, at, picked);
         break;
     }
@@ -401,7 +492,8 @@ void trigEditParam(TrigParamHit h) {
         std::vector<ListPickItem> items;
         if (trigInUnitLoop(*t, h.ref.list)) items.push_back({L"the unit", L"For each unit", "the unit"});
         items.push_back({L"the next created unit", L"Created", "the next created unit"});
-        for (const auto& item : trigVariableItems("UnitRef")) items.push_back({widen(item.value), item.section == L"Parameters" ? L"Parameters" : L"Unit variables", item.value});
+        for (const auto& item : trigVariableItems("UnitRef")) items.push_back({widen(item.value), item.section == L"Variables" ? L"Unit variables" : item.section, item.value});
+        if (held) items.push_back({tr(L"no unit"), L"", ""});
         items.push_back({L"Select on map\x2026", L"Map", "\x01pick"});
         got = trigPopList(L"One unit", items, value, at, picked);
         if (got && picked == "\x01pick") return trigStartUnitPick(h.ref, h.param, h.inner);
@@ -416,6 +508,13 @@ void trigEditParam(TrigParamHit h) {
         return;
     }
     case TriggerPicker::Unclear: break;
+    }
+    if (got && picked.rfind("\x01list:", 0) == 0) got = trigPickListItem(*t, h.ref.list, value, at, picked);
+    if (got && picked == "\x01type") return trigEditText(h, value, false, false);
+    if (got && picked == "\x01game") {
+        const std::string id = trigPopValueBlock(at, "");
+        if (TriggerCall* c = trigHitCall(h); c && !id.empty() && hp < int(c->argBlocks.size())) c->argBlocks[size_t(hp)] = {trigNewCall(*TriggerDef::find(id))}, trigChanged();
+        return;
     }
     if (got) finish(picked);
 }
@@ -460,10 +559,11 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
     const int hp = trigHitParam(h);
     const TriggerDef* d = call ? TriggerDef::find(call->def) : nullptr;
     if (!d || hp < 0 || hp >= int(d->params.size())) return;
+    const TrigScope scope(h.ref);  // (the block's local variables)
     const TriggerParam& p = d->params[size_t(hp)];
     const draw::Point at{h.r.left, h.r.bottom + scale(4)};  // (the pop-outs: under the value)
     ValuePopSpec spec;
-    spec.type = triggerParamType(*d, call->args, hp);
+    spec.type = p.type == "ValueOf:type" && d->id == "act.newvar" ? "Number" : triggerParamType(*d, call->args, hp);
     bool wantsGame = false, wantsMap = false;
     std::string ownValue;
     spec.ownValue = &ownValue;
@@ -539,7 +639,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
         if (!wantsGame && ownValue.empty()) return;
         const std::string id = ownValue.empty() ? trigPopValueBlock(at, "") : ownValue;
         if (TriggerCall* c = trigHitCall(h); c && !id.empty() && hp < int(c->argBlocks.size()))
-            c->argBlocks[size_t(hp)] = {trigNewCall(*TriggerDef::find(id))}, trigChanged();
+            trigChangeCall(*c, *d, hp, [&] { c->argBlocks[size_t(hp)] = {trigNewCall(*TriggerDef::find(id))}; });
         return;
     }
     if (int px, py; point && parseMapPoint(out, px, py)) {  // ("x, y": both values, one undo step)
@@ -553,7 +653,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
             if (i < int(c->argBlocks.size())) c->argBlocks[size_t(i)].clear();
         return trigChanged();
     }
-    if (TriggerCall* c = trigHitCall(h); c && hp < int(c->args.size()) && c->args[size_t(hp)] != out) c->args[size_t(hp)] = out, trigChanged();
+    if (TriggerCall* c = trigHitCall(h); c && hp < int(c->args.size()) && c->args[size_t(hp)] != out) trigChangeCall(*c, *d, hp, [&] { c->args[size_t(hp)] = out; });
 }
 
 // Show text's text: the words (the text pop-out, with Insert value), a value typed in it, or a value from the game.
@@ -561,6 +661,7 @@ void trigEditTextPart(TrigParamHit h) {
     TriggerNode* t = trigSelected();
     TriggerCall* call = trigHitCall(h);
     if (!t || !call || h.param < 0 || h.param >= int(call->args.size())) return;
+    const TrigScope scope(h.ref);  // (the block's local variables)
     const draw::Point at{h.r.left, h.r.bottom + scale(4)};
     ValuePopSpec spec;
     spec.inRepeat = trigInsideEffect(*t, h.ref.list, "counter");
@@ -585,6 +686,26 @@ void trigEditTextPart(TrigParamHit h) {
     auto parts = triggerTextParts(call->args[size_t(h.param)]);
     if (h.token < 0 || h.token >= int(parts.size())) return;
     TriggerTextPart& part = parts[size_t(h.token)];
+    if (std::string list, index; part.kind == TriggerTextPart::Kind::Expression && textListValue(part.text, list, index)) {  // (its item, or another value)
+        std::string choice;
+        if (!trigPopList(L"Value", {textItemRow(list), {L"Change value\x2026", L"", "value"}, {L"Remove", L"", "remove"}}, "", at, choice)) return;
+        if (choice == "item") {
+            if (!askTextItem(list, index, spec, [&](const std::wstring& title, std::vector<ListPickItem> items, const std::string& now, std::string& to) { return trigPopList(title, std::move(items), now, at, to); },
+                             [&](const ValuePopSpec& ask, std::string& to) { return trigPopValue(ask, at, to); }))
+                return;
+            part.text = list + "[" + index + "]";
+        } else if (choice == "remove") {
+            part = {TriggerTextPart::Kind::Words, "", -1};
+        } else if (choice != "value") {
+            return;
+        }
+        if (choice != "value") {
+            if (!(call = trigHitCall(h))) return;
+            call->args[size_t(h.param)] = triggerTextJoin(parts);
+            call->normalizeText();
+            return trigChanged();
+        }
+    }
     if (part.kind == TriggerTextPart::Kind::Expression) {
         spec.type = "Number", spec.title = L"A value in the text", spec.initial = part.text;
         if (!trigPopValue(spec, at, out)) return;
@@ -693,13 +814,8 @@ void trigEditParamField(TrigVarHit h) {
     }
     if (h.field == kTrigParamAdd) {
         if (!trigPopList(tr(L"Kind of parameter"), trigParamTypeItems(), "Number", at, pick) || pick.empty()) return;
-        static const std::map<std::string, const char*> names = {
-            {"Number", "amount"}, {"Player", "player"}, {"UnitType", "unitType"}, {"Location", "place"}, {"UnitRef", "unit"}, {"Switch", "switchNumber"},
-            {"YesNo", "yes"}, {"Text", "text"}, {"Dat:upgrades", "upgrade"}, {"Dat:techdata", "tech"}, {"Dat:weapons", "weapon"}, {"Dat:flingy", "flingy"},
-            {"Dat:sprites", "sprite"}, {"Dat:images", "image"}, {"Dat:orders", "order"}, {"Dat:sfxdata", "sound"}, {"Dat:portdata", "portrait"}};
         const auto vars = trigVariables();
-        const auto known = names.find(pick);
-        const std::string base = known != names.end() ? known->second : "field";
+        const std::string known = trigTypeBaseName(pick), base = known.empty() ? "field" : known;
         std::string name = base;
         for (int k = 2; vars.count(name); ++k) name = base + std::to_string(k);
         params.push_back(TriggerSet::newParam(name, pick)), from.push_back(-1);
@@ -721,7 +837,8 @@ void trigEditParamField(TrigVarHit h) {
         const auto letter = [](char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_'; };
         if (out.empty() || !letter(out[0]) || !std::all_of(out.begin(), out.end(), [&](char c) { return letter(c) || std::isdigit(static_cast<unsigned char>(c)); }))
             return setMessage(tr(L"Use only letters, digits and _ in a parameter's name"));
-        if (trigVariables().count(out)) return setMessage(tr(L"Another parameter or variable has this name: ") + widen(out));
+        const auto locals = TriggerSet::localsIn(*trigSelected());
+        if (trigVariables().count(out) || std::any_of(locals.begin(), locals.end(), [&](const TriggerNode& l) { return l.name == out; })) return setMessage(tr(L"Another parameter or variable has this name: ") + widen(out));
         p.name = out;
         return apply();
     }
@@ -732,15 +849,7 @@ void trigEditParamField(TrigVarHit h) {
         return apply();
     }
     std::vector<ListPickItem> items;  // the value a new use starts with
-    if (type == "Player") {
-        for (const auto& ch : triggerType("Player")->choices) items.push_back({widen(ch.label), L"", ch.code});
-    } else if (type == "UnitType") {
-        for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value});
-    } else if (type == "Location") {
-        if (const Editor* ed = appState().ed.get())
-            for (int l = 0; l < ed->locationCount(); ++l)
-                if (ed->locationUsed(l) || l == kAnywhereLocation) items.push_back({widen(ed->locationName(l)), L"", std::to_string(l + 1)});
-    } else if (type == "Number") {
+    if (type == "Number") {
         ValuePopSpec spec;
         spec.title = L"Default value", spec.type = "Number", spec.constantOnly = true, spec.initial = p.variable.initial;
         if (!trigPopValue(spec, at, p.variable.initial)) return;
@@ -752,19 +861,13 @@ void trigEditParamField(TrigVarHit h) {
         return apply();
     } else if (const TriggerType* vt = triggerType(type); !vt) {
         return;
-    } else if (vt->picker == TriggerPicker::Switch) {
-        for (int s = 1; s <= 256; ++s) items.push_back({trigValueText(type, std::to_string(s)), L"", std::to_string(s)});
-    } else if (vt->picker == TriggerPicker::Choice) {
-        for (const auto& ch : vt->choices) items.push_back({widen(ch.label), L"", ch.code});
-    } else if (vt->picker == TriggerPicker::DatEntry) {
-        dataLoadForProject();
-        for (int e = 0; e < vt->count; ++e) items.push_back({trigValueText(type, std::to_string(e)) + L"   #" + std::to_wstring(e), L"", std::to_string(e), vt->of, datHasIcons(vt->of) ? e : -1});
     } else if (vt->picker == TriggerPicker::Property) {
         for (const bool advanced : {false, true})
             for (const auto& pr : triggerProperties(vt->of))
                 if (pr.advanced == advanced) items.push_back({widen(pr.label), advanced ? L"Advanced (eudplib names)" : widen(pr.group), pr.code});
     } else {
-        return;
+        items = trigTypeValues(type);
+        if (items.empty()) return;
     }
     if (!trigPopList(L"Default value", items, p.variable.initial, at, pick) || pick.empty()) return;
     p.variable.initial = pick;
@@ -778,21 +881,23 @@ void trigEditVariableField(TrigVarHit h) {
     if (!v || v->kind != TriggerNode::Kind::Variable) return;
     draw::Point at{h.r.left, h.r.bottom};
     if (h.field == 0) {
-        std::vector<ListPickItem> items;
-        for (int k = 0; k < TriggerVariable::kKinds; ++k)
-            if (TriggerVariable::Kind(k) != TriggerVariable::Kind::UnitGroup || v->variable.kind == TriggerVariable::Kind::UnitGroup)
-                items.push_back({widen(TriggerVariable::kindLabel(TriggerVariable::Kind(k))), L"", std::to_string(k + 1)});
+        const std::string was = trigVariableKindKey(v->variable);
         std::string kind;
         at.y += scale(4);
-        if (!trigPopList(L"Kind", items, std::to_string(int(v->variable.kind) + 1), at, kind)) return;
-        const int pick = std::atoi(kind.c_str());
-        if (pick > 0) {
+        if (!trigPopList(L"Kind", trigVariableKindItems(v->variable.kind == TriggerVariable::Kind::UnitGroup), was, at, kind) || kind.empty() || kind == was) return;
+        const bool typed = !trigIsNumberText(kind);
+        const int pick = typed ? 1 : std::atoi(kind.c_str()) + 1;
+        {
             const bool wasText = v->variable.kind == TriggerVariable::Kind::Text, wasTimer = v->variable.kind == TriggerVariable::Kind::Timer;
             v->variable.kind = TriggerVariable::Kind(pick - 1);
             if (v->variable.kind == TriggerVariable::Kind::Text && !wasText)  // a text: its default length, and no number as its text
                 v->variable.size = TriggerVariable::kTextRoom, v->variable.initial.clear();
             else if (wasText && v->variable.kind != TriggerVariable::Kind::Text) v->variable.size = 8, v->variable.initial = "0";
-            if (v->variable.kind != TriggerVariable::Kind::PerPlayer) v->variable.holds.clear(), v->variable.playerValues.clear();
+            const bool many = v->variable.kind == TriggerVariable::Kind::PerPlayer || v->variable.kind == TriggerVariable::Kind::Array || v->variable.kind == TriggerVariable::Kind::Constant;
+            const std::string holds = typed ? kind : many ? v->variable.holds : "";  // (a location becomes a list of locations)
+            if (holds != v->variable.holds && v->variable.kind != TriggerVariable::Kind::Text) v->variable.initial = holds.empty() ? "0" : TriggerSet::newParam("", holds).variable.initial;
+            v->variable.holds = holds;
+            if (v->variable.kind != TriggerVariable::Kind::PerPlayer) v->variable.playerValues.clear();
             if (v->variable.kind == TriggerVariable::Kind::Unit) v->variable.initial.clear();
             else if (!v->variable.initial.empty() && v->variable.initial[0] == '@') v->variable.initial = "0";
             if (const bool timer = v->variable.kind == TriggerVariable::Kind::Timer; timer != wasTimer) {  // (its length is no default value)
@@ -800,7 +905,7 @@ void trigEditVariableField(TrigVarHit h) {
                 v->variable.timerFrames = fresh.timerFrames, v->variable.timerAgain = fresh.timerAgain;
                 v->variable.timerAtStart = fresh.timerAtStart, v->variable.timerEachPlayer = fresh.timerEachPlayer;
                 if (timer) v->variable.initial = TriggerVariable::kTimerLength;
-                else if (v->variable.kind != TriggerVariable::Kind::Text && v->variable.kind != TriggerVariable::Kind::Unit) v->variable.initial = "0";
+                else if (v->variable.kind != TriggerVariable::Kind::Text && v->variable.kind != TriggerVariable::Kind::Unit) v->variable.initial = holds.empty() ? "0" : TriggerSet::newParam("", holds).variable.initial;
                 else v->variable.initial.clear();
             }
             trigChanged();
@@ -820,31 +925,36 @@ void trigEditVariableField(TrigVarHit h) {
         trigChanged();
         return;
     }
-    if (v->variable.kind == TriggerVariable::Kind::PerPlayer && (h.field == 4 || (h.field >= 10 && h.field < 18))) {
+    const bool typedDefault = h.field == 2 && triggerType(v->variable.holds) && !TriggerSet::paramFixed(v->variable.holds);
+    if (h.field == 4 || typedDefault || (v->variable.kind == TriggerVariable::Kind::PerPlayer && h.field >= 10 && h.field < 18)) {
         at.y += scale(4);
         std::string pick;
-        if (h.field == 4) {  // what each player's value is
-            std::vector<ListPickItem> items = {{L"Numbers", L"", "Number"}, {L"Unit types", L"", "UnitType"}, {L"Locations", L"", "Location"}};
+        if (h.field == 4) {  // what its values are
+            std::vector<ListPickItem> items;
+            for (const std::string& type : TriggerSet::variableTypes())
+                if (type != "YesNo" && type != "UnitRef") items.push_back({trigParamTypeName(type), type.rfind("Dat:", 0) == 0 ? L"Game data" : L"Values", type});
             if (!trigPopList(L"Holds", items, v->variable.holds.empty() ? "Number" : v->variable.holds, at, pick) || pick.empty()) return;
             const std::string holds = pick == "Number" ? "" : pick;
-            if (holds != v->variable.holds) v->variable.holds = holds, v->variable.playerValues.assign(8, "");  // the old values are of another kind
+            if (holds == v->variable.holds) return;
+            v->variable.holds = holds, v->variable.initial = holds.empty() ? "0" : TriggerSet::newParam("", holds).variable.initial;  // the old values are of another kind
+            if (v->variable.kind == TriggerVariable::Kind::PerPlayer) v->variable.playerValues.assign(8, "");
             trigChanged();
             return;
         }
         const int p = h.field - 10;
-        v->variable.playerValues.resize(8);
-        std::string& val = v->variable.playerValues[size_t(p)];
-        std::vector<ListPickItem> items;
-        if (v->variable.holds == "UnitType") {
-            for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value});
-            if (!trigPopList(tr(L"Player ") + std::to_wstring(p + 1) + tr(L": search unit types"), items, val, at, pick) || pick.empty()) return;
-        } else if (v->variable.holds == "Location") {
-            if (const Editor* ed = appState().ed.get())
-                for (int i = 0; i < ed->locationCount(); ++i)
-                    if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({widen(ed->locationName(i)), L"", std::to_string(i + 1)});
-            items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
-            if (!trigPopList(tr(L"Player ") + std::to_wstring(p + 1) + tr(L": search the map's locations"), items, val, at, pick) || pick.empty()) return;
-            if (pick == "\x01map") return trigStartLocationPick({}, -10 - p);
+        if (!typedDefault) v->variable.playerValues.resize(8);
+        std::string& val = typedDefault ? v->variable.initial : v->variable.playerValues[size_t(p)];
+        if (const std::string& holds = v->variable.holds; !holds.empty()) {
+            std::vector<ListPickItem> items = trigTypeValues(holds);
+            std::erase_if(items, [](const ListPickItem& i) { return i.value == "CurrentPlayer"; });
+            trigAddNoValue(items, holds);
+            if (holds == "Location") items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
+            const std::wstring title = typedDefault ? std::wstring(tr(L"Default value"))
+                                       : holds == "UnitType" ? tr(L"Player ") + std::to_wstring(p + 1) + tr(L": search unit types")
+                                       : holds == "Location" ? tr(L"Player ") + std::to_wstring(p + 1) + tr(L": search the map's locations")
+                                                             : tr(L"Player ") + std::to_wstring(p + 1) + tr(L": default value");
+            if (!trigPopList(title, items, val, at, pick) || pick.empty()) return;
+            if (pick == "\x01map") return trigStartLocationPick({}, typedDefault ? -1 : -10 - p);
         } else {
             ValuePopSpec spec;
             spec.title = tr(L"Player ") + std::to_wstring(p + 1) + tr(L": default value");

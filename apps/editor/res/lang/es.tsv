@@ -5994,3 +5994,15 @@ Walkable: 	Transitables:
 &Find unit in triggers…	&Buscar unidad en los disparadores…
 Find unit type in tri&ggers…	Buscar tipo de unidad en los &disparadores…
 Edit properties	Editar propiedades
+no unit type	ningún tipo de unidad
+no location	ninguna ubicación
+no unit	ninguna unidad
+Local variables	Variables locales
+More values	Varios valores
+Which player…	Qué jugador…
+Item number…	Número del elemento…
+list	lista
+constant	constante
+flag	sí o no
+New local variable	Nueva variable local
+Use only letters, digits and _ in a variable's name	Usa solo letras, dígitos y _ en el nombre de una variable

@@ -62,7 +62,7 @@ static std::set<std::string> schemaFacts() {
         for (const auto& c : triggerType(t)->choices) f.insert("choice " + t + " " + c.code);
     for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant", "text", "unitgroup", "timer"}) f.insert(std::string("variable ") + k);
     for (const char* c : {"definitions", "map_start", "trigger_cycle"}) f.insert(std::string("category ") + c);
-    for (int v : {4, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
+    for (int v : {4, 6, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
     return f;
 }
 
@@ -70,6 +70,143 @@ static bool hasIssue(const std::vector<TriggerIssue>& issues, const std::string&
     for (const auto& i : issues)
         if (i.level == level && i.message.find(text) != std::string::npos) return true;
     return false;
+}
+
+// --- Typed and local variables (TRG-225 to TRG-228) ---------------------------------------------------------------------
+
+static TriggerCall blockOf(const char* id, const std::vector<std::pair<const char*, std::string>>& values) {
+    TriggerCall c = make(id);
+    for (const auto& [name, v] : values) c.args.at(size_t(TriggerDef::find(id)->param(name))) = v;
+    return c;
+}
+static TriggerNode typedVar(const char* name, const char* type, const char* initial, TriggerVariable::Kind kind = TriggerVariable::Kind::Number) {
+    TriggerNode n = TriggerSet::newVariable(name, kind);
+    n.variable.holds = type, n.variable.initial = initial;
+    return n;
+}
+// Every type of variable, set, compared and used; local variables in a loop, an If, a Run local block and a Sequence.
+static TriggerSet typedSet() {
+    using K = TriggerVariable::Kind;
+    TriggerSet s;
+    s.roots[0].children = {typedVar("wave", "UnitType", "37"), typedVar("spawn", "Location", "1"), typedVar("owner", "Player", "P2"),
+                           typedVar("gate", "Switch", "3"), typedVar("gun", "Dat:weapons", "5"), typedVar("BOSS", "UnitType", "0", K::Constant),
+                           typedVar("waves", "UnitType", "37", K::Array), typedVar("bases", "Location", "0", K::PerPlayer), typedVar("total", "", "0"),
+                           typedVar("skill", "Dat:techdata", "0", K::PerPlayer), typedVar("LAST", "Player", "P8", K::Constant)};
+    s.roots[0].children[6].variable.size = 3;
+    s.roots[0].children[7].variable.playerValues = {"1", "", "", "", "", "", "", ""};
+    TriggerNode t = TriggerSet::newTrigger("Typed");
+    TriggerCall cmp = blockOf("cond.compare", {{"a", "wave"}, {"cmp", "=="}, {"b", "37"}});
+    t.conditions = {cmp, blockOf("cond.compare", {{"a", "owner"}, {"cmp", "!="}, {"b", "P8"}}), blockOf("cond.compare", {{"a", "gate"}, {"cmp", "=="}, {"b", "3"}})};
+    t.actions = {blockOf("act.setvar", {{"var", "wave"}, {"value", "BOSS"}}),
+                 blockOf("act.setvar", {{"var", "wave"}, {"value", "0"}}),
+                 blockOf("act.setvar", {{"var", "wave"}, {"value", "waves[1]"}}),
+                 blockOf("act.setvar", {{"var", "wave"}, {"mod", "Add"}, {"value", "1"}}),
+                 blockOf("act.setvar", {{"var", "spawn"}, {"value", "64"}}),
+                 blockOf("act.setvar", {{"var", "owner"}, {"value", "P3"}}),
+                 blockOf("act.setvar", {{"var", "gate"}, {"value", "8"}}),
+                 blockOf("act.setvar", {{"var", "gun"}, {"value", "0"}}),
+                 blockOf("act.listset", {{"list", "waves"}, {"index", "2"}, {"value", "0"}}),
+                 blockOf("act.setswitch", {{"sw", "gate"}}),
+                 blockOf("act.createunit", {{"unit", "wave"}, {"where", "spawn"}, {"player", "owner"}}),
+                 blockOf("act.createunit", {{"unit", "BOSS"}, {"where", "bases[0]"}, {"player", "LAST"}}),
+                 blockOf("act.prop.weapon", {{"weapon", "gun"}})};
+    TriggerNode l = TriggerSet::newTrigger("Local");
+    TriggerCall each = make("act.foreachunit"), when = make("act.if"), only = make("act.local"), steps = make("act.sequence");
+    each.lists[0] = {blockOf("act.setvar", {{"var", "count"}, {"mod", "Add"}, {"value", "1"}}),
+                     blockOf("act.newvar", {{"type", "UnitRef"}, {"name", "prey"}, {"value", "the unit"}}),
+                     blockOf("act.newvar", {{"type", "UnitRef"}, {"name", "none"}, {"value", ""}}),
+                     blockOf("act.setunitvar", {{"var", "none"}, {"unit", "prey"}})};
+    when.lists[0] = {blockOf("cond.compare", {{"a", "count"}, {"cmp", ">="}, {"b", "3"}}), blockOf("cond.commandmost", {{"unit", "kind"}, {"who", "P2"}})};
+    when.lists[1] = {blockOf("act.newvar", {{"name", "inner"}, {"value", "count * 2"}}), blockOf("act.setvar", {{"var", "total"}, {"value", "inner"}})};
+    when.lists[2] = {blockOf("act.newvar", {{"type", "Location"}, {"name", "inner"}, {"value", "1"}}),
+                     blockOf("act.createunit", {{"unit", "kind"}, {"where", "inner"}, {"player", "P1"}})};
+    only.lists[0] = {blockOf("act.newvar", {{"name", "seen"}}), blockOf("act.setvar", {{"var", "seen"}, {"value", "5"}})};
+    steps.lists[0] = {blockOf("act.newvar", {{"name", "step"}}), blockOf("act.setvar", {{"var", "step"}, {"value", "2"}}), make("act.pause"),
+                      blockOf("act.setvar", {{"var", "total"}, {"value", "1"}})};
+    l.actions = {make("act.newvar"), blockOf("act.newvar", {{"type", "UnitType"}, {"name", "kind"}, {"value", "0"}}), blockOf("act.newvar", {{"type", "YesNo"}, {"name", "done"}, {"value", "1"}}),
+                 blockOf("act.setflag", {{"flag", "done"}, {"state", "Toggle"}}), each, when, only, steps};
+    s.roots[2].children = {t, l};
+    return s;
+}
+static void typedTests(const TriggerMapInfo& map, const fs::path& dir) {
+    TriggerSet s = typedSet();
+    std::vector<TriggerIssue> issues;
+    const std::string code = s.generate(map, issues);
+    std::string first;
+    for (const auto& i : issues)
+        if (i.level != TriggerIssue::Level::Info && first.empty()) first = i.message;
+    check(first.empty(), "typed and local variables: no problems" + (first.empty() ? "" : " (" + first + ")"));
+    const auto has = [&](const char* text) { check(code.find(text) != std::string::npos, std::string("the code has ") + text); };
+    has("var v_wave = $U(\"Zerg Zergling\");  // wave (unit type)");
+    has("var v_owner = 1;"), has("var v_gate = 2;"), has("var v_spawn = 1;"), has("const v_BOSS = $U(\"Terran Marine\");"), has("const v_LAST = 7;");
+    has("if (v_wave == $U(\"Zerg Zergling\") && v_owner != 7 && v_gate == 2) {");
+    has("v_wave = $U(\"Terran Marine\");"), has("v_wave += 1;"), has("v_spawn = 64;"), has("v_owner = 2;"), has("v_gate = 7;"), has("SetSwitch(v_gate, Set)");
+    has("v_waves[2] = $U(\"Terran Marine\");"), has("var v_count = 0;"), has("var v_prey: CUnit = cu1;"), has("var v_none: CUnit = 0;"), has("var v_inner = (v_count * 2);");
+    has("function sd_as1(p, v_count, v_kind, v_done) {"), has("(sd_as1(P2, v_count, v_kind, v_done) != 0)");
+    // Kept in the file, and only a set with them is the new version.
+    std::string error;
+    TriggerSet back;
+    check(s.formatVersion() == 7 && TriggerSet().formatVersion() == 4 && s.save(dir / "typed.json", error) && back.load(dir / "typed.json", error) && back.text() == s.text(),
+          "typed and local variables are kept in the file (version 7)");
+    // Problems: a name that is taken, a use outside its list, before it, and after a Pause; a value of another type.
+    const auto problem = [&](const std::vector<TriggerCall>& actions, const char* text, TriggerIssue::Level level = TriggerIssue::Level::Error) {
+        TriggerSet p = typedSet();
+        p.roots[2].children[1].actions = actions;
+        std::vector<TriggerIssue> found;
+        p.generate(map, found);
+        check(hasIssue(found, text, level), std::string("a local variable's problem: ") + text);
+    };
+    const TriggerCall count = make("act.newvar"), use = blockOf("act.setvar", {{"var", "total"}, {"value", "count"}});
+    problem({count, count}, "Another variable has the name count");
+    problem({blockOf("act.newvar", {{"name", "wave"}})}, "Another variable has the name wave");
+    problem({blockOf("act.newvar", {{"name", "2x"}})}, "cannot be a variable name");
+    problem({use, count}, "There is no variable with the name count");
+    TriggerCall once = make("act.once"), steps = make("act.sequence");
+    once.lists[0] = {count}, steps.lists[0] = {count, make("act.pause"), use};
+    problem({once, use}, "There is no variable with the name count");
+    problem({steps}, "There is no variable with the name count");
+    problem({blockOf("act.createunit", {{"unit", "spawn"}, {"where", "1"}, {"player", "P1"}})}, "spawn is for a location. This value is a unit type", TriggerIssue::Level::Warning);
+    // What a block can use; a rename in its reach; a new value is a use of the location or the unit type.
+    std::vector<TriggerCall>& list = s.roots[2].children[1].actions;
+    check(TriggerSet::localsBefore(list, 0).empty() && TriggerSet::localsBefore(list, 3).size() == 3 && TriggerSet::localsBefore(steps.lists[0], 3, true).empty(),
+          "the local variables that a block can use");
+    TriggerSet r = s;
+    const int uses = TriggerSet::renameLocal(r.roots[2].children[1].actions, 0, "units");
+    issues.clear();
+    const std::string renamed = r.generate(map, issues);
+    check(uses == 3 && renamed.find("v_count") == std::string::npos && renamed.find("var v_inner = (v_units * 2);") != std::string::npos, "a rename of a local variable changes its uses");
+    // A local variable and a constant with a location's name are not that location; a constant can be no unit type; a
+    // switch compared with a number variable; a value from the game compared with a number.
+    TriggerMapInfo named = map;
+    named.known = true, named.locations.resize(64), named.locations[4] = "camp", named.locations[63] = "Anywhere";
+    if (named.unitNames.empty()) named.unitNames.resize(228, "unit");
+    TriggerSet m = typedSet();
+    using K = TriggerVariable::Kind;
+    m.roots[0].children.push_back(typedVar("NONE", "UnitType", "228", K::Constant));
+    TriggerCall game = blockOf("cond.compare", {{"a", "wave"}, {"cmp", "=="}, {"b", "37"}});
+    game.argBlocks.resize(game.args.size()), game.argBlocks[size_t(TriggerDef::find(game.def)->param("a"))] = {make("val.countdown")};
+    m.roots[2].children[0].conditions = {game, blockOf("cond.compare", {{"a", "gate"}, {"cmp", "=="}, {"b", "total"}})};
+    m.roots[2].children[0].actions = {blockOf("act.newvar", {{"type", "Location"}, {"name", "camp"}, {"value", "64"}}),
+                                      blockOf("act.createunit", {{"unit", "0"}, {"where", "camp"}, {"player", "P1"}}), blockOf("act.setvar", {{"var", "wave"}, {"value", "NONE"}})};
+    m.roots[2].children[1].actions = {};
+    m.upgradeNames(named);
+    issues.clear();
+    std::string mixed = m.generate(named, issues);
+    std::string wrong;
+    for (const auto& i : issues)
+        if (i.level == TriggerIssue::Level::Error) wrong += " " + i.message;
+    check(wrong.empty() && m.roots[2].children[0].actions[1].args[size_t(TriggerDef::find("act.createunit")->param("where"))] == "camp" && mixed.find("v_wave = v_NONE;") != std::string::npos &&
+              mixed.find("v_gate == v_total") != std::string::npos && mixed.find("== 37") != std::string::npos,
+          "names, no unit type and numbers with typed variables" + wrong);
+    m.roots[0].children.push_back(typedVar("camp", "Location", "2", K::Constant));
+    m.roots[2].children[0].actions.erase(m.roots[2].children[0].actions.begin());
+    issues.clear(), mixed = m.generate(named, issues);
+    check(mixed.find("v_camp") != mixed.rfind("v_camp"), "a constant for a location comes before the map's location with its name");
+    std::vector<TriggerCall> twice = {count, use, make("act.pause"), count, use};
+    check(TriggerSet::renameLocal(twice, 0, "n") == 1 && twice[4].args == use.args && twice[1].args != use.args, "a rename stops at the next local variable with the name");
+    TriggerObjectRef o;
+    o.kind = TriggerObjectRef::Kind::UnitType, o.unitType = 37;
+    check(triggerUsesOf(s, o).size() == 3, "a typed variable's default value and a value compared with it are uses of the unit type (" + std::to_string(triggerUsesOf(s, o).size()) + ")");
 }
 
 // --- Timers ----------------------------------------------------------------------------------------------------------
@@ -361,7 +498,7 @@ static void timerTests(const fs::path& dir) {
         sentence(timerBlock("act.timerdo", {"pause", "waveTimer", "5", "s", "P1"}), "{do} {timer}", action);
         sentence(timerBlock("act.timerdo", {"stop", "spellCooldown", "", "s", "P1"}), "{do} {timer} for {player}", action);
         TriggerCall calculated = timerBlock("act.timerdo", {"start", "waveTimer", "", "s", "P1"});
-        calculated.argBlocks.resize(5), calculated.argBlocks[2] = {make("val.random")};
+        calculated.argBlocks.resize(5), calculated.argBlocks[2] = {make("val.countdown")};
         sentence(calculated, "{do} {timer} with {len} {unit}", action);
         sentence(timerBlock("act.timertime", {"waveTimer", "P1", "Add", "5", "s"}), "change the time left of {timer}: {mod} {n} {unit}",
                  "change the time left of {timer} for {player}: {mod} {n} {unit}");
@@ -1474,6 +1611,7 @@ int main(int argc, char** argv) {
             check(nw.roots[1].children[1].actions[0].def == "own:Old", "Run a trigger becomes the action itself");
         }
     }
+    typedTests(map, dir);
     check(code.find("pu_7 = cu;") != std::string::npos && code.find("v_boss = pu_7;") != std::string::npos, "a picked unit is found at map start");
     {  // (Run AI script with a game script that the map's AI scripts leave out: an error; one they keep: none)
         auto aiIssues = [&](const char* script, const char* keep) {
@@ -2598,6 +2736,16 @@ H1: 00
                 const bool ok = buildWith(ceps, clog);
                 if (!ok) std::printf("%s\n%s\n", ceps.c_str(), clog.c_str());
                 check(ok, std::string("euddraft builds ") + which + " alone");
+            }
+            {  // typed and local variables
+                TriggerMapInfo place = real;
+                place.locations.resize(255);
+                if (place.locations[0].empty()) place.locations[0] = "Base";
+                std::vector<TriggerIssue> ti;
+                std::string tlog;
+                const bool ok = buildWith(typedSet().generate(place, ti), tlog);
+                if (!ok) std::printf("%s\n", tlog.c_str());
+                check(ok, "euddraft builds typed and local variables");
             }
             {  // every template, in one set
                 TriggerSet ts;

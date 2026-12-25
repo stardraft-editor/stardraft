@@ -333,6 +333,11 @@
     "action": "What to do with the switch: turn it on, turn it off, flip it, or randomize it.",
     "sw": "The switch to change, 1 to 256."
   },
+  "act.newvar": {
+    "type": "What the variable holds: a number, a unit type, a location, a player, a unit or another type.",
+    "name": "The name that the actions after it use. A new name changes them too.",
+    "value": "The value that the variable starts with, each time the action runs."
+  },
   "act.setvar": {
     "mod": "Set the variable to the value, or add the value to it or subtract the value from it.",
     "value": "The number to set, add or subtract. It can be a variable or an expression.",

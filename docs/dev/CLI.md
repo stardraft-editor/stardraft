@@ -228,7 +228,9 @@ triggers and variables. A trigger has its `conditions` and `actions`, each a blo
 gives one node. The block ids are in the block library (`src/data/trigger_blocks.inc`).
 
 `project-triggers-apply <p> <ops>`: `add_folder` and `add_trigger` (`parent`: a category name or number, or a node path;
-`name`), `add_variable` (`kind`: number, flag, per player, array, unit, constant, text, unit group), `set_node` (`path` and
+`name`), `add_variable` (`kind`: number, flag, per player, array, unit, constant, text, unit group, timer; `holds`: what a
+number, a constant, an array or a per player variable holds: Number, UnitType, Location, Player, Switch or Dat:weapons and the
+other .dat files; `initial`: the default value, as a block writes it), `set_node` (`path` and
 the fields to change), `delete_node`, `move_node` (`path`, `parent`, `index`), `add_block` (`path`, `list`: conditions or
 actions, `index`, `block`, `in`), `set_block` and `delete_block` (`path`, `list`, `index`, `in`). `in` gives the way into a
 container: `[[list, index], ...]`.

@@ -5294,6 +5294,19 @@ CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{time
           ("timers-blocks-german", TIMERS + ["--lang", "de", "--trig", "2:0", "{timers}"], "map"),
           ("timers-form-german", TIMERS + ["--lang", "de", "--trig", "0:1", "{timers}"], "map"),
           ("timers-start-length", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--trigpop", "2", "{timers}"], "map")]
+# Typed and local variables (TRG-225 to TRG-228): a unit type's form, the kinds, a list's form and what it holds, a location's
+# default value, the blocks, a new value of a typed variable, a value in a block after New local variable, and which item a text shows.
+CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
+          ("typed-kinds", TIMERS + ["--trig", "0:0", "--trigpop", "var:0", "{typed}"], "map"),
+          ("typed-list", TIMERS + ["--trig", "0:2", "{typed}"], "map"),
+          ("typed-holds", TIMERS + ["--trig", "0:2", "--trigpop", "var:4", "{typed}"], "map"),
+          ("typed-default", TIMERS + ["--trig", "0:1", "--trigpop", "var:2", "{typed}"], "map"),
+          ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
+          ("typed-value", TIMERS + ["--trig", "2:0", "--trigsel", "1", "--trigpop", "2", "{typed}"], "map"),
+          ("typed-local-value", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-local-type", TIMERS + ["--trig", "2:0", "--trigsel", "2", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-text-item", TIMERS + ["--trig", "2:0", "--trigsel", "5", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map")]
 CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--key", "Del", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-drag", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--drag", "1200,377-1200,540", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-copy", MULTI + ["--click", "1200,377", "--click", "1200,426:Shift", "--key", "Ctrl+C", "--click", "1200,524", "--key", "Ctrl+V",
@@ -8080,6 +8093,40 @@ def write_campaign(folder, map_path, missing):
         json.dump(doc, f, indent=2)
 
 
+def write_typed_project(folder, map_path):
+    # Typed variables, and a trigger with local variables.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Typed.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Typed\nmap: Typed.scx\noutput: Typed_EUD.scx\n\n[generated/triggers.eps]\n")
+
+    def variable(name, kind, holds, initial, **more):
+        return {"kind": "variable", "name": name, "type": kind, "holds": holds, "initial": initial, **more}
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    trigger = {"kind": "trigger", "name": "Typed", "conditions": [block("cond.compare", a="waveType", cmp="==", b="37")], "actions": [
+        block("act.newvar", type="Number", name="count", value="0"),
+        block("act.setvar", var="waveType", mod="SetTo", value="0"),
+        block("act.newvar", type="Location", name="here", value="spawn"),
+        block("act.newvar", type="UnitRef", name="target", value=""),
+        block("act.setvar", var="count", mod="Add", value="1"),
+        block("act.showtext", text="Score: {scores[2]}", where="line1", to="all"),
+        block("act.createunit", n="count", unit="waveType", where="here", player="owner")]}
+    doc = {"format": "stardraft-triggers", "version": 7, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+            variable("waveType", "number", "UnitType", "37"), variable("spawn", "number", "Location", "64"),
+            variable("waves", "array", "UnitType", "37", size=4), variable("owner", "number", "Player", "P2"),
+            variable("gun", "number", "Dat:weapons", "0"), variable("scores", "array", "", "0", size=8)]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
 def write_timer_project(folder, map_path):
     # Three timers (one that nothing starts and that is shorter than a cycle) and a trigger with each of their blocks.
     if os.path.exists(folder):
@@ -8187,7 +8234,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}", "{typed}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -8236,6 +8283,9 @@ def main():
         timers = os.path.join(a.out, "timers")
         if any("{timers}" in x for x in args):
             write_once(timers, lambda: write_timer_project(timers, a.map))
+        typed = os.path.join(a.out, "typed")
+        if any("{typed}" in x for x in args):
+            write_once(typed, lambda: write_typed_project(typed, a.map))
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -8299,7 +8349,7 @@ def main():
         paths = dict(agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"))
+                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

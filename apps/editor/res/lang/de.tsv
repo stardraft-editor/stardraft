@@ -5994,3 +5994,15 @@ Walkable: 	Begehbar:
 &Find unit in triggers…	&Einheit in Auslösern suchen…
 Find unit type in tri&ggers…	Einheitent&yp in Auslösern suchen…
 Edit properties	Eigenschaften bearbeiten
+no unit type	kein Einheitentyp
+no location	kein Ort
+no unit	keine Einheit
+Local variables	Lokale Variablen
+More values	Mehrere Werte
+Which player…	Welcher Spieler…
+Item number…	Elementnummer…
+list	Liste
+constant	Konstante
+flag	Ja/Nein
+New local variable	Neue lokale Variable
+Use only letters, digits and _ in a variable's name	Verwenden Sie im Namen einer Variable nur Buchstaben, Ziffern und _

@@ -5989,6 +5989,18 @@ constexpr UiText kRows[] = {
     {L"&Find unit in triggers\u2026", L"\u5728\u89E6\u53D1\u5668\u4E2D\u67E5\u627E\u5355\u4F4D(&F)\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"\u5728\u89E6\u53D1\u5668\u4E2D\u67E5\u627E\u5355\u4F4D\u7C7B\u578B(&G)\u2026"},
     {L"Edit properties", L"\u7F16\u8F91\u5C5E\u6027"},
+    {L"no unit type", L"\u65E0\u5355\u4F4D\u7C7B\u578B"},
+    {L"no location", L"\u65E0\u533A\u57DF"},
+    {L"no unit", L"\u65E0\u5355\u4F4D"},
+    {L"Local variables", L"\u5C40\u90E8\u53D8\u91CF"},
+    {L"More values", L"\u591A\u4E2A\u503C"},
+    {L"Which player\u2026", L"\u54EA\u4E2A\u73A9\u5BB6\u2026"},
+    {L"Item number\u2026", L"\u9879\u76EE\u7F16\u53F7\u2026"},
+    {L"list", L"\u5217\u8868"},
+    {L"constant", L"\u5E38\u91CF"},
+    {L"flag", L"\u662F/\u5426"},
+    {L"New local variable", L"\u65B0\u5EFA\u5C40\u90E8\u53D8\u91CF"},
+    {L"Use only letters, digits and _ in a variable's name", L"\u53D8\u91CF\u540D\u53EA\u80FD\u4F7F\u7528\u5B57\u6BCD\u3001\u6570\u5B57\u548C _"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

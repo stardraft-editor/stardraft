@@ -190,7 +190,7 @@ def default_text(p):
 
 
 def value_kind(p):
-    kind = p.get("label") or ("a value of the property's type" if p["type"].startswith("ValueOf:") else p["type"])
+    kind = p.get("label") or ("a value of the variable's type" if p["type"] == "ValueOf:type" else "a value of the property's type" if p["type"].startswith("ValueOf:") else p["type"])
     parts = [kind]
     if "min" in p and p["max"] >= p["min"]:
         parts.append("%d to %d" % (p["min"], p["max"]))

@@ -30,8 +30,16 @@ TriggerNode* trigSelected() {
     return n && n->kind == TriggerNode::Kind::Trigger ? n : nullptr;
 }
 
-// The variables the selected trigger's blocks can use: the set's, and in an own block (Definitions) its parameters.
-std::map<std::string, const TriggerNode*> trigVariables() { return gTE.set.variablesIn(!gTE.sel.empty() && gTE.sel[0] == 0 ? trigSelected() : nullptr); }
+// The local variables (New local variable) that the block being edited or painted can use (TrigScope, below).
+const std::vector<TriggerNode>* gTrigLocals = nullptr;
+// The variables the selected trigger's blocks can use: the set's, in an own block (Definitions) its parameters, and in a
+// TrigScope the block's local variables.
+std::map<std::string, const TriggerNode*> trigVariables() {
+    auto vars = gTE.set.variablesIn(!gTE.sel.empty() && gTE.sel[0] == 0 ? trigSelected() : nullptr);
+    if (gTrigLocals)
+        for (const TriggerNode& n : *gTrigLocals) vars.emplace(n.name, &n);
+    return vars;
+}
 
 // A block's sentence as it reads now (a timer block: without the values that mean nothing for its timer).
 std::string trigShownSentence(const TriggerDef& d, const TriggerCall& call) {
@@ -81,6 +89,36 @@ inline std::wstring trigParamTypeName(const std::string& type) {
         if (const TriggerType* t = triggerType(type)) return tr(widen(t->label).c_str());
     return tr(type == "Player" ? L"player" : type == "UnitType" ? L"unit type" : type == "Location" ? L"location" : type == "UnitRef" ? L"unit"
               : type == "Switch" ? L"switch" : type == "YesNo" ? L"yes or no" : type == "Text" ? L"text" : L"number");
+}
+// A kind's name, also when it holds no numbers.
+inline std::wstring trigKindName(TriggerVariable::Kind k) {
+    return k == TriggerVariable::Kind::Array ? tr(L"list") : k == TriggerVariable::Kind::Constant ? tr(L"constant") : k == TriggerVariable::Kind::Unit ? tr(L"unit") : tr(widen(TriggerVariable::kindLabel(k)));
+}
+// What a variable is, in the lists and the tree: "unit type", "list: unit type".
+std::wstring trigVariableText(const TriggerVariable& v) {
+    const std::wstring kind = trigKindName(v.kind);
+    if (v.holds.empty() || TriggerSet::paramFixed(v.holds)) return kind;
+    const std::wstring of = trigParamTypeName(v.holds);
+    return v.kind == TriggerVariable::Kind::Number ? of : kind + L": " + of;
+}
+// The kinds of a new variable, or of one that changes: a kind's number ("0"), or the type that a single value has ("Location").
+inline std::vector<ListPickItem> trigVariableKindItems(bool groups) {
+    using K = TriggerVariable::Kind;
+    std::vector<ListPickItem> items;
+    const auto kind = [&](K k, const wchar_t* section) { items.push_back({trigKindName(k), section, std::to_string(int(k))}); };
+    kind(K::Number, L"One value"), kind(K::Flag, L"One value");
+    for (const bool dat : {false, true}) {
+        for (const std::string& type : TriggerSet::variableTypes())
+            if (type != "Number" && type != "YesNo" && type != "UnitRef" && (type.rfind("Dat:", 0) == 0) == dat) items.push_back({trigParamTypeName(type), dat ? L"Game data" : L"One value", type});
+        if (!dat) kind(K::Unit, L"One value"), kind(K::Text, L"One value"), kind(K::Constant, L"One value"), kind(K::Timer, L"One value");
+    }
+    kind(K::Array, L"More values"), kind(K::PerPlayer, L"More values");
+    if (groups) kind(K::UnitGroup, L"More values");
+    return items;
+}
+// The item of trigVariableKindItems that a variable has.
+inline std::string trigVariableKindKey(const TriggerVariable& v) {
+    return v.kind == TriggerVariable::Kind::Number && !v.holds.empty() ? v.holds : std::to_string(int(v.kind));
 }
 void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
@@ -196,6 +234,62 @@ bool trigInsideEffect(TriggerNode& t, const TrigListRef& r, const char* effect) 
     return false;
 }
 bool trigInUnitLoop(TriggerNode& t, const TrigListRef& r) { return trigInsideEffect(t, r, "theunit"); }
+
+// While it lives, trigVariables has the local variables that the block can use: those before it in its list and in the
+// lists around it.
+class TrigScope {
+public:
+    explicit TrigScope(const TrigBlockRef& b) : before_(gTrigLocals) {
+        TriggerNode* t = trigSelected();
+        TrigListRef walk;
+        walk.list = b.list.via.empty() ? b.list.list : b.list.via[0].first;
+        for (size_t i = 0; t; ++i) {
+            const bool last = i >= b.list.via.size();
+            const std::vector<TriggerCall>* list = trigResolve(*t, walk);
+            const TriggerCall* owner = trigContainer(*t, walk);
+            const int at = last ? b.index : b.list.via[i].second;
+            if (!list) break;
+            for (TriggerNode& n : TriggerSet::localsBefore(*list, size_t(std::max(0, at)), owner && owner->def == "act.sequence")) nodes_.push_back(std::move(n));
+            if (last) break;
+            walk.via.push_back(b.list.via[i]);
+            walk.list = i + 1 < b.list.via.size() ? b.list.via[i + 1].first : b.list.list;
+        }
+        gTrigLocals = &nodes_;
+    }
+    ~TrigScope() { gTrigLocals = before_; }
+    TrigScope(const TrigScope&) = delete;
+    TrigScope& operator=(const TrigScope&) = delete;
+
+private:
+    std::vector<TriggerNode> nodes_;
+    const std::vector<TriggerNode>* before_;
+};
+// The type of a value as the block shows it: a value put in a typed variable has the variable's (TRG-226).
+std::string trigShownType(const TriggerDef& d, const TriggerCall& c, int p, const TrigBlockRef& ref) {
+    if (d.params[size_t(p)].type != "Number" || (d.id != "act.setvar" && d.id != "act.listset" && d.id != "cond.listitem" && d.id != "cond.compare"))
+        return triggerParamType(d, c.args, p);
+    const TrigScope scope(ref);
+    const auto vars = trigVariables();
+    return triggerCallType(d, c, p, vars);
+}
+
+// A new local variable's name: one that no variable has, nor another local variable of the trigger.
+void trigNameLocal(TriggerNode& t, TriggerCall& c) {
+    const TriggerDef* d = TriggerDef::find(c.def);
+    if (!d || d->id != "act.newvar") return;
+    const size_t at = size_t(d->param("name"));
+    std::set<std::string> names;
+    for (const auto& v : trigVariables()) names.insert(v.first);
+    std::function<void(const std::vector<TriggerCall>&)> walk = [&](const std::vector<TriggerCall>& list) {
+        for (const TriggerCall& x : list) {
+            if (&x != &c && x.def == d->id && at < x.args.size()) names.insert(x.args[at]);
+            for (const auto& l : x.lists) walk(l);
+        }
+    };
+    walk(t.actions);
+    const std::string base = c.args[at];
+    for (int k = 2; names.count(c.args[at]); ++k) c.args[at] = base + std::to_string(k);
+}
 
 struct TrigLine {
     TrigBlockRef ref;  // index -1: an empty list's placeholder (a drop target)
@@ -450,6 +544,11 @@ bool trigIsPerPlayer(const std::string& v, const char* holds) {
 
 std::vector<std::pair<std::string, std::string>> aiProjectScripts();  // (core/views_ai_scripts.inc: name, ID)
 // How a value reads in a sentence (type: the value's type, which may follow a property).
+std::wstring trigValueText(const std::string& type, const std::string& v);
+// A typed variable's value: also no unit type and no location.
+std::wstring trigHeldText(const std::string& holds, const std::string& v) {
+    return holds == "UnitType" && v == "228" ? tr(L"no unit type") : holds == "Location" && v == "0" ? tr(L"no location") : trigValueText(holds, v);
+}
 std::wstring trigValueText(const std::string& type, const std::string& v) {
     if (type == "UnitProperties") {
         const std::string text = unitPropsText(v);
@@ -1037,6 +1136,7 @@ private:
         if (!now || !def) return;
         if (TriggerCall* c = trigBlock(*now, ref)) {
             *c = trigNewCall(*def);
+            trigNameLocal(*now, *c);
             gTP.sel = ref;
             host_.changed();
         }
@@ -1266,13 +1366,15 @@ private:
                             putToken = -1;
                         } else {
                             const std::string v = p < int(cc.args.size()) ? cc.args[size_t(p)] : "";
-                            const std::string vtype = triggerParamType(dd, cc.args, p);
+                            const std::string vtype = trigShownType(dd, cc, p, curRef);
                             const std::wstring label = dd.params[size_t(p)].type == "Index"         ? trigIndexText(dd, cc, v)
                                                        : dd.params[size_t(p)].type == "ButtonIndex" ? trigButtonIndexText(dd, cc, v, &chipIcon)
                                                        : dd.params[size_t(p)].type == "GameString"  ? trigGameStringText(v)
                                                        : vtype != "UnitProperties" && triggerType(vtype) && triggerType(vtype)->picker == TriggerPicker::Code && !v.empty()
                                                            ? trigCodeLines(v)
-                                                           : trigValueText(vtype, v);
+                                                       : vtype == "UnitRef" && v.empty() && dd.id == "act.newvar" ? std::wstring(tr(L"no unit"))
+                                                       : vtype != dd.params[size_t(p)].type ? trigHeldText(vtype, v)
+                                                                                            : trigValueText(vtype, v);
                             if (const TriggerType* tt = triggerType(vtype); tt && trigIsNumberText(v) && v.size() <= 9 && gTrigPaneHost) {  // the entry's icon in the chip (a longer number is no entry: no icon)
                                 if (tt->picker == TriggerPicker::UnitType || tt->picker == TriggerPicker::UnitFilter) chipIcon = gTrigPaneHost->entryIcon("units", uint32_t(std::atoi(v.c_str())));
                                 else if (tt->picker == TriggerPicker::DatEntry) chipIcon = gTrigPaneHost->entryIcon(tt->of, uint32_t(std::atoi(v.c_str())));
@@ -1594,22 +1696,25 @@ private:
             y += scale(30);
         };
         drawTitle(c, widen(v.name), x0, w, y);
-        row(L"Kind", widen(TriggerVariable::kindLabel(v.variable.kind)), 0, true);
+        const std::string holds = v.variable.kind == TriggerVariable::Kind::Text ? "" : v.variable.holds;
+        const auto held = [&](const std::string& value) { return value.empty() ? std::wstring(holds.empty() ? L"0" : L"\x2014") : holds.empty() ? widen(value) : trigHeldText(holds, value); };
+        row(L"Kind", v.variable.kind == TriggerVariable::Kind::Number ? trigVariableText(v.variable) : trigKindName(v.variable.kind), 0, true);
+        if (v.variable.kind == TriggerVariable::Kind::Constant || v.variable.kind == TriggerVariable::Kind::Array) row(L"Holds", trigParamTypeName(holds.empty() ? "Number" : holds), 4, true);
         if (v.variable.kind == TriggerVariable::Kind::Array) {
             const int size = triggerListSize(v.variable, trigVariables());
             row(L"Size", (v.variable.sizeConstant.empty() ? L"" : widen(v.variable.sizeConstant) + L" = ") + std::to_wstring(size) + L" items (0 to " +
                              std::to_wstring(size - 1) + L")",
                 1, true);
-            row(L"Default value", v.variable.initial.empty() ? L"0" : widen(v.variable.initial), 2, true);
+            row(L"Default value", held(v.variable.initial), 2, true);
         }
         if (v.variable.kind == TriggerVariable::Kind::UnitGroup) row(L"Room for", std::to_wstring(std::clamp(v.variable.size, 1, 1700)) + L" units", 1, true);
-        if (v.variable.kind == TriggerVariable::Kind::Constant) row(L"Value", v.variable.initial.empty() ? L"0" : widen(v.variable.initial), 2, true);
+        if (v.variable.kind == TriggerVariable::Kind::Constant) row(L"Value", held(v.variable.initial), 2, true);
         if (v.variable.kind == TriggerVariable::Kind::Text) {
             row(L"Maximum length", std::to_wstring(std::clamp(v.variable.size, 1, TriggerVariable::kTextRoomMax)) + L" letters", 1, true);
             row(L"Text", v.variable.initial.empty() ? L"\x2014" : widen(v.variable.initial), 2, true);
         }
         if (v.variable.kind == TriggerVariable::Kind::Number || v.variable.kind == TriggerVariable::Kind::Flag)
-            row(L"Default value", v.variable.initial.empty() ? L"0" : widen(v.variable.initial), 2, true);
+            row(L"Default value", held(v.variable.initial), 2, true);
         if (v.variable.kind == TriggerVariable::Kind::Unit)
             row(L"Default value", v.variable.initial.empty() ? L"\x2014" : trigPickedUnitName(v.variable.initial), 2, true);
         if (v.variable.kind == TriggerVariable::Kind::Timer) {
@@ -1621,14 +1726,10 @@ private:
             row(L"One for", tr(v.variable.timerEachPlayer ? L"each player" : L"the whole game"), 22, true);
         }
         if (v.variable.kind == TriggerVariable::Kind::PerPlayer) {  // what it holds, then each player's default value (GH#108)
-            const std::string& holds = v.variable.holds;
-            row(L"Holds", holds == "UnitType" ? L"Unit types" : holds == "Location" ? L"Locations" : L"Numbers", 4, true);
+            row(L"Holds", trigParamTypeName(holds.empty() ? "Number" : holds), 4, true);
             for (int p = 0; p < 8; ++p) {
                 const std::string val = p < int(v.variable.playerValues.size()) ? v.variable.playerValues[size_t(p)] : "";
-                const std::wstring shown = holds.empty() ? (val.empty() ? L"0" : widen(val))
-                                           : val.empty() ? L"\x2014"
-                                                         : trigValueText(holds, val);
-                row(L"Player " + std::to_wstring(p + 1), shown, 10 + p, true);
+                row(L"Player " + std::to_wstring(p + 1), held(val), 10 + p, true);
             }
         }
         {  // (a description of several lines: a row for each, all of them its link)

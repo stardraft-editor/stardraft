@@ -116,9 +116,29 @@ std::vector<TriggerCall>& blockList(TriggerNode& node, const std::string& list, 
 
 // The kind of a variable by its name (TriggerVariable::kindLabel).
 TriggerVariable::Kind variableKind(const std::string& name) {
+    static const std::map<std::string, TriggerVariable::Kind> shorter = {
+        {"per player", TriggerVariable::Kind::PerPlayer}, {"array", TriggerVariable::Kind::Array}, {"unit", TriggerVariable::Kind::Unit}, {"constant", TriggerVariable::Kind::Constant}};
+    if (const auto it = shorter.find(name); it != shorter.end()) return it->second;
     for (int k = 0; k < TriggerVariable::kKinds; ++k)
         if (name == TriggerVariable::kindLabel(TriggerVariable::Kind(k))) return TriggerVariable::Kind(k);
     fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer");
+}
+// What a number, a constant, a list or a player array holds ("holds": "UnitType", "Location", "Dat:weapons"), with its default value.
+void readHolds(TriggerNode& n, const Json& op) {
+    using K = TriggerVariable::Kind;
+    if (n.kind != TriggerNode::Kind::Variable || !op.get("holds")) return;
+    const std::string holds = textOf(op, "holds");
+    if (n.variable.kind != K::Number && n.variable.kind != K::Constant && n.variable.kind != K::Array && n.variable.kind != K::PerPlayer)
+        fail("\"holds\" is for a number, a constant, an array or a per player variable");
+    std::string known;
+    bool found = false;
+    for (const std::string& t : TriggerSet::variableTypes())
+        if (t != "YesNo" && t != "UnitRef") known += (known.empty() ? "" : ", ") + t, found |= t == holds;
+    if (!found) fail("\"holds\" is one of: " + known);
+    const std::string to = holds == "Number" ? "" : holds;
+    if (to == n.variable.holds) return;
+    n.variable.holds = to, n.variable.initial = TriggerSet::newParam("", holds).variable.initial;
+    if (!n.variable.playerValues.empty()) n.variable.playerValues.assign(8, "");
 }
 
 Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
@@ -128,7 +148,7 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
     case TriggerNode::Kind::Category: o.add("kind", "category"); break;
     case TriggerNode::Kind::Folder: o.add("kind", "folder"); break;
     case TriggerNode::Kind::Trigger: o.add("kind", "trigger"); break;
-    case TriggerNode::Kind::Variable: o.add("kind", "variable").add("variable_kind", TriggerVariable::kindLabel(n.variable.kind)).add("initial", n.variable.initial); break;
+    case TriggerNode::Kind::Variable: o.add("kind", "variable").add("variable_kind", TriggerVariable::kindLabel(n.variable.kind)).add("initial", n.variable.initial).add("holds", n.variable.holds.empty() ? "Number" : n.variable.holds); break;
     }
     if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer)
         o.add("unit", n.variable.timerFrames ? "f" : "s").add("end", n.variable.timerAgain ? "again" : "stop").add("start", n.variable.timerAtStart ? "map" : "trigger")
@@ -225,6 +245,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
             n = TriggerSet::newFolder(title);
         } else if (name == "add_variable") {
             n = TriggerSet::newVariable(title, variableKind(op.str("kind", "number")));
+            readHolds(n, op);
             if (op.get("initial")) n.variable.initial = textOf(op, "initial");
             if (op.get("size")) n.variable.size = int(num(op, "size"));
             readTimer(n, op);
@@ -254,6 +275,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
         readOwn(set, n, op);
         if (op.get("comment")) n.comment = textOf(op, "comment");
         if (op.get("enabled")) n.enabled = op.boolean("enabled", true);
+        readHolds(n, op);
         if (op.get("initial") && n.kind == TriggerNode::Kind::Variable) n.variable.initial = textOf(op, "initial");
         readTimer(n, op);
         if (op.get("conditions") || op.get("actions")) {

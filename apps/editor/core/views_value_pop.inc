@@ -126,6 +126,48 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
     return true;
 }
 
+// A list's item or a player's value alone in a text ("scores[2]"): the list and which item.
+inline bool textListValue(const std::string& text, std::string& list, std::string& index) {
+    const size_t b = text.find('[');
+    if (b == std::string::npos || text.back() != ']') return false;
+    int depth = 0;
+    for (size_t i = b; i < text.size(); ++i) {
+        depth += text[i] == '[' ? 1 : text[i] == ']' ? -1 : 0;
+        if (!depth && i + 1 < text.size()) return false;  // (a sum of two)
+    }
+    list = text.substr(0, b), index = text.substr(b + 1, text.size() - b - 2);
+    const auto vars = trigVariables();
+    const auto it = vars.find(list);
+    return it != vars.end() && (it->second->variable.kind == TriggerVariable::Kind::Array || it->second->variable.kind == TriggerVariable::Kind::PerPlayer);
+}
+inline bool textListOfPlayers(const std::string& list) {
+    const auto vars = trigVariables();
+    const auto it = vars.find(list);
+    return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::PerPlayer;
+}
+inline ListPickItem textItemRow(const std::string& list) { return {textListOfPlayers(list) ? tr(L"Which player\x2026") : tr(L"Item number\x2026"), L"", "item"}; }
+// Asks which item of the list a text shows (`loops`: the loops around the block). `pick` and `type` open the pop-outs.
+template <class Pick, class Type>
+bool askTextItem(const std::string& list, std::string& index, const ValuePopSpec& loops, Pick pick, Type type) {
+    const auto vars = trigVariables();
+    const auto it = vars.find(list);
+    if (it == vars.end()) return false;
+    std::string out;
+    if (textListOfPlayers(list)) {
+        std::vector<ListPickItem> items{{tr(L"the current player"), L"", "current player"}};
+        for (int p = 0; p < 8; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p + 1), L"", std::to_string(p)});
+        items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
+        if (!pick(widen(list), std::move(items), index, out) || out.empty()) return false;
+        if (out != "\x01type") return index = out, true;
+    }
+    ValuePopSpec spec;
+    spec.type = "Number", spec.min = 0, spec.max = triggerListSize(it->second->variable, vars) - 1;
+    spec.title = tr(L"Item of ") + widen(list) + L"   0\x2013" + std::to_wstring(spec.max);
+    spec.inRepeat = loops.inRepeat, spec.inPlayerLoop = loops.inPlayerLoop, spec.initial = index;
+    if (!type(spec, out) || out.empty()) return false;
+    return index = out, true;
+}
+
 // Where the word at the caret starts (letters, digits and _ before it).
 inline size_t valuePopWordStart(const std::wstring& text, size_t caret) {
     size_t start = std::min(caret, text.size());
@@ -154,11 +196,11 @@ inline std::vector<ValueSuggestion> valuePopSuggestions(const ValuePopSpec& spec
         switch (v.kind) {
         case TriggerVariable::Kind::Constant: {
             const long long value = std::atoll(v.initial.c_str());
-            s.tag = L"constant", s.about = L"= " + std::to_wstring(value);
+            s.tag = trigVariableText(v), s.about = L"= " + (v.holds.empty() ? std::to_wstring(value) : trigHeldText(v.holds, v.initial));
             if (spec.max >= spec.min && (value < spec.min || value > spec.max)) s.about += L"  \x00B7  out of range", s.dim = true;
             break;
         }
-        case TriggerVariable::Kind::Number: s.tag = L"number"; break;
+        case TriggerVariable::Kind::Number: s.tag = trigVariableText(v); break;
         case TriggerVariable::Kind::Flag: s.tag = L"flag"; break;
         case TriggerVariable::Kind::PerPlayer: s.tag = L"player array"; break;
         case TriggerVariable::Kind::Timer: s.tag = L"timer", s.about = tr(L"seconds left"); break;
@@ -400,6 +442,12 @@ struct RichSeg {
     int param = -1;
     bool block = false;  // a value from the game in it (its menu: another value, or a number)
 };
+// The type of a value with the project's variables (a value put in a typed variable has the variable's: TRG-226).
+inline std::string trigPlainType(const TriggerDef& d, const TriggerCall& c, int p) {
+    if (d.params[size_t(p)].type != "Number" || d.category != "Variables") return triggerParamType(d, c.args, p);
+    const auto vars = trigVariables();
+    return triggerCallType(d, c, p, vars);
+}
 // A value block as words: "kills of Zerg Zergling by Player 1"; `segs`: where its values are in them.
 inline std::wstring trigPlainSentence(const TriggerCall& c, std::vector<RichSeg>* segs = nullptr) {
     const TriggerDef* d = TriggerDef::find(c.def);
@@ -416,7 +464,7 @@ inline std::wstring trigPlainSentence(const TriggerCall& c, std::vector<RichSeg>
                 if (block) out += L"(" + trigPlainSentence(c.argBlocks[size_t(p)][0]) + L")";
                 else if (d->params[size_t(p)].type == "ButtonIndex") out += trigButtonIndexText(*d, c, p < int(c.args.size()) ? c.args[size_t(p)] : "", nullptr);
                 else if (d->params[size_t(p)].type == "GameString") out += trigGameStringText(p < int(c.args.size()) ? c.args[size_t(p)] : "");
-                else out += trigValueText(triggerParamType(*d, c.args, p), p < int(c.args.size()) ? c.args[size_t(p)] : "");
+                else out += trigValueText(trigPlainType(*d, c, p), p < int(c.args.size()) ? c.args[size_t(p)] : "");
                 if (segs) segs->push_back({at, long(out.size()) - at, p, block});
                 i = end + 1;
                 continue;
@@ -933,7 +981,7 @@ private:
         std::vector<ListPickItem> items = valuePopInsertItems(spec_);
         std::vector<ListPickItem> texts = gameTexts ? gameTexts() : std::vector<ListPickItem>{};
         if (texts.empty()) std::erase_if(items, [](const ListPickItem& it) { return it.value == "\x01" "tbl"; });
-        const std::string picked = pick(tr(L"Insert value"), std::move(items), "", box);
+        std::string picked = pick(tr(L"Insert value"), std::move(items), "", box);
         std::string token;
         std::wstring label;
         if (picked.empty()) return;
@@ -959,10 +1007,20 @@ private:
             values_.push_back(std::move(c));
             token = "{#" + std::to_string(values_.size()) + "}", label = trigPlainSentence(values_.back());
         } else {
+            if (std::string list, index; textListValue(picked, list, index)) {  // (which item)
+                if (!askItem(list, index, box)) return;
+                picked = list + "[" + index + "]";
+            }
             const auto parts = triggerTextParts("{" + picked + "}");
             token = "{" + picked + "}", label = parts.empty() ? widen(picked) : textChipLabel(parts[0].text, parts[0].format);
         }
         text_->insertValue(label, token);
+    }
+    // Which item of a list the text shows, under `box`.
+    bool askItem(const std::string& list, std::string& index, draw::Rect box) {
+        return askTextItem(list, index, spec_,
+                           [&](const std::wstring& title, std::vector<ListPickItem> items, const std::string& now, std::string& to) { return to = pick(title, std::move(items), now, box), !to.empty(); },
+                           [&](const ValuePopSpec& spec, std::string& to) { return nested(spec, box, to); });
     }
     // A value pop-out from this one (a calculation, a value in the text), under `box`.
     bool nested(const ValuePopSpec& spec, draw::Rect box, std::string& out);
@@ -976,12 +1034,18 @@ private:
         TriggerTextPart part = parts[0];
         const bool game = part.kind == TriggerTextPart::Kind::GameValue;
         std::vector<ListPickItem> items{{game ? L"Another value from the game\x2026" : L"Change value\x2026", L"", "value"}};
+        std::string list, which;
+        if (!game && textListValue(part.text, list, which)) items.insert(items.begin(), textItemRow(list));
         for (const auto& [code, name] : triggerTextFormats())
             if (code != "c" && (code != "m" || (!game && triggerTimerAlone(part.text, trigVariables())))) items.push_back({L"Show as " + widen(name), L"Show as", "f:" + code});  // (a player's color: the color row)
         items.push_back({L"Remove", L"", "remove"});
         const std::string choice = pick(tr(L"Value"), std::move(items), "f:" + part.format, box);
         if (choice == "remove") return text_->removeValue(index);
         if (choice.rfind("f:", 0) == 0) part.format = choice.substr(2);
+        else if (choice == "item") {
+            if (!askItem(list, which, box)) return;
+            part.text = list + "[" + which + "]";
+        }
         else if (choice == "value" && game) {
             if (part.value < 0 || part.value >= int(values_.size())) return;
             const std::string id = pick(tr(L"Search values from game"), valueBlockPickItems(), values_[size_t(part.value)].def, box);

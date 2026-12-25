@@ -22,12 +22,13 @@ inline int trigIssueCount(const TriggerNode& n, TriggerIssue::Level level, const
     return c;
 }
 
+std::wstring trigVariableText(const TriggerVariable& v);  // (core/views_triggers_pane.inc)
 // The tree's label of a node: the name, with what to look at (errors, heavy) after it.
 inline std::wstring trigTreeLabel(const TriggerNode& n, const std::vector<TriggerIssue>& issues, bool definition = false) {
     std::wstring s = widen(n.name);
     if (definition && n.kind == TriggerNode::Kind::Trigger)  // (what an own block is: an action, a condition or a value)
         s += L"  (" + std::wstring(tr(n.own == TriggerNode::Own::Condition ? L"condition" : n.own == TriggerNode::Own::Value ? L"value" : L"action")) + L")";
-    if (n.kind == TriggerNode::Kind::Variable) s += L"  (" + widen(TriggerVariable::kindLabel(n.variable.kind)) + L")";
+    if (n.kind == TriggerNode::Kind::Variable) s += L"  (" + trigVariableText(n.variable) + L")";
     if (n.kind == TriggerNode::Kind::Trigger && !n.enabled) s += tr(L"  (off)");
     if (n.kind == TriggerNode::Kind::Trigger || n.kind == TriggerNode::Kind::Variable) {
         // (words, not symbol characters of the font: PATTERNS.md, "Buttons and icons")
