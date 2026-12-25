@@ -3154,8 +3154,9 @@ Painting terrain	Pintando terreno
 Detailed tiles	Blocos detalhados
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Com que frequência a pintura Isométrica e Retângulo coloca um bloco detalhado. StarCraft: 5%.
 Terrain pie palette (hold Space on the map)	Paleta circular de terrenos (no mapa: mantenha Espaço)
-Sort the custom terrain: by name or by date	Ordenar o terreno personalizado: por nome ou por data
+Sort the custom terrain: by name, by date or by size	Ordenar o terreno personalizado: por nome, por data ou por tamanho
 Date: &newest first	Data: mais &recente primeiro
+Size: &largest first	Tamanho: &maior primeiro
 Rename folder…	Renomear pasta…
 Delete folder	Excluir pasta
 New folder…	Nova pasta…

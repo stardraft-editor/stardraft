@@ -3184,8 +3184,9 @@ Painting terrain	지형 칠하기
 Detailed tiles	세부 타일
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	아이소메트릭과 사각형 칠하기가 세부 타일을 놓는 빈도. 스타크래프트: 5%.
 Terrain pie palette (hold Space on the map)	지형 원형 팔레트 (맵에서 Space 누르고 있기)
-Sort the custom terrain: by name or by date	사용자 지형 정렬: 이름 또는 날짜
+Sort the custom terrain: by name, by date or by size	사용자 지형 정렬: 이름, 날짜 또는 크기
 Date: &newest first	날짜: 최신 순(&N)
+Size: &largest first	크기: 큰 순(&L)
 Rename folder…	폴더 이름 바꾸기…
 Delete folder	폴더 삭제
 New folder…	새 폴더…

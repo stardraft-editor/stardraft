@@ -3154,8 +3154,9 @@ Painting terrain	绘制地形
 Detailed tiles	细节图块
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	等距和矩形绘制放置细节图块的频率。星际争霸：5%。
 Terrain pie palette (hold Space on the map)	地形饼状调色板（在地图上按住空格）
-Sort the custom terrain: by name or by date	排序自定义地形：按名称或按日期
+Sort the custom terrain: by name, by date or by size	排序自定义地形：按名称、按日期或按大小
 Date: &newest first	日期：最新的在前(&N)
+Size: &largest first	大小：最大的在前(&L)
 Rename folder…	重命名文件夹…
 Delete folder	删除文件夹
 New folder…	新建文件夹…

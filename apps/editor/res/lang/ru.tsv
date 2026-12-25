@@ -3154,8 +3154,9 @@ Painting terrain	Рисование местности
 Detailed tiles	Детальные тайлы
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Как часто изометрическое и прямоугольное рисование ставит детальный тайл. StarCraft: 5%.
 Terrain pie palette (hold Space on the map)	Круговая палитра местности (на карте: удерживайте Пробел)
-Sort the custom terrain: by name or by date	Сортировка своей местности: по имени или по дате
+Sort the custom terrain: by name, by date or by size	Сортировка своей местности: по имени, по дате или по размеру
 Date: &newest first	Дата: сначала &новые
+Size: &largest first	Размер: сначала &большие
 Rename folder…	Переименовать папку…
 Delete folder	Удалить папку
 New folder…	Новая папка…

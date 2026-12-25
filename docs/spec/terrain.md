@@ -244,7 +244,9 @@ Users (STRATEGY.md, "Users"):
   Import from clipboard. Ctrl+V pastes text of custom terrain as the Brush's stamp.
 - TER-65: Folders group custom terrain (New folder, drag into a folder). The name parts between `_` are groups
   (`Jungle_Bridges_Left`). A folder is deleted only when empty. Deleting a stamp is not undone.
-- TER-66: The list orders by name or by newest first, and shows a list or a grid of pictures. The quick picker (Q) lists the
+- TER-66: The list orders by name, by newest first or by largest first (width x height; the same size: by name), and shows a list or a grid of pictures. View > Names (also in
+  the right click's menu) shows or hides the names in every Custom list, in the settings; a hidden name is the picture's
+  tooltip. A grid of the normal size has no names. The quick picker (Q) lists the
   custom terrain by name.
 
 ### Mirrored terrain version

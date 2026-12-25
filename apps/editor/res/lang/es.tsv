@@ -3154,8 +3154,9 @@ Painting terrain	Pintar terreno
 Detailed tiles	Casillas detalladas
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Con qué frecuencia la pintura isométrica y rectangular coloca una casilla detallada. StarCraft: 5%.
 Terrain pie palette (hold Space on the map)	Paleta circular de terreno (mantenga Espacio en el mapa)
-Sort the custom terrain: by name or by date	Ordenar el terreno personalizado: por nombre o por fecha
+Sort the custom terrain: by name, by date or by size	Ordenar el terreno personalizado: por nombre, por fecha o por tamaño
 Date: &newest first	Fecha: más &nuevo primero
+Size: &largest first	Tamaño: más &grande primero
 Rename folder…	Cambiar nombre de carpeta…
 Delete folder	Eliminar carpeta
 New folder…	Nueva carpeta…

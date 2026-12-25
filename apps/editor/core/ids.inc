@@ -108,6 +108,8 @@ enum : int {
     ID_PAL_LIST_SPRITES = 635,  // ... List: sprites (units: each row the unit's sprite, not its icon)
     ID_OPT_TINTICONS = 636,  // Program options > Appearance: Unit icons in the accent color (TintIcons)
     ID_OPT_DIAGNOSTICS = 637,  // Program options > Appearance > Graphics and diagnostics: Show system diagnostics (ShowDiagnostics)
+    ID_PAL_NAMES = 638,  // the Custom list's View menu: Names (each custom terrain's name, shown or hidden)
+    ID_PAL_SORT_SIZE = 639,  // the Custom list's Sort menu: the most tiles (width x height) first
     ID_GRID_SIZE = 1160,  // + the preset (kGridPresets); View > Grid (16 places)
     ID_GRID_CUSTOM = 958,
     ID_OPT_LANG = 960,  // + the choice of Program options > Language: 0 automatic, 1 English, 2 Korean, 3 Spanish, 4 Russian, 5 Chinese, 6 French, 7 Portuguese, 8 German

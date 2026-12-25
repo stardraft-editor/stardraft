@@ -3154,8 +3154,9 @@ Painting terrain	Gelände malen
 Detailed tiles	Detailfelder
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Wie oft das isometrische Malen und das Rechteckmalen ein Detailfeld setzt. StarCraft: 5 %.
 Terrain pie palette (hold Space on the map)	Geländepalette als Kreis (auf der Karte Leertaste halten)
-Sort the custom terrain: by name or by date	Eigenes Gelände sortieren: nach Name oder nach Datum
+Sort the custom terrain: by name, by date or by size	Eigenes Gelände sortieren: nach Name, Datum oder Größe
 Date: &newest first	Datum: &neueste zuerst
+Size: &largest first	Größe: &größte zuerst
 Rename folder…	Ordner umbenennen…
 Delete folder	Ordner löschen
 New folder…	Neuer Ordner…

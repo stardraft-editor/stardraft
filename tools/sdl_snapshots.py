@@ -5319,6 +5319,13 @@ CASES += [("map-custom-spray", ["--custom", "--stamps", "{newdir}", "--key", "V"
                                 "--key", "Enter", "--drag", "720,640-750,650", "--click", "735,645:Menu8", "--type", "BB", "--key", "Enter", "--key", "B",
                                 "--click", "custom=AA", "--click", "custom=BB:Ctrl", "--click", "830,520", "--key", "A", "--drag", "800,350-860,350",
                                 "--key", "Ctrl+Z", "--click", "custom=AA:Ctrl"], "map")]
+# The Custom list (TER-66): three custom terrains of 2 x 2, 20 x 17 and 11 x 4 tiles in the order of their sizes (the Sort
+# menu's third order); Names off, then a grid (of the normal size: no names), the large size, and Names on again.
+CASES += [("map-custom-names", ["--size", "1600x1000", "--custom", "--stamps", "{newdir}", "--key", "V", "--drag", "520,640-530,650", "--click", "525,645:Menu8", "--type", "AA",
+                                "--key", "Enter", "--drag", "720,640-850,750", "--click", "735,645:Menu8", "--type", "BB", "--key", "Enter",
+                                "--drag", "720,440-790,460", "--click", "735,445:Menu8", "--type", "CC", "--key", "Enter",
+                                "--click", "252,558:Pick2",
+                                "--click", "custom=AA:Menu18", "--click", "custom=AA:Menu12", "--click", "custom=AA:Menu15", "--click", "custom=AA:Menu18"], "map")]
 # The Tiles list's walkability box (TER-128) and its pattern (TER-129): Fully walkable, then a pattern of one block, and of
 # the 16 blocks (the same tiles as Fully walkable).
 CASES += [("map-tiles-walkable", ["--rect", "--click", "walkbox", "--key", "Down", "--key", "Enter", "--click", "walkbox", "--key", "End", "--key", "Enter",
@@ -7084,6 +7091,9 @@ CHECKS.update({
                                    and s[-4][1]["terrain"] == s[-5][1]["terrain"] and int(s[-3][1]["customsprayed"]) >= 1
                                    and s[-3][1]["terrain"] != s[-4][1]["terrain"] and s[-2][1]["terrain"] == s[-4][1]["terrain"]
                                    and s[-1][1]["custompicks"] == "1" else f"the spray of two custom terrains: {[(i, d['custompicks'], d['customsprayed'], d['terrain']) for i, d in s[-7:]]}")(custom_steps(o)),
+    "map-custom-names": lambda o: (lambda s: None if len(s) > 9 and s[-5][1]["customrows"] == "BB=BB|CC=CC|AA=AA"
+                                   and [d["customnames"] for _, d in s[-5:]] == ["yes", "no", "no", "no", "yes"]
+                                   else f"the order by size, then Names off and on: {[(i, d['customrows'], d['customnames']) for i, d in s[-5:]]}")(custom_steps(o)),
     "map-tiles-walkable": lambda o: expect(o, 22, [
         ("Fully walkable does not show fewer tiles", lambda s: s[2]["walk"] == "1" and 0 < int(s[2]["tileslisted"]) < int(s[0]["tileslisted"])),
         ("the pattern of the first block is not 1", lambda s: s[6]["walk"] == "5" and s[6]["walkpattern"] == "1"),

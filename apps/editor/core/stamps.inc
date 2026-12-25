@@ -22,19 +22,19 @@ struct StampsCache {
 };
 StampsCache gStamps;
 std::set<std::wstring> gStampsClosed;  // the Custom list's closed folders (by their path), for this run
-// The list's order: 0 by name (A to Z), 1 the newest first (in the settings).
+// The list's order: 0 by name (A to Z), 1 the newest first, 2 the largest first (width x height; in the settings).
 int gStampsSort = -1;
 
 int stampsSort() {
     if (gStampsSort < 0) {
         gStampsSort = 0;
-        if (!gSelfTest && !gSettingsOff) prefs::number(L"CustomTerrainSort", gStampsSort, 0, 1);
+        if (!gSelfTest && !gSettingsOff) prefs::number(L"CustomTerrainSort", gStampsSort, 0, 2);
     }
     return gStampsSort;
 }
 void stampsPanelsRepaint();  // (views_stamps.inc: each panel's list)
 void setStampsSort(int sort) {
-    gStampsSort = std::clamp(sort, 0, 1);
+    gStampsSort = std::clamp(sort, 0, 2);
     if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"CustomTerrainSort", gStampsSort);
     stampsPanelsRepaint();
 }
@@ -58,6 +58,20 @@ int stampsSize() {
 void setStampsView(int grid, int size) {
     gStampsGrid = std::clamp(grid, 0, 1), gStampsSize = std::clamp(size, 0, 2);
     if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"CustomTerrainGrid", gStampsGrid), prefs::setNumber(L"CustomTerrainSize", gStampsSize);
+    stampsPanelsRepaint();
+}
+// The names in the list and the grid (View > Names, in the settings): on, or only the pictures (TER-66).
+int gStampsNames = -1;
+bool stampsNames() {
+    if (gStampsNames < 0) {
+        gStampsNames = 1;
+        if (!gSelfTest && !gSettingsOff) prefs::number(L"CustomTerrainNames", gStampsNames, 0, 1);
+    }
+    return gStampsNames != 0;
+}
+void setStampsNames(bool on) {
+    gStampsNames = on;
+    if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"CustomTerrainNames", gStampsNames);
     stampsPanelsRepaint();
 }
 

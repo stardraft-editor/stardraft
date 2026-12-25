@@ -308,7 +308,7 @@ std::string shotMapState() {
             rows += (rows.empty() ? "" : "|") + (r.heading ? std::string(size_t(r.depth + 1), '#') + narrow(r.label)
                                                            : narrow(r.label) + (r.index >= 0 && r.index < int(list.size()) ? "=" + list[size_t(r.index)].name : ""));
         s += " customfiles=" + quoted(files) + " customrows=" + quoted(rows);
-        s += std::string(" customshown=") + (gTilesPanel->stamps().shown() ? "yes" : "no");
+        s += std::string(" customshown=") + (gTilesPanel->stamps().shown() ? "yes" : "no") + " customnames=" + (gTilesPanel->stamps().namesShown() ? "yes" : "no");
     }
     // The panels (panel_state.inc): the active one (the side bar's of a mode, or the n-th palette window's), and each one's
     // own Isometric or Rectangle, brush size, tool and pick: "side" the side bar's Terrain panel, then each window's.
