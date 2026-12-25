@@ -249,7 +249,7 @@ void paletteMenuSdl(PaletteGridView& pal, draw::View& from, draw::Point at, int 
 }
 
 // The Custom list's right click (core/views_stamps.inc): on an item Rename, Delete, Show in folder; then the View items
-// as the other palettes have them (List, Grid; Normal, Large, Extra large), kept in the settings.
+// as the other palettes have them (List, Grid; Normal, Large, Extra large) and Names, kept in the settings.
 void shellStampsMenu(draw::View& from, draw::Point at, const TerrainStamp* s, const std::string& folder, bool onFolder) {
     StampsListView* list = stampsListOf(&from);  // (its view: the panel's own)
     const int vg = list ? list->viewGrid() : stampsGrid(), vs = list ? list->viewSize() : stampsSize();
@@ -282,6 +282,8 @@ void shellStampsMenu(draw::View& from, draw::Point at, const TerrainStamp* s, co
     m.push_back(menuItem(ID_PAL_NORMAL, L"&Normal", {}, false, vs == 0));
     m.push_back(menuItem(ID_PAL_LARGE, L"L&arge", {}, false, vs == 1));
     m.push_back(menuItem(ID_PAL_XLARGE, L"E&xtra large", {}, false, vs == 2));
+    m.push_back(menuSeparator());
+    m.push_back(menuItem(ID_PAL_NAMES, L"Names", {}, vg && !vs, stampsNames()));  // (a grid of the normal size has no room for names)
     const TerrainStamp copy = s ? *s : TerrainStamp{};  // (a menu's run reads the list again)
     draw::Host* host = from.host();
     sdlPopupMenu(from, at, sdlModelItems(m, [copy, host, folder, list](int id) {
@@ -297,6 +299,7 @@ void shellStampsMenu(draw::View& from, draw::Point at, const TerrainStamp* s, co
         if (id == kRename) return shellPost([copy] { stampsRename(copy); });
         if (id == kDelete) return shellPost([copy] { stampsDelete(copy); });
         if (id == kReveal) return shellRevealFile(copy.file);
+        if (id == ID_PAL_NAMES) return setStampsNames(!stampsNames());
         if (id == ID_PAL_LIST || id == ID_PAL_ICONS) return list ? list->setView(id == ID_PAL_ICONS, list->viewSize()) : void();
         if (id == ID_PAL_NORMAL || id == ID_PAL_LARGE || id == ID_PAL_XLARGE) return list ? list->setView(list->viewGrid(), id == ID_PAL_NORMAL ? 0 : id == ID_PAL_LARGE ? 1 : 2) : void();
     }), sdlFeedbackOn(from, at, L"the Custom list"));
@@ -319,6 +322,7 @@ void shellStampsButtonMenu(draw::View& from, bool sort) {
     if (sort) {
         m.push_back(menuItem(ID_PAL_SORT_NAME, L"Name: &A to Z", {}, false, stampsSort() == 0));
         m.push_back(menuItem(ID_PAL_SORT_DATE, L"Date: &newest first", {}, false, stampsSort() == 1));
+        m.push_back(menuItem(ID_PAL_SORT_SIZE, L"Size: &largest first", {}, false, stampsSort() == 2));
     } else {
         m.push_back(menuItem(ID_PAL_LIST, L"&List", {}, false, !vg));
         m.push_back(menuItem(ID_PAL_ICONS, L"&Grid", {}, false, vg != 0));
@@ -326,10 +330,14 @@ void shellStampsButtonMenu(draw::View& from, bool sort) {
         m.push_back(menuItem(ID_PAL_NORMAL, L"&Normal", {}, false, vs == 0));
         m.push_back(menuItem(ID_PAL_LARGE, L"L&arge", {}, false, vs == 1));
         m.push_back(menuItem(ID_PAL_XLARGE, L"E&xtra large", {}, false, vs == 2));
+        m.push_back(menuSeparator());
+        m.push_back(menuItem(ID_PAL_NAMES, L"Names", {}, vg && !vs, stampsNames()));  // (a grid of the normal size has no room for names)
     }
     const draw::Point at{0, from.height()};
     sdlPopupMenu(from, at, sdlModelItems(m, [list](int id) {
-        if (id == ID_PAL_SORT_NAME || id == ID_PAL_SORT_DATE) return setStampsSort(id == ID_PAL_SORT_DATE ? 1 : 0);
+        if (id == ID_PAL_SORT_NAME || id == ID_PAL_SORT_DATE || id == ID_PAL_SORT_SIZE)
+            return setStampsSort(id == ID_PAL_SORT_SIZE ? 2 : id == ID_PAL_SORT_DATE ? 1 : 0);
+        if (id == ID_PAL_NAMES) return setStampsNames(!stampsNames());
         if (id == ID_PAL_LIST || id == ID_PAL_ICONS) return list ? list->setView(id == ID_PAL_ICONS, list->viewSize()) : void();
         if (id == ID_PAL_NORMAL || id == ID_PAL_LARGE || id == ID_PAL_XLARGE) return list ? list->setView(list->viewGrid(), id == ID_PAL_NORMAL ? 0 : id == ID_PAL_LARGE ? 1 : 2) : void();
     }), sdlFeedbackOn(from, at, sort ? L"the Custom list's Sort button" : L"the Custom list's View button"));

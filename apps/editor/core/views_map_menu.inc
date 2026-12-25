@@ -52,7 +52,7 @@ int locationTriggerCount(int loc) {
             set = &file;
         }
         TriggerObjectRef o;
-        o.kind = TriggerObjectRef::Kind::Location, o.location = loc;
+        o.kind = TriggerObjectRef::Kind::Location, o.location = loc, o.name = ed->locationName(loc);
         std::function<bool(const std::vector<TriggerCall>&)> anyUse = [&](const std::vector<TriggerCall>& list) {
             for (const TriggerCall& c : list) {
                 if (triggerCallUses(c, o)) return true;
@@ -113,7 +113,7 @@ void locationMenuPick(int loc, int pick) {
         setMessage(tr(L"Copied ") + widen(text));
     } else if (pick == ID_LOCMENU_FIND) {
         TriggerObjectRef o;
-        o.kind = TriggerObjectRef::Kind::Location, o.location = loc;
+        o.kind = TriggerObjectRef::Kind::Location, o.location = loc, o.name = ed.locationName(loc);
         shellFindInTriggers(o, widen(ed.locationName(loc)));
     } else if (pick == ID_LOCMENU_PROPS) showLocationEdit(loc);
     else if (pick == ID_LOCMENU_RENAME) renameSelectedLocation();

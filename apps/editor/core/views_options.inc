@@ -67,6 +67,9 @@ struct OptionsValues {
 };
 
 // The program's part of the options window (options_window.inc): the values, the commands and the pickers.
+// How an agent's setup ended (OptionsHost::setUpAgent).
+enum class AgentSetup { Done, NotFound, Failed };
+
 class OptionsHost {
 public:
     virtual ~OptionsHost() = default;
@@ -95,6 +98,9 @@ public:
     // than Claude Code). False: it is not there.
     virtual void browseAgentFolder() {}
     virtual bool copyAgentSetup(bool json) { return (void)json, false; }
+    // Adds the MCP server to an agent (kAgentNames) with the agent's own program, on a thread; `done` gets the result on the UI
+    // thread. When the program is not there or fails, the setup command is on the clipboard.
+    virtual void setUpAgent(int agent, std::function<void(AgentSetup)> done) { (void)agent, done(AgentSetup::Failed); }
     // The window's title bar and scroll bar follow the theme (the Windows host; a no-op elsewhere).
     virtual void themeShown(bool light) { (void)light; }
     // Closes the window (Close, Esc, Enter).
@@ -388,7 +394,13 @@ public:
         agentBrowse_.onClick = [this] { host_.browseAgentFolder(); };
         agentCopy_[0].setText(L"Copy command"), agentCopy_[0].setTip(L"The setup command for Claude Code");
         agentCopy_[1].setText(L"Copy JSON"), agentCopy_[1].setTip(L"The entry for the MCP settings of other programs");
-        for (int i = 0; i < 2; ++i) agentCopy_[i].onClick = [this, i] { agentCopied_ = host_.copyAgentSetup(i == 1) ? i + 1 : 0, invalidate(); };
+        for (int i = 0; i < 2; ++i) agentCopy_[i].onClick = [this, i] { agentAsked_ = -1, agentCopied_ = host_.copyAgentSetup(i == 1) ? i + 1 : 0, invalidate(); };
+        agentSet_[0].setText(L"Set up Claude Code"), agentSet_[0].setTip(L"Add StarDraft to the MCP servers of Claude Code");
+        agentSet_[1].setText(L"Set up Codex"), agentSet_[1].setTip(L"Add StarDraft to the MCP servers of Codex");
+        for (int i = 0; i < 2; ++i) agentSet_[i].onClick = [this, i] {
+            agentAsked_ = i, agentCopied_ = 0, agentBusy_ = true, invalidate();
+            host_.setUpAgent(i, [this](AgentSetup r) { agentBusy_ = false, agentResult_ = r, invalidate(); });
+        };
         defaultFolder_.setText(L"Default"), defaultFolder_.setTip(L"Documents\\StarDraft");
         defaultFolder_.onClick = [this] { host_.useDefaultWorkingFolder(); };
         installBrowse_.setText(L"Browse\x2026"), installBrowse_.setTip(L"Select the StarCraft: Remastered folder");
@@ -413,7 +425,7 @@ public:
         maps_.onClick = [this] { host_.command(ID_OPT_MAPSDEFAULT); };
         close_.setText(L"Close"), close_.setTone(stardraft::kit::Tone::Primary);
         close_.onClick = [this] { host_.close(); };
-        for (auto* b : {&agentBrowse_, &agentCopy_[0], &agentCopy_[1], &browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
+        for (auto* b : {&agentBrowse_, &agentSet_[0], &agentSet_[1], &agentCopy_[0], &agentCopy_[1], &browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
         // The tabs (showTabStrip): fixed pages, in the order of kTabs, as a list at the left side.
         strip_.label = [](int i) { return tr(optionsview::kTabs[i].name); };
         strip_.setCount(optionsview::kTabCount);
@@ -555,7 +567,7 @@ private:
         out.push_back(&lightSeg_[2]);
         for (int i = 0; i < 3; ++i) out.push_back(&crashSeg_[i]);
         for (int i = 0; i < 4; ++i) out.push_back(&gpuSeg_[i]);
-        for (auto* b : {&agentBrowse_, &agentCopy_[0], &agentCopy_[1], &browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
+        for (auto* b : {&agentBrowse_, &agentSet_[0], &agentSet_[1], &agentCopy_[0], &agentCopy_[1], &browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
         return out;
     }
     int maxScroll() const { return std::max(0, height_ - std::max(0, contentBottom_ - contentTop_)); }
@@ -600,7 +612,7 @@ private:
     // (Graphics' segments in their order: Automatic, Direct3D 12, Vulkan, Software; their settings' values)
     static constexpr int kGpuValue[4] = {0, 1, 3, 2};
     stardraft::kit::Button lightSeg_[3], middleSeg_[2], crashSeg_[3], gpuSeg_[4];  // (lightSeg_[2]: Automatic, with systemTheme)
-    stardraft::kit::Button agentBrowse_, agentCopy_[2], browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
+    stardraft::kit::Button agentBrowse_, agentSet_[2], agentCopy_[2], browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
     stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_, mapLayers_;
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
@@ -611,6 +623,9 @@ private:
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
     stardraft::kit::Slider level_{1, 4, 4}, slider_, transparency_{0, kOverlayTransparencyMax, 0, 5};  // (the volume; the overlays' transparency in %)
     int agentCopied_ = 0;  // what was copied last: 1 the command, 2 the JSON
+    int agentAsked_ = -1;  // the agent whose Set up was clicked last (kAgentNames), -1: none
+    bool agentBusy_ = false;  // ... and it still runs
+    AgentSetup agentResult_ = AgentSetup::Done;
     stardraft::kit::TextField agentFolder_, limit_[2], detail_, folder_, install_, cmbw_, overrideFile_, passagesFile_, collabName_, collabServer_;
     std::wstring collabNameValue_, collabServerValue_;  // (the saved values: Escape gives them back)
     std::vector<int> langChoices_;     // the choice index of each language dropdown item
@@ -712,8 +727,9 @@ void OptionsView::sync(const OptionsValues& v) {
         if (d.value() != at) d.setValue(at);
     };
     if (folder_.text() != v.projectsFolder) folder_.setText(v.projectsFolder);
-    if (agentFolder_.text() != v.agentFolder) agentFolder_.setText(v.agentFolder), agentCopied_ = 0;
+    if (agentFolder_.text() != v.agentFolder) agentFolder_.setText(v.agentFolder), agentCopied_ = 0, agentAsked_ = agentBusy_ ? agentAsked_ : -1;
     for (auto& b : agentCopy_) b.setEnabled(v.agentServer && !v.agentMove);
+    for (auto& b : agentSet_) b.setEnabled(v.agentServer && !v.agentMove && !agentBusy_);
     const std::wstring inst = v.installInUse.empty() ? std::wstring(L"\x2014") : v.installInUse;
     if (install_.text() != inst) install_.setText(inst);
     const std::wstring mod = v.cmbwFolder.empty() ? std::wstring(L"\x2014") : v.cmbwFolder;
@@ -1138,6 +1154,8 @@ void OptionsView::paint(draw::Canvas& c) {
     // Integrations: MCP: the folder that it can use, and what connects a program to the MCP server of stardraft-cli (SHL-149).
     if (shown & optionsview::kAgents) {
         header(L"MCP");
+        note(x0, y, L"Remote control StarDraft with the MCP protocol");
+        y += scale(20) + scale(8);
         label(L"Maps folder");
         const int bw = agentBrowse_.preferredWidth(c), top = buttonTop(y);
         place(agentFolder_, {fx, fieldTop(y), colRight - bw - gap, fieldTop(y) + fieldH}, true);
@@ -1147,6 +1165,19 @@ void OptionsView::paint(draw::Canvas& c) {
         note(fx, y, L"MCP can use only this folder");
         y += scale(20) + scale(8);
         label(L"Setup");
+        buttonAt(agentSet_[0], fx, buttonTop(y), btnH, "agents.claude");
+        buttonAt(agentSet_[1], agentSet_[0].frame().right + gap, buttonTop(y), btnH, "agents.codex");
+        y += rowH;
+        if (agentAsked_ >= 0) {
+            static constexpr const wchar_t* kTexts[2][4] = {
+                {L"Claude Code is set up. Restart it to use StarDraft.", L"Claude Code was not found. Paste the copied command in a terminal.",
+                 L"Setup did not work. Paste the copied command in a terminal.", L"Setting up Claude Code\x2026"},
+                {L"Codex is set up. Restart it to use StarDraft.", L"Codex was not found. Paste the copied command in a terminal.",
+                 L"Setup did not work. Paste the copied command in a terminal.", L"Setting up Codex\x2026"}};
+            note(fx, y, kTexts[agentAsked_][agentBusy_ ? 3 : int(agentResult_)]);
+            y += scale(20) + scale(8);
+        }
+        label(L"Manual setup");
         buttonAt(agentCopy_[0], fx, buttonTop(y), btnH, "agents.command");
         buttonAt(agentCopy_[1], agentCopy_[0].frame().right + gap, buttonTop(y), btnH, "agents.json");
         y += rowH;

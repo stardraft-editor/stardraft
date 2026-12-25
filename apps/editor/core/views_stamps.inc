@@ -2,8 +2,8 @@
 // while its panel's Custom is on): the custom terrain of the map's tileset (core/stamps.inc), a picture of each, under
 // a heading for each of its folders (GitHub #252: right-click > New folder; drag custom terrain onto a folder to put it
 // there, or below the folders to take it out); a click on a heading closes or opens it. The row at the top, as the other lists have it (GitHub #258): the search, which shows only the custom terrain
-// whose name has the typed text (any case; GitHub #175), its closed headings open; the Sort button (by name, A to Z, or
-// the newest first); the View button (List or Grid; Normal, Large, Extra large). A click on an item makes it the Brush's
+// whose name has the typed text (any case; GitHub #175), its closed headings open; the Sort button (by name, A to Z,
+// the newest first, or the largest first); the View button (List or Grid; Normal, Large, Extra large; Names shows or hides the names, which are then in the tooltips). A click on an item makes it the Brush's
 // stamp; Ctrl+click and Shift+click select several (the Brush and the Spray place them at random); Alt+click puts its tiles into the mask, or takes them out (GitHub #247: painting in Tile and Custom changes only
 // the tiles of the mask; tilesMaskToggle). A right click: the View menu as the other palettes have it (List or Grid; Normal, Large, Extra large), on an item
 // Rename, Delete, Show in folder first. With no custom terrain for the tileset, two dim lines say how to make it.
@@ -75,6 +75,12 @@ std::vector<StampRow> stampsRows(std::wstring search = {}) {
         if (search.empty() || lower(list[i].name).find(search) != std::wstring::npos) order.push_back(int(i));
     if (stampsSort() == 1)
         std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return list[size_t(a)].created > list[size_t(b)].created; });
+    else if (stampsSort() == 2)  // (the same size: by name)
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+            const TerrainStamp &x = list[size_t(a)], &y = list[size_t(b)];
+            const int sx = int(x.width) * int(x.height), sy = int(y.width) * int(y.height);
+            return sx != sy ? sx > sy : stampsNameLess(widen(x.name), widen(y.name));
+        });
     else
         std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return stampsNameLess(widen(list[size_t(a)].name), widen(list[size_t(b)].name)); });
     // The custom terrain in no folder first, then each folder (by name), its items in the order, then its folders. A
@@ -132,7 +138,7 @@ public:
         search_.setPlaceholder(tr(L"Search custom terrain"));
         search_.onChange = [this] { scroll_ = 0, layout(); };
         add(search_, {0, 0, 0, 0});
-        sort_.setTip(tr(L"Sort the custom terrain: by name or by date"));
+        sort_.setTip(tr(L"Sort the custom terrain: by name, by date or by size"));
         add(sort_, {0, 0, 0, 0});
         add(view_, {0, 0, 0, 0});
         add(bar_, {0, 0, 0, 0});
@@ -156,6 +162,8 @@ public:
     // Its view (each panel's own; a new panel: the last one chosen, stampsGrid and stampsSize): a list or a grid, its size.
     int viewGrid() const { return grid_ < 0 ? (grid_ = stampsGrid()) : grid_; }  // (at its first use: the settings are read then)
     int viewSize() const { return size_ < 0 ? (size_ = stampsSize()) : size_; }
+    // Is there a name at each picture? (Not in a grid of the normal size: its cells are too small.)
+    bool namesShown() const { return stampsNames() && !(viewGrid() && viewSize() == 0); }
     void setView(int grid, int size) {
         grid_ = std::clamp(grid, 0, 1), size_ = std::clamp(size, 0, 2);
         setStampsView(grid_, size_);  // (the default for a new panel; the others keep theirs)
@@ -323,7 +331,7 @@ public:
                 const draw::Rect f{rects_[i].left + 1, top + 1, rects_[i].right - 1, bottom - 1};
                 if (picked) kitpaint::drawListRow(c, f, true, false);
                 else if (int(i) == hover_) c.fill(f, kRowHot);
-                const int nameH = viewSize() ? scale(16) : 0;
+                const int nameH = namesShown() ? scale(16) : 0;
                 const draw::Rect pic{f.left + scale(3), f.top + scale(3), f.right - scale(3), f.bottom - scale(3) - nameH};
                 stampsDrawPicture(c, s, pic);
                 if (nameH) c.text({f.left + scale(3), pic.bottom, f.right - scale(3), f.bottom}, r.label, kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
@@ -336,7 +344,7 @@ public:
             stampsDrawPicture(c, s, pic);
             const std::wstring size = std::to_wstring(s.width) + L" x " + std::to_wstring(s.height);
             const int sw = c.measure(size) + scale(8);
-            c.text({pic.right + scale(8), top, w - sw - scale(4), bottom}, r.label, kText, draw::kMiddle | draw::kEllipsis);
+            if (namesShown()) c.text({pic.right + scale(8), top, w - sw - scale(4), bottom}, r.label, kText, draw::kMiddle | draw::kEllipsis);
             c.text({w - sw, top, w - scale(6), bottom}, size, kDim, draw::kRight | draw::kMiddle);
         }
         c.popClip();
@@ -417,6 +425,10 @@ public:
         }
         default: return false;
         }
+    }
+    std::wstring tip(draw::Point pt) override {  // (the name of the picture under the mouse, when the list does not show it)
+        const int r = rowAt(pt);
+        return r >= 0 && !namesShown() && !rows_[size_t(r)].heading ? rows_[size_t(r)].label : std::wstring();
     }
     std::wstring feedbackName(draw::Point pt) override {
         const int r = rowAt(pt);

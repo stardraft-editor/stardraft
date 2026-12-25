@@ -290,6 +290,8 @@ fs::path sdlAgentFolder() {
     return f.empty() ? defaultProjectsFolder().make_preferred() : fs::path(f);
 }
 releases::Packaged sdlPackaged();  // (sdl_xdg.inc)
+fs::path envPath(const char* name);  // (shell_sdl.inc)
+fs::path homeFolder();
 fs::path sdlAgentServer() {
     const fs::path cli = stardraft::platform::programFile().parent_path() / releases::releaseCliName();
     std::error_code ec;
@@ -325,22 +327,92 @@ std::vector<std::wstring> sdlAgentStart(releases::Packaged packaged, const fs::p
     if (packaged == releases::Packaged::Flatpak) return {L"flatpak", L"run", L"--command=stardraft-cli", L"io.github.stardraft_editor.StarDraft"};
     return {server.wstring()};
 }
-// What starts the server for an agent: `json`, an entry of an MCP settings file, else the command that adds it to Claude Code.
-// `start`: sdlAgentStart's.
-std::wstring sdlAgentSetup(const std::vector<std::wstring>& start, const fs::path& folder, bool json) {
-    std::vector<std::wstring> words(start.begin() + 1, start.end());
+// The whole line that starts the server for an agent, in words. `start`: sdlAgentStart's.
+std::vector<std::wstring> sdlAgentWords(const std::vector<std::wstring>& start, const fs::path& folder) {
+    std::vector<std::wstring> words = start;
     words.insert(words.end(), {L"mcp", L"--workspace", folder.wstring()});
     if (words.back().ends_with(L"\\")) words.back() += L".";  // (a drive: "D:\" would end with an escaped quotation mark)
     const fs::path self = stardraft::platform::programFile();
     if (self.filename() != releases::releaseProgramName()) words.insert(words.end(), {L"--editor", self.wstring()});  // (another name than the server looks for)
-    std::wstring out = json ? L"{\n  \"mcpServers\": {\n    \"stardraft\": {\n      \"command\": " + widen(stardraft::quote(narrow(start[0]))) + L",\n      \"args\": ["
-                            : L"claude mcp add --scope user stardraft \"--\" "  // (quoted: PowerShell takes a plain -- out for a script, as npm installs Claude Code)
-                              + sdlAgentQuoted(start[0]);
-    for (size_t i = 0; i < words.size(); ++i) {
-        if (json) out += (i ? L", " : L"") + widen(stardraft::quote(narrow(words[i])));
-        else out += L" " + sdlAgentQuoted(words[i]);
-    }
-    return json ? out + L"]\n    }\n  }\n}\n" : out;
+    return words;
+}
+// The agents that Set up knows: the program of each, and its words that add a server for the user (before "--" and the server's line).
+struct AgentProgram {
+    const wchar_t* name;
+    std::vector<std::wstring> add, remove;
+};
+const AgentProgram kAgentPrograms[] = {{L"claude", {L"mcp", L"add", L"--scope", L"user", L"stardraft"}, {L"mcp", L"remove", L"--scope", L"user", L"stardraft"}},
+                                       {L"codex", {L"mcp", L"add", L"stardraft"}, {L"mcp", L"remove", L"stardraft"}}};
+// The command that adds the server to an agent, for a terminal.
+std::wstring sdlAgentCommand(int agent, const std::vector<std::wstring>& words) {
+    std::wstring out = kAgentPrograms[agent].name;
+    for (const auto& w : kAgentPrograms[agent].add) out += L" " + w;
+    out += L" \"--\"";  // (quoted: PowerShell takes a plain -- out for a script, as npm installs these programs)
+    for (const auto& w : words) out += L" " + sdlAgentQuoted(w);
+    return out;
+}
+// An entry of an MCP settings file.
+std::wstring sdlAgentJson(const std::vector<std::wstring>& words) {
+    std::wstring out = L"{\n  \"mcpServers\": {\n    \"stardraft\": {\n      \"command\": " + widen(stardraft::quote(narrow(words[0]))) + L",\n      \"args\": [";
+    for (size_t i = 1; i < words.size(); ++i) out += (i > 1 ? L", " : L"") + widen(stardraft::quote(narrow(words[i])));
+    return out + L"]\n    }\n  }\n}\n";
+}
+// Where an agent's program can be: PATH, then the folders that its installers use (a program that the Dock or a desktop starts
+// does not get the PATH of the user's shell).
+std::vector<fs::path> sdlAgentFolders() {
+    std::vector<fs::path> out;
+#ifdef _WIN32
+    constexpr wchar_t kSeparator = L';';
+#else
+    constexpr wchar_t kSeparator = L':';
+#endif
+    std::wstringstream list(envPath("PATH").wstring());
+    for (std::wstring one; std::getline(list, one, kSeparator);)
+        if (const fs::path p(one); p.is_absolute()) out.push_back(p);  // (never the current folder)
+    if (const fs::path home = homeFolder(); !home.empty())
+        for (const char* sub : {".local/bin", ".claude/local", ".npm-global/bin", ".volta/bin", ".bun/bin"}) out.push_back(home / sub);
+#ifdef _WIN32
+    if (const fs::path a = envPath("APPDATA"); !a.empty()) out.push_back(a / "npm");
+#else
+    out.insert(out.end(), {"/opt/homebrew/bin", "/usr/local/bin"});
+#endif
+    return out;
+}
+fs::path sdlAgentFind(const std::wstring& name, const std::vector<fs::path>& folders) {
+#ifdef _WIN32
+    const std::vector<std::wstring> files = {name + L".exe", name + L".cmd"};
+#else
+    const std::vector<std::wstring> files = {name};
+#endif
+    for (const auto& folder : folders)
+        for (const auto& file : files) {
+            std::error_code ec;
+            if (fs::is_regular_file(folder / file, ec)) return folder / file;
+        }
+    return {};
+}
+// Runs the agent's own program to add the server (not on the UI thread: it takes a second). A server of that name from
+// an earlier setup is replaced.
+AgentSetup sdlAgentAdd(int agent, const std::vector<std::wstring>& words, const std::vector<fs::path>& folders) {
+    const AgentProgram& a = kAgentPrograms[agent];
+    const fs::path program = sdlAgentFind(a.name, folders);
+    if (program.empty()) return AgentSetup::NotFound;
+    std::vector<std::string> start;
+#ifndef _WIN32
+    // (npm's programs are scripts that look for node on PATH: it is in one of these folders too)
+    std::string path = "PATH=" + narrow(program.parent_path().wstring());
+    for (const auto& f : folders) path += ":" + narrow(f.wstring());
+    start = {"/usr/bin/env", path + ":/usr/bin:/bin"};
+#endif
+    start.push_back(narrow(program.wstring()));
+    std::vector<std::string> add = start, remove = start;
+    for (const auto& w : a.add) add.push_back(narrow(w));
+    add.push_back("--");
+    for (const auto& w : words) add.push_back(narrow(w));
+    for (const auto& w : a.remove) remove.push_back(narrow(w));
+    const auto run = [](const std::vector<std::string>& line) { return stardraft::runProcess(line, homeFolder(), {}) == 0; };
+    if (run(add)) return AgentSetup::Done;
+    return run(remove) && run(add) ? AgentSetup::Done : AgentSetup::Failed;  // (Claude Code does not add a name that it has)
 }
 
 class OptionsProgramSdl final : public OptionsHost {
@@ -424,6 +496,7 @@ public:
     void useDefaultWorkingFolder() override;
     void browseAgentFolder() override;
     bool copyAgentSetup(bool json) override;
+    void setUpAgent(int agent, std::function<void(AgentSetup)> done) override;
     void themeShown(bool) override {}  // (the dialog's frame is the kit's: it paints with the tokens)
     void close() override;
 };
@@ -507,17 +580,34 @@ void OptionsProgramSdl::browseAgentFolder() {
     prefs::setText(L"AgentFolder", fs::path(f).make_preferred().wstring());
     gOptionsView.invalidate();
 }
-bool OptionsProgramSdl::copyAgentSetup(bool json) {
+// The line that starts this program's server for the maps folder (empty: not possible here).
+std::vector<std::wstring> sdlAgentLine() {
     const fs::path server = sdlAgentServer(), folder = sdlAgentFolder();
-    if (server.empty() || folder.empty() || sdlAgentMoveFirst()) return false;
+    if (server.empty() || folder.empty() || sdlAgentMoveFirst()) return {};
     std::error_code ec;
     fs::create_directories(folder, ec);  // (the server does not start without it)
     fs::path image;
 #if defined(STARDRAFT_XDG)
     image = stardraft::xdg::appImageFile();
 #endif
-    shellSetClipboardText(narrow(sdlAgentSetup(sdlAgentStart(sdlPackaged(), server, image), folder, json)));
+    return sdlAgentWords(sdlAgentStart(sdlPackaged(), server, image), folder);
+}
+bool OptionsProgramSdl::copyAgentSetup(bool json) {
+    const auto words = sdlAgentLine();
+    if (words.empty()) return false;
+    shellSetClipboardText(narrow(json ? sdlAgentJson(words) : sdlAgentCommand(0, words)));
     return true;
+}
+void OptionsProgramSdl::setUpAgent(int agent, std::function<void(AgentSetup)> done) {
+    const auto words = sdlAgentLine();
+    if (words.empty()) return done(AgentSetup::Failed);
+    std::thread([agent, words, done, folders = gSilent ? std::vector<fs::path>() : sdlAgentFolders()] {  // (a test run: never the user's own agents)
+        const AgentSetup r = sdlAgentAdd(agent, words, folders);
+        shellPost([agent, words, done, r] {
+            if (r != AgentSetup::Done) shellSetClipboardText(narrow(sdlAgentCommand(agent, words)));
+            done(r);
+        });
+    }).detach();
 }
 void OptionsProgramSdl::useDefaultWorkingFolder() {
     gProjectsFolder.clear();

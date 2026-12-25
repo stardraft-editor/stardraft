@@ -170,6 +170,7 @@
 #include "stardraft/passages.h"  // Tools > Cosmonarchy > Ramp and bridge mapper (core/views_passages.inc)
 #include "stardraft/ramps.h"    // and its Ramp
 #include "stardraft/tileset.h"
+#include "stardraft/process.h"  // the agents' programs (sdl_options.inc)
 #include "stardraft/triggers.h"  // the Triggers workspace's model (core/views_triggers_tree.inc)
 #include "stardraft/units.h"
 #include "stardraft/wireframes.h"  // the Display section's wireframes (core/views_data_display.inc)
@@ -1228,7 +1229,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c.rfind("filewatch:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c.rfind("filewatch:", 0) == 0 || c.rfind("agentsetup:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(scmscxStartCheck(c, out) || sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1680,15 +1681,16 @@ int main(int argc, char** argv) {
             sdlChangelogShotLines(dialogArg, shown == &root);  // (the HTML view's layout, the release notes, the top bar's Update)
             sdlHelpShotLines(shown == &gHelpView);  // (the help window: its page, its place, its list)
             if (gOptionsView.tab() >= 0) std::printf("options tab %d: content %d px high\n", gOptionsView.tab(), gOptionsView.contentHeight());
-            if (shown == &gOptionsView && gOptionsView.tab() == optionsview::kTabCount - 1)  // (Integrations: what its two buttons copy, for each kind of package)
+            if (shown == &gOptionsView && gOptionsView.tab() == optionsview::kTabCount - 1)  // (Integrations: the setup commands and the JSON entry, for each kind of package)
                 for (const auto packaged : {releases::Packaged::None, releases::Packaged::AppImage, releases::Packaged::Flatpak})
-                    for (const bool json : {false, true}) {
+                    for (const int kind : {0, 1, 2}) {  // (Claude Code, Codex, JSON)
 #ifdef _WIN32
                         const fs::path server = L"C:\\Star Draft\\stardraft-cli.exe", folder = L"D:\\";
 #else
                         const fs::path server = L"/Star Draft/stardraft-cli", folder = L"/Ann's $maps";
 #endif
-                        std::wstring setup = sdlAgentSetup(sdlAgentStart(packaged, server, L"/My apps/StarDraft.AppImage"), folder, json);
+                        const auto words = sdlAgentWords(sdlAgentStart(packaged, server, L"/My apps/StarDraft.AppImage"), folder);
+                        std::wstring setup = kind == 2 ? sdlAgentJson(words) : sdlAgentCommand(kind, words);
                         std::erase(setup, L'\n');
                         std::printf("agent setup: %s\n", narrow(setup).c_str());
                     }
@@ -1708,6 +1710,10 @@ int main(int argc, char** argv) {
             if (hasCheck("ui")) std::printf("ui after: %s\n", sdlShotUi().c_str());  // (after the right clicks: what they opened)  // (after the inputs and right clicks: Copy position, Copy edges)
             for (const std::string& c : checkArgs)
                 if (c.rfind("filewatch:", 0) == 0) fileWatchTest(c.substr(10));
+                else if (c.rfind("agentsetup:", 0) == 0)  // (Set up, with the agents' programs of that folder only)
+                    for (const int agent : {0, 1})
+                        std::printf("agent add %s: %d\n", narrow(kAgentPrograms[agent].name).c_str(),
+                                    int(sdlAgentAdd(agent, {L"/Star Draft/stardraft-cli", L"mcp", L"--workspace", L"/Ann's $maps"}, {fs::path(widen(c.substr(11)))})));
             if (hasCheck("mapsettings")) sdlMapSettingsCheck();  // (after the inputs)
             if (hasCheck("trignames")) {
                 std::string s = "names:";

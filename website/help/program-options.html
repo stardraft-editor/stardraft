@@ -49,13 +49,14 @@
 <h3 id="folders">Folders</h3>
 <p>The working folder (where new projects go) and the StarCraft folder. The program uses a new StarCraft folder after a restart.</p>
 <h3 id="integrations">Integrations</h3>
-<p>MCP lets another program open and edit your maps through StarDraft (Windows).</p>
+<p>You can remote control StarDraft with the MCP protocol: an AI agent such as Claude Code or Codex opens and edits your maps through StarDraft.</p>
 <ol>
 <li>Maps folder: select the folder with the maps that MCP can use. It cannot read or write files in other folders.</li>
-<li>Setup: Copy command is for Claude Code. Paste it in a terminal and press Enter. For another program, click Copy JSON and paste it in the MCP settings of that program.</li>
+<li>Setup: click Set up Claude Code or Set up Codex. If StarDraft does not find the program, it copies the setup command: paste it in a terminal and press Enter.</li>
+<li>Manual setup is for other cases. Copy command is the command for Claude Code. For another program, click Copy JSON and paste it in the MCP settings of that program.</li>
 <li>Start the other program again.</li>
 </ol>
-<p>The other program starts a StarDraft window of its own when it needs one. It does not use your mouse or keyboard, it cannot build EUD projects, and it does not write over other files. The copied text has the place of <code>stardraft-cli.exe</code> in it: copy it again when you move the program.</p>
+<p>The other program starts a StarDraft window of its own when it needs one. It does not use your mouse or keyboard, it cannot build EUD projects, and it does not write over other files. The copied text has the place of <code>stardraft-cli</code> in it, and so has the setup of Claude Code or Codex: do the setup again when you move the program or select another maps folder.</p>
 <h2 id="help-menu">The Help menu</h2>
 <ul>
 <li>Documentation opens this help. F1 opens the help of what has the focus; in the Data workspace, the help of the field.</li>

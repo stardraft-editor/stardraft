@@ -457,10 +457,11 @@ struct TriggerObjectRef {
     int location = -1;
     uint32_t serial = 0;
     int unitType = -1;
-    std::string name;  // a variable, or a trigger in Definitions
+    std::string name;  // a variable, or a trigger in Definitions; a location's name (epScript code names it so)
 };
 // The block's own values (and those of its value blocks) that name the object: a location value with the number
-// slot + 1, a one-unit value "@<serial>", a unit type's number (not a group that has it, as Any unit). The blocks in its lists are not its values.
+// slot + 1, a one-unit value "@<serial>", a unit type's number (not a group that has it, as Any unit); epScript code that
+// names the location (its name in quotes, or its number where a function takes a location). The blocks in its lists are not its values.
 bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o);
 // A variable that names the object: the values of a per-player location or unit type, a unit variable's default value.
 bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o);

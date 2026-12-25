@@ -602,7 +602,7 @@ Other files of this area:
 - `--check crashes`, `--check settings`, `--check update`, and `--update-test <zip>` print what the next start does.
 - `tools/kpi.py gate <version>` (KPI targets), `tools/ci/pdb_check.py` (the symbols match the program).
 - `build.yml` builds `stardraft_cli` and runs `stardraft-cli ops`.
-- `tools/mcp/start_test.py -- <start>` (the server starts from a package: CI, the Linux install and the AppImage);
+- `tools/mcp/start_test.py -- <start>` (the server starts from a package: CI, the Windows build, the macOS app, the Linux install and the AppImage);
 - `tools/mcp/smoke_test.py --cli <cli> [--install <game>]` (the server's tools, and the paths and downloads it refuses);
   `--editor-api-exe <editor>` also tests the managed editor in a small window that never takes the focus: the session's
   refusals at its start, live batches, render, save, the listed commands, the key, the paths, broken requests, and that

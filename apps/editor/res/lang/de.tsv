@@ -3154,8 +3154,9 @@ Painting terrain	Gelände malen
 Detailed tiles	Detailfelder
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Wie oft das isometrische Malen und das Rechteckmalen ein Detailfeld setzt. StarCraft: 5 %.
 Terrain pie palette (hold Space on the map)	Geländepalette als Kreis (auf der Karte Leertaste halten)
-Sort the custom terrain: by name or by date	Eigenes Gelände sortieren: nach Name oder nach Datum
+Sort the custom terrain: by name, by date or by size	Eigenes Gelände sortieren: nach Name, Datum oder Größe
 Date: &newest first	Datum: &neueste zuerst
+Size: &largest first	Größe: &größte zuerst
 Rename folder…	Ordner umbenennen…
 Delete folder	Ordner löschen
 New folder…	Neuer Ordner…
@@ -5855,6 +5856,19 @@ MCP	MCP
 MCP can use only this folder	MCP kann nur diesen Ordner verwenden
 Select maps folder for MCP	Kartenordner für MCP auswählen
 Maps folder for MCP	Kartenordner für MCP
+Remote control StarDraft with the MCP protocol	StarDraft über das MCP-Protokoll fernsteuern
+Set up Claude Code	Claude Code einrichten
+Set up Codex	Codex einrichten
+Add StarDraft to the MCP servers of Claude Code	StarDraft zu den MCP-Servern von Claude Code hinzufügen
+Add StarDraft to the MCP servers of Codex	StarDraft zu den MCP-Servern von Codex hinzufügen
+Manual setup	Manuelle Einrichtung
+Claude Code is set up. Restart it to use StarDraft.	Claude Code ist eingerichtet. Zum Verwenden von StarDraft neu starten.
+Codex is set up. Restart it to use StarDraft.	Codex ist eingerichtet. Zum Verwenden von StarDraft neu starten.
+Claude Code was not found. Paste the copied command in a terminal.	Claude Code nicht gefunden. Kopierten Befehl in ein Terminal einfügen.
+Codex was not found. Paste the copied command in a terminal.	Codex nicht gefunden. Kopierten Befehl in ein Terminal einfügen.
+Setup did not work. Paste the copied command in a terminal.	Einrichtung fehlgeschlagen. Kopierten Befehl in ein Terminal einfügen.
+Setting up Claude Code…	Claude Code wird eingerichtet…
+Setting up Codex…	Codex wird eingerichtet…
 The setup command for Claude Code	Der Einrichtungsbefehl für Claude Code
 The entry for the MCP settings of other programs	Der Eintrag für die MCP-Einstellungen anderer Programme
 Copied. Paste it in a terminal.	Kopiert. In ein Terminal einfügen.

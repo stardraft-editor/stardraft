@@ -5045,6 +5045,118 @@ std::vector<std::string> triggerChatLines(const std::string& code) {
 
 // --- Map objects in values ---------------------------------------------------------------------------------------
 
+namespace {
+
+// The places (0-based) of the location values of the game's and eudplib's functions, for epScriptUsesLocation. A name
+// with no places: none of the function's texts is a location.
+const std::map<std::string, std::vector<int>>& locationArguments() {
+    static const std::map<std::string, std::vector<int>> places = {
+        {"Bring", {4}}, {"CommandLeastAt", {1}}, {"CommandMostAt", {1}},
+        {"CreateUnit", {2}}, {"CreateUnitWithProperties", {2}}, {"KillUnitAt", {2}}, {"RemoveUnitAt", {2}},
+        {"GiveUnits", {3}}, {"MoveUnit", {3, 4}}, {"MoveLocation", {0, 3}}, {"Order", {2, 4}}, {"RunAIScriptAt", {1}},
+        {"MinimapPing", {0}}, {"CenterView", {0}}, {"SetDoodadState", {3}}, {"SetInvincibility", {3}},
+        {"ModifyUnitEnergy", {3}}, {"ModifyUnitHitPoints", {3}}, {"ModifyUnitShields", {3}},
+        {"ModifyUnitResourceAmount", {2}}, {"ModifyUnitHangarCount", {4}},
+        {"LeaderBoardControlAt", {1}}, {"LeaderBoardGoalControlAt", {2}},
+        {"$L", {0}}, {"GetLocationIndex", {0}}, {"EncodeLocation", {0}},
+        {"setloc", {0}}, {"addloc", {0}}, {"dilateloc", {0}}, {"getlocTL", {0}}, {"setloc_epd", {0}},
+        // (functions that take other names or texts)
+        {"$U", {}}, {"$T", {}}, {"$S", {}}, {"$AI", {}}, {"$B", {}}, {"EncodeUnit", {}}, {"EncodeSwitch", {}}, {"EncodeString", {}}, {"EncodeAIScript", {}},
+        {"GetUnitIndex", {}}, {"GetSwitchIndex", {}}, {"GetStringIndex", {}},
+        {"Switch", {}}, {"SetSwitch", {}}, {"Command", {}}, {"CommandTheLeast", {}}, {"CommandTheMost", {}}, {"Kills", {}}, {"Deaths", {}}, {"SetDeaths", {}},
+        {"KillUnit", {}}, {"RemoveUnit", {}}, {"RunAIScript", {}}, {"DisplayText", {}}, {"PlayWAV", {}}, {"Transmission", {1}}, {"TalkingPortrait", {}},
+        {"SetMissionObjectives", {}}, {"SetNextScenario", {}}, {"Comment", {}},
+        {"LeaderBoardControl", {}}, {"LeaderBoardResources", {}}, {"LeaderBoardKills", {}}, {"LeaderBoardScore", {}},
+        {"LeaderBoardGoalControl", {}}, {"LeaderBoardGoalResources", {}}, {"LeaderBoardGoalKills", {}}, {"LeaderBoardGoalScore", {}},
+        {"print", {}}, {"println", {}}, {"simpleprint", {}}, {"printAt", {}}, {"printAll", {}}, {"printAllAt", {}}, {"eprintln", {}}, {"eprintAll", {}},
+        {"sprintf", {}}, {"dbstr_print", {}}, {"StringBuffer", {}}, {"Db", {}}, {"insert", {}}, {"insertf", {}}, {"append", {}}, {"appendf", {}},
+        {"printf", {}}, {"printfAt", {}}, {"DisplayAt", {}}, {"tagprint", {}}, {"parse", {}}};
+    return places;
+}
+
+// Does epScript code name the location with `number` (1-based) and `name`? By its name in quotes, or by its number as
+// the location value of a function that is known to take one. A name in a comment, in a longer text or as a value that
+// is not a location (Show a message) is no use; in a function that is not known, the name in quotes is one. One pass over the code.
+bool epScriptUsesLocation(const std::string& code, int number, const std::string& name) {
+    struct Open {
+        const std::vector<int>* places = nullptr;  // of the function that this bracket belongs to (nullptr: not known)
+        int arg = 0;                               // the value that the code is in
+    };
+    const auto& known = locationArguments();
+    std::vector<Open> open{{}};
+    const auto isPlace = [&] {
+        const Open& o = open.back();
+        return o.places && std::find(o.places->begin(), o.places->end(), o.arg) != o.places->end();
+    };
+    const auto word = [](char c) { return identChar(c) || c == '$'; };
+    std::string last;  // the name just before (a "(" after it: a call)
+    char before = 0;   // the last character that is no space or comment
+    const size_t n = code.size();
+    const auto skipSpace = [&](size_t i) {
+        for (;;) {
+            while (i < n && std::isspace(static_cast<unsigned char>(code[i]))) ++i;
+            if (code.compare(i, 2, "//") == 0) i = std::min(n, code.find('\n', i));
+            else if (code.compare(i, 2, "/*") == 0) i = code.find("*/", i + 2), i = i == std::string::npos ? n : i + 2;
+            else return i;
+        }
+    };
+    for (size_t i = skipSpace(0); i < n; i = skipSpace(i)) {
+        const char ch = code[i];
+        if (ch == '"' || ch == '\'') {
+            std::string text;
+            for (++i; i < n && code[i] != ch && code[i] != '\n'; ++i) {
+                if (code[i] != '\\' || i + 1 >= n) {
+                    text += code[i];
+                    continue;
+                }
+                const char e = code[++i];
+                if (e == 'x' && i + 2 < n && std::isxdigit(static_cast<unsigned char>(code[i + 1])) && std::isxdigit(static_cast<unsigned char>(code[i + 2])))
+                    text += char(std::stoi(code.substr(i + 1, 2), nullptr, 16)), i += 2;
+                else text += e == 'n' ? '\n' : e == 't' ? '\t' : e == 'r' ? '\r' : e;
+            }
+            if (i < n) ++i;
+            if (!name.empty() && text == name && (!open.back().places || isPlace())) return true;
+            last.clear(), before = '"';
+            continue;
+        }
+        if (word(ch)) {
+            const size_t start = i;
+            while (i < n && word(code[i])) ++i;
+            last = code.substr(start, i - start);
+            const size_t next = skipSpace(i);
+            // (the whole value: 3, not 3 + x)
+            if (std::isdigit(static_cast<unsigned char>(ch)) && isPlace() && (before == '(' || before == ',') && next < n && (code[next] == ',' || code[next] == ')')) {
+                const bool hex = last.size() > 2 && (last[1] == 'x' || last[1] == 'X');
+                char* end = nullptr;
+                const long v = std::strtol(last.c_str(), &end, hex ? 16 : 10);
+                if (end && !*end && v == number) return true;
+            }
+            before = 'a';
+            continue;
+        }
+        if (ch == '(' || ch == '[' || ch == '{') {
+            Open o;
+            if (ch == '(' && before == 'a') {
+                auto it = known.find(last);
+                if (it == known.end() && last.rfind("f_", 0) == 0) it = known.find(last.substr(2));  // (eudplib's names: f_setloc)
+                if (it != known.end()) o.places = &it->second;
+            } else if (ch == '(') {  // (brackets round a value: the value of the call that it is in)
+                o = open.back();
+            }
+            open.push_back(o);
+        } else if (ch == ')' || ch == ']' || ch == '}') {
+            if (open.size() > 1) open.pop_back();
+        } else if (ch == ',') {
+            ++open.back().arg;
+        }
+        last.clear(), before = ch;
+        ++i;
+    }
+    return false;
+}
+
+}  // namespace
+
 bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o) {
     if (o.kind == TriggerObjectRef::Kind::Trigger && c.def == TriggerDef::kOwnPrefix + o.name) return true;
     const TriggerDef* d = TriggerDef::find(c.def);
@@ -5063,6 +5175,7 @@ bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o) {
         const std::string type = triggerParamType(*d, c.args, int(i));
         const TriggerType* t = triggerType(type);
         if (!t) continue;
+        if (o.kind == TriggerObjectRef::Kind::Location && o.location >= 0 && type == "Code" && epScriptUsesLocation(c.args[i], o.location + 1, o.name)) return true;
         if (o.kind == TriggerObjectRef::Kind::UnitType && o.unitType >= 0 && c.args[i] == std::to_string(o.unitType) &&
             (t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter || type == "Dat:units"))
             return true;

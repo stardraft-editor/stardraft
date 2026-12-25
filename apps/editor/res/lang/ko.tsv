@@ -3184,8 +3184,9 @@ Painting terrain	지형 칠하기
 Detailed tiles	세부 타일
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	아이소메트릭과 사각형 칠하기가 세부 타일을 놓는 빈도. 스타크래프트: 5%.
 Terrain pie palette (hold Space on the map)	지형 원형 팔레트 (맵에서 Space 누르고 있기)
-Sort the custom terrain: by name or by date	사용자 지형 정렬: 이름 또는 날짜
+Sort the custom terrain: by name, by date or by size	사용자 지형 정렬: 이름, 날짜 또는 크기
 Date: &newest first	날짜: 최신 순(&N)
+Size: &largest first	크기: 큰 순(&L)
 Rename folder…	폴더 이름 바꾸기…
 Delete folder	폴더 삭제
 New folder…	새 폴더…
@@ -5870,6 +5871,19 @@ MCP	MCP
 MCP can use only this folder	MCP는 이 폴더만 사용할 수 있습니다
 Select maps folder for MCP	MCP용 맵 폴더 선택
 Maps folder for MCP	MCP용 맵 폴더
+Remote control StarDraft with the MCP protocol	MCP 프로토콜로 StarDraft 원격 제어
+Set up Claude Code	Claude Code 설정
+Set up Codex	Codex 설정
+Add StarDraft to the MCP servers of Claude Code	Claude Code의 MCP 서버에 StarDraft 추가
+Add StarDraft to the MCP servers of Codex	Codex의 MCP 서버에 StarDraft 추가
+Manual setup	수동 설정
+Claude Code is set up. Restart it to use StarDraft.	Claude Code를 설정했습니다. StarDraft를 사용하려면 다시 시작하세요.
+Codex is set up. Restart it to use StarDraft.	Codex를 설정했습니다. StarDraft를 사용하려면 다시 시작하세요.
+Claude Code was not found. Paste the copied command in a terminal.	Claude Code를 찾을 수 없습니다. 복사한 명령을 터미널에 붙여 넣으세요.
+Codex was not found. Paste the copied command in a terminal.	Codex를 찾을 수 없습니다. 복사한 명령을 터미널에 붙여 넣으세요.
+Setup did not work. Paste the copied command in a terminal.	설정하지 못했습니다. 복사한 명령을 터미널에 붙여 넣으세요.
+Setting up Claude Code…	Claude Code 설정 중…
+Setting up Codex…	Codex 설정 중…
 The setup command for Claude Code	Claude Code용 설정 명령
 The entry for the MCP settings of other programs	다른 프로그램의 MCP 설정에 넣을 항목
 Copied. Paste it in a terminal.	복사했습니다. 터미널에 붙여 넣으세요.

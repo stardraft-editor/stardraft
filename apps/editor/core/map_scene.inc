@@ -1526,8 +1526,70 @@ render::Scene buildScene() {
     return s;
 }
 
+// The game's console for View > In-game view: the picture of the race of the player that new units go to (Terran when the
+// map leaves the race open), read from the user's own StarCraft (game\\tconsole.pcx, pconsole.pcx, zconsole.pcx: 640 x
+// 480, color 0 is see-through). Its rows from kTop on; nullptr: the install has no such picture.
+struct GameConsole {
+    static constexpr int kW = 640, kH = 480, kTop = 280;  // (no console is higher than its row 290)
+    const GameData* data = nullptr;
+    char race = 0;
+    bool there = false;
+    draw::Bitmap picture;
+};
+inline GameConsole gGameConsole;
+void releaseGameConsole() { gGameConsole = GameConsole(); }
+draw::Bitmap* gameConsolePicture() {
+    const AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen()) return nullptr;
+    static const bool releases = (mapCacheReleases().push_back(releaseGameConsole), true);
+    (void)releases;
+    const Editor::Race side = app.ed->player(std::clamp(app.playerOwner, 0, 11)).race;
+    const char race = side == Editor::Race::Zerg ? 'z' : side == Editor::Race::Protoss ? 'p' : 't';
+    GameConsole& g = gGameConsole;
+    if (g.data != &app.ed->gameData() || g.race != race) {
+        g.data = &app.ed->gameData(), g.race = race, g.there = false;
+        std::vector<uint8_t> file, px;
+        std::array<uint8_t, 768> pal{};
+        std::string err;
+        int w = 0, h = 0;
+        if (g.data->readFile(std::string("game\\") + race + "console.pcx", file, err) && stardraft::cmbw::decodePcx8(file, w, h, px, pal) &&
+            w == GameConsole::kW && h == GameConsole::kH) {
+            g.picture.resize(w, h - GameConsole::kTop);
+            uint32_t* out = g.picture.pixels();
+            const size_t first = size_t(GameConsole::kTop) * size_t(w);
+            for (size_t i = first; i < px.size(); ++i) {
+                const uint8_t* c = &pal[size_t(px[i]) * 3];
+                out[i - first] = px[i] ? uint32_t(c[0]) | uint32_t(c[1]) << 8 | uint32_t(c[2]) << 16 | 0xFF000000u : 0;
+            }
+            g.picture.changed();
+            g.there = true;
+        }
+    }
+    return g.there ? &g.picture : nullptr;
+}
+// The console on the map view `view`, over the map and its names. On a wide screen (HD graphics) the minimap's part stays
+// at the left side and the portrait and the command card at the right, as in the game; the part between them is wider.
+void gameConsolePaint(draw::Canvas& c, draw::Rect view) {
+    const AppState& app = shellState();
+    const int vw = view.right - view.left, vh = view.bottom - view.top;
+    if (!app.gameView || vw <= 0 || vh <= 0 || app.zoom <= 0) return;
+    draw::Bitmap* picture = gameConsolePicture();
+    if (!picture) return;  // (gameViewScene draws the plain blocks)
+    const float z = app.zoom, gw = gameViewW(app);
+    const float fx0 = std::floor((vw - gw * z) / 2), fy0 = std::floor((vh - kGameViewH * z) / 2);
+    const int cut[4] = {0, 160, 400, GameConsole::kW};
+    const float at[4] = {0, 160, gw - float(GameConsole::kW - 400), gw};
+    const int y0 = view.top + int(std::floor(fy0 + GameConsole::kTop * z)), y1 = view.top + int(std::floor(fy0 + kGameViewH * z));
+    c.pushClip(view);
+    for (int i = 0; i < 3; ++i) {
+        const draw::Rect to{view.left + int(std::floor(fx0 + at[i] * z)), y0, view.left + int(std::floor(fx0 + at[i + 1] * z)), y1};
+        if (to.right > to.left && to.bottom > to.top) c.bitmap(*picture, {cut[i], 0, cut[i + 1], picture->height()}, to, true);
+    }
+    c.popClip();
+}
+
 // View > In-game view: the game's screen at the middle of the view (vw x vh pixels), black bars on the rest (a
-// letterbox), and the game's console on its bottom part. The map's labels do not show on the bars.
+// letterbox), and the game's console on its bottom part (its picture: gameConsolePaint, over the map's names). The map's labels do not show on the bars.
 void gameViewScene(render::Scene& s, int vw, int vh) {
     const AppState& app = shellState();
     if (!app.gameView || vw <= 0 || vh <= 0 || app.zoom <= 0) return;
@@ -1539,10 +1601,10 @@ void gameViewScene(render::Scene& s, int vw, int vh) {
         if (fy1 < H) s.rects.push_back({0, fy1, W, H, 0x000000FFu, true, 1, false});
         if (fx0 > 0) s.rects.push_back({0, std::max(fy0, 0.0f), fx0, std::min(fy1, H), 0x000000FFu, true, 1, false});
         if (fx1 < W) s.rects.push_back({fx1, std::max(fy0, 0.0f), W, std::min(fy1, H), 0x000000FFu, true, 1, false});
-        // The game's console, as three blocks on the bottom of the screen (game pixels of 640 x 480; with HD graphics
+        // With no picture of the console in the install: three blocks on the bottom of the screen (game pixels of 640 x 480; with HD graphics
         // the left and right blocks stay at the sides): the minimap, the unit's data, the command card. The same for
         // the three races.
-        {
+        if (!gameConsolePicture()) {
             const float z = app.zoom, gw = gameViewW(app);
             const float blocks[3][3] = {{0, 150, 316}, {150, gw - 170, 375}, {gw - 170, gw, 335}};  // x0, x1, top
             for (const auto& b : blocks) {

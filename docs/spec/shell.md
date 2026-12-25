@@ -435,12 +435,15 @@ SHL-93: Folders has the working folder (where new projects go; default `Document
 the StarCraft folder. A new StarCraft folder is used after a restart.
 
 SHL-149: Integrations (Windows: the download has `stardraft-cli.exe` beside the program; macOS: the app has `stardraft-cli` in it; Linux: the AppImage, the Flatpak and an install have it beside the program) has MCP: the maps folder, the only folder
-that the MCP server (SVC-116) can use (setting `AgentFolder`; the working folder until one is picked), and Setup, two buttons that
+that the MCP server (SVC-116) can use (setting `AgentFolder`; the working folder until one is picked), Setup and Manual setup.
+Setup has Set up Claude Code and Set up Codex: one click runs the agent's own program (`claude mcp add`, `codex mcp add`), on a thread, and replaces a
+`stardraft` server from an earlier setup. The program is looked for on PATH and in the folders that its installers use. When it is not there or it fails, the command is
+on the clipboard and a note says so. Manual setup has two buttons that
 copy what connects a program to the server: Copy command (for Claude Code, in a terminal) and Copy JSON (an entry for other programs' MCP settings). A note
 says where to paste it. The buttons are gray when `stardraft-cli` is not there, and on macOS while the app runs from its disk image or from the
 copy that macOS makes of a download that was not moved (a note says to move it to Applications). In an AppImage the setup starts the AppImage
 with the word `stardraft-cli`, in a Flatpak `flatpak run --command=stardraft-cli`. Nothing starts and no setting of another
-program changes by itself.
+program changes without a click.
 
 SHL-94: General's Updates and crash reports section has Look for updates, Daily alpha builds, Check now and Crash reports (Ask, Send, Do not send).
 
