@@ -114,8 +114,9 @@ translates events and shows windows.
   with SD graphics, 853 by 480 with HD. Any other zoom ends it, and its check in
   the View menu goes. A pan does not end it. The game's console covers the bottom part: the picture of
   the race of the player that new units go to (Terran when the map leaves the race open), read from the user's StarCraft
-  (`game\tconsole.pcx`, `pconsole.pcx`, `zconsole.pcx`), never part of StarDraft. With HD graphics the part between the
-  minimap and the portrait is wider. An install with no such picture gives three plain blocks.
+  and never part of StarDraft: with HD graphics the left, right and center parts in `HD2\game\consoles\<race>`, with SD
+  graphics `SD\game\tconsole.DDS`, `pconsole.DDS`, `zconsole.DDS`. An install from before Remastered has
+  `game\tconsole.pcx` (and `p`, `z`) in place of them. An install with none of these gives three plain blocks.
 - VIEW-31: The grid is off by default. Its cell is 32 by 32 pixels at first. View > Grid offers fixed sizes (Ctrl+K and a
   digit) and Custom: width and height 1 to 8192, offsets 0 to 8191. G shows or hides it.
 - VIEW-32: View > Map only (F11) shows the map in the whole window with every other pane and the menus hidden. Floating

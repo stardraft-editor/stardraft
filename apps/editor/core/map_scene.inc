@@ -1526,64 +1526,120 @@ render::Scene buildScene() {
     return s;
 }
 
-// The game's console for View > In-game view: the picture of the race of the player that new units go to (Terran when the
-// map leaves the race open), read from the user's own StarCraft (game\\tconsole.pcx, pconsole.pcx, zconsole.pcx: 640 x
-// 480, color 0 is see-through). Its rows from kTop on; nullptr: the install has no such picture.
+// The game's console for View > In-game view, of the race of the player that new units go to (Terran when the map leaves the
+// race open), read from the user's own StarCraft:
+//   HD graphics: HD2\game\consoles\<race>\console_left.DDS, console_right.DDS and console_center.DDS, 2 picture pixels for each
+//                game pixel: at the left side, at the right side, and between them over both.
+//   SD graphics: SD\game\tconsole.DDS (pconsole, zconsole), 640 wide.
+//   An install from before Remastered: game\tconsole.pcx, 640 x 480, color 0 is see-through.
+// All stand on the bottom of the game's screen.
 struct GameConsole {
-    static constexpr int kW = 640, kH = 480, kTop = 280;  // (no console is higher than its row 290)
+    static constexpr int kW = 640, kH = 480, kTop = 280;  // the .pcx picture; its rows from kTop on (no console is higher)
+    static constexpr float kCenterX = 253;                // console_center's left side on the wide screen (game pixels)
     const GameData* data = nullptr;
     char race = 0;
-    bool there = false;
-    draw::Bitmap picture;
+    bool wide = false;                // the graphics it was read for: HD
+    std::vector<draw::Bitmap> parts;  // none: the install has no console; 1: the 640-wide picture; 3: left, right, center (HD)
 };
 inline GameConsole gGameConsole;
 void releaseGameConsole() { gGameConsole = GameConsole(); }
-draw::Bitmap* gameConsolePicture() {
+// RGBA with straight alpha as a Bitmap (premultiplied).
+draw::Bitmap gameConsoleBitmap(const std::vector<uint8_t>& rgba, int w, int h) {
+    draw::Bitmap b;
+    b.resize(w, h);
+    uint32_t* out = b.pixels();
+    for (size_t i = 0, n = size_t(w) * size_t(h); i < n; ++i) {
+        const uint8_t* c = &rgba[i * 4];
+        const uint32_t a = c[3];
+        out[i] = uint32_t(c[0]) * a / 255 | uint32_t(c[1]) * a / 255 << 8 | uint32_t(c[2]) * a / 255 << 16 | a << 24;
+    }
+    b.changed();
+    return b;
+}
+// The parts of the console of now, read once for each race and SD or HD graphics.
+std::vector<draw::Bitmap>& gameConsoleParts() {
     const AppState& app = shellState();
-    if (!app.ed || !app.ed->isOpen()) return nullptr;
+    GameConsole& g = gGameConsole;
     static const bool releases = (mapCacheReleases().push_back(releaseGameConsole), true);
     (void)releases;
+    if (!app.ed || !app.ed->isOpen()) {
+        g = GameConsole();
+        return g.parts;
+    }
     const Editor::Race side = app.ed->player(std::clamp(app.playerOwner, 0, 11)).race;
     const char race = side == Editor::Race::Zerg ? 'z' : side == Editor::Race::Protoss ? 'p' : 't';
-    GameConsole& g = gGameConsole;
-    if (g.data != &app.ed->gameData() || g.race != race) {
-        g.data = &app.ed->gameData(), g.race = race, g.there = false;
-        std::vector<uint8_t> file, px;
-        std::array<uint8_t, 768> pal{};
-        std::string err;
-        int w = 0, h = 0;
-        if (g.data->readFile(std::string("game\\") + race + "console.pcx", file, err) && stardraft::cmbw::decodePcx8(file, w, h, px, pal) &&
-            w == GameConsole::kW && h == GameConsole::kH) {
-            g.picture.resize(w, h - GameConsole::kTop);
-            uint32_t* out = g.picture.pixels();
-            const size_t first = size_t(GameConsole::kTop) * size_t(w);
-            for (size_t i = first; i < px.size(); ++i) {
-                const uint8_t* c = &pal[size_t(px[i]) * 3];
-                out[i - first] = px[i] ? uint32_t(c[0]) | uint32_t(c[1]) << 8 | uint32_t(c[2]) << 16 | 0xFF000000u : 0;
-            }
-            g.picture.changed();
-            g.there = true;
+    const bool wide = app.quality != GraphicsQuality::SD;
+    if (g.data == &app.ed->gameData() && g.race == race && g.wide == wide) return g.parts;
+    g.data = &app.ed->gameData(), g.race = race, g.wide = wide;
+    g.parts.clear();
+    std::vector<uint8_t> file, px;
+    std::string err;
+    auto dds = [&](const std::string& name) {
+        if (!g.data->readFile(name, file, err)) return false;
+        stardraft::DdsTexture t;
+        if (t.parse(file) && t.width > 0 && t.height > 0) {
+            stardraft::decodeDds(t, 0, 0, t.width, t.height, px);
+            g.parts.push_back(gameConsoleBitmap(px, t.width, t.height));
+            return true;
         }
+        // (the SD pictures are not compressed: 32 bits for each pixel, red in the lowest byte)
+        auto u32 = [&](size_t at) { return uint32_t(file[at]) | uint32_t(file[at + 1]) << 8 | uint32_t(file[at + 2]) << 16 | uint32_t(file[at + 3]) << 24; };
+        if (file.size() < 128 || std::memcmp(file.data(), "DDS ", 4) != 0 || u32(84) != 0 || u32(88) != 32 || u32(92) != 0xFF) return false;
+        const uint32_t h = u32(12), w = u32(16);
+        if (!w || !h || w > 4096 || h > 4096 || file.size() < 128 + size_t(w) * h * 4) return false;
+        px.assign(file.begin() + 128, file.begin() + 128 + ptrdiff_t(size_t(w) * h * 4));
+        g.parts.push_back(gameConsoleBitmap(px, int(w), int(h)));
+        return true;
+    };
+    if (wide) {
+        const std::string dir = std::string("HD2\\game\\consoles\\") + (race == 'z' ? "zerg" : race == 'p' ? "protoss" : "terran") + "\\console_";
+        if (dds(dir + "left.DDS") && dds(dir + "right.DDS") && dds(dir + "center.DDS")) return g.parts;
+        g.parts.clear();
     }
-    return g.there ? &g.picture : nullptr;
+    if (dds(std::string("SD\\game\\") + race + "console.DDS")) {
+        if (g.parts[0].width() == GameConsole::kW) return g.parts;
+        g.parts.clear();
+    }
+    std::array<uint8_t, 768> pal{};
+    int w = 0, h = 0;
+    if (g.data->readFile(std::string("game\\") + race + "console.pcx", file, err) && stardraft::cmbw::decodePcx8(file, w, h, px, pal) &&
+        w == GameConsole::kW && h == GameConsole::kH) {
+        std::vector<uint8_t> rgba;
+        rgba.reserve((px.size() - size_t(GameConsole::kTop) * size_t(w)) * 4);
+        for (size_t i = size_t(GameConsole::kTop) * size_t(w); i < px.size(); ++i) {
+            const uint8_t* c = &pal[size_t(px[i]) * 3];
+            rgba.insert(rgba.end(), {c[0], c[1], c[2], uint8_t(px[i] ? 255 : 0)});
+        }
+        g.parts.push_back(gameConsoleBitmap(rgba, w, h - GameConsole::kTop));
+    }
+    return g.parts;
 }
-// The console on the map view `view`, over the map and its names. On a wide screen (HD graphics) the minimap's part stays
-// at the left side and the portrait and the command card at the right, as in the game; the part between them is wider.
+// The console on the map view `view`, over the map and its names. The 640-wide picture on a wide screen (HD graphics, an
+// install with no HD console): the minimap's part at the left side, the portrait and the command card at the right, and the
+// part between them wider.
 void gameConsolePaint(draw::Canvas& c, draw::Rect view) {
     const AppState& app = shellState();
     const int vw = view.right - view.left, vh = view.bottom - view.top;
     if (!app.gameView || vw <= 0 || vh <= 0 || app.zoom <= 0) return;
-    draw::Bitmap* picture = gameConsolePicture();
-    if (!picture) return;  // (gameViewScene draws the plain blocks)
+    std::vector<draw::Bitmap>& parts = gameConsoleParts();
+    if (parts.empty()) return;  // (gameViewScene draws the plain blocks)
     const float z = app.zoom, gw = gameViewW(app);
     const float fx0 = std::floor((vw - gw * z) / 2), fy0 = std::floor((vh - kGameViewH * z) / 2);
-    const int cut[4] = {0, 160, 400, GameConsole::kW};
-    const float at[4] = {0, 160, gw - float(GameConsole::kW - 400), gw};
-    const int y0 = view.top + int(std::floor(fy0 + GameConsole::kTop * z)), y1 = view.top + int(std::floor(fy0 + kGameViewH * z));
-    c.pushClip(view);
-    for (int i = 0; i < 3; ++i) {
-        const draw::Rect to{view.left + int(std::floor(fx0 + at[i] * z)), y0, view.left + int(std::floor(fx0 + at[i + 1] * z)), y1};
-        if (to.right > to.left && to.bottom > to.top) c.bitmap(*picture, {cut[i], 0, cut[i + 1], picture->height()}, to, true);
+    c.pushClip({view.left + int(fx0), view.top + int(fy0), view.left + int(std::floor(fx0 + gw * z)), view.top + int(std::floor(fy0 + kGameViewH * z))});
+    // Columns sx0..sx1 of `b` at the game's x0..x1; `h` game pixels high.
+    auto put = [&](draw::Bitmap& b, int sx0, int sx1, float x0, float x1, float h) {
+        const draw::Rect to{view.left + int(std::floor(fx0 + x0 * z)), view.top + int(std::floor(fy0 + (kGameViewH - h) * z)),
+                            view.left + int(std::floor(fx0 + x1 * z)), view.top + int(std::floor(fy0 + kGameViewH * z))};
+        if (to.right > to.left && to.bottom > to.top) c.bitmap(b, {sx0, 0, sx1, b.height()}, to, true);
+    };
+    if (parts.size() == 3) {
+        const float w[3] = {parts[0].width() / 2.0f, parts[1].width() / 2.0f, parts[2].width() / 2.0f};
+        const float x[3] = {0, gw - w[1], GameConsole::kCenterX};
+        for (int i = 0; i < 3; ++i) put(parts[size_t(i)], 0, parts[size_t(i)].width(), x[i], x[i] + w[i], parts[size_t(i)].height() / 2.0f);
+    } else {
+        const int cut[4] = {0, 160, 400, GameConsole::kW};
+        const float at[4] = {0, 160, gw - float(GameConsole::kW - 400), gw};
+        for (int i = 0; i < 3; ++i) put(parts[0], cut[i], cut[i + 1], at[i], at[i + 1], float(parts[0].height()));
     }
     c.popClip();
 }
@@ -1604,7 +1660,7 @@ void gameViewScene(render::Scene& s, int vw, int vh) {
         // With no picture of the console in the install: three blocks on the bottom of the screen (game pixels of 640 x 480; with HD graphics
         // the left and right blocks stay at the sides): the minimap, the unit's data, the command card. The same for
         // the three races.
-        if (!gameConsolePicture()) {
+        if (gameConsoleParts().empty()) {
             const float z = app.zoom, gw = gameViewW(app);
             const float blocks[3][3] = {{0, 150, 316}, {150, gw - 170, 375}, {gw - 170, gw, 335}};  // x0, x1, top
             for (const auto& b : blocks) {

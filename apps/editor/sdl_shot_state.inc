@@ -299,7 +299,8 @@ std::string shotMapState() {
     s += " walk=" + std::to_string(gTiles->walk) + " walkpattern=" + std::to_string(gTiles->walkPattern) + " tileslisted=" +
          std::to_string(std::count_if(gTiles->values.begin(), gTiles->values.end(), [](uint16_t v) { return v != kTilesNone; }));
     // (View > In-game view: the race of the console's picture, "blocks" when the install has none)
-    s += " gameconsole=" + (!app.gameView ? std::string("-") : gameConsolePicture() ? std::string(1, gGameConsole.race) : std::string("blocks"));
+    s += " gameconsole=" + (!app.gameView ? std::string("-") : !gameConsoleParts().empty() ? std::string(1, gGameConsole.race) : std::string("blocks"));
+    s += " consoleparts=" + std::to_string(app.gameView ? gameConsoleParts().size() : 0);
     s += " custompicks=" + std::to_string(gTiles->stampPicks.size()) + " customsprayed=" + std::to_string(gStampsSprayed.ed == &ed ? gStampsSprayed.placed.size() : 0);
     {
         std::string files, rows;
