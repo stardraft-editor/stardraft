@@ -725,54 +725,12 @@ if(STARDRAFT_RENDERER)
     # Characters past U+FFFF (emoji, rare Chinese characters) are glyphs of the fonts, not the replacement mark.
     target_compile_definitions(imgui PUBLIC IMGUI_USE_WCHAR32)
     target_link_libraries(imgui PUBLIC SDL3::SDL3-static)
-    # The fonts (SIL Open Font License, NOTICE.md): Noto Sans for Latin, Korean and Chinese, at pinned commits,
-    # downloaded once into the build and put beside the programs (fonts/), so every system shows the same text. The
-    # editor on Windows uses the system's fonts (Segoe UI, Malgun Gothic, Microsoft YaHei): StarDraft 2.exe has only Noto
-    # Sans in it, for when Segoe UI is not there.
-    set(STARDRAFT_FONTS
-        "NotoSans-Regular.ttf|https://raw.githubusercontent.com/notofonts/notofonts.github.io/5c3913063bb189df4edc94b766584dfb4c04a187/fonts/NotoSans/hinted/ttf/NotoSans-Regular.ttf|478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823"
-        "NotoSansKR-Regular.otf|https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf|69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68"
-        "NotoSansSC-Regular.otf|https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf|faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9")
-    set(STARDRAFT_FONT_FILES)
-    foreach(entry ${STARDRAFT_FONTS})
-        string(REPLACE "|" ";" parts "${entry}")
-        list(GET parts 0 name)
-        list(GET parts 1 url)
-        list(GET parts 2 hash)
-        set(font ${CMAKE_BINARY_DIR}/fonts/${name})
-        # (a copy in _deps, the folder that CI keeps between runs: most runs download nothing)
-        set(kept ${CMAKE_BINARY_DIR}/_deps/fonts/${name})
-        if(EXISTS ${kept} AND NOT EXISTS ${font})
-            file(COPY ${kept} DESTINATION ${CMAKE_BINARY_DIR}/fonts)
-        endif()
-        # GitHub sometimes refuses a download: 4 tries with a longer pause after each, then the one below, which stops the build.
-        foreach(pause 5 10 20 30)
-            set(have "")
-            if(EXISTS ${font})
-                file(SHA256 ${font} have)
-            endif()
-            if(have STREQUAL hash)
-                break()
-            endif()
-            file(DOWNLOAD ${url} ${font} STATUS st)
-            list(GET st 0 code)
-            if(NOT code EQUAL 0)
-                message(STATUS "StarDraft: ${name} was not downloaded (${st}); the next try is in ${pause} s")
-                file(REMOVE ${font})
-                execute_process(COMMAND ${CMAKE_COMMAND} -E sleep ${pause})
-            endif()
-        endforeach()
-        # (a file with the right hash is not downloaded again; a failed download leaves no file)
-        file(DOWNLOAD ${url} ${font} EXPECTED_HASH SHA256=${hash} STATUS st)
-        list(GET st 0 code)
-        if(code EQUAL 0)
-            list(APPEND STARDRAFT_FONT_FILES ${font})
-            file(COPY ${font} DESTINATION ${CMAKE_BINARY_DIR}/_deps/fonts)
-        else()
-            file(REMOVE ${font})
-            message(WARNING "StarDraft: ${name} was not downloaded (${st}); the programs use the system's fonts")
-        endif()
-    endforeach()
+    # The fonts (SIL Open Font License, third_party/fonts, NOTICE.md): Noto Sans for Latin, Korean and Chinese, put beside
+    # the programs (fonts/), so every system shows the same text. The editor on Windows uses the system's fonts (Segoe UI,
+    # Malgun Gothic, Microsoft YaHei): StarDraft 2.exe has only Noto Sans in it, for when Segoe UI is not there.
+    set(STARDRAFT_FONT_FILES ${CMAKE_SOURCE_DIR}/third_party/fonts/NotoSans-Regular.ttf
+                             ${CMAKE_SOURCE_DIR}/third_party/fonts/NotoSansKR-Regular.otf
+                             ${CMAKE_SOURCE_DIR}/third_party/fonts/NotoSansSC-Regular.otf)
     # (40, 48 and 64: the large icons at a high scale, as the Start page's cards at scale 2 on a Retina display)
     set(STARDRAFT_ATLASES ${CMAKE_SOURCE_DIR}/apps/editor/res/atlas-16.png ${CMAKE_SOURCE_DIR}/apps/editor/res/atlas-20.png
                           ${CMAKE_SOURCE_DIR}/apps/editor/res/atlas-24.png ${CMAKE_SOURCE_DIR}/apps/editor/res/atlas-32.png
