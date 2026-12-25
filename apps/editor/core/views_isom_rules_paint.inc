@@ -230,7 +230,7 @@ void IsomRulesView::layout() {
         } else palette_ = minimap_ = none, palBar_.setFrame(none), row_.setFrame(none);
     }
     cmp_ = none;
-    if (cmpH() <= 0) cmpAccept_.setFrame(none), cmpAlt_.setFrame(none), cmpAll_.setFrame(none), allPick_.setFrame(none), cmpClear_.setFrame(none);  // (paintCompare places them)
+    if (cmpH() <= 0) cmpAccept_.setFrame(none), cmpAlt_.setFrame(none), cmpAll_.setFrame(none), allPick_.setFrame(none), cmpClear_.setFrame(none), cmpMirror_.setFrame(none);  // (paintCompare places them)
     if (cmpH() > 0) {
         const draw::Rect &eb = colBody_[kColExample], &tb = colBody_[kColTiles];
         cmp_ = {std::min(eb.left, tb.left), eb.bottom - cmpH(), std::max(eb.right, tb.right), eb.bottom};
@@ -338,7 +338,7 @@ void IsomRulesView::paintBody(draw::Canvas& c) {
     if (shiftLabel_.width() > 0) c.text(shiftLabel_, L"Shift tiles", kDim, draw::kMiddle | draw::kRight);
     if (matchMode_ && t && matchArea_.width() > 0) c.fill(matchArea_, 0x151515), paintMatch(c), paintCompare(c), paintCompareKeys(c);
     else if (cmpAccept_.frame().width() > 0 || cmpAlt_.frame().width() > 0 || cmpAll_.frame().width() > 0 || cmpClear_.frame().width() > 0)
-        cmpAccept_.setFrame({0, 0, 0, 0}), cmpAlt_.setFrame({0, 0, 0, 0}), cmpAll_.setFrame({0, 0, 0, 0}), allPick_.setFrame({0, 0, 0, 0}), cmpClear_.setFrame({0, 0, 0, 0});
+        cmpAccept_.setFrame({0, 0, 0, 0}), cmpAlt_.setFrame({0, 0, 0, 0}), cmpAll_.setFrame({0, 0, 0, 0}), allPick_.setFrame({0, 0, 0, 0}), cmpClear_.setFrame({0, 0, 0, 0}), cmpMirror_.setFrame({0, 0, 0, 0});
     if (puzzle_.width() > 0 && picture_ && (t || std_ >= 0)) {
         const bool refShown = refOn_ && refPicture_ != nullptr, refAlone = refShown && refOpacity_.value() >= 100;
         int ox = 0, oy = 0;

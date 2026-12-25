@@ -37,7 +37,7 @@ bool IsomRulesView::mouse(const draw::MouseEvent& e) {
             const bool someIn = std::any_of(rows.begin(), rows.end(), [&](int g) { return space.count(g) > 0; });
             std::vector<std::wstring> items;
             std::vector<int> act;
-            if (matchSelOn_) items.push_back(matchSelCols() * matchSelRows() == 1 ? L"Accept for selected tile" : L"Accept for selected tiles"), act.push_back(0);
+            if (matchSelOn_) items.push_back(matchSelCols() * matchSelRows() == 1 ? L"Accept for selected tile" : L"Accept for selected tiles"), act.push_back(0), items.push_back(L"Accept with mirror"), act.push_back(4), items.push_back(L"Accept and fill"), act.push_back(5);
             items.push_back(rows.size() == 1 ? L"Add row to search space" : L"Add " + std::to_wstring(rows.size()) + L" rows to search space"), act.push_back(1);
             if (someIn) items.push_back(rows.size() == 1 ? L"Remove row from search space" : L"Remove rows from search space"), act.push_back(2);
             if (!space.empty()) items.push_back(L"Clear search space"), act.push_back(3);
@@ -45,11 +45,13 @@ bool IsomRulesView::mouse(const draw::MouseEvent& e) {
             if (pick <= 0 || pick > int(act.size())) return true;
             switch (act[size_t(pick - 1)]) {
             case 0: matchStamp(hr, hc); break;
+            case 4: matchMirror(stampPuts(hr, hc), Mirror::Clicked); break;
+            case 5: matchStamp(hr, hc, true); break;
             case 1: space.insert(rows.begin(), rows.end()); break;
             case 2: for (int g : rows) space.erase(g); break;
             case 3: space.clear(); break;
             }
-            if (act[size_t(pick - 1)] != 0) {
+            if (const int a = act[size_t(pick - 1)]; a >= 1 && a <= 3) {
                 updateSuggestions();
                 setMessage(space.empty() ? L"Search space: around the matches" : L"Search space: " + std::to_wstring(space.size()) + (space.size() == 1 ? L" row" : L" rows") + suggestionHint());
                 invalidate();
@@ -109,12 +111,24 @@ bool IsomRulesView::mouse(const draw::MouseEvent& e) {
             if (!matchPlaceAt(e.pt, row, col)) return true;
             if (!matchInSel(row, col)) matchSelectBlock(row, col, row, col);
             const bool one = matchSelCols() * matchSelRows() == 1;
-            switch (shellContextMenuAt(*this, e.pt, {one ? L"Accept" : L"Accept selected", L"Keep original", L"Clear mapping"})) {
-            case 1: acceptSuggestions(false); break;
-            case 2: keepOriginal(); break;
-            case 3: matchClear(); break;
-            default: break;
+            bool open = false, mapped = false;  // (in the block: a suggestion to accept, a matched tile)
+            for (const MatchCell& m : matchCells_)
+                if (matchInSel(m.row, m.col)) (matchAny(m) ? mapped : open) |= matchAny(m) || sugg_.count(m.v) > 0;
+            std::vector<std::wstring> items;
+            std::vector<std::function<void()>> run;
+            auto item = [&](const wchar_t* label, std::function<void()> f) { items.push_back(label), run.push_back(std::move(f)); };
+            if (open) {
+                item(one ? L"Accept" : L"Accept selected", [this] { acceptSuggestions(false); });
+                item(L"Accept with mirror", [this] { matchMirror(mirrorSource()); });
+                item(L"Accept and fill", [this] { acceptSuggestions(false, false, true); });
             }
+            if (mapped) {
+                if (!open) item(L"Match mirror", [this] { matchMirror(mirrorSource()); });
+                item(L"Fill rect, variants and mirror", [this] { fillSelected(); });
+            }
+            item(L"Keep original", [this] { keepOriginal(); });
+            if (mapped) item(L"Clear mapping", [this] { matchClear(); });
+            if (const int pick = shellContextMenuAt(*this, e.pt, items); pick > 0 && pick <= int(run.size())) run[size_t(pick - 1)]();
             return true;
         }
         if (e.kind == draw::MouseKind::Down && e.button == 0) {  // (a tile: selected; a drag: the block)

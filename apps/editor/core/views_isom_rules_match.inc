@@ -27,8 +27,11 @@ void IsomRulesView::paintCompare(draw::Canvas& c) {
     auto buttons = [&](bool on) {  // (the selected tile's: Find alternative over Accept suggestion, at the bottom of the middle)
         const bool sugg = on && hasSugg && bw >= scale(140), clear = on && mapped && bw >= scale(140);
         const int base = clear ? bottom - bh - scale(6) : bottom;  // (Clear at the bottom, the suggestion's buttons over it)
-        place(cmpClear_, clear ? draw::Rect{x2, bottom - bh, x2 + bw, bottom} : none);
-        place(cmpAccept_, sugg ? draw::Rect{x2, base - bh, x2 + bw, base} : none);
+        // (Mirror: at the right of Accept, else of Clear)
+        const int half = x2 + (bw - scale(6)) / 2;
+        place(cmpClear_, clear ? draw::Rect{x2, bottom - bh, sugg ? x2 + bw : half, bottom} : none);
+        place(cmpAccept_, sugg ? draw::Rect{x2, base - bh, half, base} : none);
+        place(cmpMirror_, sugg ? draw::Rect{half + scale(6), base - bh, x2 + bw, base} : clear ? draw::Rect{half + scale(6), bottom - bh, x2 + bw, bottom} : none);
         place(cmpAlt_, sugg ? draw::Rect{x2, base - 2 * bh - scale(6), x2 + bw, base - bh - scale(6)} : none);
     };
     const draw::Color text = 0xE0E0E0, dim = 0x9A9A9A;  // (the pane is dark in both themes)
@@ -144,6 +147,7 @@ void IsomRulesView::updateMenus() {
                               item(L"Accept clear", L"Shift+Enter", [this] { acceptSuggestions(true); }, own && matchMode_),
                               item(L"Clear mapping", L"Delete", [this] { matchClear(); }, own && matchMode_),
                               item(L"Accept and fill", L"Ctrl+Enter", [this] { acceptSuggestions(false, false, true); }, own && matchMode_),
+                              item(L"Match mirror", L"Ctrl+Shift+Enter", [this] { matchMirror(mirrorSource()); }, own && matchMode_),
                               item(L"Fill rect, variants and mirror", L"Ctrl+Shift+Click", [this] { fillSelected(); }, own && matchMode_),
                               check(L"Fill on Ctrl+click", L"", fillOnMatch_, [this] { toggleFillOnMatch(); }, matchMode_),
                               item(allLabel(), L"Ctrl+Shift+A", [this] { acceptSuggestions(false, true); }, own && matchMode_),
@@ -435,11 +439,28 @@ IsomRulesView::MatchPuts IsomRulesView::fillAsSibling(const MatchTarget& x, uint
     return best;
 }
 
-IsomRulesView::MatchPuts IsomRulesView::openFill(const MatchPuts& from) const {
+IsomRulesView::MatchPuts IsomRulesView::openFill(const MatchPuts& from, bool mirror) const {
     MatchPuts out;
     const auto known = knownPairs();
     const auto mirrors = mirrorRects();
     const int sg = terrain() ? insideGroup(terrain()->t) : -1;
+    if (mirror) {
+        std::map<uint16_t, MatchPuts> fills;  // (a rect's fill: the next tile of that rect takes it too when it has that tile)
+        auto in = [](const MatchPuts& all, const MatchTarget& x) {
+            const auto it = std::find_if(all.begin(), all.end(), [&](const auto& p) { return p.first.g == x.g && p.first.k == x.k && p.first.h == x.h; });
+            return it == all.end() ? uint16_t(0) : it->second;
+        };
+        for (const auto& [x, v] : from) {
+            const auto m = mirrors.find(x.g);
+            if (m == mirrors.end()) continue;
+            const MatchTarget to{m->second, x.k, 1 - x.h};
+            if (!isomrules::nullHalf(matchTile(to)) || !isomrules::nullHalf(in(out, to))) continue;
+            MatchPuts& fill = fills[x.g];
+            if (in(fill, x) != v) fill = fillOf(x, v, known);
+            if (const uint16_t w = in(fill, to); !isomrules::nullHalf(w)) out.push_back({to, w});
+        }
+        return out;
+    }
     std::set<std::array<int, 3>> put;  // (the halves that have one now)
     std::map<uint16_t, bool> full;     // (a rect whose halves all have a tile)
     auto isFull = [&](uint16_t g) {
@@ -463,9 +484,35 @@ IsomRulesView::MatchPuts IsomRulesView::openFill(const MatchPuts& from) const {
     return out;
 }
 
-int IsomRulesView::matchFill(const MatchPuts& from) {
+void IsomRulesView::matchMirror(const CellPuts& puts, Mirror from) {
+    if (!matchMode_ || sel_ < 0 || sel_ >= int(rules().terrains.size())) return;
+    if (puts.empty()) return setMessage(matchSelOn_ ? noSuggestion(L"No match or suggestion in the selection") : L"No tile selected");
+    const auto mirrors = mirrorRects();
+    const bool any = std::any_of(puts.begin(), puts.end(), [&](const auto& p) {
+        return std::any_of(p.first->targets.begin(), p.first->targets.end(), [&](const MatchTarget& x) { return mirrors.count(x.g) > 0; });
+    });
+    const int fromRow = matchSelTop() + matchSelRows() - 1, fromCol = matchSelLeft() + matchSelCols() - 1;
+    int fresh = 0;  // (tiles that were not this tile before)
+    for (const auto& [m, v] : puts) fresh += !(from == Mirror::Selected && matchAny(*m)) && std::any_of(m->targets.begin(), m->targets.end(), [&, v = v](const MatchTarget& x) { return matchTile(x) != v; }) ? 1 : 0;
+    const auto redo = redo_;
+    if (!remember()) return;
+    const int n = putAll(puts, false, from);
+    const std::wstring none = any ? L"mirror already matched or not found" : L"no mirrored rect";
+    if (!n && !fresh) {  // (nothing changed: no undo step)
+        undo_.pop_back(), redo_ = redo;
+        return setMessage(any ? L"Mirror already matched or not found" : L"No mirrored rect");
+    }
+    target_ = -1;
+    changed();
+    updateSuggestions();
+    if (fresh) selectNextSuggestion(fromRow, fromCol);
+    setMessage((fresh ? L"Matched " + std::to_wstring(fresh) + L", " : std::wstring()) + (n ? L"mirrored " + std::to_wstring(n) : none) + L". Ctrl+Z: undo." + suggestionHint());
+    invalidate();
+}
+
+int IsomRulesView::matchFill(const MatchPuts& from, bool mirror) {
     int n = 0;
-    for (const auto& [x, v] : openFill(from))
+    for (const auto& [x, v] : openFill(from, mirror))
         if (isomrules::nullHalf(matchTile(x))) matchPutHalf(x, v), ++n;  // (two fills for one half: the first)
     return n;
 }
@@ -603,17 +650,20 @@ void IsomRulesView::updatePreview() {
         matchHoverRow_ = (matchHoverAt_.y - palette_.top + palScroll_) / std::max(1, palCell());
         if (matchHoverRow_ >= palRowCount()) matchHoverRow_ = matchHoverCol_ = -1;
     }
-    const bool on = matchMode_ && matchSelOn_ && matchCtrl_ && matchHoverRow_ >= 0 && !loading_ && sel_ >= 0 && sel_ < int(rules().terrains.size());
+    const bool mirror = mirrorHover_ && cmpMirror_.frame().width() > 0;  // (the mouse on Mirror)
+    const bool on = matchMode_ && matchSelOn_ && (mirror || (matchCtrl_ && matchHoverRow_ >= 0)) && !loading_ && sel_ >= 0 && sel_ < int(rules().terrains.size());
     if (on) {
-        key = std::to_string(matchHoverRow_) + "," + std::to_string(matchHoverCol_) + "," + std::to_string(matchShift_ || fillOnMatch_) + "," + std::to_string(matchSelTop()) + "," + std::to_string(matchSelLeft()) + "," +
+        key = (mirror ? "m" : "") + std::to_string(matchHoverRow_) + "," + std::to_string(matchHoverCol_) + "," + std::to_string(matchShift_ || fillOnMatch_) + "," + std::to_string(matchSelTop()) + "," + std::to_string(matchSelLeft()) + "," +
               std::to_string(matchSelRows()) + "," + std::to_string(matchSelCols()) + "," + std::to_string(palMine_) + "/" + std::to_string(sel_) + "/";
         for (const auto& p : terrain()->t.pieces) key += std::to_string(p[0]) + "," + std::to_string(p[1]) + "," + std::to_string(p[2]) + ";";
+        if (mirror)  // (its suggestions: they change on their own)
+            for (const auto& [m, v] : mirrorSource()) key += std::to_string(m->v) + "=" + std::to_string(v) + ";";
     }
     if (key == previewKey_) return;
     previewKey_ = key, previewTiles_.clear(), previewHalves_.clear();
     if (!on) return;
     // (the click itself, on the terrain as it is, taken back: the preview is what it does)
-    const CellPuts puts = stampPuts(matchHoverRow_, matchHoverCol_);
+    const CellPuts puts = mirror ? mirrorSource() : stampPuts(matchHoverRow_, matchHoverCol_);
     if (puts.empty()) return;
     auto& t = rules().terrains[size_t(sel_)].t;
     const auto before = t;
@@ -623,13 +673,13 @@ void IsomRulesView::updatePreview() {
     std::map<const MatchTarget*, int> pieceOf;
     for (const MatchCell& m : matchCells_)
         for (const MatchTarget& x : m.targets) pieceOf[&x] = matchPiece(x.g, x.k);
-    putAll(puts, matchShift_ || fillOnMatch_);
+    putAll(puts, !mirror && (matchShift_ || fillOnMatch_), mirror ? Mirror::Selected : Mirror::No);
     for (const MatchCell& m : matchCells_)
         for (const MatchTarget& x : m.targets) {
             const uint16_t v = matchTile(x);
             if (isomrules::nullHalf(v)) continue;
             const bool stamped = std::any_of(puts.begin(), puts.end(), [&](const auto& p) { return p.first == &m; });
-            if (!stamped && was[&m] == v) continue;
+            if ((!stamped || mirror) && was[&m] == v) continue;
             previewTiles_[m.v] = v;
             if (const int pi = pieceOf[&x]; pi >= 0) previewHalves_[{pi, x.h}] = v;
         }
@@ -773,6 +823,34 @@ std::string IsomRulesView::clicksTest(const std::string& clicks) {
     const int cleared = mapped(), back = pasteText("header\n99999.1\t5.5\n" + text, skipped);
     matchLayout();
     std::printf("paste test: %d tiles after the clear, %d pasted, %d skipped, %s\n", cleared, back, skipped, mappingText(false) == text ? "the same" : "NOT the same");
+    {  // (Mirror from each matched tile, its mirror emptied: only the emptied tile changes; the preview the same; again: nothing)
+        int bad = 0, done = 0;
+        const auto kept = rules().terrains[size_t(sel_)];
+        const auto mirrors = mirrorRects();
+        for (size_t i = 0; i < matchCells_.size(); i += 7) {
+            const MatchCell m = matchCells_[i];
+            if (m.targets.empty() || !mirrors.count(m.targets.front().g)) continue;
+            const MatchTarget x = m.targets.front(), to{mirrors.at(x.g), x.k, 1 - x.h};
+            if (const int pi = matchPiece(to.g, to.k); pi >= 0 && matchTile(to) != matchTile(x)) matchPutHalf(to, uint16_t(to.h));
+            else continue;
+            matchSelectBlock(m.row, m.col, m.row, m.col);
+            const std::string was = mappingText(false);
+            mirrorHover_ = true, cmpMirror_.setFrame({0, 0, 1, 1}), updatePreview();
+            const size_t shown = previewTiles_.size();
+            const size_t steps = undo_.size();
+            mirrorHover_ = false, updatePreview();
+            matchMirror(mirrorSource());
+            const std::string now = mappingText(false);
+            int lines = 0;
+            std::stringstream a(was), b(now);
+            for (std::string p, q; std::getline(a, p) && std::getline(b, q);) lines += p != q;
+            const bool filled = !isomrules::nullHalf(matchTile(to));
+            matchMirror(mirrorSource());
+            ++done, bad += lines != int(filled) || shown != size_t(filled) || mappingText(false) != now || undo_.size() != steps + size_t(filled);
+            rules().terrains[size_t(sel_)] = kept, matchLayout();
+        }
+        std::printf("mirror test: %d tiles, %d wrong\n", done, bad);
+    }
     badJoinsKey_ = "?", updateBadJoins();
     return "clicks test: " + std::to_string(n) + " clicks, " + std::to_string(missed) + " missed, " + std::to_string(plain) + " plain clicks changed other tiles; " + std::to_string(now) + "/" + std::to_string(all) +
            " tiles matched, " + std::to_string(badJoins_.size()) + " unjoined edges";
@@ -830,6 +908,28 @@ std::string IsomRulesView::fillTest(bool pictures) {
         among += std::any_of(badRects_.begin(), badRects_.end(), [&](const auto& r) { return r.first == a; });
         pieces = kept;
     }
+    pieces = kept, badJoinsKey_ = "?";
+    // (Mirror: each rect's tiles into its emptied mirror, against the terrain's own; and one step's time)
+    int mirrored = 0, mirrors = 0;
+    double slow = 0;
+    for (const auto& [g, o] : mirrorRects()) {
+        if (g == o) continue;
+        std::map<std::array<int, 2>, uint16_t> is;
+        MatchPuts from;
+        for (int k = 0, n = vanillaVariants(g); k < n; ++k)
+            for (int h = 0; h < 2; ++h) {
+                if (const uint16_t v = matchTile({g, k, h}); !isomrules::nullHalf(v)) from.push_back({{g, k, h}, v});
+                if (const uint16_t v = matchTile({o, k, h}); !isomrules::nullHalf(v)) is[{k, h}] = v;
+            }
+        for (auto& p : pieces)
+            if (p[0] == o) p[1] = 0, p[2] = 1;
+        const auto at = std::chrono::steady_clock::now();
+        for (const auto& [x, w] : openFill(from, true))
+            if (const auto it = is.find({x.k, x.h}); it != is.end()) ++mirrors, mirrored += it->second == w;
+        slow = std::max(slow, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - at).count());
+        pieces = kept;
+    }
+    out += "; mirror command " + std::to_string(mirrored) + "/" + std::to_string(mirrors) + ", slowest " + std::to_string(int(slow)) + " ms";
     out += "; F8 first " + std::to_string(first) + "/" + std::to_string(tried) + ", F8 any " + std::to_string(among) + "/" + std::to_string(tried) + ", F8 clean " + std::to_string(clean) + "/" + std::to_string(tmpl_.size());
     // (Walkability: the matched tiles with a part that differs)
     int differ = 0, much = 0, tiles = 0;

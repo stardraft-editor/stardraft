@@ -53,6 +53,8 @@ public:
             };
             allPick_.setTip(L"Accept all: the least pixel match");
         }
+        cmpMirror_.setTip(L"Match the mirrored tiles too, in the mirrored rect (Ctrl+Shift+Enter)");
+        cmpMirror_.onHover = [this](bool in) { mirrorHover_ = in, invalidate(); };
         cmpClear_.setTip(L"Clear the selected tiles' mapping: back to NULL (Delete)");
         eyesButton_.setTip(L"Overlays"), eyesButton_.onClick = [this] { openEyes(); }, eyesButton_.onClosed = [this] { focus(); };
         modePick_.setItems({{L"Canvas puzzle"}, {L"Rectangle match"}}), modePick_.setValue(0);
@@ -64,7 +66,7 @@ public:
             invalidate();
         };
         for (draw::View* v : std::initializer_list<draw::View*>{&bar_, &era_, &row_, &refPick_, &refShow_, &refOpacity_, &search_,
-                                                               &sideBar_, &newTerrain_, &cmpAccept_, &cmpAlt_, &cmpAll_, &allPick_, &cmpClear_, &shiftBack_, &shiftOn_, &ground_, &palBar_, &matchBar_, &minePick_, &pairPick_, &modePick_, &newPage_})
+                                                               &sideBar_, &newTerrain_, &cmpAccept_, &cmpAlt_, &cmpAll_, &allPick_, &cmpClear_, &cmpMirror_, &shiftBack_, &shiftOn_, &ground_, &palBar_, &matchBar_, &minePick_, &pairPick_, &modePick_, &newPage_})
             add(*v, {0, 0, 0, 0});
         add(eyesButton_, {0, 0, 0, 0});
         newPage_.pic = [this](const isomrules::ArchetypeThumb& a) {
@@ -118,7 +120,7 @@ public:
         const AppState& app = shellState();
         title_.clear(), copyAsked_ = false;  // (a new window: its title is set again; the copy question once)
         loadColumns();  // (here, not when the view is made: the program's settings are not read yet then)
-        eyesClosed();  // (before the settings: a preview ends)
+        cmpMirror_.hover(false), eyesClosed();  // (before the settings: a preview ends)
         if (int v = 0; prefs::number(L"Layout/IsomTileIds", v, 0, 2)) tileIds_ = v;
         if (int v = 0; prefs::number(L"Layout/IsomRectFrames", v, 0, 1)) frames_ = v != 0;
         if (int v = 0; prefs::number(L"Layout/IsomHeights", v, 0, 1)) heights_ = v != 0;
@@ -221,6 +223,7 @@ public:
         const bool ctrl = e.mods == draw::kCtrl;  // (the window's letter keys: Ctrl+ only)
         if (!ctrl || (e.key != draw::Key::Left && e.key != draw::Key::Right && e.key != draw::Key::Up && e.key != draw::Key::Down)) nudgeSlot_ = -1;
         if (matchMode_ && e.key == draw::Key::Enter && (!e.mods || e.mods == draw::kShift)) return acceptSuggestions(e.mods == draw::kShift), true;
+        if (matchMode_ && e.mods == (draw::kCtrl | draw::kShift) && e.key == draw::Key::Enter) return matchMirror(mirrorSource()), true;
         if (matchMode_ && ctrl && e.key == draw::Key::Enter) return acceptSuggestions(false, false, true), true;  // (with the fill)
         if (matchMode_ && ctrl && e.key == static_cast<draw::Key>('C')) return copyMapping(), true;
         if (matchMode_ && ctrl && e.key == static_cast<draw::Key>('V')) return pasteMapping(), true;
@@ -4343,19 +4346,40 @@ private:
         }
         return puts;
     }
-    int putAll(const CellPuts& puts, bool fill) {  // (how many halves the fill put in)
+    enum class Mirror { No, Clicked, Selected };  // (Selected: from the selected tiles; one that is matched stays as it is)
+    bool matchAny(const MatchCell& m) const {  // (matched in at least one of its rects)
+        return std::any_of(m.targets.begin(), m.targets.end(), [&](const MatchTarget& x) { return !isomrules::nullHalf(matchTile(x)); });
+    }
+    int putAll(const CellPuts& puts, bool fill, Mirror mirror = Mirror::No) {  // (how many halves the fill put in; a mirror: only the tiles' mirrored ones)
         MatchPuts from;
         for (const auto& [m, v] : puts) {
-            matchPutTile(*m, v);
-            for (const MatchTarget& x : m->targets) from.push_back({x, v});
+            const bool keep = mirror == Mirror::Selected && matchAny(*m);
+            if (!keep) matchPutTile(*m, v);
+            for (const MatchTarget& x : m->targets)
+                if (const uint16_t w = matchTile(x); !isomrules::nullHalf(w)) from.push_back({x, w});
         }
-        return fill ? matchFill(from) : 0;
+        return fill || mirror != Mirror::No ? matchFill(from, mirror != Mirror::No) : 0;
     }
     // While Ctrl is down over a mod tile: what a click there would put in (with Shift, or Fill on Ctrl+click: the fill too),
     // shown in Template tiles and on the canvas.
     std::map<uint16_t, uint16_t> previewTiles_;  // (a template tile -> the mod tile)
     std::map<std::pair<int, int>, uint16_t> previewHalves_;  // (a piece and its half -> the mod tile)
     std::string previewKey_;
+    // Mirror: each tile, and the same variant's other half in the mirrored rect, when nothing is matched there. The
+    // selected tiles: their match, else their suggestion.
+    CellPuts mirrorSource() const {
+        CellPuts out;
+        for (const MatchCell& m : matchCells_) {
+            if (!matchInSel(m.row, m.col)) continue;
+            uint16_t v = 0;
+            for (const MatchTarget& x : m.targets)
+                if (isomrules::nullHalf(v)) v = matchTile(x);
+            if (const auto s = sugg_.find(m.v); isomrules::nullHalf(v) && s != sugg_.end()) v = s->second.mod;
+            if (!isomrules::nullHalf(v)) out.push_back({&m, v});
+        }
+        return out;
+    }
+    void matchMirror(const CellPuts& puts, Mirror from = Mirror::Selected);
     void updatePreview();
     // F8: the next rect with an edge that does not join, the likeliest wrong one first. The mapping as text: Ctrl+C, Ctrl+V.
     void nextUnjoined(int step);
@@ -4402,8 +4426,8 @@ private:
     MatchPuts fillAsSibling(const MatchTarget& x, uint16_t v) const;  // (as another terrain of the template has them)
     stardraft::tilejoin::Known knownPairs() const;  // (the terrain's rects with both tiles, each its variants)
     std::map<uint16_t, uint16_t> mirrorRects() const;  // (a template rect -> its mirror image)
-    MatchPuts openFill(const MatchPuts& from) const;  // (what the fill puts in)
-    int matchFill(const MatchPuts& from);
+    MatchPuts openFill(const MatchPuts& from, bool mirror = false) const;  // (what the fill puts in; mirror: only the mirrored tiles)
+    int matchFill(const MatchPuts& from, bool mirror = false);
     void fillSelected();  // (from the selected template tiles that have a tile)
     void toggleFillOnMatch() {
         fillOnMatch_ = !fillOnMatch_, invalidate();
@@ -4473,6 +4497,22 @@ private:
     stardraft::kit::Button cmpAlt_{L"Next choice", stardraft::kit::Tone::Normal, [this] { nextAlternative(), focus(); }};
     stardraft::kit::Button cmpAll_{L"Accept all", stardraft::kit::Tone::Normal, [this] { acceptSuggestions(false, true), focus(); }};  // (the compare pane's)
     stardraft::kit::Dropdown allPick_{{}, -1};  // (Accept all's least pixel match)
+    struct HoverButton final : stardraft::kit::Button {  // (tells when the mouse comes on it or leaves: a preview)
+        using Button::Button;
+        std::function<void(bool)> onHover;
+        void hover(bool in) {
+            if (std::exchange(over_, in) != in && onHover) onHover(in);
+        }
+        bool mouse(const draw::MouseEvent& e) override {
+            hover(e.kind == draw::MouseKind::Move ? draw::Rect{0, 0, width(), height()}.contains(e.pt) : over_ && e.kind != draw::MouseKind::Leave);
+            return Button::mouse(e);
+        }
+
+    private:
+        bool over_ = false;
+    };
+    HoverButton cmpMirror_{L"Mirror", stardraft::kit::Tone::Normal, [this] { matchMirror(mirrorSource()), focus(); }};  // (the selected tiles' mirrored ones)
+    bool mirrorHover_ = false;
     stardraft::kit::Button cmpClear_{L"Clear", stardraft::kit::Tone::Normal, [this] { matchClear(), focus(); }};  // (the selected tile mapped: back to NULL)
     // The headers' choices: the rects shown, the tile groups shown, what a click on a tile puts in (they follow the keys).
     isomrules::HeaderPick minePick_, pairPick_;

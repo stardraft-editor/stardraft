@@ -213,6 +213,9 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-115: In the mapper, Ctrl+C copies the mapping as text, a line a template tile (`108.0<tab>3267.2`, `-` for none): the selected block's, else
   all. Ctrl+V puts such lines in (tab, spaces, comma or semicolon between), one undo step; it skips and counts the lines that are no tile of the
   template or whose mod tile has no picture.
+- MOD-116: In the mapper, Mirror (the inspector pane's button, the right-click menus of Template tiles and Mod tiles, Ctrl+Shift+Enter) matches each
+  selected tile (its match, else its suggestion; in Mod tiles the tile clicked) and the same variant's other half in the mirrored rect. It never
+  changes a matched tile there, and one undo takes both back. The mouse on the button shows the result.
 - MOD-73: A question of the mapper (Rename) opens over the mapper's window, and the mapper has the focus after it.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
