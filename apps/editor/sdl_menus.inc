@@ -1134,6 +1134,14 @@ void sdlMouseShot(const std::string& spec, char kind) {
         if (sdlPaletteItemAt(widen(at.substr(4)), x0, y0)) got = 2;
         else return void(std::printf("%s%s: no palette shows that item (WRONG)\n", name.c_str(), spec.c_str()));
     }
+    if (!drag && at.rfind("loceye=", 0) == 0 && gRoot && gHost) {  // loceye=<number>: the eye of that location in the Locations list
+        gHost->snapshotLayout(*gRoot);
+        const auto it = std::find(gLocItems.begin(), gLocItems.end(), std::atoi(at.c_str() + 7) - 1);
+        const draw::Rect eye = it == gLocItems.end() ? draw::Rect{} : locationEyeRect(gLocList.rowRect(int(it - gLocItems.begin())));
+        const draw::Point c{(eye.left + eye.right) / 2, (eye.top + eye.bottom) / 2}, o = gLocList.origin();
+        if (it != gLocItems.end() && gLocList.visible() && gLocList.eyeAt(c) >= 0) x0 = o.x + c.x, y0 = o.y + c.y, got = 2;
+        else return void(std::printf("%s%s: the Locations list does not show that eye (WRONG)\n", name.c_str(), spec.c_str()));
+    }
     if (!gRoot || !gHost || got != (drag ? 4 : 2))
         return void(std::fprintf(stderr, "--%s%s: not %s[:mods]\n", name.c_str(), spec.c_str(), drag ? "x0,y0-x1,y1" : "x,y"));
     if (!drag) x1 = x0, y1 = y0;

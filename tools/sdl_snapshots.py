@@ -544,6 +544,13 @@ CASES += [
     ("map-stack-cycle", ["--mode", "units", "--script", "{script:stackcycle}"], "map"),
     # OBJ-114: Hide in a new location's menu (item 11).
     ("map-location-hide", ["--mode", "locations", "--drag", "500,300-900,700", "--rclick", "600,400:11", "--check", "hiddenlocs"], "map"),
+    # The eye in the Locations list: of a location that is not selected (the other stays selected), again (it shows), and of
+    # one of two selected ones (both hide).
+    ("map-location-eye", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
+    ("map-location-eye-again", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "loceye=1",
+                                "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
+    ("map-location-eye-selected", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "550,480:Shift",
+                                   "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
     # OBJ-112: the same unit's menu, Create location (item 19).
     ("map-unit-create-location", ["--mode", "units", "--script", "{script:unitlocation}", "--check", "ui"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
@@ -6717,6 +6724,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-history": check_map_history(3, 3),
           "map-history-restore": check_map_history(4, 4),
           "map-history-restore-undo": check_map_history(3, 3),
+          "map-location-eye": lambda o: None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data, 0 far outside shown, 1 selected", o, re.M) else "the eye did not hide it alone",
+          "map-location-eye-again": lambda o: None if re.search(r"^hidden locations: 0 hidden, 0 of them show, 0 in the map's data, 0 far outside shown, 1 selected", o, re.M) else "the eye did not show it again",
+          "map-location-eye-selected": lambda o: None if re.search(r"^hidden locations: 2 hidden, 0 of them show, 2 in the map's data, 0 far outside shown, 0 selected", o, re.M) else "the eye did not hide the two selected ones",
           "map-location-hide": lambda o: None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data", o, re.M) else "the location is not hidden",
           "data-triggers-tree-multi": lambda o: None if "names: On map start: New trigger 2; On every trigger cycle: New trigger, New trigger 2, New trigger 2 2 2, New trigger 2 2;" in o else "not the order",
           "data-triggers-own-field": lambda o: None if "field:Property:Weapon=minRange; reads Set {field} now" in o and "act.prop.weapon(0,$field,SetTo,15)" in o and "own:Tune(cooldown)" in o else "the field parameter or its sentence",

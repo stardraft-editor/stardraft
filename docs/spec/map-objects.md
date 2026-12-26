@@ -326,13 +326,14 @@ except that layers are flattened into the sections.
 - OBJ-112: A unit's menu on the map has Create location: a new location as large as the unit's collision box, at the
   unit. The mode and the selection stay.
 - OBJ-113: Each location has a small + at its center, when the location has room for it on the screen.
-- OBJ-114: Hide in a location's menu (on the map, or in the Locations list) hides the selected locations: the map does not draw
-  them and a click does not find them. The list keeps them, with "(hidden)". A selected location shows. Show in the menu
-  takes it back, and View > Map content > Hidden locations shows them all while it is on. The map's data keeps which are
-  hidden; hiding is no change of the map and no undo step.
+- OBJ-114: The eye at the right of a location in the Locations list hides it or shows it again; on a selected location, it does
+  so for all the selected ones. The eye shows under the mouse, and always while the location is hidden. It does not select. Hide and Show in a location's menu (on the map, or in the
+  list) do the same. The map does not draw a hidden location and a click does not find it. The list keeps it, with its name
+  dim. A selected location shows. Anywhere has no eye. View > Map content > Hidden locations shows them all while it is on.
+  The map's data keeps which are hidden; hiding is no change of the map and no undo step.
 - OBJ-126: A location with an edge more than a map's length outside the map does not show on the map, and a click does not find
   it, as a hidden one: a map protection writes random numbers in the locations, and their fills together hid the map.
-  The list keeps it, a selected one shows, and View > Map content > Hidden locations shows them.
+  The list keeps it with its eye off; a click on the eye shows it, and the map's data keeps that.
 - OBJ-115: The Inspector (View > Panels > Inspector, shown by default) is a panel beside the map with the properties of what is
   selected: units, a location, sprites, doodads or a terrain selection. A changed value applies to every selected thing at
   Enter or when the field loses the keyboard, a list or a check box at once; each change is one undo step. A value that the
