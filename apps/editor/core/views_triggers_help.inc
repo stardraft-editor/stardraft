@@ -84,6 +84,17 @@ std::wstring blockHelpCost(const TriggerDef& d) {
     return L"About " + std::to_wstring(d.cost) + (d.cost == 1 ? L" action" : L" actions") + L" each time it runs" + (d.lists.empty() ? L"." : L", and the blocks in it.");
 }
 
+// F1 with a variable selected: its kind's place on the help page Variables in triggers; "" when no variable is selected.
+std::string trigVariableTopic() {
+    using K = TriggerVariable::Kind;
+    const TriggerNode* n = trigSelectedNode();
+    if (!n || n->kind != TriggerNode::Kind::Variable) return "";
+    const K k = n->variable.kind;
+    const char* place = k == K::Number ? (n->variable.holds.empty() ? "number" : "type") : k == K::Flag ? "flag" : k == K::PerPlayer ? "player-array" : k == K::Array ? "list"
+                        : k == K::Unit ? "unit" : k == K::Constant ? "constant" : k == K::Text ? "text" : k == K::Timer ? "timer" : "trigger-variables";
+    return std::string("trigger-variables#") + place;
+}
+
 // F1 in the pane, with the help page `open` (showing block `shown`): the selected block's id to show; "" when the page
 // closes (`close`: it is open and F1 is for the block it shows, or no block is selected; then the message says so).
 std::string trigPaneHelpPick(bool open, const std::string& shown, bool& close) {

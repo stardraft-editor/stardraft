@@ -35,6 +35,7 @@ void sdlShowBlockHelp(const std::string& id) {
 }
 // F1 in the pane: the selected block's page (F1 again, or Esc, closes it).
 void sdlTrigPaneHelp() {
+    if (const std::string topic = trigVariableTopic(); !topic.empty()) return shellShowHelp(topic);
     bool close = false;
     const std::string id = trigPaneHelpPick(gSdlBlockHelpOpen, gSdlBlockHelp.block(), close);
     if (close) sdlCloseBlockHelp();

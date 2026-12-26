@@ -1,0 +1,90 @@
+<h1 id="trigger-variables">Variables in triggers</h1>
+<p>A variable keeps a value while the map plays: the player's gold, the number of the wave, the hero. One trigger changes it, and other triggers read it. This page tells what each kind of variable in the Triggers workspace of an EUD project is for, with an example.</p>
+<p>To make a variable, right-click Definitions, select New variable, and then its kind. Type a name with letters, digits and _. Select the variable to change its kind, its default value and its description.</p>
+<h2 id="which-kind">Which kind to use</h2>
+<table>
+<tr><th>You want to keep</th><th>Kind</th></tr>
+<tr><td>An amount or a count: gold, kills, the wave number</td><td><a href="#number">Number</a></td></tr>
+<tr><td>If something happened: the door is open</td><td><a href="#flag">Flag</a></td></tr>
+<tr><td>Which unit type, location, player, switch, weapon or upgrade</td><td><a href="#type">Unit type, location and the other types</a></td></tr>
+<tr><td>One unit on the map: the hero, the boss</td><td><a href="#unit">Unit</a></td></tr>
+<tr><td>A text that changes: the status line</td><td><a href="#text">Text</a></td></tr>
+<tr><td>A number that never changes, and that you use in many places: a price</td><td><a href="#constant">Constant</a></td></tr>
+<tr><td>A time that counts by itself: the next wave</td><td><a href="#timer">Timer</a></td></tr>
+<tr><td>Many values of one sort: the size of each wave</td><td><a href="#list">List</a></td></tr>
+<tr><td>One value for each player: each player's gold</td><td><a href="#player-array">Player array</a></td></tr>
+</table>
+<h2 id="one-value">Variables with one value</h2>
+<h3 id="number">Number</h3>
+<p>A whole number from 0 to 4,294,967,295. There are no negative numbers and no decimals.</p>
+<ul>
+<li>Change it with <a href="eud-triggers.html#act-setvar">Change a variable</a> (set, add, subtract).</li>
+<li>Check it with <a href="eud-triggers.html#cond-compare">Compare numbers</a>.</li>
+<li>Use it where a block takes a number, also in a sum: wave * 5 + 10.</li>
+<li>Show it in a text with its name in braces: Wave {wave}.</li>
+</ul>
+<p><strong>Example:</strong> a number wave that starts at 0. The trigger that creates an attack does "change wave: add 1" and creates wave * 5 Zerglings. The first wave has 5, the second 10.</p>
+<p><strong>Watch out:</strong> a subtraction that goes below 0 gives a very large number. Check that there is enough before you subtract.</p>
+<h3 id="flag">Flag</h3>
+<p>On or off. Use it to remember that something happened.</p>
+<ul>
+<li>Change it with <a href="eud-triggers.html#act-setflag">Turn a flag on or off</a>.</li>
+<li>Check it with <a href="eud-triggers.html#cond-flag">Flag is on</a>.</li>
+</ul>
+<p><strong>Example:</strong> a flag bridge_open. A trigger turns it on when a player brings a unit to the lever. The trigger that lets units cross has the condition "bridge_open is on".</p>
+<p>A flag does the work of a switch, but it has a name, and it does not use one of the map's 256 switches.</p>
+<h3 id="type">Unit type, location and the other types</h3>
+<p>A variable can hold which unit type, location, player or switch, or which entry of the game data: a weapon, an upgrade, a technology, a sound and others (New variable &gt; Game data). A block that needs a unit type then takes the variable in its place. The value shows by name, and its list has only values of that type.</p>
+<ul>
+<li>Change it with <a href="eud-triggers.html#act-setvar">Change a variable</a>.</li>
+</ul>
+<p><strong>Example:</strong> a unit type attacker with the default value Zerg Zergling. After wave 5, a trigger sets it to Zerg Hydralisk. The trigger that creates the waves stays the same: it creates "attacker".</p>
+<p><strong>Watch out:</strong> a unit type is not a unit. "Terran Marine" is a unit type. The one Marine that stands at the gate is a <a href="#unit">unit</a>.</p>
+<h3 id="unit">Unit</h3>
+<p>One unit on the map. Use it to act on that unit later: heal it, order it, read its hit points, follow it with the camera.</p>
+<ul>
+<li>Its default value can be a unit that you select on the map.</li>
+<li>In a trigger, use <a href="eud-triggers.html#act-setunitvar">Set a unit variable</a> (for example inside For each unit), or <a href="eud-triggers.html#act-createunitvar">Create a unit and set a unit variable</a>.</li>
+</ul>
+<p><strong>Example:</strong> a unit hero. At map start, "create Jim Raynor (Marine) at Base for Player 1 and set hero to it". On every trigger cycle, <a href="eud-triggers.html#act-camerafollow">Center the camera on a unit</a> with hero.</p>
+<p><strong>Watch out:</strong> the variable keeps one unit, not the next one of that type. When the hero dies and you create it again, set the variable again.</p>
+<h3 id="text">Text</h3>
+<p>A text that changes while the map plays. Each player has their own copy.</p>
+<ul>
+<li>Write it with <a href="eud-triggers.html#act-text-set">Set a text variable</a>, and add to its end with <a href="eud-triggers.html#act-text-add">Add to a text variable</a>. These blocks change the current player's copy: put them in For each player.</li>
+<li>Show it with its name in braces in <a href="eud-triggers.html#act-showtext">Display text</a>: {status}.</li>
+<li>Give a unit type the text as its name with <a href="eud-triggers.html#act-unitnamevar">Name a unit type with a text variable</a>.</li>
+</ul>
+<p><strong>Example:</strong> a text status. Inside For each player, set status to "Wave {wave}", and when the boss is alive, add ", kill the boss" to it. Then display {status}.</p>
+<p><strong>Watch out:</strong> a condition cannot compare a text ("if class is Hero"). Keep a number or a flag for the check, and use the text only to show it: when a player selects the Hero, set the number class to 1 and the text to "Hero", and check that class is exactly 1.</p>
+<p>A text that is longer than the variable's Maximum length writes over other texts of the map.</p>
+<h3 id="constant">Constant</h3>
+<p>A value with a name that does not change while the map plays. You change it in one place, and each block that uses it follows.</p>
+<p><strong>Example:</strong> a constant hero_price of 200. The condition "the player has at least hero_price minerals", the action that takes the minerals and the text "A hero costs {hero_price}" all use it. To make the hero cheaper, change the constant.</p>
+<p><strong>Watch out:</strong> no block can change a constant. When the price goes up during the game, use a <a href="#number">number</a>.</p>
+<h3 id="timer">Timer</h3>
+<p>A time that counts by itself, one time or again and again, for the whole game or for each player. The condition <a href="eud-triggers.html#cond-timer">Timer</a> is true when the time is over.</p>
+<p><strong>Example:</strong> a timer waveTimer of 30 seconds that repeats. A trigger with the condition "timer waveTimer ends" creates the next wave.</p>
+<p>All the settings: <a href="eud-triggers.html#timers">Timers</a>.</p>
+<h2 id="more-values">Variables with more values</h2>
+<h3 id="list">List</h3>
+<p>A row of values, each with a number: the first item is item 0. Holds tells what the items are: numbers, unit types, locations and others. The size is fixed.</p>
+<ul>
+<li>Read an item with <a href="eud-triggers.html#val-listitem">An item of a list</a>, or in a number as list[index]: wave_size[wave].</li>
+<li>Change one with <a href="eud-triggers.html#act-listset">Change an item of a list</a>.</li>
+<li>Go through all of them with <a href="eud-triggers.html#act-foreachitem">For each item of a list</a>.</li>
+</ul>
+<p><strong>Example:</strong> a list wave_size of 10 numbers. At map start, set item 0 to 5, item 1 to 8, item 2 to 20. One trigger creates wave_size[wave] units, so you do not need a trigger for each wave.</p>
+<p><strong>Watch out:</strong> a list of 10 has the items 0 to 9. Item 10 is not in the list: to change it changes other data of the map. Check the index first when the game calculates it.</p>
+<h3 id="player-array">Player array</h3>
+<p>One value for each player, Player 1 to Player 8. Each can have its own default value. Holds tells what the values are.</p>
+<ul>
+<li>Inside For each player, a block can use the value of the current player. One trigger then works for all the players.</li>
+<li>In a number, gold is the value of the current player, gold[0] is the value of Player 1 and gold[7] is the value of Player 8.</li>
+</ul>
+<p><strong>Example:</strong> a player array gold. Inside For each player, "change gold of the current player: add 10", then display "Gold: {gold}". Each player sees their own gold.</p>
+<h2 id="local">Variables that only one trigger needs</h2>
+<p><a href="eud-triggers.html#act-newvar">New local variable</a> is an action. Its variable is there only for the actions after it in the same list, and it starts again from its value each time. Use it for a count or a sum inside one trigger. To keep a value from one trigger cycle to the next, use a variable in Definitions.</p>
+<p><strong>Example:</strong> "new number count = 0", then For each unit with "change count: add 1", then display "You have {count} units".</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>The StarDraft 2 developers wrote this page from StarDraft 2's own block library and checks.</p>

@@ -213,6 +213,7 @@ def eud_page(data, pdocs):
            '<li>A block marked <strong>advanced</strong> changes game memory or needs care. Test the map in the game.</li>',
            '<li>The classic conditions and actions are blocks here too. Their pages are in '
            '<a href="classic-triggers.html">Classic triggers</a>.</li>',
+           '<li>What each kind of variable is for: <a href="trigger-variables.html">Variables in triggers</a>.</li>',
            '</ul>',
            '<h2 id="own-blocks">Blocks of your own</h2>',
            '<p>In Definitions you can make your own actions, conditions and values. Right-click Definitions, or use the buttons on '
