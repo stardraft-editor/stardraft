@@ -268,7 +268,7 @@ void dataPasteSelected() { dataPasteEntry(dataState().entry); }
 MenuModel dataEntryMenuModel(int u) {
     MenuModel m;
     const DatTable* t = curTable();
-    if (dataState().mod && dataState().datTab == buttonsTab()) {  // (a mod's button sets: as many as it needs)
+    if (dataState().mod && extraTab(dataState().datTab)) {  // (a mod's button sets and strings: as many as it needs)
         MenuItem it;
         it.id = 8, it.label = tr(L"&Duplicate as new entry"), it.grayed = !dataCanAddEntry();
         m.push_back(std::move(it));

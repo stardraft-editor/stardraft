@@ -27,6 +27,8 @@ namespace stardraft {
 struct DatSchema;
 class DatTable;
 class ButtonSets;
+class GameData;
+class StatTxt;
 
 class GameMod {
 public:
@@ -72,6 +74,10 @@ public:
     bool saveTable(const DatTable& table, std::string& error);
     // The same for the button sets (arr/buttons.dat, Samase's extended format only). No file: Samase's default sets.
     bool loadButtons(ButtonSets& sets, std::string& error);
+    // The mod's game text: rez\stat_txt.json, or the English one in locales (no file: the game's texts, and the first change makes it).
+    std::filesystem::path textFile() const;
+    bool loadTexts(StatTxt& texts, const GameData& data, std::string& error);
+    bool saveTexts(const StatTxt& texts, std::string& error);
     bool saveButtons(const ButtonSets& sets, std::string& error);
     // The mod's .fgp file, which has its requirements and buttons in Firegraft's format (relative to the folder; empty: none).
     std::filesystem::path firegraftFile() const;

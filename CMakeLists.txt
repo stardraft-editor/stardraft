@@ -261,7 +261,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
-    src/game_mod.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/mod_data.cpp
+    src/game_mod.cpp src/mod_text.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/mod_data.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
@@ -338,6 +338,8 @@ add_executable(chk_sections tools/probes/chk_sections.cpp)  # the scenario.chk s
 target_link_libraries(chk_sections PRIVATE stardraft)
 add_executable(protection_scan tools/probes/protection_scan.cpp)  # the protected maps in folders and why (map_protection.h)
 target_link_libraries(protection_scan PRIVATE stardraft)
+add_executable(game_file tools/probes/game_file.cpp)  # lists the game's files and copies one out of the game
+target_link_libraries(game_file PRIVATE stardraft)
 add_executable(chk_raw tools/probes/chk_raw.cpp)  # the scenario.chk of each locale and its raw section headers (map protection checks)
 target_link_libraries(chk_raw PRIVATE stardraft storm)
 if(WIN32)

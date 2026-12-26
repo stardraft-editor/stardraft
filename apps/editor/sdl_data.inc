@@ -114,7 +114,7 @@ void sdlDataShowTab(int tab) {
 
 void sdlDataGoTo(const std::string& dat, int e) {
     const int tab = datTabOf(dat);
-    if (tab < 0 || tab >= dataTabCount()) return;  // (a mod has no Strings tab)
+    if (tab < 0 || tab >= dataTabCount()) return;
     DataModel& d = gSdlDataState;
     if (gSdlDataWorkspace.filter().changedOnly && !tabEntryChanged(tab, e)) gSdlDataWorkspace.setChangedOn(false);
     d.tabEntry.resize(size_t(dataTabCount()), 0);
@@ -666,6 +666,7 @@ public:
     }
     std::wstring noTableText() override {
         const DataModel& d = gSdlDataState;
+        if (d.mod && d.datTab == stringsTab()) return widen(gSdlDataExtras.textWhy);
         if (d.mod && d.datTab == buttonsTab()) return widen(gSdlDataExtras.modWhy);
         if (d.mod && d.datTab < int(d.notLoaded.size())) return widen(d.notLoaded[size_t(d.datTab)]);
         if (d.project) return L"Could not read the .dat file of the game";
@@ -679,12 +680,13 @@ public:
     UiIcon tabIcon() override { return ::tabIcon(gSdlDataState.datTab); }
     int nameString() override {
         const int sid = entryNameString(dat(), gSdlDataState.entry);
-        return sid > 0 && gSdlDataState.project && sid <= gSdlDataExtras.strings.count() ? sid : 0;
+        if (sid == 0 && dat() == "units" && gSdlDataState.mod && gSdlDataExtras.strings.mod() && !datReserved("units", gSdlDataState.entry)) return -1;
+        return sid > 0 && (gSdlDataState.project || gSdlDataExtras.strings.mod()) && sid <= gSdlDataExtras.strings.count() ? sid : 0;
     }
     void rename(int sid, draw::Rect link) override {  // the name in the game text pop-out under Rename (its colors, Preview and Raw)
         // A unit that the map gives a name of its own (its unit settings: a map from another editor): the game shows
         // that name, so Rename changes it, in the map (one undo step; an empty name gives the game's name). Feedback #349.
-        if (const int u = gSdlDataState.entry; dat() == "units" && gState.ed && u >= 0 && u < kSettingUnits) {
+        if (const int u = gSdlDataState.entry; dat() == "units" && !gSdlDataState.mod && gState.ed && u >= 0 && u < kSettingUnits) {
             const UnitSettings s = gState.ed->unitSettings();
             if (!s.units[size_t(u)].useDefault && s.units[size_t(u)].nameString) {
                 std::string own = gState.ed->unitSettingName(u);
@@ -697,9 +699,11 @@ public:
                 return;
             }
         }
-        std::string text = gSdlDataExtras.strings.text(sid - 1);
-        const std::wstring title = shellTr(L"Name in the game (stat_txt.tbl string ") + std::to_wstring(sid) + L")";
+        std::string text = sid > 0 ? gSdlDataExtras.strings.text(sid - 1) : std::string();
+        const std::wstring title = sid > 0 && !gSdlDataState.mod ? shellTr(L"Name in the game (stat_txt.tbl string ") + std::to_wstring(sid) + L")" : shellTr(L"Name in the game");
         if (!shellEditGameText(gSdlDataForm, link, title, text)) return;
+        if (sid < 0) sid = gSdlDataExtras.strings.add("FIRST_UNIT_STRING-" + std::to_string(gSdlDataState.entry), 0) + 1;
+        if (sid <= 0) return;
         gSdlDataExtras.strings.set(sid - 1, text);
         sdlExtrasChanged();
         sdlDataRebuildList();

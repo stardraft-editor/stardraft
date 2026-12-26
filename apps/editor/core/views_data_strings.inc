@@ -3,8 +3,8 @@
 // program's; the rules of the text (what a list shows, what the editor holds, what a commit writes back, the button
 // parts and the way a button's prefix is rewritten) are here, so both programs use the same ones.
 
-// A string's text starts with a button prefix: a hotkey (a printable byte) and a type byte (0-5).
-bool buttonPrefix(const std::string& s) { return s.size() >= 2 && static_cast<unsigned char>(s[1]) <= 5 && static_cast<unsigned char>(s[0]) >= 0x20; }
+// A string's text starts with a button prefix: a hotkey (a printable byte, or Esc) and a type byte (0-5).
+bool buttonPrefix(const std::string& s) { return s.size() >= 2 && static_cast<unsigned char>(s[1]) <= 5 && (static_cast<unsigned char>(s[0]) >= 0x20 || s[0] == 27); }
 
 // A string's text for a list: without its button prefix, and with its control bytes left out (a line).
 std::wstring stringLine(const std::string& raw) {

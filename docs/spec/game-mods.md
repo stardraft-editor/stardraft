@@ -71,7 +71,20 @@ Users: modders (STRATEGY.md, STR-3).
   A set can have 255 buttons. When a save of `buttons.dat` fails, the next change tries it again.
 - SCR-58: A mod with classic files shows the default requirements and button sets. The first change to them makes the extended set after a question, as SCR-32. With
   No, the change is not made. A mod with a `.fgp` file shows no requirements, and its Buttons tab says why.
-- SCR-59: A button's tooltip in a mod is one of the game's strings: another one can be picked, and its text is not changed.
+- SCR-59: A button's tooltip in a mod is one of its strings (SCR-62): another one can be picked, and its text can be changed, for each button that has it.
+
+### Game text
+
+- SCR-62: The Strings tab of a mod has the text of its `rez\stat_txt.json`, or of `locales\enUS\Assets\rez\stat_txt.json` when the mod has it
+  (`StatTxt::loadMod`). The game merges the file with its own, by key: the game's entries come first, with the mod's texts, then the entries that only the
+  mod has. The number of a string is its place in that list, from 1. With no file, the texts are the game's (English).
+- SCR-63: The first change makes the file, with all of the game's entries, because the plugins aice and mtl count the entries of the file. A change writes
+  only its own value, and a new entry goes to the end: the rest of the file stays byte for byte. Without the change (Undo, Reset), a file that StarDraft made goes.
+- SCR-64: A string has no size limit in a mod. Its second and third part (a unit's subtitle and editor group) stay.
+- SCR-65: Rename on a unit changes the string that the game finds by the unit's number (`FIRST_UNIT_STRING-<number>`). Duplicate as new entry on a unit makes
+  that string for the new unit, with the name of the unit that it copies (a mod that has the string keeps its text). Rename makes it when a unit has none.
+- SCR-66: Duplicate as new entry on a string adds one at the end (`MOD_STRING-<number>`), for a label or a tooltip.
+- SCR-67: A text file that StarDraft cannot read in full, or in the form `rez\stat_txt.xml`, stays as it is: the Strings tab says why, and Rename and the tooltips do not change it.
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
@@ -180,7 +193,7 @@ Users: modders (STRATEGY.md, STR-3).
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
 - SCR-15: A mod's own tab has the Data workspace, the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
-- SCR-16: The Data workspace of a mod has the ten .dat tabs and Buttons. It has no Strings tab, no Rename, no Display and Players
+- SCR-16: The Data workspace of a mod has the ten .dat tabs, Strings and Buttons. It has no Display and Players
   sections, and no "Not shown on the map" chip.
 - SCR-17: In a mod no field is read-only: the reasons of DAT-36 are of EUD maps. The values that crash the game (DAT-113) are refused as in a project.
 - SCR-18: Each change is written to the mod's file at once and is one undo step (DAT-40). A value being typed goes into its own mod before a tab switch, a
@@ -201,7 +214,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Non-goals
 
-- The other lists in extended `.dat` files, game text (`rez\stat_txt.json`), buttons and requirements of Firegraft (`.fgp`), graphics, and the iscript.bin of a
+- The other lists in extended `.dat` files, game text in other languages or in `.xml`, buttons and requirements of Firegraft (`.fgp`), graphics, and the iscript.bin of a
   mod. Such files stay as they are and go into the export.
 - An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 

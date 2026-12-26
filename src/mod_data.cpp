@@ -13,6 +13,7 @@
 #include "byteio.h"
 #include "json.h"
 #include "stardraft/dat_edit.h"
+#include "stardraft/dat_extras.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/hd_assets.h"
 #include "stardraft/mod_plugins.h"
@@ -231,19 +232,18 @@ std::map<int, std::vector<std::string>> unitTexts(const ModFiles& files) {
     for (const Json& item : root.items) {
         const std::string key = item.str("Key");
         constexpr std::string_view first = "FIRST_UNIT_STRING";
-        if (!starts(key, first)) continue;
-        int id = 0;
-        if (key.size() > first.size()) {
+        const bool last = key == "LAST_UNIT_STRING";
+        if (!last && !starts(key, first)) continue;
+        int id = last ? 227 : 0;
+        if (!last && key.size() > first.size()) {
             const std::string n = key.substr(first.size() + 1);
             if (key[first.size()] != '-' || n.empty() || n.size() > 5 || !std::all_of(n.begin(), n.end(), [](unsigned char c) { return std::isdigit(c); })) continue;
             id = std::stoi(n);
         }
         std::vector<std::string> parts(1);
-        const std::string value = item.str("Value");
-        for (size_t i = 0; i < value.size(); ++i) {
-            if (value[i] == 0) parts.emplace_back();
-            else if (value.compare(i, 6, "\\u0000") == 0) parts.emplace_back(), i += 5;  // (written with two backslashes)
-            else parts.back() += value[i];
+        for (const char ch : StatTxt::jsonText(item.str("Value"))) {
+            if (ch == 0) parts.emplace_back();
+            else if (static_cast<unsigned char>(ch) >= 0x20) parts.back() += ch;  // (a color of the name is not for the lists)
         }
         out[id] = std::move(parts);
     }

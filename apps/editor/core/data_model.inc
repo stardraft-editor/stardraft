@@ -39,6 +39,7 @@ struct DataExtrasModel {
     bool textDirty = false;
     bool rawText = false;   // the edit box shows the whole string: a button's hotkey and type characters too
     std::string modWhy;     // a mod's button sets did not open: why (the Buttons tab says it)
+    std::string textWhy;    // the same for its texts (the Strings tab)
 };
 enum { kExtraStrings, kExtraButtons, kExtraReqs, kExtraLooks, kExtraKinds };
 
@@ -72,10 +73,9 @@ const DatField* curField(int index) {
 }
 
 int datTabCount() { return int(DatSchema::all().size()); }
-// (A mod has no Strings tab: its strings are in rez\stat_txt.json, which this version does not edit.)
-int stringsTab() { return dataState().mod ? -2 : datTabCount(); }
-int buttonsTab() { return datTabCount() + (dataState().mod ? 0 : 1); }
-int dataTabCount() { return datTabCount() + (dataState().mod ? 1 : 2); }
+int stringsTab() { return datTabCount(); }
+int buttonsTab() { return datTabCount() + 1; }
+int dataTabCount() { return datTabCount() + 2; }
 bool extraTab(int tab) { return tab >= datTabCount(); }
 
 fs::path extrasFile(const EudProject& pr, int k) {
@@ -85,6 +85,7 @@ fs::path extrasFile(const EudProject& pr, int k) {
 // (A mod: the button sets as its file, which the undo steps keep; its requirements are in its .dat files.)
 std::string extrasText(int k) {
     if (dataState().mod) {
+        if (k == kExtraStrings) return dataExtras().strings.mod() ? dataExtras().strings.editsText() : std::string();
         if (k != kExtraButtons || !dataExtras().buttons.mod()) return {};
         const Bytes b = dataExtras().buttons.modFile();
         return std::string(b.begin(), b.end());
@@ -95,6 +96,7 @@ std::string extrasText(int k) {
                                 : dataExtras().reqs.editsText();
 }
 bool setExtrasText(int k, const std::string& text, std::string& err) {
+    if (dataState().mod && k == kExtraStrings) return !dataExtras().strings.mod() || (dataExtras().strings.setEditsText(text, err), true);
     if (dataState().mod) return k != kExtraButtons || dataExtras().buttons.setModFile(Bytes(text.begin(), text.end()), err);
     return k == kExtraStrings ? dataExtras().strings.setEditsText(text, err)
            : k == kExtraButtons ? dataExtras().buttons.setEditsText(text, err)
@@ -113,7 +115,9 @@ bool extrasSaveFile(int k, const fs::path& f, std::string& err) {
 bool extrasStore(int k, std::string& err) {
     DataModel& d = dataState();
     if (d.mod) {
-        if (k != kExtraButtons || d.mod->saveButtons(dataExtras().buttons, err)) return true;
+        if (k == kExtraStrings ? !dataExtras().strings.mod() || d.mod->saveTexts(dataExtras().strings, err)
+                               : k != kExtraButtons || d.mod->saveButtons(dataExtras().buttons, err))
+            return true;
         shellErrorBox(widen(err), tr(L"Could not save the mod"));
         return false;
     }
@@ -138,6 +142,10 @@ void modExtrasLoad() {
     DataModel& d = dataState();
     DataExtrasModel& x = dataExtras();
     modRequirementsRead();
+    x.textWhy.clear();
+    if (StatTxt texts; d.mod->loadTexts(texts, shellState().data, x.textWhy)) x.strings = std::move(texts), x.stringsLoaded = false;  // (a project reads the game's again)
+    else shellLogLine(widen(x.textWhy));
+    x.saved[kExtraStrings] = extrasText(kExtraStrings);
     x.modWhy.clear();
     if (const fs::path f = d.mod->firegraftFile(); !f.empty())
         x.modWhy = narrow(tr(L"The buttons of this mod are in a file that StarDraft 2 cannot read: ") + f.wstring());
@@ -174,6 +182,7 @@ void extrasLoad(const EudProject* pr) {
 int datValue(const std::string& dat, const std::string& name, int e, int fallback = 0);
 std::wstring statString(int id);
 int entryNameString(const std::string& dat, int e) {
+    if (dat == "units" && e >= 228 && dataState().mod) return dataExtras().strings.find("FIRST_UNIT_STRING-" + std::to_string(e)) + 1;
     if (dat == "units") return e >= 0 && e < 228 ? e + 1 : 0;
     if (dat == "weapons" || dat == "upgrades" || dat == "techdata" || dat == "orders") return datValue(dat, "Label", e, 0);
     return 0;
@@ -203,7 +212,7 @@ std::wstring datEntryName(const std::string& dat, int e) {
         return k < game / 2 ? entryName(dat, e < half ? k : k + game / 2) : tr(L"Extra entry");
     }
     if (e < game) return entryName(dat, e);
-    const std::wstring label = statString(datValue(dat, "Label", e, 0));
+    const std::wstring label = statString(entryNameString(dat, e));
     return label.empty() ? tr(L"Extra entry") : label;
 }
 
@@ -334,7 +343,7 @@ UiIcon tabIcon(int tab) {
 }
 // Entries of a tab. Strings count from 1, as the game's references to them do (0 is none).
 int tabEntries(int tab) {
-    if (tab == stringsTab()) return dataExtras().strings.count() + 1;
+    if (tab == stringsTab()) return dataState().mod && !dataExtras().strings.mod() ? 0 : dataExtras().strings.count() + 1;
     if (tab == buttonsTab()) return dataState().mod && !dataExtras().modWhy.empty() ? 0 : dataExtras().buttons.count();
     return tab >= 0 && tab < datTabCount() ? datEntries(DatSchema::all()[size_t(tab)].name) : 0;
 }
@@ -351,7 +360,10 @@ std::wstring statString(int id) {  // stat_txt.tbl string `id` (1-based), as the
     return id >= 1 && id <= dataExtras().strings.count() ? stringLine(dataExtras().strings.text(id - 1)) : L"";
 }
 std::wstring projectUnitName(int u) {  // a unit's name string (u + 1) when the project changed it, else ""
-    return u >= 0 && u < dataExtras().strings.count() && dataExtras().strings.changed(u) ? statString(u + 1) : L"";
+    const DataModel& d = dataState();
+    if ((!d.project && !d.mod) || d.project != activeProject() || d.mod != activeGameMod()) return L"";  // (the texts of another tab)
+    const int s = entryNameString("units", u);
+    return s > 0 && s <= dataExtras().strings.count() && dataExtras().strings.changed(s - 1) ? statString(s) : L"";
 }
 
 // A set's name (views_data_buttons.inc: the units' sets, the others by the button that opens them).
@@ -432,7 +444,7 @@ std::vector<ListPickItem> entryItems(const std::string& kind, bool none = false)
         }
         return items;
     }
-    std::vector<ListPickItem> items = dataEntryItems(kind, none, DataPickNames{buttonSetName, statString, dataExtras().strings.count(), datHasIcons});
+    std::vector<ListPickItem> items = dataEntryItems(kind, none, DataPickNames{buttonSetName, statString, dataExtras().strings.count(), dataExtras().buttons.count(), datHasIcons});
     if (dataState().mod && DatSchema::find(kind)) std::erase_if(items, [&](const ListPickItem& it) { return datReserved(kind, std::stoi(it.value)); });
     return items;
 }
@@ -684,7 +696,10 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
         for (int u = 0; u < units->schema().entries; ++u)  // (a classic units.dat: the units that Samase's default set is of)
             if (modUnitButtonSet(u) == e) add("units", u, "Button Set");
     if (dat == "strings") {  // a string: the unit it names, the fields that show it, the buttons that show it
-        if (e >= 1 && e <= 228) add("units", e - 1, "Name");
+        if (dataState().mod) {
+            for (int u = 0; u < datEntries("units"); ++u)
+                if (entryNameString("units", u) == e) add("units", u, "Name");
+        } else if (e >= 1 && e <= 228) add("units", e - 1, "Name");
         for (const auto& sc : DatSchema::all()) {
             const DatTable* t = datTable(datTabOf(sc.name));
             if (!t) continue;
@@ -693,7 +708,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
                     for (int i = f.first; i <= f.last; ++i)
                         if (int(t->value(f, i)) == e) add(sc.name, i, f.name);
         }
-        for (int b = 0; b < ButtonSets::kSets; ++b)
+        for (int b = 0; b < dataExtras().buttons.count(); ++b)
             for (const Button& btn : dataExtras().buttons.set(b))
                 if (btn.enabledString == e || btn.disabledString == e) add("buttons", b, "Text");
     } else {
@@ -838,7 +853,7 @@ bool dataApplyUndo(bool redo, DataEditStep& s, std::string& err) {
 
 // Whether the open .dat file of a mod can take a new entry (a classic one is extended first).
 bool dataCanAddEntry() {
-    if (dataState().mod && dataState().datTab == buttonsTab()) return tabEntries(buttonsTab()) > 0;
+    if (dataState().mod && extraTab(dataState().datTab)) return tabEntries(dataState().datTab) > 0;
     const DatTable* t = dataState().mod ? curTable() : nullptr;
     return t && t->schema().name != "portdata" && t->schema().name != "sfxdata";
 }
@@ -852,11 +867,18 @@ int dataAddEntry(int u) {
         dataSaveChange();
         return set < dataExtras().buttons.count() ? set : -1;  // (the user said no: it is gone again)
     }
+    if (d.datTab == stringsTab()) {
+        const int at = dataExtras().strings.add("", u - 1);
+        dataSaveChange();
+        return at < 0 ? -1 : at + 1;
+    }
     DatTable* t = curTable();
     std::string err;
     if (t->extended() && !t->canAddEntry(err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
     if (!modExtend(tr(L"New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change."))) return -1;
     if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+    if (const int s = entryNameString("units", u); t->schema().name == "units" && s > 0)  // (its name, which the game finds by the unit's number)
+        dataExtras().strings.add("FIRST_UNIT_STRING-" + std::to_string(t->schema().entries - 1), s - 1);
     dataRefCountsChanged();
     modRequirementsRead();
     dataSaveChange();

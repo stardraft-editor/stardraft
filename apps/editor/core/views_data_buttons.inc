@@ -153,7 +153,7 @@ std::wstring buttonSetNameFrom(const ButtonSets& sets, int s, const std::functio
 // of a set shows it. The Strings tab then shows its hotkey and type as fields of their own.
 bool stringIsButtonText(const ButtonSets& sets, int id, const std::string& raw) {
     if (buttonPrefix(raw)) return true;
-    for (int s = 0; s < ButtonSets::kSets; ++s)
+    for (int s = 0; s < sets.count(); ++s)
         for (const Button& b : sets.set(s))
             if (b.enabledString == id) return true;
     return false;
@@ -165,6 +165,7 @@ struct DataPickNames {
     std::function<std::wstring(int)> buttonSet;
     std::function<std::wstring(int)> string;
     int strings = 0;
+    int buttonSets = ButtonSets::kSets;  // (a mod: as many as its file has)
     std::function<bool(const std::string&)> icons;
 };
 
@@ -174,7 +175,7 @@ std::vector<ListPickItem> dataEntryItems(const std::string& kind, bool none, con
     std::vector<ListPickItem> items;
     if (none) items.push_back({L"None", L"", "0"});
     if (kind == "buttons") {
-        for (int s = 0; s < ButtonSets::kSets; ++s)
+        for (int s = 0; s < n.buttonSets; ++s)
             items.push_back({n.buttonSet(s) + L"   #" + std::to_wstring(s), L"", std::to_string(s), s < 228 ? "units" : "", s < 228 ? s : -1});
     } else if (kind == "icons") {
         static const std::string kIcons = "icons";

@@ -148,6 +148,57 @@ static int differs(const Bytes& a, const Bytes& b) {
 }
 
 // The requirement lists and the button sets of a mod.
+// The texts of a mod: rez\stat_txt.json.
+static void modTexts(const fs::path& scratch, const GameData& game) {
+    std::string err;
+    const fs::path folder = scratch / "texts", file = folder / "rez" / "stat_txt.json";
+    GameMod mod;
+    StatTxt t, tbl;
+    check(GameMod::create(folder, mod, err) && mod.loadTexts(t, game, err) && tbl.load(game, err), "texts: the game's", err);
+    int wrong = 0;
+    for (int i = 0; i < tbl.count() && i < t.count(); ++i) wrong += t.text(i) != tbl.text(i);
+    check(t.count() > tbl.count() && !t.changedCount() && wrong < 40, "texts: they are stat_txt.tbl's, with more at the end", std::to_string(t.count()) + ", other: " + std::to_string(wrong));
+    Bytes stock;
+    game.readFile("locales\\enUS\\Assets\\rez\\stat_txt.json", stock, err);
+    check(t.modFile() == stock && t.asLoaded() && mod.saveTexts(t, err) && !fs::exists(file), "texts: no change, no file", err);
+    const std::string odd = "a\\b \"q\"\n\x03" "C\x01 \xC3\xB6";
+    const int stop = t.find("STR_STOP");
+    check(stop >= 0 && t.text(stop) == std::string("s\0\3S\1top", 8), "texts: a button's type 0");
+    t.set(0, odd), t.set(stop, std::string("x\0Halt", 6));
+    const int unit = t.add("FIRST_UNIT_STRING-261", 0), other = t.add("", stop);
+    t.set(unit, "Big Marine");
+    check(unit == t.count() - 2 && other == unit + 1 && mod.saveTexts(t, err) && fs::exists(file), "texts: changed and new ones", err);
+    check(t.add("FIRST_UNIT_STRING-261", 1) == unit && t.text(unit) == "Big Marine" && t.count() == other + 1, "texts: a key that is there");
+    const Bytes written = read(file);
+    const std::string s(written.begin(), written.end());
+    check(s.find("Big Marine\\\\u0000*\\\\u0000Ground Units") != std::string::npos && s.find("\"x\\\\u0007Halt\"") != std::string::npos, "texts: written as the game has them");
+    GameMod second;
+    StatTxt back;
+    check(second.open(folder, err) && second.loadTexts(back, game, err) && back.count() == t.count() && back.text(0) == odd && back.text(stop) == t.text(stop) &&
+              back.text(unit) == "Big Marine" && back.find("FIRST_UNIT_STRING-261") == unit && back.changed(0) && !back.changed(1), "texts: read again", err);
+    check(back.modFile() == written && back.asLoaded(), "texts: written again, the same bytes");
+    const std::string edits = t.editsText();
+    t.setEditsText("", err);
+    check(t.count() == unit && t.asLoaded() && t.find("FIRST_UNIT_STRING-261") < 0 && mod.saveTexts(t, err) && !fs::exists(file), "texts: all undone, the file goes", err);
+    err.clear();
+    check(t.setEditsText(edits, err) && t.modFile() == written && mod.saveTexts(t, err), "texts: done again", err);
+    // A file from another program: one line, single escapes, another field, a comma at the end, and an entry with no text.
+    const std::string own = "[{\"id\":\"x\",\"n\":[1,{\"a\":null}],\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"One\\u0000*\"},{\"Key\":\"K\"},{\"Key\":\"MINE\",\"Value\":\"a\\u0007Go\"},]";
+    write(file, Bytes(own.begin(), own.end()));
+    check(!mod.saveTexts(back, err) || read(file).size() == own.size(), "texts: a file that another program changed stays", err);
+    check(second.loadTexts(back, game, err) && back.count() == unit + 1 && back.text(0) == "One" && back.text(1) == t.text(1) && back.text(unit) == std::string("a\0Go", 4) && back.modFile().size() == own.size(), "texts: another program's file", err);
+    back.set(0, "Two"), back.set(1, "Three"), back.add("NEW", unit);
+    const Bytes b = back.modFile();
+    const std::string now(b.begin(), b.end());
+    check(now.starts_with("[{\"id\":\"x\",\"n\":[1,{\"a\":null}],\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"Two\\\\u0000*\"},{\"Key\":\"K\"},{\"Key\":\"MINE\",\"Value\":\"a\\u0007Go\"}") && now.ends_with(",]"),
+          "texts: the rest of it stays", now);
+    write(folder / "rez" / "stat_txt.xml", Bytes{'<'});
+    check(!second.loadTexts(back, game, err) && !second.saveTexts(back, err) && read(file).size() == own.size(), "texts: an .xml file is not read", err);
+    fs::remove(folder / "rez" / "stat_txt.xml");
+    write(file, Bytes{'[', '{', 'x'});
+    check(!second.loadTexts(back, game, err) && !second.saveTexts(back, err) && read(file).size() == 3, "texts: a damaged file stays", err);
+}
+
 static void requirementsAndButtons(const fs::path& scratch, const GameData& game) {
     std::string err;
     const fs::path folder = scratch / "requirements";
@@ -509,7 +560,7 @@ int main(int argc, char** argv) {
         roundTrip(scratch / "game", s, b);
     }
 
-    if (game) mapData(scratch, data), requirementsAndButtons(scratch, data);
+    if (game) modTexts(scratch, data), mapData(scratch, data), requirementsAndButtons(scratch, data);
 
     const DatSchema& units = *DatSchema::find("units");
     const Bytes stock = pattern(units.fileSize, 5);

@@ -174,7 +174,7 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
     const kitpaint::FormLayout l = sdlFormLayout();
     const int id = std::clamp(dataState().entry, 1, x.strings.count());
     const std::string raw = x.strings.text(id - 1);
-    y = sdlx::title(c, l, y, stringLine(raw), L"stat_txt.tbl string " + std::to_wstring(id), x.strings.changed(id - 1), [id] {
+    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? L"stat_txt.json string " : L"stat_txt.tbl string ") + std::to_wstring(id), x.strings.changed(id - 1), [id] {
         dataExtras().strings.reset(id - 1);
         dataExtras().textFor = -1;
         sdlExtrasChanged();
@@ -248,9 +248,9 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
     gSdlStringsText.setChanged(x.strings.changed(id - 1));
     gSdlStringsText.setVisible(true);
     y = er.bottom + scale(10);
-    // Room: the game copies the strings over its own.
+    // Room: the game copies the strings over its own. (A mod's file has no limit.)
     gSdlRequirements.c = &c;
-    y = requirementCapacityBar(gSdlRequirements, RequirementLayout{l.x0, l.labelW, l.rowH, l.colRight}, y, x.strings.build().size(), x.strings.capacity(),
+    if (!dataState().mod) y = requirementCapacityBar(gSdlRequirements, RequirementLayout{l.x0, l.labelW, l.rowH, l.colRight}, y, x.strings.build().size(), x.strings.capacity(),
                                L"Size of all strings together. The game has room for at most the number after the slash.");
     if (l.twoCol) y = std::max(y, picBottom);
     y += scale(14);
@@ -572,7 +572,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 c.popClip();
                 const int sid = s;
                 const wchar_t* title = which ? L"Tooltip when grayed" : L"Tooltip";
-                if (dataState().mod) sdlFormArea(box, nullptr, L"", false);  // (the strings of a mod are in another file: another string can be picked)
+                if (dataState().mod && !x.strings.mod()) sdlFormArea(box, nullptr, L"", false);  // (the mod's texts did not open)
                 else sdlFormArea(box,
                             [sid, box, title] {  // the text in the game text pop-out under the box (its colors, Preview and Raw)
                                 const std::string raw = gSdlDataExtras.strings.text(sid - 1);
@@ -598,8 +598,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             y += l.rowH;
             if (hasString) {  // the string: go to it; its raw value
                 const int sid = s;
-                if (dataState().mod) c.text({l.x0 + l.labelW, y, l.colRight, y + scale(22)}, L"String " + std::to_wstring(s), kDim, draw::kMiddle);
-                const int lx = dataState().mod ? l.x0 + l.labelW + c.measure(L"String " + std::to_wstring(s)) : sdlx::link(c, l.x0 + l.labelW, y, scale(22), L"String " + std::to_wstring(s), [sid] { sdlDataGoTo("strings", sid); },
+                const int lx = sdlx::link(c, l.x0 + l.labelW, y, scale(22), L"String " + std::to_wstring(s), [sid] { sdlDataGoTo("strings", sid); },
                                           L"Open in Strings tab");
                 if (x.rawText) {
                     const draw::Font of = c.setFont(c.font({draw::Face::Mono}));
@@ -616,7 +615,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
 
 // The Strings or Buttons tab (true: it is one of them, painted from y down). The editor shows only on the Strings tab.
 bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
-    const bool strings = dataState().datTab == stringsTab() && dataState().project && dataExtras().strings.count() > 0;
+    const bool strings = dataState().datTab == stringsTab() && (dataState().project || dataExtras().strings.mod()) && dataExtras().strings.count() > 0;
     if (!strings) {
         sdlStringsCommit();
         sdlDataHide(gSdlStringsText);

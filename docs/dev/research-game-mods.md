@@ -21,7 +21,9 @@ source code of the loader's plugins and tools (github.com/neivv: mtl, aise, sama
   The fields are in `datspec.md` of github.com/neivv/tatti3. techdata.dat's 32-bit field 4 is two 16-bit fields, and portdata.dat has 110
   entries with the idle and the talking portrait as two fields. The program there keeps units 228 to 260, weapon 130, upgrade
   61 and technology 44 for "none".
-- Game text is `rez\stat_txt.json` (or `.xml`; not `.tbl`): a list of `{"id", "Key", "Value"}` that is merged with the game's.
+- Game text is `rez\stat_txt.json` (or `.xml`; not `.tbl`): a list of `{"id", "Key", "Value"}` that is merged with the game's by key.
+  A value has its escapes twice, and the type 0 of a button text is `\\u0007`. aice and mtl read the file itself and count its entries, so a file with
+  only some of the entries gives them other numbers than the game.
 - AI scripts are `scripts\aiscript.bin`, animations `scripts\iscript.bin`, sprites `anim\main_xxx.anim`, `HD2\anim\...` and
   `SD\mainSD.anim` (a changed GRP does not change a sprite). Buttons, requirements and status screens are a 1.16.1 `.fgp`
   file in `Firegraft\`.
@@ -91,7 +93,7 @@ The aim: a modder needs StarDraft and Samase only. The other programs' features 
 | Unit, weapon and other `.dat` values, new entries | Tatti 3, PyDAT | Yes |
 | Requirements, button sets | Tatti 3, Firegraft | Yes; no import of `.fgp` yet |
 | Upgrade effects, units that share an upgrade or tech, buildings that the AI guards | Tatti 3 | No: kept in the files |
-| Game text (`rez\stat_txt.json`): names of new units, tooltips | Tatti 3, PyTBL | No: unit names are read |
+| Game text (`rez\stat_txt.json`): names of new units, tooltips | Tatti 3, PyTBL | Yes; English only |
 | Graphics: frames of `.anim` and `mainSD.anim`, export and import of pictures, a GRP to `.anim`, command icons | Animosity, PyGRP | No: shown on the map only |
 | Animation scripts (iscript) | PyICE, the plugin aice | As a text file in another editor, with aice |
 | Overlay positions (`.lo?`) | PyLO | No |

@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -56,10 +57,33 @@ public:
     static std::string escape(const std::string& raw);
     static std::string unescape(const std::string& text);
 
+    // A mod's texts (src/mod_text.cpp): its rez\stat_txt.json (none: the game's), and the game's as the stock. An entry that
+    // only the mod has is its own stock. The edits' text has the entries that add() made too.
+    bool loadMod(const GameData& data, const std::optional<Bytes>& file, std::string& error);
+    bool mod() const { return mod_; }
+    int find(const std::string& key) const;  // its index (-1: none)
+    int add(std::string key, int from);      // a copy of `from` at the end (no key: one is made): its index, -1 when it does not fit; a key that is there keeps its text
+    static std::string jsonText(const std::string& value);  // a value of the file (as a JSON reader gives it), its second escapes read
+    bool asLoaded() const;                   // no change since loadMod
+    Bytes modFile() const;                   // the file with the changes, the rest of it as it was
+
 private:
     std::vector<std::string> first_, rest_;  // per entry: the text, and what follows its zero byte to the next entry
     std::map<int, std::string> edits_;
     size_t stockSize_ = 0;
+    // (a mod)
+    bool mod_ = false;
+    int loaded_ = 0;      // the entries that the file had
+    size_t last_ = 0;     // where new ones go in it
+    std::string source_;  // the file
+    std::vector<std::string> keys_;
+    std::map<std::string, int> byKey_;  // the first entry of each key
+    void indexKeys();
+    std::string value(int i) const;  // as the file has it
+    bool any_ = false;               // the file has an entry
+    std::vector<bool> hasRest_;
+    std::vector<std::pair<size_t, size_t>> spans_;  // each value's place in the file
+    std::map<int, std::string> loadedEdits_;
 };
 
 // --- Requirements ----------------------------------------------------------------------------------------------

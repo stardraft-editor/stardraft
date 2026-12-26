@@ -172,6 +172,48 @@ bool GameMod::saveButtons(const ButtonSets& sets, std::string& error) {
     return true;
 }
 
+fs::path GameMod::textFile() const {
+    std::error_code ec;
+    fs::path f = folder_;
+    for (const char* part : {"locales", "enUS", "Assets", "rez", "stat_txt.json"}) f = findIn(f, part);
+    return fs::exists(f, ec) ? f : findIn(findIn(folder_, "rez"), "stat_txt.json");
+}
+
+bool GameMod::loadTexts(StatTxt& texts, const GameData& data, std::string& error) {
+    Seen& s = seen_["stat_txt"];
+    s.loaded = false;
+    std::optional<Bytes> b;
+    std::error_code ec;
+    if (const fs::path xml = findIn(findIn(folder_, "rez"), "stat_txt.xml"); fs::exists(xml, ec))
+        return error = "The mod has its texts in " + utf8(xml) + ", and StarDraft 2 cannot read them.", false;
+    if (!readWhole(textFile(), b, error) || !texts.loadMod(data, b, error)) return false;
+    s.loaded = true, s.own = b.has_value(), s.bytes = std::move(b);
+    return true;
+}
+
+bool GameMod::saveTexts(const StatTxt& texts, std::string& error) {
+    const fs::path file = textFile();
+    const auto it = seen_.find("stat_txt");
+    if (it == seen_.end() || !it->second.loaded || !texts.mod()) return error = utf8(file) + " did not load: not saved, so nothing in it is lost", false;
+    Seen& s = it->second;
+    std::optional<Bytes> want;  // (none: the file that an edit made goes with its last edit)
+    if (s.own || !texts.asLoaded()) want = texts.modFile();
+    if (want == s.bytes) return true;
+    std::optional<Bytes> now;
+    if (!readWhole(file, now, error)) return false;
+    if (now != s.bytes) return error = utf8(file) + " was changed by another program: not saved. Close the mod and open it again.", false;
+    std::error_code ec;
+    if (!want) {
+        fs::remove(file, ec);
+        if (ec) return error = "cannot remove " + utf8(file) + " (" + ec.message() + ")", false;
+    } else {
+        fs::create_directories(file.parent_path(), ec);
+        if (!writeFile(file, std::string_view(reinterpret_cast<const char*>(want->data()), want->size()), error)) return false;
+    }
+    s.bytes = std::move(want);
+    return true;
+}
+
 bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {
     std::error_code ec;
     if (const fs::path fgp = firegraftFile(); !fgp.empty())

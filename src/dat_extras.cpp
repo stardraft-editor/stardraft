@@ -100,6 +100,7 @@ bool StatTxt::load(const GameData& data, std::string& error) {
     if (t.size() < 2) return error = "stat_txt.tbl is empty", false;
     const size_t n = u16(t.data());
     if (2 + 2 * n > t.size()) return error = "stat_txt.tbl is not valid", false;
+    *this = StatTxt();
     std::vector<size_t> offs(n), sorted;
     for (size_t i = 0; i < n; ++i) offs[i] = std::min<size_t>(u16(&t[2 + 2 * i]), t.size());
     sorted = offs;
@@ -109,7 +110,7 @@ bool StatTxt::load(const GameData& data, std::string& error) {
     for (size_t i = 0; i < n; ++i) {
         const size_t o = offs[i], end = *std::upper_bound(sorted.begin(), sorted.end(), o);
         // A button text starts with its hotkey and its type (0-5); type 0 is a zero byte, so the text starts after both.
-        size_t z = o + 2 <= end && t[o] >= 0x20 && t[o + 1] <= 5 ? o + 2 : o;
+        size_t z = o + 2 <= end && (t[o] >= 0x20 || t[o] == 0x1B) && t[o + 1] <= 5 ? o + 2 : o;
         while (z < end && t[z]) ++z;
         first_[i].assign(t.begin() + long(o), t.begin() + long(z));
         if (z < end) rest_[i].assign(t.begin() + long(z) + 1, t.begin() + long(end));
@@ -154,15 +155,33 @@ Bytes StatTxt::build() const {
 bool StatTxt::setEditsText(const std::string& text, std::string& error) {
     Json j;
     edits_.clear();
+    if (mod_) {
+        const size_t n = size_t(loaded_);
+        keys_.resize(n), first_.resize(n), rest_.resize(n), spans_.resize(n), hasRest_.resize(n);
+    }
+    if (mod_) indexKeys();
     if (!parseJson(text, "strings.json", j, error)) return false;
+    if (const Json* list = mod_ ? j.get("added") : nullptr)
+        for (const Json& e : list->items)
+            keys_.push_back(e.str("key")), first_.push_back(e.str("text")), rest_.push_back(e.str("rest")), spans_.push_back({0, 0}), hasRest_.push_back(e.boolean("parts", false));
+    if (mod_) indexKeys();
     if (const Json* list = j.get("strings"))
         for (const Json& e : list->items) set(e.integer("id", -1), e.str("text"));
     return true;
 }
 
 std::string StatTxt::editsText() const {
-    if (edits_.empty()) return {};
-    std::string o = "{\"version\": 1, \"strings\": [\n";
+    const bool added = mod_ && count() > loaded_;
+    if (edits_.empty() && !added) return {};
+    std::string o = "{\"version\": 1, ";
+    if (added) {
+        o += "\"added\": [";
+        for (size_t i = size_t(loaded_); i < keys_.size(); ++i)
+            o += std::string(i > size_t(loaded_) ? ", " : "") + "{\"key\": " + quote(keys_[i]) + ", \"text\": " + quote(first_[i]) + ", \"rest\": " + quote(rest_[i]) +
+                 ", \"parts\": " + (hasRest_[i] ? "true" : "false") + "}";
+        o += "], ";
+    }
+    o += "\"strings\": [\n";
     for (auto it = edits_.begin(); it != edits_.end(); ++it)
         o += "  {\"id\": " + std::to_string(it->first) + ", \"text\": " + quote(it->second) + "}" + (std::next(it) != edits_.end() ? ",\n" : "\n");
     return o + "]}\n";
