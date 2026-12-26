@@ -9,7 +9,9 @@
 //     firegraft/*.fgp    buttons and requirements
 //     samase/plugins     the list of the plugins, with their files beside it
 //
-// The folder is the mod: StarDraft puts no file of its own in it, and changes only the .dat files that the user edits.
+//     .stardraft/        StarDraft's own: the AI scripts as blocks (not in an exported mod)
+//
+// The folder is the mod: StarDraft changes only the files that the user edits.
 
 #include <filesystem>
 #include <functional>

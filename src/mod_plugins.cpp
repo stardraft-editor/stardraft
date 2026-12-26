@@ -1,0 +1,783 @@
+#include "stardraft/mod_plugins.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <set>
+#include <string_view>
+
+#include "file_write.h"
+#include "stardraft/sprites.h"
+
+namespace stardraft::mod_plugins {
+
+namespace fs = std::filesystem;
+
+namespace {
+
+std::string lower(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    return s;
+}
+std::string utf8(const fs::path& p) {
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+fs::path in(const fs::path& folder, const std::string& name) {
+    std::error_code ec;
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec))
+        if (lower(utf8(it->path().filename())) == name) return it->path();
+    return folder / name;
+}
+std::string trim(std::string_view s) {
+    const auto space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == '\v'; };
+    while (!s.empty() && space(s.front())) s.remove_prefix(1);
+    while (!s.empty() && space(s.back())) s.remove_suffix(1);
+    return std::string(s);
+}
+// The lines with their ends ("\r\n" or "\n"), so that they join to the same text.
+std::vector<std::string> linesOf(const std::string& text) {
+    std::vector<std::string> out;
+    for (size_t p = 0; p < text.size();) {
+        const size_t nl = text.find('\n', p), end = nl == std::string::npos ? text.size() : nl + 1;
+        out.push_back(text.substr(p, end - p));
+        p = end;
+    }
+    return out;
+}
+std::string join(const std::vector<std::string>& lines) {
+    std::string s;
+    for (const std::string& l : lines) s += l;
+    return s;
+}
+std::string_view newline(const std::string& text) { return text.find("\r\n") != std::string::npos ? "\r\n" : "\n"; }
+fs::path listFile(const GameMod& mod) { return in(in(mod.folder(), "samase"), "plugins"); }
+// "samase/aise.dll", "samase\AISE", "aise.dll": aise
+std::string idOf(const std::string& line) {
+    std::string s = lower(trim(line));
+    if (const size_t p = s.find_last_of("/\\"); p != std::string::npos) s.erase(0, p + 1);
+    if (s.ends_with(".dll")) s.resize(s.size() - 4);
+    return s;
+}
+bool writeBytes(const fs::path& file, const Bytes& b, std::string& error) {
+    return writeFile(file, std::string_view(reinterpret_cast<const char*>(b.data()), b.size()), error);
+}
+
+}  // namespace
+
+const std::vector<Plugin>& known() {
+    static const std::vector<Plugin> p = {
+        {"aise", "AI script commands (aise)", "github.com/neivv/aise"},
+        {"mtl", "Settings and map .dat files (mtl)", "github.com/neivv/mtl"},
+        {"aice", "Iscript as text (aice)", "github.com/neivv/aice"},
+    };
+    return p;
+}
+const Plugin* find(const std::string& id) {
+    for (const Plugin& p : known())
+        if (p.id == id) return &p;
+    return nullptr;
+}
+
+bool readText(const fs::path& file, std::string& out) {
+    std::error_code ec;
+    if (!fs::is_regular_file(file, ec)) return false;
+    std::ifstream f(file, std::ios::binary);
+    if (!f) return false;
+    out.assign(std::istreambuf_iterator<char>(f), {});
+    return !f.bad();
+}
+bool writeText(const fs::path& file, const std::string& text, std::string& error) { return writeFile(file, text, error); }
+
+std::vector<std::string> list(const GameMod& mod) {
+    std::string text;
+    std::vector<std::string> out;
+    if (readText(listFile(mod), text))
+        for (const std::string& l : linesOf(text))
+            if (const std::string t = trim(l); !t.empty()) out.push_back(t);
+    return out;
+}
+bool has(const GameMod& mod, const std::string& id) {
+    const auto l = list(mod);
+    return std::any_of(l.begin(), l.end(), [&](const std::string& s) { return idOf(s) == id; });
+}
+
+fs::path settingsFile(const GameMod& mod) { return in(in(mod.folder(), "samase"), "mtl.ini"); }
+fs::path scriptFile(const GameMod& mod, const std::string& name) { return in(in(mod.folder(), "scripts"), name); }
+fs::path iscriptFile(const GameMod& mod) { return scriptFile(mod, "iscript.txt"); }
+
+bool add(const GameMod& mod, const std::string& id, const Bytes& dll, const Bytes& licence, const Bytes& iscript, std::string& error) {
+    const Plugin* p = find(id);
+    if (!p) return error = "unknown plugin " + id, false;
+    if (dll.empty()) return error = "this StarDraft 2 does not have the plugin's file", false;
+    std::error_code ec;
+    const fs::path folder = in(mod.folder(), "samase");
+    fs::create_directories(folder, ec);
+    if (ec) return error = "cannot make the folder " + utf8(folder), false;
+    // What it needs first, its line in the list last: a mod whose list names the plugin starts.
+    if (id == "mtl" && !fs::exists(settingsFile(mod), ec) &&
+        !writeText(settingsFile(mod), "; Settings of the mtl plugin (github.com/neivv/mtl).\r\n", error))
+        return false;
+    if (id == "aice" && !fs::exists(iscriptFile(mod), ec)) {
+        std::string text;
+        if (!iscriptText(iscript, text, error)) return false;
+        fs::create_directories(iscriptFile(mod).parent_path(), ec);
+        if (!writeText(iscriptFile(mod), text, error)) return false;
+    }
+    if (!licence.empty() && !writeBytes(in(folder, "plugins-licence.txt"), licence, error)) return false;
+    if (!writeBytes(in(folder, id + ".dll"), dll, error)) return false;
+    if (has(mod, id)) return true;
+    std::string text;
+    if (fs::exists(listFile(mod), ec) && !readText(listFile(mod), text)) return error = "cannot read " + utf8(listFile(mod)), false;
+    if (!text.empty() && text.back() != '\n') text += newline(text);
+    text += "samase/" + id + ".dll" + std::string(text.empty() ? "\n" : newline(text));
+    return writeText(listFile(mod), text, error);
+}
+
+bool remove(const GameMod& mod, const std::string& id, std::string& error) {
+    if (!find(id)) return error = "unknown plugin " + id, false;
+    std::string text;
+    std::error_code ec;
+    if (fs::exists(listFile(mod), ec) && !readText(listFile(mod), text)) return error = "cannot read " + utf8(listFile(mod)), false;
+    auto lines = linesOf(text);
+    lines.erase(std::remove_if(lines.begin(), lines.end(), [&](const std::string& l) { return idOf(l) == id; }), lines.end());
+    if (std::all_of(lines.begin(), lines.end(), [](const std::string& l) { return trim(l).empty(); })) {
+        fs::remove(listFile(mod), ec);  // (an empty list: Samase needs no file)
+        if (ec) return error = "cannot remove " + utf8(listFile(mod)), false;
+    } else if (!writeText(listFile(mod), join(lines), error)) {
+        return false;
+    }
+    fs::remove(in(in(mod.folder(), "samase"), id + ".dll"), ec);
+    if (ec) return error = "cannot remove " + id + ".dll (" + ec.message() + ")", false;
+    return true;
+}
+
+// --- mtl ------------------------------------------------------------------------------------------------------
+
+const std::vector<Setting>& settings() {
+    using T = SettingType;
+    static const std::vector<Setting> s = {
+        {"supplies", "zerg_max", T::Number, "Supply", "Zerg maximum", "400 is 200 supply"},
+        {"supplies", "terran_max", T::Number, "Supply", "Terran maximum", "400 is 200 supply"},
+        {"supplies", "protoss_max", T::Number, "Supply", "Protoss maximum", "400 is 200 supply"},
+        {"timers", "stim", T::Number, "Timers", "Stim Packs", "a number"},
+        {"timers", "matrix", T::Number, "Timers", "Defensive Matrix", "a number"},
+        {"timers", "lockdown", T::Number, "Timers", "Lockdown", "a number"},
+        {"timers", "irradiate", T::Number, "Timers", "Irradiate", "a number"},
+        {"timers", "ensnare", T::Number, "Timers", "Ensnare", "a number"},
+        {"timers", "plague", T::Number, "Timers", "Plague", "a number"},
+        {"timers", "acid_spores", T::Number, "Timers", "Acid Spores", "a number"},
+        {"timers", "stasis", T::Number, "Timers", "Stasis Field", "a number"},
+        {"timers", "maelstrom", T::Number, "Timers", "Maelstrom", "a number"},
+        {"timers", "hallucination_death", T::Number, "Timers", "Hallucination", "a number"},
+        {"timers", "unit_deaths", T::Text, "Timers", "Units with a time to live", "unit: time, unit: time"},
+        {"orders", "return_cargo_softcode", T::Switch, "Orders", "Return cargo works for each worker", ""},
+        {"orders", "zerg_training", T::Switch, "Orders", "Zerg buildings can train units", ""},
+        {"rally", "can_rally", T::Text, "Rally point", "Units with a rally point", "unit, unit"},
+        {"rally", "default_order", T::Text, "Rally point", "Orders at a rally point", "ground:6, unit:rclick"},
+        {"map", "enable_map_dat_files", T::Switch, "Maps", "Maps can have their own .dat files", ""},
+        {"buttons", "tooltip_half_supply", T::Switch, "Buttons", "Tooltips show half supply", ""},
+        {"buttons", "force_stat_txt_tooltips", T::Switch, "Buttons", "Tooltips from stat_txt.tbl", ""},
+        {"buttons", "enabled_color", T::Color, "Buttons", "Color, enabled", "(1.0, 1.0, 1.0)"},
+        {"buttons", "disabled_color", T::Color, "Buttons", "Color, disabled", "(1.0, 1.0, 1.0)"},
+        {"buttons", "active_color", T::Color, "Buttons", "Color, active", "(1.0, 1.0, 1.0)"},
+        {"buttons", "use_color", T::Color, "Buttons", "Color, in use", "(1.0, 1.0, 1.0)"},
+        {"lighting", "start", T::Color, "Lighting", "Color at the start", "(1.0, 1.0, 1.0)"},
+        {"lighting", "end", T::Color, "Lighting", "Color at the end", "(1.0, 1.0, 1.0)"},
+        {"lighting", "cycle", T::Number, "Lighting", "Frames of a cycle", "0"},
+        {"menu", "always_bw", T::Switch, "Program", "Always Brood War", ""},
+        {"render", "dont_override_shaders", T::Switch, "Program", "Keep the game's shaders", ""},
+    };
+    return s;
+}
+
+namespace {
+
+// mtl's reader: "[section]", "key = value", comments with ; # //.
+struct IniLine {
+    enum Kind { Blank, Section, Value, Bad } kind = Blank;
+    std::string name, value;  // the section, or the key and its value
+};
+IniLine iniLine(const std::string& raw) {
+    const std::string l = trim(raw);
+    if (l.empty()) return {};
+    if (l.front() == '[' && l.back() == ']') return {IniLine::Section, trim(std::string_view(l).substr(1, l.size() - 2)), {}};
+    if (l[0] == ';' || l[0] == '#' || l.starts_with("//")) return {};
+    const size_t eq = l.find('=');
+    if (eq == std::string::npos) return {IniLine::Bad, l, {}};
+    return {IniLine::Value, trim(std::string_view(l).substr(0, eq)), trim(std::string_view(l).substr(eq + 1))};
+}
+
+// A number as mtl reads it: decimal, or 0x and hexadecimal; no sign but '+', no spaces.
+bool number(std::string_view s, uint64_t max) {
+    int base = 10;
+    if (s.starts_with("0x")) s.remove_prefix(2), base = 16;
+    if (s.starts_with("+")) s.remove_prefix(1);
+    if (s.empty()) return false;
+    uint64_t v = 0;
+    for (char c : s) {
+        const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 99;
+        if (d >= base) return false;
+        v = v * uint64_t(base) + uint64_t(d);
+        if (v > max) return false;
+    }
+    return true;
+}
+constexpr uint64_t k8 = 0xFF, k16 = 0xFFFF, k32 = 0xFFFFFFFF;
+bool real(const std::string& s) {  // (as Rust reads an f32)
+    size_t p = !s.empty() && (s[0] == '-' || s[0] == '+') ? 1 : 0, digits = 0, dots = 0;
+    std::string word = s.substr(p);
+    for (char& c : word) c = char(std::tolower(uint8_t(c)));
+    if (word == "inf" || word == "infinity" || word == "nan") return true;
+    for (; p < s.size() && (std::isdigit(uint8_t(s[p])) || s[p] == '.'); ++p) (s[p] == '.' ? dots : digits)++;
+    if (!digits || dots > 1) return false;
+    if (p == s.size()) return true;
+    if (s[p] != 'e' && s[p] != 'E') return false;
+    if (++p < s.size() && (s[p] == '-' || s[p] == '+')) ++p;
+    return p < s.size() && s.find_first_not_of("0123456789", p) == std::string::npos;
+}
+std::vector<std::string> split(const std::string& s, char at, bool braces = false) {
+    std::vector<std::string> out(1);
+    int depth = 0;
+    for (char c : s) {
+        depth += braces ? (c == '(') - (c == ')') : 0;
+        if (c == at && !depth) out.emplace_back();
+        else out.back() += c;
+    }
+    for (std::string& o : out) o = trim(o);
+    return out;
+}
+bool numbers(const std::string& v, uint64_t max) {
+    const auto parts = split(v, ',');
+    return std::all_of(parts.begin(), parts.end(), [&](const std::string& p) { return number(p, max); });
+}
+bool tuple(const std::string& v, size_t count, bool (*each)(const std::string&)) {
+    if (v.size() < 2 || v.front() != '(' || v.back() != ')') return false;
+    std::string in = v.substr(1, v.size() - 2);
+    if (in.ends_with(',')) in.pop_back();  // (one comma at the end is allowed)
+    const auto parts = split(in, ',', true);
+    return parts.size() == count && std::all_of(parts.begin(), parts.end(), each);
+}
+bool rally(const std::string& v) {  // "ground:6, unit:rclick"
+    if (!v.starts_with("ground:")) return false;
+    const size_t comma = v.find(',');
+    if (comma == std::string::npos || !number(trim(v.substr(7, comma - 7)), k8)) return false;
+    const std::string u = trim(v.substr(comma + 1));
+    if (!u.starts_with("unit:")) return false;
+    const std::string o = trim(u.substr(5));
+    return o == "rclick" || number(o, k8);
+}
+
+// An expression of mtl (bw_dat's parse_expr.rs and mtl's expr.rs): its type, or what is wrong.
+struct Expr {
+    std::string_view s;
+    size_t p = 0;
+    std::string err;
+    enum Type { None, Int, Bool };
+
+    void space() { while (p < s.size() && (s[p] == ' ' || s[p] == '\t')) ++p; }
+    Type fail(const std::string& what) {
+        if (err.empty()) err = what;
+        return None;
+    }
+    static const std::map<std::string, int>& ints() {
+        static const std::map<std::string, int> m = {
+            {"stim_timer", 0}, {"ensnare_timer", 0}, {"maelstrom_timer", 0}, {"death_timer", 0}, {"lockdown_timer", 0}, {"stasis_timer", 0}, {"irradiate_timer", 0}, {"matrix_timer", 0},
+            {"matrix_hitpoints", 0}, {"acid_spore_count", 0}, {"fighters", 0}, {"mines", 0}, {"hitpoints", 0}, {"hitpoints_percent", 0}, {"shields", 0}, {"shields_percent", 0}, {"energy", 0},
+            {"kills", 0}, {"frame_count", 0}, {"tileset", 0}, {"minerals", 0}, {"gas", 0}, {"carried_resource_amount", 0}, {"ground_cooldown", 0}, {"air_cooldown", 0}, {"spell_cooldown", 0},
+            {"speed", 0}, {"sigorder", 0}, {"player", 0}, {"unit_id", 0}, {"order", 0}, {"sin", 1}, {"cos", 1}, {"tan", 1}, {"asin", 1}, {"acos", 1}, {"atan", 1}, {"deaths", 2}, {"upgrade", 2},
+            {"unit_count_completed", 2}, {"unit_count_any", 2}, {"min", 2}, {"max", 2}, {"clamp", 3}, {"tile_height", 0}, {"dat", 3},
+            // (mtl's own)
+            {"max_energy", 0}, {"sight_range", 0}, {"sight_range_ignore_blind", 0}, {"weapon_id", 0}, {"attack_range", 1}, {"unit_ext", -1}};
+        return m;
+    }
+    static const std::map<std::string, int>& bools() {
+        static const std::map<std::string, int> m = {
+            {"true", 0}, {"false", 0}, {"parasited", 0}, {"blind", 0}, {"under_storm", 0}, {"lifted_off", 0}, {"building", 0}, {"landed_building", 0}, {"building_unit", 0}, {"in_transport", 0},
+            {"in_bunker", 0}, {"carrying_powerup", 0}, {"carrying_minerals", 0}, {"carrying_gas", 0}, {"burrowed", 0}, {"disabled", 0}, {"completed", 0}, {"self_cloaked", 0}, {"arbiter_cloaked", 0},
+            {"cloaked", 0}, {"under_dweb", 0}, {"hallucination", 0}, {"tech", 2}, {"on_creep", 0}, {"terrain_protection", 0}, {"on_unbuildable", 0}};
+        return m;
+    }
+    // (no space before it: the reader takes one after an operator and a "(", not after a "!" and at the start)
+    Type operand() {
+        if (p >= s.size()) return fail("a value is missing");
+        if (s[p] == '(') {
+            ++p, space();
+            const Type t = expr(0);
+            space();
+            if (p >= s.size() || s[p] != ')') return fail("a ( has no )");
+            return ++p, t;
+        }
+        if (s[p] == '!') return ++p, operand();
+        const size_t from = p;
+        if (s[p] == '-' || std::isdigit(uint8_t(s[p]))) {
+            ++p;
+            while (p < s.size() && std::isalnum(uint8_t(s[p]))) ++p;
+            std::string_view n = s.substr(from, p - from);
+            if (n.starts_with("-")) n.remove_prefix(1);
+            return number(n, n.starts_with("0x") ? k32 : 0x7FFFFFFF) ? Int : fail("\"" + std::string(s.substr(from, p - from)) + "\" is not a number");
+        }
+        while (p < s.size() && (std::isalnum(uint8_t(s[p])) || s[p] == '_')) ++p;
+        const std::string name(s.substr(from, p - from));
+        if (name.empty()) return fail("a value is missing at \"" + std::string(s.substr(from)) + "\"");
+        const auto i = ints().find(name), b = bools().find(name);
+        if (i == ints().end() && b == bools().end()) return fail("unknown name \"" + name + "\"");
+        const Type t = b != bools().end() ? Bool : Int;
+        int argc = t == Bool ? b->second : i->second;
+        if (!argc) {  // (an empty "( )" is allowed)
+            const size_t end = s.find_first_not_of(" \t", p);
+            if (end == s.npos || s[end] != '(') return t;
+            p = end + 1, space();
+            return p < s.size() && s[p] == ')' ? (++p, t) : fail(name + " has no values");
+        }
+        space();
+        if (p >= s.size() || s[p] != '(') return fail(name + " needs values in ( )");
+        ++p;
+        if (argc < 0) {  // (a name that the mod made)
+            for (int depth = 1; p < s.size(); ++p)
+                if ((depth += (s[p] == '(') - (s[p] == ')')) == 0) return ++p, t;
+            return fail("a ( has no )");
+        }
+        for (; argc; --argc) {
+            if (name != "attack_range") space();
+            if (expr(0) != Int) return fail(name + " needs numbers");
+            space();
+            if (p >= s.size() || s[p] != (argc > 1 ? ',' : ')')) return fail(name + " has a wrong number of values");
+            ++p;
+        }
+        return t;
+    }
+    // The operators, by priority: * / % 20, + - 19, << >> 10, & 9, ^ 8, | 7, compares 6, && || 5.
+    std::pair<std::string_view, int> op() {
+        space();
+        static const std::pair<std::string_view, int> all[] = {{"||", 5}, {"&&", 5}, {"<=", 6}, {">=", 6}, {"==", 6}, {"!=", 6}, {"<<", 10}, {">>", 10}, {"<", 6}, {">", 6},
+                                                               {"|", 7}, {"&", 9}, {"^", 8}, {"+", 19}, {"-", 19}, {"*", 20}, {"/", 20}, {"%", 20}};
+        for (const auto& o : all)
+            if (s.substr(p).starts_with(o.first)) return o;
+        return {{}, -1};
+    }
+    Type expr(int min) {
+        Type left = operand();
+        std::string_view last;
+        int lastPrio = 0;
+        while (left) {
+            const auto [o, prio] = op();
+            if (prio < 0 || prio < min) break;
+            if (prio == lastPrio && prio < 19 && o != last) return fail("put ( ) around one of " + std::string(last) + " and " + std::string(o));
+            last = o, lastPrio = prio;
+            p += o.size(), space();
+            const Type right = expr(prio + 1);
+            if (!right) return None;
+            const bool logic = prio == 5, same = o == "==" || o == "!=";
+            if (left != right || (logic ? left != Bool : !same && left != Int)) return fail(std::string(o) + (logic ? " needs a condition on each side" : " needs a number on each side"));
+            left = prio <= 6 ? Bool : Int;
+        }
+        return left;
+    }
+    static std::string problem(const std::string& text, Type want) {
+        Expr e{text, 0, {}};
+        const Type t = e.expr(0);
+        e.space();
+        if (!t) return e.err;
+        if (e.p < e.s.size()) return "\"" + std::string(e.s.substr(e.p)) + "\" is not expected";
+        return t == want ? "" : want == Bool ? "a condition is needed" : "a number is needed";
+    }
+};
+
+const std::set<std::string>& stats() {
+    static const std::set<std::string> s = {"hp_regen", "shield_regen", "energy_regen", "resource_regen", "cooldown", "air_cooldown", "ground_cooldown", "larva_timer", "mineral_harvest_time", "gas_harvest_time",
+                                            "unload_cooldown", "creep_spread_timer", "mineral_harvest_reduce", "mineral_harvest_carry", "gas_harvest_reduce", "gas_harvest_carry", "gas_harvest_carry_depleted",
+                                            "set_unit_id", "player_color", "player_color_palette", "show_energy", "show_shields"};
+    return s;
+}
+bool state(const std::string& v) {
+    static const std::set<std::string> s = {"self_cloaked", "arbiter_cloaked", "burrowed", "incomplete", "disabled", "damaged"};
+    if (s.count(v)) return true;
+    for (const char* f : {"order", "animation"})
+        if (v.starts_with(f)) {
+            const std::string t = trim(v.substr(std::string_view(f).size()));
+            return t.size() > 2 && t.front() == '(' && t.back() == ')' && numbers(t.substr(1, t.size() - 2), k8);
+        }
+    return false;
+}
+bool onOff(const std::string& v) {
+    static const std::set<std::string> s = {"true", "True", "1", "y", "Y", "false", "False", "0", "n", "N"};
+    return s.count(v) > 0;
+}
+
+// What is wrong with a tooltip's text: words with {values}, as the plugin reads them ({{ and }} are braces; a value can
+// be {name}, {name*factor}, {name@id} or {expr(number), 1 = text, * = text}).
+std::string tooltipProblem(std::string_view t) {
+    static const std::set<std::string_view> names = {"weapon_name", "damage", "damage_type", "base_weapon_upgrade_bonus", "weapon_upgrade_bonus", "weapon_upgrade_name", "cooldown", "armor_upgrade_name",
+                                                     "base_armor", "armor_upgrade_bonus", "shield_upgrade_bonus", "armor_type"};
+    if (t.starts_with("STAT_TXT:")) return {};
+    for (size_t p = 0; p + 1 < t.size();) {  // (the last character is always text)
+        if (t[p] != '{' && t[p] != '}') {
+            p += t[p] == '\\' ? 2 : 1;  // (\n, \\, \x41)
+            continue;
+        }
+        if (t[p + 1] == t[p]) {
+            p += 2;
+            continue;
+        }
+        if (t[p] == '}') return "a } has no { (}} is the character)";
+        size_t end = p + 1;
+        for (int depth = 1; end < t.size(); ++end) {
+            if (end + 1 < t.size() && (t[end] == '{' || t[end] == '}') && t[end + 1] == t[end]) ++end;  // (the characters { and }, in a value too)
+            else if ((depth += (t[end] == '{') - (t[end] == '}')) == 0) break;
+        }
+        if (end >= t.size()) return "a { has no } ({{ is the character; put a space between two })";
+        const std::string_view var = t.substr(p + 1, end - p - 1);
+        p = end + 1;
+        if (!var.starts_with("expr")) {
+            const size_t at = var.find('@'), star = var.substr(0, at).find('*');
+            if (!names.count(var.substr(0, std::min(at, star))) || (at != var.npos && !number(std::string(var.substr(at + 1)), k16)) ||
+                (star != var.npos && !number(std::string(var.substr(0, at).substr(star + 1)), k8)))
+                return "unknown value {" + std::string(var) + "}";
+            continue;
+        }
+        const size_t open = var.find_first_not_of(" \t", 4);
+        if (open == var.npos || var[open] != '(') return "expr needs a number in ( )";
+        size_t close = open + 1;
+        for (int depth = 1; close < var.size(); ++close)
+            if ((depth += (var[close] == '(') - (var[close] == ')')) == 0) break;
+        if (close >= var.size()) return "a ( has no )";
+        if (const std::string e = Expr::problem(std::string(var.substr(open + 1, close - open - 1)), Expr::Int); !e.empty()) return e;
+        for (const std::string& c : split(std::string(var.substr(close + 1)), ',')) {
+            if (trim(c).empty()) continue;
+            const size_t eq = c.find('=');
+            if (eq == c.npos) return "the form is value = text";
+            const std::string key = trim(c.substr(0, eq)), digits = key.starts_with('-') || key.starts_with('+') ? key.substr(1) : key;
+            if (key != "*" && (digits.empty() || digits.size() > 9 || digits.find_first_not_of("0123456789") != digits.npos)) return "\"" + key + "\" is not a number";
+            if (const std::string e = tooltipProblem(trim(c.substr(eq + 1))); !e.empty()) return e;
+        }
+    }
+    return {};
+}
+
+// What is wrong with a line of a section; empty: nothing.
+std::string lineProblem(const std::string& section, const std::string& key, const std::string& v) {
+    const std::string unknown = "[" + section + "] has no setting \"" + key + "\"";
+    const auto want = [&](bool ok, const char* form) { return ok ? std::string() : key + ": " + form; };
+    constexpr const char* kNumber = "a number is needed";
+    constexpr const char* kSwitch = "true or false is needed";
+    constexpr const char* kColor = "a color is needed, such as (1.0, 0.5, 0.5)";
+    constexpr const char* kIds = "numbers with commas are needed";
+    if (section == "timers") {
+        if (key == "unit_deaths") {
+            for (const std::string& pair : split(v, ','))
+                if (const auto two = split(pair, ':'); two.size() < 2 || !number(two[0], k16) || !number(two[1], k32)) return key + ": the form is unit: time, unit: time";
+            return {};
+        }
+        static const std::set<std::string> t = {"hallucination_death", "matrix", "stim", "ensnare", "lockdown", "irradiate", "stasis", "plague", "maelstrom", "acid_spores"};
+        return t.count(key) ? want(number(v, k32), kNumber) : unknown;
+    }
+    if (section == "supplies") return key == "zerg_max" || key == "terran_max" || key == "protoss_max" ? want(number(v, k32), kNumber) : unknown;
+    if (section == "orders") {
+        if (key == "return_cargo_softcode" || key == "zerg_training") return want(onOff(v), kSwitch);
+        if (key != "bunker_unit") return unknown;
+        const auto t = split(v, ',');
+        return want(t.size() >= 3 && number(t[0], k16) && number(t[1], k16) && number(t[2], k8), "the form is unit, sprite, directions");
+    }
+    if (section == "rally") {
+        if (key == "can_rally") return want(numbers(v, k16), kIds);
+        if (key == "default_order" || (key.starts_with("unit.") && number(key.substr(5), k16))) return want(rally(v), "the form is ground:order, unit:order (or unit:rclick)");
+        return unknown;
+    }
+    if (section == "render") return key == "dont_override_shaders" ? want(onOff(v), kSwitch) : unknown;
+    if (section == "menu") return key == "always_bw" ? want(onOff(v), kSwitch) : unknown;
+    if (section == "map") {
+        if (key == "enable_map_dat_files") return want(onOff(v), kSwitch);
+        static const std::set<std::string> d = {"units_dat", "weapons_dat", "flingy_dat", "upgrades_dat", "techdata_dat", "sprites_dat", "orders_dat", "portdata_dat"};
+        return d.count(key) ? want(numbers(v, k16), kIds) : unknown;
+    }
+    if (section == "buttons") {
+        if (key == "tooltip_half_supply" || key == "force_stat_txt_tooltips") return want(onOff(v), kSwitch);
+        if (key == "disabled_color" || key == "enabled_color" || key == "active_color" || key == "use_color") return want(tuple(v, 3, real), kColor);
+        return unknown;
+    }
+    if (section == "lighting") {
+        if (key == "start" || key == "end") return want(tuple(v, 3, real), kColor);
+        if (key == "cycle") return want(number(v, k32), kNumber);
+        if (key == "death") return want(tuple(v, 2, [](const std::string& s) { return number(s, k32); }), "the form is (player, unit)");
+        if (key == "config_death") return want(number(v, k16), kNumber);
+        return unknown;
+    }
+    if (section == "sound_remaps" || section == "info_message_remaps") {
+        const bool names = section == "info_message_remaps";  // (a name of stat_txt too)
+        if (!names && !number(key, k32)) return "\"" + key + "\" is not a sound's number";
+        const size_t sp = v.find_first_of(" \t");
+        if (!names && !number(v.substr(0, sp), k32)) return key + ": " + kNumber;
+        if (sp == std::string::npos) return {};
+        const std::string rest = trim(v.substr(sp));  // (one space after "if")
+        if (!rest.starts_with("if ")) return key + ": \"if\" and a condition can follow the number";
+        const std::string e = Expr::problem(rest.substr(3), Expr::Bool);
+        return e.empty() ? "" : key + ": " + e;
+    }
+    const auto expression = [&](Expr::Type t) {
+        const std::string e = Expr::problem(v, t);
+        return e.empty() ? std::string() : key + ": " + e;
+    };
+    if (section == "aura") {
+        const auto without = [&](std::initializer_list<const char*> prefixes) {
+            for (const char* p : prefixes)
+                if (v.starts_with(p)) return trim(v.substr(std::string_view(p).size()));
+            return v;
+        };
+        if (key == "radius") return want(number(without({"square", "bw_circle"}), k16), kNumber);
+        if (key == "overlay" || key == "underlay") return want(number(without({"with_dat_size"}), 0x3FFF), kNumber);
+        if (key == "source_unit") return want(numbers(v, k16), kIds);
+        if (key == "affected_players") return want(numbers(v, k8), kIds);
+        if (key == "source_condition" || key == "target_condition") return expression(Expr::Bool);
+        if (key == "player_color" || key == "player_color_palette") return key + ": an aura cannot have it";
+        return stats().count(key) ? expression(Expr::Int) : unknown;
+    }
+    if (section.starts_with("upgrade")) {
+        if (key == "units") return want(numbers(v, k16), kIds);
+        if (key == "condition") return expression(Expr::Bool);
+        if (key == "state") {
+            if (v.empty()) return {};
+            for (const std::string& t : split(v.ends_with(',') ? v.substr(0, v.size() - 1) : v, ',', true))
+                if (!state(t)) return "state: unknown state \"" + t + "\"";
+            return {};
+        }
+        if (!stats().count(key)) return unknown;
+        if (key == "player_color" || key == "player_color_palette") {
+            const size_t n = key == "player_color" ? 3 : 8;
+            return want(tuple(v, n, [](const std::string& s) { return Expr::problem(s, Expr::Int).empty(); }), n == 3 ? "3 values in ( ) are needed" : "8 values in ( ) are needed");
+        }
+        return expression(Expr::Int);
+    }
+    if (section.starts_with("status_screen")) {
+        if (key == "units") return want(numbers(v, k16), kIds);
+        if (key == "weapons") return section.starts_with("status_screen.weapon") ? want(numbers(v, k16), kIds) : unknown;
+        if (key == "condition") return expression(Expr::Bool);
+        if (key != "text") return unknown;
+        const std::string e = tooltipProblem(v);
+        return e.empty() ? e : key + ": " + e;
+    }
+    return unknown;
+}
+// A section's name; empty: right.
+std::string sectionProblem(const std::string& s) {
+    static const std::set<std::string> names = {"timers", "supplies", "orders", "rally", "render", "menu", "map", "buttons", "lighting", "aura", "sound_remaps", "info_message_remaps"};
+    if (names.count(s)) return {};
+    const auto t = split(s, '.');
+    if (s.starts_with("upgrade")) return t.size() >= 4 && t[2] == "level" && number(t[1], k8) && number(t[3], k8) ? "" : "[" + s + "]: the form is [upgrade.1.level.0]";
+    if (s.starts_with("status_screen"))
+        return t.size() >= 2 && (t[1] == "weapon" || t[1] == "armor" || t[1] == "shields" || t[1] == "special") ? "" : "[" + s + "]: the form is [status_screen.weapon], .armor, .shields or .special";
+    return "unknown section [" + s + "]";
+}
+
+}  // namespace
+
+std::optional<std::string> value(const std::string& ini, const std::string& section, const std::string& key) {
+    std::string now;
+    std::optional<std::string> out;
+    for (const std::string& raw : linesOf(ini)) {
+        const IniLine l = iniLine(raw);
+        if (l.kind == IniLine::Section) now = l.name;
+        else if (l.kind == IniLine::Value && now == section && l.name == key) out = l.value;
+    }
+    return out;
+}
+
+std::string withValue(const std::string& ini, const std::string& section, const std::string& key, const std::optional<std::string>& v) {
+    auto lines = linesOf(ini);
+    const std::string nl(newline(ini));
+    std::string now;
+    size_t last = std::string::npos, header = std::string::npos, end = 0;  // the key's last line, the section's header, the line after its last value
+    for (size_t k = 0; k < lines.size(); ++k) {
+        const IniLine l = iniLine(lines[k]);
+        if (l.kind == IniLine::Section) {
+            now = l.name;
+            if (now == section) header = k, end = k + 1;
+        } else if (l.kind == IniLine::Value && now == section) {
+            end = k + 1;
+            if (l.name == key) last = k;
+        }
+    }
+    if (!v) {  // (each line with the key: an earlier one would count again)
+        now.clear();
+        std::vector<std::string> kept;
+        for (const std::string& raw : lines) {
+            const IniLine l = iniLine(raw);
+            if (l.kind == IniLine::Section) now = l.name;
+            if (!(l.kind == IniLine::Value && now == section && l.name == key)) kept.push_back(raw);
+        }
+        return join(kept);
+    }
+    const std::string line = key + " = " + *v + nl;
+    if (last != std::string::npos) {
+        lines[last] = line;
+        return join(lines);
+    }
+    if (header != std::string::npos) {
+        if (lines[end - 1].back() != '\n') lines[end - 1] += nl;
+        lines.insert(lines.begin() + std::ptrdiff_t(end), line);
+        return join(lines);
+    }
+    std::string out = join(lines);
+    if (!out.empty() && out.back() != '\n') out += nl;
+    if (!out.empty()) out += nl;
+    return out + "[" + section + "]" + nl + line;
+}
+
+std::string valueProblem(const Setting& s, const std::string& v) { return lineProblem(s.section, s.key, v); }
+
+namespace {
+bool utf8Text(const std::string& s) {
+    for (size_t p = 0; p < s.size();) {
+        const uint8_t c = uint8_t(s[p]);
+        const size_t more = c < 0x80 ? 0 : c >= 0xC2 && c < 0xE0 ? 1 : c >= 0xE0 && c < 0xF0 ? 2 : c >= 0xF0 && c < 0xF5 ? 3 : 9;
+        if (more == 9 || p + more >= s.size() + (more ? 0 : 1)) return false;
+        for (size_t k = 1; k <= more; ++k)
+            if ((uint8_t(s[p + k]) & 0xC0) != 0x80) return false;
+        const uint8_t second = more ? uint8_t(s[p + 1]) : 0;
+        if ((c == 0xE0 && second < 0xA0) || (c == 0xED && second > 0x9F) || (c == 0xF0 && second < 0x90) || (c == 0xF4 && second > 0x8F)) return false;
+        p += more + 1;
+    }
+    return true;
+}
+}  // namespace
+
+std::vector<Problem> checkSettings(const std::string& ini) {
+    std::vector<Problem> out;
+    std::string now;
+    int n = 0, header = 0;
+    bool known = false;
+    std::set<std::string> keys;
+    const auto finish = [&] {  // (what a section cannot be without)
+        if (!known) return;
+        const auto needs = [&](const char* key) {
+            if (!keys.count(key)) out.push_back({header, "[" + now + "] needs " + key});
+        };
+        if (now == "aura") needs("radius"), needs("source_unit"), needs("affected_players");
+        if (now.starts_with("upgrade")) needs("units");
+        if (now.starts_with("status_screen")) {
+            needs("text");
+            if (keys.count("units") && keys.count("weapons")) out.push_back({header, "[" + now + "] can have units or weapons, not both"});
+        }
+    };
+    for (const std::string& raw : linesOf(ini)) {
+        ++n;
+        if (raw.starts_with("\xEF\xBB\xBF")) out.push_back({n, "the file starts with a UTF-8 mark (BOM): save it without one"});
+        else if (!utf8Text(raw)) out.push_back({n, "the line is not UTF-8 text"});
+        const IniLine l = iniLine(raw);
+        if (l.kind == IniLine::Bad) out.push_back({n, "\"" + l.name + "\" has no ="});
+        if (l.kind == IniLine::Section) {
+            finish();
+            now = l.name, header = n, keys.clear();
+            const std::string p = sectionProblem(now);
+            known = p.empty();
+            if (!known) out.push_back({n, p});
+        }
+        if (l.kind != IniLine::Value) continue;
+        if (!header) {
+            out.push_back({n, "\"" + l.name + "\" is in no [section]"});
+        } else if (known) {
+            if (!keys.insert(l.name).second && l.name == "condition" && now.starts_with("upgrade")) out.push_back({n, "condition: one is allowed"});
+            if (const std::string p = lineProblem(now, l.name, l.value); !p.empty()) out.push_back({n, p});
+        }
+    }
+    finish();
+    std::stable_sort(out.begin(), out.end(), [](const Problem& a, const Problem& b) { return a.line < b.line; });
+    return out;
+}
+
+// --- aice -----------------------------------------------------------------------------------------------------
+
+bool iscriptText(const Bytes& d, std::string& out, std::string& error) {
+    static const char* const kAnims[28] = {"Init", "Death", "GndAttkInit", "AirAttkInit", "Unused1", "GndAttkRpt", "AirAttkRpt", "CastSpell", "GndAttkToIdle", "AirAttkToIdle", "Unused2", "Walking", "WalkingToIdle",
+                                           "SpecialState1", "SpecialState2", "AlmostBuilt", "Built", "Landing", "LiftOff", "IsWorking", "WorkingToIdle", "WarpIn", "Unused3", "StarEditInit", "Disable", "Burrow",
+                                           "UnBurrow", "Enable"};
+    static const std::map<int, size_t> kCounts = {{0, 2}, {1, 2}, {2, 4}, {12, 14}, {13, 14}, {14, 16}, {15, 16}, {20, 22}, {21, 22}, {23, 24}, {24, 26}, {26, 28}, {27, 28}, {28, 28}, {29, 28}};
+    const auto u16 = [&](size_t p) { return p + 2 <= d.size() ? unsigned(d[p] | d[p + 1] << 8) : 0u; };
+    const auto label = [](size_t at) {
+        char b[16];
+        std::snprintf(b, sizeof b, "L_%04X", unsigned(at));
+        return std::string(b);
+    };
+    out.clear();
+    if (d.size() < 8) return error = "iscript.bin is empty", false;
+    struct Header {
+        unsigned id;
+        int type;
+        std::vector<unsigned> at;
+    };
+    std::vector<Header> headers;
+    std::map<size_t, IscriptLine> code;
+    std::set<size_t> labels;
+    for (size_t p = u16(0); p + 4 <= d.size() && u16(p) != 0xFFFF; p += 4) {
+        const size_t h = u16(p + 2);
+        if (h + 8 > d.size() || d[h] != 'S' || d[h + 1] != 'C' || d[h + 2] != 'P' || d[h + 3] != 'E') return error = "script " + std::to_string(u16(p)) + " of iscript.bin has no header", false;
+        Header head{u16(p), int(d[h + 4]), {}};
+        const auto n = kCounts.find(head.type);
+        if (n == kCounts.end()) return error = "script " + std::to_string(head.id) + " of iscript.bin has the unknown type " + std::to_string(head.type), false;
+        for (size_t k = 0; k < n->second; ++k) {
+            const unsigned at = u16(h + 8 + 2 * k);
+            head.at.push_back(at);
+            if (at && labels.insert(at).second && !code.count(at))
+                for (IscriptLine& l : disassembleIscript(d, at, 100000)) {
+                    if (l.label) labels.insert(l.offset);
+                    else code.emplace(l.offset, std::move(l));
+                }
+        }
+        headers.push_back(std::move(head));
+    }
+    std::string s = "# The game's animation scripts, as text for the aice plugin (github.com/neivv/aice).\r\n";
+    for (const Header& h : headers) {
+        s += "\r\n.headerstart\r\nIsId " + std::to_string(h.id) + "\r\nType " + std::to_string(h.type) + "\r\n";
+        for (size_t k = 0; k < h.at.size(); ++k) s += std::string(kAnims[k]) + " " + (h.at[k] ? label(h.at[k]) : "[NONE]") + "\r\n";
+        s += ".headerend\r\n";
+    }
+    size_t next = 0;
+    bool open = false;  // the command before goes on to the next one
+    for (const auto& [at, l] : code) {
+        if (l.op == "??" || l.op == "uflunstable" || l.op == "__0c" || l.op == "__3e") return error = "iscript.bin has a command that the text cannot have (at " + label(at) + ")", false;
+        // (code that goes on into the middle of what came before it: a jump keeps the order)
+        if (open && at != next) s += "\tgoto " + label(next) + "\r\n", labels.insert(next);
+        if (labels.count(at)) s += "\r\n" + label(at) + ":\r\n";
+        s += "\t" + l.op;
+        for (const IscriptArg& a : l.argv) s += " " + (l.opcode <= 0x01 ? std::to_string(a.value) : a.text);
+        s += "\r\n";
+        next = at + l.size;
+        open = !(l.opcode == 0x07 || l.opcode == 0x16 || l.opcode == 0x36 || l.opcode == 0x30);
+    }
+    if (open && !code.count(next)) return error = "iscript.bin ends in the middle of a script", false;
+    for (size_t at : labels)
+        if (!code.count(at)) return error = "iscript.bin has a jump to " + label(at) + ", where no command is", false;
+    out = std::move(s);
+    return true;
+}
+
+std::vector<std::pair<std::string, Bytes>> mapDatFiles(const GameMod& mod) {
+    std::vector<std::pair<std::string, Bytes>> out;
+    for (const char* name : {"units", "weapons", "flingy", "upgrades", "techdata", "sprites", "orders", "portdata"}) {
+        std::string b;
+        if (readText(mod.datFile(name), b)) out.push_back({std::string("arr\\") + name + ".dat", Bytes(b.begin(), b.end())});
+    }
+    std::string ini;
+    if (readText(in(in(mod.folder(), "samase"), "mtl_map.ini"), ini)) out.push_back({"samase\\mtl_map.ini", Bytes(ini.begin(), ini.end())});
+    return out;
+}
+
+std::vector<std::string> problems(const GameMod& mod) {
+    std::vector<std::string> out;
+    std::error_code ec;
+    for (const Plugin& p : known())
+        if (has(mod, p.id) && !fs::is_regular_file(in(in(mod.folder(), "samase"), std::string(p.id) + ".dll"), ec)) out.push_back(std::string("samase/") + p.id + ".dll is not there. Add the plugin again.");
+    if (has(mod, "mtl")) {
+        std::string ini;
+        if (!readText(settingsFile(mod), ini)) out.push_back("samase/mtl.ini is not there. Add the plugin again.");
+        for (const Problem& p : checkSettings(ini)) out.push_back("samase/mtl.ini, line " + std::to_string(p.line) + ": " + p.text);
+        if (fs::exists(in(in(mod.folder(), "samase"), "mtl_map.ini"), ec)) out.push_back("samase/mtl_map.ini can be only in a map, not in the mod.");
+    }
+    if (has(mod, "aice") && !fs::is_regular_file(iscriptFile(mod), ec)) out.push_back("scripts/iscript.txt is not there. Add the plugin again.");
+    return out;
+}
+
+}  // namespace stardraft::mod_plugins

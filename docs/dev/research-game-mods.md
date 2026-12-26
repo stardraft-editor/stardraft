@@ -72,3 +72,10 @@ them, but not to weapons, flingy, sprites and images files.
 - Saved values between games ("banks") are in the aise plugin: the AI script commands `save_bank`, `load_bank` and `bank_data`. A value has a
   category and a label, and the file is in the plugin's save folder on that computer. A map's triggers reach them through an AI script that
   they run.
+
+## Plugins: what their readers take (from their sources, checked with the plugins' own parsers)
+
+- `samase\plugins`: one path on a line, relative to the mod. aise 2.42.1, mtl 0.3.79 and aice 0.0.1 build as 64-bit with Rust (`third_party/samase-plugins/build.sh`).
+- mtl: a list value has round brackets, `(1.0, 0.5, 0.5)`. `dat(file, field, entry)` takes numbers only. `samase\mtl_map.ini` works only in a map; the game stops when the mod has one. In a tooltip, `}}` is the character `}` also at the end of a value: put a space between two.
+- aise: unit_name, ping, remove_creep, player_jump and lift_land do nothing in Remastered. Banks are in `Documents\StarCraft\Save`.
+- aice: `scripts\iscript.txt` in the format of IceCC, up to 65535 bytes when compiled.

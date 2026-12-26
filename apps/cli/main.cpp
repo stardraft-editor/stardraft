@@ -2132,10 +2132,15 @@ static Json cmdAiBlocks() {
         case ai::Param::Compare: return "comparison";
         case ai::Param::Player: return "player";
         case ai::Param::Priority: return "priority";
+        case ai::Param::Order: return "order";
         case ai::Param::Percent: return "chance";
         case ai::Param::Frames: return "time";
         case ai::Param::Text: return "text";
-        case ai::Param::Then: return "choice";
+        case ai::Param::Then:
+        case ai::Param::Choice: case ai::Param::Choice16: return "choice";
+        case ai::Param::Players: return "players";
+        case ai::Param::Units: return "unit";
+        case ai::Param::Place: return "place";
         }
         return "number";
     };
@@ -2148,7 +2153,7 @@ static Json cmdAiBlocks() {
         const bool cond = std::find(conds.begin(), conds.end(), c.op) != conds.end();
         cmds.items.push_back(Obj().add("op", double(c.op)).add("name", c.name).add("sentence", c.sentence).add("group", c.group)
                                  .add("help", c.help).add("values", ps).add("endsFlow", c.endsFlow).add("location", c.location)
-                                 .add("condition", cond ? std::string(ai::conditionSentence(c.op)) : std::string()));
+                                 .add("condition", cond ? std::string(ai::conditionSentence(c.op)) : std::string()).add("plugin", c.plugin));
     }
     Json kinds = jarr();
     for (const ai::KindInfo& k : ai::kinds()) {

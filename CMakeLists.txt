@@ -261,7 +261,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
-    src/game_mod.cpp src/dat_extended.cpp src/mod_loader.cpp
+    src/game_mod.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
@@ -971,8 +971,13 @@ if(STARDRAFT_RENDERER)
             get_filename_component(n ${f} NAME)
             string(APPEND editorFilesText "\"fonts/${n}\" RCDATA \"${f}\"\n")
         endforeach()
+        file(GLOB modPlugins ${CMAKE_SOURCE_DIR}/third_party/samase-plugins/*.dll ${CMAKE_SOURCE_DIR}/third_party/samase-plugins/licence.txt)
+        foreach(f ${modPlugins})  # (File > Mod > Plugins: stardraft/mod_plugins.h)
+            get_filename_component(n ${f} NAME)
+            string(APPEND editorFilesText "\"plugins/${n}\" RCDATA \"${f}\"\n")
+        endforeach()
         file(CONFIGURE OUTPUT ${editorFiles} CONTENT "${editorFilesText}")  # (written only when it changes)
-        set_source_files_properties(${editorFiles} PROPERTIES OBJECT_DEPENDS "${STARDRAFT_ATLASES};${editorFonts};${editorThemeFiles}")
+        set_source_files_properties(${editorFiles} PROPERTIES OBJECT_DEPENDS "${STARDRAFT_ATLASES};${editorFonts};${editorThemeFiles};${modPlugins}")
         target_sources(${sdlEditor} PRIVATE apps/editor/res/stardraft_sdl.rc apps/editor/stardraft_sdl.manifest ${editorFiles})
         stardraft_version_rc(${sdlEditor} "${sdlEditorName}" "StarDraft 2")
         target_link_libraries(${sdlEditor} PRIVATE dwmapi shell32 ole32 advapi32 comctl32)

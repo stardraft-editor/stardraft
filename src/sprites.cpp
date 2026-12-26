@@ -149,7 +149,7 @@ std::vector<IscriptLine> disassembleIscript(const Bytes& d, size_t start, size_t
                 }
             } else {
                 if (op >= 0x45 || !kOpArgs[op]) {
-                    code[pc] = {pc, false, "??", hex(op, 2), op, {}};
+                    code[pc] = {pc, false, "??", hex(op, 2), op, {}, 1};
                     break;
                 }
                 const char* fmt = kOpArgs[op];
@@ -183,14 +183,14 @@ std::vector<IscriptLine> disassembleIscript(const Bytes& d, size_t start, size_t
                     argv.push_back(arg);
                 }
             }
-            code[pc] = {pc, false, kNames[op], args, op, std::move(argv)};
+            code[pc] = {pc, false, kNames[op], args, op, std::move(argv), 1 + len};
             pc += 1 + len;
             if (op == 0x07 || op == 0x16 || op == 0x36 || op == 0x30) break;  // goto, end, return, ignorerest: the code goes no further
         }
     }
     std::vector<IscriptLine> out;
     for (const auto& [at, line] : code) {
-        if (labels.count(at) || at == start) out.push_back({at, true, "L_" + hex(unsigned(at), 4), "", 0, {}});
+        if (labels.count(at) || at == start) out.push_back({at, true, "L_" + hex(unsigned(at), 4), "", 0, {}, 0});
         out.push_back(line);
     }
     return out;

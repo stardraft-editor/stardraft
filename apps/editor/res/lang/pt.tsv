@@ -6108,3 +6108,58 @@ Change the .dat files?	Alterar os arquivos .dat?
 Change files	Alterar arquivos
 Neive, for Samase and Tatti 3, which make the game mods possible	Neive, por Samase e Tatti 3, que tornam possíveis os mods do jogo
 Neive	Neive
+400 is 200 supply	400 são 200 de suprimento
+A point of the map: x, y	Um ponto do mapa: x, y
+A point…	Um ponto…
+Another number…	Outro número…
+Could not add the plugin	Não foi possível adicionar o plugin
+Could not remove the plugin	Não foi possível remover o plugin
+Could not change the map	Não foi possível alterar o mapa
+Could not save the settings	Não foi possível salvar as configurações
+Edit the settings as text	Editar as configurações como texto
+Empty: the default. Form: 	Vazio: o padrão. Forma: 
+In pixels: 32 for each tile	Em pixels: 32 por quadro
+Locations of the map	Locais do mapa
+Maps (*.scx;*.scm)	Mapas (*.scx;*.scm)
+Maps can have their own .dat files	Os mapas podem ter seus próprios arquivos .dat
+Mod	Mod
+More players	Mais jogadores
+Open iscript.txt	Abrir iscript.txt
+Put .dat files in a map	Colocar arquivos .dat em um mapa
+Put .dat files in a map…	Colocar arquivos .dat em um mapa…
+Put the .dat files in the map: 	Arquivos .dat colocados no mapa: 
+Search orders	Buscar ordens
+Select a block to see what it does	Selecione um bloco para ver o que ele faz
+Settings	Configurações
+Supply	Suprimento
+Zerg maximum	Máximo zerg
+Terran maximum	Máximo terrano
+Protoss maximum	Máximo protoss
+The game can stop at the start	O jogo pode parar ao iniciar
+Type two numbers from 0 to 8192, such as 512, 1024	Digite dois números de 0 a 8192, por exemplo 512, 1024
+Units with a time to live	Unidades com tempo de vida
+a number	um número
+unit: time, unit: time	unidade: tempo, unidade: tempo
+unit, unit	unidade, unidade
+the Mod page: its plugins and their settings	a página do mod: seus plugins e configurações
+Return cargo works for each worker	Devolver carga funciona para cada trabalhador
+Zerg buildings can train units	Construções zerg podem treinar unidades
+Rally point	Ponto de encontro
+Units with a rally point	Unidades com ponto de encontro
+Orders at a rally point	Ordens no ponto de encontro
+Tooltips show half supply	As dicas mostram meio suprimento
+Tooltips from stat_txt.tbl	Dicas de stat_txt.tbl
+Color, enabled	Cor, ativado
+Color, disabled	Cor, desativado
+Color, active	Cor, ativo
+Color, in use	Cor, em uso
+Lighting	Iluminação
+Color at the start	Cor no início
+Color at the end	Cor no fim
+Frames of a cycle	Quadros de um ciclo
+Always Brood War	Sempre Brood War
+Keep the game's shaders	Manter os shaders do jogo
+AI script commands (aise)	Comandos de scripts de IA (aise)
+Settings and map .dat files (mtl)	Configurações e arquivos .dat em mapas (mtl)
+Iscript as text (aice)	Iscript como texto (aice)
+No room for %zu game scripts	Sem espaço para %zu scripts do jogo

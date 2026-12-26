@@ -246,6 +246,7 @@ struct NotHereView final : draw::View {
 // Map has the map's panes; a workspace with no view here shows the "Not on this system yet" view. Another lane adds its
 // view with registerWorkspaceView (before or after the window exists; the window adds it then).
 std::map<Workspace, draw::View*> gWorkspaceViews;
+constexpr Workspace kModPage = Workspace(100);  // (gWorkspaceViews only)
 struct MainView;
 bool sdlMapPageTyping();  // a field of the open map page has the keyboard (sdl_map_pages.inc)
 bool sdlQuickPickTyping();  // the quick picker is open: its field types (sdl_map_dialogs.inc)
@@ -1487,7 +1488,8 @@ struct MainView final : draw::View {
             apply(o.list, G.list, rows);
         }
         // The workspace area: the registered view of the workspace shown, else the "Not on this system yet" view.
-        const auto found = gWorkspaceViews.find(gWorkspace);
+        // (a mod's tab: the Mod page in place of the Project page, core/views_mod_page.inc)
+        const auto found = gWorkspaceViews.find(gWorkspace == Workspace::Project && activeGameMod() ? kModPage : gWorkspace);
         draw::View* wsView = mapWs || found == gWorkspaceViews.end() ? nullptr : found->second;
         for (auto& [w, v] : gWorkspaceViews) apply(*v, L.workspace, v == wsView);  // (the whole workspace, as the Windows windows)
         // The start page and "Not on this system yet" take the whole workspace too: the map's side columns are not

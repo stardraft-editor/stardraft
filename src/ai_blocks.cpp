@@ -62,7 +62,9 @@ const BlockDoc* blockDoc(std::string_view key) {
 }
 
 const std::vector<uint8_t>& conditions() {
-    static const std::vector<uint8_t> c = {0x6A, 0x01, 0x54, 0x5D, 0x5E, 0x31, 0x30, 0x3C, 0x70, 0x3A, 0x49, 0x5F};
+    static const std::vector<uint8_t> c = {0x6A, 0x01, 0x54, 0x5D, 0x5E, 0x31, 0x30, 0x3C, 0x70, 0x3A, 0x49, 0x5F,
+                                             // (the aise plugin's)
+                                             0x98, 0x74, 0xA0, 0x7E, 0x7B, 0x86, 0x84, 0x85, 0x80, 0x81, 0x92, 0x8E, 0x76};
     return c;
 }
 const char* conditionSentence(uint8_t op) {
@@ -79,6 +81,19 @@ const char* conditionSentence(uint8_t op) {
     case 0x5F: return "the difficulty is {compare} {number}";
     case 0x6A: return "the AI has {unit}";
     case 0x70: return "the AI has exactly {count} expansions";
+    case 0x74: return "deaths of {players}, {units} {mode} {amount}";
+    case 0x76: return "the AI attacks";
+    case 0x7B: return "{players} brings {units} to {place} (and {radius} pixels around), {mode} {amount}";
+    case 0x7E: return "kills by {players} of {victims}, {units} {mode} {amount}";
+    case 0x80: return "the level of {upgrade} for {players} {mode} {level}";
+    case 0x81: return "{tech} is researched for {players}: {mode} {level}";
+    case 0x84: return "supply of {players} ({kind}, {race}, {units}) {mode} {amount}";
+    case 0x85: return "the game time {mode} {amount} {unit}";
+    case 0x86: return "{resource} of {players} {mode} {amount}";
+    case 0x8E: return "{unit} is available for {players}: {mode} {state}";
+    case 0x92: return "{tech} is available for {players}: {mode} {level}";
+    case 0x98: return "the bank value {label} in {category} {mode} {amount}";
+    case 0xA0: return "kills of {players}, {units} {mode} {amount}";
     }
     return "";
 }
@@ -87,6 +102,9 @@ std::vector<ParamInfo> conditionParams(uint8_t op) {
     if (!ci) return {};
     std::vector<ParamInfo> p = ci->params;
     if (!p.empty() && p.back().type == Param::Block) p.pop_back();
+    if (*ci->plugin)
+        for (ParamInfo& i : p)
+            if (std::string_view(i.name) == "mode") i.options = "0=is at least|1=is at most|10=is exactly";
     return p;
 }
 
@@ -100,7 +118,15 @@ uint32_t defaultArg(const ParamInfo& p) {
     case Param::Priority: return 80;
     case Param::Frames: return framesOfSeconds(1);
     case Param::Percent: return 128;
-    default: return n == "count" || n == "level" || n == "number" || n == "minutes" ? 1 : 0;
+    case Param::Players: return 1u << 13;  // this player
+    case Param::Units: return 229;         // any unit
+    case Param::Place: return kPlaceOfScript;
+    case Param::Choice:
+    case Param::Choice16: {
+        const auto c = choices(p);
+        return c.empty() ? 0 : c.front().first;
+    }
+    default: return n == "count" || n == "level" || n == "number" || n == "minutes" || n == "amount" ? 1 : 0;
     }
 }
 }  // namespace
@@ -209,7 +235,7 @@ struct Emit {
             const std::string yes = fresh(), end = fresh();
             std::vector<uint32_t> a = n.args;
             a.push_back(0);
-            cmd(n.op, a, {yes});
+            cmd(n.op, a, {yes}, n.text);
             list(L(1));
             cmd(0x00, {0}, {end});
             mark(yes);
@@ -390,6 +416,7 @@ bool compile(const Doc& d, Script& out, std::vector<std::string>& problems, Comm
             const std::string l = t < i.to.size() ? i.to[t] : std::string();
             ++t;
             if (const auto it = blockOf.find(l); it != blockOf.end()) c->args[k] = uint32_t(it->second);
+            else if (!usesBlock(*info, c->args)) c->args[k] = 0;  // (aise: "set to", "wait until": no jump, and the row shows no label)
             else {
                 problems.push_back(who + info->name + (l.empty() ? std::string(" goes to no label") : " goes to \"" + l + "\", but there is no label with that name"));
                 c->args[k] = 0;
@@ -776,6 +803,7 @@ bool Project::fromText(const std::string& text, std::string& error) {
     if (!p.ok || j.type != Json::Type::Object) return error = "aiscripts.json is not valid", false;
     if (j.integer("version", 1) > kVersion) return error = "aiscripts.json is from a newer version of StarDraft", false;
     Project out;
+    out.ownFile = ownFile, out.plugin = plugin;
     if (j.get("keepGame")) out.keep = j.boolean("keepGame", true) ? Keep::Auto : Keep::None;  // (the first files: kept or left out)
     for (Keep k : {Keep::Auto, Keep::Used, Keep::Melee, Keep::Actions, Keep::None})
         if (j.str("keep") == keepKey(k)) out.keep = k;  // ("all": Auto)
@@ -797,7 +825,7 @@ bool Project::fromText(const std::string& text, std::string& error) {
 
 bool Project::load(const std::filesystem::path& file, std::string& error) {
     std::error_code ec;
-    if (!std::filesystem::exists(file, ec)) return *this = {}, true;
+    if (!std::filesystem::exists(file, ec)) return scripts.clear(), keep = Keep::Auto, true;
     std::ifstream f(file, std::ios::binary);
     if (!f) return error = "cannot read aiscripts.json", false;
     const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
@@ -874,18 +902,35 @@ bool keepsGameScript(Keep k, const std::string& id) {
 namespace {
 // The base file and the scripts that go in the file: the project's, after the game's that it keeps (when it does not
 // keep them all: decoded from the game's file, so that they move to new places).
-size_t limitOf(const Bytes& game) { return game.empty() ? 0 : game.size() + kGameBufferExtra; }
+size_t limitOf(const Project& p, const Bytes& game) { return game.empty() || p.ownFile ? 0 : game.size() + kGameBufferExtra; }
 
-void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Script>& scripts, std::vector<std::string>& problems) {
+void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Script>& scripts, std::vector<std::string>& problems, std::vector<std::string>* dropped = nullptr) {
     base.clear();
     scripts.clear();
     std::vector<Script> mine;
     for (const Doc& d : p.scripts) {
         Script s;
         compile(d, s, problems);
+        std::set<std::string> other;  // (the commands of a plugin that is not there)
+        for (const Block& b : s.blocks)
+            for (const Command& c : b.commands)
+                if (const CommandInfo* ci = command(c.op); ci && *ci->plugin && p.plugin != ci->plugin && other.insert(ci->name).second)
+                    problems.push_back(d.id + ": " + ci->name + " needs the " + ci->plugin + " plugin (only in a mod)");
         mine.push_back(std::move(s));
     }
-    const bool automatic = p.keep == Keep::Auto || p.keep == Keep::All;
+    // A mod's own file takes the place of the game's: its file as it is, with the scripts after its code. Only when they
+    // do not fit there, the file's scripts are written again with no unused code between them, and the last ones go.
+    if (p.ownFile && game.size() >= 4) {
+        const size_t code = size_t(game[0]) | size_t(game[1]) << 8 | size_t(game[2]) << 16 | size_t(game[3]) << 24;
+        size_t all = code;
+        for (const Script& s : mine) all += codeSize(s);
+        if (code > 0x10000) problems.push_back("the mod's aiscript.bin has more than 64 KB of code, which StarDraft cannot add to");
+        if (all <= 0x10000 || code > 0x10000) {
+            base = game, scripts = std::move(mine);
+            return;
+        }
+    }
+    const bool automatic = p.ownFile || p.keep == Keep::Auto || p.keep == Keep::All;
     auto mineHas = [&](const std::string& id) { return std::any_of(p.scripts.begin(), p.scripts.end(), [&](const Doc& d) { return d.id == id; }); };
     auto inList = [](const std::vector<std::string>& l, const std::string& id) { return std::find(l.begin(), l.end(), id) != l.end(); };
     if (p.keep != Keep::None && !game.empty()) {
@@ -931,7 +976,7 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
         size_t code = 4, count = mine.size(), usedCount = 0;
         for (const Script& s : mine) code += codeSize(s);
         for (const Entry& e : pick) usedCount += inList(p.used, e.id);
-        const size_t limit = limitOf(game);
+        const size_t limit = limitOf(p, game);
         std::vector<Entry> headerOnly;
         for (size_t i = 0; i < pick.size(); ++i) {
             const Entry& e = pick[i];
@@ -944,7 +989,10 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
                 }
             }
             const size_t c = s ? codeSize(*s) : 0;
-            if (automatic && i >= usedCount && (code + c > 0x10000 || code + c + 16 * (count + 1) + 4 > limit)) continue;
+            if (automatic && i >= usedCount && (code + c > 0x10000 || (limit && code + c + 16 * (count + 1) + 4 > limit))) {
+                if (dropped) dropped->push_back(e.id);
+                continue;
+            }
             code += c, ++count;
             if (s) scripts.push_back(*s);
             else headerOnly.push_back(e);
@@ -967,14 +1015,26 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
 }
 }  // namespace
 
+std::vector<std::string> droppedScripts(const Project& p, const Bytes& game) {
+    Bytes base;
+    std::vector<Script> scripts;
+    std::vector<std::string> problems, dropped;
+    assemble(p, game, base, scripts, problems, &dropped);
+    return dropped;
+}
+
 size_t projectSpaceLeft(const Project& p, const Bytes& game) {
     Bytes base;
     std::vector<Script> scripts;
     std::vector<std::string> problems;
+    if (p.ownFile) {  // (all scripts of the mod's file stay in it: what is left next to them)
+        assemble(p, game, base, scripts, problems);
+        return spaceLeft(base, scripts, 0);
+    }
     Project q = p;
     if (q.keep == Keep::Auto || q.keep == Keep::All) q.keep = Keep::Used;  // (automatic: the others fill what is left)
     assemble(q, game, base, scripts, problems);
-    return spaceLeft(base, scripts, limitOf(game));
+    return spaceLeft(base, scripts, limitOf(p, game));
 }
 
 std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
@@ -989,7 +1049,7 @@ std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
     if (problems.empty()) {
         Bytes out;
         std::string err;
-        if (!build(base, scripts, out, err, limitOf(game))) problems.push_back(err);
+        if (!build(base, scripts, out, err, limitOf(p, game))) problems.push_back(err);
     }
     return problems;
 }
@@ -1168,7 +1228,7 @@ bool buildProject(const Project& p, const Bytes& game, Bytes& out, std::string& 
     Bytes base;
     assemble(p, game, base, scripts, problems);
     if (!problems.empty()) return err = problems.front(), false;
-    return build(base, scripts, out, err, limitOf(game));
+    return build(base, scripts, out, err, limitOf(p, game));
 }
 
 bool buildMapScript(const Project& p, Bytes& out, std::string& err) { return buildProject(p, {}, out, err); }
@@ -1179,6 +1239,9 @@ bool importMapScript(const Bytes& file, Project& out, std::string& err) {
         if (!e.offset) continue;
         Script s;
         if (!decode(file, e, s, err)) return err = e.id + ": " + err, false;
+        for (const Block& b : s.blocks)
+            for (const Command& c : b.commands)
+                if (const CommandInfo* ci = command(c.op); ci && *ci->plugin) return err = e.id + ": " + ci->name + " needs the " + ci->plugin + " plugin", false;
         s.id = e.id, s.flags = e.flags;
         Doc d = fromScript(s);
         d.name = e.id;

@@ -17,8 +17,8 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-1: A mod is the folder that the mod loader Samase takes (`samase.exe <folder>`). Its files are at the game's own paths
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
-- SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). It puts no file of its own in the folder now; one that a later
-  feature needs is allowed.
+- SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own file in the folder is
+  `.stardraft\aiscripts.json` (SCR-40), which does not go into the export.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
 - SCR-4: A new mod needs an empty folder or a folder that is not there yet. It gets an empty `arr` folder.
@@ -78,6 +78,33 @@ Users: modders (STRATEGY.md, STR-3).
   of StarDraft's copy (`%LOCALAPPDATA%\StarDraft\samase`) only when it is a program of the size that GitHub says.
 - SCR-29: These three commands are on Windows only, as the loader is. They are gray while a download or a packing runs.
 
+### Plugins
+
+- SCR-33: The Mod page has the three plugins of Samase that StarDraft knows, each On or Off: aise (AI script commands), mtl (settings and
+  .dat files in maps) and aice (iscript as text). StarDraft contains their .dll files (`third_party/samase-plugins`, built from the sources
+  that its `licence.txt` names), in the Windows program only.
+- SCR-34: On writes `samase\<id>.dll`, the licence (`samase\plugins-licence.txt`), and a line at the end of `samase\plugins`. Off takes out
+  the line and the .dll. The other lines and files stay, also the plugin's settings and scripts.
+- SCR-35: mtl does not start without `samase\mtl.ini`, and aice not without `scripts\iscript.txt`: On makes them when they are not there. The
+  iscript.txt has the scripts of the mod's iscript.bin, else the game's.
+- SCR-36: The Mod page shows the settings of mtl that have one value. An edit changes only the line of its value: comments, order and unknown lines stay. An
+  empty value takes the line out. Edit as text has the whole file, for upgrades, auras, tooltips and remaps. Each edit is one undo step.
+- SCR-37: mtl stops the game for a section, key or value that it does not know. The Mod page lists these with their lines (`checkSettings`),
+  by the rules of mtl's own reader.
+- SCR-38: Put .dat files in a map puts the mod's .dat files that mtl can read from a map (units, weapons, flingy, upgrades, techdata, sprites, orders,
+  portdata) in the archive of a map file, and sets `enable_map_dat_files`. The map must not be open in a tab. The rest of the map stays.
+- SCR-39: Start mod and Make program show what stops the game at the start (a missing file of a plugin, SCR-37) and the problems
+  of the AI scripts (SCR-41), and ask first.
+- SCR-40: The AI Scripts workspace of a mod has the scripts as blocks (ai-scripts.md) in `.stardraft\aiscripts.json`. Each change also writes
+  `scripts\aiscript.bin`: the game's scripts, or those of the file that the mod had (kept as `.stardraft\aiscript.bin`), and the mod's own.
+  The kept file is never written again. When another program changed `aiscript.bin`, a copy of its file stays in `.stardraft`.
+- SCR-41: While a script has a problem, `aiscript.bin` stays as it was and a message says why. When the last script goes, the file that the
+  mod had comes back, or no file stays.
+- SCR-42: The file has no limit but the format's 64 KB: a mod loads it in place of the game's. The file that the mod had, or the game's, goes in
+  byte for byte. When the scripts do not fit after it, its own scripts are written again without unused code, and the last ones that have no
+  room are left out: the side panel names them.
+- SCR-43: With aise on, the workspace has aise's commands and conditions (AIS-67).
+
 ### Export
 
 - SCR-10: Export mod writes a copy in a new folder with the mod's name, in the folder that the user selects. Each file is the same, byte for byte, at the same
@@ -91,7 +118,7 @@ Users: modders (STRATEGY.md, STR-3).
   program, Export mod and Open mod folder are gray in another tab. New and Open need the
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
-- SCR-15: A mod's tab has the Data workspace and Help only. It has no map: the commands of maps and projects are gray and do nothing.
+- SCR-15: A mod's tab has the Data workspace, the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map: the commands of maps and projects are gray and do nothing.
 - SCR-16: The Data workspace of a mod has the ten .dat tabs. It has no Strings and Buttons tabs, no Rename, no Display, Requirements and Players
   sections, and no "Not shown on the map" chip.
 - SCR-17: In a mod no field is read-only: the reasons of DAT-36 are of EUD maps. The values that crash the game (DAT-113) are refused as in a project.
@@ -108,30 +135,33 @@ Users: modders (STRATEGY.md, STR-3).
 - The folder is the mod, with no StarDraft project around it, so that other modding tools and version control work on the same files.
 - StarDraft does not include Samase: it is closed source and gives no license to share it. The download comes from the repository
   that the loader's topic names for the newest builds. The file in the author's own first post is from 2023.
-- StarDraft does not download the loader's plugins now: nobody publishes 64-bit builds of them. Their source allows it (Apache-2.0, see
-  research-game-mods.md), so StarDraft can make the builds. A mod's own plugins (`samase\`) stay and go into the export.
+- StarDraft contains the plugins because nobody publishes 64-bit builds of them, and their license (Apache-2.0) allows it.
+- Not every setting of mtl has a control: the ones with conditions and lists are text, with the checks of SCR-37.
 
 ## Non-goals
 
-- The lists and requirements in extended `.dat` files, `buttons.dat`, game text (`rez\stat_txt.json`), buttons and requirements (`.fgp`), graphics, and AI and iscripts of a
+- The lists and requirements in extended `.dat` files, `buttons.dat`, game text (`rez\stat_txt.json`), buttons and requirements (`.fgp`), graphics, and the iscript.bin of a
   mod. Such files stay as they are and go into the export.
 - An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 
 ## Code map
 
 - Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `src/dat_extended.cpp`: the
-  extended format. `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader.
+  extended format (`src/data/samase_defaults.inc`: its default values). `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader. `include/stardraft/mod_plugins.h`,
+  `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt.
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `menu_model.inc`.
+  `dataSaveTable`), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_data.inc` (the form in a mod), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
-- `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; another
+- `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
   program's change; the export's files. With an install folder it also uses the game's own files.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`.
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`.
 
 ## Open questions
 
 - Tried in the game (1.23.10.13515, Samase 0.10.28): a mod with a classic units.dat, and one with the whole extended set (SCR-32), play with their new values. An extended
   file that StarDraft makes has minor version 10.
+- Tried in the game: aise's print, bank and deaths commands (a bank value kept over three games), mtl's lighting and a map's units.dat, and
+  a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.

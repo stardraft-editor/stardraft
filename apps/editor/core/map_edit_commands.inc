@@ -814,6 +814,8 @@ bool trigCanUndo(bool redo);  // core/views_triggers_pane.inc
 bool dataCanUndo(bool redo);  // core/data_model.inc
 bool mediaCanUndo(bool redo);  // core/media_model.inc
 bool aiScriptsCanUndo(bool redo);  // (sdl_ai_scripts.inc)
+bool modPageShows();  // (core/views_mod_page.inc)
+bool modPageCanUndo(bool redo);
 bool mapMenuGrayed(int id) {
     const AppState& app = shellState();
     if (id == ID_EDIT_UNDO || id == ID_EDIT_REDO) {  // a step to undo (or redo) in the workspace that shows
@@ -821,6 +823,7 @@ bool mapMenuGrayed(int id) {
         if (gWorkspace == Workspace::Triggers) return !trigCanUndo(redo);
         if (gWorkspace == Workspace::Data) return !dataCanUndo(redo);
         if (gWorkspace == Workspace::AiScripts) return !aiScriptsCanUndo(redo);
+        if (modPageShows()) return !modPageCanUndo(redo);
         if (gWorkspace == Workspace::Files && mediaCanUndo(redo)) return false;  // (the music tracks' and dot images' steps)
         if (!redo && gWorkspace == Workspace::Map && areaMeasureCanUndo()) return false;  // (Measure area's selection steps)
         return !(app.ed && app.ed->isOpen() && (redo ? app.ed->canRedo() : app.ed->canUndo()));

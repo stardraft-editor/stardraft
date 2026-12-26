@@ -80,6 +80,7 @@ struct IscriptLine {
     std::string op, args;
     uint8_t opcode = 0;
     std::vector<IscriptArg> argv;
+    size_t size = 0;  // its bytes in the file
 };
 // The code of an animation from `start`: what it runs straight through, and every place its jumps and calls
 // lead to, in file order. At most `maxLines` instructions.

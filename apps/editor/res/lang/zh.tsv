@@ -6108,3 +6108,58 @@ Change the .dat files?	更改 .dat 文件？
 Change files	更改文件
 Neive, for Samase and Tatti 3, which make the game mods possible	Neive：Samase 和 Tatti 3，让游戏模组成为可能
 Neive	Neive
+400 is 200 supply	400 表示 200 人口
+A point of the map: x, y	地图上的点：x, y
+A point…	点…
+Another number…	其他数字…
+Could not add the plugin	无法添加插件
+Could not remove the plugin	无法移除插件
+Could not change the map	无法更改地图
+Could not save the settings	无法保存设置
+Edit the settings as text	以文本编辑设置
+Empty: the default. Form: 	留空：默认值。格式：
+In pixels: 32 for each tile	以像素计：每格 32
+Locations of the map	地图的区域
+Maps (*.scx;*.scm)	地图 (*.scx;*.scm)
+Maps can have their own .dat files	地图可以有自己的 .dat 文件
+Mod	模组
+More players	更多玩家
+Open iscript.txt	打开 iscript.txt
+Put .dat files in a map	将 .dat 文件放入地图
+Put .dat files in a map…	将 .dat 文件放入地图…
+Put the .dat files in the map: 	已放入地图的 .dat 文件：
+Search orders	搜索指令
+Select a block to see what it does	选择一个块以查看其作用
+Settings	设置
+Supply	人口
+Zerg maximum	虫族上限
+Terran maximum	人族上限
+Protoss maximum	神族上限
+The game can stop at the start	游戏可能在启动时停止
+Type two numbers from 0 to 8192, such as 512, 1024	输入两个 0 到 8192 的数字，例如 512, 1024
+Units with a time to live	有存活时间的单位
+a number	数字
+unit: time, unit: time	单位: 时间, 单位: 时间
+unit, unit	单位, 单位
+the Mod page: its plugins and their settings	模组页面：插件及其设置
+Return cargo works for each worker	每个工人都可返回资源
+Zerg buildings can train units	虫族建筑可以训练单位
+Rally point	集结点
+Units with a rally point	有集结点的单位
+Orders at a rally point	集结点指令
+Tooltips show half supply	提示显示半人口
+Tooltips from stat_txt.tbl	使用 stat_txt.tbl 的提示
+Color, enabled	颜色：可用
+Color, disabled	颜色：不可用
+Color, active	颜色：激活
+Color, in use	颜色：使用中
+Lighting	光照
+Color at the start	起始颜色
+Color at the end	结束颜色
+Frames of a cycle	每个循环的帧数
+Always Brood War	始终为 Brood War
+Keep the game's shaders	保留游戏的着色器
+AI script commands (aise)	AI 脚本命令 (aise)
+Settings and map .dat files (mtl)	设置与地图 .dat 文件 (mtl)
+Iscript as text (aice)	文本形式的 iscript (aice)
+No room for %zu game scripts	没有空间容纳 %zu 个游戏脚本

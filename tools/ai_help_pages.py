@@ -34,6 +34,10 @@ GROUPS = [
     ("Defense", "The units that defend the town and what they defend against."),
     ("At the location", "Commands that use the location of Run AI script at location."),
     ("Other", "Other commands."),
+    ("aise: values and banks", "Only in a mod of StarCraft: Remastered with the aise plugin (by Neive): compare and change values."),
+    ("aise: units", "Only with the aise plugin: orders and groups of units."),
+    ("aise: towns", "Only with the aise plugin: what a town builds and where."),
+    ("aise: flow and game", "Only with the aise plugin: scripts, texts and settings."),
 ]
 
 
@@ -153,7 +157,7 @@ def main():
     a = ap.parse_args()
     blocks = json.loads(subprocess.run([a.cli, "ai-blocks"], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     docs = brackets(json.load(open(DOCS, encoding="utf-8"))) if os.path.exists(DOCS) else {}
-    missing = [c["name"] for c in blocks["commands"] if c["name"] not in docs.get("commands", {})]
+    missing = [c["name"] for c in blocks["commands"] if c["name"] not in docs.get("commands", {}) and not c.get("plugin")]
     missing += [k["key"] for k in blocks["blocks"] if k["key"] not in docs.get("blocks", {})]
     if missing:
         print("no help text for %d blocks: %s" % (len(missing), ", ".join(missing)))

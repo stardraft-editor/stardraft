@@ -93,6 +93,64 @@ void exportGameMod(const fs::path& parent) {
     if (!notes.empty()) shellWarningBox(notes, shellTr(L"Export mod"));
 }
 
+// The Mod page (core/views_mod_page.inc).
+#include "core/views_mod_page.inc"
+ModPageView gSdlModPage;
+stardraft::kit_sdl::EmbeddedFile sdlEmbeddedFiles();  // (shell_sdl_win.inc)
+stardraft::Bytes modPluginFile(const std::string& name) {
+    const char* base = SDL_GetBasePath();
+    const auto read = sdlEmbeddedFiles();
+    if (!base || !read) return {};
+    const auto [data, size] = read(std::string(base) + "plugins/" + name);
+    const auto* b = static_cast<const uint8_t*>(data);
+    return b ? stardraft::Bytes(b, b + size) : stardraft::Bytes{};
+}
+// The mod's .dat files into a map's archive, and mtl's setting that lets the game read them there.
+bool modPutDatIn(const fs::path& map, std::string& err) {
+    dataCommitEdit();
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod) return false;
+    const auto files = mp::mapDatFiles(*mod);
+    if (files.empty()) return err = "The mod has no .dat file that a map can have", false;
+    for (const auto& d : gDocs)
+        if (d.ed && samePath(d.ed->path(), map)) return err = "The map is open in a tab. Close it first.", false;
+    stardraft::Editor ed(gState.data);
+    if (!ed.open(map, err)) return false;
+    if (ed.isProtectedMap()) return err = "The map is protected", false;
+    std::vector<stardraft::ArchiveFile> list;
+    for (const auto& [name, bytes] : files) {
+        const stardraft::ArchiveFile* there = ed.archiveFile(name);
+        list.push_back({there ? there->name : name, bytes});
+    }
+    ed.setArchiveFiles(std::move(list));
+    if (!ed.save(map, err)) return false;
+    modPageRefresh();
+    const auto on = mp::value(gModPage.ini, "map", "enable_map_dat_files");
+    if (!on || (*on != "true" && *on != "1")) modPageEdit(shellTr(L"Maps can have their own .dat files"), mp::withValue(gModPage.ini, "map", "enable_map_dat_files", "true"));
+    setMessage(shellTr(L"Put the .dat files in the map: ") + std::to_wstring(files.size()));
+    return true;
+}
+void modPutDatInMap() {
+    ShellFilePick d;
+    d.title = shellTr(L"Put .dat files in a map");
+    d.filters = {{shellTr(L"Maps (*.scx;*.scm)"), L"*.scx;*.scm"}};
+    const fs::path map = shellPickFile(d);
+    std::string err;
+    if (!map.empty() && !modPutDatIn(map, err)) shellErrorBox(widen(err), shellTr(L"Could not change the map"));
+    gSdlModPage.invalidate();
+}
+// What the plugins would stop the game for, and scripts that are not in the mod's file for a problem: the user can go on.
+bool modPluginsReady(const std::wstring& button) {
+    const stardraft::GameMod* mod = activeGameMod();
+    auto list = mod ? mp::problems(*mod) : std::vector<std::string>{};
+    if (mod)
+        for (std::string& p : aiModProblems()) list.push_back(std::move(p));
+    if (list.empty()) return true;
+    std::wstring text;
+    for (size_t k = 0; k < list.size() && k < 8; ++k) text += widen(list[k]) + L"\r\n";
+    return shellAskYesNo(text, shellTr(L"The game can stop at the start"), button, shellTr(L"Cancel"));
+}
+
 // File > Mod > Start mod, Make program and Download Samase (stardraft/mod_loader.h). The loader runs on a thread, its
 // lines go to the Log. A download needs the user's yes each time; a test run never downloads.
 bool gModLoaderBusy = false;  // a download or a packing runs
@@ -137,6 +195,7 @@ void startGameMod() {
     if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not start the mod"));
     const fs::path loader = stardraft::mod_loader::find();
     if (loader.empty()) return modLoaderDownload(startGameMod);
+    if (!modPluginsReady(shellTr(L"Start"))) return;
     setMessage(shellTr(L"Starting the mod\x2026"));
     std::thread([args = stardraft::mod_loader::startArgs(loader, mod->folder()), dir = loader.parent_path()] {
         const auto from = std::chrono::steady_clock::now();
@@ -164,6 +223,7 @@ void packGameModSdl() {
     if (!mod) return;
     if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not make the program"));
     if (stardraft::mod_loader::find().empty()) return modLoaderDownload(packGameModSdl);
+    if (!modPluginsReady(shellTr(L"Make program"))) return;
     ShellFilePick d;
     d.filters = {{shellTr(L"Program (*.exe)"), L"*.exe"}};
     d.title = shellTr(L"Make program");

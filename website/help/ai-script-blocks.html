@@ -84,6 +84,19 @@
 <li><a href="#if-dif"><em>If the difficulty is <em>[compare]</em> <em>[number]</em></em></a></li>
 <li><a href="#if-owned"><em>If the AI has <em>[unit]</em></em></a></li>
 <li><a href="#try-townpoint"><em>If the AI has exactly <em>[count]</em> expansions</em></a></li>
+<li><a href="#bank-data"><em>If the bank value <em>[label]</em> in <em>[category]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
+<li><a href="#deaths"><em>If deaths of <em>[players]</em>, <em>[units]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
+<li><a href="#kills-command"><em>If kills by <em>[players]</em> of <em>[victims]</em>, <em>[units]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
+<li><a href="#bw-kills"><em>If kills of <em>[players]</em>, <em>[units]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
+<li><a href="#resources"><em>If <em>[resource]</em> of <em>[players]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
+<li><a href="#supply"><em>If supply of <em>[players]</em> (<em>[kind]</em>, <em>[race]</em>, <em>[units]</em>) <em>[mode]</em> <em>[amount]</em></em></a></li>
+<li><a href="#time"><em>If the game time <em>[mode]</em> <em>[amount]</em> <em>[unit]</em></em></a></li>
+<li><a href="#upgrade-jump"><em>If the level of <em>[upgrade]</em> for <em>[players]</em> <em>[mode]</em> <em>[level]</em></em></a></li>
+<li><a href="#tech-jump"><em>If <em>[tech]</em> is researched for <em>[players]</em>: <em>[mode]</em> <em>[level]</em></em></a></li>
+<li><a href="#tech-avail"><em>If <em>[tech]</em> is available for <em>[players]</em>: <em>[mode]</em> <em>[level]</em></em></a></li>
+<li><a href="#unit-avail"><em>If <em>[unit]</em> is available for <em>[players]</em>: <em>[mode]</em> <em>[state]</em></em></a></li>
+<li><a href="#bring-jump"><em>If <em>[players]</em> brings <em>[units]</em> to <em>[place]</em> (and <em>[radius]</em> pixels around), <em>[mode]</em> <em>[amount]</em></em></a></li>
+<li><a href="#if-attacking"><em>If the AI attacks</em></a></li>
 </ul>
 <h2 id="group-flow">Flow</h2>
 <p>Waits, jumps and threads: the order in which the script runs its lines.</p>
@@ -850,5 +863,398 @@
 </ul>
 <p><strong>Waits</strong>: No: the script goes on at once.</p>
 <p><strong>Watch out</strong>: Made for campaign scripts.</p>
+<h2 id="group-aise-values-and-banks">aise: values and banks</h2>
+<p>Only in a mod of StarCraft: Remastered with the aise plugin (by Neive): compare and change values.</p>
+<h3 id="bank-data">bank_data</h3>
+<p><em>Bank value <em>[label]</em> in <em>[category]</em>: <em>[mode]</em> <em>[amount]</em>, <em>[block]</em></em></p>
+<p>Compare or change a value of the bank. A bank keeps its values from game to game when Save the bank writes it to a file.</p>
+<ul>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>amount</strong> (number)</li>
+<li><strong>category</strong> (text)</li>
+<li><strong>label</strong> (text)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="load-bank">load_bank</h3>
+<p><em>Load the bank <em>[file]</em></em></p>
+<p>Read the bank from its file, in place of the values of now. Each player's computer has a file of its own: in a multiplayer game the values can differ, and the game then drops players.</p>
+<ul>
+<li><strong>file</strong> (text)</li>
+</ul>
+<h3 id="save-bank">save_bank</h3>
+<p><em>Save the bank as <em>[file]</em></em></p>
+<p>Write the bank to its file, in the folder Documents\StarCraft\save of the player's computer.</p>
+<ul>
+<li><strong>file</strong> (text)</li>
+</ul>
+<h3 id="deaths">deaths</h3>
+<p><em>Deaths of <em>[players]</em>, <em>[units]</em>: <em>[mode]</em> <em>[amount]</em>, <em>[block]</em></em></p>
+<p>Compare or change deaths. The map's triggers have the same counters, so a script and the triggers can talk with them.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>amount</strong> (number)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="kills-command">kills_command</h3>
+<p><em>Kills by <em>[players]</em> of <em>[victims]</em>, <em>[units]</em>: <em>[mode]</em> <em>[amount]</em>, <em>[block]</em></em></p>
+<p>Compare or change the kills that aise counts for each pair of players.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>victims</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>amount</strong> (number)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="bw-kills">bw_kills</h3>
+<p><em>Kills of <em>[players]</em>, <em>[units]</em>: <em>[mode]</em> <em>[amount]</em>, <em>[block]</em></em></p>
+<p>Compare or change the game's own kill counters.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>amount</strong> (number)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="resources">resources</h3>
+<p><em><em>[resource]</em> of <em>[players]</em>: <em>[mode]</em> <em>[amount]</em>, <em>[block]</em></em></p>
+<p>Compare or change minerals and gas.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>resource</strong> (choice)</li>
+<li><strong>amount</strong> (number)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="supply">supply</h3>
+<p><em>Supply of <em>[players]</em> (<em>[kind]</em>, <em>[race]</em>, <em>[units]</em>): <em>[mode]</em> <em>[amount]</em>, <em>[block]</em></em></p>
+<p>Compare supply. Only the maximum can change. The units count only for the supply in units.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>amount</strong> (number)</li>
+<li><strong>kind</strong> (choice)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>race</strong> (choice)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="time">time</h3>
+<p><em>Game time: <em>[mode]</em> <em>[amount]</em> <em>[unit]</em>, <em>[block]</em></em></p>
+<p>Compare the time since the game started.</p>
+<ul>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>amount</strong> (number)</li>
+<li><strong>unit</strong> (choice)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="upgrade-jump">upgrade_jump</h3>
+<p><em><em>[upgrade]</em> of <em>[players]</em>: level <em>[mode]</em> <em>[level]</em>, <em>[block]</em></em></p>
+<p>Compare or change an upgrade's level.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>upgrade</strong> (upgrade)</li>
+<li><strong>level</strong> (number)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="tech-jump">tech_jump</h3>
+<p><em><em>[tech]</em> of <em>[players]</em>: <em>[mode]</em> <em>[level]</em>, <em>[block]</em></em></p>
+<p>Compare or change whether a technology is researched (1) or not (0).</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>tech</strong> (technology)</li>
+<li><strong>level</strong> (number)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="tech-avail">tech_avail</h3>
+<p><em><em>[tech]</em> is available for <em>[players]</em>: <em>[mode]</em> <em>[level]</em>, <em>[block]</em></em></p>
+<p>Compare or change whether a technology can be researched (1) or not (0).</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>tech</strong> (technology)</li>
+<li><strong>level</strong> (number)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="unit-avail">unit_avail</h3>
+<p><em><em>[unit]</em> is available for <em>[players]</em>: <em>[mode]</em> <em>[state]</em>, <em>[block]</em></em></p>
+<p>Compare or change whether a unit can be made.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>state</strong> (choice)</li>
+<li><strong>unit</strong> (unit)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h2 id="group-aise-units">aise: units</h2>
+<p>Only with the aise plugin: orders and groups of units.</p>
+<h3 id="bring-jump">bring_jump</h3>
+<p><em><em>[players]</em> brings <em>[units]</em> to <em>[place]</em> (and <em>[radius]</em> pixels around): <em>[mode]</em> <em>[amount]</em>, <em>[block]</em></em></p>
+<p>Compare the number of units at a place.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>amount</strong> (number)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>place</strong> (place)</li>
+<li><strong>radius</strong> (number)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="issue-order">issue_order</h3>
+<p><em>Order <em>[order]</em> to <em>[count]</em> <em>[units]</em> at <em>[place]</em> (and <em>[radius]</em> pixels around), target <em>[target]</em> (and <em>[target_radius]</em> pixels around), <em>[target_units]</em>, <em>[options]</em></em></p>
+<p>Give an order (a number of orders.dat) to units of the script's player.</p>
+<ul>
+<li><strong>order</strong> (order)</li>
+<li><strong>count</strong> (number)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>place</strong> (place)</li>
+<li><strong>radius</strong> (number)</li>
+<li><strong>target</strong> (place)</li>
+<li><strong>target_radius</strong> (number)</li>
+<li><strong>target_units</strong> (unit)</li>
+<li><strong>options</strong> (choice)</li>
+</ul>
+<h3 id="idle-orders">idle_orders</h3>
+<p><em>Idle order <em>[order]</em>, every <em>[rate]</em> frames, <em>[count]</em> at a time: <em>[units]</em>, within <em>[radius]</em> pixels of <em>[target_units]</em>, priority <em>[priority]</em>, <em>[options]</em></em></p>
+<p>The AI's units use an order (for example a spell) by themselves when a target is near, until the order is removed.</p>
+<ul>
+<li><strong>order</strong> (order)</li>
+<li><strong>rate</strong> (number)</li>
+<li><strong>count</strong> (number)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>radius</strong> (number)</li>
+<li><strong>target_units</strong> (unit)</li>
+<li><strong>priority</strong> (number)</li>
+<li><strong>options</strong> (choice)</li>
+</ul>
+<h3 id="load-bunkers">load_bunkers</h3>
+<p><em>Load <em>[count]</em> <em>[units]</em> into each of <em>[bunkers]</em> <em>[bunker]</em> at <em>[place]</em> (and <em>[radius]</em> pixels around), priority <em>[priority]</em></em></p>
+<p>Keep units in the bunkers at a place.</p>
+<ul>
+<li><strong>place</strong> (place)</li>
+<li><strong>radius</strong> (number)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>count</strong> (number)</li>
+<li><strong>bunker</strong> (unit)</li>
+<li><strong>bunkers</strong> (number)</li>
+<li><strong>priority</strong> (priority)</li>
+</ul>
+<h3 id="guard">guard</h3>
+<p><em>Guard <em>[place]</em> with <em>[count]</em> <em>[unit]</em>, made again <em>[deaths]</em> times, priority <em>[priority]</em></em></p>
+<p>Keep guards at a place. A guard that dies is made again.</p>
+<ul>
+<li><strong>unit</strong> (unit)</li>
+<li><strong>place</strong> (place)</li>
+<li><strong>count</strong> (number)</li>
+<li><strong>deaths</strong> (choice)</li>
+<li><strong>priority</strong> (priority)</li>
+</ul>
+<h3 id="defense">defense</h3>
+<p><em>Defense, <em>[kind]</em>: <em>[count]</em> <em>[unit]</em>, <em>[from]</em> units against <em>[against]</em> units</em></p>
+<p>The defense lists of the game in one command, with units above 255 too.</p>
+<ul>
+<li><strong>count</strong> (number)</li>
+<li><strong>unit</strong> (unit)</li>
+<li><strong>kind</strong> (choice)</li>
+<li><strong>from</strong> (choice)</li>
+<li><strong>against</strong> (choice)</li>
+</ul>
+<h3 id="attack-rand">attack_rand</h3>
+<p><em>Add <em>[low]</em> to <em>[high]</em> <em>[unit]</em> to the attack</em></p>
+<p>attack_add with a random count.</p>
+<ul>
+<li><strong>low</strong> (number)</li>
+<li><strong>high</strong> (number)</li>
+<li><strong>unit</strong> (unit)</li>
+</ul>
+<h3 id="replace-requests">replace_requests</h3>
+<p><em>Make <em>[second]</em> in place of <em>[first]</em></em></p>
+<p>Each later request of the scripts for the first unit makes the second one.</p>
+<ul>
+<li><strong>first</strong> (unit)</li>
+<li><strong>second</strong> (unit)</li>
+</ul>
+<h2 id="group-aise-towns">aise: towns</h2>
+<p>Only with the aise plugin: what a town builds and where.</p>
+<h3 id="base-layout">base_layout</h3>
+<p><em>Base layout, <em>[mode]</em>: <em>[count]</em> <em>[unit]</em> at <em>[place]</em> (and <em>[radius]</em> pixels around), town <em>[town]</em>, priority <em>[priority]</em></em></p>
+<p>Where the town puts its buildings of that type.</p>
+<ul>
+<li><strong>unit</strong> (unit)</li>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>place</strong> (place)</li>
+<li><strong>radius</strong> (number)</li>
+<li><strong>count</strong> (number)</li>
+<li><strong>town</strong> (choice)</li>
+<li><strong>priority</strong> (priority)</li>
+</ul>
+<h3 id="build-at">build_at</h3>
+<p><em>The town builds <em>[units]</em> at <em>[place]</em>, <em>[options]</em></em></p>
+<p>The exact place for a building of this town. Options: 0, or 2147483648 to remove the place.</p>
+<ul>
+<li><strong>units</strong> (unit)</li>
+<li><strong>place</strong> (place)</li>
+<li><strong>options</strong> (number)</li>
+</ul>
+<h3 id="queue">queue</h3>
+<p><em>Queue <em>[count]</em> <em>[unit]</em> in <em>[factory]</em>, <em>[scope]</em>, town <em>[town]</em>, at <em>[place]</em> (and <em>[radius]</em> pixels around), priority <em>[priority]</em></em></p>
+<p>Train units in chosen buildings.</p>
+<ul>
+<li><strong>count</strong> (number)</li>
+<li><strong>unit</strong> (unit)</li>
+<li><strong>factory</strong> (unit)</li>
+<li><strong>town</strong> (choice)</li>
+<li><strong>scope</strong> (choice)</li>
+<li><strong>place</strong> (place)</li>
+<li><strong>radius</strong> (number)</li>
+<li><strong>priority</strong> (priority)</li>
+</ul>
+<h3 id="set-id">set_id</h3>
+<p><em>This town is town <em>[number]</em></em></p>
+<p>A number for the script's town, for the other town commands (not 255).</p>
+<ul>
+<li><strong>number</strong> (number)</li>
+</ul>
+<h3 id="remove-build">remove_build</h3>
+<p><em>Remove <em>[count]</em> <em>[units]</em> from the requests of town <em>[town]</em></em></p>
+<p>Take back build requests.</p>
+<ul>
+<li><strong>count</strong> (number)</li>
+<li><strong>units</strong> (unit)</li>
+<li><strong>town</strong> (choice)</li>
+</ul>
+<h3 id="max-build">max_build</h3>
+<p><em>Town <em>[town]</em> has at most <em>[count]</em> <em>[unit]</em></em></p>
+<p>The largest count of a building in one town.</p>
+<ul>
+<li><strong>town</strong> (choice)</li>
+<li><strong>unit</strong> (unit)</li>
+<li><strong>count</strong> (number)</li>
+</ul>
+<h3 id="max-workers">max_workers</h3>
+<p><em>This town has at most <em>[count]</em> workers</em></p>
+<p>The largest count of workers of the script's town.</p>
+<ul>
+<li><strong>count</strong> (choice)</li>
+</ul>
+<h2 id="group-aise-flow-and-game">aise: flow and game</h2>
+<p>Only with the aise plugin: scripts, texts and settings.</p>
+<h3 id="attack-to">attack_to</h3>
+<p><em>Attack: gather at <em>[place]</em>, then go to <em>[target]</em></em></p>
+<p>attack_prepare with chosen places.</p>
+<ul>
+<li><strong>place</strong> (place)</li>
+<li><strong>target</strong> (place)</li>
+</ul>
+<h3 id="attack-to-deaths">attack_to_deaths</h3>
+<p><em>Attack: gather at x <em>[x_unit]</em> <em>[x_player]</em>, y <em>[y_unit]</em> <em>[y_player]</em>, go to x <em>[tx_unit]</em> <em>[tx_player]</em>, y <em>[ty_unit]</em> <em>[ty_player]</em></em></p>
+<p>attack_to with the places from death counters: a unit and a player (0 is Player 1) for each number.</p>
+<ul>
+<li><strong>x_unit</strong> (unit)</li>
+<li><strong>x_player</strong> (number)</li>
+<li><strong>y_unit</strong> (unit)</li>
+<li><strong>y_player</strong> (number)</li>
+<li><strong>tx_unit</strong> (unit)</li>
+<li><strong>tx_player</strong> (number)</li>
+<li><strong>ty_unit</strong> (unit)</li>
+<li><strong>ty_player</strong> (number)</li>
+</ul>
+<h3 id="attack-timeout">attack_timeout</h3>
+<p><em>An attack can last <em>[frames]</em> frames</em></p>
+<p>After that time, the units of an attack are free again.</p>
+<ul>
+<li><strong>frames</strong> (number)</li>
+</ul>
+<h3 id="if-attacking">if_attacking</h3>
+<p><em>If the AI attacks, go to <em>[block]</em></em></p>
+<p>Go to the block while an attack goes on.</p>
+<ul>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="attacking">attacking</h3>
+<p><em>The AI <em>[mode]</em>, <em>[block]</em></em></p>
+<p>Compare whether an attack goes on.</p>
+<ul>
+<li><strong>mode</strong> (choice)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="under-attack">under_attack</h3>
+<p><em>Defend: <em>[mode]</em></em></p>
+<p>Whether the AI acts as if it is under attack.</p>
+<ul>
+<li><strong>mode</strong> (choice)</li>
+</ul>
+<h3 id="aicontrol">aicontrol</h3>
+<p><em>AI setting: <em>[setting]</em></em></p>
+<p>Change a rule of the AI. The settings from spellcasters on are for all players.</p>
+<ul>
+<li><strong>setting</strong> (choice)</li>
+</ul>
+<h3 id="unstart-campaign">unstart_campaign</h3>
+<p><em>End the campaign AI</em></p>
+<p>Back from start_campaign.</p>
+<h3 id="create-script">create_script</h3>
+<p><em>Start a script at <em>[block]</em> for <em>[player]</em>, at <em>[place]</em> (and <em>[radius]</em> pixels around), town <em>[town]</em>, resource area <em>[area]</em></em></p>
+<p>A new thread, also for another player.</p>
+<ul>
+<li><strong>player</strong> (choice)</li>
+<li><strong>place</strong> (place)</li>
+<li><strong>radius</strong> (number)</li>
+<li><strong>town</strong> (choice)</li>
+<li><strong>area</strong> (choice)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="random-call">random_call</h3>
+<p><em>With chance <em>[chance]</em>/256, run <em>[block]</em> and come back</em></p>
+<p>call with a chance of N in 256.</p>
+<ul>
+<li><strong>chance</strong> (chance)</li>
+<li><strong>block</strong> (block)</li>
+</ul>
+<h3 id="wait-rand">wait_rand</h3>
+<p><em>Wait <em>[low]</em> to <em>[high]</em> frames</em></p>
+<p>Wait a random time.</p>
+<ul>
+<li><strong>low</strong> (number)</li>
+<li><strong>high</strong> (number)</li>
+</ul>
+<h3 id="reveal-area">reveal_area</h3>
+<p><em>Show <em>[place]</em> (and <em>[radius]</em> pixels around) to <em>[players]</em> for <em>[time]</em> frames, <em>[kind]</em></em></p>
+<p>Reveal a place of the map.</p>
+<ul>
+<li><strong>players</strong> (players)</li>
+<li><strong>place</strong> (place)</li>
+<li><strong>radius</strong> (number)</li>
+<li><strong>time</strong> (number)</li>
+<li><strong>kind</strong> (choice)</li>
+</ul>
+<h3 id="print">print</h3>
+<p><em>Show the text <em>[text]</em></em></p>
+<p>Show a text on the screen.</p>
+<ul>
+<li><strong>text</strong> (text)</li>
+</ul>
+<h3 id="debug-name">debug_name</h3>
+<p><em>Name this thread <em>[text]</em></em></p>
+<p>The name of the thread in aise's messages.</p>
+<ul>
+<li><strong>text</strong> (text)</li>
+</ul>
+<h3 id="aise-debug">aise_debug</h3>
+<p><em>Debug: <em>[text]</em></em></p>
+<p>A debug command of aise.</p>
+<ul>
+<li><strong>text</strong> (text)</li>
+</ul>
+<h3 id="autosave">autosave</h3>
+<p><em>Save the game as <em>[file]</em>, keep <em>[count]</em></em></p>
+<p>Save a single-player game. The oldest file goes when there are more than that count.</p>
+<ul>
+<li><strong>file</strong> (text)</li>
+<li><strong>count</strong> (number)</li>
+</ul>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <p>The StarDraft 2 developers wrote this page from the game's own scripts (aiscript.bin and bwscript.bin), OpenBW's game code (what each command does and whether it waits), PyMS (PyAI), and the community's AI command reference (by Nekron, Neiv and Heinermann).</p>

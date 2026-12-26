@@ -6108,3 +6108,58 @@ Change the .dat files?	Modifier les fichiers .dat ?
 Change files	Modifier les fichiers
 Neive, for Samase and Tatti 3, which make the game mods possible	Neive, pour Samase et Tatti 3, qui rendent possibles les mods du jeu
 Neive	Neive
+400 is 200 supply	400 vaut 200 de ravitaillement
+A point of the map: x, y	Un point de la carte : x, y
+A point…	Un point…
+Another number…	Un autre nombre…
+Could not add the plugin	Impossible d'ajouter le plugin
+Could not remove the plugin	Impossible de retirer le plugin
+Could not change the map	Impossible de modifier la carte
+Could not save the settings	Impossible d'enregistrer les réglages
+Edit the settings as text	Modifier les réglages en texte
+Empty: the default. Form: 	Vide : la valeur par défaut. Forme : 
+In pixels: 32 for each tile	En pixels : 32 par case
+Locations of the map	Lieux de la carte
+Maps (*.scx;*.scm)	Cartes (*.scx;*.scm)
+Maps can have their own .dat files	Les cartes peuvent avoir leurs propres fichiers .dat
+Mod	Mod
+More players	Plus de joueurs
+Open iscript.txt	Ouvrir iscript.txt
+Put .dat files in a map	Mettre des fichiers .dat dans une carte
+Put .dat files in a map…	Mettre des fichiers .dat dans une carte…
+Put the .dat files in the map: 	Fichiers .dat mis dans la carte : 
+Search orders	Chercher des ordres
+Select a block to see what it does	Sélectionnez un bloc pour voir ce qu'il fait
+Settings	Réglages
+Supply	Ravitaillement
+Zerg maximum	Maximum zerg
+Terran maximum	Maximum terran
+Protoss maximum	Maximum protoss
+The game can stop at the start	Le jeu peut s'arrêter au démarrage
+Type two numbers from 0 to 8192, such as 512, 1024	Tapez deux nombres de 0 à 8192, par exemple 512, 1024
+Units with a time to live	Unités à durée de vie
+a number	un nombre
+unit: time, unit: time	unité : durée, unité : durée
+unit, unit	unité, unité
+the Mod page: its plugins and their settings	la page du mod : ses plugins et leurs réglages
+Return cargo works for each worker	Rapporter la cargaison marche pour chaque ouvrier
+Zerg buildings can train units	Les bâtiments zergs peuvent former des unités
+Rally point	Point de ralliement
+Units with a rally point	Unités avec point de ralliement
+Orders at a rally point	Ordres au point de ralliement
+Tooltips show half supply	Les infobulles montrent les demi-ravitaillements
+Tooltips from stat_txt.tbl	Infobulles de stat_txt.tbl
+Color, enabled	Couleur, disponible
+Color, disabled	Couleur, indisponible
+Color, active	Couleur, active
+Color, in use	Couleur, utilisée
+Lighting	Éclairage
+Color at the start	Couleur au début
+Color at the end	Couleur à la fin
+Frames of a cycle	Images d'un cycle
+Always Brood War	Toujours Brood War
+Keep the game's shaders	Garder les shaders du jeu
+AI script commands (aise)	Commandes de scripts d'IA (aise)
+Settings and map .dat files (mtl)	Réglages et fichiers .dat des cartes (mtl)
+Iscript as text (aice)	Iscript en texte (aice)
+No room for %zu game scripts	Pas de place pour %zu scripts du jeu

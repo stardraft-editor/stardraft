@@ -34,7 +34,7 @@ struct Doc {
     fs::file_time_type fileTime{};  // the map's file as it was opened or saved last (core/file_watch.inc)
     uintmax_t fileSize = 0;
     int page = 0;  // a page and not a document yet (new_page.inc): kPageNew, kPageStart; `ed` is a small blank map until then
-    std::shared_ptr<stardraft::GameMod> mod;  // a game mod's tab (page is kPageMod): it has the Data workspace and no map
+    std::shared_ptr<stardraft::GameMod> mod;  // a game mod's tab (page is kPageMod): it has its own few workspaces and no map
     std::shared_ptr<MapPageCopies> mapPages;  // the map pages' working copies (map_pages.inc)
     int key = ++gDocKeys;  // the tab's own number while it is open (its place in gDocs changes): its palette panels
     Workspace workspace = Workspace::Map;  // the workspace or map page the tab was on when it went to the back: it comes back to it
@@ -95,6 +95,8 @@ bool modLoaderReady();  // (the program's: this system has the loader, and no do
 bool gameModCommand(int id) {
     switch (id) {
     case ID_WS_DATA:
+    case ID_WS_PROJECT:  // (the Mod page: core/views_mod_page.inc)
+    case ID_WS_AISCRIPTS:
     case ID_DATA_TABLE:
     case ID_DATA_ENTRY:
     case ID_EDIT_UNDO:
@@ -111,6 +113,9 @@ bool gameModCommand(int id) {
     case ID_VIEW_HD2:
     case ID_VIEW_SD:
     case ID_VIEW_CARBOT: return true;
+    case ID_EDIT_CUT:
+    case ID_EDIT_DUPLICATE:
+    case ID_EDIT_DELETE: return gWorkspace == Workspace::AiScripts;
     default: return !gCommandIds.count(id) /* the Map workspace's table */ && !mapCommand(id) && !projectOnlyCommand(id) && !classicOnlyCommand(id);
     }
 }

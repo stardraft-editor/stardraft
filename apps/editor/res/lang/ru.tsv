@@ -6108,3 +6108,58 @@ Change the .dat files?	Изменить файлы .dat?
 Change files	Изменить файлы
 Neive, for Samase and Tatti 3, which make the game mods possible	Neive — за Samase и Tatti 3, благодаря которым возможны моды игры
 Neive	Neive
+400 is 200 supply	400 — это 200 припасов
+A point of the map: x, y	Точка карты: x, y
+A point…	Точка…
+Another number…	Другое число…
+Could not add the plugin	Не удалось добавить плагин
+Could not remove the plugin	Не удалось убрать плагин
+Could not change the map	Не удалось изменить карту
+Could not save the settings	Не удалось сохранить настройки
+Edit the settings as text	Изменить настройки как текст
+Empty: the default. Form: 	Пусто: по умолчанию. Вид: 
+In pixels: 32 for each tile	В пикселях: 32 на клетку
+Locations of the map	Области карты
+Maps (*.scx;*.scm)	Карты (*.scx;*.scm)
+Maps can have their own .dat files	У карт могут быть свои файлы .dat
+Mod	Мод
+More players	Другие игроки
+Open iscript.txt	Открыть iscript.txt
+Put .dat files in a map	Поместить файлы .dat в карту
+Put .dat files in a map…	Поместить файлы .dat в карту…
+Put the .dat files in the map: 	Файлы .dat помещены в карту: 
+Search orders	Поиск приказов
+Select a block to see what it does	Выберите блок, чтобы узнать, что он делает
+Settings	Настройки
+Supply	Припасы
+Zerg maximum	Максимум зергов
+Terran maximum	Максимум терранов
+Protoss maximum	Максимум протоссов
+The game can stop at the start	Игра может остановиться при запуске
+Type two numbers from 0 to 8192, such as 512, 1024	Введите два числа от 0 до 8192, например 512, 1024
+Units with a time to live	Юниты с временем жизни
+a number	число
+unit: time, unit: time	юнит: время, юнит: время
+unit, unit	юнит, юнит
+the Mod page: its plugins and their settings	страница мода: плагины и их настройки
+Return cargo works for each worker	Возврат груза работает для каждого рабочего
+Zerg buildings can train units	Здания зергов могут обучать юнитов
+Rally point	Точка сбора
+Units with a rally point	Юниты с точкой сбора
+Orders at a rally point	Приказы у точки сбора
+Tooltips show half supply	Подсказки показывают половину припаса
+Tooltips from stat_txt.tbl	Подсказки из stat_txt.tbl
+Color, enabled	Цвет, доступна
+Color, disabled	Цвет, недоступна
+Color, active	Цвет, активна
+Color, in use	Цвет, используется
+Lighting	Освещение
+Color at the start	Цвет в начале
+Color at the end	Цвет в конце
+Frames of a cycle	Кадров в цикле
+Always Brood War	Всегда Brood War
+Keep the game's shaders	Оставить шейдеры игры
+AI script commands (aise)	Команды скриптов ИИ (aise)
+Settings and map .dat files (mtl)	Настройки и файлы .dat карт (mtl)
+Iscript as text (aice)	Iscript как текст (aice)
+No room for %zu game scripts	Нет места для скриптов игры: %zu

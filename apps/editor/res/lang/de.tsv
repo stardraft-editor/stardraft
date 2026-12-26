@@ -6108,3 +6108,58 @@ Change the .dat files?	.dat-Dateien ändern?
 Change files	Dateien ändern
 Neive, for Samase and Tatti 3, which make the game mods possible	Neive für Samase und Tatti 3, die die Spielmods möglich machen
 Neive	Neive
+400 is 200 supply	400 sind 200 Versorgung
+A point of the map: x, y	Ein Punkt der Karte: x, y
+A point…	Ein Punkt…
+Another number…	Eine andere Zahl…
+Could not add the plugin	Das Plugin konnte nicht hinzugefügt werden
+Could not remove the plugin	Das Plugin konnte nicht entfernt werden
+Could not change the map	Die Karte konnte nicht geändert werden
+Could not save the settings	Die Einstellungen konnten nicht gespeichert werden
+Edit the settings as text	Einstellungen als Text bearbeiten
+Empty: the default. Form: 	Leer: der Standard. Form: 
+In pixels: 32 for each tile	In Pixeln: 32 pro Feld
+Locations of the map	Orte der Karte
+Maps (*.scx;*.scm)	Karten (*.scx;*.scm)
+Maps can have their own .dat files	Karten können eigene .dat-Dateien haben
+Mod	Mod
+More players	Weitere Spieler
+Open iscript.txt	iscript.txt öffnen
+Put .dat files in a map	.dat-Dateien in eine Karte legen
+Put .dat files in a map…	.dat-Dateien in eine Karte legen…
+Put the .dat files in the map: 	.dat-Dateien in die Karte gelegt: 
+Search orders	Befehle suchen
+Select a block to see what it does	Block auswählen, um zu sehen, was er tut
+Settings	Einstellungen
+Supply	Versorgung
+Zerg maximum	Zerg-Maximum
+Terran maximum	Terraner-Maximum
+Protoss maximum	Protoss-Maximum
+The game can stop at the start	Das Spiel kann beim Start anhalten
+Type two numbers from 0 to 8192, such as 512, 1024	Zwei Zahlen von 0 bis 8192 eingeben, zum Beispiel 512, 1024
+Units with a time to live	Einheiten mit Lebensdauer
+a number	eine Zahl
+unit: time, unit: time	Einheit: Zeit, Einheit: Zeit
+unit, unit	Einheit, Einheit
+the Mod page: its plugins and their settings	die Mod-Seite: Plugins und ihre Einstellungen
+Return cargo works for each worker	Fracht abliefern gilt für jeden Arbeiter
+Zerg buildings can train units	Zerg-Gebäude können Einheiten ausbilden
+Rally point	Sammelpunkt
+Units with a rally point	Einheiten mit Sammelpunkt
+Orders at a rally point	Befehle am Sammelpunkt
+Tooltips show half supply	Tooltips zeigen halbe Versorgung
+Tooltips from stat_txt.tbl	Tooltips aus stat_txt.tbl
+Color, enabled	Farbe, verfügbar
+Color, disabled	Farbe, nicht verfügbar
+Color, active	Farbe, aktiv
+Color, in use	Farbe, in Benutzung
+Lighting	Beleuchtung
+Color at the start	Farbe am Anfang
+Color at the end	Farbe am Ende
+Frames of a cycle	Frames pro Zyklus
+Always Brood War	Immer Brood War
+Keep the game's shaders	Shader des Spiels behalten
+AI script commands (aise)	KI-Skriptbefehle (aise)
+Settings and map .dat files (mtl)	Einstellungen und .dat-Dateien in Karten (mtl)
+Iscript as text (aice)	Iscript als Text (aice)
+No room for %zu game scripts	Kein Platz für %zu Spielskripte

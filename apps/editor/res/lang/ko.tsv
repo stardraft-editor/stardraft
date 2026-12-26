@@ -6123,3 +6123,58 @@ Change the .dat files?	.dat 파일을 변경할까요?
 Change files	파일 변경
 Neive, for Samase and Tatti 3, which make the game mods possible	게임 모드를 가능하게 하는 Samase와 Tatti 3를 만든 Neive
 Neive	Neive
+400 is 200 supply	400은 인구수 200
+A point of the map: x, y	맵의 지점: x, y
+A point…	지점…
+Another number…	다른 숫자…
+Could not add the plugin	플러그인을 추가할 수 없습니다
+Could not remove the plugin	플러그인을 제거할 수 없습니다
+Could not change the map	맵을 변경할 수 없습니다
+Could not save the settings	설정을 저장할 수 없습니다
+Edit the settings as text	설정을 텍스트로 편집
+Empty: the default. Form: 	비움: 기본값. 형식: 
+In pixels: 32 for each tile	픽셀 단위: 타일당 32
+Locations of the map	맵의 로케이션
+Maps (*.scx;*.scm)	맵 (*.scx;*.scm)
+Maps can have their own .dat files	맵에 자체 .dat 파일 허용
+Mod	모드
+More players	다른 플레이어
+Open iscript.txt	iscript.txt 열기
+Put .dat files in a map	맵에 .dat 파일 넣기
+Put .dat files in a map…	맵에 .dat 파일 넣기…
+Put the .dat files in the map: 	맵에 넣은 .dat 파일: 
+Search orders	명령 검색
+Select a block to see what it does	블록을 선택하면 설명이 표시됩니다
+Settings	설정
+Supply	인구수
+Zerg maximum	저그 최대
+Terran maximum	테란 최대
+Protoss maximum	프로토스 최대
+The game can stop at the start	게임이 시작할 때 멈출 수 있습니다
+Type two numbers from 0 to 8192, such as 512, 1024	0~8192 사이의 숫자 두 개를 입력하세요(예: 512, 1024)
+Units with a time to live	수명이 있는 유닛
+a number	숫자
+unit: time, unit: time	유닛: 시간, 유닛: 시간
+unit, unit	유닛, 유닛
+the Mod page: its plugins and their settings	모드 페이지: 플러그인과 설정
+Return cargo works for each worker	모든 일꾼이 자원 반환 가능
+Zerg buildings can train units	저그 건물이 유닛 생산 가능
+Rally point	집결지
+Units with a rally point	집결지가 있는 유닛
+Orders at a rally point	집결지 명령
+Tooltips show half supply	툴팁에 0.5 인구수 표시
+Tooltips from stat_txt.tbl	stat_txt.tbl의 툴팁 사용
+Color, enabled	색, 사용 가능
+Color, disabled	색, 사용 불가
+Color, active	색, 활성
+Color, in use	색, 사용 중
+Lighting	조명
+Color at the start	시작 색
+Color at the end	끝 색
+Frames of a cycle	한 주기의 프레임
+Always Brood War	항상 브루드 워
+Keep the game's shaders	게임의 셰이더 유지
+AI script commands (aise)	AI 스크립트 명령 (aise)
+Settings and map .dat files (mtl)	설정 및 맵의 .dat 파일 (mtl)
+Iscript as text (aice)	텍스트 iscript (aice)
+No room for %zu game scripts	게임 스크립트 %zu개를 넣을 공간 없음

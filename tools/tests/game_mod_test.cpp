@@ -17,6 +17,7 @@
 #include "stardraft/game_data.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/mod_loader.h"
+#include "stardraft/mod_plugins.h"
 
 using namespace stardraft;
 namespace fs = std::filesystem;
@@ -479,6 +480,62 @@ int main(int argc, char** argv) {
         check(!GameMod::isMod(scratch / "eud") && !mod.open(scratch / "eud", err), "an EUD project with sound files is not", err);
         GameMod::ExportReport r;
         check(GameMod::create(scratch / "empty", mod, err) && !mod.exportTo(scratch / "empty-out", r, err), "a mod with no files has no export", err);
+    }
+    {  // The plugins of a mod (stardraft/mod_plugins.h).
+        namespace mp = stardraft::mod_plugins;
+        GameMod mod;
+        const fs::path f = scratch / "plugins";
+        const Bytes dll{'M', 'Z'}, licence{'L'};
+        check(GameMod::create(f, mod, err) && mp::list(mod).empty() && !mp::has(mod, "aise"), "plugins: none in a new mod", err);
+        write(f / "samase" / "plugins", Bytes{'s', 'a', 'm', 'a', 's', 'e', '/', 'O', 't', 'h', 'e', 'r'});
+        check(mp::add(mod, "aise", dll, licence, {}, err) && mp::list(mod) == std::vector<std::string>{"samase/Other", "samase/aise.dll"} && fs::exists(f / "samase" / "aise.dll"), "plugins: a new line after the ones that are there", err);
+        check(mp::add(mod, "aise", dll, licence, {}, err) && mp::list(mod).size() == 2, "plugins: one line for each", err);
+        check(mp::add(mod, "mtl", dll, licence, {}, err) && fs::exists(mp::settingsFile(mod)) && mp::problems(mod).empty(), "plugins: mtl gets its settings", err);
+        check(!mp::add(mod, "aice", dll, licence, {}, err) && !mp::has(mod, "aice"), "plugins: aice needs an iscript.bin", err);
+        check(!mp::add(mod, "mtl", {}, {}, {}, err), "plugins: no file, no plugin", err);
+        fs::remove(f / "samase" / "mtl.dll");
+        check(mp::problems(mod).size() == 1, "plugins: a missing file is a problem");
+        check(mp::remove(mod, "mtl", err) && mp::remove(mod, "aise", err) && mp::list(mod) == std::vector<std::string>{"samase/Other"} && fs::exists(mp::settingsFile(mod)) && !fs::exists(f / "samase" / "aise.dll"), "plugins: removed, the settings stay", err);
+
+        std::string ini = "; mine\r\n[timers]\r\nstim = 5\r\n\r\n[aura]\r\n; none\r\n";
+        ini = mp::withValue(ini, "timers", "plague", "0x10"), ini = mp::withValue(ini, "timers", "stim", "7"), ini = mp::withValue(ini, "menu", "always_bw", "true");
+        check(ini == "; mine\r\n[timers]\r\nstim = 7\r\nplague = 0x10\r\n\r\n[aura]\r\n; none\r\n\r\n[menu]\r\nalways_bw = true\r\n", "mtl: a value goes in its section, the rest stays", ini);
+        check(mp::withValue(ini, "timers", "stim", std::nullopt).find("stim") == std::string::npos && mp::value(ini, "timers", "plague") == "0x10" && !mp::value(ini, "timers", "matrix"), "mtl: a value is read and taken out");
+        const char* good =
+            "[timers]\nensnare= 0x48\nunit_deaths = 2: 3000, 65: 250\n[orders]\nzerg_training = true\nbunker_unit = 1, 2, 16\n[rally]\ncan_rally = 1, 2\ndefault_order = ground:6, unit:rclick\nunit.5 = ground: 6, unit: 0x7\n"
+            "[lighting]\nstart = (1.0, .5, 0.3)\nend=(1,1,1)\ncycle = 100\ndeath = (0, 5)\n[map]\nenable_map_dat_files = true\nunits_dat = 0, 1\n"
+            "[upgrade.1.level.0]\nunits = 0, 0x41\nstate = burrowed, order(1, 2)\ncondition = (hitpoints < 40 && !under_storm) || upgrade(player, 3) >= 1\nhp_regen = -10\nplayer_color = (frame_count % 255, min(3, 4), 0)\n"
+            "[aura]\nradius = bw_circle 96\nsource_unit = 3\naffected_players = 0, 13\nenergy_regen = 5 + energy / 2\ntarget_condition = dat(0, 5, unit_id) == 3\n[status_screen.weapon.x]\ntext = Hits {damage*2@5} {{x}} {expr(hitpoints), 1 = one, * = many {cooldown} }\nweapons = 1\n[sound_remaps]\n5 = 6 if unit_id == 5\n";
+        const auto okList = mp::checkSettings(good);
+        check(okList.empty(), "mtl: right settings", okList.empty() ? "" : std::to_string(okList[0].line) + ": " + okList[0].text);
+        for (const char* bad : {"[timer]\n", "[timers]\nstimm = 5\n", "[timers]\nstim = -1\n", "[timers]\nstim\n", "stim = 5\n", "[lighting]\nstart = 1.0,0.3,0.3\n", "[lighting]\nstart = {1.0,0.3,0.3}\n", "[orders]\nzerg_training = yes\n",
+                                "[aura]\nradius = 5\nsource_unit = 1\n", "[upgrade.1.level.0]\nhp_regen = 5\n", "[upgrade.1]\nunits = 1\n", "[upgrade.1.level.0]\nunits = 1\nhp_regen = 5 +\n",
+                                "[upgrade.1.level.0]\nunits = 1\ncondition = hitpoints\n", "[upgrade.1.level.0]\nunits = 1\ncondition = blind && parasited || disabled\n", "[upgrade.1.level.0]\nunits = 1\nhp_regen = foo\n", "[upgrade.1.level.0]\nunits = 1\nhp_regen = dat(units, 5, unit_id)\n",
+                                "[status_screen.weapon.x]\ntext = Hits {hitpoints}\nweapons = 1\n", "[status_screen.weapon.x]\ntext = a } b\nweapons = 1\n"})
+            check(mp::checkSettings(bad).size() == 1, std::string("mtl: refused: ") + bad);
+        static const struct { bool taken; const char* text; } kRead[] = {
+#include "mtl_settings_cases.inc"
+        };
+        for (const auto& c : kRead) {
+            std::string ini;
+            for (const char* p = c.text; *p; ++p) {
+                if (*p == '\\' && p[1] == 'n') ini += '\n', ++p;
+                else if (*p == '\\' && p[1] == 'x') ini += char(std::stoi(std::string(p + 2, 2), nullptr, 16)), p += 3;
+                else ini += *p;
+            }
+            const auto l = mp::checkSettings(ini);
+            check(l.empty() == c.taken, std::string("mtl reads the same: ") + c.text, l.empty() ? "" : l[0].text);
+        }
+        for (const mp::Setting& s : mp::settings()) {
+            const std::string v = s.type == mp::SettingType::Switch ? "true" : s.type == mp::SettingType::Color ? "(1.0, 0.5, 0.5)" : s.type == mp::SettingType::Number ? "5" : std::string(s.key) == "can_rally" ? "1, 2" : std::string(s.key) == "default_order" ? "ground:6, unit:rclick" : "1: 5";
+            check(mp::valueProblem(s, v).empty() && !mp::valueProblem(s, "x").empty(), std::string("mtl: a setting of the list: ") + s.key);
+        }
+        Bytes isc;
+        std::string text;
+        if (data.readFile("scripts\\iscript.bin", isc, err)) {
+            check(mp::iscriptText(isc, text, err), "aice: the game's scripts as text", err);
+            if (const char* to = std::getenv("ISCRIPT_OUT")) write(to, Bytes(text.begin(), text.end()));
+        } else check(false, "aice: the game's iscript.bin", err);
     }
     std::printf("%s\n", failures ? "FAILED" : "all ok");
     return failures ? 1 : 0;

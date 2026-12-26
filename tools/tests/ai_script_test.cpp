@@ -541,6 +541,82 @@ int main(int argc, char** argv) {
         N att = ai::makeNode(N::Kind::Attack);
         check(att.lists[1].size() == 1 && att.lists[1][0].op == 0x02, "a new Attack waits before it attacks");
     }
+    {  // the aise plugin's commands (AIS-67): the bytes that its reader takes (aise 2.42.1, src/aiscript.rs)
+        const auto bytesOf = [&](const char* name, std::vector<uint32_t> args, const std::string& text = {}) {
+            ai::Script s;
+            s.id = "AISE", s.blocks.resize(2);
+            s.blocks[0].label = "a", s.blocks[1].label = "b";
+            const ai::CommandInfo* ci = ai::commandByName(name);
+            if (!ci) return Bytes{};
+            s.blocks[0].commands = {{ci->op, std::move(args), text}};
+            s.blocks[1].commands = {{0x24, {}, {}}};
+            Bytes f;
+            std::string e;
+            if (!ai::build({}, {s}, f, e)) return Bytes{};
+            ai::Script back;
+            const auto es = ai::readEntries(f);
+            if (es.empty() || !ai::decode(f, es[0], back, e) || back.blocks.empty() || back.blocks[0].commands.empty() || back.blocks[0].commands[0].args.size() != ci->params.size()) return Bytes{};
+            std::vector<ai::Script> text2;
+            back.id = "AISE";
+            if (!ai::fromText(ai::toText({back}), text2, e) || ai::toText(text2) != ai::toText({back})) return Bytes{};
+            const size_t at = es[0].offset;
+            return Bytes(f.begin() + std::ptrdiff_t(at), f.end() - 0);
+        };
+        const auto starts = [](const Bytes& b, std::vector<uint8_t> want) { return b.size() > want.size() && std::equal(want.begin(), want.end(), b.begin()); };
+        check(starts(bytesOf("deaths", {1u << 13, 0, 5, 229, 1}), {0x74, 13, 0, 5, 0, 0, 0, 229, 0}), "aise: deaths of one player");
+        check(starts(bytesOf("deaths", {1u << 0 | 1u << 14, 7, 5, 230, 1}), {0x74, 0x80, 14, 7, 5, 0, 0, 0, 230, 0}), "aise: a set of players has a byte for each");
+        check(starts(bytesOf("bank_data", {0, 3, 0, 0, 1}, "wins\nzerg"), {0x98, 0, 3, 0, 0, 0, 'w', 'i', 'n', 's', 0, 'z', 'e', 'r', 'g', 0}), "aise: bank_data has two texts");
+        check(starts(bytesOf("attack_to", {ai::placeOfLocation(3), ai::kPlaceOfScript}), {0x71, 0xFF, 0xFF, 3, 0, 0xFE, 0xFF, 0xFE, 0xFF}), "aise: a location and the script's own place");
+        check(starts(bytesOf("load_bank", {0}, "my.bank"), {0x95, 'm', 'y', '.', 'b', 'a', 'n', 'k', 0}), "aise: load_bank");
+        int all = 0, bad = 0;
+        for (const ai::CommandInfo& ci : ai::commands()) {
+            if (!*ci.plugin) continue;
+            const ai::Node n = ai::makeCommand(ci.op);
+            std::vector<uint32_t> args = n.args;
+            for (size_t k = 0; k < ci.params.size(); ++k)
+                if (ci.params[k].type == ai::Param::Block) args[k] = 1;
+            ++all;
+            if (bytesOf(ci.name, args, ai::textCount(ci) > 1 ? "a\nb" : ai::textCount(ci) ? "a" : "").empty()) ++bad, std::printf("      %s\n", ci.name);
+        }
+        check(all > 40 && !bad, "aise: every command writes and reads back (" + std::to_string(all) + ")");
+        // In blocks: only a mod with the plugin takes them; "set to" needs no block; a condition; the mod's file has the whole 64 KB.
+        ai::Project mp;
+        ai::Doc d;
+        d.id = "AISB";
+        ai::Node set = ai::makeCommand(0x98);
+        set.args[0] = 7, set.text = "wins\nzerg";
+        ai::Node iff = ai::makeNode(ai::Node::Kind::If);
+        iff.op = 0x98, iff.args = {0, 3, 0, 0}, iff.text = "wins\nzerg", iff.labels.clear();
+        d.body = {set, iff};
+        mp.scripts = {d};
+        const auto has = [](const std::vector<std::string>& v, const char* s) { return std::any_of(v.begin(), v.end(), [&](const std::string& x) { return x.find(s) != std::string::npos; }); };
+        check(has(ai::checkProject(mp, {}), "aise plugin"), "aise: a problem without the plugin");
+        mp.plugin = "aise", mp.ownFile = true;
+        const auto pr = ai::checkProject(mp, {});
+        check(pr.empty(), "aise: no problem with it" + (pr.empty() ? "" : ": " + pr[0]));
+        ai::Project mb;
+        mb.plugin = "aise", mb.ownFile = true;
+        std::string e;
+        check(mb.fromText(mp.text(), e) && mb.text() == mp.text() && mb.ownFile && mb.plugin == "aise", "aise: the blocks' file reads back");
+        // A mod's file keeps what it had byte for byte, code that StarDraft does not know too (0xFE), until there is no room.
+        Bytes own(40000, 0x24);
+        own[0] = 0x40, own[1] = 0x9C, own[2] = own[3] = 0;  // the header at 40000
+        own[10] = 0xFE;
+        const auto entryOf = [&](const char* id, uint32_t at) {
+            own.insert(own.end(), id, id + 4);
+            for (uint32_t v : {at, 1u, 0u})
+                for (int k = 0; k < 4; ++k) own.push_back(uint8_t(v >> (8 * k)));
+        };
+        entryOf("OLDa", 10), entryOf("OLDb", 20), own.insert(own.end(), 4, 0);
+        Bytes out;
+        check(ai::buildProject(mp, own, out, e) && out.size() > 40000 && std::equal(own.begin() + 4, own.begin() + 40000, out.begin() + 4) && ai::readEntries(out).size() == 3 &&
+                  ai::droppedScripts(mp, own).empty(), "a mod's own file stays, byte for byte: " + e);
+        ai::Project big = mp;
+        for (int k = 0; k < 7000; ++k) big.scripts[0].body.push_back(ai::makeCommand(0x06));
+        check(!ai::checkProject(big, own).empty(), "a mod's own file: no room is a problem when a script does not read");
+        own[10] = 0x24;
+        check(ai::buildProject(big, own, out, e) && ai::readEntries(out).size() == 3 && out.size() < 40000, "a mod's own file: written again without unused code: " + e);
+    }
     std::printf("%d failed\n", failed);
     return failed ? 1 : 0;
 }

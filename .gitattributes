@@ -6,3 +6,4 @@ third_party/map-simulation/** text eol=lf
 tools/map_lab/** text eol=lf
 *.ttf binary
 *.otf binary
+*.dll binary
