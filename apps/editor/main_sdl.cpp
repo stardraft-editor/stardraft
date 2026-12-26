@@ -133,6 +133,7 @@
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
 #include "stardraft/campaign.h"
 #include "stardraft/campaign_build.h"
+#include "stardraft/campaign_maps.h"
 #include "stardraft/project_import.h"
 #include "stardraft/editor.h"
 #include "stardraft/area_measurement.h"
@@ -1495,10 +1496,15 @@ int main(int argc, char** argv) {
                     shown = &form.view, width = form.view.size().x, height = form.view.size().y;
                 }
             }
-            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check]: the Campaign window of that campaign (core/views_campaign.inc), after Check the campaign
+            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check][|copies][|map<n>][|link<n>]: the Campaign window of that campaign (core/views_campaign.inc), after Check campaign, with the copies, or with a map or link selected
                 std::string cerr, folder = dialogArg.substr(9);
-                const bool runChecks = folder.size() > 6 && folder.ends_with("|check");
-                if (runChecks) folder.resize(folder.size() - 6);
+                const std::string options = folder.find('|') == std::string::npos ? std::string() : folder.substr(folder.find('|'));
+                folder.resize(folder.size() - options.size());
+                const bool runChecks = options.find("|check") != std::string::npos;
+                const auto number = [&](const char* key) {
+                    const size_t at = options.find(key);
+                    return at == std::string::npos ? 0 : std::atoi(options.c_str() + at + std::strlen(key));
+                };
                 gCampaignOpen = gCampaign.load(fs::path(widen(folder)), cerr);
                 std::printf("campaign: %s, %zu maps, target %s%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(),
                             stardraft::campaignTargetKey(gCampaign.target), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
@@ -1513,7 +1519,21 @@ int main(int argc, char** argv) {
                 const draw::Point sz = CampaignView::size();
                 width = sz.x, height = sz.y;
                 gCampaignView.setFrame({0, 0, width, height});
+                if (options.find("|copies") != std::string::npos) gCampaignView.showCopies(true);
+                if (const int n = number("|map")) gCampaignView.selectMap(n - 1);
+                if (const int n = number("|link")) gCampaignView.selectLink(n - 1);
+                std::printf("campaign flow: %zu links, %zu copies\n", gCampaignView.flow().links.size(), gCampaignView.flow().copies.size());
                 shown = &gCampaignView;
+            } else if (dialogArg.rfind("campaignnext:", 0) == 0 || dialogArg.rfind("campaigncopy:", 0) == 0) {  // campaignnext:<folder>, campaigncopy:<folder>: the forms of the first map
+                std::string cerr;
+                if (gCampaign.load(fs::path(widen(dialogArg.substr(13))), cerr) && !gCampaign.maps.empty()) {
+                    static std::unique_ptr<CampaignNextForm> next;
+                    static std::unique_ptr<CampaignCopyForm> copy;
+                    if (dialogArg[8] == 'n') next = std::make_unique<CampaignNextForm>(0, L"64 \xD7 64", true);
+                    else copy = std::make_unique<CampaignCopyForm>(0);
+                    CampaignFormView& form = next ? next->view : copy->view;
+                    shown = &form, width = form.size().x, height = form.size().y;
+                }
             }
             msgbox::MessageView messageShot;
             TipView tipShot;
@@ -1587,7 +1607,7 @@ int main(int argc, char** argv) {
             host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             // The first paint queues the visible recent-map pictures. Snapshot runs wait for those
             // jobs only, without writing the user's cache or changing their recent history.
-            if (mapArg.empty() && shown == &root) {
+            if ((mapArg.empty() && shown == &root) || shown == &gCampaignView) {
                 recentPreviewsWait();
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }

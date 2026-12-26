@@ -2379,6 +2379,57 @@ Select output folder	Sélectionnez le dossier de sortie
 Check campaign	Vérifier la campagne
 Checking the campaign…	Vérification de la campagne…
 Build campaign	Compiler la campagne
+Units, upgrades, technologies	Unités, améliorations, technologies
+Switch names	Noms des interrupteurs
+When {1} is {2}	Quand {1} est {2}
+New map, {1}	Nouvelle carte, {1}
+Copy of {1}	Copie de {1}
+Map file…	Fichier de carte…
+Go there	Y aller
+Copy settings	Copier les réglages
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1} a déjà une carte suivante. « Toujours » la remplace. Une valeur crée une branche, et les autres valeurs restent comme maintenant.
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	Les déclencheurs de victoire de {1} mènent alors à la carte suivante. Une carte sans déclencheur de victoire en reçoit un : les adversaires n'ont aucun bâtiment.
+After a victory in {1}, the game goes to {2}.	Après une victoire dans {1}, le jeu passe à {2}.
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	Chaque partie remplace la même partie dans les cartes sélectionnées. Le terrain demande des cartes de même taille. Les cartes sont enregistrées.
+Add next map…	Ajouter la carte suivante…
+Copy to other maps…	Copier vers d'autres cartes…
+Move earlier	Avancer
+Move later	Reculer
+Remove link	Supprimer le lien
+Each map of the campaign	Chaque carte de la campagne
+Each map that the build writes, one for each combination of the values	Chaque carte écrite à la compilation, une par combinaison de valeurs
+The map does not open	La carte ne s'ouvre pas
+Back to {1}	Retour à {1}
+Wrong next map	Carte suivante incorrecte
+{1} is not a map of the campaign	{1} n'est pas une carte de la campagne
+No next map	Pas de carte suivante
+Sets {1}	Fixe {1}
+Checks ({1})	Vérifications ({1})
+Link	Lien
+When	Quand
+No map selected	Aucune carte sélectionnée
+Select a map to see its commands. Drag the + of a map onto another map to go there.	Sélectionnez une carte pour voir ses commandes. Faites glisser le + d'une carte sur une autre pour y aller.
+None: the campaign ends here	Aucune : la campagne se termine ici
+Sets	Fixe
+Reads	Lit
+Copies in the build	Copies à la compilation
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1} a un nouveau déclencheur de victoire : les adversaires n'ont aucun bâtiment. Modifiez-le dans les déclencheurs classiques.
+{1} goes to the next map after a victory	{1} passe à la carte suivante après une victoire
+Add next map	Ajouter la carte suivante
+Link maps	Lier des cartes
+{1} has one next map less	{1} a une carte suivante de moins
+Copy from {1}	Copier depuis {1}
+Copied to {1} maps	Cartes modifiées : {1}
+Add the next map. Drag it to a map to go there.	Ajouter la carte suivante. Glissez-le sur une carte pour y aller.
+The triggers of this map set the value	Les déclencheurs de cette carte fixent la valeur
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	Aucun déclencheur de cette carte ne fixe encore la valeur. Ajoutez dans les déclencheurs classiques l'action qui fixe le résultat de scénario.
+The triggers of this map read the value	Les déclencheurs de cette carte lisent la valeur
+The value goes through this map to a map after it	La valeur passe par cette carte vers une carte suivante
+Not set yet	Pas encore fixé
+Goes to itself	Mène à elle-même
+To maps	Vers les cartes
+From map	De la carte
+To map	Vers la carte
 My campaign	Ma campagne
 Select folder for the campaign	Sélectionner le dossier de la campagne
 Output folder	Dossier de sortie

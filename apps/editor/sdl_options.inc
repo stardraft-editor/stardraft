@@ -766,12 +766,25 @@ AboutView gAboutView;
 bool gAboutOpen = false;
 // File > Campaign: the Campaign window (core/views_campaign.inc; one window, it stays open beside the map).
 bool gCampaignWindowOpen = false;
+void restoreWindowPlace(SDL_Window* win, const std::wstring& prefix);
 void shellShowCampaignWindow() {
-    if (!gRoot || !gHost || gCampaignWindowOpen) return;
+    if (!gRoot || !gHost) return;
+    if (gCampaignWindowOpen) {
+        if (SDL_Window* w = gHost->sdlWindow(gCampaignView)) {  // (minimized: shown again first)
+            if (SDL_GetWindowFlags(w) & SDL_WINDOW_MINIMIZED) SDL_RestoreWindow(w);
+            SDL_RaiseWindow(w);
+        }
+        return;
+    }
     gCampaignWindowOpen = true;
-    const draw::Point sz = CampaignView::size();
-    gHost->openWindow(*gRoot, gCampaignView, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect(0, 0, sz.x, sz.y), L"Campaign"},
-                      [] { gCampaignWindowOpen = false; });
+    const draw::Point sz = CampaignView::size(), least = CampaignView::smallest();
+    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, std::max(least.x, std::min(sz.x, gRoot->width())), std::max(least.y, std::min(sz.y, gRoot->height()))), L"Campaign"};
+    spec.resizable = true;
+    spec.standalone = true;  // (a window of its own: its task bar button, it minimizes on its own)
+    gHost->openWindow(*gRoot, gCampaignView, spec, [] { gCampaignWindowOpen = false; });
+    SDL_Window* win = gHost->sdlWindow(gCampaignView);
+    if (win) SDL_SetWindowMinimumSize(win, least.x, least.y);
+    restoreWindowPlace(win, L"Layout/CampaignWindow");
 }
 
 // A tool window beside the map (the Mod terrain mapper, the Ramp and bridge mapper): its place and size from the
@@ -901,7 +914,10 @@ bool shellRunCampaignForm(CampaignFormView& form, const std::wstring& title, con
     return dlg.run(*over, title, {size.x + scale(2 * kit::kDialogPad), size.y + scale(2 * kit::kDialogPad + kit::kDialogGap + kit::kButtonH)}) == 1;
 }
 void sdlCampaignFollow() {
-    if (gCampaignWindowOpen) gCampaignView.enable();
+    static WindowPlace place{L"Layout/CampaignWindow"};
+    if (!gCampaignWindowOpen || !gHost) return;
+    gCampaignView.follow();
+    keepWindowPlace(gHost->sdlWindow(gCampaignView), place);
 }
 
 void showAboutSdl() {

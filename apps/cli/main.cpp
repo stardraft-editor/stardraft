@@ -39,6 +39,7 @@
 #include "stardraft/ai_blocks.h"
 #include "stardraft/campaign.h"
 #include "stardraft/campaign_build.h"
+#include "stardraft/campaign_maps.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/euddraft.h"
 #include "stardraft/project_build.h"
@@ -205,7 +206,7 @@ struct Args {
 
 // The options that take no value.
 bool isFlag(const std::string& name) {
-    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only", "coast", "resources", "no-editor", "allow-build", "close-editor"})
+    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only", "coast", "resources", "no-editor", "allow-build", "close-editor", "check"})
         if (name == f) return true;
     return false;
 }
@@ -2223,7 +2224,11 @@ static Json execute(Session& s) {
     if (c == "project-data-apply") return cmdProjectDataApply(s);
     if (c == "campaign-new") return cmdCampaignNew(s.args);
     if (c == "campaign") return cmdCampaign(s.args);
-    if (c == "campaign-apply") return cmdCampaignApply(s.args);
+    if (c == "campaign-apply")
+        return cmdCampaignApply(s.args, [&]() -> const GameData& {
+            if (!s.dataOpen) openGameData(s.data, s.args.get("install")), s.dataOpen = true;
+            return s.data;
+        });
     if (c == "campaign-build") return cmdCampaignBuild(s);
     if (s.args.positional.empty()) fail(c + " needs a map (stardraft-cli help)");
     if (c == "open") return cmdOpen(s);

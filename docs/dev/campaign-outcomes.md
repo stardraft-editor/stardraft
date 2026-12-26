@@ -5,7 +5,7 @@ the code, `campaign.json` and the CLI keep `decision` and `outcome`, so that cam
 
 Status: built. The campaign file (folders, decisions), the build (`src/campaign_build.cpp`), the CLI (`campaign-build`),
 the outcome rows and their lists on the Classic triggers page, the Campaign window (decisions, Rename, Build one, Build
-campaign), the targets and the checks (docs/spec/projects.md PRJ-87 to PRJ-117). Tested by `campaign_test`, and played in
+campaign), the targets and the checks (docs/spec/projects.md PRJ-87 to PRJ-122). Tested by `campaign_test`, and played in
 psi, a program that runs the game logic of StarCraft 1.17 (see "Outcomes set during play"). Not tested in the real game
 yet: the folder rule ("Open questions"). Roadmap R25. The sections after "Outcomes set during play" are the first design;
 where they differ, this section and the spec win.
@@ -25,6 +25,14 @@ as with any variable:
    outcome is known and one trigger is enough. With two decisions, the triggers are the combinations.
 4. Each copy's first trigger sets the counters, so the conditions "The scenario outcome Weapon is Nuke" read them in every map
    after it, for every player.
+
+A trigger with a condition on the counter (exactly 2) makes triggers only for the values that the condition lets in
+(`campaignValuesIn`), so a branch ("when Weapon is Nuke, go to Mission 3b") makes only the copies of its values.
+
+**The flow** (`campaignFlow`, campaign_build.h) uses the same plan as the build, from the saved files and without the
+game's files: the ways between the maps and between the copies, with their values. The Campaign window's chart and the CLI's
+`campaign` show it. **Links and new maps** (campaign_maps.h): `linkCampaignMap` writes the triggers of a branch,
+`newCampaignMap` and `copyCampaignParts` make a map and copy settings.
 
 A text with letters ("Mission 2_B.scx") still selects one copy. The build makes only the copies that a map before them can
 go to.

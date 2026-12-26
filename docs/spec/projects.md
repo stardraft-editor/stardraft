@@ -224,14 +224,37 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-90: File > Campaign > New campaign (and the start page's Campaign project card) asks for the name, the location, the
   output folder and the target. It makes a folder with the campaign's name in the location, with `campaign.json` and the
   folder "source". A folder that has a `campaign.json` is refused, and the form keeps its values after an error.
-- PRJ-91: The campaign window changes the file at once: Add open map, Add map, Move up, Move down, Rename, Take out. Take
+- PRJ-91: The campaign window changes the file at once: Add open map, Add map, Move earlier, Move later, Rename, Take out. Take
   out keeps the map's file.
 - PRJ-114: Rename gives the selected map's file a new name and changes the Set next scenario texts that name it in all
-  the campaign's maps. When a map of the campaign in any tab has unsaved changes, Rename, Remove scenario outcome and the builds
-  do nothing and name that map.
+  the campaign's maps. When a map of the campaign in any tab has unsaved changes, Rename, Remove scenario outcome, a link,
+  Add next map, Copy to other maps and the builds do nothing and name that map.
 - PRJ-92: Open opens the selected map in a tab. The maps of a campaign are classic maps, not projects.
-- PRJ-93: Copy its data and Copy its terrain put the selected map's unit, upgrade and technology settings, or its
-  terrain, into the open map. Each is one undo step in the open map. A protected source map is refused.
+- PRJ-93: Copy to other maps puts parts of the selected map into the maps of the campaign that the form's check boxes
+  give (CLI `campaign-apply` `copy_parts`): the unit, upgrade and technology settings, the unit names, the players and
+  forces, the switch names, the title and description, the locations (not Anywhere), and the terrain (maps of the same
+  size). Each part takes the place of the same part. A map that is open in a tab gets one undo step and is saved; any
+  other map's file is written. A protected map is refused.
+- PRJ-118: The Campaign window shows the campaign as a flow chart: a card for each map, with a small picture, its number
+  and name, its size and tileset, and what it sets; a line for each way to a next map, with the values that take it. The
+  cards go from left to right in the order of the campaign, and maps that one map goes to are under each other. A way
+  back to the map or to one before it has no line: the card says it. A card also says when a map does not open, when a map
+  before the last has no next map, and when a next map is not in the campaign. Copies shows a card for each copy that the
+  build writes, with its values. The chart fits the window down to 62 %; Ctrl and the wheel change its size.
+- PRJ-119: The chart is of the map files as they are saved (CLI `campaign`, `flow`). It is read again when a file changes.
+- PRJ-120: Add next map (the + of a card, or the command) gives a map its next one: a new map of the same size and tileset
+  with plain ground and the ticked parts of PRJ-93, a copy of the map (without its next maps and the values that it sets),
+  a map file, or a map of the campaign (CLI `new_map`, `link_map`). A new map's file goes into the folder of the map before it, with
+  the next number in its name. Its place in the campaign is after the map and the maps that it goes to.
+- PRJ-121: A link goes into the triggers with Victory: each gets a Set next scenario, or a new text in the one that it has. A map
+  that has Set next scenario only in other triggers: those change (not a trigger with Defeat). A map with none of these
+  gets a Victory trigger for its human players: the opponents have no buildings; the status bar says so. With a value of a scenario
+  outcome, only the triggers that set that value or have it in a condition change; any other is split: one trigger for
+  the value, and the trigger as it was for the values under it and over it. The + of a card dragged onto another card
+  links the two. Remove link takes the Set next scenario actions for that map out.
+- PRJ-122: Under the chart, a table has a row for each scenario outcome and a column for each map: Sets, Not set yet (its map
+  has no trigger that sets it), Reads, and a line where the value goes through a map. Edit and Remove are for the
+  selected row. The second tab has the results of the checks.
 - PRJ-94: One campaign is open at a time. File > Campaign > Show the campaign shows it, or else the last one. A map whose
   folder, or the folder above it, has a campaign with that map opens the campaign with it (no window shows). File > Open,
   and a drop on the window, open a `campaign.json` too.
@@ -244,7 +267,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-116: The triggers of the map that sets a scenario outcome set its counter at any time during play (Set deaths, set to). A Set
   next scenario with the map's plain name ("Mission 2.scx") goes to the copy of the values that are set when it runs:
   the build makes one trigger for each value from it, with a condition on the counter. A value that was never set is
-  value A. A name with letters ("Mission 2_B.scx") always goes to that copy.
+  value A. A trigger with a condition on the counter goes only to the copies of the values that the condition lets in. A name with letters ("Mission 2_B.scx") always goes to that copy.
 - PRJ-106: Build campaign (CLI `campaign-build`) writes into the output folder each map, and one copy of a map for
   each combination of the values that it carries and that a map before it can go to (docs/dev/campaign-outcomes.md): a first trigger sets the scenario outcomes' death counters, and
   each Set next scenario gets the name of the correct copy. The source maps do not change. The output folder must not
@@ -262,11 +285,11 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-109: Warnings do not stop the build: a map before the last with no Set next scenario, a scenario outcome that no map reads,
   a value that no map goes to, a map that no map goes to, a trigger with more than one next map (the game goes to the
   last one), a map after it that sets a scenario outcome's counter, a counter set to a number that is no value, and units of a
-  counter's type on a map. For Classic also: a CRGB color that is
+  counter's type on a map, and a scenario outcome that is read but that no trigger of its map sets. For Classic also: a CRGB color that is
   random, the player's choice or an RGB value (1.16.1 shows the COLR color), and an Ogg Vorbis sound (1.16.1 plays WAV only).
 - PRJ-110: Check campaign (CLI `campaign-build --check`) runs the same checks and writes nothing. The Campaign window
   lists the results of the last check or build: first the problems that stop the build, then the warnings. A changed
-  campaign clears the list. After a check, the window shows the number of copies at each map.
+  campaign clears the list. The cards show the number of copies of each map.
 - PRJ-117: Build one (CLI `campaign-build --map --outcomes`) writes one copy of the selected map: a form asks for the
   value of each scenario outcome that the map carries.
 - PRJ-111: A map needs at most 8 copies; a map that needs more stops the build with the count. A map that does not open

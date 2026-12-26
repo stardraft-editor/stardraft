@@ -2379,6 +2379,57 @@ Select output folder	Selecciona la carpeta de salida
 Check campaign	Comprobar la campaña
 Checking the campaign…	Comprobando la campaña…
 Build campaign	Compilar la campaña
+Units, upgrades, technologies	Unidades, mejoras, tecnologías
+Switch names	Nombres de interruptores
+When {1} is {2}	Cuando {1} es {2}
+New map, {1}	Mapa nuevo, {1}
+Copy of {1}	Copia de {1}
+Map file…	Archivo de mapa…
+Go there	Ir allí
+Copy settings	Copiar ajustes
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1} ya tiene un mapa siguiente. «Siempre» lo reemplaza. Un valor crea una rama y los demás valores siguen como ahora.
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	Los disparadores de victoria de {1} llevan entonces al mapa siguiente. Un mapa sin disparador de victoria recibe uno: los rivales no tienen edificios.
+After a victory in {1}, the game goes to {2}.	Después de una victoria en {1}, el juego va a {2}.
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	Cada parte reemplaza la misma parte en los mapas que seleccione. El terreno necesita mapas del mismo tamaño. Los mapas se guardan.
+Add next map…	Añadir mapa siguiente…
+Copy to other maps…	Copiar a otros mapas…
+Move earlier	Mover antes
+Move later	Mover después
+Remove link	Quitar enlace
+Each map of the campaign	Cada mapa de la campaña
+Each map that the build writes, one for each combination of the values	Cada mapa que escribe la compilación, uno por cada combinación de valores
+The map does not open	El mapa no se abre
+Back to {1}	Vuelve a {1}
+Wrong next map	Mapa siguiente incorrecto
+{1} is not a map of the campaign	{1} no es un mapa de la campaña
+No next map	Sin mapa siguiente
+Sets {1}	Fija {1}
+Checks ({1})	Comprobaciones ({1})
+Link	Enlace
+When	Cuándo
+No map selected	Ningún mapa seleccionado
+Select a map to see its commands. Drag the + of a map onto another map to go there.	Seleccione un mapa para ver sus comandos. Arrastre el + de un mapa a otro mapa para ir allí.
+None: the campaign ends here	Ninguno: la campaña termina aquí
+Sets	Fija
+Reads	Lee
+Copies in the build	Copias en la compilación
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1} tiene un nuevo disparador de victoria: los rivales no tienen edificios. Cámbielo en los disparadores clásicos.
+{1} goes to the next map after a victory	{1} va al mapa siguiente después de una victoria
+Add next map	Añadir mapa siguiente
+Link maps	Enlazar mapas
+{1} has one next map less	{1} tiene un mapa siguiente menos
+Copy from {1}	Copiar de {1}
+Copied to {1} maps	Mapas que recibieron la copia: {1}
+Add the next map. Drag it to a map to go there.	Añadir el mapa siguiente. Arrástrelo a un mapa para ir allí.
+The triggers of this map set the value	Los disparadores de este mapa fijan el valor
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	Ningún disparador de este mapa fija el valor todavía. Añada en los disparadores clásicos la acción que fija el resultado de escenario.
+The triggers of this map read the value	Los disparadores de este mapa leen el valor
+The value goes through this map to a map after it	El valor pasa por este mapa a un mapa posterior
+Not set yet	Sin fijar
+Goes to itself	Va a sí mismo
+To maps	A los mapas
+From map	Del mapa
+To map	Al mapa
 My campaign	Mi campaña
 Select folder for the campaign	Seleccionar carpeta para la campaña
 Output folder	Carpeta de salida

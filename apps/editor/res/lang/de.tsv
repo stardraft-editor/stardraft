@@ -2379,6 +2379,57 @@ Select output folder	Ausgabeordner auswählen
 Check campaign	Kampagne prüfen
 Checking the campaign…	Kampagne wird geprüft…
 Build campaign	Kampagne erstellen
+Units, upgrades, technologies	Einheiten, Upgrades, Technologien
+Switch names	Schalternamen
+When {1} is {2}	Wenn {1} {2} ist
+New map, {1}	Neue Karte, {1}
+Copy of {1}	Kopie von {1}
+Map file…	Kartendatei…
+Go there	Dorthin gehen
+Copy settings	Einstellungen kopieren
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1} hat schon eine nächste Karte. „Immer“ ersetzt sie. Ein Wert erzeugt eine Verzweigung, die anderen Werte bleiben wie jetzt.
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	Die Sieg-Auslöser von {1} führen dann zur nächsten Karte. Eine Karte ohne Sieg-Auslöser erhält einen: Die Gegner haben keine Gebäude.
+After a victory in {1}, the game goes to {2}.	Nach einem Sieg in {1} geht das Spiel zu {2}.
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	Jeder Teil ersetzt denselben Teil in den ausgewählten Karten. Gelände braucht Karten derselben Größe. Die Karten werden gespeichert.
+Add next map…	Nächste Karte hinzufügen…
+Copy to other maps…	In andere Karten kopieren…
+Move earlier	Nach vorn
+Move later	Nach hinten
+Remove link	Verbindung entfernen
+Each map of the campaign	Jede Karte der Kampagne
+Each map that the build writes, one for each combination of the values	Jede Karte, die beim Erstellen geschrieben wird, eine für jede Kombination der Werte
+The map does not open	Die Karte lässt sich nicht öffnen
+Back to {1}	Zurück zu {1}
+Wrong next map	Falsche nächste Karte
+{1} is not a map of the campaign	{1} ist keine Karte der Kampagne
+No next map	Keine nächste Karte
+Sets {1}	Setzt {1}
+Checks ({1})	Prüfungen ({1})
+Link	Verbindung
+When	Wann
+No map selected	Keine Karte ausgewählt
+Select a map to see its commands. Drag the + of a map onto another map to go there.	Wählen Sie eine Karte aus, um ihre Befehle zu sehen. Ziehen Sie das + einer Karte auf eine andere Karte, um dorthin zu gehen.
+None: the campaign ends here	Keine: Die Kampagne endet hier
+Sets	Setzt
+Reads	Liest
+Copies in the build	Kopien beim Erstellen
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1} hat einen neuen Sieg-Auslöser: Die Gegner haben keine Gebäude. Ändern Sie ihn in den klassischen Auslösern.
+{1} goes to the next map after a victory	{1} führt nach einem Sieg zur nächsten Karte
+Add next map	Nächste Karte hinzufügen
+Link maps	Karten verbinden
+{1} has one next map less	{1} hat eine nächste Karte weniger
+Copy from {1}	Aus {1} kopieren
+Copied to {1} maps	In Karten kopiert: {1}
+Add the next map. Drag it to a map to go there.	Nächste Karte hinzufügen. Auf eine Karte ziehen, um dorthin zu gehen.
+The triggers of this map set the value	Die Auslöser dieser Karte setzen den Wert
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	Noch setzt kein Auslöser dieser Karte den Wert. Fügen Sie in den klassischen Auslösern die Aktion zum Setzen des Szenario-Ergebnisses hinzu.
+The triggers of this map read the value	Die Auslöser dieser Karte lesen den Wert
+The value goes through this map to a map after it	Der Wert geht durch diese Karte zu einer Karte danach
+Not set yet	Noch nicht gesetzt
+Goes to itself	Führt zu sich selbst
+To maps	In Karten
+From map	Von Karte
+To map	Zu Karte
 My campaign	Meine Kampagne
 Select folder for the campaign	Ordner für die Kampagne auswählen
 Output folder	Ausgabeordner

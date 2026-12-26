@@ -13,6 +13,7 @@
 
 #include "stardraft/campaign.h"
 #include "stardraft/campaign_build.h"
+#include "stardraft/campaign_maps.h"
 #include "stardraft/chk.h"
 #include "stardraft/classic_triggers.h"
 #include "stardraft/editor.h"
@@ -558,6 +559,92 @@ int main(int argc, char** argv) {
     check(!renameCampaignMap(g, 0, "the fall", changed, err) && !renameCampaignMap(g, 0, "a/b", changed, err) && !renameCampaignMap(g, 0, "", changed, err),
           "not to a name in use, a path or no name");
     check(renameCampaignMap(g, 0, "START", changed, err), "only the case changes");
+
+    // --- The flow of the maps, a link, a new map, copied parts ------------------------------------------------------------
+    const fs::path fdir = fs::path(argv[2]) / "Flow";
+    Campaign f;
+    check(f.create(fdir, "Flow", err), "a campaign for the flow");
+    const fs::path f1 = fdir / "source" / "Mission 1.scx";
+    check(makeMap(data, f1, [&](StringTable& s) {
+              return std::vector<ClassicTrigger>{trigger({makeClassicCondition(2)}, {say(s, "Done"), makeClassicAction(kVictory)}),
+                                                 trigger({makeClassicCondition(2)}, {makeClassicAction(2)})};
+          }, [&](Editor& ed) {
+              UnitSettings u = ed.unitSettings();
+              u.units[0].useDefault = false, u.units[0].hitPoints = 99 * 256;
+              ed.setUnitSettings(u, {{0, "Raider"}});
+              ed.setSwitchName(3, "Gate open");
+              ed.setScenarioText("The Start", "First map");
+              Editor::Force force = ed.force(1);
+              force.name = "Rebels", ed.setForce(1, force);
+          }) && f.add(f1) && f.save(err),
+          "its first map");
+    check(campaignNextName(f, 0) == "Mission 2", "the next map's name");
+    const auto openMap = [&](int i) {
+        auto ed = std::make_unique<Editor>(data);
+        if (!ed->open(f.mapFile(size_t(i)), err)) std::printf("open: %s\n", err.c_str());
+        return ed;
+    };
+    CampaignParts some;
+    some.settings = some.unitNames = some.switches = some.players = true;
+    check(newCampaignMap(f, data, *openMap(0), 0, "Mission 2", false, some, 1, err) && f.maps.size() == 2, "a new map after it");
+    {
+        const auto ed = openMap(1);
+        const UnitSettings u = ed->unitSettings();
+        check(u.units[0].hitPoints == 99 * 256 && ed->strings().get(u.units[0].nameString) == "Raider" && ed->switchName(3) == "Gate open" && ed->force(1).name == "Rebels" &&
+                  ed->scenarioName() == "Mission 2" && ed->width() == 64,
+              "it has the unit settings with their names, the switches and the forces, and its own title");
+    }
+    check(!newCampaignMap(f, data, *openMap(0), 0, "mission 2", false, some, 1, err), "not a second map with the name");
+    check(newCampaignMap(f, data, *openMap(0), 0, "Mission 2b", true, {}, 2, err) && openMap(2)->classicTriggers().triggers.size() == 2, "a copy of the map");
+    check(f.addDecision("Side", f1, {"Left", "Middle", "Right"}, err) && f.save(err), "a scenario outcome of three values");
+    const auto link = [&](int from, int to, int d, int v, bool& victory) {
+        const auto ed = openMap(from);
+        return linkCampaignMap(*ed, f, from, to, d, v, victory, err) && ed->save(ed->path(), err);
+    };
+    bool victory = false;
+    check(link(0, 1, -1, -1, victory) && !victory, "a link: the Victory trigger gets the next map");
+    CampaignFlow flow = campaignFlow(f);
+    check(flow.links.size() == 1 && flow.links[0].from == 0 && flow.links[0].to == 1 && flow.links[0].values[0].empty() && flow.maps[0].title == "The Start", "the flow: one way");
+    check(link(0, 2, 0, 1, victory), "a branch for the value in the middle");
+    flow = campaignFlow(f);
+    const auto valuesOn = [&](int from, int to) {
+        for (const CampaignLink& l : flow.links)
+            if (l.from == from && l.to == to) return l.values[0];
+        return std::set<int>{-1};
+    };
+    check(flow.links.size() == 2 && valuesOn(0, 1) == std::set<int>{0, 2} && valuesOn(0, 2) == std::set<int>{1}, "the flow: each way has its values");
+    check(link(0, 2, 0, 2, victory), "a second value goes the same way");
+    flow = campaignFlow(f);
+    check(valuesOn(0, 1) == std::set<int>{0} && valuesOn(0, 2) == std::set<int>{1, 2} && openMap(0)->classicTriggers().triggers.size() == 4, "no trigger that never runs is added");
+    check(link(1, 2, -1, -1, victory) && victory, "a map with no Victory trigger gets one");
+    {
+        const auto ed = openMap(1);
+        check(unlinkCampaignMap(*ed, f, 1, 2) == 1 && ed->save(ed->path(), err) && campaignFlow(f).links.size() == 2, "a link goes");
+    }
+    // (Mission 2b reads the outcome, and only the values that go to it make copies)
+    {
+        const auto ed = openMap(2);
+        StringTable s = ed->strings();
+        ed->addClassicTrigger(trigger({outcomeIs(f.decisions[0], 3)}, {say(s, "Right")}), -1, &s);
+        check(ed->save(ed->path(), err), "a map that reads the outcome");
+    }
+    flow = campaignFlow(f);
+    check(flow.maps[2].copies == 2 && flow.copies.size() == 4 && flow.copyLinks.size() == 3 && flow.maps[2].reads == std::vector<int>{0}, "the flow of the copies");
+    CampaignBuildReport fr;
+    check(buildCampaign(data, f, fr, err) && fs::exists(fdir / "output" / "Mission 2b_B.scx") && fs::exists(fdir / "output" / "Mission 2b_C.scx") &&
+              !fs::exists(fdir / "output" / "Mission 2b_A.scx") && hasMessage(fr.warnings, "No trigger in Mission 1 sets"),
+          "the build writes those copies only");
+    {
+        const auto to = openMap(2);
+        CampaignParts all;
+        all.title = all.locations = all.terrain = true;
+        check(copyCampaignParts(*to, *openMap(1), all, err) && to->scenarioName() == "Mission 2" && to->canUndo(), "parts into another map");
+        to->undo();
+        check(to->scenarioName() == "The Start" && !to->canUndo(), "one undo step");
+    }
+    fs::remove(f.mapFile(1), ec);
+    flow = campaignFlow(f);
+    check(!flow.maps[1].error.empty() && flow.links.size() == 2, "a map that is not there: the others show");
 
     std::printf("%s: %d failed\n", gFailed ? "FAILED" : "passed", gFailed);
     return gFailed ? 1 : 0;

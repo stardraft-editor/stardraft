@@ -7,13 +7,19 @@
 //   get <map> triggers --find <text>       the classic triggers that have the text in a condition or an action
 //   campaign-new <folder> <name> [--source <folder>] [--output <folder>]
 //                                          a campaign (campaign.json in the folder), with its source and output folders
-//   campaign <folder>                      its name, folders, maps and decisions
+//   campaign <folder>                      its name, folders, maps and decisions, and how the maps go to each other
+//                                          ("flow": what each map sets and reads, its copies, and the links with the
+//                                          values that take them)
 //   campaign-apply <folder> <ops>          add_map (file), move_map (map, to: its new place from 1), remove_map (map),
 //                                          rename_map (map, name), set_name (name), set_output (folder), set_target
 //                                          (target: "remastered" or "classic"), add_decision (name, map, outcomes:
 //                                          [names]), edit_decision (name, to, outcomes, counter: {unit, player}),
-//                                          remove_decision (name); saved when all of them work (rename_map and
-//                                          remove_decision change the map files at once)
+//                                          remove_decision (name), link_map and unlink_map (map, to; link_map: decision
+//                                          and value, a name, for a branch), new_map (after, name, copy: true or parts),
+//                                          copy_parts (from, to: [maps], parts: "settings", "unit_names", "title",
+//                                          "players", "switches", "locations", "terrain"); saved when all of them work
+//                                          (rename_map, remove_decision, link_map, unlink_map, new_map and copy_parts
+//                                          change the map files at once)
 //   campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]
 //                                          the maps into the output folder for the target (docs/dev/campaign-outcomes.md);
 //                                          with --map, only that map's copy for the outcomes (one letter for each decision
@@ -216,6 +222,41 @@ Json campaignJson(const Campaign& c) {
         .add("maps", maps).add("decisions", decisions);
 }
 
+// How the maps go to each other (campaignFlow), with the maps by their number from 1 and the values by name.
+Json campaignFlowJson(const Campaign& c) {
+    const CampaignFlow flow = campaignFlow(c);
+    const auto names = [&](const std::vector<int>& ds) {
+        Json a = jarr();
+        for (int d : ds) a.items.push_back(jstr(c.decisions[size_t(d)].name));
+        return a;
+    };
+    const auto valuesOf = [&](const CampaignLink& l) {
+        Json o = Obj();
+        for (size_t d = 0; d < l.values.size(); ++d) {
+            if (l.values[d].empty()) continue;
+            Json a = jarr();
+            for (int v : l.values[d]) a.items.push_back(jstr(c.decisions[d].outcomes[size_t(v)]));
+            o = Obj(o).add(c.decisions[d].name, a);
+        }
+        return o;
+    };
+    Json maps = jarr(), links = jarr(), copies = jarr(), copyLinks = jarr();
+    for (size_t k = 0; k < flow.maps.size(); ++k) {
+        const CampaignFlowMap& m = flow.maps[k];
+        Obj o = Obj().add("map", int(k + 1)).add("title", m.title).add("width", m.width).add("height", m.height).add("sets", names(m.sets))
+                    .add("reads", names(m.reads)).add("carries", names(m.carries)).add("copies", m.copies);
+        if (!m.error.empty()) o.add("error", m.error);
+        maps.items.push_back(o);
+    }
+    for (const CampaignLink& l : flow.links) links.items.push_back(Obj().add("from", l.from + 1).add("to", l.to + 1).add("values", valuesOf(l)));
+    for (const CampaignVariant& v : flow.copies) copies.items.push_back(jstr(campaignVariantName(c, v)));
+    for (const CampaignLink& l : flow.copyLinks)
+        copyLinks.items.push_back(Obj().add("from", campaignVariantName(c, flow.copies[size_t(l.from)])).add("to", campaignVariantName(c, flow.copies[size_t(l.to)])));
+    Obj out = Obj().add("maps", maps).add("links", links).add("copies", copies).add("copy_links", copyLinks);
+    if (!flow.error.empty()) out.add("error", flow.error);
+    return out;
+}
+
 Json cmdCampaignNew(const Args& args) {
     if (args.positional.size() < 2) fail("usage: stardraft-cli campaign-new <folder> <name> [--source <folder>] [--output <folder>]");
     Campaign c;
@@ -231,10 +272,82 @@ Json cmdCampaign(const Args& args) {
     Campaign c;
     std::string err;
     if (!c.load(upath(args.positional[0]), err)) fail(err);
-    return campaignJson(c);
+    return Obj(campaignJson(c)).add("flow", campaignFlowJson(c));
 }
 
-Json cmdCampaignApply(const Args& args) {
+// The ops that change the maps themselves: link_map, unlink_map, new_map and copy_parts. Each writes its map files at once.
+void campaignMapOp(const GameData& data, Campaign& c, const std::string& name, const Json& op) {
+    const auto mapOf = [&](const std::string& text) {
+        fs::path map = upath(text);
+        if (c.mapIndex(map) < 0) map = fs::absolute(map);
+        const int i = c.mapIndex(map);
+        if (i < 0) fail("the map \"" + text + "\" is not in the campaign");
+        return i;
+    };
+    const auto open = [&](Editor& ed, int i) {
+        std::string e;
+        if (!ed.open(c.mapFile(size_t(i)), e)) fail(e);
+    };
+    const auto save = [&](Editor& ed, int i) {
+        std::string e;
+        if (!ed.save(c.mapFile(size_t(i)), e)) fail(e);
+    };
+    CampaignParts parts;
+    if (const Json* p = op.get("parts"); p && p->type == Json::Type::Array)
+        for (const Json& v : p->items)
+            if (!campaignPartFromName(v.s, parts)) fail("no part \"" + v.s + "\": settings, unit_names, title, players, switches, locations, terrain");
+    std::string e;
+    if (name == "copy_parts") {
+        if (!parts.any()) fail("missing \"parts\"");
+        const int from = mapOf(op.str("from"));
+        std::vector<int> to;
+        if (const Json* t = op.get("to"); t && t->type == Json::Type::Array)
+            for (const Json& v : t->items) to.push_back(mapOf(v.s));
+        else to.push_back(mapOf(op.str("to")));
+        Editor source(data);
+        open(source, from);
+        for (int i : to) {
+            Editor ed(data);
+            open(ed, i);
+            if (!copyCampaignParts(ed, source, parts, e)) fail(e);
+            save(ed, i);
+        }
+        return;
+    }
+    if (name == "new_map") {
+        const int after = mapOf(op.str("after"));
+        Editor like(data);
+        open(like, after);
+        std::vector<int> next;
+        for (const CampaignLink& l : campaignFlow(c).links)
+            if (l.from == after) next.push_back(l.to);
+        const std::string file = op.str("name").empty() ? campaignNextName(c, after) : op.str("name");
+        if (!newCampaignMap(c, data, like, after, file, op.boolean("copy", false), parts, campaignPlaceAfter(after, next), e)) fail(e);
+        return;
+    }
+    const int from = mapOf(op.str("map")), to = mapOf(op.str("to"));
+    Editor ed(data);
+    open(ed, from);
+    if (name == "unlink_map") {
+        if (!unlinkCampaignMap(ed, c, from, to)) fail("the map does not go there");
+        return save(ed, from);
+    }
+    int decision = -1, value = -1;
+    if (const std::string n = op.str("decision"); !n.empty()) {
+        for (size_t d = 0; d < c.decisions.size(); ++d)
+            if (c.decisions[d].name == n) decision = int(d);
+        if (decision < 0) fail("no scenario outcome \"" + n + "\"");
+        const auto& values = c.decisions[size_t(decision)].outcomes;
+        value = int(std::find(values.begin(), values.end(), op.str("value")) - values.begin());
+        if (size_t(value) >= values.size()) fail("the scenario outcome \"" + n + "\" has no value \"" + op.str("value") + "\"");
+    }
+    bool made = false;
+    if (!linkCampaignMap(ed, c, from, to, decision, value, made, e)) fail(e);
+    save(ed, from);
+}
+
+// `game`: the game's files, opened when an op needs them.
+Json cmdCampaignApply(const Args& args, const std::function<const GameData&()>& game) {
     if (args.positional.size() < 2) fail("usage: stardraft-cli campaign-apply <folder> <ops.json | '[...]'>");
     Campaign c;
     std::string err;
@@ -301,6 +414,8 @@ Json cmdCampaignApply(const Args& args) {
                     to.unit = uint16_t(unit), to.player = uint8_t(player - 1);
                 }
                 if (!c.editDecision(which, to, e)) fail(e);
+            } else if (name == "link_map" || name == "unlink_map" || name == "new_map" || name == "copy_parts") {
+                campaignMapOp(game(), c, name, op);
             } else if (name == "move_map" || name == "remove_map" || name == "rename_map") {
                 fs::path map = upath(op.str("map"));
                 if (c.mapIndex(map) < 0) map = fs::absolute(map);
@@ -321,7 +436,7 @@ Json cmdCampaignApply(const Args& args) {
                     c.maps.insert(c.maps.begin() + to, moved);
                 }
             } else {
-                fail("unknown campaign op \"" + name + "\": add_map, move_map, remove_map, rename_map, set_name, set_output, set_target, add_decision, edit_decision, remove_decision");
+                fail("unknown campaign op \"" + name + "\": add_map, move_map, remove_map, rename_map, set_name, set_output, set_target, add_decision, edit_decision, remove_decision, link_map, unlink_map, new_map, copy_parts");
             }
         } catch (const std::exception& e) {
             fail("op " + std::to_string(i) + " (" + op.str("op", "?") + "): " + e.what() + "; the campaign is not changed");

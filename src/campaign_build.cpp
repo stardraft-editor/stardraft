@@ -62,6 +62,17 @@ bool readSource(const GameData& data, const Campaign& c, size_t map, Source& out
     return true;
 }
 
+// The same without the game's files, for the flow of the maps: the triggers as they are in the map file.
+bool readSourceLight(const Campaign& c, size_t map, Source& out, std::string& error) {
+    std::error_code ec;
+    if (!fs::is_regular_file(c.mapFile(map), ec)) return error = "The file is not there", false;
+    Bytes chk;
+    if (!readMapChk(c.mapFile(map), chk, error)) return false;
+    out.chk = Chk::parse(chk);
+    out.triggers = readClassicTriggers(out.chk);
+    return true;
+}
+
 // The decisions that a map's triggers read (Deaths conditions on a decision's counter).
 std::set<int> readsOf(const Campaign& c, const ClassicTriggers& t) {
     std::set<int> out;
@@ -90,6 +101,22 @@ ClassicTrigger firstTrigger(const Campaign& c, const CampaignVariant& v) {
 
 }  // namespace
 
+std::set<int> campaignValuesIn(const CampaignDecision& dec, const ClassicTrigger& tr) {
+    std::set<int> out;
+    for (int o = 0; o < int(dec.outcomes.size()); ++o) {
+        const auto holds = [&](uint32_t deaths) {
+            for (int i = 0; i < tr.conditionCount(); ++i) {
+                const ClassicCondition& k = tr.conditions[size_t(i)];
+                if (k.type != kDeathsCondition || (k.flags & 2) || k.internal || k.unit != dec.unit || k.player != dec.player) continue;
+                if (k.comparison == kExactly ? deaths != k.amount : k.comparison == kAtMost ? deaths > k.amount : deaths < k.amount) return false;
+            }
+            return true;
+        };
+        if (holds(uint32_t(o + 1)) || (o == 0 && holds(0))) out.insert(o);
+    }
+    return out;
+}
+
 std::string campaignVariantName(const Campaign& c, const CampaignVariant& v) {
     if (v.map < 0 || size_t(v.map) >= c.maps.size()) return {};
     std::string name = stemOf(c, size_t(v.map));
@@ -109,6 +136,29 @@ struct Plan {
     std::vector<std::vector<CampaignVariant>> copies;  // the copies of each map that the build writes (planCopies)
 };
 
+// What each map reads, sets and carries, from its triggers (Plan::sources).
+void planDecisions(const Campaign& c, Plan& p) {
+    for (const Source& s : p.sources) p.reads.push_back(readsOf(c, s.triggers));
+    for (const CampaignDecision& d : c.decisions) p.setMap.push_back(c.mapIndex(d.map));
+    p.sets.assign(c.maps.size(), {});
+    for (size_t k = 0; k < c.maps.size(); ++k)
+        for (const ClassicTrigger& tr : p.sources[k].triggers.triggers)
+            for (int i = 0; i < tr.actionCount(); ++i) {
+                const ClassicAction& a = tr.actions[size_t(i)];
+                if (a.type != kSetDeathsAction) continue;
+                for (size_t d = 0; d < c.decisions.size(); ++d)
+                    if (p.setMap[d] == int(k) && c.decisions[d].unit == a.unit && c.decisions[d].player == a.player) p.sets[k].insert(int(d));
+            }
+    p.carried.assign(c.maps.size(), {});
+    for (size_t k = 0; k < c.maps.size(); ++k)
+        for (size_t d = 0; d < c.decisions.size(); ++d) {
+            if (p.setMap[d] < 0 || p.setMap[d] >= int(k)) continue;
+            bool read = false;
+            for (size_t j = k; j < c.maps.size(); ++j) read |= p.reads[j].count(int(d)) > 0;
+            if (read) p.carried[k].push_back(int(d));
+        }
+}
+
 bool makePlan(const GameData& data, const Campaign& c, Plan& p, std::string& error) {
     // The copies are named after the maps, and the output folder must not hold the maps: a build never writes over a
     // source map.
@@ -123,31 +173,11 @@ bool makePlan(const GameData& data, const Campaign& c, Plan& p, std::string& err
                 return error = "Two maps are named \"" + stemOf(c, k) + "\". Give each map its own name", false;
     }
     p.sources.resize(c.maps.size());
-    for (size_t k = 0; k < c.maps.size(); ++k) {
+    for (size_t k = 0; k < c.maps.size(); ++k)
         if (!readSource(data, c, k, p.sources[k], error)) return false;
-        p.reads.push_back(readsOf(c, p.sources[k].triggers));
-    }
-    for (const CampaignDecision& d : c.decisions) {
-        p.setMap.push_back(c.mapIndex(d.map));
-        if (p.setMap.back() < 0) return error = "The map of the scenario outcome \"" + d.name + "\" is not in the campaign", false;
-    }
-    p.sets.assign(c.maps.size(), {});
-    for (size_t k = 0; k < c.maps.size(); ++k)
-        for (const ClassicTrigger& tr : p.sources[k].triggers.triggers)
-            for (int i = 0; i < tr.actionCount(); ++i) {
-                const ClassicAction& a = tr.actions[size_t(i)];
-                if (a.type != kSetDeathsAction) continue;
-                for (size_t d = 0; d < c.decisions.size(); ++d)
-                    if (p.setMap[d] == int(k) && c.decisions[d].unit == a.unit && c.decisions[d].player == a.player) p.sets[k].insert(int(d));
-            }
-    p.carried.assign(c.maps.size(), {});
-    for (size_t k = 0; k < c.maps.size(); ++k)
-        for (size_t d = 0; d < c.decisions.size(); ++d) {
-            if (p.setMap[d] >= int(k)) continue;
-            bool read = false;
-            for (size_t j = k; j < c.maps.size(); ++j) read |= p.reads[j].count(int(d)) > 0;
-            if (read) p.carried[k].push_back(int(d));
-        }
+    for (const CampaignDecision& d : c.decisions)
+        if (c.mapIndex(d.map) < 0) return error = "The map of the scenario outcome \"" + d.name + "\" is not in the campaign", false;
+    planDecisions(c, p);
     return true;
 }
 
@@ -231,8 +261,20 @@ std::vector<Way> waysOf(const Campaign& c, const Plan& p, const CampaignVariant&
             c.nextMap(strings.get(tr.actions[size_t(i)].text), letters);
             const std::vector<int> mine = c.decisionsSetIn(v.map);
             const size_t li = size_t(std::find(mine.begin(), mine.end(), d) - mine.begin());
-            if (sets.count(d) && !known.count(d) && li >= letters.size()) open.insert(d);  // (not a wrong letter or a wrong value)
+            const bool asked = campaignValuesIn(c.decisions[size_t(d)], tr).size() < c.decisions[size_t(d)].outcomes.size();
+            if ((sets.count(d) || asked) && !known.count(d) && li >= letters.size()) open.insert(d);  // (not a wrong letter or a wrong value)
         }
+    // (a condition on the counter: only the values with which the trigger runs; one value needs no condition more)
+    std::map<int, std::set<int>> allowed;
+    for (auto it = open.begin(); it != open.end();) {
+        std::set<int> can = campaignValuesIn(c.decisions[size_t(*it)], tr);
+        if (can.size() == 1 && !changes.count(*it)) {
+            known[*it] = *can.begin(), it = open.erase(it);
+            continue;
+        }
+        if (!can.empty()) allowed[*it] = std::move(can);
+        ++it;
+    }
     std::vector<Way> out(1);
     out[0].trigger = tr;
     std::vector<std::map<int, int>> given{known};
@@ -246,6 +288,7 @@ std::vector<Way> waysOf(const Campaign& c, const Plan& p, const CampaignVariant&
         const int n = int(dec.outcomes.size());
         for (size_t w = 0; w < out.size(); ++w)
             for (int o = 0; o < n; ++o) {
+                if (allowed.count(d) && !allowed[d].count(o)) continue;
                 Way x = out[w];
                 ClassicCondition k = makeClassicCondition(kDeathsCondition);
                 k.unit = dec.unit, k.player = dec.player, k.amount = uint32_t(o + 1);
@@ -464,6 +507,10 @@ void check(const Campaign& c, const Plan& p, CampaignBuildReport& report) {
             addOnce(report.warnings, "No map reads the scenario outcome \"" + c.decisions[d].name + "\"");
             continue;
         }
+        if (named[d].empty()) {
+            addOnce(report.warnings, "No trigger in " + mapLabel(c, size_t(p.setMap[d])) + " sets the scenario outcome \"" + c.decisions[d].name + "\"");
+            continue;
+        }
         for (int o = 0; o < int(c.decisions[d].outcomes.size()); ++o)
             if (!named[d].count(o))
                 addOnce(report.warnings, "No map goes to value \"" + c.decisions[d].outcomes[size_t(o)] + "\" of \"" + c.decisions[d].name + "\"");
@@ -574,6 +621,100 @@ bool buildCampaign(const GameData& data, const Campaign& c, CampaignBuildReport&
 }
 
 // --- Changes of the campaign that also change its maps ---------------------------------------------------------------
+
+CampaignFlow campaignFlow(const Campaign& c) {
+    CampaignFlow flow;
+    Plan p;
+    p.sources.resize(c.maps.size());
+    flow.maps.resize(c.maps.size());
+    for (size_t k = 0; k < c.maps.size(); ++k) {
+        CampaignFlowMap& m = flow.maps[k];
+        if (!readSourceLight(c, k, p.sources[k], m.error)) {
+            if (m.error.empty()) m.error = "Could not open the map";
+            continue;
+        }
+        uint16_t w = 0, h = 0;
+        readDimensions(p.sources[k].chk, w, h);
+        m.width = w, m.height = h, m.era = readEra(p.sources[k].chk) & 7;
+        const StringTable strings = StringTable::read(p.sources[k].chk);
+        const Bytes sprp = p.sources[k].chk.effective("SPRP");
+        if (sprp.size() >= 2) m.title = strings.get(uint32_t(sprp[0] | sprp[1] << 8));
+    }
+    planDecisions(c, p);
+    std::vector<StringTable> strings;
+    for (const Source& s : p.sources) strings.push_back(StringTable::read(s.chk));
+    for (size_t k = 0; k < c.maps.size(); ++k) {
+        flow.maps[k].reads.assign(p.reads[k].begin(), p.reads[k].end());
+        flow.maps[k].sets.assign(p.sets[k].begin(), p.sets[k].end());
+        flow.maps[k].carries = p.carried[k];
+    }
+    // The ways out of copy v (or, with no values, of its map) to node `target(next)` (-1: not shown).
+    const auto linksOf = [&](const CampaignVariant& v, int from, std::vector<CampaignLink>& links, const std::function<int(const Next&)>& target) {
+        const size_t k = size_t(v.map);
+        for (const ClassicTrigger& tr : p.sources[k].triggers.triggers) {
+            if (tr.disabled()) continue;
+            for (const Way& w : waysOf(c, p, v, tr, strings[k], nullptr))
+                for (const auto& [row, next] : w.next) {
+                    if (next.to.map < 0) {
+                        const std::string text = strings[k].get(tr.actions[size_t(row)].text);
+                        auto& lost = flow.maps[k].lost;
+                        if (std::find(lost.begin(), lost.end(), text) == lost.end()) lost.push_back(text);
+                        continue;
+                    }
+                    // The values that this way needs: those of the next copy, of the trigger's own rows and of its conditions.
+                    std::vector<std::set<int>> values(c.decisions.size());
+                    bool can = true;
+                    for (size_t d = 0; d < c.decisions.size(); ++d) {
+                        const int n = int(c.decisions[d].outcomes.size());
+                        const bool mine = p.setMap[d] == int(k);
+                        if (mine && next.to.outcomes[d] >= 0) {
+                            values[d] = {next.to.outcomes[d]};
+                            continue;
+                        }
+                        int set = -1;
+                        for (int i = 0; mine && i < tr.actionCount(); ++i)
+                            if (const ClassicAction& a = tr.actions[size_t(i)];
+                                a.type == kSetDeathsAction && !(a.flags & 2) && a.unit == c.decisions[d].unit && a.player == c.decisions[d].player && a.modifier == kSetTo)
+                                set = int(a.number) - 1;
+                        if (set >= 0 && set < n) values[d] = {set};
+                        else if (std::set<int> a = campaignValuesIn(c.decisions[d], tr); int(a.size()) < n) values[d] = std::move(a);
+                        const int had = d < v.outcomes.size() ? v.outcomes[d] : -1;
+                        if (had >= 0 && !values[d].empty() && !values[d].count(had)) can = false;  // (this copy never goes there)
+                        if (had >= 0) values[d].clear();  // (the copy says it)
+                    }
+                    const int to = can ? target(next) : -1;
+                    if (to < 0) continue;
+                    const auto same = std::find_if(links.begin(), links.end(), [&](const CampaignLink& l) { return l.from == from && l.to == to; });
+                    if (same == links.end()) {
+                        links.push_back({from, to, std::move(values)});
+                        continue;
+                    }
+                    for (size_t d = 0; d < values.size(); ++d) {  // (empty: any value)
+                        if (values[d].empty() || same->values[d].empty()) same->values[d].clear();
+                        else same->values[d].insert(values[d].begin(), values[d].end());
+                        if (same->values[d].size() == c.decisions[d].outcomes.size()) same->values[d].clear();
+                    }
+                }
+        }
+    };
+    for (size_t k = 0; k < c.maps.size(); ++k) {
+        CampaignVariant v;
+        v.map = int(k), v.outcomes.assign(c.decisions.size(), -1);
+        linksOf(v, int(k), flow.links, [](const Next& n) { return n.to.map; });
+    }
+    if (!planCopies(c, p, flow.error)) return flow;
+    for (size_t k = 0; k < c.maps.size(); ++k) {
+        flow.maps[k].copies = int(p.copies[k].size());
+        flow.copies.insert(flow.copies.end(), p.copies[k].begin(), p.copies[k].end());
+    }
+    for (size_t i = 0; i < flow.copies.size(); ++i)
+        linksOf(flow.copies[i], int(i), flow.copyLinks, [&](const Next& n) {
+            for (size_t j = 0; j < flow.copies.size(); ++j)
+                if (flow.copies[j].map == n.to.map && flow.copies[j].outcomes == n.to.outcomes) return int(j);
+            return -1;
+        });
+    return flow;
+}
 
 std::set<uint16_t> campaignUsedUnits(const Campaign& c) {
     std::set<uint16_t> out;

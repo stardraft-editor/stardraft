@@ -24,6 +24,7 @@
 namespace stardraft {
 
 class GameData;
+struct ClassicTrigger;
 
 // The checks (before a file is written; each message once):
 //   errors, for every target: a Set next scenario that names no map of the campaign or no copy that the build writes (no
@@ -53,6 +54,10 @@ struct CampaignVariant {
 // when a map does not open.
 bool campaignCarried(const GameData& data, const Campaign& c, std::vector<std::vector<int>>& carried, std::string& error);
 
+// The values of a decision (0-based) with which a trigger's conditions on its counter can hold. Value 0 is also the counter
+// at 0 (no value set yet).
+std::set<int> campaignValuesIn(const CampaignDecision& d, const ClassicTrigger& t);
+
 // The file name of a copy ("Mission 3_B_A.scx").
 std::string campaignVariantName(const Campaign& c, const CampaignVariant& v);
 
@@ -67,6 +72,31 @@ bool buildCampaign(const GameData& data, const Campaign& c, CampaignBuildReport&
 // The checks of the build only: report.errors and report.warnings, no file written. False with `error` only when the
 // build cannot start (a map does not open, the limit of copies, the output folder).
 bool checkCampaign(const GameData& data, const Campaign& c, CampaignBuildReport& report, std::string& error);
+
+// How the maps go to each other, for a picture of the campaign: from the map files as they are saved, without the game's
+// files. A map that does not open has its cause in `error`, and the others show.
+struct CampaignFlowMap {
+    std::string error;                 // why the map does not open; empty: it opens
+    std::string title;                 // the scenario's name
+    int width = 0, height = 0, era = 0;
+    std::vector<int> sets, reads, carries;  // decisions: its triggers set the value, read it, or its copies are made for it
+    std::vector<std::string> lost;     // the next map texts that name no map of the campaign
+    int copies = 1;                    // the copies that the build writes
+};
+// A way from one map (or copy) to the next. `values`: for each decision the values with which the game goes this way;
+// empty: with any value.
+struct CampaignLink {
+    int from = -1, to = -1;
+    std::vector<std::set<int>> values;
+};
+struct CampaignFlow {
+    std::vector<CampaignFlowMap> maps;
+    std::vector<CampaignLink> links;       // from and to: indexes in Campaign::maps
+    std::vector<CampaignVariant> copies;   // all copies that the build writes, in the order of the maps
+    std::vector<CampaignLink> copyLinks;   // from and to: indexes in `copies`
+    std::string error;                     // why there are no copies (a map needs too many)
+};
+CampaignFlow campaignFlow(const Campaign& c);
 
 // The unit types that the maps of the campaign use (a placed unit, or a trigger's condition or action): a new decision's
 // counter is none of them (Campaign::addDecision, `avoid`). A map that does not open is left out.

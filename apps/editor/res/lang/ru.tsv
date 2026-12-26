@@ -2379,6 +2379,57 @@ Select output folder	Выберите папку вывода
 Check campaign	Проверить кампанию
 Checking the campaign…	Проверка кампании…
 Build campaign	Собрать кампанию
+Units, upgrades, technologies	Юниты, улучшения, технологии
+Switch names	Имена переключателей
+When {1} is {2}	Когда {1}: {2}
+New map, {1}	Новая карта, {1}
+Copy of {1}	Копия карты {1}
+Map file…	Файл карты…
+Go there	Переходить
+Copy settings	Копировать настройки
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	У карты {1} уже есть следующая карта. «Всегда» заменяет её. Значение создаёт ветвь, остальные значения ведут туда же, что и сейчас.
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	Триггеры победы карты {1} будут вести на следующую карту. Карта без триггера победы получит его: у противников нет зданий.
+After a victory in {1}, the game goes to {2}.	После победы на карте {1} игра переходит к карте {2}.
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	Каждая часть заменяет такую же часть выбранных карт. Для ландшафта нужны карты одного размера. Карты сохраняются.
+Add next map…	Добавить следующую карту…
+Copy to other maps…	Копировать в другие карты…
+Move earlier	Раньше
+Move later	Позже
+Remove link	Удалить связь
+Each map of the campaign	Каждая карта кампании
+Each map that the build writes, one for each combination of the values	Каждая карта, которую пишет сборка, по одной на каждое сочетание значений
+The map does not open	Карта не открывается
+Back to {1}	Назад к {1}
+Wrong next map	Неверная следующая карта
+{1} is not a map of the campaign	{1} не карта этой кампании
+No next map	Нет следующей карты
+Sets {1}	Задаёт {1}
+Checks ({1})	Проверки ({1})
+Link	Связь
+When	Когда
+No map selected	Карта не выбрана
+Select a map to see its commands. Drag the + of a map onto another map to go there.	Выберите карту, чтобы увидеть её команды. Перетащите + карты на другую карту, чтобы перейти к ней.
+None: the campaign ends here	Нет: здесь кампания заканчивается
+Sets	Задаёт
+Reads	Читает
+Copies in the build	Копий в сборке
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	У карты {1} новый триггер победы: у противников нет зданий. Измените его в классических триггерах.
+{1} goes to the next map after a victory	{1}: после победы игра переходит к следующей карте
+Add next map	Добавить следующую карту
+Link maps	Связать карты
+{1} has one next map less	{1}: одной следующей картой меньше
+Copy from {1}	Копировать из {1}
+Copied to {1} maps	Скопировано в карты: {1}
+Add the next map. Drag it to a map to go there.	Добавить следующую карту. Перетащите на карту, чтобы перейти к ней.
+The triggers of this map set the value	Триггеры этой карты задают значение
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	Ни один триггер этой карты ещё не задаёт значение. Добавьте в классических триггерах действие, которое задаёт исход сценария.
+The triggers of this map read the value	Триггеры этой карты читают значение
+The value goes through this map to a map after it	Значение проходит через эту карту к следующей
+Not set yet	Ещё не задано
+Goes to itself	Ведёт на себя
+To maps	В карты
+From map	С карты
+To map	На карту
 My campaign	Моя кампания
 Select folder for the campaign	Выберите папку для кампании
 Output folder	Папка вывода

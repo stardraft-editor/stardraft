@@ -141,6 +141,10 @@ CASES += [
     ("dialog-campaign", ["--dialog", "campaign:{campaign}"], "map"),
     ("dialog-campaign-check", ["--dialog", "campaign:{campaign}|check"], "map"),
     ("dialog-campaign-check-missing", ["--dialog", "campaign:{campaignmissing}|check"], "map"),
+    # The chart with the copies, the form of a card's + (Add next map), and Copy to other maps'.
+    ("dialog-campaign-copies", ["--dialog", "campaign:{campaign}|copies|map2"], "map"),
+    ("dialog-campaign-next", ["--dialog", "campaignnext:{campaign}"], "map"),
+    ("dialog-campaign-copy", ["--dialog", "campaigncopy:{campaign}"], "map"),
     # New campaign's form, and Edit decision's.
     ("dialog-campaign-new", ["--dialog", "campaignnew"], ""),
     ("dialog-campaign-decision", ["--dialog", "campaigndecision:{campaign}"], "map"),
@@ -8144,6 +8148,7 @@ CHECKS.update({
     "campaign-triggers": lambda o: (None if "list Search conditions: Scenario outcome Weapon" in o and "list Search actions: Set scenario outcome Weapon" in o and "list Search actions: Next map" in o
                                     and re.search(r"type 15 [^\n]*unit 181 amount 1", o) and re.search(r"type 45 [^\n]*unit 181", o) and re.search(r"type 41 ", o) else "the campaign's rows did not go in"),
     "dialog-campaign": lambda o: None if "campaign: opened, 2 maps, target classic" in o else "the campaign did not open with the Classic target",
+    "dialog-campaign-copies": lambda o: None if "campaign flow: 0 links, 2 copies" in o else "the flow of the maps is wrong",
     "dialog-campaign-check": lambda o: (None if "campaign check: 0 stop the build, 2 warnings" in o and "warning: Mission 1 has no next map" in o
                                         and 'warning: No map reads the scenario outcome "Weapon"' in o else "the checks did not give the two warnings"),
     "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file is not there" in o

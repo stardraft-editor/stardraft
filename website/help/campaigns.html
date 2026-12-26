@@ -7,10 +7,29 @@
 <li>Type a name and select a location. The campaign gets a folder with its name there. The folder "source" in it is for your maps.</li>
 <li>Select the target. <strong>StarCraft: Remastered</strong> keeps the maps as they are. <strong>Classic</strong> writes maps that StarCraft 1.16.1 also opens.</li>
 <li>Select Create. The Campaign window opens.</li>
-<li>Add your maps with Add open map or Add map. Put them in the order of the campaign with Move up and Move down.</li>
+<li>Add your first map with Add open map or Add map.</li>
 </ol>
 <p>When you open a map of a campaign, StarDraft finds its campaign. File &gt; Campaign &gt; Show the campaign shows the window again.</p>
-<h2 id="next-map">Go to the next map</h2>
+<h2 id="flow-chart">The flow chart</h2>
+<p>The Campaign window shows each map as a card with a small picture. The lines show where the game goes after a victory. A line with a text is a branch: the game goes that way only for that value of a scenario outcome.</p>
+<ul>
+<li>Select a card to see the facts and the commands of the map at the right. Double-click it to open the map.</li>
+<li>Select <strong>Copies</strong> to see each map that the build writes, with its values.</li>
+<li>Hold Ctrl and turn the wheel to change the size of the chart.</li>
+<li>The chart shows the maps as you saved them last.</li>
+</ul>
+<h2 id="add-the-next-map">Add the next map</h2>
+<ol>
+<li>Select the + of a card, or Add next map.</li>
+<li>Select what comes next: a new map of the same size, a copy of the map, a map file, or a map that is in the campaign already.</li>
+<li>Select when the game goes there: always, or for one value of a scenario outcome. A value makes a branch.</li>
+<li>For a new map, select the settings that it takes from the map before it.</li>
+</ol>
+<p>StarDraft then adds the next map to the Victory triggers of the map and saves it. A map with no Victory trigger gets one: the opponents have no buildings. Change it in Classic triggers for your mission.</p>
+<p>To link two maps that you have already, drag the + of the first card onto the second card. To remove a link, select its line, then Remove link.</p>
+<h2 id="copy-to-other-maps">Copy settings to other maps</h2>
+<p>Select the map with the correct settings, then Copy to other maps. Select the parts and the maps. The parts are units, upgrades and technologies, unit names, players and forces, switch names, the title and description, locations, and the terrain. StarDraft saves the maps.</p>
+<h2 id="next-map">Go to the next map with a trigger</h2>
 <p>In the Classic triggers page, select Add action, then <strong>Next map</strong> in the group Campaign. Put the action in the same trigger as Victory, before Victory. The game loads the map when the player continues after the win.</p>
 <h2 id="scenario-outcomes">Scenario outcomes and values</h2>
 <p>A scenario outcome is something that the player does in one map and that later maps read. It has 2 to 8 values. Example: the scenario outcome "Weapon" has the values "Battlecruiser" and "Nuke".</p>
@@ -22,6 +41,7 @@
 <li>Open a later map. Add the condition <strong>Scenario outcome Weapon</strong> to the triggers that must run for one value only.</li>
 </ol>
 <p>When no trigger set the scenario outcome, the next map gets the first value (A).</p>
+<p>The table under the flow chart has a row for each scenario outcome. It shows which map sets it, which maps read it, and through which maps the value goes. "Not set yet" means that no trigger of its map sets it.</p>
 <h3 id="counters">The counter of a scenario outcome</h3>
 <p>The game keeps the value as a number of deaths of a unit type that no player has: 1 for A, 2 for B, and so on. StarDraft selects a unit type that your maps do not use. If your triggers already use a death counter for the choice, select its unit and player in Edit. A trigger "Set deaths" to 2 is then the same as "Set scenario outcome" to B.</p>
 <p>The game does not take deaths, switches or scores to the next map. Each copy has one more trigger at the start that sets the counter.</p>
@@ -37,7 +57,7 @@
 <ul>
 <li>Rename gives a map a new file name and changes the Next map actions that go to it.</li>
 <li>Take out removes a map from the list. The file stays.</li>
-<li>Copy its data and Copy its terrain put the unit, upgrade and technology settings or the terrain of the selected map into the open map.</li>
+<li>Move earlier and Move later change the place of a map in the campaign. A map can only read scenario outcomes of the maps before it.</li>
 </ul>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <p>StarDraft made this page. Scenario outcomes were tested with StarCraft's game logic in a simulator: each map loaded by the name that the game gave for the next map. <em>Unconfirmed</em>: the folder in which StarCraft itself looks for the next map. If it does not find the map, put the output maps into StarCraft's Maps folder.</p>

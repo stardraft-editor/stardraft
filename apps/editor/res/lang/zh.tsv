@@ -2379,6 +2379,57 @@ Select output folder	选择输出文件夹
 Check campaign	检查战役
 Checking the campaign…	正在检查战役…
 Build campaign	构建战役
+Units, upgrades, technologies	单位、升级、科技
+Switch names	开关名称
+When {1} is {2}	当 {1} 为 {2} 时
+New map, {1}	新地图，{1}
+Copy of {1}	{1} 的副本
+Map file…	地图文件…
+Go there	前往条件
+Copy settings	复制设置
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1} 已有下一张地图。“总是”会替换它。选择一个值会创建分支，其他值保持不变。
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	{1} 的胜利触发器将前往下一张地图。没有胜利触发器的地图会得到一个：对手没有建筑。
+After a victory in {1}, the game goes to {2}.	在 {1} 中获胜后，游戏前往 {2}。
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	每个部分会替换所选地图中的相同部分。地形需要相同大小的地图。地图会被保存。
+Add next map…	添加下一张地图…
+Copy to other maps…	复制到其他地图…
+Move earlier	前移
+Move later	后移
+Remove link	移除连接
+Each map of the campaign	战役的每张地图
+Each map that the build writes, one for each combination of the values	构建写出的每张地图，每种值的组合一张
+The map does not open	地图无法打开
+Back to {1}	返回 {1}
+Wrong next map	下一张地图错误
+{1} is not a map of the campaign	{1} 不是战役中的地图
+No next map	没有下一张地图
+Sets {1}	设置 {1}
+Checks ({1})	检查 ({1})
+Link	连接
+When	条件
+No map selected	未选择地图
+Select a map to see its commands. Drag the + of a map onto another map to go there.	选择一张地图以查看其命令。将地图的 + 拖到另一张地图上即可前往该地图。
+None: the campaign ends here	无：战役在此结束
+Sets	设置
+Reads	读取
+Copies in the build	构建中的副本
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1} 有一个新的胜利触发器：对手没有建筑。可在经典触发器中更改。
+{1} goes to the next map after a victory	{1} 在胜利后前往下一张地图
+Add next map	添加下一张地图
+Link maps	连接地图
+{1} has one next map less	{1} 减少了一张后续地图
+Copy from {1}	从 {1} 复制
+Copied to {1} maps	已复制到 {1} 张地图
+Add the next map. Drag it to a map to go there.	添加下一张地图。拖到一张地图上即可前往该地图。
+The triggers of this map set the value	此地图的触发器设置该值
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	此地图还没有触发器设置该值。请在经典触发器中添加设置场景结果的动作。
+The triggers of this map read the value	此地图的触发器读取该值
+The value goes through this map to a map after it	该值经过此地图传到之后的地图
+Not set yet	尚未设置
+Goes to itself	前往自身
+To maps	目标地图
+From map	来源地图
+To map	目标地图
 My campaign	我的战役
 Select folder for the campaign	选择战役所在的文件夹
 Output folder	输出文件夹

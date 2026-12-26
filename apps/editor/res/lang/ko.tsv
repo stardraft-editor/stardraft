@@ -2379,6 +2379,57 @@ Select output folder	출력 폴더를 선택하세요
 Check campaign	캠페인 검사
 Checking the campaign…	캠페인 검사 중…
 Build campaign	캠페인 빌드
+Units, upgrades, technologies	유닛, 업그레이드, 기술
+Switch names	스위치 이름
+When {1} is {2}	{1}: {2}일 때
+New map, {1}	새 맵, {1}
+Copy of {1}	{1} 복사본
+Map file…	맵 파일…
+Go there	이동 조건
+Copy settings	설정 복사
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1}에는 이미 다음 맵이 있습니다. "항상"은 그것을 바꿉니다. 값을 고르면 분기가 생기고, 다른 값은 지금대로 유지됩니다.
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	{1}의 승리 트리거가 다음 맵으로 이어집니다. 승리 트리거가 없는 맵에는 하나가 추가됩니다: 상대에게 건물이 없음.
+After a victory in {1}, the game goes to {2}.	{1}에서 승리하면 게임이 {2}(으)로 이어집니다.
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	각 부분이 선택한 맵의 같은 부분을 대신합니다. 지형은 크기가 같은 맵이어야 합니다. 맵이 저장됩니다.
+Add next map…	다음 맵 추가…
+Copy to other maps…	다른 맵에 복사…
+Move earlier	앞으로 이동
+Move later	뒤로 이동
+Remove link	연결 제거
+Each map of the campaign	캠페인의 각 맵
+Each map that the build writes, one for each combination of the values	빌드가 만드는 각 맵, 값의 조합마다 하나
+The map does not open	맵이 열리지 않습니다
+Back to {1}	{1}(으)로 돌아감
+Wrong next map	잘못된 다음 맵
+{1} is not a map of the campaign	{1}은(는) 캠페인의 맵이 아닙니다
+No next map	다음 맵 없음
+Sets {1}	{1} 설정
+Checks ({1})	검사 ({1})
+Link	연결
+When	조건
+No map selected	선택한 맵 없음
+Select a map to see its commands. Drag the + of a map onto another map to go there.	맵을 선택하면 명령이 보입니다. 맵의 +를 다른 맵으로 끌면 그 맵으로 이어집니다.
+None: the campaign ends here	없음: 캠페인이 여기서 끝납니다
+Sets	설정
+Reads	읽음
+Copies in the build	빌드의 복사본
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1}에 새 승리 트리거가 생겼습니다: 상대에게 건물이 없음. 클래식 트리거에서 바꾸세요.
+{1} goes to the next map after a victory	{1}에서 승리하면 다음 맵으로 이어집니다
+Add next map	다음 맵 추가
+Link maps	맵 연결
+{1} has one next map less	{1}의 다음 맵이 하나 줄었습니다
+Copy from {1}	{1}에서 복사
+Copied to {1} maps	맵 {1}개에 복사됨
+Add the next map. Drag it to a map to go there.	다음 맵을 추가합니다. 맵으로 끌면 그 맵으로 이어집니다.
+The triggers of this map set the value	이 맵의 트리거가 값을 설정합니다
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	아직 이 맵의 트리거가 값을 설정하지 않습니다. 클래식 트리거에서 시나리오 결과 설정 액션을 추가하세요.
+The triggers of this map read the value	이 맵의 트리거가 값을 읽습니다
+The value goes through this map to a map after it	값이 이 맵을 지나 뒤의 맵으로 전달됩니다
+Not set yet	아직 설정 안 됨
+Goes to itself	자기 자신으로
+To maps	대상 맵
+From map	이전 맵
+To map	다음 맵
 My campaign	내 캠페인
 Select folder for the campaign	캠페인을 넣을 폴더 선택
 Output folder	출력 폴더
