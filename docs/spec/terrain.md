@@ -166,6 +166,11 @@ Users (STRATEGY.md, "Users"):
 - TER-42: Protected tiles keep their tiles through every terrain edit (brush, spray, fill, replace, paste, the tile
   tools, reroll, copy terrain). An ISOM edit keeps the corners of the protected rects as they are and fits the terrain
   around them.
+  With Options > Paint to protected terrain (also a check on the Terrain tool strip, which shows for Isometric when the map
+  has protected tiles; off by default, kept in the settings), an ISOM edit paints the corners up to the protected tiles, and
+  leaves out only a corner with protected tiles all around it. The borders then are where the protected tiles are, and
+  these keep their tiles, so the edge can be hard. The ISOM under them follows the paint. Where the protected area is
+  thinner than the border, the terrain on its other side can change. Test: `layers_test`.
 - TER-43: Protecting and unprotecting (right click on a terrain selection) is one undo step. The mask is in the map's
   data in its archive (`ProtectedTerrain`, FMT-93), which each save writes as the mask is then, and comes back when the
   map opens, also in another folder or on another computer. The game and other editors do not read it. A mask of

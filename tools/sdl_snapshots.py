@@ -5452,6 +5452,8 @@ SCRIPTS["startsearchicon"] = """click 1480,223
 type bottleneck
 key End
 """
+# The same with Options > Paint to protected terrain (Ctrl+J, E): the brush goes up to the protected tiles, which stay.
+SCRIPTS["protectupto"] = SCRIPTS["protectterrain"].replace("key B\ndrag", "key Ctrl+J\nkey E\nkey B\ndrag", 1)
 # Undo and redo of Protect terrain are one step each: Ctrl+Z unprotects the tiles, Ctrl+Y protects them again, and
 # the undo step's name says so.
 SCRIPTS["protectundo"] = """mode terrain
@@ -5678,6 +5680,7 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
 CASES += [("map-protect-selectall", ["--script", "{script:protectselectall}", "--check", "protect"], "map")]
 CASES += [("map-protect-terrain", ["--script", "{script:protectterrain}", "--check", "protect", "--mode", "terrain", "--key", "V",
                                    "--drag", "540,630-640,700", "--rclick", "590,665"], "map"),
+          ("map-protect-upto", ["--script", "{script:protectupto}", "--check", "protect"], "map"),
           ("map-protect-undo", ["--script", "{script:protectundo}", "--check", "protect"], "map")]
 # Ctrl+Alt+T: in Units mode nothing; in Terrain mode Rectangle, Custom and Isometric in turn.
 # Terrain > Isometric, Select: a drag selects, Shift+drag adds tiles, Ctrl+drag takes tiles out (GitHub #188); Ctrl does
@@ -7617,6 +7620,10 @@ CHECKS.update({
     "map-protect-selectall": lambda o: (
         None if re.search(r"Selected all the terrain \(128 x 128 tiles\)", o) and re.search(r"protect: 0 protected tiles, 0 of them changed \(none protected\).*; undo: Unprotect the terrain \(\d+ tiles\)", o)
         else "Ctrl+A did not select all the terrain, or Unprotect terrain did not unprotect it"),
+    "map-protect-upto": lambda o: (
+        None if re.search(r"protect: [1-9]\d* protected tiles, 0 of them changed \(yes\); [1-9]\d* other tiles changed", o) and "Isometric terrain goes right up to protected tiles" in o
+        else "Paint to protected terrain was not turned on, or the protected tiles changed"),
+    "data-triggers-favorite": lambda o: None if "1 actions: act.modifyresource(" in o else "Enter in Favorites did not add the favorite",
     "map-protect-undo": lambda o: (
         None if re.search(r"protect: ([1-9]\d*) protected tiles, 0 of them changed \(yes\).*; undo: Protect the terrain \(\1 tiles\)", o)
         else "Ctrl+Z and Ctrl+Y did not give back the protected tiles as one step"),

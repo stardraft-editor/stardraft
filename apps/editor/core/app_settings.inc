@@ -48,6 +48,7 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("AnimateSprites", shellState().animateSprites, bool),
         SD_SETTING("DoodadCheck", shellState().doodadCheck, bool),
         SD_SETTING("DoodadNearest", shellState().doodadNearest, bool),
+        SD_SETTING("PaintToProtected", shellState().paintToProtected, bool),
         SD_SETTING("KeepDoodads", shellState().keepDoodads, bool),
         SD_SETTING("DoodadsToTerrain", shellState().doodadsToTerrain, bool),
         SD_SETTING("SnapUnits", shellState().snapUnits, bool),

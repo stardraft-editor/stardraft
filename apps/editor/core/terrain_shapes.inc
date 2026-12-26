@@ -130,6 +130,7 @@ Editor& shapeCopy(const GameData& data) {
 void shapeCopySettings(Editor& c, const Editor& ed) {
     seedTileRandom(gShape.seed);  // (its tile variants: the same in each preview and at the end)
     c.setProtectedTiles(ed.protectedTiles());
+    c.setPaintToProtected(ed.paintToProtected());
     c.setMirrors(ed.mirrors()), c.setTurns(ed.turns());
     c.copySymmetryCenter(ed);
     c.setTerrainMask(ed.terrainMask());

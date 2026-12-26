@@ -101,6 +101,11 @@ bool stripHasDensity() {
 }
 // Mix: Terrain's Fill (several picks in patches).
 bool stripHasMix() { return appState().mode == Mode::Terrain && currentTool() == TFill && terrainKind() != 2; }  // (not Custom)
+// Paint to protected terrain (the option, TER-42): Isometric's tools, on a map that has protected tiles.
+bool stripHasProtected() {
+    const AppState& app = appState();
+    return app.mode == Mode::Terrain && terrainKind() == 0 && !stripHasFog() && app.ed && app.ed->hasProtectedTiles();
+}
 // More: the terrain tools' less used values, under a fold at the strip's end (Isometric and Rectangle: Detailed tiles,
 // GitHub #257). Its fold, open or closed, is kept in the settings (ToolStripMore).
 bool stripHasMore() { return appState().mode == Mode::Terrain && (terrainKind() == 0 || terrainKind() == 3) && !stripHasFog(); }
@@ -366,6 +371,7 @@ int toolStripHeight(int width, bool titled) {
                       (stripHasDensity() ? scale(26) + gap : 0) +
                       (stripHasMix() ? scale(26) + gap : 0) + (app.mode == Mode::Terrain ? scale(26) + gap : 0) +  // Terrain: Isometric | Rectangle
                       (stripHasFog() ? 2 * (scale(26) + gap) : 0) +  // (the fog tools' rows)
+                      (stripHasProtected() ? scale(22) + gap : 0) +
                       (stripHasMore() ? scale(22) + gap + (stripMoreOpen() ? scale(26) + gap : 0) : 0);  // (More, and its rows)
     return (titled ? scale(24) : 0) + rows * b + (rows - 1) * gap + extra;
 }
@@ -994,6 +1000,16 @@ public:
                 if (oy != y) y += mb + gap;  // (the button's own row)
             }
             y += mb + gap;
+        }
+        // Paint to protected terrain: a check, only when the map has protected tiles (the row comes and goes with them).
+        if (stripHasProtected()) {
+            const draw::Rect r{0, y, W, y + scale(22)};
+            kitpaint::drawCheck(c, r, tr(L"Paint to protected terrain"), app.paintToProtected, hot(r));
+            addHit(r, [] {
+                mapCommand(ID_TERRAIN_TOPROTECTED);
+                shellFocusView();
+            }, tipKey(L"Paint to protected terrain", ID_TERRAIN_TOPROTECTED) + L": " + tr(L"paint right up to protected tiles, also where the edge does not blend."));
+            y += scale(22) + gap;
         }
         // More: a fold (a chevron and its name, then a line), and its rows when it is open.
         if (stripHasMore()) {

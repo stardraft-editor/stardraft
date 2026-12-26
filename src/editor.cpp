@@ -1010,6 +1010,10 @@ int Editor::pinProtected(std::vector<CornerValue>& corners, int margin) const {
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
     for (const auto& c : corners) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
     if (!protectedNear(x0, y0, x1, y1, margin)) return -1;
+    if (paintToProtected_) {
+        std::erase_if(corners, [&](const CornerValue& c) { return cornerCovered(c.x, c.y); });
+        return corners.empty() ? 0 : -1;
+    }
     std::erase_if(corners, [&](const CornerValue& c) { return cornerProtected(c.x, c.y); });
     const int kept = int(corners.size());
     std::set<std::pair<int, int>> pinned;
@@ -3258,7 +3262,7 @@ bool Editor::fillTerrainIsom(int px, int py, uint16_t terrain) {
     if (protectedCount_) {  // (a fill that starts on protected terrain: nothing)
         int cx, cy;
         isom_.cornerAtPixel(px, py, cx, cy);
-        if (cornerProtected(cx, cy)) return false;
+        if (cornerKept(cx, cy)) return false;
     }
     terrain = brushTerrain(px, py, terrain);
     std::vector<CornerValue> corners;
@@ -3377,7 +3381,7 @@ bool Editor::fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& ter
     if (protectedCount_) {  // (a fill that starts on protected terrain: nothing)
         int cx, cy;
         isom_.cornerAtPixel(px, py, cx, cy);
-        if (cornerProtected(cx, cy)) return false;
+        if (cornerKept(cx, cy)) return false;
     }
     // The area (its corners at the point itself: the patches' places; each patch repeats at the symmetric positions),
     // and all of it at every symmetric position (a patch stays in it).

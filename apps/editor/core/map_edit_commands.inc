@@ -644,6 +644,14 @@ bool commandMapEdit(AppState& app, int id) {
         if (app.ed) app.ed->setKeepDoodads(app.keepDoodads);
         setMessage(app.keepDoodads ? L"Doodads stay when you paint terrain over them" : L"Terrain painted over doodads removes them");
         break;
+    case ID_TERRAIN_TOPROTECTED:
+        app.paintToProtected = !app.paintToProtected;
+        for (auto& d : gDocs)
+            if (d.ed) d.ed->setPaintToProtected(app.paintToProtected);
+        if (app.ed) app.ed->setPaintToProtected(app.paintToProtected);
+        shellToolsChanged();  // (its check on the Terrain tool strip)
+        setMessage(app.paintToProtected ? L"Isometric terrain goes right up to protected tiles" : L"Isometric terrain blends in front of protected tiles");
+        break;
     case ID_DOODAD_TO_TERRAIN:
         app.doodadsToTerrain = !app.doodadsToTerrain;
         setMessage(app.doodadsToTerrain ? L"Placed doodads become terrain" : L"Placed doodads stay doodads");
@@ -780,6 +788,7 @@ int mapMenuCheck(int id) {
     case ID_OPT_RESDIST: return app.resourceDistance;
     case ID_DOODAD_KEEP: return app.keepDoodads;
     case ID_DOODAD_TO_TERRAIN: return app.doodadsToTerrain;
+    case ID_TERRAIN_TOPROTECTED: return app.paintToProtected;
     case ID_OPT_RANDOMFACING: return app.randomFacing;
     case ID_OPT_MANYSTARTS: {
         bool manyStartLocations();  // (views_tabs.inc)

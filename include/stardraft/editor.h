@@ -575,6 +575,11 @@ public:
     // it paints over, with their tiles (off: it removes them, as StarEdit does).
     void setKeepDoodads(bool keep) { keepDoodads_ = keep; }
     bool keepDoodads() const { return keepDoodads_; }
+    // Isometric edits go right up to protected tiles, also where the edge does not blend: the borders that the terrain
+    // needs are left out (they would be on the protected tiles, which stay as they are). Off: they fit the terrain round
+    // the protected tiles, so a border keeps a distance from them.
+    void setPaintToProtected(bool on) { paintToProtected_ = on; }
+    bool paintToProtected() const { return paintToProtected_; }
     // Options > Doodads > Auto convert to terrain: the doodads that placeDoodad, placeDoodads and the sprays put on the map
     // become placed tiles at once, as convertDoodadsToTerrain makes them, in the same undo step.
     void setDoodadsToTerrain(bool on) { doodadsToTerrain_ = on; }
@@ -1370,12 +1375,22 @@ private:
     bool cornerProtected(int cx, int cy) const {
         return rectProtected(cx - 1, cy - 1) || rectProtected(cx, cy - 1) || rectProtected(cx - 1, cy) || rectProtected(cx, cy);
     }
+    // An ISOM corner with only protected tiles around it, on the map.
+    bool cornerCovered(int cx, int cy) const {
+        for (int ty = std::max(0, cy - 1); ty <= std::min(int(height_) - 1, cy); ++ty)
+            for (int tx = std::max(0, cx * 2 - 2); tx <= std::min(int(width_) - 1, cx * 2 + 1); ++tx)
+                if (!tileProtected(tx, ty)) return false;
+        return true;
+    }
+    // An ISOM corner that no terrain edit paints, for the protected tiles at it.
+    bool cornerKept(int cx, int cy) const { return paintToProtected_ ? cornerCovered(cx, cy) : cornerProtected(cx, cy); }
     // Are protected tiles in the grid area (x0, y0)-(x1, y1) (corners) or within `margin` grid steps of it?
     bool protectedNear(int x0, int y0, int x1, int y1, int margin) const;
     // An ISOM edit's corners with protected terrain near them: the corners of protected rects go out, and the corners of
     // the protected rects near the edit (`margin` grid steps around its corners) come in with the terrain they have, so
     // the edit keeps them (IsomGrid::apply locks its corners). The edit's own corners stay first. Returns how many of
-    // them stay; -1: no protected tiles near (nothing changed).
+    // them stay; -1: nothing to keep (no protected tiles near, or setPaintToProtected: then only the corners that
+    // cornerCovered go out, and restoreProtected puts the tiles back).
     int pinProtected(std::vector<CornerValue>& corners, int margin) const;
     // Dabs (each a set of corners) on the ISOM one after the other, each fitted and its tiles made before the next (the
     // tiles' cliff fixes keep each dab's own corners), then the protected tiles, the doodads and the
@@ -1485,6 +1500,7 @@ private:
     bool resourceDistance_ = true;
     bool manyStartLocations_ = true;
     bool keepDoodads_ = true;
+    bool paintToProtected_ = false;
     bool doodadsToTerrain_ = false;
     void doodadsIntoTerrain(std::vector<int> indices);  // (convertDoodadsToTerrain with no undo step and no commit)
     void placedIntoTerrain(size_t from);  // the doodads from index `from` on, with doodadsToTerrain_

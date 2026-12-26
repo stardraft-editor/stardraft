@@ -343,6 +343,7 @@ MenuModel buildMenuModel() {
                       menuItem(ID_OPT_LOCWRAP, L"&Wrap location names"),
                       menuItem(ID_OPT_DRAGOBJECTS, L"D&rag to move objects"),
                       menuSeparator(),
+                      menuItem(ID_TERRAIN_TOPROTECTED, L"Paint &to protected terrain"),
                       menuItem(ID_EDIT_TERRAINUNITS, L"Terrain copy includes u&nits"),
                       menuItem(ID_EDIT_TERRAINDOODADS, L"Terrain copy includes d&oodads"),
                       menuSeparator(),
