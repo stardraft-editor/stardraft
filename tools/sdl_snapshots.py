@@ -272,6 +272,8 @@ CASES += [
     # is emptied and the trigger is selected.
     ("map-classictrig-find", ["--workspace", "classictriggers", "--click", "260,182", "--type", "zzz", "--click", "300,650", "--key", "Ctrl+Shift+F",
                               "--type", "always", "--key", "Enter"], "map"),
+    # Ctrl+F goes to the search box (Discord feedback #271): the words typed after it hide the trigger, and the fog stays off.
+    ("map-classictrig-searchkey", ["--workspace", "classictriggers", "--click", "300,650", "--key", "Ctrl+F", "--type", "zzz"], "map"),
     # The trigger's comment (roadmap R62): Add comment in the head, a text, Ctrl+Enter: a Comment action with it.
     ("map-classictrig-comment", ["--workspace", "classictriggers", "--click", "698,188", "--type", "Base defense", "--key", "Ctrl+Enter"], "map"),
     ("map-classictrig-quickadd", ["--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q", "--type", "play wav", "--key", "Enter"], "map"),
@@ -4122,6 +4124,14 @@ def check_classic_find(output):
     return None
 
 
+def check_classic_searchkey(output):
+    """None when Ctrl+F gave the search box the keyboard: the words typed after it hid the trigger (selected 0)."""
+    s = states(output)
+    if len(s) < 2 or "selected 1" not in s[0][1] or "selected 0" not in s[-1][1]:
+        return "the words did not go to the search: " + (s[-1][1] if s else "no input lines")
+    return "Ctrl+F showed the fog" if "Fog of war: " in output else None
+
+
 def check_classic_quickadd(output):
     """None when Q opened the quick picker (its field has the typed words) and Enter added one action to the trigger."""
     s = states(output)
@@ -6818,7 +6828,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-dyntrig-adddef": lambda o: None if "dynamic: functions 1," in o and "triggers 1, conditions 1, actions 2" in o and ", 0 runner triggers" in o
           and "dynamic: page builds yes" in o else "no function with Show text and a trigger that runs it, direct",
           "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
-          and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
+          and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find, "map-classictrig-searchkey": check_classic_searchkey,
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "project-variable-help": lambda o: None if 'page trigger-variables, place "' in o else "F1 on a variable opened another page",
           "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
           "data-triggers-quickadd": lambda o: None if "1 actions: act.gamespeed" in o else "no Set the game speed in the actions",

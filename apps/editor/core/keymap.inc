@@ -148,7 +148,8 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"edit.paste", kAll, {"Ctrl+V"}}, {"edit.duplicate", kAll, {"Ctrl+D"}}, {"edit.findInTriggers", kAll, {"Ctrl+Shift+F"}},
     {"edit.selectAll", kAll, {"Ctrl+A"}}, {"edit.renameLocation", kAll, {"F2"}}, {"edit.resizeMap", kAll, {"Ctrl+Shift+R"}},
     // SCMDraft's layer keys, in the Map workspace: Ctrl+T, G, L, U and R the modes (the letters alone are fixed keys;
-    // Doodads on G, as Ctrl+D is Duplicate), Ctrl+F the fog of war
+    // Doodads on G, as Ctrl+D is Duplicate), Ctrl+F the fog of war (the
+    // trigger pages: their search, triggerSearchKey in sdl_menus.inc)
     {"mode.terrain", kMap, {"Ctrl+T"}}, {"mode.doodads", kMap, {"Ctrl+G"}}, {"mode.locations", kMap, {"Ctrl+L"}},
     {"mode.units", kMap, {"Ctrl+U"}}, {"mode.sprites", kMap, {"Ctrl+R"}}, {"mode.terrain.next", kMap, {"Ctrl+Alt+T"}},
     {"mode.terrain.isometric", kAll, {"Ctrl+Alt+1"}}, {"mode.terrain.rectangle", kAll, {"Ctrl+Alt+2"}}, {"mode.terrain.tile", kAll, {"Ctrl+Alt+3"}},
@@ -162,7 +163,7 @@ constexpr DefaultKey kDefaultKeys[] = {
 #ifdef STARDRAFT_SIMULATION
     {"edit.simulate.mining", kAll, {"Ctrl+Alt+M"}}, {"edit.simulate.rush", kAll, {"Ctrl+Alt+R"}}, {"edit.simulate.combat", kAll, {"Ctrl+Alt+C"}},
 #endif
-    {"view.grid", kAll, {"G"}}, {"view.fog", kAll, {"Ctrl+F"}}, {"view.gameView", kAll, {"Ctrl+Shift+G"}},
+    {"view.grid", kAll, {"G"}}, {"view.fog", kMap, {"Ctrl+F"}}, {"view.gameView", kAll, {"Ctrl+Shift+G"}},
 #ifndef __APPLE__  // (macOS: Cmd+H is the system's Hide, which takes it first: Fit map has no default key there)
     {"view.fit", kAll, {"Ctrl+H"}},
 #endif

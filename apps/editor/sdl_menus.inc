@@ -113,6 +113,7 @@ void sdlClassicLayoutChanged();
 void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details);  // (sdl_triggers.inc: where the panels are)
 void sdlClassicQuickAdd();  // (sdl_classic_triggers.inc: Q on the Classic triggers page)
 void sdlClassicFind();
+void sdlClassicSearch();
 void sdlClassicAdd(int what);  // (sdl_classic_triggers.inc: T, C, A)
 void sdlClassicEditText();  // (sdl_classic_triggers.inc: Edit > Triggers > Edit triggers as text)
 bool sdlOptionsRuns(int id);     // (sdl_options.inc: the Program options commands)
@@ -686,6 +687,15 @@ bool undoHoldRepeat(const draw::KeyEvent& e) {
     return true;
 }
 
+// Ctrl+F on the trigger pages: the search box of the Classic triggers page, Find in triggers in the Triggers workspace
+// (its list has no search box). A command that has the key in the keymap goes first.
+bool triggerSearchKey(const stardraft::KeyChord& c) {
+    if (c.key != "F" || !c.ctrl || c.shift || c.alt || !sdlEnabled(ID_TRIG_FIND)) return false;
+    if (gWorkspace == Workspace::ClassicTriggers) sdlClassicSearch();
+    else command(ID_TRIG_FIND);
+    return true;
+}
+
 // A key that a shortcut runs (the window's keys, after the views that take them). True when one ran. The fixed keys
 // first (core/keymap.inc: kFixedKeys; Ctrl+2 is the side bar's second item, T on the Classic triggers page adds a
 // trigger), then the keymap's (each command of the key whose scope is on and that is enabled), then the first key of
@@ -713,6 +723,7 @@ bool shortcutRun(const draw::KeyEvent& e) {
             return true;
         }
     }
+    if (triggerSearchKey(chord)) return true;
     // The first key of a two-key shortcut: the second key comes to sequenceKey.
     if (keymap().isPrefix(chord)) {
         gSequenceFirst = chord;

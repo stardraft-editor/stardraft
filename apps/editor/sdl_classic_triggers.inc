@@ -545,6 +545,11 @@ bool sdlClassicTextWaits(const Editor* ed) { return ed && ctTextDrafts().count(e
 void sdlClassicQuickAdd() {
     if (gSdlTrigPage) ctQuickAdd(gSdlTrigHost);
 }
+void sdlClassicSearch() {  // Ctrl+F: the search box above the trigger list, its words selected
+    if (!gSdlTrigPage) return;
+    stardraft::kit::TextField& f = gSdlTrigPage->side().search.field();
+    f.focus(), f.model().selectAll(), f.invalidate();
+}
 void sdlClassicFind() {  // Edit > Triggers > Find in triggers (core/views_trigger_quick.inc)
     if (gSdlTrigPage) ctFind(gSdlTrigHost);
 }
