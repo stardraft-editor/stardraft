@@ -759,16 +759,17 @@ Users:
 - TRG-180: Import file reads a text file (UTF-8, else Korean or Western, as map texts are read) into the pane;
   Export file saves the pane's text as UTF-8 with Windows line ends. Neither changes the map until Apply. A shared map's
   triggers (TRG-140) are read-only there. A file in the other syntax (TRG-230) sets the pane to that syntax.
-- TRG-230: The dropdown over the text sets its syntax, kept in the settings: TrigEdit (TRG-176) or TrigEdit+, which is
+- TRG-230: The More menu over the text has Syntax colors and Line numbers, on or off, and the syntax of the text, all kept
+  in the settings: TrigEdit (TRG-176) or TrigEdit+, which is
   TrigEditPlus's: `Trigger { players = {P1}, conditions = {...}, actions = {...}, flag = {...}, starting_action = N }`, with that
   program's names, argument order, constants and AI script names. TRG-177 to TRG-180 and TRG-196 hold for both. Only
   triggers with their values are read: Lua code (variables, loops, `..`, sums, functions of its own) is an error that says so.
   `Disabled(...)` turns an entry off. An address is `Memory` or `SetMemory`. What that syntax does not have: a mask is the last value of
   `MemoryX`, `SetMemoryX`, `DeathsX` and `SetDeathsX`, and a sound's length comes last in Transmission and PlayWAV. Unit properties
   are a table (`{hitpoint = 50}`), read into a set of the map (TRG-187; a set that no
-  trigger uses after Apply is free again). A type with no name is `Condition(...)` or `Action(...)`.
+  trigger uses after Apply is free again; not in TrigEdit, whose text has only its number). A type with no name is `Condition(...)` or `Action(...)`.
   A change of the syntax converts a changed text. If the text does not read, has unit properties that the map does not have
-  yet, or has a change that the other syntax cannot show (starting_action, a player's value), it stays as it is and the line under it says why. Text in the other syntax is an error that names the dropdown's choice.
+  yet, or has a change that the other syntax cannot show (starting_action, a player's value), it stays as it is and the line under it says why. Text in the other syntax is an error that names the menu's choice.
 - TRG-196: A changed text stays in the pane, for its map, while another trigger, workspace or tab shows. Save and
   the close of the map apply it when it reads and the triggers are as they were when the typing started. Else it stays: the
   status bar says so after a Save, and a close asks before the text is discarded. Undo, a tab switch and the page's own
@@ -959,7 +960,7 @@ Other files of this area:
 - `tools/tests/import_ee2_test.cpp`, `import_ee3_classic_test.cpp`, `import_ee3_blocks_test.cpp`,
   `import_ee3_macros_test.cpp`, `import_ee3_media_test.cpp`, `import_test.cpp`: the importers.
 - Snapshot cases in `tools/sdl_snapshots.py`: `map-classictrig`, `map-classictrig-value`, `map-classictrig-find`, `map-classictext`, `map-classictext-check` (TRG-179, TRG-230),
-  `map-classictext-plus` (TRG-230),
+  `map-classictext-menu`, `map-classictext-plus`, `map-classictext-plain` (TRG-230),
   `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
   `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
   `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214),

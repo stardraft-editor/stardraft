@@ -378,6 +378,29 @@ static void plusTests() {
         check(full && has(classicTriggersToText(read, st, f), "{\n\t\t\thitpoint = 100,\n\t\t\tenergy = 100,\n\t\t\thanger = 300,\n\t\t}"), "TrigEdit+: default values and large ones stay");
         all.replace(all.find("hitpoint = 1}"), 13, "hitpoint = 1, shield = 1}"), all.replace(all.find("} }"), 3, "}}; Trigger { players = {P2}, actions = {" + line(1, "") + "} }");
         check(!classicTriggersFromText(all, st, f, read, err, &props) && err.line == 2 && has(err.message, "no free unit properties"), "TrigEdit+: 65 sets: an error at the new one");
+        // All 64 used, two with the same values: either one of the two actions can change.
+        for (const int change : {1, 2}) {
+            ClassicTextNames two = f;
+            two.props.slots.assign(two.props.slots.size(), 0), two.props.used.assign(two.props.used.size(), 0);
+            for (uint32_t k = 1; k <= 64; ++k) two.props.put("hitpoint=" + std::to_string(k == 2 ? 1 : k), 0, {});
+            std::vector<ClassicTrigger> old(1, ClassicTrigger::make());
+            for (uint32_t k = 1; k <= 64; ++k) {
+                ClassicAction c = makeClassicAction(11);
+                c.modifier = 1, c.location = 1, c.number = k;
+                old[0].actions[k - 1] = c;
+            }
+            std::string s = classicTriggersToText(old, st, two);
+            size_t p = s.find("hitpoint = 1,");
+            if (change == 2) p = s.find("hitpoint = 1,", p + 1);
+            s.replace(p, 13, "hitpoint = 90,");
+            const bool okay = classicTriggersFromText(s, st, two, read, err, &props);
+            ClassicTextNames after = two;
+            after.props = props;
+            if (okay) classicKeepUnchanged(read, old, st, after, &two.props);
+            const auto hp = [&](size_t k) { return okay ? props.value(read[0].actions[k].number) : err.message; };
+            check(hp(size_t(change - 1)) == "hitpoint=90" && hp(size_t(2 - change)) == "hitpoint=1" && hp(2) == "hitpoint=3",
+                  "TrigEdit+: one of two equal sets changed, all 64 used: " + hp(0) + " / " + hp(1));
+        }
         for (uint8_t& u : f.props.used) u = 0;  // (as TrigEditPlus leaves them)
         const UnitPropSlots was = f.props;
         check(classicTriggersFromText(line(5, "").insert(0, "Trigger { actions = { ") + "} }", st, f, read, err, &props) && props == was && read[0].actions[0].number == 5,

@@ -619,7 +619,7 @@ protected:
         if (!isWord("TRIGGER")) fail("Expected a trigger (Trigger(...){ ... }), not " + shown() + ".");
         const int start = tok_.line;
         advance();
-        if (isPunct('{')) fail("This is TrigEdit+ syntax: choose TrigEdit+ above the text.");
+        if (isPunct('{')) fail("This is TrigEdit+ syntax: choose TrigEdit+ in the menu above the text.");
         expect('(', "after Trigger");
         ClassicTrigger t;
         t.conditions = {};
@@ -1002,6 +1002,7 @@ void classicKeepUnchanged(std::vector<ClassicTrigger>& read, const std::vector<C
     if (propsBefore) namesBefore.props = *propsBefore;
     const std::unique_ptr<Writer> writer = makeWriter(strings, names), writerBefore = makeWriter(strings, namesBefore);
     const Writer &w = *writer, &wb = *writerBefore;
+    const std::vector<ClassicTrigger> asRead = propsBefore ? read : std::vector<ClassicTrigger>();
     std::vector<std::string> now, old;
     for (const ClassicTrigger& t : read) now.push_back(w.trigger(t));
     for (const ClassicTrigger& t : before) old.push_back(wb.trigger(t));
@@ -1021,6 +1022,16 @@ void classicKeepUnchanged(std::vector<ClassicTrigger>& read, const std::vector<C
             if (t.players[g] && was.players[g]) t.players[g] = was.players[g];
         t.flags |= was.flags & ~kPlusFlagBits;
     }
+    // A set of unit properties that has new values now: no old action brings its number back.
+    if (!propsBefore || propsBefore->slots.empty() || propsBefore->slots.size() != names.props.slots.size()) return;
+    for (size_t i = 0; i < read.size(); ++i)
+        for (size_t k = 0; k < read[i].actions.size() && k < asRead[i].actions.size(); ++k) {
+            ClassicAction& a = read[i].actions[k];
+            if (a.type != 11 || asRead[i].actions[k].type != 11 || !isPropSet(a.number)) continue;
+            const std::ptrdiff_t at = std::ptrdiff_t(a.number - 1) * UnitPropSlots::kSize;
+            if (!std::equal(propsBefore->slots.begin() + at, propsBefore->slots.begin() + at + UnitPropSlots::kSize, names.props.slots.begin() + at))
+                a.number = asRead[i].actions[k].number;
+        }
 }
 
 bool classicTriggersFromText(const std::string& text, StringTable& strings, const ClassicTextNames& names,

@@ -4627,7 +4627,9 @@ Import file…	Datei importieren…
 Export file…	Datei exportieren…
 Text triggers (*.txt)	Text-Auslöser (*.txt)
 The other syntax cannot show all changes. Apply them first.	Die andere Syntax kann nicht alle Änderungen darstellen. Wende sie zuerst an.
-Text syntax	Textsyntax
+Text options	Textoptionen
+Syntax colors	Syntaxfarben
+Line numbers	Zeilennummern
 Apply the new unit properties first.	Wende zuerst die neuen Einheiteneigenschaften an.
 All files (*.*)	Alle Dateien (*.*)
 Could not write the file: 	Die Datei konnte nicht geschrieben werden: 

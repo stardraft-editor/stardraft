@@ -4627,7 +4627,9 @@ Import file…	Importar archivo…
 Export file…	Exportar archivo…
 Text triggers (*.txt)	Disparadores de texto (*.txt)
 The other syntax cannot show all changes. Apply them first.	La otra sintaxis no puede mostrar todos los cambios. Aplícalos primero.
-Text syntax	Sintaxis del texto
+Text options	Opciones de texto
+Syntax colors	Colores de sintaxis
+Line numbers	Números de línea
 Apply the new unit properties first.	Aplica primero las nuevas propiedades de la unidad.
 All files (*.*)	Todos los archivos (*.*)
 Could not write the file: 	No se pudo escribir el archivo: 

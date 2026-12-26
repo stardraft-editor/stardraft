@@ -4627,7 +4627,9 @@ Import file…	Importar arquivo…
 Export file…	Exportar arquivo…
 Text triggers (*.txt)	Gatilhos de texto (*.txt)
 The other syntax cannot show all changes. Apply them first.	A outra sintaxe não consegue mostrar todas as alterações. Aplique-as primeiro.
-Text syntax	Sintaxe do texto
+Text options	Opções de texto
+Syntax colors	Cores de sintaxe
+Line numbers	Números de linha
 Apply the new unit properties first.	Aplique primeiro as novas propriedades da unidade.
 All files (*.*)	Todos os arquivos (*.*)
 Could not write the file: 	Não foi possível gravar o arquivo: 

@@ -695,6 +695,11 @@ void sdlClassicTextCheck() {
     pane.setSyntax(ClassicTextSyntax::TrigEditPlus);
     const bool there = shown() != first && !pane.changed() && shown().rfind(L"Trigger {", 0) == 0;
     pane.setSyntax(ClassicTextSyntax::TrigEdit);
+    const std::vector<stardraft::kit::MenuItem> menu = pane.menuItems();
+    menu[3].run(), menu[4].run();  // (Syntax colors, Line numbers)
+    const bool off = !gDock.triggerColors && !gDock.triggerLines && !pane.menuItems()[3].checked && !pane.menuItems()[4].checked;
+    menu[3].run(), menu[4].run();
+    std::printf("classic text: the menu: %s\n", menu[0].checked && !menu[1].checked && off && gDock.triggerColors && gDock.triggerLines ? "(yes)" : "(WRONG)");
     std::printf("classic text: the syntax changed and back: %s\n", there && shown() == first && !pane.changed() ? "(yes)" : "(WRONG)");
     type(L"Trigger(\"Foes\"){\nConditions:\n\tAlways();\nActions:\n\tDefeat();\n}\n");
     pane.setSyntax(ClassicTextSyntax::TrigEditPlus);
@@ -727,6 +732,19 @@ void sdlClassicTextCheck() {
     const bool again = ctApplyTriggerText(v, ed, names) && ed.classicTriggers().triggers[0].actions[0].number == number;
     names = ctTextNames(ed, gSdlTrigPage->model().ai), names.syntax = ClassicTextSyntax::TrigEditPlus;
     const std::string changedTo = stardraft::UnitPropSlots::read(ed.chk()).value(number);
+    // TrigEdit has only the number: cut, applied and pasted back, it has its values.
+    ClassicTextNames edit = names;
+    edit.syntax = ClassicTextSyntax::TrigEdit;
+    const std::wstring whole = ctTriggersText(ed, edit, -1, line);
+    v.field().setText(L"");
+    const bool cut = ctApplyTriggerText(v, ed, edit);
+    edit = ctTextNames(ed, gSdlTrigPage->model().ai), edit.syntax = ClassicTextSyntax::TrigEdit;
+    v.field().setText(whole);
+    const bool pasted = ctApplyTriggerText(v, ed, edit);
+    const stardraft::UnitPropSlots kept1 = stardraft::UnitPropSlots::read(ed.chk());
+    std::printf("classic text: unit properties cut and pasted back in TrigEdit: %s\n",
+                cut && pasted && number && kept1.value(number) == "hitpoint=38, energy=3" && kept1.used[number - 1] ? "(yes)" : "(WRONG)");
+    names = ctTextNames(ed, gSdlTrigPage->model().ai), names.syntax = ClassicTextSyntax::TrigEditPlus;
     v.field().setText(L"");
     const bool freed = ctApplyTriggerText(v, ed, names) && number && !stardraft::UnitPropSlots::read(ed.chk()).used[number - 1];
     std::printf("classic text: unit properties change in place, and are free again: %s %s\n", changedTo.c_str(),

@@ -464,7 +464,7 @@ private:
         const bool round = isPunct('(');
         if (round) {
             advance();
-            if (!isPunct('{')) fail("This is TrigEdit syntax: choose TrigEdit above the text.", start);
+            if (!isPunct('{')) fail("This is TrigEdit syntax: choose TrigEdit in the menu above the text.", start);
         }
         need('{', "after Trigger");
         ClassicTrigger t;
@@ -719,7 +719,7 @@ private:
 
 public:
     // Gives the text's new unit properties their sets: one that the triggers used and the text does not (it changes in
-    // place; not one that has the same values as a used one, which classicKeepUnchanged can bring back), else a free one.
+    // place), else a free one.
     void finish(std::vector<ClassicTrigger>& triggers) {
         if (new_.empty()) return;
         std::set<uint32_t> now;
@@ -732,11 +732,13 @@ public:
         each([&](ClassicAction& a) {
             if (isPropSet(a.number) && now.insert(a.number).second) texts.insert(plusPropsText(props, a.number));
         });
-        std::vector<uint32_t> room;
+        std::vector<uint32_t> room;  // (a set with a used one's values comes last: classicKeepUnchanged can bring its number back)
         for (uint32_t n : names_.propsInUse)
             if (isPropSet(n) && !now.count(n) && !texts.count(plusPropsText(props, n))) room.push_back(n);
         for (uint32_t n = 1; n <= uint32_t(UnitPropSlots::kCount); ++n)
             if (!props.used[n - 1] && !now.count(n) && !names_.propsInUse.count(n)) room.push_back(n);
+        for (uint32_t n : names_.propsInUse)  // (the last ones: with the values of a used set)
+            if (isPropSet(n) && !now.count(n) && texts.count(plusPropsText(props, n))) room.push_back(n);
         for (size_t k = 0; k < new_.size(); ++k) {
             if (k >= room.size()) fail("The map has no free unit properties (64 different ones at most).", new_[k].line);
             std::copy(new_[k].set.slots.begin(), new_[k].set.slots.end(), props.slots.begin() + std::ptrdiff_t(room[k] - 1) * UnitPropSlots::kSize);

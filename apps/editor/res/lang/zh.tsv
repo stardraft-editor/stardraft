@@ -4627,7 +4627,9 @@ Import file…	导入文件…
 Export file…	导出文件…
 Text triggers (*.txt)	文本触发器 (*.txt)
 The other syntax cannot show all changes. Apply them first.	另一种语法无法显示所有更改。请先应用更改。
-Text syntax	文本语法
+Text options	文本选项
+Syntax colors	语法颜色
+Line numbers	行号
 Apply the new unit properties first.	请先应用新的单位属性。
 All files (*.*)	所有文件 (*.*)
 Could not write the file: 	无法写入文件：

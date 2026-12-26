@@ -193,8 +193,10 @@ CASES += [
     ("map-classictext-undo", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--script", "{script:classictextundo}", "--check", "classicrows"], "map"),
     # Too narrow for the details beside the code: the details hide; the code at the bottom: they show.
     ("map-classictext-narrow", ["--workspace", "classictriggers", "--size", "1280x720", "--classictext", "--check", "classicrows"], "map"),
-    # The syntax dropdown: TrigEdit+ (TRG-230).
-    ("map-classictext-plus", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1524,176", "--wait", "200", "--click", "1524,232", "--wait", "300", "--check", "classicrows"], "map"),
+    # The More menu open; the TrigEdit+ syntax; no colors and no line numbers (TRG-230; map-classictext-check runs the items).
+    ("map-classictext-menu", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1566,176", "--wait", "300"], "map"),
+    ("map-classictext-plain", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext-plain"], "map"),
+    ("map-classictext-plus", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext-plus", "--check", "classicrows"], "map"),
     ("map-classictext-check", ["--workspace", "classictriggers", "--check", "classictext"], "map"),
     ("map-dialog-unitprops", ["--dialog", "unitprops"], "map"),
     ("map-dialog-locprops", ["--dialog", "locprops"], "map"),

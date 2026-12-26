@@ -799,6 +799,8 @@ int main(int argc, char** argv) {
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
         else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
         else if (a == "--classictext") ctTextArg = true;  // the Classic triggers page's code pane (Edit triggers as text) in the snapshot, at the selected trigger
+        else if (a == "--classictext-plus") ctTextArg = true, gDock.triggerSyntax = 1;  // ... in the TrigEdit+ syntax
+        else if (a == "--classictext-plain") ctTextArg = true, gDock.triggerColors = gDock.triggerLines = false;  // ... without colors and line numbers
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--aiscripts") aiArg = next();  // demo[:block]: the AI scripts workspace with a demo script, that block selected, for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot

@@ -4626,7 +4626,9 @@ Import file…	Importer un fichier…
 Export file…	Exporter un fichier…
 Text triggers (*.txt)	Déclencheurs texte (*.txt)
 The other syntax cannot show all changes. Apply them first.	L'autre syntaxe ne peut pas afficher toutes les modifications. Appliquez-les d'abord.
-Text syntax	Syntaxe du texte
+Text options	Options du texte
+Syntax colors	Couleurs de syntaxe
+Line numbers	Numéros de ligne
 Apply the new unit properties first.	Appliquez d'abord les nouvelles propriétés de l'unité.
 All files (*.*)	Tous les fichiers (*.*)
 Could not write the file: 	Impossible d'écrire le fichier : 
