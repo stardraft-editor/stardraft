@@ -741,6 +741,8 @@ Users:
   value words and argument order of SCMDraft (Chkdraft's TextTrigCompiler is the reference). A disabled entry starts
   with `;`. The line numbers are left of the text (the caret's line brighter), as the errors give them. The selected
   trigger's lines are tinted, and a trigger selected in the list comes into view.
+  The text has the colors of the epScript code: headings, names of conditions and actions, texts, numbers, other values and
+  comments each have their own. A disabled entry is faint.
 - TRG-177: The text writes a location, switch, force, unit or AI script by its quoted name; a name that an earlier one
   has, and a value with no name, is a number. A Deaths condition or Set Deaths action for a player above 28 is
   `Memory(...)` or `Set Memory(...)` (with `Masked` when it has a mask); a type that has no name is `Custom(...)` with

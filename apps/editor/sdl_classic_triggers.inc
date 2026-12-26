@@ -650,6 +650,20 @@ void sdlClassicTextCheck() {
     std::printf("classic text: undo: %zu triggers %s\n", ed.classicTriggers().triggers.size(), ed.classicTriggers().triggers.size() == count ? "(yes)" : "(WRONG)");
     v.field().setText(L"Trigger(\"Player 1\"){\nConditions:\n\tBring(\"Player 1\", \"Terran Marin\", \"Anywhere\", At least, 1);\nActions:\n}\n");
     const uint64_t before = ed.revision();
+    // The colors: each kind of word in its own, an entry that is turned off faint up to its ")", and the next one not.
+    const std::wstring code = L"Trigger(\"P\"){ // a;\nConditions:\n;\tBring(\"Off\", At most, 1);\n\tSet Deaths(\"On\", At least, 0x12);\nFlags:\n0101;\n}";
+    const ScriptColors sc = epScriptColors(false);
+    const std::vector<stardraft::kit::Span> spans = classicTextSpans(code, false, 1);
+    const auto is = [&](const wchar_t* word, draw::Color c) {
+        const size_t at = code.find(word);
+        for (const auto& s : spans)
+            if (s.start == at) return s.color == c && s.length == std::wcslen(word);
+        return false;
+    };
+    const bool colors = is(L"Trigger", sc.declare) && is(L"\"P\"", sc.string) && is(L"// a;", sc.comment) && is(L"Conditions", sc.declare) &&
+                        is(L"Bring", 1) && is(L"\"Off\"", 1) && is(L"At most", 1) && is(L"Set Deaths", sc.call) && is(L"\"On\"", sc.string) &&
+                        is(L"At least", sc.type) && is(L"0x12", sc.number) && is(L"Flags", sc.declare) && is(L"0101", sc.number);
+    std::printf("classic text: the colors: %zu spans %s\n", spans.size(), colors ? "(yes)" : "(WRONG)");
     const bool failed = !ctApplyTriggerText(v, ed, names) && ed.revision() == before && narrow(v.note()).rfind("Line 3: ", 0) == 0 && v.errorLine == 3;
     std::printf("classic text: an error: %s %s\n", narrow(v.note()).c_str(), failed ? "(yes)" : "(WRONG)");
 }

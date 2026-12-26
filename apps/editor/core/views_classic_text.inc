@@ -29,6 +29,58 @@ inline int ctMapTriggerIndex(const CtModel& m, int sel) {
     return int(classicExpandBatches(commands, strings).triggers.size());
 }
 
+// The text's colors (sorted, no overlap; the characters in no span have the text color), as epScript's code has them: the
+// headings and Trigger, the names of the conditions and actions, the texts in quotes, the numbers, the other values and
+// the comments. A condition or action that is turned off (a ";" before it) is faint. Read as classic_text.cpp's Lexer
+// does: a text ends at its quote, also on a later line.
+inline std::vector<stardraft::kit::Span> classicTextSpans(std::wstring_view t, bool light, draw::Color faint) {
+    const ScriptColors col = epScriptColors(light);
+    const std::wstring_view marks = L"(){},;:\"\n";
+    const auto isSpace = [](wchar_t c) { return c == L' ' || c == L'\t' || c == L'\r' || c == L'\n'; };
+    const auto isDigit = [](wchar_t c) { return c >= L'0' && c <= L'9'; };
+    std::vector<stardraft::kit::Span> out;
+    const size_t n = t.size();
+    bool off = false;        // in a condition or action that is turned off
+    bool ends = false;       // a ";" here ends what is before it on the line; else it turns off what is after it
+    const auto add = [&](size_t from, size_t to, draw::Color c) { out.push_back({from, to - from, off ? faint : c, false}); };
+    for (size_t i = 0; i < n;) {
+        const wchar_t c = t[i];
+        if (isSpace(c)) {
+            if (c == L'\n') ends = false;
+            ++i;
+        } else if (c == L'/' && i + 1 < n && t[i + 1] == L'/') {
+            const size_t e = std::min(n, t.find(L'\n', i));
+            out.push_back({i, e - i, col.comment, false});
+            i = e;
+        } else if (c == L'"') {
+            size_t e = i + 1;
+            while (e < n && t[e] != L'"') e += t[e] == L'\\' ? 2 : 1;
+            e = std::min(n, e + 1);
+            add(i, e, col.string);
+            i = e;
+        } else if (marks.find(c) != std::wstring_view::npos) {
+            if (c == L';' && !ends) off = true;
+            if (off) add(i, i + 1, faint);
+            if (c == L')' || c == L'{' || c == L'}') off = false;
+            ends = c == L')';
+            ++i;
+        } else {
+            size_t e = i;
+            while (e < n && marks.find(t[e]) == std::wstring_view::npos && !(t[e] == L'/' && e + 1 < n && t[e + 1] == L'/')) ++e;
+            size_t to = e;
+            while (to > i + 1 && isSpace(t[to - 1])) --to;
+            const std::wstring_view word = t.substr(i, to - i);
+            const wchar_t after = e < n ? t[e] : L'\0';
+            const bool number = isDigit(word[0]) || (word[0] == L'-' && word.size() > 1 && isDigit(word[1]));
+            const bool trigger = word.size() == 7 && (word[0] == L'T' || word[0] == L't') && (word.substr(1) == L"rigger" || word.substr(1) == L"RIGGER");
+            add(i, to, number ? col.number : after == L':' || (after == L'(' && trigger) ? col.declare : after == L'(' ? col.call : col.type);
+            ends = true;
+            i = e;
+        }
+    }
+    return out;
+}
+
 // The text with its line numbers, and the line under it (what is wrong, or that nothing is).
 class CtClassicTextView final : public draw::View {
 public:
@@ -70,6 +122,10 @@ public:
     }
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kPanel);
+        if (const ColorKey now{field_.model().revision(), gLightTheme, kFaint}; !(now == colored_)) {  // (the text or the theme changed)
+            colored_ = now;
+            field_.setSpans(classicTextSpans(field_.text(), gLightTheme, kFaint));
+        }
         const std::wstring& t = field_.text();  // (the numbers' width, before the text is painted beside them)
         const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
         const int want = c.measure(std::to_wstring(1 + std::count(t.begin(), t.end(), L'\n'))) + scale(14);
@@ -103,6 +159,13 @@ private:
     stardraft::kit::TextField field_;
     stardraft::kit::Label note_;
     int gutter_ = 0;  // the line numbers' width (paintOver)
+    struct ColorKey {
+        unsigned long long revision = ~0ull;
+        bool light = false;
+        draw::Color faint = 0;
+        bool operator==(const ColorKey&) const = default;
+    };
+    ColorKey colored_;  // what the text's colors are of (paint)
 };
 
 // The text of the map's triggers, as the pane shows it (the lines end with \n), and the line of trigger `at` (from 1).

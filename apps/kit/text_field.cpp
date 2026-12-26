@@ -91,6 +91,7 @@ void TextField::setChanged(bool on) {
 void TextField::setSpans(std::vector<Span> spans) {
     std::stable_sort(spans.begin(), spans.end(), [](const Span& a, const Span& b) { return a.start < b.start; });
     spans_ = std::move(spans);
+    boldSpans_ = std::any_of(spans_.begin(), spans_.end(), [](const Span& s) { return s.bold; });
     ++style_;
     invalidate();
 }
@@ -198,7 +199,7 @@ void TextField::relayout(draw::Canvas& c) {
     const std::wstring zeros(fontDesc_.face == draw::Face::Mono ? kPiece : 0, L'0');
     bool ascii = false;  // the piece has only ASCII so far
     for (size_t d = 0; d < n;) {
-        const bool b = fontDesc_.bold || attrAt(d).bold;
+        const bool b = fontDesc_.bold || (boldSpans_ && attrAt(d).bold);  // (a long code text: a look at each character's span only when one is bold)
         if (b != bold) {
             draw::FontDesc f = fontDesc_;
             f.bold = b;
