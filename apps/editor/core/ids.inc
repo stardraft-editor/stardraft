@@ -99,6 +99,7 @@ enum : int {
     ID_SNAP_UNITS = 910, ID_SNAP_SPRITES, ID_SNAP_LOCATIONS, ID_DOODAD_FIT = 922, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE,
     ID_DOODAD_KEEP,  // Options > Doodads > Keep doodads under painted terrain (a check item)
     ID_DOODAD_TO_TERRAIN,  // Options > Doodads > Auto convert to terrain (a check item)
+    ID_TERRAIN_TOPROTECTED,  // Options > Paint to protected terrain (a check item; also on the Terrain tool strip)
     ID_PAL_LIST = 620, ID_PAL_ICONS, ID_PAL_SPRITES, ID_PAL_NORMAL, ID_PAL_LARGE,
     ID_PAL_SORT_CATEGORY = 625, ID_PAL_SORT_NAME, ID_PAL_SORT_NUMBER,  // the palette's View menu: its order (PaletteSort)
     ID_PAL_NEW_PANEL = 628, ID_PAL_CLOSE_PANEL,  // ... a palette panel like it (sdl_palette_panels.inc), a panel's Close

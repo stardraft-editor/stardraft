@@ -123,6 +123,17 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctKindChoices(CtPageHost& 
     return out;
 }
 
+// A choice as a row of a list: a unit type, a location or a switch with its number first (TRG-231).
+inline std::wstring ctNumberedChoice(CtPageHost& h, ClassicKind k, uint32_t v, const std::wstring& label) {
+    if (k == ClassicKind::Unit && v < kCtVariable && (v < 228 || v > 232)) return numberedLabel(int(v), label);
+    if (k == ClassicKind::Location && v >= 1 && v < kCtVariable && int(v) != kAnywhereLocation + 1) return numberedLabel(int(v), label);
+    if (k == ClassicKind::Switch && v < 256) {
+        const std::string name = h.editor().switchName(int(v));
+        return numberedLabel(int(v) + 1, name.empty() ? label : widen(name));
+    }
+    return label;
+}
+
 // The variable's depth of the selected action's field `f` (a condition has none): -1 when the field holds a value.
 inline int ctVarDepthOf(CtModel& m, const ClassicCondition* c, ClassicField f) {
     const ClassicTrigger* t = ctModelSelected(m);
@@ -625,7 +636,7 @@ inline void ctPickValue(CtPageHost& h, int pi, const draw::View& from, draw::Poi
     if (p.kind == ClassicKind::Location) items.push_back({tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
     for (const auto& [value, label] : ctChoices(h, p.kind, v, p.field)) {
         ListPickItem it;
-        it.label = label, it.value = std::to_string(value);
+        it.label = ctNumberedChoice(h, p.kind, value, label), it.value = std::to_string(value);
         items.push_back(std::move(it));
     }
     std::string picked;
@@ -790,7 +801,12 @@ class CtBatchProgram final : public BatchHost {
 public:
     explicit CtBatchProgram(CtPageHost& h) : h_(h) {}
     std::wstring valueText(ClassicBatchKind kind, uint32_t v) override { return widen(classicValueText(classicBatchValueKind(kind), v, h_.names())); }
-    std::vector<std::pair<uint32_t, std::wstring>> offeredValues(ClassicBatchKind kind) override { return ctKindChoices(h_, classicBatchValueKind(kind)); }
+    std::vector<std::pair<uint32_t, std::wstring>> offeredValues(ClassicBatchKind kind) override {
+        const ClassicKind k = classicBatchValueKind(kind);
+        auto out = ctKindChoices(h_, k);
+        for (auto& [value, label] : out) label = ctNumberedChoice(h_, k, value, label);
+        return out;
+    }
     bool pickValues(const std::vector<std::pair<uint32_t, std::wstring>>& offered, std::set<uint32_t>& checked, draw::Point at) override {
         BatchView* shown = gCtBatchView;  // (the dialog that is open: the picker opens over it)
         if (!shown) return false;

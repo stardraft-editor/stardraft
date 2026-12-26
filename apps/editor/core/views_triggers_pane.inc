@@ -97,6 +97,7 @@ inline std::wstring trigKindName(TriggerVariable::Kind k) {
 // What a variable is, in the lists and the tree: "unit type", "list: unit type".
 std::wstring trigVariableText(const TriggerVariable& v) {
     const std::wstring kind = trigKindName(v.kind);
+    if (v.kind == TriggerVariable::Kind::Unit && v.unitEachPlayer) return kind + L": " + tr(L"one for each player");
     if (v.holds.empty() || TriggerSet::paramFixed(v.holds)) return kind;
     const std::wstring of = trigParamTypeName(v.holds);
     return v.kind == TriggerVariable::Kind::Number ? of : kind + L": " + of;
@@ -518,6 +519,16 @@ std::wstring trigPickedUnitName(const std::string& v) {
     return L"unit #" + std::to_wstring(serial) + L" (gone from the map)";
 }
 
+// The player of a unit picked on the map (0: Player 1); -1: no unit, or gone from the map.
+int trigPickedUnitOwner(const std::string& v) {
+    const Editor* ed = appState().ed.get();
+    if (v.size() < 2 || v[0] != '@' || !ed) return -1;
+    const uint32_t serial = uint32_t(std::strtoul(v.c_str() + 1, nullptr, 10));
+    for (const auto& u : ed->units())
+        if (u.serial == serial) return u.owner;
+    return -1;
+}
+
 bool trigIsNumberText(const std::string& v) {
     return !v.empty() && std::all_of(v.begin(), v.end(), [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)); });
 }
@@ -540,6 +551,20 @@ bool trigIsPerPlayer(const std::string& v, const char* holds) {
     const auto vars = trigVariables();
     const auto it = vars.find(v);
     return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::PerPlayer && it->second->variable.holds == holds;
+}
+
+// A unit variable in a value: one for each player says whose unit it is.
+std::wstring trigUnitVariableText(const std::string& v) {
+    const size_t b = v.find('[');
+    const std::string name = v.substr(0, b);
+    const auto vars = trigVariables();
+    const auto it = vars.find(name);
+    if (it == vars.end() || !it->second->variable.unitEachPlayer) return widen(v);
+    if (b == std::string::npos) return widen(v) + tr(L" (the current player's)");
+    if (v.back() != ']' || !trigIsNumberText(v.substr(b + 1, v.size() - b - 2))) return widen(v);
+    wchar_t label[160];
+    std::swprintf(label, 160, tr(L"%ls of Player %d"), widen(name).c_str(), std::atoi(v.c_str() + b + 1) + 1);
+    return label;
 }
 
 std::vector<std::pair<std::string, std::string>> aiProjectScripts();  // (core/views_ai_scripts.inc: name, ID)
@@ -599,8 +624,10 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
     }
     case TriggerPicker::Text: return v.empty() ? L"(text)" : L"\"" + gameTextPlain(v) + L"\"";
     case TriggerPicker::Number: return type == "TimerLength" && v.empty() ? L"its own length" : type == "Count" && v == "0" ? L"all" : v.empty() ? L"0" : widen(v);
-    case TriggerPicker::UnitRef: return v.empty() ? L"(a unit)" : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : widen(v);
-    case TriggerPicker::Variable: return v.empty() ? (type == "TimerTarget" ? L"(a timer)" : L"(a variable)") : widen(v);
+    case TriggerPicker::UnitRef: return v.empty() ? L"(a unit)" : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : trigUnitVariableText(v);
+    case TriggerPicker::Variable:
+        if (type == "UnitTarget" && !v.empty()) return trigUnitVariableText(v);
+        return v.empty() ? (type == "TimerTarget" ? L"(a timer)" : L"(a variable)") : widen(v);
     case TriggerPicker::Sound: return v.empty() ? L"(a sound)" : widen(fs::path(v).filename().string());
     case TriggerPicker::MusicTrack: return v.empty() ? L"(a music track)" : L"\"" + widen(v) + L"\"";
     case TriggerPicker::DotImage: return v.empty() ? L"(a dot image)" : L"\"" + widen(v) + L"\"";
@@ -1715,7 +1742,13 @@ private:
         }
         if (v.variable.kind == TriggerVariable::Kind::Number || v.variable.kind == TriggerVariable::Kind::Flag)
             row(L"Default value", held(v.variable.initial), 2, true);
-        if (v.variable.kind == TriggerVariable::Kind::Unit)
+        if (v.variable.kind == TriggerVariable::Kind::Unit) row(L"Holds", tr(v.variable.unitEachPlayer ? L"one for each player" : L"one unit"), 4, true);
+        if (v.variable.kind == TriggerVariable::Kind::Unit && v.variable.unitEachPlayer)
+            for (int p = 0; p < 8; ++p) {  // each player's default unit
+                const std::string val = p < int(v.variable.playerValues.size()) ? v.variable.playerValues[size_t(p)] : "";
+                row(L"Player " + std::to_wstring(p + 1), val.empty() ? L"\x2014" : trigPickedUnitName(val), 10 + p, true);
+            }
+        else if (v.variable.kind == TriggerVariable::Kind::Unit)
             row(L"Default value", v.variable.initial.empty() ? L"\x2014" : trigPickedUnitName(v.variable.initial), 2, true);
         if (v.variable.kind == TriggerVariable::Kind::Timer) {
             std::wstring length = widen(triggerTimerLengthText(v.variable, trigVariables()));

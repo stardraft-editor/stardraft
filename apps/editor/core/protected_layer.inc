@@ -32,7 +32,12 @@ struct ProtectedLayer {
     std::vector<render::RectDraw> fills;
 } gProtectedLayer;
 
+void shellRelayout();  // (the shell)
 void addProtectedLayer(const Editor& ed, render::Scene& s) {
+    if (static bool had = false; ed.isOpen() && had != ed.hasProtectedTiles()) {  // (the tool strip's Paint to protected terrain comes and goes)
+        had = ed.hasProtectedTiles();
+        shellPost([] { shellRelayout(), shellToolsChanged(); });
+    }
     if (!gLayers.protectedTerrain || shellState().mode != Mode::Terrain || !ed.isOpen() || !ed.hasProtectedTiles()) return;
     ProtectedLayer& l = gProtectedLayer;
     if (l.editor != &ed || l.revision != ed.protectedRevision() || l.light != gLightTheme) {

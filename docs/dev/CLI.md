@@ -153,9 +153,12 @@ given makes the entry stop using the game's values; `"use_default": true` uses t
 
 ## Render
 
-A picture of the map or of an area: the terrain, doodads, sprites and units (SD graphics).
+A picture of the map or of an area: the terrain, doodads, sprites and units.
 
-- `--area l,t,r,b`: the area in map pixels. Default: the whole map.
+- `--area l,t,r,b`: the area in map pixels (a tile is 32 x 32). Default: the whole map.
+- `--graphics sd|hd`: the SD graphics (default) or StarCraft: Remastered's HD art. HD needs an install that has it: up to zoom 2
+  the picture comes from the HD2 files (2 pixels for each map pixel), closer from the HD files (4). An image without HD art
+  is drawn from its SD graphics.
 - `--center x,y` with `--size w,h` (default 1024,768) and `--zoom z`: a view as in the editor.
 - `--zoom z` (to 8), or `--size w,h` to fit the area. Default: the whole map in at most 1024 px.
 - `--grid px`: grid lines with their coordinates. `--locations`: the locations' boxes and numbers.
@@ -230,7 +233,7 @@ gives one node. The block ids are in the block library (`src/data/trigger_blocks
 `project-triggers-apply <p> <ops>`: `add_folder` and `add_trigger` (`parent`: a category name or number, or a node path;
 `name`), `add_variable` (`kind`: number, flag, per player, array, unit, constant, text, unit group, timer; `holds`: what a
 number, a constant, an array or a per player variable holds: Number, UnitType, Location, Player, Switch or Dat:weapons and the
-other .dat files; `initial`: the default value, as a block writes it), `set_node` (`path` and
+other .dat files; `initial`: the default value, as a block writes it; `per`: player for a unit variable with one unit for each player), `set_node` (`path` and
 the fields to change), `delete_node`, `move_node` (`path`, `parent`, `index`), `add_block` (`path`, `list`: conditions or
 actions, `index`, `block`, `in`), `set_block` and `delete_block` (`path`, `list`, `index`, `in`). `in` gives the way into a
 container: `[[list, index], ...]`.

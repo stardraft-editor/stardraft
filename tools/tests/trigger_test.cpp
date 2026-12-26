@@ -62,7 +62,7 @@ static std::set<std::string> schemaFacts() {
         for (const auto& c : triggerType(t)->choices) f.insert("choice " + t + " " + c.code);
     for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant", "text", "unitgroup", "timer"}) f.insert(std::string("variable ") + k);
     for (const char* c : {"definitions", "map_start", "trigger_cycle"}) f.insert(std::string("category ") + c);
-    for (int v : {4, 6, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
+    for (int v : {4, 6, 7, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
     return f;
 }
 
@@ -885,6 +885,9 @@ int main(int argc, char** argv) {
         TriggerCall trains = make("act.if");
         trains.lists[0] = {block("cond.trains", {"boss", "Terran Marine"}), block("cond.queueempty", {"boss"})};
         trains.lists[1] = {block("act.unitremove", {"boss"}), block("act.qgc.select", {"P1", "boss"}), block("act.camerafollow", {"boss", "1", "P2"}),
+                           block("act.camerafollow", {"boss", "1", "all", "smooth"}), block("act.camerafollow", {"boss", "1", "P2", "soft"}),
+                           block("act.cameranearest", {"0", "P1", "1", "1", "all", "smooth"}), block("act.cameranearest", {"Men", "AllPlayers", "1", "1", "P2", "now"}),
+                           block("act.cameranearest", {"229", "Force1", "1", "1", "P2", "soft"}),
                            block("act.stars", {"Enable"}), block("act.stars", {"Disable"}), block("act.stars", {"Toggle"}),
                            block("act.gamespeed", {"200"}), block("act.camerapan", {"1", "1", "3", "1", "all"}),
                            block("act.camerashake", {"1", "1", "8", "1", "P2"})};
@@ -1712,6 +1715,81 @@ int main(int argc, char** argv) {
         check(lib.find("function sd_centerViewAll(where) {") != std::string::npos &&
                   lib.find("setcurpl(getuserplayerid());\n    CenterView(where);\n    setcurpl(cp);") != std::string::npos && lib.find("CenterViewAll(") == std::string::npos,
               "Center the camera for all players: its own helper, not CenterViewAll");
+        // The gliding camera (TRG-232): its state is the game's (the same on each computer), and at once stays as it was.
+        {
+            TriggerSet cs;
+            cs.roots[0].children.push_back(TriggerSet::newVariable("hero", TriggerVariable::Kind::Unit));
+            TriggerNode ct = TriggerSet::newTrigger("camera");
+            ct.actions = {block("act.camerafollow", {"hero", "1", "all"}), block("act.camerafollow", {"hero", "1", "all", "smooth"}), block("act.camerafollow", {"hero", "1", "P2", "soft"}),
+                          block("act.cameranearest", {"0", "P1", "1", "1", "all", "smooth"}), block("act.cameranearest", {"0", "AllPlayers", "2", "1", "all", "now"})};
+            cs.roots[2].children.push_back(ct);
+            std::vector<TriggerIssue> cis;
+            const std::string cc = cs.generate({}, cis);
+            const auto chas = [&](const char* s) { return cc.find(s) != std::string::npos; };
+            check(chas(".setloc(1);") && chas(", 8, 8, 1);") && chas(", getcurpl(), 20, 1);") && chas("import .sdlib.f_sd_camUnit;"), "Center the camera on a unit: at once, smoothly, very smoothly");
+            check(chas("foreach (cn1 : EUDLoopPlayerCUnit(0)) {") && chas("sd_camGoalX(8, 1)") && chas("sd_camGo(8, ux1, uy1, 8, 1);") && chas("foreach (cn2 : EUDLoopCUnit()) {") &&
+                      chas("sd_locX(2)") && chas("sd_locPoint(1, ux2, uy2);") && chas("!cn1.is_dying()"),
+                  "Center the camera on the nearest unit: one player's units, all units, from the camera's place and from a location");
+            check(lib.find("function sd_camGo(k, x, y, part, where) {") != std::string::npos, "The gliding camera is in the helpers");
+        }
+        // Unit count (TRG-236): the game's own tables, one player and one type; finished only: the other table.
+        {
+            TriggerSet us;
+            us.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+            TriggerNode ut = TriggerSet::newTrigger("counts");
+            ut.conditions = {block("cond.unitcount", {"P2", "AtLeast", "10", "0", "all"}), block("cond.unitcount", {"P1", "Exactly", "n", "37", "done"})};
+            ut.actions = {block("act.setswitch", {})};
+            us.roots[2].children.push_back(ut);
+            std::vector<TriggerIssue> uis;
+            const std::string uc = us.generate({}, uis);
+            check(uc.find("MemoryEPD(EPD(0x582324) + 12 * $U(\"Terran Marine\") + 1, AtLeast, 10)") != std::string::npos && uc.find("MemoryEPD(EPD(0x584DE4) + 12 * $U(\"Zerg Zergling\") + 0, Exactly, v_n)") != std::string::npos,
+                  "Unit count reads the game's tables: all the units, and the finished ones");
+            for (const TriggerIssue& i : uis) std::printf("       %s\n", i.message.c_str());
+        }
+        // A unit variable with one unit for each player (TRG-237): its name is the current player's unit, hero[1] is Player 2's.
+        {
+            TriggerSet hs;
+            TriggerNode hero = TriggerSet::newVariable("hero", TriggerVariable::Kind::Unit), boss = TriggerSet::newVariable("boss", TriggerVariable::Kind::Unit);
+            boss.variable.initial = "@7";
+            hs.roots[0].children = {hero, boss};
+            std::string herr;
+            TriggerSet one, many;
+            check(hs.formatVersion() == 4 && hs.text().find("\"per\"") == std::string::npos, "one unit: the file is as it was");
+            TriggerVariable& hv = hs.roots[0].children[0].variable;
+            hv.unitEachPlayer = true, hv.playerValues = {"", "@8", "", "", "", "", "", ""};
+            check(hs.formatVersion() == TriggerSet::kFormatVersion && hs.save(dir / "heroes.json", herr) && many.load(dir / "heroes.json", herr) && many.text() == hs.text() &&
+                      many.roots[0].children[0].variable.unitEachPlayer && !many.roots[0].children[1].variable.unitEachPlayer,
+                  "one unit for each player is kept in the file (version 8)");
+            const TriggerNode* hn = &hs.roots[0].children[0];
+            TriggerObjectRef used;
+            used.kind = TriggerObjectRef::Kind::Unit, used.serial = 8;
+            check(triggerVariableUses(hn->variable, used), "a player's default unit is a use of that unit");
+            TriggerNode ht = TriggerSet::newTrigger("heroes");
+            ht.conditions = {blockOf("cond.unitalive", {{"unit", "hero"}}), blockOf("cond.unitdead", {{"unit", "hero[1]"}}), blockOf("cond.unitalive", {{"unit", "boss"}})};
+            ht.actions = {blockOf("act.createunitvar", {{"unit", "0"}, {"where", "64"}, {"player", "P1"}, {"var", "hero"}}), blockOf("act.setunitvar", {{"unit", "hero[1]"}, {"var", "boss"}}),
+                          blockOf("act.setunitvar", {{"unit", "boss"}, {"var", "hero[2]"}}), blockOf("act.setunitvartarget", {{"unit", "hero"}, {"var", "hero[3]"}}),
+                          blockOf("act.unitprop", {{"unit", "hero"}, {"prop", "hp"}, {"value", "20"}})};
+            hs.roots[2].children = {ht};
+            std::vector<TriggerIssue> his;
+            const std::string hc = hs.generate({}, his);
+            for (const TriggerIssue& i : his)
+                if (i.level != TriggerIssue::Level::Info) check(false, "one unit for each player: " + i.message);
+            for (const char* x : {"const v_hero = PVariable();", "const v_hero_gen = PVariable();", "var v_boss: CUnit = 0;", "v_hero[1] = pu_8;", "v_hero_gen[1] = pu_8_gen;", "v_boss = pu_7;",
+                                  "CUnit(v_hero[getcurpl()]).uniquenessIdentifier == v_hero_gen[getcurpl()]", "CUnit(v_hero[1]).uniquenessIdentifier == v_hero_gen[1]", "v_hero[getcurpl()] = CUnit.from_next();",
+                                  "v_hero_gen[getcurpl()] = CUnit(v_hero[getcurpl()]).uniquenessIdentifier;", "v_boss = CUnit(v_hero[1]);", "v_boss_gen = v_hero_gen[1];", "v_hero[2] = v_boss;",
+                                  "v_hero_gen[2] = v_boss_gen;", "v_hero[3] = CUnit.from_ptr(ot);"})
+                check(hc.find(x) != std::string::npos, std::string("one unit for each player: the code has ") + x);
+            const auto wrongUnit = [&](const char* v, const char* text) {
+                TriggerSet w = hs;
+                w.roots[2].children[0].actions = {blockOf("act.unitkill", {{"unit", v}})};
+                std::vector<TriggerIssue> wis;
+                w.generate({}, wis);
+                check(std::any_of(wis.begin(), wis.end(), [&](const TriggerIssue& i) { return i.level == TriggerIssue::Level::Error && i.message == text; }), std::string("an error: ") + text);
+            };
+            wrongUnit("boss[1]", "boss is one unit, not one for each player"), wrongUnit("hero[8]", "Use a player from 0 to 7");
+            hs.renameVariable("hero", "champion");
+            check(hs.text().find("hero") == hs.text().find("heroes") && hs.text().find("champion[3]") != std::string::npos, "a rename also changes hero[3]");
+        }
         // Transmission: eudplib puts the time into the action's own time, which counts only with Add (Set to takes
         // the action's amount, 0: the portrait did not talk and the triggers were not held).
         const TriggerDef* tx = TriggerDef::find("act.transmission");

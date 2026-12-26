@@ -130,6 +130,8 @@ void sdlHelpOnlineStart() {
 // F1: the topic of what has the focus. The Data workspace: the field under the mouse, else the field clicked last
 // (its .dat's page when the field has no place on it); else the index.
 std::string sdlHelpContextTopic() {
+    if (gWorkspace == Workspace::Triggers)
+        if (const std::string topic = trigVariableTopic(); !topic.empty()) return topic;
     if (gWorkspace == Workspace::Triggers)  // the selected block's problem: its part of Trigger checks (roadmap R38)
         if (TriggerNode* t = trigSelected())
             if (const TriggerCall* c = trigBlock(*t, gTP.sel))
@@ -415,7 +417,9 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         }
     case Workspace::Data: return done(project ? "eud-projects#data-workspace" : "map-data");
     case Workspace::ClassicSettings: return done("map-data");
-    case Workspace::Triggers: return done(project ? "eud-triggers" : "classic-triggers");
+    case Workspace::Triggers:
+        if (const std::string topic = project ? trigVariableTopic() : ""; !topic.empty()) return done(topic);
+        return done(project ? "eud-triggers" : "classic-triggers");
     case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");
     case Workspace::Briefing: return done("briefing");
     case Workspace::Assets:

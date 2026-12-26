@@ -71,7 +71,7 @@ UiIcon placeModMark(const AppState& app, bool shift, bool ctrl) {
     switch (app.mode) {
     case Mode::Units:
         if (tool == UReplace && !app.pasting) return kNoModMark;
-        if (shift && !app.allowIllegalUnits) return UiIcon::Unlock;
+        if (shift && (!app.allowIllegalUnits || placesNearZone(app))) return UiIcon::Unlock;
         return ctrl && (tool == UPlace || app.pasting) ? UiIcon::Grid : kNoModMark;
     case Mode::Doodads:
         if (shift && app.doodadCheck) return UiIcon::Unlock;

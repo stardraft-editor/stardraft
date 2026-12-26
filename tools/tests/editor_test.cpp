@@ -257,6 +257,21 @@ static void placementOptions(const GameData& data, const char* map) {
     pe.select(int(wi), false);
     CHECK(pe.moveSelection(w2.x - w0.x, w2.y - w0.y, false) == 1 && at(wi, w2.x, w2.y), "anywhere on: a wraith moved onto a wraith");
     pe.undo();
+    {  // Enforce resource distance holds there too: only it, and only for town halls and resources
+        const uint16_t cc = *types.findByName("Terran Command Center");
+        const PlaceResult field = pe.placeUnit(176, 11, 1024, 1024, false);
+        CHECK(field.placed, "anywhere on: a mineral field placed");
+        CHECK(!pe.placeUnit(cc, 0, 1024, 1088, false).placed, "anywhere on: a command center next to minerals is refused");
+        CHECK(!pe.placeUnit(176, 11, 1024, 1024, false).issues.size(), "anywhere on: minerals on minerals are allowed");
+        pe.undo();
+        CHECK(pe.placeUnit(marine, 0, 1024, 1024, false).placed, "anywhere on: a marine on minerals is allowed");
+        pe.undo();
+        pe.setResourceDistance(false);  // (the option off, or Shift held)
+        CHECK(pe.placeUnit(cc, 0, 1024, 1088, false).placed, "anywhere on, resource distance off: a command center next to minerals is allowed");
+        pe.undo();
+        pe.setResourceDistance(true);
+        pe.undo();
+    }
     if (terrainOk) {
         CHECK(pe.pasteTerrain(sx, sy, false) && pe.units().size() == n + inArea, "anywhere on: terrain pasted on itself adds every copied unit");
         bool same = true;
