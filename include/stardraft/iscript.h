@@ -59,14 +59,16 @@ public:
         std::string raw;  // Raw (aice's own commands, blocks): the line as it is
         bool whole = true;  // Raw: the command is this one line
     };
-    // False: the text has no header.
-    bool set(const std::string& text);
+    // False: the text has no header. `plugin`: aice reads it, which wants an `end` after `ignorerest` (no step: it stays there).
+    bool set(const std::string& text, bool plugin = false);
     const std::string& text() const { return text_; }
     int id() const { return id_; }
     int type() const { return type_; }
     std::string start(int anim) const;  // the label that the animation starts at (empty: the script does not have it)
     std::vector<Step> flow(int anim) const;
     std::vector<int> users(int line) const;  // the animations that come to the line
+    std::vector<int> sharedWith(int anim) const;  // the other animations that come to a step of it
+    bool canCopy() const { return !blocks_; }     // ownCopy works (not with aice's blocks)
     std::vector<std::string> labels() const;
 
     // The changes. A line is one of a step; after a change the lines are other ones.
@@ -99,7 +101,8 @@ private:
     std::map<std::string, int> labels_;  // the part of each
     std::map<int, std::pair<std::string, int>> starts_;  // of each animation: its label and line
     int id_ = -1, type_ = -1, typeLine_ = -1, headerEnd_ = -1;
-    bool blocks_ = false;
+    bool blocks_ = false, plugin_ = false;
+    std::set<std::string> others_;  // the labels that nothing named when the text came: another script can name them, so they stay
 };
 
 // The text of all scripts, and one of them at a time.
@@ -166,6 +169,7 @@ private:
     std::string saved_;
     Bytes disk_;            // the file of the mod that the game reads, as read or written last (empty: none)
     bool made_ = false;     // it is made from the text (else it goes to .stardraft\old before the first change)
+    mutable bool compiledYet_ = false;
     mutable Bytes compiled_;
     mutable std::string compiledOf_;
     mutable std::vector<size_t> lineAt_;

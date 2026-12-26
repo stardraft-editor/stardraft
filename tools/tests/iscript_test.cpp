@@ -228,6 +228,20 @@ static void steps(const std::string& game) {
     if (game.empty()) return;
     // Each animation of the game: its steps are all there, and its own copy does the same.
     iscript::Text t;
+    // aice: the `end` after `ignorerest` is no step, and it stays.
+    check(s.set(".headerstart\nIsId 5\nType 1\nInit A\nDeath A\n.headerend\nA:\n\tplayfram 0\n\twait 1\n\tignorerest\n\tend\n", true) && s.flow(0).size() == 4, "aice's end after ignorerest", shape(s.flow(0)));
+    s.setValue(s.flow(0)[2].line, 0, "7");
+    {
+        std::vector<iscript::Problem> p;
+        Bytes out;
+        check(iscript::compile(s.text(), true, out, p), "it stays with a change", all(p));
+        s.setCommand(s.flow(0)[3].line, "goto A"), check(s.text().find("end\r\n", s.text().find(".headerend") + 12) == std::string::npos, "it goes with ignorerest", s.text());
+        s.setCommand(s.flow(0)[3].line, "ignorerest"), check(iscript::compile(s.text(), true, out, p) && s.flow(0).size() == 4, "a new one gets it", all(p));
+    }
+    // A label that nothing in the script names is another script's.
+    s.set(".headerstart\nIsId 5\nType 1\nInit A\nDeath A\n.headerend\nA:\n\tplayfram 0\nOther:\n\twait 1\n\tgoto A\n");
+    s.setValue(s.flow(0)[1].line, 0, "7");
+    check(s.text().find("Other:") != std::string::npos && s.sharedWith(0) == std::vector<int>{1}, "another script's label stays", s.text());
     t.set(game);
     int all1 = 0, same = 0, anims = 0, n = 0;
     for (const int id : t.ids()) {

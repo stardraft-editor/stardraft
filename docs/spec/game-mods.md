@@ -104,7 +104,7 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-75: With the plugin aice the scripts are those of `scripts\iscript.txt`, with aice's own commands. The pictures and the map leave those out.
 - SCR-76: In a mod the Data workspace has an IScript tab: the scripts, named by their images, and in the form the steps of one animation as a table. The columns are Step, Value, X, Y
   and Go to. A label is a heading row; a label that an animation starts at has the animation's name. A command without a row of its own shows as text and is edited as text.
-- SCR-77: A click on a cell types a number, or picks an image, sprite, sound, weapon or target. A drag moves a step, a row has Duplicate and Remove, and Add step puts one after the selected
+- SCR-77: A click on a cell types a number, or picks an image, sprite, sound, weapon or target. A drag moves a step, a row has Duplicate (one with a list of sounds: Add sound) and Remove, and Add step puts one after the selected
   step, else before the end. The last command of the steps stays the last: it can only become Go to, Wait for next order, End or Return. Each change is one undo step.
 - SCR-78: Steps that other animations run too show the names of those animations. Make own copy gives this animation steps of its own.
 - SCR-79: The image plays beside the table, and the row that runs has a mark. A click on a row stops the image at that step. The timeline has one block for each wait; a drag of its right edge

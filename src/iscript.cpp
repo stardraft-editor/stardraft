@@ -867,8 +867,8 @@ bool ModScripts::load(const GameMod& mod, const GameData& game, std::string& err
 }
 
 const Bytes& ModScripts::file() const {
-    if (compiledOf_ != text_.text() || compiled_.empty()) {
-        compiledOf_ = text_.text();
+    if (compiledOf_ != text_.text() || !compiledYet_) {
+        compiledOf_ = text_.text(), compiledYet_ = true;
         std::vector<Problem> problems;
         if (!compile(text_.text(), plugin_, compiled_, problems, &lineAt_)) compiled_.clear(), lineAt_.clear();
         linesOf_.clear();
@@ -972,8 +972,16 @@ std::string joined(const std::vector<std::string>& w, const std::string& comment
 }
 }  // namespace
 
-bool Steps::set(const std::string& text) {
+bool Steps::set(const std::string& text, bool plugin) {
+    plugin_ = plugin, others_.clear();
     put(linesOf(text));
+    std::set<std::string> named;
+    for (const auto& [anim, at] : starts_) named.insert(at.first);
+    for (const Part& p : parts_)
+        if (p.kind != Step::Label)
+            if (const int k = labelWord(p.words, false); k > 0) named.insert(p.words[size_t(k)]);
+    for (const auto& [label, part] : labels_)
+        if (!named.count(label)) others_.insert(label);
     return id_ >= 0 && headerEnd_ >= 0;
 }
 void Steps::put(std::vector<std::string> lines) {
@@ -1084,6 +1092,17 @@ std::vector<int> Steps::users(int line) const {
             }
     return out;
 }
+std::vector<int> Steps::sharedWith(int anim) const {
+    std::set<int> own;
+    for (const auto& [i, label] : walk(anim)) own.insert(i);
+    own.erase(-1);
+    std::vector<int> out;
+    for (const auto& [a, at] : starts_) {
+        const auto theirs = a == anim ? decltype(walk(a)){} : walk(a);
+        if (std::any_of(theirs.begin(), theirs.end(), [&](const auto& w) { return own.count(w.first) != 0; })) out.push_back(a);
+    }
+    return out;
+}
 std::string Steps::freeLabel(const std::string& base) const {
     std::string name = base;
     for (int k = 2; labels_.count(name); ++k) name = base + std::to_string(k);
@@ -1091,6 +1110,14 @@ std::string Steps::freeLabel(const std::string& base) const {
 }
 // Without the code that no animation comes to now, and the labels that nothing names. (Not with aice's blocks: what is in one belongs together.)
 void Steps::tidy() {
+    const auto is = [&](size_t i, const char* op) { return i < parts_.size() && parts_[i].kind == Step::Command && lower(parts_[i].words[0]) == op; };
+    if (plugin_)
+        for (size_t i = parts_.size(); i-- > 0;)
+            if (is(i, "ignorerest") && !is(i + 1, "end") && (i + 1 == parts_.size() || parts_[i + 1].kind == Step::Label)) {
+                auto now = lines_;
+                now.insert(now.begin() + parts_[i].line + 1, "\tend");
+                put(std::move(now));
+            }
     if (blocks_) return;
     for (bool again = true; again;) {
         again = false;
@@ -1100,13 +1127,15 @@ void Steps::tidy() {
             named.insert(at.first);
             for (const auto& [i, label] : walk(anim)) used.insert(i);
         }
+        for (size_t i = 0; plugin_ && i < parts_.size(); ++i)
+            if (used.count(int(i)) && is(i, "ignorerest") && is(i + 1, "end")) used.insert(int(i) + 1);
         for (const Part& p : parts_)
             if (p.kind != Step::Label)
                 if (const int k = labelWord(p.words, false); k > 0) named.insert(p.words[size_t(k)]);
         std::vector<char> gone(lines_.size(), 0);
         for (int i = 0; i < int(parts_.size()); ++i) {
             const Part& p = parts_[size_t(i)];
-            if (used.count(i) && (p.kind != Step::Label || named.count(p.label))) continue;
+            if (used.count(i) && (p.kind != Step::Label || named.count(p.label) || others_.count(p.label))) continue;
             // (its comments right over it go with it)
             for (int l = p.line; l < p.line + p.lines; ++l) gone[size_t(l)] = 1;
             for (int l = p.line - 1; !used.count(i) && l > headerEnd_ && !lines_[size_t(l)].empty() && wordsOf(lines_[size_t(l)]).empty(); --l) gone[size_t(l)] = 1;

@@ -466,6 +466,7 @@ int spriteSimPicture(const SpriteSim& sim, int owner, bool ground, Sprite& out) 
 // (-1: nothing pending), `kind` is what gave control back.
 // An attack repeats when the weapon's cooldown (weapons.dat Weapon Cooldown of the unit's weapon) has gone by since
 // the script attacked.
+int scriptsTab();  // (the IScript tab shows a long wait as long as it is)
 void simOrderStep(SpriteSim& sim, int image, int anim, int& pending, int& kind, int& sinceAttack) {
     if (sim.takeAttack()) sinceAttack = 0;
     else if (sinceAttack < 9999) ++sinceAttack;
@@ -477,7 +478,7 @@ void simOrderStep(SpriteSim& sim, int image, int anim, int& pending, int& kind, 
     }
     // Init that comes to a long wait: the unit is idle. The game does not start Init again (it makes the images
     // again: a building's shadow showed its first frame for a tick, once a second), so the sprite stays as it is.
-    if (const int h = sim.takeHandoff(); h && pending < 0 && !(h == 3 && anim == 0)) {
+    if (const int h = sim.takeHandoff(); h && pending < 0 && !(h == 3 && (anim == 0 || dataState().datTab == scriptsTab()))) {
         kind = h, pending = h == 2 ? 12 : 24;
         if (h == 1) {
             const int unit = unitOfImage(image), air = anim == 3 || anim == 6;
