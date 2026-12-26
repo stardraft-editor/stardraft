@@ -110,7 +110,7 @@ def general():
     R.crest=crest; R.frame=lambda w,h,T,orn,cut,quiet=False: gunFrame(en,STEEL,w,h,T,orn,cut,quiet,False)
     R.shape=lambda x,y,w,h_,r: cbox(x,y,0,0,w,h_,r)
     R.face=dict(line=C(142,142,147),sel=C(214,48,38)); R.led=C(238,214,60); R.steel=C(122,122,127); R.r=3
-    R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(STEEL,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE; R.rod=lambda hh,x,y: R.metal(hh,x,y)*1.25
+    R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(STEEL,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     return R
 
 def terran():
@@ -151,7 +151,7 @@ def terran():
     R.frame=lambda w,h,T,orn,cut,quiet=False: gunFrame(en,slate,w,h,T,orn,cut,quiet,bool(orn))
     R.shape=lambda x,y,w,h_,r: cbox(x,y,0,0,w,h_,r)
     R.face=dict(line=C(144,146,156),sel=C(150,166,214)); R.led=C(230,204,104); R.steel=C(114,117,130); R.r=3
-    R.metal=lambda hh,x,y: metal(hh,np.broadcast_to(slate,(*x.shape,3))*(1+.07*per(en,x,y))[...,None],x,y); R.rim=lit; R.rod=lambda hh,x,y: R.metal(hh,x,y)*1.15
+    R.metal=lambda hh,x,y: metal(hh,np.broadcast_to(slate,(*x.shape,3))*(1+.07*per(en,x,y))[...,None],x,y); R.rim=lit
     return R
 
 def protoss():
@@ -208,13 +208,10 @@ def protoss():
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
     R.face=dict(line=C(58,102,132),sel=C(88,196,212)); R.led=C(92,196,212); R.steel=C(52,108,136); R.r=3
-    R.metal=lambda hh,x,y: speck(shade(hh,np.broadcast_to(C(38,48,60),(*x.shape,3))*1.,metal=.2,spec=.3,p=20,ao=.5,sc=C(190,220,240)),47,.018,x,y); R.rim=gold; R.rod=lambda hh,x,y: lacquer(hh,x,y,y)*.92
-    def over(c,x,y):                             # two slots in the long panel
-        for p0,p1 in((40,72),(80,112)): c,_=capsule(c,np.ones_like(x),np.minimum(1.5-np.abs(y-15),np.minimum(x-p0,p1-x)),.4)
-        return c
-    R.over=over
+    R.metal=lambda hh,x,y: speck(shade(hh,np.broadcast_to(C(38,48,60),(*x.shape,3))*1.,metal=.2,spec=.3,p=20,ao=.5,sc=C(190,220,240)),47,.018,x,y); R.rim=gold
     return R
 
+BANDW,TABH=192,30
 def zerg():
     R=Race(); hi=C(198,150,120); midc=C(100,57,41); lo=C(28,13,10); iron=C(56,55,56)
     R.tok=dict(COMMON,symbol=(230,204,104),accent=(238,216,116),accentBright=(246,230,156),bg=(14,13,13),panel=(24,22,22),ctl=(47,44,44),ctlHot=(70,62,60),ctlDown=(9,7,7),field=(6,5,6),text=(240,237,234),dim=(184,177,173),border=(68,62,60),borderHot=(180,140,122),borderStrong=(136,122,116),
@@ -234,22 +231,26 @@ def zerg():
         def pore(S,d,r): S.h=S.h+.9*bump(d,r+.8,.7)*S.m-2.6*sm(r+.3,r-.6,d)*S.m; S.hole=np.maximum(S.hole,sm(r+.3,r-.4,d)*S.m)
         def color(S,spec=.55):
             c=wet(S.h+S.m*.22*per(eb,S.x,S.y),S.a,S.x,S.y,spec); return speck(mix(c,C(6,4,4),S.hole*.96),58,.018,S.x,S.y)
-    def bezel():                                 # dark metal with thin light lines; one ribbed strand on its top and bottom, which ends round the corners
-        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); N=per(en,x,y); q=al-BL; k_=np.where(hor,1.,.80); v=e/k_; s_=2*np.pi/BP
-        d=contour(w,TV,TH,((0,25),(60,25),(64,22.5),(158,22.5),(162,25),(238,25),(242,22.5),(264,22.5)),((0,19),(56,19),(61,14),(150,14),(154,16.5),(222,16.5),(226,14),(264,14)),46)
-        o=cbox(x,y,0,0,w,w,12); rim=np.minimum(o,d); hh=sm(0,2.4,o)*1.8+sm(0,2.2,d)*1.5; cutl=np.where(mid&~hor,np.minimum(np.minimum(ph-14,132-ph),.55-np.abs(e-6.4)),-9); hh=hh-1.1*sm(-.3,.3,cutl)-.8*np.where(mid&~hor,bump(ph,150,.4),0)
-        c=lip(gunmetal(hh,np.broadcast_to(iron,(*x.shape,3))*(1+.08*N)[...,None],x,y,en),d,x,y); c=edge(c,rim); m=sm(0,.5,o)*sm(0,.45,d)
-        S=Skin_(x,y); bell=lambda t,c,wd: np.exp(-((((t-c+96)%192)-96)/wd)**2); fade=np.where(hor,1.,np.clip((76-a)/46,0,1)**.7); on=fade>.03
-        c1=lambda t: 10.4+3.*np.sin(s_*t+.4)*np.where(hor,1,.4); r1=lambda t: (2.9+4.6*bell(t,112,34)+1.9*bell(t,22,20))*fade; rib1=lambda t: sm(.35,.6,bell(t,58,27))
-        S.strand(q,v,c1,r1,rib1,1.4,where=on,pitch=4.8); S.strand(q,v,lambda t: 10.4+3.6*np.sin(s_*t+2.6),lambda t: .9*fade,0,4.4,where=on)
-        f=np.clip((v-11)/11,0,1); S.strand(v,((q-124+96)%192)-96,lambda t: -8*np.clip((t-11)/10.5,0,1)**1.4,lambda t: 1.7*np.clip(1-(t-11)/11.8,0,1)**.8,0,1.5,where=hor&mid&(v>10))      # one short leg that reaches over the metal
-        for px,py,pr in((108,7.6,1.7),(117,9.2,2.6)): S.pore(np.hypot(((ph-px+96)%192)-96,(v-py)*1.15)+np.where(hor,0,99),pr)
-        # the corner: a knot
-        ln=np.hypot(dx-13,dy-13); an=np.arctan2(dy-13,dx-13); dd=ln/(9.4+3.2*np.maximum(np.cos(an-.785),0)**2+1.6*np.cos(4*an)*(np.cos(an-.785)>0)+.6*per(en,x,y)); H=np.sqrt(np.clip(1-dd*dd,0,1)); h=H*7+2.4; mm=(dd<1)&(h>S.h)
-        S.h=np.where(mm,h,S.h); S.a=np.where(mm[...,None],flesh(.18+.66*H-.12*np.sin(an),x,y),S.a); S.m|=mm
-        for px,py,pr in((11.4,11.8,2.3),): S.pore(np.hypot(dx-px,dy-py),pr)
-        solid=np.clip(blur(S.m*1.,.2)*1.15,0,1); under=np.exp(-np.clip(blur(S.m*1.,1.6),0,1)*1.3)[...,None]
-        return mix(c*under,S.color(.45),solid),np.maximum(m,solid*sm(0,.4,rbox(x,y,.2,.2,w-.2,w-.2,9)))
+    def tube_rail(e2,x,y,T):                     # a dark rail under the flesh: two thin, dull lines
+        c=mix(np.broadcast_to(C(40,34,32),(*x.shape,3)),C(13,10,10),sm(0,T*.8,e2)); N=per(en,x,y); L=np.clip(.62+.22*N,.3,1)
+        c=mix(c,C(132,120,114),bump(e2,2.,.42)*L); c=mix(c,C(86,77,73),bump(e2,6.2,.4)*L*.8); return mix(c,C(3,3,4),bump(e2,3.2,.6)*.6)
+    def bezel():
+        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); T=np.where(hor,TV,TH)*1.; k_=np.where(hor,1.,.80); s_=2*np.pi/BP; q=(al-BL); v=e/k_; S=Skin_(x,y)
+        bell=lambda t,c,wd: np.exp(-((((t-c+96)%192)-96)/wd)**2)
+        c1=lambda t: 9.6+1.7*np.sin(s_*t+.4)+1.0*np.sin(2*s_*t+1.7); c2=lambda t: 11.5+4.9*np.sin(s_*t+2.5)+1.3*np.sin(3*s_*t+.4); c3=lambda t: 9.+5.6*np.sin(2*s_*t+5.4)
+        r1=lambda t: 3.0+5.6*bell(t,104,27)+5.2*bell(t,18,22)+2.2*bell(t,60,12); r2=lambda t: 1.5+3.0*bell(t,56,16)+2.6*bell(t,160,15)
+        rib1=lambda t: np.clip(sm(.35,.6,bell(t,72,15))+sm(.35,.6,bell(t,142,20))+sm(.4,.6,bell(t,188,9)),0,1); rib2=lambda t: np.clip(sm(.3,.6,bell(t,56,15))+sm(.3,.6,bell(t,160,14)),0,1)
+        S.strand(q,v,c2,r2,rib2,.6,2.2,pitch=4.); S.strand(q,v,c1,r1,rib1,1.6,pitch=4.); S.strand(q,v,c3,lambda t: 1.0+.5*np.sin(3*s_*t),0,4.2)
+        S.strand(q,v,lambda t: 12.2+3.4*np.sin(s_*t+3.9),lambda t: .9+.5*bell(t,120,40),0,4.8)
+        for p0,p1,sg in((36,44,1),(126,119,-1)):                       # short legs that reach over the rail's lines
+            f=np.clip((v-12)/(TV-2.5-12),0,1); S.strand(v,((q-p0+96)%192)-96,lambda t: (p1-p0)*np.clip((t-12)/10.5,0,1)**1.4,lambda t: 1.7*np.clip(1-(t-11)/11.8,0,1)**.8,0,1.5,where=mid&(v>11))
+        for px,py,pr in((97,8.6,1.7),(106,10.,2.5),(18,9.4,2.0)): S.pore(np.hypot(((ph-px+96)%192)-96,(v-py)*1.15),pr)
+        # the corner: a knot where the strands meet, two thick ribbed ones out of it
+        ln=np.hypot(dx-13,dy-14); an=np.arctan2(dy-14,dx-13); d=ln/(13.4+1.2*np.cos(3*an+1.)+.5*per(en,x,y)); H=np.sqrt(np.clip(1-d*d,0,1)); h=H*8+2.6; m=(d<1)&(h>S.h)
+        S.h=np.where(m,h,S.h); S.a=np.where(m[...,None],flesh(.18+.66*H-.12*np.sin(an),x,y),S.a); S.m|=m; S.strand(an*13,ln,lambda t: 10.4+0*t,1.5,1,5.6,1.,where=ln<14); S.strand(dx-dy,dx+dy-27,lambda t: 3.6*np.sin(t/6.),1.3,0,9.,where=ln<13)
+        for px,py,pr in((11,11.4,2.5),(16.6,15.6,1.5)): S.pore(np.hypot(dx-px,dy-py),pr)
+        e2=T-e; solid=blur(S.m*1.,.2); under=np.exp(-np.clip(blur(S.m*1.,1.6),0,1)*1.3)[...,None]; back=edge(tube_rail(e2*np.where(hor,1.,1.15),x,y,T),np.minimum(e2,rbox(x,y,0,0,w,w,7)))*under
+        o=rbox(x,y,.2,.2,w-.2,w-.2,9); return mix(back,edge(S.color(.42),np.minimum(e2,np.where(S.m,9,0))),np.clip(solid*1.15,0,1)),np.maximum(sm(0,.5,o)*(e>1.6),solid)*sm(0,.4,e2)
     R.bezel=bezel; R.inset=(TH,TV,TH,TV)
     def crest(side):
         w=190; x,y=grid(w,TV); y=y if side=='t' else TV-y; u=x-w/2; S=Skin_(x,y); b=lambda t,c,wd: np.exp(-((t-c)/wd)**2)
@@ -258,23 +259,25 @@ def zerg():
         for px,py,pr in((-13,8.8,2.2),(0,10.4,3.),(13,9.2,2.)): S.pore(np.hypot(u-px,(y-py)*1.15),pr)
         return S.color(.45),blur(np.pad(S.m*1.,0),.2)*sm(0,.4,y)
     R.crest=crest
-    def frame(w,h_,T,orn,cut,quiet=False):       # the same metal, thin; short strands round the corners
-        c,a=gunFrame(en,iron,w,h_,T,orn,cut,quiet,False)
-        if orn and T>=4 and not quiet:
-            x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); e=np.minimum(dx,dy); al=np.maximum(dx,dy); S=Skin_(x,y); fade=np.clip((23-al)/17,0,1)**.7
-            S.strand(al,e,T*.46,lambda t: T*.40*fade,lambda t: sm(8,10,t),.8,1.2,where=fade>.05,pitch=3.6); d=np.hypot(dx-5.4,dy-5.4)/(4.3+.3*per(en,x,y)); H=np.sqrt(np.clip(1-d*d,0,1)); h=H*3.6+1.2; m=(d<1)&(h>S.h); S.h=np.where(m,h,S.h); S.a=np.where(m[...,None],flesh(.2+.66*H,x,y),S.a); S.m|=m
-            k=np.clip(blur(S.m*1.,.2)*1.15,0,1)*sm(0,.4,rbox(x,y,.2,.2,w-.2,h_-.2,cut)); c=mix(c,S.color(.4),k); a=np.maximum(a,k)
+    def frame(w,h_,T,orn,cut,quiet=False):
+        x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); hor=dy<dx; al=np.where(hor,x,y); e=np.minimum(dx,dy); o=rbox(x,y,.2,.2,w-.2,h_-.2,cut); ins=rbox(x,y,T,T,w-T,h_-T,cut*.6); t=np.minimum(o,-ins); N=per(en,x,y)
+        c=np.broadcast_to(C(34,31,31),(*x.shape,3))*1.; c=mix(c,C(5,4,4),hard(0,2+ins)); c=mix(c,C(132,118,111)*(.55 if quiet else .8),hard(0,1+ins)); c=mix(c,C(4,3,3),hard(0,1-o)); a=hard(0,o)*hard(0,-ins)
+        if T>=4 and not quiet:
+            q=al-24; S=Skin_(x,y); f=2*np.pi/48; S.strand(q,e,lambda t: T*.44+T*.10*np.sin(f*t),lambda t: T*.26+T*.13*np.sin(f*t+1.2),lambda t: sm(-.3,.3,np.sin(f*t+4.4)),.8,1.2); S.strand(q,e,lambda t: T*.46+T*.24*np.sin(f*t+2.6),.75,0,2.2)
+            if orn:
+                d=np.hypot(dx-5.8,dy-5.8)/(6.+.3*N); H=np.sqrt(np.clip(1-d*d,0,1)); h=H*4.2+1.4; m=(d<1)&(h>S.h); S.h=np.where(m,h,S.h); S.a=np.where(m[...,None],flesh(.2+.66*H,x,y),S.a); S.m|=m
+                S.pore(np.hypot(dx-5.2,dy-5.2),1.5)
+            k=np.clip(blur(S.m*1.,.2)*1.15,0,1)*sm(0,.4,o); c=mix(c,S.color(.35),k); a=np.maximum(a,k)
         return c,a
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
     R.face=dict(line=C(142,136,133),sel=C(206,146,120)); R.led=C(230,204,104); R.steel=C(120,110,106); R.r=3
     R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(iron,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
-    def over(c,x,y):                             # one thin strand along it
-        S=Skin_(x,y); s_=2*np.pi/BANDW; S.strand(x,y,lambda t: 15+4.*np.sin(s_*t+.6),lambda t: 2.+1.3*np.sin(s_*t+2.),lambda t: sm(.2,.6,np.sin(s_*t+4.2)),1.,pitch=4.8); k=np.clip(blur(S.m*1.,.2)*1.15,0,1); sh=np.exp(-np.clip(blur(S.m*1.,1.4),0,1)*1.1)[...,None]; return mix(c*sh,S.color(.35)*.8,k)
-    R.over=over
-    def rib(x,y,w,h):
-        S=Skin_(x,y); S.strand(y,x,w/2,w/2-.2,lambda t: sm(12,15,np.minimum(t,h-t)),1.,.0,pitch=44/9); return S.color(.35)*.95
-    R.rib=rib
+    vn=noise(BANDW,7.,61,lo=2); vm=noise(BANDW,4.,62,lo=3)
+    def hide(x,y):                               # behind the document tabs: dark hide, soft folds and a few faint veins
+        big=per(vn,x,y*1.6); f=per(vm,x+5*big,y*1.3); v=np.exp(-(f/.10)**2); hh=.9*np.tanh(big)+.8*v; g,k=(per(en,x,y)),sm(0,TABH,y)
+        c=wet(hh,mix(np.broadcast_to(C(40,27,23),(*x.shape,3)),C(66,40,32),np.clip(.35+.25*big+.35*v,0,1))*(1+.05*g)[...,None],x,y,.12); return c*(.78-.18*k)[...,None]
+    R.hide=hide
     return R
 
 # --- the pieces that every race has, in its own metal, shape and light -------------------------------------------------
@@ -298,33 +301,23 @@ def strip(R,h,top,bottom,w=48):      # a bar's edges over its own texture: a lin
     for on,v in((top,y),(bottom,h-y)):
         if on: m=(v<2)*1.; c=np.where((v<1)[...,None],R.steel*.72,np.where((v<2)[...,None],C(0,0,0),c)); a=np.maximum(a,np.where(v<1,1.,m*.55))
     return c,a
-BANDW,TABH=192,30
 def recess(x,y,x0,x1,t,b): return np.minimum(np.minimum(x-x0-(b-y)*.5,x1-x-(b-y)*.5),np.minimum(y-t,b-y))
 def band(R):                         # behind the document tabs: a dark, quiet plate with one long shallow panel and an edge
     x,y=grid(BANDW,TABH); q=recess(x,y,6,146,7,23); hh=-1.1*sm(-.4,.4,q)+.7*sm(.9,1.6,q)
     for k in(158,166,174): hh=hh-1.2*sm(1.2,.6,np.abs(x-k-(15-y)*.5))*sm(8.,7.,np.abs(y-15))
-    c=R.metal(hh,x,y)*.62; c=mix(c,c*.72,sm(.6,1.4,q))
-    c=mix(c,C(3,3,5),hard(0,1-y)); c=mix(c,R.rim*.42,hard(0,1-np.abs(y-1.5)*2)); c=mix(c,C(3,3,5),hard(0,3-(TABH-y))); c=mix(c,R.rim*.75,hard(0,1-(TABH-y))); return R.over(c,x,y) if hasattr(R,'over') else c,np.ones_like(x)
-def docTab(R,key,on=False,hot=False):    # a document's tab: a plate in a thin frame of the theme's metal, open below; the active one is taller and lit
-    w,T=56,4; d=0 if on else 3; x,y=grid(w,TABH); c0,a0=R.frame(w,TABH+30,T,0,6,not(on or hot)); n=(TABH-d)*SS
-    c=np.zeros((*x.shape,3)); a=np.zeros_like(x); c[d*SS:]=c0[:n]; a[d*SS:]=a0[:n]; v=y-d
-    o=R.shape(x,v,w,TABH+30,6); inside=hard(0,np.minimum(np.minimum(x-T,w-T-x),v-T)); f=C(*R.tok[key])
-    c=np.where((a<.02)[...,None],f,c); c=mix(c*(1 if on else .8 if hot else .62),f,inside*(1-a)); a=np.maximum(a,inside)*hard(0,o+.0)
-    if on:                               # a lit line under the frame's top, and two short cuts beside it
-        c=mix(c,R.led,hard(0,np.minimum(1.-np.abs(v-T-1.),np.minimum(x-13,w-13-x))))
+    if hasattr(R,'hide'): c=R.hide(x,y)
+    else: c=R.metal(hh,x,y)*.62; c=mix(c,c*.72,sm(.6,1.4,q))
+    c=mix(c,C(3,3,5),hard(0,1-y)); c=mix(c,R.rim*.42,hard(0,1-np.abs(y-1.5)*2)); c=mix(c,C(3,3,5),hard(0,3-(TABH-y))); c=mix(c,R.rim*.75,hard(0,1-(TABH-y))); return c,np.ones_like(x)
+def docTab(R,on=False,hot=False):    # a document's tab, open below. The active one: a plate as the tool bar under it, in a thin frame of the theme's metal; another one: lower, a dark plate in one line
+    w,T=60,4; d=2 if on else 5; x,y=grid(w,TABH); v=y-d; n=(TABH-d)*SS; c=np.zeros((*x.shape,3)); a=np.zeros_like(x)
+    if on: c0,a0=R.frame(w,TABH+30,T,0,6); f=C(*R.tok['rail']); g=hard(0,np.minimum(np.minimum(x-T,w-T-x),v-T))
+    else: c0,a0=plate(R,C(*R.tok['ctl' if hot else 'readOnly'])*(1 if hot else .8),R.face['line']*(.8 if hot else .42),w,TABH,5,top=True); g=0*x
+    c[d*SS:]=c0[:n]; a[d*SS:]=a0[:n]
+    if on: c=mix(c,f,g*(1-a)); a=np.maximum(a,g)
+    else: c=mix(c,C(3,3,5),hard(0,2-(TABH-y))); c=mix(c,R.rim*.75,hard(0,1-(TABH-y)))
     return c,a
-def bar(R,hot,vert):                 # a scroll bar's handle: a rod of the theme's metal with two cuts at each end (Zerg: ribbed)
-    w,h=8,72; x,y=grid(w,h); o=R.shape(x,y,w,h,2.5); hh=sm(0,3.4,o)*2.; e=np.minimum(y,h-y)
-    if hasattr(R,'rib'): c=R.rib(x,y,w,h)
-    else:
-        for k in(7,10): hh=hh-1.3*bump(e,k,.55)*sm(1.5,2.5,np.minimum(x,w-x))
-        c=R.rod(hh,x,y); c=mix(c,R.led,hard(0,.8-np.abs(x-w/2))*hard(0,e-16)*(.75 if hot else .4))
-    c=np.clip(c*(1.45 if hot else 1.),0,255); c=mix(c,C(3,3,5),hard(0,1-o)); a=hard(0,o)
-    return (c,a) if vert else (c.transpose(1,0,2),a.T)
-def groove(R):                       # its track: a dark slot between two thin metal lines
-    x,y=grid(16,16); c=np.broadcast_to(C(*R.tok['field']),(*x.shape,3))*1.; e=np.minimum(x,16-x); f=np.minimum(e,np.minimum(y,16-y)); return mix(c,R.rim*.34,hard(0,1-f)),np.ones_like(x)
-def bottom(R):                       # along the window's lower edge: the lower side of the map's frame
-    c,a=R.bezel(); n=R.inset[1]*SS; return c[-n:],a[-n:]
+def bottom(R):                       # along the window's lower edge: the lower side of the map's frame, from window side to window side (no corners)
+    c,a=R.bezel(); n,u,v=R.inset[1]*SS,BL*SS,(BL+BP)*SS; return c[-n:,u:v],a[-n:,u:v]
 def build(name,race,quiet,dst):
     R=race(); tok=R.tok; L=['density 2']+['token %s %d %d %d'%(a,*c) for a,c in tok.items()]; items=[]
     P=lambda role,im,m,outset=0,stretch=2: items.append(('patch',role,out(*im),m,outset,stretch))
@@ -338,19 +331,15 @@ def build(name,race,quiet,dst):
     P('mapView',plate(R,(0,0,0),tok['accent'],16,16,0,shape=lambda x,y,w,h,r: cbox(x,y,0,0,w,h,0),hollow=True),(4,)*4)
     if quiet: P('doc',raised(R,'readOnly',h=30,top=True),m); P('docHot',raised(R,'ctl',h=30,top=True),m); P('docOn',raised(R,'ctl',h=30,top=True,hot=True),m)
     else:
-        P('doc',docTab(R,'readOnly'),(16,12,16,6)); P('docHot',docTab(R,'ctl',hot=True),(16,12,16,6)); P('docOn',docTab(R,'ctl',on=True),(16,12,16,6))
-        P('tabStrip',band(R),(0,14,0,14),0,1); P('bottomStrip',bottom(R),(BL,R.inset[1]//2-1,BL,R.inset[1]//2-1),0,1); items.append(('stamp','bottomStrip b',out(*R.crest('b')),(0,)*4,0,0))
+        m4=(18,16,18,6); P('doc',docTab(R),m4); P('docHot',docTab(R,hot=True),m4); P('docOn',docTab(R,on=True),m4)
+        P('tabStrip',band(R),(0,14,0,14),0,1); P('bottomStrip',bottom(R),(0,R.inset[1]//2-1,0,R.inset[1]//2-1),0,1); items.append(('stamp','bottomStrip b',out(*R.crest('b')),(0,)*4,0,0))
     P('title',raised(R,'ctl',h=28,top=True),m)
     for k,o,h in(('check',0,0),('checkHot',0,1),('checkOn',1,0)): P(k,check(R,o,h),(8,)*4); P(k.replace('check','radio'),check(R,o,h,True),(8,)*4)
     P('track',sunk(R,'field',24,8,2.),(4,3,4,3)); P('trackFill',plate(R,R.led*.86,R.led,24,8,2.),(4,3,4,3))
     P('knob',grip(R,'thumb',14,16,False,1),(6,7,6,7)); P('knobHot',grip(R,'thumbHot',14,16,False,1),(6,7,6,7))
-    P('scrollTrack',plate(R,C(*tok['field']),C(*tok['field']),16,16,2.) if quiet else groove(R),(5,)*4)
-    if quiet:
-        P('handle',grip(R,'thumb',12,30,True,0),(4,12,4,12)); P('handleHot',grip(R,'thumbHot',12,30,True,0),(4,12,4,12)); P('handleH',grip(R,'thumb',30,12,False,0),(12,4,12,4)); P('handleHHot',grip(R,'thumbHot',30,12,False,0),(12,4,12,4))
-    else:
-        for k,v in(('handle',True),('handleH',False)): m4=(3,14,3,14) if v else (14,3,14,3); P(k,bar(R,0,v),m4,0,0); P(k+'Hot',bar(R,1,v),m4,0,0)
-    if quiet: P('thumb',grip(R,'thumb',12,24,True,0),(4,6,4,6)); P('thumbHot',grip(R,'thumbHot',12,24,True,0),(4,6,4,6))
-    else: P('thumb',bar(R,0,True),(3,14,3,14),0,0); P('thumbHot',bar(R,1,True),(3,14,3,14),0,0)
+    flat=lambda k,w,h: plate(R,tok[k],tok[k],w,h,3.)          # the scroll bars: one color, no line
+    P('scrollTrack',plate(R,tok['field'],tok['field'],16,16,2.),(5,)*4)
+    for h in('','Hot'): P('handle'+h,flat('thumb'+h,8,24),(3,6,3,6)); P('handleH'+h,flat('thumb'+h,24,8),(6,3,6,3)); P('thumb'+h,flat('thumb'+h,8,24),(3,6,3,6))
     P('barTop',strip(R,44,False,True),(4,4,4,4)); P('barStatus',strip(R,24,True,False),(4,4,4,4))
     q=strip(R,60,False,True); P('barRail',(q[0].transpose(1,0,2),q[1].T),(4,4,4,4))
     pl=24

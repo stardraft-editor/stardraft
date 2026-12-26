@@ -256,7 +256,10 @@ struct TabsView final : stardraft::draw::View {
         const bool themed = c.skin("tabStrip", {0, 0, width(), h});
         if (!themed) c.fill({0, 0, width(), h}, kBg);
         gTabHits.clear();
-        int pad = scale(themed ? 14 : 10), closeW = scale(16);
+        // (themed: the first tab and the gaps between the tabs show some of the band; a title is in the middle of its tab's
+        // picture, which starts a little under the strip's top; `end`: from the x to the tab's right side, `mid`: to the title)
+        const int pad = scale(themed ? 14 : 10), closeW = scale(16), end = themed ? scale(8) : pad / 2, mid = themed ? scale(8) : pad - pad / 2;
+        const int lead = themed ? scale(6) : 0, gap = themed ? scale(3) : 1, top = themed ? scale(3) : 0;
         const wchar_t* page = shellPageTab();
         gPageTabHit = {};
         if ((page != nullptr) != hadPage_) gTabHot = gTabHotClose = -1, hadPage_ = page != nullptr;  // (the tabs moved)
@@ -265,22 +268,22 @@ struct TabsView final : stardraft::draw::View {
         const int tabs = int(gDocs.size()) + (page ? 1 : 0);
         std::vector<std::wstring> tabTitles(static_cast<size_t>(tabs));
         std::vector<int> tabWidths(static_cast<size_t>(tabs));
-        int total = scale(30);  // (the +)
+        int total = lead + scale(30);  // (the +)
         for (int i = 0; i < tabs; ++i) {
             tabTitles[size_t(i)] = i == int(gDocs.size()) ? std::wstring(page) : docTitle(i);
             const std::wstring& t = tabTitles[size_t(i)];
             const int mark = i < int(gDocs.size()) && collabTabState(i) ? scale(12) : 0;  // (the session's dot)
-            tabWidths[size_t(i)] = std::clamp(c.measure(t.rfind(L"* ", 0) == 0 ? t.substr(2) : t) + pad * 3 + closeW + mark, scale(90), scale(260));
-            total += tabWidths[size_t(i)] + 1;
+            tabWidths[size_t(i)] = std::clamp(c.measure(t.rfind(L"* ", 0) == 0 ? t.substr(2) : t) + (themed ? pad + mid + end : pad * 3) + closeW + mark, scale(90), scale(260));
+            total += tabWidths[size_t(i)] + gap;
         }
         // The span from `left` for `w` px comes into view.
         auto bringIntoView = [&](int left, int w) {
-            if (left < scroll_) scroll_ = left;
+            if (left - lead < scroll_) scroll_ = left - lead;
             else if (left + w > scroll_ + width()) scroll_ = left + w - width();
         };
         auto leftOf = [&](int tab) {
-            int left = 0;
-            for (int i = 0; i < tab; ++i) left += tabWidths[size_t(i)] + 1;
+            int left = lead;
+            for (int i = 0; i < tab; ++i) left += tabWidths[size_t(i)] + gap;
             return left;
         };
         const int shown = page ? int(gDocs.size()) : gActive;
@@ -296,7 +299,7 @@ struct TabsView final : stardraft::draw::View {
             bringIntoView(leftOf(k), k < int(gDocs.size()) ? tabWidths[size_t(k)] : scale(30));
         }
         scroll_ = std::clamp(scroll_, 0, std::max(0, total - width()));
-        int x = -scroll_;
+        int x = lead - scroll_;
         for (int i = 0; i < tabs; ++i) {
             const bool pageTab = i == int(gDocs.size());  // (the page's tab is the last, and the active one)
             std::wstring t = tabTitles[size_t(i)];
@@ -306,29 +309,31 @@ struct TabsView final : stardraft::draw::View {
             const RECT r{x, 0, x + w, h};
             const bool active = page ? pageTab : i == gActive;
             if (!c.skin(active ? "docOn" : i == gTabHot ? "docHot" : "doc", r)) c.fill(r, active ? kCtl : (i == gTabHot ? kHot : kBg));
-            if (active && !themed) c.fill({r.left, 0, r.right, scale(2)}, kAccent);  // (a themed tab's picture has its own line)
+            if (active && !themed) c.fill({r.left, 0, r.right, scale(2)}, kAccent);  // (a themed tab's frame shows it)
             int textLeft = r.left + pad;
             if (const int live = pageTab ? 0 : collabTabState(i)) {  // (a session: a dot, green while others are in it)
-                const int d = scale(7), cy = h / 2;
+                const int d = scale(7), cy = (top + h) / 2;
                 c.ellipse({textLeft, cy - d / 2, textLeft + d + 1, cy - d / 2 + d + 1}, live == 2 ? kGood : kDim, stardraft::draw::kNone);
                 textLeft += scale(12);
             }
-            c.text({textLeft, 0, r.right - pad - closeW, h}, t, active ? kText : kDim, ellipsis);
-            const RECT cr{r.right - pad / 2 - closeW, (h - closeW) / 2, r.right - pad / 2, (h + closeW) / 2};
+            const bool closable = !pageTab || shellPageTabClosable();
+            if (themed && !closable) c.text({r.left + pad, top, r.right - pad, h}, t, active ? kText : kDim, center);  // (no x: in the middle)
+            else c.text({textLeft, top, r.right - end - closeW - (themed ? mid : pad - end), h}, t, active ? kText : kDim, ellipsis);
+            const RECT cr{r.right - end - closeW, (top + h - closeW) / 2, r.right - end, (top + h + closeW) / 2};
             if (i == gTabHotClose) c.fill(cr, kHot);
-            if (pageTab && !shellPageTabClosable()) {
+            if (!closable) {
             } else if (unsaved && i != gTabHot) {
                 const int d = scale(8), cx = (cr.left + cr.right) / 2, cy = (cr.top + cr.bottom) / 2;
                 c.ellipse({cx - d / 2, cy - d / 2, cx - d / 2 + d + 1, cy - d / 2 + d + 1}, active ? kText : kDim, stardraft::draw::kNone);
             } else {
                 c.icon(cr, int(UiIcon::Close), i == gTabHotClose ? kText : kDim, scale(16));
             }
-            if (pageTab) gPageTabHit = {r, shellPageTabClosable() ? cr : RECT{}};
+            if (pageTab) gPageTabHit = {r, closable ? cr : RECT{}};
             else gTabHits.push_back({r, cr});
-            x += w + 1;
+            x += w + gap;
         }
         gNewTabHit = {x, 0, x + scale(30), h};
-        c.icon(gNewTabHit, int(UiIcon::Add), kDim, scale(16));
+        c.icon({x, top, x + scale(30), h}, int(UiIcon::Add), kDim, scale(16));
         if (keys.shows(*this, itemCount())) paintFocusOutline(c, itemRect(keys.at));
     }
 

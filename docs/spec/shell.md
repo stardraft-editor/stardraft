@@ -51,8 +51,8 @@ map.
 
 SHL-151: A drag of a tab, or of a panel's window by its strip, shows in blue where the panel goes: a line between a
 group's tabs; the whole group (the end of its tabs); its upper or lower third (a group of its own over or under it); at the
-map's edge, the side that opens when it has no panel. The release puts it there; elsewhere the panel floats. Esc stops the drag. The arrow at the
-right end of the tabs, or a right click, opens the panel's menu: Move to (left or right, top, middle or bottom), Make
+map's edge, the side that opens when it has no panel. The release puts it there; elsewhere the panel floats. Esc stops the drag. A right
+click on a tab opens that panel's menu (there is no menu arrow beside the tabs): Move to (left or right, top, middle or bottom), Make
 floating, Duplicate (a palette: a panel under it with its own pick, tools and search), Hide or Close, Fold the side,
 Reset panels (also in the View menu).
 
@@ -428,8 +428,8 @@ wider than its column has less room around the texts, so that it stays in the wi
 SHL-154: The themes General, Terran, Protoss and Zerg are the dark theme with their own colors, frames, control pictures and
 yellow tool bar symbols (`tools/themes`, `ThemeSkin` in the settings). They have a frame around the map and around the panels.
 The frames do not touch what is in them or each other, and the panels' frames start and end level with the map's.
-A band of the theme's metal is behind the document tabs, and each tab has a thin frame of it. The scroll bars are in the theme's
-material. A strip like the map's frame is along the window's lower edge, under the status bar; Map only and a window lower than
+A band of the theme's metal is behind the document tabs, and the active tab has a thin frame of it. The scroll bars are flat, in
+one color of the theme. A strip like the map's frame is along the window's lower edge, under the status bar; Map only and a window lower than
 560 pixels have none.
 On the start page they show a quiet, dark wall, and the cards and the recent list in the map's ornate frame.
 Accent color does not show with them. A change of the theme applies at once. The Dark and Light themes do not change.
