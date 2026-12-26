@@ -4654,6 +4654,9 @@ Classic triggers as text	클래식 트리거 텍스트
 Import file…	파일 가져오기…
 Export file…	파일 내보내기…
 Text triggers (*.txt)	텍스트 트리거 (*.txt)
+The other syntax cannot show all changes. Apply them first.	다른 구문으로는 일부 변경 사항을 표시할 수 없습니다. 먼저 적용하세요.
+Text syntax	텍스트 구문
+Apply the new unit properties first.	새 유닛 속성을 먼저 적용하세요.
 All files (*.*)	모든 파일 (*.*)
 Could not write the file: 	파일을 쓸 수 없습니다: 
 Read 	읽음: 

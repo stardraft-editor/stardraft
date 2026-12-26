@@ -193,6 +193,8 @@ CASES += [
     ("map-classictext-undo", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--script", "{script:classictextundo}", "--check", "classicrows"], "map"),
     # Too narrow for the details beside the code: the details hide; the code at the bottom: they show.
     ("map-classictext-narrow", ["--workspace", "classictriggers", "--size", "1280x720", "--classictext", "--check", "classicrows"], "map"),
+    # The syntax dropdown: TrigEdit+ (TRG-230).
+    ("map-classictext-plus", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1524,176", "--wait", "200", "--click", "1524,232", "--wait", "300", "--check", "classicrows"], "map"),
     ("map-classictext-check", ["--workspace", "classictriggers", "--check", "classictext"], "map"),
     ("map-dialog-unitprops", ["--dialog", "unitprops"], "map"),
     ("map-dialog-locprops", ["--dialog", "locprops"], "map"),
@@ -6718,6 +6720,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictext-focus": lambda o: None if re.search(r"^layout: .* changed, note .*//more", o, re.M) else "the pane lost the keyboard after Apply",
           "map-classictext-save": lambda o: None if re.search(r"^history: 1 done, .*: Change the triggers", o, re.M) and "is not in the map" not in o else "the Save left the text out",
           "map-classictext-undo": lambda o: None if re.search(r"^history: 0 done, 1 to redo", o, re.M) and re.search(r"^layout: .* changed, note No errors", o, re.M) else "Undo took the typed text",
+          "map-classictext-plus": lambda o: None if re.search(r"^layout: .* as the map, note 1 trigger, text Trigger \{\|\s*players = \{", o, re.M) else "the text is not in the TrigEdit+ syntax",
           "map-classictext-narrow": lambda o: None if re.search(r"^layout: details off, code right", o, re.M) else "the details do not hide",
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False),

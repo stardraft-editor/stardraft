@@ -758,7 +758,17 @@ Users:
   map's text read again changes nothing. Triggers changed on the page after the typing started: Apply says so first.
 - TRG-180: Import file reads a text file (UTF-8, else Korean or Western, as map texts are read) into the pane;
   Export file saves the pane's text as UTF-8 with Windows line ends. Neither changes the map until Apply. A shared map's
-  triggers (TRG-140) are read-only there.
+  triggers (TRG-140) are read-only there. A file in the other syntax (TRG-230) sets the pane to that syntax.
+- TRG-230: The dropdown over the text sets its syntax, kept in the settings: TrigEdit (TRG-176) or TrigEdit+, which is
+  TrigEditPlus's: `Trigger { players = {P1}, conditions = {...}, actions = {...}, flag = {...}, starting_action = N }`, with that
+  program's names, argument order, constants and AI script names. TRG-177 to TRG-180 and TRG-196 hold for both. Only
+  triggers with their values are read: Lua code (variables, loops, `..`, sums, functions of its own) is an error that says so.
+  `Disabled(...)` turns an entry off. An address is `Memory` or `SetMemory`. What that syntax does not have: a mask is the last value of
+  `MemoryX`, `SetMemoryX`, `DeathsX` and `SetDeathsX`, and a sound's length comes last in Transmission and PlayWAV. Unit properties
+  are a table (`{hitpoint = 50}`), read into a set of the map (TRG-187; a set that no
+  trigger uses after Apply is free again). A type with no name is `Condition(...)` or `Action(...)`.
+  A change of the syntax converts a changed text. If the text does not read, has unit properties that the map does not have
+  yet, or has a change that the other syntax cannot show (starting_action, a player's value), it stays as it is and the line under it says why. Text in the other syntax is an error that names the dropdown's choice.
 - TRG-196: A changed text stays in the pane, for its map, while another trigger, workspace or tab shows. Save and
   the close of the map apply it when it reads and the triggers are as they were when the typing started. Else it stays: the
   status bar says so after a Save, and a close asks before the text is discarded. Undo, a tab switch and the page's own
@@ -918,7 +928,8 @@ Other files of this area:
 - `src/data/eud_editor3.inc`: EUD Editor 3's data for the import (made by tools/gen_eud_editor3.py).
 - `src/data/eud_names.inc`: eudplib's names of the game's data entries.
 - `src/classic_text.cpp`, `include/stardraft/classic_text.h`: the classic triggers as SCMDraft's text (TRG-176 to
-  TRG-180); `src/data/classic_text_units.inc`: the unit names of the text (from Chkdraft, MIT). The window:
+  TRG-180), `src/classic_text_plus.inc`: TrigEdit+ (TRG-230); `src/data/classic_text_units.inc`: the unit names of the
+  text (from Chkdraft, MIT); `src/data/classic_text_ai.inc`: TrigEdit+'s AI script names (from TrigEditPlus, MIT). The window:
   `apps/editor/core/views_classic_text.inc`, opened by `sdl_classic_triggers.inc`.
 
 ## 7. Tests
@@ -943,11 +954,12 @@ Other files of this area:
   triggers in memory, a save again gives the same bytes, the last text that built, changed triggers and texts stay,
   undo, export (TRG-129 to TRG-131).
 - `tools/tests/classic_text_test.cpp`: SCMDraft's exact lines, the same bytes read back, a lenient text, the errors and
-  their lines; with map folders, every trigger of every map to text and back to the same trigger (TRG-176 to TRG-179).
+  their lines; with map folders, every trigger of every map to text and back to the same trigger, in both syntaxes (TRG-176 to TRG-179, TRG-230).
 - `tools/tests/briefing_test.cpp`: round trip and timeline of a campaign briefing.
 - `tools/tests/import_ee2_test.cpp`, `import_ee3_classic_test.cpp`, `import_ee3_blocks_test.cpp`,
   `import_ee3_macros_test.cpp`, `import_ee3_media_test.cpp`, `import_test.cpp`: the importers.
-- Snapshot cases in `tools/sdl_snapshots.py`: `map-classictrig`, `map-classictrig-value`, `map-classictrig-find`, `map-classictext`, `map-classictext-check` (TRG-179),
+- Snapshot cases in `tools/sdl_snapshots.py`: `map-classictrig`, `map-classictrig-value`, `map-classictrig-find`, `map-classictext`, `map-classictext-check` (TRG-179, TRG-230),
+  `map-classictext-plus` (TRG-230),
   `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
   `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
   `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214),

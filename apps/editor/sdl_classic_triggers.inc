@@ -372,7 +372,7 @@ private:
                 if (!gSdlTrigPage) return;
                 CtTextPane& pane = gSdlTrigPage->pane();
                 if (!import) ctExportTriggerText(pane.textView());
-                else if (ctImportTriggerText(pane.textView())) pane.typed();
+                else if (ctImportTriggerText(pane.textView())) pane.imported();
             });
         };
         return h;
@@ -630,7 +630,8 @@ void sdlClassicRowsCheck() {
 void sdlClassicTextCheck() {
     if (!gState.ed || !gSdlTrigPage) return (void)std::printf("classic text: no map open (WRONG)\n");
     Editor& ed = *gState.ed;
-    const ClassicTextNames names = ctTextNames(ed, gSdlTrigPage->model().ai);
+    ClassicTextNames names = ctTextNames(ed, gSdlTrigPage->model().ai);
+    names.syntax = stardraft::ClassicTextSyntax::TrigEdit;
     const size_t count = ed.classicTriggers().triggers.size();
     CtClassicTextView v;
     int line = 0;
@@ -666,6 +667,70 @@ void sdlClassicTextCheck() {
     std::printf("classic text: the colors: %zu spans %s\n", spans.size(), colors ? "(yes)" : "(WRONG)");
     const bool failed = !ctApplyTriggerText(v, ed, names) && ed.revision() == before && narrow(v.note()).rfind("Line 3: ", 0) == 0 && v.errorLine == 3;
     std::printf("classic text: an error: %s %s\n", narrow(v.note()).c_str(), failed ? "(yes)" : "(WRONG)");
+    // TrigEdit+: the map's text applied again changes nothing, its colors, and the pane's switch between the two with a
+    // changed text (it is converted), with one that does not read (nothing changes) and with new unit properties.
+    names.syntax = stardraft::ClassicTextSyntax::TrigEditPlus;
+    const uint64_t was = ed.revision();
+    v.field().setText(ctTriggersText(ed, names, -1, line));
+    std::printf("classic text: TrigEdit+ applied again: %s\n", ctApplyTriggerText(v, ed, names) && ed.revision() == was ? "(yes)" : "(WRONG)");
+    const std::wstring plus = L"Trigger { -- a \"b\"\n\tplayers = {Foes},\n\tactions = {\n\t\tDisabled(Comment(\"Off\", 7));\n\t\tWait(0x12);\n\t\tSetSwitch('On', Clear);--[[c\nd]]\n\t},\n}";
+    const std::vector<stardraft::kit::Span> plusSpans = classicPlusSpans(plus, false, 1);
+    const auto at = [&](const wchar_t* word, draw::Color c) {
+        const size_t p = plus.find(word);
+        for (const auto& s : plusSpans)
+            if (s.start == p) return s.color == c && s.length == std::wcslen(word);
+        return false;
+    };
+    const bool plusColors = at(L"Trigger", sc.declare) && at(L"-- a \"b\"", sc.comment) && at(L"players", sc.declare) && at(L"Foes", sc.type) &&
+                            at(L"Disabled(Comment(\"Off\", 7))", 1) && at(L"Wait", sc.call) && at(L"0x12", sc.number) && at(L"'On'", sc.string) &&
+                            at(L"Clear", sc.type) && at(L"--[[c\nd]]", sc.comment);
+    std::printf("classic text: TrigEdit+ colors: %zu spans %s\n", plusSpans.size(), plusColors ? "(yes)" : "(WRONG)");
+    CtTextPane& pane = gSdlTrigPage->pane();
+    pane.refresh();
+    const auto shown = [&] { return pane.textView().field().text(); };
+    const auto type = [&](const std::wstring& t) { pane.textView().field().setText(t), pane.typed(); };
+    using stardraft::ClassicTextSyntax;
+    pane.setSyntax(ClassicTextSyntax::TrigEdit);
+    const std::wstring first = shown();
+    pane.setSyntax(ClassicTextSyntax::TrigEditPlus);
+    const bool there = shown() != first && !pane.changed() && shown().rfind(L"Trigger {", 0) == 0;
+    pane.setSyntax(ClassicTextSyntax::TrigEdit);
+    std::printf("classic text: the syntax changed and back: %s\n", there && shown() == first && !pane.changed() ? "(yes)" : "(WRONG)");
+    type(L"Trigger(\"Foes\"){\nConditions:\n\tAlways();\nActions:\n\tDefeat();\n}\n");
+    pane.setSyntax(ClassicTextSyntax::TrigEditPlus);
+    const std::wstring draft = shown();
+    const bool converted = pane.changed() && draft == L"Trigger {\n\tplayers = {Foes},\n\tconditions = {\n\t\tAlways();\n\t},\n\tactions = {\n\t\tDefeat();\n\t},\n}\n\n";
+    std::printf("classic text: a changed text converted: %s\n", converted ? "(yes)" : "(WRONG)");
+    type(draft.substr(0, draft.size() - 3) + L"\tstarting_action = 3,\n}\n");
+    pane.setSyntax(ClassicTextSyntax::TrigEdit);
+    std::printf("classic text: a value that the other syntax does not have: %s %s\n", narrow(pane.textView().note()).c_str(),
+                pane.textView().syntax == ClassicTextSyntax::TrigEditPlus && pane.changed() && shown().find(L"starting_action") != std::wstring::npos ? "(yes)" : "(WRONG)");
+    type(L"Trigger {\n\tplayers = {Foes}\n\tactions = {},\n}");
+    pane.setSyntax(ClassicTextSyntax::TrigEdit);
+    const bool kept = pane.textView().syntax == ClassicTextSyntax::TrigEditPlus && pane.textView().errorLine == 3 && shown().rfind(L"Trigger {", 0) == 0;
+    std::printf("classic text: a text with an error is not converted: %s %s\n", narrow(pane.textView().note()).c_str(), kept ? "(yes)" : "(WRONG)");
+    type(L"Trigger {\n\tplayers = {Foes},\n\tactions = {CreateUnitWithProperties(1, 0, 64, Foes, {hitpoint = 37, energy = 3})},\n}");
+    pane.setSyntax(ClassicTextSyntax::TrigEdit);
+    const bool waits = pane.textView().syntax == ClassicTextSyntax::TrigEditPlus;
+    std::printf("classic text: new unit properties are applied first: %s %s\n", narrow(pane.textView().note()).c_str(), waits ? "(yes)" : "(WRONG)");
+    names = ctTextNames(ed, gSdlTrigPage->model().ai), names.syntax = ClassicTextSyntax::TrigEditPlus;
+    v.field().setText(shown());
+    const bool set = ctApplyTriggerText(v, ed, names);
+    const ClassicTriggers made = ed.classicTriggers();
+    const std::string values = made.triggers.empty() ? "" : stardraft::UnitPropSlots::read(ed.chk()).value(made.triggers[0].actions[0].number);
+    std::printf("classic text: new unit properties: %s %s\n", values.c_str(), set && values == "hitpoint=37, energy=3" ? "(yes)" : "(WRONG)");
+    const uint32_t number = made.triggers.empty() ? 0 : made.triggers[0].actions[0].number;
+    names = ctTextNames(ed, gSdlTrigPage->model().ai), names.syntax = ClassicTextSyntax::TrigEditPlus;
+    std::wstring other = ctTriggersText(ed, names, -1, line);
+    if (const size_t p = other.find(L"= 37"); p != std::wstring::npos) other.replace(p, 4, L"= 38");
+    v.field().setText(other);
+    const bool again = ctApplyTriggerText(v, ed, names) && ed.classicTriggers().triggers[0].actions[0].number == number;
+    names = ctTextNames(ed, gSdlTrigPage->model().ai), names.syntax = ClassicTextSyntax::TrigEditPlus;
+    const std::string changedTo = stardraft::UnitPropSlots::read(ed.chk()).value(number);
+    v.field().setText(L"");
+    const bool freed = ctApplyTriggerText(v, ed, names) && number && !stardraft::UnitPropSlots::read(ed.chk()).used[number - 1];
+    std::printf("classic text: unit properties change in place, and are free again: %s %s\n", changedTo.c_str(),
+                again && changedTo == "hitpoint=38, energy=3" && freed ? "(yes)" : "(WRONG)");
 }
 
 void sdlClassicTrigSelect(const std::string& spec) {

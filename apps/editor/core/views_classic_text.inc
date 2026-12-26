@@ -1,7 +1,8 @@
 // The Classic triggers as text (portable, core.inc; after views_classic_page.inc): the page's code pane has all the map's
 // triggers in SCMDraft 2's text syntax (stardraft/classic_text.h; docs/spec/triggers.md, "Classic triggers as text"). The
 // text can be edited or replaced, read from a file (Import file) and saved to one (Export file); Apply reads it and sets
-// the map's triggers as one undo step. The line under it says what is wrong while it is typed; an error leaves the
+// the map's triggers as one undo step. The dropdown beside Import and Export has the syntax: this one (TrigEdit) or
+// TrigEditPlus's (TrigEdit+); a change of it writes the text again. The line under it says what is wrong while it is typed; an error leaves the
 // triggers as they are.
 
 // The names that the text uses: the map's locations, switches and forces, its units' names (read only) and the AI scripts.
@@ -15,6 +16,9 @@ inline ClassicTextNames ctTextNames(Editor& ed, const std::vector<ClassicAiScrip
     const size_t units = std::max<size_t>(228, ed.unitTypes().size());
     for (size_t u = 0; u < units; ++u) n.units.push_back(u < 228 || u > 232 ? narrow(unitDisplayName(int(u))) : std::string());
     n.ai = ai;
+    n.syntax = stardraft::ClassicTextSyntax(gDock.triggerSyntax);
+    n.props = stardraft::UnitPropSlots::read(ed.chk());
+    n.propsInUse = ctPropsInUse(ed.classicTriggers().triggers);
     return n;
 }
 
@@ -81,6 +85,79 @@ inline std::vector<stardraft::kit::Span> classicTextSpans(std::wstring_view t, b
     return out;
 }
 
+// The same for TrigEdit+ (classic_text_plus.inc's PlusLexer): the keys of the tables as headings; Disabled(...) is faint.
+inline std::vector<stardraft::kit::Span> classicPlusSpans(std::wstring_view t, bool light, draw::Color faint) {
+    const ScriptColors col = epScriptColors(light);
+    const auto isDigit = [](wchar_t c) { return c >= L'0' && c <= L'9'; };
+    const auto isWord = [&](wchar_t c) { return isDigit(c) || (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || c == L'_' || c >= 128; };
+    const size_t n = t.size();
+    const auto longEnd = [&](size_t i) {  // (the end of a long bracket [[ ]], [=[ ]=] at i; i: there is none)
+        size_t e = i + 1;
+        while (e < n && t[e] == L'=') ++e;
+        if (i >= n || t[i] != L'[' || e >= n || t[e] != L'[') return i;
+        const std::wstring close = L"]" + std::wstring(e - i - 1, L'=') + L"]";
+        const size_t to = t.find(close, e);
+        return to == std::wstring_view::npos ? n : to + close.size();
+    };
+    const auto quoteEnd = [&](size_t i) {  // (a text ends at its quote or its line)
+        size_t e = i + 1;
+        while (e < n && t[e] != t[i] && t[e] != L'\n') e += t[e] == L'\\' ? 2 : 1;
+        return std::min(n, e < n && t[e] == t[i] ? e + 1 : e);
+    };
+    std::vector<stardraft::kit::Span> out;
+    const auto add = [&](size_t from, size_t to, draw::Color c) { out.push_back({from, to - from, c, false}); };
+    for (size_t i = 0; i < n;) {
+        const wchar_t c = t[i];
+        if (c == L'-' && i + 1 < n && t[i + 1] == L'-') {
+            size_t e = longEnd(i + 2);
+            if (e == i + 2) e = std::min(n, t.find(L'\n', i));
+            add(i, e, col.comment);
+            i = e;
+        } else if (c == L'"' || c == L'\'') {
+            const size_t e = quoteEnd(i);
+            add(i, e, col.string);
+            i = e;
+        } else if (const size_t e = longEnd(i); e != i) {
+            add(i, e, col.string);
+            i = e;
+        } else if (isWord(c) || (c == L'-' && i + 1 < n && isDigit(t[i + 1]))) {
+            size_t to = i + 1;
+            while (to < n && isWord(t[to])) ++to;
+            size_t next = to;
+            while (next < n && (t[next] == L' ' || t[next] == L'\t')) ++next;
+            const wchar_t after = next < n ? t[next] : L'\0';
+            std::wstring word(t.substr(i, to - i));
+            for (wchar_t& ch : word)
+                if (ch >= L'A' && ch <= L'Z') ch = wchar_t(ch + 32);
+            if (word == L"disabled" && after == L'(') {  // (to its own ")")
+                size_t end = next;
+                for (int depth = 0; end < n && t[end] != L'\n';) {
+                    if (t[end] == L'"' || t[end] == L'\'') {
+                        end = quoteEnd(end);
+                        continue;
+                    }
+                    if (t[end] == L'(' || t[end] == L'{') ++depth;
+                    if ((t[end] == L')' || t[end] == L'}') && --depth == 0) {
+                        ++end;
+                        break;
+                    }
+                    ++end;
+                    if (depth > 1 && end < n && t[end] == L'\n') while (end < n && (t[end] == L'\n' || t[end] == L'\t' || t[end] == L' ')) ++end;  // (unit properties: more lines)
+                }
+                add(i, end, faint);
+                i = end;
+                continue;
+            }
+            const bool number = isDigit(c) || c == L'-';
+            add(i, to, number ? col.number : after == L'=' || word == L"trigger" ? col.declare : after == L'(' ? col.call : col.type);
+            i = to;
+        } else {
+            ++i;
+        }
+    }
+    return out;
+}
+
 // The text with its line numbers, and the line under it (what is wrong, or that nothing is).
 class CtClassicTextView final : public draw::View {
 public:
@@ -99,6 +176,7 @@ public:
         note_.setTone(error ? stardraft::kit::LabelTone::Bad : stardraft::kit::LabelTone::Dim);
     }
     const std::wstring& note() const { return note_.text(); }
+    stardraft::ClassicTextSyntax syntax = stardraft::ClassicTextSyntax::TrigEdit;  // the text's (its colors)
     int noteRoom = 0;        // the pixels right of the line under the text that others use (the pane's buttons)
     int errorLine = 0;       // the line that is wrong (from 1), tinted; 0: none
     int markFrom = 0, markTo = -1;  // the selected trigger's lines (from 1), tinted
@@ -122,9 +200,10 @@ public:
     }
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kPanel);
-        if (const ColorKey now{field_.model().revision(), gLightTheme, kFaint}; !(now == colored_)) {  // (the text or the theme changed)
+        if (const ColorKey now{field_.model().revision(), gLightTheme, kFaint, syntax}; !(now == colored_)) {  // (the text or the theme changed)
             colored_ = now;
-            field_.setSpans(classicTextSpans(field_.text(), gLightTheme, kFaint));
+            const bool plus = syntax == stardraft::ClassicTextSyntax::TrigEditPlus;
+            field_.setSpans(plus ? classicPlusSpans(field_.text(), gLightTheme, kFaint) : classicTextSpans(field_.text(), gLightTheme, kFaint));
         }
         const std::wstring& t = field_.text();  // (the numbers' width, before the text is painted beside them)
         const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
@@ -163,6 +242,7 @@ private:
         unsigned long long revision = ~0ull;
         bool light = false;
         draw::Color faint = 0;
+        stardraft::ClassicTextSyntax syntax = stardraft::ClassicTextSyntax::TrigEdit;
         bool operator==(const ColorKey&) const = default;
     };
     ColorKey colored_;  // what the text's colors are of (paint)
@@ -197,6 +277,35 @@ inline std::wstring ctTriggerTextProblem(const std::wstring& text, const StringT
     return (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + widen(err.message);
 }
 
+// `text` (in the syntax of `names`) in the syntax `to`: a text that is not in the map yet, or the triggers' text of when
+// its typing started. Empty with `error` (and its `line`): it does not read, or it has unit properties that have no number yet.
+inline std::wstring ctConvertTriggerText(Editor& ed, ClassicTextNames names, const std::wstring& text, stardraft::ClassicTextSyntax to, std::wstring& error, int& line) {
+    StringTable strings = ed.strings();
+    std::vector<ClassicTrigger> read;
+    ClassicTextError err;
+    stardraft::UnitPropSlots props;
+    error.clear(), line = 0;
+    if (!classicTriggersFromText(narrow(text), strings, names, read, err, &props)) {
+        line = err.line;
+        error = (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + widen(err.message);
+        return {};
+    }
+    const size_t size = size_t(stardraft::UnitPropSlots::kSize);
+    for (uint32_t n : ctPropsInUse(read))
+        if (n >= 1 && n <= uint32_t(stardraft::UnitPropSlots::kCount) && !std::equal(&props.slots[(n - 1) * size], &props.slots[(n - 1) * size] + size, &names.props.slots[(n - 1) * size]))
+            return error = tr(L"Apply the new unit properties first."), std::wstring();
+    const std::vector<ClassicTrigger> before = ed.classicTriggers().triggers;
+    classicKeepUnchanged(read, before, strings, names);
+    names.syntax = to;
+    const std::string out = classicTriggersToText(read, strings, names);
+    // Read back, it must give the same triggers: each syntax has values that the other one does not show.
+    std::vector<ClassicTrigger> back;
+    const bool reads = classicTriggersFromText(out, strings, names, back, err);
+    if (reads) classicKeepUnchanged(back, before, strings, names);
+    if (!reads || back != read) return error = tr(L"The other syntax cannot show all changes. Apply them first."), std::wstring();
+    return widen(out);
+}
+
 // The strings that an Apply of the text made, by the map (Editor::openMark): they go again when nothing uses them.
 inline std::map<uint64_t, std::set<uint32_t>>& ctTextStrings() {
     static std::map<uint64_t, std::set<uint32_t>> s;
@@ -211,13 +320,18 @@ inline bool ctSetTriggersFromText(Editor& ed, const ClassicTextNames& names, con
     std::vector<ClassicTrigger> read;
     ClassicTextError err;
     line = 0, count = 0, changed = false;
-    if (!classicTriggersFromText(narrow(text), strings, names, read, err)) {
+    ClassicTextNames after = names;  // (with the sets of unit properties that the text added)
+    if (!classicTriggersFromText(narrow(text), strings, names, read, err, &after.props)) {
         line = err.line;
         error = (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + widen(err.message);
         return false;
     }
     ClassicTriggers t = ed.classicTriggers();  // (the bytes after the last trigger stay)
-    classicKeepUnchanged(read, t.triggers, strings, names);
+    classicKeepUnchanged(read, t.triggers, strings, after, &names.props);
+    const std::set<uint32_t> propsNow = ctPropsInUse(read);
+    for (uint32_t n : names.propsInUse)  // (a set that the triggers used and use no more is free again)
+        if (!propsNow.count(n)) after.props.free(n);
+    const bool newProps = after.props != names.props;
     // The strings that the text made and nothing uses now go again (a text changed twice leaves no old string).
     std::set<uint32_t>& own = ctTextStrings()[ed.openMark()];
     for (uint32_t id = 1; id <= uint32_t(strings.size()); ++id)
@@ -245,7 +359,7 @@ inline bool ctSetTriggersFromText(Editor& ed, const ClassicTextNames& names, con
     }
     t.triggers = std::move(read);
     count = t.triggers.size();
-    changed = ed.setClassicTriggers(t, &strings);
+    changed = ed.setClassicTriggers(t, &strings, newProps ? &after.props : nullptr);
     if (changed) shellState().dirty = true;
     return true;
 }
@@ -311,6 +425,7 @@ inline void ctExportTriggerText(CtClassicTextView& v) {
 struct CtTextDraft {
     std::wstring base, text;  // the triggers' text when the typing started, and now
     std::vector<ClassicAiScript> ai;  // (the names of the text)
+    stardraft::ClassicTextSyntax syntax = stardraft::ClassicTextSyntax::TrigEdit;
 };
 inline std::map<uint64_t, CtTextDraft>& ctTextDrafts() {  // (by Editor::openMark)
     static std::map<uint64_t, CtTextDraft> d;
@@ -324,7 +439,8 @@ bool ctFlushTextDraft(Editor& ed, std::wstring& why) {
     if (it == ctTextDrafts().end()) return true;
     bool collabTriggersLocked();  // (sdl_collab.inc)
     if (collabTriggersLocked()) return why = tr(L"the map's triggers are read-only now"), false;
-    const ClassicTextNames names = ctTextNames(ed, it->second.ai);
+    ClassicTextNames names = ctTextNames(ed, it->second.ai);
+    names.syntax = it->second.syntax;
     int line = 0;
     size_t count = 0;
     bool changed = false;
@@ -343,7 +459,7 @@ struct CtTextPaneKept {
     std::chrono::steady_clock::time_point at{};
 };
 
-// The pane: Import file and Export file over the text; under it what is wrong, and Revert and Apply while the text is
+// The pane: Import file, Export file and the text's syntax over the text; under it what is wrong, and Revert and Apply while the text is
 // changed. The host (sdl_classic_triggers.inc) gives the map.
 class CtTextPane final : public draw::View {
 public:
@@ -363,6 +479,10 @@ public:
         export_.setText(L"Export file\x2026"), export_.onClick = [this] { host_.file(false); };
         revert_.setText(L"Revert"), revert_.onClick = [this] { revert(); };
         apply_.setText(L"Apply"), apply_.setTone(stardraft::kit::Tone::Primary), apply_.onClick = [this] { apply(); };
+        add(syntax_, {0, 0, 0, 0});
+        syntax_.setItems({{L"TrigEdit"}, {L"TrigEdit+"}});
+        syntax_.setTip(tr(L"Text syntax"));
+        syntax_.onChange = [this](int i) { setSyntax(stardraft::ClassicTextSyntax(i)); };
         text_.field().onChange = [this] { typed(); };
         text_.field().onEnter = [this] { apply(); };  // (Ctrl+Enter)
     }
@@ -382,7 +502,9 @@ public:
         if (!ed) return;
         if (mark_ != ed->openMark()) {
             mark_ = ed->openMark(), revision_ = 0, changed_ = false;
-            if (const auto it = ctTextDrafts().find(mark_); it != ctTextDrafts().end()) {  // (the page made again)
+            const auto it = ctTextDrafts().find(mark_);
+            showSyntax(it != ctTextDrafts().end() ? it->second.syntax : stardraft::ClassicTextSyntax(gDock.triggerSyntax));
+            if (it != ctTextDrafts().end()) {  // (the page made again)
                 base_ = it->second.base, changed_ = true;
                 quietly(it->second.text);
                 check();
@@ -429,7 +551,7 @@ public:
         revision_ = ed.revision();
         lines_.clear();
         int line = 1;
-        std::wstring now = ctTriggersText(ed, host_.names(), -1, line, &lines_);
+        std::wstring now = ctTriggersText(ed, names(), -1, line, &lines_);
         lines_.push_back(1 + int(std::count(now.begin(), now.end(), L'\n')));
         if (now != text_.field().text()) {
             const size_t caret = std::min(text_.field().model().caret(), now.size());
@@ -455,7 +577,7 @@ public:
         if (alive.expired()) return false;  // (the flush made the page again: the text waits in the new pane)
         Editor* ed = host_.ed();
         if (!ed) return false;
-        const ClassicTextNames names = host_.names();
+        const ClassicTextNames names = this->names();
         int line = 0;
         // Changed on the page since: the user is told once, and Apply again replaces those triggers (not later ones).
         if (std::wstring now = ctTriggersText(*ed, names, -1, line); now != base_ && now != told_) {
@@ -482,12 +604,60 @@ public:
     void typed() {
         if (quiet_) return;
         changed_ = text_.field().text() != base_;
-        if (changed_) ctTextDrafts()[mark_] = {base_, text_.field().text(), host_.ai()}, text_.markFrom = 0, text_.markTo = -1;
+        if (changed_) ctTextDrafts()[mark_] = {base_, text_.field().text(), host_.ai(), text_.syntax}, text_.markFrom = 0, text_.markTo = -1;
         else ctTextDrafts().erase(mark_), revision_ = 0;
         sync();
         stopTimer();  // (what is wrong: when the typing stops for a moment)
         if (draw::Host* h = host()) timerHost_ = h, timer_ = h->timer(300, [this] { timer_ = 0, check(); });
         else check();
+    }
+    // The text in the other syntax, which the next maps have too. A changed text is converted when it reads; else it stays
+    // as it is, with what is wrong under it.
+    void setSyntax(stardraft::ClassicTextSyntax to) {
+        Editor* ed = host_.ed();
+        if (!ed || to == text_.syntax) return;
+        std::wstring text, base;
+        if (changed_) {
+            stopTimer();
+            const ClassicTextNames from = names();
+            std::wstring error;
+            int line = 0;
+            text = ctConvertTriggerText(*ed, from, text_.field().text(), to, error, line);
+            if (!error.empty()) {
+                syntax_.setValue(int(text_.syntax));
+                text_.errorLine = line;
+                text_.setNote(error, true);
+                if (line) text_.goToLine(line);
+                return text_.invalidate();
+            }
+            // (triggers changed in the list since the typing started: Apply still says so)
+            ClassicTextNames other = from;
+            other.syntax = to;
+            const bool same = ctTriggersText(*ed, from, -1, line) == base_;
+            base = same ? ctTriggersText(*ed, other, -1, line) : ctConvertTriggerText(*ed, from, base_, to, error, line);
+        }
+        useSyntax(to);
+        told_.clear();
+        revision_ = 0;
+        if (changed_) {
+            base_ = std::move(base);
+            quietly(text);
+            typed();
+            text_.goToLine(1, false);
+        }
+        refresh();
+        text_.invalidate();
+    }
+    // A file's text is in the pane: its own syntax from now on.
+    void imported() {
+        Editor* ed = host_.ed();
+        if (const auto of = stardraft::classicTextSyntaxOf(narrow(text_.field().text())); ed && of && *of != text_.syntax) {
+            useSyntax(*of);
+            told_.clear();
+            int line = 0;
+            base_ = ctTriggersText(*ed, names(), -1, line);
+        }
+        typed();
     }
     void resized() override { place(); }
     void paint(draw::Canvas& c) override {
@@ -500,6 +670,17 @@ public:
     }
 
 private:
+    ClassicTextNames names() const {
+        ClassicTextNames n = host_.names();
+        n.syntax = text_.syntax;
+        return n;
+    }
+    void showSyntax(stardraft::ClassicTextSyntax s) { text_.syntax = s, syntax_.setValue(int(s)); }
+    void useSyntax(stardraft::ClassicTextSyntax s) {
+        showSyntax(s);
+        gDock.triggerSyntax = int(s);
+        saveDock();
+    }
     void quietly(const std::wstring& t) {
         quiet_ = true;
         text_.field().setText(t);
@@ -509,9 +690,14 @@ private:
         const int pad = scale(8), h = scale(stardraft::kit::kButtonH), noteH = scale(40);
         import_.setFrame({pad, pad, pad + importW_, pad + h});
         export_.setFrame({pad + importW_ + pad, pad, pad + importW_ + pad + exportW_, pad + h});
+        // The syntax at the right, in a row of its own when the pane is too narrow for it.
+        const int left = pad + importW_ + pad + exportW_ + pad, syntaxW = scale(110);
+        const bool below = left + syntaxW + pad > width();
+        const int sy = below ? pad + h + scale(6) : pad, sx = below ? pad : width() - pad - syntaxW;
+        syntax_.setFrame({sx, sy, sx + syntaxW, sy + h});
         const bool edits = changed_, applies = edits && !host_.locked();  // (a map that is shared now: only Revert)
         text_.noteRoom = edits ? (applies ? applyW_ + pad : 0) + revertW_ + pad : 0;
-        const int top = pad + h + scale(6), bottom = height() - scale(4);
+        const int top = sy + h + scale(6), bottom = height() - scale(4);
         text_.setFrame({pad, top, std::max(pad + 1, width() - pad), std::max(top + 1, bottom)});
         text_.resized();
         const int by = bottom - noteH + (noteH - h) / 2, bx = width() - pad, rx = applies ? bx - applyW_ - pad : bx;
@@ -530,7 +716,7 @@ private:
         int line = 0;
         size_t count = 0;
         std::wstring wrong;
-        if (changed_) wrong = ctTriggerTextProblem(text_.field().text(), ed->strings(), host_.names(), line, count);
+        if (changed_) wrong = ctTriggerTextProblem(text_.field().text(), ed->strings(), names(), line, count);
         else count = lines_.empty() ? 0 : lines_.size() - 1;  // (the map's own text)
         text_.errorLine = line;
         const std::wstring all = std::to_wstring(count) + (count == 1 ? tr(L" trigger") : tr(L" triggers"));
@@ -546,6 +732,7 @@ private:
     Host host_;
     CtClassicTextView text_;
     stardraft::kit::Button import_, export_, revert_, apply_;
+    stardraft::kit::Dropdown syntax_;
     std::wstring base_;               // the triggers' text as they are in the map
     std::vector<int> lines_;          // each trigger's first line, and the line after the last one
     uint64_t mark_ = 0, revision_ = 0;  // the map (Editor::openMark) and its revision that the text is of

@@ -7,7 +7,10 @@
 #include <cctype>
 #include <cstdio>
 #include <map>
+#include <memory>
 #include <optional>
+#include <set>
+#include <type_traits>
 
 #include "stardraft/strings.h"
 
@@ -15,6 +18,7 @@ namespace stardraft {
 
 namespace {
 #include "data/classic_text_units.inc"
+#include "data/classic_text_ai.inc"
 
 constexpr uint16_t kMask = 0x4353;          // "SC": a masked memory condition or action
 constexpr uint32_t kDeathTable = 0x58A364;  // the address of the death counts (Memory: player = (address - this) / 4)
@@ -26,6 +30,7 @@ enum class T : uint8_t {
     Player, Unit, Location, Number, Comparison, Resource, Score, Switch, SwitchState, TextFlags, Text, Sound, NumUnits,
     Modifier, SwitchMod, StateMod, Order, Alliance, Script, Memory, Mask, MaskFlag,
     Quantity,  // a number of units: written as a number, read also as All (0)
+    Props,     // the number of a set of unit properties (TrigEdit+: the set itself)
 };
 // The fields: ClassicField, and the ones that only Custom (and the flags) write.
 enum class F : uint8_t { Location, Player, Amount, Unit, Comparison, Resource, Text, Wav, Time, Number, Modifier, Type, Flags, Padding, Internal };
@@ -336,9 +341,10 @@ std::string quote(const std::string& s) {
 
 class Writer {
 public:
+    virtual ~Writer() = default;
     Writer(const StringTable& strings, const ClassicTextNames& names) : strings_(strings), names_(names) {}
 
-    std::string trigger(const ClassicTrigger& t) const {
+    virtual std::string trigger(const ClassicTrigger& t) const {
         std::string o = "Trigger(";
         bool first = true;
         for (int g = 0; g < kClassicGroups; ++g) {
@@ -362,7 +368,7 @@ public:
         return o + "\n}\n\n//-----------------------------------------------------------------//\n\n";
     }
 
-    std::string line(const ClassicCondition& c) const {
+    virtual std::string line(const ClassicCondition& c) const {
         const std::vector<Arg>* args = nullptr;
         std::string name;
         if (c.type == 15 && c.player > 28 && c.unit == 0) {
@@ -377,7 +383,7 @@ public:
         for (size_t k = 0; k < args->size(); ++k) o += (k ? ", " : "") + value((*args)[k].kind, getField(c, (*args)[k].field), c.flags);
         return o + ");";
     }
-    std::string line(const ClassicAction& a) const {
+    virtual std::string line(const ClassicAction& a) const {
         const std::vector<Arg>* args = nullptr;
         std::string name;
         if (a.type == 45 && a.player > 28 && a.unit == 0) {
@@ -393,7 +399,7 @@ public:
         return o + ");";
     }
 
-private:
+protected:
     std::string player(uint32_t g) const {
         if (g >= 18 && g <= 21 && size_t(g - 18) < names_.forces.size() && !names_.forces[g - 18].empty()) {
             // (a name that reads as another player: a group's, an earlier force's, P1-P12, All players: the number)
@@ -578,22 +584,24 @@ struct Fail {
 
 class Reader {
 public:
-    Reader(const std::string& text, StringTable& strings, const ClassicTextNames& names) : lex_(text), strings_(strings), names_(names) {
-        tok_ = lex_.next();
-    }
+    Reader(const std::string& text, StringTable& strings, const ClassicTextNames& names) : lex_(text), strings_(strings), names_(names) {}
+    virtual ~Reader() = default;
 
     std::vector<ClassicTrigger> all() {
         std::vector<ClassicTrigger> out;
+        advance();
         while (tok_.kind != Tok::End) out.push_back(trigger());
         return out;
     }
 
-private:
+protected:
     [[noreturn]] void fail(const std::string& m, int line = 0) const { throw Fail{line ? line : tok_.line, m}; }
-    void advance() {
-        tok_ = lex_.next();
-        if (lex_.unterminated) fail("A text has no closing quote (\").");
+    virtual Tok lex() {
+        Tok t = lex_.next();
+        if (lex_.unterminated) fail("A text has no closing quote (\").", t.line);
+        return t;
     }
+    void advance() { tok_ = lex(); }
     bool isPunct(char c) const { return tok_.kind == Tok::Punct && tok_.text[0] == c; }
     void expect(char c, const char* where) {
         if (!isPunct(c)) fail(std::string("Expected \"") + c + "\" " + where + (tok_.kind == Tok::End ? ", but the text ends." : ", not " + shown() + "."));
@@ -606,11 +614,12 @@ private:
     }
     bool isWord(const char* n) const { return tok_.kind == Tok::Word && norm(tok_.text) == n; }
 
-    ClassicTrigger trigger() {
+    virtual ClassicTrigger trigger() {
         if (isWord("BRIEFING")) fail("Briefing triggers are not read here: edit them on the Briefing page.");
         if (!isWord("TRIGGER")) fail("Expected a trigger (Trigger(...){ ... }), not " + shown() + ".");
         const int start = tok_.line;
         advance();
+        if (isPunct('{')) fail("This is TrigEdit+ syntax: choose TrigEdit+ above the text.");
         expect('(', "after Trigger");
         ClassicTrigger t;
         t.conditions = {};
@@ -919,12 +928,19 @@ private:
     StringTable& strings_;
     const ClassicTextNames& names_;
 };
+
+#include "classic_text_plus.inc"
+
+std::unique_ptr<Writer> makeWriter(const StringTable& strings, const ClassicTextNames& names) {
+    if (names.syntax == ClassicTextSyntax::TrigEditPlus) return std::make_unique<PlusWriter>(strings, names);
+    return std::make_unique<Writer>(strings, names);
+}
 }  // namespace
 
 std::string classicTriggersToText(const std::vector<ClassicTrigger>& triggers, const StringTable& strings, const ClassicTextNames& names) {
-    Writer w(strings, names);
+    const std::unique_ptr<Writer> w = makeWriter(strings, names);
     std::string out;
-    for (const ClassicTrigger& t : triggers) out += w.trigger(t);
+    for (const ClassicTrigger& t : triggers) out += w->trigger(t);
     return out;
 }
 
@@ -968,11 +984,11 @@ void entryLines(const Writer& w, const List& es, std::vector<size_t>& at, std::v
 }
 
 template <class List>
-void keepEntries(const Writer& w, List& now, const List& old) {
+void keepEntries(const Writer& w, const Writer& wb, List& now, const List& old) {
     std::vector<size_t> at, oldAt;
     std::vector<std::string> lines, oldLines;
     entryLines(w, now, at, lines);
-    entryLines(w, old, oldAt, oldLines);
+    entryLines(wb, old, oldAt, oldLines);
     std::vector<long> same;
     pairTexts(lines, oldLines, same);
     for (size_t i = 0; i < same.size(); ++i)
@@ -981,28 +997,45 @@ void keepEntries(const Writer& w, List& now, const List& old) {
 }  // namespace
 
 void classicKeepUnchanged(std::vector<ClassicTrigger>& read, const std::vector<ClassicTrigger>& before, const StringTable& strings,
-                          const ClassicTextNames& names) {
-    Writer w(strings, names);
+                          const ClassicTextNames& names, const UnitPropSlots* propsBefore) {
+    ClassicTextNames namesBefore = names;
+    if (propsBefore) namesBefore.props = *propsBefore;
+    const std::unique_ptr<Writer> writer = makeWriter(strings, names), writerBefore = makeWriter(strings, namesBefore);
+    const Writer &w = *writer, &wb = *writerBefore;
     std::vector<std::string> now, old;
     for (const ClassicTrigger& t : read) now.push_back(w.trigger(t));
-    for (const ClassicTrigger& t : before) old.push_back(w.trigger(t));
+    for (const ClassicTrigger& t : before) old.push_back(wb.trigger(t));
     std::vector<long> same;
     std::vector<std::pair<long, long>> changed;  // (a changed trigger: the one at its place in the old list)
     pairTexts(now, old, same, &changed);
     for (size_t i = 0; i < same.size(); ++i)
         if (same[i] >= 0) read[i] = before[size_t(same[i])];
     for (const auto& [i, o] : changed) {
-        keepEntries(w, read[size_t(i)].conditions, before[size_t(o)].conditions);
-        keepEntries(w, read[size_t(i)].actions, before[size_t(o)].actions);
+        keepEntries(w, wb, read[size_t(i)].conditions, before[size_t(o)].conditions);
+        keepEntries(w, wb, read[size_t(i)].actions, before[size_t(o)].actions);
+        if (names.syntax != ClassicTextSyntax::TrigEditPlus) continue;
+        // (what its heading does not show: a player's value other than 1, the game's own flags)
+        ClassicTrigger& t = read[size_t(i)];
+        const ClassicTrigger& was = before[size_t(o)];
+        for (size_t g = 0; g < t.players.size(); ++g)
+            if (t.players[g] && was.players[g]) t.players[g] = was.players[g];
+        t.flags |= was.flags & ~kPlusFlagBits;
     }
 }
 
 bool classicTriggersFromText(const std::string& text, StringTable& strings, const ClassicTextNames& names,
-                             std::vector<ClassicTrigger>& out, ClassicTextError& error) {
+                             std::vector<ClassicTrigger>& out, ClassicTextError& error, UnitPropSlots* props) {
     StringTable trial = strings;
     try {
-        Reader r(text, trial, names);
-        out = r.all();
+        if (names.syntax == ClassicTextSyntax::TrigEditPlus) {
+            PlusReader r(text, trial, names);
+            out = r.all();
+            r.finish(out);
+            if (props) *props = std::move(r.props);
+        } else {
+            out = Reader(text, trial, names).all();
+            if (props) *props = names.props;
+        }
     } catch (const Fail& f) {
         error.line = f.line, error.message = f.message;
         return false;
@@ -1010,6 +1043,25 @@ bool classicTriggersFromText(const std::string& text, StringTable& strings, cons
     strings = std::move(trial);
     error = {};
     return true;
+}
+
+std::optional<ClassicTextSyntax> classicTextSyntaxOf(const std::string& text) {
+    for (size_t p = 0; p < text.size();) {
+        const std::string two = text.substr(p, 2);
+        if (std::isspace(static_cast<unsigned char>(text[p]))) {
+            ++p;
+        } else if (two == "//" || two == "--") {
+            if (text.compare(p, 4, "--[[") == 0) p = std::min(text.size(), text.find("]]", p));
+            p = std::min(text.size(), text.find('\n', p));
+        } else {
+            if (norm(text.substr(p, 7)) != "TRIGGER") return std::nullopt;
+            const size_t a = text.find_first_not_of(" \t\r\n", p + 7), b = a == std::string::npos ? a : text.find_first_not_of(" \t\r\n", a + 1);
+            if (a == std::string::npos) return std::nullopt;
+            const bool plus = text[a] == '{' || (text[a] == '(' && b != std::string::npos && text[b] == '{');
+            return plus ? ClassicTextSyntax::TrigEditPlus : ClassicTextSyntax::TrigEdit;
+        }
+    }
+    return std::nullopt;
 }
 
 }  // namespace stardraft

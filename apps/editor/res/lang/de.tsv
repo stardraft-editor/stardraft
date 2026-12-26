@@ -4626,6 +4626,9 @@ Classic triggers as text	Klassische Auslöser als Text
 Import file…	Datei importieren…
 Export file…	Datei exportieren…
 Text triggers (*.txt)	Text-Auslöser (*.txt)
+The other syntax cannot show all changes. Apply them first.	Die andere Syntax kann nicht alle Änderungen darstellen. Wende sie zuerst an.
+Text syntax	Textsyntax
+Apply the new unit properties first.	Wende zuerst die neuen Einheiteneigenschaften an.
 All files (*.*)	Alle Dateien (*.*)
 Could not write the file: 	Die Datei konnte nicht geschrieben werden: 
 Read 	Gelesen: 

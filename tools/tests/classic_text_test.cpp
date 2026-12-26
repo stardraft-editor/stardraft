@@ -237,7 +237,185 @@ static void unitTests() {
     check(!classicTriggersFromText(many, st, n, r, err) && err.line == 19 && has(err.message, "at most 16"), "17 conditions: an error on the 17th");
 }
 
-// Every map's triggers: to text and back, the same bytes (with classicKeepUnchanged), and the text of the triggers read
+// The TrigEdit+ syntax: what it writes, that it reads back to the same triggers, what a hand-made text may have, and errors.
+static void plusTests() {
+    StringTable strings;
+    ClassicTextNames n = names();
+    n.syntax = ClassicTextSyntax::TrigEditPlus;
+    n.props.slots.assign(size_t(UnitPropSlots::kCount * UnitPropSlots::kSize), 0), n.props.used.assign(UnitPropSlots::kCount, 0);
+    n.propsInUse = {1};
+    check(n.props.put("hitpoint=50, invincible=true", 0, {}) == 1, "the first unit properties are number 1");
+
+    ClassicTrigger t = ClassicTrigger::make();
+    t.players = {};
+    t.players[0] = 1, t.players[18] = 1, t.players[17] = 3;
+    t.flags = 4 | 8 | 0x20, t.currentAction = 2;
+    const auto cond = [](uint8_t type, uint32_t player, uint8_t cmp, uint32_t amount, uint16_t unit) {
+        ClassicCondition c = makeClassicCondition(type);
+        c.player = player, c.comparison = cmp, c.amount = amount, c.unit = unit;
+        return c;
+    };
+    t.conditions = {};
+    t.conditions[0] = cond(3, 0, 0, 10, 0), t.conditions[0].location = 1;
+    t.conditions[1] = cond(15, 13, 10, 3, 37), t.conditions[1].flags |= 2;
+    t.conditions[2] = makeClassicCondition(11), t.conditions[2].resource = 4, t.conditions[2].comparison = 3;
+    t.conditions[3] = cond(15, 0x1234, 1, 7, 0);
+    t.conditions[4] = cond(15, 0x1234, 1, 7, 0), t.conditions[4].internal = 0x4353, t.conditions[4].location = 0xFF00;
+    t.conditions[5] = cond(15, 2, 0, 1, 5), t.conditions[5].internal = 0x4353, t.conditions[5].location = 0xF;
+    t.conditions[6] = cond(15, 3, 0, 1, 229);    // (Any unit: no address)
+    t.conditions[7] = cond(15, 3, 0, 1, 300);    // (an address by its unit)
+    t.conditions[8] = cond(15, 0xFFFFFFF0u, 0, 1, 2);  // (its address is player 9's own count: not Memory)
+    t.conditions[9].type = 40, t.conditions[9].player = 7, t.conditions[9].flags = 2;
+
+    std::vector<ClassicAction> a;
+    const auto act = [&](uint8_t type) -> ClassicAction& { return a.emplace_back(makeClassicAction(type)); };
+    act(47).text = strings.add("First \"line\"\r\nsecond");
+    ClassicAction& tr = act(7);
+    tr.text = strings.add("Go\x04"), tr.unit = 1, tr.location = 2, tr.modifier = 8, tr.number = 500, tr.wav = strings.add("sound\\a.wav"), tr.time = 2000;
+    tr.flags &= uint8_t(~4u);
+    ClassicAction& text = act(9);
+    text.text = tr.text, text.flags |= 4;
+    act(8).wav = tr.wav;
+    ClassicAction& make = act(11);
+    make.modifier = 3, make.unit = 7, make.location = 1, make.player = 1, make.number = 1;
+    ClassicAction& sw = act(13);
+    sw.number = 0, sw.modifier = 11;
+    act(15).number = n.ai[0].id;
+    act(15).number = 0x12345678;
+    ClassicAction& move = act(38);
+    move.player = 5, move.unit = 229, move.location = 64, move.number = 3;
+    ClassicAction& give = act(48);
+    give.player = 1, give.number = 20, give.unit = 7, give.modifier = 0, give.location = 1;
+    ClassicAction& mem = act(45);
+    mem.player = 0x100, mem.unit = 0, mem.modifier = 8, mem.number = 1, mem.internal = 0x4353, mem.location = 0xFF00;
+    ClassicAction& below = act(45);
+    below.player = 0xFFFFD363u, below.unit = 0, below.modifier = 7, below.number = 0xFFFFFFFFu, below.flags |= 2;
+    ClassicAction& raw = act(3);
+    raw = ClassicAction{}, raw.type = 70, raw.location = 5, raw.number = 9, raw.flags = 0x14;
+    for (size_t k = 0; k < a.size(); ++k) t.actions[k] = a[k];
+    ClassicTrigger none = ClassicTrigger::make();  // (no players, conditions or actions)
+    none.conditions = {}, none.players = {};
+
+    const std::vector<ClassicTrigger> before{t, none};
+    const std::string out = classicTriggersToText(before, strings, n);
+    std::printf("%s", out.c_str());
+    check(has(out, "Trigger { -- First \\\"line\\\"\n\tplayers = {P1, AllPlayers, Force1},\n\tconditions = {\n\t\tBring(P1, AtLeast, 10, \"Terran Marine\", \"Base\");\n"),
+          "TrigEdit+: the heading and Bring");
+    check(has(out, "\t\tDisabled(Deaths(CurrentPlayer, Exactly, 3, \"Zerg Zergling\"));\n\t\tSwitch(\"Door open\", Cleared);"), "TrigEdit+: turned off; a switch");
+    check(has(out, "\t\tMemory(0x58EC34, AtMost, 0x00000007);\n\t\tMemoryX(0x58EC34, AtMost, 0x00000007, 0x0000FF00);\n\t\tDeathsX(P3, AtLeast, 1, "), "TrigEdit+: Memory and masks");
+    check(has(out, "\t\tDeaths(P4, AtLeast, 1, \"Any unit\");\n\t\tMemory(0x58DBB0, AtLeast, 0x00000001);\n\t\tDeaths(4294967280, AtLeast"), "TrigEdit+: Any unit is no address, unit 300 is");
+    check(has(out, "\t\tDisabled(Condition(0, 7, 0, 0, 0, 40, 0, 2));\n\t},"), "TrigEdit+: a raw condition");
+    check(has(out, "\t\tTransmission(\"Terran Ghost\", \"Exit \\\"North\\\"\", \"sound\\\\a.wav\", Add, 500, \"Go\\x04\", 0, 2000);\n\t\tDisplayText(\"Go\\x04\");\n\t\tPlayWAV(\"sound\\\\a.wav\");"),
+          "TrigEdit+: Transmission, DisplayText, PlayWAV");
+    check(has(out, "CreateUnitWithProperties(3, \"Terran SCV\", \"Base\", P2, {\n\t\t\tinvincible = true,\n\t\t\thitpoint = 50,\n\t\t});"), "TrigEdit+: unit properties");
+    check(has(out, "SetSwitch(\"Switch 1\", Random);\n\t\tRunAIScript(\"Terran Custom Level\");\n\t\tRunAIScript(305419896);"), "TrigEdit+: a switch's own name, AI scripts");
+    check(has(out, "MoveLocation(3, \"Any unit\", P6, \"Anywhere\");\n\t\tGiveUnits(All, \"Terran SCV\", P2, \"Base\", Force3);"), "TrigEdit+: MoveLocation, GiveUnits");
+    check(has(out, "SetMemoryX(0x58A764, Add, 0x00000001, 0x0000FF00);\n\t\tDisabled(SetMemory(0x57F0F0, SetTo, 0xFFFFFFFF));\n\t\tAction(5, 0, 0, 0, 0, 9, 0, 70, 0, 20);\n\t},\n\tflag = {preserved, disabled},\n\tstarting_action = 2,\n}\n\n"),
+          "TrigEdit+: SetMemory, a raw action, the flags");
+    check(has(out, "Trigger {\n\tplayers = {},\n}\n\n"), "TrigEdit+: an empty trigger");
+
+    StringTable s2 = strings;
+    std::vector<ClassicTrigger> read;
+    ClassicTextError err;
+    UnitPropSlots props;
+    const bool ok = classicTriggersFromText(out, s2, n, read, err, &props);
+    check(ok, "TrigEdit+: the text reads: " + err.message + " (line " + std::to_string(err.line) + ")");
+    if (ok) {
+        check(classicTriggersToText(read, s2, n) == out, "TrigEdit+: the text of what was read is the same text");
+        check(s2.size() == strings.size() && props == n.props, "TrigEdit+: no new strings or unit properties");
+        bool same = read.size() == 2;
+        for (size_t k = 0; same && k < a.size(); ++k)
+            if (!(read[0].actions[k] == a[k])) same = false, std::printf("action %zu differs\n", k);
+        for (size_t k = 0; same && k < 10; ++k)
+            if (k != 7 && !(read[0].conditions[k] == t.conditions[k])) same = false, std::printf("condition %zu differs\n", k);  // (7: the same address)
+        check(same, "TrigEdit+: the entries are the same bytes");
+        classicKeepUnchanged(read, before, s2, n);
+        check(read == before, "TrigEdit+: with classicKeepUnchanged the triggers are the same");
+        std::string edited = out;  // (one value changed: what the heading does not show stays)
+        edited.replace(edited.find("AtLeast, 10,"), 12, "AtLeast, 11,");
+        check(classicTriggersFromText(edited, s2, n, read, err) && (classicKeepUnchanged(read, before, s2, n), read[0].conditions[0].amount == 11) &&
+                  read[0].players == t.players && read[0].flags == t.flags && read[0].conditions[7] == t.conditions[7],
+              "TrigEdit+: a changed trigger keeps its players' values and flags");
+        // The same triggers through the other syntax.
+        ClassicTextNames m = n;
+        m.syntax = ClassicTextSyntax::TrigEdit;
+        const std::string other = classicTriggersToText(before, strings, m);
+        check(classicTextSyntaxOf(other) == ClassicTextSyntax::TrigEdit && classicTextSyntaxOf("--[[ a\n]] -- b\n" + out) == ClassicTextSyntax::TrigEditPlus &&
+                  !classicTextSyntaxOf("hello"), "the syntax of a text");
+        check(!classicTriggersFromText(out, s2, m, read, err) && has(err.message, "TrigEdit+ syntax"), "TrigEdit+ text read as TrigEdit: says so");
+        check(!classicTriggersFromText(other, s2, n, read, err) && has(err.message, "This is TrigEdit syntax"), "TrigEdit text read as TrigEdit+: says so");
+    }
+
+    const std::string loose =
+        "-- made by hand\n--[[ two\nlines ]]\n"
+        "TRIGGER({ actions = { displaytext('it\\'s \\65'), Comment([[raw \\n]]);\n"
+        "  CreateUnitWithProperties(All, 0, 1, P1, {hitpoint = 25, clocked = true, burrowed = false}), SetDeaths(12, SetTo, -1, 0) },\n"
+        "  players = AllPlayers; conditions = Always(), flag = {actexec} });\n";
+    StringTable s3 = strings;
+    const bool lok = classicTriggersFromText(loose, s3, n, read, err, &props);
+    check(lok, "TrigEdit+: a lenient text reads: " + err.message + " (line " + std::to_string(err.line) + ")");
+    if (lok) {
+        const ClassicTrigger& x = read.at(0);
+        check(x.players[17] == 1 && x.flags == 1 && x.conditions[0].type == 22, "TrigEdit+: one player and one condition without brackets");
+        check(s3.get(x.actions[0].text) == "it's A" && (x.actions[0].flags & 4) && s3.get(x.actions[1].text) == "raw \\n", "TrigEdit+: Lua's texts");
+        check(x.actions[2].number == 1 && props.value(1) == "hitpoint=25, cloaked=true", "TrigEdit+: new unit properties take the place of the unused ones: " + props.value(1));
+        check(x.actions[3].number == 0xFFFFFFFFu, "TrigEdit+: a number below 0");
+    }
+    // Unit properties: a value that is the default counts (100% energy), and a map whose 64 sets are all used can change one.
+    {
+        ClassicTextNames f = n;
+        f.propsInUse.clear();
+        for (uint32_t k = 1; k <= 64; ++k) f.props.used[k - 1] = 0;
+        for (uint32_t k = 1; k <= 64; ++k) f.props.put("hitpoint=" + std::to_string(k), 0, {}), f.propsInUse.insert(k);
+        std::string all = "Trigger { players = {P1}, actions = {\n";
+        const auto line = [](int hp, const char* more) { return "CreateUnitWithProperties(1, 0, 1, P1, {hitpoint = " + std::to_string(hp) + more + "});\n"; };
+        for (int k = 1; k <= 64; ++k) all += k == 12 ? line(100, ", energy = 100, hanger = 300") : line(k, "");
+        all += "} }";
+        StringTable st;
+        const bool full = classicTriggersFromText(all, st, f, read, err, &props);
+        check(full && read[0].actions[11].number == 12 && read[0].actions[12].number == 13, "TrigEdit+: a set changed in place with all 64 used: " + err.message);
+        f.props = props;
+        check(full && has(classicTriggersToText(read, st, f), "{\n\t\t\thitpoint = 100,\n\t\t\tenergy = 100,\n\t\t\thanger = 300,\n\t\t}"), "TrigEdit+: default values and large ones stay");
+        all.replace(all.find("hitpoint = 1}"), 13, "hitpoint = 1, shield = 1}"), all.replace(all.find("} }"), 3, "}}; Trigger { players = {P2}, actions = {" + line(1, "") + "} }");
+        check(!classicTriggersFromText(all, st, f, read, err, &props) && err.line == 2 && has(err.message, "no free unit properties"), "TrigEdit+: 65 sets: an error at the new one");
+        for (uint8_t& u : f.props.used) u = 0;  // (as TrigEditPlus leaves them)
+        const UnitPropSlots was = f.props;
+        check(classicTriggersFromText(line(5, "").insert(0, "Trigger { actions = { ") + "} }", st, f, read, err, &props) && props == was && read[0].actions[0].number == 5,
+              "TrigEdit+: a set that is not marked as used is found and stays as it is");
+        check(classicTriggersFromText("Trigger { actions = { Comment(\"\\u{2605}\\z\n  a\") } }", st, f, read, err) && st.get(read[0].actions[0].text) == "\xE2\x98\x85" "a", "TrigEdit+: \\u and \\z");
+    }
+
+    struct Bad {
+        const char* text;
+        int line;
+        const char* part;
+    } bad[] = {
+        {"local x = 1\nTrigger { players = {P1} }", 1, "Lua code is not read here"},
+        {"for i = 1, 3 do\nend", 1, "Lua code is not read here"},
+        {"Trigger {\n players = {P1},\n actions = {\n DisplayText(\"a\" .. \"b\"); }, }", 4, "Lua code is not read here"},
+        {"Trigger {\n players = {P1},\n actions = {\n Wait(2 * 3); }, }", 4, "Lua code is not read here"},
+        {"Trigger {\n players = {P1},\n conditions = {\n Memory(EPD(5), Exactly, 1); }, }", 4, "Lua code is not read here"},
+        {"Trigger {\n players = {P1},\n conditions = {\n Kill(P1); }, }", 4, "There is no condition \"Kill\""},
+        {"Trigger {\n players = {P1},\n actions = {\n Wait(1, 2); }, }", 4, "Wait has 1 value, not 2"},
+        {"Trigger {\n players = {P1},\n actions = {\n DisplayText(); }, }", 4, "DisplayText has 1 to 2 values, not 0"},
+        {"Trigger {\n players = {P1},\n actions = {\n KillUnit(Marine, P1); }, }", 4, "Expected a name in quotes"},
+        {"Trigger {\n players = {P13},\n}", 2, "There is no player \"P13\""},
+        {"Trigger {\n players = {P1},\n actions = {\n Victory()\n Defeat(); }, }", 5, "Expected \",\" or \"}\""},
+        {"Trigger {\n players = {P1},\n actions = {\n Victory();", 4, "have no closing"},
+        {"Trigger {\n players = {P1},\n actions = {\n Comment(\"open); }, }", 4, "has no end"},
+        {"Trigger {\n players = {P1},\n actions = {\n SetDeaths(P1, Multiply, 1, 0); }, }", 4, "Expected one of SetTo, Add, Subtract"},
+        {"Trigger {\n players = {P1},\n // note\n}", 3, "A comment starts with \"--\""},
+    };
+    for (const Bad& b : bad) {
+        StringTable st;
+        ClassicTextError e;
+        const bool okay = classicTriggersFromText(b.text, st, n, read, e);
+        check(!okay && has(e.message, b.part) && e.line == b.line,
+              std::string("TrigEdit+: error \"") + b.part + "\" on line " + std::to_string(b.line) + ": got line " + std::to_string(e.line) + ", " + e.message);
+    }
+}
+
+// Every map's triggers, in both syntaxes: to text and back, the same bytes (with classicKeepUnchanged), and the text of the triggers read
 // without it is the same text.
 static void corpus(const fs::path& folder) {
     int maps = 0, triggers = 0, bad = 0;
@@ -266,20 +444,27 @@ static void corpus(const fs::path& folder) {
             if (locs[i].nameString) n.locations[i + 1] = strings.get(locs[i].nameString);
         ++maps;
         triggers += int(trig.triggers.size());
-        const std::string text = classicTriggersToText(trig.triggers, strings, n);
-        std::vector<ClassicTrigger> read;
-        ClassicTextError err;
-        StringTable s2 = strings;
-        std::string why;
-        if (!classicTriggersFromText(text, s2, n, read, err)) {
-            why = "does not read: line " + std::to_string(err.line) + ": " + err.message;
-        } else if (classicTriggersToText(read, s2, n) != text) {
-            why = "the text read back differs";
-        } else {
-            classicKeepUnchanged(read, trig.triggers, s2, n);
-            if (read != trig.triggers) why = "the triggers read back differ";
+        n.props = UnitPropSlots::read(chk);
+        for (const ClassicTrigger& t : trig.triggers)
+            for (const ClassicAction& a : t.actions)
+                if (a.type == 11) n.propsInUse.insert(a.number);
+        for (const ClassicTextSyntax syntax : {ClassicTextSyntax::TrigEdit, ClassicTextSyntax::TrigEditPlus}) {
+            n.syntax = syntax;
+            const std::string text = classicTriggersToText(trig.triggers, strings, n);
+            std::vector<ClassicTrigger> read;
+            ClassicTextError err;
+            StringTable s2 = strings;
+            std::string why;
+            if (!classicTriggersFromText(text, s2, n, read, err)) {
+                why = "does not read: line " + std::to_string(err.line) + ": " + err.message;
+            } else if (classicTriggersToText(read, s2, n) != text) {
+                why = "the text read back differs";
+            } else {
+                classicKeepUnchanged(read, trig.triggers, s2, n);
+                if (read != trig.triggers) why = "the triggers read back differ";
         }
-        if (!why.empty()) ++bad, std::printf("FAIL %s: %s\n", e.path().filename().string().c_str(), why.c_str());
+        if (!why.empty()) ++bad, std::printf("FAIL %s (%s): %s\n", e.path().filename().string().c_str(), syntax == ClassicTextSyntax::TrigEdit ? "TrigEdit" : "TrigEdit+", why.c_str());
+        }
     }
     check(bad == 0, "corpus " + folder.string() + ": " + std::to_string(maps) + " maps, " + std::to_string(triggers) + " triggers, " +
                         std::to_string(bad) + " that differ");
@@ -290,6 +475,7 @@ static fs::path utf8Path(const char* s) { return fs::path(reinterpret_cast<const
 int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     unitTests();
+    plusTests();
     for (int i = 1; i < argc; ++i) corpus(utf8Path(argv[i]));
     std::printf("%d failures\n", gFailed);
     return gFailed ? 1 : 0;

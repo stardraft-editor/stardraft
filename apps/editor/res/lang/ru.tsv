@@ -4626,6 +4626,9 @@ Classic triggers as text	Классические триггеры как тек
 Import file…	Импорт файла…
 Export file…	Экспорт файла…
 Text triggers (*.txt)	Текстовые триггеры (*.txt)
+The other syntax cannot show all changes. Apply them first.	Другой синтаксис не может показать все изменения. Сначала примените их.
+Text syntax	Синтаксис текста
+Apply the new unit properties first.	Сначала примените новые свойства юнита.
 All files (*.*)	Все файлы (*.*)
 Could not write the file: 	Не удалось записать файл: 
 Read 	Прочитан: 
