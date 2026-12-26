@@ -308,12 +308,24 @@ void tilesAt(float wx, float wy, int& tx, int& ty) {
     tx = std::clamp(int(std::floor(wx / 32)), 0, std::max(0, int(appState().ed->width()) - 1));
     ty = std::clamp(int(std::floor(wy / 32)), 0, std::max(0, int(appState().ed->height()) - 1));
 }
-// The tile where a paste of the copied tiles puts its top left tile: also past the map's edge (the part of the copy that
-// is off the map is left out), up to the copy's size.
+// The tile where a paste of the copied tiles puts its top left tile: the copy centered on the pointer, as the stamp (an odd
+// size: its middle tile under the pointer; an even size: its middle on the tile edge nearest the pointer). Also past the
+// map's edge (the part of the copy that is off the map is left out), up to the copy's size. While a drag pastes copies:
+// the place that has the pointer, on their grid from the first copy.
+bool gTilesPasteDrag = false;           // (a drag with the copied tiles on the mouse: tilesMouseMove pastes them along it)
+int gTilesPasteX = 0, gTilesPasteY = 0;  // (its first copy's top left: the grid of the copies along the drag)
 void tilesPasteAt(float wx, float wy, int& tx, int& ty) {
     const Editor& ed = *appState().ed;
-    tx = std::clamp(int(std::floor(wx / 32)), 1 - ed.tileClipboardWidth(), std::max(0, int(ed.width()) - 1));
-    ty = std::clamp(int(std::floor(wy / 32)), 1 - ed.tileClipboardHeight(), std::max(0, int(ed.height()) - 1));
+    const int w = std::max(1, ed.tileClipboardWidth()), h = std::max(1, ed.tileClipboardHeight());
+    if (gTilesPasteDrag) {
+        const auto cell = [](int v, int at, int n) { return at + int(std::floor(double(v - at) / n)) * n; };
+        tilesAt(wx, wy, tx, ty);
+        tx = cell(tx, gTilesPasteX, w), ty = cell(ty, gTilesPasteY, h);
+        return;
+    }
+    const auto start = [](float v, int n) { return (n % 2 ? int(std::floor(v / 32)) : int(std::lround(v / 32.0))) - n / 2; };
+    tx = std::clamp(start(wx, w), 1 - w, std::max(0, int(ed.width()) - 1));
+    ty = std::clamp(start(wy, h), 1 - h, std::max(0, int(ed.height()) - 1));
 }
 
 // The tile that the brush's footprint (tilesFootprint) or the stamp (tilesStampOrigin) is made round: the tile under the
@@ -473,8 +485,6 @@ std::vector<std::pair<int, int>> tilesFootprint(int cx, int cy) {
 }
 
 int gTilesStrokePlaced = 0;
-bool gTilesPasteDrag = false;           // (a drag with the copied tiles on the mouse: tilesMouseMove pastes them along it)
-int gTilesPasteX = 0, gTilesPasteY = 0;  // (its first copy's top left: the grid of the copies along the drag)
 
 // The message after tiles went down: how many, and the doodads and units that went with them.
 void tilesPlacedMessage(int n, const wchar_t* verb) {
@@ -971,7 +981,8 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
     if (tool == TSelect) {
         if (appState().terrainPasting && ed.hasTileClipboard()) {
             ed.takeDoodadsRemovedByTerrain(), ed.takeUnitsRemovedByTerrain();
-            tilesPasteAt(wx, wy, tx, ty);  // (it may hang over the map's edge)
+            gTilesPasteDrag = false;
+            tilesPasteAt(wx, wy, tx, ty);  // (centered on the mouse; it may hang over the map's edge)
             bool mapLayersOnLayer();  // (map_layers.inc)
             bool mapLayersActiveRefuses();
             if (mapLayersActiveRefuses()) {
@@ -1135,11 +1146,8 @@ void tilesMouseMove(float wx, float wy) {
     if (!appState().ed) return;
     if (gTilesPasteDrag) {  // (a drag with the copy on the mouse: the copies on its grid from the first, each once; no null tiles)
         Editor& ed = *appState().ed;
-        int tx, ty;
-        tilesPasteAt(wx, wy, tx, ty);
-        const int w = std::max(1, ed.tileClipboardWidth()), h = std::max(1, ed.tileClipboardHeight());
-        const auto cell = [](int v, int at, int n) { return at + int(std::floor(double(v - at) / n)) * n; };
-        const int cx = cell(tx, gTilesPasteX, w), cy = cell(ty, gTilesPasteY, h);
+        int cx, cy;
+        tilesPasteAt(wx, wy, cx, cy);
         if (cx != gTiles->lastX || cy != gTiles->lastY) gTilesStrokePlaced += tilesPasteNoNull(ed, cx, cy), gTiles->lastX = cx, gTiles->lastY = cy;
         return;
     }

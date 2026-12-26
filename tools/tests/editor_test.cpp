@@ -3336,6 +3336,40 @@ int main(int argc, char** argv) {
         re.undo();
     }
 
+    // A paste at the mouse (PasteAt::Middle, TER-31): the middle of the copy's corners is at the point, as near as the
+    // corners allow (a corner step is 64 x 32 pixels), also turned; each symmetry copy's is at its own point.
+    if (re.canPaintTerrain()) {
+        const int cx = re.width() * 16, cy = re.height() * 16;
+        CHECK(re.copyTerrain({cx - 300, cy - 200, cx + 260, cy + 100}, false, false), "copy terrain to paste at its middle");
+        auto off = [](const std::vector<std::pair<int, int>>& corners, std::pair<int, int> at) {  // (1: the next corner is as near)
+            int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+            for (const auto& [x, y] : corners) x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
+            return std::abs((x0 + x1) * 32 - at.first) / 64.0 + std::abs((y0 + y1) * 16 - at.second) / 32.0;
+        };
+        double most = 0, mostCopy = 0;
+        for (int turn = 0; turn < 4; ++turn, re.rotateTerrainClipboard())
+            for (int k = 0; k < 9; ++k) {
+                const std::pair<int, int> at{cx + k * 13 - 50, cy + k * 7 - 30};
+                most = std::max(most, off(re.terrainPasteCorners(at.first, at.second, Editor::PasteAt::Middle), at));
+            }
+        re.setSymmetry(Symmetry::Both);
+        for (int k = 0; k < 9; ++k) {
+            const int px = cx - 700 + k * 13, py = cy - 500 + k * 7;
+            const auto sets = re.terrainPasteCornerSets(px, py, Editor::PasteAt::Middle);
+            const auto points = re.symmetricPoints(px, py);
+            for (const auto& set : sets) {
+                double best = 1e9;
+                for (const auto& p : points) best = std::min(best, off(set, p));
+                mostCopy = std::max(mostCopy, best);
+            }
+            if (sets.size() != 4) mostCopy = 1e9;
+        }
+        re.setSymmetry(Symmetry::None);
+        std::printf("      paste at the middle: %.2f of a corner step off at most, %.2f in the symmetry copies\n", most, mostCopy);
+        CHECK(most <= 1.01, "terrain paste: the copy's middle is at the mouse");
+        CHECK(mostCopy <= 1.01, "terrain paste: each symmetry copy's middle is at its own point");
+    }
+
     // Init animations: units and buildings whose idle script shows more than one frame.
     {
         UnitSprites& sp = re.unitSprites();

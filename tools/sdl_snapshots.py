@@ -895,6 +895,12 @@ CASES += [
     # Rectangle's Diamond: a diamond of whole tiles, its rows in steps of 2 tiles, as the map's diamonds.
     ("map-tiles-select-diamond", ["--rect", "--key", "V", "--wheel", "90,491,0,-1", "--drag", "520,600-680,680"], "map"),
     # Rectangle: Ctrl+C of a box makes the copied tiles the Brush's stamp (Discord feedback #49): a click places them there.
+    # TER-31: a paste of tiles has its middle at the mouse. The tiles round the mouse (--histbox) at the middle of 5 x 3 tiles, at
+    # another place before the paste, and there after it; then 4 x 2 tiles, with the mouse beside their middle.
+    ("map-tiles-paste-center", ["--rect", "--histbox", "mouse,2,1", "--key", "V", "--drag", "809,301-835,315", "--move", "822,308",
+                                "--move", "542,502", "--key", "Ctrl+C", "--key", "Ctrl+V", "--click", "542,502"], "map"),
+    ("map-tiles-paste-center-even", ["--rect", "--histbox", "mouse,1,0", "--key", "V", "--drag", "809,301-829,308", "--move", "820,306",
+                                     "--move", "540,500", "--key", "Ctrl+C", "--key", "Ctrl+V", "--click", "540,500"], "map"),
     ("map-rect-copy-stamp", ["--mode", "terrain", "--click", "246,427", "--wait", "300", "--key", "V", "--drag", "520,640-600,700",
                              "--key", "Ctrl+C", "--click", "900,800", "--move", "1000,850", "--wait", "200"], "map"),
     # Custom terrain (Terrain's Custom; the files in a new folder: --stamps, never the user's): the square shape, Select
@@ -3429,6 +3435,16 @@ def check_terrain_paste(output):
         ("Esc did not stop the paste", lambda s: s[7]["paste"] == "none"),
         ("Cut did not change the terrain", lambda s: s[10]["terrain"] != s[9]["terrain"]),
         ("Undo did not take the cut back", lambda s: s[11]["terrain"] == s[9]["terrain"]),
+    ])
+
+
+def check_tiles_paste_center(output):
+    """The tiles round the mouse after a paste of tiles are those round the middle of what was copied (TER-31)."""
+    return expect(output, 7, [
+        ("the drag did not select tiles", lambda s: s[1]["tsel"] != "-"),
+        ("the two places have the same tiles", lambda s: s[2]["tilehist"] != s[3]["tilehist"]),
+        ("Ctrl+V did not start the paste", lambda s: s[5]["paste"] == "terrain"),
+        ("the paste's middle is not at the mouse", lambda s: s[6]["tilehist"] == s[2]["tilehist"]),
     ])
 
 
@@ -6923,6 +6939,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-units-list-pick": lambda o: None if "units=57" in o and re.findall(r"units=(\d+)", o)[-1] == "58"
           else "the picked unit was not deleted, or Ctrl+Z did not give it back (units 57, then 58 expected)",
           "map-view-fog": lambda o: None if "command view.fog: ran (yes)" in o and "Fog of war: " in o else "the fog did not show",
+          "map-tiles-paste-center": check_tiles_paste_center, "map-tiles-paste-center-even": check_tiles_paste_center,
           **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "sightHeight", "blocksview", "buildable")},
           "map-pathing-layer": lambda o: check_pathing_layer(o, False), "map-pathing-areas": lambda o: check_pathing_layer(o, True),
           "map-pathing-check": check_pathing_check, "map-pathing-fix": check_pathing_fix,
