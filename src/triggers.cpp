@@ -143,6 +143,8 @@ std::map<std::string, TriggerType> makeTypes() {
     add("UnitState", "unit state", TriggerPicker::Choice,
         {{"is_burrowed()", "burrowed"}, {"is_in_transport()", "in a transport"}, {"is_in_building()", "in a building"},
          {"is_air()", "flying"}, {"is_hallucination()", "a hallucination"}, {"is_completed()", "finished"}, {"is_dying()", "dying"}});
+    add("CameraMove", "camera movement", TriggerPicker::Choice, {{"now", "at once"}, {"smooth", "smoothly"}, {"soft", "very smoothly"}},
+        "How the camera goes to its place: at once, or gliding after it.");
     add("Invincible", "invincibility", TriggerPicker::Choice, {{"set_invincible()", "invincible"}, {"clear_invincible()", "not invincible"}});
     std::vector<TriggerChoice> ai;
     for (const char* n : kAIScripts) ai.push_back({n, n});
@@ -2119,6 +2121,7 @@ struct Gen {
     std::string globals;  // timers, declared at the top
     std::set<std::string> helpers;  // helper functions the code uses (sd_upgradeAddr, ...)
     int endLoops = 0;               // blocks for other players ("who"): their loop variables' numbers
+    int nearestCameras = 0;         // Center the camera on the nearest unit: their variables' numbers
     std::string asPlayerFns;        // conditions checked as another player: a function each (sd_asN), before the trigger that has them
     std::string paramList, paramNames;  // an own block's parameters and the local variables, for those functions: ", v_unit: CUnit, v_unit_gen" and by name
     std::list<TriggerNode> locals;      // the local variables of the code so far (`vars` has the ones that a block can use)
@@ -2429,6 +2432,12 @@ struct Gen {
             return {};
         }
         return cu + ".owner == " + playerNumber(c, pi, owner);
+    }
+
+    // A camera block's movement: the part of the way that is left which the camera goes in each frame (1 / n); 0: at once.
+    int cameraPart(const TriggerCall& c, const TriggerDef& d) {
+        const std::string how = raw(c, d, "how");
+        return how == "smooth" ? 8 : how == "soft" ? 20 : 0;
     }
 
     // The place of a timer block's timer: "v_waveTimer", or a player's, "v_spellCooldown + 2"; "" when it has no timer (an error).
@@ -3501,8 +3510,13 @@ struct Gen {
         // For all players: sd_centerViewAll, not eudplib's CenterViewAll. The game can hold a trigger at CenterView (it
         // scrolls the view in a single-player game), and then the actions after it in that trigger do not run: with
         // CenterViewAll that is the action that gives the current player back, and the blocks after it went wrong.
-        if (all && (id == "act.centerview" || id == "act.camerafollow" || id == "act.camerapan" || id == "act.camerashake")) helpers.insert("centerall");
+        if (all && (id == "act.centerview" || id == "act.camerafollow" || id == "act.cameranearest" || id == "act.camerapan" || id == "act.camerashake")) helpers.insert("centerall");
         if (id == "act.centerview") return std::string(all ? "sd_centerViewAll(" : "CenterView(") + arg(c, *d, "where") + ");" + tag + "\n";
+        if (id == "act.camerafollow" && cameraPart(c, *d)) {  // (gliding: the helper has the camera's place of each player)
+            helpers.insert("camerasmooth");
+            return "sd_camUnit(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + (all ? "8" : "getcurpl()") + ", " + std::to_string(cameraPart(c, *d)) + ", " +
+                   arg(c, *d, "where") + ");" + tag + "\n" + (all ? "sd_centerViewAll(" : "CenterView(") + arg(c, *d, "where") + ");\n";
+        }
         if (id == "act.camerafollow")  // the location to the unit, then the view to the location (CenterView knows the screen's size)
             return unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ".setloc(" + arg(c, *d, "where") + ");" + tag + "\n" +
                    (all ? "sd_centerViewAll(" : "CenterView(") + arg(c, *d, "where") + ");\n";
@@ -3925,6 +3939,29 @@ struct Gen {
             if (flag) return cu + ".unitType.groupFlags." + flag;  // units.dat's group flags
             return cu + ".unitType == " + arg(c, *d, "unit");
         };
+        if (id == "act.cameranearest") {
+            const std::string n = std::to_string(++nearestCameras), cu = "cn" + n, nx = "nx" + n, ny = "ny" + n, nd = "nd" + n, ux = "ux" + n, uy = "uy" + n;
+            const std::string owner = raw(c, *d, "player"), at = arg(c, *d, "at"), where = arg(c, *d, "where"), key = all ? "8" : "getcurpl()";
+            std::string filter = unitFilter(cu), loop = "EUDLoopCUnit()";
+            const int pi = d->param("player");
+            const bool block = pi < int(c.argBlocks.size()) && !c.argBlocks[size_t(pi)].empty();  // (a value from the game: the player's text is an old one)
+            if (!block && owner.size() == 2 && owner[0] == 'P' && owner[1] >= '1' && owner[1] <= '8') loop = "EUDLoopPlayerCUnit(" + std::to_string(owner[1] - '1') + ")";
+            else if (block || owner != "AllPlayers")
+                if (const std::string f = ownerFilter(c, *d, cu, "Center the camera on the nearest unit accepts the units of one player or of all players"); !f.empty())
+                    filter += (filter.empty() ? "" : " && ") + f;
+            const int part = cameraPart(c, *d);
+            const bool own = part && at == where;  // (nearest to the camera's location, which glides behind its unit: nearest to where that unit was)
+            helpers.insert(own || part ? "camerasmooth" : "locpoint");
+            if (!own) helpers.insert("locmid");
+            return "{" + tag + "\n    const " + nx + " = " + (own ? "sd_camGoalX(" + key + ", " : "sd_locX(") + at + ");\n    const " + ny + " = " + (own ? "sd_camGoalY(" + key + ", " : "sd_locY(") + at +
+                   ");\n    var " + nd + " = 0xFFFFFFFF;\n    var " + ux + " = 0;\n    var " + uy + " = 0;\n    foreach (" + cu + " : " + loop + ") {\n        if (" +
+                   (filter.empty() ? "" : filter + " && ") + "!" + cu + ".is_dying()) {\n            const cx" + n + " = " + cu + ".posX;\n            const cy" + n + " = " + cu +
+                   ".posY;\n            const dist" + n + " = (cx" + n + " - " + nx + ") * (cx" + n + " - " + nx + ") + (cy" + n + " - " + ny + ") * (cy" + n + " - " + ny +
+                   ");\n            if (dist" + n + " < " + nd + ") {\n                " + nd + " = dist" + n + ";\n                " + ux + " = cx" + n + ";\n                " + uy + " = cy" + n +
+                   ";\n            }\n        }\n    }\n    if (" + nd + " != 0xFFFFFFFF) " +
+                   (part ? "sd_camGo(" + key + ", " + ux + ", " + uy + ", " + std::to_string(part) + ", " + where + ");" : "sd_locPoint(" + where + ", " + ux + ", " + uy + ");") + "\n    " +
+                   (all ? "sd_centerViewAll(" : "CenterView(") + where + ");\n}\n";
+        }
         if (id == "act.foreachunit") {
             const std::string owner = raw(c, *d, "player");
             ++unitLoops;
@@ -4452,6 +4489,8 @@ std::string TriggerSet::helperLibrary() {
                "}\n";
     out += "function sd_min(a, b) {\n    if (a < b) return a;\n    return b;\n}\n";
     out += "function sd_locAddr(loc) {  // a location's address: its left, top, right and bottom, 4 bytes each\n    return 0x58DC60 + 20 * (loc - 1);\n}\n";
+    out += "function sd_locX(loc) {  // the middle of a location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a) + dwread(a + 8)) / 2;\n}\n"
+           "function sd_locY(loc) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a + 4) + dwread(a + 12)) / 2;\n}\n";
     // The chat blocks (roadmap R51). sd_chatLine: a copy of the chat line at `p` (`n` bytes, from chatEvent) to `to`, A to Z
     // as small letters; its length. sd_chatHas: the line at `p` has the text at `w` (`wl` bytes): 0 it is the text, 1 it
     // starts with it, 2 it ends with it, 3 it has it anywhere. sd_chatNumber: after the first place of the text, number
@@ -4505,6 +4544,28 @@ std::string TriggerSet::helperLibrary() {
            "    if (m == 0 || m == 2) x += px;\n    else if (x >= px) x -= px;\n    else x = 0;\n"
            "    if (m == 1 || m == 2) y += half;\n    else if (y >= half) y -= half;\n    else y = 0;\n"
            "    sd_locPoint(where, x, y);\n}\n";
+    // The gliding camera (Center the camera on a unit, or on the nearest unit: smoothly). In each frame it goes 1 / part of
+    // the way that is left, at most 48 pixels. Its place (in 1/256 pixel, so that the last pixels are smooth too), the
+    // place that it goes to and the time are kept for each player, 8 for all players. They come from the units and the
+    // game's time only: they are the same on each computer. After 64 frames with no camera block it starts at its unit.
+    out += "const sd_camX = EUDArray(9);\nconst sd_camY = EUDArray(9);\nconst sd_camGx = EUDArray(9);\nconst sd_camGy = EUDArray(9);\nconst sd_camT = EUDArray(9);\n"
+           "function sd_camGoalX(k, where) {  // where the camera goes to; not in use: the middle of its location\n    if (k > 8) k = 8;\n"
+           "    const t = sd_camT[k];  // (an item alone: eudplib cannot subtract it)\n    if (t != 0 && getgametick() + 1 - t <= 64) {\n        var g = sd_camGx[k];\n        return g;\n    }\n    return sd_locX(where);\n}\n"
+           "function sd_camGoalY(k, where) {\n    if (k > 8) k = 8;\n"
+           "    const t = sd_camT[k];  // (an item alone: eudplib cannot subtract it)\n    if (t != 0 && getgametick() + 1 - t <= 64) {\n        var g = sd_camGy[k];\n        return g;\n    }\n    return sd_locY(where);\n}\n"
+           "function sd_camGo(k, x, y, part, where) {\n    if (k > 8) k = 8;\n    const now = getgametick() + 1;\n    const last = sd_camT[k];  // (an item alone: eudplib cannot subtract it)\n    var steps = now - last;\n"
+           "    var cx = sd_camX[k];\n    var cy = sd_camY[k];\n    const gx = x * 256;\n    const gy = y * 256;\n"
+           "    if (last == 0 || steps > 64) {\n        cx = gx;\n        cy = gy;\n        steps = 0;\n    }\n"
+           "    while (steps > 0) {\n        steps -= 1;\n        var dx = gx - cx;\n        var dy = gy - cy;\n"
+           "        if (cx > gx) dx = cx - gx;\n        if (cy > gy) dy = cy - gy;\n        var far = dx;\n        if (dy > dx) far = dy;\n"
+           "        if (far < 128) {  // less than half a pixel: there\n            cx = gx;\n            cy = gy;\n            break;\n        }\n"
+           "        var sx = dx / part;\n        var sy = dy / part;\n"
+           "        if (far / part > 12288) {  // 48 pixels, in the same direction\n            const pixels = far / 256;\n            sx = dx / 256 * 12288 / pixels;\n"
+           "            sy = dy / 256 * 12288 / pixels;\n        }\n"
+           "        if (cx > gx) cx -= sx;\n        else cx += sx;\n        if (cy > gy) cy -= sy;\n        else cy += sy;\n    }\n"
+           "    sd_camX[k] = cx;\n    sd_camY[k] = cy;\n    sd_camGx[k] = x;\n    sd_camGy[k] = y;\n    sd_camT[k] = now;\n"
+           "    sd_locPoint(where, (cx + 128) / 256, (cy + 128) / 256);\n}\n"
+           "function sd_camUnit(u: CUnit, k, part, where) {  // (a unit that is gone: the camera stays)\n    if (sd_unitPtr(u) != 0) sd_camGo(k, u.posX, u.posY, part, where);\n}\n";
     // Scroll lock (SC:R): the mouse and key scroll speeds, 7 levels of 7 bytes at 0x513B68 (the EUD Book, "Mouse and
     // Keyboard Scroll Speed"); all 0: no scrolling. Saved before they are set to 0, put back after. Each computer has
     // its own copy of these variables, as of the table.
@@ -4546,8 +4607,6 @@ std::string TriggerSet::helperLibrary() {
     out += "function sd_clearMessages() {  // a text that shows nothing on each of the 11 message lines (not the center line)\n"
            "    for (var line = 0; line < 11; line++) printAt(line, \"\\x0D\");\n}\n"
            "function sd_clearMessagesAll() {\n    for (var line = 0; line < 11; line++) printAllAt(line, \"\\x0D\");\n}\n";
-    out += "function sd_locX(loc) {  // the middle of a location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a) + dwread(a + 8)) / 2;\n}\n"
-           "function sd_locY(loc) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a + 4) + dwread(a + 12)) / 2;\n}\n";
     out += "function sd_unitIn(u: CUnit, loc) {  // 1: the unit's middle is in the location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    const x = u.posX;\n    const y = u.posY;\n"
            "    if (x >= dwread(a) && x <= dwread(a + 8) && y >= dwread(a + 4) && y <= dwread(a + 12)) return 1;\n    return 0;\n}\n";
     out += "function sd_distance(a: CUnit, b: CUnit) {  // pixels between the middles of two units\n"
@@ -5087,6 +5146,8 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"loc", "sd_locAddr"},
             {"scroll", "sd_scrollLock"},
             {"camera", "sd_camPan sd_camShake"},
+            {"camerasmooth", "sd_camUnit sd_camGo sd_camGoalX sd_camGoalY"},
+            {"locpoint", "sd_locPoint"},
             {"tile", "sd_tileAt sd_tileAtLoc"},
             {"chat", "sd_chatLine sd_chatHas sd_chatNumber"},
             {"refresh", "sd_refreshButtons"},

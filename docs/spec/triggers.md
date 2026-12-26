@@ -320,6 +320,14 @@ Users:
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
   can hold a trigger at CenterView, and the actions after it in the same trigger then do not run.
+- TRG-232: Center the camera on a unit, and on the nearest unit, have a movement: at once, smoothly or very smoothly. Gliding is the
+  helper `sd_camGo`: in each frame the camera goes 1/8 (1/20) of the way that is left, at most 48 pixels, in 1/256 pixel. It
+  makes up for frames in which no trigger ran, and starts at the unit after 64 frames with no camera block. Each player has a
+  place (`getcurpl()`; 8 is all players). It comes from the units and the game's time, never from the screen, so it is the
+  same on each computer. A unit that is gone leaves the camera where it is.
+- TRG-233: Center the camera on the nearest unit goes through the owner's units and leaves out units that die. When the units are
+  measured from the camera's own location and it glides, they are measured from the unit that it went to last (`sd_camGoalX`):
+  the location is behind that unit, and another one could be nearer to it.
 - TRG-186: The generated code reads a unit's address only with the helper `sd_unitPtr`, never with `.ptr`. eudplib keeps
   one address for each unit variable, but each place that reads `.ptr` checks for itself if the unit changed. With two
   places, the address can be the address of another unit. An order on a unit that is gone crashes the game.

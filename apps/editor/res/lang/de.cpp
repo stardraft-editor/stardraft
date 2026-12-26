@@ -5550,6 +5550,7 @@ constexpr UiText kRows[] = {
     {L"Unmute unit speech", L"Einheitensprache wieder einschalten"},
     {L"Center the camera", L"Kamera zentrieren"},
     {L"Center the camera on a unit", L"Kamera auf eine Einheit zentrieren"},
+    {L"Center the camera on the nearest unit", L"Kamera auf die n\u00E4chste Einheit zentrieren"},
     {L"Pan the camera", L"Kamera schwenken"},
     {L"Shake the camera", L"Kamera wackeln lassen"},
     {L"Play music", L"Musik abspielen"},

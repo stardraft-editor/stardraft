@@ -885,6 +885,9 @@ int main(int argc, char** argv) {
         TriggerCall trains = make("act.if");
         trains.lists[0] = {block("cond.trains", {"boss", "Terran Marine"}), block("cond.queueempty", {"boss"})};
         trains.lists[1] = {block("act.unitremove", {"boss"}), block("act.qgc.select", {"P1", "boss"}), block("act.camerafollow", {"boss", "1", "P2"}),
+                           block("act.camerafollow", {"boss", "1", "all", "smooth"}), block("act.camerafollow", {"boss", "1", "P2", "soft"}),
+                           block("act.cameranearest", {"0", "P1", "1", "1", "all", "smooth"}), block("act.cameranearest", {"Men", "AllPlayers", "1", "1", "P2", "now"}),
+                           block("act.cameranearest", {"229", "Force1", "1", "1", "P2", "soft"}),
                            block("act.stars", {"Enable"}), block("act.stars", {"Disable"}), block("act.stars", {"Toggle"}),
                            block("act.gamespeed", {"200"}), block("act.camerapan", {"1", "1", "3", "1", "all"}),
                            block("act.camerashake", {"1", "1", "8", "1", "P2"})};
@@ -1712,6 +1715,23 @@ int main(int argc, char** argv) {
         check(lib.find("function sd_centerViewAll(where) {") != std::string::npos &&
                   lib.find("setcurpl(getuserplayerid());\n    CenterView(where);\n    setcurpl(cp);") != std::string::npos && lib.find("CenterViewAll(") == std::string::npos,
               "Center the camera for all players: its own helper, not CenterViewAll");
+        // The gliding camera (TRG-232): its state is the game's (the same on each computer), and at once stays as it was.
+        {
+            TriggerSet cs;
+            cs.roots[0].children.push_back(TriggerSet::newVariable("hero", TriggerVariable::Kind::Unit));
+            TriggerNode ct = TriggerSet::newTrigger("camera");
+            ct.actions = {block("act.camerafollow", {"hero", "1", "all"}), block("act.camerafollow", {"hero", "1", "all", "smooth"}), block("act.camerafollow", {"hero", "1", "P2", "soft"}),
+                          block("act.cameranearest", {"0", "P1", "1", "1", "all", "smooth"}), block("act.cameranearest", {"0", "AllPlayers", "2", "1", "all", "now"})};
+            cs.roots[2].children.push_back(ct);
+            std::vector<TriggerIssue> cis;
+            const std::string cc = cs.generate({}, cis);
+            const auto chas = [&](const char* s) { return cc.find(s) != std::string::npos; };
+            check(chas(".setloc(1);") && chas(", 8, 8, 1);") && chas(", getcurpl(), 20, 1);") && chas("import .sdlib.f_sd_camUnit;"), "Center the camera on a unit: at once, smoothly, very smoothly");
+            check(chas("foreach (cn1 : EUDLoopPlayerCUnit(0)) {") && chas("sd_camGoalX(8, 1)") && chas("sd_camGo(8, ux1, uy1, 8, 1);") && chas("foreach (cn2 : EUDLoopCUnit()) {") &&
+                      chas("sd_locX(2)") && chas("sd_locPoint(1, ux2, uy2);") && chas("!cn1.is_dying()"),
+                  "Center the camera on the nearest unit: one player's units, all units, from the camera's place and from a location");
+            check(lib.find("function sd_camGo(k, x, y, part, where) {") != std::string::npos, "The gliding camera is in the helpers");
+        }
         // Transmission: eudplib puts the time into the action's own time, which counts only with Add (Set to takes
         // the action's amount, 0: the portrait did not talk and the triggers were not held).
         const TriggerDef* tx = TriggerDef::find("act.transmission");
