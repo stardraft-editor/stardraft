@@ -314,7 +314,7 @@ button shows on the row under the mouse, and always on a row that is not found.
 SHL-70: The page has Open… for a file that is not in the list, and Join session… only when `collabUi()` is true.
 
 SHL-146: The page has a search box for scmscx.com ("Search SCMSCX map archive", a search icon at its right) above the
-cards, at their right edge. A key searches 250 ms after the last
+cards, at their right edge. A click in the box or on its icon gives it the keyboard. A key searches 250 ms after the last
 one (a search done before in the session shows at once); until the answer comes, the pop-out says Searching and has no
 rows. The pop-out under the box, as wide as the box, shows the first 8 maps (the minimap, the scenario name and the
 file name), then All results…. Up and Down move in it, Enter or a click picks; Esc or a click on the page closes it. A
@@ -322,7 +322,7 @@ map downloads into the Downloads folder as File > Import from SCMSCX does (a sta
 percent), and opens; an error stays in the pop-out. Esc, a click on the page or new words stop a download: its map
 does not open. All results… (also Enter with no row) opens the import window, searched for the words. Code:
 views_start.inc (the box and the pop-out), sdl_scmscx.inc (the search, the minimaps and the download). Test:
-`start-scmscx-search` (network).
+`start-scmscx-search` (network), `start-scmscx-click`, `start-scmscx-click-icon`.
 
 SHL-71: Under the list the page shows the alpha notice (back up your maps and projects; right-click anything to report
 feedback). At the bottom it has Join Discord (a button in the theme's colors), a stardraft.app link and a Report feedback

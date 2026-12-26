@@ -4684,8 +4684,6 @@ This map is protected. Its settings cannot be imported.	Este mapa está protegid
 Map history	Histórico do mapa
 Keep history	Manter histórico
 Delete the history of this map?	Excluir o histórico deste mapa?
-Export snapshot…	Exportar instantâneo…
-Export snapshot	Exportar instantâneo
 Restore	Restaurar
 Restore entry %d	Restaurar a entrada %d
 Restore the start	Restaurar o início
@@ -4717,7 +4715,6 @@ The map is protected: it cannot keep a history	O mapa está protegido: ele não 
 Save the map as .scx or .scm to keep a history	Salve o mapa como .scx ou .scm para manter um histórico
 Keep the map's edits and play them back	Guardar as edições do mapa e reproduzi-las
 Use a file	Usar um arquivo
-Restore this map to the selected snapshot, or save the snapshot as a new map?	Restaurar este mapa para o instantâneo selecionado ou salvar o instantâneo como um novo mapa?
 Save as new map…	Salvar como novo mapa…
 Low	Baixa
 High	Alta
@@ -5993,3 +5990,18 @@ Theme: Terran	Tema: Terran
 Theme: Protoss	Tema: Protoss
 Theme: Zerg	Tema: Zerg
 Could not find the files of this theme	Não foi possível encontrar os arquivos deste tema
+no unit type	nenhum tipo de unidade
+no location	nenhum local
+no unit	nenhuma unidade
+Local variables	Variáveis locais
+More values	Vários valores
+Which player…	Qual jogador…
+Item number…	Número do item…
+list	lista
+constant	constante
+flag	sim ou não
+New local variable	Nova variável local
+Use only letters, digits and _ in a variable's name	Use apenas letras, dígitos e _ no nome de uma variável
+Save as new map	Salvar como novo mapa
+Restore to this point	Restaurar até este ponto
+Restore the map to this point? The later edits stay in the history.	Restaurar o mapa até este ponto? As alterações posteriores continuam no histórico.

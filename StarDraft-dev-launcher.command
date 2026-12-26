@@ -49,7 +49,20 @@ for t in git cmake; do
 done
 xcode-select -p >/dev/null 2>&1 || fail "Xcode's command line tools are not installed: run xcode-select --install"
 
-# --- The newest commits of master, only when that needs no merge
+# --- The newest commits of master, with a merge when the checkout has commits of its own (merge-tree tries it with no file
+# touched, so a conflict (1) leaves the checkout as it was; a git before 2.38 has no such merge-tree: the merge is the try)
+merging() { git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; }
+conflict() {
+    out=$(quiet_git merge-tree --write-tree --name-only --no-messages HEAD origin/master 2>&1)
+    [ $? = 1 ]
+}
+merge_master() {
+    local before=0
+    merging && before=1  # (the user's own merge that is not done: it stays)
+    out=$(quiet_git merge --no-edit --quiet -m "Merge the newest master" origin/master 2>&1) && return 0
+    [ $before = 0 ] && merging && quiet_git merge --abort >/dev/null 2>&1  # (a conflict, a hook or a signature stopped it)
+    return 1
+}
 say "Checking master..."
 branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 if [ -z "$branch" ]; then
@@ -64,9 +77,13 @@ else
     ahead=$(git rev-list --count origin/master..HEAD)
     if [ "$behind" = 0 ]; then
         say "On master, up to date"
-    elif [ "$ahead" != 0 ]; then
-        ask "master has $(commits "$ahead") here that GitHub does not have, and GitHub has $(commits "$behind") more. They need a merge or a rebase, so nothing was pulled. Build and start what is here?" || exit 1
-    elif out=$(quiet_git merge --ff-only --quiet origin/master 2>&1); then
+    elif [ "$ahead" != 0 ] && conflict; then
+        say "The newer commits on GitHub ($behind) and the commits that only this checkout has ($ahead) change the same lines:"
+        say "$out" | tail -n +2
+        ask "Nothing was merged. Build and start what is here?" || exit 1
+    elif [ "$ahead" != 0 ] && merge_master; then
+        say "Merged $(commits "$behind")"
+    elif [ "$ahead" = 0 ] && out=$(quiet_git merge --ff-only --quiet origin/master 2>&1); then
         say "Pulled $(commits "$behind")"
     else
         say "Could not pull $(commits "$behind"):"

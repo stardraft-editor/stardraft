@@ -23,7 +23,7 @@ the documents and data are linked.
 | LangUMS | The dynamic triggers' language and compiler (`src/dynamic_triggers.cpp`) | MIT, Copyright 2017 Alexander Dzhoganov | https://github.com/LangUMS/langums |
 | IsomTerrain | The isometric terrain core: StarEdit's brush and tiles (`src/isom_core.cpp`) | MIT, Copyright (c) 2023 Justin F | https://github.com/TheNitesWhoSay/IsomTerrain |
 | Dear ImGui | stardraft-next's UI (the new shell's spike) | MIT | https://github.com/ocornut/imgui |
-| Noto Sans, Noto Sans KR, Noto Sans SC | The fonts (Latin, Korean, Chinese) on macOS and Linux; on Windows only Noto Sans, when Segoe UI is not there | SIL Open Font License 1.1 | https://github.com/notofonts |
+| Noto Sans, Noto Sans KR, Noto Sans SC | The fonts (Latin, Korean, Chinese) on macOS and Linux; on Windows only Noto Sans, when Segoe UI is not there | SIL Open Font License 1.1 (`third_party/fonts`) | https://github.com/notofonts |
 
 `third_party/IsomTerrain/` is IsomTerrain at one commit: its `IsomApi.h`, LICENSE, README and the test maps that its
 reference tests use, with one change in `IsomApi.h` (the random numbers), and StarDraft's stand-ins for the two Chkdraft

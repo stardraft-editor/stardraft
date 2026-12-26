@@ -199,7 +199,12 @@ struct TriggerCall {
 };
 // The type of a block's value i. Mostly the parameter's own type; "ValueOf:<param>" follows the property picked in
 // that parameter (a unit's hit points take a number, its owner a player).
-std::string triggerParamType(const TriggerDef& d, const std::vector<std::string>& args, int i);
+// With `vars` (the variables the block can use), a value put in a typed variable or compared with one has the variable's
+// type: heroType is set to a unit type (TRG-226).
+struct TriggerNode;
+std::string triggerParamType(const TriggerDef& d, const std::vector<std::string>& args, int i, const std::map<std::string, const TriggerNode*>* vars = nullptr);
+// The same for a block: a value compared with a value from the game is a number.
+std::string triggerCallType(const TriggerDef& d, const TriggerCall& c, int i, const std::map<std::string, const TriggerNode*>& vars);
 // The property picked in a block, if it has a property parameter.
 const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vector<std::string>& args);
 // Values are strings: a choice's code (AtLeast), a number (5), text, a unit type's id (0: Terran Marine; 229-232: Any
@@ -217,9 +222,10 @@ struct TriggerVariable {
     static constexpr int kTextRoom = 218, kTextRoomMax = 2000;  // a text's default and largest maximum length
     std::string sizeConstant;  // arrays: the constant giving the size ("" = size)
     std::string initial;       // numbers, flags, constants, arrays' items; units: "@<serial>" to start as a picked unit
-    // Per player (GH#108): what each player's value is ("": a number, "UnitType", "Location"), and the 8 default values
-    // (Player 1 first; a unit type's or a location's number, as the blocks keep them; empty: 0). A block that takes a
-    // unit type or a location takes such a variable too: the current player's value.
+    // What a number, a constant, a list's items or a player array's values are ("": numbers; else a type of
+    // TriggerSet::variableTypes: "UnitType", "Location", "Player", "Switch", "Dat:weapons"). A block that takes such a value
+    // takes the variable too (a player array: the current player's). The default values are kept as the blocks keep them
+    // ("P1", a location's number, a switch from 1); `playerValues`: a player array's 8 (Player 1 first; empty: 0).
     std::string holds;
     std::vector<std::string> playerValues;
     // Timer: its length is `initial` (a number above 0, also with up to 3 decimals, or a constant's name).
@@ -319,9 +325,10 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 6;  // 4: values can be value blocks; 5: timers; 6: more types of parameters
+    static constexpr int kFormatVersion = 7;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
-    // a unit type, a location or a unit, so that an older StarDraft still opens the others.
+    // a unit type, a location or a unit, 7 only with a typed or a local variable, so that an older StarDraft still opens the
+    // others.
     int formatVersion() const;
     TriggerSet();  // the three empty categories
     // The categories: Definitions, On map start, On every trigger cycle.
@@ -374,6 +381,16 @@ public:
     // The types a parameter can have, as the value it takes: "Number", "Player", "UnitType", "Location", "UnitRef", "Switch",
     // "YesNo", "Text", an entry of a .dat ("Dat:weapons") or which property of a structure ("Property:CUnit").
     static const std::vector<std::string>& paramTypes();
+    // The types that a variable can have (TRG-225): those of paramTypes with a value while the game runs.
+    static const std::vector<std::string>& variableTypes();
+    // The local variables (New variable, act.newvar) that the block at `index` of the list can use: those before it, on. A
+    // Sequence's steps run in different cycles: `steps`, only those after the last Pause.
+    // Every local variable in a list and the lists in it, or in a node: for their names, and for what a use of one is.
+    static std::vector<TriggerNode> localsIn(const std::vector<TriggerCall>& list);
+    static std::vector<TriggerNode> localsIn(const TriggerNode& n);
+    static std::vector<TriggerNode> localsBefore(const std::vector<TriggerCall>& list, size_t index, bool steps = false);
+    // The local variable of the block at `index` gets a new name, also in the blocks that can use it. Returns uses changed.
+    static int renameLocal(std::vector<TriggerCall>& list, size_t index, const std::string& to);
     static std::string paramType(const TriggerNode& param);
     // A text or a property: known when the map is built. The code has a function for each one that the block is used with.
     static bool paramFixed(const std::string& type);
@@ -462,7 +479,8 @@ struct TriggerObjectRef {
 // The block's own values (and those of its value blocks) that name the object: a location value with the number
 // slot + 1, a one-unit value "@<serial>", a unit type's number (not a group that has it, as Any unit); epScript code that
 // names the location (its name in quotes, or its number where a function takes a location). The blocks in its lists are not its values.
-bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o);
+// `vars`: the variables the block can use (a typed variable's new value is a location or a unit type too).
+bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o, const std::map<std::string, const TriggerNode*>* vars = nullptr);
 // A variable that names the object: the values of a per-player location or unit type, a unit variable's default value.
 bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o);
 // Each trigger or variable that uses the object (the node's path), with the block (nullptr: the variable), in the

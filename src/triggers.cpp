@@ -21,6 +21,7 @@
 #include <cstring>
 #include <fstream>
 #include <functional>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -71,6 +72,13 @@ std::vector<std::string> split(const std::string& s, char sep) {
 bool identStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_'; }
 bool identChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }
 
+// A typed variable's default value as the number that the code has: Player 1 and switch 1 are 0 there.
+std::string heldNumber(const std::string& holds, const std::string& text) {
+    const std::string digits = holds == "Player" && !text.empty() && text[0] == 'P' ? text.substr(1) : holds == "Switch" ? text : "";
+    if (digits.empty() || digits.size() > 3 || !std::all_of(digits.begin(), digits.end(), [](unsigned char c) { return std::isdigit(c); }) || digits == "0") return text;
+    return std::to_string(std::atoi(digits.c_str()) - 1);
+}
+
 // --- Types -----------------------------------------------------------------------------------------------------
 
 std::map<std::string, TriggerType> makeTypes() {
@@ -102,6 +110,11 @@ std::map<std::string, TriggerType> makeTypes() {
     add("NumberComparison", "comparison", TriggerPicker::Choice,
         {{">=", "at least"}, {"<=", "at most"}, {"==", "exactly"}, {"!=", "not"}, {">", "more than"}, {"<", "less than"}});
     add("Modifier", "change", TriggerPicker::Choice, {{"Add", "add"}, {"Subtract", "subtract"}, {"SetTo", "set to"}});
+    add("VarType", "kind of variable", TriggerPicker::Choice,  // (TriggerSet::variableTypes)
+        {{"Number", "number"}, {"YesNo", "flag"}, {"UnitType", "unit type"}, {"Location", "location"}, {"Player", "player"}, {"UnitRef", "unit"},
+         {"Switch", "switch"}, {"Dat:weapons", "weapon"}, {"Dat:upgrades", "upgrade"}, {"Dat:techdata", "technology"}, {"Dat:flingy", "flingy"},
+         {"Dat:sprites", "sprite"}, {"Dat:images", "image"}, {"Dat:orders", "order"}, {"Dat:sfxdata", "game sound"}, {"Dat:portdata", "portrait"}});
+    add("VarName", "name", TriggerPicker::Text, {}, "The variable's name: letters, digits and _.");
     add("VarModifier", "change", TriggerPicker::Choice, {{"SetTo", "set to"}, {"Add", "add"}, {"Subtract", "subtract"}});
     add("TilePart", "tile part", TriggerPicker::Choice, {{"tile", "tile"}, {"group", "tile group"}});  // (val.tileat: roadmap R58)
     add("Resource", "resource", TriggerPicker::Choice, {{"Ore", "minerals"}, {"Gas", "gas"}, {"OreAndGas", "minerals and gas"}});
@@ -343,16 +356,35 @@ std::string triggerStructureLabel(const std::string& structure) {
     return structure;
 }
 
-std::string triggerParamType(const TriggerDef& d, const std::vector<std::string>& args, int i) {
+std::string triggerParamType(const TriggerDef& d, const std::vector<std::string>& args, int i, const std::map<std::string, const TriggerNode*>* vars) {
     if (i < 0 || i >= int(d.params.size())) return "";
     const std::string& type = d.params[size_t(i)].type;
+    if (vars && type == "Number" && !d.own) {  // a value put in a variable, or compared with one: as the variable (TRG-226)
+        static const std::map<std::string, std::pair<const char*, const char*>> follows = {
+            {"act.setvar", {"value", "var"}}, {"act.listset", {"value", "list"}}, {"cond.listitem", {"value", "list"}}, {"cond.compare", {"b", "a"}}};
+        const auto f = follows.find(d.id);
+        if (f == follows.end() || d.params[size_t(i)].name != f->second.first) return type;
+        const int mod = d.param("mod"), var = d.param(f->second.second);
+        if (mod >= 0 && mod < int(args.size()) && args[size_t(mod)] != "SetTo") return type;  // (add 1: a number)
+        std::string name = var >= 0 && var < int(args.size()) ? args[size_t(var)] : "";
+        if (!name.empty() && name.back() == ']') name.resize(std::min(name.size(), name.find('[')));
+        while (!name.empty() && name.back() == ' ') name.pop_back();
+        const auto it = vars->find(name);
+        return it == vars->end() || it->second->variable.holds.empty() || TriggerSet::paramFixed(it->second->variable.holds) ? type : it->second->variable.holds;
+    }
     if (type.rfind("ValueOf:", 0) != 0) return type;
     const int of = d.param(type.substr(8));
     if (of < 0) return "Number";
     const TriggerType* pt = triggerType(d.params[size_t(of)].type);
     const std::string code = of < int(args.size()) ? args[size_t(of)] : d.params[size_t(of)].def;
+    if (pt && pt->name == "VarType") return triggerType(code) ? code : "Number";
     const TriggerProperty* prop = pt && pt->picker == TriggerPicker::Property ? triggerProperty(pt->of, code) : nullptr;
     return prop ? prop->type : "Number";
+}
+
+std::string triggerCallType(const TriggerDef& d, const TriggerCall& c, int i, const std::map<std::string, const TriggerNode*>& vars) {
+    const int a = d.id == "cond.compare" ? d.param("a") : -1;
+    return triggerParamType(d, c.args, i, a >= 0 && a < int(c.argBlocks.size()) && !c.argBlocks[size_t(a)].empty() ? nullptr : &vars);
 }
 
 const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vector<std::string>& args) {
@@ -933,7 +965,7 @@ struct ExprParser {
             return true;
         case TriggerVariable::Kind::Constant: {
             if (indexed) return fail(name + " is a constant, not a list");
-            const long long value = std::atoll(v.initial.c_str());
+            const long long value = std::atoll(heldNumber(v.holds, v.initial).c_str());
             out = {code, true, value};
             return true;
         }
@@ -1587,6 +1619,43 @@ const std::vector<std::string>& TriggerSet::paramTypes() {
     return types;
 }
 
+const std::vector<std::string>& TriggerSet::variableTypes() {
+    static const std::vector<std::string> types = [] {
+        std::vector<std::string> out;
+        for (const TriggerChoice& c : triggerType("VarType")->choices) out.push_back(c.code);
+        return out;
+    }();
+    return types;
+}
+
+std::vector<TriggerNode> TriggerSet::localsIn(const std::vector<TriggerCall>& list) {
+    std::vector<TriggerNode> out;
+    const TriggerDef* d = TriggerDef::find("act.newvar");
+    for (const TriggerCall& c : list) {
+        if (d && c.def == d->id && c.args.size() == d->params.size()) out.push_back(newParam(c.args[size_t(d->param("name"))], c.args[size_t(d->param("type"))]));
+        for (const auto& l : c.lists)
+            for (TriggerNode& n : localsIn(l)) out.push_back(std::move(n));
+    }
+    return out;
+}
+std::vector<TriggerNode> TriggerSet::localsIn(const TriggerNode& n) {
+    std::vector<TriggerNode> out = localsIn(n.actions);
+    for (const TriggerNode& c : n.children)
+        for (TriggerNode& l : localsIn(c)) out.push_back(std::move(l));
+    return out;
+}
+std::vector<TriggerNode> TriggerSet::localsBefore(const std::vector<TriggerCall>& list, size_t index, bool steps) {
+    std::vector<TriggerNode> out;
+    const TriggerDef* d = TriggerDef::find("act.newvar");
+    for (size_t i = 0; d && i < index && i < list.size(); ++i) {
+        const TriggerCall& c = list[i];
+        if (!c.enabled) continue;
+        if (steps && c.def == "act.pause") out.clear();
+        if (c.def == "act.newvar" && c.args.size() == d->params.size()) out.push_back(newParam(c.args[size_t(d->param("name"))], c.args[size_t(d->param("type"))]));
+    }
+    return out;
+}
+
 std::string TriggerSet::ownSentence(const TriggerNode& n, bool usual) {
     std::string out;
     const bool own = !usual && !n.sentence.empty();
@@ -1648,11 +1717,13 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 }
 
 int TriggerSet::formatVersion() const {
-    bool timer = false, params = false;
+    bool timer = false, params = false, typed = false;
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
         timer |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer;
+        typed |= n.kind == TriggerNode::Kind::Variable && !n.variable.holds.empty() &&
+                 (n.variable.kind != TriggerVariable::Kind::PerPlayer || (n.variable.holds != "UnitType" && n.variable.holds != "Location"));
         for (const auto& c : n.children) walk(c);
     };
     for (const auto& r : roots) {
@@ -1660,9 +1731,10 @@ int TriggerSet::formatVersion() const {
         eachCall(const_cast<TriggerNode&>(r), [&](TriggerCall& c) {  // (only looked at)
             const TriggerDef* d = TriggerDef::find(c.def);
             timer |= d && !d->own && d->param("timer") >= 0;
+            typed |= c.def == "act.newvar";
         });
     }
-    return params ? kFormatVersion : timer ? 5 : 4;
+    return typed ? kFormatVersion : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {
@@ -1824,6 +1896,7 @@ static bool slotVariableText(const Vars& vars, const std::string& v, const char*
     const auto it = vars.find(b == std::string::npos ? v : v.substr(0, b));
     if (it == vars.end()) return false;
     const TriggerVariable& var = it->second->variable;
+    if (std::string_view(holds) == "Switch" && var.holds != holds) return false;  // (a switch counts from 0: no plain number)
     if (b == std::string::npos) return var.kind == TriggerVariable::Kind::Number || var.kind == TriggerVariable::Kind::Constant;
     return v.back() == ']' && (var.kind == TriggerVariable::Kind::Array || (var.kind == TriggerVariable::Kind::PerPlayer && var.holds == holds));
 }
@@ -1870,6 +1943,8 @@ int TriggerSet::upgradeNames(const TriggerMapInfo& map) {
     std::function<void(TriggerNode&)> walk = [&](TriggerNode& node) {
         vars = shared;
         for (const auto& p : node.params) vars[p.name] = &p;
+        const std::vector<TriggerNode> locals = localsIn(node.actions);
+        for (const TriggerNode& l : locals) vars.emplace(l.name, &l);
         calls(node.conditions), calls(node.actions);
         for (auto& c : node.children) walk(c);
     };
@@ -1887,7 +1962,7 @@ static int replaceVariable(const std::string& type, std::string& v, const std::s
     if ((unitType || t->picker == TriggerPicker::Location || t->picker == TriggerPicker::Switch || type == "YesNo") && v == from) return v = to, 1;
     if (t->picker == TriggerPicker::Property && v == TriggerDef::kOwnParam + from) return v = TriggerDef::kOwnParam + to, 1;  // a parameter that says which property
     // An item of a list or a player array (GitHub #140): its name, and the variables of its index.
-    if ((unitType || t->picker == TriggerPicker::Location) && v.find('[') != std::string::npos && v.back() == ']') return replaceIdent(v, from, to);
+    if ((unitType || t->picker == TriggerPicker::Location || t->picker == TriggerPicker::Switch) && v.find('[') != std::string::npos && v.back() == ']') return replaceIdent(v, from, to);
     if (type == "TextValues") {  // the sums in a text: {gold}, {wave + 1}
         std::vector<TriggerTextPart> parts = triggerTextParts(v);
         int n = 0;
@@ -1900,6 +1975,24 @@ static int replaceVariable(const std::string& type, std::string& v, const std::s
     // In epScript (the epScript blocks) a variable is v_<name>, and a unit variable's generation v_<name>_gen.
     const std::string fromCode = triggerVariableCode(from), toCode = triggerVariableCode(to);
     return replaceIdent(v, fromCode, toCode) + replaceIdent(v, fromCode + "_gen", toCode + "_gen");
+}
+
+int TriggerSet::renameLocal(std::vector<TriggerCall>& list, size_t index, const std::string& toRef) {
+    const TriggerDef* d = TriggerDef::find("act.newvar");
+    if (index >= list.size() || !d || list[index].def != d->id || list[index].args.size() != d->params.size()) return 0;
+    const std::string to = toRef, from = std::exchange(list[index].args[size_t(d->param("name"))], to);
+    int n = 0;
+    // (to the next one with the name: a Sequence's next step can make its own)
+    const auto first = list.begin() + std::ptrdiff_t(index) + 1;
+    const auto last = std::find_if(first, list.end(), [&](const TriggerCall& c) { return c.def == d->id && c.args.size() == d->params.size() && c.args[size_t(d->param("name"))] == from; });
+    std::vector<TriggerCall> after(std::make_move_iterator(first), std::make_move_iterator(last));
+    if (!from.empty())
+        eachCall(after, [&](TriggerCall& c) {
+            if (const TriggerDef* cd = TriggerDef::find(c.def))
+                for (size_t i = 0; i < cd->params.size() && i < c.args.size(); ++i) n += replaceVariable(cd->params[i].type, c.args[i], from, to);
+        });
+    std::move(after.begin(), after.end(), list.begin() + std::ptrdiff_t(index) + 1);
+    return n;
 }
 
 int TriggerSet::renameVariable(const std::string& fromRef, const std::string& toRef) {
@@ -2027,7 +2120,8 @@ struct Gen {
     std::set<std::string> helpers;  // helper functions the code uses (sd_upgradeAddr, ...)
     int endLoops = 0;               // blocks for other players ("who"): their loop variables' numbers
     std::string asPlayerFns;        // conditions checked as another player: a function each (sd_asN), before the trigger that has them
-    std::string paramList, paramNames;  // an own block's parameters, for those functions: ", v_unit: CUnit, v_unit_gen" and by name
+    std::string paramList, paramNames;  // an own block's parameters and the local variables, for those functions: ", v_unit: CUnit, v_unit_gen" and by name
+    std::list<TriggerNode> locals;      // the local variables of the code so far (`vars` has the ones that a block can use)
 
     // A block's "who" (the player it acts for): the players' mask (bits 0-7); 0 for the current player. An action takes
     // a player, all players or a force; a value that is none of these is an error.
@@ -2542,6 +2636,12 @@ struct Gen {
         return triggerVariableCode(v) + "[getcurpl()]";
     }
 
+    // A constant for a type: before a location or a unit type with its name.
+    bool typedConstant(const std::string& v, const std::string& holds) const {
+        const auto it = vars.find(v);
+        return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::Constant && it->second->variable.holds == holds;
+    }
+
     bool isFlag(const std::string& v) const {
         const auto it = vars.find(v);
         return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::Flag;
@@ -2583,11 +2683,44 @@ struct Gen {
         return std::to_string(n);
     }
 
+    // A default value of a typed variable as code: a unit type or an entry by its name.
+    std::string heldCode(const std::string& holds, int n) const {
+        return holds == "UnitType" ? unitCode(n) : holds.rfind("Dat:", 0) == 0 ? datCode(holds.substr(4), n) : std::to_string(n);
+    }
+
+    // A typed variable where a value of another type goes ("spawn" holds a location, the block takes a unit type).
+    void typedCheck(const TriggerCall& c, int i, const std::string& type, const std::string& v) {
+        const auto it = vars.find(v.substr(0, v.find('[')));
+        if (it == vars.end()) return;
+        const std::string &holds = it->second->variable.holds, want = triggerPlayerType(type) ? "Player" : type == "UnitFilter" || type == "Dat:units" ? "UnitType" : type;
+        const auto known = [](const std::string& x) {
+            return x != "Number" && std::find(TriggerSet::variableTypes().begin(), TriggerSet::variableTypes().end(), x) != TriggerSet::variableTypes().end();
+        };
+        if (known(holds) && known(want) && holds != want)
+            issue(TriggerIssue::Level::Warning, &c, i, it->first + " is for a " + triggerType(holds)->label + ". This value is a " + triggerType(want)->label);
+    }
+
+    // A new local variable (act.newvar): the blocks after it in its list, and in their lists, can use it.
+    static bool variableName(const std::string& s) {
+        return !s.empty() && identStart(s[0]) && std::all_of(s.begin(), s.end(), identChar) && s != "counter" && s != "current";
+    }
+    void addLocal(const TriggerCall& c, std::vector<std::string>& mine) {
+        const TriggerDef* d = TriggerDef::find(c.def);
+        const std::string name = raw(c, *d, "name"), code = triggerVariableCode(name);
+        if (!variableName(name) || vars.count(name)) return;  // (an error of the block)
+        locals.push_back(TriggerSet::newParam(name, raw(c, *d, "type")));
+        vars[name] = &locals.back(), mine.push_back(name);
+        const bool unit = locals.back().variable.kind == TriggerVariable::Kind::Unit;
+        paramList += ", " + code + (unit ? ": CUnit, " + code + "_gen" : ""), paramNames += ", " + code + (unit ? ", " + code + "_gen" : "");
+    }
+
     std::string value(const TriggerCall& c, const TriggerDef& d, int i) {
         if (i < 0 || i >= int(d.params.size())) return "";
+        const std::string typed = triggerCallType(d, c, i, vars);
+        const bool held = typed != d.params[size_t(i)].type && !triggerCallProperty(d, c.args);  // its type is a variable's
         if (i < int(c.argBlocks.size()) && !c.argBlocks[size_t(i)].empty()) {  // a value block
-            const TriggerType* t = triggerType(triggerParamType(d, c.args, i));
-            if (!copiedProperty.count(&c) && (!t || (t->picker != TriggerPicker::Number && t->picker != TriggerPicker::DatEntry && t->picker != TriggerPicker::Unclear &&
+            const TriggerType* t = triggerType(typed);
+            if (!(held && typed != "UnitRef") && !copiedProperty.count(&c) && (!t || (t->picker != TriggerPicker::Number && t->picker != TriggerPicker::DatEntry && t->picker != TriggerPicker::Unclear &&
                        !triggerPlayerType(t->name))))
                 issue(TriggerIssue::Level::Error, &c, i, "A value from the game is a number. You cannot use it here");
             return valueBlock(c.argBlocks[size_t(i)][0]);
@@ -2600,6 +2733,16 @@ struct Gen {
             if (prop) p.min = prop->min, p.max = prop->max;
             if (copiedProperty.count(&c)) p.type = "Number";
         }
+        if (held) {
+            p.type = typed;
+            if (typed == "Player" && (v == "CurrentPlayer" || v == "getcurpl()" || (v.size() >= 2 && v[0] == 'P' && isNumber(v.substr(1))))) return playerNumber(c, i, v);
+            if ((typed == "Location" && v == "0") || (typed == "UnitType" && v == "228")) return v;  // (no location, no unit type)
+            if (typedConstant(v, typed) && vars.at(v)->variable.initial == (typed == "Location" ? "0" : typed == "UnitType" ? "228" : "-")) return triggerVariableCode(v);
+            if (((typed == "Switch" && !v.empty()) || (typed == "Location" && locationIndex(v) < 0) || (typed == "UnitType" && unitId(v) < 0)) && !isNumber(v) && perPlayerValue(v, typed.c_str()).empty() &&
+                !slotVariableText(vars, v, typed.c_str()))
+                if (const TriggerExprResult r = gx(v); r.ok) return r.code;  // (a sum)
+        }
+        typedCheck(c, i, p.type, v);
         const TriggerType* t = triggerType(p.type);
         if (p.type == "UnitProperties") return unitPropsCode(v);
         if (p.type == "AIScript" && d.id == "act.ai" && std::find(map.aiAtLocation.begin(), map.aiAtLocation.end(), v) != map.aiAtLocation.end())
@@ -2715,7 +2858,7 @@ struct Gen {
                 if (map.known && (n < 0 || n >= int(map.unitNames.size()))) issue(TriggerIssue::Level::Error, &c, i, "There is no unit type " + v);
                 return unitCode(n);
             }
-            const int id = unitId(v);  // a name: files from before version 3
+            const int id = typedConstant(v, "UnitType") ? -1 : unitId(v);  // a name: files from before version 3
             if (id < 0) {
                 // A number variable or a player array's item (hero[2]: Player 3's) that holds a unit type (GitHub #140).
                 if (slotVariableText(vars, v, "UnitType")) {
@@ -2742,7 +2885,7 @@ struct Gen {
                     issue(TriggerIssue::Level::Error, &c, i, "The map has no location " + v);
                 return std::to_string(n);
             }
-            const int li = locationIndex(v);  // a name: files from before version 3
+            const int li = typedConstant(v, "Location") ? -1 : locationIndex(v);  // a name: files from before version 3
             if (li < 0) {
                 if (slotVariableText(vars, v, "Location")) {  // a number variable, or an item of a list, that holds a location's number
                     const TriggerExprResult r = gx(v);
@@ -2756,7 +2899,12 @@ struct Gen {
             return std::to_string(li + 1);
         }
         case TriggerPicker::Switch: {
-            if (const std::string pp = perPlayerValue(v, "Switch"); !pp.empty()) return pp;  // (an own block's parameter: 0 to 255)
+            if (const std::string pp = perPlayerValue(v, "Switch"); !pp.empty()) return pp;  // (a variable: 0 to 255)
+            if (slotVariableText(vars, v, "Switch")) {  // (a constant, an item)
+                const TriggerExprResult r = gx(v);
+                if (!r.ok) issue(TriggerIssue::Level::Error, &c, i, r.error);
+                return r.ok ? r.code : "0";
+            }
             const int n = std::atoi(v.c_str());
             if (n < 1 || n > 256) issue(TriggerIssue::Level::Error, &c, i, "Use a switch from 1 to 256");
             return std::to_string(std::clamp(n, 1, 256) - 1);
@@ -3146,8 +3294,15 @@ struct Gen {
 
     std::string actions(const std::vector<TriggerCall>& list) {
         std::string out;
+        std::vector<std::string> mine;  // the list's own variables: gone after it
+        const std::string outerList = paramList, outerNames = paramNames;
         for (const auto& c : list)
-            if (c.enabled) out += action(c);
+            if (c.enabled) {
+                out += action(c);
+                if (c.def == "act.newvar") addLocal(c, mine);
+            }
+        for (const std::string& name : mine) vars.erase(name);
+        paramList = outerList, paramNames = outerNames;
         return out;
     }
     std::string body(const TriggerCall& c, size_t list) { return list < c.lists.size() ? indentLines(actions(c.lists[list]), "    ") : ""; }
@@ -3669,6 +3824,17 @@ struct Gen {
             const std::string t = arg(c, *d, "var"), v = arg(c, *d, "value"), mod = raw(c, *d, "mod");
             return t + (mod == "Add" ? " += " : mod == "Subtract" ? " -= " : " = ") + v + ";" + tag + "\n";
         }
+        if (id == "act.newvar") {  // (epScript keeps a variable to its brackets, and sets it each time the code gets there)
+            const std::string name = raw(c, *d, "name"), type = raw(c, *d, "type"), from = raw(c, *d, "value"), var = triggerVariableCode(name);
+            if (!variableName(name))
+                return issue(TriggerIssue::Level::Error, &c, d->param("name"), name.empty() ? "Type a name" : "\"" + name + "\" cannot be a variable name: letters, digits and _ only"), "";
+            if (vars.count(name)) return issue(TriggerIssue::Level::Error, &c, d->param("name"), "Another variable has the name " + name + ". Give this one a different name"), "";
+            if (type != "UnitRef") return "var " + var + " = " + arg(c, *d, "value") + ";" + tag + "\n";
+            if (from.empty()) return "var " + var + ": CUnit = 0;" + tag + "\nvar " + var + "_gen = 0;\n";
+            const int vi = d->param("value");
+            const std::string ref = unitRef(c, vi, from), gen = unitGenNow(c, vi, from);
+            return "var " + var + ": CUnit = " + (ref == "CUnit(0)" ? "0" : ref) + ";" + tag + "\nvar " + var + "_gen = " + gen + ";\n";
+        }
         if (id == "act.setflag") {
             const std::string f = arg(c, *d, "flag"), st = raw(c, *d, "state");
             return f + (st == "Disable" ? " = 0;" : st == "Toggle" ? " = 1 - " + f + ";" : " = 1;") + tag + "\n";
@@ -3817,7 +3983,7 @@ struct Gen {
             // colors) is safe; what the game sends over the network or simulates is not.
             static const std::set<std::string> safe = {"act.comment", "act.donothing", "act.break",   "act.stop",
                                                        "act.unitcolor", "act.wireframe", "act.prop.image", "act.playername",
-                                                       "act.btnreplace", "act.unitbuttons", "act.settbl", "act.unitname", "act.share"};
+                                                       "act.btnreplace", "act.unitbuttons", "act.settbl", "act.unitname", "act.share", "act.newvar"};
             static const std::set<std::string> variables = {"act.setvar", "act.setflag", "act.listset", "act.setunitvar", "act.setunitvartarget", "act.timerdo", "act.timertime"};
             static const std::set<std::string> unknown = {"act.setmemory", "act.setmemoryx", "act.raw", "act.runtrigger"};
             // A random number moves the game's random numbers: on one computer only, they are no longer the same.
@@ -3829,6 +3995,11 @@ struct Gen {
                         if (random(v)) return true;
                 return false;
             };
+            std::set<std::string> inside;  // the variables made in the block: only this computer has them
+            if (!c.lists.empty())
+                eachCall(const_cast<std::vector<TriggerCall>&>(c.lists[0]), [&](TriggerCall& x) {  // (only looked at)
+                    if (x.def == "act.newvar") inside.insert(raw(x, *TriggerDef::find(x.def), "name"));
+                });
             std::function<void(const std::vector<TriggerCall>&)> guard = [&](const std::vector<TriggerCall>& list) {
                 for (const TriggerCall& in : list) {
                     if (!in.enabled) continue;
@@ -3864,6 +4035,7 @@ struct Gen {
                         issue(TriggerIssue::Level::Error, &in, -1, "Run local block: " + id2->title + " holds up the triggers on this computer only, and the game desyncs");
                     else if (id2->has("local") || safe.count(id2->id) || id2->id.rfind("act.lb.", 0) == 0)
                         continue;  // only shows or plays something
+                    else if (variables.count(id2->id) && (inside.count(raw(in, *id2, "var")) || inside.count(raw(in, *id2, "flag")))) continue;
                     else if (variables.count(id2->id))
                         issue(TriggerIssue::Level::Warning, &in, -1,
                               "Run local block: the value changes on this computer only. Use it only for what this player sees: if a trigger that changes the game reads it, the game desyncs");
@@ -4581,9 +4753,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     std::set<std::string> seen;
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
         if (n.kind == TriggerNode::Kind::Variable) {
-            const bool valid = !n.name.empty() && identStart(n.name[0]) && std::all_of(n.name.begin(), n.name.end(), identChar) && n.name != "counter" &&
-                               n.name != "current";
-            if (!valid) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + n.name + "\" cannot be a variable name: letters, digits and _ only"});
+            if (!Gen::variableName(n.name)) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + n.name + "\" cannot be a variable name: letters, digits and _ only"});
             if (!seen.insert(n.name).second) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "two variables are called " + n.name});
             if (n.variable.kind == TriggerVariable::Kind::Timer) {  // (with the other timers: trigger_timers.h)
                 const TriggerVariable& v = n.variable;
@@ -4601,7 +4771,21 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 timers.push_back(t), timerNodes.push_back(&n);
                 return;
             }
-            const std::string code = triggerVariableCode(n.name);
+            const std::string code = triggerVariableCode(n.name), holds = TriggerSet::paramFixed(n.variable.holds) ? "" : n.variable.holds;
+            const std::string kind = holds.empty() || !triggerType(holds) ? "" : triggerType(holds)->label;  // ("unit type")
+            const auto start = [&](const std::string& text, const char* error) {  // a default value as code (the value: 0 when it is wrong)
+                TriggerExprResult r = triggerExpression(text.empty() ? "0" : heldNumber(holds, text), {}, 0);
+                if (!r.ok || !r.constant) {
+                    issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, error});
+                    r = {}, r.ok = r.constant = true, r.code = "0";
+                } else if (!holds.empty()) {
+                    r.code = g.heldCode(holds, int(r.value));
+                    if (holds == "Location" && map.known && r.value > 0 && (r.value > (long long)map.locations.size() || map.locations[size_t(r.value - 1)].empty()))
+                        issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "The map has no location " + std::to_string(r.value)});
+                }
+                return r;
+            };
+            const std::string noted = n.name + (kind.empty() ? "" : " (" + kind + ")");
             std::string& out = n.variable.kind == TriggerVariable::Kind::Constant ? constDecls : decls;
             out += g.nodeMark(n);
             if (n.variable.kind == TriggerVariable::Kind::Unit && map.known && n.variable.initial.size() > 1 && n.variable.initial[0] == '@') {
@@ -4615,42 +4799,28 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             }
             switch (n.variable.kind) {
             case TriggerVariable::Kind::Constant: {
-                const TriggerExprResult r = triggerExpression(n.variable.initial.empty() ? "0" : n.variable.initial, {}, 0);
-                if (!r.ok || !r.constant) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "a constant's value must be a plain number"});
-                out += "const " + code + " = " + (r.ok && r.constant ? r.code : "0") + ";  // " + n.name + "\n";
+                out += "const " + code + " = " + start(n.variable.initial, "a constant's value must be a plain number").code + ";  // " + noted + "\n";
                 break;
             }
             case TriggerVariable::Kind::Number:
             case TriggerVariable::Kind::Flag: {
-                const TriggerExprResult r = triggerExpression(n.variable.initial.empty() ? "0" : n.variable.initial, {}, 0);
-                if (!r.ok || !r.constant) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "the starting value must be a plain number"});
-                decls += "var " + code + " = " + (r.ok && r.constant ? r.code : "0") + ";  // " + n.name + "\n";
+                decls += "var " + code + " = " + start(n.variable.initial, "the starting value must be a plain number").code + ";  // " + noted + "\n";
                 break;
             }
             case TriggerVariable::Kind::PerPlayer: {  // with default values: one for each player (Player 1 first)
                 const auto& pv = n.variable.playerValues;
                 const bool any = std::any_of(pv.begin(), pv.end(), [&](const std::string& x) { return !x.empty() && (x != "0" || n.variable.holds == "UnitType"); });
                 if (!any && n.variable.holds != "UnitType") {  // (unit types: 0 is Terran Marine, so the empty ones are None, 228)
-                    decls += "const " + code + " = PVariable();  // " + n.name + " (player array)\n";
+                    decls += "const " + code + " = PVariable();  // " + n.name + " (player array" + (kind.empty() ? "" : ": " + kind) + ")\n";
                     break;
                 }
                 std::string items;
                 for (int p = 0; p < 8; ++p) {
                     const std::string x = p < int(pv.size()) && !pv[size_t(p)].empty() ? pv[size_t(p)] : n.variable.holds == "UnitType" ? "228" : "0";  // (no unit type: None, 228)
-                    std::string item = "0";
-                    if (n.variable.holds.empty()) {  // a number: a plain number or a constant expression
-                        const TriggerExprResult r = triggerExpression(x, {}, 0);
-                        if (!r.ok || !r.constant)
-                            issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "Player " + std::to_string(p + 1) + "'s default value must be a plain number"});
-                        else item = r.code;
-                    } else if (!g.isNumber(x))
-                        issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "Player " + std::to_string(p + 1) + "'s default value must be a number"});
-                    else if (n.variable.holds == "UnitType") item = g.unitCode(std::atoi(x.c_str()));
-                    else item = x;
-                    items += (p ? ", " : "") + item;
+                    const bool none = p >= int(pv.size()) || pv[size_t(p)].empty();
+                    items += (p ? ", " : "") + (none ? x : start(x, ("Player " + std::to_string(p + 1) + "'s default value must be a plain number").c_str()).code);
                 }
-                decls += "const " + code + " = PVariable(list(" + items + "));  // " + n.name + " (player array" +
-                         (n.variable.holds == "UnitType" ? ": unit types" : n.variable.holds == "Location" ? ": locations" : "") + ")\n";
+                decls += "const " + code + " = PVariable(list(" + items + "));  // " + n.name + " (player array" + (kind.empty() ? "" : ": " + kind) + ")\n";
                 break;
             }
             case TriggerVariable::Kind::Array: {
@@ -4663,14 +4833,13 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                     else sizeCode = triggerVariableCode(n.variable.sizeConstant);
                 }
                 if (size > 4096) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "a list holds at most 4096 items"});
-                const TriggerExprResult r = triggerExpression(n.variable.initial.empty() ? "0" : n.variable.initial, {}, 0);
-                if (!r.ok || !r.constant) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "the items' starting value must be a plain number"});
-                if (r.ok && r.constant && r.value != 0) {
+                const TriggerExprResult r = start(n.variable.initial, "the items' starting value must be a plain number");
+                if (r.value != 0) {
                     std::string items;
                     for (int k = 0; k < std::min(size, 4096); ++k) items += (k ? ", " : "") + r.code;
-                    decls += "const " + code + " = EUDArray(list(" + items + "));  // " + n.name + " (" + std::to_string(size) + " items)\n";
+                    decls += "const " + code + " = EUDArray(list(" + items + "));  // " + noted + " (" + std::to_string(size) + " items)\n";
                 } else {
-                    decls += "const " + code + " = EUDArray(" + sizeCode + ");  // " + n.name + "\n";
+                    decls += "const " + code + " = EUDArray(" + sizeCode + ");  // " + noted + "\n";
                 }
                 break;
             }
@@ -5162,22 +5331,22 @@ bool epScriptUsesLocation(const std::string& code, int number, const std::string
 
 }  // namespace
 
-bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o) {
+bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o, const std::map<std::string, const TriggerNode*>* vars) {
     if (o.kind == TriggerObjectRef::Kind::Trigger && c.def == TriggerDef::kOwnPrefix + o.name) return true;
     const TriggerDef* d = TriggerDef::find(c.def);
     if (!d) return false;
     const std::string serial = "@" + std::to_string(o.serial), loc = std::to_string(o.location + 1);
     if (const auto* values = c.textValues())  // (a text's values from the game)
         for (const TriggerCall& v : *values)
-            if (triggerCallUses(v, o)) return true;
+            if (triggerCallUses(v, o, vars)) return true;
     for (size_t i = 0; i < d->params.size(); ++i) {
         if (i < c.argBlocks.size() && !c.argBlocks[i].empty()) {  // (a value block in the value's place)
             for (const TriggerCall& v : c.argBlocks[i])
-                if (triggerCallUses(v, o)) return true;
+                if (triggerCallUses(v, o, vars)) return true;
             continue;
         }
         if (i >= c.args.size()) continue;
-        const std::string type = triggerParamType(*d, c.args, int(i));
+        const std::string type = vars ? triggerCallType(*d, c, int(i), *vars) : triggerParamType(*d, c.args, int(i));
         const TriggerType* t = triggerType(type);
         if (!t) continue;
         if (o.kind == TriggerObjectRef::Kind::Location && o.location >= 0 && type == "Code" && epScriptUsesLocation(c.args[i], o.location + 1, o.name)) return true;
@@ -5201,19 +5370,28 @@ bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o) {
     }
     if (o.kind == TriggerObjectRef::Kind::Trigger) return false;
     const bool unitType = o.kind == TriggerObjectRef::Kind::UnitType;
-    if (v.kind != TriggerVariable::Kind::PerPlayer || v.holds != (unitType ? "UnitType" : "Location") || (unitType ? o.unitType : o.location) < 0) return false;
+    if (v.holds != (unitType ? "UnitType" : "Location") || (unitType ? o.unitType : o.location) < 0) return false;
     const std::string value = std::to_string(unitType ? o.unitType : o.location + 1);
+    if (v.kind != TriggerVariable::Kind::PerPlayer) return v.initial == value;
     return std::find(v.playerValues.begin(), v.playerValues.end(), value) != v.playerValues.end();
 }
 
 std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObjectRef& o) {
     std::vector<TriggerUse> out;
     std::vector<int> path;
+    auto vars = set.variables();
+    std::list<TriggerNode> locals;
     std::function<void(const std::vector<TriggerCall>&)> calls = [&](const std::vector<TriggerCall>& list) {
-        for (const TriggerCall& c : list) {
-            if (triggerCallUses(c, o)) out.push_back({path, &c});
+        std::vector<std::string> mine;  // (the list's local variables)
+        for (size_t i = 0; i < list.size(); ++i) {
+            const TriggerCall& c = list[i];
+            if (triggerCallUses(c, o, &vars)) out.push_back({path, &c});
             for (const auto& l : c.lists) calls(l);
+            if (c.def == "act.newvar")
+                for (TriggerNode& n : TriggerSet::localsBefore({c}, 1))
+                    if (!vars.count(n.name)) mine.push_back(n.name), locals.push_back(std::move(n)), vars[mine.back()] = &locals.back();
         }
+        for (const std::string& name : mine) vars.erase(name);
     };
     std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         if (n.kind == TriggerNode::Kind::Trigger) {

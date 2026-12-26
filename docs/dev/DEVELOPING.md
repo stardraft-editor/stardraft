@@ -40,10 +40,11 @@ Start or the taskbar. It also makes project.stardraft files open with it:
 The window title shows when the build was made.
 
 **The StarDraft Dev Launcher (Windows), the quick way:** double-click `StarDraft-dev-launcher.cmd` in the repository's root. The first time it sets up the build and makes
-`StarDraft-dev-launcher.exe` (pin that one); then it starts it. It takes the newest commits of master (only when that needs no merge), makes a
+`StarDraft-dev-launcher.exe` (pin that one); then it starts it. It takes the newest commits of master (with a merge when the checkout has commits of its own), makes a
 quick build of the editor when a source changed (`stardraft_quick`: the editor's own code is not optimized; the map library and the
 renderer are; about half a minute instead of a minute and a half), and starts a copy of the newest build. A small window shows what it
-does until StarDraft is there. It asks when the checkout is on another branch, when a pull needs a merge and when the build fails.
+does until StarDraft is there. It asks when the checkout is on another branch, when the merge has a conflict, or is stopped by staged files or by
+changes in a file that it needs (nothing is merged then), and when the build fails.
 "Start last build" starts the newest build as it is; a build that runs goes on. Measure speed (KPIs) and test with `stardraft_editor`, not
 with the quick build. Neither is in a release. After a change of the launcher itself (`apps/latest`), delete `StarDraft-dev-launcher.exe`.
 

@@ -1,7 +1,7 @@
 #pragma once
 
-// StarDraft-dev-launcher.exe's part before the start: is the checkout on master, has it the newest commits (it takes them when that
-// needs no merge), do the sources need a build (it makes the quick one: CMakeLists.txt, stardraft_quick). A small window says
+// StarDraft-dev-launcher.exe's part before the start: is the checkout on master, has it the newest commits (it takes them, with a merge
+// when the checkout has commits of its own), do the sources need a build (it makes the quick one: CMakeLists.txt, stardraft_quick). A small window says
 // what goes on: it is there at once, and stays until the window of StarDraft is.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -159,13 +159,26 @@ inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const
         std::string behind, ahead;
         git(L"rev-list --count HEAD..origin/master", &behind), git(L"rev-list --count origin/master..HEAD", &ahead);
         behind = trimmed(behind), ahead = trimmed(ahead);
-        if (ahead != "0") {
-            if (!ask(L"master has " + count(ahead, L"commit") + L" here that GitHub does not have, and GitHub has " + count(behind, L"newer commit") +
-                     L". They need a merge or a rebase, so nothing was pulled.\n\nBuild and start what is here?"))
+        // Commits that only this checkout has: a merge, not a rebase (which would change them, and needs a checkout with no
+        // changed files). merge-tree tries it with no file touched, so a conflict (1) leaves the checkout as it was. (A git
+        // before 2.38 has no such merge-tree: the merge itself is the try.)
+        const bool own = ahead != "0";
+        const auto merging = [&] { return git(L"rev-parse -q --verify MERGE_HEAD", nullptr) == 0; };
+        const bool before = own && merging();  // (the user's own merge that is not done: it stays)
+        const auto merge = [&] {
+            if (!own) return git(L"merge --ff-only --quiet origin/master", &out) == 0;
+            if (git(L"merge --no-edit --quiet -m \"Merge the newest master\" origin/master", &out) == 0) return true;
+            if (!before && merging()) git(L"merge --abort", nullptr);  // (a conflict, a hook or a signature stopped it)
+            return false;
+        };
+        if (own && git(L"merge-tree --write-tree --name-only --no-messages HEAD origin/master", &out) == 1) {
+            const size_t files = out.find('\n');  // (the first line is the tree)
+            if (!ask(L"The " + count(behind, L"newer commit") + L" on GitHub and the " + count(ahead, L"commit") + L" that only this checkout has change the same lines:\n\n" +
+                     wide(trimmed(files == std::string::npos ? out : out.substr(files + 1)).substr(0, 700)) + L"\n\nNothing was merged. Build and start what is here?"))
                 return {};
             w.note(L"On master, " + count(behind, L"commit") + L" behind");
-        } else if (git(L"merge --ff-only --quiet origin/master", &out) == 0) {
-            w.note(L"Pulled " + count(behind, L"commit")), newest = newestSource(root);
+        } else if (merge()) {
+            w.note((own ? L"Merged " : L"Pulled ") + count(behind, L"commit")), newest = newestSource(root);
         } else if (!ask(L"Could not pull " + count(behind, L"commit") + L":\n\n" + wide(out.substr(0, 700)) + L"\n\nBuild and start what is here?")) {
             return {};
         }

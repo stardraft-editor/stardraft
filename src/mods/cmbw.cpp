@@ -11,6 +11,7 @@
 #include <map>
 #include <atomic>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <tuple>
 #include <type_traits>
@@ -808,7 +809,47 @@ std::vector<std::string> splitOn(const std::string& s, char sep) {
     if (!cur.empty()) out.push_back(cur);
     return out;
 }
-bool isQuotaOp(const std::string& w) { return w == "==" || w == "!=" || w == "<" || w == ">" || w == "<=" || w == ">=" || w == "="; }
+// ("===", ">==" and the like: a var or timer condition that also makes the variable when there is none)
+bool isQuotaOp(const std::string& w) {
+    static const std::set<std::string> ops = {"=", "==", "!=", "<", ">", "<=", ">=", "===", "!==", "<==", ">=="};
+    return ops.count(w) != 0;
+}
+// The commands that read a condition after them ("wait_until var ready == 1").
+bool readsCondition(const CrigCommand& c) {
+    static const std::set<std::string> names = {"wait_if", "wait_until", "exit_if", "exit_unless", "exit_preserve_if", "exit_preserve_unless"};
+    return names.count(c.names.front()) != 0;
+}
+// The plugin's word characters (trigger_parser.cpp: is_word_char): a command's or a variable's name.
+bool crigWordChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '.' || c == '_' || c == '*'; }
+// A whole number as the plugin reads it (12, -3, 0x1F, true, false); nothing for another text.
+std::optional<long long> crigInteger(const std::string& v) {
+    std::string low = v;
+    for (char& c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (low == "true") return 1;
+    if (low == "false") return 0;
+    const bool hex = v.rfind("0x", 0) == 0;
+    const size_t from = hex ? 2 : !v.empty() && (v[0] == '-' || v[0] == '+') ? 1 : 0;
+    if (v.size() <= from || v.size() - from > 9) return {};
+    for (size_t i = from; i < v.size(); ++i)
+        if (hex ? !std::isxdigit(static_cast<unsigned char>(v[i])) : !std::isdigit(static_cast<unsigned char>(v[i]))) return {};
+    const long long n = std::stoll(v.substr(from), nullptr, hex ? 16 : 10);
+    return v[0] == '-' ? -n : n;
+}
+// The first "$name" of a text (outside quotes) that no command of the map makes, as a problem; empty: none.
+std::string crigVariableProblem(const std::string& text, const CrigMapInfo& map) {
+    if (!map.variablesKnown) return {};
+    bool quoted = false;
+    for (size_t p = 0; p < text.size(); ++p) {
+        if (text[p] == '"') quoted = !quoted;
+        if (quoted || text[p] != '$') continue;
+        size_t end = p + 1;
+        while (end < text.size() && crigWordChar(text[end])) ++end;
+        const std::string name = text.substr(p + 1, end - p - 1);
+        if (name.empty()) return "a $ needs the name of a variable after it";
+        if (!map.variables.count(name)) return "no command of the map makes the variable $" + name;
+    }
+    return {};
+}
 }  // namespace
 
 const std::vector<CrigCommand>& crigCommands() {
@@ -833,7 +874,7 @@ const std::vector<CrigCommand>& crigCommands() {
 
 std::vector<std::string> crigWords(const std::string& line) {
     std::vector<std::string> out;
-    size_t i = 0;
+    size_t i = 0, lastFrom = 0;
     while (i < line.size()) {
         while (i < line.size() && (line[i] == ' ' || line[i] == '\t')) ++i;
         if (i >= line.size()) break;
@@ -852,6 +893,14 @@ std::vector<std::string> crigWords(const std::string& line) {
             }
         } else
             while (i < line.size() && line[i] != ' ' && line[i] != '\t') ++i;
+        // (a set of players or units with spaces, "1 | 2": one value, as the game reads it; "|=" and "&=" are operators)
+        const bool joins = !out.empty() && ((line[from] == '|' || line[from] == '&') && (from + 1 >= line.size() || line[from + 1] != '='));
+        const char last = out.empty() || out.back().empty() ? ' ' : out.back().back();
+        if (joins || last == '|' || last == '&') {
+            out.back() = line.substr(lastFrom, i - lastFrom);
+            continue;
+        }
+        lastFrom = from;
         out.push_back(line.substr(from, i - from));
     }
     return out;
@@ -884,37 +933,98 @@ CrigLine parseCrigLine(const std::string& line) {
     return l;
 }
 
+namespace {
+std::string lowerWord(std::string s) {
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+// (one letter off: a letter more, less or other)
+bool oneOff(const std::string& a, const std::string& b) {
+    if (a == b || a.size() + 1 < b.size() || b.size() + 1 < a.size()) return false;
+    size_t i = 0, j = 0;
+    int edits = 0;
+    while (i < a.size() && j < b.size()) {
+        if (a[i] == b[j]) ++i, ++j;
+        else {
+            if (++edits > 1) return false;
+            if (a.size() > b.size()) ++i;
+            else if (b.size() > a.size()) ++j;
+            else ++i, ++j;
+        }
+    }
+    return edits + int(a.size() - i) + int(b.size() - j) <= 1;
+}
+// The command that a line's mistyped first word means (empty: no typo): a word with "_", as only commands have: a note's
+// first word, "Kills to Cash", is no typo.
+std::string crigTypo(const std::string& line) {
+    const std::vector<std::string> w = crigWords(line);
+    const size_t k = !w.empty() && lowerWord(w[0]) == "condition" ? 1 : 0;
+    if (parseCrigLine(line).command || k >= w.size() || w[k].size() < 4 || w[k].find('_') == std::string::npos) return {};
+    for (const CrigCommand& c : crigCommands())
+        if (oneOff(lowerWord(w[k]), c.names.front())) return "no command \"" + w[k] + "\" (" + c.names.front() + "?)";
+    return {};
+}
+// A Comment's text as its lines (CR LF, LF or CR between them).
+std::vector<std::string> crigTextLines(const std::string& text) {
+    std::vector<std::string> out(1);
+    for (size_t i = 0; i < text.size(); ++i)
+        if (text[i] == char(10) || (text[i] == char(13) && (i + 1 >= text.size() || text[i + 1] != char(10)))) out.emplace_back();
+        else if (text[i] != char(13)) out.back() += text[i];
+    return out;
+}
+}  // namespace
+
+std::vector<std::string> crigCommentProblems(const std::vector<std::string>& lines) {
+    // (as the plugin reads a Comment: trigger_parser.cpp get_command, trigger_eval.h evaluate_comment_actions)
+    std::vector<std::string> out(lines.size());
+    bool first = true, hash = false, ran = false;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string& line = lines[i];
+        if (line.empty()) continue;
+        const size_t text = line.find_first_not_of(" \t");
+        if (text == std::string::npos && first) continue;
+        if (first && line.compare(text, 4, "#lua") == 0 && (text + 4 >= line.size() || !crigWordChar(line[text + 4]))) return out;  // (a script)
+        // (a line that starts with "#" is a note; one with spaces before it only at the start or after another note)
+        if (text != std::string::npos && line[text] == '#' && (text == 0 || first || hash)) {
+            first = false, hash = true;
+            continue;
+        }
+        first = hash = false;
+        size_t at = 0;
+        while (at < line.size() && !crigWordChar(line[at])) ++at;
+        if (at >= line.size()) {  // (no word in the line: the plugin takes it as the Comment's end)
+            for (size_t k = i + 1; k < lines.size(); ++k)
+                if (parseCrigLine(lines[k]).command && !crigLooksLikeNote(lines[k])) {
+                    out[i] = "the game stops reading the comment at this line";
+                    break;
+                }
+            return out;
+        }
+        size_t end = at;
+        while (end < line.size() && crigWordChar(line[end])) ++end;
+        const std::string word = line.substr(at, end - at), name = lowerWord(word);
+        const bool capital = word[0] >= 'A' && word[0] <= 'Z';
+        if ((capital && !ran) || name == "condition") continue;
+        const CrigCommand* command = nullptr;
+        const CrigCommand* alike = nullptr;
+        for (const CrigCommand& c : crigCommands()) {
+            if (c.kind == "condition") continue;
+            if (std::find(c.names.begin(), c.names.end(), name) != c.names.end()) command = &c;
+            if (!alike && name.size() >= 4 && oneOff(name, c.names.front())) alike = &c;
+        }
+        if (command) {
+            if (capital) out[i] = "the game runs this line as the command " + command->names.front() + " (a note after a command starts with #)";
+            ran = true;
+        } else if (ran)
+            out[i] = "no command \"" + word + "\" (" + (alike ? alike->names.front() + "?" : "a note after a command starts with #") + ")";
+    }
+    return out;
+}
+
 std::vector<std::string> crigProblems(const Chk& chk) {
     std::vector<std::string> out;
     const ClassicTriggers t = readClassicTriggers(chk);
     const StringTable strings = StringTable::read(chk);
-    auto lower = [](std::string s) {
-        for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
-        return s;
-    };
-    auto unquote = [](std::string s) { return s.size() >= 2 && s.front() == '"' && s.back() == '"' ? s.substr(1, s.size() - 2) : s; };
-    // The map's location names (MRGN: 20 bytes each, the name's string at 16), and Anywhere.
-    std::set<std::string> locations = {"anywhere"};
-    if (const Section* m = chk.find("MRGN"))
-        for (size_t i = 0; i + 20 <= m->data.size(); i += 20)
-            if (const uint32_t id = uint32_t(m->data[i + 16] | m->data[i + 17] << 8); id && id <= strings.size())
-                locations.insert(lower(strings.get(id)));
-    // (one letter off: a letter more, less or other)
-    auto oneOff = [](const std::string& a, const std::string& b) {
-        if (a == b || a.size() + 1 < b.size() || b.size() + 1 < a.size()) return false;
-        size_t i = 0, j = 0;
-        int edits = 0;
-        while (i < a.size() && j < b.size()) {
-            if (a[i] == b[j]) ++i, ++j;
-            else {
-                if (++edits > 1) return false;
-                if (a.size() > b.size()) ++i;
-                else if (b.size() > a.size()) ++j;
-                else ++i, ++j;
-            }
-        }
-        return edits + int(a.size() - i) + int(b.size() - j) <= 1;
-    };
     for (size_t ti = 0; ti < t.triggers.size(); ++ti)
         for (const ClassicAction& a : t.triggers[ti].actions) {
             if (a.type != 47 || !a.text || (a.flags & 2) || a.text > strings.size()) continue;  // (Comments that are on)
@@ -926,23 +1036,8 @@ std::vector<std::string> crigProblems(const Chk& chk) {
                 const std::string line = text.substr(start, end - start);
                 start = end + 1;
                 if (line.empty()) continue;
-                auto problem = [&](const std::string& what) {
+                if (const std::string what = crigTypo(line); !what.empty())
                     out.push_back("Trigger " + std::to_string(ti + 1) + ": \"" + line + "\": " + what);
-                };
-                const CrigLine l = parseCrigLine(line);
-                if (!l.command) {
-                    const std::vector<std::string> w = crigWords(line);
-                    size_t k = !w.empty() && lower(w[0]) == "condition" ? 1 : 0;
-                    // (a word with "_", as only commands have: a note's first word, "Kills to Cash", is no typo)
-                    if (k >= w.size() || w[k].size() < 4 || w[k].find('_') == std::string::npos) continue;
-                    const std::string first = lower(w[k]);
-                    for (const CrigCommand& c : crigCommands())
-                        if (oneOff(first, c.names.front())) {
-                            problem("no command \"" + w[k] + "\" (" + c.names.front() + "?)");
-                            break;
-                        }
-                    continue;
-                }
             }
         }
     return out;
@@ -984,7 +1079,16 @@ std::set<std::string> crigVariables(const Chk& chk) {
                 while (end < text.size() && text[end] != char(10) && text[end] != char(13)) ++end;
                 const CrigLine l = parseCrigLine(text.substr(start, end - start));
                 start = end + 1;
-                if (!l.command || l.condition) continue;
+                if (!l.command) continue;
+                // ("condition var ready === 0", also after wait_until and the like: makes the variable when there is none)
+                const CrigLine c = l.condition ? l : readsCondition(*l.command) ? parseCrigLine("condition " + l.rest) : CrigLine{};
+                if (c.command && c.command->names.front() == "var" && c.values.size() > 1) {
+                    std::string op;
+                    for (char ch : c.values[1])
+                        if (ch != ' ') op += ch;
+                    if (isQuotaOp(op.substr(0, 3)) && op.compare(1, 2, "==") == 0) out.insert(c.values[0]);
+                }
+                if (l.condition) continue;
                 const std::string& n = l.command->names.front();
                 for (size_t k = 0; k < l.command->args.size() && k < l.values.size(); ++k) {
                     const std::string& an = l.command->args[k].name;
@@ -1030,27 +1134,23 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
     if (v.size() >= 2 && v.front() == '"' && v.back() == '"') v = v.substr(1, v.size() - 2);
     std::string low = v;
     for (char& c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
-    const bool digits = !v.empty() && v.size() <= 9 && std::all_of(v.begin(), v.end(), [](char c) { return c >= '0' && c <= '9'; });
-    if ((a.kind == "area" || a.kind == "position") && !v.empty() && v != "*" && v.front() != '(' && !digits && !map.locations.empty() && !map.locations.count(low))
-        return "the map has no location \"" + v + "\"";
-    if (kind == "unit" && digits && map.unitTypes && std::stoll(v) >= (long long)map.unitTypes) return "no unit has the id " + v;
-    // ($name: a variable that no command of the map makes is an error in the game; the names' case counts)
-    if (const size_t at = v.find('$'); at != std::string::npos && (crigTakesVariable(a) || a.kind == "area" || a.kind == "position")) {
-        for (size_t p = at; map.variablesKnown && p != std::string::npos; p = v.find('$', p + 1)) {
-            size_t end = p + 1;
-            while (end < v.size() && (std::isalnum(static_cast<unsigned char>(v[end])) || v[end] == '_')) ++end;
-            if (const std::string name = v.substr(p + 1, end - p - 1); !map.variables.count(name)) return "no command of the map makes the variable $" + name;
-        }
-        return {};
+    const std::optional<long long> number = crigInteger(v);
+    if (a.kind == "area" || a.kind == "position") {
+        if (map.locations.count(low)) return {};
+        if (!v.empty() && (v.front() == '(' || v.front() == '$')) return crigVariableProblem(l.values[k], map);
+        return !v.empty() && v != "*" && !number && !map.locations.empty() ? "the map has no location \"" + v + "\"" : std::string();
     }
-    if (kind == "bool" && low != "true" && low != "false" && low != "1" && low != "0") return "\"" + v + "\" is not true or false";
-    if (kind == "order" && digits && map.orders && std::stoll(v) >= (long long)map.orders) return "no order has the id " + v;
-    if (kind == "flag" && low != "0" && low != "1" && low != "true" && low != "false") return "\"" + v + "\" is not 0 or 1";
-    // (an enum of the plugin: one of its names, as written or in snake_case, any case; or a number or a $variable)
-    // (and what get_enum also reads as a number: 0x.., a sign, true or false)
-    const bool number = digits || low.rfind("0x", 0) == 0 || low == "true" || low == "false" ||
-                        (v.size() > 1 && (v[0] == '-' || v[0] == '+') && std::all_of(v.begin() + 1, v.end(), [](char c) { return c >= '0' && c <= '9'; }));
-    if (a.kind == "word" && !v.empty() && !number && v.front() != '$') {
+    if (kind == "unit" && number && map.unitTypes && *number >= (long long)map.unitTypes) return "no unit has the id " + v;
+    // ($name: a variable that no command of the map makes is an error in the game; the names' case counts. A word can be
+    // one too (its number), and the numbers of a recolor's stops)
+    const bool stops = a.kind == "word" && !v.empty() && v.front() == '(';
+    if (v.find('$') != std::string::npos && (crigTakesVariable(a) || stops || (a.kind == "word" && v.front() == '$')))
+        return crigVariableProblem(l.values[k], map);
+    if (kind == "bool" && (!number || *number < 0 || *number > 1)) return "\"" + v + "\" is not true or false";
+    if (kind == "order" && number && map.orders && *number >= (long long)map.orders) return "no order has the id " + v;
+    if (kind == "flag" && (!number || *number < 0 || *number > 1)) return "\"" + v + "\" is not 0 or 1";
+    // (an enum of the plugin: one of its names, as written or in snake_case, any case; or a number)
+    if (a.kind == "word" && !v.empty() && !number) {
         const std::vector<std::string>& words = crigWordChoices(l.command->names.front(), a.name);
         if (!words.empty()) {
             auto flat = [](std::string s) {
@@ -1070,6 +1170,19 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
     return {};
 }
 
+std::string crigRestProblem(const CrigLine& l, const CrigMapInfo& map) {
+    if (!l.command || l.rest.empty()) return {};
+    if (readsCondition(*l.command)) {
+        const CrigLine c = parseCrigLine("condition " + l.rest);
+        for (size_t k = 0; k < c.values.size(); ++k)
+            if (const std::string p = crigValueProblem(c, k, map); !p.empty()) return p;
+        return {};
+    }
+    // (the commands that read numbers there: the others skip what is left of their line)
+    static const std::set<std::string> numbers = {"var", "timer", "recolor", "recolor_loop_add", "unit_sprite", "clear_unit_sprite", "set_unit_stat", "modify_control_group", "table_edit"};
+    return numbers.count(l.command->names.front()) ? crigVariableProblem(l.rest, map) : std::string();
+}
+
 std::vector<std::string> crigValueProblems(const Chk& chk, const CrigMapInfo& map) {
     std::vector<std::string> out;
     const ClassicTriggers t = readClassicTriggers(chk);
@@ -1078,18 +1191,17 @@ std::vector<std::string> crigValueProblems(const Chk& chk, const CrigMapInfo& ma
         for (size_t ai = 0; ai < t.triggers[ti].actions.size(); ++ai) {
             const ClassicAction& a = t.triggers[ti].actions[ai];
             if (a.type != 47 || !a.text || (a.flags & 2) || a.text > strings.size()) continue;  // (Comments that are on)
-            const std::string& text = strings.get(a.text);
-            size_t start = 0;
-            while (start <= text.size()) {
-                size_t end = start;
-                while (end < text.size() && text[end] != char(10) && text[end] != char(13)) ++end;
-                const std::string line = text.substr(start, end - start);
-                start = end + 1;
-                const CrigLine l = parseCrigLine(line);
-                if (!l.command || crigLooksLikeNote(line)) continue;
-                for (size_t k = 0; k < l.command->args.size(); ++k)
-                    if (const std::string p = crigValueProblem(l, k, map); !p.empty())
-                        out.push_back("Trigger " + std::to_string(ti + 1) + ", action " + std::to_string(ai + 1) + ": \"" + line + "\": " + p);
+            const std::vector<std::string> lines = crigTextLines(strings.get(a.text)), read = crigCommentProblems(lines);
+            for (size_t i = 0; i < lines.size(); ++i) {
+                auto problem = [&](const std::string& what) {
+                    if (!what.empty())
+                        out.push_back("Trigger " + std::to_string(ti + 1) + ", action " + std::to_string(ai + 1) + ": \"" + lines[i] + "\": " + what);
+                };
+                if (crigTypo(lines[i]).empty()) problem(read[i]);  // (a typo: crigProblems has it)
+                const CrigLine l = parseCrigLine(lines[i]);
+                if (!l.command || crigLooksLikeNote(lines[i])) continue;
+                for (size_t k = 0; k < l.command->args.size(); ++k) problem(crigValueProblem(l, k, map));
+                problem(crigRestProblem(l, map));
             }
         }
     return out;
@@ -1389,8 +1501,7 @@ void crigAreaWords(const std::vector<std::string>& w, size_t k, bool condition, 
         if (a.kind == "area" || (positions && a.kind == "position")) out.push_back(at);
     }
     // (a command that reads a condition after it: its locations too)
-    static const std::set<std::string> kConditionAfter = {"wait_if", "wait_until", "exit_if", "exit_unless", "exit_preserve_if", "exit_preserve_unless"};
-    if (command->readsMore && kConditionAfter.count(command->names.front())) crigAreaWords(w, k, true, out, positions);
+    if (readsCondition(*command)) crigAreaWords(w, k, true, out, positions);
 }
 }  // namespace
 
@@ -1509,7 +1620,8 @@ std::string crigDefaultValue(const std::string& kind) {
     if (kind == "players" || kind == "player") return "1";
     if (kind == "units") return "*";
     if (kind == "unit") return "0";
-    if (kind == "quota" || kind == "timequota") return ">= 1";
+    if (kind == "quota") return ">= 1";
+    if (kind == "timequota") return "<= 1s";  // (within the last second: the mod's own operator for a time)
     if (kind == "equality") return "==";
     if (kind == "time") return "1s";
     if (kind == "seconds" || kind == "decimal") return "1";

@@ -111,12 +111,13 @@ translates events and shows windows.
 - VIEW-29: Ctrl+Space (or Space where it is no palette) held shows the whole map with an outline at the mouse. Letting go puts
   that place in the middle of the view at the old zoom. With a mouse that did not move, the old view comes back.
 - VIEW-30: In-game view (Ctrl+Shift+G, experimental) zooms to the part of the map that the game shows: 640 by 480 pixels
-  with SD graphics, 853 by 480 with HD. Any other zoom ends it, and its check in
+  with SD graphics, 853 by 480 with HD, 960 by 540 on a Cosmonarchy map. Any other zoom ends it, and its check in
   the View menu goes. A pan does not end it. The game's console covers the bottom part: the picture of
   the race of the player that new units go to (Terran when the map leaves the race open), read from the user's StarCraft
   and never part of StarDraft: with HD graphics the left, right and center parts in `HD2\game\consoles\<race>`, with SD
   graphics `SD\game\tconsole.DDS`, `pconsole.DDS`, `zconsole.DDS`. An install from before Remastered has
   `game\tconsole.pcx` (and `p`, `z`) in place of them. An install with none of these gives three plain blocks.
+  A Cosmonarchy map shows the mod's widescreen console (`game\tconsole_ws.pcx`), Askosi's and Bloodsummon's too.
 - VIEW-31: The grid is off by default. Its cell is 32 by 32 pixels at first. View > Grid offers fixed sizes (Ctrl+K and a
   digit) and Custom: width and height 1 to 8192, offsets 0 to 8191. G shows or hides it.
 - VIEW-32: View > Map only (F11) shows the map in the whole window with every other pane and the menus hidden. Floating
@@ -178,9 +179,9 @@ Public builds do not have the history and its timeline yet (SHL-150).
   name gets another string. Locations that had one string for their names get one again.
 - VIEW-85: The history is one line of entries with no branches. Undo takes the last entries out and Redo puts them back; a
   new edit after an undo drops the entries that the undo took out.
-- VIEW-86: Restore asks first: Restore, Save as new map (as Export, and the new map opens in a tab; this map does not change) or Cancel. Restore gives the map the state after an entry (or at the start). It is one undo step and one new entry at the
-  end: the later entries stay. Export writes the state after an entry to a new map, as File > Export does, and the open
-  map does not change. An older state is only looked at until one of the two is chosen.
+- VIEW-86: An older state has two commands. Restore to this point asks first, then gives the map the state after an entry (or at
+  the start). It is one undo step and one new entry at the end: the later entries stay. Save as new map asks for a file and
+  writes the state to it, as File > Export does; the new map opens in a tab, and this map does not change. An older state is only looked at until one of the two is chosen.
 - VIEW-87: When the map file opens and what the history covers is not as at its last save, another program changed it:
   one entry "Changed in another program" holds the difference, and the way back goes on past it. When the map's layers
   then go because they are of the map before that change, they go from the newest state too, with no entry. When the
@@ -192,8 +193,8 @@ Public builds do not have the history and its timeline yet (SHL-150).
   history keeps its seed and its count, and each entry says which seeds its edit took. Pictures that move (sprites, Immersive
   mode) and the creep that the view draws are not edits and take none.
 - VIEW-89: Edit > Map history shows the entries, the newest first, with their numbers and times, and a picture of the map
-  after the chosen one (the terrain, units and start locations, as the minimap has them). Restore (Enter) is gray on the newest entry and in a shared session. Export snapshot asks for a file and
-  keeps the window open. Participants of a shared map have no Map history.
+  after the chosen one (the terrain, units and start locations, as the minimap has them). Restore to this point (Enter) is gray on the newest entry and in a shared session. Save as new map
+  closes the window. Participants of a shared map have no Map history.
 - VIEW-90: An entry, and the start, can have a name of the user's: a snapshot. The name goes into the map's file with its
   entry. Naming is no undo step, but the map counts as modified. An undo takes the name out with its entry, and Redo
   brings it back. A right click on the entry (in the window, on the timeline) names it, F2 does in the window; an empty
@@ -203,7 +204,8 @@ Public builds do not have the history and its timeline yet (SHL-150).
   the strip until the user hides it (one setting for all maps); the history goes on without it. Timeline at the right end of the Log's bar
   does the same as View > Panels > Timeline. Both only show and hide the strip: for a map that keeps none, it has Keep history, which
   begins one. A protected map, a
-  `.chk` file and a map with a history of a newer version say why it cannot. The strip's menu has Map history. In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
+  `.chk` file and a map with a history of a newer version say why it cannot. The strip's menu has Map history. While an earlier state shows, the strip has Save as new map and Restore to this point (on a narrow strip only
+  the second one; the menu has both). In Map only it shows from the first earlier state on. It is gray over a live game, a trigger
   value's pick, Resize map and the Decorate options, and participants of a shared map have none.
 - VIEW-92: A drag on the track, the wheel over it, Left, Right and Home show the map as it was after an entry, in the map
   view and on the minimap, with the size and the tileset of then. Only the drawing changes: a save, Export and Build take
@@ -246,7 +248,7 @@ Public builds do not have the history and its timeline yet (SHL-150).
   as (Terrain, a location: Copy position with the other texts), Unit vision and ranges and Symmetry as submenus, then the thing under the
   mouse with Properties at the end. A location's Elevations are a submenu. An item that never works in the mode is not there.
 - VIEW-95: A right click on the track, or on the map while it shows an earlier state, has that state's commands: the name,
-  Restore and Export snapshot (VIEW-86), and Map history with that entry chosen.
+  Restore to this point and Save as new map (VIEW-86), and Map history with that entry chosen.
 
 ### Map properties, players and forces
 

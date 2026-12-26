@@ -57,6 +57,7 @@ void timelineKeysToMap();  // (the same: the map has the keyboard)
 void timelineMenu(draw::View& from, draw::Point at, int n);  // (the same: a right click on state n)
 void timelineSpeedMenu(draw::View& from, draw::Point at);    // (the same)
 void timelineMoreMenu(draw::View& from, draw::Point at);     // (the same)
+void timelineSaveAsNew(int n);                               // (the same)
 void timelineRestore(int n);                                 // (the same)
 bool simBarShown();       // (sdl_simulation.inc: a live game)
 bool mapResizeOn();       // (core/map_resize_mode.inc)
@@ -420,10 +421,13 @@ public:
         restore_.onClick = [] {
             if (const MapHistory* h = timelineHistory()) timelineRestore(timelineAt(*h));
         };
+        new_.onClick = [] {
+            if (const MapHistory* h = timelineHistory()) timelineSaveAsNew(timelineAt(*h));
+        };
         close_.onClick = [] { timelineToggle(); };
         keep_.onClick = [] { timelineKeep(); };
         more_.onClick = [this] { timelineMoreMenu(more_, {0, 0}); };
-        for (draw::View* v : std::initializer_list<draw::View*>{&start_, &play_, &speed_, &more_, &restore_, &keep_, &close_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
+        for (draw::View* v : std::initializer_list<draw::View*>{&start_, &play_, &speed_, &more_, &new_, &restore_, &keep_, &close_}) add(*v, {0, 0, 0, 0}), v->setVisible(false);
     }
 
     // The parts for the state now (each frame, before the paint).
@@ -432,17 +436,18 @@ public:
         const MapHistory* h = timelineHistory();
         start_.setTip(tr(L"Go to start"));
         play_.setTip(tr(t.playing ? L"Pause" : L"Play")), speed_.setTip(tr(L"Playback speed")), close_.setTip(tr(L"Close")), more_.setTip(tr(L"Playback options"));
-        Parts p{tr(L"Restore"), timelineSpeedText(h ? timelineSpeed(*h) : 1), width(), height(), restoreW_};
+        Parts p{tr(L"Restore to this point"), timelineSpeedText(h ? timelineSpeed(*h) : 1), width(), height(), restoreW_, newW_};
         p.kept = h != nullptr, p.past = timelinePast() && h && timelineAt(*h) < int(h->size()), p.playing = t.playing, p.able = timelineAble();
         p.atStart = h && !t.playing && !timelineAt(*h);
         p.entries = h && h->size(), p.shared = collabMapShared();
         if (p == parts_) return;
+        const bool wide = p.w >= scale(1000);  // (a narrow strip: Save as new map is only in its menu)
         parts_ = p;
-        keep_.setText(tr(L"Keep history")), restore_.setText(p.restore), speed_.setText(p.speed);
+        keep_.setText(tr(L"Keep history")), restore_.setText(p.restore), new_.setText(tr(L"Save as new map\x2026")), speed_.setText(p.speed);
         play_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(p.playing ? UiIcon::Pause : UiIcon::Play)));
         start_.setEnabled(p.able && p.entries && !p.atStart);
-        play_.setEnabled(p.able && p.entries), speed_.setEnabled(p.able && p.entries), more_.setEnabled(p.able), restore_.setEnabled(p.able && !p.shared);
-        start_.setVisible(p.kept), play_.setVisible(p.kept), speed_.setVisible(p.kept), more_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), close_.setVisible(true);
+        play_.setEnabled(p.able && p.entries), speed_.setEnabled(p.able && p.entries), more_.setEnabled(p.able), restore_.setEnabled(p.able && !p.shared), new_.setEnabled(p.able);
+        start_.setVisible(p.kept), play_.setVisible(p.kept), speed_.setVisible(p.kept), more_.setVisible(p.kept), restore_.setVisible(p.kept && p.past), new_.setVisible(p.kept && p.past && wide), close_.setVisible(true);
         keep_.setVisible(!p.kept), keep_.setEnabled(p.able && !p.shared);
         const auto put = [&](draw::View& v, int x, int w, int h) { v.setFrame({x, (p.h - scale(h)) / 2, x + w, (p.h - scale(h)) / 2 + scale(h)}); };
         const int pad = scale(10), closeX = p.w - pad - scale(24);
@@ -451,9 +456,12 @@ public:
         put(close_, closeX, scale(24), 24), put(more_, moreX, scale(28), 28);
         put(keep_, pad, keepW_, 28);
         put(restore_, moreX - scale(8) - p.restoreW, p.restoreW, 28);
-        const int labelW = std::clamp(p.w * 28 / 100, scale(180), scale(330));
+        put(new_, restore_.frame().left - scale(8) - p.newW, p.newW, 28);
+        // (room for the buttons also while they are hidden: the track stays as it is in a drag)
+        const int labelW = std::clamp(p.w * 14 / 100, scale(100), scale(220)) + scale(28 + 12) + p.restoreW + (wide ? p.newW + scale(8) : 0);
         labelX_ = closeX - scale(8) - labelW;
         trackA_ = pad + scale(68 + 44 + 20), trackB_ = std::max(trackA_ + scale(40), labelX_ - scale(20));
+        labelX_ = std::max(labelX_, trackB_ + scale(20));  // (a very narrow strip: less text, not text on the track)
         invalidate();
     }
 
@@ -461,6 +469,7 @@ public:
     void paint(draw::Canvas& c) override {
         const auto& th = stardraft::kit::theme();
         if (const int r = restore_.preferredWidth(c); r != restoreW_) restoreW_ = r, sync();
+        if (const int n = new_.preferredWidth(c); n != newW_) newW_ = n, sync();
         if (const int k = keep_.preferredWidth(c); k != keepW_) keepW_ = k, parts_ = {}, sync();
         const int w = width(), y = height() / 2;
         c.fill({0, 0, w, height()}, kPanel);
@@ -514,9 +523,10 @@ public:
         const float kr = float(scale(7));
         c.smoothEllipse({float(knob) - kr, float(y) - kr}, 2 * kr, 2 * kr, !able ? th.faint : over >= 0 || t.held ? th.accentBright : th.accent);
         // What shows: the last edit that is on the map, its number and its time.
-        const int right = (restore_.visible() ? restore_.frame().left : more_.frame().left) - scale(8), line = c.metrics().height;
+        const int right = (new_.visible() ? new_.frame().left : restore_.visible() ? restore_.frame().left : more_.frame().left) - scale(8), line = c.metrics().height;
         c.text({labelX_, y + scale(1), right, y + scale(1) + line + 1}, std::to_wstring(at) + L" / " + std::to_wstring(size) + timeOf(*h, at), th.dim, draw::kLeft | draw::kEllipsis);
         c.setFont(of);
+        if (right <= labelX_) return;
         int x = labelX_;
         if (!h->label(size_t(at)).empty()) paintSnapshotMark(c, float(x + scale(5)), float(y) - float(c.metrics().height) / 2, float(scale(5)), th.accent), x += scale(16);
         c.text({x, y - c.metrics().height - scale(1), right, y}, titleOf(*h, at), able ? th.text : th.faint, draw::kLeft | draw::kEllipsis);
@@ -603,7 +613,7 @@ public:
 private:
     struct Parts {
         std::wstring restore, speed;
-        int w = 0, h = 0, restoreW = 0;
+        int w = 0, h = 0, restoreW = 0, newW = 0;
         bool kept = false, atStart = false, past = false, playing = false, able = false, entries = false, shared = false;
         bool operator==(const Parts&) const = default;
     };
@@ -656,7 +666,8 @@ private:
     Part<stardraft::kit::Button> keep_{std::wstring(), stardraft::kit::Tone::Normal, nullptr};
     Part<stardraft::kit::Button> speed_{std::wstring(), stardraft::kit::Tone::Normal, nullptr}, restore_{std::wstring(), stardraft::kit::Tone::Primary, nullptr};
     Parts parts_;
-    int restoreW_ = 0, keepW_ = 0;
+    Part<stardraft::kit::Button> new_{std::wstring(), stardraft::kit::Tone::Normal, nullptr};
+    int restoreW_ = 0, newW_ = 0, keepW_ = 0;
     int trackA_ = 0, trackB_ = 0, labelX_ = 0;
     int hover_ = -1, grab_ = 0, timer_ = 0;
     float wheel_ = 0;

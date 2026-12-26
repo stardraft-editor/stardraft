@@ -83,6 +83,10 @@ CASES += [
     # The start page's scmscx.com search box (SHL-146, network): the words as typed, the suggestions in the pop-out.
     ("start-scmscx-search", ["--settings", "{recentgrid:1}", "--check", "startsearch:bottleneck"], "data"),
     # MOD-25: with only the mod set up, a StarCraft map from the search opens with the mod's files (GitHub 375).
+    # A click in the box, or on its icon, gives it the keyboard: the keys go in it, and its suggestions show (network).
+    ("start-scmscx-click", ["--settings", "{recentgrid:1}", "--size", "1600x1000", "--script", "{script:startsearchclick}"], "data"),
+    ("start-scmscx-click-tab", ["--settings", "{recentgrid:1}", "--size", "1600x1000", "--script", "{script:startsearchtab}"], "data"),
+    ("start-scmscx-click-icon", ["--settings", "{recentgrid:1}", "--size", "1600x1000", "--script", "{script:startsearchicon}"], "data"),
     ("start-scmscx-modonly", ["--noinstall", "--pickmod", "{cmbwinstall}", "--check", "startsearch:bottleneck|0"], "cmbw"),
     ("start-recent-row", ["--settings", "{recentgrid:1}"], "data"),
     # A trackpad's scroll as macOS gives it (--wheel ...:precise:mac: in tenths of points, on any system): the start page
@@ -5298,6 +5302,19 @@ CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{time
           ("timers-blocks-german", TIMERS + ["--lang", "de", "--trig", "2:0", "{timers}"], "map"),
           ("timers-form-german", TIMERS + ["--lang", "de", "--trig", "0:1", "{timers}"], "map"),
           ("timers-start-length", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--trigpop", "2", "{timers}"], "map")]
+# Typed and local variables (TRG-225 to TRG-228): a unit type's form, the kinds, a list's form and what it holds, a location's
+# default value, the blocks, a new value of a typed variable, a value in a block after New local variable, and which item a text shows.
+CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
+          ("typed-kinds", TIMERS + ["--trig", "0:0", "--trigpop", "var:0", "{typed}"], "map"),
+          ("typed-list", TIMERS + ["--trig", "0:2", "{typed}"], "map"),
+          ("typed-holds", TIMERS + ["--trig", "0:2", "--trigpop", "var:4", "{typed}"], "map"),
+          ("typed-default", TIMERS + ["--trig", "0:1", "--trigpop", "var:2", "{typed}"], "map"),
+          ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
+          ("typed-value", TIMERS + ["--trig", "2:0", "--trigsel", "1", "--trigpop", "2", "{typed}"], "map"),
+          ("typed-local-value", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-local-type", TIMERS + ["--trig", "2:0", "--trigsel", "2", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-text-item", TIMERS + ["--trig", "2:0", "--trigsel", "5", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map")]
 CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--key", "Del", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-drag", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--drag", "1200,377-1200,540", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-copy", MULTI + ["--click", "1200,377", "--click", "1200,426:Shift", "--key", "Ctrl+C", "--click", "1200,524", "--key", "Ctrl+V",
@@ -5374,7 +5391,11 @@ CASES += [("map-gameview-zoom", ["--mode", "units", "--key", "Ctrl+Shift+G", "--
           ("map-gameview-pan", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key", "Right", "--key", "Down", "--check", "menus"], "map")]
 # In-game view (VIEW-30): the console's picture from the install (gameconsole: its race; "blocks": the install has none;
 # consoleparts: 3 with HD graphics, 1 with SD), off and on, then with SD graphics.
-CASES += [("map-gameview", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+K", "--key", "S"], "map")]
+CASES += [("map-gameview", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Shift+G", "--key", "Ctrl+K", "--key", "S"], "map"),
+          ("cmbw-gameview", ["--cmbw", "--size", "1600x1000", "--mode", "units", "--key", "Ctrl+Shift+G", "{cmbwmap}"], "cmbw"),
+          # (from a mod's tab to a normal one, whose graphics are HD again: its view stays as it was)
+          ("cmbw-gameview-tab", ["--cmbw", "--size", "1600x1000", "--newproject", "{newdir}", "--key", "Ctrl+Shift+Tab", "--key", "Ctrl+Shift+G", "--key", "Ctrl+Tab",
+                                 "{cmbwmap}"], "cmbw")]
 # The Tiles list's walkability box (TER-128) and its pattern (TER-129): Fully walkable, then a pattern of one block, and of
 # the 16 blocks (the same tiles as Fully walkable).
 CASES += [("map-tiles-walkable", ["--rect", "--click", "walkbox", "--key", "Down", "--key", "Enter", "--click", "walkbox", "--key", "End", "--key", "Enter",
@@ -5405,6 +5426,26 @@ key B
 click 590,665
 click 720,730
 """
+# The Start page's search box at 1600x1000: a click in it, and on its icon.
+SCRIPTS["startsearchclick"] = """click 1200,223
+type bottle
+key Space
+type neck
+key End
+wait 1500
+wait 1500
+"""
+# Shift+Tab leaves the page from the box, also with no banner; Tab goes to the cards, also from a recent map.
+SCRIPTS["startsearchtab"] = """key Down
+click 1200,223
+key Tab
+click 1200,223
+key Shift+Tab
+"""
+SCRIPTS["startsearchicon"] = """click 1480,223
+type bottleneck
+key End
+"""
 # Undo and redo of Protect terrain are one step each: Ctrl+Z unprotects the tiles, Ctrl+Y protects them again, and
 # the undo step's name says so.
 SCRIPTS["protectundo"] = """mode terrain
@@ -5425,7 +5466,7 @@ rclick 900,300:9
 """
 # View > Panels > Timeline (VIEW-90 to VIEW-95): a new map, Keep history turned on in the strip, 13 strokes of terrain and 4 units;
 # then two snapshots get a name from the strip's menu: "Corners" (entry 7) and "Terrain done" (entry 13). The strip's
-# track goes from x 172 to 1208 (17 entries). --check timeline: the state that shows, and what the map view has of it.
+# track goes from x 206 to 1010 (17 entries). --check timeline: the state that shows, and what the map view has of it.
 SCRIPTS["timelinenew"] = """command view.timeline
 click 124,928
 """
@@ -5466,10 +5507,10 @@ click pal=Siege Tank (Tank Mode)
 click 1120,180
 key Esc
 key Esc
-rclick 599,928:0
+rclick 521,928:0
 type Corners
 key Enter
-rclick 965,928:0
+rclick 815,928:0
 type Terrain done
 key Enter
 key End
@@ -5479,11 +5520,11 @@ SCRIPTS["timelineforget"] = SCRIPTS["timeline"] + "workspace props\nclick 680,39
 SCRIPTS["timelinefromprops"] = SCRIPTS["timeline"] + "click 1577,928\nworkspace props\nwait 50\nclick 952,560\nwait 50\n"
 SCRIPTS["timelinelistprops"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 842,560\nkey Down\nkey Down\nkey Enter\nkey Enter\nwait 50\n"
 SCRIPTS["timelineclear"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 1064,560\nworkspace map\nwait 50\n"
-SCRIPTS["timelinenames"] = SCRIPTS["timeline"] + """rclick 599,928:0
+SCRIPTS["timelinenames"] = SCRIPTS["timeline"] + """rclick 521,928:0
 key Ctrl+A
 type Four corners
 key Enter
-rclick 965,928:1
+rclick 815,928:1
 key End
 """
 # The size of the map changes after the edits (Properties > Crop or extend): an earlier state has the size of then. And
@@ -5493,7 +5534,7 @@ click 945,286
 drag 499,498-700,480
 key Enter
 workspace map
-click 530,928
+click 466,928
 roundtrip {out}/timelinesize.scx
 """
 SCRIPTS["timelinefollowsize"] = SCRIPTS["timelinesize"].replace("timelinesize.scx", "timelinefollowsize.scx") + "click 1548,928:Pick0\nkey Home\nkey Space\n" + "wait 250\n" * 30
@@ -5501,13 +5542,13 @@ SCRIPTS["timelinefollowsize"] = SCRIPTS["timelinesize"].replace("timelinesize.sc
 SCRIPTS["timelinehidden"] = SCRIPTS["timeline"] + """mode locations
 drag 500,300-900,700
 rclick 600,400:11
-click 500,928
+click 442,928
 key End
 """
 # The Locations list has the locations of now: its menu only says that a restore is needed.
 SCRIPTS["timelinelocmenu"] = SCRIPTS["timeline"] + """mode locations
 drag 500,300-900,700
-click 530,928
+click 466,928
 rclick 200,495
 """
 # Immersive mode: the strokes come tile by tile.
@@ -5516,11 +5557,11 @@ SCRIPTS["timelineimmersive"] = SCRIPTS["timeline"] + "command craftmode\nclick 1
 SCRIPTS["timelineimmersiveown"] = SCRIPTS["timeline"] + "click 1548,928:Pick1\nclick 122,928\n" + "wait 50\n" * 20
 SCRIPTS["timelineimmersiveoff"] = SCRIPTS["timeline"] + "command craftmode\nclick 1548,928:Pick1\nclick 122,928\nwait 1300\n"
 SCRIPTS["timelineplainedges"] = SCRIPTS["timeline"] + "command craftmode\nclick 1548,928:Pick2\nclick 122,928\n" + "wait 50\n" * 20
-SCRIPTS["timelinevideo"] = SCRIPTS["timeline"] + "command craftmode\nclick 500,928\nclick 1548,928:Pick4\n"
+SCRIPTS["timelinevideo"] = SCRIPTS["timeline"] + "command craftmode\nclick 442,928\nclick 1548,928:Pick4\n"
 # With an earlier state: the brush and the keys of the edits do nothing.
 SCRIPTS["timelineheld"] = SCRIPTS["timeline"] + """mode terrain
 key B
-click 500,928
+click 442,928
 drag 700,500-900,600
 key Del
 key Ctrl+Z
@@ -5533,7 +5574,7 @@ key Down
 key Enter
 workspace map
 command craftmode
-click 1150,928
+click 963,928
 key Space
 wait 100
 """
@@ -5543,7 +5584,7 @@ wait 50
 click 1444,922
 key Ctrl+Shift+Tab
 wait 50
-drag 1208,928-500,928:Hold
+drag 1010,928-442,928:Hold
 wait 50
 key Ctrl+Tab
 wait 50
@@ -5551,14 +5592,14 @@ click 742,78
 """
 # With an earlier state, the Layers panel makes no layer. The strip is gray while the Decorate options have their doodads
 # on the map (an entry of their own until they go).
-SCRIPTS["timelinelayers"] = SCRIPTS["timeline"] + """click 500,928
+SCRIPTS["timelinelayers"] = SCRIPTS["timeline"] + """click 442,928
 click 291,397
 click 88,468
 """
 SCRIPTS["timelinedecorate"] = SCRIPTS["timeline"] + """command edit.decorate.options
 wait 0
 wait 0
-click 500,928
+click 442,928
 wait 50
 """
 TIMELINE = ["--newpage", "classic", "--click", "1444,922", "--check", "timeline", "--check", "maphistory", "--script"]
@@ -5576,20 +5617,20 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-from-props", ["{script:timelinefromprops}"]),
     ("map-timeline-list-from-props", ["{script:timelinelistprops}"]),
     ("map-timeline", ["{script:timeline}"]),
-    ("map-timeline-past", ["{script:timeline}", "--click", "500,928"]),
-    ("map-timeline-drag", ["{script:timeline}", "--drag", "1208,928-300,935-720,930"]),
+    ("map-timeline-past", ["{script:timeline}", "--click", "442,928"]),
+    ("map-timeline-drag", ["{script:timeline}", "--drag", "1010,928-281,935-618,930"]),
     # The wheel over the strip: one entry for each notch.
-    ("map-timeline-wheel", ["{script:timeline}", "--wheel", "700,928,0,-1", "--wheel", "700,928,0,-1"]),
+    ("map-timeline-wheel", ["{script:timeline}", "--wheel", "602,928,0,-1", "--wheel", "602,928,0,-1"]),
     # The first way back over a long history (417 entries): some frames, with the map of a place on the way in each.
     ("map-timeline-way", ["{script:timeline}", "--check", "timelineway"]),
     # Home, Right twice, Left; End shows the map of now, and Esc does.
-    ("map-timeline-keys", ["{script:timeline}", "--click", "500,928", "--key", "Home", "--key", "Right", "--key", "Right", "--key", "Left"]),
-    ("map-timeline-esc", ["{script:timeline}", "--click", "500,928", "--key", "Esc"]),
+    ("map-timeline-keys", ["{script:timeline}", "--click", "442,928", "--key", "Home", "--key", "Right", "--key", "Right", "--key", "Left"]),
+    ("map-timeline-esc", ["{script:timeline}", "--click", "442,928", "--key", "Esc"]),
     # Play, from the start: 0.5 seconds there, then 0.25 seconds for each entry. Space pauses. At the end the map of now
     # shows. At speed 8 (its menu) an entry has 31 ms.
     ("map-timeline-play", ["{script:timeline}", "--click", "122,928", "--wait", "1300"]),
     # Go to start: paused, the state of the start; while it plays, the playback pauses there.
-    ("map-timeline-start", ["{script:timeline}", "--click", "500,928", "--click", "88,928"]),
+    ("map-timeline-start", ["{script:timeline}", "--click", "442,928", "--click", "88,928"]),
     ("map-timeline-start-play", ["{script:timeline}", "--click", "122,928", "--wait", "1300", "--click", "88,928", "--wait", "800"]),
     ("map-timeline-pause", ["{script:timeline}", "--click", "122,928", "--wait", "1300", "--key", "Space", "--wait", "1000"]),
     ("map-timeline-end", ["{script:timeline}", "--click", "122,928", "--wait", "2500", "--wait", "2500", "--wait", "100"]),
@@ -5608,16 +5649,16 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-plain-edges", ["{script:timelineplainedges}"]),
     ("map-timeline-video", ["{script:timelinevideo}", "--pick", "{out}/map-timeline-video-file.mp4"]),
     ("map-timeline-tileset", ["{script:timelinetileset}"]),
-    ("map-timeline-menu", ["{script:timeline}", "--rclick", "660,928"]),
-    ("map-timeline-map-menu", ["{script:timeline}", "--click", "500,928", "--rclick", "800,500"]),
+    ("map-timeline-menu", ["{script:timeline}", "--rclick", "570,928"]),
+    ("map-timeline-map-menu", ["{script:timeline}", "--click", "442,928", "--rclick", "800,500"]),
     ("map-timeline-name", ["{script:timelinenames}"]),
     # Restore asks: Enter restores, Esc leaves the earlier state on show, Save as new map opens it in a tab of its own.
-    ("map-timeline-restore", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Enter"]),
-    ("map-timeline-restore-cancel", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Esc"]),
-    ("map-timeline-restore-new", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Tab", "--key", "Enter", "--pick", "{out}/map-timeline-restore-new-file.scx"]),
-    ("map-timeline-restore-undo", ["{script:timeline}", "--click", "720,928", "--click", "1512,928", "--key", "Enter", "--key", "Ctrl+Z"]),
+    ("map-timeline-restore", ["{script:timeline}", "--click", "618,928", "--click", "1512,928", "--key", "Enter"]),
+    ("map-timeline-restore-cancel", ["{script:timeline}", "--click", "618,928", "--click", "1512,928", "--key", "Esc"]),
+    ("map-timeline-restore-new", ["{script:timeline}", "--click", "618,928", "--click", "1316,928", "--pick", "{out}/map-timeline-restore-new-file.scx"]),
+    ("map-timeline-restore-undo", ["{script:timeline}", "--click", "618,928", "--click", "1512,928", "--key", "Enter", "--key", "Ctrl+Z"]),
     ("map-timeline-held", ["{script:timelineheld}"]),
-    ("map-timeline-gray", ["{script:timeline}", "--click", "500,928", "--check", "menus"]),
+    ("map-timeline-gray", ["{script:timeline}", "--click", "442,928", "--check", "menus"]),
     ("map-timeline-layers", ["{script:timelinelayers}", "--settings", "{layersinfosettings}"]),
     ("map-timeline-decorate", ["{script:timelinedecorate}"]),
     ("map-timeline-tab", ["{script:timelinetab}"]),
@@ -5626,7 +5667,7 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
     ("map-timeline-hidden-location", ["{script:timelinehidden}", "--check", "hiddenlocs"]),
     # Map only (F11) has the strip while an earlier state shows; Close takes the strip away.
     ("map-timeline-maponly", ["{script:timeline}", "--click", "122,928", "--wait", "1300", "--key", "F11"]),
-    ("map-timeline-close", ["{script:timeline}", "--click", "500,928", "--click", "1578,928"]),
+    ("map-timeline-close", ["{script:timeline}", "--click", "442,928", "--click", "1578,928"]),
 )]
 CASES += [("map-protect-selectall", ["--script", "{script:protectselectall}", "--check", "protect"], "map")]
 CASES += [("map-protect-terrain", ["--script", "{script:protectterrain}", "--check", "protect", "--mode", "terrain", "--key", "V",
@@ -6160,7 +6201,7 @@ def check_timeline_video(output):
 
 def timeline_checks():
     past, now, changed = r"%s of 17, past, %s, %s units \(now 4\), %s tiles not as now, 128x128", r"%d of %d, now, paused, %d units \(now %d\), 0 tiles not as now, 128x128", r"[1-9]\d*"
-    items = ["Name snapshot\u2026", "-", "Restore", "Export snapshot\u2026", "-", "Map history\u2026", "-", "Report feedback on Timeline\u2026"]
+    items = ["Name snapshot\u2026", "-", "Restore to this point", "Save as new map\u2026", "-", "Map history\u2026", "-", "Report feedback on Timeline\u2026"]
     here = now % (17, 17, 4, 4)
     view = lambda want: lambda output: None if re.search(rf"^timeline view: {want}\r?$", output, re.M) else \
         f"the view: {re.findall('^timeline view: .*', output, re.M)}, not {want}"
@@ -6642,6 +6683,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-decorate-card": lambda o: None if re.search(r"decorate: preview [1-9]\d* \(map has", o) else "no preview on the map",
           "map-decorate-cancel": check_decorate_cancel,
           "start-scmscx-modonly": lambda o: None if "start search: the map opened" in o else "the map did not open with the mod's files",
+          "start-scmscx-click": lambda o: None if o.count("start page: keys on search") == 2 else "the search box does not have the keyboard after a click and a space",
+          "start-scmscx-click-tab": lambda o: None if re.findall(r"start page: keys on (.+?)\r?$", o, re.M) == ["recent 0", "card 0", "none"] else "Tab from the search box went wrong",
+          "start-scmscx-click-icon": lambda o: None if "start page: keys on search" in o else "a click on the search icon does not give the box the keyboard",
           "start-scmscx-search": lambda o: None if re.search(r'start search "bottleneck": [1-8] suggestions, pop-out shown', o) else "no suggestions in the pop-out",
           "map-select-ground": lambda o: None if re.search(r"select terrain high ground: [1-9]\d* tiles, selection on", o) else "no high ground selected",
           "map-select-terrain-menu": lambda o: None if re.search(r"menu: picked High Plating[\s\S]*select terrain High Plating: 9\d\d tiles, selection on", o) else "the menu's High Plating did not select its tiles",
@@ -7180,6 +7224,10 @@ CHECKS.update({
                                    and [d["customnames"] for _, d in s[-5:]] == ["yes", "no", "no", "no", "yes"]
                                    else f"the order by size, then Names off and on: {[(i, d['customrows'], d['customnames']) for i, d in s[-5:]]}")(custom_steps(o)),
     "map-gameview-zoom": check_game_view_menu(False), "map-gameview-pan": check_game_view_menu(True),
+    "cmbw-gameview-tab": lambda o: (lambda s: None if [d["gameconsole"] != "-" for _, d in s] == [False, True, False]
+                                    else f"In-game view for each step: {[(i, d['gameconsole']) for i, d in s]}")(custom_steps(o)),
+    "cmbw-gameview": lambda o: (lambda s: None if len(s) == 1 and s[0][1]["gameconsole"] in ("t", "z", "p", "a", "b") and s[0][1]["consoleparts"] == "1"
+                                else f"the mod's console: {[(d['gameconsole'], d['consoleparts']) for _, d in s]}")(custom_steps(o)),
     "map-gameview": lambda o: (lambda s: None if len(s) == 5 and s[0][1]["gameconsole"] in ("t", "z", "p") and [d["consoleparts"] for _, d in s] == ["3", "0", "3", "3", "1"]
                                else f"the console's picture: {[(d['gameconsole'], d['consoleparts']) for _, d in s]}")(custom_steps(o)),
     "map-tiles-walkable": lambda o: expect(o, 22, [
@@ -8076,6 +8124,40 @@ def write_campaign(folder, map_path, missing):
         json.dump(doc, f, indent=2)
 
 
+def write_typed_project(folder, map_path):
+    # Typed variables, and a trigger with local variables.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Typed.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Typed\nmap: Typed.scx\noutput: Typed_EUD.scx\n\n[generated/triggers.eps]\n")
+
+    def variable(name, kind, holds, initial, **more):
+        return {"kind": "variable", "name": name, "type": kind, "holds": holds, "initial": initial, **more}
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    trigger = {"kind": "trigger", "name": "Typed", "conditions": [block("cond.compare", a="waveType", cmp="==", b="37")], "actions": [
+        block("act.newvar", type="Number", name="count", value="0"),
+        block("act.setvar", var="waveType", mod="SetTo", value="0"),
+        block("act.newvar", type="Location", name="here", value="spawn"),
+        block("act.newvar", type="UnitRef", name="target", value=""),
+        block("act.setvar", var="count", mod="Add", value="1"),
+        block("act.showtext", text="Score: {scores[2]}", where="line1", to="all"),
+        block("act.createunit", n="count", unit="waveType", where="here", player="owner")]}
+    doc = {"format": "stardraft-triggers", "version": 7, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+            variable("waveType", "number", "UnitType", "37"), variable("spawn", "number", "Location", "64"),
+            variable("waves", "array", "UnitType", "37", size=4), variable("owner", "number", "Player", "P2"),
+            variable("gun", "number", "Dat:weapons", "0"), variable("scores", "array", "", "0", size=8)]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
 def write_timer_project(folder, map_path):
     # Three timers (one that nothing starts and that is shorter than a cycle) and a trigger with each of their blocks.
     if os.path.exists(folder):
@@ -8183,7 +8265,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}", "{typed}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -8232,6 +8314,9 @@ def main():
         timers = os.path.join(a.out, "timers")
         if any("{timers}" in x for x in args):
             write_once(timers, lambda: write_timer_project(timers, a.map))
+        typed = os.path.join(a.out, "typed")
+        if any("{typed}" in x for x in args):
+            write_once(typed, lambda: write_typed_project(typed, a.map))
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -8295,7 +8380,7 @@ def main():
         paths = dict(agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"))
+                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

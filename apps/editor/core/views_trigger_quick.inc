@@ -164,10 +164,12 @@ inline std::vector<PaletteUnit> trigFindRows() {
     std::vector<PaletteUnit> out;
     gTrigFindTargets.clear();
     const std::optional<TriggerObjectRef> only = gTrigFindObject;
+    const auto shared = gTE.set.variables();
+    auto vars = shared;
     // (a trigger with a use: its row and the rows of the blocks that use the object)
     std::function<bool(const std::vector<TriggerCall>&)> anyUse = [&](const std::vector<TriggerCall>& list) {
         for (const TriggerCall& c : list) {
-            if (triggerCallUses(c, *only)) return true;
+            if (triggerCallUses(c, *only, &vars)) return true;
             for (const auto& l : c.lists)
                 if (anyUse(l)) return true;
         }
@@ -176,6 +178,9 @@ inline std::vector<PaletteUnit> trigFindRows() {
     std::function<void(const TriggerNode&, std::vector<int>&, const std::wstring&)> walk = [&](const TriggerNode& n, std::vector<int>& path,
                                                                                                  const std::wstring& where) {
         if (n.kind == TriggerNode::Kind::Trigger) {
+            const std::vector<TriggerNode> locals = only ? TriggerSet::localsIn(n) : std::vector<TriggerNode>{};
+            vars = shared;
+            for (const TriggerNode& l : locals) vars.emplace(l.name, &l);
             if (only && !anyUse(n.conditions) && !anyUse(n.actions)) return;
             const std::wstring name = widen(n.name);
             gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
@@ -186,7 +191,7 @@ inline std::vector<PaletteUnit> trigFindRows() {
                     const TriggerDef* d = TriggerDef::find(c.def);
                     if (!d) continue;
                     const TrigBlockRef b{ref, int(i)};
-                    if (only && !triggerCallUses(c, *only)) {  // (not a use: only the blocks in its lists can be)
+                    if (only && !triggerCallUses(c, *only, &vars)) {  // (not a use: only the blocks in its lists can be)
                         for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
                         continue;
                     }

@@ -4,3 +4,5 @@
 # The Map Simulation engine keeps LF line ends on every platform (its SOURCE.json fingerprints the files).
 third_party/map-simulation/** text eol=lf
 tools/map_lab/** text eol=lf
+*.ttf binary
+*.otf binary

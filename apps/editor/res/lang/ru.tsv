@@ -4684,8 +4684,6 @@ This map is protected. Its settings cannot be imported.	Эта карта защ
 Map history	Журнал карты
 Keep history	Вести журнал
 Delete the history of this map?	Удалить журнал этой карты?
-Export snapshot…	Экспорт снимка…
-Export snapshot	Экспорт снимка
 Restore	Восстановить
 Restore entry %d	Восстановить запись %d
 Restore the start	Восстановить начало
@@ -4717,7 +4715,6 @@ The map is protected: it cannot keep a history	Карта защищена: он
 Save the map as .scx or .scm to keep a history	Сохраните карту как .scx или .scm, чтобы хранить историю
 Keep the map's edits and play them back	Хранить правки карты и воспроизводить их
 Use a file	Использовать файл
-Restore this map to the selected snapshot, or save the snapshot as a new map?	Восстановить карту до выбранного снимка или сохранить снимок как новую карту?
 Save as new map…	Сохранить как новую карту…
 Low	Низкая
 High	Высокая
@@ -5993,3 +5990,18 @@ Theme: Terran	Тема: Терран
 Theme: Protoss	Тема: Протосс
 Theme: Zerg	Тема: Зерг
 Could not find the files of this theme	Не удалось найти файлы этой темы
+no unit type	нет типа юнита
+no location	нет локации
+no unit	нет юнита
+Local variables	Локальные переменные
+More values	Несколько значений
+Which player…	Какой игрок…
+Item number…	Номер элемента…
+list	список
+constant	константа
+flag	да или нет
+New local variable	Новая локальная переменная
+Use only letters, digits and _ in a variable's name	В имени переменной используйте только буквы, цифры и _
+Save as new map	Сохранить как новую карту
+Restore to this point	Восстановить до этого момента
+Restore the map to this point? The later edits stay in the history.	Восстановить карту до этого момента? Более поздние правки останутся в истории.
