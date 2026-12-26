@@ -113,54 +113,43 @@ def general():
     return R
 
 def terran():
-    R=Race(); slate=C(76,79,86); lit=C(206,206,210); red=C(255,30,14)
-    R.tok=dict(COMMON,bg=(17,18,23),panel=(26,27,34),ctl=(50,52,61),ctlHot=(70,73,85),ctlDown=(2,2,24),field=(4,5,12),dim=(172,176,188),border=(66,70,88),borderHot=(130,146,220),borderStrong=(140,146,180),
-     accentLine=(66,86,214),accentFill=(34,48,170),sel=(10,14,62),selHot=(16,23,88),thumb=(104,108,128),thumbHot=(150,156,190),rowLine=(40,42,54),gripDot=(126,130,150),rowHot=(36,40,62),hot=(50,52,61),rail=(20,21,27))
-    R.panel=surface(R.tok['panel'],.03); R.rail=surface(R.tok['rail'],.03); R.menu=R.rail; R.bg=surface(R.tok['bg'],.03); R.ground=surface((9,10,14),.03)
+    R=Race(); slate=C(74,76,81); lit=C(190,190,194); red=C(214,52,38)
+    R.tok=dict(COMMON,symbol=(230,204,104),accent=(238,216,116),accentBright=(246,230,156),bg=(18,19,22),panel=(27,28,32),ctl=(50,52,58),ctlHot=(70,73,81),ctlDown=(11,13,22),field=(8,9,13),dim=(172,175,184),border=(66,69,79),borderHot=(136,146,180),borderStrong=(138,142,158),
+     accentLine=(92,106,160),accentFill=(48,58,104),sel=(27,32,52),selHot=(35,42,68),thumb=(102,105,116),thumbHot=(148,152,168),rowLine=(41,43,49),gripDot=(126,129,140),rowHot=(37,40,50),hot=(50,52,58),rail=(20,21,24),
+     chip=(30,34,50),chipLine=(80,90,130))
+    R.panel=surface(R.tok['panel'],.03); R.rail=surface(R.tok['rail'],.03); R.menu=R.rail; R.bg=surface(R.tok['bg'],.03); R.ground=surface((9,10,12),.03)
     en=noise(96,1.4,35,ax=.2)
-    def metal(hh,alb,x,y,ao=.6,spec=.32): return speck(tone(shade(hh,alb,metal=.38,spec=spec,p=34,ao=ao,sc=C(225,222,235)),C(56,58,67),C(152,149,148)),36,.06,x,y)
-    def lamp(c,d,r): m=sm(r+.3,r-.3,d); c=mix(c,C(255,40,20),m); c=mix(c,C(255,190,160),sm(r*.6,0,d)*.7); return c,m
+    def metal(hh,alb,x,y,ao=.6,spec=.32): return speck(tone(shade(hh,alb,metal=.38,spec=spec,p=34,ao=ao,sc=C(225,222,235)),C(56,57,61),C(150,149,148)),36,.06,x,y)
+    def lamp(c,d,r): m=sm(r+.3,r-.3,d); c=mix(c,red,m); c=mix(c,C(240,176,156),sm(r*.6,0,d)*.7); return c,m
+    def stripes(u,v): c=hazard(u,v,2,14); g=c.mean(-1)[...,None]; return (g+(c-g)*.62)*.82         # worn and dusty
     TV,TH=22,16
     def bezel():
         w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); T=np.where(hor,TV,TH); e2=contour(w,TV,TH,((0,22),(68,22),(72,17.6),(176,17.6),(181,21.4),(226,21.4),(231,17.6),(264,17.6)),((0,16),(66,16),(70,13.4),(150,13.4),(154,16),(216,16),(220,13.4),(264,13.4)),30); N=per(en,x,y); alb=np.broadcast_to(slate,(*x.shape,3))*(1+.07*N)[...,None]
         hh=np.full_like(x,2.); o=cbox(x,y,0,0,w,w,12)
-        H=hor; up=H&(e<13); hh=np.where(up,.2,hh); alb=np.where(up[...,None],C(20,22,38)*(1+.1*N)[...,None],alb)      # the recess behind the blocks
-        def block(x0,x1,t,b,sl):                                   # a plate with slanted ends
-            return np.minimum(np.minimum(ph-x0-(b-e)*sl,x1-ph-(b-e)*sl),np.minimum(e-t,b-e))
-        k=block(6,86,1.5,13.4,.8); kk=k>0; key=np.abs((ph-46+80)%20-10)
-        kh=1.2+sm(0,1.6,k)*2.2-1.6*sm(8.4,9.4,e); kh=kh-1.7*bump(key,0,.6)*sm(8.8,8.4,e); hh=np.where(H&mid&kk,kh,hh); alb=np.where((H&mid&kk)[...,None],slate*(1.22-.35*sm(8.6,9.2,e))[...,None],alb)
-        m=H&mid&(ph>90)&(ph<112)&(e>5)&(e<12.6); hh=np.where(m,.4-.9*dome(np.hypot(((ph)%3)-1.5,(e%3)-1.5),1.1),hh)
-        q=block(114,150,2.2,13.,.75); hh=np.where(H&mid&(q>0),1.+sm(0,1.,q)*2.6-sm(1.6,2.4,q)*3.2,hh); inside=H&mid&(q>2.4); alb=np.where((H&mid&(q>0))[...,None],np.where(inside[...,None],C(10,11,20),C(150,144,146)),alb)
-        for c0,r0 in((4.6,2.1),(9.4,2.3)):                             # ribbed hoses
-            d=np.abs(e-c0); h1=H&mid&(ph>152)&(ph<190)&(d<r0); rb=np.sqrt(np.clip(1-(d/r0)**2,0,1))*r0*1.1+.55*np.cos(ph*np.pi/1.5); hh=np.where(h1,rb+.6,hh); alb=np.where(h1[...,None],C(140,132,126),alb)
-        # the sides: a channel with lit slots and a striped panel
-        V=~hor; hh=hh-1.2*bump(e,4.,.5)*V-1.2*bump(e,11.5,.5)*V
-        for c_ in(20,28,36,44): sl=sm(2.2,1.4,np.abs(ph-c_))*sm(3.2,2.6,np.abs(e-7.8))*V*mid; hh=hh-2.*sl; alb=mix(alb,C(200,196,206),sm(1.1,.4,np.abs(ph-c_-1.9))*sm(3.2,2.6,np.abs(e-7.8))*V*mid*.8)
-        hz=sm(0,.6,np.minimum(np.minimum(ph-84,140-ph)-np.abs(e-7.8)*.6,3.2-np.abs(e-7.8)))*V*mid; hh=hh-1.6*hz
+        # between the corners: plain plates. One long panel set into each thick part, a shallow cut along the thin ones
+        q=np.minimum(np.minimum(ph-8-(e-4)*.6,58-ph-(e-4)*.6),np.minimum(e-4.,15.-e)); q=np.where(hor&mid,q,-9); hh=hh-1.1*sm(-.4,.4,q)+.8*sm(.9,1.6,q); alb=mix(alb,slate*.78,sm(.6,1.4,q))
+        cutl=np.where(mid,np.where(hor,np.minimum(np.minimum(ph-80,166-ph),.55-np.abs(e-5.4)),np.minimum(np.minimum(ph-16,176-ph),.55-np.abs(e-6.6))),-9); hh=hh-1.1*sm(-.3,.3,cutl)
+        hh=hh-.8*np.where(hor&mid,np.maximum(bump(ph,70,.4),bump(ph,178,.4)),0)
         # the corners: a chamfered block with two striped panels
         ca=sm(0,1.,66-a-np.maximum(8-e,0)*.8*hor)*~mid; hh=np.where(~mid,np.where(ca>0,sm(0,2.2,np.minimum(np.minimum(o,66-a),e2))*3.4,hh),hh); alb=mix(alb,slate*1.02,(~mid)*ca)
-        pan=np.where(hor,np.minimum(np.minimum(a-22-(e-4)*.5,62-a-(e-4)*.5),np.minimum(e-3.6,15.4-e)),np.minimum(np.minimum(a-26,62-a),np.minimum(e-3.2,11.6-e)))*np.where(~mid,1,-1.); pan=np.where(mid,-1,pan); hh=hh-2.2*sm(-.3,.6,pan)
+        pan=np.where(hor,np.minimum(np.minimum(a-24-(e-4)*.5,60-a-(e-4)*.5),np.minimum(e-4.4,14.6-e)),-9)*np.where(~mid,1,-1.); pan=np.where(mid|~hor,-1,pan); hh=hh-2.2*sm(-.3,.6,pan)
         for bx,by in((9,9),): d=np.hypot(dx-bx,dy-by); hh=hh+1.5*dome(d,2.6)-1.*bump(d,3.3,.55)
         c=metal(hh,alb,x,y)
-        ha=hazard(np.where(hor,al,al),np.where(hor,np.where(y<w/2,e,TV-e),e),2,14); c=mix(c,ha,np.maximum(sm(.6,1.2,pan),hz*.98))
+        c=mix(c,stripes(al,np.where(y<w/2,e,TV-e)),sm(.6,1.2,pan))
         c=lip(c,e2,x,y)
         c=mix(c,lit,bump(pan,.35,.35)*(np.where(hor,e,e)>9)*.6)
-        lm=np.zeros_like(x)
-        for c_ in(127,137): c,m=lamp(c,np.where(H&mid,np.hypot(ph-c_,e-8.6),99.),1.7); lm=np.maximum(lm,m)
-        for c_ in(20,26,60,72): m=sm(1.9,1.3,np.abs(ph-c_))*sm(1.,.5,np.abs(e-3.2))*H*mid; c=mix(c,red,m); lm=np.maximum(lm,m)
-        c=glow(c,lm,red,1.7,.5); t=np.minimum(o,e2); return edge(c,t),sm(0,.5,o)*sm(0,.4,e2)
+        t=np.minimum(o,e2); return edge(c,t),sm(0,.5,o)*sm(0,.4,e2)
     R.bezel=bezel; R.inset=(TH,TV,TH,TV)
     def crest(side):
         w=212; x,y=grid(w,TV); y=y if side=='t' else TV-y; cx=np.abs(x-w/2); ed=np.minimum(np.minimum(y,TV-y),(w/2-1-cx-(TV-y)*.8)/1.28); N=per(en,x,y); hh=sm(0,2.2,ed)*3.4
-        p=np.minimum(np.minimum(cx-34-(y-4)*-.35,82-cx-(y-4)*-.35-3),np.minimum(y-3.6,15.4-y)); hh=hh-2.2*sm(-.3,.6,p)
-        q=np.minimum(28-cx-(14.6-y)*.7+4,np.minimum(y-2.6,15.6-y)); hh=hh+sm(0,.9,q)*1.6-sm(1.6,2.4,q)*3.4; alb=np.broadcast_to(slate*1.06,(*x.shape,3))*(1+.07*N)[...,None]; alb=mix(alb,C(158,152,154),sm(0,.4,q)*sm(2.2,1.7,q)); alb=mix(alb,C(8,9,18),sm(1.8,2.3,q))
-        c=metal(hh,alb,x,y); c=mix(c,hazard(x,y,2,15,3),sm(.6,1.2,p)); c=mix(c,lit,bump(p,.35,.35)*(y>9)*.6); lm=np.zeros_like(x)
+        q=np.minimum(28-cx-(14.6-y)*.7+4,np.minimum(y-2.6,15.6-y)); hh=hh+sm(0,.9,q)*1.6-sm(1.6,2.4,q)*3.4; alb=np.broadcast_to(slate*1.06,(*x.shape,3))*(1+.07*N)[...,None]; alb=mix(alb,C(128,128,132),sm(0,.4,q)*sm(2.2,1.7,q)); alb=mix(alb,C(10,11,15),sm(1.8,2.3,q))
+        c=metal(hh,alb,x,y); lm=np.zeros_like(x)
         for k in(-12,0,12): c,m=lamp(c,np.hypot(x-w/2-k,y-9.4),2.2); lm=np.maximum(lm,m)
-        c=glow(c,lm,red,2.,.55); return edge(c,ed),sm(0,.5,ed)
+        c=glow(c,lm,red,1.6,.3); return edge(c,ed),sm(0,.5,ed)
     R.crest=crest
     R.frame=lambda w,h,T,orn,cut,quiet=False: gunFrame(en,slate,w,h,T,orn,cut,quiet,bool(orn))
     R.shape=lambda x,y,w,h_,r: cbox(x,y,0,0,w,h_,r)
-    R.face=dict(line=C(150,150,168),sel=C(150,178,255)); R.led=C(255,226,60); R.steel=C(116,118,142); R.r=3
+    R.face=dict(line=C(144,146,156),sel=C(150,166,214)); R.led=C(230,204,104); R.steel=C(114,117,130); R.r=3
     return R
 
 def protoss():
@@ -342,7 +331,7 @@ def build(name,race,quiet,dst):
     os.makedirs(dst,exist_ok=True); Image.fromarray(A).save(dst+'/atlas.png'); open(dst+'/skin.txt','w').write('\n'.join(L)); print(dst,A.shape)
 # --- the Start screen's wall: calm, one quiet surface with hardly visible large seams ---------
 WP=256
-WALL=dict(general=(19,19,20),terran=(20,21,27),protoss=(11,13,17),zerg=(22,15,13))
+WALL=dict(general=(19,19,20),terran=(19,20,23),protoss=(11,13,17),zerg=(22,15,13))
 def wall(name):
     x,y=grid(WP,WP); big=per(noise(256,3.4,301,lo=1),x,y); fine=per(noise(128,.4,300),x,y); c=np.broadcast_to(C(*WALL[name]),(*x.shape,3))
     if name=='zerg': f=per(noise(256,5.,303,lo=2),x,y); q=.10*big+.10*np.tanh(f)-.16*np.exp(-(f/.10)**2)
