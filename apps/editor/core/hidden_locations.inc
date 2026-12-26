@@ -28,8 +28,20 @@ std::set<int>& hiddenLocations(const Editor& ed) {
     return gHiddenLocs.hidden;
 }
 bool locationIsHidden(const Editor& ed, int i) { return hiddenLocations(ed).count(i) != 0; }
+// An edge more than a map's length outside the map (w x h px): no place that an author gave it. A map protection writes random
+// numbers in the locations (the map's triggers put them right in the game): some 250 boxes, many over the whole map, whose
+// see-through fills together hide it (OBJ-126).
+constexpr bool locationFarOutside(const Rect& r, int w, int h) {
+    const auto far = [](int v, int size) { return v < -size || v > 2 * size; };
+    return far(r.left, w) || far(r.right, w) || far(r.top, h) || far(r.bottom, h);
+}
+static_assert(!locationFarOutside({0, 0, 4096, 4096}, 4096, 4096) && !locationFarOutside({-32, 64, 4200, 128}, 4096, 4096));  // (also a little outside)
+static_assert(locationFarOutside({-2136240987, -1895216514, 684512721, -902629347}, 4096, 4096) && locationFarOutside({64, 64, 128, 351572577}, 8192, 8192));
 // The map shows it, and a click finds it.
-bool locationShows(const Editor& ed, int i) { return gShowHiddenLocations || !locationIsHidden(ed, i) || ed.locationSelected(i); }
+bool locationShows(const Editor& ed, int i) {
+    if (gShowHiddenLocations || ed.locationSelected(i)) return true;
+    return !locationIsHidden(ed, i) && !locationFarOutside(ed.locationRect(i), ed.width() * 32, ed.height() * 32);
+}
 // The locations at a map point that show, the smallest first, and the first of them (-1: none).
 std::vector<int> shownLocationsAt(const Editor& ed, int x, int y) {
     std::vector<int> out = ed.locationsAt(x, y);
