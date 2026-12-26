@@ -175,6 +175,9 @@ bool sdlRuns(int id) {
     case ID_GAMEMOD_OPEN:
     case ID_GAMEMOD_EXPORT:
     case ID_GAMEMOD_FOLDER:
+    case ID_GAMEMOD_START:
+    case ID_GAMEMOD_PACK:
+    case ID_GAMEMOD_LOADER:
     case ID_OPT_WINDOW:
     case ID_HELP_FEEDBACK:
     case ID_HELP_UPDATES:  // Check for updates (sdl_updates.inc)
@@ -313,6 +316,8 @@ bool sdlEnabled(int id) {
     if (id >= ID_SIM_PLAY && id <= ID_SIM_CLOSE && !simCommandEnabled(id)) return false;  // (the bar's: while it shows)
     if (mapCommand(id) && !docOpen() && !(activeGameMod() && gameModCommand(id))) return false;
     if ((id == ID_GAMEMOD_EXPORT || id == ID_GAMEMOD_FOLDER) && !activeGameMod()) return false;
+    if ((id == ID_GAMEMOD_START || id == ID_GAMEMOD_PACK) && !activeGameMod()) return false;
+    if (id >= ID_GAMEMOD_START && id <= ID_GAMEMOD_LOADER && !modLoaderReady()) return false;
     if ((id == ID_GAMEMOD_NEW || id == ID_GAMEMOD_OPEN) && !gDataOk) return false;
     if ((id == ID_EDIT_UNDO || id == ID_EDIT_REDO || id == ID_EDIT_HISTORY) && gWorkspace == Workspace::Help) return false;  // (GitHub 384)
     if (id == ID_EDIT_SNAPGRID && (gWorkspace != Workspace::Map || !canSnapToGrid(gState))) return false;  // (a selection in the map)
@@ -1389,6 +1394,7 @@ void sdlCommandShot(const std::string& name) {
                                                          {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap units to the grid)
                                                          {"options.stack", ID_OPT_STACK},  // (Options > Units > Can be on top of others)
                                                          {"options.tinticons", ID_OPT_TINTICONS},
+                                                         {"mod.start", ID_GAMEMOD_START}, {"mod.makeProgram", ID_GAMEMOD_PACK}, {"mod.downloadSamase", ID_GAMEMOD_LOADER},  // (File > Mod)
                                                          {"options.diagnostics", ID_OPT_DIAGNOSTICS},  // (Program options > Appearance > Unit icons)
                                                          {"view.pie", ID_PIE_PALETTE}};  // (View > Terrain pie palette)
     int id = -1;

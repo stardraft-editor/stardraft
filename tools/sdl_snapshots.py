@@ -1073,6 +1073,10 @@ CASES += [
     ("mod-data", ["--gamemod", "{newdir}", "--data", "units:0"], "data"),
     ("mod-data-edit", ["--gamemod", "{newdir}", "--data", "units:0", "--click", "620,245", "--type", "50", "--key", "Enter",
                        "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+3", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
+    # A weapon's menu (right-click): Duplicate as new entry makes the mod's weapons.dat an extended one with weapon 131, whose
+    # damage changes; then Undo of both (the classic file with no edits: no file).
+    ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--click", "200,188:Menu4", "--click", "620,245", "--type", "77",
+                      "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
     ("mod-data-typing", ["--gamemod", "{newdir}-2", "--data", "units:0", "--click", "620,245", "--type", "50",
                          "--key", "Ctrl+Tab", "--key", "Enter", "--key", "Ctrl+Shift+R", "--key", "Ctrl+Tab", "--key", "Enter"], "data"),
@@ -3815,6 +3819,18 @@ def check_mod_edit(output):
     if "no changed values; 0 undo steps, 1 redo steps" not in s[3]:
         return f"the Undo: {s[3]}"
     return None if "mod export: Exported the mod to " in output else "no export"
+
+
+def check_mod_add(output):
+    """None when the copy of weapon 0 became weapon 131 and took a value, and the Undo steps took both away."""
+    s = [st for _, st in states(output)]
+    if len(s) != 7:
+        return f"{len(s)} input lines, not 7"
+    for i, want in ((0, "weapons 131: no changed values; 1 undo steps"), (3, "weapons 131: Damage Amount=77 "), (4, "weapons 131: no changed values; 1 undo steps, 1 redo"),
+                    (5, "weapons 0: no changed values; 0 undo steps, 2 redo"), (6, "1 undo steps, 1 redo")):
+        if want not in s[i]:
+            return f"input {i + 1}: {s[i]} (no {want})"
+    return None
 
 
 def check_mod_typing(output):
@@ -6811,7 +6827,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
-          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-data-typing": check_mod_typing,
+          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add,
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,

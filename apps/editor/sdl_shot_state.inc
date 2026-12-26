@@ -31,7 +31,7 @@ std::string shotDataState() {
     DataModel& d = dataState();
     const DatTable* t = curTable();
     if (!t) return "data: no table";
-    const int entry = d.datTab >= 0 && size_t(d.datTab) < d.tabEntry.size() ? d.tabEntry[size_t(d.datTab)] : 0;
+    const int entry = d.entry;
     std::string s = "data: " + t->schema().name + " " + std::to_string(entry) + ":";
     int changed = 0;
     for (const DatField& f : t->schema().fields)

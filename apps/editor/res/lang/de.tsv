@@ -6030,3 +6030,76 @@ Export mod	Mod exportieren
 Select the mod's folder	Ordner des Mods auswählen
 Select a folder for the exported mod	Ordner für den exportierten Mod auswählen
 Could not save the mod	Mod konnte nicht gespeichert werden
+&Start mod	Mod &starten
+&Make program…	&Programm erstellen…
+&Download Samase…	Samase &herunterladen…
+&Duplicate as new entry	Als neuen Eintrag &duplizieren
+Added entry 	Eintrag hinzugefügt: 
+Could not add the entry	Eintrag konnte nicht hinzugefügt werden
+Extra entry	Zusätzlicher Eintrag
+Reserved	Reserviert
+Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase startet und packt Mods. Das Programm ist von Neiv und gehört nicht zu StarDraft 2.\r\n\r\nsamase64.exe (etwa 3 MB) herunterladen von 
+Download Samase	Samase herunterladen
+Downloading Samase…	Samase wird heruntergeladen…
+Downloaded Samase	Samase heruntergeladen
+Could not download Samase	Samase konnte nicht heruntergeladen werden
+Starting the mod…	Mod wird gestartet…
+Could not start the mod	Mod konnte nicht gestartet werden
+Making the program…	Programm wird erstellt…
+Could not make the program	Programm konnte nicht erstellt werden
+Made the program 	Programm erstellt: 
+Make program	Programm erstellen
+Program (*.exe)	Programm (*.exe)
+Extended	Erweitert
+Wireframe mode	Drahtmodell-Modus
+Command icon	Befehlssymbol
+Linked button set	Verknüpfter Schaltflächensatz
+Speed multiplier	Geschwindigkeitsfaktor
+Extended flags	Erweiterte Flags
+Turret max angle	Maximaler Turmwinkel
+Bunker range bonus	Reichweitenbonus im Bunker
+Death timer	Todestimer
+Other rank text	Anderer Rangtext
+Max energy	Maximale Energie
+Infestation hit points %	Trefferpunkte für Befall in %
+Cloak technology	Tarntechnologie
+Cloak energy change	Energieänderung beim Tarnen
+AI flags	KI-Flags
+Segmented	Segmentiert
+Gradual	Stufenlos
+AI	KI
+Attack speed upgrade	Angriffstempo-Upgrade
+No attack on cloaked units	Greift getarnte Einheiten nicht an
+Other training text	Anderer Ausbildungstext
+Other rank text 1	Anderer Rangtext 1
+Other rank text 2	Anderer Rangtext 2
+Hide kills	Abschüsse ausblenden
+Can rally	Kann Sammelpunkt setzen
+Does not keep an AI town	Hält keine KI-Stadt
+AI town unit	KI-Stadteinheit
+No AI town region in campaigns	Keine KI-Stadtregion in Kampagnen
+AI joins its region	KI ordnet sie ihrer Region zu
+Burrow when idle	Im Leerlauf eingraben
+Siege mode when idle	Im Leerlauf Belagerungsmodus
+Defend nearby units	Nahe Einheiten verteidigen
+Build in any town	In jeder Stadt bauen
+Place as a bunker	Wie einen Bunker platzieren
+Place as a turret	Wie einen Turm platzieren
+Place as a second town hall	Wie ein zweites Haupthaus platzieren
+New town region	Neue Stadtregion
+Small placement area	Kleiner Platzierungsbereich
+Choke defense	Engstellenverteidigung
+1 tile of space	1 Feld Abstand
+2 tiles of space	2 Felder Abstand
+Spread from the same type	Von gleichem Typ entfernt
+Spread from all types	Von allen Typen entfernt
+No town center mask	Keine Stadtzentrum-Maske
+Near unpowered buildings	Nahe Gebäuden ohne Energie
+Bunker chokes	Bunker-Engstellen
+Creep Colony chokes	Creep-Colony-Engstellen
+Unsafe areas	Unsichere Bereiche
+No extra space	Kein zusätzlicher Abstand
+Near resource buildings	Nahe Ressourcengebäuden
+Near resources	Nahe Ressourcen
+Check the spread	Abstand prüfen
+Prefer unpowered areas	Bereiche ohne Energie bevorzugen

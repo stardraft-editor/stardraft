@@ -737,7 +737,7 @@ std::wstring iscriptRefName(const std::string& ref, int v) {
         if (const size_t s = p.find_last_of(L"\\/"); s != std::wstring::npos) p = p.substr(s + 1);
         return p.empty() ? entryName("sfxdata", v) : p;
     }
-    return entryName(ref, v);
+    return datEntryName(ref, v);
 }
 
 void dataGoTo(const std::string& dat, int e);  // (the program's: the entry in its tab)

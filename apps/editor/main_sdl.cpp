@@ -138,6 +138,7 @@
 #include "stardraft/area_measurement.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_mod.h"
+#include "stardraft/mod_loader.h"
 #include "stardraft/project_build.h"
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"

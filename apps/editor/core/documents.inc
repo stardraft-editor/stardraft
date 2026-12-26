@@ -91,6 +91,7 @@ inline bool modMapScripts() { return kModMapScripts && modTab(); }
 // A game mod's tab: of the commands that act on a map or a project, only the ones that the Data workspace has.
 bool mapCommand(int id);  // (commands_core.inc)
 extern std::map<int, std::string> gCommandIds;
+bool modLoaderReady();  // (the program's: this system has the loader, and no download or packing runs)
 bool gameModCommand(int id) {
     switch (id) {
     case ID_WS_DATA:

@@ -3,6 +3,7 @@
 //
 // usage: game_mod_test <scratch dir> [install dir]   (the install: also with the game's own .dat files)
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -10,10 +11,12 @@
 #include <iterator>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "stardraft/dat_edit.h"
 #include "stardraft/game_data.h"
 #include "stardraft/game_mod.h"
+#include "stardraft/mod_loader.h"
 
 using namespace stardraft;
 namespace fs = std::filesystem;
@@ -82,6 +85,149 @@ static void roundTrip(const fs::path& scratch, const DatSchema& s, const Bytes& 
     check(!mod.saveTable(t, err), s.name + ": a file that another program wrote is not removed");
 }
 
+// --- The extended format, written here from its description and not with the library's code ---
+static void le(Bytes& b, uint32_t v, int size) {
+    for (int k = 0; k < size; ++k) b.push_back(uint8_t(v >> (8 * k)));
+}
+struct Arr {
+    int id, size;
+    std::vector<uint32_t> values;
+};
+static Bytes extendedFile(uint32_t entries, uint32_t minor, const std::vector<Arr>& arrays) {
+    Bytes b = {'D', 'a', 't', '+'}, body;
+    le(b, 1, 2), le(b, minor, 2), le(b, entries, 4), le(b, uint32_t(arrays.size()), 4);
+    for (const Arr& a : arrays) {
+        le(b, uint32_t(a.id), 2), le(b, a.size == 4 ? 2 : a.size - 1, 2);
+        le(b, uint32_t(16 + arrays.size() * 12 + body.size()), 4), le(b, uint32_t(a.values.size() * size_t(a.size)), 4);
+        for (uint32_t v : a.values) le(body, v, a.size);
+    }
+    b.insert(b.end(), body.begin(), body.end());
+    return b;
+}
+// The classic values of a .dat as the format's arrays, with `extra` more entries (99 in each).
+static std::vector<Arr> arraysOf(const DatTable& t, int extra) {
+    const DatSchema& s = t.schema();
+    std::vector<Arr> out;
+    for (size_t i = 0; i < s.fields.size(); ++i) {
+        const DatField& f = s.fields[i];
+        if (f.groupIndex != 1) continue;
+        const int id = out.empty() ? 0 : out.back().id + 1;
+        if (s.name == "portdata") {
+            for (int half = 0; half < 2; ++half) {
+                Arr a{int(i) * 2 + half, f.size, {}};
+                for (int e = 0; e < 110; ++e) a.values.push_back(t.value(f, e + half * 110));
+                out.push_back(a);
+            }
+            continue;
+        }
+        if (s.name == "techdata" && id == 4) {  // two 16-bit arrays
+            out.push_back({4, 2, std::vector<uint32_t>(size_t(s.entries + extra), 0)});
+            out.push_back({5, 2, std::vector<uint32_t>(size_t(s.entries + extra), 0)});
+            continue;
+        }
+        Arr a{id, f.size, {}};
+        for (int e = 0; e < s.entries + extra; ++e)
+            for (int m = 0; m < f.group; ++m) a.values.push_back(e < s.entries ? t.value(s.fields[i + size_t(m)], e) : 99);
+        out.push_back(a);
+    }
+    return out;
+}
+static int differs(const Bytes& a, const Bytes& b) {
+    int n = a.size() == b.size() ? 0 : 1000000;
+    for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) n += a[i] != b[i];
+    return n;
+}
+
+static void extendedTrip(const fs::path& scratch, const DatSchema& s, const Bytes& stock) {
+    std::string err;
+    const DatTable classic = table(s, stock);
+    const int extra = s.name == "portdata" ? 0 : s.name == "units" ? 38 : 5;  // (units 228 to 260 are reserved)
+    const uint32_t entries = s.name == "portdata" ? 110 : uint32_t(s.entries + extra);
+    std::vector<Arr> arrays = arraysOf(classic, extra);
+    if (s.name == "units") {  // extended fields, a list with its places and lengths, the requirements
+        for (int id : {0x42, 0x44, 0x54}) arrays.push_back({id, 2, std::vector<uint32_t>(entries, uint32_t(id))});
+        arrays.push_back({0x40, 2, {0, 7, 0xffff}});
+        arrays.push_back({0x4e, 2, std::vector<uint32_t>(entries, 0)}), arrays.push_back({0x4f, 2, std::vector<uint32_t>(entries, 1)});
+        arrays.push_back({0x50, 2, {1}}), arrays.push_back({0x51, 4, {60}}), arrays.push_back({0x52, 2, {4}});
+        arrays[0].size = 2;  // Graphics with 16 bits: flingy entries above 255
+    }
+    if (s.name != "portdata") std::reverse(arrays.begin(), arrays.end());  // (the arrays can be in any order)
+    const Bytes file = extendedFile(entries, 7, arrays);
+    const fs::path folder = scratch / ("ext-" + s.name), path = folder / "arr" / (s.name + ".dat");
+    write(path, file);
+    GameMod mod;
+    DatTable t = table(s, stock);
+    check(mod.open(folder, err) && mod.loadTable(t, err) && t.extended() && t.schema().entries == s.entries + extra, s.name + " extended: opened", err);
+    int wrong = 0, values = 0;
+    for (const DatField& f : t.schema().fields) {
+        const DatField* c = nullptr;
+        for (const DatField& x : s.fields)
+            if (x.index == f.index) c = &x;
+        for (int e = f.first; e <= f.last; ++e, ++values)
+            wrong += c ? t.value(f, e) != (c->covers(e) ? classic.value(*c, e) : e < s.entries ? 0u : 99u) : t.value(f, e) != uint32_t(f.index - 1000);
+    }
+    check(!wrong, s.name + " extended: " + std::to_string(values) + " values, " + std::to_string(wrong) + " wrong");
+    // (0 where the classic file has no value; the bytes of the lists' places are not a classic field's)
+    check(!t.changedCount() && mod.saveTable(t, err) && read(path) == file, s.name + " extended: a save with no change keeps the bytes", err);
+    // One value changes only its own bytes; undone, the file is as it was. A new value of each field, read back.
+    const DatField& first = t.schema().fields[0];
+    const uint32_t was = t.value(first, 1);
+    t.set(first, 1, was ^ 1);
+    check(mod.saveTable(t, err) && differs(read(path), file) == 1 && t.changedCount() == 1, s.name + " extended: an edit changes its bytes only");
+    t.setBytes(file);
+    check(mod.saveTable(t, err) && read(path) == file && !t.changedCount(), s.name + " extended: undone");
+    for (const DatField& f : t.schema().fields)
+        for (int e = f.first; e <= f.last; ++e) t.set(f, e, (t.stock(f, e) ^ uint32_t(e * 7 + f.index + 1)) & f.maxValue());
+    GameMod again;
+    DatTable back = table(s, stock);
+    check(mod.saveTable(t, err) && again.open(folder, err) && again.loadTable(back, err), s.name + " extended: all values changed and opened again", err);
+    wrong = 0;
+    for (const DatField& f : back.schema().fields)
+        for (int e = f.first; e <= f.last; ++e) wrong += back.value(f, e) != ((t.stock(f, e) ^ uint32_t(e * 7 + f.index + 1)) & f.maxValue());
+    check(!wrong && back.bytes() == t.bytes(), s.name + " extended: " + std::to_string(wrong) + " wrong");
+    t.setBytes(file);
+    const Bytes c = t.classicBytes();
+    wrong = 0;
+    DatTable down = table(s, stock);
+    down.setBytes(c);
+    for (const DatField& f : t.schema().fields)
+        for (const DatField& x : s.fields)
+            if (x.index == f.index)
+                for (int e = x.first; e <= x.last; ++e) wrong += down.value(x, e) != classic.value(x, e);
+    check(!wrong, s.name + " extended: the classic layout of it has the same values");
+
+    // A new entry: the values of the one it is a copy of, with the other entries and the lists as they were.
+    std::string why;
+    if (s.name == "portdata") return check(!t.canAddEntry(why), s.name + " extended: no new entry", why);
+    check(t.addEntry(1, err) && t.schema().entries == s.entries + extra + 1, s.name + " extended: a new entry", err);
+    wrong = 0;
+    DatTable old = table(s, stock);
+    old.setExtended(file, err);
+    for (const DatField& f : old.schema().fields) {
+        const DatField* n = t.field(f.name);
+        for (int e = f.first; e <= f.last; ++e) wrong += t.value(*n, e) != old.value(f, e);
+        wrong += t.value(*n, n->last) != old.value(f, 1) || n->last != f.last + 1;
+    }
+    check(!wrong, s.name + " extended: a copy at the end, " + std::to_string(wrong) + " wrong");
+    std::vector<Arr> want = arrays;
+    for (Arr& a : want) {
+        const size_t per = a.values.size() / entries;
+        if (a.values.size() < entries) continue;  // (a list's data)
+        for (size_t k = 0; k < per; ++k) a.values.push_back(a.values[per + k]);
+    }
+    check(t.bytes() == extendedFile(entries + 1, 7, want), s.name + " extended: the file is as the format says, with its version");
+    t.setBytes(file);
+    check(t.bytes() == file && t.schema().entries == s.entries + extra, s.name + " extended: the new entry undone");
+
+    // A file with no more entries than the game's: a new one never takes the place of a reserved one.
+    DatTable few = table(s, stock);
+    check(few.setExtended(extendedFile(uint32_t(s.entries), 7, arraysOf(classic, 0)), err), s.name + " extended: the game's entries only", err);
+    if (s.name == "units" || s.name == "upgrades" || s.name == "techdata") return check(!few.addEntry(1, why), s.name + " extended: no new entry in a reserved place", why);
+    const int at = s.entries + (s.name == "weapons" ? 1 : 0);
+    check(few.addEntry(1, err) && few.schema().entries == at + 1 && few.value(few.schema().fields[0], at) == classic.value(s.fields[0], 1), s.name + " extended: the new entry after the reserved one", err);
+    if (s.name == "weapons") check(few.value(*few.field("Damage Upgrade"), 130) == 60, "weapons extended: weapon 130 has no upgrade");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return std::fprintf(stderr, "usage: game_mod_test <scratch dir> [install dir]\n"), 2;
     // A new folder for each run: nothing is deleted.
@@ -96,6 +242,7 @@ int main(int argc, char** argv) {
     err.clear();
     for (const DatSchema& s : DatSchema::all()) {
         roundTrip(scratch, s, pattern(s.fileSize, 5));
+        if (s.name != "sfxdata") extendedTrip(scratch, s, pattern(s.fileSize, 5));
         if (!game) continue;
         Bytes b;
         check(data.readFile("arr\\" + s.name + ".dat", b, err) && GameMod::datKind(b, s) == GameMod::DatKind::Classic, s.name + ": the game's file is in the classic format");
@@ -128,7 +275,7 @@ int main(int argc, char** argv) {
     }
     {  // A mod from other tools: its files in any case of letters, the extended format, a cut file, and files of other kinds.
         const fs::path f = scratch / "Other Mod";
-        Bytes ext = pattern(400, 9);
+        Bytes ext = pattern(400, 9);  // (damaged: its version is not 1)
         ext[0] = 'D', ext[1] = 'a', ext[2] = 't', ext[3] = '+';
         const Bytes cut = pattern(100, 3), text = {'a', '\r', '\n'};
         write(f / "ARR" / "Units.DAT", stock);
@@ -173,6 +320,84 @@ int main(int argc, char** argv) {
         GameMod copy;
         DatTable c = table(units, stock);
         check(copy.open(out, err) && copy.loadTable(c, err) && c.bytes() == u.bytes(), "the export opens as a mod with the same values");
+    }
+    for (const std::string name : {"weapons", "flingy", "sprites", "images"}) {  // A classic file that gets an entry.
+        const DatSchema& s = *DatSchema::find(name);
+        const Bytes game = pattern(s.fileSize, 5);
+        const fs::path f = scratch / ("add-" + name);
+        GameMod mod;
+        DatTable t = table(s, game), back = table(s, game);
+        const int at = s.entries + (name == "weapons" ? 1 : 0);  // (weapon 130 is "none")
+        check(GameMod::create(f, mod, err) && mod.loadTable(t, err) && t.addEntry(3, err) && t.schema().entries == at + 1, name + ": a new entry in a classic file", err);
+        int wrong = 0;
+        for (const DatField& c : s.fields) {
+            const DatField& n = *t.field(c.name);
+            for (int e = c.first; e <= c.last; ++e) wrong += t.value(n, e) != table(s, game).value(c, e);
+            wrong += t.value(n, at) != (c.covers(3) ? t.value(n, 3) : 0u);
+        }
+        check(!wrong, name + ": the game's values and the copy, " + std::to_string(wrong) + " wrong");
+        check(mod.saveTable(t, err) && GameMod().open(f, err) && mod.loadTable(back, err) && back.extended() && back.bytes() == t.bytes(), name + ": saved and opened", err);
+        t.setBytes(game);
+        check(!t.extended() && t.schema().entries == s.entries && mod.saveTable(t, err) && files(f).empty(), name + ": undone, no file", err);
+    }
+    for (const char* name : {"units", "upgrades", "techdata", "orders", "sfxdata", "portdata"}) {
+        const DatSchema& s = *DatSchema::find(name);
+        DatTable t = table(s, pattern(s.fileSize, 5));
+        err.clear();
+        check(!t.addEntry(0, err) && !t.extended(), std::string(name) + ": no new entry in a classic file", err);
+    }
+    {  // Damaged extended files: none opens, none is changed.
+        const DatSchema& s = *DatSchema::find("flingy");
+        const Bytes game = pattern(s.fileSize, 5);
+        const Bytes good = extendedFile(uint32_t(s.entries), 1, arraysOf(table(s, game), 0));
+        auto changed = [&](size_t at, uint8_t v) {
+            Bytes b = good;
+            b[at] = v;
+            return b;
+        };
+        const std::vector<std::pair<std::string, Bytes>> bad = {
+            {"a cut header", Bytes(good.begin(), good.begin() + 10)}, {"a cut file", Bytes(good.begin(), good.end() - 5)},
+            {"version 2", changed(4, 2)},      {"too many fields", changed(14, 9)},       {"an offset past the end", changed(23, 0x7f)},
+            {"a field two times", changed(28, 0)}, {"an array on another", changed(32, good[20])}, {"no field 6", changed(16 + 6 * 12, 99)}};
+        int opened = 0;
+        for (const auto& [what, b] : bad) {
+            DatTable t = table(s, game);
+            err.clear();
+            const bool ok = t.setExtended(b, err);
+            opened += ok;
+            check(!ok && t.bytes() == game && !t.extended(), "damaged: " + what, err);
+        }
+        for (size_t n = 4; n < good.size(); n += 7) {  // (each length: no crash)
+            DatTable t = table(s, game);
+            t.setExtended(Bytes(good.begin(), good.begin() + std::ptrdiff_t(n)), err);
+        }
+    }
+    {  // The loader (mod_loader.h): its command lines, and what is taken from GitHub's answer.
+        namespace ml = mod_loader;
+        check(ml::startArgs("s.exe", "My mod") == std::vector<std::string>{"s.exe", "My mod"}, "loader: the start");
+        check(ml::packArgs("s.exe", "My mod", "out.exe", "My mod") == std::vector<std::string>{"s.exe", "My mod", "--pack", "out.exe", "--pack_name", "My mod"}, "loader: the program");
+        const std::string sha(40, 'a'), at = "https://raw.githubusercontent.com/BoneHorror/sezam/main/bin/samase64.exe";
+        auto json = [&](const std::string& url) { return "{\"sha\": \"" + sha + "\", \"size\": 2765312, \"download_url\": \"" + url + "\"}"; };
+        uint64_t size = 0;
+        std::string url, version;
+        check(ml::parseListing(json(at), size, url, version) && size == 2765312 && url == at && version == sha, "loader: the download's address and size");
+        check(!ml::parseListing(json("https://example.com/samase64.exe"), size, url, version) && !ml::parseListing("{\"message\": \"rate limit\"}", size, url, version),
+              "loader: no other address");
+#ifdef _WIN32
+        // Make program with a stand-in for the loader: it writes the program from the copy it was given.
+        const fs::path at2 = scratch / "pack test";
+        fs::create_directories(at2 / "My mod" / "arr");
+        std::ofstream(at2 / "My mod" / "arr" / "x.txt") << "x";
+        std::ofstream(at2 / "My mod" / ".hidden") << "h";
+        std::ofstream(at2 / "loader.cmd") << "@echo off\r\nif exist \"%~1\\.hidden\" exit /b 3\r\nif not exist \"%~1\\arr\\x.txt\" exit /b 4\r\nif not \"%~2\"==\"--pack\" exit /b 5\r\necho %~5>\"%~3\"\r\n";
+        std::ofstream(at2 / "broken.cmd") << "@echo off\r\necho no luck\r\nexit /b 1\r\n";
+        GameMod mod;
+        std::string err;
+        check(mod.open(at2 / "My mod", err), "loader: the mod opens");
+        check(mod.pack(at2 / "loader.cmd", at2 / "out.exe", err) && fs::is_regular_file(at2 / "out.exe"), "loader: packs a clean copy " + err);
+        check(!mod.pack(at2 / "broken.cmd", at2 / "out2.exe", err) && err == "no luck" && !fs::exists(at2 / "out2.exe"), "loader: its error is the message");
+        check(!mod.pack(at2 / "loader.cmd", at2 / "My mod" / "out.exe", err), "loader: no program in the mod's folder");
+#endif
     }
     {  // What is not a mod.
         GameMod mod;

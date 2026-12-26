@@ -5,7 +5,7 @@ Status: current (master, December 2026). Experimental: no mod made here was run 
 ## Purpose and users
 
 A game mod is a folder of files that take the place of the files of StarCraft: Remastered. A mod loader starts the game
-with the folder. This area covers how StarDraft makes, opens, edits and exports such a folder. Version 1 edits the `.dat`
+with the folder. This area covers how StarDraft makes, opens, edits, starts and exports such a folder. Version 1 edits the `.dat`
 files. Cosmonarchy BW, a mod of the 1.16.1 game, is another area (mods.md).
 
 Users: modders (STRATEGY.md, STR-3).
@@ -17,7 +17,8 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-1: A mod is the folder that the mod loader Samase takes (`samase.exe <folder>`). Its files are at the game's own paths
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
-- SCR-2: StarDraft puts no file of its own in the folder, and writes no file that the user did not change.
+- SCR-2: StarDraft writes no file that the user did not change. It puts no file of its own in the folder now; one that a later
+  feature needs is allowed.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
 - SCR-4: A new mod needs an empty folder or a folder that is not there yet. It gets an empty `arr` folder.
@@ -28,12 +29,46 @@ Users: modders (STRATEGY.md, STR-3).
   found in any case of letters, and a save keeps its name.
 - SCR-6: A file in the game's own format has the size of the game's file. A save writes the whole file in that format. All bytes
   that no edit changed stay.
-- SCR-7: A file in Samase's extended format (it starts with `Dat+`) or with another size does not open: its tab says why. Nothing
-  writes that file.
+- SCR-7: A file that is in neither format (SCR-6, SCR-19), or a damaged one, does not open: its tab says why. Nothing writes that
+  file.
 - SCR-8: A file with no changed bytes is not written. A table with the game's values gets no file, and a file that an edit made goes when
   its last edit goes. A file that the mod had stays, also with the game's values.
 - SCR-9: When another program changed the file after StarDraft read it, the save writes nothing and a box says why, as
   for each save that fails.
+
+### The extended format
+
+- SCR-19: A file that starts with `Dat+` is in Samase's extended format (`DatTable::setExtended`). Its arrays can be in any order, each
+  with values of 8, 16 or 32 bits. An edit changes only the bytes of its value: the version, the lists, the requirements and the
+  fields that StarDraft does not know stay. `sfxdata.dat` has no such format.
+- SCR-20: The form and the Table view show the classic fields and the extended fields that have one value for each entry (the sections
+  Extended and AI). They do not show the places of lists and requirements, because a wrong place breaks the file.
+- SCR-21: The game's value of a classic field is the game's file's. The extended fields and entries have none: a change is marked against,
+  and Reset goes back to, the value when the file opened.
+- SCR-22: An entry that the game does not have shows the text of its Label, else "Extra entry". The entries that stand for "none" (units
+  228 to 260, weapon 130, upgrade 61, technology 44) show "Reserved". A field that points at one shows "None", and the dropdowns
+  leave them out but for the first.
+- SCR-23: A field can point at each entry that the mod's own files have, also above the game's count. With a mod's own
+  `scripts\iscript.bin`, each Iscript ID is allowed.
+- SCR-24: Duplicate as new entry, in an entry's menu, adds a copy of the entry at the end of the file and opens it. It is one undo step. A
+  classic weapons, flingy, sprites or images file becomes an extended one (Undo of the first entry makes it classic again).
+  Classic units, upgrades, techdata and orders files do not take a new entry: the extended ones need requirement lists. Extended ones
+  without the reserved entries (SCR-22) take none either, because the new entry would be a reserved one. The box says so. A copy of an entry has the same lists. No entry is removed but by Undo, because values point at the entries by number.
+- SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
+
+- SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
+  message counts it. In a field that can be below 0, a number such as -5 can be typed.
+
+### Start and program
+
+- SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Make program runs it with `--pack <file> --pack_name <the mod's name>` on a
+  temporary copy that Export makes (SCR-10), so that no dot files go into the program. Both save a value being typed first. The
+  loader's output goes to the Log. An error in the first 20 seconds of a start shows in a box.
+- SCR-27: StarDraft does not include Samase. When it is not there, both commands ask to download it; Download Samase gets the newest build
+  again. The question names the file, its size, its author and its source each time. Nothing downloads without a yes.
+- SCR-28: The download is `bin/samase64.exe` of `github.com/BoneHorror/sezam`, over https, from GitHub's own address for it. It takes the place
+  of StarDraft's copy (`%LOCALAPPDATA%\StarDraft\samase`) only when it is a program of the size that GitHub says.
+- SCR-29: These three commands are on Windows only, as the loader is. They are gray while a download or a packing runs.
 
 ### Export
 
@@ -44,7 +79,8 @@ Users: modders (STRATEGY.md, STR-3).
 
 ### In the program
 
-- SCR-13: File > Mod has New mod, Open mod, Export mod and Open mod folder. The last two are gray in another tab. New and Open need the
+- SCR-13: File > Mod has New mod, Open mod, Start mod, Make program, Download Samase, Export mod and Open mod folder. Start mod, Make
+  program, Export mod and Open mod folder are gray in another tab. New and Open need the
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
 - SCR-15: A mod's tab has the Data workspace and Help only. It has no map: the commands of maps and projects are gray and do nothing.
@@ -62,17 +98,21 @@ Users: modders (STRATEGY.md, STR-3).
 ## Deliberate tradeoffs
 
 - The folder is the mod, with no StarDraft project around it, so that other modding tools and version control work on the same files.
-- StarDraft does not include Samase or its plugins: Samase is closed source and gives no license to share it. The user gets it.
+- StarDraft does not include Samase: it is closed source and gives no license to share it. The download comes from the repository
+  that the loader's topic names for the newest builds. The file in the author's own first post is from 2023.
+- StarDraft does not download the loader's plugins now: nobody publishes 64-bit builds of them. Their source allows it (Apache-2.0, see
+  research-game-mods.md), so StarDraft can make the builds. A mod's own plugins (`samase\`) stay and go into the export.
 
 ## Non-goals
 
-- The extended `.dat` format, game text (`rez\stat_txt.json`), buttons and requirements (`.fgp`), graphics, and AI and iscripts of a
+- The lists and requirements in extended `.dat` files, `buttons.dat`, game text (`rez\stat_txt.json`), buttons and requirements (`.fgp`), graphics, and AI and iscripts of a
   mod. Such files stay as they are and go into the export.
-- Starting the game with the mod, and packing the mod into one program: the loader does both (`--pack`).
+- An icon and a version number for the program (`--pack_icon`, `--pack_version`).
 
 ## Code map
 
-- Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md).
+- Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `src/dat_extended.cpp`: the
+  extended format. `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader.
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
   `dataSaveTable`), `menu_model.inc`.
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_data.inc` (the form in a mod), `sdl_pending.inc` (`setWorkspace`).
@@ -81,8 +121,9 @@ Users: modders (STRATEGY.md, STR-3).
 
 - `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; another
   program's change; the export's files. With an install folder it also uses the game's own files.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`.
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`.
 
 ## Open questions
 
-- Whether the loader reads a `.dat` of the classic size as StarDraft writes it was not tried in the game.
+- Whether the loader reads the files that StarDraft writes, classic and extended, was not tried in the game. An extended file made from a
+  classic one has minor version 1 and only the classic fields: the format's description says that programs must take that.

@@ -6030,3 +6030,76 @@ Export mod	Exportar mod
 Select the mod's folder	Seleccione la carpeta del mod
 Select a folder for the exported mod	Seleccione una carpeta para el mod exportado
 Could not save the mod	No se pudo guardar el mod
+&Start mod	&Iniciar mod
+&Make program…	&Crear programa…
+&Download Samase…	&Descargar Samase…
+&Duplicate as new entry	&Duplicar como entrada nueva
+Added entry 	Entrada añadida: 
+Could not add the entry	No se pudo añadir la entrada
+Extra entry	Entrada adicional
+Reserved	Reservado
+Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase inicia y empaqueta mods. Es un programa de Neiv y no forma parte de StarDraft 2.\r\n\r\n¿Descargar samase64.exe (unos 3 MB) de 
+Download Samase	Descargar Samase
+Downloading Samase…	Descargando Samase…
+Downloaded Samase	Samase descargado
+Could not download Samase	No se pudo descargar Samase
+Starting the mod…	Iniciando el mod…
+Could not start the mod	No se pudo iniciar el mod
+Making the program…	Creando el programa…
+Could not make the program	No se pudo crear el programa
+Made the program 	Programa creado: 
+Make program	Crear programa
+Program (*.exe)	Programa (*.exe)
+Extended	Ampliado
+Wireframe mode	Modo de esquema
+Command icon	Icono de orden
+Linked button set	Conjunto de botones vinculado
+Speed multiplier	Multiplicador de velocidad
+Extended flags	Indicadores ampliados
+Turret max angle	Ángulo máximo de la torreta
+Bunker range bonus	Alcance adicional en búnker
+Death timer	Temporizador de muerte
+Other rank text	Otro texto de rango
+Max energy	Energía máxima
+Infestation hit points %	% de vida para infestar
+Cloak technology	Tecnología de camuflaje
+Cloak energy change	Cambio de energía al camuflarse
+AI flags	Indicadores de IA
+Segmented	Segmentado
+Gradual	Gradual
+AI	IA
+Attack speed upgrade	Mejora de velocidad de ataque
+No attack on cloaked units	No ataca unidades camufladas
+Other training text	Otro texto de entrenamiento
+Other rank text 1	Otro texto de rango 1
+Other rank text 2	Otro texto de rango 2
+Hide kills	Ocultar bajas
+Can rally	Puede fijar punto de reunión
+Does not keep an AI town	No mantiene una ciudad de la IA
+AI town unit	Unidad de ciudad de la IA
+No AI town region in campaigns	Sin región de ciudad de IA en campañas
+AI joins its region	La IA la une a su región
+Burrow when idle	Enterrarse en reposo
+Siege mode when idle	Modo asedio en reposo
+Defend nearby units	Defender unidades cercanas
+Build in any town	Construir en cualquier ciudad
+Place as a bunker	Colocar como búnker
+Place as a turret	Colocar como torreta
+Place as a second town hall	Colocar como segundo centro
+New town region	Nueva región de ciudad
+Small placement area	Área de colocación pequeña
+Choke defense	Defensa de paso estrecho
+1 tile of space	1 casilla de espacio
+2 tiles of space	2 casillas de espacio
+Spread from the same type	Separar del mismo tipo
+Spread from all types	Separar de todos los tipos
+No town center mask	Sin máscara del centro
+Near unpowered buildings	Cerca de edificios sin energía
+Bunker chokes	Pasos con búnker
+Creep Colony chokes	Pasos con Creep Colony
+Unsafe areas	Zonas inseguras
+No extra space	Sin espacio adicional
+Near resource buildings	Cerca de edificios de recursos
+Near resources	Cerca de recursos
+Check the spread	Comprobar la separación
+Prefer unpowered areas	Preferir zonas sin energía

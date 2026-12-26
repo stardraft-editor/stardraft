@@ -6030,3 +6030,76 @@ Export mod	Exportar mod
 Select the mod's folder	Selecione a pasta do mod
 Select a folder for the exported mod	Selecione uma pasta para o mod exportado
 Could not save the mod	Não foi possível salvar o mod
+&Start mod	&Iniciar mod
+&Make program…	&Criar programa…
+&Download Samase…	&Baixar Samase…
+&Duplicate as new entry	&Duplicar como nova entrada
+Added entry 	Entrada adicionada: 
+Could not add the entry	Não foi possível adicionar a entrada
+Extra entry	Entrada extra
+Reserved	Reservado
+Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	O Samase inicia e empacota mods. É um programa de Neiv e não faz parte do StarDraft 2.\r\n\r\nBaixar samase64.exe (cerca de 3 MB) de 
+Download Samase	Baixar Samase
+Downloading Samase…	Baixando Samase…
+Downloaded Samase	Samase baixado
+Could not download Samase	Não foi possível baixar o Samase
+Starting the mod…	Iniciando o mod…
+Could not start the mod	Não foi possível iniciar o mod
+Making the program…	Criando o programa…
+Could not make the program	Não foi possível criar o programa
+Made the program 	Programa criado: 
+Make program	Criar programa
+Program (*.exe)	Programa (*.exe)
+Extended	Estendido
+Wireframe mode	Modo do esquema
+Command icon	Ícone de comando
+Linked button set	Conjunto de botões vinculado
+Speed multiplier	Multiplicador de velocidade
+Extended flags	Sinalizadores estendidos
+Turret max angle	Ângulo máximo da torre
+Bunker range bonus	Bônus de alcance no bunker
+Death timer	Temporizador de morte
+Other rank text	Outro texto de patente
+Max energy	Energia máxima
+Infestation hit points %	% de vida para infestação
+Cloak technology	Tecnologia de camuflagem
+Cloak energy change	Mudança de energia na camuflagem
+AI flags	Sinalizadores de IA
+Segmented	Segmentado
+Gradual	Gradual
+AI	IA
+Attack speed upgrade	Melhoria de velocidade de ataque
+No attack on cloaked units	Não ataca unidades camufladas
+Other training text	Outro texto de treinamento
+Other rank text 1	Outro texto de patente 1
+Other rank text 2	Outro texto de patente 2
+Hide kills	Ocultar abates
+Can rally	Pode definir ponto de encontro
+Does not keep an AI town	Não mantém uma cidade da IA
+AI town unit	Unidade de cidade da IA
+No AI town region in campaigns	Sem região de cidade da IA em campanhas
+AI joins its region	A IA a une à sua região
+Burrow when idle	Enterrar-se quando ociosa
+Siege mode when idle	Modo de cerco quando ociosa
+Defend nearby units	Defender unidades próximas
+Build in any town	Construir em qualquer cidade
+Place as a bunker	Posicionar como bunker
+Place as a turret	Posicionar como torre
+Place as a second town hall	Posicionar como segundo centro
+New town region	Nova região de cidade
+Small placement area	Área de posicionamento pequena
+Choke defense	Defesa de gargalo
+1 tile of space	1 bloco de espaço
+2 tiles of space	2 blocos de espaço
+Spread from the same type	Afastar do mesmo tipo
+Spread from all types	Afastar de todos os tipos
+No town center mask	Sem máscara do centro
+Near unpowered buildings	Perto de prédios sem energia
+Bunker chokes	Gargalos com bunker
+Creep Colony chokes	Gargalos com Creep Colony
+Unsafe areas	Áreas inseguras
+No extra space	Sem espaço extra
+Near resource buildings	Perto de prédios de recursos
+Near resources	Perto de recursos
+Check the spread	Verificar o afastamento
+Prefer unpowered areas	Preferir áreas sem energia

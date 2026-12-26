@@ -93,6 +93,83 @@ void exportGameMod(const fs::path& parent) {
     if (!notes.empty()) shellWarningBox(notes, shellTr(L"Export mod"));
 }
 
+// File > Mod > Start mod, Make program and Download Samase (stardraft/mod_loader.h). The loader runs on a thread, its
+// lines go to the Log. A download needs the user's yes each time; a test run never downloads.
+bool gModLoaderBusy = false;  // a download or a packing runs
+#ifdef _WIN32
+bool modLoaderReady() { return !gModLoaderBusy; }
+#else
+bool modLoaderReady() { return false; }  // (the loader is a Windows program)
+#endif
+void modLoaderRun(std::function<bool(std::string&)> work, const std::wstring& failed, std::function<void()> done) {
+    gModLoaderBusy = true;
+    shellMenusChanged();
+    std::thread([work = std::move(work), failed, done = std::move(done)] {
+        std::string err;
+        const bool ok = work(err);
+        shellPost([=] {
+            gModLoaderBusy = false;
+            shellMenusChanged();
+            if (ok) done();
+            else shellErrorBox(widen(err), failed);
+        });
+    }).detach();
+}
+void modLoaderLog(const std::string& line) {
+    shellPost([line] { buildLogAppend(widen(line)); });
+}
+void modLoaderDownload(std::function<void()> then) {
+    if (gSelfTest || gSettingsOff) return setMessage(L"Samase: no download in a test run");
+    if (!shellAskYesNo(shellTr(L"Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ") +
+                           widen(stardraft::mod_loader::kSource) + L"?",
+                       shellTr(L"Download Samase"), shellTr(L"Download"), shellTr(L"Cancel")))
+        return;
+    setMessage(shellTr(L"Downloading Samase\x2026"));
+    modLoaderRun([](std::string& err) { return stardraft::mod_loader::install(err, modLoaderLog); }, shellTr(L"Could not download Samase"), [then = std::move(then)] {
+        setMessage(shellTr(L"Downloaded Samase"));
+        if (then) then();
+    });
+}
+void startGameMod() {
+    dataCommitEdit();
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod) return;
+    const fs::path loader = stardraft::mod_loader::find();
+    if (loader.empty()) return modLoaderDownload(startGameMod);
+    setMessage(shellTr(L"Starting the mod\x2026"));
+    std::thread([args = stardraft::mod_loader::startArgs(loader, mod->folder()), dir = loader.parent_path()] {
+        const auto from = std::chrono::steady_clock::now();
+        std::string last;
+        const int code = stardraft::runProcess(args, dir, [&last](const std::string& line) {
+            if (!line.empty()) last = line;
+            modLoaderLog(line);
+        });
+        // (an exit after the game ran is not a start that failed)
+        if (code != 0 && std::chrono::steady_clock::now() - from < std::chrono::seconds(20))
+            shellPost([code, last] { shellErrorBox(last.empty() ? L"Samase: exit " + std::to_wstring(code) : widen(last), shellTr(L"Could not start the mod")); });
+    }).detach();
+}
+void packGameMod(const fs::path& program) {
+    dataCommitEdit();
+    const stardraft::GameMod* mod = activeGameMod();
+    const fs::path loader = stardraft::mod_loader::find();
+    if (!mod || loader.empty()) return;
+    setMessage(shellTr(L"Making the program\x2026"));
+    modLoaderRun([copy = *mod, loader, program](std::string& err) { return copy.pack(loader, program, err, modLoaderLog); }, shellTr(L"Could not make the program"),
+                 [program] { setMessage(shellTr(L"Made the program ") + program.wstring()); });
+}
+void packGameModSdl() {
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod) return;
+    if (stardraft::mod_loader::find().empty()) return modLoaderDownload(packGameModSdl);
+    ShellFilePick d;
+    d.filters = {{shellTr(L"Program (*.exe)"), L"*.exe"}};
+    d.title = shellTr(L"Make program");
+    d.initialDir = mod->folder().parent_path(), d.fileName = mod->folder().filename().wstring() + L".exe";
+    d.defaultExtension = L"exe", d.save = true;
+    if (const fs::path to = shellPickFile(d); !to.empty()) packGameMod(to);
+}
+
 // The project commands (sdl_menus.inc's command); false: not one of them.
 bool sdlProjectCommand(int id) {
     switch (id) {
@@ -105,6 +182,9 @@ bool sdlProjectCommand(int id) {
         if (!activeGameMod()) return true;
         if (const std::wstring dir = shellPickFolder(shellTr(L"Select a folder for the exported mod")); !dir.empty()) exportGameMod(dir);
         return true;
+    case ID_GAMEMOD_START: startGameMod(); return true;
+    case ID_GAMEMOD_PACK: packGameModSdl(); return true;
+    case ID_GAMEMOD_LOADER: modLoaderDownload({}); return true;
     case ID_GAMEMOD_FOLDER:
         if (const auto* mod = activeGameMod()) shellOpenFolder(mod->folder());
         return true;

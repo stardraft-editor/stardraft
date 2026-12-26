@@ -6030,3 +6030,76 @@ Export mod	Экспортировать мод
 Select the mod's folder	Выберите папку мода
 Select a folder for the exported mod	Выберите папку для экспортированного мода
 Could not save the mod	Не удалось сохранить мод
+&Start mod	&Запустить мод
+&Make program…	&Создать программу…
+&Download Samase…	&Скачать Samase…
+&Duplicate as new entry	&Дублировать как новую запись
+Added entry 	Добавлена запись 
+Could not add the entry	Не удалось добавить запись
+Extra entry	Дополнительная запись
+Reserved	Зарезервировано
+Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase запускает и упаковывает моды. Это программа Neiv, она не является частью StarDraft 2.\r\n\r\nСкачать samase64.exe (около 3 МБ) с 
+Download Samase	Скачать Samase
+Downloading Samase…	Скачивание Samase…
+Downloaded Samase	Samase скачан
+Could not download Samase	Не удалось скачать Samase
+Starting the mod…	Запуск мода…
+Could not start the mod	Не удалось запустить мод
+Making the program…	Создание программы…
+Could not make the program	Не удалось создать программу
+Made the program 	Создана программа 
+Make program	Создать программу
+Program (*.exe)	Программа (*.exe)
+Extended	Расширенные
+Wireframe mode	Режим каркаса
+Command icon	Значок команды
+Linked button set	Связанный набор кнопок
+Speed multiplier	Множитель скорости
+Extended flags	Расширенные флаги
+Turret max angle	Наибольший угол башни
+Bunker range bonus	Бонус дальности в бункере
+Death timer	Таймер смерти
+Other rank text	Другой текст звания
+Max energy	Максимум энергии
+Infestation hit points %	% здоровья для заражения
+Cloak technology	Технология маскировки
+Cloak energy change	Изменение энергии при маскировке
+AI flags	Флаги ИИ
+Segmented	По частям
+Gradual	Плавно
+AI	ИИ
+Attack speed upgrade	Улучшение скорости атаки
+No attack on cloaked units	Не атакует замаскированных
+Other training text	Другой текст обучения
+Other rank text 1	Другой текст звания 1
+Other rank text 2	Другой текст звания 2
+Hide kills	Скрыть убийства
+Can rally	Может задать точку сбора
+Does not keep an AI town	Не сохраняет город ИИ
+AI town unit	Юнит города ИИ
+No AI town region in campaigns	Нет области города ИИ в кампаниях
+AI joins its region	ИИ присоединяет к её области
+Burrow when idle	Закапываться в покое
+Siege mode when idle	Осадный режим в покое
+Defend nearby units	Защищать ближайших юнитов
+Build in any town	Строить в любом городе
+Place as a bunker	Размещать как бункер
+Place as a turret	Размещать как турель
+Place as a second town hall	Размещать как второй центр
+New town region	Новая область города
+Small placement area	Малая область размещения
+Choke defense	Защита прохода
+1 tile of space	1 клетка отступа
+2 tiles of space	2 клетки отступа
+Spread from the same type	Отдалять от того же типа
+Spread from all types	Отдалять от всех типов
+No town center mask	Без маски центра города
+Near unpowered buildings	Рядом со зданиями без энергии
+Bunker chokes	Проходы с бункерами
+Creep Colony chokes	Проходы с Creep Colony
+Unsafe areas	Опасные области
+No extra space	Без отступа
+Near resource buildings	Рядом с ресурсными зданиями
+Near resources	Рядом с ресурсами
+Check the spread	Проверять отдаление
+Prefer unpowered areas	Предпочитать области без энергии

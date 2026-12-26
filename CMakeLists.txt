@@ -261,7 +261,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
-    src/game_mod.cpp
+    src/game_mod.cpp src/dat_extended.cpp src/mod_loader.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp

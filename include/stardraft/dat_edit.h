@@ -6,6 +6,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -36,6 +38,7 @@ struct DatField {
     std::vector<std::string> flags;      // bit names, when the value is a set of flags
     std::vector<std::string> valueNames; // names of the values, when it is a choice
     int section = 0, order = 0;          // where the editor shows it
+    bool isSigned = false;               // an extended field that can be below 0 (its bytes are two's complement)
 
     bool covers(int entry) const { return entry >= first && entry <= last; }
     uint32_t stride() const { return uint32_t(size * group); }
@@ -65,7 +68,8 @@ struct DatSchema {
     // A value that crashes the game when it is used, or with which the game cannot make the unit (tried in the game test tool):
     // Explosion Type 19, 20, 23 and above 24, Sight Range above 11, an Iscript ID that iscript.bin does not have, and a
     // Graphics (units.dat), Sprite (flingy.dat) or Image File past the end of its table.
-    bool badValue(const DatField& f, uint32_t v) const;
+    // `counts`: the entries of other tables, for a mod with extended ones ("iscript": any script, the mod has its own).
+    bool badValue(const DatField& f, uint32_t v, const std::map<std::string, int>* counts = nullptr) const;
     // nullptr if unknown.
     static const DatSchema* find(const std::string& name);
     static const std::vector<DatSchema>& all();
@@ -96,7 +100,25 @@ public:
     // The whole table, for undo: read it, and put an earlier copy back.
     const Bytes& bytes() const { return data_; }
     const Bytes& stockBytes() const { return stock_; }  // the game's file
-    void setBytes(const Bytes& b) { if (b.size() == data_.size()) data_ = b; }
+    void setBytes(const Bytes& b);  // (an extended table: also one with another number of entries, or the classic file it was made from)
+
+    // --- Samase's extended format ("Dat+", docs/dev/research-game-mods.md), for mods ---
+    // The bytes stay the file's own, and the schema is the table's: each array that has a value for each entry is a
+    // field, at the place and with the width that the file gives. The other arrays (requirements, lists) stay as they are.
+    // The game's value of a field is the game's file's; for what that file does not have, the value when the file opened.
+    static bool isExtended(const Bytes& file);
+    bool setExtended(const Bytes& file, std::string& error);  // after load(); false: nothing changed
+    bool extended() const { return own_ != nullptr; }
+    // The entries that the game keeps for "none" (weapon 130): [first, first + count). Extended tables only, else count 0.
+    std::pair<int, int> reserved() const;
+    // A copy of entry `from` as the last entry. A classic file becomes an extended one first, which needs no data but the
+    // file's own for weapons, flingy, sprites and images only.
+    bool canAddEntry(std::string& why) const;
+    bool addEntry(int from, std::string& error);
+    // The values in the classic layout: the game's entries only, each value cut to its classic width.
+    Bytes classicBytes() const;
+    // The entries of the other tables (DatSchema::badValue).
+    void setRefCounts(std::map<std::string, int> counts) { refCounts_ = std::move(counts); }
 
     // The project's edits: a complete .dat file (written only when something differs from stock;
     // removed when nothing does). Loading a missing file is fine: no edits. A file that does not load is not
@@ -112,7 +134,8 @@ public:
     // Build's notes: one message per field with changed values that editsScript leaves out, or with a bad value.
     std::vector<std::string> editNotes() const;
     // A bad value (DatSchema::badValue) that is not the game's own for the entry: the editor and the CLI do not set it.
-    bool badValue(const DatField& f, int entry, uint32_t v) const { return schema_->badValue(f, v) && v != stock(f, entry); }
+    bool badValue(const DatField& f, int entry, uint32_t v) const { return badValue(f, v) && v != stock(f, entry); }
+    bool badValue(const DatField& f, uint32_t v) const { return schema_->badValue(f, v, &refCounts_); }
     bool stopsMap(const DatField& f) const { return schema_->stopsMap(f); }
 
     const DatField* field(const std::string& name) const;
@@ -121,6 +144,11 @@ private:
     static uint32_t read(const Bytes& b, const DatField& f, int entry);
     const DatSchema* schema_ = nullptr;
     Bytes stock_, data_;
+    std::shared_ptr<const DatSchema> own_;      // an extended table's schema (schema_ is it)
+    const DatSchema* classic_ = nullptr;        // the game's file, of an extended table
+    Bytes classicStock_;
+    std::map<int, std::vector<uint32_t>> opened_;  // an extended table's values when it opened, by the field's index
+    std::map<std::string, int> refCounts_;
     bool editsFailed_ = false;  // the project's file did not load
 };
 

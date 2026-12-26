@@ -110,6 +110,11 @@ MenuModel buildMenuModel() {
                    menuPopup(L"&Project", project),  // EUD projects: new, open, build, settings
                    menuPopup(L"Mo&d (experimental)", {menuItem(ID_GAMEMOD_NEW, L"&New mod\x2026"),  // a StarCraft: Remastered mod's folder (sdl_project.inc)
                                                       menuItem(ID_GAMEMOD_OPEN, L"&Open mod\x2026"),
+                                                      menuSeparator(),
+                                                      menuItem(ID_GAMEMOD_START, L"&Start mod"),  // (through Samase: stardraft/mod_loader.h)
+                                                      menuItem(ID_GAMEMOD_PACK, L"&Make program\x2026"),
+                                                      menuItem(ID_GAMEMOD_LOADER, L"&Download Samase\x2026"),
+                                                      menuSeparator(),
                                                       menuItem(ID_GAMEMOD_EXPORT, L"&Export mod\x2026"),
                                                       menuItem(ID_GAMEMOD_FOLDER, L"Open mod &folder")}),
                    menuPopup(L"&Import", {menuItem(ID_PROJ_IMPORT, L"&EUD project (experimental)\x2026"),  // EUD Editor 3 and 2, euddraft (core/views_import_project.inc)

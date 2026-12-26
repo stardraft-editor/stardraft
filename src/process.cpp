@@ -58,7 +58,9 @@ int runProcess(const std::vector<std::string>& args, const fs::path& workDir, co
     std::wstring cmd;
     for (const auto& a : args) {
         if (!cmd.empty()) cmd += L' ';
-        cmd += L'"' + widen(a) + L'"';
+        cmd += L'"' + widen(a);
+        for (size_t i = a.size(); i-- > 0 && a[i] == '\\';) cmd += L'\\';  // (a backslash before the closing quote: two, "D:\\")
+        cmd += L'"';
     }
     SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
     HANDLE readEnd = nullptr, writeEnd = nullptr;

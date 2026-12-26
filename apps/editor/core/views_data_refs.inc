@@ -161,7 +161,7 @@ std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image
         row.dat = r.dat, row.entry = r.entry;
         row.group = tabTitle(datTabOf(r.dat)), row.groupIcon = tabIcon(datTabOf(r.dat));
         row.name = tabEntryName(datTabOf(r.dat), r.entry);
-        row.feedback = entryName(r.dat, r.entry);
+        row.feedback = datEntryName(r.dat, r.entry);
         if (row.name.empty()) row.name = L"#" + std::to_wstring(r.entry);
         row.icon = icon(datTabOf(r.dat), r.entry);
         out.push_back(std::move(row));

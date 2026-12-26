@@ -4,7 +4,7 @@
 // ("samase.exe <folder>"). A file in the folder takes the place of the game's file with that path.
 //
 //   <mod>/
-//     arr/units.dat      the .dat files that the mod changes, in the game's own format
+//     arr/units.dat      the .dat files that the mod changes, in the game's own format or Samase's extended one
 //     rez/, scripts/, anim/, SD/, HD2/, ...   other files of the game that the mod changes
 //     firegraft/*.fgp    buttons and requirements
 //     samase/plugins     the list of the plugins, with their files beside it
@@ -12,6 +12,7 @@
 // The folder is the mod: StarDraft puts no file of its own in it, and changes only the .dat files that the user edits.
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -37,15 +38,18 @@ public:
     // arr/<name>.dat: the mod's file as it is written there (in any case of letters), else the path a new one gets.
     std::filesystem::path datFile(const std::string& dat) const;
 
+    // Whether the mod has the file (a folder and a name in lower case; the mod's in any case of letters).
+    bool has(const std::string& folder, const std::string& name) const;
+
     enum class DatKind {
         Classic,   // the game's own format: every array at its place, the size of the game's file
-        Extended,  // Samase's extended format ("Dat+"): more entries and fields
+        Extended,  // Samase's extended format ("Dat+"): more entries and fields (DatTable::setExtended)
         Unknown    // neither
     };
     static DatKind datKind(const Bytes& file, const DatSchema& schema);
 
     // The mod's values into a table that has the game's (DatTable::load). No file: the game's values. False: the file is
-    // not in the game's format or cannot be read, and saveTable refuses until a load succeeds.
+    // in neither format or cannot be read, and saveTable refuses until a load succeeds.
     bool loadTable(DatTable& table, std::string& error);
     // Writes the table's file when its bytes differ from the file's. A table with the game's values gets no new file, and
     // a file that the mod did not have before goes again; a file that the mod had stays. False when the file changed on
@@ -60,6 +64,11 @@ public:
     // Without files and folders whose name starts with a dot (.git) and links. A copy that fails leaves the files that it
     // made: `error` names the file.
     bool exportTo(const std::filesystem::path& to, ExportReport& report, std::string& error) const;
+
+    // The mod as one program, through the loader (stardraft/mod_loader.h): from a copy as exportTo makes it, in a new
+    // temporary folder that goes again, so that .git and other dot files are not in it.
+    bool pack(const std::filesystem::path& loader, const std::filesystem::path& program, std::string& error,
+              const std::function<void(const std::string&)>& onLine = {}) const;
 
 private:
     struct Seen {

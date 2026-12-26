@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <fstream>
 #include <iterator>
 
 #include "file_write.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/eud_project.h"
+#include "stardraft/mod_loader.h"
+#include "stardraft/process.h"
 
 namespace stardraft {
 
@@ -69,7 +72,7 @@ bool isInside(const fs::path& inner, const fs::path& outer) {
 
 }  // namespace
 
-std::string GameMod::name() const { return utf8(folder_.filename()); }
+std::string GameMod::name() const { return folder_.has_filename() ? utf8(folder_.filename()) : "Mod"; }
 
 bool GameMod::isMod(const fs::path& folder) {
     // The folders at the top of the game's own paths, and the loader's.
@@ -110,9 +113,13 @@ bool GameMod::open(const fs::path& folder, std::string& error) {
 
 fs::path GameMod::datFile(const std::string& dat) const { return findIn(findIn(folder_, "arr"), dat + ".dat"); }
 
+bool GameMod::has(const std::string& folder, const std::string& name) const {
+    std::error_code ec;
+    return fs::is_regular_file(findIn(findIn(folder_, folder), name), ec);
+}
+
 GameMod::DatKind GameMod::datKind(const Bytes& file, const DatSchema& schema) {
-    static constexpr uint8_t kMagic[] = {'D', 'a', 't', '+'};
-    if (file.size() >= 4 && std::equal(std::begin(kMagic), std::end(kMagic), file.begin())) return DatKind::Extended;
+    if (DatTable::isExtended(file)) return DatKind::Extended;
     return file.size() == schema.fileSize ? DatKind::Classic : DatKind::Unknown;
 }
 
@@ -125,12 +132,11 @@ bool GameMod::loadTable(DatTable& table, std::string& error) {
     if (!readWhole(file, b, error)) return false;
     if (b) {
         const DatKind kind = datKind(*b, table.schema());
-        if (kind == DatKind::Extended)
-            return error = dat + ".dat is in Samase's extended format, which StarDraft 2 cannot edit. The file stays as it is.", false;
+        if (kind == DatKind::Extended && !table.setExtended(*b, error)) return error += ". The file stays as it is.", false;
         if (kind == DatKind::Unknown)
             return error = dat + ".dat is " + std::to_string(b->size()) + " bytes, not " + std::to_string(table.schema().fileSize) +
                            ". The file stays as it is.", false;
-        table.setBytes(*b);
+        if (kind == DatKind::Classic) table.setBytes(*b);
     } else {
         table.setBytes(table.stockBytes());
     }
@@ -145,7 +151,7 @@ bool GameMod::saveTable(const DatTable& table, std::string& error) {
     const auto it = seen_.find(dat);
     if (it == seen_.end() || !it->second.loaded) return error = utf8(file) + " did not load: not saved, so nothing in it is lost", false;
     Seen& s = it->second;
-    const bool keep = s.own || table.bytes() != table.stockBytes();  // (the file that the table should have)
+    const bool keep = s.own || table.extended() || table.bytes() != table.stockBytes();  // (the file that the table should have)
     if (keep ? s.bytes && *s.bytes == table.bytes() : !s.bytes) return true;
     std::optional<Bytes> now;
     if (!readWhole(file, now, error)) return false;
@@ -196,6 +202,30 @@ bool GameMod::exportTo(const fs::path& to, ExportReport& report, std::string& er
     }
     error.clear();
     return true;
+}
+
+bool GameMod::pack(const fs::path& loader, const fs::path& program, std::string& error, const std::function<void(const std::string&)>& onLine) const {
+    if (isInside(program, folder_)) return error = "select a folder that is not in the mod's own folder", false;
+    std::error_code ec;
+    const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
+    const fs::path temp = fs::temp_directory_path(ec) / ("stardraft-mod-" + std::to_string(static_cast<long long>(stamp)));
+    if (ec || !fs::create_directory(temp, ec)) return error = "cannot make a temporary folder", false;
+    const fs::path copy = temp / (folder_.has_filename() ? folder_.filename() : fs::path("Mod"));  // (a mod at the root of a drive has no name)
+    ExportReport report;
+    bool ok = exportTo(copy, report, error);
+    if (ok) {
+        const bool there = fs::exists(program, ec);
+        const auto before = there ? fs::last_write_time(program, ec) : fs::file_time_type{};
+        const int code = runProcess(mod_loader::packArgs(loader, copy, program, name()), loader.parent_path(), [&](const std::string& line) {
+            if (!line.empty()) error = line;
+            if (onLine) onLine(line);
+        });
+        ok = code == 0 && fs::is_regular_file(program, ec) && (!there || fs::last_write_time(program, ec) != before);
+        if (ok) error.clear();
+        else if (error.empty()) error = "Samase did not make the program (exit " + std::to_string(code) + ")";
+    }
+    fs::remove_all(temp, ec);  // (made above)
+    return ok;
 }
 
 }  // namespace stardraft

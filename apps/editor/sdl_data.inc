@@ -46,6 +46,8 @@ void sdlDataRebuildList() {
 // The core's calls (core/data_nav.inc): the list again, the panes painted again.
 void dataRebuildList() { sdlDataRebuildList(); }
 void dataPanesChanged() { sdlDataRepaint(); }
+void sdlDataSelect(int e, bool keepPicked);
+void dataOpenAdded(int e) { sdlDataRebuildList(), sdlDataSelect(e, false), sdlDataRepaint(); }
 
 // A view that hides gives the keyboard back to the form (else the keys go to a box nobody sees: Ctrl+Z undoes its
 // hidden text, typed text changes a string of another tab). The Windows program does this when it hides a window.
@@ -73,7 +75,7 @@ bool sdlDataCommitEdit() {
     sdlDataHide(gSdlDataEntry);
     if (!f) return true;
     uint32_t v = 0;
-    const DataEntryRead r = dataReadEntry(text, f->maxValue(), v, fieldShownScale(*f));
+    const DataEntryRead r = dataReadEntry(text, f->maxValue(), v, fieldShownScale(*f), f->isSigned);
     if (r == DataEntryRead::Empty) return true;
     if (r == DataEntryRead::NotNumber) {
         setMessage(L"Not a number: " + text);
@@ -461,6 +463,7 @@ bool sdlDataUndo(bool redo, const std::wstring& done) {
         setMessage(redo ? L"Nothing to redo" : L"Nothing to undo");
         return false;
     }
+    for (auto* places : {&gDataBack, &gDataForward}) std::erase_if(*places, [](const DataPlace& p) { return p.entry >= tabEntries(p.tab); });
     for (DataEditStep more; gSdlDataState.history.nextIn(redo, s.group);)  // (the other steps of the same change)
         if (std::string e2; !dataApplyUndo(redo, more, e2)) break;
         else if (err.empty()) err = e2;
@@ -584,7 +587,7 @@ void SdlDataListHost::open(int e) {
 void SdlDataListHost::menu(int e, draw::Point pt) {  // the entry's menu (core/data_nav.inc), at the mouse
     const DatTable* t = curTable();
     if (!t) return;
-    sdlDataMenu(gSdlDataList, pt, dataEntryMenuModel(e), [e](int pick) { dataEntryMenuPick(e, pick); }, entryName(t->schema().name, e));
+    sdlDataMenu(gSdlDataList, pt, dataEntryMenuModel(e), [e](int pick) { dataEntryMenuPick(e, pick); }, datEntryName(t->schema().name, e));
 }
 
 class SdlDataRefsHost final : public DataRefsHost {

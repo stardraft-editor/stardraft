@@ -46,5 +46,6 @@
 #include "stardraft/editor.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_mod.h"
+#include "stardraft/mod_loader.h"
 #include "stardraft/game_data.h"
 #include "stardraft/new_map.h"

@@ -300,7 +300,7 @@ def extract(repo):
 # --- Checks --------------------------------------------------------------------------------------
 
 # Proper nouns, game names and key names that keep their capitals in sentence case.
-PROPER = set("""StarDraft StarCraft Remastered Brood War GitHub Discord EUD euddraft epScript Windows Terran Zerg Protoss
+PROPER = set("""StarDraft StarCraft Remastered Brood War GitHub Discord EUD euddraft epScript Samase Windows Terran Zerg Protoss
 Independent Neutral Carbot Ctrl Shift Alt Space Del Esc Enter Tab Backspace Home End PgUp PgDn Insert F1 F2 F3 F4 F5
 F6 F7 F8 F9 F10 F11 F12 Player Turbo MSQC CASC MPQ SD HD OK StarEdit Blizzard Camelot Systems Battle.net I""".split())
 SMALL = set("a an the and or of in on at to for by with from as is are vs nor but into per".split())

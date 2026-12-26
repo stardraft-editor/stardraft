@@ -8,6 +8,7 @@
 bool dataSaved();
 void dataRebuildList();
 void dataPanesChanged();
+void dataOpenAdded(int e);  // the list with a new entry, which opens
 
 // --- Pins: Data > right-click an entry > Pin to the top ----------------------------------------------------------------
 // Pinned entries come first in their table's list, in the order they were pinned, for this user (the settings'
@@ -143,8 +144,24 @@ struct DatClipboard {
     int field = -1;                                // a single field's clipboard: its index (-1: none)
     uint32_t fieldValue = 0;
     std::string fieldDat;
+    std::map<std::string, int> entries;  // the entries of each .dat where it was copied (an extended file has more than the game's)
 };
 DatClipboard gDatClip;
+
+// Copied from here: the entries that the values can point at.
+void dataClipSource() {
+    gDatClip.entries.clear();
+    for (const auto& t : dataState().tables)
+        if (t) gDatClip.entries[t->schema().name] = t->schema().entries;
+}
+// Puts a copied value on an entry. False, and not set: one that crashes the game, that the field here has no room for, or that
+// points at an entry which only the .dat files it was copied from have.
+bool dataPasteValue(DatTable& t, const DatField& f, int e, uint32_t v) {
+    if (v > f.maxValue()) return false;
+    if (const DatSchema* to = DatSchema::find(f.ref); to && v != uint32_t(to->entries) && v >= uint32_t(datEntries(f.ref)))
+        if (const auto it = gDatClip.entries.find(f.ref); it != gDatClip.entries.end() && v < uint32_t(it->second)) return false;
+    return dataApplyValue(t, f, e, v);
+}
 
 // Copy a unit's display (status panel, wireframes) and button set with its values (#11): Paste everything gives them
 // to another unit. Its own wireframes and the game's panel are copied as that unit's, so the other unit looks the same.
@@ -183,12 +200,12 @@ void classicClipFromDat(const DatTable& t, int e);  // (views_classic_settings.i
 void dataCopyEntry(int u) {
     const DatTable* t = curTable();
     if (!t) return;
-    gDatClip.dat = t->schema().name, gDatClip.entry = u, gDatClip.values.clear();
+    gDatClip.dat = t->schema().name, gDatClip.entry = u, gDatClip.values.clear(), dataClipSource();
     for (const auto& f : t->schema().fields)
         if (f.covers(u)) gDatClip.values.push_back({f.index, t->value(f, u)});
     if (gDatClip.dat == "units") extrasCopyUnit(u);
     classicClipFromDat(*t, u);  // (the Map data page of a classic map pastes them too)
-    setMessage(L"Copied " + entryName(gDatClip.dat, u) + L"'s values");
+    setMessage(L"Copied " + datEntryName(gDatClip.dat, u) + L"'s values");
 }
 
 bool dataCanPasteEntry() { return curTable() && !gDatClip.values.empty() && gDatClip.dat == curTable()->schema().name; }
@@ -199,7 +216,7 @@ void dataPasteAll(int u) {
     if (!t || !dataCanPasteAll(u)) return;
     int n = 0, skipped = 0, bad = 0;
     for (const auto& [fi, v] : gDatClip.values) {
-        if (fi >= 0 && fi < int(t->schema().fields.size()) && t->schema().fields[size_t(fi)].covers(u)) ++(dataApplyValue(*t, t->schema().fields[size_t(fi)], u, v) ? n : bad);
+        if (const DatField* f = curField(fi); f && f->covers(u)) ++(dataPasteValue(*t, *f, u, v) ? n : bad);
         else ++skipped;
     }
     extrasPasteUnit(u);
@@ -216,13 +233,14 @@ void dataPasteEntry(int u) {
     if (!t || !dataCanPasteEntry()) return;
     int n = 0, bad = 0;
     for (const auto& [fi, v] : gDatClip.values) {
-        if (fi < 0 || fi >= int(t->schema().fields.size())) continue;
-        const DatField& f = t->schema().fields[size_t(fi)];
-        if (f.covers(u) && datFieldReadOnly(t->schema().name, f).empty()) ++(dataApplyValue(*t, f, u, v) ? n : bad);
+        const DatField* const fp = curField(fi);  // (an extended file can have it at another place, or not)
+        if (!fp) continue;
+        const DatField& f = *fp;
+        if (f.covers(u) && datFieldReadOnly(t->schema().name, f).empty()) ++(dataPasteValue(*t, f, u, v) ? n : bad);
     }
     const bool saved = dataSaved();
     dataPanesChanged();
-    if (saved) setMessage(L"Pasted " + entryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + entryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)" + dataBadValuesText(bad));
+    if (saved) setMessage(L"Pasted " + datEntryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + datEntryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)" + dataBadValuesText(bad));
 }
 
 // Every entry that the menu of `u` acts on (dataMenuEntries), in one undo step.
@@ -235,7 +253,7 @@ void dataResetEntry(int u) {
             if (f.covers(e)) t->reset(f, e);
     const bool saved = dataSaved();
     dataPanesChanged();
-    if (saved) setMessage(L"Reset " + (es.size() > 1 ? std::to_wstring(es.size()) + L" entries" : entryName(t->schema().name, u)) + L" to the game's values");
+    if (saved) setMessage(L"Reset " + (es.size() > 1 ? std::to_wstring(es.size()) + L" entries" : datEntryName(t->schema().name, u)) + L" to the game's values");
 }
 
 // Edit > Copy and Edit > Paste (Ctrl+C, Ctrl+V) in the Data workspace: the open entry's values.
@@ -264,12 +282,13 @@ MenuModel dataEntryMenuModel(int u) {
         m.push_back(std::move(it));
     };
     item(1, L"&Copy values", L"Ctrl+C", true);
-    item(2, L"&Paste values" + (dataCanPasteEntry() ? L" of " + entryName(gDatClip.dat, gDatClip.entry) : std::wstring()), L"Ctrl+V", dataCanPasteEntry());
+    item(2, L"&Paste values" + (dataCanPasteEntry() ? L" of " + datEntryName(gDatClip.dat, gDatClip.entry) : std::wstring()), L"Ctrl+V", dataCanPasteEntry());
     if (t->schema().name == "units" && !dataState().mod)  // (a mod has no display and buttons to paste)
         item(5, tr(L"Paste &everything") + (dataCanPasteAll(u) ? tr(L" of ") + entryName("units", gDatClip.entry) : std::wstring()) + tr(L" (values, display, buttons)"), L"",
              dataCanPasteAll(u));
     separator();
     item(3, all.size() > 1 ? L"&Reset " + std::to_wstring(all.size()) + L" entries to game values" : std::wstring(L"&Reset to game values"), L"", changed);
+    if (dataState().mod && all.size() == 1) item(8, tr(L"&Duplicate as new entry"), L"", true);
     separator();
     {  // (the list's selected entries, when u is one of them)
         const std::vector<int> es = dataMenuEntries(u);
@@ -290,6 +309,9 @@ void dataEntryMenuPick(int u, int pick) {
     else if (pick == 3) dataResetEntry(u);
     else if (pick == 4) dataTogglePins(u);
     else if (pick == 5) dataPasteAll(u);
+    else if (pick == 8) {
+        if (const int e = dataAddEntry(u); e >= 0) dataOpenAdded(e), setMessage(tr(L"Added entry ") + std::to_wstring(e));
+    }
     else if ((pick == 6 || pick == 7) && dataPinMoveSave(dataState().datTab, u, pick == 6 ? -1 : 1, dataState().shown)) dataRebuildList();
 }
 
@@ -332,10 +354,10 @@ void dataFieldMenuPick(const DatField& f, int pick) {
     const int u = dataState().entry;
     if (pick == 4) return shellShowHelp(dataFieldHelpTopic(t->schema().name, f.name));
     if (pick == 1) {
-        gDatClip.field = f.index, gDatClip.fieldDat = t->schema().name, gDatClip.fieldValue = t->value(f, u);
+        gDatClip.field = f.index, gDatClip.fieldDat = t->schema().name, gDatClip.fieldValue = t->value(f, u), dataClipSource();
         setMessage(L"Copied " + datLabel(f.name, false) + L": " + fieldValueText(f, gDatClip.fieldValue));
     } else if (pick == 2) {
-        if (!dataApplyValue(*t, f, u, gDatClip.fieldValue)) return setMessage(dataBadValueText(f, gDatClip.fieldValue));
+        if (!dataPasteValue(*t, f, u, gDatClip.fieldValue)) return setMessage(dataBadValueText(f, gDatClip.fieldValue));
         if (dataSaved()) setMessage(L"Pasted " + datLabel(f.name, false));
     } else if (pick == 3) {
         t->reset(f, u);

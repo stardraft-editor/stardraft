@@ -6030,3 +6030,76 @@ Export mod	Exporter le mod
 Select the mod's folder	Sélectionnez le dossier du mod
 Select a folder for the exported mod	Sélectionnez un dossier pour le mod exporté
 Could not save the mod	Impossible d’enregistrer le mod
+&Start mod	&Lancer le mod
+&Make program…	&Créer un programme…
+&Download Samase…	&Télécharger Samase…
+&Duplicate as new entry	&Dupliquer comme nouvelle entrée
+Added entry 	Entrée ajoutée : 
+Could not add the entry	Impossible d’ajouter l’entrée
+Extra entry	Entrée supplémentaire
+Reserved	Réservé
+Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase lance et empaquette les mods. C’est un programme de Neiv, il ne fait pas partie de StarDraft 2.\r\n\r\nTélécharger samase64.exe (environ 3 Mo) depuis 
+Download Samase	Télécharger Samase
+Downloading Samase…	Téléchargement de Samase…
+Downloaded Samase	Samase téléchargé
+Could not download Samase	Impossible de télécharger Samase
+Starting the mod…	Lancement du mod…
+Could not start the mod	Impossible de lancer le mod
+Making the program…	Création du programme…
+Could not make the program	Impossible de créer le programme
+Made the program 	Programme créé : 
+Make program	Créer un programme
+Program (*.exe)	Programme (*.exe)
+Extended	Étendu
+Wireframe mode	Mode du schéma
+Command icon	Icône de commande
+Linked button set	Jeu de boutons lié
+Speed multiplier	Multiplicateur de vitesse
+Extended flags	Indicateurs étendus
+Turret max angle	Angle maximal de la tourelle
+Bunker range bonus	Bonus de portée en bunker
+Death timer	Minuteur de mort
+Other rank text	Autre texte de grade
+Max energy	Énergie maximale
+Infestation hit points %	% de points de vie pour l’infestation
+Cloak technology	Technologie de camouflage
+Cloak energy change	Variation d’énergie en camouflage
+AI flags	Indicateurs d’IA
+Segmented	Segmenté
+Gradual	Progressif
+AI	IA
+Attack speed upgrade	Amélioration de vitesse d’attaque
+No attack on cloaked units	N’attaque pas les unités camouflées
+Other training text	Autre texte d’entraînement
+Other rank text 1	Autre texte de grade 1
+Other rank text 2	Autre texte de grade 2
+Hide kills	Masquer les victimes
+Can rally	Peut fixer un ralliement
+Does not keep an AI town	Ne maintient pas une ville de l’IA
+AI town unit	Unité de ville de l’IA
+No AI town region in campaigns	Pas de région de ville de l’IA en campagne
+AI joins its region	L’IA la rattache à sa région
+Burrow when idle	S’enfouir au repos
+Siege mode when idle	Mode siège au repos
+Defend nearby units	Défendre les unités proches
+Build in any town	Construire dans toute ville
+Place as a bunker	Placer comme un bunker
+Place as a turret	Placer comme une tourelle
+Place as a second town hall	Placer comme second centre
+New town region	Nouvelle région de ville
+Small placement area	Petite zone de placement
+Choke defense	Défense de goulet
+1 tile of space	1 case d’espace
+2 tiles of space	2 cases d’espace
+Spread from the same type	Écarter du même type
+Spread from all types	Écarter de tous les types
+No town center mask	Sans masque du centre
+Near unpowered buildings	Près de bâtiments non alimentés
+Bunker chokes	Goulets à bunker
+Creep Colony chokes	Goulets à Creep Colony
+Unsafe areas	Zones dangereuses
+No extra space	Sans espace supplémentaire
+Near resource buildings	Près des bâtiments de ressources
+Near resources	Près des ressources
+Check the spread	Vérifier l’écartement
+Prefer unpowered areas	Préférer les zones non alimentées

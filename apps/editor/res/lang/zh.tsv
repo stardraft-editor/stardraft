@@ -6030,3 +6030,76 @@ Export mod	导出模组
 Select the mod's folder	选择模组的文件夹
 Select a folder for the exported mod	选择导出模组的文件夹
 Could not save the mod	无法保存模组
+&Start mod	启动模组(&S)
+&Make program…	制作程序(&M)…
+&Download Samase…	下载 Samase(&D)…
+&Duplicate as new entry	复制为新条目(&D)
+Added entry 	已添加条目 
+Could not add the entry	无法添加条目
+Extra entry	额外条目
+Reserved	保留
+Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase 用于启动和打包模组。它是 Neiv 开发的程序，不属于 StarDraft 2。\r\n\r\n是否下载 samase64.exe（约 3 MB）？来源：
+Download Samase	下载 Samase
+Downloading Samase…	正在下载 Samase…
+Downloaded Samase	已下载 Samase
+Could not download Samase	无法下载 Samase
+Starting the mod…	正在启动模组…
+Could not start the mod	无法启动模组
+Making the program…	正在制作程序…
+Could not make the program	无法制作程序
+Made the program 	已制作程序：
+Make program	制作程序
+Program (*.exe)	程序 (*.exe)
+Extended	扩展
+Wireframe mode	线框模式
+Command icon	命令图标
+Linked button set	关联按钮组
+Speed multiplier	速度倍率
+Extended flags	扩展标志
+Turret max angle	炮塔最大角度
+Bunker range bonus	地堡射程加成
+Death timer	死亡计时器
+Other rank text	其他军衔文本
+Max energy	最大能量
+Infestation hit points %	感染所需生命值 %
+Cloak technology	隐形技术
+Cloak energy change	隐形时能量变化
+AI flags	AI 标志
+Segmented	分段
+Gradual	渐变
+AI	AI
+Attack speed upgrade	攻击速度升级
+No attack on cloaked units	不攻击隐形单位
+Other training text	其他训练文本
+Other rank text 1	其他军衔文本 1
+Other rank text 2	其他军衔文本 2
+Hide kills	隐藏击杀数
+Can rally	可设集结点
+Does not keep an AI town	不维持 AI 城镇
+AI town unit	AI 城镇单位
+No AI town region in campaigns	战役中无 AI 城镇区域
+AI joins its region	AI 加入其区域
+Burrow when idle	闲置时潜地
+Siege mode when idle	闲置时攻城模式
+Defend nearby units	保护附近单位
+Build in any town	可在任意城镇建造
+Place as a bunker	按地堡放置
+Place as a turret	按炮塔放置
+Place as a second town hall	按第二基地放置
+New town region	新城镇区域
+Small placement area	小放置区域
+Choke defense	隘口防御
+1 tile of space	1 格间距
+2 tiles of space	2 格间距
+Spread from the same type	与同类分散
+Spread from all types	与所有类型分散
+No town center mask	无城镇中心遮罩
+Near unpowered buildings	靠近无供能建筑
+Bunker chokes	地堡隘口
+Creep Colony chokes	Creep Colony 隘口
+Unsafe areas	不安全区域
+No extra space	无额外间距
+Near resource buildings	靠近资源建筑
+Near resources	靠近资源
+Check the spread	检查分散
+Prefer unpowered areas	优先无供能区域

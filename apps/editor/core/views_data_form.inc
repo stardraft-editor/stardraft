@@ -325,7 +325,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
         // Title: icon, name, id.
         int changedHere = 0;
         for (const auto& f : t.schema().fields) changedHere += f.covers(u) && t.changed(f, u);
-        const std::wstring name = entryName(dat, u);
+        const std::wstring name = datEntryName(dat, u);
         y = kitpaint::drawTitle(c, x0, y, rc.right - x0, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
                                 widen(dat) + L".dat entry " + std::to_wstring(u) +
                                     (changedHere ? L"  \x00B7  " + std::to_wstring(changedHere) + L" changed" : L""),
@@ -428,7 +428,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                                            refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v), int(v), !ro);
                     if (!ro) hits_.push_back({vb, f.index, -4});
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
-                    if (target && v < uint32_t(target->entries)) {  // follow it
+                    if (target && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v))) {  // follow it
                         const draw::Rect gt = kitpaint::square(
                             {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
                         kitpaint::drawIconFace(c, gt, UiIcon::OpenExternal, kitpaint::Tone::Primary, false, host_.hot(gt));  // open: jump to the entry
@@ -461,7 +461,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     const draw::Rect nt{fr.note.left, fr.note.top, std::max(fr.note.left, noteRight), fr.note.bottom};
 
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
-                    const bool isLink = has && target && v < uint32_t(target->entries);
+                    const bool isLink = has && target && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v));
                     c.text(nt, note, isLink ? kAccent : mod ? kGood : kDim, draw::kMiddle | draw::kEllipsis);
                     if (isLink) hits_.push_back({{nt.left, nt.top, std::min(nt.right, nt.left + c.measure(note)), nt.bottom}, f.index, -2});
                 }

@@ -11,7 +11,7 @@ struct DataModel {
     std::vector<int> tabEntry;                      // the entry each tab last had open
     const EudProject* project = nullptr;
     stardraft::GameMod* mod = nullptr;  // in place of a project: a game mod's own .dat files (File > Mod)
-    std::vector<std::string> notLoaded;  // a mod's file that is not in the game's format, by tab: why ("" for the others)
+    std::vector<std::string> notLoaded;  // a mod's file that did not open, by tab: why ("" for the others)
     int entry = 0;
     std::set<int> picked;  // the entries selected in the list (Ctrl and Shift add more); the Table view shows them when 2 or more
     int pickAnchor = -1;   // the row Shift selects from (data_list.inc: dataListPick)
@@ -124,17 +124,44 @@ void extrasLoad(const EudProject* pr) {
 // The stat_txt.tbl string (1-based) that names an entry in the game: a unit's (its id + 1), or the Label of a weapon,
 // upgrade, technology or order; 0 for none (the other .dat files have no name in the game).
 int datValue(const std::string& dat, const std::string& name, int e, int fallback = 0);
+std::wstring statString(int id);
 int entryNameString(const std::string& dat, int e) {
     if (dat == "units") return e >= 0 && e < 228 ? e + 1 : 0;
     if (dat == "weapons" || dat == "upgrades" || dat == "techdata" || dat == "orders") return datValue(dat, "Label", e, 0);
     return 0;
 }
 
+// The entries of a .dat: the open table's (a mod's extended file has more than the game's), else the game's.
+int datEntries(const std::string& dat) {
+    if (const DatTable* t = datTable(datTabOf(dat))) return t->schema().entries;
+    const DatSchema* sc = DatSchema::find(dat);
+    return sc ? sc->entries : 0;
+}
+// An entry of an extended file that stands for "none" (weapon 130).
+bool datReserved(const std::string& dat, int e) {
+    const DatTable* t = datTable(datTabOf(dat));
+    const auto [first, count] = t ? t->reserved() : std::pair<int, int>{0, 0};
+    return e >= first && e < first + count;
+}
+// The name of an entry that the game does not have (an extended file's): the text of its Label, else "Extra entry".
+std::wstring datEntryName(const std::string& dat, int e) {
+    const DatTable* t = datTable(datTabOf(dat));
+    if (!t || !t->extended()) return entryName(dat, e);
+    if (datReserved(dat, e)) return tr(L"Reserved");
+    const int game = DatSchema::find(dat)->entries;
+    if (dat == "portdata") {  // (the idle portraits, then the talking ones)
+        const int half = t->schema().entries / 2, k = e < half ? e : e - half;
+        return k < game / 2 ? entryName(dat, e < half ? k : k + game / 2) : tr(L"Extra entry");
+    }
+    if (e < game) return entryName(dat, e);
+    const std::wstring label = statString(datValue(dat, "Label", e, 0));
+    return label.empty() ? tr(L"Extra entry") : label;
+}
+
 // Name of entry `v` of the .dat a reference points into: "None" past the last entry.
 std::wstring refName(const std::string& dat, uint32_t v) {
-    const DatSchema* sc = DatSchema::find(dat);
-    if (sc && v >= uint32_t(sc->entries)) return L"None";
-    return entryName(dat, int(v));
+    if (DatSchema::find(dat) && (v >= uint32_t(datEntries(dat)) || datReserved(dat, int(v)))) return L"None";
+    return datEntryName(dat, int(v));
 }
 
 bool datHasIcons(const std::string& dat) { return dat == "units" || dat == "icons" || dat == "weapons" || dat == "upgrades" || dat == "techdata" || dat == "orders"; }
@@ -161,7 +188,7 @@ std::vector<std::unique_ptr<DatTable>> loadDatTables(const EudProject& pr, std::
     return out;
 }
 
-// The same for a game mod: its own files. One that is not in the game's format has no table (its tab says why, and
+// The same for a game mod: its own files. One that does not open has no table (its tab says why, and
 // nothing writes the file).
 std::vector<std::unique_ptr<DatTable>> loadModTables(stardraft::GameMod& mod, std::vector<std::string>& notLoaded) {
     std::vector<std::unique_ptr<DatTable>> out;
@@ -176,6 +203,19 @@ std::vector<std::unique_ptr<DatTable>> loadModTables(stardraft::GameMod& mod, st
         out.push_back(std::move(t));
     }
     return out;
+}
+
+// The entries that a mod's values can point at: an extended file has more than the game's (DatSchema::badValue). A mod
+// with its own iscript.bin can have any script.
+void dataRefCountsChanged() {
+    const DataModel& d = dataState();
+    if (!d.mod) return;
+    std::map<std::string, int> counts;
+    for (const auto& t : d.tables)
+        if (t) counts[t->schema().name] = t->schema().entries;
+    if (d.mod->has("scripts", "iscript.bin")) counts["iscript"] = 0;
+    for (const auto& t : d.tables)
+        if (t) t->setRefCounts(counts);
 }
 
 // Loads (or reloads, for another project) the tables: the game's .dat files plus the project's edits.
@@ -203,6 +243,7 @@ void dataLoadForProject() {
     if (!pr && !mod) return;
     std::string err;
     dataState().tables = pr ? loadDatTables(*pr, err) : loadModTables(*mod, dataState().notLoaded);
+    dataRefCountsChanged();
     dataState().history.reset(dataState().tables);
     ++dataState().edits;  // other tables: the caches keyed on the edit count (sprites, pictures, references) read them again
 }
@@ -240,7 +281,7 @@ UiIcon tabIcon(int tab) {
 int tabEntries(int tab) {
     if (tab == stringsTab()) return dataExtras().strings.count() + 1;
     if (tab == buttonsTab()) return ButtonSets::kSets;
-    return tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].entries : 0;
+    return tab >= 0 && tab < datTabCount() ? datEntries(DatSchema::all()[size_t(tab)].name) : 0;
 }
 int tabFirstEntry(int tab) { return tab == stringsTab() ? 1 : 0; }
 int tabChangedCount(int tab) {
@@ -284,7 +325,7 @@ std::wstring tabEntryName(int tab, int e) {
     if (tab == stringsTab()) return statString(e);
     if (tab == buttonsTab()) return buttonSetName(e);
     const DatTable* t = datTable(tab);
-    return t ? entryName(t->schema().name, e) : L"";
+    return t ? datEntryName(t->schema().name, e) : L"";
 }
 
 bool extrasLoadFailed() {
@@ -337,6 +378,7 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
         const auto& icons = DatSchema::entryNames("icons");
         return v < icons.size() ? L"icon: " + widen(icons[v]) : L"";
     }
+    if (f.isSigned && v > f.maxValue() / 2) return L"= \x2212" + std::to_wstring(f.maxValue() - v + 1);
     if (f.name == "Label" && shellState().ed) return v ? L"\x201C" + statString(int(v)) + L"\x201D" : L"None";
     // A raw value in a unit that is difficult to read: the value in an easier unit (stardraft/dat_units.h; its help page
     // says the same), "= 15 s (fastest)".
@@ -379,7 +421,7 @@ UnitSprites& dataSprites() {
     if (appliedAt != dataState().edits) {
         const DatTable* sprites = datTable(datTabOf("sprites"));
         const DatTable* images = datTable(datTabOf("images"));
-        if (sprites && images) own->applyEdits(sprites->bytes(), images->bytes());
+        if (sprites && images) own->applyEdits(sprites->classicBytes(), images->classicBytes());
         appliedAt = dataState().edits;
     }
     return *own;
@@ -424,6 +466,12 @@ std::wstring dataBadValuesText(int n) {
 // now (`current`) stays in the list.
 std::vector<ListPickItem> dataDropdownItems(const DatField& f, uint32_t current) {
     std::vector<ListPickItem> items = dataAllDropdownItems(f);
+    for (const auto& t : dataState().tables)  // (an extended file's fields are its table's own)
+        if (t && t->extended() && !t->schema().fields.empty() && &f >= t->schema().fields.data() && &f < t->schema().fields.data() + t->schema().fields.size())
+            std::erase_if(items, [&](const ListPickItem& it) {
+                const uint32_t v = uint32_t(std::stoul(it.value));
+                return v != current && t->badValue(f, v);
+            });
     for (const DatSchema& sc : DatSchema::all())
         if (!sc.fields.empty() && &f >= sc.fields.data() && &f < sc.fields.data() + sc.fields.size())
             std::erase_if(items, [&](const ListPickItem& it) {
@@ -450,11 +498,13 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
         for (size_t i = 0; i < names.size(); ++i) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "icons", int(i)});
     } else {
         const DatSchema* sc = DatSchema::find(dat);
-        const int n = sc ? sc->entries : 0;
+        const int n = datEntries(dat);
         const bool icons = datHasIcons(dat);
-        if (f.maxValue() >= uint32_t(n)) items.push_back({L"None", L"", std::to_string(n)});
-        for (int i = 0; i < n; ++i) {
-            const std::wstring name = entryName(dat, i);
+        // (None: the entry after the game's last one; an extended file keeps it for that, or has no None)
+        if (const int none = sc ? sc->entries : 0; f.maxValue() >= uint32_t(none) && (none >= n || datReserved(dat, none))) items.push_back({L"None", L"", std::to_string(none)});
+        for (int i = 0; i < n && uint32_t(i) <= f.maxValue(); ++i) {
+            if (datReserved(dat, i)) continue;
+            const std::wstring name = datEntryName(dat, i);
             items.push_back({(name.empty() ? L"(unnamed)" : name) + L"   #" + std::to_wstring(i), L"", std::to_string(i), icons ? dat : "", icons ? i : -1});
         }
     }
@@ -477,7 +527,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
     for (const auto& sc : DatSchema::all()) {
         const DatTable* t = datTable(datTabOf(sc.name));
         if (!t) continue;
-        for (int i = 0; i < sc.entries; ++i)
+        for (int i = 0; i < t->schema().entries; ++i)
             for (const auto& f : t->schema().fields) {
                 // The selection circle is a number from image 561 on, not an image: it points nowhere here.
                 if (f.ref != dat || !f.covers(i) || f.name == "Sel.Circle Image" || int(t->value(f, i)) != e) continue;
@@ -586,11 +636,28 @@ bool dataApplyUndo(bool redo, DataEditStep& s, std::string& err) {
     DatTable* t = datTable(s.tab);
     if (!t) return false;
     t->setBytes(redo ? s.after : s.before);
+    dataRefCountsChanged();
+    // (an added entry can be gone)
+    const int last = t->schema().entries - 1;
+    if (s.tab < int(d.tabEntry.size())) d.tabEntry[size_t(s.tab)] = std::min(d.tabEntry[size_t(s.tab)], last);
+    if (s.tab == d.datTab) d.entry = std::min(d.entry, last), std::erase_if(d.picked, [last](int e) { return e > last; }), d.pickAnchor = std::min(d.pickAnchor, last);
     ++d.edits;
     d.history.tableSaved(s.tab, t->bytes());
     d.history.done(redo, s);
     if (!dataSaveTable(*t, err) && err.empty()) err = "Could not save " + t->schema().name + ".dat";
     return true;
+}
+
+// A mod's new entry: a copy of entry `u` at the end of the open table, saved and one undo step. The entry, or -1.
+int dataAddEntry(int u) {
+    DataModel& d = dataState();
+    DatTable* t = curTable();
+    if (!d.mod || !t) return -1;
+    std::string err;
+    if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+    dataRefCountsChanged();
+    dataSaveChange();
+    return t->schema().entries - 1;
 }
 
 // Whether Edit > Undo (or Redo) has a step of the Data workspace's edits (the menus gray it when not).
