@@ -80,7 +80,11 @@ bool install(std::string& error, const std::function<void(const std::string&)>& 
     return true;
 }
 
-std::vector<std::string> startArgs(const fs::path& loader, const fs::path& folder) { return {utf8(loader), utf8(folder)}; }
+std::vector<std::string> startArgs(const fs::path& loader, const fs::path& folder, const fs::path& map) {
+    std::vector<std::string> out{utf8(loader), utf8(folder)};
+    if (!map.empty()) out.push_back("--map"), out.push_back(utf8(map));
+    return out;
+}
 
 std::vector<std::string> packArgs(const fs::path& loader, const fs::path& folder, const fs::path& program, const std::string& name) {
     return {utf8(loader), utf8(folder), "--pack", utf8(program), "--pack-name", name};

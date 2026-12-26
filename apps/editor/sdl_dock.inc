@@ -52,6 +52,17 @@ void sdlFileWatchTick() {
             });
         }).detach();
     }
+    static bool looking = false;  // (the open map's mod: core/mod_maps.inc)
+    if (const fs::path mod = looking || sdlUiWaits() ? fs::path() : tabMod(); !mod.empty()) {
+        looking = true;
+        std::thread([mod] {
+            const std::string stamp = modFilesStamp(mod);
+            shellPost([mod, stamp] {
+                looking = false;
+                if (!sdlUiWaits() && !gHost->textInputOn()) modMapSeen(mod, stamp, false);
+            });
+        }).detach();
+    }
     gHost->timer(2000, sdlFileWatchTick);
 }
 

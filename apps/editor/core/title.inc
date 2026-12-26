@@ -25,7 +25,7 @@ void updateTitle() {
     const std::wstring tag;
 #endif
     const std::wstring app_ = L"StarDraft 2 - " + shown + (tag.empty() ? L"" : L" - " + tag) +
-                              (cmbwMode() ? L" - Cosmonarchy BW" : L"");
+                              (cmbwMode() ? L" - Cosmonarchy BW" : tabMod().empty() ? std::wstring() : L" - " + modFolderName(tabMod()));
     std::wstring t = app_;
     if (app.ed && app.ed->isOpen())
         t = (gActive >= 0 ? docTitle(gActive) : std::wstring(L"Untitled")) + L" - " + app_;

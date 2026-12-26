@@ -281,11 +281,13 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     if (cmbwMode()) app.ed->setMapFormat(MapFormat::Classic);
     app.ed->setModSaves(cmbwMode());
     app.ed->setClassicStringsRequired(!activeProject());
+    const fs::path pathBefore = app.ed->path();
     const bool saved = app.ed->save(path, err);
     app.ed->setClassicStringsRequired(false);  // (the other saves: projects, exports; a mod's tab stays a mod's)
     if (!saved) return false;
     void cmbwRememberMap(const fs::path& path, bool cmbw);  // (core/cmbw.inc: it opens as the same kind of map)
     if (cmbwInstalled()) cmbwRememberMap(path, cmbwMode());
+    if (!activeProject()) modMapSaved(path, pathBefore);
     fileWatchNote();
     updateTitle();
     if (!activeProject()) addRecent(gRecentMaps, path);
@@ -562,6 +564,7 @@ void registerMapCommands() {
         shellState().dirty = true;
     }, [] { return gLayers.starts; });
     addCommand(ID_LAYER_REVEALERS, "view.layer.revealers", L"Map &revealers", "View/Layers", [] { toggleRevealers(); }, [] { return gLayers.revealers; });
+    addCommand(ID_VIEW_MODLIGHT, "view.modLight", L"Mod &lighting", "View/Mod", [] { toggleModLight(); }, [] { return gLayers.modLight; });
     addCommand(ID_LAYER_UNITWARNINGS, "view.layer.unitWarnings", L"Unit &warnings", "View/Layers", [] { toggleUnitWarnings(); },
                [] { return gLayers.unitWarnings; });
     addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });

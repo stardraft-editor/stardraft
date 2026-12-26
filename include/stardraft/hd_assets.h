@@ -26,6 +26,7 @@ struct DdsTexture {
     Bytes data;  // top mip level only
 
     bool parse(std::span<const uint8_t> dds);
+    bool parseMask(std::span<const uint8_t> bytes, int width, int height);  // an SD file's team color mask
     size_t blockBytes() const { return format == BC1 ? 8 : 16; }
 };
 
@@ -46,9 +47,12 @@ struct AnimImage {
 // Load images.dat image `image` ("anim\main_NNN.anim", or "HD2\anim\..." for HD2).
 // `carbot`: the Cartooned (Carbot) skin, anim\Carbot\ and Carbot\TileSet\; images it does not
 // cover fall back to the normal art.
+// A mod's own art first (UnitDataLoader::ownArt), also in SD, where it alone has a file (the game's SD art is its .grp files).
 // `offThread`: a worker reads (GameData::readFileOffThread).
 bool loadAnimImage(const GameData& data, int image, GraphicsQuality quality, AnimImage& out, std::string& error, bool carbot = false,
                    bool offThread = false);
+// One image of an .anim file's bytes: its only one, or image `image` of a file with many (SD\\mainSD.anim). `name`: for errors.
+bool readAnimImage(std::span<const uint8_t> file, const std::string& name, int image, AnimImage& out, std::string& error);
 
 // HD megatile graphics ("TileSet\<name>.dds.vr4" or "HD2\..."): one texture per megatile, indexed like
 // the SD megatiles (VX4EX).

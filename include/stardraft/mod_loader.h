@@ -20,7 +20,7 @@ std::filesystem::path find();
 bool install(std::string& error, const std::function<void(const std::string&)>& progress = {});
 
 // The command lines: the game with a mod's folder, and the folder as one program.
-std::vector<std::string> startArgs(const std::filesystem::path& loader, const std::filesystem::path& folder);
+std::vector<std::string> startArgs(const std::filesystem::path& loader, const std::filesystem::path& folder, const std::filesystem::path& map = {});  // (map: the game starts it at once)
 std::vector<std::string> packArgs(const std::filesystem::path& loader, const std::filesystem::path& folder, const std::filesystem::path& program,
                                   const std::string& name);
 

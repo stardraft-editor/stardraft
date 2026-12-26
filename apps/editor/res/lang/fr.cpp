@@ -6158,6 +6158,17 @@ constexpr UiText kRows[] = {
     {L"Settings and map .dat files (mtl)", L"R\u00E9glages et fichiers .dat des cartes (mtl)"},
     {L"Iscript as text (aice)", L"Iscript en texte (aice)"},
     {L"No room for %zu game scripts", L"Pas de place pour %zu scripts du jeu"},
+    {L"New ma&p", L"Nouvelle &carte"},
+    {L"Open map with mod\u2026", L"Ouvrir une carte avec le mod\u2026"},
+    {L"Open map with mod", L"Ouvrir une carte avec le mod"},
+    {L"&Map with a mod\u2026", L"Carte avec un &mod\u2026"},
+    {L"Mod &lighting", L"\u00C9c&lairage du mod"},
+    {L"The mod's lighting shows", L"L'\u00E9clairage du mod est affich\u00E9"},
+    {L"The mod's lighting is hidden", L"L'\u00E9clairage du mod est masqu\u00E9"},
+    {L" with the mod ", L" avec le mod "},
+    {L" without its mod (see the log)", L" sans son mod (voir le journal)"},
+    {L"A map with a mod cannot be shared", L"Une carte avec un mod ne peut pas \u00EAtre partag\u00E9e"},
+    {L"Mod ", L"Mod "},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

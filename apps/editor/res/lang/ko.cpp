@@ -6173,6 +6173,17 @@ constexpr UiText kRows[] = {
     {L"Settings and map .dat files (mtl)", L"\uC124\uC815 \uBC0F \uB9F5\uC758 .dat \uD30C\uC77C (mtl)"},
     {L"Iscript as text (aice)", L"\uD14D\uC2A4\uD2B8 iscript (aice)"},
     {L"No room for %zu game scripts", L"\uAC8C\uC784 \uC2A4\uD06C\uB9BD\uD2B8 %zu\uAC1C\uB97C \uB123\uC744 \uACF5\uAC04 \uC5C6\uC74C"},
+    {L"New ma&p", L"\uC0C8 \uB9F5(&P)"},
+    {L"Open map with mod\u2026", L"\uBAA8\uB4DC\uB85C \uB9F5 \uC5F4\uAE30\u2026"},
+    {L"Open map with mod", L"\uBAA8\uB4DC\uB85C \uB9F5 \uC5F4\uAE30"},
+    {L"&Map with a mod\u2026", L"\uBAA8\uB4DC\uB97C \uC0AC\uC6A9\uD558\uB294 \uB9F5(&M)\u2026"},
+    {L"Mod &lighting", L"\uBAA8\uB4DC \uC870\uBA85(&L)"},
+    {L"The mod's lighting shows", L"\uBAA8\uB4DC \uC870\uBA85\uC744 \uD45C\uC2DC\uD569\uB2C8\uB2E4"},
+    {L"The mod's lighting is hidden", L"\uBAA8\uB4DC \uC870\uBA85\uC744 \uC228\uACBC\uC2B5\uB2C8\uB2E4"},
+    {L" with the mod ", L" - \uBAA8\uB4DC: "},
+    {L" without its mod (see the log)", L" - \uBAA8\uB4DC \uC5C6\uC774 \uC5F4\uB9BC(\uB85C\uADF8 \uCC38\uC870)"},
+    {L"A map with a mod cannot be shared", L"\uBAA8\uB4DC\uB97C \uC0AC\uC6A9\uD558\uB294 \uB9F5\uC740 \uACF5\uC720\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"Mod ", L"\uBAA8\uB4DC "},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -65,7 +65,8 @@ enum : int {
     ID_CT_ADD_TRIGGER = 666, ID_CT_ADD_CONDITION, ID_CT_ADD_ACTION,  // T, C, A on the Classic triggers page: as its Add links
     ID_CT_TEXT = 669,  // Edit > Triggers > Edit triggers as text: the Classic triggers page's text window (core/views_classic_text.inc)
     ID_TRIG_FIND = 662,  // Edit > Triggers > Find in triggers (Ctrl+Shift+F): the Triggers workspace and the Classic triggers page (roadmap R60)  // File > Quick open (Ctrl+Shift+O): an open tab, a recent project or map
-    ID_GAMEMOD_NEW = 680, ID_GAMEMOD_OPEN, ID_GAMEMOD_EXPORT, ID_GAMEMOD_FOLDER, ID_GAMEMOD_START, ID_GAMEMOD_PACK, ID_GAMEMOD_LOADER,  // File > Mod: a StarCraft: Remastered mod's folder (stardraft/game_mod.h)
+    ID_GAMEMOD_NEW = 680, ID_GAMEMOD_OPEN, ID_GAMEMOD_EXPORT, ID_GAMEMOD_FOLDER, ID_GAMEMOD_START, ID_GAMEMOD_PACK, ID_GAMEMOD_LOADER,
+    ID_GAMEMOD_NEWMAP, ID_GAMEMOD_OPENMAP, ID_FILE_REOPEN_MOD,  // File > Mod: a StarCraft: Remastered mod's folder (stardraft/game_mod.h) and maps with it (core/mod_maps.inc)
     ID_PROJ_NEW = 700, ID_PROJ_OPEN, ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCRIPT, ID_PROJ_SETTINGS, ID_PROJ_FROMMAP, ID_PROJ_IMPORT,
     ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS,  // File > Project > Add music, Add dot images (the Assets workspace: core/media_model.inc)
     ID_FILE_SCMSCX,  // File > Import from SCMSCX: maps from scmscx.com (sdl_scmscx.inc)
@@ -196,6 +197,7 @@ enum : int {
     ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Graphics > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)
+    ID_VIEW_MODLIGHT = 1613,  // View > Graphics > Mod lighting (core/mod_maps.inc)
     ID_LAYER_UNITWARNINGS = 1611,  // View > Map content > Unit warnings (core/unit_warnings.inc)
     ID_VIEW_TRIGCOMPACT = 1612,  // View > Workspaces > Compact trigger list (core/views_triggers_pane.inc)
     ID_VIEW_HIDDENLOCS = 1609,  // View > Map content > Hidden locations (core/hidden_locations.inc)

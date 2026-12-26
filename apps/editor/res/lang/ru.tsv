@@ -6163,3 +6163,14 @@ AI script commands (aise)	Команды скриптов ИИ (aise)
 Settings and map .dat files (mtl)	Настройки и файлы .dat карт (mtl)
 Iscript as text (aice)	Iscript как текст (aice)
 No room for %zu game scripts	Нет места для скриптов игры: %zu
+New ma&p	Новая &карта
+Open map with mod…	Открыть карту с модом…
+Open map with mod	Открыть карту с модом
+&Map with a mod…	Карта с &модом…
+Mod &lighting	&Освещение мода
+The mod's lighting shows	Освещение мода показано
+The mod's lighting is hidden	Освещение мода скрыто
+ with the mod 	 с модом 
+ without its mod (see the log)	 без её мода (см. журнал)
+A map with a mod cannot be shared	Картой с модом нельзя поделиться
+Mod 	Мод 

@@ -76,6 +76,7 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("LayerCreep", gLayers.creep, bool),
         SD_SETTING("LayerProtected", gLayers.protectedTerrain, bool),
         SD_SETTING("LayerUnitWarnings", gLayers.unitWarnings, bool),
+        SD_SETTING("ModLighting", gLayers.modLight, bool),
         {L"PaletteViews", [] { return paletteViewBits(); }, [](int v) { setPaletteViewBits(v); }},
         {L"PaletteSizes", [] { return paletteSizeBits(0); }, [](int v) { setPaletteSizeBits(0, v); }},  // (Ctrl+wheel: after PaletteViews)
         {L"PaletteSizes2", [] { return paletteSizeBits(3); }, [](int v) { setPaletteSizeBits(3, v); }},

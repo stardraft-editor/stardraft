@@ -138,6 +138,7 @@
 #include "stardraft/area_measurement.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_mod.h"
+#include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
 #include "stardraft/mod_loader.h"
 #include "stardraft/project_build.h"
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
@@ -685,7 +686,7 @@ int sdlFrameClockOwn() {
     if (mapShown && timelineBusy()) return timelineRepaint(), 16;  // (the timeline: the playback, a drag)
     // (Options > Fun mode: particles and pops; only while the map view has a size: it is what moves them on)
     if (mapShown && funModeBusy() && gRoot->map.width() > 0 && gRoot->map.height() > 0) return gRoot->map.invalidate(), 16;
-    if (mapShown && (gState.animate || gState.animateSprites) && !gAnims.empty()) {  // (one game tick each 42 ms: only the map view paints)
+    if (mapShown && (((gState.animate || gState.animateSprites) && !gAnims.empty()) || modLightMoves())) {  // (one game tick each 42 ms: only the map view paints)
         const uint64_t gone = animNowMs() - gAnimLast;
         if (gone < kTickMs) return int(kTickMs - gone);
         gRoot->map.invalidate();
@@ -762,7 +763,7 @@ int main(int argc, char** argv) {
     std::string saveAsArg;  // --saveas: the save round-trip (core/map_commands.inc: mapSaveRoundTrip)
     std::string importArg;      // --importproject <file>|<folder>: File > Import a project with the recommended choices (core/views_import_project.inc)
     std::string newProjectArg;  // --newproject: a new project in that folder (core/project_page.inc: createProject)
-    std::string gameModArg, exportModArg;  // --gamemod: File > Mod > New mod in that empty folder (a mod is there: Open mod); --exportmod: Export mod into that folder
+    std::string mapModArg, gameModArg, exportModArg;  // --gamemod: File > Mod > New mod in that empty folder (a mod is there: Open mod); --exportmod: Export mod into that folder
     std::string newProjectMapArg;  // --newprojectmap: the open map becomes a project in that folder (its values move)
     int width = 1600, height = 1000;
     bool sizeArg = false;
@@ -824,6 +825,7 @@ int main(int argc, char** argv) {
         else if (a == "--importproject") importArg = next();
         else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Convert map to project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
         else if (a == "--gamemod") gameModArg = next();  // for a snapshot
+        else if (a == "--mapmod") mapModArg = next();  // a mod's folder: the map opens with it (File > Mod > Open map with mod), for a snapshot
         else if (a == "--exportmod") exportModArg = next();  // (after the input)
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
@@ -1163,7 +1165,19 @@ int main(int argc, char** argv) {
             gCampaignOpen = gCampaign.load(fs::path(widen(campaignArg)), cerr);
             std::printf("campaign: %s%s\n", gCampaignOpen ? "opened" : "not opened", cerr.empty() ? "" : (" (" + cerr + ")").c_str());
         }
+        if (!mapModArg.empty()) {
+            stardraft::GameMod mod;
+            std::string err;
+            if (mod.open(widen(mapModArg), err)) gModOpenAs = mod.folder();
+            else std::printf("map mod: %s (WRONG)\n", err.c_str());
+        }
+        const bool withMod = gModOpenAs.has_value();
         if (!mapArg.empty()) openAny(widen(mapArg));  // a map, or a project (.eds, .stardraft, its folder): as File > Open does
+        if (withMod) {
+            const auto light = modLightNow();
+            std::printf("map mod: %s; unit 0 \"%s\"; light %.2f,%.2f,%.2f\n", tabMod().empty() ? "none (WRONG)" : narrow(modFolderName(tabMod())).c_str(),
+                        gState.ed && gState.ed->unitTypes().size() ? gState.ed->unitTypes()[0].name.c_str() : "", light[0], light[1], light[2]);
+        }
         if (gCampaignOpen && !campaignArg.empty())
             std::printf("campaign: the open map is %s\n", campaignHere().map >= 0 ? ("map " + std::to_string(campaignHere().map + 1)).c_str() : "not in it");
         bool openLast = false;  // Program options > Open the last project on start (as the Win32 program)

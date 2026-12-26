@@ -95,6 +95,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_PROJ_FOLDER, "project.openFolder"}, {ID_PROJ_SETTINGS, "project.settings"}, {ID_PROJ_IMPORT, "file.importProject"},
     {ID_GAMEMOD_NEW, "mod.new"}, {ID_GAMEMOD_OPEN, "mod.open"}, {ID_GAMEMOD_EXPORT, "mod.export"}, {ID_GAMEMOD_FOLDER, "mod.openFolder"},
     {ID_GAMEMOD_START, "mod.start"}, {ID_GAMEMOD_PACK, "mod.makeProgram"}, {ID_GAMEMOD_LOADER, "mod.downloadSamase"},
+    {ID_GAMEMOD_NEWMAP, "mod.newMap"}, {ID_GAMEMOD_OPENMAP, "mod.openMap"}, {ID_FILE_REOPEN_MOD, "file.reopenWithMod"},
     {ID_FILE_SCMSCX, "file.importScmscx"}, {ID_FILE_SAVE, "file.save"}, {ID_FILE_SAVEAS, "file.saveAs"}, {ID_FILE_EXPORTMAP, "file.exportMap"},
     {ID_FILE_EXPORTIMAGE, "file.exportImage"}, {ID_COLLAB_SHARE, "file.collab.invite"}, {ID_COLLAB_JOIN, "file.collab.join"},
     {ID_FILE_CLOSE, "file.close"}, {ID_FILE_CLOSEALL, "file.closeAll"}, {ID_FILE_EXIT, "file.exit"},

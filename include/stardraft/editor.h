@@ -1398,7 +1398,15 @@ private:
     void reloadTerrain();
 public:
     // Loads the tileset again (its mod terrains: a terrain rules file changed), then the state from the map.
-    void reloadTileset() { loadedEra_ = 0xFFFF, reload(); }
+    void reloadTileset(bool keepMasks = false) {  // (keepMasks: the terrains and tiles have the same numbers)
+        std::vector<uint16_t> terrains, tiles;
+        if (keepMasks) terrains = terrainMask_, tiles = tileMask_;
+        loadedEra_ = 0xFFFF, reload();
+        if (!terrains.empty()) setTerrainMask(std::move(terrains));
+        if (!tiles.empty()) setTileMask(std::move(tiles));
+    }
+    // Reads the unit types and sprites again (the game data has others now: a mod's files changed).
+    bool reloadUnitData(std::string& error);
     // Only the first n tile groups (a mod's tileset: the game's own groups, n of them; its own groups past them have the
     // same edge codes and the brush would pick them too). 0: every group. The tileset loads again at the next map.
     void limitGroups(size_t n) { groupLimit_ = n, loadedEra_ = 0xFFFF; }

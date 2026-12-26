@@ -92,6 +92,8 @@ public:
     void setSources(const GameData* data, UnitSprites* sprites, const Tileset* tileset, uint16_t era);
     // The sprites' images changed (other draw functions or remappings): load each image again when it shows.
     void reloadImages();
+    // The files of the game data changed (a mod's): the tiles' art too, at the next frame.
+    void reloadAll();
     // A change of every color of the SD art (the terrain's tiles and the sprites' palette colors, before they are drawn or
     // blended, as a game's palette change): `map` changes a color in place; null: none. `key` names the change: the art
     // is made again only when it is another (0 with null). Main thread only.
@@ -100,6 +102,9 @@ public:
     // rects: `stops` count x (r, g, b, gamma, saturation), 1 to 16 stops; count 0: none. A pass of the GPU each frame, so a
     // change costs nothing. False when the driver has no such pass (Direct3D 12 only): use setColorMap then.
     bool setColorGrade(const float* stops, int count);
+    // A light over the drawn map (a mod's lighting, stardraft/mod_plugins.h): each color times it (1: no change, 2 the most),
+    // but not the glows (explosions, which are a light of their own) and the overlays.
+    void setLight(float red, float green, float blue);
     // Each owner's team color, 0xRRGGBB (the map's player colors): `count` of them from owner 0 (up to 12; an owner
     // past them has the last's color).
     void setPlayerColors(const uint32_t* rgb, int count);

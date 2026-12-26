@@ -154,7 +154,7 @@ using NewPageDropdown = stardraft::kit::Dropdown;
 
 // The Format row's choices (NewPageView::format): the game that the map is saved for. Cosmonarchy BW: with the mod
 // installed, for a map (not an EUD project); the map is made with the mod's data.
-const wchar_t* const kNewFormatNames[] = {L"StarCraft: Remastered", L"StarCraft 1.16.1", L"Cosmonarchy BW"};
+const wchar_t* const kNewFormatNames[] = {L"StarCraft: Remastered", L"StarCraft 1.16.1", L"Cosmonarchy BW"};  // (3: a mod of StarCraft: Remastered, by its folder's name)
 bool cmbwInstalled();  // (core/cmbw.inc)
 bool cmbwMode();
 
@@ -288,7 +288,12 @@ public:
     bool project = false;      // an EUD project: Create makes the project's folder round the map
     bool cosmonarchy = false;  // a Cosmonarchy BW map: made with the mod's data (the generators use the game's terrains of its tilesets)
     // The Format row: 0 StarCraft: Remastered, 1 StarCraft 1.16.1, 2 Cosmonarchy BW (the same as cosmonarchy).
+    // 3 a mod of StarCraft: Remastered: `mod`, the folder of the tab that the page opened from (core/mod_maps.inc).
     int format = 0;
+    fs::path mod, modOffered;
+    std::wstring formatName(int f) const { return f == 3 ? modFolderName(modOffered) : std::wstring(kNewFormatNames[std::clamp(f, 0, 2)]); }
+    // The game data that the map is made with; nullptr: `err`.
+    const GameData* mapData(std::string& err) const { return cosmonarchy ? cmbwGameData(err) : !mod.empty() ? modGameData(mod, err) : &appState().data; }
     // Copy a map: the new map has the size, tileset, terrain and doodads of the map in fromMapText().
     bool copyMap = false;
     // Blank with no features: the terrain on the whole map (0: the tileset's base ground) and the map's size.
@@ -369,22 +374,25 @@ public:
     // classic map while a Cosmonarchy map's tab is active; StarCraft 1.16.1 for a classic map when the game data is 1.16.1's.
     void setKind(int k) {
         kind = k, project = k == 1;
-        setFormat(k == 2 || (k == 0 && cmbwMode() && cmbwInstalled()) ? 2 : k == 0 && shellState().data.isClassic() ? 1 : 0);
+        setFormat(k == 0 && !modOffered.empty() ? 3 : k == 2 || (k == 0 && cmbwMode() && cmbwInstalled()) ? 2 : k == 0 && shellState().data.isClassic() ? 1 : 0);
     }
     // The formats that the Format row offers: Cosmonarchy BW too for a map, with the mod installed; only Cosmonarchy BW on
     // a Cosmonarchy map's page when the game's data is not open.
     std::vector<int> formatsOffered() const {
         extern bool gDataOk;  // (sdl_main_view.inc)
         if (cosmonarchy && !gDataOk) return {2};
-        if (!project && (cmbwInstalled() || cosmonarchy)) return {0, 1, 2};
-        return {0, 1};
+        std::vector<int> out{0, 1};
+        if (!project && (cmbwInstalled() || cosmonarchy)) out.push_back(2);
+        if (!project && !modOffered.empty()) out.push_back(3);
+        return out;
     }
     void setFormat(int f) {
-        format = std::clamp(f, 0, 2);
-        const bool mod = format == 2;
-        if (mod != cosmonarchy) {  // (the tilesets of the other data)
+        format = std::clamp(f, 0, 3);
+        const bool cm = format == 2;
+        const fs::path with = format == 3 ? modOffered : fs::path();
+        if (cm != cosmonarchy || with != mod) {  // (the tilesets of the other data)
             stopPreview();
-            cosmonarchy = mod, loadedEra_ = 0xFFFF, terrain = 0;
+            cosmonarchy = cm, mod = with, loadedEra_ = 0xFFFF, terrain = 0;
             previewEd_.reset(), wantKey_.clear(), resultKey_.clear(), resultFor = false;  // (the worker's map: of the other data)
             loadTileset(), changed();
         }
@@ -480,7 +488,7 @@ public:
         flatKey_ = flatKey();
         if (newpage::makeTiles(tileset, p, false, terrainId(), tiles, tilesW, tilesH)) ++tilesVersion, ++flatMaps;
     }
-    std::string flatKey() { return std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(settings.era) + " terrain " + std::to_string(terrainId()) + (cosmonarchy ? " mod" : ""); }
+    std::string flatKey() { return std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(settings.era) + " terrain " + std::to_string(terrainId()) + (cosmonarchy ? " mod" : mod.empty() ? "" : " mod " + narrow(mod.wstring())); }
     // The preview's zoom (1 to 8 times the fitted map, in small steps as the map view's) and the place of the map that
     // is at its middle (0 to 1).
     float zoom = 1;
@@ -887,7 +895,7 @@ private:
         if (loadedEra_ == settings.era) return;
         std::string err;
         // (a Cosmonarchy map: the mod's tilesets, as the map is made with them; the game's data need not be open)
-        const GameData* data = cosmonarchy ? cmbwGameData(err) : &appState().data;
+        const GameData* data = mapData(err);
         if (!data || !tileset.load(*data, settings.era, err)) return;
         const bool newEra = loadedEra_ != 0xFFFF;  // (another tileset than the one loaded: not the page's first load)
         loadedEra_ = settings.era;
@@ -924,7 +932,7 @@ private:
     };
     // The page's choices now, with the data that makes the map (the game's or the mod's: a preview of the other
     // data is not for these choices).
-    std::string pageKey(const MeleePins& p) const { return jobKey(settings, seed, p) + (cosmonarchy ? ",mod" : ""); }
+    std::string pageKey(const MeleePins& p) const { return jobKey(settings, seed, p) + (cosmonarchy ? ",mod" : mod.empty() ? "" : ",mod " + narrow(mod.wstring())); }
     static std::string jobKey(const MeleeSettings& s, uint32_t seed, const MeleePins& pins) {
         std::string k = std::to_string(s.era) + "," + std::to_string(s.players) + "," + std::to_string(s.size) + "x" + std::to_string(s.sizeH) + "," + std::to_string(s.basesPerPlayer) + "," +
                         std::to_string(s.rush) + "," + std::to_string(s.openness) + "," + std::to_string(s.height) + "," + std::to_string(s.water) + "," +
@@ -1037,7 +1045,7 @@ private:
         // (the game's data is read on this thread: the worker's map has its tileset and unit data loaded)
         std::string err;
         if (!previewEd_) {
-            const GameData* data = cosmonarchy ? cmbwGameData(err) : &appState().data;
+            const GameData* data = mapData(err);
             if (!data) return;
             previewEd_ = std::make_unique<Editor>(*data);
         }

@@ -1080,6 +1080,11 @@ CASES += [
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
     ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,260"], "data"),
     ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,260", "--click", "815,440", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.
+    ("map-mod", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units"], "map"),
+    ("map-mod-nolight", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units", "--command", "view.modLight"], "map"),
+    # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
+    ("mod-newmap", ["--gamemod", "{newdir}", "--size", "1300x800", "--newpage", "classic", "--click", "1144,722"], "data"),
     ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),
     ("mod-data-typing", ["--gamemod", "{newdir}-2", "--data", "units:0", "--click", "620,245", "--type", "50",
                          "--key", "Ctrl+Tab", "--key", "Enter", "--key", "Ctrl+Shift+R", "--key", "Ctrl+Tab", "--key", "Enter"], "data"),
@@ -3831,6 +3836,12 @@ def check_mod_page(output):
         return f"the mod did not open, or {len(s)} input lines, not 6"
     want = ["mod plugins=mtl, problems=0 steps=%d" % n for n in (0, 1, 0, 1)]
     return None if [s[0], s[3], s[4], s[5]] == want else f"the states: {s}"
+
+
+def check_map_mod(light):
+    """None when the map opened with the test mod: its name for the Marine, and the light that it starts with."""
+    want = f'map mod: light-mod; unit 0 "Test Marine"; light {light}'
+    return lambda output: None if want in output else f"no line {want!r}"
 
 
 def check_mod_add(output):
@@ -6840,6 +6851,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
+          "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
+          "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add,
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,

@@ -6163,3 +6163,14 @@ AI script commands (aise)	AI 脚本命令 (aise)
 Settings and map .dat files (mtl)	设置与地图 .dat 文件 (mtl)
 Iscript as text (aice)	文本形式的 iscript (aice)
 No room for %zu game scripts	没有空间容纳 %zu 个游戏脚本
+New ma&p	新建地图(&P)
+Open map with mod…	用模组打开地图…
+Open map with mod	用模组打开地图
+&Map with a mod…	带模组的地图(&M)…
+Mod &lighting	模组光照(&L)
+The mod's lighting shows	已显示模组光照
+The mod's lighting is hidden	已隐藏模组光照
+ with the mod 	，模组：
+ without its mod (see the log)	，未使用其模组（见日志）
+A map with a mod cannot be shared	带模组的地图无法共享
+Mod 	模组 

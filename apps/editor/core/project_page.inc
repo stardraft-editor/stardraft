@@ -637,6 +637,7 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
     }
     if (fromOpenMap && app.ed && app.ed->isProtectedMap()) return err = "The map is protected: StarDraft does not save it", false;
     if (fromOpenMap && modTab()) return err = "The map is a Cosmonarchy BW map. A map of a mod cannot become a project", false;  // (MOD-15)
+    if (fromOpenMap && !tabMod().empty()) return err = "The map is open with a mod. Use File > Reopen as > StarCraft: Remastered map first", false;  // (SCR-44)
     // The map's own unit, weapon, upgrade and technology values: a project uses the .dat values (the Data workspace),
     // so these can move there (PRJ-85; the user chooses).
     const SettingDefaults* defaults = fromOpenMap ? app.ed->settingDefaults() : nullptr;

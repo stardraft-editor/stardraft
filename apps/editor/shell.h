@@ -54,6 +54,8 @@ void shellInvalidateTabs();
 void shellInvalidateWorkspaceBar();
 // The renderer loads the unit images again (the map's unit graphics changed: their glows and remapping).
 void shellRendererReloadImages();
+// The open maps' game data changes now (a mod's files): what reads it in the background ends, and its pictures go.
+void shellGameDataChanging();
 // The side bar's items are made now (Ctrl+1 to Ctrl+9 read them: railItemId).
 void shellRailUpdateNow();
 // The tab strip's native window is updated now (a tab moved under the mouse), for the view `v` that is in it (the

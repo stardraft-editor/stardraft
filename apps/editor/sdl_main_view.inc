@@ -204,8 +204,11 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
             gRenderer->setColorMap([stops](uint8_t& r, uint8_t& g, uint8_t& b) { stardraft::cmbw::recolorRgb(stops, r, g, b); },
                                    std::hash<std::string>{}(line) | 1);
     } else gRenderer->setColorGrade(nullptr, 0), gRenderer->setColorMap(nullptr, 0);
-    // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Graphics > Animate units).
     if (gState.animate || gState.animateSprites) advanceAnims();
+    // The light of the map's mod (core/mod_maps.inc); not in an exported picture, as the recolor's preview.
+    const std::array<float, 3> light = recolorPreview().paused ? std::array<float, 3>{1, 1, 1} : modLightNow();
+    gRenderer->setLight(light[0], light[1], light[2]);
+    // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Graphics > Animate units; moved on above).
     render::Scene scene = buildScene();
     gameViewScene(scene, w, h);  // (View > In-game view: core/map_scene.inc)
     funModeScene(scene);  // (Options > Fun mode: core/fun_mode.inc)

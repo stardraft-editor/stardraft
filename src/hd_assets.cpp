@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <map>
+#include <memory>
 #include <mutex>
 #include <tuple>
 
@@ -36,17 +38,36 @@ bool DdsTexture::parse(std::span<const uint8_t> d) {
     return true;
 }
 
+// A mask of one byte for each pixel ("BMP " and the bytes, 0 or 255: the team colors of an SD file), as a BC1 texture.
+bool DdsTexture::parseMask(std::span<const uint8_t> d, int w, int h) {
+    if (d.size() < 4 || std::memcmp(d.data(), "BMP ", 4) != 0 || w <= 0 || h <= 0 || d.size() - 4 < size_t(w) * size_t(h)) return false;
+    format = BC1, width = w, height = h;
+    data.assign(size_t((w + 3) / 4) * size_t((h + 3) / 4) * 8, 0);
+    size_t at = 0;
+    for (int by = 0; by < h; by += 4)
+        for (int bx = 0; bx < w; bx += 4, at += 8) {
+            data[at] = data[at + 1] = 0xFF;  // (color 0 white, color 1 black)
+            uint32_t bits = 0;
+            for (int y = 0; y < 4; ++y)
+                for (int x = 0; x < 4; ++x) {
+                    const bool on = bx + x < w && by + y < h && d[4 + size_t(by + y) * size_t(w) + size_t(bx + x)] >= 128;
+                    if (!on) bits |= 1u << (2 * (4 * y + x));
+                }
+            for (int k = 0; k < 4; ++k) data[at + 4 + size_t(k)] = uint8_t(bits >> (8 * k));
+        }
+    return true;
+}
+
 namespace {
 
 // Images without their own graphics are zero-frame entries in SD\mainSD.anim whose next u16 names
 // the image they reuse. Read once per GameData.
 int animReference(const GameData& data, int image) {
-    static const GameData* cachedFor = nullptr;
-    static std::vector<int> refs;
+    static std::map<uint64_t, std::vector<int>> all;  // (by GameData::generation: the game's and a mod's tabs take turns)
     static std::mutex lock;  // (the renderer's worker asks too)
     std::lock_guard<std::mutex> guard(lock);
-    if (cachedFor != &data) {
-        cachedFor = &data;
+    std::vector<int>& refs = all[data.generation()];
+    if (refs.empty()) {
         refs.assign(999, -1);
         Bytes d;
         std::string err;
@@ -62,29 +83,69 @@ int animReference(const GameData& data, int image) {
 }  // namespace
 
 bool loadAnimImage(const GameData& data, int image, GraphicsQuality quality, AnimImage& out, std::string& error, bool carbot, bool offThread) {
+    char name[64];
+    Bytes d;
+    const auto read = [&](const std::string& n) { return offThread ? data.readFileOffThread(n, d, error) : data.readFile(n, d, error); };
+    std::string file;
+    const UnitDataLoader* mod = data.unitDataLoader();
+    // (SD\\mainSD.anim has all images: kept for the next one)
+    const auto own = [&] {
+        if (file.find("mainSD") == std::string::npos) return read(file) && readAnimImage(d, file, image, out, error);
+        static std::mutex lock;
+        static std::shared_ptr<const Bytes> last;
+        static uint64_t lastOf = 0;
+        std::shared_ptr<const Bytes> all;
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            if (!last || lastOf != data.generation()) {
+                if (!read(file)) return false;
+                last = std::make_shared<const Bytes>(std::move(d)), lastOf = data.generation();
+            }
+            all = last;
+        }
+        return readAnimImage(*all, file, image, out, error);
+    };
+    if (mod && mod->ownArt && mod->ownArt(data, image, int(quality), carbot, file)) return own();
+    if (quality == GraphicsQuality::SD) return error = "the game's SD art is its .grp files", false;
     for (int hops = 0; hops < 4; ++hops) {
         int ref = animReference(data, image);
         if (ref < 0 || ref == image) break;
         image = ref;
+        // (the mod's art of the image that this one shows)
+        if (mod && mod->ownArt && mod->ownArt(data, image, int(quality), carbot, file)) return own();
     }
-    char name[64];
     const char* hd2 = quality == GraphicsQuality::HD2 ? "HD2\\" : "";
-    Bytes d;
-    const auto read = [&](const std::string& n) { return offThread ? data.readFileOffThread(n, d, error) : data.readFile(n, d, error); };
     std::snprintf(name, sizeof name, "%sanim\\Carbot\\main_%03d.anim", hd2, image);
     if (!carbot || !read(name)) {
         std::snprintf(name, sizeof name, "%sanim\\main_%03d.anim", hd2, image);
         if (!read(name)) return false;
     }
+    return readAnimImage(d, name, image, out, error);
+}
+
+bool readAnimImage(std::span<const uint8_t> d, const std::string& name, int image, AnimImage& out, std::string& error) {
+    out = {};
     if (d.size() < 332 + 12 || std::memcmp(d.data(), "ANIM", 4) != 0) {
-        error = std::string(name) + ": not an ANIM file";
+        error = name + ": not an ANIM file";
         return false;
     }
-    uint16_t layers = readU16(d, 8);
+    // u8 scale (1 SD, 2 HD2, 4 HD), u8 type (1: many images, their places in a table of 999 and after them the rest; 2: one)
+    const int scale = d[4] == 1 || d[4] == 2 ? d[4] : 4;
+    const bool many = d[5] == 1;
+    const uint16_t layers = readU16(d, 8), entries = readU16(d, 10);
     size_t e = 12 + 320;
-    uint16_t frames = readU16(d, e);
+    if (many) {
+        for (int hops = 0; hops < 4; ++hops) {
+            e = 0;
+            if (image >= 0 && image < 999 && image < entries && 332 + size_t(image) * 4 + 4 <= d.size()) e = readU32(d, 332 + size_t(image) * 4);
+            if (!e || e == 0xFFFFFFFF || e + 12 > d.size()) return error = name + ": no image " + std::to_string(image), false;
+            if (readU16(d, e) || readU16(d, e + 2) == image) break;
+            image = readU16(d, e + 2);  // (it shows another image)
+        }
+    }
+    const uint16_t frames = readU16(d, e);
     if (!frames) {
-        error = std::string(name) + ": entry without frames";
+        error = name + ": entry without frames";
         return false;
     }
     out.boxWidth = readU16(d, e + 4);
@@ -92,31 +153,40 @@ bool loadAnimImage(const GameData& data, int image, GraphicsQuality quality, Ani
     size_t frameTable = readU32(d, e + 8);
     // Layer order: diffuse, bright, teamcolor, emissive, normal, specular, ao_depth.
     auto layer = [&](int i, DdsTexture& tex) {
-        if (i >= layers) return false;
-        size_t off = readU32(d, e + 12 + 12 * i), size = readU32(d, e + 16 + 12 * i);
-        if (!off || off + size > d.size()) return false;
-        return tex.parse(std::span(d).subspan(off, size));
+        const size_t at = e + 12 + 12 * size_t(i);
+        if (i >= layers || at + 12 > d.size()) return false;
+        const size_t off = readU32(d, at), size = readU32(d, at + 4);
+        if (!off || off > d.size() || size > d.size() - off) return false;
+        const auto bytes = d.subspan(off, size);
+        return tex.parse(bytes) || tex.parseMask(bytes, readU16(d, at + 8), readU16(d, at + 10));
     };
     if (!layer(0, out.diffuse)) {
-        error = std::string(name) + ": no diffuse layer";
+        error = name + ": no diffuse layer";
         return false;
     }
-    layer(2, out.teamColor);
-    out.texScale = quality == GraphicsQuality::HD2 ? 0.5f : 1.0f;
+    // (an SD file has only these two layers: each layer's name is in the header)
+    int team = 2;
+    for (int i = 0; i < std::min<int>(layers, 10); ++i)
+        if (std::strncmp(reinterpret_cast<const char*>(d.data()) + 12 + 32 * i, "teamcolor", 32) == 0) team = i;
+    layer(team, out.teamColor);
+    // (the numbers of HD and HD2 files are in full-HD pixels, a map pixel is 4 of them; an SD file's are map pixels)
+    const int grow = scale == 1 ? 4 : 1;
+    out.texScale = float(scale) / 4.0f;
+    out.boxWidth *= grow, out.boxHeight *= grow;
     out.frames.resize(frames);
-    if (frameTable + size_t(frames) * 16 > d.size()) {
-        error = std::string(name) + ": frame table out of range";
+    if (frameTable > d.size() || size_t(frames) * 16 > d.size() - frameTable) {
+        error = name + ": frame table out of range";
         return false;
     }
     for (uint16_t f = 0; f < frames; ++f) {
         size_t o = frameTable + size_t(f) * 16;
         auto& fr = out.frames[f];
-        fr.x = readU16(d, o);
-        fr.y = readU16(d, o + 2);
-        fr.xOff = int16_t(readU16(d, o + 4));
-        fr.yOff = int16_t(readU16(d, o + 6));
-        fr.width = readU16(d, o + 8);
-        fr.height = readU16(d, o + 10);
+        fr.x = uint16_t(readU16(d, o) * grow);
+        fr.y = uint16_t(readU16(d, o + 2) * grow);
+        fr.xOff = int16_t(int16_t(readU16(d, o + 4)) * grow);
+        fr.yOff = int16_t(int16_t(readU16(d, o + 6)) * grow);
+        fr.width = uint16_t(readU16(d, o + 8) * grow);
+        fr.height = uint16_t(readU16(d, o + 10) * grow);
     }
     // No frame box declared (the start location): the smallest box the frames sit centered in.
     if (!out.boxWidth || !out.boxHeight)

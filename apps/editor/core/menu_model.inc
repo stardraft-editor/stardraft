@@ -102,7 +102,8 @@ MenuModel buildMenuModel() {
     MenuModel file{menuPopup(L"&New", newItems),
                    menuItem(ID_FILE_OPEN, L"&Open\x2026"),
                    menuPopup(L"&Reopen as", {menuItem(ID_FILE_REOPEN_SCR, L"StarCraft: &Remastered map"), menuItem(ID_FILE_REOPEN_SC, L"StarCraft &1.16.1 map"),
-                                             menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map")}),  // (Cosmonarchy map: the mod installed, removed below)
+                                             menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map"),
+                                             menuItem(ID_FILE_REOPEN_MOD, L"&Map with a mod\x2026")}),  // (Cosmonarchy map: the mod installed, removed below)
                    menuItem(ID_QUICKOPEN, L"&Quick open\x2026"),
                    menuPopup(L"Recent &maps", {}, "maps"),  // (the lists are filled by refreshRecentMenus)
                    menuPopup(L"Recent pro&jects", {}, "projects"),
@@ -110,6 +111,9 @@ MenuModel buildMenuModel() {
                    menuPopup(L"&Project", project),  // EUD projects: new, open, build, settings
                    menuPopup(L"Mo&d (experimental)", {menuItem(ID_GAMEMOD_NEW, L"&New mod\x2026"),  // a StarCraft: Remastered mod's folder (sdl_project.inc)
                                                       menuItem(ID_GAMEMOD_OPEN, L"&Open mod\x2026"),
+                                                      menuSeparator(),
+                                                      menuItem(ID_GAMEMOD_NEWMAP, L"New ma&p"),  // (with the tab's mod: core/mod_maps.inc)
+                                                      menuItem(ID_GAMEMOD_OPENMAP, L"Open map with mod\x2026"),
                                                       menuSeparator(),
                                                       menuItem(ID_GAMEMOD_START, L"&Start mod"),  // (through Samase: stardraft/mod_loader.h)
                                                       menuItem(ID_GAMEMOD_PACK, L"&Make program\x2026"),
@@ -208,6 +212,7 @@ MenuModel buildMenuModel() {
         graphics.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));         // (the units' idle animations on the map)
         graphics.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
         if (activeProject()) menuCommands(graphics, "View/Edited graphics");  // (an EUD project's .dat edits on the map: core/map_scene.inc)
+        if (tabLighting()) menuCommand(graphics, "view.modLight");  // (the open map's mod has a light: core/mod_maps.inc)
         view.push_back(menuPopup(L"Grap&hics", graphics));
     }
     {  // Grid: Show grid, then the grid's sizes (GitHub feedback #87)

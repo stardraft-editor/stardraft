@@ -1,6 +1,8 @@
 #include "stardraft/mod_plugins.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <cctype>
 #include <cstdio>
 #include <fstream>
@@ -777,6 +779,35 @@ std::vector<std::string> problems(const GameMod& mod) {
         if (fs::exists(in(in(mod.folder(), "samase"), "mtl_map.ini"), ec)) out.push_back("samase/mtl_map.ini can be only in a map, not in the mod.");
     }
     if (has(mod, "aice") && !fs::is_regular_file(iscriptFile(mod), ec)) out.push_back("scripts/iscript.txt is not there. Add the plugin again.");
+    return out;
+}
+
+std::optional<Lighting> lighting(const std::string& ini) {
+    if (!checkSettings(ini).empty()) return {};  // (the game does not start with it)
+    Lighting l;
+    bool any = false;  // (the section alone, with no values, is lighting too: white)
+    for (const std::string& raw : linesOf(ini)) {
+        const IniLine line = iniLine(raw);
+        any |= line.kind == IniLine::Section && line.name == "lighting";
+    }
+    if (!any) return {};
+    const auto color = [&](const char* key, std::array<float, 3>& out) {
+        const auto v = value(ini, "lighting", key);
+        if (!v || v->size() < 2) return;
+        const auto parts = split(v->substr(1, v->size() - 2), ',');
+        for (size_t i = 0; i < 3 && i < parts.size(); ++i) out[i] = std::strtof(trim(parts[i]).c_str(), nullptr);
+    };
+    color("start", l.start), color("end", l.end);
+    if (const auto v = value(ini, "lighting", "cycle")) l.cycle = uint32_t(std::strtoul(v->c_str(), nullptr, 0));
+    l.waits = value(ini, "lighting", "death").has_value();
+    return l;
+}
+
+std::array<float, 3> Lighting::at(uint32_t frame) const {
+    if (!cycle) return end;
+    const float pos = (std::cos(float((waits ? 0 : frame) % cycle) / float(cycle) * 3.14f * 2.0f) + 1.0f) / 2.0f;
+    std::array<float, 3> out{};
+    for (size_t i = 0; i < 3; ++i) out[i] = start[i] + (end[i] - start[i]) * pos;
     return out;
 }
 

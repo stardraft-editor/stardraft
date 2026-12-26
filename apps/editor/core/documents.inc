@@ -106,6 +106,8 @@ bool gameModCommand(int id) {
     case ID_EDIT_PASTE:
     case ID_QUICKPICK:
     case ID_FILE_NEWCLASSIC:  // (a new tab, or a window of its own)
+    case ID_GAMEMOD_NEWMAP:
+    case ID_GAMEMOD_OPENMAP:
     case ID_CMBW_NEW:
     case ID_CMBW_TERRAINMAPPER:
     case ID_CMBW_PASSAGES:
@@ -298,8 +300,11 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     bool cmbwInstalled();
     bool shellGameDataOk();  // (sdl_start.inc)
     const bool starCraft = asksStarCraft();
-    bool cmbw = !project && openAsCmbw(fs::path(path));
-    const bool onlyMod = !project && !cmbw && !starCraft && !shellGameDataOk() && cmbwInstalled();
+    fs::path modOfMap(const fs::path& path);  // (mod_maps.inc)
+    const GameData* modDataForMap(const fs::path& folder);
+    const fs::path mod = project ? fs::path() : modOfMap(fs::path(path));
+    bool cmbw = !project && mod.empty() && openAsCmbw(fs::path(path));
+    const bool onlyMod = !project && !cmbw && mod.empty() && !starCraft && !shellGameDataOk() && cmbwInstalled();
     if (onlyMod) cmbw = true;  // (only the mod's files: a StarCraft map opens with them)
     if (!cmbw && !shellGameDataOk()) {  // (only the mod's files: a project's map, or one asked for as StarCraft's, cannot open)
         fail(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."));
@@ -308,13 +313,23 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     // (the loading view over the workspace: each step with its time, as it is done)
     loadingStart(tr(L"Opening the map\x2026"), fs::path(path).filename().wstring());
     shellWaitCursor();
-    const GameData& data = *loadingTimed(tr(L"Loading the game data\x2026"), 0.15f, [&]() -> const GameData* { return project ? &app.data : &gameDataForMap(cmbw); });
+    const GameData& data = *loadingTimed(tr(L"Loading the game data\x2026"), 0.15f, [&]() -> const GameData* {
+        if (const GameData* with = mod.empty() ? nullptr : modDataForMap(mod)) return with;
+        return project ? &app.data : &gameDataForMap(cmbw);
+    });
     auto ed = std::make_unique<Editor>(data);
     loadingSteps(*ed, 0.15f, 0.85f);
     std::string err;
     void fileWatchOpening(const fs::path& path);  // (file_watch.inc: the file's time before the read)
     fileWatchOpening(fs::path(path));
-    if (!ed->open(fs::path(path), err)) {
+    bool opened = ed->open(fs::path(path), err);
+    if (!opened && !mod.empty() && &data != &app.data) {  // (a damaged file of the mod: the map opens without it, SCR-46)
+        shellLogLine(tr(L"Mod ") + mod.filename().wstring() + L": " + widen(err));
+        ed = std::make_unique<Editor>(app.data);
+        loadingSteps(*ed, 0.15f, 0.85f);
+        opened = ed->open(fs::path(path), err);
+    }
+    if (!opened) {
         loadingEnd();
         fail(widen(err));
         return;
@@ -325,7 +340,8 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     addRecent(gRecentMaps, path);
     shellMapOpened(path);
     setMessage(L"Opened " + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")" +
-               (onlyMod ? tr(L" as a Cosmonarchy map: the StarCraft folder is not set") : L""));
+               (onlyMod ? tr(L" as a Cosmonarchy map: the StarCraft folder is not set") : L"") +
+               (mod.empty() ? std::wstring() : &app.ed->gameData() == &app.data ? std::wstring(tr(L" without its mod (see the log)")) : tr(L" with the mod ") + mod.filename().wstring()));
     if (app.ed->isProtectedMap()) {  // (map_protection.h: view only, as in Chkdraft)
         setMessage(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from"));
         shellLogLine(std::wstring(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from")) + L" (" +

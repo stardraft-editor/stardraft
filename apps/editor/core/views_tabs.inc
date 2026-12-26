@@ -70,7 +70,8 @@ std::wstring docTitle(int i, bool withMode) {
     // A project's map is shown by the project's name.
     const auto& pr = gDocs[size_t(i)].project;
     if (pr) name = widen(pr->name());
-    if (withMode) name += pr ? L" (project)" : ed->isProtectedMap() ? L" (protected map, view only)" : L" (map)";  // (map_protection.h)
+    const std::filesystem::path mod_ = stardraft::mod_data::folderOf(ed->gameData());  // (a map with a mod: the mod's name)
+    if (withMode) name += pr ? std::wstring(L" (project)") : ed->isProtectedMap() ? L" (protected map, view only)" : !mod_.empty() ? L" (" + modFolderName(mod_) + L")" : L" (map)";  // (map_protection.h)
     return (ed->modified() ? L"* " : L"") + name;
 }
 int tabStripHeight() { return scale(30); }
@@ -106,12 +107,14 @@ void applyManyStartLocations() {
 }
 
 void mapLayersDragStop();  // (core/map_layers.inc)
+void modMapShown();
 void cmbwKeepSd();         // (core/cmbw.inc: a Cosmonarchy map shows in SD)
 // Shows the active editor: renderer sources, palette (the tileset may differ), title and tabs.
 void showActive() {
     AppState& app = shellState();
     mapLayersDragStop();  // (core/map_layers.inc)
     cmbwKeepSd();
+    modMapShown();  // (its mod's files changed: core/mod_maps.inc)
     app.drag = Drag::None;
     app.ed->setAllowIllegalUnits(app.allowIllegalUnits);
     app.ed->setAllowStacking(app.allowStacking);

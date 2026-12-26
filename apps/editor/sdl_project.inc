@@ -141,9 +141,12 @@ void modPutDatInMap() {
 }
 // What the plugins would stop the game for, and scripts that are not in the mod's file for a problem: the user can go on.
 bool modPluginsReady(const std::wstring& button) {
-    const stardraft::GameMod* mod = activeGameMod();
+    const stardraft::GameMod* own = activeGameMod();
+    stardraft::GameMod ofMap;  // (a map's tab: its mod; the AI scripts' problems show in the mod's own tab)
+    std::string err;
+    const stardraft::GameMod* mod = own ? own : ofMap.open(tabMod(), err) ? &ofMap : nullptr;
     auto list = mod ? mp::problems(*mod) : std::vector<std::string>{};
-    if (mod)
+    if (own)
         for (std::string& p : aiModProblems()) list.push_back(std::move(p));
     if (list.empty()) return true;
     std::wstring text;
@@ -190,14 +193,24 @@ void modLoaderDownload(std::function<void()> then) {
 }
 void startGameMod() {
     dataCommitEdit();
-    const stardraft::GameMod* mod = activeGameMod();
+    // (a map's tab: the game starts with the map, as it is on the disk)
+    std::optional<stardraft::GameMod> ofMap;
+    fs::path map;
+    if (const fs::path with = tabMod(); !with.empty()) {
+        std::string err;
+        if (!ofMap.emplace().open(with, err)) return shellErrorBox(widen(err), shellTr(L"Could not start the mod"));
+        if (gState.ed->path().empty() || gState.ed->modified()) command(ID_FILE_SAVE);
+        if (gState.ed->path().empty() || gState.ed->modified()) return;
+        map = gState.ed->path();
+    }
+    const stardraft::GameMod* mod = ofMap ? &*ofMap : activeGameMod();
     if (!mod) return;
     if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not start the mod"));
     const fs::path loader = stardraft::mod_loader::find();
     if (loader.empty()) return modLoaderDownload(startGameMod);
     if (!modPluginsReady(shellTr(L"Start"))) return;
     setMessage(shellTr(L"Starting the mod\x2026"));
-    std::thread([args = stardraft::mod_loader::startArgs(loader, mod->folder()), dir = loader.parent_path()] {
+    std::thread([args = stardraft::mod_loader::startArgs(loader, mod->folder(), map), dir = loader.parent_path()] {
         const auto from = std::chrono::steady_clock::now();
         std::string last;
         const int code = stardraft::runProcess(args, dir, [&last](const std::string& line) {
@@ -232,6 +245,24 @@ void packGameModSdl() {
     if (const fs::path to = shellPickFile(d); !to.empty()) packGameMod(to);
 }
 
+// File > Mod > Open map with mod, and File > Reopen as > Map with a mod (core/mod_maps.inc).
+void openMapWithModSdl() {
+    dataCommitEdit();
+    const fs::path mod = anyTabMod();
+    ShellFilePick d;
+    d.title = shellTr(L"Open map with mod");
+    d.filters = {{shellTr(L"Maps (*.scx;*.scm)"), L"*.scx;*.scm"}};
+    if (const fs::path map = mod.empty() ? fs::path() : shellPickFile(d); !map.empty()) openMapWithMod(map, mod);
+}
+void reopenWithModSdl() {
+    const std::wstring dir = shellPickFolder(shellTr(L"Select the mod's folder"));
+    if (dir.empty()) return;
+    stardraft::GameMod mod;
+    std::string err;
+    if (!mod.open(dir, err)) return shellErrorBox(widen(err), shellTr(L"Could not open the mod"));
+    reopenActiveWithMod(mod.folder());
+}
+
 // The project commands (sdl_menus.inc's command); false: not one of them.
 bool sdlProjectCommand(int id) {
     switch (id) {
@@ -247,6 +278,13 @@ bool sdlProjectCommand(int id) {
     case ID_GAMEMOD_START: startGameMod(); return true;
     case ID_GAMEMOD_PACK: packGameModSdl(); return true;
     case ID_GAMEMOD_LOADER: modLoaderDownload({}); return true;
+    case ID_GAMEMOD_NEWMAP:
+        dataCommitEdit();
+        openNewPageSdl(0);
+        if (gNewOpen) gNewView.setFormat(3);
+        return true;
+    case ID_GAMEMOD_OPENMAP: openMapWithModSdl(); return true;
+    case ID_FILE_REOPEN_MOD: reopenWithModSdl(); return true;
     case ID_GAMEMOD_FOLDER:
         if (const auto* mod = activeGameMod()) shellOpenFolder(mod->folder());
         return true;

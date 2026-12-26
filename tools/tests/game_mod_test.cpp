@@ -15,7 +15,12 @@
 
 #include "stardraft/dat_edit.h"
 #include "stardraft/game_data.h"
+#include "stardraft/classic_settings.h"
 #include "stardraft/game_mod.h"
+#include "stardraft/hd_assets.h"
+#include "stardraft/mod_data.h"
+#include "stardraft/sprites.h"
+#include "stardraft/units.h"
 #include "stardraft/mod_loader.h"
 #include "stardraft/mod_plugins.h"
 
@@ -229,8 +234,132 @@ static void extendedTrip(const fs::path& scratch, const DatSchema& s, const Byte
     if (s.name == "weapons") check(few.value(*few.field("Damage Upgrade"), 130) == 60, "weapons extended: weapon 130 has no upgrade");
 }
 
+// A map's data with a mod on top (stardraft/mod_data.h): names, sizes, new units, graphics, lighting.
+void mapData(const fs::path& scratch, const GameData& game) {
+    std::string err;
+    UnitTypes stockTypes;
+    UnitSprites stockSprites;
+    check(stockTypes.load(game, err) && stockSprites.load(game, err), "map data: the game's units load", err);
+    const fs::path folder = scratch / "map-data";
+    GameMod mod;
+    check(GameMod::create(folder, mod, err), "map data: a new mod", err);
+    std::vector<std::unique_ptr<DatTable>> tables;
+    std::vector<DatTable*> list;
+    std::map<std::string, DatTable*> by;
+    for (const DatSchema& s : DatSchema::all()) {
+        auto t = std::make_unique<DatTable>();
+        check(t->load(game, s, err) && mod.loadTable(*t, err), "map data: " + s.name, err);
+        by[s.name] = t.get(), list.push_back(t.get()), tables.push_back(std::move(t));
+    }
+    const auto get = [&](const char* dat, const char* field, int entry) { return int(by[dat]->value(*by[dat]->field(field), entry)); };
+    const int marine[4] = {0, get("units", "Graphics", 0), get("flingy", "Sprite", get("units", "Graphics", 0)), stockSprites.imageFor(0)};  // (units, flingy, sprites, images)
+    const int ghostFlingy = get("units", "Graphics", 1);
+    const auto set = [&](const char* dat, const char* field, int entry, uint32_t v) { by[dat]->set(*by[dat]->field(field), entry, v); };
+    set("units", "Hit Points", 0, 99 * 256), set("units", "Unit Size Left", 0, 31), set("units", "Graphics", 0, uint32_t(ghostFlingy));
+    check(mod.saveTable(*by["units"], err), "map data: a classic file", err);
+    GameData data;
+    check(mod_data::open(data, game, folder, err) && mod_data::folderOf(data) == folder && !data.isClassic(), "map data: opens", err);
+    check(mod_data::folderOf(game).empty() && !mod_data::table(game, "units"), "map data: the game's own data is no mod's");
+    UnitTypes types;
+    UnitSprites sprites;
+    check(types.load(data, err) && types.size() == 228 && types[0].hitPoints == 99 * 256 && types[0].sizeLeft == 31, "map data: a changed unit", err);
+    check(types[0].name == stockTypes[0].name && types[1].hitPoints == stockTypes[1].hitPoints, "map data: the rest is the game's");
+    check(sprites.load(data, err) && sprites.imageFor(0) == stockSprites.imageForSprite(uint16_t(by["flingy"]->value(*by["flingy"]->field("Sprite"), ghostFlingy))) &&
+              sprites.imageFor(0) != stockSprites.imageFor(0) && sprites.imageFor(1) == stockSprites.imageFor(1),
+          "map data: a changed unit's graphics", err);
+
+    // The extended set, with a new unit whose graphics are new entries all the way.
+    check(mod.extend(list, err), "map data: the extended set", err);
+    const int none = by["units"]->schema().entries;
+    const char* const chain[4] = {"units", "flingy", "sprites", "images"};
+    for (int k = 0; k < 4; ++k) check(by[chain[k]]->addEntry(marine[k], err), std::string("map data: a new entry in ") + chain[k], err);
+    const int unit = by["units"]->schema().entries - 1, flingy = by["flingy"]->schema().entries - 1, sprite = by["sprites"]->schema().entries - 1,
+              image = by["images"]->schema().entries - 1;
+    std::printf("     new unit %d (from %d), flingy %d, sprite %d, image %d\n", unit, none, flingy, sprite, image);
+    set("units", "Graphics", unit, uint32_t(flingy)), set("flingy", "Sprite", flingy, uint32_t(sprite)), set("sprites", "Image File", sprite, uint32_t(image));
+    set("units", "Hit Points", unit, 12345);
+    set("units", "Graphics", 2, uint32_t(flingy)), set("units", "Ground Weapon", 2, 131);  // (new entries: the classic files, which the simulation reads, have none)
+    for (DatTable* t : list) check(mod.saveTable(*t, err), "map data: saves " + t->schema().name, err);
+    write(folder / "rez" / "stat_txt.json", [&] {
+        const std::string j = "[{\"id\":\"1\",\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"Space Marine\\u0000*\\u0000Ground Units\"},"
+                              "{\"id\":\"2\",\"Key\":\"FIRST_UNIT_STRING-" + std::to_string(unit) + "\",\"Value\":\"Vulture Rider\\\\u0000New\\\\u0000Ground Units\"}]";
+        return Bytes(j.begin(), j.end());
+    }());
+    write(folder / "samase" / "plugins", [] { const std::string s = "samase/mtl.dll\n"; return Bytes(s.begin(), s.end()); }());
+    write(folder / "samase" / "mtl.ini", [] { const std::string s = "[lighting]\r\nstart = (1.0, 0.25, 0.5)\r\nend = (0.5, 0.75, 1.5)\r\ncycle = 100\r\n"; return Bytes(s.begin(), s.end()); }());
+    const uint64_t before = data.generation();
+    check(mod_data::open(data, game, folder, err) && data.generation() != before, "map data: opens again", err);
+    check(types.load(data, err) && int(types.size()) == unit + 1 && types[uint16_t(unit)].hitPoints == 12345, "map data: the new unit", err);
+    check(types[0].name == "Space Marine" && types[0].subtitle.empty() && types[uint16_t(unit)].name == "Vulture Rider" && types[uint16_t(unit)].subtitle == "New" &&
+              types[230].name.empty() && types.findByName("Space Marine") == 0,
+          "map data: names of stat_txt.json");
+    check(sprites.load(data, err) && sprites.imageFor(uint16_t(unit)) == image && sprites.grp(image) != nullptr && sprites.scriptId(image) == stockSprites.scriptId(marine[3]),
+          "map data: the new unit's graphics", err);
+    {
+        const DatSchema& s = *DatSchema::find("units");
+        const auto valueOf = [&](const GameData& from, const char* field) {
+            DatTable t;
+            Bytes b;
+            if (!t.load(game, s, err) || !from.readFile("arr\\units.dat", b, err)) return -1;
+            t.setBytes(b);
+            return int(t.value(*t.field(field), 2));
+        };
+        check(valueOf(data, "Graphics") == valueOf(game, "Graphics") && valueOf(data, "Ground Weapon") == 130, "map data: no new flingy or weapon in the classic units.dat", err);
+        check(types[uint16_t(unit + 1)].name.empty() && stockTypes[uint16_t(unit)].hitPoints == 0, "map data: a unit past the last one is a blank type");
+    }
+    SettingDefaults settings;
+    check(settings.load(data, err) && settings.units.units[0].hitPoints == 99 * 256, "map data: the settings pages", err);
+    AnimImage art, same;
+    const int shown = 0;
+    check(loadAnimImage(data, shown, GraphicsQuality::HD2, art, err) && art.texScale == 0.5f, "map data: the game's HD art", err);
+    // The mod's HD art of one image, for the game's and the new image, in both qualities.
+    Bytes hd;
+    char name[32];
+    const int ghost = stockSprites.imageFor(1);  // (as many frames as the Marine's: a picture that the Marine's script can show)
+    std::snprintf(name, sizeof name, "anim\\main_%03d.anim", ghost);
+    check(game.readFile(name, hd, err), "map data: an .anim of the game", err);
+    std::snprintf(name, sizeof name, "main_%03d.anim", image);
+    write(folder / "anim" / "main_000.anim", hd), write(folder / "ANIM" / name, hd);
+    check(mod_data::open(data, game, folder, err), "map data: opens with art", err);
+    for (const GraphicsQuality q : {GraphicsQuality::HD, GraphicsQuality::HD2})
+        for (const int i : {0, image})
+            check(loadAnimImage(data, i, q, art, err) && loadAnimImage(game, ghost, GraphicsQuality::HD, same, err) && art.texScale == 1 && art.diffuse.data == same.diffuse.data,
+                  "map data: the mod's art of image " + std::to_string(i) + " in " + qualityName(q), err);
+    check(loadAnimImage(data, 1, GraphicsQuality::HD2, art, err) && art.texScale == 0.5f, "map data: other art is the game's", err);
+    // The SD file: the same boxes and frames as the game's .grp.
+    Bytes sd;
+    check(game.readFile("SD\\mainSD.anim", sd, err), "map data: the SD art", err);
+    std::printf("     SD\\mainSD.anim: %zu bytes, scale %d, %d images\n", sd.size(), int(sd[4]), int(sd[10] | sd[11] << 8));
+    int looked = 0, alike = 0;
+    for (int i = 0; i < 999; ++i) {
+        AnimImage a;
+        const Grp* g = stockSprites.grp(i);
+        if (!g || !readAnimImage(sd, "mainSD", i, a, err)) continue;
+        ++looked, alike += a.boxWidth == g->width * 4 && a.boxHeight == g->height * 4 && a.frames.size() == g->frames.size() && !a.frames.empty() &&
+                           a.frames[0].width == g->frames[0].width * 4 && a.frames[0].xOff == g->frames[0].x * 4;
+        if (i < 3) std::printf("     image %d: box %dx%d (grp %dx%d), frame %dx%d at %d,%d (grp %dx%d at %d,%d), texture %dx%d, mask %dx%d\n", i, a.boxWidth / 4, a.boxHeight / 4, g->width, g->height,
+                               a.frames[0].width / 4, a.frames[0].height / 4, a.frames[0].xOff / 4, a.frames[0].yOff / 4, g->frames[0].width, g->frames[0].height, g->frames[0].x, g->frames[0].y,
+                               a.diffuse.width, a.diffuse.height, a.teamColor.width, a.teamColor.height);
+    }
+    std::printf("     SD art: %d images, %d like their .grp\n", looked, alike);
+    check(readAnimImage(sd, "mainSD", 0, art, err) && art.teamColor.width == 260 && art.teamColor.data.size() == 65 * 39 * 8, "map data: the SD art's team colors", err);
+    check(looked > 700, "map data: the SD art reads");
+    check(!readAnimImage(std::span(sd).first(400), "mainSD", 0, art, err) && !readAnimImage(std::span(sd).first(sd.size() / 50), "mainSD", 500, art, err), "map data: a cut file is refused");
+    // Lighting.
+    const auto light = mod_data::lighting(data);
+    check(light && light->at(0) == std::array<float, 3>{0.5f, 0.75f, 1.5f} && std::abs(light->at(50)[0] - 1.0f) < 0.01f && std::abs(light->at(50)[1] - 0.25f) < 0.01f, "map data: lighting");
+    check(!mod_plugins::lighting("[orders]\n") && mod_plugins::lighting("[lighting]\n") && !mod_plugins::lighting("[lighting]\nstart = 5\n"), "lighting: none, white, damaged");
+    // A damaged file: the game's units and a note.
+    const fs::path bad = scratch / "map-data-bad";  // (map-data stays good: a mod to look at in the program)
+    fs::copy(folder, bad, fs::copy_options::recursive);
+    write(bad / "arr" / "units.dat", Bytes(100, 7));
+    check(mod_data::open(data, game, bad, err) && types.load(data, err) && types.size() == 228 && types[0].hitPoints == stockTypes[0].hitPoints && mod_data::notes(data).size() == 1,
+          "map data: a damaged file gives the game's units and a note", err);
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return std::fprintf(stderr, "usage: game_mod_test <scratch dir> [install dir]\n"), 2;
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     // A new folder for each run: nothing is deleted.
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const fs::path scratch = fs::path(argv[1]) / ("game-mod-" + std::to_string(static_cast<long long>(stamp)));
@@ -249,6 +378,8 @@ int main(int argc, char** argv) {
         check(data.readFile("arr\\" + s.name + ".dat", b, err) && GameMod::datKind(b, s) == GameMod::DatKind::Classic, s.name + ": the game's file is in the classic format");
         roundTrip(scratch / "game", s, b);
     }
+
+    if (game) mapData(scratch, data);
 
     const DatSchema& units = *DatSchema::find("units");
     const Bytes stock = pattern(units.fileSize, 5);
@@ -431,6 +562,7 @@ int main(int argc, char** argv) {
     {  // The loader (mod_loader.h): its command lines, and what is taken from GitHub's answer.
         namespace ml = mod_loader;
         check(ml::startArgs("s.exe", "My mod") == std::vector<std::string>{"s.exe", "My mod"}, "loader: the start");
+        check(ml::startArgs("s.exe", "My mod", "a map.scx") == std::vector<std::string>{"s.exe", "My mod", "--map", "a map.scx"}, "loader: the start with a map");
         check(ml::packArgs("s.exe", "My mod", "out.exe", "My mod") == std::vector<std::string>{"s.exe", "My mod", "--pack", "out.exe", "--pack-name", "My mod"}, "loader: the program");
         const std::string sha(40, 'a'), at = "https://raw.githubusercontent.com/BoneHorror/sezam/main/bin/samase64.exe";
         auto json = [&](const std::string& url) { return "{\"sha\": \"" + sha + "\", \"size\": 2765312, \"download_url\": \"" + url + "\"}"; };

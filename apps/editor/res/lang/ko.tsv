@@ -6178,3 +6178,14 @@ AI script commands (aise)	AI 스크립트 명령 (aise)
 Settings and map .dat files (mtl)	설정 및 맵의 .dat 파일 (mtl)
 Iscript as text (aice)	텍스트 iscript (aice)
 No room for %zu game scripts	게임 스크립트 %zu개를 넣을 공간 없음
+New ma&p	새 맵(&P)
+Open map with mod…	모드로 맵 열기…
+Open map with mod	모드로 맵 열기
+&Map with a mod…	모드를 사용하는 맵(&M)…
+Mod &lighting	모드 조명(&L)
+The mod's lighting shows	모드 조명을 표시합니다
+The mod's lighting is hidden	모드 조명을 숨겼습니다
+ with the mod 	 - 모드: 
+ without its mod (see the log)	 - 모드 없이 열림(로그 참조)
+A map with a mod cannot be shared	모드를 사용하는 맵은 공유할 수 없습니다
+Mod 	모드 

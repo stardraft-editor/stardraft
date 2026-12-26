@@ -560,7 +560,7 @@ const std::vector<std::string>& colorNames() {
     return names;
 }
 
-const UnitDataLoader kLoader{&loadTypes, &loadSprites, &loadSettings, &loadTileset, &colorNames, &crigRenameLocation, &gameTileGroups};
+const UnitDataLoader kLoader{&loadTypes, &loadSprites, &loadSettings, &loadTileset, &colorNames, &crigRenameLocation, &gameTileGroups, nullptr, true};
 
 }  // namespace
 

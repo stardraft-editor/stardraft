@@ -79,6 +79,9 @@ by their index. Unit types and terrains can be given by id or by name.
 The StarCraft install: `--install <folder>`, else `STARDRAFT_INSTALL`, else the editor's setting (StarCraftFolder),
 else the usual folders. `--timing` writes the time of each step on stderr.
 
+`--mod <folder>` opens the map with a StarCraft: Remastered mod (SCR-47): its unit types, with the new ones, by name or by number, and its
+graphics in `render`. Give it with each command of the map.
+
 Each command writes one JSON object on stdout: `{"ok": true, ...}`, or `{"ok": false, "error": "..."}` with exit
 code 1.
 

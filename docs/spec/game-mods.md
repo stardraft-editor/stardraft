@@ -5,8 +5,8 @@ Status: current (master, December 2026). Experimental: mods made here were run i
 ## Purpose and users
 
 A game mod is a folder of files that take the place of the files of StarCraft: Remastered. A mod loader starts the game
-with the folder. This area covers how StarDraft makes, opens, edits, starts and exports such a folder. Version 1 edits the `.dat`
-files. Cosmonarchy BW, a mod of the 1.16.1 game, is another area (mods.md).
+with the folder. This area covers how StarDraft makes, opens, edits, starts and exports such a folder, and how it edits maps that
+are made for a mod. Cosmonarchy BW, a mod of the 1.16.1 game, is another area (mods.md).
 
 Users: modders (STRATEGY.md, STR-3).
 
@@ -105,6 +105,38 @@ Users: modders (STRATEGY.md, STR-3).
   room are left out: the side panel names them.
 - SCR-43: With aise on, the workspace has aise's commands and conditions (AIS-67).
 
+### Maps with a mod
+
+- SCR-44: A map can be open with a mod. Its tab then has the mod's units, sprites and terrain: the game's files with the files of the mod on
+  top (`mod_data`). The map file is an ordinary map, and nothing of the mod goes into it. A map with a mod is a StarCraft map in all
+  other ways (it is not a Cosmonarchy BW map, mods.md). A project's map has no mod: Convert map to project refuses a map with a mod.
+- SCR-45: File > Mod has New map and Open map with mod in the tab of a mod and of a map with a mod. New map opens the New map page with the
+  mod as the Format, by its folder's name. File > Reopen as > Map with a mod asks for the folder of a mod. Reopen as StarCraft:
+  Remastered map or StarCraft 1.16.1 map opens the map with no mod.
+- SCR-46: A map opens with a mod again when the user opened or saved it with that mod on this computer (the setting `ModMaps`: paths, 2000 at
+  most, the newest first). Else a map in a mod's folder, or up to three folders under it, opens with that mod: a folder with `arr` or `samase` in it.
+  When the mod does not open (its folder is not there, or a file is damaged), the map opens with the game's units, and the status bar and the
+  log say so. A save then keeps the map's mod. Reopen as with no mod is remembered too, also for a map in a mod's folder.
+- SCR-47: The units are those of the mod's units.dat, also the new ones (261 and up), with their sizes, hit points and flags. The
+  entries that stand for "none" (SCR-22) are not in the palette. New units are in the palette's section Extra units. A unit's name comes from the
+  mod's `rez\stat_txt.json` (`FIRST_UNIT_STRING-<number>`), else the game's, else "Extra unit #<number>".
+- SCR-48: A unit has the picture that the mod's units, flingy, sprites and images.dat give. The mod's `.anim` files are used at the game's own paths:
+  an HD file also shows in HD2 and an HD2 file in HD, when the mod has only one of them, and `SD\mainSD.anim` shows in Standard definition. An image above 998 is not in
+  mainSD.anim: Standard definition shows its HD art. A new image with no art of its own shows the game's image with the same
+  GRP File. A `.grp` file of the mod does not show, because Remastered does not draw it, but for the command icons.
+- SCR-49: The palettes, the ranges, the simulation and the unit lists of the map's pages use the mod's values. The unit settings of a map (UNIx) hold the first 228
+  units only. The simulation has no units above 227 and
+  no other new entries: a new weapon is none, and a new flingy, sprite or image is the game's own of that entry.
+- SCR-50: When a `.dat` file, a name, a graphics file or a setting of the mod changes, the open maps with that mod show the change at the next switch to their tab,
+  or in a few seconds while they show. The undo steps and the terrain masks of the maps stay.
+  A picked unit that the mod no longer has is not picked any more. A save of a map in the mod's folder is no change of the mod.
+- SCR-51: View > Graphics > Mod lighting shows the light that mtl puts on the map (`[lighting]`: start, end and cycle), when the mod has mtl
+  on. It colors the terrain, units and sprites, and not the glows, the locations and the grid. With Animate units on it goes through
+  its cycle at the game's speed; else it is the color of the first frame. It is on at first, and it never is in an exported picture. The `death` setting
+  works in the game only.
+- SCR-52: Start mod in the tab of a map with a mod saves the map and starts the game with that map (`--map`).
+- SCR-53: `stardraft-cli --mod <folder>` opens a map with a mod.
+
 ### Export
 
 - SCR-10: Export mod writes a copy in a new folder with the mod's name, in the folder that the user selects. Each file is the same, byte for byte, at the same
@@ -114,11 +146,11 @@ Users: modders (STRATEGY.md, STR-3).
 
 ### In the program
 
-- SCR-13: File > Mod has New mod, Open mod, Start mod, Make program, Download Samase, Export mod and Open mod folder. Start mod, Make
-  program, Export mod and Open mod folder are gray in another tab. New and Open need the
+- SCR-13: File > Mod has New mod, Open mod, Start mod, Make program, Download Samase, Export mod and Open mod folder. Make
+  program, Export mod and Open mod folder are gray in another tab, and Start mod also but in the tab of a map with a mod. New and Open need the
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
-- SCR-15: A mod's tab has the Data workspace, the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map: the commands of maps and projects are gray and do nothing.
+- SCR-15: A mod's own tab has the Data workspace, the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
 - SCR-16: The Data workspace of a mod has the ten .dat tabs. It has no Strings and Buttons tabs, no Rename, no Display, Requirements and Players
   sections, and no "Not shown on the map" chip.
 - SCR-17: In a mod no field is read-only: the reasons of DAT-36 are of EUD maps. The values that crash the game (DAT-113) are refused as in a project.
@@ -148,16 +180,18 @@ Users: modders (STRATEGY.md, STR-3).
 
 - Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `src/dat_extended.cpp`: the
   extended format (`src/data/samase_defaults.inc`: its default values). `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader. `include/stardraft/mod_plugins.h`,
-  `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt.
+  `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
+  with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `views_ai_scripts.inc` (`aiSaveMod`).
+  `dataSaveTable`), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_data.inc` (the form in a mod), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
 - `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
-  program's change; the export's files. With an install folder it also uses the game's own files.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`.
+  program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light). With an install folder it also uses the game's own files.
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`,
+  `map-mod`, `map-mod-nolight` (`tools/tests/data/light-mod`).
 
 ## Open questions
 
@@ -165,3 +199,6 @@ Users: modders (STRATEGY.md, STR-3).
   file that StarDraft makes has minor version 10.
 - Tried in the game: aise's print, bank and deaths commands (a bank value kept over three games), mtl's lighting and a map's units.dat, and
   a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.
+- Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started
+  with `--map`. The unit stands there with that art. The ground in mtl's light has the colors of SCR-51 (24.7, 30.1, 37.1 in the game; 24.7, 29.8, 36.8 here).
+  Not tried: whether the game shows the name `FIRST_UNIT_STRING-261`, and how triggers act on units above 260: the trigger lists do not offer them.

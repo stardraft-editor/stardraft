@@ -45,6 +45,7 @@
 #include "stardraft/pathing.h"
 #include "stardraft/pathing_regions.h"
 #include "stardraft/game_data.h"
+#include "stardraft/mod_data.h"
 #include "stardraft/isom.h"
 #include "stardraft/map_file.h"
 #include "stardraft/map_protection.h"
@@ -437,7 +438,8 @@ uint16_t terrainId(const Editor& ed, const Json& v, const char* what) {
 
 uint16_t unitTypeId(const Editor& ed, const Json& v, const char* what) {
     if (v.type == Json::Type::Number) {
-        if (v.n < 0 || v.n >= UnitTypes::kCount) fail(std::string(what) + ": no unit type " + std::to_string(int(v.n)));
+        if (v.n < 0 || v.n >= double(ed.unitTypes().size()) || (v.n >= UnitTypes::kCount && ed.unitTypes()[uint16_t(v.n)].name.empty()))  // (a mod's new units)
+            fail(std::string(what) + ": no unit type " + std::to_string(int(v.n)));
         return uint16_t(v.n);
     }
     if (auto id = ed.unitTypes().findByName(v.s)) return *id;
@@ -1315,16 +1317,28 @@ struct Session {
     bool serving = false;        // serve: a request cannot read the ops from stdin (the next requests are on it)
     std::string installWord;     // serve: the --install the game data was opened with (later requests must agree)
     bool installKnown = false;
+    std::unique_ptr<GameData> modData;  // (the editor below reads it)
     std::unique_ptr<Editor> ed;
 
-    // The map of a target as it is now: the working folder's current step when it is open, else the map file.
-    Editor& load(const Target& t) {
+    // The game data of a map: with the files of the mod in --mod <folder> on top (stardraft/mod_data.h).
+    const GameData& mapData() {
         if (!dataOpen) {
             openGameData(data, args.get("install"));
             dataOpen = true;
             timer.step("open the game data");
         }
-        ed = std::make_unique<Editor>(data);
+        if (args.get("mod").empty()) return data;
+        ed.reset(), modData = std::make_unique<GameData>();  // (each time: its files can have changed since the last request)
+        std::string err;
+        if (!mod_data::open(*modData, data, upath(args.get("mod")), err)) fail(err);
+        if (const auto notes = mod_data::notes(*modData); !notes.empty()) std::fprintf(stderr, "%s\n", notes.front().c_str());
+        return *modData;
+    }
+
+    // The map of a target as it is now: the working folder's current step when it is open, else the map file.
+    Editor& load(const Target& t) {
+        const GameData& from = mapData();
+        ed = std::make_unique<Editor>(from);
         const std::optional<Work> work = t.open ? std::optional<Work>(loadWork(t)) : std::nullopt;
         const fs::path file = work ? work->current() : t.map;
         std::string err;
@@ -1418,11 +1432,7 @@ Json cmdNew(Session& s) {
     for (uint16_t i = table->terrainCount(); i >= 1; --i)
         if (table->isTerrain(i) && (want.empty() || lower(table->terrainName(i)) == want)) terrain = i;
     if (!terrain) fail("no terrain \"" + s.args.get("terrain") + "\" in " + tileset);
-    if (!s.dataOpen) {
-        openGameData(s.data, s.args.get("install"));
-        s.dataOpen = true;
-    }
-    Editor ed(s.data);
+    Editor ed(s.mapData());
     std::string err;
     Json generated;
     if (s.args.has("generate")) {
@@ -2054,7 +2064,8 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
 
 Positions are map pixels (a tile is 32 px). Players are 1-12, forces 1-4, locations by their number.
 <map> is the map file, or its working folder. After `open`, get, apply and render work on the working copy.
-Options: --install <StarCraft folder> (else STARDRAFT_INSTALL, the editor's setting, the usual folders), --timing.
+Options: --install <StarCraft folder> (else STARDRAFT_INSTALL, the editor's setting, the usual folders), --timing,
+--mod <folder> (a StarCraft: Remastered mod: the map has its units, by name or number).
 Every command writes one JSON object: {"ok": true, ...} or {"ok": false, "error": "..."} (exit code 1).
 )USAGE";
 

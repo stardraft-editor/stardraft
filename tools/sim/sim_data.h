@@ -24,10 +24,13 @@ inline std::map<std::string, stardraft::Bytes> dataFilesForMap(const stardraft::
     using namespace stardraft;
     std::map<std::string, Bytes> files = std::move(project);
     std::string e;
-    static SettingDefaults defaults;
-    static bool defaultsRead = false;
-    if (!defaultsRead) defaultsRead = defaults.load(data, e);
-    if (!defaultsRead) return files;
+    static SettingDefaults defaults;  // (of the data that simulated last: a mod has values of its own)
+    static uint64_t defaultsOf = 0;
+    if (!defaultsOf || defaultsOf != data.generation()) {
+        defaults = {}, defaultsOf = 0;
+        if (!defaults.load(data, e)) return files;
+        defaultsOf = data.generation();
+    }
     const UnitSettings map = readUnitSettings(chk, defaults);
     std::map<std::string, Bytes> stock;
     // One value of a .dat: where it is in the file (these settings' fields have one value per entry).

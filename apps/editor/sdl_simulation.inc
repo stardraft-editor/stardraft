@@ -80,7 +80,7 @@ std::map<std::string, Bytes> simDataFiles() {
         for (const auto& t : dataState().tables)
             if (t) project["arr/" + t->schema().name + ".dat"] = t->bytes();
     }
-    return sim::dataFilesForMap(gState.data, gState.ed->chk(), std::move(project));
+    return sim::dataFilesForMap(tabMod().empty() ? gState.data : gState.ed->gameData(), gState.ed->chk(), std::move(project));  // (a map with a mod: its values)
 }
 
 // A new simulator for each game, with the data of this map (simDataFiles). `classic`: StarDraft's own engine for all
@@ -101,8 +101,9 @@ bool simReady(bool classic, std::string* error) {
             for (char& c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
             if (const auto it = files->find(low); it != files->end()) return out = it->second, true;
             std::string e;
-            if (gState.data.readFile(name, out, e)) return true;
-            return gState.data.readFile(low, out, e);
+            const GameData& from = !gState.ed || tabMod().empty() ? gState.data : gState.ed->gameData();
+            if (from.readFile(name, out, e)) return true;
+            return from.readFile(low, out, e);
         },
         err);
     if (!ok) {
@@ -1149,6 +1150,17 @@ void simClose() {
 // depots and resources as the game's unit of that role (cmbw::simUnits: Talos and Pilgrim as SCVs, Landlock as a Command
 // Center, Vespene Ridges as Vespene Geysers, ...), its other own units left out; the simulation runs them with the
 // game's values.
+// A map with a mod of StarCraft: Remastered: without the mod's new units, which the engine does not have.
+Bytes simGameUnits(const Chk& map) {
+    Chk c = map;
+    if (const Section* u = c.find("UNIT")) {
+        Bytes out;
+        for (size_t i = 0; i + 36 <= u->data.size(); i += 36)
+            if ((u->data[i + 8] | u->data[i + 9] << 8) < 228) out.insert(out.end(), u->data.begin() + long(i), u->data.begin() + long(i) + 36);
+        c.set("UNIT", std::move(out));
+    }
+    return c.serialize();
+}
 Bytes simModChk(const Chk& map, const UnitTypes& types) {
     Chk c = map;
     if (const Section* u = c.find("UNIT")) c.set("UNIT", stardraft::cmbw::simUnits(u->data, types));
@@ -1176,7 +1188,7 @@ bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool 
     if (gSim.shown) simClose();
     if (!simReady(modTab(), error)) return false;
     std::string err;
-    Bytes chk = modTab() ? simModChk(gState.ed->chk(), gState.ed->unitTypes()) : gState.ed->chk().serialize();
+    Bytes chk = modTab() ? simModChk(gState.ed->chk(), gState.ed->unitTypes()) : tabMod().empty() ? gState.ed->chk().serialize() : simGameUnits(gState.ed->chk());
     if (!simEngine().setMap(chk, err) || !start(err)) {
         if (error) *error = err;
         else if (gRoot) msgbox::ask(*gRoot, L"Simulation", widen(err), {L"OK"}, msgbox::Icon::Error);

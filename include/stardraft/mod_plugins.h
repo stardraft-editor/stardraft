@@ -5,6 +5,7 @@
 // names, one path on a line, from the .dll files beside it. The .dll files are in third_party/samase-plugins, built from the
 // sources that its licence.txt names. docs/spec/game-mods.md SCR-33 to SCR-43.
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -62,6 +63,16 @@ struct Problem {
 std::vector<Problem> checkSettings(const std::string& ini);
 // The problem of one value (empty: none).
 std::string valueProblem(const Setting& s, const std::string& value);
+
+// mtl's light over the whole map ([lighting]), as the game has it from the start: the colors between which it goes, in
+// `cycle` game frames there and back (0: the end color all the time). Glows and life bars have none of it.
+struct Lighting {
+    std::array<float, 3> start{1, 1, 1}, end{1, 1, 1};
+    uint32_t cycle = 0;
+    bool waits = false;  // it moves only while a death count is not 0 ("death"): the first color until then
+    std::array<float, 3> at(uint32_t frame) const;
+};
+std::optional<Lighting> lighting(const std::string& ini);  // none: no such section, or settings that mtl does not take
 
 // --- aice's scripts (scripts\iscript.txt) ---
 std::filesystem::path scriptFile(const GameMod& mod, const std::string& name);  // scripts\<name>, in the mod's case of letters
