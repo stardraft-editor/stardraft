@@ -288,7 +288,7 @@ bool pastLocksCommand(int id) {
 }
 
 // The commands of the features that the public builds do not have (ids.inc devFeatures).
-bool devCommand(int id) { return id == ID_MAP_HISTORY || id == ID_VIEW_TIMELINE; }
+bool devCommand(int id) { return id == ID_MAP_HISTORY || id == ID_VIEW_TIMELINE || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3); }
 
 bool sdlEnabled(int id) {
     if (!sdlRuns(id) || (devCommand(id) && !devFeatures())) return false;

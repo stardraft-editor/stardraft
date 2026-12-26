@@ -1465,6 +1465,7 @@ CASES += [
     # What a public build does not have (SHL-150): in this build, and as a public one (its commands do nothing).
     ("map-dev-features", ["--check", "devfeatures"], "map"),
     ("map-public", ["--public", "--immersive", "2", "--script", "{script:public}", "--check", "devfeatures"], "map"),
+    ("dialog-options-public-theme", ["--public", "--theme", "terran", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
@@ -6135,7 +6136,7 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = r"on; 2 in the menus, 2 enabled, .* immersive mode off," if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there,"
+    want = r"on; 2 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
@@ -6720,7 +6721,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictext-narrow": lambda o: None if re.search(r"^layout: details off, code right", o, re.M) else "the details do not hide",
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False),
-          "dialog-options-public": check_dev_features(False),
+          "dialog-options-public": check_dev_features(False), "dialog-options-public-theme": check_dev_features(False),
           "map-history": check_map_history(3, 3),
           "map-history-restore": check_map_history(4, 4),
           "map-history-restore-undo": check_map_history(3, 3),
@@ -8192,7 +8193,8 @@ def write_timer_project(folder, map_path):
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
-    "map-file-watch-history", "dialog-options-immersive", "map-dev-features"}
+    "map-file-watch-history", "dialog-options-immersive", "map-dev-features", "start-theme-zerg", "dialog-options-theme-terran",
+    "dialog-options-theme-accent", "dialog-options-theme-pick"}
 
 
 def main():
