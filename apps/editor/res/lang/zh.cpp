@@ -5795,7 +5795,6 @@ constexpr UiText kRows[] = {
     {L"Put the minimap back in the side bar", L"\u5C06\u5C0F\u5730\u56FE\u653E\u56DE\u4FA7\u680F"},
     {L"The Inspector shows in its own window", L"\u68C0\u67E5\u5668\u663E\u793A\u5728\u5355\u72EC\u7684\u7A97\u53E3\u4E2D"},
     {L"The minimap shows in its own window", L"\u5C0F\u5730\u56FE\u663E\u793A\u5728\u5355\u72EC\u7684\u7A97\u53E3\u4E2D"},
-    {L"Panel menu", L"\u9762\u677F\u83DC\u5355"},
     {L"The panels are at their first places", L"\u9762\u677F\u5DF2\u6062\u590D\u5230\u521D\u59CB\u4F4D\u7F6E"},
     {L"This map has the most palette panels that are possible", L"\u6B64\u5730\u56FE\u7684\u8C03\u8272\u677F\u9762\u677F\u6570\u91CF\u5DF2\u8FBE\u4E0A\u9650"},
     {L"New action", L"\u65B0\u5EFA\u52A8\u4F5C"},

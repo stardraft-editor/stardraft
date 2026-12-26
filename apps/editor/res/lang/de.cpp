@@ -5795,7 +5795,6 @@ constexpr UiText kRows[] = {
     {L"Put the minimap back in the side bar", L"Minikarte zur\u00FCck in die Seitenleiste"},
     {L"The Inspector shows in its own window", L"Der Inspektor wird in einem eigenen Fenster angezeigt"},
     {L"The minimap shows in its own window", L"Die Minikarte wird in einem eigenen Fenster angezeigt"},
-    {L"Panel menu", L"Bereichsmen\u00FC"},
     {L"The panels are at their first places", L"Die Bereiche sind an ihren urspr\u00FCnglichen Pl\u00E4tzen"},
     {L"This map has the most palette panels that are possible", L"Diese Karte hat bereits die H\u00F6chstzahl an Palettenbereichen"},
     {L"New action", L"Neue Aktion"},

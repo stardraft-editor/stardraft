@@ -5810,7 +5810,6 @@ constexpr UiText kRows[] = {
     {L"Put the minimap back in the side bar", L"\uBBF8\uB2C8\uB9F5\uC744 \uC0AC\uC774\uB4DC\uBC14\uB85C \uB418\uB3CC\uB9AC\uAE30"},
     {L"The Inspector shows in its own window", L"\uC778\uC2A4\uD399\uD130\uAC00 \uBCC4\uB3C4 \uCC3D\uC5D0 \uD45C\uC2DC\uB429\uB2C8\uB2E4"},
     {L"The minimap shows in its own window", L"\uBBF8\uB2C8\uB9F5\uC774 \uBCC4\uB3C4 \uCC3D\uC5D0 \uD45C\uC2DC\uB429\uB2C8\uB2E4"},
-    {L"Panel menu", L"\uD328\uB110 \uBA54\uB274"},
     {L"The panels are at their first places", L"\uD328\uB110\uC744 \uCC98\uC74C \uC704\uCE58\uB85C \uB418\uB3CC\uB838\uC2B5\uB2C8\uB2E4"},
     {L"This map has the most palette panels that are possible", L"\uC774 \uB9F5\uC5D0\uB294 \uB354 \uC774\uC0C1 \uD314\uB808\uD2B8 \uD328\uB110\uC744 \uCD94\uAC00\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
     {L"New action", L"\uC0C8 \uC561\uC158"},

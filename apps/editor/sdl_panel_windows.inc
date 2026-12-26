@@ -175,7 +175,7 @@ void shellFoldSide(int s, bool on) {
     shellRelayout();
 }
 
-// A tab's menu (its arrow, a right click), at the main window's pixels.
+// A tab's menu (a right click), at the main window's pixels.
 void shellPanelMenu(int panel, int x, int y, const std::wstring& on) {
     if (!gRoot || panel < 0 || panel >= kPanelCount) return;
     std::vector<kit::MenuItem> items;
@@ -186,6 +186,7 @@ void shellPanelMenu(int panel, int x, int y, const std::wstring& on) {
     };
     const auto item = [&](std::wstring label, std::function<void()> run) { items.push_back(itemOf(std::move(label), std::move(run))); };
     static const wchar_t* const places[6] = {L"Left, top", L"Left, middle", L"Left, bottom", L"Right, top", L"Right, middle", L"Right, bottom"};
+    static constexpr UiIcon placeIcons[6] = {UiIcon::DockLeftTop, UiIcon::DockLeftMiddle, UiIcon::DockLeftBottom, UiIcon::DockRightTop, UiIcon::DockRightMiddle, UiIcon::DockRightBottom};
     kit::MenuItem to;
     to.label = tr(L"Move to");
     for (int k = 0; k < 6; ++k) {
@@ -194,6 +195,7 @@ void shellPanelMenu(int panel, int x, int y, const std::wstring& on) {
             gDock.panels.place(panel, k / 3, k % 3);
             panelSelect(panel);
         }));
+        to.sub.back().icon = int(placeIcons[k]);
     }
     items.push_back(std::move(to));
     if (panelWindows(panel)) item(tr(L"Make floating"), [panel] { shellPanelFloat(panel, true); });

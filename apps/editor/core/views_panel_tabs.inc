@@ -1,6 +1,6 @@
 // The panel tabs (portable, core.inc). Each group of the side bars has a strip of tabs, one for each panel in it (the icon
 // and the name), and a click shows that panel (a mode's: its mode). A drag of a tab moves its panel, a double click floats
-// it, and the arrow at the right end (or a right click) opens its menu, the host's (shellPanelMenu, shell.h).
+// it, and a right click opens its menu, the host's (shellPanelMenu, shell.h).
 
 // Defined by the program (main_sdl.cpp and its sdl_*.inc files) until they move into the core.
 void saveDock();
@@ -42,8 +42,6 @@ struct PanelTabsView final : stardraft::draw::View {
     };
     std::vector<int> panels;  // the group's panels (the layout sets them), and the one that shows
     int shows = -1;
-    static int menuW() { return scale(24); }  // (the arrow of the menu, at the right end)
-    Rect menuRect() const { return {width() - menuW(), 0, width(), height()}; }
     std::vector<Tab> tabs;  // as the last paint put them, left to right
     int over = -1;          // the tab under the mouse (an index into tabs), -1: none
 
@@ -53,7 +51,7 @@ struct PanelTabsView final : stardraft::draw::View {
         return -1;
     }
     void paint(Canvas& c) override {
-        const Rect all{0, 0, width(), height()}, rc{0, 0, width() - menuW(), height()};
+        const Rect all{0, 0, width(), height()}, rc = all;
         // The tab under the mouse now is hot (the host knows where the mouse is).
         const Point at = host() ? host()->mouse(*this) : Point{-1, -1};
         c.fill(all, kBg);
@@ -96,9 +94,6 @@ struct PanelTabsView final : stardraft::draw::View {
             tabs.push_back({r, m});
         }
         c.fill({0, rc.bottom - 1, all.right, rc.bottom}, kBorder);
-        const Rect menu = menuRect();
-        if (menu.contains(at)) c.fill({menu.left, menu.top, menu.right, menu.bottom - 1}, kRowHot);
-        c.icon(menu, int(UiIcon::Dropdown), menu.contains(at) ? kText : kDim, scale(16));
         if (keys.shows(*this, int(tabs.size()))) paintFocusOutline(c, tabs[size_t(keys.at)].r);
     }
 
@@ -145,8 +140,7 @@ struct PanelTabsView final : stardraft::draw::View {
                 return true;
             }
             const int k = tabAt(e.pt);
-            const int now = menuRect().contains(e.pt) ? -2 : k;
-            if (now != over) over = now, invalidate();
+            if (k != over) over = k, invalidate();
             return true;
         }
         case MouseKind::Leave:
@@ -156,7 +150,6 @@ struct PanelTabsView final : stardraft::draw::View {
         case MouseKind::DoubleClick: {  // (the class has CS_DBLCLKS: a second click comes as a double click)
             if (e.button != 0) return false;
             keys.pressed();
-            if (menuRect().contains(e.pt)) return menu(shows, {menuRect().left, height()}), true;
             const int k = tabAt(e.pt);
             if (k >= 0 && e.kind == MouseKind::DoubleClick) {  // a double click: the panel in a window of its own
                 const int p = tabs[size_t(k)].p;
@@ -188,10 +181,9 @@ struct PanelTabsView final : stardraft::draw::View {
         default: return false;  // (the wheel does not change the tab)
         }
     }
-    Cursor cursor(Point p) override { return tabAt(p) >= 0 || menuRect().contains(p) ? Cursor::Hand : Cursor::Arrow; }
+    Cursor cursor(Point p) override { return tabAt(p) >= 0 ? Cursor::Hand : Cursor::Arrow; }
     std::wstring tip(Point p) override {
         const int k = tabAt(p);
-        if (menuRect().contains(p)) return tr(L"Panel menu");
         if (k < 0) return {};
         return panelName(tabs[size_t(k)].p) + L". " + tr(L"Drag to move, double click to float.");
     }
