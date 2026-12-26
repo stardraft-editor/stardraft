@@ -95,13 +95,23 @@ Users: modders (STRATEGY.md, STR-3).
   back; a file with only the game's art goes. The other images of `mainSD.anim` stay as they are, byte for byte.
 - SCR-71: The menu beside a button's Icon has the command icons of the mod: Replace icon, New icon, Export icon and Reset icon, with one PNG picture for the three sizes of
   `unit\cmdicons\cmdicons.dds.grp`. The mod's icon before a change goes to `.stardraft\old`. The lists of icons have the new ones, and the pictures in the Data workspace are the mod's.
-- SCR-72: The menu beside an image's Iscript ID (and Edit over the script's code) changes the animation scripts of the mod: `scripts\iscript.bin`, else the game's.
+- SCR-72: The IScript tab, the menu beside an image's Iscript ID, and Edit over the script's code change the animation scripts of the mod: `scripts\iscript.bin`, else the game's.
   Edit script has one script as text in the format of IceCC: its header and all code that it reaches. OK is possible only while the text has no problem; the line of a problem shows.
 - SCR-73: A change of a script never changes another one. Code that other scripts use too stays theirs, and the changed script gets a copy with labels of its own.
-  Copy to new script gives the image a new script with the next free number and the same code. Its name is the comment before its header.
+  Copy to new IScript gives the image a new script with the next free number and the same code. Its name is the comment before its header.
 - SCR-74: `.stardraft\iscript.txt` keeps the text with its names and comments. It counts only while it makes the same `iscript.bin` as the mod has. A file of another program goes to
   `.stardraft\old` before the first change, and when another program changed the file while the mod is open, nothing is written.
 - SCR-75: With the plugin aice the scripts are those of `scripts\iscript.txt`, with aice's own commands. The pictures and the map leave those out.
+- SCR-76: In a mod the Data workspace has an IScript tab: the scripts, named by their images, and in the form the steps of one animation as a table. The columns are Step, Value, X, Y
+  and Go to. A label is a heading row; a label that an animation starts at has the animation's name. A command without a row of its own shows as text and is edited as text.
+- SCR-77: A click on a cell types a number, or picks an image, sprite, sound, weapon or target. A drag moves a step, a row has Duplicate and Remove, and Add step puts one after the selected
+  step, else before the end. The last command of the steps stays the last: it can only become Go to, Wait for next order, End or Return. Each change is one undo step.
+- SCR-78: Steps that other animations run too show the names of those animations. Make own copy gives this animation steps of its own.
+- SCR-79: The image plays beside the table, and the row that runs has a mark. A click on a row stops the image at that step. The timeline has one block for each wait; a drag of its right edge
+  changes a wait with one number.
+- SCR-80: Frames shows one picture for each set of directions, and each frame after the last whole set. A click puts the frame into the selected Show frame step, else it adds
+  a step with this frame and a wait of 2 ticks.
+- SCR-81: The Animation box also adds an animation that the script does not have. Init and Death cannot be removed.
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The

@@ -1536,6 +1536,7 @@ Show in folder	폴더에서 보기
 Comes from the Data workspace	데이터 작업 공간에서 가져옴
 Remove the link (the file stays on the disk)	링크를 제거합니다 (파일은 디스크에 그대로 남습니다)
 Remove from the build (the file stays in the project folder)	빌드에서 제거 (파일은 프로젝트 폴더에 남습니다)
+New IScript	새 IScript
 New script	새 스크립트
 Link file…	파일 연결…
 Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	디스크의 어느 위치에 있든 .eps 또는 .py 파일을 빌드에 추가합니다. 파일은 그 자리에 있으며 바뀌지 않습니다.
@@ -6252,19 +6253,109 @@ New icon	새 아이콘
 Export icon…	아이콘 내보내기…
 Reset icon	아이콘 초기화
 Icon picture	아이콘 그림
+Edit IScript	IScript 편집
 Edit script	스크립트 편집
-Edit script…	스크립트 편집…
-Copy to new script	새 스크립트로 복사
-This image gets a script of its own	이 이미지에 전용 스크립트가 생깁니다
-Reset script	스크립트 초기화
-Reset to the game's script	게임 스크립트로 초기화
+Edit IScript…	IScript 편집…
+Copy to new IScript	새 IScript로 복사
+This image gets an IScript of its own	이 이미지에 전용 IScript가 생깁니다
+Reset IScript	IScript 초기화
+Reset to the game's IScript	게임 IScript로 초기화
 Script	스크립트
-Animation script	애니메이션 스크립트
-Images with this script: 	이 스크립트를 쓰는 이미지: 
-The script is changed	스크립트가 변경되었습니다
-The script did not change: 	스크립트가 변경되지 않았습니다: 
-The image has the new script 	이미지의 새 스크립트: 
-The game's script again	게임 스크립트로 되돌렸습니다
-There is no room for a new script	새 스크립트를 넣을 공간이 없습니다
-The image cannot have a new script	이미지에 새 스크립트를 지정할 수 없습니다
-The animation scripts of this mod cannot be changed: 	이 모드의 애니메이션 스크립트는 변경할 수 없습니다: 
+Images with this IScript: 	이 IScript를 쓰는 이미지: 
+The IScript is changed	IScript가 변경되었습니다
+The IScript did not change: 	IScript가 변경되지 않았습니다: 
+The image has the new IScript 	이미지의 새 IScript: 
+The game's IScript again	게임 IScript로 되돌렸습니다
+There is no room for a new IScript	새 IScript를 넣을 공간이 없습니다
+The image cannot have a new IScript	이미지에 새 IScript를 지정할 수 없습니다
+The IScripts of this mod cannot be changed: 	이 모드의 IScript는 변경할 수 없습니다: 
+Open IScript	IScript 열기
+Time and order	시간과 순서
+Attack	공격
+Add images and sprites	이미지와 스프라이트 추가
+Hide image	이미지 숨기기
+Show image again	이미지 다시 표시
+End and remove image	종료하고 이미지 제거
+This step can only change as text	이 단계는 텍스트로만 변경할 수 있습니다
+Animations	애니메이션
+Labels	레이블
+Steps	단계
+At the end	끝에서
+Add sound	소리 추가
+Change what happens at the end	끝에서 할 일 변경
+Edit step	단계 편집
+Duplicate step	단계 복제
+Drag to go to a tick. Drag the edge of a block to change its wait.	드래그하면 해당 틱으로 이동합니다. 블록의 가장자리를 드래그하면 대기 시간이 바뀝니다.
+Drag to change the wait	드래그하여 대기 시간 변경
+Show this frame in the selected step	선택한 단계에서 이 프레임 표시
+Add a step with this frame	이 프레임으로 단계 추가
+Add to IScript	IScript에 추가
+Animation	애니메이션
+There is no IScript with this number	이 번호의 IScript가 없습니다
+Frames	프레임
+Play with image	재생할 이미지
+Remove animation from IScript	IScript에서 애니메이션 제거
+Make own copy	전용 사본 만들기
+Shared with: 	공유 대상: 
+This animation gets steps of its own	이 애니메이션에 전용 단계가 생깁니다
+Show frame	프레임 표시
+Show frame + tileset	프레임 + 타일셋 표시
+Wait random time	무작위 시간 대기
+Set X offset	X 오프셋 설정
+Set Y offset	Y 오프셋 설정
+Set offset	오프셋 설정
+Mirror image	이미지 좌우 반전
+Use frame of main image	주 이미지의 프레임 사용
+Show engine frame	엔진 프레임 표시
+Show engine frame set	엔진 프레임 세트 표시
+Show warp-in frame	소환 프레임 표시
+Go to	이동
+If chance (of 255)	확률이면 (255 중)
+Run and come back	실행 후 돌아오기
+Wait for next order	다음 명령 대기
+Start of part that orders cannot stop	명령으로 멈출 수 없는 부분 시작
+End of part that orders cannot stop	명령으로 멈출 수 없는 부분 끝
+Send signal to order	명령에 신호 보내기
+Clear signal of order	명령의 신호 지우기
+If target is in range	대상이 사거리 안이면
+If target direction	대상 방향이면
+If direction	방향이면
+If building is in the air	건물이 떠 있으면
+If powerup is carried	파워업을 들고 있으면
+Play random sound	무작위 소리 재생
+Play sound from range	범위에서 소리 재생
+Attack with weapon for target	대상에 맞는 무기로 공격
+Attack with weapon type	무기 종류로 공격
+Melee attack with sound	소리와 함께 근접 공격
+Fire weapon	무기 발사
+Attack from distance ahead	앞쪽 거리에서 공격
+Allow next attack	다음 공격 허용
+Deal missile damage	투사체 피해 입히기
+Deal damage to ground	지면에 피해 입히기
+Add image on top	이미지를 위에 추가
+Add image below	이미지를 아래에 추가
+Add image on top, special offset	이미지를 위에 추가, 특수 오프셋
+Add image below, special offset	이미지를 아래에 추가, 특수 오프셋
+Add image on top, by overlay	이미지를 위에 추가, 오버레이 기준
+Add image below, by overlay	이미지를 아래에 추가, 오버레이 기준
+Add next image below	다음 이미지를 아래에 추가
+Add sprite on top	스프라이트를 위에 추가
+Add sprite below	스프라이트를 아래에 추가
+Add sprite on top layer	스프라이트를 맨 위 레이어에 추가
+Add sprite on lowest layer	스프라이트를 맨 아래 레이어에 추가
+Add sprite on open ground	스프라이트를 빈 지면에 추가
+Add sprite below, same direction	스프라이트를 아래에 추가, 같은 방향
+Add sprite on top, by overlay	스프라이트를 위에 추가, 오버레이 기준
+Create flingy	플린지 생성
+Add gas smoke	가스 연기 추가
+Set speed	속도 설정
+Set direction	방향 설정
+Turn right	오른쪽으로 회전
+Turn left	왼쪽으로 회전
+Turn right or left	오른쪽 또는 왼쪽으로 회전
+Turn right without target	대상이 없으면 오른쪽으로 회전
+Set start direction	시작 방향 설정
+Goes on	계속
+Remove sound	소리 제거
+ticks	틱
+Search IScript	IScript 검색

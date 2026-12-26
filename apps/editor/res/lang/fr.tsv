@@ -1535,6 +1535,7 @@ Show in folder	Afficher dans le dossier
 Comes from the Data workspace	Provient de l'espace de travail Données
 Remove the link (the file stays on the disk)	Retirer le lien (le fichier reste sur le disque)
 Remove from the build (the file stays in the project folder)	Retirer de la compilation (le fichier reste dans le dossier du projet)
+New IScript	Nouvel IScript
 New script	Nouveau script
 Link file…	Lier un fichier…
 Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	Ajouter à la compilation un fichier .eps ou .py situé n'importe où sur le disque. Le fichier reste où il est et ne change pas.
@@ -6237,19 +6238,109 @@ New icon	Nouvelle icône
 Export icon…	Exporter l'icône…
 Reset icon	Réinitialiser l'icône
 Icon picture	Image de l'icône
+Edit IScript	Modifier l'IScript
 Edit script	Modifier le script
-Edit script…	Modifier le script…
-Copy to new script	Copier dans un nouveau script
-This image gets a script of its own	Cette image reçoit son propre script
-Reset script	Réinitialiser le script
-Reset to the game's script	Rétablir le script du jeu
+Edit IScript…	Modifier l'IScript…
+Copy to new IScript	Copier dans un nouvel IScript
+This image gets an IScript of its own	Cette image reçoit son propre IScript
+Reset IScript	Réinitialiser l'IScript
+Reset to the game's IScript	Rétablir l'IScript du jeu
 Script	Script
-Animation script	Script d'animation
-Images with this script: 	Images avec ce script : 
-The script is changed	Le script est modifié
-The script did not change: 	Le script n'a pas changé : 
-The image has the new script 	L'image a le nouveau script 
-The game's script again	Script du jeu rétabli
-There is no room for a new script	Il n'y a pas de place pour un nouveau script
-The image cannot have a new script	L'image ne peut pas avoir de nouveau script
-The animation scripts of this mod cannot be changed: 	Les scripts d'animation de ce mod ne peuvent pas être modifiés : 
+Images with this IScript: 	Images avec cet IScript : 
+The IScript is changed	L'IScript est modifié
+The IScript did not change: 	L'IScript n'a pas changé : 
+The image has the new IScript 	L'image a le nouvel IScript 
+The game's IScript again	IScript du jeu rétabli
+There is no room for a new IScript	Il n'y a pas de place pour un nouvel IScript
+The image cannot have a new IScript	L'image ne peut pas avoir de nouvel IScript
+The IScripts of this mod cannot be changed: 	Les IScripts de ce mod ne peuvent pas être modifiés : 
+Open IScript	Ouvrir l'IScript
+Time and order	Temps et déroulement
+Attack	Attaque
+Add images and sprites	Ajouter des images et sprites
+Hide image	Masquer l'image
+Show image again	Réafficher l'image
+End and remove image	Terminer et retirer l'image
+This step can only change as text	Cette étape ne peut être modifiée que sous forme de texte
+Animations	Animations
+Labels	Étiquettes
+Steps	Étapes
+At the end	À la fin
+Add sound	Ajouter un son
+Change what happens at the end	Modifier ce qui se passe à la fin
+Edit step	Modifier l'étape
+Duplicate step	Dupliquer l'étape
+Drag to go to a tick. Drag the edge of a block to change its wait.	Faites glisser pour aller à un tick. Faites glisser le bord d'un bloc pour modifier son attente.
+Drag to change the wait	Faites glisser pour modifier l'attente
+Show this frame in the selected step	Afficher cette trame dans l'étape sélectionnée
+Add a step with this frame	Ajouter une étape avec cette trame
+Add to IScript	Ajouter à l'IScript
+Animation	Animation
+There is no IScript with this number	Il n'y a pas d'IScript avec ce numéro
+Frames	Trames
+Play with image	Jouer avec l'image
+Remove animation from IScript	Retirer l'animation de l'IScript
+Make own copy	Créer sa propre copie
+Shared with: 	Partagé avec : 
+This animation gets steps of its own	Cette animation reçoit ses propres étapes
+Show frame	Afficher la trame
+Show frame + tileset	Afficher la trame + tileset
+Wait random time	Attendre un temps aléatoire
+Set X offset	Régler le décalage X
+Set Y offset	Régler le décalage Y
+Set offset	Régler le décalage
+Mirror image	Refléter l'image
+Use frame of main image	Utiliser la trame principale
+Show engine frame	Afficher la trame de moteur
+Show engine frame set	Afficher le jeu de moteur
+Show warp-in frame	Afficher la trame de téléportation
+Go to	Aller à
+If chance (of 255)	Si chance (sur 255)
+Run and come back	Exécuter et revenir
+Wait for next order	Attendre l'ordre suivant
+Start of part that orders cannot stop	Début de partie non interruptible
+End of part that orders cannot stop	Fin de partie non interruptible
+Send signal to order	Envoyer un signal à l'ordre
+Clear signal of order	Effacer le signal de l'ordre
+If target is in range	Si la cible est à portée
+If target direction	Si direction de la cible
+If direction	Si direction
+If building is in the air	Si le bâtiment est en l'air
+If powerup is carried	Si le powerup est porté
+Play random sound	Jouer un son aléatoire
+Play sound from range	Jouer un son d'une plage
+Attack with weapon for target	Attaquer avec l'arme pour la cible
+Attack with weapon type	Attaquer avec type d'arme
+Melee attack with sound	Attaque de mêlée avec son
+Fire weapon	Tirer avec l'arme
+Attack from distance ahead	Attaquer depuis l'avant
+Allow next attack	Autoriser l'attaque suivante
+Deal missile damage	Infliger les dégâts du missile
+Deal damage to ground	Infliger des dégâts au sol
+Add image on top	Ajouter une image au-dessus
+Add image below	Ajouter une image en dessous
+Add image on top, special offset	Image au-dessus, décalage spécial
+Add image below, special offset	Image en dessous, décalage spécial
+Add image on top, by overlay	Image au-dessus, par overlay
+Add image below, by overlay	Image en dessous, par overlay
+Add next image below	Ajouter l'image suivante en dessous
+Add sprite on top	Ajouter un sprite au-dessus
+Add sprite below	Ajouter un sprite en dessous
+Add sprite on top layer	Ajouter un sprite au calque supérieur
+Add sprite on lowest layer	Ajouter un sprite au calque inférieur
+Add sprite on open ground	Ajouter un sprite sur sol libre
+Add sprite below, same direction	Sprite en dessous, même direction
+Add sprite on top, by overlay	Sprite au-dessus, par overlay
+Create flingy	Créer un flingy
+Add gas smoke	Ajouter une fumée de gaz
+Set speed	Régler la vitesse
+Set direction	Régler la direction
+Turn right	Tourner à droite
+Turn left	Tourner à gauche
+Turn right or left	Tourner à droite ou à gauche
+Turn right without target	Tourner à droite sans cible
+Set start direction	Régler la direction de départ
+Goes on	Se poursuit
+Remove sound	Retirer le son
+ticks	ticks
+Search IScript	Rechercher dans IScript

@@ -125,7 +125,7 @@ void dataListPick(std::set<int>& picked, int& anchor, const std::vector<int>& ro
 }
 
 // The search box's cue banner for a tab.
-std::wstring dataSearchCue(const std::wstring& tabTitle) { return L"Search " + dataLower(tabTitle); }
+std::wstring dataSearchCue(const std::wstring& tabTitle) { return L"Search " + (tabTitle == L"IScript" ? tabTitle : dataLower(tabTitle)); }
 
 // The cursor of a tab switch to `next`: the tab it leaves keeps its entry, the tab it goes to comes back on the entry it
 // last showed (`tabEntry`), and the list and the form go to the top. The caller records the place (back and forward)

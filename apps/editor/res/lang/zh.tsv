@@ -1440,6 +1440,7 @@ linked  ·  changed 	已关联  ·  已更改
 Open in your editor	在编辑器中打开
 Show in folder	在文件夹中显示
 Comes from the Data workspace	来自数据工作区
+New IScript	新建 IScript
 New script	新建脚本
 Link file…	链接文件…
 Could not read the sound	无法读取声音
@@ -6237,19 +6238,109 @@ New icon	新图标
 Export icon…	导出图标…
 Reset icon	重置图标
 Icon picture	图标图片
+Edit IScript	编辑 IScript
 Edit script	编辑脚本
-Edit script…	编辑脚本…
-Copy to new script	复制到新脚本
-This image gets a script of its own	此图像将获得自己的脚本
-Reset script	重置脚本
-Reset to the game's script	重置为游戏脚本
+Edit IScript…	编辑 IScript…
+Copy to new IScript	复制到新 IScript
+This image gets an IScript of its own	此图像将获得自己的 IScript
+Reset IScript	重置 IScript
+Reset to the game's IScript	重置为游戏 IScript
 Script	脚本
-Animation script	动画脚本
-Images with this script: 	使用此脚本的图像：
-The script is changed	脚本已更改
-The script did not change: 	脚本未更改：
-The image has the new script 	图像的新脚本：
-The game's script again	已恢复游戏脚本
-There is no room for a new script	没有空间容纳新脚本
-The image cannot have a new script	图像无法使用新脚本
-The animation scripts of this mod cannot be changed: 	无法更改此模组的动画脚本：
+Images with this IScript: 	使用此 IScript 的图像：
+The IScript is changed	IScript 已更改
+The IScript did not change: 	IScript 未更改：
+The image has the new IScript 	图像的新 IScript：
+The game's IScript again	已恢复游戏 IScript
+There is no room for a new IScript	没有空间容纳新 IScript
+The image cannot have a new IScript	图像无法使用新 IScript
+The IScripts of this mod cannot be changed: 	无法更改此模组的 IScript：
+Open IScript	打开 IScript
+Time and order	时间与顺序
+Attack	攻击
+Add images and sprites	添加图像和精灵
+Hide image	隐藏图像
+Show image again	重新显示图像
+End and remove image	结束并移除图像
+This step can only change as text	此步骤只能以文本方式更改
+Animations	动画
+Labels	标签
+Steps	步骤
+At the end	结束时
+Add sound	添加声音
+Change what happens at the end	更改结束时的行为
+Edit step	编辑步骤
+Duplicate step	复制步骤
+Drag to go to a tick. Drag the edge of a block to change its wait.	拖动可转到某一刻。拖动方块边缘可更改其等待时间。
+Drag to change the wait	拖动以更改等待时间
+Show this frame in the selected step	在所选步骤中显示此帧
+Add a step with this frame	用此帧添加步骤
+Add to IScript	添加到 IScript
+Animation	动画
+There is no IScript with this number	没有此编号的 IScript
+Frames	帧
+Play with image	播放所用图像
+Remove animation from IScript	从 IScript 中移除动画
+Make own copy	创建独立副本
+Shared with: 	共用者：
+This animation gets steps of its own	此动画将获得自己的步骤
+Show frame	显示帧
+Show frame + tileset	显示帧 + 地形
+Wait random time	等待随机时间
+Set X offset	设置 X 偏移
+Set Y offset	设置 Y 偏移
+Set offset	设置偏移
+Mirror image	镜像图像
+Use frame of main image	使用主图像的帧
+Show engine frame	显示引擎帧
+Show engine frame set	显示引擎帧组
+Show warp-in frame	显示折跃帧
+Go to	转到
+If chance (of 255)	如果几率（共 255）
+Run and come back	运行后返回
+Wait for next order	等待下一个命令
+Start of part that orders cannot stop	命令无法中断部分的开始
+End of part that orders cannot stop	命令无法中断部分的结束
+Send signal to order	向命令发送信号
+Clear signal of order	清除命令的信号
+If target is in range	如果目标在范围内
+If target direction	如果目标方向
+If direction	如果方向
+If building is in the air	如果建筑在空中
+If powerup is carried	如果道具被携带
+Play random sound	播放随机声音
+Play sound from range	播放范围内的声音
+Attack with weapon for target	用适合目标的武器攻击
+Attack with weapon type	用武器类型攻击
+Melee attack with sound	带声音的近战攻击
+Fire weapon	发射武器
+Attack from distance ahead	从前方距离处攻击
+Allow next attack	允许下一次攻击
+Deal missile damage	造成投射物伤害
+Deal damage to ground	对地面造成伤害
+Add image on top	在上方添加图像
+Add image below	在下方添加图像
+Add image on top, special offset	在上方添加图像，特殊偏移
+Add image below, special offset	在下方添加图像，特殊偏移
+Add image on top, by overlay	在上方添加图像，按叠加层
+Add image below, by overlay	在下方添加图像，按叠加层
+Add next image below	在下方添加下一个图像
+Add sprite on top	在上方添加精灵
+Add sprite below	在下方添加精灵
+Add sprite on top layer	在最高层添加精灵
+Add sprite on lowest layer	在最低层添加精灵
+Add sprite on open ground	在空地上添加精灵
+Add sprite below, same direction	在下方添加精灵，朝向相同
+Add sprite on top, by overlay	在上方添加精灵，按叠加层
+Create flingy	创建 flingy
+Add gas smoke	添加气体烟雾
+Set speed	设置速度
+Set direction	设置方向
+Turn right	向右转
+Turn left	向左转
+Turn right or left	向右或向左转
+Turn right without target	没有目标时向右转
+Set start direction	设置初始方向
+Goes on	继续
+Remove sound	移除声音
+ticks	刻
+Search IScript	搜索 IScript

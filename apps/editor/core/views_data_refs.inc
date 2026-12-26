@@ -154,7 +154,7 @@ std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image
     shown = t || (extraTab(d.datTab) && (d.project || tabEntries(d.datTab)));
     std::vector<DataRefRow> out;
     if (!shown) return out;
-    const auto& list = dataRefs(t ? t->schema().name : d.datTab == stringsTab() ? "strings" : "buttons", d.entry);
+    const auto& list = dataRefs(t ? t->schema().name : dataTabName(d.datTab), d.entry);
     out.reserve(list.size());
     for (const auto& r : list) {
         DataRefRow row;

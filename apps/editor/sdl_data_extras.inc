@@ -35,6 +35,19 @@ bool sdlChoose(const std::wstring& prompt, const std::vector<ListPickItem>& item
     if (box.empty())
         if (draw::Host* h = form.host()) at = h->mouse(form);
     const draw::Point o = form.origin();
+    if (gMenuShotPick >= 0) {  // (a test's Pick<n>: item n)
+        const int n = std::exchange(gMenuShotPick, -2);
+        if (n >= int(items.size())) return false;
+        std::printf("list: picked %s\n", narrow(items[size_t(n)].label).c_str());
+        return out = items[size_t(n)].value, true;
+    }
+    if (gPopShot.wanted) {  // (a snapshot: the list shows in the picture, sdl_popshot.inc)
+        auto shown = std::make_unique<ListPickView>(prompt, items, current);
+        shown->iconOf = v.iconOf;
+        const draw::Point size = shown->outerSize();
+        popShotTake(std::move(shown), {o.x + at.x, o.y + at.y}, size);
+        return false;
+    }
     if (!runListPick(v, {o.x + at.x, o.y + at.y})) return false;
     out = v.result();
     return true;
@@ -88,8 +101,8 @@ void check(draw::Canvas& c, draw::Rect r, const std::wstring& label, bool on, st
 }
 // The entry's title, with the Reset link after its line when it is changed (ui::title).
 int title(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std::wstring& text, const std::wstring& sub, bool changed, std::function<void()> reset,
-          UiIcon kind, draw::Image icon = {}) {
-    const kitpaint::TitleLayout t = kitpaint::drawTitle(c, l.x0, y, l.colRight + l.picW, icon, true, kind, text, sub, changed);
+          std::optional<UiIcon> kind, draw::Image icon = {}) {
+    const kitpaint::TitleLayout t = kitpaint::drawTitle(c, l.x0, y, l.colRight + l.picW, icon, kind.has_value(), kind.value_or(UiIcon::Data), text, sub, changed);
     if (t.hasLine && changed && reset)
         link(c, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), L"Reset to game values");
     return t.next;
@@ -104,7 +117,6 @@ void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::funct
                  std::function<void()> release);
 kitpaint::FormLayout sdlFormLayout();
 #include "sdl_data_art.inc"  // a mod's graphics
-#include "sdl_data_scripts.inc"  // a mod's animation scripts
 
 kitpaint::FormLayout sdlFormLayout() { return kitpaint::formLayout(gSdlDataForm.width()); }
 
@@ -624,7 +636,9 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
     y += scale(14);
 }
 
-// The Strings or Buttons tab (true: it is one of them, painted from y down). The editor shows only on the Strings tab.
+#include "sdl_data_scripts.inc"  // a mod's animation scripts, and the Scripts tab
+
+// The Strings, Buttons or Scripts tab (true: it is one of them, painted from y down). The editor shows only on the Strings tab.
 bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
     const bool strings = dataState().datTab == stringsTab() && (dataState().project || dataExtras().strings.mod()) && dataExtras().strings.count() > 0;
     if (!strings) {
@@ -634,6 +648,7 @@ bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
     if (!extraTab(dataState().datTab) || (!dataState().project && !tabEntries(dataState().datTab))) return false;
     if (strings) sdlPaintStringsForm(c, y);
     else if (dataState().datTab == buttonsTab()) sdlPaintButtonsForm(c, y);
+    else if (dataState().datTab == scriptsTab()) sdlPaintScriptsForm(c, y);
     return true;
 }
 

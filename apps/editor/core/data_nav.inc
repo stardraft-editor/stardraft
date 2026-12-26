@@ -21,6 +21,7 @@ int gDataPinnedShown = 0;  // how many of the list's first rows are pinned (a li
 std::string dataTabKey(int tab) {
     const auto& all = DatSchema::all();
     if (dataState().mod && tab == buttonsTab()) return "modbuttons";  // (a mod's sets have other numbers than a project's, which are its units')
+    if (tab == scriptsTab()) return "iscript";
     return tab >= 0 && tab < int(all.size()) ? all[size_t(tab)].name : tab == int(all.size()) ? "strings" : "buttons";
 }
 std::vector<int>& dataPins(int tab) {
@@ -92,7 +93,8 @@ void dataTogglePins(int u) {
 }
 // The open tab's list rows: the filter's, with the pins first (gDataPinnedShown: how many are pinned).
 std::vector<int> dataListShown(const std::wstring& search, bool changedOnly) {
-    const DataListRows rows = dataListRows(gDataListProgram, dataState().datTab, search, changedOnly, dataPins(dataState().datTab));
+    DataListRows rows = dataListRows(gDataListProgram, dataState().datTab, search, changedOnly, dataPins(dataState().datTab));
+    if (dataState().datTab == scriptsTab()) std::erase_if(rows.shown, [](int e) { return !dataExtras().scripts.text().has(e); });
     gDataPinnedShown = rows.pinnedShown;
     return rows.shown;
 }
@@ -420,9 +422,11 @@ std::function<void()> openEntry(const char* kind, int v) {
     if (k == "unitbuttons") return [v] { dataGoTo("buttons", modUnitButtonSet(v)); };
     return [k, v] { dataGoTo(k, v); };
 }
+const std::vector<int>& dataScriptImagesOf(int id);  // (core/data_scripts.inc)
 // A list row's picture: the Strings tab has none; a button set has its unit's.
 DataPicture dataTabEntryPicture(int tab, int e) {
     if (tab == stringsTab()) return {};
+    if (tab == scriptsTab()) return dataScriptImagesOf(e).empty() ? DataPicture{} : dataEntryPicture(datTabOf("images"), dataScriptImagesOf(e)[0]);
     if (tab == buttonsTab()) return buttonSetUnit(e) >= 0 ? dataEntryPicture(datTabOf("units"), buttonSetUnit(e)) : DataPicture{};
     return dataEntryPicture(tab, e);
 }

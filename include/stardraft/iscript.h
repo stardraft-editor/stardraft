@@ -38,7 +38,69 @@ int typeCount(int type);
 // commands that no script of the game has.
 bool decompile(const Bytes& file, bool plugin, std::string& out, std::string& error);
 // The file that the text makes. `plugin`: the commands that only aice has are left out (a preview; else each is a problem).
-bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems);
+// `lineAt`: where each line's command is in the file (0: it has none).
+bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, std::vector<size_t>* lineAt = nullptr);
+
+// What a value of a command is.
+enum class Value { Number, Frames, Ticks, Pixels, Turn, Percent, Image, Sprite, Sound, Weapon, Label };
+// The kinds of the values of a command ("playsndrand": the count is not one, each sound is). False: no command of the game.
+bool valuesOf(const std::string& op, int count, std::vector<Value>& out);
+bool lastCommand(const std::string& op);      // the code does not go on after it
+bool pluginCommand(const std::string& op);    // only aice has it
+
+// One script as steps that an editor shows: the commands of an animation in the order that they run, and their changes in the text.
+class Steps {
+public:
+    struct Step {
+        enum Kind { Command, Label, GoesOn, Raw } kind = Command;  // GoesOn: the code goes on at a label that is there already
+        int line = 0;                                              // in the text, from 0
+        std::string op;                                            // the command; a label's name
+        std::vector<std::string> args;
+        std::string raw;  // Raw (aice's own commands, blocks): the line as it is
+        bool whole = true;  // Raw: the command is this one line
+    };
+    // False: the text has no header.
+    bool set(const std::string& text);
+    const std::string& text() const { return text_; }
+    int id() const { return id_; }
+    int type() const { return type_; }
+    std::string start(int anim) const;  // the label that the animation starts at (empty: the script does not have it)
+    std::vector<Step> flow(int anim) const;
+    std::vector<int> users(int line) const;  // the animations that come to the line
+    std::vector<std::string> labels() const;
+
+    // The changes. A line is one of a step; after a change the lines are other ones.
+    void setValue(int line, int k, const std::string& value);  // value `k` (from 0) of a command
+    void setCommand(int line, const std::string& command);     // another command in its place
+    void insert(int line, const std::string& command);         // before the line
+    void remove(int line);
+    void move(int line, int before);
+    std::string labelAt(int line);  // the name of the label at the line: a new one if there is none
+    void start(int anim, const std::string& label);  // empty: the script does not have the animation. The type gets higher if it must.
+    void addAnimation(int anim);                     // with one frame, that repeats
+    void ownCopy(int anim);                          // the animation gets code that no other animation comes to
+
+private:
+    struct Part {
+        Step::Kind kind;
+        int line, lines;
+        std::vector<std::string> words;
+        std::string label;
+    };
+    void read();
+    void put(std::vector<std::string> lines);
+    int partOf(int line) const;
+    std::vector<std::pair<int, std::string>> walk(int anim) const;  // the parts; -1 and a label: the code goes on there
+    void tidy();
+    std::string freeLabel(const std::string& base) const;
+    std::string text_;
+    std::vector<std::string> lines_;
+    std::vector<Part> parts_;
+    std::map<std::string, int> labels_;  // the part of each
+    std::map<int, std::pair<std::string, int>> starts_;  // of each animation: its label and line
+    int id_ = -1, type_ = -1, typeLine_ = -1, headerEnd_ = -1;
+    bool blocks_ = false;
+};
 
 // The text of all scripts, and one of them at a time.
 class Text {
@@ -50,6 +112,7 @@ public:
     std::string name(int id) const;  // the first line of the comment before the script (empty: there is none)
     // The script: its header, and all code that it can reach, also the code that other scripts use too.
     std::string script(int id) const;
+    std::vector<int> scriptLines(int id) const;  // of each line of script(id): its line in the text, from 0 (-1: an empty one between)
     // `text` in its place (a new number: at the end). Code that other scripts use too stays theirs: a changed copy is this
     // script's own. False: the text stays as it is. `plugin`: aice's commands are allowed.
     bool setScript(int id, const std::string& text, bool plugin, std::vector<Problem>& problems);
@@ -90,6 +153,7 @@ public:
     const Text& gameText() const { return game_; }  // the game's own scripts
     // The compiled file (for pictures: without aice's commands). Empty: the text does not compile.
     const Bytes& file() const;
+    size_t placeOf(int id, int line) const;  // where the command of a line of script `id` (from 0) is in file() (0: it has none)
     // Writes the files when the text is another one than they have. What the mod had goes to .stardraft\old first. False when
     // another program changed the file since the load, or the text does not compile: nothing is written.
     bool save(std::string& error);
@@ -104,6 +168,8 @@ private:
     bool made_ = false;     // it is made from the text (else it goes to .stardraft\old before the first change)
     mutable Bytes compiled_;
     mutable std::string compiledOf_;
+    mutable std::vector<size_t> lineAt_;
+    mutable std::map<int, std::vector<int>> linesOf_;  // scriptLines of the scripts that were asked for
 };
 
 }  // namespace iscript

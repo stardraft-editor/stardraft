@@ -828,7 +828,7 @@ int paintIscriptListing(draw::Canvas& c, DataPicturesHost& host, int image, int 
         const std::wstring edit = tr(L"Edit");
         const draw::Rect br = kitpaint::smallButtonRect(c, headRight - c.measure(edit) - scale(20), y, scale(22), edit);
         kitpaint::drawButtonFace(c, br, edit, kitpaint::Tone::Normal, over(host, br) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        host.pictureArea(br, [id] { dataScriptEdit(id); }, nullptr, tr(L"Edit script"), draw::Cursor::Hand);
+        host.pictureArea(br, [id] { dataScriptEdit(id); }, nullptr, tr(L"Edit IScript"), draw::Cursor::Hand);
         headRight = br.left - scale(6);
     }
     if (g.first >= 0) {

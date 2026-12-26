@@ -1535,6 +1535,7 @@ Show in folder	Mostrar na pasta
 Comes from the Data workspace	Vem da área de trabalho Dados
 Remove the link (the file stays on the disk)	Remover o vínculo (o arquivo permanece no disco)
 Remove from the build (the file stays in the project folder)	Remover da compilação (o arquivo permanece na pasta do projeto)
+New IScript	Novo IScript
 New script	Novo script
 Link file…	Vincular um arquivo…
 Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	Adicione à compilação um arquivo .eps ou .py de qualquer lugar do disco. O arquivo permanece onde está e não muda.
@@ -6237,19 +6238,109 @@ New icon	Novo ícone
 Export icon…	Exportar ícone…
 Reset icon	Redefinir ícone
 Icon picture	Imagem do ícone
+Edit IScript	Editar IScript
 Edit script	Editar script
-Edit script…	Editar script…
-Copy to new script	Copiar para novo script
-This image gets a script of its own	Esta imagem recebe um script próprio
-Reset script	Redefinir script
-Reset to the game's script	Redefinir para o script do jogo
+Edit IScript…	Editar IScript…
+Copy to new IScript	Copiar para novo IScript
+This image gets an IScript of its own	Esta imagem recebe um IScript próprio
+Reset IScript	Redefinir IScript
+Reset to the game's IScript	Redefinir para o IScript do jogo
 Script	Script
-Animation script	Script de animação
-Images with this script: 	Imagens com este script: 
-The script is changed	O script foi alterado
-The script did not change: 	O script não mudou: 
-The image has the new script 	A imagem tem o novo script 
-The game's script again	Script do jogo novamente
-There is no room for a new script	Não há espaço para um novo script
-The image cannot have a new script	A imagem não pode ter um novo script
-The animation scripts of this mod cannot be changed: 	Os scripts de animação deste mod não podem ser alterados: 
+Images with this IScript: 	Imagens com este IScript: 
+The IScript is changed	O IScript foi alterado
+The IScript did not change: 	O IScript não mudou: 
+The image has the new IScript 	A imagem tem o novo IScript 
+The game's IScript again	IScript do jogo novamente
+There is no room for a new IScript	Não há espaço para um novo IScript
+The image cannot have a new IScript	A imagem não pode ter um novo IScript
+The IScripts of this mod cannot be changed: 	Os IScripts deste mod não podem ser alterados: 
+Open IScript	Abrir IScript
+Time and order	Tempo e ordem
+Attack	Ataque
+Add images and sprites	Adicionar imagens e sprites
+Hide image	Ocultar imagem
+Show image again	Mostrar imagem de novo
+End and remove image	Terminar e remover imagem
+This step can only change as text	Este passo só pode ser alterado como texto
+Animations	Animações
+Labels	Rótulos
+Steps	Passos
+At the end	No fim
+Add sound	Adicionar som
+Change what happens at the end	Alterar o que acontece no fim
+Edit step	Editar passo
+Duplicate step	Duplicar passo
+Drag to go to a tick. Drag the edge of a block to change its wait.	Arraste para ir a um tick. Arraste a borda de um bloco para alterar a espera.
+Drag to change the wait	Arraste para alterar a espera
+Show this frame in the selected step	Mostrar este quadro no passo selecionado
+Add a step with this frame	Adicionar um passo com este quadro
+Add to IScript	Adicionar ao IScript
+Animation	Animação
+There is no IScript with this number	Não há IScript com este número
+Frames	Quadros
+Play with image	Reproduzir com imagem
+Remove animation from IScript	Remover animação do IScript
+Make own copy	Criar cópia própria
+Shared with: 	Compartilhado com: 
+This animation gets steps of its own	Esta animação recebe passos próprios
+Show frame	Mostrar quadro
+Show frame + tileset	Mostrar quadro + tileset
+Wait random time	Esperar tempo aleatório
+Set X offset	Definir deslocamento X
+Set Y offset	Definir deslocamento Y
+Set offset	Definir deslocamento
+Mirror image	Espelhar imagem
+Use frame of main image	Usar quadro da imagem principal
+Show engine frame	Mostrar quadro de motor
+Show engine frame set	Mostrar conjunto de motor
+Show warp-in frame	Mostrar quadro de teleporte
+Go to	Ir para
+If chance (of 255)	Se chance (de 255)
+Run and come back	Executar e voltar
+Wait for next order	Esperar próxima ordem
+Start of part that orders cannot stop	Início da parte que ordens não param
+End of part that orders cannot stop	Fim da parte que ordens não param
+Send signal to order	Enviar sinal à ordem
+Clear signal of order	Limpar sinal da ordem
+If target is in range	Se o alvo estiver ao alcance
+If target direction	Se direção do alvo
+If direction	Se direção
+If building is in the air	Se o prédio estiver no ar
+If powerup is carried	Se o powerup for carregado
+Play random sound	Tocar som aleatório
+Play sound from range	Tocar som de um intervalo
+Attack with weapon for target	Atacar com arma para o alvo
+Attack with weapon type	Atacar com tipo de arma
+Melee attack with sound	Ataque corpo a corpo com som
+Fire weapon	Disparar arma
+Attack from distance ahead	Atacar de mais à frente
+Allow next attack	Permitir próximo ataque
+Deal missile damage	Causar dano do míssil
+Deal damage to ground	Causar dano ao chão
+Add image on top	Adicionar imagem acima
+Add image below	Adicionar imagem abaixo
+Add image on top, special offset	Imagem acima, deslocamento especial
+Add image below, special offset	Imagem abaixo, deslocamento especial
+Add image on top, by overlay	Imagem acima, por overlay
+Add image below, by overlay	Imagem abaixo, por overlay
+Add next image below	Adicionar próxima imagem abaixo
+Add sprite on top	Adicionar sprite acima
+Add sprite below	Adicionar sprite abaixo
+Add sprite on top layer	Adicionar sprite na camada superior
+Add sprite on lowest layer	Adicionar sprite na camada inferior
+Add sprite on open ground	Adicionar sprite em solo livre
+Add sprite below, same direction	Sprite abaixo, mesma direção
+Add sprite on top, by overlay	Sprite acima, por overlay
+Create flingy	Criar flingy
+Add gas smoke	Adicionar fumaça de gás
+Set speed	Definir velocidade
+Set direction	Definir direção
+Turn right	Girar para a direita
+Turn left	Girar para a esquerda
+Turn right or left	Girar para direita ou esquerda
+Turn right without target	Girar para a direita sem alvo
+Set start direction	Definir direção inicial
+Goes on	Continua
+Remove sound	Remover som
+ticks	ticks
+Search IScript	Buscar em IScript

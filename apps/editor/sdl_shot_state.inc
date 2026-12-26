@@ -30,6 +30,7 @@ std::string shotBlockText(const TriggerCall& b) {
 std::string shotDataState() {
     DataModel& d = dataState();
     const DatTable* t = curTable();
+    if (d.mod && d.datTab == scriptsTab()) return sdlScriptsState();
     if (!t) return "data: no table";
     const int entry = d.entry;
     std::string s = "data: " + t->schema().name + " " + std::to_string(entry) + ":";

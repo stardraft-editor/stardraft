@@ -5,17 +5,32 @@ void dataScriptEdit(int id);  // the program's: the script's text in a pop-out, 
 
 bool dataScriptsOn() { return dataState().mod && dataExtras().scripts.loaded(); }
 
-// The script is another one than the game's, and the game has one.
-bool dataScriptChanged(int id) {
+// The scripts that are other ones than the game's, and the new ones.
+const std::set<int>& dataScriptsChanged() {
+    static std::set<int> changed;
+    static int seen = -1;
+    if (seen == dataState().edits) return changed;
+    seen = dataState().edits, changed.clear();
     const auto& s = dataExtras().scripts;
-    return dataScriptsOn() && s.gameText().has(id) && s.text().script(id) != s.gameText().script(id);
+    if (!dataScriptsOn() || s.text().text() == s.gameText().text()) return changed;
+    for (const int id : s.text().ids())
+        if (!s.gameText().has(id) || s.text().script(id) != s.gameText().script(id)) changed.insert(id);
+    return changed;
 }
-// How many images have the script.
-int dataScriptImages(int id) {
-    int n = 0;
-    for (int i = 0; i < datEntries("images"); ++i) n += datValue("images", "Iscript ID", i, -1) == id;
-    return n;
+// The script is another one than the game's, and the game has one.
+bool dataScriptChanged(int id) { return dataScriptsOn() && dataExtras().scripts.gameText().has(id) && dataScriptsChanged().count(id); }
+// The images that have the script.
+const std::vector<int>& dataScriptImagesOf(int id) {
+    static std::map<int, std::vector<int>> of;
+    static int seen = -1;
+    if (seen != dataState().edits) {
+        seen = dataState().edits, of.clear();
+        for (int i = 0; i < datEntries("images"); ++i)
+            if (!datReserved("images", i)) of[datValue("images", "Iscript ID", i, -1)].push_back(i);
+    }
+    return of[id];
 }
+int dataScriptImages(int id) { return int(dataScriptImagesOf(id).size()); }
 // The text of a problem, with its line.
 std::wstring dataScriptProblem(const std::vector<stardraft::iscript::Problem>& p) {
     if (p.empty()) return L"";
@@ -46,21 +61,27 @@ bool dataScriptSet(int id, const std::string& text, std::wstring& why) {
     return false;
 }
 bool dataScriptReset(int id, std::wstring& why) { return dataScriptSet(id, dataExtras().scripts.gameText().script(id), why); }
-// A new script with the code of the open image's, which the image then has. -1: `why`.
-int dataScriptCopy(std::wstring& why) {
-    DatTable* t = curTable();
-    const DatField* f = datFieldNamed("images", "Iscript ID");
-    const int entry = dataState().entry, from = datValue("images", "Iscript ID", entry, -1);
+// A new script with the code of script `from` (dataSaveChange makes the undo step). -1: `why`.
+int dataScriptAdd(int from, std::wstring& why) {
     auto& text = dataExtras().scripts.text();
     const stardraft::iscript::Text was = text;
     const int to = text.freeId();
     std::vector<stardraft::iscript::Problem> p;
-    if (!t || t->schema().name != "images" || !f) return why = tr(L"The image cannot have a new script"), -1;
-    if (!text.copyScript(from, to, narrow(dataScriptName(from)) + " (copy)", dataExtras().scripts.plugin(), p)) return why = std::wstring(tr(L"There is no room for a new script")) + L": " + dataScriptProblem(p), -1;
-    if (!dataScriptsWrite(was, why)) return -1;
+    if (!text.copyScript(from, to, narrow(dataScriptName(from)) + " (copy)", dataExtras().scripts.plugin(), p)) return why = std::wstring(tr(L"There is no room for a new IScript")) + L": " + dataScriptProblem(p), -1;
+    return dataScriptsWrite(was, why) ? to : -1;
+}
+// A new script with the code of the open image's, which the image then has. -1: `why`.
+int dataScriptCopy(std::wstring& why) {
+    DatTable* t = curTable();
+    const DatField* f = datFieldNamed("images", "Iscript ID");
+    const int entry = dataState().entry;
+    const stardraft::iscript::Text was = dataExtras().scripts.text();
+    if (!t || t->schema().name != "images" || !f) return why = tr(L"The image cannot have a new IScript"), -1;
+    const int to = dataScriptAdd(datValue("images", "Iscript ID", entry, -1), why);
+    if (to < 0) return -1;
     dataRefCountsChanged();
     if (dataApplyValue(*t, *f, entry, uint32_t(to))) return to;
     std::wstring no;
-    text = was, dataScriptsWrite(was, no), dataRefCountsChanged();
-    return why = tr(L"The image cannot have a new script"), -1;
+    dataExtras().scripts.text() = was, dataScriptsWrite(was, no), dataRefCountsChanged();
+    return why = tr(L"The image cannot have a new IScript"), -1;
 }

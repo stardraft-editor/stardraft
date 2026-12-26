@@ -1440,6 +1440,7 @@ linked  ·  changed 	связан  ·  изменён
 Open in your editor	Открыть в редакторе
 Show in folder	Показать в папке
 Comes from the Data workspace	Взято из рабочей области «Данные»
+New IScript	Новый IScript
 New script	Новый скрипт
 Link file…	Добавить ссылку на файл…
 Could not read the sound	Не удалось прочитать звук
@@ -6237,19 +6238,109 @@ New icon	Новый значок
 Export icon…	Экспорт значка…
 Reset icon	Сбросить значок
 Icon picture	Изображение значка
+Edit IScript	Изменить IScript
 Edit script	Изменить скрипт
-Edit script…	Изменить скрипт…
-Copy to new script	Копировать в новый скрипт
-This image gets a script of its own	Это изображение получит собственный скрипт
-Reset script	Сбросить скрипт
-Reset to the game's script	Вернуть скрипт игры
+Edit IScript…	Изменить IScript…
+Copy to new IScript	Копировать в новый IScript
+This image gets an IScript of its own	Это изображение получит собственный IScript
+Reset IScript	Сбросить IScript
+Reset to the game's IScript	Вернуть IScript игры
 Script	Скрипт
-Animation script	Скрипт анимации
-Images with this script: 	Изображений с этим скриптом: 
-The script is changed	Скрипт изменён
-The script did not change: 	Скрипт не изменён: 
-The image has the new script 	У изображения новый скрипт 
-The game's script again	Снова скрипт игры
-There is no room for a new script	Нет места для нового скрипта
-The image cannot have a new script	Изображению нельзя назначить новый скрипт
-The animation scripts of this mod cannot be changed: 	Скрипты анимации этого мода нельзя изменить: 
+Images with this IScript: 	Изображений с этим IScript: 
+The IScript is changed	IScript изменён
+The IScript did not change: 	IScript не изменён: 
+The image has the new IScript 	У изображения новый IScript 
+The game's IScript again	Снова IScript игры
+There is no room for a new IScript	Нет места для нового IScript
+The image cannot have a new IScript	Изображению нельзя назначить новый IScript
+The IScripts of this mod cannot be changed: 	Нельзя изменить IScript этого мода: 
+Open IScript	Открыть IScript
+Time and order	Время и порядок
+Attack	Атака
+Add images and sprites	Добавить изображения и спрайты
+Hide image	Скрыть изображение
+Show image again	Снова показать изображение
+End and remove image	Завершить и убрать изображение
+This step can only change as text	Этот шаг можно изменить только как текст
+Animations	Анимации
+Labels	Метки
+Steps	Шаги
+At the end	В конце
+Add sound	Добавить звук
+Change what happens at the end	Изменить, что происходит в конце
+Edit step	Изменить шаг
+Duplicate step	Дублировать шаг
+Drag to go to a tick. Drag the edge of a block to change its wait.	Перетащите, чтобы перейти к тику. Перетащите край блока, чтобы изменить ожидание.
+Drag to change the wait	Перетащите, чтобы изменить ожидание
+Show this frame in the selected step	Показать этот кадр в выбранном шаге
+Add a step with this frame	Добавить шаг с этим кадром
+Add to IScript	Добавить в IScript
+Animation	Анимация
+There is no IScript with this number	Нет IScript с этим номером
+Frames	Кадры
+Play with image	Проигрывать с изображением
+Remove animation from IScript	Удалить анимацию из IScript
+Make own copy	Создать свою копию
+Shared with: 	Общее с: 
+This animation gets steps of its own	Эта анимация получит собственные шаги
+Show frame	Показать кадр
+Show frame + tileset	Показать кадр + тайлсет
+Wait random time	Ждать случайное время
+Set X offset	Задать смещение X
+Set Y offset	Задать смещение Y
+Set offset	Задать смещение
+Mirror image	Отразить изображение
+Use frame of main image	Взять кадр главного изображения
+Show engine frame	Показать кадр двигателя
+Show engine frame set	Показать набор двигателя
+Show warp-in frame	Показать кадр телепортации
+Go to	Перейти к
+If chance (of 255)	Если шанс (из 255)
+Run and come back	Выполнить и вернуться
+Wait for next order	Ждать следующего приказа
+Start of part that orders cannot stop	Начало части, которую приказы не прерывают
+End of part that orders cannot stop	Конец части, которую приказы не прерывают
+Send signal to order	Послать сигнал приказу
+Clear signal of order	Снять сигнал приказа
+If target is in range	Если цель в радиусе
+If target direction	Если направление на цель
+If direction	Если направление
+If building is in the air	Если здание в воздухе
+If powerup is carried	Если бонус несут
+Play random sound	Воспроизвести случайный звук
+Play sound from range	Воспроизвести звук из диапазона
+Attack with weapon for target	Атаковать оружием для цели
+Attack with weapon type	Атаковать типом оружия
+Melee attack with sound	Ближняя атака со звуком
+Fire weapon	Выстрелить из оружия
+Attack from distance ahead	Атаковать с точки впереди
+Allow next attack	Разрешить следующую атаку
+Deal missile damage	Нанести урон снаряда
+Deal damage to ground	Нанести урон земле
+Add image on top	Добавить изображение сверху
+Add image below	Добавить изображение снизу
+Add image on top, special offset	Изображение сверху, особое смещение
+Add image below, special offset	Изображение снизу, особое смещение
+Add image on top, by overlay	Изображение сверху, по оверлею
+Add image below, by overlay	Изображение снизу, по оверлею
+Add next image below	Добавить следующее изображение снизу
+Add sprite on top	Добавить спрайт сверху
+Add sprite below	Добавить спрайт снизу
+Add sprite on top layer	Добавить спрайт на верхний слой
+Add sprite on lowest layer	Добавить спрайт на нижний слой
+Add sprite on open ground	Добавить спрайт на свободную землю
+Add sprite below, same direction	Спрайт снизу, то же направление
+Add sprite on top, by overlay	Спрайт сверху, по оверлею
+Create flingy	Создать flingy
+Add gas smoke	Добавить газовый дым
+Set speed	Задать скорость
+Set direction	Задать направление
+Turn right	Повернуть вправо
+Turn left	Повернуть влево
+Turn right or left	Повернуть вправо или влево
+Turn right without target	Повернуть вправо без цели
+Set start direction	Задать начальное направление
+Goes on	Продолжается
+Remove sound	Удалить звук
+ticks	тиков
+Search IScript	Поиск в IScript

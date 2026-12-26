@@ -974,7 +974,8 @@ void SpriteSim::tick() {
             images_.erase(images_.begin() + long(k));
             if (main_ > int(k)) --main_;
         }
-    if (executed_.empty()) executed_ = std::move(before);
+    ran_ = !executed_.empty();
+    if (!ran_) executed_ = std::move(before);
 }
 
 bool SpriteSim::execute(int index) {

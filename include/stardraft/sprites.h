@@ -157,6 +157,7 @@ public:
     bool takeAttack() { return std::exchange(attacked_, false); }
     // The main image's instructions run in the last tick (offsets in iscript.bin), the last one where it stopped.
     const std::vector<size_t>& executed() const { return executed_; }
+    bool ran() const { return ran_; }  // (false: it only waited, and executed() is of the tick before)
     // Animation `anim` on every image that has it (the game gives a sprite's animation to all its images).
     void playAnim(int anim);
     // Where the main image gave control back to its unit's order since the last call: 1 gotorepeatattk (attack
@@ -208,6 +209,7 @@ private:
     std::vector<int> sounds_;
     bool attacked_ = false;
     std::vector<size_t> executed_;
+    bool ran_ = true;
     int rand();
     void setImageDirection(Image& im, int dir32);
     int addImage(int id, int ox, int oy, bool above, int rel, bool special);

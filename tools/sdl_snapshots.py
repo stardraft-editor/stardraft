@@ -1103,6 +1103,16 @@ CASES += [
     ("mod-script", ["--gamemod", "{newdir}", "--data", "images:239:650:code", "--box", "0", "--size", "1400x1150", "--popclick", "1088,601"], "data"),
     ("mod-script-edit", ["--gamemod", "{newdir}", "--data", "images:239:650:code", "--box", "0", "--size", "1400x1150", "--click", "1088,601", "--key", "Ctrl+Home", "--type", "# Mine", "--key", "Enter", "--click", "745,848"], "data"),
     ("mod-script-copy", ["--gamemod", "{newdir}", "--data", "images:239:0:code", "--box", "0", "--size", "1400x1150", "--click", "763,447:Pick1"], "data"),
+    # The IScript tab: a value that is typed, a frame for the selected step, a wait dragged in the timeline (then Undo), a step that moves, a new step,
+    # a removed step, and an animation that the script did not have.
+    ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "605,487", "--type", "7", "--key", "Tab", "--type", "9", "--key", "Enter"], "data"),
+    ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "460,461", "--click", "1093,755"], "data"),
+    ("mod-scripts-wait", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "1121,640-1193,640"], "data"),
+    ("mod-scripts-undo", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "1121,640-1193,640", "--key", "Ctrl+Z"], "data"),
+    ("mod-scripts-move", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "391,461-391,545"], "data"),
+    ("mod-scripts-add", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "420,959:Pick2"], "data"),
+    ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--move", "990,461", "--click", "1021,461"], "data"),
+    ("mod-scripts-anim", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "740,239:Pick12"], "data"),
     # A mod's requirements: a step with a unit and a number.
     ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "415,858", "--type", "fewer", "--key", "Enter"], "data"),
     # The maps of a mod: the list of the Mod page, with one that is not there.
@@ -6253,6 +6263,17 @@ def check_no_mod(want):
     return check
 
 
+def check_iscript(part, undo=1, redo=0):
+    """The IScript tab's last state: `part` in its steps, and the undo steps (SCR-76 to SCR-81)."""
+    def check(output):
+        lines = [line for line in output.splitlines() if line.startswith("  state: script ")]
+        if not lines:
+            return "no state of the IScript tab"
+        want = f"; {undo} undo steps, {redo} redo steps"
+        return None if part in lines[-1] and want in lines[-1] else f"not {part!r} with {want[2:]}: {lines[-1]}"
+    return check
+
+
 def check_map_history(entries, steps):
     """Edit > Map history (--check maphistory): so many entries, one for each undo step."""
     def check(output):
@@ -6831,6 +6852,14 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictext-narrow": lambda o: None if re.search(r"^layout: details off, code right", o, re.M) else "the details do not hide",
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False),
+          "mod-scripts": check_iscript("| wait 7 | playfram 9 | wait 2 | playfram 0xDF", 2),
+          "mod-scripts-frame": check_iscript("| setfldirect 0 | playfram 0 | wait 2 | playfram 0xDE"),
+          "mod-scripts-wait": check_iscript("| playfram 0xDD | wait 5 | playfram 0xDE"),
+          "mod-scripts-undo": check_iscript("| playfram 0xDD | wait 2 | playfram 0xDE", 0, 1),
+          "mod-scripts-move": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE | wait 2 | playfram 0xDD | playfram 0xDF"),
+          "mod-scripts-add": check_iscript("| wait 1 | sethorpos 0 | end"),
+          "mod-scripts-remove": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE"),
+          "mod-scripts-anim": check_iscript("Unused 2, 4 steps, step -1 | MarineUnused2 | playfram 0 | wait 2 | goto MarineUnused2"),
           "mod-public": check_no_mod("mod: not open"), "map-mod-public": check_no_mod("map mod: none"),
           "dialog-options-public": check_dev_features(False), "dialog-options-public-theme": check_dev_features(False),
           "map-history": check_map_history(3, 3),

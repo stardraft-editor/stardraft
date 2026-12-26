@@ -186,6 +186,67 @@ static void small() {
         }
 }
 
+// A script as steps, and the changes of an editor.
+static void steps(const std::string& game) {
+    using S = iscript::Steps;
+    Bytes b, c;
+    std::vector<iscript::Problem> p;
+    const auto shape = [](const std::vector<S::Step>& f) {
+        std::string s;
+        for (const S::Step& x : f) {
+            s += (s.empty() ? "" : " | ") + std::string(x.kind == S::Step::Label ? ":" : x.kind == S::Step::GoesOn ? ">" : "") + x.op;
+            for (const auto& a : x.args) s += " " + a;
+        }
+        return s;
+    };
+    const auto lineOf = [](const S& s, int anim, size_t k) { return s.flow(anim)[k].line; };
+    const auto ok = [&](const S& s) { return iscript::compile(s.text(), false, b, p); };
+    S s;
+    check(!s.set("A:\n\tend\n") && s.set(".headerstart\nIsId 5\nType 1\nInit A\nDeath D\n.headerend\nA:\n\tplayfram 0\nL:\n\twait 1\n\timgul 3 0 0\t# old words\n\tgoto L\n\nD:\n\twait 9\n\tgoto L\n"), "steps");
+    check(shape(s.flow(0)) == ":A | playfram 0 | :L | wait 1 | imgul 3 0 0 | goto L" && shape(s.flow(1)) == ":D | wait 9 | goto L | :L | wait 1 | imgul 3 0 0 | goto L", "in the order that they run", shape(s.flow(1)));
+    check(s.users(lineOf(s, 0, 3)) == std::vector<int>{0, 1} && s.users(lineOf(s, 0, 1)) == std::vector<int>{0}, "who comes to a step");
+    s.setValue(lineOf(s, 0, 4), 0, "7");
+    check(shape(s.flow(0)) == ":A | playfram 0 | :L | wait 1 | imgul 7 0 0 | goto L" && s.text().find("# old words") != std::string::npos && ok(s), "a value", s.text());
+    s.insert(lineOf(s, 0, 4), "playsnd 5"), s.move(lineOf(s, 0, 1), lineOf(s, 0, 4));
+    check(shape(s.flow(0)) == ":A | :L | wait 1 | playfram 0 | playsnd 5 | imgul 7 0 0 | goto L" && s.text().find("playsnd 5\t# ") != std::string::npos && ok(s), "a new step, and one that moves", shape(s.flow(0)));
+    s.setValue(lineOf(s, 0, 4), 0, "6");
+    check(s.text().find("# old words") != std::string::npos, "the comment of the user stays");
+    s.remove(lineOf(s, 0, 4)), s.remove(lineOf(s, 0, 4));
+    check(shape(s.flow(0)) == ":A | :L | wait 1 | playfram 0 | goto L" && ok(s), "steps that go", shape(s.flow(0)));
+    s.ownCopy(1);
+    check(s.users(lineOf(s, 0, 2)) == std::vector<int>{0} && shape(s.flow(1)).find("wait 9") != std::string::npos && s.flow(1).size() == 7 && ok(s), "an animation with its own steps", s.text());
+    s.setCommand(lineOf(s, 1, 2), "end");
+    check(s.flow(1).size() == 3 && s.text().find("Loop") == std::string::npos && ok(s), "another end: what nothing comes to goes", s.text());
+    s.addAnimation(11);
+    check(s.type() > 1 && iscript::typeCount(s.type()) > 11 && s.flow(11).size() == 4 && ok(s), "a new animation", all(p) + s.text());
+    const std::string to = s.labelAt(lineOf(s, 11, 2));
+    s.setValue(lineOf(s, 11, 4), 0, to);
+    check(s.flow(11)[2].op == to && ok(s), "a jump to a step", shape(s.flow(11)));
+    s.start(11, "");
+    check(s.start(11).empty() && s.flow(11).empty() && s.text().find(to) == std::string::npos && ok(s), "an animation that goes", s.text());
+    check(s.set(".headerstart\nIsId 5\nType 1\nInit A\n.headerend\nA:\n\tcreate_unit 1 0 0 0 with {\n\t\tx = 1\n\t}\n\tif x == 1 goto A\n\tend\n") && s.flow(0).size() == 4 && s.flow(0)[1].kind == S::Step::Raw && !s.flow(0)[1].whole && s.flow(0)[2].whole, "aice's commands", shape(s.flow(0)));
+    if (game.empty()) return;
+    // Each animation of the game: its steps are all there, and its own copy does the same.
+    iscript::Text t;
+    t.set(game);
+    int all1 = 0, same = 0, anims = 0, n = 0;
+    for (const int id : t.ids()) {
+        if (!s.set(t.script(id)) || !ok(s)) continue;
+        ++all1;
+        if (n++ % 9) continue;
+        const Bytes was = b;
+        for (int a = 0; a < 28; ++a) {
+            if (s.start(a).empty()) continue;
+            S one = s;
+            one.ownCopy(a), ++anims;
+            const bool good = ok(one) && does(b, unsigned(id)) == does(was, unsigned(id));
+            if (!good) std::printf("      script %d animation %d: %s\n", id, a, all(p).c_str());
+            same += good;
+        }
+    }
+    check(all1 == int(t.ids().size()) && same == anims, "the game's scripts as steps", std::to_string(same) + " of " + std::to_string(anims));
+}
+
 static void ofGame(const fs::path& scratch, const GameData& game) {
     std::string err, text;
     Bytes b, c;
@@ -202,6 +263,7 @@ static void ofGame(const fs::path& scratch, const GameData& game) {
         check(same == int(t.ids().size()) && same > 390, "each does the same", std::to_string(same) + " of " + std::to_string(t.ids().size()));
     }
     iscript::decompile(b, false, text, err);
+    steps(text);
     iscript::Text t;
     t.set(text);
     // Each script on its own is complete, and in its place again it changes nothing.
@@ -254,6 +316,7 @@ int main(int argc, char** argv) {
     if (argc < 2) return std::puts("usage: iscript_test <new folder> [<StarCraft folder>]"), 2;
     fs::create_directories(argv[1]);
     small();
+    steps({});
     if (argc > 2) {
         GameData game;
         std::string err;

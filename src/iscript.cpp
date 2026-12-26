@@ -275,7 +275,8 @@ bool decompile(const Bytes& d, bool plugin, std::string& out, std::string& error
     return true;
 }
 
-bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems) {
+bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, std::vector<size_t>* lineAt) {
+    if (lineAt) lineAt->clear();
     struct Header {
         int line, id = -1, type = -1;
         std::map<int, std::pair<std::string, int>> at;  // the animation: its label and line
@@ -391,6 +392,7 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
         const std::string args = kOps[op].args;
         const size_t given = w.size() - 1;
         const size_t start = code.size();
+        if (lineAt) lineAt->resize(size_t(n)), lineAt->back() = start;
         code.push_back(uint8_t(op));
         std::string wrong;
         const auto value = [&](const std::string& s, long lo, long hi) {
@@ -607,9 +609,18 @@ int Text::freeId() const {
 }
 
 std::string Text::script(int id) const {
+    std::string s;
+    for (const int l : scriptLines(id)) s += (l < 0 ? std::string() : lines_[size_t(l)]) + "\r\n";
+    return s;
+}
+std::vector<int> Text::scriptLines(int id) const {
+    std::vector<int> s;
+    const auto add = [&](const Item& it) {
+        for (int l = it.lead; l <= it.last; ++l) s.push_back(l);
+    };
     for (int h = 0; h < int(items_.size()); ++h) {
         if (!items_[size_t(h)].header || items_[size_t(h)].id != id) continue;
-        std::string s = part(items_[size_t(h)].lead, items_[size_t(h)].last);
+        add(items_[size_t(h)]);
         const std::set<int> all = reach(h);
         int before = -1;
         for (const int i : all) {
@@ -617,7 +628,8 @@ std::string Text::script(int id) const {
             const Item& it = items_[size_t(i)];
             // (the code before goes on to it: no empty line that was not there)
             const bool joined = before >= 0 && items_[size_t(before)].goesOn && items_[size_t(before)].last + 1 == it.lead;
-            s += (joined ? "" : "\r\n") + part(it.lead, it.last);
+            if (!joined) s.push_back(-1);
+            add(it);
             before = i;
         }
         return s;
@@ -858,9 +870,17 @@ const Bytes& ModScripts::file() const {
     if (compiledOf_ != text_.text() || compiled_.empty()) {
         compiledOf_ = text_.text();
         std::vector<Problem> problems;
-        if (!compile(text_.text(), plugin_, compiled_, problems)) compiled_.clear();
+        if (!compile(text_.text(), plugin_, compiled_, problems, &lineAt_)) compiled_.clear(), lineAt_.clear();
+        linesOf_.clear();
     }
     return compiled_;
+}
+size_t ModScripts::placeOf(int id, int line) const {
+    file();
+    const auto [it, fresh] = linesOf_.try_emplace(id);
+    if (fresh) it->second = text_.scriptLines(id);
+    const int l = line >= 0 && line < int(it->second.size()) ? it->second[size_t(line)] : -1;
+    return l >= 0 && l < int(lineAt_.size()) ? lineAt_[size_t(l)] : 0;
 }
 
 bool ModScripts::save(std::string& error) {
@@ -895,6 +915,337 @@ bool ModScripts::save(std::string& error) {
     }
     made_ = true, saved_ = text_.text();
     return true;
+}
+
+// --- A script as steps --------------------------------------------------------------------------------------------------
+
+bool lastCommand(const std::string& op) { return lastOp(op); }
+bool pluginCommand(const std::string& op) { return isPluginOp(op); }
+
+bool valuesOf(const std::string& op, int count, std::vector<Value>& out) {
+    out.clear();
+    const int o = opOf(op);
+    if (o < 0) return false;
+    const std::string args = kOps[o].args;
+    if (args == "*") return out.assign(size_t(std::max(0, count)), Value::Sound), true;
+    for (size_t k = 0; k < args.size(); ++k) out.push_back(args[k] == 'L' ? Value::Label : args[k] == 'b' ? Value::Pixels : Value::Number);
+    if (out.empty()) return true;
+    if (o <= 0x01 || o == 0x40) out[0] = Value::Frames;
+    if (o == 0x05) out[0] = Value::Ticks;
+    if (o == 0x06) out[0] = out[1] = Value::Ticks;
+    if ((o >= 0x08 && o <= 0x0B) || o == 0x0D || o == 0x0E) out[0] = Value::Image;
+    if ((o >= 0x0F && o <= 0x11) || (o >= 0x13 && o <= 0x15) || o == 0x42) out[0] = Value::Sprite;
+    if (o == 0x15) out[1] = Value::Number;
+    if (o == 0x18) out[0] = Value::Sound;
+    if (o == 0x1A) out[0] = out[1] = Value::Sound;
+    if (o == 0x1E) out[0] = Value::Percent;
+    if (o == 0x1F || o == 0x20 || o == 0x22 || o == 0x34) out[0] = Value::Turn;
+    if (o == 0x28) out[0] = Value::Weapon;
+    return true;
+}
+
+namespace {
+// The names of what a command points at, as the text of the game's scripts has them after it.
+std::string aboutOf(const std::vector<std::string>& w) {
+    std::vector<Value> kinds;
+    if (w.empty() || !valuesOf(lower(w[0]), int(w.size()) - 1, kinds)) return {};
+    std::string s;
+    const bool list = kOps[opOf(lower(w[0]))].args[0] == '*';
+    for (size_t k = list ? 1 : 0; k < (list ? w.size() - 1 : kinds.size()) && k + 1 < w.size(); ++k) {
+        const Value v = list ? Value::Sound : kinds[k];
+        const char* dat = v == Value::Image ? "images" : v == Value::Sprite ? "sprites" : v == Value::Sound ? "sfxdata" : v == Value::Weapon ? "weapons" : nullptr;
+        if (const auto n = number(w[k + 1]); dat && n)
+            if (const std::string name = entryName(dat, int(*n)); !name.empty()) s += (s.empty() ? "" : ", ") + name;
+    }
+    return s;
+}
+std::string commentOf(const std::string& line) {
+    const size_t at = line.find('#');
+    if (at == std::string::npos) return {};
+    const size_t from = line.find_first_not_of(" \t", at + 1);
+    return from == std::string::npos ? std::string() : line.substr(from);
+}
+std::string joined(const std::vector<std::string>& w, const std::string& comment) {
+    std::string s = "\t";
+    for (size_t k = 0; k < w.size(); ++k) s += (k ? " " : "") + w[k];
+    return s + (comment.empty() ? "" : "\t# " + comment);
+}
+}  // namespace
+
+bool Steps::set(const std::string& text) {
+    put(linesOf(text));
+    return id_ >= 0 && headerEnd_ >= 0;
+}
+void Steps::put(std::vector<std::string> lines) {
+    lines_ = std::move(lines);
+    text_.clear();
+    for (const std::string& l : lines_) text_ += l + "\r\n";
+    read();
+}
+void Steps::read() {
+    parts_.clear(), labels_.clear(), starts_.clear();
+    id_ = type_ = typeLine_ = headerEnd_ = -1, blocks_ = false;
+    bool in = false;
+    for (int i = 0; i < int(lines_.size()); ++i) {
+        const std::vector<std::string> w = wordsOf(lines_[size_t(i)]);
+        if (w.empty()) continue;
+        const std::string first = lower(w[0]);
+        if (first == ".headerstart" || first == ".headerend") {
+            in = first == ".headerstart";
+            if (!in && headerEnd_ < 0) headerEnd_ = i;
+            continue;
+        }
+        if (in) {
+            const int v = w.size() > 1 ? int(number(w[1]).value_or(-1)) : -1;
+            if (first == "isid") id_ = v;
+            else if (first == "type") type_ = v, typeLine_ = i;
+            else if (const int a = animationOf(w[0]); a >= 0 && w.size() > 1) starts_[a] = {lower(w[1]) == "[none]" ? std::string() : w[1], i};
+            continue;
+        }
+        std::string name;
+        if (labelLine(w, name)) {
+            labels_.emplace(name, int(parts_.size()));
+            blocks_ |= w.size() > 1;
+            parts_.push_back({Step::Label, i, 1, w, name});
+        } else if (opOf(first) >= 0) {
+            parts_.push_back({Step::Command, i, 1, w, {}});
+        } else {  // aice's own, and its blocks
+            int to = i;
+            if (withBlock(w))
+                while (to + 1 < int(lines_.size()) && wordsOf(lines_[size_t(to)]) != std::vector<std::string>{"}"}) ++to;
+            blocks_ |= !isPluginOp(first);
+            parts_.push_back({Step::Raw, i, to - i + 1, w, {}});
+            i = to;
+        }
+    }
+}
+int Steps::partOf(int line) const {
+    for (int i = 0; i < int(parts_.size()); ++i)
+        if (parts_[size_t(i)].line == line) return i;
+    return -1;
+}
+std::string Steps::start(int anim) const {
+    const auto it = starts_.find(anim);
+    return it != starts_.end() ? it->second.first : std::string();
+}
+std::vector<std::string> Steps::labels() const {
+    std::vector<std::string> out;
+    for (const Part& p : parts_)
+        if (p.kind == Step::Label) out.push_back(p.label);
+    return out;
+}
+std::vector<std::pair<int, std::string>> Steps::walk(int anim) const {
+    std::vector<std::pair<int, std::string>> out;
+    std::set<int> seen;
+    std::vector<std::string> todo{start(anim)};
+    for (size_t t = 0; t < todo.size(); ++t) {  // (first where the animation starts, then what it jumps to, in that order)
+        const auto l = labels_.find(todo[t]);
+        if (l == labels_.end()) continue;
+        for (int i = l->second; i < int(parts_.size()); ++i) {
+            const Part& p = parts_[size_t(i)];
+            if (!seen.insert(i).second) {
+                if (i != l->second && p.kind == Step::Label) out.push_back({-1, p.label});
+                break;
+            }
+            out.push_back({i, {}});
+            const std::string op = p.words.empty() ? std::string() : lower(p.words[0]);
+            if (p.kind != Step::Label)
+                if (const int k = labelWord(p.words, false); k > 0) todo.push_back(p.words[size_t(k)]);
+            if (p.kind != Step::Label && lastOp(op)) break;
+        }
+    }
+    return out;
+}
+std::vector<Steps::Step> Steps::flow(int anim) const {
+    std::vector<Step> out;
+    for (const auto& [i, label] : walk(anim)) {
+        Step s;
+        if (i < 0) {
+            s.kind = Step::GoesOn, s.line = -1, s.op = label;
+        } else {
+            const Part& p = parts_[size_t(i)];
+            s.kind = p.kind, s.line = p.line, s.whole = p.lines == 1;
+            s.op = p.kind == Step::Label ? p.label : lower(p.words[0]);
+            if (p.kind == Step::Command) s.args.assign(p.words.begin() + 1, p.words.end());
+            if (p.kind == Step::Raw)
+                for (const std::string& w : p.words) s.raw += (s.raw.empty() ? "" : " ") + w;
+        }
+        out.push_back(std::move(s));
+    }
+    return out;
+}
+std::vector<int> Steps::users(int line) const {
+    std::vector<int> out;
+    for (const auto& [anim, at] : starts_)
+        for (const auto& [i, label] : walk(anim))
+            if (i >= 0 && parts_[size_t(i)].line == line) {
+                out.push_back(anim);
+                break;
+            }
+    return out;
+}
+std::string Steps::freeLabel(const std::string& base) const {
+    std::string name = base;
+    for (int k = 2; labels_.count(name); ++k) name = base + std::to_string(k);
+    return name;
+}
+// Without the code that no animation comes to now, and the labels that nothing names. (Not with aice's blocks: what is in one belongs together.)
+void Steps::tidy() {
+    if (blocks_) return;
+    for (bool again = true; again;) {
+        again = false;
+        std::set<int> used;
+        std::set<std::string> named;
+        for (const auto& [anim, at] : starts_) {
+            named.insert(at.first);
+            for (const auto& [i, label] : walk(anim)) used.insert(i);
+        }
+        for (const Part& p : parts_)
+            if (p.kind != Step::Label)
+                if (const int k = labelWord(p.words, false); k > 0) named.insert(p.words[size_t(k)]);
+        std::vector<char> gone(lines_.size(), 0);
+        for (int i = 0; i < int(parts_.size()); ++i) {
+            const Part& p = parts_[size_t(i)];
+            if (used.count(i) && (p.kind != Step::Label || named.count(p.label))) continue;
+            // (its comments right over it go with it)
+            for (int l = p.line; l < p.line + p.lines; ++l) gone[size_t(l)] = 1;
+            for (int l = p.line - 1; !used.count(i) && l > headerEnd_ && !lines_[size_t(l)].empty() && wordsOf(lines_[size_t(l)]).empty(); --l) gone[size_t(l)] = 1;
+            again = true;
+        }
+        if (!again) return;
+        std::vector<std::string> now;
+        for (size_t l = 0; l < lines_.size(); ++l)
+            if (!gone[l] && !(lines_[l].empty() && !now.empty() && now.back().empty())) now.push_back(lines_[l]);
+        while (!now.empty() && now.back().empty()) now.pop_back();
+        put(std::move(now));
+    }
+}
+void Steps::setValue(int line, int k, const std::string& value) {
+    const int i = partOf(line);
+    if (i < 0 || k < 0 || k + 1 >= int(parts_[size_t(i)].words.size())) return;
+    std::vector<std::string> w = parts_[size_t(i)].words;
+    std::string comment = commentOf(lines_[size_t(line)]);
+    const bool ours = comment.empty() || comment == aboutOf(w);
+    w[size_t(k) + 1] = value;
+    if (ours) comment = aboutOf(w);
+    auto now = lines_;
+    now[size_t(line)] = joined(w, comment);
+    put(std::move(now)), tidy();
+}
+void Steps::setCommand(int line, const std::string& command) {
+    const int i = partOf(line);
+    if (i < 0) return;
+    auto now = lines_;
+    now.erase(now.begin() + line, now.begin() + line + parts_[size_t(i)].lines);
+    const auto w = wordsOf(command);
+    now.insert(now.begin() + line, joined(w, aboutOf(w)));
+    put(std::move(now)), tidy();
+}
+void Steps::insert(int line, const std::string& command) {
+    auto now = lines_;
+    const auto w = wordsOf(command);
+    now.insert(now.begin() + std::clamp(line, 0, int(now.size())), joined(w, aboutOf(w)));
+    put(std::move(now));
+}
+void Steps::remove(int line) {
+    const int i = partOf(line);
+    if (i < 0) return;
+    auto now = lines_;
+    now.erase(now.begin() + line, now.begin() + line + parts_[size_t(i)].lines);
+    put(std::move(now)), tidy();
+}
+void Steps::move(int line, int before) {
+    const int i = partOf(line);
+    if (i < 0 || before == line) return;
+    const int n = parts_[size_t(i)].lines;
+    if (before > line && before < line + n) return;
+    auto now = lines_;
+    const std::vector<std::string> it(now.begin() + line, now.begin() + line + n);
+    now.erase(now.begin() + line, now.begin() + line + n);
+    now.insert(now.begin() + (before > line ? before - n : before), it.begin(), it.end());
+    put(std::move(now)), tidy();
+}
+std::string Steps::labelAt(int line) {
+    const int i = partOf(line);
+    if (i < 0) return {};
+    if (parts_[size_t(i)].kind == Step::Label) return parts_[size_t(i)].label;
+    if (i > 0 && parts_[size_t(i) - 1].kind == Step::Label) return parts_[size_t(i) - 1].label;
+    const std::string name = freeLabel(scriptName(id_) + "Loop");
+    auto now = lines_;
+    now.insert(now.begin() + line, name + ":");
+    put(std::move(now));
+    return name;
+}
+void Steps::start(int anim, const std::string& label) {
+    if (headerEnd_ < 0 || anim < 0 || anim >= int(animations().size())) return;
+    auto now = lines_;
+    const std::string line = animations()[size_t(anim)] + " " + (label.empty() ? "[NONE]" : label);
+    if (const auto it = starts_.find(anim); it != starts_.end()) {
+        now[size_t(it->second.second)] = line;
+    } else {  // (in their order)
+        int at = headerEnd_;
+        for (const auto& [a, s] : starts_)
+            if (a > anim) at = std::min(at, s.second);
+        now.insert(now.begin() + at, line);
+    }
+    if (!label.empty() && typeLine_ >= 0 && anim >= typeCount(type_)) {
+        int best = -1;
+        for (int t = 0; t < 32; ++t)
+            if (typeCount(t) > anim && (best < 0 || typeCount(t) < typeCount(best))) best = t;
+        const int l = typeLine_;  // (it comes before the animations)
+        for (std::string& one : now)
+            if (one == lines_[size_t(l)]) {
+                one = "Type " + std::to_string(best);
+                break;
+            }
+    }
+    put(std::move(now)), tidy();
+}
+void Steps::addAnimation(int anim) {
+    if (anim < 0 || anim >= int(animations().size()) || !start(anim).empty()) return;
+    const std::string name = freeLabel(scriptName(id_) + animations()[size_t(anim)]);
+    auto now = lines_;
+    for (const std::string& l : {std::string(), name + ":", std::string("\tplayfram 0"), std::string("\twait 2"), "\tgoto " + name}) now.push_back(l);
+    put(std::move(now)), start(anim, name);
+}
+void Steps::ownCopy(int anim) {
+    const auto all = walk(anim);
+    if (all.empty() || blocks_) return;
+    std::map<std::string, std::string> names;
+    for (const auto& [i, label] : all)
+        if (i >= 0 && parts_[size_t(i)].kind == Step::Label) {
+            const std::string base = parts_[size_t(i)].label == start(anim) ? scriptName(id_) + animations()[size_t(anim)] : scriptName(id_) + animations()[size_t(anim)] + "Loop";
+            std::string to = freeLabel(base);
+            const auto taken = [&] { return std::any_of(names.begin(), names.end(), [&](const auto& n) { return n.second == to; }) || labels_.count(to); };
+            for (int k = 2; taken(); ++k) to = base + std::to_string(k);
+            names[parts_[size_t(i)].label] = to;
+        }
+    auto now = lines_;
+    bool gap = true;
+    for (const auto& [i, label] : all) {
+        if (i < 0) {
+            now.push_back("\tgoto " + names[label]), gap = true;
+            continue;
+        }
+        const Part& p = parts_[size_t(i)];
+        if (gap) now.push_back({});
+        gap = false;
+        if (p.kind == Step::Label) {
+            now.push_back(names[p.label] + ":");
+            continue;
+        }
+        const int k = labelWord(p.words, false);
+        if (k > 0 && names.count(p.words[size_t(k)])) {
+            auto w = p.words;
+            w[size_t(k)] = names[w[size_t(k)]];
+            now.push_back(joined(w, commentOf(lines_[size_t(p.line)])));
+        } else {
+            now.insert(now.end(), lines_.begin() + p.line, lines_.begin() + p.line + p.lines);
+        }
+        gap = lastOp(lower(p.words[0]));
+    }
+    const std::string to = names[start(anim)];
+    put(std::move(now)), start(anim, to);
 }
 
 }  // namespace stardraft::iscript

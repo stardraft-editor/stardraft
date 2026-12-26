@@ -368,7 +368,7 @@ at its start.
 
 - Editing a mod's own data format (.datex) is not done here (the workspace reads `.dat` files only).
 - Writing a project's changed .dat files into the map as files. Only the epScript output exists. (A game mod is its .dat files: game-mods.md.)
-- Editing the iscript code, the GRP frames, or the tbl files of the other tables (images.tbl, sfxdata.tbl, portdata.tbl).
+- Editing the iscript code (in a game mod: game-mods.md, SCR-72 to SCR-81), the GRP frames, or the tbl files of the other tables (images.tbl, sfxdata.tbl, portdata.tbl).
 - A line-by-line diff or history view of the edits.
 - The classic map's Map data page. It belongs to the map pages (map-view.md).
 - Sounds, music and the map's own strings (assets.md).

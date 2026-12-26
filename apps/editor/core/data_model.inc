@@ -54,6 +54,7 @@ DatTable* datTable(int tab) { return tab >= 0 && tab < int(dataState().tables.si
 
 int stringsTab();
 int buttonsTab();
+int scriptsTab();
 
 DatTable* curTable() { return datTable(dataState().datTab); }
 
@@ -61,6 +62,7 @@ int datTabOf(const std::string& dat) {
     const auto& all = DatSchema::all();
     if (dat == "strings") return stringsTab();
     if (dat == "buttons") return buttonsTab();
+    if (dat == "iscript") return dataState().mod ? scriptsTab() : -1;
     for (size_t i = 0; i < all.size(); ++i)
         if (all[i].name == dat) return int(i);
     return -1;
@@ -77,7 +79,8 @@ const DatField* curField(int index) {
 int datTabCount() { return int(DatSchema::all().size()); }
 int stringsTab() { return datTabCount(); }
 int buttonsTab() { return datTabCount() + 1; }
-int dataTabCount() { return datTabCount() + 2; }
+int scriptsTab() { return datTabCount() + 2; }  // (a mod's only: core/data_scripts.inc)
+int dataTabCount() { return datTabCount() + (dataState().mod ? 3 : 2); }
 bool extraTab(int tab) { return tab >= datTabCount(); }
 
 fs::path extrasFile(const EudProject& pr, int k) {
@@ -147,7 +150,7 @@ void modRequirementsRead() {
 void modScriptsLoad() {
     DataExtrasModel& x = dataExtras();
     x.scriptsWhy.clear();
-    if (!x.scripts.load(*dataState().mod, shellState().data, x.scriptsWhy)) shellLogLine(tr(L"The animation scripts of this mod cannot be changed: ") + widen(x.scriptsWhy));
+    if (!x.scripts.load(*dataState().mod, shellState().data, x.scriptsWhy)) shellLogLine(tr(L"The IScripts of this mod cannot be changed: ") + widen(x.scriptsWhy));
     x.saved[kExtraScripts] = extrasText(kExtraScripts), x.unsaved[kExtraScripts] = false;
 }
 void modExtrasLoad() {
@@ -301,7 +304,7 @@ bool dataLoadFailed() {
 }
 
 std::string dataTabName(int tab) {
-    return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
+    return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab == scriptsTab() ? "iscript" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
 }
 
 void dataLoadForProject();
@@ -350,6 +353,7 @@ void dataForgetMod(const stardraft::GameMod* mod) {
 std::wstring tabTitle(int tab) {
     if (tab == stringsTab()) return L"Strings";
     if (tab == buttonsTab()) return L"Buttons";
+    if (tab == scriptsTab()) return L"IScript";
     return tab >= 0 && tab < datTabCount() ? datTitle(DatSchema::all()[size_t(tab)].name) : L"";
 }
 // A tab's icon (the Data group of the UI icons).
@@ -366,16 +370,21 @@ UiIcon tabIcon(int tab) {
     if (tab == buttonsTab()) return UiIcon::DatButtons;
     return tab >= 0 && tab < datTabCount() ? datIcon(DatSchema::all()[size_t(tab)].name) : UiIcon::Data;
 }
+bool dataScriptsOn();  // (core/data_scripts.inc, and these)
+const std::set<int>& dataScriptsChanged();
+std::wstring dataScriptName(int id);
 // Entries of a tab. Strings count from 1, as the game's references to them do (0 is none).
 int tabEntries(int tab) {
     if (tab == stringsTab()) return dataState().mod && !dataExtras().strings.mod() ? 0 : dataExtras().strings.count() + 1;
     if (tab == buttonsTab()) return dataState().mod && !dataExtras().modWhy.empty() ? 0 : dataExtras().buttons.count();
+    if (tab == scriptsTab()) return dataScriptsOn() ? dataExtras().scripts.text().freeId() : 0;  // (some numbers have no script: dataListShown leaves them out)
     return tab >= 0 && tab < datTabCount() ? datEntries(DatSchema::all()[size_t(tab)].name) : 0;
 }
 int tabFirstEntry(int tab) { return tab == stringsTab() ? 1 : 0; }
 int tabChangedCount(int tab) {
     if (tab == stringsTab()) return dataExtras().strings.changedCount();
     if (tab == buttonsTab()) return dataExtras().buttons.changedCount();
+    if (tab == scriptsTab()) return int(dataScriptsChanged().size());
     const DatTable* t = datTable(tab);
     return t ? t->changedCount() : 0;
 }
@@ -483,6 +492,7 @@ std::wstring argName(const char* kind, int v) {
 bool tabEntryChanged(int tab, int e) {
     if (tab == stringsTab()) return e >= 1 && dataExtras().strings.changed(e - 1);
     if (tab == buttonsTab()) return e >= 0 && e < dataExtras().buttons.count() && dataExtras().buttons.changed(e);
+    if (tab == scriptsTab()) return dataScriptsChanged().count(e) > 0;
     const DatTable* t = datTable(tab);
     bool req = false;
     if (t) {
@@ -495,6 +505,7 @@ bool tabEntryChanged(int tab, int e) {
 std::wstring tabEntryName(int tab, int e) {
     if (tab == stringsTab()) return statString(e);
     if (tab == buttonsTab()) return buttonSetName(e);
+    if (tab == scriptsTab()) return dataScriptName(e);
     const DatTable* t = datTable(tab);
     return t ? datEntryName(t->schema().name, e) : L"";
 }
@@ -539,7 +550,7 @@ std::wstring dataScriptName(int id) {
     const auto& mod = dataExtras().scripts;
     if (!mod.loaded() || !mod.text().has(id)) return L"";
     const std::wstring own = widen(mod.text().name(id));
-    return own.empty() ? tr(L"New script") : own;
+    return own.empty() ? tr(L"New IScript") : own;
 }
 
 // What follows the value: the name of a choice or of the entry a reference points at, or a note.
@@ -716,7 +727,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
             for (const auto& f : t->schema().fields) {
                 if (dat == "buttons" && datReserved(sc.name, i)) continue;
                 // The selection circle is a number from image 561 on, not an image: it points nowhere here.
-                if (f.ref != dat || !f.covers(i) || f.name == "Sel.Circle Image" || int(t->value(f, i)) != e) continue;
+                if ((dat == "iscript" ? fieldRefDat(f) : f.ref) != dat || !f.covers(i) || f.name == "Sel.Circle Image" || int(t->value(f, i)) != e) continue;
                 if (sc.name == dat && i == e) continue;
                 if (refs.empty() || refs.back().dat != sc.name || refs.back().entry != i) refs.push_back({sc.name, i, {}});
                 refs.back().via.push_back(f.name);
@@ -895,6 +906,7 @@ bool dataCanAddEntry() {
 }
 // A mod's new entry: a copy of entry `u`, as the last one. Samase reads new entries only when all the mod's .dat files are
 // extended, so the first one extends them (the user is asked: Undo does not go back over it). The entry's number, or -1.
+int dataScriptAdd(int from, std::wstring& why);  // (core/data_scripts.inc)
 int dataAddEntry(int u) {
     DataModel& d = dataState();
     if (!dataCanAddEntry()) return -1;
@@ -907,6 +919,13 @@ int dataAddEntry(int u) {
         const int at = dataExtras().strings.add("", u - 1);
         dataSaveChange();
         return at < 0 ? -1 : at + 1;
+    }
+    if (d.datTab == scriptsTab()) {
+        std::wstring why;
+        const int to = dataScriptAdd(u, why);
+        if (to < 0) return setMessage(why), shellLogLine(why), -1;
+        dataSaveChange();
+        return to;
     }
     DatTable* t = curTable();
     std::string err;

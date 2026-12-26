@@ -1535,6 +1535,7 @@ Show in folder	Im Ordner anzeigen
 Comes from the Data workspace	Stammt aus dem Arbeitsbereich Daten
 Remove the link (the file stays on the disk)	Verknüpfung entfernen (die Datei bleibt auf dem Datenträger)
 Remove from the build (the file stays in the project folder)	Aus dem Build entfernen (die Datei bleibt im Projektordner)
+New IScript	Neues IScript
 New script	Neues Skript
 Link file…	Datei verknüpfen…
 Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	Eine .eps- oder .py-Datei von beliebiger Stelle des Datenträgers zum Build hinzufügen. Die Datei bleibt, wo sie ist, und wird nicht geändert.
@@ -6237,19 +6238,109 @@ New icon	Neues Symbol
 Export icon…	Symbol exportieren…
 Reset icon	Symbol zurücksetzen
 Icon picture	Bild des Symbols
+Edit IScript	IScript bearbeiten
 Edit script	Skript bearbeiten
-Edit script…	Skript bearbeiten…
-Copy to new script	In neues Skript kopieren
-This image gets a script of its own	Dieses Bild bekommt ein eigenes Skript
-Reset script	Skript zurücksetzen
-Reset to the game's script	Auf das Skript des Spiels zurücksetzen
+Edit IScript…	IScript bearbeiten…
+Copy to new IScript	In neues IScript kopieren
+This image gets an IScript of its own	Dieses Bild bekommt ein eigenes IScript
+Reset IScript	IScript zurücksetzen
+Reset to the game's IScript	Auf das IScript des Spiels zurücksetzen
 Script	Skript
-Animation script	Animationsskript
-Images with this script: 	Bilder mit diesem Skript: 
-The script is changed	Das Skript ist geändert
-The script did not change: 	Das Skript wurde nicht geändert: 
-The image has the new script 	Das Bild hat das neue Skript 
-The game's script again	Wieder das Skript des Spiels
-There is no room for a new script	Für ein neues Skript ist kein Platz
-The image cannot have a new script	Das Bild kann kein neues Skript haben
-The animation scripts of this mod cannot be changed: 	Die Animationsskripte dieses Mods können nicht geändert werden: 
+Images with this IScript: 	Bilder mit diesem IScript: 
+The IScript is changed	Das IScript ist geändert
+The IScript did not change: 	Das IScript wurde nicht geändert: 
+The image has the new IScript 	Das Bild hat das neue IScript 
+The game's IScript again	Wieder das IScript des Spiels
+There is no room for a new IScript	Für ein neues IScript ist kein Platz
+The image cannot have a new IScript	Das Bild kann kein neues IScript haben
+The IScripts of this mod cannot be changed: 	Die IScripts dieses Mods können nicht geändert werden: 
+Open IScript	IScript öffnen
+Time and order	Zeit und Ablauf
+Attack	Angriff
+Add images and sprites	Bilder und Sprites hinzufügen
+Hide image	Bild ausblenden
+Show image again	Bild wieder zeigen
+End and remove image	Beenden und Bild entfernen
+This step can only change as text	Dieser Schritt lässt sich nur als Text ändern
+Animations	Animationen
+Labels	Marken
+Steps	Schritte
+At the end	Am Ende
+Add sound	Sound hinzufügen
+Change what happens at the end	Ändern, was am Ende passiert
+Edit step	Schritt bearbeiten
+Duplicate step	Schritt duplizieren
+Drag to go to a tick. Drag the edge of a block to change its wait.	Ziehen, um zu einem Tick zu gehen. Am Rand eines Blocks ziehen, um seine Wartezeit zu ändern.
+Drag to change the wait	Ziehen, um die Wartezeit zu ändern
+Show this frame in the selected step	Diesen Frame im gewählten Schritt zeigen
+Add a step with this frame	Schritt mit diesem Frame hinzufügen
+Add to IScript	Zum IScript hinzufügen
+Animation	Animation
+There is no IScript with this number	Es gibt kein IScript mit dieser Nummer
+Frames	Frames
+Play with image	Mit Bild abspielen
+Remove animation from IScript	Animation aus IScript entfernen
+Make own copy	Eigene Kopie erstellen
+Shared with: 	Geteilt mit: 
+This animation gets steps of its own	Diese Animation bekommt eigene Schritte
+Show frame	Frame zeigen
+Show frame + tileset	Frame + Tileset zeigen
+Wait random time	Zufällige Zeit warten
+Set X offset	X-Versatz setzen
+Set Y offset	Y-Versatz setzen
+Set offset	Versatz setzen
+Mirror image	Bild spiegeln
+Use frame of main image	Frame des Hauptbilds nutzen
+Show engine frame	Triebwerk-Frame zeigen
+Show engine frame set	Triebwerk-Frameset zeigen
+Show warp-in frame	Warp-Frame zeigen
+Go to	Gehe zu
+If chance (of 255)	Wenn Chance (von 255)
+Run and come back	Ausführen und zurückkehren
+Wait for next order	Auf nächsten Befehl warten
+Start of part that orders cannot stop	Beginn des Teils, den Befehle nicht stoppen
+End of part that orders cannot stop	Ende des Teils, den Befehle nicht stoppen
+Send signal to order	Signal an Befehl senden
+Clear signal of order	Signal des Befehls löschen
+If target is in range	Wenn Ziel in Reichweite
+If target direction	Wenn Richtung zum Ziel
+If direction	Wenn Richtung
+If building is in the air	Wenn Gebäude in der Luft
+If powerup is carried	Wenn Powerup getragen wird
+Play random sound	Zufälligen Sound abspielen
+Play sound from range	Sound aus Bereich abspielen
+Attack with weapon for target	Mit Waffe für Ziel angreifen
+Attack with weapon type	Mit Waffentyp angreifen
+Melee attack with sound	Nahkampfangriff mit Sound
+Fire weapon	Waffe abfeuern
+Attack from distance ahead	Aus Abstand nach vorn angreifen
+Allow next attack	Nächsten Angriff erlauben
+Deal missile damage	Geschossschaden zufügen
+Deal damage to ground	Boden Schaden zufügen
+Add image on top	Bild darüber hinzufügen
+Add image below	Bild darunter hinzufügen
+Add image on top, special offset	Bild darüber, Spezialversatz
+Add image below, special offset	Bild darunter, Spezialversatz
+Add image on top, by overlay	Bild darüber, nach Overlay
+Add image below, by overlay	Bild darunter, nach Overlay
+Add next image below	Nächstes Bild darunter
+Add sprite on top	Sprite darüber hinzufügen
+Add sprite below	Sprite darunter hinzufügen
+Add sprite on top layer	Sprite auf oberster Ebene
+Add sprite on lowest layer	Sprite auf unterster Ebene
+Add sprite on open ground	Sprite auf freiem Boden
+Add sprite below, same direction	Sprite darunter, gleiche Richtung
+Add sprite on top, by overlay	Sprite darüber, nach Overlay
+Create flingy	Flingy erzeugen
+Add gas smoke	Gasrauch hinzufügen
+Set speed	Tempo setzen
+Set direction	Richtung setzen
+Turn right	Nach rechts drehen
+Turn left	Nach links drehen
+Turn right or left	Nach rechts oder links drehen
+Turn right without target	Ohne Ziel nach rechts drehen
+Set start direction	Startrichtung setzen
+Goes on	Geht weiter
+Remove sound	Sound entfernen
+ticks	Ticks
+Search IScript	IScript durchsuchen

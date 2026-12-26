@@ -552,6 +552,7 @@ std::string imagePlayerRunText(int image, int anim, int ticks) {
 struct TimelineTick {
     int frame = 0;
     bool sound = false, attack = false;
+    size_t at = 0;  // the command that the script waits at from this tick on (0: it waits on)
 };
 std::vector<TimelineTick> animTimeline(int image, int anim, int maxTicks, bool& ends) {
     std::vector<TimelineTick> out;
@@ -559,7 +560,8 @@ std::vector<TimelineTick> animTimeline(int image, int anim, int maxTicks, bool& 
     if (!shellState().ed) return out;
     SpriteSim a = imagePlayerSim(image, anim, 0);
     // The constructor runs the first tick; what it played is the first step.
-    TimelineTick first{a.mainFrame(), !a.takeSounds().empty(), a.takeAttack()};
+    const auto at = [&a] { return a.ran() && !a.executed().empty() ? a.executed().back() : size_t(0); };
+    TimelineTick first{a.mainFrame(), !a.takeSounds().empty(), a.takeAttack(), at()};
     out.push_back(first);
     int pending = -1, kind = 0, sinceAttack = first.attack ? 0 : 99;
     for (int t = 1; t < maxTicks; ++t) {
@@ -575,7 +577,7 @@ std::vector<TimelineTick> animTimeline(int image, int anim, int maxTicks, bool& 
             ends = true;
             break;
         }
-        out.push_back({a.mainFrame(), !a.takeSounds().empty(), attack});
+        out.push_back({a.mainFrame(), !a.takeSounds().empty(), attack, at()});
     }
     return out;
 }

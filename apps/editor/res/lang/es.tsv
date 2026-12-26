@@ -1535,6 +1535,7 @@ Show in folder	Mostrar en la carpeta
 Comes from the Data workspace	Procede del espacio de trabajo Datos
 Remove the link (the file stays on the disk)	Quitar el vínculo (el archivo se queda en el disco)
 Remove from the build (the file stays in the project folder)	Quitar de la compilación (el archivo permanece en la carpeta del proyecto)
+New IScript	Nuevo IScript
 New script	Nuevo script
 Link file…	Vincular un archivo…
 Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	Añadir un archivo .eps o .py de cualquier lugar del disco a la compilación. El archivo se queda donde está y no cambia.
@@ -6237,19 +6238,109 @@ New icon	Icono nuevo
 Export icon…	Exportar icono…
 Reset icon	Restablecer icono
 Icon picture	Imagen del icono
+Edit IScript	Editar IScript
 Edit script	Editar script
-Edit script…	Editar script…
-Copy to new script	Copiar a un script nuevo
-This image gets a script of its own	Esta imagen recibe un script propio
-Reset script	Restablecer script
-Reset to the game's script	Restablecer el script del juego
+Edit IScript…	Editar IScript…
+Copy to new IScript	Copiar a un IScript nuevo
+This image gets an IScript of its own	Esta imagen recibe un IScript propio
+Reset IScript	Restablecer IScript
+Reset to the game's IScript	Restablecer el IScript del juego
 Script	Script
-Animation script	Script de animación
-Images with this script: 	Imágenes con este script: 
-The script is changed	El script ha cambiado
-The script did not change: 	El script no cambió: 
-The image has the new script 	La imagen tiene el script nuevo 
-The game's script again	De nuevo el script del juego
-There is no room for a new script	No hay espacio para un script nuevo
-The image cannot have a new script	La imagen no puede tener un script nuevo
-The animation scripts of this mod cannot be changed: 	Los scripts de animación de este mod no se pueden cambiar: 
+Images with this IScript: 	Imágenes con este IScript: 
+The IScript is changed	El IScript ha cambiado
+The IScript did not change: 	El IScript no cambió: 
+The image has the new IScript 	La imagen tiene el IScript nuevo 
+The game's IScript again	De nuevo el IScript del juego
+There is no room for a new IScript	No hay espacio para un IScript nuevo
+The image cannot have a new IScript	La imagen no puede tener un IScript nuevo
+The IScripts of this mod cannot be changed: 	Los IScripts de este mod no se pueden cambiar: 
+Open IScript	Abrir IScript
+Time and order	Tiempo y orden
+Attack	Ataque
+Add images and sprites	Añadir imágenes y sprites
+Hide image	Ocultar imagen
+Show image again	Volver a mostrar imagen
+End and remove image	Terminar y quitar imagen
+This step can only change as text	Este paso solo se puede cambiar como texto
+Animations	Animaciones
+Labels	Etiquetas
+Steps	Pasos
+At the end	Al final
+Add sound	Añadir sonido
+Change what happens at the end	Cambiar lo que pasa al final
+Edit step	Editar paso
+Duplicate step	Duplicar paso
+Drag to go to a tick. Drag the edge of a block to change its wait.	Arrastra para ir a un tick. Arrastra el borde de un bloque para cambiar su espera.
+Drag to change the wait	Arrastra para cambiar la espera
+Show this frame in the selected step	Mostrar este fotograma en el paso seleccionado
+Add a step with this frame	Añadir un paso con este fotograma
+Add to IScript	Añadir al IScript
+Animation	Animación
+There is no IScript with this number	No hay ningún IScript con este número
+Frames	Fotogramas
+Play with image	Reproducir con imagen
+Remove animation from IScript	Quitar animación del IScript
+Make own copy	Crear copia propia
+Shared with: 	Compartido con: 
+This animation gets steps of its own	Esta animación recibe pasos propios
+Show frame	Mostrar fotograma
+Show frame + tileset	Mostrar fotograma + tileset
+Wait random time	Esperar tiempo aleatorio
+Set X offset	Fijar desplazamiento X
+Set Y offset	Fijar desplazamiento Y
+Set offset	Fijar desplazamiento
+Mirror image	Reflejar imagen
+Use frame of main image	Usar fotograma de imagen principal
+Show engine frame	Mostrar fotograma de motor
+Show engine frame set	Mostrar grupo de motor
+Show warp-in frame	Mostrar fotograma de teletransporte
+Go to	Ir a
+If chance (of 255)	Si probabilidad (de 255)
+Run and come back	Ejecutar y volver
+Wait for next order	Esperar la siguiente orden
+Start of part that orders cannot stop	Inicio de parte que las órdenes no paran
+End of part that orders cannot stop	Fin de parte que las órdenes no paran
+Send signal to order	Enviar señal a la orden
+Clear signal of order	Borrar señal de la orden
+If target is in range	Si el objetivo está al alcance
+If target direction	Si dirección del objetivo
+If direction	Si dirección
+If building is in the air	Si el edificio está en el aire
+If powerup is carried	Si se lleva el powerup
+Play random sound	Reproducir sonido aleatorio
+Play sound from range	Reproducir sonido de un rango
+Attack with weapon for target	Atacar con arma para el objetivo
+Attack with weapon type	Atacar con tipo de arma
+Melee attack with sound	Ataque cuerpo a cuerpo con sonido
+Fire weapon	Disparar arma
+Attack from distance ahead	Atacar desde más adelante
+Allow next attack	Permitir siguiente ataque
+Deal missile damage	Infligir daño del misil
+Deal damage to ground	Infligir daño al suelo
+Add image on top	Añadir imagen encima
+Add image below	Añadir imagen debajo
+Add image on top, special offset	Imagen encima, desplazamiento especial
+Add image below, special offset	Imagen debajo, desplazamiento especial
+Add image on top, by overlay	Imagen encima, por overlay
+Add image below, by overlay	Imagen debajo, por overlay
+Add next image below	Añadir imagen siguiente debajo
+Add sprite on top	Añadir sprite encima
+Add sprite below	Añadir sprite debajo
+Add sprite on top layer	Añadir sprite en capa superior
+Add sprite on lowest layer	Añadir sprite en capa inferior
+Add sprite on open ground	Añadir sprite en suelo libre
+Add sprite below, same direction	Sprite debajo, misma dirección
+Add sprite on top, by overlay	Sprite encima, por overlay
+Create flingy	Crear flingy
+Add gas smoke	Añadir humo de gas
+Set speed	Fijar velocidad
+Set direction	Fijar dirección
+Turn right	Girar a la derecha
+Turn left	Girar a la izquierda
+Turn right or left	Girar a derecha o izquierda
+Turn right without target	Girar a la derecha sin objetivo
+Set start direction	Fijar dirección inicial
+Goes on	Continúa
+Remove sound	Quitar sonido
+ticks	ticks
+Search IScript	Buscar en IScript
