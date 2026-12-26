@@ -299,6 +299,7 @@ void TreeView::paintScrollBar(Canvas& c) {
     if (scrollable()) {  // as ui_kit's scrollFace: a thin thumb at rest, wider with the track under the mouse
         const bool lit = scrollHot_ || thumbDrag_;
         Rect thumb = thumbRect();
+        if (c.skin("scrollTrack", trackRect()) && c.skin(lit ? "handleHot" : "handle", {thumb.left - px(1), thumb.top, thumb.right + px(1), thumb.bottom})) return;
         if (lit) c.fill(trackRect(), th.panel);
         else thumb.left = thumb.right - std::max(2, (thumb.right - thumb.left) / 2);
         c.roundBox(thumb, lit ? th.thumbHot : th.thumb, draw::kNone, px(3));

@@ -159,6 +159,10 @@ bool skinToken(const char* name, draw::Color& c) {
     return it != skin().tokens.end() && (c = it->second, true);
 }
 bool skinHas(const char* role) { return skin().patches.count(role) != 0; }
+int skinHeight(const char* role) {
+    const Piece* p = find(skin().patches, role);
+    return p ? int(std::lround(p->src.height() / skin().density * kit::theme().dpi / 96.f)) : 0;
+}
 void drawSkinPatch(draw::Canvas& c, const char* role, draw::Rect r) {
     if (const Piece* p = find(skin().patches, role)) patch(c, *p, r), stamps(c, role, r);
 }

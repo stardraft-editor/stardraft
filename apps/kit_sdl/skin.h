@@ -13,6 +13,7 @@ bool loadSkin(const std::string& folder);
 void unloadSkin();  // back to the plain look
 bool skinToken(const char* name, draw::Color& c);  // the token's color in the skin; false: the skin keeps the theme's
 bool skinHas(const char* role);
+int skinHeight(const char* role);  // the height of the role's picture, in the UI's pixels (0: there is none)
 draw::Rect skinInside(const char* role, draw::Rect r);  // what the role's frame leaves free in `r` (skin.txt: inset)
 // A role's nine-patch in `r` (the map's bezel, a panel's frame). Nothing without a skin.
 void drawSkinPatch(draw::Canvas& c, const char* role, draw::Rect r);

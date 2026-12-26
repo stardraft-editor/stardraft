@@ -754,9 +754,13 @@ private:
             const draw::Rect track{tx, top, tx + scale(6), bottom};
             draw::Rect thumb{tx, thumbTop, tx + scale(6), thumbTop + thumbH};
             const bool lit = hot(track) || grab_.down;
-            if (lit) c.fill(track, kPanel);
-            else thumb.left = thumb.right - std::max(2, thumb.width() / 2);
-            kitpaint::drawBox(c, thumb, lit ? kThumbHot : kThumb, draw::kNone, 3);
+            const int out = scale(1);
+            if (!c.skin("scrollTrack", {track.left - 2 * out, track.top, track.right + 2 * out, track.bottom}) ||
+                !c.skin(lit ? "handleHot" : "handle", {thumb.left - out, thumb.top, thumb.right + out, thumb.bottom})) {
+                if (lit) c.fill(track, kPanel);
+                else thumb.left = thumb.right - std::max(2, thumb.width() / 2);
+                kitpaint::drawBox(c, thumb, lit ? kThumbHot : kThumb, draw::kNone, 3);
+            }
             hits_.push_back({{tx - scale(4), top, tx + scale(10), bottom},
                              [this, top, trackH, thumbH, span](draw::Point pt) {
                                  const int room = std::max(1, trackH - thumbH);

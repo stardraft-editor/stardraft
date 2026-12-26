@@ -252,9 +252,11 @@ struct TabsView final : stardraft::draw::View {
         const unsigned center = stardraft::draw::kCenter | stardraft::draw::kMiddle;
         const unsigned ellipsis = stardraft::draw::kMiddle | stardraft::draw::kEllipsis;
         const int h = height();
-        c.fill({0, 0, width(), h}, kBg);
+        // (a themed look: a band of its metal behind the tabs, and each tab in a thin frame of it)
+        const bool themed = c.skin("tabStrip", {0, 0, width(), h});
+        if (!themed) c.fill({0, 0, width(), h}, kBg);
         gTabHits.clear();
-        int pad = scale(10), closeW = scale(16);
+        int pad = scale(themed ? 14 : 10), closeW = scale(16);
         const wchar_t* page = shellPageTab();
         gPageTabHit = {};
         if ((page != nullptr) != hadPage_) gTabHot = gTabHotClose = -1, hadPage_ = page != nullptr;  // (the tabs moved)
@@ -304,7 +306,7 @@ struct TabsView final : stardraft::draw::View {
             const RECT r{x, 0, x + w, h};
             const bool active = page ? pageTab : i == gActive;
             if (!c.skin(active ? "docOn" : i == gTabHot ? "docHot" : "doc", r)) c.fill(r, active ? kCtl : (i == gTabHot ? kHot : kBg));
-            if (active) c.fill({r.left, 0, r.right, scale(2)}, kAccent);
+            if (active && !themed) c.fill({r.left, 0, r.right, scale(2)}, kAccent);  // (a themed tab's picture has its own line)
             int textLeft = r.left + pad;
             if (const int live = pageTab ? 0 : collabTabState(i)) {  // (a session: a dot, green while others are in it)
                 const int d = scale(7), cy = h / 2;

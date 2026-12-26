@@ -56,9 +56,12 @@ public:
         const bool lit = hot_ || drag_;
         const Rect track{0, 0, width(), height()};
         const Span s = span();
-        const int inset = px(3), thick = px(6);
+        // (a skin's bar always shows whole, as ScrollBar's: a slot and its handle)
+        const bool skinned = c.skin("scrollTrack", track);
+        const int inset = px(skinned ? 2 : 3), thick = px(skinned ? 8 : 6);
         Rect thumb = vertical_ ? Rect{track.right - inset - thick, s.a, track.right - inset, s.b}
                                : Rect{s.a, track.bottom - inset - thick, s.b, track.bottom - inset};
+        if (skinned && c.skin(vertical_ ? (lit ? "handleHot" : "handle") : lit ? "handleHHot" : "handleH", thumb)) return;
         if (lit) c.fill(track, th.panel);
         else if (vertical_) thumb.left = thumb.right - std::max(2, thick / 2);
         else thumb.top = thumb.bottom - std::max(2, thick / 2);

@@ -992,9 +992,11 @@ struct MainView final : draw::View {
     SideGround sideGround[2];
     SideStrip sideStrip[2];
     bool sideOpen[2] = {};  // (a folded side bar is open over the map)
+    draw::Rect stripAt;  // (a skin: the ornate strip along the window's lower edge)
     draw::Rect bezelAt, bezelGround;  // (a skin: the map with its frame; that and the room around the frame)
     draw::Rect docks[2], mapAt;  // the side bars' columns (empty: the side takes no room) and the map, in the Map workspace
     void paint(draw::Canvas& c) override {
+        if (!stripAt.empty()) c.skin("ground", stripAt), c.skin("bottomStrip", stripAt);
         if (!bezelAt.empty()) c.skin("ground", bezelGround), c.skin("bezel", bezelAt);
     }
     void paintOver(draw::Canvas& c) override {
@@ -1312,7 +1314,6 @@ struct MainView final : draw::View {
         in.clientW = width(), in.clientH = height();
         in.statusH = scale(24);
         in.barH = menuBarHeight() + topBarHeight();  // the menu bar and the top tool bar
-        in.logH = logPaneHeight(height(), in.barH, tabStripHeight(), in.statusH);  // (the Log's bar, or the open Log)
         in.tabsH = tabStripHeight();     // the document tabs
         in.railW = shellHasRail() ? wsRailWidth() : 0;
         in.mode = gState.mode;
@@ -1322,6 +1323,12 @@ struct MainView final : draw::View {
         const bool newShown = gNewOpen && gWorkspace == Workspace::Map;
         const bool startShown = gWorkspace == Workspace::Map && (!mapOpen || gStartOpen) && !newShown;  // (File > New over a map)
         const bool mapWs = gWorkspace == Workspace::Map && mapOpen && !newShown && !startShown;
+        // A themed look has a strip along the window's lower edge, under the status bar (a low window, and Map only: none;
+        // Map only ends below in another workspace, page or tab).
+        const int stripH = (gMapOnly && mapWs && gState.ed.get() == mapOnlyTab) || height() < scale(560) ? 0 : stardraft::kit_sdl::skinHeight("bottomStrip");
+        stripAt = stripH ? draw::Rect(0, height() - stripH, width(), height()) : draw::Rect{};
+        in.clientH -= stripH;
+        in.logH = logPaneHeight(in.clientH, in.barH, tabStripHeight(), in.statusH);  // (the Log's bar, or the open Log)
         in.mapWs = mapWs;
         in.timelineH = mapWs && timelineShown() ? scale(TimelineView::kH) : 0;
         // Each docked list's tools are its side bar panel's (panel_state.inc: its tools, sizes and options).
