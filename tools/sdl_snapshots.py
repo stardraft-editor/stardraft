@@ -2605,7 +2605,7 @@ dock
 """,
     "dockcopy": """mode units
 wait 100
-click 1577,124:Menu2
+rclick 1450,124:2
 wait 100
 dock
 panel list
