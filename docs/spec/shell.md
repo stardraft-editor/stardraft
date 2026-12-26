@@ -370,9 +370,10 @@ runs read and write none of them.
 SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds, which are
 the releases and the daily alphas, do not have the features of SHL-150.
 
-SHL-150: The map history with its timeline (VIEW-83 to VIEW-98) and Immersive mode (SHL-82) are only in builds
+SHL-150: The map history with its timeline (VIEW-83 to VIEW-98), Immersive mode (SHL-82) and the themes Terran, Protoss
+and Zerg (SHL-154) are only in builds
 that are not public (`devFeatures()`, `apps/editor/core/ids.inc`). A public build has no command, menu item, key, tab or
-Timeline button for them, and no setting turns them on. It does not read or change the settings of Immersive mode. It does not read a map's history or add to it, and a save keeps the history file as it is
+Timeline button for them, and no setting turns them on. It does not read or change the settings of Immersive mode and of these themes, and it does not have the themes' files: with one of them chosen in another build, it is Dark or Light. It does not read a map's history or add to it, and a save keeps the history file as it is
 (`Editor::mapHistoryOn`).
 A map that another program saved without its history loads again without it there (not as VIEW-87). `--public` makes any build as a public one, for a test. Their help sections are HTML comments
 in `website/help` until they are public.
@@ -420,7 +421,7 @@ SHL-88: Volume is a slider from 0 to 100 %. It applies to every sound that StarD
 SHL-89: Reset asks first. It removes every setting but `RecentMaps` and `RecentProjects`, makes this run save nothing
 more, and restarts with the default values. Maps and projects stay.
 
-SHL-90: Appearance has Theme (a list: Dark | Light | Terran | Protoss | Zerg; with Automatic on macOS and Linux), Accent
+SHL-90: Appearance has Theme (a list: Dark | Light, and Terran | Protoss | Zerg in the builds that have them, SHL-150; with Automatic on macOS and Linux), Accent
 color (eight swatches, and Automatic on macOS and Linux; Terran, Protoss and Zerg have their own four: SHL-154), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
 Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar). A row of choices that is
 wider than its column has less room around the texts, so that it stays in the window.

@@ -77,7 +77,7 @@ void loadLanguageSdl(const std::string& given) {
 // --- The theme ----------------------------------------------------------------------------------------------------------
 
 // The themed looks (tools/themes): each has its own frames, surfaces and colors over the dark theme, so the
-// system's theme does not apply to it, and it has its own few accent colors. In res/themes beside the program, or in StarDraft 2.exe.
+// system's theme does not apply to it, and it has its own few accent colors. Not in the public builds yet (devFeatures, SHL-150). In res/themes beside the program, or in StarDraft 2.exe.
 constexpr const char* kSkinNames[] = {"terran", "protoss", "zerg"};
 constexpr const wchar_t* kSkinLabels[] = {L"Terran", L"Protoss", L"Zerg"};
 std::string gProgramFolder;  // where res/ is (main_sdl.cpp)
@@ -95,7 +95,7 @@ void applyThemeSdl(bool light, int accent, bool save) {
     syncKitThemeTokens(int(gDpi));
     if (save) {
         if (!gThemeAuto && gSkin < 0) prefs::setNumber(L"LightTheme", light ? 1 : 0);
-        prefs::setText(L"ThemeSkin", gSkin < 0 ? std::wstring() : widen(kSkinNames[gSkin]));
+        if (devFeatures()) prefs::setText(L"ThemeSkin", gSkin < 0 ? std::wstring() : widen(kSkinNames[gSkin]));
         if (gSkin >= 0) prefs::setNumber(skinAccentKey(gSkin).c_str(), gSkinAccent[gSkin]);
         if (!gAccentAuto) prefs::setNumber(L"Accent", gAccentIndex);
         if constexpr (kSystemLook) prefs::setNumber(L"SystemTheme", gThemeAuto ? 1 : 0), prefs::setNumber(L"SystemAccent", gAccentAuto ? 1 : 0);
@@ -179,6 +179,7 @@ void loadThemeSdl(const std::string& given, int givenAccent) {
     for (int i = 0; i < int(std::size(kSkinNames)); ++i)
         if (look == widen(kSkinNames[i])) skin = i;
     if (const char* own = std::getenv("STARDRAFT_SKIN"); own && *own && skin < 0) skin = 0;
+    if (!devFeatures()) skin = -1;  // (the setting stays as it is)
     for (int i = 0; i < int(std::size(kSkinNames)); ++i) {
         int64_t v = 0;
         prefs::number(skinAccentKey(i).c_str(), v);
@@ -637,7 +638,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
     static constexpr const wchar_t* kThemeRows[] = {L"Theme: Terran", L"Theme: Protoss", L"Theme: Zerg"};
-    for (int i = 0; i < int(std::size(kThemeRows)); ++i) out.insert(out.begin() + 4 + i, {ID_THEME_SKIN + i, kThemeRows[i], L"Appearance", v.skin == i});
+    for (int i = 0; devFeatures() && i < int(std::size(kThemeRows)); ++i) out.insert(out.begin() + 4 + i, {ID_THEME_SKIN + i, kThemeRows[i], L"Appearance", v.skin == i});
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
     if (immersiveMode()) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
     return out;
