@@ -153,9 +153,12 @@ given makes the entry stop using the game's values; `"use_default": true` uses t
 
 ## Render
 
-A picture of the map or of an area: the terrain, doodads, sprites and units (SD graphics).
+A picture of the map or of an area: the terrain, doodads, sprites and units.
 
-- `--area l,t,r,b`: the area in map pixels. Default: the whole map.
+- `--area l,t,r,b`: the area in map pixels (a tile is 32 x 32). Default: the whole map.
+- `--graphics sd|hd`: the SD graphics (default) or StarCraft: Remastered's HD art. HD needs an install that has it: up to zoom 2
+  the picture comes from the HD2 files (2 pixels for each map pixel), closer from the HD files (4). An image without HD art
+  is drawn from its SD graphics.
 - `--center x,y` with `--size w,h` (default 1024,768) and `--zoom z`: a view as in the editor.
 - `--zoom z` (to 8), or `--size w,h` to fit the area. Default: the whole map in at most 1024 px.
 - `--grid px`: grid lines with their coordinates. `--locations`: the locations' boxes and numbers.

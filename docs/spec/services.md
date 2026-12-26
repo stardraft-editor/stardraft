@@ -354,6 +354,9 @@ SVC-75: The CLI has project commands (`project-new`, `project`, `project-apply`,
 
 SVC-76: A release's zip has `stardraft-cli.exe` beside `StarDraft 2.exe`, and an update of the editor updates it too.
 
+SVC-127: `render` draws the SD graphics, or StarCraft: Remastered's HD art with `--graphics hd` (HD2 files to zoom 2, else HD).
+Without these files it fails and says so. An image without HD art comes from its SD graphics. `--area` is in map pixels.
+
 SVC-77: What the editor does that is not map or project data (options, themes, language, help, updates, layout) is not in the
 CLI.
 
@@ -573,6 +576,7 @@ Other files of this area:
 - `apps/cli/data.inc`: CLI: the Data workspace of an EUD project, as JSON.
 - `apps/cli/map_more.inc`: CLI: switch names, map strings, sounds, spray and decorate, replace, map revealers.
 - `apps/cli/map_parts.inc`: CLI: classic triggers, briefings and unit, upgrade and technology settings.
+- `apps/cli/render_hd.inc`: CLI: `render --graphics hd`, the map's area from the HD art.
 - `apps/cli/project.inc`: CLI: EUD projects.
 - `apps/cli/tools.inc`: CLI: the pathing check, campaigns and the search in classic triggers.
 - `apps/cli/terrain.inc`: CLI: the operations on a terrain area (remix, protection, fog).

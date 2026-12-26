@@ -45,6 +45,7 @@
 #include "stardraft/pathing.h"
 #include "stardraft/pathing_regions.h"
 #include "stardraft/game_data.h"
+#include "stardraft/hd_assets.h"
 #include "stardraft/isom.h"
 #include "stardraft/map_file.h"
 #include "stardraft/map_protection.h"
@@ -1117,7 +1118,28 @@ struct RenderOptions {
     double zoom = 1;
     bool units = true, sprites = true, locations = false;
     int grid = 0;  // map pixels between grid lines (0: none)
+    bool hd = false;  // StarCraft: Remastered's HD art (render_hd.inc), else the SD graphics
 };
+
+// The sprites and units of the area in the order they are drawn: by their y.
+struct RenderItem {
+    int y;
+    bool unit;
+    size_t index;
+};
+std::vector<RenderItem> renderItems(Editor& ed, const RenderOptions& o) {
+    std::vector<RenderItem> items;
+    const int margin = 256;  // pictures are at most this far from their origin
+    auto inView = [&](int x, int y) { return x >= o.left - margin && x <= o.right + margin && y >= o.top - margin && y <= o.bottom + margin; };
+    if (o.sprites)
+        for (size_t i = 0; i < ed.sprites().size(); ++i)
+            if (inView(ed.sprites()[i].x, ed.sprites()[i].y)) items.push_back({ed.sprites()[i].y, false, i});
+    if (o.units)
+        for (size_t i = 0; i < ed.units().size(); ++i)
+            if (inView(ed.units()[i].x, ed.units()[i].y)) items.push_back({ed.units()[i].y, true, i});
+    std::stable_sort(items.begin(), items.end(), [](const RenderItem& a, const RenderItem& b) { return a.y < b.y; });
+    return items;
+}
 
 // The area at 1/`scale` (a power of 2): the terrain box-filtered, then the sprites and units drawn on it.
 Image renderBase(Editor& ed, const RenderOptions& o, int scale) {
@@ -1189,22 +1211,7 @@ Image renderBase(Editor& ed, const RenderOptions& o, int scale) {
         }
     };
     UnitSprites& sp = ed.unitSprites();
-    struct Item {
-        int y;
-        bool unit;
-        size_t index;
-    };
-    std::vector<Item> items;
-    const int margin = 256;  // pictures are at most this far from their origin
-    auto inView = [&](int x, int y) { return x >= o.left - margin && x <= o.right + margin && y >= o.top - margin && y <= o.bottom + margin; };
-    if (o.sprites)
-        for (size_t i = 0; i < ed.sprites().size(); ++i)
-            if (inView(ed.sprites()[i].x, ed.sprites()[i].y)) items.push_back({ed.sprites()[i].y, false, i});
-    if (o.units)
-        for (size_t i = 0; i < ed.units().size(); ++i)
-            if (inView(ed.units()[i].x, ed.units()[i].y)) items.push_back({ed.units()[i].y, true, i});
-    std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.y < b.y; });
-    for (const Item& it : items) {
+    for (const RenderItem& it : renderItems(ed, o)) {
         if (it.unit) {
             const Unit& u = ed.units()[it.index];
             if (const Sprite* s = sp.unitSprite(u.type, u.owner, ts)) blit(*s, u.x, u.y);
@@ -1246,15 +1253,24 @@ Image renderBase(Editor& ed, const RenderOptions& o, int scale) {
     return base;
 }
 
+#include "render_hd.inc"  // renderBaseHd: --graphics hd
+
 Image render(Editor& ed, const RenderOptions& o) {
     const int outW = std::max(1, int(std::lround((o.right - o.left) * o.zoom))), outH = std::max(1, int(std::lround((o.bottom - o.top) * o.zoom)));
     if (double(outW) * outH > 64.0 * 1024 * 1024) fail("the picture would be too large (" + std::to_string(outW) + "x" + std::to_string(outH) + "): use a smaller --zoom or --size");
-    int scale = 1;
-    while (scale < 32 && o.zoom * scale * 2 <= 1.0) scale *= 2;
-    const Image base = renderBase(ed, o, scale);
+    double perMap = 1;  // the base's pixels in a map pixel
+    int left = int(std::floor(o.left)), top = int(std::floor(o.top));  // the base's origin, map pixels
+    Image base;
+    if (o.hd) {
+        base = renderBaseHd(ed, o, perMap, left, top);
+    } else {
+        int scale = 1;
+        while (scale < 32 && o.zoom * scale * 2 <= 1.0) scale *= 2;
+        base = renderBase(ed, o, scale), perMap = 1.0 / scale;
+    }
     // The base to the output size: an average of the base pixels under each output pixel (nearest when enlarging).
-    const double ratio = 1.0 / (o.zoom * scale);
-    const double offX = (o.left - std::floor(o.left)) / scale, offY = (o.top - std::floor(o.top)) / scale;
+    const double ratio = perMap / o.zoom;
+    const double offX = (o.left - left) * perMap, offY = (o.top - top) * perMap;
     Canvas c;
     c.img.width = outW, c.img.height = outH;
     c.img.rgba.assign(size_t(outW) * outH * 4, 255);
@@ -1910,6 +1926,9 @@ Json cmdRender(Session& s) {
     if (size) o.zoom = std::min((*size)[0] / (o.right - o.left), (*size)[1] / (o.bottom - o.top));
     else if (!hasZoom && !s.args.has("center")) o.zoom = std::min(1.0, 1024.0 / std::max(o.right - o.left, o.bottom - o.top));
     if (!std::isfinite(o.zoom) || o.zoom <= 0 || o.zoom > 8) fail("the zoom must be more than 0 and at most 8 (--zoom, or --size for the area)");
+    const std::string graphics = s.args.get("graphics", "sd");
+    if (graphics != "sd" && graphics != "hd") fail("--graphics must be sd or hd");
+    o.hd = graphics == "hd";
     o.units = !s.args.has("no-units");
     o.sprites = !s.args.has("no-sprites");
     o.locations = s.args.has("locations");
@@ -1929,6 +1948,7 @@ Json cmdRender(Session& s) {
             return a;
         }())
         .add("zoom", o.zoom)
+        .add("graphics", graphics)
         .add("note", "a picture pixel (px, py) is map pixel (area left + px / zoom, area top + py / zoom)");
 }
 
@@ -2018,7 +2038,8 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli undo <map> [--steps n]      go back one step (or n)
   stardraft-cli redo <map> [--steps n]
   stardraft-cli render <map> -o <file.png>  a picture of the map, or part of it:
-                    [--area l,t,r,b | --center x,y [--size w,h]] [--zoom z] [--size w,h]
+                    [--area l,t,r,b (map pixels) | --center x,y (map pixels) [--size w,h]] [--zoom z] [--size w,h]
+                    [--graphics sd|hd (default sd; hd: StarCraft: Remastered's files)]
                     [--grid px] [--locations] [--no-units] [--no-sprites]
   stardraft-cli import <file> <folder> <name> an EUD Editor 2 (.e2s) or euddraft (.eds) project into a new project
                     [--map <file>]             the map, when the one that the project names is not there

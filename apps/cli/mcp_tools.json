@@ -378,10 +378,11 @@
       "properties": {
         "map": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$", "description": "Map file (.scm, .scx, .chk) or its existing .work directory."},
         "out": {"type": "string", "minLength": 1, "pattern": "^[^\\x00]+$"},
-        "area": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
-        "center": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "area": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "Left, top, right, bottom in map pixels (a tile is 32)."},
+        "center": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "The middle of the picture: x, y in map pixels."},
         "size": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
         "zoom": {"type": "number"},
+        "graphics": {"type": "string", "enum": ["sd", "hd"], "description": "sd (default) or hd (StarCraft: Remastered's art; the install must have it)."},
         "grid": {"type": "integer", "minimum": 1, "maximum": 2147483647},
         "locations": {"type": "boolean"},
         "no_units": {"type": "boolean"},
@@ -392,7 +393,7 @@
       "not": {"required": ["area", "center"]}
     },
     "annotations": {"readOnlyHint": false, "destructiveHint": true},
-    "cli": {"verb": "render", "positionals": ["map"], "options": ["out", "area", "center", "size", "zoom", "grid", "locations", "no_units", "no_sprites"]}
+    "cli": {"verb": "render", "positionals": ["map"], "options": ["out", "area", "center", "size", "zoom", "graphics", "grid", "locations", "no_units", "no_sprites"]}
   },
   {
     "name": "map_add_file",
