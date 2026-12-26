@@ -31,17 +31,19 @@ struct DataExtrasModel {
     Requirements reqs;
     ButtonSets buttons;
     UnitLooks looks;
-    std::string saved[4];   // the edits text as last saved: strings, buttons, requirements, unit display
-    bool unsaved[4] = {};     // its last save failed: the next change tries it again
-    bool loadFailed[4] = {};  // the project's file did not load: it is not saved over or removed
+    std::string saved[5];   // the edits text as last saved: strings, buttons, requirements, unit display, animation scripts
+    bool unsaved[5] = {};     // its last save failed: the next change tries it again
+    bool loadFailed[5] = {};  // the project's file did not load: it is not saved over or removed
     int button = 0;         // the selected button of the open set
     int textFor = -1;       // the string the edit box shows
     bool textDirty = false;
     bool rawText = false;   // the edit box shows the whole string: a button's hotkey and type characters too
     std::string modWhy;     // a mod's button sets did not open: why (the Buttons tab says it)
     std::string textWhy;    // the same for its texts (the Strings tab)
+    stardraft::iscript::ModScripts scripts;  // a mod's animation scripts (data_scripts.inc)
+    std::string scriptsWhy;
 };
-enum { kExtraStrings, kExtraButtons, kExtraReqs, kExtraLooks, kExtraKinds };
+enum { kExtraStrings, kExtraButtons, kExtraReqs, kExtraLooks, kExtraScripts, kExtraKinds };  // (the scripts: a mod's only)
 
 // The program's state (the Windows program's gData and gExtras).
 DataModel& dataState();
@@ -85,17 +87,20 @@ fs::path extrasFile(const EudProject& pr, int k) {
 // (A mod: the button sets as its file, which the undo steps keep; its requirements are in its .dat files.)
 std::string extrasText(int k) {
     if (dataState().mod) {
+        if (k == kExtraScripts) return dataExtras().scripts.text().text();
         if (k == kExtraStrings) return dataExtras().strings.mod() ? dataExtras().strings.editsText() : std::string();
         if (k != kExtraButtons || !dataExtras().buttons.mod()) return {};
         const Bytes b = dataExtras().buttons.modFile();
         return std::string(b.begin(), b.end());
     }
+    if (k == kExtraScripts) return {};
     return k == kExtraStrings ? dataExtras().strings.editsText()
            : k == kExtraButtons ? dataExtras().buttons.editsText()
            : k == kExtraLooks   ? dataExtras().looks.editsText()
                                 : dataExtras().reqs.editsText();
 }
 bool setExtrasText(int k, const std::string& text, std::string& err) {
+    if (k == kExtraScripts) return dataExtras().scripts.loaded() && (dataExtras().scripts.text().set(text), true);
     if (dataState().mod && k == kExtraStrings) return !dataExtras().strings.mod() || (dataExtras().strings.setEditsText(text, err), true);
     if (dataState().mod) return k != kExtraButtons || dataExtras().buttons.setModFile(Bytes(text.begin(), text.end()), err);
     return k == kExtraStrings ? dataExtras().strings.setEditsText(text, err)
@@ -115,13 +120,14 @@ bool extrasSaveFile(int k, const fs::path& f, std::string& err) {
 bool extrasStore(int k, std::string& err) {
     DataModel& d = dataState();
     if (d.mod) {
-        if (k == kExtraStrings ? !dataExtras().strings.mod() || d.mod->saveTexts(dataExtras().strings, err)
+        if (k == kExtraScripts ? dataExtras().scripts.save(err)
+            : k == kExtraStrings ? !dataExtras().strings.mod() || d.mod->saveTexts(dataExtras().strings, err)
                                : k != kExtraButtons || d.mod->saveButtons(dataExtras().buttons, err))
             return true;
         shellErrorBox(widen(err), tr(L"Could not save the mod"));
         return false;
     }
-    return !d.project || extrasSaveFile(k, extrasFile(*d.project, k), err);
+    return !d.project || k == kExtraScripts || extrasSaveFile(k, extrasFile(*d.project, k), err);
 }
 
 // A mod's requirement lists as its tables have them now (after they loaded, an Undo or a new entry).
@@ -138,6 +144,12 @@ void modRequirementsRead() {
         r.setModLists(k, std::move(lists));
     }
 }
+void modScriptsLoad() {
+    DataExtrasModel& x = dataExtras();
+    x.scriptsWhy.clear();
+    if (!x.scripts.load(*dataState().mod, shellState().data, x.scriptsWhy)) shellLogLine(tr(L"The animation scripts of this mod cannot be changed: ") + widen(x.scriptsWhy));
+    x.saved[kExtraScripts] = extrasText(kExtraScripts), x.unsaved[kExtraScripts] = false;
+}
 void modExtrasLoad() {
     DataModel& d = dataState();
     DataExtrasModel& x = dataExtras();
@@ -151,6 +163,7 @@ void modExtrasLoad() {
         x.modWhy = narrow(tr(L"The buttons of this mod are in a file that StarDraft 2 cannot read: ") + f.wstring());
     else if (!d.mod->loadButtons(x.buttons, x.modWhy)) shellLogLine(widen(x.modWhy));
     x.saved[kExtraButtons] = extrasText(kExtraButtons);
+    modScriptsLoad();
 }
 
 // The project's strings, button sets and requirements: the game's, plus the project's edits.
@@ -161,11 +174,12 @@ void extrasLoad(const EudProject* pr) {
     dataExtras().reqs = Requirements();
     dataExtras().buttons = ButtonSets();
     dataExtras().looks = UnitLooks();
+    dataExtras().scripts = {};
     dataExtras().button = 0, dataExtras().textFor = -1;
     for (int k = 0; k < kExtraKinds; ++k) {
         dataExtras().saved[k].clear();
         dataExtras().loadFailed[k] = false;
-        if (!pr) continue;
+        if (!pr || k == kExtraScripts) continue;
         const fs::path f = extrasFile(*pr, k);
         const bool ok = k == kExtraStrings ? dataExtras().strings.loadEdits(f, err)
                         : k == kExtraButtons ? dataExtras().buttons.loadEdits(f, err)
@@ -271,7 +285,8 @@ void dataRefCountsChanged() {
     std::map<std::string, int> counts;
     for (const auto& t : d.tables)
         if (t) counts[t->schema().name] = t->schema().entries;
-    if (d.mod->has("scripts", "iscript.bin")) counts["iscript"] = 0;
+    if (dataExtras().scripts.loaded()) counts["iscript"] = dataExtras().scripts.text().freeId();
+    else if (d.mod->has("scripts", "iscript.bin")) counts["iscript"] = 0;
     for (const auto& t : d.tables)
         if (t) t->setRefCounts(counts);
 }
@@ -289,6 +304,16 @@ std::string dataTabName(int tab) {
     return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
 }
 
+void dataLoadForProject();
+// The plugin aice came or went: the mod's scripts are in another file now, and the undo steps of the one before are gone.
+void dataModPluginsChanged() {
+    DataModel& d = dataState();
+    if (!d.mod || d.mod != activeGameMod()) return;
+    modScriptsLoad();
+    for (auto* steps : {&d.history.undo, &d.history.redo}) std::erase_if(*steps, [](const DataEditStep& s) { return s.extra == kExtraScripts + 1; });
+    dataRefCountsChanged();
+    ++d.edits;
+}
 void dataLoadForProject() {
     const EudProject* pr = activeProject();
     stardraft::GameMod* mod = activeGameMod();
@@ -307,7 +332,7 @@ void dataLoadForProject() {
     std::string err;
     dataState().tables = pr ? loadDatTables(*pr, err) : loadModTables(*mod, dataState().notLoaded);
     dataRefCountsChanged();
-    if (mod) modExtrasLoad();
+    if (mod) modExtrasLoad(), dataRefCountsChanged();  // (again: the mod's scripts)
     dataState().history.reset(dataState().tables);
     ++dataState().edits;  // other tables: the caches keyed on the edit count (sprites, pictures, references) read them again
 }
@@ -507,6 +532,16 @@ std::wstring rankName(uint32_t v) {
     return (t.empty() ? L"(no title)" : t) + (v < uint32_t(UnitLooks::kRanks) ? L"" : L"   (not a title)");
 }
 
+// The name of an animation script: the game's, or a mod's new one's (the comment before it).
+std::wstring dataScriptName(int id) {
+    const auto& names = DatSchema::entryNames("iscript");
+    if (id >= 0 && id < int(names.size())) return widen(names[size_t(id)]);
+    const auto& mod = dataExtras().scripts;
+    if (!mod.loaded() || !mod.text().has(id)) return L"";
+    const std::wstring own = widen(mod.text().name(id));
+    return own.empty() ? tr(L"New script") : own;
+}
+
 // What follows the value: the name of a choice or of the entry a reference points at, or a note.
 std::wstring fieldNote(const DatField& f, uint32_t v) {
     if (!f.valueNames.empty()) return v < f.valueNames.size() ? f.valueNames[v].empty() ? L"" : widen(f.valueNames[v]) : L"(unnamed)";
@@ -515,8 +550,7 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
         return n.empty() ? widen(f.ref) + L" #" + std::to_wstring(v) : n;
     }
     if (f.name == "Iscript ID") {
-        const auto& names = DatSchema::entryNames("iscript");
-        return v < names.size() ? widen(names[v]) : L"";
+        return dataScriptName(int(v));
     }
     if (f.name == "Rank/Sublabel") return rankName(v);
     if (f.name == "Icon" || f.name == "Highlight") {
@@ -567,6 +601,7 @@ UnitSprites& dataSprites() {
     if (appliedAt != dataState().edits) {
         const DatTable* sprites = datTable(datTabOf("sprites"));
         const DatTable* images = datTable(datTabOf("images"));
+        own->setScriptFile(dataExtras().scripts.loaded() ? dataExtras().scripts.file() : Bytes());
         if (sprites && images) own->applyEdits(sprites->classicBytes(), images->classicBytes());
         appliedAt = dataState().edits;
     }
@@ -633,9 +668,8 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
     if (!f.valueNames.empty()) {
         for (size_t i = 0; i < f.valueNames.size(); ++i) items.push_back({widen(f.valueNames[i].empty() ? "(unnamed)" : f.valueNames[i]), L"", std::to_string(i)});
     } else if (dat == "iscript") {  // the scripts iscript.bin has, by their names
-        const auto& names = DatSchema::entryNames("iscript");
         for (uint32_t id : dataSprites().scriptIds())
-            items.push_back({(id < names.size() ? widen(names[id]) : L"(unnamed)") + L"   #" + std::to_wstring(id), L"", std::to_string(id)});
+            items.push_back({(dataScriptName(int(id)).empty() ? std::wstring(L"(unnamed)") : dataScriptName(int(id))) + L"   #" + std::to_wstring(id), L"", std::to_string(id)});
     } else if (dat == "buttons") {
         return entryItems(dat);
     } else if (dat == "ranks") {  // the game's titles (stat_txt.tbl)
@@ -830,6 +864,7 @@ bool dataApplyUndo(bool redo, DataEditStep& s, std::string& err) {
         setExtrasText(k, std::string(b.begin(), b.end()), textErr);
         x.saved[k] = extrasText(k);
         x.textFor = -1;
+        if (k == kExtraScripts) dataRefCountsChanged();
         x.unsaved[k] = !extrasStore(k, err);
         if (const int last = tabEntries(d.datTab) - 1; extraTab(d.datTab) && d.entry > last) d.entry = std::max(0, last);  // (an added button set is gone)
         d.history.done(redo, s);

@@ -102,6 +102,7 @@ bool modSetPlugin(const std::string& id, bool on) {
     if (!ok) shellErrorBox(widen(err), on ? shellTr(L"Could not add the plugin") : shellTr(L"Could not remove the plugin"));
     modPageRefresh(true);
     aiModPluginsChanged();
+    if (id == "aice") dataModPluginsChanged();
     return ok;
 }
 

@@ -6247,6 +6247,22 @@ constexpr UiText kRows[] = {
     {L"Export icon\u2026", L"\uC544\uC774\uCF58 \uB0B4\uBCF4\uB0B4\uAE30\u2026"},
     {L"Reset icon", L"\uC544\uC774\uCF58 \uCD08\uAE30\uD654"},
     {L"Icon picture", L"\uC544\uC774\uCF58 \uADF8\uB9BC"},
+    {L"Edit script", L"\uC2A4\uD06C\uB9BD\uD2B8 \uD3B8\uC9D1"},
+    {L"Edit script\u2026", L"\uC2A4\uD06C\uB9BD\uD2B8 \uD3B8\uC9D1\u2026"},
+    {L"Copy to new script", L"\uC0C8 \uC2A4\uD06C\uB9BD\uD2B8\uB85C \uBCF5\uC0AC"},
+    {L"This image gets a script of its own", L"\uC774 \uC774\uBBF8\uC9C0\uC5D0 \uC804\uC6A9 \uC2A4\uD06C\uB9BD\uD2B8\uAC00 \uC0DD\uAE41\uB2C8\uB2E4"},
+    {L"Reset script", L"\uC2A4\uD06C\uB9BD\uD2B8 \uCD08\uAE30\uD654"},
+    {L"Reset to the game's script", L"\uAC8C\uC784 \uC2A4\uD06C\uB9BD\uD2B8\uB85C \uCD08\uAE30\uD654"},
+    {L"Script", L"\uC2A4\uD06C\uB9BD\uD2B8"},
+    {L"Animation script", L"\uC560\uB2C8\uBA54\uC774\uC158 \uC2A4\uD06C\uB9BD\uD2B8"},
+    {L"Images with this script: ", L"\uC774 \uC2A4\uD06C\uB9BD\uD2B8\uB97C \uC4F0\uB294 \uC774\uBBF8\uC9C0: "},
+    {L"The script is changed", L"\uC2A4\uD06C\uB9BD\uD2B8\uAC00 \uBCC0\uACBD\uB418\uC5C8\uC2B5\uB2C8\uB2E4"},
+    {L"The script did not change: ", L"\uC2A4\uD06C\uB9BD\uD2B8\uAC00 \uBCC0\uACBD\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4: "},
+    {L"The image has the new script ", L"\uC774\uBBF8\uC9C0\uC758 \uC0C8 \uC2A4\uD06C\uB9BD\uD2B8: "},
+    {L"The game's script again", L"\uAC8C\uC784 \uC2A4\uD06C\uB9BD\uD2B8\uB85C \uB418\uB3CC\uB838\uC2B5\uB2C8\uB2E4"},
+    {L"There is no room for a new script", L"\uC0C8 \uC2A4\uD06C\uB9BD\uD2B8\uB97C \uB123\uC744 \uACF5\uAC04\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"The image cannot have a new script", L"\uC774\uBBF8\uC9C0\uC5D0 \uC0C8 \uC2A4\uD06C\uB9BD\uD2B8\uB97C \uC9C0\uC815\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"The animation scripts of this mod cannot be changed: ", L"\uC774 \uBAA8\uB4DC\uC758 \uC560\uB2C8\uBA54\uC774\uC158 \uC2A4\uD06C\uB9BD\uD2B8\uB294 \uBCC0\uACBD\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4: "},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

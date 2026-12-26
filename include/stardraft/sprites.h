@@ -382,6 +382,8 @@ public:
     // Function and Remapping. The GRP and
     // overlay files stay the game's (StarCraft: Remastered does not take changes to them).
     void applyEdits(const Bytes& sprites, const Bytes& images);
+    // Another file of the scripts (a mod's) in place of the game's from the next applyEdits on; empty: the game's.
+    void setScriptFile(const Bytes& file);
     // A project's edited units.dat and flingy.dat (whole files): each unit type's flingy, subunit and Unit Direction, and each flingy's
     // sprite. With applyEdits too, a unit type shows as a unit that the game makes after the map's edits run.
     void applyUnitEdits(const Bytes& units, const Bytes& flingy);
@@ -412,6 +414,7 @@ private:
     std::vector<ImageScript> scripts_;     // per image
     std::vector<std::string> iscriptFiles_;  // scripts\iscript.bin (a mod: more files)
     std::vector<Bytes> iscripts_;          // their contents
+    Bytes gameScripts_;                    // the game's while another file is in its place (setScriptFile)
     size_t headerAnimOffset(const Bytes& code, size_t header, int anim) const;
     struct ScriptAt {
         uint8_t file = 0;     // index in iscripts_

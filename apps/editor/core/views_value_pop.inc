@@ -25,6 +25,8 @@ struct ValuePopSpec {
     bool lobbyColors = false;     // (with colorsOnly) the mission objectives: the lobby's colors
     bool colorsOnly = false;      // the game's text with its colors, as rich text (no values; braces are braces)
     bool lines = false;           // words of several lines (a description): Enter makes a line, OK or Tab applies
+    std::function<std::wstring(const std::string&)> problem;  // (with code) another language: what is wrong with the text (empty: nothing)
+    int rows = 8;                 // (with code) the lines that show
     bool code = false;            // epScript: a box of several lines in the code font (Enter: a new line; OK applies)
     bool timerFrames = false;     // a time (TimerLength, TimerAmount): in frames, else in seconds
     bool* timerUnit = nullptr;    // set: the pop-out has the buttons seconds and frames, and OK sets it (a timer's own length)
@@ -52,6 +54,7 @@ inline bool valuePopIsNumber(const ValuePopSpec& spec) {
 // What the typed text means (`hint`, `bad` when it is a problem); false when it cannot be used as it is.
 inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::string& text, std::wstring& hint, bool& bad) {
     bad = false;
+    if (spec.problem) return hint = spec.problem(text), bad = !hint.empty(), !bad;
     if (spec.type == "DecimalSeconds") {  // seconds, with decimals (kept as milliseconds)
         char* end = nullptr;
         const double v = std::strtod(text.c_str(), &end);
@@ -532,7 +535,8 @@ public:
             field_.setMultiline(spec.code || spec.lines);
             if (spec.code) field_.setFont({draw::Face::Mono, 0});
             field_.setText(widen(spec.initial));
-            if (spec.lines) field_.model().setCaret(field_.text().size());  // (Enter makes a line: it must not replace the text)
+            if (spec.problem) field_.model().setCaret(0);
+            else if (spec.lines) field_.model().setCaret(field_.text().size());  // (Enter makes a line: it must not replace the text)
             else field_.model().selectAll();
             field_.onChange = [this] { refresh(); };
             if (!spec.code && !spec.lines) field_.onEnter = [this] { accept(); };
@@ -580,7 +584,7 @@ public:
         }
         // The list is as tall as what it can hold (headings, the variables, the loop's values), up to a limit.
         // epScript and a sound's path: the sound files (in epScript, when the caret is in a sound's name).
-        sounds_ = !rich_ && (spec.code || spec.type == "Sound");
+        sounds_ = !rich_ && ((spec.code && !spec.problem) || spec.type == "Sound");
         if (sounds_) {  // the searchable list of the sound files (as the Briefing's sound picker)
             soundList_.setText(tr(L"Sound files\x2026"));
             soundList_.onClick = [this] { pickSoundFile(); };
@@ -602,7 +606,7 @@ public:
     // The window's outer size (its border is the host's).
     draw::Point outerSize() const {
         using namespace valuePopLayout;
-        const int boxRows = spec_.code ? 8 : spec_.lines ? 5 : 1;
+        const int boxRows = spec_.code ? spec_.rows : spec_.lines ? 5 : 1;
         int h = scale(kPad) + scale(kTitleH) + (spec_.help.empty() ? 0 : scale(kHelpH));
         if (rich_) h += scale(kBoxH) * 6 + scale(4) + scale(kToolsH) + scale(6);
         else h += scale(kBoxH) * boxRows + scale(6) + scale(kHintH);
@@ -743,7 +747,7 @@ private:
             text_->setFrame({pad, y, w - pad, y + th});
             y += th + scale(6);
         } else {
-            const int rows = spec_.code ? 8 : spec_.lines ? 5 : 1;
+            const int rows = spec_.code ? spec_.rows : spec_.lines ? 5 : 1;
             const int unitW = spec_.timerUnit ? scale(96) : 0;  // (each of the two buttons, at the right of the box)
             field_.setFrame({pad, y, w - pad - 2 - 2 * unitW, y + eh * rows});
             if (spec_.timerUnit) {

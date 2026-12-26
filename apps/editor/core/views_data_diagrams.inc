@@ -800,6 +800,7 @@ int paintIscriptUses(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
 struct IscriptListingState {
     size_t start = 0;
     const Bytes* code = nullptr;  // the iscript file of the lines
+    int edits = -1;               // (a mod's scripts change)
     std::vector<IscriptLine> lines;
     int first = -1;  // the first line shown when it does not follow (-1: it follows)
     int shownFirst = 0, shown = 0;
@@ -813,18 +814,26 @@ int paintIscriptListing(draw::Canvas& c, DataPicturesHost& host, int image, int 
     IscriptListingState& g = gIscriptListing;
     const size_t start = sp.animOffset(image, gImagePlayer.anim);
     if (!start) return 0;
-    if (g.start != start || g.code != &sp.scriptCode(image) || g.lines.empty())  // (a mod: the image's own iscript file)
-        g.start = start, g.code = &sp.scriptCode(image), g.lines = disassembleIscript(sp.scriptCode(image), start, 400), g.first = -1;
+    if (g.start != start || g.code != &sp.scriptCode(image) || g.edits != dataState().edits || g.lines.empty())  // (a mod: the image's own iscript file)
+        g.start = start, g.edits = dataState().edits, g.code = &sp.scriptCode(image), g.lines = disassembleIscript(sp.scriptCode(image), start, 400), g.first = -1;
     const auto& lines = g.lines;
     const int id = sp.scriptId(image);  // the script's name over it: iscript ID and its name
-    const auto names = DatSchema::entryNames("iscript");
-    const std::wstring head = L"Iscript " + std::to_wstring(id) + (id >= 0 && size_t(id) < names.size() ? L"  \x00B7  " + widen(names[size_t(id)]) : L"") +
+    const std::wstring scriptName = dataScriptName(id);
+    const std::wstring head = L"Iscript " + std::to_wstring(id) + (!scriptName.empty() ? L"  \x00B7  " + scriptName : L"") +
                               L"  \x00B7  " + kAnimNames[std::clamp(gImagePlayer.anim, 0, 27)];
     c.text({x, y, x + w, y + scale(22)}, head, kDim, draw::kMiddle | draw::kEllipsis);
     DataPicturesHost* hp = &host;
+    int headRight = x + w;
+    if (dataScriptsOn() && dataExtras().scripts.text().has(id)) {
+        const std::wstring edit = tr(L"Edit");
+        const draw::Rect br = kitpaint::smallButtonRect(c, headRight - c.measure(edit) - scale(20), y, scale(22), edit);
+        kitpaint::drawButtonFace(c, br, edit, kitpaint::Tone::Normal, over(host, br) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+        host.pictureArea(br, [id] { dataScriptEdit(id); }, nullptr, tr(L"Edit script"), draw::Cursor::Hand);
+        headRight = br.left - scale(6);
+    }
     if (g.first >= 0) {
         const std::wstring follow = L"Follow";
-        const draw::Rect br = kitpaint::smallButtonRect(c, x + w - c.measure(follow) - scale(20), y, scale(22), follow);
+        const draw::Rect br = kitpaint::smallButtonRect(c, headRight - c.measure(follow) - scale(20), y, scale(22), follow);
         kitpaint::drawButtonFace(c, br, follow, kitpaint::Tone::Normal, over(host, br) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
         host.pictureArea(br, [hp] { gIscriptListing.first = -1, hp->pictureRepaint(); }, nullptr, L"Follow animation's current instruction", draw::Cursor::Hand);
     }

@@ -16,6 +16,7 @@
 #include "stardraft/dat_extras.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/hd_assets.h"
+#include "stardraft/iscript.h"
 #include "stardraft/mod_plugins.h"
 #include "stardraft/sprites.h"
 #include "stardraft/units.h"
@@ -163,6 +164,12 @@ private:
             out = t->classicBytes();
             noNewEntries(dat, *t, out);
             return true;
+        }
+        if (n == "scripts\\iscript.bin") {  // (with the plugin aice the game reads the text instead; what only aice has is left out)
+            GameMod mod;
+            std::string err, text;
+            std::vector<iscript::Problem> problems;
+            if (mod.open(folder_, err) && mod_plugins::has(mod, "aice") && mod_plugins::readText(mod_plugins::iscriptFile(mod), text) && iscript::compile(text, true, out, problems) && !out.empty()) return true;
         }
         if (const fs::path* p = shown(n)) {
             if (readDisk(*p, out)) return true;

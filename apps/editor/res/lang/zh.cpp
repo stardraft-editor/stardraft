@@ -6232,6 +6232,22 @@ constexpr UiText kRows[] = {
     {L"Export icon\u2026", L"\u5BFC\u51FA\u56FE\u6807\u2026"},
     {L"Reset icon", L"\u91CD\u7F6E\u56FE\u6807"},
     {L"Icon picture", L"\u56FE\u6807\u56FE\u7247"},
+    {L"Edit script", L"\u7F16\u8F91\u811A\u672C"},
+    {L"Edit script\u2026", L"\u7F16\u8F91\u811A\u672C\u2026"},
+    {L"Copy to new script", L"\u590D\u5236\u5230\u65B0\u811A\u672C"},
+    {L"This image gets a script of its own", L"\u6B64\u56FE\u50CF\u5C06\u83B7\u5F97\u81EA\u5DF1\u7684\u811A\u672C"},
+    {L"Reset script", L"\u91CD\u7F6E\u811A\u672C"},
+    {L"Reset to the game's script", L"\u91CD\u7F6E\u4E3A\u6E38\u620F\u811A\u672C"},
+    {L"Script", L"\u811A\u672C"},
+    {L"Animation script", L"\u52A8\u753B\u811A\u672C"},
+    {L"Images with this script: ", L"\u4F7F\u7528\u6B64\u811A\u672C\u7684\u56FE\u50CF\uFF1A"},
+    {L"The script is changed", L"\u811A\u672C\u5DF2\u66F4\u6539"},
+    {L"The script did not change: ", L"\u811A\u672C\u672A\u66F4\u6539\uFF1A"},
+    {L"The image has the new script ", L"\u56FE\u50CF\u7684\u65B0\u811A\u672C\uFF1A"},
+    {L"The game's script again", L"\u5DF2\u6062\u590D\u6E38\u620F\u811A\u672C"},
+    {L"There is no room for a new script", L"\u6CA1\u6709\u7A7A\u95F4\u5BB9\u7EB3\u65B0\u811A\u672C"},
+    {L"The image cannot have a new script", L"\u56FE\u50CF\u65E0\u6CD5\u4F7F\u7528\u65B0\u811A\u672C"},
+    {L"The animation scripts of this mod cannot be changed: ", L"\u65E0\u6CD5\u66F4\u6539\u6B64\u6A21\u7EC4\u7684\u52A8\u753B\u811A\u672C\uFF1A"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

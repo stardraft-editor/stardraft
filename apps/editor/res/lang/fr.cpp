@@ -6232,6 +6232,22 @@ constexpr UiText kRows[] = {
     {L"Export icon\u2026", L"Exporter l'ic\u00F4ne\u2026"},
     {L"Reset icon", L"R\u00E9initialiser l'ic\u00F4ne"},
     {L"Icon picture", L"Image de l'ic\u00F4ne"},
+    {L"Edit script", L"Modifier le script"},
+    {L"Edit script\u2026", L"Modifier le script\u2026"},
+    {L"Copy to new script", L"Copier dans un nouveau script"},
+    {L"This image gets a script of its own", L"Cette image re\u00E7oit son propre script"},
+    {L"Reset script", L"R\u00E9initialiser le script"},
+    {L"Reset to the game's script", L"R\u00E9tablir le script du jeu"},
+    {L"Script", L"Script"},
+    {L"Animation script", L"Script d'animation"},
+    {L"Images with this script: ", L"Images avec ce script : "},
+    {L"The script is changed", L"Le script est modifi\u00E9"},
+    {L"The script did not change: ", L"Le script n'a pas chang\u00E9 : "},
+    {L"The image has the new script ", L"L'image a le nouveau script "},
+    {L"The game's script again", L"Script du jeu r\u00E9tabli"},
+    {L"There is no room for a new script", L"Il n'y a pas de place pour un nouveau script"},
+    {L"The image cannot have a new script", L"L'image ne peut pas avoir de nouveau script"},
+    {L"The animation scripts of this mod cannot be changed: ", L"Les scripts d'animation de ce mod ne peuvent pas \u00EAtre modifi\u00E9s : "},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

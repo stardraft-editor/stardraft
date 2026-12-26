@@ -12,7 +12,7 @@
 #include <string_view>
 
 #include "file_write.h"
-#include "stardraft/sprites.h"
+#include "stardraft/iscript.h"
 
 namespace stardraft::mod_plugins {
 
@@ -692,69 +692,7 @@ std::vector<Problem> checkSettings(const std::string& ini) {
 
 // --- aice -----------------------------------------------------------------------------------------------------
 
-bool iscriptText(const Bytes& d, std::string& out, std::string& error) {
-    static const char* const kAnims[28] = {"Init", "Death", "GndAttkInit", "AirAttkInit", "Unused1", "GndAttkRpt", "AirAttkRpt", "CastSpell", "GndAttkToIdle", "AirAttkToIdle", "Unused2", "Walking", "WalkingToIdle",
-                                           "SpecialState1", "SpecialState2", "AlmostBuilt", "Built", "Landing", "LiftOff", "IsWorking", "WorkingToIdle", "WarpIn", "Unused3", "StarEditInit", "Disable", "Burrow",
-                                           "UnBurrow", "Enable"};
-    static const std::map<int, size_t> kCounts = {{0, 2}, {1, 2}, {2, 4}, {12, 14}, {13, 14}, {14, 16}, {15, 16}, {20, 22}, {21, 22}, {23, 24}, {24, 26}, {26, 28}, {27, 28}, {28, 28}, {29, 28}};
-    const auto u16 = [&](size_t p) { return p + 2 <= d.size() ? unsigned(d[p] | d[p + 1] << 8) : 0u; };
-    const auto label = [](size_t at) {
-        char b[16];
-        std::snprintf(b, sizeof b, "L_%04X", unsigned(at));
-        return std::string(b);
-    };
-    out.clear();
-    if (d.size() < 8) return error = "iscript.bin is empty", false;
-    struct Header {
-        unsigned id;
-        int type;
-        std::vector<unsigned> at;
-    };
-    std::vector<Header> headers;
-    std::map<size_t, IscriptLine> code;
-    std::set<size_t> labels;
-    for (size_t p = u16(0); p + 4 <= d.size() && u16(p) != 0xFFFF; p += 4) {
-        const size_t h = u16(p + 2);
-        if (h + 8 > d.size() || d[h] != 'S' || d[h + 1] != 'C' || d[h + 2] != 'P' || d[h + 3] != 'E') return error = "script " + std::to_string(u16(p)) + " of iscript.bin has no header", false;
-        Header head{u16(p), int(d[h + 4]), {}};
-        const auto n = kCounts.find(head.type);
-        if (n == kCounts.end()) return error = "script " + std::to_string(head.id) + " of iscript.bin has the unknown type " + std::to_string(head.type), false;
-        for (size_t k = 0; k < n->second; ++k) {
-            const unsigned at = u16(h + 8 + 2 * k);
-            head.at.push_back(at);
-            if (at && labels.insert(at).second && !code.count(at))
-                for (IscriptLine& l : disassembleIscript(d, at, 100000)) {
-                    if (l.label) labels.insert(l.offset);
-                    else code.emplace(l.offset, std::move(l));
-                }
-        }
-        headers.push_back(std::move(head));
-    }
-    std::string s = "# The game's animation scripts, as text for the aice plugin (github.com/neivv/aice).\r\n";
-    for (const Header& h : headers) {
-        s += "\r\n.headerstart\r\nIsId " + std::to_string(h.id) + "\r\nType " + std::to_string(h.type) + "\r\n";
-        for (size_t k = 0; k < h.at.size(); ++k) s += std::string(kAnims[k]) + " " + (h.at[k] ? label(h.at[k]) : "[NONE]") + "\r\n";
-        s += ".headerend\r\n";
-    }
-    size_t next = 0;
-    bool open = false;  // the command before goes on to the next one
-    for (const auto& [at, l] : code) {
-        if (l.op == "??" || l.op == "uflunstable" || l.op == "__0c" || l.op == "__3e") return error = "iscript.bin has a command that the text cannot have (at " + label(at) + ")", false;
-        // (code that goes on into the middle of what came before it: a jump keeps the order)
-        if (open && at != next) s += "\tgoto " + label(next) + "\r\n", labels.insert(next);
-        if (labels.count(at)) s += "\r\n" + label(at) + ":\r\n";
-        s += "\t" + l.op;
-        for (const IscriptArg& a : l.argv) s += " " + (l.opcode <= 0x01 ? std::to_string(a.value) : a.text);
-        s += "\r\n";
-        next = at + l.size;
-        open = !(l.opcode == 0x07 || l.opcode == 0x16 || l.opcode == 0x36 || l.opcode == 0x30);
-    }
-    if (open && !code.count(next)) return error = "iscript.bin ends in the middle of a script", false;
-    for (size_t at : labels)
-        if (!code.count(at)) return error = "iscript.bin has a jump to " + label(at) + ", where no command is", false;
-    out = std::move(s);
-    return true;
-}
+bool iscriptText(const Bytes& d, std::string& out, std::string& error) { return iscript::decompile(d, true, out, error); }
 
 std::vector<std::pair<std::string, Bytes>> mapDatFiles(const GameMod& mod) {
     std::vector<std::pair<std::string, Bytes>> out;

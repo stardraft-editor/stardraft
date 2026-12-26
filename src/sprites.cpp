@@ -255,6 +255,12 @@ std::vector<uint16_t> UnitSprites::changedUnitGraphics(const UnitSprites& game, 
     return out;
 }
 
+void UnitSprites::setScriptFile(const Bytes& file) {
+    if (iscripts_.size() != 1 || (file.empty() && gameScripts_.empty())) return;
+    if (gameScripts_.empty()) gameScripts_ = iscripts_[0];
+    iscripts_[0] = file.empty() ? gameScripts_ : file;
+}
+
 void UnitSprites::loadScripts(const GameData& data, const std::vector<int>& scriptIds) {
     const size_t images = imageGrp_.size();
     scripts_.assign(images, {});

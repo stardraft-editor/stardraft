@@ -31,6 +31,7 @@ extern DataNumberEntry gSdlDataEntry;
 extern DataTableView gSdlDataTable;
 void sdlDataRepaint();
 void dataPageRepaint() { sdlDataRepaint(); }  // (core/data_art.inc)
+void sdlScriptMenu(draw::Point at, int id);  // (sdl_data_scripts.inc)
 void sdlDataPicksChanged();
 // A tab that the Table view shows: each .dat, and Strings (not Buttons).
 bool sdlDataTableTab(int tab) { return !extraTab(tab) || tab == stringsTab(); }
@@ -727,6 +728,11 @@ public:
         sdlSfxPlayed(sfx, playing);
         kitpaint::drawGlyph(c, r, kitpaint::Ico(playing ? UiIcon::Pause : UiIcon::Play), kAccent);
         areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, playing ? L"Pause" : L"Play", draw::Cursor::Hand});
+    }
+    void fieldMenu(draw::Canvas& c, const DatField&, uint32_t v, draw::Rect r) override {
+        if (!dataScriptsOn()) return;
+        kitpaint::drawIconFace(c, r, UiIcon::More, kitpaint::Tone::Normal, false, hot(r));
+        area(r, [r, v] { sdlScriptMenu({r.left, r.bottom}, int(v)); }, tr(L"Animation script"), draw::Cursor::Hand);
     }
     int graphics(draw::Canvas& c, int y, int right, int labelW) override { return gSdlDataState.mod ? sdlPaintGraphics(c, y, right, labelW) : y; }  // (sdl_data_art.inc)
     int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? y : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)

@@ -138,6 +138,7 @@
 #include "stardraft/area_measurement.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_mod.h"
+#include "stardraft/iscript.h"  // a mod's animation scripts (core/data_scripts.inc)
 #include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
 #include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
 #include "stardraft/mod_loader.h"

@@ -175,6 +175,7 @@ public:
     // The program's parts, each from y down; each returns the y under it.
     virtual int widgets(draw::Canvas& c, int section, int x, int y, int w) = 0;  // a section's pictures
     virtual void soundButton(draw::Canvas& c, draw::Rect r, int sfx) = 0;
+    virtual void fieldMenu(draw::Canvas&, const DatField&, uint32_t /*v*/, draw::Rect) {}  // a button after a dropdown, at the place of the open button
     virtual int graphics(draw::Canvas&, int y, int /*right*/, int /*labelW*/) { return y; }  // a mod's graphics (images.dat); the next y
     virtual int unitDisplay(draw::Canvas& c, int y) = 0;
     virtual int requirements(draw::Canvas& c, int x0, int y, int colW) = 0;
@@ -428,6 +429,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     kitpaint::drawPickFace(c, vb, note.empty() ? L"#" + std::to_wstring(v) : note, mod, !ro && host_.hot(vb),
                                            refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v), int(v), !ro);
                     if (!ro) hits_.push_back({vb, f.index, -4});
+                    if (refDat == "iscript") host_.fieldMenu(c, f, v, {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
                     if ((target || f.ref == "buttons") && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v))) {  // follow it
                         const draw::Rect gt = kitpaint::square(

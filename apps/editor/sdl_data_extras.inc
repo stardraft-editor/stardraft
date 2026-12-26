@@ -104,6 +104,7 @@ void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::funct
                  std::function<void()> release);
 kitpaint::FormLayout sdlFormLayout();
 #include "sdl_data_art.inc"  // a mod's graphics
+#include "sdl_data_scripts.inc"  // a mod's animation scripts
 
 kitpaint::FormLayout sdlFormLayout() { return kitpaint::formLayout(gSdlDataForm.width()); }
 
