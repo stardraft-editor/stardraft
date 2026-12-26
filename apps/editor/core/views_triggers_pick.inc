@@ -28,6 +28,7 @@ std::wstring blockAliases(const std::string& id) {
         {"act.randomize", L"random seed"},
         {"cond.bring", L"bring"},
         {"cond.command", L"command"},
+        {"cond.unitcount", L"unit table|unit count table|completed units|command"},
         {"cond.commandmost", L"command the most"},
         {"cond.commandmostat", L"command the most at"},
         {"cond.commandleast", L"command the least"},

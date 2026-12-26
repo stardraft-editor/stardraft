@@ -1732,6 +1732,20 @@ int main(int argc, char** argv) {
                   "Center the camera on the nearest unit: one player's units, all units, from the camera's place and from a location");
             check(lib.find("function sd_camGo(k, x, y, part, where) {") != std::string::npos, "The gliding camera is in the helpers");
         }
+        // Unit count (TRG-236): the game's own tables, one player and one type; finished only: the other table.
+        {
+            TriggerSet us;
+            us.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+            TriggerNode ut = TriggerSet::newTrigger("counts");
+            ut.conditions = {block("cond.unitcount", {"P2", "AtLeast", "10", "0", "all"}), block("cond.unitcount", {"P1", "Exactly", "n", "37", "done"})};
+            ut.actions = {block("act.setswitch", {})};
+            us.roots[2].children.push_back(ut);
+            std::vector<TriggerIssue> uis;
+            const std::string uc = us.generate({}, uis);
+            check(uc.find("MemoryEPD(EPD(0x582324) + 12 * $U(\"Terran Marine\") + 1, AtLeast, 10)") != std::string::npos && uc.find("MemoryEPD(EPD(0x584DE4) + 12 * $U(\"Zerg Zergling\") + 0, Exactly, v_n)") != std::string::npos,
+                  "Unit count reads the game's tables: all the units, and the finished ones");
+            for (const TriggerIssue& i : uis) std::printf("       %s\n", i.message.c_str());
+        }
         // Transmission: eudplib puts the time into the action's own time, which counts only with Add (Set to takes
         // the action's amount, 0: the portrait did not talk and the triggers were not held).
         const TriggerDef* tx = TriggerDef::find("act.transmission");

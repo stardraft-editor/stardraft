@@ -143,6 +143,8 @@ std::map<std::string, TriggerType> makeTypes() {
     add("UnitState", "unit state", TriggerPicker::Choice,
         {{"is_burrowed()", "burrowed"}, {"is_in_transport()", "in a transport"}, {"is_in_building()", "in a building"},
          {"is_air()", "flying"}, {"is_hallucination()", "a hallucination"}, {"is_completed()", "finished"}, {"is_dying()", "dying"}});
+    add("UnitCountOf", "finished units or all", TriggerPicker::Choice, {{"all", "unfinished too"}, {"done", "finished only"}},
+        "The units that count: all of them, or only the finished ones.");
     add("CameraMove", "camera movement", TriggerPicker::Choice, {{"now", "at once"}, {"smooth", "smoothly"}, {"soft", "very smoothly"}},
         "How the camera goes to its place: at once, or gliding after it.");
     add("Invincible", "invincibility", TriggerPicker::Choice, {{"set_invincible()", "invincible"}, {"clear_invincible()", "not invincible"}});
@@ -3208,6 +3210,9 @@ struct Gen {
         if (d->id == "cond.upgrade")
             return "(bread(" + upgradeAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), arg(c, *d, "upgrade")) + ") " + arg(c, *d, "cmp") + " " +
                    arg(c, *d, "n") + ")";
+        if (d->id == "cond.unitcount")  // (the game's own tables of units, as val.unitcount and val.unitcountdone: for each type, a count for each player)
+            return std::string("MemoryEPD(EPD(") + (raw(c, *d, "of") == "done" ? "0x584DE4" : "0x582324") + ") + 12 * " + value(c, *d, d->param("unit")) + " + " +
+                   playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + arg(c, *d, "cmp") + ", " + arg(c, *d, "n") + ")";
         if (d->id == "cond.tech") return "(bread(" + techAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), arg(c, *d, "tech")) + ") != 0)";
         if (d->id == "cond.unitin") {
             helpers.insert("unitin");

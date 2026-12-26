@@ -165,6 +165,8 @@ Users:
   block's star, the right-click menu (Add to favorites, Remove from favorites) or Ctrl+D adds or removes the block. The star
   shows on a favorite, and on the row at the mouse and the selected row. The setting FavoriteBlocks keeps them, for all
   projects. A project's own blocks cannot be favorites. Test: `data-triggers-favorite`.
+- TRG-236: Unit count is a condition of its own that reads the game's tables: all the units of a type (0x582324) or the
+  finished ones (0x584DE4), for one player. Units owned (Command) and Units at a location (Bring) stay as they are.
 - TRG-194: Ctrl+click and Shift+click in the triggers' list choose several triggers, folders and variables. A drag, Copy, Cut,
   Paste, Duplicate, Delete and Turn on or off act on all of them, each as one undo step. They keep their order and go
   one after the other with no gap (2, 3 and 5 dragged before 1: 2, 3, 5, 1, 4).

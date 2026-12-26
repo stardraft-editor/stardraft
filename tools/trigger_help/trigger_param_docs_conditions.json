@@ -12,6 +12,13 @@
     "n": "The number of units, 0 to 1700.",
     "unit": "The unit type to count. Any unit, Men, Buildings and Factories count groups of types."
   },
+  "cond.unitcount": {
+    "player": "The player whose units are counted.",
+    "cmp": "How the count compares with the number: at least, at most or exactly.",
+    "n": "The number of units, 0 to 1700.",
+    "unit": "The unit type to count.",
+    "of": "Unfinished too counts all the units, also those in construction and in training. Finished only leaves them out."
+  },
   "cond.commandmost": {
     "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
     "who": "The player to test. It is the current player inside For each player, and you can pick another player."
