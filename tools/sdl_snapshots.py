@@ -20,7 +20,7 @@ case's options, {map}, {project}, {install} (the --install folder), {maps} (the 
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
 name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
-Options > Units > Snap buildings to tiles off)
+Options > Units > Snap buildings to tiles off), {setting:<name>=<number>} (a settings file with that one setting)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
 {script:<name>} is the path of the input script SCRIPTS[name] (main_sdl.cpp's --script), written into --out with the
 same paths in it. A run also fails when its output has "(WRONG)", or when the
@@ -469,6 +469,12 @@ CASES += [
     # View > Ranges > Sight with all units selected: what they reveal in the game, the rest dark with soft edges (OBJ-107).
     ("map-ranges-sight", ["--mode", "units", "--key", "Ctrl+A", "--command", "view.ranges.sight"], "map"),
     ("map-terrain-flags-walkable", ["--command", "view.flags.walkable"], "map"),
+    # VIEW-82: the overlays at 0% (solid: the two colors of Buildable as they are), at 100% (invisible), and 0.9.7's
+    # setting at its end (90% more see-through than now: 95% of the new scale); then its middle in the options.
+    ("map-overlay-solid", ["--settings", "{setting:OverlayTransparencyPercent=0}", "--command", "view.flags.buildable"], "map"),
+    ("map-overlay-invisible", ["--settings", "{setting:OverlayTransparencyPercent=100}", "--command", "view.flags.buildable"], "map"),
+    ("map-overlay-old-setting", ["--settings", "{setting:OverlayTransparency=90}", "--command", "view.flags.buildable"], "map"),
+    ("dialog-options-overlays-old-setting", ["--settings", "{setting:OverlayTransparency=45}", "--dialog", "options:4", "--size", "720x480"], ""),
     ("map-terrain-flags-height", ["--command", "view.flags.height"], "map"),
     ("map-terrain-flags-sightHeight", ["--command", "view.flags.sightHeight"], "map"),
     ("map-terrain-flags-blocksview", ["--command", "view.flags.blocksview", "--key", "+", "--key", "+"], "map"),
@@ -3446,6 +3452,27 @@ def check_tiles_paste_center(output):
         ("Ctrl+V did not start the paste", lambda s: s[5]["paste"] == "terrain"),
         ("the paste's middle is not at the mouse", lambda s: s[6]["tilehist"] == s[2]["tilehist"]),
     ])
+
+
+def check_overlay_look(solid):
+    """The picture of the Buildable overlay (VIEW-82): `solid`, its two colors as they are on the map; else none of them."""
+    def check(output):
+        m = re.search(r"^wrote (.+\.png)\r?$", output, re.M)
+        if not m:
+            return "no picture"
+        got = png_rows_to(m.group(1), 360)
+        if isinstance(got, str):
+            return got
+        _, _, ch, rows = got
+        dots = [tuple(rows[y][x * ch:x * ch + 3]) for y in range(120, 361, 16) for x in range(420, 1240, 16)]
+        plain = sum(d in ((0x30, 0xD0, 0x50), (0xE0, 0x30, 0x30)) for d in dots)
+        tinted = sum(max(d) - sorted(d)[1] > 40 for d in dots)
+        if solid and plain < len(dots) * 0.95:
+            return f"{plain} of {len(dots)} places have the overlay's plain colors"
+        if not solid and tinted > len(dots) * 0.05:
+            return f"{tinted} of {len(dots)} places have a color of the overlay"
+        return None
+    return check
 
 
 def check_terrain_paste_ghost(output):
@@ -6940,6 +6967,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           else "the picked unit was not deleted, or Ctrl+Z did not give it back (units 57, then 58 expected)",
           "map-view-fog": lambda o: None if "command view.fog: ran (yes)" in o and "Fog of war: " in o else "the fog did not show",
           "map-tiles-paste-center": check_tiles_paste_center, "map-tiles-paste-center-even": check_tiles_paste_center,
+          "map-overlay-solid": check_overlay_look(True), "map-overlay-invisible": check_overlay_look(False),
+          "map-overlay-old-setting": check_overlay_look(False),
           **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "sightHeight", "blocksview", "buildable")},
           "map-pathing-layer": lambda o: check_pathing_layer(o, False), "map-pathing-areas": lambda o: check_pathing_layer(o, True),
           "map-pathing-check": check_pathing_check, "map-pathing-fix": check_pathing_fix,
@@ -8738,12 +8767,17 @@ def main():
             path = os.path.join(a.out, f"leftwidth-{m.group(1)}-settings.json")
             write_once(path, write_text(path, json.dumps({"Layout/LeftWidth": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
+        def setting(m):  # {setting:<name>=<number>}: a settings file with that one setting
+            path = os.path.join(a.out, f"{m.group(1)}-{m.group(2)}-settings.json")
+            write_once(path, write_text(path, json.dumps({m.group(1): int(m.group(2))})))
+            return path.replace("{", "{{").replace("}", "}}")
         def recentgrid(m):  # {recentgrid:<rows>}: 12 of the maps folder's maps as the recent maps, as cards in that many rows
             path = os.path.join(a.out, f"recentgrid-{m.group(1)}-settings.json")
             found = sorted(os.path.join(maps, f) for f in os.listdir(maps) if f.lower().endswith((".scm", ".scx")))[:12] if os.path.isdir(maps) else []
             write_once(path, write_text(path, json.dumps({"RecentMaps": found, "Layout/RecentList": 0, "Layout/RecentRows": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
         args = [re.sub(r"\{recentgrid:(\d+)\}", recentgrid, x) for x in args]
+        args = [re.sub(r"\{setting:(\w+)=(\d+)\}", setting, x) for x in args]
         args = [re.sub(r"\{leftwidth:(\d+)\}", leftwidth, re.sub(r"\{script:(\w+)\}", script, x)).format(**paths) for x in args]
         # The mining controls write preferences. Never let a snapshot change the user's settings.
         if name.startswith("map-sim") and "--settings" not in args:

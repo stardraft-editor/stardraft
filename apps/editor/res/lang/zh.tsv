@@ -5340,6 +5340,7 @@ Select a terrain rules file (*.isom)	选择地形规则文件 (*.isom)
 Select a passages file (*.scpass)	选择通道文件 (*.scpass)
 Status bar	状态栏
 Transparency	透明度
+0% is solid, 100% is invisible (default: 60%)	0% 为不透明，100% 为不可见（默认：60%）
 Overlay colors	叠加层颜色
 Saving maps	保存地图
 Updates and crash reports	更新和崩溃报告

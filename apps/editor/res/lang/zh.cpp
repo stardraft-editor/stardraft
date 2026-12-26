@@ -5336,6 +5336,7 @@ constexpr UiText kRows[] = {
     {L"Select a passages file (*.scpass)", L"\u9009\u62E9\u901A\u9053\u6587\u4EF6 (*.scpass)"},
     {L"Status bar", L"\u72B6\u6001\u680F"},
     {L"Transparency", L"\u900F\u660E\u5EA6"},
+    {L"0% is solid, 100% is invisible (default: 60%)", L"0% \u4E3A\u4E0D\u900F\u660E\uFF0C100% \u4E3A\u4E0D\u53EF\u89C1\uFF08\u9ED8\u8BA4\uFF1A60%\uFF09"},
     {L"Overlay colors", L"\u53E0\u52A0\u5C42\u989C\u8272"},
     {L"Saving maps", L"\u4FDD\u5B58\u5730\u56FE"},
     {L"Updates and crash reports", L"\u66F4\u65B0\u548C\u5D29\u6E83\u62A5\u544A"},
