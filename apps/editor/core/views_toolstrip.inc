@@ -418,6 +418,7 @@ void mirrorIcon(Canvas& c, Rect r, int kind, Color col, Color /*ground*/) {
     using P = Canvas::PointF;
     const float s = float(scale(14)), x0 = (r.left + r.right - s) / 2.0f, y0 = (r.top + r.bottom - s) / 2.0f;
     const float aw = float(std::max(1, scale(2))) * 0.75f;  // the axis's width
+    col = c.symbol(col);
     c.smoothFrame(P{x0, y0}, s, s, col, 1.0f, 110);
     if (kind & Mirror::LeftRight) c.smoothLine(P{x0 + s / 2, y0 - 1}, P{x0 + s / 2, y0 + s + 1}, col, aw);
     if (kind & Mirror::TopBottom) c.smoothLine(P{x0 - 1, y0 + s / 2}, P{x0 + s + 1, y0 + s / 2}, col, aw);
@@ -453,6 +454,7 @@ struct ToolPopoutView final : draw::View {
         return i < int(group.members.size()) ? i : -1;
     }
     void paint(draw::Canvas& c) override {
+        const draw::ToolSymbols symbols(c);
         using namespace stripLook;
         c.fill({0, 0, width(), height()}, kPanel);
         c.frame({0, 0, width(), height()}, kBorderHot, 1);
@@ -555,6 +557,7 @@ struct MirrorPopoutView final : draw::View {
         return i < int(std::size(kMirrorKinds)) ? i : -1;
     }
     void paint(draw::Canvas& c) override {
+        const draw::ToolSymbols symbols(c);
         using namespace stripLook;
         c.fill({0, 0, width(), height()}, kPanel);
         c.frame({0, 0, width(), height()}, kBorderHot, 1);
@@ -669,6 +672,7 @@ public:
     bool typing() const { return editing_ >= 0; }
 
     void paint(draw::Canvas& c) override {
+        const draw::ToolSymbols symbols(c);
         const MutedAccent muted(state && state != gActivePanel);  // (no focus: gray)
         using namespace stripLook;
         PanelScope scope(state);

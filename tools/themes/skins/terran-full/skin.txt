@@ -1,4 +1,5 @@
 density 2
+token symbol 252 216 56
 token text 236 238 242
 token faint 112 114 126
 token readOnly 20 21 26
@@ -14,7 +15,7 @@ token bg 17 18 23
 token panel 26 27 34
 token ctl 50 52 61
 token ctlHot 70 73 85
-token ctlDown 6 7 15
+token ctlDown 2 2 24
 token field 4 5 12
 token dim 172 176 188
 token border 66 70 88
@@ -50,32 +51,32 @@ patch sel 700 1204 80 80  10 10 10 10  0 2
 patch selHot 788 1204 80 80  10 10 10 10  0 2
 patch ctlDown 876 1204 80 80  10 10 10 10  0 2
 patch field 964 1204 80 80  10 10 10 10  0 2
-patch tray 1052 1204 80 80  10 10 10 10  0 2
-patch tab 1140 1204 80 60  10 10 10 10  0 2
-patch tabHot 1228 1204 80 60  10 10 10 10  0 2
-patch tabOn 1316 1204 80 60  10 10 10 10  0 2
-patch tabSel 1404 1204 80 60  10 10 10 10  0 2
-patch doc 1492 1204 80 60  10 10 10 10  0 2
-patch docHot 1580 1204 80 60  10 10 10 10  0 2
-patch docOn 1668 1204 80 60  10 10 10 10  0 2
-patch handle 1756 1204 24 60  4 12 4 12  0 2
-patch handleHot 1788 1204 24 60  4 12 4 12  0 2
-patch title 1820 1204 80 56  10 10 10 10  0 2
-patch thumb 1908 1204 24 48  4 6 4 6  0 2
-patch thumbHot 1940 1204 24 48  4 6 4 6  0 2
-patch barStatus 4 1404 96 48  4 4 4 4  0 2
-stamp bezel t 108 1404 424 44
-stamp bezel b 540 1404 424 44
-patch check 972 1404 36 36  8 8 8 8  0 2
-patch radio 1016 1404 36 36  8 8 8 8  0 2
-patch checkHot 1060 1404 36 36  8 8 8 8  0 2
-patch radioHot 1104 1404 36 36  8 8 8 8  0 2
-patch checkOn 1148 1404 36 36  8 8 8 8  0 2
-patch radioOn 1192 1404 36 36  8 8 8 8  0 2
-patch knob 1236 1404 28 32  6 7 6 7  0 2
-patch knobHot 1272 1404 28 32  6 7 6 7  0 2
-patch scrollTrack 1308 1404 32 32  5 5 5 5  0 2
-patch handleH 1348 1404 60 24  12 4 12 4  0 2
-patch handleHHot 1416 1404 60 24  12 4 12 4  0 2
-patch track 1484 1404 48 16  4 3 4 3  0 2
-patch trackFill 1540 1404 48 16  4 3 4 3  0 2
+patch tab 1052 1204 80 60  10 10 10 10  0 2
+patch tabHot 1140 1204 80 60  10 10 10 10  0 2
+patch tabOn 1228 1204 80 60  10 10 10 10  0 2
+patch tabSel 1316 1204 80 60  10 10 10 10  0 2
+patch doc 1404 1204 80 60  10 10 10 10  0 2
+patch docHot 1492 1204 80 60  10 10 10 10  0 2
+patch docOn 1580 1204 80 60  10 10 10 10  0 2
+patch handle 1668 1204 24 60  4 12 4 12  0 2
+patch handleHot 1700 1204 24 60  4 12 4 12  0 2
+patch title 1732 1204 80 56  10 10 10 10  0 2
+patch thumb 1820 1204 24 48  4 6 4 6  0 2
+patch thumbHot 1852 1204 24 48  4 6 4 6  0 2
+patch barStatus 1884 1204 96 48  4 4 4 4  0 2
+stamp bezel t 4 1404 424 44
+stamp bezel b 436 1404 424 44
+patch check 868 1404 36 36  8 8 8 8  0 2
+patch radio 912 1404 36 36  8 8 8 8  0 2
+patch checkHot 956 1404 36 36  8 8 8 8  0 2
+patch radioHot 1000 1404 36 36  8 8 8 8  0 2
+patch checkOn 1044 1404 36 36  8 8 8 8  0 2
+patch radioOn 1088 1404 36 36  8 8 8 8  0 2
+patch mapView 1132 1404 32 32  4 4 4 4  0 2
+patch knob 1172 1404 28 32  6 7 6 7  0 2
+patch knobHot 1208 1404 28 32  6 7 6 7  0 2
+patch scrollTrack 1244 1404 32 32  5 5 5 5  0 2
+patch handleH 1284 1404 60 24  12 4 12 4  0 2
+patch handleHHot 1352 1404 60 24  12 4 12 4  0 2
+patch track 1420 1404 48 16  4 3 4 3  0 2
+patch trackFill 1476 1404 48 16  4 3 4 3  0 2

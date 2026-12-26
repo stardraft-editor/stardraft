@@ -37,6 +37,7 @@
 #endif
 
 #include "theme.h"
+#include "skin.h"
 #include "skin_paint.h"
 
 namespace stardraft::kit_sdl {
@@ -349,9 +350,7 @@ std::vector<std::array<int, 3>> triangulate(const std::vector<ImVec2>& p) {
 }
 
 // A text drawn at (x, y) (its top), with the font's underline.
-void drawString(ImDrawList* dl, const FontEntry& f, float x, float y, ImU32 col, const std::string& s, bool engraved = false) {
-    if (engraved && int(col & 255) + int((col >> 8) & 255) + int((col >> 16) & 255) > 300)  // (on a skin: a dark edge under light text)
-        dl->AddText(f.face, float(f.px), ImVec2(x, y + std::max(1.0f, std::round(float(kit::theme().dpi) / 96.0f))), IM_COL32(0, 0, 0, 170), s.data(), s.data() + s.size());
+void drawString(ImDrawList* dl, const FontEntry& f, float x, float y, ImU32 col, const std::string& s) {
     dl->AddText(f.face, float(f.px), ImVec2(x, y), col, s.data(), s.data() + s.size());
     if (f.underline) {
         const float uy = y + lineHeight(f) - 1;
@@ -1132,7 +1131,7 @@ void ImguiCanvas::text(Rect r, std::wstring_view t, Color c, unsigned flags) {
         if (flags & draw::kMiddle) y += (float(r.height()) - block) / 2;
         else if (flags & draw::kBottom) y += float(r.height()) - block;
         for (const std::string& line : lines) {
-            drawString(dl_, f, alignX(textWidth(f, line)), y, col, line, skinOn());
+            drawString(dl_, f, alignX(textWidth(f, line)), y, col, line);
             y += lh;
         }
     } else {
@@ -1141,7 +1140,7 @@ void ImguiCanvas::text(Rect r, std::wstring_view t, Color c, unsigned flags) {
         float y = origin_.y + float(r.top);
         if (flags & draw::kMiddle) y += (float(r.height()) - lh) / 2;
         else if (flags & draw::kBottom) y += float(r.height()) - lh;
-        drawString(dl_, f, alignX(textWidth(f, line)), y, col, line, skinOn());
+        drawString(dl_, f, alignX(textWidth(f, line)), y, col, line);
     }
     dl_->PopClipRect();
 }
@@ -1300,6 +1299,13 @@ void ImguiCanvas::bitmapQuad(draw::Bitmap& b, const PointF* p, const PointF* uv,
 
 bool ImguiCanvas::skin(const char* role, Rect r) { return dev_ && !r.empty() && skinRole(*this, role, r, int(origin_.x), int(origin_.y)); }
 
+Color ImguiCanvas::symbol(Color c) const {
+    Color y;
+    if (!toolSymbols_ || (c != kit::theme().text && c != kit::theme().dim) || !skinToken("symbol", y)) return c;
+    const int k = c == kit::theme().text ? 100 : 76;  // (percent: a quiet icon is a darker one)
+    return draw::rgb(int(y & 255) * k / 100, int((y >> 8) & 255) * k / 100, int((y >> 16) & 255) * k / 100);
+}
+
 void ImguiCanvas::icon(Rect r, int icon, Color c, int px) {
     if (c == kNone || icon < 0 || gAtlases.empty()) return;
     // Up to 32 px, the atlas of the size the Win32 editor draws at px (its uiIconSize): 32 from 32 px, 24 from 28, else
@@ -1316,20 +1322,15 @@ void ImguiCanvas::icon(Rect r, int icon, Color c, int px) {
     const ImVec2 p1(p0.x + drawn, p0.y + drawn);
     const float u0 = float(icon * cell) / float(a->w), u1 = float((icon + 1) * cell) / float(a->w);
     if (!skinOn()) return dl_->AddImage(texRef(a->tex), p0, p1, ImVec2(u0, 0), ImVec2(u1, 1), colorOf(c));
-    // On a skin an icon is a small piece of metal: a shadow under it, light from above; the chosen one glows.
+    // A tool bar's icon on a skin is a symbol: one flat color (the skin's token "symbol" in place of the text colors) and
+    // a faint halo of it, stronger on the chosen one.
+    if (!toolSymbols_) return dl_->AddImage(texRef(a->tex), p0, p1, ImVec2(u0, 0), ImVec2(u1, 1), colorOf(c));
+    const Color sym = symbol(c);
     const float s = std::max(1.0f, std::round(float(kit::theme().dpi) / 96.0f));
     const auto copy = [&](float dx, float dy, ImU32 col) { dl_->AddImage(texRef(a->tex), ImVec2(p0.x + dx, p0.y + dy), ImVec2(p1.x + dx, p1.y + dy), ImVec2(u0, 0), ImVec2(u1, 1), col); };
-    copy(0, s, IM_COL32(0, 0, 0, 190));
-    if (c == kit::theme().accent)
-        for (int k = 0; k < 8; ++k) copy(std::cos(float(k) * 0.7853982f) * s * 1.6f, std::sin(float(k) * 0.7853982f) * s * 1.6f, colorOf(c, 34));
-    const auto toward = [&](int to, float f) {
-        const auto ch = [&](int v) { return int(std::lround(float(v) + (float(to) - float(v)) * f)); };
-        return IM_COL32(ch(int(c & 255)), ch(int((c >> 8) & 255)), ch(int((c >> 16) & 255)), 255);
-    };
-    const int v0 = dl_->VtxBuffer.Size;
-    copy(0, 0, colorOf(c));
-    const ImU32 top = toward(255, 0.35f), low = toward(0, 0.22f);
-    for (int k = v0; k < dl_->VtxBuffer.Size; ++k) dl_->VtxBuffer[k].col = dl_->VtxBuffer[k].pos.y <= p0.y + 0.5f ? top : low;
+    const ImU32 halo = colorOf(sym, c == kit::theme().accent || c == kit::theme().accentBright ? 40 : 20);
+    copy(-s, 0, halo), copy(s, 0, halo), copy(0, -s, halo), copy(0, s, halo);
+    copy(0, 0, colorOf(sym));
 }
 
 int iconAtlasCell(int icon, int px) {

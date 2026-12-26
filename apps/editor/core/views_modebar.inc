@@ -70,6 +70,7 @@ struct ModeBarView final : stardraft::draw::View {
     void paint(Canvas& c) override {
         const int w = width(), h = height();
         const UiIcon* icons = kIcons;
+        const stardraft::draw::ToolSymbols symbols(c);
         c.fill({0, 0, w, h}, kPanel);  // they sit on the top tool bar
         const stardraft::draw::Font prev = c.setFont(c.font({stardraft::draw::Face::Ui, 0}));  // the UI font (the message font)
         if (segments() == 1) {

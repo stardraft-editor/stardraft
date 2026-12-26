@@ -175,8 +175,10 @@ struct MinimapView final : stardraft::draw::View {
         collabMinimapPaint(c, r, sc);
         // The current view: a light tint, the line in the accent.
         const RECT v = minimapView(r, sc);
-        c.fill(v, kAccent, 36);
-        c.frame(v, kAccentBright);
+        if (std::min(v.right - v.left, v.bottom - v.top) < scale(8) || !c.skin("mapView", v)) {  // (a skin's: the line only; a small view has the tint)
+            c.fill(v, kAccent, 36);
+            c.frame(v, kAccentBright);
+        }
         if (keyFocus && hasFocus()) paintFocusOutline(c, all);
     }
 

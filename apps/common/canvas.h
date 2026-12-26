@@ -200,6 +200,18 @@ public:
     virtual void fitted(const Image& img, Rect box) = 0;
     // (Exploration) The UI skin's picture for `role` in `r` (kit_sdl/skin.h). False: there is none, the caller paints its own.
     virtual bool skin(const char* role, Rect r) { (void)role, (void)r; return false; }
+    // (Exploration) From here on (false: no longer) the icons are a tool bar's: a skin gives them its symbol color.
+    virtual void toolSymbols(bool on) { (void)on; }
+    // The color of a tool bar's symbol that is painted in `c` (a skin's, or `c`).
+    virtual Color symbol(Color c) const { return c; }
+};
+// (Exploration) The icons that a tool bar's paint draws are its symbols (Canvas::toolSymbols), to the end of the scope.
+struct ToolSymbols {
+    explicit ToolSymbols(Canvas& canvas) : c(canvas) { c.toolSymbols(true); }
+    ~ToolSymbols() { c.toolSymbols(false); }
+    ToolSymbols(const ToolSymbols&) = delete;
+    ToolSymbols& operator=(const ToolSymbols&) = delete;
+    Canvas& c;
 };
 
 }  // namespace stardraft::draw

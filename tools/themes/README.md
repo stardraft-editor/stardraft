@@ -1,10 +1,20 @@
-# Race themes (exploration)
+# Themes (exploration)
 
-A theme for the whole editor for each race. All of the art is original: `make_themes.py` draws it, and no game graphics
+A theme for the whole editor: a general one, and one for each race. All of the art is original: `make_themes.py` draws it, and no game graphics
 are in this folder or may be added to it.
 
-- `skins/<race>-full`: ornate frames around the map and the panels.
-- `skins/<race>-plated`: the same skin with quiet frames.
+| Theme | Frames | What is chosen |
+| --- | --- | --- |
+| `general` | gray gunmetal in steps, a worn bright edge, a thin red wire | red line on dark red |
+| `terran` | the same metal in slate, with striped panels, red lamps and hoses | light line on navy |
+| `protoss` | smooth yellow plates with black seams, a blue bevel and a cyan line | cyan line on blue |
+| `zerg` | ribbed flesh with holes over a gray rail | rose line on dark red-brown |
+
+- `skins/<theme>-full`: ornate frames around the map and the panels.
+- `skins/<theme>-plated`: the same skin with quiet frames.
+
+The frames have the material. What people read and click is flat: one fill and one sharp line, no bevel, no gradient, and
+no picture behind text. A state changes the fill and the line. The tool bars' icons are yellow symbols.
 
 ## Try one
 
@@ -18,14 +28,16 @@ Set `STARDRAFT_SKIN` to a skin's folder, use the dark theme, and start the edito
 
     python3 tools/themes/make_themes.py
 
-It writes the six skins again (numpy and Pillow, about 15 seconds).
+It writes the eight skins again (numpy and Pillow, about 20 seconds). `make_themes.py <out folder> general zerg` writes only
+those themes. Terran shares the general theme's outline, edge and
+panel frames (`contour`, `lip`, `gunFrame`).
 
 ## How a skin works
 
 `skin.txt` lists the pieces of `atlas.png` (positions in its pixels; `density` pixels for each logical pixel):
 
 - `token <name> r g b`: a color of the editor's theme. Where the editor paints a box in a token's color, the canvas draws
-  the picture of the same name.
+  the picture of the same name. `symbol` is the color of the tool bars' icons.
 - `tile <role> x y w h ...`: a texture that repeats, in one place for the whole window.
 - `patch <role> x y w h l t r b outset stretch`: a nine-patch. Its middle repeats (0), stretches down (1) or both ways (2).
 - `stamp <role> <t|b|l|r> x y w h`: an ornament in the middle of a frame's side.

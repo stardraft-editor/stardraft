@@ -125,6 +125,8 @@ public:
     void bitmap(draw::Bitmap& b, draw::Rect src, draw::Rect dst, bool smooth = false, uint8_t alpha = 255) override;
     void nearest(bool on) override;
     bool skin(const char* role, draw::Rect r) override;
+    void toolSymbols(bool on) override { toolSymbols_ = on; }
+    draw::Color symbol(draw::Color c) const override;
     void bitmapQuad(draw::Bitmap& b, const PointF* pts, const PointF* uv, uint8_t alpha = 255) override;
 
     void icon(draw::Rect r, int icon, draw::Color c, int px) override;
@@ -142,6 +144,7 @@ private:
     SDL_GPUDevice* dev_;
     const FontEntry* cur_;
     ImVec2 origin_{0, 0};
+    bool toolSymbols_ = false;
     std::vector<Saved> stack_;  // what popClip and popView restore
 };
 

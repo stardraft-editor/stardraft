@@ -86,25 +86,17 @@ struct TopBarView final : stardraft::draw::View {
         using stardraft::draw::kMiddle;
         namespace draw = stardraft::draw;
         const int w = width(), h = height();
+        const draw::ToolSymbols symbols(c);
         c.fill({0, 0, w, h}, kPanel);
         c.skin("barTop", {0, 0, w, h});
         surface.begin();
         const int b = scale(32), gap = scale(2), group = scale(14);
         int x = scale(8);
         const int y = (h - b) / 2;
-        // (a skin: each group of icons lies in a tray)
-        bool trays = false;
-        for (size_t i = 0, from = 0, left = size_t(x); i < std::size(kTopItems); ++i) {
-            const size_t next = i + 1;
-            if (next != std::size(kTopItems) && next != 3 && next != 5 && next != 8 && next != 9 && next != 10) continue;
-            const int n = int(next - from), wide = n * b + (n - 1) * gap;
-            trays = c.skin("tray", {int(left) - scale(2), y, int(left) + wide + scale(2), y + b}) || trays;
-            left += size_t(wide + gap + group), from = next;
-        }
         for (size_t i = 0; i < std::size(kTopItems); ++i) {
             if (i == 3 || i == 5 || i == 8 || i == 9 || i == 10) {  // groups: file | undo redo | clipboard | delete | search | overlays
                 const int lx = x + group / 2 - gap;
-                if (!trays) c.fill({lx, y + scale(8), lx + 1, y + b - scale(8)}, kBorder);
+                c.fill({lx, y + scale(8), lx + 1, y + b - scale(8)}, kBorder);
                 x += group;
             }
             const TopItem& it = kTopItems[i];
