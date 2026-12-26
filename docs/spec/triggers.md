@@ -161,6 +161,10 @@ Users:
   applies), and show on as many.
 - TRG-193: In the block picker a block that the user never selected or added has a dot, and so has each category with such a
   block. The setting SeenBlocks keeps the others, so the new blocks of an update have a dot.
+- TRG-235: Favorites is a category of the block picker, after Everything, with the blocks that the user added. A click on a
+  block's star, the right-click menu (Add to favorites, Remove from favorites) or Ctrl+D adds or removes the block. The star
+  shows on a favorite, and on the row at the mouse and the selected row. The setting FavoriteBlocks keeps them, for all
+  projects. A project's own blocks cannot be favorites. Test: `data-triggers-favorite`.
 - TRG-194: Ctrl+click and Shift+click in the triggers' list choose several triggers, folders and variables. A drag, Copy, Cut,
   Paste, Duplicate, Delete and Turn on or off act on all of them, each as one undo step. They keep their order and go
   one after the other with no gap (2, 3 and 5 dragged before 1: 2, 3, 5, 1, 4).

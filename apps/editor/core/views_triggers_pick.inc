@@ -16,6 +16,7 @@ public:
 
 std::vector<std::string> gRecentBlocks;  // the blocks added last, newest first (the picker's Recent)
 const char* const kRecentCategory = "\x01Recent";
+const char* const kFavoriteCategory = "\x01Favorites";
 
 // Other words that find a block (TRG-154): the words people type for it that are not in its title. A typed word that is
 // one of them puts the block first, before the titles that start with it.
@@ -93,6 +94,25 @@ void markBlockSeen(const std::string& id) {
     prefs::setList(L"SeenBlocks", l);
 }
 
+// The blocks the user added to the picker's Favorites (the setting FavoriteBlocks, by id; TRG-235). Not a project's own blocks:
+// their ids are the project's.
+inline std::set<std::string>& favoriteBlocks() {
+    static std::set<std::string> favorites = [] {
+        std::set<std::string> s;
+        if (std::vector<std::wstring> l; !gSettingsOff && prefs::list(L"FavoriteBlocks", l))
+            for (const auto& id : l) s.insert(narrow(id));
+        return s;
+    }();
+    return favorites;
+}
+bool isFavoriteBlock(const TriggerDef& d) { return !d.own && favoriteBlocks().count(d.id); }
+void setFavoriteBlock(const TriggerDef& d, bool on) {
+    if (d.own || !(on ? favoriteBlocks().insert(d.id).second : favoriteBlocks().erase(d.id) > 0) || gSettingsOff) return;
+    std::vector<std::wstring> l;
+    for (const auto& s : favoriteBlocks()) l.push_back(widen(s));
+    prefs::setList(L"FavoriteBlocks", l);
+}
+
 // The category each picker (actions, conditions) last showed, while StarDraft runs.
 std::string gLastBlockCategory[2];
 
@@ -109,13 +129,27 @@ constexpr int kBlockPickAdd = 1, kBlockPickCancel = 2;
 namespace blockPickLayout {
 constexpr int kCatW = 260, kInfoH = 190, kSearchIcon = 18, kSearchTextX = 32, kSearchTextH = 18;
 constexpr int kCatRowH = 28, kBlockRowH = 46;
+constexpr int kStar = 14;  // the star of a favorite block, at the right of its row (its click area: kStarHit wide)
+constexpr int kStarHit = 28;
 constexpr int kNativeBarW = 17;  // the native list box's scroll bar (SM_CXVSCROLL): the rows kept their width beside it
 }  // namespace blockPickLayout
+
+// A list that asks `onPress` first about a click on a row (a block's star): true, and the click does nothing else.
+struct BlockPickList final : stardraft::kit::ListView {
+    std::function<bool(int, draw::Point)> onPress;
+    bool mouse(const draw::MouseEvent& e) override {
+        const bool press = e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick;
+        if (press && e.button == 0 && onPress)
+            if (const int i = rowAt(e.pt); i >= 0 && onPress(i, e.pt)) return true;
+        return ListView::mouse(e);
+    }
+};
 
 class BlockPickView final : public draw::View {
 public:
     BlockPickView(BlockPickHost& host, bool condition, const std::string& startCategory, const std::wstring& search) : host_(host), condition_(condition) {
         categories_.push_back("");
+        categories_.push_back(kFavoriteCategory);
         const bool anyRecent = std::any_of(gRecentBlocks.begin(), gRecentBlocks.end(), [&](const std::string& id) {
             const TriggerDef* d = TriggerDef::find(id);
             return d && !d->value && d->condition == condition;
@@ -145,6 +179,17 @@ public:
             invalidate();
         };
         blocks_.onActivate = [this](int) { choose(); };
+        blocks_.onPress = [this](int i, draw::Point p) {
+            if (i >= int(shown_.size()) || shown_[size_t(i)]->own || !starRect(blockTextRect(nativeRow(blocks_, blocks_.rowRect(i)))).contains(p)) return false;
+            return toggleFavorite(*shown_[size_t(i)]), true;
+        };
+        blocks_.onContext = [this](int i, draw::Point p) {
+            if (i < 0 || i >= int(shown_.size()) || shown_[size_t(i)]->own) return;
+            const TriggerDef* d = shown_[size_t(i)];
+            void shellMenuAt(draw::View& from, draw::Point at, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);  // (sdl_panels.inc)
+            shellMenuAt(blocks_, p, {menuItem(1, isFavoriteBlock(*d) ? L"&Remove from favorites" : L"&Add to favorites", L"Ctrl+D")}, widen(d->title),
+                        [this, d](int) { toggleFavorite(*d); });
+        };
         add_.setText(condition ? L"Add condition" : L"Add action");
         add_.setTone(stardraft::kit::Tone::Primary);  // (the native default button)
         add_.onClick = [this] { choose(); };
@@ -179,6 +224,17 @@ public:
         if (const TriggerDef* d = selected()) result_ = d->id, picked_ = true, close();
     }
     void cancel() { close(); }
+    // Into Favorites, or out of it (the star, the right-click menu, Ctrl+D). In Favorites the list follows.
+    void toggleFavorite(const TriggerDef& d) {
+        setFavoriteBlock(d, !isFavoriteBlock(d));
+        if (cats_.cursor() >= 0 && categories_[size_t(cats_.cursor())] == kFavoriteCategory && words().empty()) {
+            const int row = blocks_.cursor(), top = blocks_.scrollTop();
+            fill();
+            blocks_.setScrollTop(top);
+            if (d.id != (selected() ? selected()->id : "") && !shown_.empty() && row >= 0) blocks_.selectOnly(std::min(row, int(shown_.size()) - 1));
+        }
+        invalidate();
+    }
     // The self-tests: a category row, the search text (as typed: the blocks follow).
     void selectCategory(int i) {
         cats_.selectOnly(i);
@@ -214,7 +270,7 @@ public:
         cats_.setFrame({pad, listTop, pad + catW, listTop + listH});
         blocks_.setFrame({pad * 2 + catW, listTop, W - pad, listTop + listH});
         placeButtons();
-        for (stardraft::kit::ListView* l : {&cats_, &blocks_}) {  // (before the window had a size, the lists had no room: from the top)
+        for (stardraft::kit::ListView* l : {&cats_, static_cast<stardraft::kit::ListView*>(&blocks_)}) {  // (before the window had a size, the lists had no room: from the top)
             l->setScrollTop(0);
             if (l->isSelected(l->cursor())) l->ensureVisible(l->cursor());
         }
@@ -226,6 +282,10 @@ public:
         using draw::Key;
         if (e.key == Key::Enter) return choose(), true;
         if (e.key == Key::Escape) return cancel(), true;
+        if (e.key == Key('D') && (e.mods & draw::kCtrl)) {
+            if (const TriggerDef* d = selected()) toggleFavorite(*d);
+            return true;
+        }
         if (e.key == Key::F1) {  // the selected block's help page, beside the picker
             if (const TriggerDef* d = selected()) host_.help(d->id);
             return true;
@@ -298,9 +358,10 @@ private:
         for (const TriggerDef* def : listed_) {
             const TriggerDef& d = *def;
             if (d.listKind() != (condition_ ? 0 : 1)) continue;
-            const bool recent = category == kRecentCategory;
+            const bool recent = category == kRecentCategory, favorite = category == kFavoriteCategory;
             if (recent && ws.empty() && std::find(gRecentBlocks.begin(), gRecentBlocks.end(), d.id) == gRecentBlocks.end()) continue;
-            if (!recent && !category.empty() && ws.empty() && d.category != category) continue;
+            if (favorite && ws.empty() && !isFavoriteBlock(d)) continue;
+            if (!recent && !favorite && !category.empty() && ws.empty() && d.category != category) continue;
             std::wstring hay = widen(d.title + " " + d.sentence + " " + d.category + " " + d.docs) + L" " + blockAliases(d.id);
             std::transform(hay.begin(), hay.end(), hay.begin(), ::towlower);
             bool ok = true;
@@ -325,6 +386,7 @@ private:
         int sel = 0;
         for (size_t i = 0; i < shown_.size() && !best; ++i)
             if (shown_[i]->id == selId) sel = int(i);
+        blocks_.setEmptyHint(category == kFavoriteCategory && ws.empty() ? tr(L"To add a favorite, click the star of a block.") : std::wstring());
         blocks_.setCount(0);  // (a new list: the old rows' selection goes)
         blocks_.setCount(int(shown_.size()));
         blocks_.setScrollTop(0);
@@ -347,11 +409,14 @@ private:
         rowGround(c, row, s.selected);
         const draw::Rect r{row.left + scale(12), row.top, row.right - scale(10), row.bottom};
         const std::string& cn = categories_[size_t(i)];
-        const std::wstring name = cn.empty() ? L"Everything" : cn == kRecentCategory ? L"Recent" : widen(cn);
+        const std::wstring name = cn.empty() ? L"Everything" : cn == kRecentCategory ? L"Recent" : cn == kFavoriteCategory ? L"Favorites" : widen(cn);
         c.text(r, name, s.selected ? kAccent : kText, draw::kLeft | draw::kMiddle);
         if (cn != kRecentCategory) {  // how many blocks it has, small and dim at the right
             const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
-            const std::wstring count = std::to_wstring(counts_[size_t(i)]);
+            const bool favorites = cn == kFavoriteCategory;  // (its number changes while the picker is open)
+            const std::wstring count = std::to_wstring(!favorites ? counts_[size_t(i)] : int(std::count_if(listed_.begin(), listed_.end(), [&](const TriggerDef* d) {
+                return d->listKind() == (condition_ ? 0 : 1) && isFavoriteBlock(*d);
+            })));
             c.text(r, count, kDim, draw::kRight | draw::kMiddle);
             if (std::any_of(listed_.begin(), listed_.end(), [&](const TriggerDef* d) {
                     return !d->own && d->listKind() == (condition_ ? 0 : 1) && (cn.empty() || d->category == cn) && !seenBlocks().count(d->id);
@@ -359,6 +424,24 @@ private:
                 unseenDot(c, r.right - c.measure(count) - scale(12), (r.top + r.bottom) / 2);
             c.setFont(of);
         }
+    }
+    // A block's row without its margins, and its star at the right of the title.
+    static draw::Rect blockTextRect(draw::Rect row) { return {row.left + scale(12), row.top, row.right - scale(10), row.bottom}; }
+    static draw::Rect starRect(draw::Rect r) {
+        using namespace blockPickLayout;
+        const int right = r.right - scale(14);  // (the dot of an unseen block is right of it)
+        return {right - scale(kStarHit), r.top, right, r.top + scale(kStarHit)};
+    }
+    static void paintStar(draw::Canvas& c, draw::Rect hit, bool on, draw::Color ink) {
+        const float cx = (hit.left + hit.right) / 2.0f, cy = (hit.top + hit.bottom) / 2.0f + float(scale(1)), size = float(scale(blockPickLayout::kStar)) / 2;
+        draw::Canvas::PointF p[10];
+        for (int k = 0; k < 10; ++k) {
+            const double a = 3.141592653589793 * k / 5;
+            const float at = k % 2 ? size * 0.45f : size;
+            p[k] = {cx + at * float(std::sin(a)), cy - at * float(std::cos(a))};
+        }
+        if (on) return c.smoothPolygon(p, 10, ink);
+        for (int k = 0; k < 10; ++k) c.smoothLine(p[k], p[(k + 1) % 10], ink, float(std::max(1, scale(1))));
     }
     static void unseenDot(draw::Canvas& c, int x, int y) {
         const int d = scale(3);
@@ -368,12 +451,14 @@ private:
     void paintBlock(draw::Canvas& c, int i, draw::Rect row, stardraft::kit::RowState s) {
         if (i < 0 || i >= int(shown_.size())) return;
         rowGround(c, row, s.selected);
-        const draw::Rect r{row.left + scale(12), row.top, row.right - scale(10), row.bottom};
+        const draw::Rect r = blockTextRect(row);
         const TriggerDef& def = *shown_[size_t(i)];
+        const bool favorite = isFavoriteBlock(def);
+        if (!def.own && (favorite || s.hot || s.selected)) paintStar(c, starRect(r), favorite, favorite ? kAccentBright : kDim);
         if (!def.own && !seenBlocks().count(def.id)) unseenDot(c, r.right - scale(6), r.top + scale(14));
         const int mark = def.own ? scale(22) : 0;  // (an own block's icon before its name)
         if (mark) c.icon({r.left, r.top + scale(6), r.left + scale(16), r.top + scale(22)}, int(trigOwnIcon(def)), kDim, scale(16));
-        drawMatched(c, {r.left + mark, r.top + scale(4), r.right, r.top + scale(24)}, widen(def.title), words(), kText);  // (on the pill too)
+        drawMatched(c, {r.left + mark, r.top + scale(4), def.own ? r.right : starRect(r).left, r.top + scale(24)}, widen(def.title), words(), kText);  // (on the pill too)
         std::wstring sentence;
         for (size_t k = 0; k < def.sentence.size();) {
             if (def.sentence[k] == '{') {
@@ -398,7 +483,8 @@ private:
     std::vector<const TriggerDef*> listed_ = TriggerDef::listed();
     std::vector<const TriggerDef*> shown_;
     SearchBox search_;
-    stardraft::kit::ListView cats_, blocks_;
+    stardraft::kit::ListView cats_;
+    BlockPickList blocks_;
     stardraft::kit::Button add_, cancel_;
     int buttonW_[2] = {scale(stardraft::kit::kButtonMinW), scale(stardraft::kit::kButtonMinW)};  // Cancel, Add
     std::string result_;

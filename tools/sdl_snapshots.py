@@ -1149,6 +1149,10 @@ CASES += [
     ("data-triggers-edits", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169",
                              "--click", "460,371", "--type", "Set resources in fields", "--key", "Enter", "--click", "827,376",
                              "--type", "800", "--key", "Enter", "--key", "Del", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "data"),
+    # Favorites in the block picker (TRG-235): a searched block becomes a favorite with Ctrl+D, a click on Favorites lists
+    # only it (the search goes), Enter adds it.
+    ("data-triggers-favorite", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169",
+                                "--click", "460,371", "--type", "Set resources in fields", "--key", "Ctrl+D", "--click", "60,99", "--key", "Enter"], "data"),
     # Quick add in the Triggers workspace (roadmap R61): a new trigger, then Q in the pane, "game speed" and Enter add
     # Set the game speed to its actions.
     # The help of a check (roadmap R38): Leave the loop outside a loop is an error; F1 opens Trigger checks at "scope".
