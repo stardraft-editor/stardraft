@@ -272,6 +272,17 @@ at its start.
 - DAT-87: A part of a diagram lights its fields when the mouse is over it, and a chip beside it names the part.
 - DAT-108: The image player has a player color (a click gives the next of the 12 players; players 1 to 8 in the open
   map's colors) and a Ground button that puts the open map's terrain under the image.
+- DAT-115: In the image player, an attack of the unit whose graphics the image is fires the bullets of its weapon
+  (weapons.dat Graphics) at a target: the ring where the user drags it, else a dim ring ahead of the image. The target is
+  64 to 96 pixels away, or up to 160 so that a fast bullet flies for two ticks; the middle of the stage is between the
+  image and its target. A bullet runs as in the game (`BulletSim`): its place, its flight and its end by Weapon Behavior,
+  the offsets, Launch Spin and Remove After, the speed, acceleration and turn radius of its flingy, two bullets with the
+  Damage Factor 2, and its hit effect (its Death animation) with its sounds. The values are the project's. An image that
+  a unit's sprite makes (the Archon's body, the Missile Turret's turret) fires as that unit. A melee attack, a spell (the
+  script's castspell) and a weapon with no Graphics make no bullet. There is no target unit: a weapon that hits an area
+  round its target (8) aims at the target, and a bounce (7) ends at the first hit.
+- DAT-116: In the image player and its timeline, an attack repeats at the unit's Weapon Cooldown, counted from the start
+  of its animation, as in the game (without the game's random -1 to 2 ticks).
 - DAT-109: A changed field that the map view does not show (VIEW-72: GRP File, the overlays, the sizes, the placement
   box, the elevation, the health bar, the construction image) has a dim "not shown on the map" chip at the end of its
   row.
@@ -380,7 +391,8 @@ at its start.
   `src/dat_extras.cpp` (strings, requirements, button sets, unit looks), `include/stardraft/dat_units.h`,
   `include/stardraft/game_time.h` (frames and seconds),
   `src/dat_units.cpp` (converted values, hit point scale), `include/stardraft/portraits.h`, `src/portraits.cpp`,
-  `src/smacker.cpp` (portraits), `include/stardraft/wireframes.h`, `src/wireframes.cpp`, `src/hd_preview.cpp`,
+  `src/smacker.cpp` (portraits), `include/stardraft/bullet_sim.h`, `src/bullet_sim.cpp` (a weapon's bullet, DAT-115),
+  `include/stardraft/wireframes.h`, `src/wireframes.cpp`, `src/hd_preview.cpp`,
   `include/stardraft/hd_assets.h`, `src/project_build.cpp` (`writeDatEdits`, `writeExtrasEdits`),
   `src/eud_project.cpp` (`datFile`, `writeGenerated`, `writeGeneratedScript`).
 - Core views and model (portable): `apps/editor/core/data_model.inc`, `data_list.inc`, `data_nav.inc`,
@@ -404,6 +416,8 @@ Other files of this area:
   memory runs; the fields that stop a map (no code, a note); project build with euddraft; the edited selection circle and Unit
   Direction.
 - `tools/tests/dat_preview_test.cpp`: the fields that the map view shows and does not show (DAT-109).
+- `tools/tests/editor_test.cpp` (`iscriptPlayerTest`, `bulletTest`): the image player's scripts; the bullets of every
+  unit's attacks (DAT-115).
 - `tools/tests/help_test.cpp`: the pages, their links, the topic of each .dat field, the converted units.
 - `tools/tests/portrait_test.cpp`: SMK and WebM portraits (SD, HD2, HD, Carbot).
 - `tools/tests/hd_test.cpp`: HD art decoding.

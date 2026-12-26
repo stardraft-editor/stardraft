@@ -109,6 +109,7 @@
 #include "map_preview.h"  // apps/quicklook: preview::tileColors (core/views_isom_rules.inc: the mapper's minimap)
 #include "stardraft/portraits.h"  // the portraits' clips (core/data_pictures.inc)
 #include "stardraft/sprites.h"  // the image player (core/data_pictures.inc)
+#include "stardraft/bullet_sim.h"  // ... and its bullets
 #include "stardraft/scene.h"
 #include "stardraft/settings.h"
 #include "stardraft/hd_assets.h"

@@ -1196,6 +1196,17 @@ CASES += [
     # The image player's player color (two clicks: Player 3's teal) and Ground (the map's terrain under the Marine): DAT-108.
     ("data-images-owner-ground", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:239", "--click", "1157,746",
                                   "--click", "1157,746", "--click", "1195,746", "--wait", "300"], "data"),
+    # An attack's bullets in the image player (DAT-115, DAT-116): the Dragoon's shot flies to its target and hits, again each
+    # 30 ticks (its cooldown); the Marine's hits show on the target at once, each 15 ticks; the Goliath's turret fires two
+    # missiles; the Missile Turret's turret, an overlay of its sprite, fires too; a Zealot fires nothing. The picture: the
+    # Dragoon's Ground attack 11 ticks after its start (a click on the timeline), the bolt between it and its target.
+    ("data-player-dragoon-attack", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:122", "--check", "imageplayer:2:110"], "data"),
+    ("data-player-marine-attack", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:239", "--check", "imageplayer:2:70"], "data"),
+    ("data-player-goliath-missiles", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:235", "--check", "imageplayer:3:60"], "data"),
+    ("data-player-turret-missile", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:297", "--check", "imageplayer:3:40"], "data"),
+    ("data-player-zealot-melee", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:151", "--check", "imageplayer:2:60"], "data"),
+    ("data-images-attack-shot", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:122", "--click", "1242,508", "--wait", "100",
+                                 "--click", "944,830", "--wait", "200"], "data"),
     ("map-edited-graphics-remake", ["--newproject", "{newdir}", "--check", "editedgraphics:remake", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
     ("data-quick-toggle", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "554,285:Repeat8"], "data"),
     ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,489,0,1", "--click", "293,489:Repeat8"], "map"),
@@ -4076,6 +4087,24 @@ def check_player_count(image, want, ticks):
             if k > want or (n == 0 and k != want):
                 return f"tick {n}: image {image} drawn {k} times, not {want}"
         return None
+    return check
+
+
+def check_player_bullets(ticks, bullets):
+    """None when the player ran `ticks` ticks and fired `bullets`, in their order: (the first tick that shows it, the first
+    tick of its hit, the hit's x and y from the sprite)."""
+    def check(output):
+        rows = re.findall(r"^tick (\d+):(.*)$", output, re.M)
+        if len(rows) != ticks:
+            return f"{len(rows)} ticks of the image player, not {ticks}"
+        first, hit = {}, {}
+        for t, (_, row) in enumerate(rows):
+            for kind, n, x, y in re.findall(r" (bullet|hit)(\d+):\d+/\d+@(-?\d+),(-?\d+)", row):
+                first.setdefault(int(n), t)
+                if kind == "hit":
+                    hit.setdefault(int(n), (t, int(x), int(y)))
+        got = [(first[n], *hit.get(n, (None, None, None))) for n in sorted(first)]
+        return None if got == bullets else f"bullets (first tick, tick of the hit, x, y): {got}, not {bullets}"
     return check
 
 
@@ -7260,6 +7289,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-sfx-double-click": check_double_click_rows(("list entry 3;", "list entry 5;"), '1 plays, last "sfx 5"'), "data-picker-typing": check_picker_typing,
           "project-player-turret-idle": check_player_follows(298, 296, 72), "project-player-scourge-air": check_player_follows(1, 0, 72),
           "project-player-turret-death": check_player_count(334, 1, 6),
+          "data-player-dragoon-attack": check_player_bullets(110, [(t, t + 6, 57, 57) for t in (8, 32, 62, 92)]),
+          "data-player-marine-attack": check_player_bullets(70, [(t, t, 45, 45) for t in (3, 16, 31, 46, 61)]),
+          "data-player-goliath-missiles": check_player_bullets(60, [(t, t + 10, 49, 49) for t in (1, 1, 23, 23, 45, 45)]),
+          "data-player-turret-missile": check_player_bullets(40, [(1, 14, 68, 68), (16, 29, 68, 68), (31, None, None, None)]),
+          "data-player-zealot-melee": check_player_bullets(60, []),
           "project-form-2560": check_data_form("two columns"), "project-form-2560-scale15": check_data_form("two columns"),
           "project-form-1600": check_data_form("two columns"), "project-form-1600-weapon": check_data_form("two columns"),
           "project-form-1600-image": check_data_form("two columns"), "project-form-2560-scale2": check_data_form("two columns"),
