@@ -258,7 +258,7 @@ def zerg():
         for px,py,pr in((10,10.5,2.7),(16.4,11.,1.9),(11.6,16.8,1.9),(17.,16.6,1.3)): S.pore(np.hypot(dx-px,dy-py),pr)
         e2=T-e; solid=blur(S.m*1.,.2); under=np.exp(-np.clip(blur(S.m*1.,1.6),0,1)*1.3)[...,None]; back=edge(tube_rail(e2*np.where(hor,1.,1.15),x,y,T),np.minimum(e2,rbox(x,y,0,0,w,w,7)))*under
         o=rbox(x,y,.2,.2,w-.2,w-.2,9); return mix(back,edge(S.color(),np.minimum(e2,np.where(S.m,9,0))),np.clip(solid*1.15,0,1)),np.maximum(sm(0,.5,o)*(e>1.6),solid)*sm(0,.4,e2)
-    R.bezel=bezel; R.inset=(TH,TV,TH,TV); R.grow=Skin_
+    R.bezel=bezel; R.inset=(TH,TV,TH,TV)
     def crest(side):
         w=190; x,y=grid(w,TV); y=y if side=='t' else TV-y; u=x-w/2; S=Skin_(x,y); b=lambda t,c,wd: np.exp(-((t-c)/wd)**2)
         body=lambda t: np.maximum(9.*np.exp(-(np.abs(t)/44)**2.6)+3.4*np.exp(-(np.abs(t)/76)**6)*np.clip((93-np.abs(t))/22,0,1)**.6,.05)
@@ -288,24 +288,6 @@ def plate(R,fill,line,w=40,h=40,r=None,top=False,shape=None,hollow=False):    # 
     x,y=grid(w,h); o=(shape or R.shape)(x,y,w,h+30 if top else h,R.r if r is None else r); c=mix(np.broadcast_to(C(*line).clip(0,255),(*x.shape,3)),C(*fill),hard(1,o)); return c,hard(0,o)*(1-hard(1,o) if hollow else 1)
 def raised(R,key,top=False,hot=False,sel=False,h=40):
     F=R.face; return plate(R,R.tok[key],F['sel']*(1.12 if hot else 1.) if sel else F['line']*(1.45 if hot else 1.),h=h,top=top)
-def button(name,R,key,hot=False,sel=False):   # a flat plate in a slim frame of the theme's metal: sharp lines, no bevel
-    n=44; x,y=grid(n,n); dx=np.minimum(x,n-x); dy=np.minimum(y,n-y); F=R.face; k=1.22 if hot else 1.; fill=C(*R.tok[key]); c=np.broadcast_to(fill,(*x.shape,3))*(1.10-.20*y/n)[...,None]; line=C(*F['sel'])*(1.15 if hot else 1.)
-    side=np.where(dy<=dx,np.where(y<n/2,1.,.62),.80)                 # the light comes from the top
-    if name in('general','terran'):      # a cut plate: the frame is wide in the corners, a dark cut, one thin line in the well
-        base=C(92,92,96) if name=='general' else C(88,92,110); o=cbox(x,y,0,0,n,n,4.5); b=-cbox(x,y,2,2,n-2,n-2,8.)
-        c=mix(c,line if sel else base*.62,hard(1,-b)*hard(0,2.+b)*(1. if sel else .55)); c=np.where((b>-1)[...,None],mix(c,C(3,3,5),hard(0,1+b)),c)
-        c=mix(c,base*k*.78,hard(0,b)); c=mix(c,EDGE*(.92*k*side)[...,None].clip(0,1.1),hard(0,1-o)); return c.clip(0,255),hard(0,o)
-    if name=='protoss':                  # a yellow plate, a dark cut and a cyan line around the well
-        gold=mix(np.broadcast_to(C(142,144,42),c.shape),C(206,208,96),np.clip((side-.62)/.38,0,1)); o=rbox(x,y,0,0,n,n,4.5); b=-rbox(x,y,3,3,n-3,n-3,2.5)
-        c=mix(c,line if sel else line*.60,hard(0,2+b)); c=mix(c,C(6,9,10),hard(0,1+b)); c=mix(c,gold*(1.14 if hot else 1.),hard(0,b))
-        c=mix(c,C(10,10,4),hard(0,b)*hard(0,.5-np.abs(dx-8.5))*.9); return c.clip(0,255),hard(0,o)
-    o=rbox(x,y,0,0,n,n,4.5); g=C(150,140,136)                         # Zerg: a gray rail, with flesh that holds its corners
-    c=mix(c,C(5,4,4),hard(0,3-o)); c=mix(c,g*(.62*k*side)[...,None],hard(0,1-o)); c=mix(c,line if sel else g*.42,hard(2,o)*hard(0,3-o))
-    S=R.grow(x,y)
-    for cx,cy,q,r in((0,0,1.,2.2),(1,1,1.,2.2)):
-        X=n-x if cx else x; Y=n-y if cy else y; m=12.5; ln=np.where((X<m)&(Y<m),np.hypot(X-m,Y-m),np.where(X<m,m-X,m-Y)); al=np.where((X<m)&(Y<m),np.arctan2(m-Y,m-X)*m-np.pi*m/4,np.where(X<m,-(Y-m)-np.pi*m/4,X-m+np.pi*m/4)); w=(X<22)&(Y<22)&((X<m)|(Y<m))
-        S.strand(al,ln,lambda t: 10.4+.4*np.sin(t*.42+cx*2+cy),lambda t: r*np.clip(1-np.abs(t/(11.2*q))**2.4,0,1)**.7,lambda t: sm(6,3,np.abs(t+2-cx*5)),.4,1.,where=w,pitch=2.2)
-    f=np.clip(blur(S.m*1.,.2)*1.15,0,1); return mix(c,np.clip(S.color(.4)*(1.18 if hot or sel else 1.02),0,255),f).clip(0,255),np.maximum(hard(0,o),f*sm(-1.,0,o))
 def sunk(R,key,w=40,h=40,r=None): return plate(R,R.tok[key],R.steel*.62,w,h,r)
 def check(R,on,hot,round_=False):
     n=18; x,y=grid(n,n); line=R.led if on else R.steel*(1.5 if hot else 1.05); c,a=plate(R,R.tok['accentFill' if on and not round_ else 'field'],line,n,n,9 if round_ else R.r*.6,shape=(lambda x,y,w,h,r: rbox(x,y,0,0,w,h,r)) if round_ else None)
@@ -327,9 +309,7 @@ def build(name,race,quiet,dst):
     if not quiet: items.append(('tile','wall',out(wall(name),1.),(0,)*4,0,0))
     items.append(('tile','menuBar',out(getattr(R,'menu',R.rail),1.),(0,)*4,0,0))
     m=(10,)*4
-    if quiet: P('ctl',raised(R,'ctl'),m); P('hot',raised(R,'ctl'),m); P('ctlHot',raised(R,'ctlHot',hot=True),m); P('sel',raised(R,'sel',sel=True),m); P('selHot',raised(R,'selHot',sel=True,hot=True),m)
-    else:
-        for k,a in(('ctl',{}),('hot',{}),('ctlHot',dict(hot=True)),('sel',dict(sel=True)),('selHot',dict(sel=True,hot=True))): P(k,button(name,R,'ctl' if k=='hot' else k,**a),(14 if name=='zerg' else 10,)*4)
+    P('ctl',raised(R,'ctl'),m); P('hot',raised(R,'ctl'),m); P('ctlHot',raised(R,'ctlHot',hot=True),m); P('sel',raised(R,'sel',sel=True),m); P('selHot',raised(R,'selHot',sel=True,hot=True),m)
     P('ctlDown',plate(R,tok['ctlDown'],tok['ctlDown']),m); P('field',sunk(R,'field'),m);
     P('tab',raised(R,'readOnly',h=30,top=True),m); P('tabHot',raised(R,'ctl',h=30,top=True),m); P('tabOn',raised(R,'ctl',h=30,top=True,hot=True),m); P('tabSel',raised(R,'sel',h=30,top=True,sel=True),m)
     P('mapView',plate(R,(0,0,0),tok['accent'],16,16,0,shape=lambda x,y,w,h,r: cbox(x,y,0,0,w,h,0),hollow=True),(4,)*4)
