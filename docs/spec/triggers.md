@@ -167,6 +167,9 @@ Users:
   projects. A project's own blocks cannot be favorites. Test: `data-triggers-favorite`.
 - TRG-236: Unit count is a condition of its own that reads the game's tables: all the units of a type (0x582324) or the
   finished ones (0x584DE4), for one player. Units owned (Command) and Units at a location (Bring) stay as they are.
+- TRG-238: The unit blocks have two categories, for conditions, actions and values: Units by type (units by a type, a player or
+  a location, and the blocks on locations) and Specific unit (one unit or a unit group: each block with a value of the type
+  UnitRef). The other categories keep their order. The names are only in `src/data/trigger_blocks.inc`: replace them there.
 - TRG-194: Ctrl+click and Shift+click in the triggers' list choose several triggers, folders and variables. A drag, Copy, Cut,
   Paste, Duplicate, Delete and Turn on or off act on all of them, each as one undo step. They keep their order and go
   one after the other with no gap (2, 3 and 5 dragged before 1: 2, 3, 5, 1, 4).

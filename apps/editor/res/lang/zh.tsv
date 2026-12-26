@@ -6023,5 +6023,7 @@ Isometric terrain blends in front of protected tiles	等角地形会在受保护
 &Add to favorites	添加到收藏(&A)
 &Remove from favorites	从收藏中移除(&R)
 To add a favorite, click the star of a block.	要添加收藏，请点击模块上的星标。
+Units by type	按类型的单位
+Specific unit	特定单位
 one unit	一个单位
 one for each player	每个玩家一个

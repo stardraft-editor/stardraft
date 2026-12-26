@@ -33,7 +33,8 @@
 <p><strong>Watch out:</strong> turn on EUD Turbo on the Project page for timers shorter than 31 frames (1.3 seconds) and for frames passed. A project with a timer does not save in older versions of StarDraft.</p>
 <h2 id="conditions">Conditions</h2>
 <p>A condition is true or false. A trigger runs its actions when its conditions are true.</p>
-<p><strong>Units</strong>: <a href="#cond-bring">Units at a location</a>, <a href="#cond-command">Units owned</a>, <a href="#cond-unitcount">Unit count</a>, <a href="#cond-commandmost">Owns the most</a>, <a href="#cond-commandmostat">Owns the most at a location</a>, <a href="#cond-commandleast">Owns the fewest</a>, <a href="#cond-commandleastat">Owns the fewest at a location</a>, <a href="#cond-unitis">A unit is (state)</a>, <a href="#cond-unittype">A unit's type is</a>, <a href="#cond-unitordertarget">A unit's order is on a unit</a>, <a href="#cond-unitcasts">A unit casts an order on a point</a>, <a href="#cond-unitcastsunit">A unit casts an order on a unit</a>, <a href="#cond-unitkilledby">A unit was killed by a player</a>, <a href="#cond-unitowner">A unit's owner is</a>, <a href="#cond-unitprop">Check a unit's property</a>, <a href="#cond-unitselected">A unit is selected</a>, <a href="#cond-unitin">A unit is in a location</a>, <a href="#cond-near">Two units are near</a>, <a href="#cond-unitdead">A unit is dead</a>, <a href="#cond-unitalive">A unit is alive</a>, <a href="#cond-trains">A unit trains a unit type</a>, <a href="#cond-queueempty">A unit's build queue is empty</a>.</p>
+<p><strong>Units by type</strong>: <a href="#cond-bring">Units at a location</a>, <a href="#cond-command">Units owned</a>, <a href="#cond-unitcount">Unit count</a>, <a href="#cond-commandmost">Owns the most</a>, <a href="#cond-commandmostat">Owns the most at a location</a>, <a href="#cond-commandleast">Owns the fewest</a>, <a href="#cond-commandleastat">Owns the fewest at a location</a>.</p>
+<p><strong>Specific unit</strong>: <a href="#cond-unitis">A unit is (state)</a>, <a href="#cond-unittype">A unit's type is</a>, <a href="#cond-unitordertarget">A unit's order is on a unit</a>, <a href="#cond-unitcasts">A unit casts an order on a point</a>, <a href="#cond-unitcastsunit">A unit casts an order on a unit</a>, <a href="#cond-unitkilledby">A unit was killed by a player</a>, <a href="#cond-unitowner">A unit's owner is</a>, <a href="#cond-unitprop">Check a unit's property</a>, <a href="#cond-unitselected">A unit is selected</a>, <a href="#cond-unitin">A unit is in a location</a>, <a href="#cond-near">Two units are near</a>, <a href="#cond-unitdead">A unit is dead</a>, <a href="#cond-unitalive">A unit is alive</a>, <a href="#cond-trains">A unit trains a unit type</a>, <a href="#cond-queueempty">A unit's build queue is empty</a>.</p>
 <p><strong>Players</strong>: <a href="#cond-kills">Kills</a>, <a href="#cond-mostkills">Has the most kills</a>, <a href="#cond-leastkills">Has the fewest kills</a>, <a href="#cond-deaths">Deaths</a>, <a href="#cond-accumulate">Resources</a>, <a href="#cond-mostresources">Has the most resources</a>, <a href="#cond-leastresources">Has the fewest resources</a>, <a href="#cond-score">Score</a>, <a href="#cond-highestscore">Has the highest score</a>, <a href="#cond-lowestscore">Has the lowest score</a>, <a href="#cond-opponents">Opponents left</a>, <a href="#cond-playerin">Player is in the game</a>, <a href="#cond-playerkind">A player's kind is</a>, <a href="#cond-upgrade">A player's upgrade level</a>, <a href="#cond-tech">A technology is researched</a>, <a href="#cond-prop-player">Check a player's property</a>, <a href="#cond-unitallowed">A player can make a unit type</a>, <a href="#cond-allied">A player is allied with a player</a>, <a href="#cond-sharesvision">A player shares vision with a player</a>, <a href="#cond-locale">The game's language</a>, <a href="#cond-pname">A player's name</a>, <a href="#cond-curplayer">Which player is the current player</a>.</p>
 <p><strong>Variables</strong>: <a href="#cond-switch">Switch</a>, <a href="#cond-compare">Compare numbers</a>, <a href="#cond-flag">Flag is on</a>, <a href="#cond-listitem">Check an item of a list</a>.</p>
 <p><strong>Logic and flow</strong>: <a href="#cond-always">Always</a>, <a href="#cond-never">Never</a>, <a href="#cond-anyof">Any of these</a>, <a href="#cond-not">None of these</a>, <a href="#cond-raw">epScript condition</a>, <a href="#cond-chance">A random chance</a>.</p>
@@ -881,7 +882,8 @@
 <p>An action does something in the game: it creates units, changes values, shows text.</p>
 <p><strong>If</strong>: <a href="#act-ifthen">If</a>, <a href="#act-if">If / else</a>.</p>
 <p><strong>Loops</strong>: <a href="#act-foreachplayer">For each player</a>, <a href="#act-repeat">Repeat</a>, <a href="#act-foreachunit">For each unit</a>, <a href="#act-foreachnewunit">For each new unit</a>, <a href="#act-forrange">For each number</a>, <a href="#act-while">While</a>, <a href="#act-foreachitem">For each item of a list</a>, <a href="#act-foreachselected">For each selected unit</a>, <a href="#act-foreachplayerof">For each player of a kind</a>.</p>
-<p><strong>Units</strong>: <a href="#act-createunit">Create units</a>, <a href="#act-attackfx">Fire a weapon from a place to a place</a>, <a href="#act-createunitprops">Create units with properties</a>, <a href="#act-killunitat">Kill units</a>, <a href="#act-removeunitat">Remove units</a>, <a href="#act-giveunits">Give units</a>, <a href="#act-moveunit">Move units</a>, <a href="#act-order">Order units</a>, <a href="#act-modifyhp">Set hit points</a>, <a href="#act-modifyshields">Set shields</a>, <a href="#act-modifyenergy">Set energy</a>, <a href="#act-modifyresource">Set resources in fields</a>, <a href="#act-modifyhangar">Add to hangars</a>, <a href="#act-invincibility">Invincibility</a>, <a href="#act-doodadstate">Doodad state</a>, <a href="#act-unitkill">Kill this unit</a>, <a href="#act-unitvital">Change a unit's hit points, shields or energy</a>, <a href="#act-unitorder">Order one unit</a>, <a href="#act-unitorderat">Order one unit to a location</a>, <a href="#act-unitorderxy">Order one unit to a point</a>, <a href="#act-unitorderunit">Order one unit to another unit</a>, <a href="#act-unitbuild">Order one unit to build</a>, <a href="#act-unitmorph">Morph a unit</a>, <a href="#act-unittrain">Make a unit train a unit type</a>, <a href="#act-unithotkey">Put a unit in a control group</a>, <a href="#act-unitgive">Give this unit</a>, <a href="#act-unitinvincible">Make this unit invincible</a>, <a href="#act-unitlocation">Center a location on this unit</a>, <a href="#act-unitsethp">Set this unit's hit points</a>, <a href="#act-dotdraw">Draw dot image</a>, <a href="#act-movelocation">Move a location to a unit</a>, <a href="#act-unitprop">Change a unit's property</a>, <a href="#act-unitcolor">Color a unit as a player's</a>, <a href="#act-setloc">Move a location to a point</a>, <a href="#act-addloc">Shift a location</a>, <a href="#act-polarloc">Shift a location in a direction</a>, <a href="#act-rotateloc">Turn a location around another</a>, <a href="#act-killall">Kill all of a unit type</a>, <a href="#act-removeall">Remove all of a unit type</a>, <a href="#act-unitclearq">Clear a unit's build queue</a>, <a href="#act-createunitvar">Create a unit and set a unit variable</a>, <a href="#act-unitremove">Remove this unit</a>, <a href="#act-dilateloc">Grow a location</a>.</p>
+<p><strong>Units by type</strong>: <a href="#act-createunit">Create units</a>, <a href="#act-attackfx">Fire a weapon from a place to a place</a>, <a href="#act-createunitprops">Create units with properties</a>, <a href="#act-killunitat">Kill units</a>, <a href="#act-removeunitat">Remove units</a>, <a href="#act-giveunits">Give units</a>, <a href="#act-moveunit">Move units</a>, <a href="#act-order">Order units</a>, <a href="#act-modifyhp">Set hit points</a>, <a href="#act-modifyshields">Set shields</a>, <a href="#act-modifyenergy">Set energy</a>, <a href="#act-modifyresource">Set resources in fields</a>, <a href="#act-modifyhangar">Add to hangars</a>, <a href="#act-invincibility">Invincibility</a>, <a href="#act-doodadstate">Doodad state</a>, <a href="#act-dotdraw">Draw dot image</a>, <a href="#act-movelocation">Move a location to a unit</a>, <a href="#act-setloc">Move a location to a point</a>, <a href="#act-addloc">Shift a location</a>, <a href="#act-polarloc">Shift a location in a direction</a>, <a href="#act-rotateloc">Turn a location around another</a>, <a href="#act-killall">Kill all of a unit type</a>, <a href="#act-removeall">Remove all of a unit type</a>, <a href="#act-createunitvar">Create a unit and set a unit variable</a>, <a href="#act-dilateloc">Grow a location</a>.</p>
+<p><strong>Specific unit</strong>: <a href="#act-unitkill">Kill this unit</a>, <a href="#act-unitvital">Change a unit's hit points, shields or energy</a>, <a href="#act-unitorder">Order one unit</a>, <a href="#act-unitorderat">Order one unit to a location</a>, <a href="#act-unitorderxy">Order one unit to a point</a>, <a href="#act-unitorderunit">Order one unit to another unit</a>, <a href="#act-unitbuild">Order one unit to build</a>, <a href="#act-unitmorph">Morph a unit</a>, <a href="#act-unittrain">Make a unit train a unit type</a>, <a href="#act-unithotkey">Put a unit in a control group</a>, <a href="#act-unitgive">Give this unit</a>, <a href="#act-unitinvincible">Make this unit invincible</a>, <a href="#act-unitlocation">Center a location on this unit</a>, <a href="#act-unitsethp">Set this unit's hit points</a>, <a href="#act-unitprop">Change a unit's property</a>, <a href="#act-unitcolor">Color a unit as a player's</a>, <a href="#act-unitclearq">Clear a unit's build queue</a>, <a href="#act-unitremove">Remove this unit</a>.</p>
 <p><strong>Players</strong>: <a href="#act-setresources">Change resources</a>, <a href="#act-setscore">Change score</a>, <a href="#act-setdeaths">Change deaths</a>, <a href="#act-setcurplayer">Set the current player</a>, <a href="#act-alliance">Set alliance</a>, <a href="#act-unitallow">A player can make a unit type</a>, <a href="#act-sharevision">Share vision</a>, <a href="#act-ai">Run an AI script</a>, <a href="#act-aiat">Run an AI script at a location</a>, <a href="#act-setkills">Set kills</a>, <a href="#act-playername">Set a player's name</a>, <a href="#act-upgrade">Set a player's upgrade level</a>, <a href="#act-tech">Set a technology researched</a>, <a href="#act-prop-player">Change a player's property</a>.</p>
 <p><strong>Variables</strong>: <a href="#act-setswitch">Switch</a>, <a href="#act-setvar">Change a variable</a>, <a href="#act-newvar">New local variable</a>, <a href="#act-setflag">Turn a flag on or off</a>, <a href="#act-random">Random number</a>, <a href="#act-setunitvartarget">Set a unit variable to a unit's order target</a>, <a href="#act-setunitvar">Set a unit variable</a>, <a href="#act-listset">Change an item of a list</a>, <a href="#act-srand">Set the random seed</a>, <a href="#act-randomize">Randomize the random numbers</a>.</p>
 <p><strong>Logic and flow</strong>: <a href="#act-once">Once</a>, <a href="#act-local">Run local block</a>, <a href="#act-donothing">Do nothing</a>, <a href="#act-comment">Comment</a>, <a href="#act-raw">epScript</a>, <a href="#act-stop">Stop this trigger</a>, <a href="#act-return">Return a value</a>, <a href="#act-returncond">Return true or false</a>, <a href="#act-break">Leave the loop</a>.</p>
@@ -1174,6 +1176,112 @@
 <li><strong>[state]</strong> (on or off, default: the other way): The new state of the door or trap: on, off, or the other way.</li>
 </ul>
 <p><strong>Example:</strong> turn Left Upper Level Door owned by all players at Door on: open the door when the player finds the key.</p>
+<h3 id="act-dotdraw">Draw dot image</h3>
+<p><em>Draw the dot image <em>[image]</em> at <em>[where]</em> for <em>[player]</em> with <em>[unit]</em>, <em>[px]</em> pixels apart</em></p>
+<p>Draws a dot image of the project (Assets &gt; Dot images) with units: one unit for each dot. The dots go row by row from the location, the given pixels apart. Each unit gets the color of its dot, as in EUD Editor 3's dot painter. White dots are the background: they get no unit. After the drawing, the location is where it was before.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[image]</strong> (dot image): The dot image of the project to draw. Each dot is one unit.</li>
+<li><strong>[where]</strong> (location, default: Anywhere): The location where the drawing starts. The dots go row by row from here.</li>
+<li><strong>[player]</strong> (player, default: Player 1): The player who owns the drawn units. The units of this type that the player owns are removed first.</li>
+<li><strong>[unit]</strong> (unit type): The unit type for the dots. Use a type that is only for drawing.</li>
+<li><strong>[px]</strong> (number, 1 to 64, default: 8): The distance between the dots, in pixels, 1 to 64.</li>
+</ul>
+<p><strong>Example:</strong> draw the dot image "Logo" at Title for Player 8 with Terran Marine, 8 pixels apart: show the map's logo at the start.</p>
+<p><strong>Watch out:</strong> It first removes all the units of this type that the player owns: use a unit type that is only for the drawing. Each dot is one unit: a picture of 30 x 30 dots makes 900 units, and a map has room for 1700 units.</p>
+<h3 id="act-movelocation">Move a location to a unit</h3>
+<p><em>Center <em>[where]</em> on a <em>[unit]</em> owned by <em>[player]</em> in <em>[area]</em></em></p>
+<p>Moves a location onto a unit that it finds inside an area.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[where]</strong> (location): The location that moves onto the unit.</li>
+<li><strong>[unit]</strong> (unit type or group): The unit type to find inside the area. The location moves onto a unit of this type.</li>
+<li><strong>[player]</strong> (player or group, default: Player 1): The player who owns the unit to find.</li>
+<li><strong>[area]</strong> (location, default: Anywhere): The location that limits the search. Only units inside this area are found.</li>
+</ul>
+<p><strong>Example:</strong> center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.</p>
+<h3 id="act-setloc">Move a location to a point</h3>
+<p><em>Move <em>[where]</em> to x <em>[x]</em>, y <em>[y]</em></em></p>
+<p>Puts a location at a point on the map, in pixels. One tile is 32 pixels.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[where]</strong> (location): The location to move.</li>
+<li><strong>[x]</strong> (number, default: 0): The horizontal position of the location, in pixels. One tile is 32 pixels.</li>
+<li><strong>[y]</strong> (number, default: 0): The vertical position of the location, in pixels. One tile is 32 pixels.</li>
+</ul>
+<p><strong>Example:</strong> move Target to x 1024, y 512: put the location at a point that a trigger calculates.</p>
+<h3 id="act-addloc">Shift a location</h3>
+<p><em>Shift <em>[where]</em> by x <em>[x]</em>, y <em>[y]</em></em></p>
+<p>Moves a location by a number of pixels. A negative value moves it left or up.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[where]</strong> (location): The location to move. It keeps its size.</li>
+<li><strong>[x]</strong> (number, default: 32): The pixels to move along the x axis. A negative value moves it left.</li>
+<li><strong>[y]</strong> (number, default: 0): The pixels to move along the y axis. A negative value moves it up.</li>
+</ul>
+<p><strong>Example:</strong> shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.</p>
+<h3 id="act-polarloc">Shift a location in a direction</h3>
+<p><em>Shift <em>[where]</em> by <em>[d]</em> pixels in direction <em>[a]</em></em></p>
+<p>Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[where]</strong> (location): The location to move. It keeps its size.</li>
+<li><strong>[d]</strong> (number, default: 64): The distance to move, in pixels. One tile is 32 pixels.</li>
+<li><strong>[a]</strong> (number, default: 0): The direction, 0 to 255. 0 is up, 64 is right, 128 is down and 192 is left.</li>
+</ul>
+<p><strong>Example:</strong> shift Missile by 16 pixels in direction dir: move the missile in the direction of the unit that shot it, in each trigger cycle.</p>
+<p><strong>Watch out:</strong> It moves the location from where it is now. To put the location at a distance from a point, first move the location to the point. Small distances are not exact: 8 pixels in direction 10 can move 1 pixel less than you expect.</p>
+<h3 id="act-rotateloc">Turn a location around another</h3>
+<p><em>Turn <em>[where]</em> around <em>[center]</em> by <em>[a]</em></em></p>
+<p>Moves a location on a circle around the center of another location. The turn is 0 to 255, as the game counts directions: 64 is a quarter turn clockwise. The location keeps its size and its distance from the center.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[where]</strong> (location): The location to turn. It keeps its size and its distance from the center.</li>
+<li><strong>[center]</strong> (location, default: Anywhere): The location that is the center of the turn.</li>
+<li><strong>[a]</strong> (number, 0 to 255, default: 8): The turn, 0 to 255. 64 is a quarter turn clockwise.</li>
+</ul>
+<p><strong>Example:</strong> turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.</p>
+<p><strong>Watch out:</strong> Each turn is not exact: the location can move 1 or 2 pixels from the circle, and after many turns the errors add up. For an exact circle, move the location to the center, then use Shift a location in a direction.</p>
+<h3 id="act-killall">Kill all of a unit type</h3>
+<p><em>Kill all <em>[unit]</em> of <em>[player]</em></em></p>
+<p>Kills every unit of a type a player owns, anywhere on the map.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (unit type or group): The unit type to kill.</li>
+<li><strong>[player]</strong> (player or group, default: Player 8): The player whose units are killed. Units are killed anywhere on the map.</li>
+</ul>
+<p><strong>Example:</strong> kill all Zerg Zergling of Player 8: kill the remaining enemies when the wave ends.</p>
+<h3 id="act-removeall">Remove all of a unit type</h3>
+<p><em>Remove all <em>[unit]</em> of <em>[player]</em></em></p>
+<p>Removes all the units of a type that a player owns, with no death and no score.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (unit type or group): The unit type to remove.</li>
+<li><strong>[player]</strong> (player or group, default: Player 8): The player whose units are removed, with no death and no score. Units are removed anywhere on the map.</li>
+</ul>
+<p><strong>Example:</strong> remove all Terran Civilian of Player 1: remove the civilians at the end of a round with no death.</p>
+<h3 id="act-createunitvar">Create a unit and set a unit variable</h3>
+<p><em>Create <em>[unit]</em> at <em>[where]</em> for <em>[player]</em> and set <em>[var]</em> to it</em></p>
+<p>Creates one unit and puts it in a unit variable. Later blocks can then act on that unit.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (unit type): The unit type to create.</li>
+<li><strong>[where]</strong> (location, default: Anywhere): The location where the unit appears. The unit appears around its center, where there is space.</li>
+<li><strong>[player]</strong> (player, default: Player 1): The player that owns the new unit.</li>
+<li><strong>[var]</strong> (unit variable): The unit variable that keeps the new unit. If there is no space, the variable holds an empty slot.</li>
+</ul>
+<p><strong>Example:</strong> create Jim Raynor (Marine) at Start for Player 1 and set hero to it: use the hero in later triggers.</p>
+<p><strong>Watch out:</strong> If there is no space to create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.</p>
+<h3 id="act-dilateloc">Grow a location</h3>
+<p><em>Grow <em>[where]</em> by x <em>[x]</em>, y <em>[y]</em></em></p>
+<p>Makes a location larger on each side by a number of pixels (smaller with a negative number).</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[where]</strong> (location): The location to make larger or smaller.</li>
+<li><strong>[x]</strong> (number, default: 32): The pixels to add to the left and right sides. A negative number makes the location smaller.</li>
+<li><strong>[y]</strong> (number, default: 32): The pixels to add to the top and bottom sides. A negative number makes the location smaller.</li>
+</ul>
+<p><strong>Example:</strong> grow Blast by x 32, y 32: make the area of the explosion one tile larger on each side.</p>
 <h3 id="act-unitkill">Kill this unit</h3>
 <p><em>Kill <em>[unit]</em></em></p>
 <p>Kills one unit.</p>
@@ -1317,30 +1425,6 @@
 <li><strong>[n]</strong> (number, default: 40): The new hit points, as whole points. For example, 40 is 40 hit points.</li>
 </ul>
 <p><strong>Example:</strong> set the unit's hit points to 40: inside For each unit, set each Terran Marine to 40 hit points.</p>
-<h3 id="act-dotdraw">Draw dot image</h3>
-<p><em>Draw the dot image <em>[image]</em> at <em>[where]</em> for <em>[player]</em> with <em>[unit]</em>, <em>[px]</em> pixels apart</em></p>
-<p>Draws a dot image of the project (Assets &gt; Dot images) with units: one unit for each dot. The dots go row by row from the location, the given pixels apart. Each unit gets the color of its dot, as in EUD Editor 3's dot painter. White dots are the background: they get no unit. After the drawing, the location is where it was before.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[image]</strong> (dot image): The dot image of the project to draw. Each dot is one unit.</li>
-<li><strong>[where]</strong> (location, default: Anywhere): The location where the drawing starts. The dots go row by row from here.</li>
-<li><strong>[player]</strong> (player, default: Player 1): The player who owns the drawn units. The units of this type that the player owns are removed first.</li>
-<li><strong>[unit]</strong> (unit type): The unit type for the dots. Use a type that is only for drawing.</li>
-<li><strong>[px]</strong> (number, 1 to 64, default: 8): The distance between the dots, in pixels, 1 to 64.</li>
-</ul>
-<p><strong>Example:</strong> draw the dot image "Logo" at Title for Player 8 with Terran Marine, 8 pixels apart: show the map's logo at the start.</p>
-<p><strong>Watch out:</strong> It first removes all the units of this type that the player owns: use a unit type that is only for the drawing. Each dot is one unit: a picture of 30 x 30 dots makes 900 units, and a map has room for 1700 units.</p>
-<h3 id="act-movelocation">Move a location to a unit</h3>
-<p><em>Center <em>[where]</em> on a <em>[unit]</em> owned by <em>[player]</em> in <em>[area]</em></em></p>
-<p>Moves a location onto a unit that it finds inside an area.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[where]</strong> (location): The location that moves onto the unit.</li>
-<li><strong>[unit]</strong> (unit type or group): The unit type to find inside the area. The location moves onto a unit of this type.</li>
-<li><strong>[player]</strong> (player or group, default: Player 1): The player who owns the unit to find.</li>
-<li><strong>[area]</strong> (location, default: Anywhere): The location that limits the search. Only units inside this area are found.</li>
-</ul>
-<p><strong>Example:</strong> center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.</p>
 <h3 id="act-unitprop">Change a unit's property</h3>
 <p><em>Change <em>[unit]</em>'s <em>[prop]</em>: <em>[mod]</em> <em>[value]</em></em></p>
 <p>Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.</p>
@@ -1362,66 +1446,6 @@
 <li><strong>[player]</strong> (player, default: Player 2): The player whose color the unit shows. The owner of the unit does not change.</li>
 </ul>
 <p><strong>Example:</strong> color the unit as Player 2's: inside For each unit, show the units of a traitor in the enemy color.</p>
-<h3 id="act-setloc">Move a location to a point</h3>
-<p><em>Move <em>[where]</em> to x <em>[x]</em>, y <em>[y]</em></em></p>
-<p>Puts a location at a point on the map, in pixels. One tile is 32 pixels.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[where]</strong> (location): The location to move.</li>
-<li><strong>[x]</strong> (number, default: 0): The horizontal position of the location, in pixels. One tile is 32 pixels.</li>
-<li><strong>[y]</strong> (number, default: 0): The vertical position of the location, in pixels. One tile is 32 pixels.</li>
-</ul>
-<p><strong>Example:</strong> move Target to x 1024, y 512: put the location at a point that a trigger calculates.</p>
-<h3 id="act-addloc">Shift a location</h3>
-<p><em>Shift <em>[where]</em> by x <em>[x]</em>, y <em>[y]</em></em></p>
-<p>Moves a location by a number of pixels. A negative value moves it left or up.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[where]</strong> (location): The location to move. It keeps its size.</li>
-<li><strong>[x]</strong> (number, default: 32): The pixels to move along the x axis. A negative value moves it left.</li>
-<li><strong>[y]</strong> (number, default: 0): The pixels to move along the y axis. A negative value moves it up.</li>
-</ul>
-<p><strong>Example:</strong> shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.</p>
-<h3 id="act-polarloc">Shift a location in a direction</h3>
-<p><em>Shift <em>[where]</em> by <em>[d]</em> pixels in direction <em>[a]</em></em></p>
-<p>Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[where]</strong> (location): The location to move. It keeps its size.</li>
-<li><strong>[d]</strong> (number, default: 64): The distance to move, in pixels. One tile is 32 pixels.</li>
-<li><strong>[a]</strong> (number, default: 0): The direction, 0 to 255. 0 is up, 64 is right, 128 is down and 192 is left.</li>
-</ul>
-<p><strong>Example:</strong> shift Missile by 16 pixels in direction dir: move the missile in the direction of the unit that shot it, in each trigger cycle.</p>
-<p><strong>Watch out:</strong> It moves the location from where it is now. To put the location at a distance from a point, first move the location to the point. Small distances are not exact: 8 pixels in direction 10 can move 1 pixel less than you expect.</p>
-<h3 id="act-rotateloc">Turn a location around another</h3>
-<p><em>Turn <em>[where]</em> around <em>[center]</em> by <em>[a]</em></em></p>
-<p>Moves a location on a circle around the center of another location. The turn is 0 to 255, as the game counts directions: 64 is a quarter turn clockwise. The location keeps its size and its distance from the center.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[where]</strong> (location): The location to turn. It keeps its size and its distance from the center.</li>
-<li><strong>[center]</strong> (location, default: Anywhere): The location that is the center of the turn.</li>
-<li><strong>[a]</strong> (number, 0 to 255, default: 8): The turn, 0 to 255. 64 is a quarter turn clockwise.</li>
-</ul>
-<p><strong>Example:</strong> turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.</p>
-<p><strong>Watch out:</strong> Each turn is not exact: the location can move 1 or 2 pixels from the circle, and after many turns the errors add up. For an exact circle, move the location to the center, then use Shift a location in a direction.</p>
-<h3 id="act-killall">Kill all of a unit type</h3>
-<p><em>Kill all <em>[unit]</em> of <em>[player]</em></em></p>
-<p>Kills every unit of a type a player owns, anywhere on the map.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[unit]</strong> (unit type or group): The unit type to kill.</li>
-<li><strong>[player]</strong> (player or group, default: Player 8): The player whose units are killed. Units are killed anywhere on the map.</li>
-</ul>
-<p><strong>Example:</strong> kill all Zerg Zergling of Player 8: kill the remaining enemies when the wave ends.</p>
-<h3 id="act-removeall">Remove all of a unit type</h3>
-<p><em>Remove all <em>[unit]</em> of <em>[player]</em></em></p>
-<p>Removes all the units of a type that a player owns, with no death and no score.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[unit]</strong> (unit type or group): The unit type to remove.</li>
-<li><strong>[player]</strong> (player or group, default: Player 8): The player whose units are removed, with no death and no score. Units are removed anywhere on the map.</li>
-</ul>
-<p><strong>Example:</strong> remove all Terran Civilian of Player 1: remove the civilians at the end of a round with no death.</p>
 <h3 id="act-unitclearq">Clear a unit's build queue</h3>
 <p><em>Clear <em>[unit]</em>'s build queue</em></p>
 <p>Removes the units that wait in the build queue of a building or a unit. Research and upgrades are not in this queue.</p>
@@ -1431,18 +1455,6 @@
 </ul>
 <p><strong>Example:</strong> clear the unit's build queue: inside For each unit, stop each Terran Barracks of the player from training.</p>
 <p><strong>Watch out:</strong> Use it only when nothing is being built (the queue is not empty, but the unit does not train now). The unit that is being built is not stopped correctly, and the game does not give back the minerals and gas of the removed units.</p>
-<h3 id="act-createunitvar">Create a unit and set a unit variable</h3>
-<p><em>Create <em>[unit]</em> at <em>[where]</em> for <em>[player]</em> and set <em>[var]</em> to it</em></p>
-<p>Creates one unit and puts it in a unit variable. Later blocks can then act on that unit.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[unit]</strong> (unit type): The unit type to create.</li>
-<li><strong>[where]</strong> (location, default: Anywhere): The location where the unit appears. The unit appears around its center, where there is space.</li>
-<li><strong>[player]</strong> (player, default: Player 1): The player that owns the new unit.</li>
-<li><strong>[var]</strong> (unit variable): The unit variable that keeps the new unit. If there is no space, the variable holds an empty slot.</li>
-</ul>
-<p><strong>Example:</strong> create Jim Raynor (Marine) at Start for Player 1 and set hero to it: use the hero in later triggers.</p>
-<p><strong>Watch out:</strong> If there is no space to create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.</p>
 <h3 id="act-unitremove">Remove this unit</h3>
 <p><em>Remove <em>[unit]</em></em></p>
 <p>Removes one unit from the game without a death: no death animation, no sound, and no death counted.</p>
@@ -1451,16 +1463,6 @@
 <li><strong>[unit]</strong> (one unit): The unit to remove. It leaves the game with no death, no death animation and no sound.</li>
 </ul>
 <p><strong>Example:</strong> remove the unit: inside For each unit, remove each unit that leaves the map through the exit.</p>
-<h3 id="act-dilateloc">Grow a location</h3>
-<p><em>Grow <em>[where]</em> by x <em>[x]</em>, y <em>[y]</em></em></p>
-<p>Makes a location larger on each side by a number of pixels (smaller with a negative number).</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[where]</strong> (location): The location to make larger or smaller.</li>
-<li><strong>[x]</strong> (number, default: 32): The pixels to add to the left and right sides. A negative number makes the location smaller.</li>
-<li><strong>[y]</strong> (number, default: 32): The pixels to add to the top and bottom sides. A negative number makes the location smaller.</li>
-</ul>
-<p><strong>Example:</strong> grow Blast by x 32, y 32: make the area of the explosion one tile larger on each side.</p>
 <h3 id="act-setresources">Change resources</h3>
 <p><em><em>[mod]</em> <em>[n]</em> <em>[res]</em> for <em>[player]</em></em></p>
 <p>Gives, takes or sets minerals and gas.</p>
@@ -2522,22 +2524,13 @@
 <p><strong>Example:</strong> refresh the buttons: show a button change at once on the open command card.</p>
 <h2 id="values">Values</h2>
 <p>A value block gives a number from the game. Put it in a number value of another block.</p>
-<p><strong>Units</strong>: <a href="#val-unitprop">A unit's property</a>, <a href="#val-countat">Units a player has at a location</a>, <a href="#val-selcount">Units a player has selected</a>, <a href="#val-locx">A location's center x</a>, <a href="#val-locy">A location's center y</a>, <a href="#val-tileatunit">The tile under a unit</a>, <a href="#val-distance">Distance between two units</a>, <a href="#val-locdistance">Distance between two locations</a>, <a href="#val-pointdistance">Distance between two points</a>, <a href="#val-angle">Direction between two units</a>, <a href="#val-locangle">Direction between two locations</a>.</p>
+<p><strong>Units by type</strong>: <a href="#val-countat">Units a player has at a location</a>, <a href="#val-selcount">Units a player has selected</a>, <a href="#val-locx">A location's center x</a>, <a href="#val-locy">A location's center y</a>, <a href="#val-locdistance">Distance between two locations</a>, <a href="#val-pointdistance">Distance between two points</a>, <a href="#val-locangle">Direction between two locations</a>.</p>
+<p><strong>Specific unit</strong>: <a href="#val-unitprop">A unit's property</a>, <a href="#val-tileatunit">The tile under a unit</a>, <a href="#val-distance">Distance between two units</a>, <a href="#val-angle">Direction between two units</a>.</p>
 <p><strong>Players</strong>: <a href="#val-resources">A player's resources</a>, <a href="#val-deaths">Deaths of a unit type</a>, <a href="#val-curplayer">The current player</a>, <a href="#val-prop-player">A player's property</a>, <a href="#val-upgrade">A player's upgrade level</a>, <a href="#val-unitcount">Units a player has</a>, <a href="#val-unitcountdone">Finished units a player has</a>, <a href="#val-playerstat">A player's count</a>, <a href="#val-startx">Start location X</a>, <a href="#val-starty">Start location Y</a>, <a href="#val-kills">Kills of a unit type</a>, <a href="#val-playercount">The number of players</a>, <a href="#val-localplayer">This computer's player</a>, <a href="#val-playerkind">A player's kind</a>.</p>
 <p><strong>Variables</strong>: <a href="#val-listitem">An item of a list</a>, <a href="#val-random">A random number</a>, <a href="#val-frames">Game time in frames</a>, <a href="#val-max">The larger of two</a>, <a href="#val-min">The smaller of two</a>, <a href="#val-sqrt">A square root</a>, <a href="#val-seconds">Game time in seconds</a>, <a href="#val-diff">The difference of two</a>, <a href="#val-clamp">A number kept in a range</a>, <a href="#val-mod">A remainder</a>, <a href="#val-bitand">Bits: AND</a>, <a href="#val-bitor">Bits: OR</a>, <a href="#val-bitxor">Bits: XOR</a>, <a href="#val-shl">Bits: shift left</a>, <a href="#val-shr">Bits: shift right</a>, <a href="#val-dirx">A point at a direction: x</a>, <a href="#val-diry">A point at a direction: y</a>.</p>
 <p><strong>Time</strong>: <a href="#val-timer">A timer's value</a>.</p>
 <p><strong>Keyboard and mouse</strong>: <a href="#val-chatnumber">The number in the chat line</a>, <a href="#val-mousex">Mouse X</a>, <a href="#val-mousey">Mouse Y</a>, <a href="#val-screenx">Screen X on this computer</a>, <a href="#val-screeny">Screen Y on this computer</a>, <a href="#val-heremousex">Mouse X on this computer</a>, <a href="#val-heremousey">Mouse Y on this computer</a>.</p>
 <p><strong>Game</strong>: <a href="#val-prop-unittype">A unit type's stat</a>, <a href="#val-prop-weapon">A weapon's stat</a>, <a href="#val-prop-upgrade">An upgrade's stat</a>, <a href="#val-prop-tech">A technology's stat</a>, <a href="#val-prop-flingy">A flingy's movement value</a>, <a href="#val-prop-sprite">A sprite's setting</a>, <a href="#val-prop-image">An image's setting</a>, <a href="#val-prop-order">An order's setting</a>, <a href="#val-tileat">The tile at a location</a>, <a href="#val-tileatxy">The tile at a point</a>, <a href="#val-countdown">Countdown timer</a>, <a href="#val-damagemult">Damage against a unit size</a>, <a href="#val-memory">A number in memory</a>.</p>
-<h3 id="val-unitprop">A unit's property</h3>
-<p><em><em>[unit]</em>'s <em>[prop]</em></em></p>
-<p>One property of one unit, as players see it. Examples are hit points, energy, owner (0 to 11), kill count, and timers.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[unit]</strong> (one unit): The unit to read. It comes from a unit loop, a unit selected on the map, or a unit variable.</li>
-<li><strong>[prop]</strong> (unit property): The property to read, such as hit points, energy, owner (0 to 11), kill count, or a timer. A yes or no property gives 1 or 0.</li>
-</ul>
-<p><strong>Example:</strong> Set hp to the unit's hit points: keep the hit points of the hero to show them in a text.</p>
-<p><strong>Watch out:</strong> A yes/no property gives 1 or 0.</p>
 <h3 id="val-countat">Units a player has at a location</h3>
 <p><em>How many <em>[unit]</em> <em>[player]</em> has at <em>[where]</em></em></p>
 <p>How many units of a type a player has inside a location, as Units at a location counts them. It counts only finished units. The maximum is 1700.</p>
@@ -2573,26 +2566,6 @@
 <li><strong>[where]</strong> (location): The location whose center y is read, in pixels.</li>
 </ul>
 <p><strong>Example:</strong> Set y to the center y of Hero: keep the y of the hero's location for a calculation.</p>
-<h3 id="val-tileatunit">The tile under a unit</h3>
-<p><em>The <em>[part]</em> under <em>[unit]</em></em></p>
-<p>The terrain tile under the center of a unit, as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group. The Tiles list shows the tile group of each row.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[part]</strong> (tile part, default: tile): What to read: the tile number, or the tile group that the tile belongs to.</li>
-<li><strong>[unit]</strong> (one unit): The unit whose center tile is read. A unit in the air gives the tile below it.</li>
-</ul>
-<p><strong>Example:</strong> the tile group under the unit is 3. Inside For each unit, it finds the units on one kind of terrain.</p>
-<p><strong>Watch out:</strong> A unit in the air gives the tile below it.</p>
-<h3 id="val-distance">Distance between two units</h3>
-<p><em>The distance from <em>[a]</em> to <em>[b]</em></em></p>
-<p>The distance between two units, in pixels. One tile is 32 pixels.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[a]</strong> (one unit): The first unit.</li>
-<li><strong>[b]</strong> (one unit): The second unit. The distance is in pixels, and one tile is 32 pixels.</li>
-</ul>
-<p><strong>Example:</strong> Set range to the distance from hero to the unit: inside For each unit, find how far each enemy is from the hero.</p>
-<p><strong>Watch out:</strong> The maximum is about 65,000 pixels. This is sufficient for all maps.</p>
 <h3 id="val-locdistance">Distance between two locations</h3>
 <p><em>The distance from <em>[a]</em> to <em>[b]</em></em></p>
 <p>The distance between the centers of two locations, in pixels. One tile is 32 pixels.</p>
@@ -2613,15 +2586,6 @@
 <li><strong>[y2]</strong> (number, default: 64): The y position of the second point, in pixels. One tile is 32 pixels.</li>
 </ul>
 <p><strong>Example:</strong> Set range to the distance from x 0, y 0 to x mx, y my: find how far the point is from the corner.</p>
-<h3 id="val-angle">Direction between two units</h3>
-<p><em>The direction from <em>[a]</em> to <em>[b]</em></em></p>
-<p>The direction from one unit to another unit, as StarCraft counts it. The range is 0 to 255, and 0 is up.</p>
-<p><strong>Values</strong></p>
-<ul>
-<li><strong>[a]</strong> (one unit): The unit that the direction starts from.</li>
-<li><strong>[b]</strong> (one unit): The unit that the direction points to. The result is 0 to 255, where 0 is up.</li>
-</ul>
-<p><strong>Example:</strong> Set dir to the direction from hero to the unit: keep the direction to the enemy for a missile.</p>
 <h3 id="val-locangle">Direction between two locations</h3>
 <p><em>The direction from <em>[a]</em> to <em>[b]</em></em></p>
 <p>The direction from the center of one location to the center of another location, as StarCraft counts it. The range is 0 to 255, and 0 is up.</p>
@@ -2631,6 +2595,45 @@
 <li><strong>[b]</strong> (location, default: Anywhere): The second location. The direction points to its center. The result is 0 to 255, where 0 is up.</li>
 </ul>
 <p><strong>Example:</strong> Set dir to the direction from Hero to Goal: shift a location in the direction of the goal.</p>
+<h3 id="val-unitprop">A unit's property</h3>
+<p><em><em>[unit]</em>'s <em>[prop]</em></em></p>
+<p>One property of one unit, as players see it. Examples are hit points, energy, owner (0 to 11), kill count, and timers.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[unit]</strong> (one unit): The unit to read. It comes from a unit loop, a unit selected on the map, or a unit variable.</li>
+<li><strong>[prop]</strong> (unit property): The property to read, such as hit points, energy, owner (0 to 11), kill count, or a timer. A yes or no property gives 1 or 0.</li>
+</ul>
+<p><strong>Example:</strong> Set hp to the unit's hit points: keep the hit points of the hero to show them in a text.</p>
+<p><strong>Watch out:</strong> A yes/no property gives 1 or 0.</p>
+<h3 id="val-tileatunit">The tile under a unit</h3>
+<p><em>The <em>[part]</em> under <em>[unit]</em></em></p>
+<p>The terrain tile under the center of a unit, as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group. The Tiles list shows the tile group of each row.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[part]</strong> (tile part, default: tile): What to read: the tile number, or the tile group that the tile belongs to.</li>
+<li><strong>[unit]</strong> (one unit): The unit whose center tile is read. A unit in the air gives the tile below it.</li>
+</ul>
+<p><strong>Example:</strong> the tile group under the unit is 3. Inside For each unit, it finds the units on one kind of terrain.</p>
+<p><strong>Watch out:</strong> A unit in the air gives the tile below it.</p>
+<h3 id="val-distance">Distance between two units</h3>
+<p><em>The distance from <em>[a]</em> to <em>[b]</em></em></p>
+<p>The distance between two units, in pixels. One tile is 32 pixels.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[a]</strong> (one unit): The first unit.</li>
+<li><strong>[b]</strong> (one unit): The second unit. The distance is in pixels, and one tile is 32 pixels.</li>
+</ul>
+<p><strong>Example:</strong> Set range to the distance from hero to the unit: inside For each unit, find how far each enemy is from the hero.</p>
+<p><strong>Watch out:</strong> The maximum is about 65,000 pixels. This is sufficient for all maps.</p>
+<h3 id="val-angle">Direction between two units</h3>
+<p><em>The direction from <em>[a]</em> to <em>[b]</em></em></p>
+<p>The direction from one unit to another unit, as StarCraft counts it. The range is 0 to 255, and 0 is up.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[a]</strong> (one unit): The unit that the direction starts from.</li>
+<li><strong>[b]</strong> (one unit): The unit that the direction points to. The result is 0 to 255, where 0 is up.</li>
+</ul>
+<p><strong>Example:</strong> Set dir to the direction from hero to the unit: keep the direction to the enemy for a missile.</p>
 <h3 id="val-resources">A player's resources</h3>
 <p><em><em>[res]</em> of <em>[player]</em></em></p>
 <p>How many minerals or how much gas a player has.</p>

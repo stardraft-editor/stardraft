@@ -6018,6 +6018,8 @@ constexpr UiText kRows[] = {
     {L"&Add to favorites", L"\u6DFB\u52A0\u5230\u6536\u85CF(&A)"},
     {L"&Remove from favorites", L"\u4ECE\u6536\u85CF\u4E2D\u79FB\u9664(&R)"},
     {L"To add a favorite, click the star of a block.", L"\u8981\u6DFB\u52A0\u6536\u85CF\uFF0C\u8BF7\u70B9\u51FB\u6A21\u5757\u4E0A\u7684\u661F\u6807\u3002"},
+    {L"Units by type", L"\u6309\u7C7B\u578B\u7684\u5355\u4F4D"},
+    {L"Specific unit", L"\u7279\u5B9A\u5355\u4F4D"},
     {L"one unit", L"\u4E00\u4E2A\u5355\u4F4D"},
     {L"one for each player", L"\u6BCF\u4E2A\u73A9\u5BB6\u4E00\u4E2A"},
 };
