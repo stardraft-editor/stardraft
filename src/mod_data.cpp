@@ -58,9 +58,7 @@ public:
             const std::u8string rel = it->path().lexically_relative(folder_).generic_u8string();
             files_.emplace(lowerName(std::string(rel.begin(), rel.end())), it->path());
         }
-        GameMod mod;
-        std::string err, ini;
-        if (mod.open(folder_, err) && mod_plugins::has(mod, "mtl") && mod_plugins::readText(mod_plugins::settingsFile(mod), ini)) light_ = mod_plugins::lighting(ini);
+        readLight();
         // (a language's own files, "locales\enUS\Assets\rez\...": English first, as StarDraft shows the game's names in English)
         for (const bool english : {true, false})
             for (const auto& [name, path] : files_) {
@@ -72,6 +70,14 @@ public:
     }
 
     const std::optional<mod_plugins::Lighting>& light() const { return light_; }
+    bool hasMtl() const { return mtl_; }
+    void readLight() const {
+        GameMod mod;
+        std::string err, ini;
+        light_.reset();
+        mtl_ = mod.open(folder_, err) && mod_plugins::has(mod, "mtl");
+        if (mtl_ && mod_plugins::readText(mod_plugins::settingsFile(mod), ini)) light_ = mod_plugins::lighting(ini);
+    }
     const GameData& base() const { return base_; }
     const fs::path& folder() const { return folder_; }
 
@@ -192,7 +198,8 @@ private:
 
     const GameData& base_;
     fs::path folder_;
-    std::optional<mod_plugins::Lighting> light_;
+    mutable std::optional<mod_plugins::Lighting> light_;
+    mutable bool mtl_ = false;
     std::map<std::string, fs::path> files_, language_;  // (by the name in lower case, with backslashes)
     mutable std::mutex lock_;
     mutable std::map<std::string, std::shared_ptr<const DatTable>> tables_;
@@ -373,6 +380,13 @@ std::shared_ptr<const DatTable> table(const GameData& data, const std::string& n
 std::optional<mod_plugins::Lighting> lighting(const GameData& data) {
     const auto f = filesOf(data);
     return f ? f->light() : std::nullopt;
+}
+bool hasLighting(const GameData& data) {
+    const auto f = filesOf(data);
+    return f && f->hasMtl();
+}
+void readLighting(const GameData& data) {
+    if (const auto f = filesOf(data)) f->readLight();
 }
 
 }  // namespace stardraft::mod_data

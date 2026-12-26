@@ -213,6 +213,7 @@ MenuModel buildMenuModel() {
         graphics.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
         if (activeProject()) menuCommands(graphics, "View/Edited graphics");  // (an EUD project's .dat edits on the map: core/map_scene.inc)
         if (tabLighting()) menuCommand(graphics, "view.modLight");  // (the open map's mod has a light: core/mod_maps.inc)
+        if (tabHasLightSettings()) menuCommand(graphics, "view.modLight.edit");
         view.push_back(menuPopup(L"Grap&hics", graphics));
     }
     {  // Grid: Show grid, then the grid's sizes (GitHub feedback #87)

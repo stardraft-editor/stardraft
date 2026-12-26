@@ -6169,6 +6169,11 @@ constexpr UiText kRows[] = {
     {L" without its mod (see the log)", L" sem o mod (veja o registro)"},
     {L"A map with a mod cannot be shared", L"Um mapa com um mod n\u00E3o pode ser compartilhado"},
     {L"Mod ", L"Mod "},
+    {L"Edit m&od lighting", L"Editar ilumina\u00E7\u00E3o do m&od"},
+    {L"Mod lighting", L"Ilumina\u00E7\u00E3o do mod"},
+    {L"First color", L"Primeira cor"},
+    {L"Second color", L"Segunda cor"},
+    {L"Change over time", L"Mudar com o tempo"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

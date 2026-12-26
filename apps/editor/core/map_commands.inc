@@ -565,6 +565,7 @@ void registerMapCommands() {
     }, [] { return gLayers.starts; });
     addCommand(ID_LAYER_REVEALERS, "view.layer.revealers", L"Map &revealers", "View/Layers", [] { toggleRevealers(); }, [] { return gLayers.revealers; });
     addCommand(ID_VIEW_MODLIGHT, "view.modLight", L"Mod &lighting", "View/Mod", [] { toggleModLight(); }, [] { return gLayers.modLight; });
+    addCommand(ID_VIEW_MODLIGHT_EDIT, "view.modLight.edit", L"Edit m&od lighting", "View/Mod lighting", [] { toggleLightCard(); }, [] { return gLightCardVisible; });
     addCommand(ID_LAYER_UNITWARNINGS, "view.layer.unitWarnings", L"Unit &warnings", "View/Layers", [] { toggleUnitWarnings(); },
                [] { return gLayers.unitWarnings; });
     addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });

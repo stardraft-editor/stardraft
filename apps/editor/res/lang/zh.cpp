@@ -6169,6 +6169,11 @@ constexpr UiText kRows[] = {
     {L" without its mod (see the log)", L"\uFF0C\u672A\u4F7F\u7528\u5176\u6A21\u7EC4\uFF08\u89C1\u65E5\u5FD7\uFF09"},
     {L"A map with a mod cannot be shared", L"\u5E26\u6A21\u7EC4\u7684\u5730\u56FE\u65E0\u6CD5\u5171\u4EAB"},
     {L"Mod ", L"\u6A21\u7EC4 "},
+    {L"Edit m&od lighting", L"\u7F16\u8F91\u6A21\u7EC4\u5149\u7167(&O)"},
+    {L"Mod lighting", L"\u6A21\u7EC4\u5149\u7167"},
+    {L"First color", L"\u7B2C\u4E00\u79CD\u989C\u8272"},
+    {L"Second color", L"\u7B2C\u4E8C\u79CD\u989C\u8272"},
+    {L"Change over time", L"\u968F\u65F6\u95F4\u53D8\u5316"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

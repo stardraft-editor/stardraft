@@ -6184,6 +6184,11 @@ constexpr UiText kRows[] = {
     {L" without its mod (see the log)", L" - \uBAA8\uB4DC \uC5C6\uC774 \uC5F4\uB9BC(\uB85C\uADF8 \uCC38\uC870)"},
     {L"A map with a mod cannot be shared", L"\uBAA8\uB4DC\uB97C \uC0AC\uC6A9\uD558\uB294 \uB9F5\uC740 \uACF5\uC720\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
     {L"Mod ", L"\uBAA8\uB4DC "},
+    {L"Edit m&od lighting", L"\uBAA8\uB4DC \uC870\uBA85 \uD3B8\uC9D1(&O)"},
+    {L"Mod lighting", L"\uBAA8\uB4DC \uC870\uBA85"},
+    {L"First color", L"\uCCAB \uBC88\uC9F8 \uC0C9"},
+    {L"Second color", L"\uB450 \uBC88\uC9F8 \uC0C9"},
+    {L"Change over time", L"\uC2DC\uAC04\uC5D0 \uB530\uB77C \uBCC0\uD654"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

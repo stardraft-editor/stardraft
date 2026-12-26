@@ -136,6 +136,16 @@ Users: modders (STRATEGY.md, STR-3).
   works in the game only.
 - SCR-52: Start mod in the tab of a map with a mod saves the map and starts the game with that map (`--map`).
 - SCR-53: `stardraft-cli --mod <folder>` opens a map with a mod.
+- SCR-54: View > Graphics > Edit mod lighting opens the Mod lighting card over a map whose mod has mtl on (other tabs do not have the item, and
+  the card closes). It has a slider for red, green and blue (0 to 2 in steps of 0.05; 1 is no change). With Change over time it has two colors and
+  the seconds of a cycle: First color is `end`, which the game starts with, and Second color is `start`. The map shows a slider's value while it moves, and the
+  color that the mouse is over. When the mouse button goes up, the value goes into `[lighting]` of the mod's `mtl.ini`; the other text
+  of the file stays. Undo is the card's own, for the changes made in it. A change is also an undo step of the Mod page, when that page has shown this mod last.
+  When the window loses the focus or the card closes with a slider held, its value is not kept. The card never
+  adds a plugin and changes none. A file with a problem (SCR-37) is not changed.
+- SCR-55: The unit lists of the map's triggers, and the values of a For each unit block, have the mod's named new units (261 and up). The conditions and actions of
+  deaths and kills (Deaths, Set deaths, Kill, Most kills, Least kills and the kills leader boards) do not offer them, nor the variable of a For each unit block that has one: the game counts these for its own 228 units
+  only. A trigger that has such a unit already keeps it, with its name.
 
 ### Export
 
@@ -184,14 +194,14 @@ Users: modders (STRATEGY.md, STR-3).
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
   `dataSaveTable`), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
-- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_data.inc` (the form in a mod), `sdl_pending.inc` (`setWorkspace`).
+- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
 - `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
   program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light). With an install folder it also uses the game's own files.
 - Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`,
-  `map-mod`, `map-mod-nolight` (`tools/tests/data/light-mod`).
+  `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 ## Open questions
 
@@ -201,4 +211,7 @@ Users: modders (STRATEGY.md, STR-3).
   a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.
 - Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started
   with `--map`. The unit stands there with that art. The ground in mtl's light has the colors of SCR-51 (24.7, 30.1, 37.1 in the game; 24.7, 29.8, 36.8 here).
-  Not tried: whether the game shows the name `FIRST_UNIT_STRING-261`, and how triggers act on units above 260: the trigger lists do not offer them.
+  Not tried: whether the game shows the name `FIRST_UNIT_STRING-261`.
+- Tried in the game: triggers with unit 261. Create unit, Command, Bring, Give units, Kill unit at location and Remove unit at location work. Deaths does not
+  count a dead unit 261, and Kill reads a wrong number. Set deaths and then Deaths agree, but they write and read outside the game's table. Not
+  tried: Move unit, Order, the Modify actions, and the leader boards (no clear result).

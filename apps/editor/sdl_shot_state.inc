@@ -396,6 +396,7 @@ std::string sdlShotUi() {
     }
     s += " cursor=" + cur;
     s += " tabs=" + std::to_string(gActive + 1) + "/" + std::to_string(gDocs.size()) + " project=" + (activeProject() ? "yes" : "no");
+    if (gLightCardVisible) s += " [" + gLight.state() + "]";
     if (gState.ed && gState.ed->isOpen()) {  // the map's parts (they stay when another workspace's commands run)
         int locs = 0;
         for (int i = 0; i < gState.ed->locationCount(); ++i) locs += gState.ed->locationUsed(i);

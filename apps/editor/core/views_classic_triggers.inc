@@ -768,7 +768,7 @@ inline bool ctIsGameSound(const std::string& path) {
 // `text`: the value's string (a sound: a string that names a sound file of the map is a choice too).
 inline bool ctIsChoiceOf(Editor& ed, const std::vector<ClassicAiScript>& ai, ClassicKind k, uint32_t v, const std::string& text = {}) {
     switch (k) {
-    case ClassicKind::Unit: return v <= 232 || (modTab() && v < ed.unitTypes().size() && !ed.unitTypes()[uint16_t(v)].name.empty());
+    case ClassicKind::Unit: return v <= 232 || (mapHasNewUnits() && v < ed.unitTypes().size() && !ed.unitTypes()[uint16_t(v)].name.empty());
     case ClassicKind::Location: {
         const int i = int(v) - 1;
         return v >= 1 && i < ed.locationCount() && (ed.locationUsed(i) || i == kAnywhereLocation);

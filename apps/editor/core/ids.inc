@@ -198,6 +198,7 @@ enum : int {
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Graphics > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)
     ID_VIEW_MODLIGHT = 1613,  // View > Graphics > Mod lighting (core/mod_maps.inc)
+    ID_VIEW_MODLIGHT_EDIT = 1614,  // View > Graphics > Edit mod lighting (sdl_light_card.inc)
     ID_LAYER_UNITWARNINGS = 1611,  // View > Map content > Unit warnings (core/unit_warnings.inc)
     ID_VIEW_TRIGCOMPACT = 1612,  // View > Workspaces > Compact trigger list (core/views_triggers_pane.inc)
     ID_VIEW_HIDDENLOCS = 1609,  // View > Map content > Hidden locations (core/hidden_locations.inc)

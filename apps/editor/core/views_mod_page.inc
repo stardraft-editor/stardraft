@@ -97,13 +97,86 @@ bool modSetPlugin(const std::string& id, bool on) {
     return ok;
 }
 
+// --- The colors of a light -------------------------------------------------------------------------------------------
+// mtl's colors are factors: 1 is no change, 0 none of that color, above 1 brighter.
+constexpr float kTintMax = 2;
+inline float tintStep(float v) { return std::round(v * 20) / 20; }  // (a slider's steps)
+inline std::wstring tintNumber(float v, int decimals = 2) {
+    wchar_t b[32];
+    std::swprintf(b, 32, L"%.*f", decimals, double(v));
+    return b;
+}
+inline std::string tintText(const std::array<float, 3>& rgb) {
+    const auto part = [](float v) {  // (as few digits as it needs: 0.5, 1.0, 0.333)
+        char b[32];
+        std::snprintf(b, sizeof b, "%.3f", double(v));
+        std::string s = b;
+        while (s.back() == '0' && s[s.size() - 2] != '.') s.pop_back();
+        return s;
+    };
+    return "(" + part(rgb[0]) + ", " + part(rgb[1]) + ", " + part(rgb[2]) + ")";
+}
+inline std::array<float, 3> tintOf(const std::string& text) {
+    std::array<float, 3> v{1, 1, 1};
+    const char* p = text.c_str();
+    for (size_t k = 0; k < 3; ++k) {
+        while (*p && !std::isdigit(static_cast<unsigned char>(*p)) && *p != '.' && *p != '-') ++p;
+        char* end = nullptr;
+        const float x = std::strtof(p, &end);
+        if (end == p) break;
+        v[k] = x, p = end;
+    }
+    return v;
+}
+// The color as it is on a light gray.
+inline void tintSwatch(draw::Canvas& c, draw::Rect r, const std::array<float, 3>& rgb) {
+    const auto b = [](float v) { return uint8_t(std::clamp(v * 160.0f, 0.0f, 255.0f)); };
+    c.roundBox(r, draw::rgb(b(rgb[0]), b(rgb[1]), b(rgb[2])), kBorderStrong, float(scale(3)));
+}
+inline std::string lightingInto(std::string ini, const mp::Lighting& l) {
+    const mp::Lighting was = mp::lighting(ini).value_or(mp::Lighting{});
+    const std::array<float, 3> white{1, 1, 1};
+    // (a value that does not change keeps its text; white and no cycle are the defaults)
+    if (l.start != was.start) ini = mp::withValue(ini, "lighting", "start", l.start == white ? std::nullopt : std::optional<std::string>(tintText(l.start)));
+    if (l.end != was.end) ini = mp::withValue(ini, "lighting", "end", l.end == white ? std::nullopt : std::optional<std::string>(tintText(l.end)));
+    if (l.cycle != was.cycle) ini = mp::withValue(ini, "lighting", "cycle", l.cycle ? std::optional<std::string>(std::to_string(l.cycle)) : std::nullopt);
+    return ini;
+}
+// Changes the settings file of the mod in `folder` (a map's tab: the Mod lighting card), and its open maps have the light at once.
+// The mod must have the plugin mtl. `was`, `now`: the file's text before and after.
+inline bool modLightWrite(const std::filesystem::path& folder, const std::function<std::string(const std::string&)>& change, std::string& was, std::string& now, std::string& err) {
+    stardraft::GameMod mod;
+    if (!mod.open(folder, err)) return false;
+    ModMapData* data = nullptr;
+    for (const auto& m : gModMapData)
+        if (samePath(m->folder, folder)) data = m.get();
+    const bool same = data && data->stamp == modFilesStamp(folder);  // (no other change of the mod waits to be read)
+    if (!mp::has(mod, "mtl")) return err = "The mod does not have the plugin mtl", false;
+    was.clear();
+    mp::readText(mp::settingsFile(mod), was);
+    if (!mp::checkSettings(was).empty()) return err = "samase/mtl.ini has a problem. Correct it on the Mod page first.", false;
+    now = change(was);
+    if (now != was && !mp::writeText(mp::settingsFile(mod), now, err)) return false;
+    // The mod's own page: a step of it, when it shows this file.
+    if (gModPage.mod && samePath(gModPage.mod->folder(), folder) && gModPage.ini == was && now != was) {
+        gModPage.steps.resize(gModPage.at + 1);
+        gModPage.steps.push_back({now, tr(L"Lighting")}), ++gModPage.at;
+        gModPage.ini = now;
+    }
+    if (data) {
+        mdat::readLighting(*data->data);
+        if (same) data->stamp = data->seen = modFilesStamp(folder);
+    }
+    return true;
+}
+
 class ModPageView final : public draw::View {
 public:
     bool focusable() const override { return true; }
 
     void paint(draw::Canvas& c) override {
         modPageRefresh();
-        hits_.clear();
+        hits_.clear(), slides_.clear();
         c.fill({0, 0, width(), height()}, kBg);
         const stardraft::GameMod* mod = gModPage.mod;
         if (!mod) return;
@@ -149,6 +222,23 @@ public:
                 const draw::Rect r{x0, y, x0 + w, y + scale(30)};
                 row(c, r, tr(widen(s.name)));
                 std::wstring text = now ? widen(*now) : tr(L"Default");
+                if (s.type == mp::SettingType::Color) {
+                    std::array<float, 3> rgb = tintOf(now && mp::valueProblem(s, *now).empty() ? *now : s.hint);
+                    if (drag_ == int(k)) rgb = dragRgb_, text = widen(tintText(rgb));
+                    const int right = r.right - scale(6) - scale(150), left = r.left + scale(200);
+                    tintSwatch(c, {right - scale(34), r.top + scale(6), right - scale(8), r.bottom - scale(6)}, rgb);
+                    const int each = (right - scale(42) - left) / 3;
+                    if (each >= scale(70))
+                        for (int part = 0; part < 3; ++part) {
+                            const draw::Rect cell{left + part * each, r.top, left + (part + 1) * each - scale(8), r.bottom};
+                            static const wchar_t* const letters[3] = {L"R", L"G", L"B"};
+                            c.text({cell.left, cell.top, cell.left + scale(16), cell.bottom}, letters[part], kDim, draw::kLeft | draw::kMiddle);
+                            const Slide slide{{cell.left + scale(20), cell.top, cell.right - scale(8), cell.bottom}, int(k), part, rgb};
+                            const bool over = drag_ == int(k) ? dragPart_ == part : drag_ < 0 && cell.contains(mouse_);
+                            kitpaint::drawSliderFace(c, slide.r.left, slide.r.right, (cell.top + cell.bottom) / 2, rgb[size_t(part)] / kTintMax, over);
+                            slides_.push_back(slide);
+                        }
+                }
                 if (now && s.type == mp::SettingType::Switch) text = isOn(*now) ? tr(L"On") : tr(L"Off");
                 const int vw = std::min(c.measure(text) + scale(14), scale(360));
                 value(c, {r.right - scale(6) - vw, r.top + scale(3), r.right - scale(6), r.bottom - scale(3)}, text, !now, now && !mp::valueProblem(s, *now).empty(),
@@ -161,6 +251,20 @@ public:
     }
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
+        if (drag_ >= 0 && (dragMod_ != gModPage.mod || dragMod_ != activeGameMod())) {  // (another tab came with the slider held)
+            drag_ = -1;
+            if (draw::Host* h = host()) h->capture(*this, false);
+            return invalidate(), true;
+        }
+        if (drag_ >= 0) {  // (a color's slider: the value is written when the mouse button goes up)
+            dragRgb_[size_t(dragPart_)] = tintStep(std::clamp(float(e.pt.x - dragTrack_.left) / float(std::max(1, dragTrack_.width())), 0.0f, 1.0f) * kTintMax);
+            if (e.kind == draw::MouseKind::Up) {
+                const mp::Setting& s = mp::settings()[size_t(std::exchange(drag_, -1))];
+                if (draw::Host* h = host()) h->capture(*this, false);
+                if (dragRgb_ != dragFrom_) modPageEdit(tr(widen(s.name)), mp::withValue(gModPage.ini, s.section, s.key, tintText(dragRgb_)));
+            }
+            return invalidate(), true;
+        }
         if (e.kind == draw::MouseKind::Wheel) {
             scroll_ = std::clamp(scroll_ - int(e.wheel * float(scale(60))), 0, std::max(0, contentH_ - height()));
             return invalidate(), true;
@@ -168,6 +272,13 @@ public:
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) return invalidate(), true;
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {
             if (!hasFocus()) focus();
+            for (const Slide& s : slides_)
+                if (draw::Rect{s.r.left - scale(8), s.r.top, s.r.right + scale(8), s.r.bottom}.contains(e.pt)) {
+                    dragMod_ = gModPage.mod, drag_ = s.setting, dragPart_ = s.part, dragRgb_ = dragFrom_ = s.rgb, dragTrack_ = s.r;
+                    dragRgb_[size_t(s.part)] = tintStep(std::clamp(float(e.pt.x - s.r.left) / float(std::max(1, s.r.width())), 0.0f, 1.0f) * kTintMax);
+                    if (draw::Host* h = host()) h->capture(*this, true);
+                    return invalidate(), true;
+                }
             for (const Hit& h : hits_)
                 if (h.r.contains(e.pt)) {
                     auto f = h.click;
@@ -182,7 +293,13 @@ public:
         scroll_ = std::clamp(scroll_ + (e.key == draw::Key::PageUp ? -1 : 1) * height() * 3 / 4, 0, std::max(0, contentH_ - height()));
         return invalidate(), true;
     }
+    void captureLost() override {  // (another window came to the front with a slider held: its value is not kept)
+        if (std::exchange(drag_, -1) >= 0) invalidate();
+    }
     draw::Cursor cursor(draw::Point pt) override {
+        if (drag_ >= 0) return draw::Cursor::Hand;
+        for (const Slide& s : slides_)
+            if (s.r.contains(pt)) return draw::Cursor::Hand;
         for (const Hit& h : hits_)
             if (h.r.contains(pt)) return draw::Cursor::Hand;
         return draw::Cursor::Arrow;
@@ -204,7 +321,17 @@ private:
         std::function<void()> click;
         std::wstring tip;
     };
+    struct Slide {  // one of the three sliders of a color
+        draw::Rect r;
+        int setting, part;
+        std::array<float, 3> rgb;
+    };
     std::vector<Hit> hits_;
+    std::vector<Slide> slides_;
+    int drag_ = -1, dragPart_ = 0;  // the setting whose slider is dragged (-1: none)
+    const stardraft::GameMod* dragMod_ = nullptr;
+    std::array<float, 3> dragRgb_{}, dragFrom_{};
+    draw::Rect dragTrack_{};
     draw::Point mouse_{-1, -1};
     int scroll_ = 0, contentH_ = 0;
 

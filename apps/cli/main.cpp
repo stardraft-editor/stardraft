@@ -1343,6 +1343,7 @@ struct Session {
         const fs::path file = work ? work->current() : t.map;
         std::string err;
         if (!ed->open(file, err)) fail(err);
+        classicSetUnitTypeCount(args.get("mod").empty() ? 233 : uint32_t(ed->unitTypes().size()), 261);  // (a mod's units in the triggers)
         if (work) {
             std::optional<std::string> protection = work->steps[work->step].protection;
             if (!protection && !isChk(work->source)) {

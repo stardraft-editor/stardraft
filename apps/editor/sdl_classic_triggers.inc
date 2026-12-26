@@ -24,7 +24,7 @@ CtTextView* gSdlCtTextView = nullptr;        // the text pop-out while it is ope
 // The names the lists show and the search matches (the map's units, locations, switches and forces; the page's strings).
 ClassicNames sdlTrigNames(const SdlClassicTrigModel& m) {
     ClassicNames n;
-    classicSetUnitTypeCount(modTab() ? uint32_t(gState.ed->unitTypes().size()) : 233);  // (a Cosmonarchy map: its units past the groups)
+    classicSetUnitTypeCount(mapHasNewUnits() ? uint32_t(gState.ed->unitTypes().size()) : 233, modTab() ? 233 : 261);  // (a map with a mod: its units past the groups)
     n.unit = [](uint32_t u) { return narrow(unitDisplayName(int(u))); };
     n.location = [](uint32_t l) {
         const int i = int(l) - 1;

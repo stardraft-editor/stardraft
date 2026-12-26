@@ -1083,6 +1083,11 @@ CASES += [
     # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.
     ("map-mod", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units"], "map"),
     ("map-mod-nolight", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units", "--command", "view.modLight"], "map"),
+    # Edit mod lighting: a slider of each color, Change over time off, Undo ({lightmod}: a copy of the mod).
+    ("map-mod-lightcard", ["--mapmod", "{lightmod}", "--mode", "units", "--size", "1300x800", "--script", "{script:lightcard}"], "map"),
+    # The colors of the Mod page: a slider of Color at the start.
+    ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--wheel", "400,600,0,-20",
+                         "--drag", "350,761-600,761"], "data"),
     # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
     ("mod-newmap", ["--gamemod", "{newdir}", "--size", "1300x800", "--newpage", "classic", "--click", "1144,722"], "data"),
     ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),
@@ -7740,6 +7745,18 @@ SCRIPTS["simgas"] = """command edit.simulate.mining
 simstep 2400
 simstate
 """
+# The Mod lighting card: the sliders of a light that has two colors, then Change over time off and Undo.
+SCRIPTS["lightcard"] = """command view.modLight.edit
+wait 50
+lostdrag 525,230-600,230
+move 500,230
+drag 487,202-600,202
+drag 525,314-600,314
+click 380,398
+wait 50
+click 440,325
+wait 50
+"""
 # Zoomed in on Bottleneck's active start: each mineral field's numeric cycle label.
 SCRIPTS["simminingzoom"] = """command edit.simulate.mining
 simstep 1800
@@ -8461,7 +8478,10 @@ def main():
         watchmap = os.path.join(a.out, f"{name}-watch-map.scm")  # (the case writes over it)
         if a.install and any("{watchmap}" in x for x in args) and os.path.exists(os.path.join(maps, "(2)Challenger.scm")):
             shutil.copyfile(os.path.join(maps, "(2)Challenger.scm"), watchmap)
-        paths = dict(agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        lightmod = os.path.join(a.out, name + "-lightmod")  # {lightmod}: a copy of tools/tests/data/light-mod (the case writes in it)
+        if any("{lightmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "light-mod"), lightmod, dirs_exist_ok=True)
+        paths = dict(lightmod=lightmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"))

@@ -1829,6 +1829,7 @@ void registerWorkspaceView(Workspace w, draw::View& v) {
 // The frame hook's map work (the window's map view size, in pixels).
 void symmetryOptionsFrame();
 void overlaysWindowFrame();
+void lightCardFrame();  // (sdl_light_card.inc)
 void decorateCardFrame();
 void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     gState.dirty = false;  // (a change that sets it gets this frame; one in this frame, the next: sdlFrameClock)
@@ -1836,6 +1837,7 @@ void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     timelineFrame();  // (the map's history under it: the state that shows; core/views_timeline.inc)
     symmetryOptionsFrame();
     overlaysWindowFrame();
+    lightCardFrame();
     decorateCardFrame();
     menusIfDirty();
     const int w = gRoot->map.width(), h = gRoot->map.height();

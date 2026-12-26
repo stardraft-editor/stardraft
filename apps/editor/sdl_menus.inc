@@ -320,6 +320,7 @@ bool sdlEnabled(int id) {
     if (mapCommand(id) && !docOpen() && !(activeGameMod() && gameModCommand(id))) return false;
     if ((id == ID_GAMEMOD_EXPORT || id == ID_GAMEMOD_FOLDER) && !activeGameMod()) return false;
     if (id == ID_GAMEMOD_PACK && !activeGameMod()) return false;
+    if (id == ID_VIEW_MODLIGHT_EDIT && !tabHasLightSettings()) return false;
     if ((id == ID_GAMEMOD_START || id == ID_GAMEMOD_NEWMAP || id == ID_GAMEMOD_OPENMAP) && anyTabMod().empty()) return false;  // (a map with a mod too)
     if (id == ID_FILE_REOPEN_MOD && (!gDataOk || gState.data.isClassic() || !mapCanReopen())) return false;
     if (id >= ID_GAMEMOD_START && id <= ID_GAMEMOD_LOADER && !modLoaderReady()) return false;

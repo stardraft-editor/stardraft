@@ -271,7 +271,10 @@ std::string classicPlayerName(uint32_t group, const ClassicNames& names);
 // Is this a condition or action that only an EUD editor makes (a player or unit past the game's lists, a mask)?
 // A mod's unit types past the trigger groups (Cosmonarchy BW: ids 233 up to `count`) are unit types, not EUD values.
 // 233 (the default): the game's limit (units 0-227, no unit 228, the groups 229-232).
-void classicSetUnitTypeCount(uint32_t count);
+void classicSetUnitTypeCount(uint32_t count, uint32_t firstNew = 233);  // (firstNew: the first unit past the groups)
+// The condition or action reads or changes the deaths or the kills of its unit: the game has these counts for its own 228
+// units only.
+bool classicCountsDeaths(bool condition, int type);
 bool classicEud(const ClassicCondition& c);
 bool classicEud(const ClassicAction& a);
 

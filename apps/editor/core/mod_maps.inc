@@ -24,6 +24,8 @@ fs::path anyTabMod() {
     if (const auto* mod = activeGameMod()) return mod->folder();
     return tabMod();
 }
+// The map's game data can have more units than the game's 228 and the groups (Cosmonarchy BW, or a mod of Remastered).
+bool mapHasNewUnits() { return modTab() || !tabMod().empty(); }
 std::wstring modFolderName(const fs::path& folder) { return folder.has_filename() ? folder.filename().wstring() : folder.parent_path().filename().wstring(); }
 
 // The mod's files as they are now: names, times and sizes (not its maps).
@@ -204,19 +206,31 @@ void reopenActiveWithMod(const fs::path& folder) {
 // View > Graphics > Mod lighting: the light that the mod's mtl.ini puts on the map. It goes through its cycle while the
 // units' animations run (View > Graphics > Animate units); else the color that the game starts with.
 uint32_t gModLightFrame = 0;  // (game frames that the animations ran: map_scene.inc's clock)
-std::optional<stardraft::mod_plugins::Lighting> tabLighting() {
+// While the Mod lighting card (sdl_light_card.inc) changes it: the light, and the one color that shows.
+std::optional<stardraft::mod_plugins::Lighting> gLightPreview;
+std::optional<std::array<float, 3>> gLightShown;
+extern bool gLightCardVisible;
+std::optional<stardraft::mod_plugins::Lighting> tabLightingOwn() {
     const AppState& s = shellState();
     return s.ed && !activePage() ? mdat::lighting(s.ed->gameData()) : std::nullopt;
 }
+std::optional<stardraft::mod_plugins::Lighting> tabLighting() { return gLightPreview && !tabMod().empty() ? gLightPreview : tabLightingOwn(); }
 bool modLightMoves() {
-    if (!gLayers.modLight || !shellState().animate) return false;
+    if (!gLayers.modLight || !shellState().animate || gLightShown) return false;
     const auto l = tabLighting();
     return l && l->cycle > 1 && !l->waits && l->start != l->end;
 }
 std::array<float, 3> modLightNow() {
+    if (gLightShown && gLayers.modLight && !tabMod().empty()) return *gLightShown;
     const auto l = gLayers.modLight ? tabLighting() : std::nullopt;
     return l ? l->at(modLightMoves() ? gModLightFrame : 0) : std::array<float, 3>{1, 1, 1};
 }
+// The open map's mod has mtl, so its light can be edited.
+bool tabHasLightSettings() {
+    const AppState& s = shellState();
+    return s.ed && !activePage() && mdat::hasLighting(s.ed->gameData());
+}
+void toggleLightCard();  // (sdl_light_card.inc: View > Graphics > Edit mod lighting)
 void toggleModLight() {
     gLayers.modLight = !gLayers.modLight;
     setMessage(std::wstring(tr(gLayers.modLight ? L"The mod's lighting shows" : L"The mod's lighting is hidden")));

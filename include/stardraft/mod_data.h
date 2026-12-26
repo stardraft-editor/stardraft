@@ -37,6 +37,10 @@ std::shared_ptr<const DatTable> table(const GameData& data, const std::string& n
 
 // mtl's lighting of the map (none: the mod has none).
 std::optional<mod_plugins::Lighting> lighting(const GameData& data);
+// The mod has the plugin mtl.
+bool hasLighting(const GameData& data);
+// The mod's mtl.ini changed: its lighting is read again, and nothing else of the mod (from the thread that calls `lighting`).
+void readLighting(const GameData& data);
 
 // The units that Samase's extended files keep for "none" and random units: [228, 261).
 constexpr int kFirstNewUnit = 261;

@@ -349,6 +349,11 @@ void mapData(const fs::path& scratch, const GameData& game) {
     const auto light = mod_data::lighting(data);
     check(light && light->at(0) == std::array<float, 3>{0.5f, 0.75f, 1.5f} && std::abs(light->at(50)[0] - 1.0f) < 0.01f && std::abs(light->at(50)[1] - 0.25f) < 0.01f, "map data: lighting");
     check(!mod_plugins::lighting("[orders]\n") && mod_plugins::lighting("[lighting]\n") && !mod_plugins::lighting("[lighting]\nstart = 5\n"), "lighting: none, white, damaged");
+    check(mod_data::hasLighting(data) && !mod_data::hasLighting(game), "map data: the mod has mtl");
+    write(folder / "samase" / "mtl.ini", [] { const std::string s = "[lighting]\nend = (2.0, 1.0, 1.0)\n"; return Bytes(s.begin(), s.end()); }());
+    const uint64_t kept = data.generation();
+    mod_data::readLighting(data);
+    check(mod_data::lighting(data) && mod_data::lighting(data)->at(0) == std::array<float, 3>{2.0f, 1.0f, 1.0f} && data.generation() == kept, "map data: the lighting alone is read again");
     // A damaged file: the game's units and a note.
     const fs::path bad = scratch / "map-data-bad";  // (map-data stays good: a mod to look at in the program)
     fs::copy(folder, bad, fs::copy_options::recursive);
