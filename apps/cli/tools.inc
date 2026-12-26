@@ -280,7 +280,7 @@ Json cmdCampaignApply(const Args& args) {
             } else if (name == "edit_decision" || name == "remove_decision") {
                 const std::string n = op.str("name");
                 const auto at = std::find_if(c.decisions.begin(), c.decisions.end(), [&](const CampaignDecision& d) { return d.name == n; });
-                if (at == c.decisions.end()) fail("no decision \"" + n + "\"");
+                if (at == c.decisions.end()) fail("no scenario outcome \"" + n + "\"");
                 const size_t which = size_t(at - c.decisions.begin());
                 std::string e;
                 std::vector<fs::path> changed;

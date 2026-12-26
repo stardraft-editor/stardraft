@@ -66,7 +66,7 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `project-data-apply <project> <ops>` | Field and string edits of the Data workspace: all of them, or none. |
 | `project-build <project>` | The Build: the generated files, the map, then euddraft. See [EUD projects](#eud-projects). |
 | `project-triggers <project> [--path p]` / `project-triggers-apply <project> <ops>` | The EUD triggers as JSON, and their edits. See [EUD triggers](#eud-triggers). |
-| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order, its name, its target (`set_target`: `remastered` or `classic`) and its decisions. `rename_map` and `remove_decision` change the map files at once, also when a later operation fails. |
+| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order, its name, its target (`set_target`: `remastered` or `classic`) and its scenario outcomes (`decisions` in the JSON, their values `outcomes`). `rename_map` and `remove_decision` change the map files at once, also when a later operation fails. |
 | `campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]` | The build of a campaign for its target, or only its checks (`errors` stop the build, `warnings` do not). |
 | `mcp` | The MCP server: [An interface for agents](agent-interface.md). |
 | `serve` | Requests on stdin, one JSON answer per line. See [serve](#serve). |

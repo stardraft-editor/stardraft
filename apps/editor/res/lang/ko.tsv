@@ -2370,13 +2370,10 @@ Copy its terrain into the open map	이 맵의 지형을 열린 맵에 복사
 No maps yet: add the open map, or a map file	아직 맵이 없습니다: 열린 맵이나 맵 파일을 추가하세요
 Select or make a folder for the campaign	캠페인 폴더를 선택하거나 만드세요
 Select campaign's folder	캠페인 폴더를 선택하세요
-Add decision…	결정 추가…
-Add decision	결정 추가
-Remove decision	결정 제거
-Decisions	결정
-Decision name	결정 이름
-Outcomes (separated by commas)	결과 (쉼표로 구분)
-No decisions: select the map that sets one, then Add a decision	결정이 없습니다: 결정을 정하는 맵을 선택한 다음 결정 추가를 누르세요
+Add scenario outcome…	시나리오 결과 추가…
+Add scenario outcome	시나리오 결과 추가
+Remove scenario outcome	시나리오 결과 제거
+Scenario outcomes	시나리오 결과
 Change output folder…	출력 폴더 변경…
 Select output folder	출력 폴더를 선택하세요
 Check campaign	캠페인 검사
@@ -2387,36 +2384,35 @@ Select folder for the campaign	캠페인을 넣을 폴더 선택
 Output folder	출력 폴더
 output, in the campaign's folder	output, 캠페인 폴더 안
 The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	지정한 위치에 캠페인 이름의 새 폴더가 만들어집니다. 맵을 "source" 폴더에 넣으세요. 캠페인 빌드는 플레이할 맵을 출력 폴더에 저장합니다.
-Outcome {1}	결과 {1}
+Value {1}	값 {1}
 Counter: deaths of	카운터: 유닛 데스
 Counter: player	카운터: 플레이어
-The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B.	{1}의 트리거가 결과를 설정하고, 그다음 맵들이 읽습니다. 결정에는 2~8개의 결과가 있습니다. 게임은 값을 데스 수로 저장합니다: A는 1, B는 2.
+The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	{1}의 트리거가 시나리오 결과를 설정하고, 그다음 맵들이 읽습니다. 값은 2~8개입니다. 게임은 값을 데스 수로 저장합니다: A는 1, B는 2.
 Edit…	편집…
 Output folder…	출력 폴더…
 Show output	출력 보기
 Build one…	하나만 빌드…
 {1} copies	복사본 {1}개
-No decisions: select the map that sets one, then Add decision	결정 없음: 결정을 설정하는 맵을 선택한 다음 결정을 추가하세요
+No scenario outcomes: select the map that sets one, then Add scenario outcome	시나리오 결과 없음: 결과를 설정하는 맵을 선택한 다음 추가하세요
 {1} has changes that are not saved. Save it, then do this again.	{1}에 저장하지 않은 변경 사항이 있습니다. 저장한 다음 다시 하세요.
-An outcome between two others has no name	다른 결과 사이에 이름 없는 결과가 있습니다
-Edit decision	결정 편집
+A value between two others has no name	다른 값 사이에 이름 없는 값이 있습니다
+Edit scenario outcome	시나리오 결과 편집
 The triggers of the maps use the counter. Remove those rows first, or keep the counter.	맵의 트리거가 이 카운터를 사용합니다. 먼저 그 줄을 제거하거나 카운터를 그대로 두세요.
 Rename map	맵 이름 바꾸기
 Renamed to {1}	{1}(으)로 이름을 바꿨습니다
 Build one copy	복사본 하나 빌드
 Built {1}	{1} 빌드됨
 The name must be a folder's name, and the campaign needs a location	이름은 폴더 이름으로 쓸 수 있어야 하며, 캠페인에는 위치가 필요합니다
-The outcome of {1} is {2}.	{1}의 결과가 {2}입니다.
-Set the outcome of {1} to {2}.	{1}의 결과를 {2}(으)로 설정합니다.
+The scenario outcome {1} is {2}.	시나리오 결과 {1}: {2}.
+Set the scenario outcome {1} to {2}.	시나리오 결과 {1} 설정: {2}.
 Go to {1} after this map.	이 맵 다음에 {1}(으)로 갑니다.
 Go to {1} with {2} after this map.	이 맵 다음에 {2}(으)로 {1}(으)로 갑니다.
-the outcomes that the triggers set	트리거가 설정한 결과
-The outcomes that the triggers set	트리거가 설정한 결과
+the values that the triggers set	트리거가 설정한 값
+The values that the triggers set	트리거가 설정한 값
 Next map	다음 맵
-Outcomes	결과
-Decision	결정
-Set outcome of {1}	{1}의 결과 설정
-Outcome of {1}	{1}의 결과
+Scenario outcome	시나리오 결과
+Set scenario outcome {1}	시나리오 결과 {1} 설정
+Scenario outcome {1}	시나리오 결과 {1}
 Building the campaign…	캠페인 빌드 중…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	캠페인을 빌드할 수 없습니다. 열린 맵에 저장하지 않은 변경 사항이 있습니다. 저장한 다음 다시 빌드하세요.
 Target	대상

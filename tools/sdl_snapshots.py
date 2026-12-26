@@ -146,7 +146,7 @@ CASES += [
     ("dialog-campaign-decision", ["--dialog", "campaigndecision:{campaign}"], "map"),
     # A campaign's map finds its campaign: Add condition and Add action have the decision's rows and Next map, which
     # show by name; then the list of a next map's outcomes.
-    ("campaign-triggers", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--listpick", "Outcome of Weapon", "--listpick", "Set outcome of Weapon",
+    ("campaign-triggers", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--listpick", "Scenario outcome Weapon", "--listpick", "Set scenario outcome Weapon",
                            "--listpick", "Next map", "--click", "150,219", "--key", "C", "--key", "A", "--key", "A"], "map"),
     ("campaign-triggers-add", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--click", "150,219", "--popclick", "480,327"], "map"),
     # The game data, no map.
@@ -8141,11 +8141,11 @@ CHECKS.update({
 
 
 CHECKS.update({
-    "campaign-triggers": lambda o: (None if "list Search conditions: Outcome of Weapon" in o and "list Search actions: Set outcome of Weapon" in o and "list Search actions: Next map" in o
+    "campaign-triggers": lambda o: (None if "list Search conditions: Scenario outcome Weapon" in o and "list Search actions: Set scenario outcome Weapon" in o and "list Search actions: Next map" in o
                                     and re.search(r"type 15 [^\n]*unit 181 amount 1", o) and re.search(r"type 45 [^\n]*unit 181", o) and re.search(r"type 41 ", o) else "the campaign's rows did not go in"),
     "dialog-campaign": lambda o: None if "campaign: opened, 2 maps, target classic" in o else "the campaign did not open with the Classic target",
     "dialog-campaign-check": lambda o: (None if "campaign check: 0 stop the build, 2 warnings" in o and "warning: Mission 1 has no next map" in o
-                                        and 'warning: No map reads the decision "Weapon"' in o else "the checks did not give the two warnings"),
+                                        and 'warning: No map reads the scenario outcome "Weapon"' in o else "the checks did not give the two warnings"),
     "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file is not there" in o
                                                 else "the check of a missing map did not stop"),
 })

@@ -2370,13 +2370,10 @@ Copy its terrain into the open map	Скопировать её местност�
 No maps yet: add the open map, or a map file	Карт пока нет: добавьте открытую карту или файл карты
 Select or make a folder for the campaign	Выберите или создайте папку для кампании
 Select campaign's folder	Выберите папку кампании
-Add decision…	Добавить решение…
-Add decision	Добавить решение
-Remove decision	Удалить решение
-Decisions	Решения
-Decision name	Название решения
-Outcomes (separated by commas)	Исходы (через запятую)
-No decisions: select the map that sets one, then Add a decision	Решений нет: выберите карту, которая задаёт решение, затем «Добавить решение»
+Add scenario outcome…	Добавить исход сценария…
+Add scenario outcome	Добавить исход сценария
+Remove scenario outcome	Удалить исход сценария
+Scenario outcomes	Исходы сценария
 Change output folder…	Изменить папку вывода…
 Select output folder	Выберите папку вывода
 Check campaign	Проверить кампанию
@@ -2387,36 +2384,35 @@ Select folder for the campaign	Выберите папку для кампани
 Output folder	Папка вывода
 output, in the campaign's folder	output, в папке кампании
 The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	В указанном месте создаётся новая папка с именем кампании. Поместите карты в папку «source». Сборка записывает карты для игры в папку вывода.
-Outcome {1}	Исход {1}
+Value {1}	Значение {1}
 Counter: deaths of	Счётчик: смерти
 Counter: player	Счётчик: игрок
-The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Триггеры карты {1} задают исход. Следующие карты его читают. У решения от 2 до 8 исходов. Игра хранит значение как число смертей: 1 для A, 2 для B.
+The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Триггеры карты {1} задают исход сценария. Следующие карты его читают. У него от 2 до 8 значений. Игра хранит значение как число смертей: 1 для A, 2 для B.
 Edit…	Изменить…
 Output folder…	Папка вывода…
 Show output	Показать вывод
 Build one…	Собрать одну…
 {1} copies	Копий: {1}
-No decisions: select the map that sets one, then Add decision	Решений нет: выберите карту, которая задаёт решение, затем добавьте его
+No scenario outcomes: select the map that sets one, then Add scenario outcome	Исходов сценария нет: выберите карту, которая задаёт исход, затем добавьте его
 {1} has changes that are not saved. Save it, then do this again.	В {1} есть несохранённые изменения. Сохраните карту и повторите.
-An outcome between two others has no name	У исхода между двумя другими нет имени
-Edit decision	Изменить решение
+A value between two others has no name	У значения между двумя другими нет имени
+Edit scenario outcome	Изменить исход сценария
 The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Триггеры карт используют этот счётчик. Сначала удалите эти строки или оставьте счётчик.
 Rename map	Переименовать карту
 Renamed to {1}	Новое имя: {1}
 Build one copy	Собрать одну копию
 Built {1}	Собрано: {1}
 The name must be a folder's name, and the campaign needs a location	Имя должно подходить для папки, и кампании нужно расположение
-The outcome of {1} is {2}.	Исход решения {1}: {2}.
-Set the outcome of {1} to {2}.	Задать исход решения {1}: {2}.
+The scenario outcome {1} is {2}.	Исход сценария {1}: {2}.
+Set the scenario outcome {1} to {2}.	Задать исход сценария {1}: {2}.
 Go to {1} after this map.	После этой карты перейти к {1}.
 Go to {1} with {2} after this map.	После этой карты перейти к {1}, исход: {2}.
-the outcomes that the triggers set	который задали триггеры
-The outcomes that the triggers set	Исходы, которые задали триггеры
+the values that the triggers set	который задали триггеры
+The values that the triggers set	Значения, которые задали триггеры
 Next map	Следующая карта
-Outcomes	Исходы
-Decision	Решение
-Set outcome of {1}	Задать исход: {1}
-Outcome of {1}	Исход: {1}
+Scenario outcome	Исход сценария
+Set scenario outcome {1}	Задать исход сценария {1}
+Scenario outcome {1}	Исход сценария {1}
 Building the campaign…	Сборка кампании…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Не удалось собрать кампанию. В открытой карте есть несохранённые изменения. Сохраните её и соберите снова.
 Target	Цель

@@ -202,7 +202,7 @@ int main(int argc, char** argv) {
     check(names == want, "the files: Mission 1, 2 copies of Mission 2 (Weapon), 4 of Mission 3 (Weapon and Ally; no map goes to Fenix)");
     for (const std::string& n : names) std::printf("      %s\n", n.c_str());
     for (const std::string& w : report.warnings) std::printf("      warning: %s\n", w.c_str());
-    check(std::find(report.warnings.begin(), report.warnings.end(), "No map goes to outcome \"Fenix\" of \"Ally\"") != report.warnings.end() &&
+    check(std::find(report.warnings.begin(), report.warnings.end(), "No map goes to value \"Fenix\" of \"Ally\"") != report.warnings.end() &&
               report.warnings.size() == 1,
           "one warning: no Next map row goes to Fenix");
 
@@ -404,7 +404,7 @@ int main(int argc, char** argv) {
     h.maps.pop_back();
     h.decisions[0].outcomes = {"Only"};
     CampaignBuildReport rh;
-    check(!checkCampaign(data, h, rh, err) && err.find("has 1 outcome.") != std::string::npos, "a decision with 1 outcome: the check stops");
+    check(!checkCampaign(data, h, rh, err) && err.find("has 1 value.") != std::string::npos, "a decision with 1 outcome: the check stops");
     h.decisions[0].outcomes = {"Left", "Right"};
     h.decisions.push_back(h.decisions[0]);
     h.decisions[1].name = "Copy";
@@ -437,7 +437,7 @@ int main(int argc, char** argv) {
         w.target = target;
         CampaignBuildReport rw;
         check(!buildCampaign(data, w, rw, err) &&
-                  hasMessage(rw.errors, "In M1.scx, the next map \"M2.scx\" gives no outcome of \"Weapon\". The build writes only M2_A.scx, M2_B.scx") &&
+                  hasMessage(rw.errors, "In M1.scx, the next map \"M2.scx\" gives no value of \"Weapon\". The build writes only M2_A.scx, M2_B.scx") &&
                   !fs::exists(wdir / "output" / "M1.scx"),
               target == CampaignTarget::Classic ? "Classic: a next map with no outcome letter stops the build" : "Remastered: a next map with no outcome letter stops the build");
         show(rw);
@@ -446,7 +446,7 @@ int main(int argc, char** argv) {
     check(makeMap(data, w1, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {nextMap(s, "M2_C.scx"), makeClassicAction(kVictory)})}; }),
           "M1 goes to M2_C.scx");
     CampaignBuildReport rwc;
-    check(!buildCampaign(data, w, rwc, err) && hasMessage(rwc.errors, "the next map \"M2_C.scx\" gives no outcome of \"Weapon\""), "a wrong outcome letter stops the build");
+    check(!buildCampaign(data, w, rwc, err) && hasMessage(rwc.errors, "the next map \"M2_C.scx\" gives no value of \"Weapon\""), "a wrong outcome letter stops the build");
 
     // --- Outcomes that the triggers set while the game runs ------------------------------------------------------------
     // R1 sets Way (3 outcomes) with Set deaths rows; its last trigger goes to "R2.scx" with no letter. The build makes one
@@ -476,7 +476,7 @@ int main(int argc, char** argv) {
     CampaignBuildReport rr1;
     check(buildCampaign(data, g, rr1, err) && rr1.written.size() == 4 && rr1.errors.empty(), "it builds: R1 and 3 copies of R2");
     show(rr1);
-    check(rr1.warnings == std::vector<std::string>{"No map goes to outcome \"Left\" of \"Way\""}, "one warning: no trigger sets Left");
+    check(rr1.warnings == std::vector<std::string>{"No map goes to value \"Left\" of \"Way\""}, "one warning: no trigger sets Left");
     {
         const Built b = readBuilt(rdir / "output" / "R1.scx");
         const auto& tr = b.triggers.triggers;

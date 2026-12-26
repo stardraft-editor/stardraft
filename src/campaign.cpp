@@ -34,11 +34,11 @@ fs::path inside(const fs::path& folder, const fs::path& p) {
 namespace {
 // The name and the outcomes of a decision at place `self` (past the end: a new one).
 bool namesOk(const Campaign& c, size_t self, const std::string& name, const std::vector<std::string>& outcomes, std::string& error) {
-    if (name.empty()) return error = "A decision needs a name", false;
+    if (name.empty()) return error = "A scenario outcome needs a name", false;
     for (size_t k = 0; k < c.decisions.size(); ++k)
-        if (k != self && c.decisions[k].name == name) return error = "The campaign has a decision \"" + name + "\" already", false;
+        if (k != self && c.decisions[k].name == name) return error = "The campaign has a scenario outcome \"" + name + "\" already", false;
     if (outcomes.size() < 2 || outcomes.size() > size_t(Campaign::kMaxOutcomes))
-        return error = "A decision has 2 to " + std::to_string(Campaign::kMaxOutcomes) + " outcomes", false;
+        return error = "A scenario outcome has 2 to " + std::to_string(Campaign::kMaxOutcomes) + " values", false;
     return true;
 }
 }  // namespace
@@ -164,12 +164,12 @@ bool Campaign::addDecision(const std::string& decisionName, const fs::path& map,
 }
 
 bool Campaign::editDecision(size_t i, const CampaignDecision& to, std::string& error) {
-    if (i >= decisions.size()) return error = "The campaign has no such decision", false;
+    if (i >= decisions.size()) return error = "The campaign has no such scenario outcome", false;
     if (!namesOk(*this, i, to.name, to.outcomes, error)) return false;
     if (to.unit >= 228 || to.player > 11) return error = "The counter is a unit of 0 to 227 and a player of 1 to 12", false;
     for (size_t k = 0; k < decisions.size(); ++k)
         if (k != i && decisions[k].unit == to.unit && decisions[k].player == to.player)
-            return error = "The decision \"" + decisions[k].name + "\" has this counter", false;
+            return error = "The scenario outcome \"" + decisions[k].name + "\" has this counter", false;
     CampaignDecision& d = decisions[i];
     d.name = to.name, d.outcomes = to.outcomes, d.unit = to.unit, d.player = to.player;
     return true;

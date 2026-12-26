@@ -1,5 +1,8 @@
 # Campaign outcomes (design)
 
+Names: the program calls a decision a **scenario outcome**, and its outcomes A, B, ... **values** (2026-12-26). This page,
+the code, `campaign.json` and the CLI keep `decision` and `outcome`, so that campaigns made before still open.
+
 Status: built. The campaign file (folders, decisions), the build (`src/campaign_build.cpp`), the CLI (`campaign-build`),
 the outcome rows and their lists on the Classic triggers page, the Campaign window (decisions, Rename, Build one, Build
 campaign), the targets and the checks (docs/spec/projects.md PRJ-87 to PRJ-117). Tested by `campaign_test`, and played in
@@ -12,15 +15,15 @@ where they differ, this section and the spec win.
 The game does not keep a counter from one map to the next, so each copy sets it again. The mapper works with the counter
 as with any variable:
 
-1. In the map that sets the decision, any trigger sets the outcome: "Set the outcome of Weapon to Nuke" (Set deaths, set
+1. In the map that sets the decision, any trigger sets the outcome: "Set the scenario outcome Weapon to Nuke" (Set deaths, set
    to 2). It can change later; the last value counts.
-2. One trigger ends the map: "Go to Mission 2 with the outcomes that the triggers set" (Set next scenario, text
+2. One trigger ends the map: "Go to Mission 2 with the values that the triggers set" (Set next scenario, text
    "Mission 2.scx") and Victory.
 3. The build makes one trigger for each outcome from that trigger, in the same place. Each has one more condition on the
    counter: the first outcome "at most 1" (so a value that was never set is outcome A), the last "at least n", the others
    "exactly". Their texts are "Mission 2_A.scx", "Mission 2_B.scx". When the same trigger sets the counter itself, the
    outcome is known and one trigger is enough. With two decisions, the triggers are the combinations.
-4. Each copy's first trigger sets the counters, so the conditions "The outcome of Weapon is Nuke" read them in every map
+4. Each copy's first trigger sets the counters, so the conditions "The scenario outcome Weapon is Nuke" read them in every map
    after it, for every player.
 
 A text with letters ("Mission 2_B.scx") still selects one copy. The build makes only the copies that a map before them can

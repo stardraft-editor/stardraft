@@ -2370,13 +2370,10 @@ Copy its terrain into the open map	将其地形复制到已打开的地图
 No maps yet: add the open map, or a map file	还没有地图：添加已打开的地图或地图文件
 Select or make a folder for the campaign	选择或新建战役文件夹
 Select campaign's folder	选择战役文件夹
-Add decision…	添加决定…
-Add decision	添加决定
-Remove decision	删除决定
-Decisions	决定
-Decision name	决定名称
-Outcomes (separated by commas)	结果（用逗号分隔）
-No decisions: select the map that sets one, then Add a decision	没有决定：选择设定决定的地图，然后点击添加决定
+Add scenario outcome…	添加场景结果…
+Add scenario outcome	添加场景结果
+Remove scenario outcome	移除场景结果
+Scenario outcomes	场景结果
 Change output folder…	更改输出文件夹…
 Select output folder	选择输出文件夹
 Check campaign	检查战役
@@ -2387,36 +2384,35 @@ Select folder for the campaign	选择战役所在的文件夹
 Output folder	输出文件夹
 output, in the campaign's folder	output，位于战役文件夹中
 The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	在所选位置新建以战役命名的文件夹。请将地图放入“source”文件夹。构建战役会把可玩的地图写入输出文件夹。
-Outcome {1}	结果 {1}
+Value {1}	值 {1}
 Counter: deaths of	计数器：死亡数
 Counter: player	计数器：玩家
-The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B.	{1} 的触发器设置结果，之后的地图读取它。一个决定有 2 到 8 个结果。游戏以死亡数保存该值：A 为 1，B 为 2。
+The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	{1} 的触发器设置场景结果，之后的地图读取它。它有 2 到 8 个值。游戏以死亡数保存该值：A 为 1，B 为 2。
 Edit…	编辑…
 Output folder…	输出文件夹…
 Show output	显示输出
 Build one…	构建一个…
 {1} copies	{1} 个副本
-No decisions: select the map that sets one, then Add decision	没有决定：选择设置决定的地图，然后添加决定
+No scenario outcomes: select the map that sets one, then Add scenario outcome	没有场景结果：选择设置场景结果的地图，然后添加
 {1} has changes that are not saved. Save it, then do this again.	{1} 有未保存的更改。请保存，然后重试。
-An outcome between two others has no name	两个结果之间有一个结果没有名称
-Edit decision	编辑决定
+A value between two others has no name	两个值之间有一个值没有名称
+Edit scenario outcome	编辑场景结果
 The triggers of the maps use the counter. Remove those rows first, or keep the counter.	地图的触发器正在使用该计数器。请先删除这些行，或保留该计数器。
 Rename map	重命名地图
 Renamed to {1}	已重命名为 {1}
 Build one copy	构建一个副本
 Built {1}	已构建 {1}
 The name must be a folder's name, and the campaign needs a location	名称必须可用作文件夹名，且战役需要一个位置
-The outcome of {1} is {2}.	{1} 的结果是 {2}。
-Set the outcome of {1} to {2}.	将 {1} 的结果设为 {2}。
+The scenario outcome {1} is {2}.	场景结果 {1} 是 {2}。
+Set the scenario outcome {1} to {2}.	将场景结果 {1} 设为 {2}。
 Go to {1} after this map.	本地图结束后前往 {1}。
 Go to {1} with {2} after this map.	本地图结束后以 {2} 前往 {1}。
-the outcomes that the triggers set	触发器设置的结果
-The outcomes that the triggers set	触发器设置的结果
+the values that the triggers set	触发器设置的值
+The values that the triggers set	触发器设置的值
 Next map	下一张地图
-Outcomes	结果
-Decision	决定
-Set outcome of {1}	设置 {1} 的结果
-Outcome of {1}	{1} 的结果
+Scenario outcome	场景结果
+Set scenario outcome {1}	设置场景结果 {1}
+Scenario outcome {1}	场景结果 {1}
 Building the campaign…	正在构建战役…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	无法构建战役。已打开的地图有未保存的更改。请保存，然后再次构建。
 Target	目标

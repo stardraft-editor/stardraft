@@ -315,9 +315,9 @@ FILLER = ["just", "successfully", "currently", "note that", "be able to", "basic
 CONTRACTION = (r"(?i)\b\w+(n['’]t|['’](re|ll|ve|m|d))\b|\b(it|that|there|here|what|let|who|where)['’]s\b")
 SELF = r"\b([Ww]e|[Oo]urs?|us)\b|(^|[\s(])I\s+[a-z]"
 # Words from the Terms table. "picker" (the noun), the Scenario menu ("Scenario >", "&Scenario"), the file name
-# scenario.chk and the Erase tool's name are not in it.
+# scenario.chk, the campaigns' "scenario outcome" and the Erase tool's name are not in it.
 TERMS = {
-    "scenario": r"\bscenarios?\b(?!\.chk)",
+    "scenario": r"\bscenarios?\b(?!\.chk| outcomes?\b)",
     "pick": r"(?i)\bpick(s|ed|ing)?\b",
     "choose": r"(?i)\b(choose|chooses|chose|chosen|choosing)\b",
     "compile": r"(?i)\bcompil(e|es|ed|ing|er|ation)\b",

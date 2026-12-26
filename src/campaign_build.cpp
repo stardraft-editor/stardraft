@@ -129,7 +129,7 @@ bool makePlan(const GameData& data, const Campaign& c, Plan& p, std::string& err
     }
     for (const CampaignDecision& d : c.decisions) {
         p.setMap.push_back(c.mapIndex(d.map));
-        if (p.setMap.back() < 0) return error = "The map of the decision \"" + d.name + "\" is not in the campaign", false;
+        if (p.setMap.back() < 0) return error = "The map of the scenario outcome \"" + d.name + "\" is not in the campaign", false;
     }
     p.sets.assign(c.maps.size(), {});
     for (size_t k = 0; k < c.maps.size(); ++k)
@@ -268,7 +268,7 @@ bool planCopies(const Campaign& c, Plan& p, std::string& error) {
     p.copies.assign(c.maps.size(), {});
     const auto tooMany = [&](size_t k, size_t n) {
         error = mapLabel(c, k) + " needs " + std::to_string(n) + " copies. A map has at most " + std::to_string(Campaign::kMaxVariants) +
-                ". Read fewer decisions in this map or the maps after it";
+                ". Read fewer scenario outcomes in this map or the maps after it";
         return false;
     };
     std::vector<StringTable> strings;
@@ -326,7 +326,7 @@ Bytes makeVariant(const Campaign& c, const Plan& p, const CampaignVariant& v, Ca
                     return out;
                 };
                 for (int d : next.noLetter)
-                    addOnce(report.errors, "In " + label + ", the next map \"" + text + "\" gives no outcome of \"" + c.decisions[size_t(d)].name +
+                    addOnce(report.errors, "In " + label + ", the next map \"" + text + "\" gives no value of \"" + c.decisions[size_t(d)].name +
                                                "\". The build writes only " + copies());
                 for (int d : next.notSet)  // (the next map reads a decision that is set after this map)
                     addOnce(report.errors, "In " + label + ", the next map \"" + text + "\" reads \"" + c.decisions[size_t(d)].name +
@@ -407,7 +407,7 @@ void checkCounterUnits(const Campaign& c, const Plan& p, size_t k, CampaignBuild
             }
         if (used)
             addOnce(report.warnings, mapLabel(c, k) + " has units of the counter of \"" + dec.name + "\" (unit " + std::to_string(dec.unit) +
-                                         "). A death of one changes the outcome. Select another unit for the counter");
+                                         "). A death of one changes the value. Select another unit for the counter");
     }
 }
 
@@ -434,7 +434,7 @@ void check(const Campaign& c, const Plan& p, CampaignBuildReport& report) {
                         } else if (a.modifier != kSetTo) {  // (any outcome)
                             for (int o = 0; o < int(d->outcomes.size()); ++o) named[di].insert(o);
                         } else if (a.number < 1 || a.number > d->outcomes.size()) {
-                            addOnce(report.warnings, mapLabel(c, k) + " sets \"" + d->name + "\" to " + std::to_string(a.number) + ". It has the outcomes 1 to " +
+                            addOnce(report.warnings, mapLabel(c, k) + " sets \"" + d->name + "\" to " + std::to_string(a.number) + ". It has the values 1 to " +
                                                          std::to_string(d->outcomes.size()));
                         } else {
                             named[di].insert(int(a.number) - 1);
@@ -461,12 +461,12 @@ void check(const Campaign& c, const Plan& p, CampaignBuildReport& report) {
         bool read = false;
         for (const auto& r : p.reads) read |= r.count(int(d)) > 0;
         if (!read) {
-            addOnce(report.warnings, "No map reads the decision \"" + c.decisions[d].name + "\"");
+            addOnce(report.warnings, "No map reads the scenario outcome \"" + c.decisions[d].name + "\"");
             continue;
         }
         for (int o = 0; o < int(c.decisions[d].outcomes.size()); ++o)
             if (!named[d].count(o))
-                addOnce(report.warnings, "No map goes to outcome \"" + c.decisions[d].outcomes[size_t(o)] + "\" of \"" + c.decisions[d].name + "\"");
+                addOnce(report.warnings, "No map goes to value \"" + c.decisions[d].outcomes[size_t(o)] + "\" of \"" + c.decisions[d].name + "\"");
     }
 }
 
@@ -478,17 +478,17 @@ bool prepare(const GameData& data, const Campaign& c, Plan& p, std::string& erro
         const CampaignDecision& dec = c.decisions[d];
         // (the first trigger writes the counter: a unit or a player past the game's would be an EUD write)
         if (dec.unit >= UnitTypes::kCount || dec.player > 11)
-            return error = "The counter of the decision \"" + dec.name + "\" is not a unit type and player of the game (unit " +
+            return error = "The counter of the scenario outcome \"" + dec.name + "\" is not a unit type and player of the game (unit " +
                            std::to_string(dec.unit) + ", Player " + std::to_string(dec.player + 1) + "). Select a unit of 0 to " +
                            std::to_string(UnitTypes::kCount - 1) + " and a player of 1 to 12",
                    false;
         if (dec.outcomes.size() < 2 || dec.outcomes.size() > size_t(Campaign::kMaxOutcomes))
-            return error = "The decision \"" + dec.name + "\" has " + std::to_string(dec.outcomes.size()) + (dec.outcomes.size() == 1 ? " outcome" : " outcomes") + ". A decision has 2 to " +
+            return error = "The scenario outcome \"" + dec.name + "\" has " + std::to_string(dec.outcomes.size()) + (dec.outcomes.size() == 1 ? " value" : " values") + ". A scenario outcome has 2 to " +
                            std::to_string(Campaign::kMaxOutcomes),
                    false;
         for (size_t e = 0; e < d; ++e)
             if (c.decisions[e].unit == dec.unit && c.decisions[e].player == dec.player)
-                return error = "The decisions \"" + c.decisions[e].name + "\" and \"" + dec.name + "\" use the same counter. Give each its own counter", false;
+                return error = "The scenario outcomes \"" + c.decisions[e].name + "\" and \"" + dec.name + "\" use the same counter. Give each its own counter", false;
     }
     if (!makePlan(data, c, p, error)) return false;
     if (!planCopies(c, p, error)) return false;
@@ -553,7 +553,7 @@ bool buildCampaign(const GameData& data, const Campaign& c, CampaignBuildReport&
             const bool carried = std::find(car.begin(), car.end(), int(d)) != car.end();
             if (!carried) v.outcomes[d] = -1;
             else if (v.outcomes[d] < 0 || v.outcomes[d] >= int(c.decisions[d].outcomes.size()))
-                return error = "Select an outcome of \"" + c.decisions[d].name + "\"", false;
+                return error = "Select a value of \"" + c.decisions[d].name + "\"", false;
         }
         checkSource(c, p, size_t(v.map), report);
         Bytes chk = makeVariant(c, p, v, report);
@@ -680,7 +680,7 @@ bool renameCampaignMap(Campaign& c, size_t i, const std::string& name, std::vect
 }
 
 bool removeCampaignDecision(Campaign& c, size_t i, std::vector<fs::path>& changed, std::string& error) {
-    if (i >= c.decisions.size()) return error = "The campaign has no such decision", false;
+    if (i >= c.decisions.size()) return error = "The campaign has no such scenario outcome", false;
     const int setIn = c.mapIndex(c.decisions[i].map);
     const std::vector<int> mine = c.decisionsSetIn(setIn);
     const size_t place = size_t(std::find(mine.begin(), mine.end(), int(i)) - mine.begin());

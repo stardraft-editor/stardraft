@@ -194,7 +194,7 @@ struct CampaignDecisionForm {
     CampaignDecisionForm(const stardraft::CampaignDecision& d, const std::wstring& map) {
         name = &view.text(tr(L"Name"), widen(d.name));
         for (int i = 0; i < stardraft::Campaign::kMaxOutcomes; ++i)
-            outcomes.push_back(&view.text(campaignText(tr(L"Outcome {1}"), std::wstring(1, wchar_t(stardraft::campaignOutcomeLetter(i)))), size_t(i) < d.outcomes.size() ? widen(d.outcomes[size_t(i)]) : L""));
+            outcomes.push_back(&view.text(campaignText(tr(L"Value {1}"), std::wstring(1, wchar_t(stardraft::campaignOutcomeLetter(i)))), size_t(i) < d.outcomes.size() ? widen(d.outcomes[size_t(i)]) : L""));
         units = stardraft::campaignCounterUnits();
         if (std::find(units.begin(), units.end(), d.unit) == units.end()) units.insert(units.begin(), d.unit);
         std::vector<stardraft::kit::DropdownItem> items, players;
@@ -202,7 +202,7 @@ struct CampaignDecisionForm {
         for (int p = 1; p <= 12; ++p) players.push_back({tr(L"Player ") + std::to_wstring(p), -1, -1});
         unit = &view.pick(tr(L"Counter: deaths of"), std::move(items), int(std::find(units.begin(), units.end(), d.unit) - units.begin()));
         player = &view.pick(tr(L"Counter: player"), std::move(players), d.player);
-        view.note(campaignText(tr(L"The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B."), map), 3);
+        view.note(campaignText(tr(L"The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B."), map), 3);
     }
     // The form's decision. False: an empty outcome between two others.
     bool read(stardraft::CampaignDecision& d) const {
@@ -226,7 +226,7 @@ public:
           open_(L"Open", stardraft::kit::Tone::Primary, [this] { openSelected(); }),
           copyData_(L"Copy its data into the open map", stardraft::kit::Tone::Normal, [this] { copyInto(false); }),
           copyTerrain_(L"Copy its terrain into the open map", stardraft::kit::Tone::Normal, [this] { copyInto(true); }),
-          addDecision_(L"Add decision\x2026", stardraft::kit::Tone::Normal, [this] { addDecision(); }),
+          addDecision_(L"Add scenario outcome\x2026", stardraft::kit::Tone::Normal, [this] { addDecision(); }),
           editDecision_(L"Edit\x2026", stardraft::kit::Tone::Normal, [this] { editDecision(); }),
           removeDecision_(L"Remove", stardraft::kit::Tone::Normal, [this] { removeDecision(); }),
           output_(L"Output folder\x2026", stardraft::kit::Tone::Normal, [this] { changeOutput(); }),
@@ -264,8 +264,8 @@ public:
         };
         decisions_.onActivate = [this](int) { editDecision(); };
         decisions_.onSelect = [this] { enable(); };
-        decisions_.setEmptyHint(L"No decisions: select the map that sets one, then Add decision");
-        decisionsTitle_.setText(L"Decisions");
+        decisions_.setEmptyHint(L"No scenario outcomes: select the map that sets one, then Add scenario outcome");
+        decisionsTitle_.setText(L"Scenario outcomes");
         add(title_, {0, 0, 0, 0});
         add(note_, {0, 0, 0, 0});
         add(list_, {0, 0, 0, 0});
@@ -400,18 +400,18 @@ private:
         stardraft::CampaignDecision d;
         std::string err;
         // (its counter: a free one that the maps do not use, as addDecision gives it)
-        if (!trial.addDecision("?", map, {"A", "B"}, err, stardraft::campaignUsedUnits(gCampaign))) return shellErrorBox(widen(err), tr(L"Add decision"));
+        if (!trial.addDecision("?", map, {"A", "B"}, err, stardraft::campaignUsedUnits(gCampaign))) return shellErrorBox(widen(err), tr(L"Add scenario outcome"));
         d = trial.decisions.back(), d.name.clear(), d.outcomes.clear();
         CampaignDecisionForm form(d, map.stem().wstring());
-        while (shellRunCampaignForm(form.view, tr(L"Add decision"), tr(L"Add"), this)) {
-            if (!form.read(d)) err = narrow(tr(L"An outcome between two others has no name"));
+        while (shellRunCampaignForm(form.view, tr(L"Add scenario outcome"), tr(L"Add"), this)) {
+            if (!form.read(d)) err = narrow(tr(L"A value between two others has no name"));
             else if (trial = gCampaign; trial.addDecision(d.name, map, d.outcomes, err) && trial.editDecision(trial.decisions.size() - 1, d, err)) {
                 gCampaign = trial;
                 saved();
                 decisions_.selectOnly(int(gCampaign.decisions.size()) - 1);
                 return;
             }
-            shellErrorBox(widen(err), tr(L"Add decision"));
+            shellErrorBox(widen(err), tr(L"Add scenario outcome"));
         }
     }
     void editDecision() {
@@ -419,13 +419,13 @@ private:
         if (i < 0) return;
         stardraft::CampaignDecision d = gCampaign.decisions[size_t(i)];
         CampaignDecisionForm form(d, d.map.stem().wstring());
-        while (shellRunCampaignForm(form.view, tr(L"Edit decision"), tr(L"OK"), this)) {
+        while (shellRunCampaignForm(form.view, tr(L"Edit scenario outcome"), tr(L"OK"), this)) {
             std::string err;
-            if (!form.read(d)) err = narrow(tr(L"An outcome between two others has no name"));
+            if (!form.read(d)) err = narrow(tr(L"A value between two others has no name"));
             else if ((d.unit != gCampaign.decisions[size_t(i)].unit || d.player != gCampaign.decisions[size_t(i)].player) && counterUsed(i))
                 err = narrow(tr(L"The triggers of the maps use the counter. Remove those rows first, or keep the counter."));
             else if (gCampaign.editDecision(size_t(i), d, err)) return saved(), decisions_.selectOnly(i);
-            shellErrorBox(widen(err), tr(L"Edit decision"));
+            shellErrorBox(widen(err), tr(L"Edit scenario outcome"));
         }
     }
     // The maps' triggers have rows of decision i's counter (another counter would leave them behind).
@@ -447,10 +447,10 @@ private:
     // (the letter of the decision goes out of the Next map rows of the map that sets it)
     void removeDecision() {
         const int i = selectedDecision();
-        if (i < 0 || !mapsSaved(tr(L"Remove decision"))) return;
+        if (i < 0 || !mapsSaved(tr(L"Remove scenario outcome"))) return;
         std::vector<std::filesystem::path> changed;
         std::string err;
-        if (!stardraft::removeCampaignDecision(gCampaign, size_t(i), changed, err)) shellErrorBox(widen(err), tr(L"Remove decision"));
+        if (!stardraft::removeCampaignDecision(gCampaign, size_t(i), changed, err)) shellErrorBox(widen(err), tr(L"Remove scenario outcome"));
         clearResults(), refresh();
     }
     // The selected map's new name: its file, and the Next map rows of the campaign's maps.
@@ -659,7 +659,7 @@ std::vector<CampaignPart> campaignRowParts(const ClassicCondition& c, const std:
     if (c.type != kCampaignDeaths || c.comparison != 10 || campaignHere().map < 0) return {};
     const stardraft::CampaignDecision* d = gCampaign.decisionOf(c.unit, c.player);
     if (!d || c.amount == 0 || c.amount > d->outcomes.size()) return {};
-    return campaignSentence(tr(L"The outcome of {1} is {2}."), widen(d->name), widen(d->outcomes[c.amount - 1]));
+    return campaignSentence(tr(L"The scenario outcome {1} is {2}."), widen(d->name), widen(d->outcomes[c.amount - 1]));
 }
 // The outcomes that the letters give, by name: "Nuke, Raynor". Empty: no letters, or wrong ones.
 std::wstring campaignOutcomeNames(const std::string& letters) {
@@ -681,7 +681,7 @@ std::vector<CampaignPart> campaignRowParts(const ClassicAction& a, const std::st
         for (int i : here.sets) {
             const stardraft::CampaignDecision& d = gCampaign.decisions[size_t(i)];
             if (d.unit != a.unit || d.player != a.player || a.number == 0 || a.number > d.outcomes.size()) continue;
-            return campaignSentence(tr(L"Set the outcome of {1} to {2}."), widen(d.name), widen(d.outcomes[a.number - 1]));
+            return campaignSentence(tr(L"Set the scenario outcome {1} to {2}."), widen(d.name), widen(d.outcomes[a.number - 1]));
         }
         return {};
     }
@@ -691,7 +691,7 @@ std::vector<CampaignPart> campaignRowParts(const ClassicAction& a, const std::st
     const std::wstring map = gCampaign.mapFile(size_t(j)).stem().wstring(), names = campaignOutcomeNames(letters);
     if (names.empty() && !letters.empty()) return {};  // (wrong letters: the game's row shows them)
     if (here.sets.empty()) return campaignSentence(tr(L"Go to {1} after this map."), map);
-    return campaignSentence(tr(L"Go to {1} with {2} after this map."), map, names.empty() ? std::wstring(tr(L"the outcomes that the triggers set")) : names);
+    return campaignSentence(tr(L"Go to {1} with {2} after this map."), map, names.empty() ? std::wstring(tr(L"the values that the triggers set")) : names);
 }
 
 // The decisions that the open map reads: set in a map before it, or in it.
@@ -741,7 +741,7 @@ void campaignChipClick(CtPageHost& h, int chip, const draw::View& from, draw::Re
                 for (int o = 0; o < int(gCampaign.decisions[size_t(d)].outcomes.size()) && more.size() < 200; ++o) more.push_back(row), more.back().push_back(o);
             all = std::move(more);
         }
-        item(tr(L"The outcomes that the triggers set"), 0);
+        item(tr(L"The values that the triggers set"), 0);
         int current = 0;
         for (size_t k = 0; k < all.size(); ++k) {
             std::string text;
@@ -749,7 +749,7 @@ void campaignChipClick(CtPageHost& h, int chip, const draw::View& from, draw::Re
             if (all[k] == now) current = int(k) + 1;
             item(campaignOutcomeNames(text), int(k) + 1);
         }
-        if (const int k = pick(tr(L"Outcomes"), current); k >= 0 && k != current) campaignSetNext(h, to, k ? all[size_t(k - 1)] : std::vector<int>{});
+        if (const int k = pick(tr(L"Values"), current); k >= 0 && k != current) campaignSetNext(h, to, k ? all[size_t(k - 1)] : std::vector<int>{});
         return;
     }
     const stardraft::CampaignDecision* d = c ? gCampaign.decisionOf(c->unit, c->player) : gCampaign.decisionOf(a->unit, a->player);
@@ -762,7 +762,7 @@ void campaignChipClick(CtPageHost& h, int chip, const draw::View& from, draw::Re
         (c ? c->amount : a->number) = uint32_t(v);
     } else {
         for (int i : c ? campaignReadable() : campaignHere().sets) item(widen(gCampaign.decisions[size_t(i)].name), i);
-        const int i = pick(tr(L"Decision"), which);
+        const int i = pick(tr(L"Scenario outcome"), which);
         if (i < 0 || i == which) return;
         const stardraft::CampaignDecision& to = gCampaign.decisions[size_t(i)];
         const uint32_t v = uint32_t(std::min<size_t>(size_t(value), to.outcomes.size()));
@@ -784,9 +784,9 @@ std::vector<ListPickItem> campaignAddItems(int kind) {
     };
     if (kind) {
         if (gCampaign.maps.size() > 1) item(tr(L"Next map"), "next");
-        for (int d : here.sets) item(campaignText(tr(L"Set outcome of {1}"), widen(gCampaign.decisions[size_t(d)].name)), "set" + std::to_string(d));
+        for (int d : here.sets) item(campaignText(tr(L"Set scenario outcome {1}"), widen(gCampaign.decisions[size_t(d)].name)), "set" + std::to_string(d));
     } else {
-        for (int d : campaignReadable()) item(campaignText(tr(L"Outcome of {1}"), widen(gCampaign.decisions[size_t(d)].name)), "is" + std::to_string(d));
+        for (int d : campaignReadable()) item(campaignText(tr(L"Scenario outcome {1}"), widen(gCampaign.decisions[size_t(d)].name)), "is" + std::to_string(d));
     }
     return items;
 }

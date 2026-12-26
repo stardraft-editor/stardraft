@@ -298,9 +298,9 @@ Make StarDraft 2 a more powerful creation suite.
   out, opens it, and copies a map's unit, upgrade and technology settings or its terrain into the open map. The start
   page's Campaign card makes a new campaign.
 
-  Done (2026-12-26), outcomes: the triggers of a map set a decision during play, and the build makes a copy of the next
-  maps for each outcome (docs/dev/campaign-outcomes.md). File > Campaign and the start page's card show. The Campaign
-  window renames maps, edits decisions and builds one copy; the Classic triggers page has the outcome rows by name with
+  Done (2026-12-26), scenario outcomes: the triggers of a map set one during play, and the build makes a copy of the
+  next maps for each value (docs/dev/campaign-outcomes.md). File > Campaign and the start page's card show. The Campaign
+  window renames maps, edits scenario outcomes and builds one copy; the Classic triggers page has the outcome rows by name with
   their lists.
 - [x] **R35 Pathfinder region overlay.** *Tag:* Terrain.
   Show the regions that units use to find their paths, to see why units take a path or get stuck.

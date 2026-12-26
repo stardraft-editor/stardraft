@@ -1565,7 +1565,7 @@ Json cmdCampaignBuild(Session& s) {
             if (ch >= 'A' && ch <= 'Z') letters.push_back(ch);
         only.outcomes.assign(c.decisions.size(), -1);
         const auto& car = carried[size_t(only.map)];
-        if (letters.size() != car.size()) fail("the map carries " + std::to_string(car.size()) + " decisions: give one letter for each (--outcomes)");
+        if (letters.size() != car.size()) fail("the map carries " + std::to_string(car.size()) + " scenario outcomes: give one letter for each (--outcomes)");
         for (size_t i = 0; i < car.size(); ++i) only.outcomes[size_t(car[i])] = letters[i] - 'A';
     }
     CampaignBuildReport report;

@@ -2370,13 +2370,10 @@ Copy its terrain into the open map	Copiar su terreno al mapa abierto
 No maps yet: add the open map, or a map file	Aún no hay mapas: añade el mapa abierto o un archivo de mapa
 Select or make a folder for the campaign	Selecciona o crea una carpeta para la campaña
 Select campaign's folder	Selecciona la carpeta de la campaña
-Add decision…	Añadir una decisión…
-Add decision	Añadir una decisión
-Remove decision	Quitar la decisión
-Decisions	Decisiones
-Decision name	Nombre de la decisión
-Outcomes (separated by commas)	Resultados (separados por comas)
-No decisions: select the map that sets one, then Add a decision	No hay decisiones: selecciona el mapa que fija una y luego Añadir una decisión
+Add scenario outcome…	Añadir resultado de escenario…
+Add scenario outcome	Añadir resultado de escenario
+Remove scenario outcome	Quitar resultado de escenario
+Scenario outcomes	Resultados de escenario
 Change output folder…	Cambiar la carpeta de salida…
 Select output folder	Selecciona la carpeta de salida
 Check campaign	Comprobar la campaña
@@ -2387,36 +2384,35 @@ Select folder for the campaign	Seleccionar carpeta para la campaña
 Output folder	Carpeta de salida
 output, in the campaign's folder	output, en la carpeta de la campaña
 The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	La campaña recibe una carpeta nueva con su nombre en la ubicación. Ponga sus mapas en la carpeta "source". Compilar la campaña escribe los mapas para jugar en la carpeta de salida.
-Outcome {1}	Resultado {1}
+Value {1}	Valor {1}
 Counter: deaths of	Contador: muertes
 Counter: player	Contador: jugador
-The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Los triggers de {1} fijan el resultado. Los mapas siguientes lo leen. Una decisión tiene de 2 a 8 resultados. El juego guarda el valor como un número de muertes: 1 para A, 2 para B.
+The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Los triggers de {1} fijan el resultado de escenario. Los mapas siguientes lo leen. Tiene de 2 a 8 valores. El juego guarda el valor como un número de muertes: 1 para A, 2 para B.
 Edit…	Editar…
 Output folder…	Carpeta de salida…
 Show output	Mostrar salida
 Build one…	Compilar uno…
 {1} copies	{1} copias
-No decisions: select the map that sets one, then Add decision	Sin decisiones: seleccione el mapa que fija una y luego añada la decisión
+No scenario outcomes: select the map that sets one, then Add scenario outcome	Sin resultados de escenario: seleccione el mapa que fija uno y luego añádalo
 {1} has changes that are not saved. Save it, then do this again.	{1} tiene cambios sin guardar. Guárdelo y repita la acción.
-An outcome between two others has no name	Un resultado entre otros dos no tiene nombre
-Edit decision	Editar decisión
+A value between two others has no name	Un valor entre otros dos no tiene nombre
+Edit scenario outcome	Editar resultado de escenario
 The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Los triggers de los mapas usan el contador. Quite primero esas filas o conserve el contador.
 Rename map	Cambiar nombre del mapa
 Renamed to {1}	Nombre nuevo: {1}
 Build one copy	Compilar una copia
 Built {1}	{1} compilado
 The name must be a folder's name, and the campaign needs a location	El nombre debe servir como nombre de carpeta, y la campaña necesita una ubicación
-The outcome of {1} is {2}.	El resultado de {1} es {2}.
-Set the outcome of {1} to {2}.	Fijar el resultado de {1} en {2}.
+The scenario outcome {1} is {2}.	El resultado de escenario {1} es {2}.
+Set the scenario outcome {1} to {2}.	Fijar el resultado de escenario {1} en {2}.
 Go to {1} after this map.	Ir a {1} después de este mapa.
 Go to {1} with {2} after this map.	Ir a {1} con {2} después de este mapa.
-the outcomes that the triggers set	los resultados que fijan los triggers
-The outcomes that the triggers set	Los resultados que fijan los triggers
+the values that the triggers set	los valores que fijan los triggers
+The values that the triggers set	Los valores que fijan los triggers
 Next map	Mapa siguiente
-Outcomes	Resultados
-Decision	Decisión
-Set outcome of {1}	Fijar resultado de {1}
-Outcome of {1}	Resultado de {1}
+Scenario outcome	Resultado de escenario
+Set scenario outcome {1}	Fijar resultado de escenario {1}
+Scenario outcome {1}	Resultado de escenario {1}
 Building the campaign…	Compilando la campaña…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	No se pudo compilar la campaña. El mapa abierto tiene cambios sin guardar. Guárdalo y vuelve a compilar.
 Target	Destino
