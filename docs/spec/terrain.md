@@ -243,7 +243,9 @@ Users (STRATEGY.md, "Users"):
 - TER-61: The file is JSON, `"version": 1`, with no "format" field. Fields: name, tileset, era, created,
   width, height, tiles (MTXM values row by row), mask (one character for each tile: 1 in the stamp, 0 not; it is written only when some tiles are not in the stamp). A reader takes a
   newer version when the fields are there. Files of 0.8 and before (`.sdstamp`) are read and moved.
-- TER-62: A name is 1 to 64 characters: letters, digits, spaces, `_` and `-`, no space at the start or the end. A stamp
+- TER-62: A name is 1 to 64 characters: letters, digits, spaces and the signs `_ - ( ) [ ] { } . , ' ! + = # @ ~`, no
+  space at the start or the end. It has no sign of a path (`/ \ : * ? " < > |`), of an access key (`&`), of a format
+  (`%`) or of commands (`$ ^ ; ` and the backtick). A folder's name has the same rule. A stamp
   is at most 256 x 256 tiles. The file name keeps ASCII letters, digits, `_` and `-`; each other byte is `%XX`. The file name is at most 120 characters (`kTerrainStampFileNameMax`). Windows
   device names (CON, NUL, COM1...) get their first letter as `%XX`. Names that differ only in case are the same.
 - TER-63: A stamp name is there once for a tileset (in any folder). Saving a name that exists asks Replace?
