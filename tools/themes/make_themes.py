@@ -258,7 +258,7 @@ def zerg():
         for px,py,pr in((10,10.5,2.7),(16.4,11.,1.9),(11.6,16.8,1.9),(17.,16.6,1.3)): S.pore(np.hypot(dx-px,dy-py),pr)
         e2=T-e; solid=blur(S.m*1.,.2); under=np.exp(-np.clip(blur(S.m*1.,1.6),0,1)*1.3)[...,None]; back=edge(tube_rail(e2*np.where(hor,1.,1.15),x,y,T),np.minimum(e2,rbox(x,y,0,0,w,w,7)))*under
         o=rbox(x,y,.2,.2,w-.2,w-.2,9); return mix(back,edge(S.color(),np.minimum(e2,np.where(S.m,9,0))),np.clip(solid*1.15,0,1)),np.maximum(sm(0,.5,o)*(e>1.6),solid)*sm(0,.4,e2)
-    R.bezel=bezel; R.inset=(TH,TV,TH,TV)
+    R.bezel=bezel; R.inset=(TH,TV,TH,TV); R.grow=Skin_
     def crest(side):
         w=190; x,y=grid(w,TV); y=y if side=='t' else TV-y; u=x-w/2; S=Skin_(x,y); b=lambda t,c,wd: np.exp(-((t-c)/wd)**2)
         body=lambda t: np.maximum(9.*np.exp(-(np.abs(t)/44)**2.6)+3.4*np.exp(-(np.abs(t)/76)**6)*np.clip((93-np.abs(t))/22,0,1)**.6,.05)
@@ -288,6 +288,24 @@ def plate(R,fill,line,w=40,h=40,r=None,top=False,shape=None,hollow=False):    # 
     x,y=grid(w,h); o=(shape or R.shape)(x,y,w,h+30 if top else h,R.r if r is None else r); c=mix(np.broadcast_to(C(*line).clip(0,255),(*x.shape,3)),C(*fill),hard(1,o)); return c,hard(0,o)*(1-hard(1,o) if hollow else 1)
 def raised(R,key,top=False,hot=False,sel=False,h=40):
     F=R.face; return plate(R,R.tok[key],F['sel']*(1.12 if hot else 1.) if sel else F['line']*(1.45 if hot else 1.),h=h,top=top)
+def button(name,R,key,hot=False,sel=False):   # a flat plate in a slim frame of the theme's metal: sharp lines, no bevel
+    n=44; x,y=grid(n,n); dx=np.minimum(x,n-x); dy=np.minimum(y,n-y); F=R.face; k=1.22 if hot else 1.; fill=C(*R.tok[key]); c=np.broadcast_to(fill,(*x.shape,3))*(1.10-.20*y/n)[...,None]; line=C(*F['sel'])*(1.15 if hot else 1.)
+    side=np.where(dy<=dx,np.where(y<n/2,1.,.62),.80)                 # the light comes from the top
+    if name in('general','terran'):      # a cut plate: the frame is wide in the corners, a dark cut, one thin line in the well
+        base=C(92,92,96) if name=='general' else C(88,92,110); o=cbox(x,y,0,0,n,n,4.5); b=-cbox(x,y,2,2,n-2,n-2,8.)
+        c=mix(c,line if sel else base*.62,hard(1,-b)*hard(0,2.+b)*(1. if sel else .55)); c=np.where((b>-1)[...,None],mix(c,C(3,3,5),hard(0,1+b)),c)
+        c=mix(c,base*k*.78,hard(0,b)); c=mix(c,EDGE*(.92*k*side)[...,None].clip(0,1.1),hard(0,1-o)); return c.clip(0,255),hard(0,o)
+    if name=='protoss':                  # a yellow plate, a dark cut and a cyan line around the well
+        gold=mix(np.broadcast_to(C(142,144,42),c.shape),C(206,208,96),np.clip((side-.62)/.38,0,1)); o=rbox(x,y,0,0,n,n,4.5); b=-rbox(x,y,3,3,n-3,n-3,2.5)
+        c=mix(c,line if sel else line*.60,hard(0,2+b)); c=mix(c,C(6,9,10),hard(0,1+b)); c=mix(c,gold*(1.14 if hot else 1.),hard(0,b))
+        c=mix(c,C(10,10,4),hard(0,b)*hard(0,.5-np.abs(dx-8.5))*.9); return c.clip(0,255),hard(0,o)
+    o=rbox(x,y,0,0,n,n,4.5); g=C(150,140,136)                         # Zerg: a gray rail, with flesh that holds its corners
+    c=mix(c,C(5,4,4),hard(0,3-o)); c=mix(c,g*(.62*k*side)[...,None],hard(0,1-o)); c=mix(c,line if sel else g*.42,hard(2,o)*hard(0,3-o))
+    S=R.grow(x,y)
+    for cx,cy,q,r in((0,0,1.,2.2),(1,1,1.,2.2)):
+        X=n-x if cx else x; Y=n-y if cy else y; m=12.5; ln=np.where((X<m)&(Y<m),np.hypot(X-m,Y-m),np.where(X<m,m-X,m-Y)); al=np.where((X<m)&(Y<m),np.arctan2(m-Y,m-X)*m-np.pi*m/4,np.where(X<m,-(Y-m)-np.pi*m/4,X-m+np.pi*m/4)); w=(X<22)&(Y<22)&((X<m)|(Y<m))
+        S.strand(al,ln,lambda t: 10.4+.4*np.sin(t*.42+cx*2+cy),lambda t: r*np.clip(1-np.abs(t/(11.2*q))**2.4,0,1)**.7,lambda t: sm(6,3,np.abs(t+2-cx*5)),.4,1.,where=w,pitch=2.2)
+    f=np.clip(blur(S.m*1.,.2)*1.15,0,1); return mix(c,np.clip(S.color(.4)*(1.18 if hot or sel else 1.02),0,255),f).clip(0,255),np.maximum(hard(0,o),f*sm(-1.,0,o))
 def sunk(R,key,w=40,h=40,r=None): return plate(R,R.tok[key],R.steel*.62,w,h,r)
 def check(R,on,hot,round_=False):
     n=18; x,y=grid(n,n); line=R.led if on else R.steel*(1.5 if hot else 1.05); c,a=plate(R,R.tok['accentFill' if on and not round_ else 'field'],line,n,n,9 if round_ else R.r*.6,shape=(lambda x,y,w,h,r: rbox(x,y,0,0,w,h,r)) if round_ else None)
@@ -309,7 +327,9 @@ def build(name,race,quiet,dst):
     if not quiet: items.append(('tile','wall',out(wall(name),1.),(0,)*4,0,0))
     items.append(('tile','menuBar',out(getattr(R,'menu',R.rail),1.),(0,)*4,0,0))
     m=(10,)*4
-    P('ctl',raised(R,'ctl'),m); P('hot',raised(R,'ctl'),m); P('ctlHot',raised(R,'ctlHot',hot=True),m); P('sel',raised(R,'sel',sel=True),m); P('selHot',raised(R,'selHot',sel=True,hot=True),m)
+    if quiet: P('ctl',raised(R,'ctl'),m); P('hot',raised(R,'ctl'),m); P('ctlHot',raised(R,'ctlHot',hot=True),m); P('sel',raised(R,'sel',sel=True),m); P('selHot',raised(R,'selHot',sel=True,hot=True),m)
+    else:
+        for k,a in(('ctl',{}),('hot',{}),('ctlHot',dict(hot=True)),('sel',dict(sel=True)),('selHot',dict(sel=True,hot=True))): P(k,button(name,R,'ctl' if k=='hot' else k,**a),(14 if name=='zerg' else 10,)*4)
     P('ctlDown',plate(R,tok['ctlDown'],tok['ctlDown']),m); P('field',sunk(R,'field'),m);
     P('tab',raised(R,'readOnly',h=30,top=True),m); P('tabHot',raised(R,'ctl',h=30,top=True),m); P('tabOn',raised(R,'ctl',h=30,top=True,hot=True),m); P('tabSel',raised(R,'sel',h=30,top=True,sel=True),m)
     P('mapView',plate(R,(0,0,0),tok['accent'],16,16,0,shape=lambda x,y,w,h,r: cbox(x,y,0,0,w,h,0),hollow=True),(4,)*4)
@@ -340,39 +360,20 @@ def build(name,race,quiet,dst):
         im=it[2]; h,w=im.shape[:2]; A[Y-pad:Y+h+pad,X-pad:X+w+pad]=np.pad(im,((pad,pad),(pad,pad),(0,0)),'wrap' if it[0]=='tile' else 'edge')
         L.append('%s %s %d %d %d %d'%(it[0],it[1],X,Y,w,h)+('' if it[0]=='stamp' else '  %d %d %d %d  %d %d'%(*it[3],it[4],it[5])))
     os.makedirs(dst,exist_ok=True); Image.fromarray(A).save(dst+'/atlas.png'); open(dst+'/skin.txt','w').write('\n'.join(L)); print(dst,A.shape)
-# --- the Start screen's wall: each theme's material in relief, dark, one tile (its edges meet) --------------------------
+# --- the Start screen's wall: calm, one quiet surface with hardly visible large seams ---------
 WP=256
+WALL=dict(general=(19,19,20),terran=(20,21,27),protoss=(11,13,17),zerg=(22,15,13))
 def wall(name):
-    x,y=grid(WP,WP); N=noise(128,1.6,300,ax=.4); N=per(N,x,y); big=per(noise(256,3.,301),x,y); r=np.random.default_rng(302)
-    def seat(d,w): return sm(0,w,d)
-    if name in('general','terran'):
-        rows=(y//64).astype(int); u=(x+64*(rows%2))%128; v=y%64; col=((x+64*(rows%2))//128).astype(int)%2; dx=np.minimum(u,128-u); dy=np.minimum(v,64-v); d=np.minimum(np.minimum(dx,dy),(dx+dy-9)/1.4142); base=STEEL if name=='general' else C(76,79,92)
-        pick=(rows*2+col)%8; shadev=np.array([1.,.86,1.08,.94,.9,1.12,.97,1.04])[pick]
-        hh=seat(d,2.6)*2.6-.9*bump(d,7.5,.7); rv=np.hypot(dx-14,dy-14); hh=hh+1.5*dome(rv,2.5)-.8*bump(rv,3.2,.5)
-        vent=np.isin(pick,(2,5))&(np.abs(u-64)<26); g=np.abs(((v-14)%9)-4.5); hh=np.where(vent&(v>14)&(v<50),hh-2.2*sm(3.2,2.2,g),hh)
-        tray=np.isin(pick,(0,7)); q=np.where(tray,np.minimum(30-np.abs(u-64),13-np.abs(v-32)),-9.); hh=hh-1.8*sm(-.4,1.2,q)
-        c=shade(hh*1.25,np.broadcast_to(base,(*x.shape,3))*((1+.09*N+.05*big)*shadev)[...,None],metal=.35,spec=.3,p=30,ao=.75,sc=C(225,225,232),wrap=True); c=mix(c,C(210,210,216),bump(d,1.7,.4)*np.clip(.28+.2*N,0,.6))
-        if name=='terran':
-            c=mix(c,hazard(u*1.,v*1.,20,44,3),sm(1.4,2.,q));
-            for k in(-9,0,9): m=sm(1.7,1.2,np.abs(u-64-k))*sm(3.4,2.8,np.abs(v-55))*np.isin(pick,(5,)); c=glow(mix(c,C(255,60,30),m),m,C(255,40,16),1.8,.5)
-        else: m=sm(1.6,2.2,q); c=mix(c,C(8,8,10),m); w=bump(q,4.2,.5); c=glow(mix(c,WIRE*1.2,w),w,WIRE,1.6,.5)
-        return np.clip(c*.50,0,255)
-    if name=='protoss':        # rounded dark plates in yellow frames, a stone where four of them meet
-        u=(x%128); v=(y%128); o=rbox(u,v,4,4,124,124,26); i=rbox(u,v,18,18,110,110,15); cx=np.minimum(x%128,128-x%128); cy=np.minimum(y%128,128-y%128); dd=cx+cy
-        gold=C(178,182,58); goldL=C(228,230,160); hh=seat(o,3)*2.6-seat(i,3)*2.2-1.2*bump(np.abs(u-64),0,.6)*(i<0)-1.2*bump(np.abs(v-64),0,.6)*(i<0)
-        alb=np.broadcast_to(gold*.42,(*x.shape,3))*(1+.10*big+.05*N)[...,None]; alb=mix(alb,goldL*.6,sm(.2,1.6,big)*.35); alb=mix(alb,C(26,36,50)*(1+.12*big)[...,None],sm(0,.6,i)); alb=mix(alb,C(14,20,30),sm(.6,0,o))
-        c=shade(hh,alb,metal=.15,spec=.3,p=20,ao=.6,sc=C(255,255,220),wrap=True); ln=bump(i,3.4,.55)+.6*bump(i,16,.5); c=glow(mix(c,C(38,166,196),np.clip(ln,0,1)*.9),np.clip(ln,0,1),C(20,110,150),1.8,.35)
-        s=11-dd; c=mix(c,C(10,12,8),sm(-1.8,-1.,s)); c=mix(c,C(44,120,190),sm(0,.5,s)); c=mix(c,C(120,240,255),sm(4.5,7,s)*.9); return np.clip(c*.50,0,255)
-    # Zerg: flesh in folds, ribbed on the crests, with holes
-    f=per(noise(256,6.,303,lo=4),x,y); f2=per(noise(256,6.,304,lo=7),x,y); q=np.abs(f+.25*f2); fold=1-np.exp(-(q/.6)**1.2); gy=(np.roll(f,-1,0)-np.roll(f,1,0)); gx=(np.roll(f,-1,1)-np.roll(f,1,1)); an=np.arctan2(gy,gx)
-    ph=per(noise(256,6.,305,lo=1),x,y)*9+an*3; rib=(.5+.5*np.cos(ph*3))**.7*sm(.45,1.1,q); hh=fold*11+rib*1.5+.25*N; hole=np.zeros_like(x)
-    for a,b,s in zip(r.random(16)*WP,r.random(16)*WP,1.6+r.random(16)*3.4): dq=np.hypot((x-a+WP/2)%WP-WP/2,(y-b+WP/2)%WP-WP/2); hh=hh+1.3*bump(dq,s+1.1,.9)-3.4*sm(s+.4,s-.8,dq); hole=np.maximum(hole,sm(s+.2,s-.6,dq))
-    t_=.10+.62*fold+.16*rib; alb=mix(mix(np.broadcast_to(C(30,11,8),(*x.shape,3)),C(108,56,35),sm(.05,.6,t_)),C(200,140,108),sm(.6,1.1,t_)); alb=mix(alb,C(104,16,10),sm(.4,1.6,big)*.6)
-    c=shade(hh,alb,metal=.05,spec=.5,p=36,ao=.8,sc=C(255,224,206),wrap=True); return np.clip(mix(c,C(6,4,4),hole*.95)*.56,0,255)
+    x,y=grid(WP,WP); big=per(noise(256,3.4,301,lo=1),x,y); fine=per(noise(128,.4,300),x,y); c=np.broadcast_to(C(*WALL[name]),(*x.shape,3))
+    if name=='zerg': f=per(noise(256,5.,303,lo=2),x,y); q=.10*big+.10*np.tanh(f)-.16*np.exp(-(f/.10)**2)
+    else:
+        d=np.minimum(np.minimum(x,WP-x),np.minimum(y,WP-y)) if name!='protoss' else np.abs(rbox(x,y,10,10,WP-10,WP-10,40))
+        q=.05*big-.30*bump(d,0,.8)+.12*bump(d,1.9,.7)
+    return np.clip(c*(1+q+.025*fine)[...,None],0,255)
 THEMES=dict(general=general,terran=terran,protoss=protoss,zerg=zerg)
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor as E
     base=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'skins')
     only=sys.argv[2:] or list(THEMES)
-    with E(4) as ex:
+    with E(min(8,os.cpu_count() or 4)) as ex:
         [f.result() for f in [ex.submit(build,n,THEMES[n],q,f'{base}/{n}-{"plated" if q else "full"}') for q in(False,True) for n in only]]

@@ -427,7 +427,7 @@ wider than its column has less room around the texts, so that it stays in the wi
 
 SHL-154: The themes General, Terran, Protoss and Zerg are the dark theme with their own colors, frames, control pictures and
 yellow tool bar symbols (`tools/themes`, `ThemeSkin` in the settings). They have a frame around the map and around the panels.
-On the start page they show a wall of the theme's material, and the cards and the recent list in the map's ornate frame.
+On the start page they show a quiet, dark wall, and the cards and the recent list in the map's ornate frame.
 Accent color does not show with them. A change of the theme applies at once. The Dark and Light themes do not change.
 
 SHL-91: General's Mouse section has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is
