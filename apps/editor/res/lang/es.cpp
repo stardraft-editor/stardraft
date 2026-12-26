@@ -6033,7 +6033,7 @@ constexpr UiText kRows[] = {
     {L"Could not add the entry", L"No se pudo a\u00F1adir la entrada"},
     {L"Extra entry", L"Entrada adicional"},
     {L"Reserved", L"Reservado"},
-    {L"Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ", L"Samase inicia y empaqueta mods. Es un programa de Neiv y no forma parte de StarDraft 2.\r\n\r\n\u00BFDescargar samase64.exe (unos 3 MB) de "},
+    {L"Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ", L"Samase inicia y empaqueta mods. Es un programa de Neive y no forma parte de StarDraft 2.\r\n\r\n\u00BFDescargar samase64.exe (unos 3 MB) de "},
     {L"Download Samase", L"Descargar Samase"},
     {L"Downloading Samase\u2026", L"Descargando Samase\u2026"},
     {L"Downloaded Samase", L"Samase descargado"},
@@ -6098,6 +6098,11 @@ constexpr UiText kRows[] = {
     {L"Near resources", L"Cerca de recursos"},
     {L"Check the spread", L"Comprobar la separaci\u00F3n"},
     {L"Prefer unpowered areas", L"Preferir zonas sin energ\u00EDa"},
+    {L"New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change.", L"Las entradas nuevas necesitan todos los archivos .dat del mod en el formato ampliado de Samase. Este cambio no se puede deshacer."},
+    {L"Change the .dat files?", L"\u00BFCambiar los archivos .dat?"},
+    {L"Change files", L"Cambiar archivos"},
+    {L"Neive, for Samase and Tatti 3, which make the game mods possible", L"Neive, por Samase y Tatti 3, que hacen posibles los mods del juego"},
+    {L"Neive", L"Neive"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

@@ -118,6 +118,92 @@ bool GameMod::has(const std::string& folder, const std::string& name) const {
     return fs::is_regular_file(findIn(findIn(folder_, folder), name), ec);
 }
 
+const std::vector<std::string>& GameMod::extendedSet() {
+    static const std::vector<std::string> set = {"units", "weapons", "flingy", "sprites", "images", "upgrades", "techdata", "portdata", "mapdata", "orders", "buttons"};
+    return set;
+}
+
+std::vector<std::string> GameMod::extendedGaps(bool* any) const {
+    std::vector<std::string> gaps;
+    for (const std::string& name : extendedSet()) {
+        char head[4] = {};
+        std::ifstream in(datFile(name), std::ios::binary);
+        if (!in.read(head, 4) || std::string_view(head, 4) != "Dat+") gaps.push_back(name);
+    }
+    const bool some = gaps.size() < extendedSet().size();
+    if (any) *any = some;
+    return some ? gaps : std::vector<std::string>{};
+}
+
+bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {
+    std::error_code ec;
+    for (const char* folder : {"firegraft", "samase"})
+        for (fs::directory_iterator it(findIn(folder_, folder), ec), end; !ec && it != end; it.increment(ec))
+            if (lower(utf8(it->path().extension())) == ".fgp")
+                return error = "The mod has requirements or buttons in " + utf8(it->path().lexically_relative(folder_)) + ", and StarDraft 2 cannot read them.", false;
+    const DatTable* units = nullptr;
+    std::vector<std::pair<DatTable*, DatTable>> made;
+    for (const std::string& name : extendedSet()) {
+        if (name == "mapdata" || name == "buttons") continue;
+        const auto it = std::find_if(tables.begin(), tables.end(), [&](const DatTable* t) { return t && t->schema().name == name; });
+        if (it == tables.end() || !seen_[name].loaded) return error = name + ".dat did not open.", false;
+        if (!units) units = *it;  // (the first of the set)
+        made.push_back({*it, **it});
+        if (!made.back().second.makeExtended(*units, error)) return false;
+    }
+    // The two files that StarDraft has no table for.
+    std::vector<std::pair<fs::path, Bytes>> others;
+    for (const char* name : {"mapdata", "buttons"}) {
+        std::optional<Bytes> b;
+        if (!readWhole(datFile(name), b, error)) return false;
+        if (b && DatTable::isExtended(*b)) continue;
+        others.push_back({datFile(name), DatTable::extendedFile(name, b.value_or(Bytes{}))});
+        if (b && (std::string(name) == "buttons" || b->size() != 260)) return error = std::string(name) + ".dat is in a format that StarDraft 2 does not know.", false;
+    }
+    // Each file as the mod last had it, before the first write: another program can have changed one.
+    std::vector<std::pair<fs::path, std::optional<Bytes>>> before;
+    for (const auto& [table, extended] : made) {
+        const std::string& name = table->schema().name;
+        std::optional<Bytes> now;
+        if (!readWhole(datFile(name), now, error)) return false;
+        if (now != seen_[name].bytes) return error = utf8(datFile(name)) + " was changed by another program. Close the mod and open it again.", false;
+        before.push_back({datFile(name), std::move(now)});
+    }
+    for (const auto& [file, b] : others) {
+        std::optional<Bytes> now;
+        if (!readWhole(file, now, error)) return false;
+        before.push_back({file, std::move(now)});
+    }
+    const std::map<std::string, Seen> seen = seen_;
+    auto write = [&](const fs::path& file, const Bytes& b, std::string& err) {
+        return writeFile(file, std::string_view(reinterpret_cast<const char*>(b.data()), b.size()), err);
+    };
+    fs::create_directories(datFile("units").parent_path(), ec);
+    bool ok = true;
+    for (const auto& [file, b] : others) ok = ok && write(file, b, error);
+    for (const auto& [table, extended] : made) ok = ok && saveTable(extended, error);
+    if (!ok) {  // a part of a set does not start: the files go back
+        std::string ignored;
+        for (const auto& [file, old] : before) {
+            std::optional<Bytes> now;
+            if (!readWhole(file, now, ignored) || now == old) continue;
+            if (old) write(file, *old, ignored);
+            else fs::remove(file, ec);
+        }
+        seen_ = seen;
+        return false;
+    }
+    for (auto& [table, extended] : made) *table = std::move(extended);
+    return true;
+}
+
+// What Samase misses, for an error: "Samase needs ... units.dat, orders.dat".
+static std::string gapsText(const std::vector<std::string>& gaps) {
+    std::string s = "Samase takes files in its extended format only when all of them are. Missing or not extended: ";
+    for (size_t i = 0; i < gaps.size(); ++i) s += (i ? ", " : "") + gaps[i] + ".dat";
+    return s;
+}
+
 GameMod::DatKind GameMod::datKind(const Bytes& file, const DatSchema& schema) {
     if (DatTable::isExtended(file)) return DatKind::Extended;
     return file.size() == schema.fileSize ? DatKind::Classic : DatKind::Unknown;
@@ -200,11 +286,19 @@ bool GameMod::exportTo(const fs::path& to, ExportReport& report, std::string& er
             report.notes.push_back("arr/" + schema.name + ".dat is " + std::to_string(b->size()) + " bytes, not " + std::to_string(schema.fileSize) +
                                    ": the game cannot use it");
     }
+    if (const auto gaps = extendedGaps(); !gaps.empty()) report.notes.push_back(gapsText(gaps));
     error.clear();
     return true;
 }
 
+bool GameMod::canStart(std::string& why) const {
+    const auto gaps = extendedGaps();
+    if (!gaps.empty()) why = gapsText(gaps);
+    return gaps.empty();
+}
+
 bool GameMod::pack(const fs::path& loader, const fs::path& program, std::string& error, const std::function<void(const std::string&)>& onLine) const {
+    if (!canStart(error)) return false;
     if (isInside(program, folder_)) return error = "select a folder that is not in the mod's own folder", false;
     std::error_code ec;
     const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();

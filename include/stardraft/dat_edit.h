@@ -111,8 +111,12 @@ public:
     bool extended() const { return own_ != nullptr; }
     // The entries that the game keeps for "none" (weapon 130): [first, first + count). Extended tables only, else count 0.
     std::pair<int, int> reserved() const;
-    // A copy of entry `from` as the last entry. A classic file becomes an extended one first, which needs no data but the
-    // file's own for weapons, flingy, sprites and images only.
+    // The classic table as an extended one, with every field that Samase's whole set has (its defaults: Tatti 3's, in
+    // src/data/samase_defaults.inc). `units`: the mod's units, for the sight upgrades of upgrades.dat. See GameMod::extend.
+    bool makeExtended(const DatTable& units, std::string& error);
+    // The files of the set that have no classic table here: "mapdata" and "buttons". `classicMaps`: the mod's own mapdata.dat.
+    static Bytes extendedFile(const std::string& dat, const Bytes& classicMaps = {});
+    // A copy of entry `from` as the last entry, in an extended table.
     bool canAddEntry(std::string& why) const;
     bool addEntry(int from, std::string& error);
     // The values in the classic layout: the game's entries only, each value cut to its classic width.

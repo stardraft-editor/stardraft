@@ -6033,7 +6033,7 @@ constexpr UiText kRows[] = {
     {L"Could not add the entry", L"\u65E0\u6CD5\u6DFB\u52A0\u6761\u76EE"},
     {L"Extra entry", L"\u989D\u5916\u6761\u76EE"},
     {L"Reserved", L"\u4FDD\u7559"},
-    {L"Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ", L"Samase \u7528\u4E8E\u542F\u52A8\u548C\u6253\u5305\u6A21\u7EC4\u3002\u5B83\u662F Neiv \u5F00\u53D1\u7684\u7A0B\u5E8F\uFF0C\u4E0D\u5C5E\u4E8E StarDraft 2\u3002\r\n\r\n\u662F\u5426\u4E0B\u8F7D samase64.exe\uFF08\u7EA6 3 MB\uFF09\uFF1F\u6765\u6E90\uFF1A"},
+    {L"Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ", L"Samase \u7528\u4E8E\u542F\u52A8\u548C\u6253\u5305\u6A21\u7EC4\u3002\u5B83\u662F Neive \u5F00\u53D1\u7684\u7A0B\u5E8F\uFF0C\u4E0D\u5C5E\u4E8E StarDraft 2\u3002\r\n\r\n\u662F\u5426\u4E0B\u8F7D samase64.exe\uFF08\u7EA6 3 MB\uFF09\uFF1F\u6765\u6E90\uFF1A"},
     {L"Download Samase", L"\u4E0B\u8F7D Samase"},
     {L"Downloading Samase\u2026", L"\u6B63\u5728\u4E0B\u8F7D Samase\u2026"},
     {L"Downloaded Samase", L"\u5DF2\u4E0B\u8F7D Samase"},
@@ -6098,6 +6098,11 @@ constexpr UiText kRows[] = {
     {L"Near resources", L"\u9760\u8FD1\u8D44\u6E90"},
     {L"Check the spread", L"\u68C0\u67E5\u5206\u6563"},
     {L"Prefer unpowered areas", L"\u4F18\u5148\u65E0\u4F9B\u80FD\u533A\u57DF"},
+    {L"New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change.", L"\u65B0\u6761\u76EE\u8981\u6C42\u6A21\u7EC4\u7684\u6240\u6709 .dat \u6587\u4EF6\u90FD\u4F7F\u7528 Samase \u7684\u6269\u5C55\u683C\u5F0F\u3002\u6B64\u66F4\u6539\u65E0\u6CD5\u64A4\u9500\u3002"},
+    {L"Change the .dat files?", L"\u66F4\u6539 .dat \u6587\u4EF6\uFF1F"},
+    {L"Change files", L"\u66F4\u6539\u6587\u4EF6"},
+    {L"Neive, for Samase and Tatti 3, which make the game mods possible", L"Neive\uFF1ASamase \u548C Tatti 3\uFF0C\u8BA9\u6E38\u620F\u6A21\u7EC4\u6210\u4E3A\u53EF\u80FD"},
+    {L"Neive", L"Neive"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

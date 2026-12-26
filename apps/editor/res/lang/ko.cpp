@@ -6048,7 +6048,7 @@ constexpr UiText kRows[] = {
     {L"Could not add the entry", L"\uD56D\uBAA9\uC744 \uCD94\uAC00\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
     {L"Extra entry", L"\uCD94\uAC00 \uD56D\uBAA9"},
     {L"Reserved", L"\uC608\uC57D\uB428"},
-    {L"Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ", L"Samase\uB294 \uBAA8\uB4DC\uB97C \uC2DC\uC791\uD558\uACE0 \uD558\uB098\uC758 \uD504\uB85C\uADF8\uB7A8\uC73C\uB85C \uBB36\uC2B5\uB2C8\uB2E4. Neiv\uAC00 \uB9CC\uB4E0 \uD504\uB85C\uADF8\uB7A8\uC774\uBA70 StarDraft 2\uC758 \uC77C\uBD80\uAC00 \uC544\uB2D9\uB2C8\uB2E4.\r\n\r\nsamase64.exe(\uC57D 3MB)\uB97C \uB2E4\uC6B4\uB85C\uB4DC\uD560\uAE4C\uC694? \uCD9C\uCC98: "},
+    {L"Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ", L"Samase\uB294 \uBAA8\uB4DC\uB97C \uC2DC\uC791\uD558\uACE0 \uD558\uB098\uC758 \uD504\uB85C\uADF8\uB7A8\uC73C\uB85C \uBB36\uC2B5\uB2C8\uB2E4. Neive\uAC00 \uB9CC\uB4E0 \uD504\uB85C\uADF8\uB7A8\uC774\uBA70 StarDraft 2\uC758 \uC77C\uBD80\uAC00 \uC544\uB2D9\uB2C8\uB2E4.\r\n\r\nsamase64.exe(\uC57D 3MB)\uB97C \uB2E4\uC6B4\uB85C\uB4DC\uD560\uAE4C\uC694? \uCD9C\uCC98: "},
     {L"Download Samase", L"Samase \uB2E4\uC6B4\uB85C\uB4DC"},
     {L"Downloading Samase\u2026", L"Samase\uB97C \uB2E4\uC6B4\uB85C\uB4DC\uD558\uB294 \uC911\u2026"},
     {L"Downloaded Samase", L"Samase\uB97C \uB2E4\uC6B4\uB85C\uB4DC\uD588\uC2B5\uB2C8\uB2E4"},
@@ -6113,6 +6113,11 @@ constexpr UiText kRows[] = {
     {L"Near resources", L"\uC790\uC6D0 \uADFC\uCC98"},
     {L"Check the spread", L"\uAC04\uACA9 \uD655\uC778"},
     {L"Prefer unpowered areas", L"\uB3D9\uB825 \uC5C6\uB294 \uAD6C\uC5ED \uC6B0\uC120"},
+    {L"New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change.", L"\uC0C8 \uD56D\uBAA9\uC744 \uCD94\uAC00\uD558\uB824\uBA74 \uBAA8\uB4DC\uC758 \uBAA8\uB4E0 .dat \uD30C\uC77C\uC774 Samase\uC758 \uD655\uC7A5 \uD615\uC2DD\uC774\uC5B4\uC57C \uD569\uB2C8\uB2E4. \uC774 \uBCC0\uACBD\uC740 \uC2E4\uD589 \uCDE8\uC18C\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
+    {L"Change the .dat files?", L".dat \uD30C\uC77C\uC744 \uBCC0\uACBD\uD560\uAE4C\uC694?"},
+    {L"Change files", L"\uD30C\uC77C \uBCC0\uACBD"},
+    {L"Neive, for Samase and Tatti 3, which make the game mods possible", L"\uAC8C\uC784 \uBAA8\uB4DC\uB97C \uAC00\uB2A5\uD558\uAC8C \uD558\uB294 Samase\uC640 Tatti 3\uB97C \uB9CC\uB4E0 Neive"},
+    {L"Neive", L"Neive"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

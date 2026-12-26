@@ -1,6 +1,6 @@
 # Game mods
 
-Status: current (master, December 2026). Experimental: no mod made here was run in the game yet.
+Status: current (master, December 2026). Experimental: mods made here were run in the game on one computer only.
 
 ## Purpose and users
 
@@ -17,7 +17,7 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-1: A mod is the folder that the mod loader Samase takes (`samase.exe <folder>`). Its files are at the game's own paths
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
-- SCR-2: StarDraft writes no file that the user did not change. It puts no file of its own in the folder now; one that a later
+- SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). It puts no file of its own in the folder now; one that a later
   feature needs is allowed.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
@@ -31,7 +31,7 @@ Users: modders (STRATEGY.md, STR-3).
   that no edit changed stay.
 - SCR-7: A file that is in neither format (SCR-6, SCR-19), or a damaged one, does not open: its tab says why. Nothing writes that
   file.
-- SCR-8: A file with no changed bytes is not written. A table with the game's values gets no file, and a file that an edit made goes when
+- SCR-8: A file with no changed bytes is not written. A classic table with the game's values gets no file, and a file that an edit made goes when
   its last edit goes. A file that the mod had stays, also with the game's values.
 - SCR-9: When another program changed the file after StarDraft read it, the save writes nothing and a box says why, as
   for each save that fails.
@@ -50,18 +50,26 @@ Users: modders (STRATEGY.md, STR-3).
   leave them out but for the first.
 - SCR-23: A field can point at each entry that the mod's own files have, also above the game's count. With a mod's own
   `scripts\iscript.bin`, each Iscript ID is allowed.
-- SCR-24: Duplicate as new entry, in an entry's menu, adds a copy of the entry at the end of the file and opens it. It is one undo step. A
-  classic weapons, flingy, sprites or images file becomes an extended one (Undo of the first entry makes it classic again).
-  Classic units, upgrades, techdata and orders files do not take a new entry: the extended ones need requirement lists. Extended ones
-  without the reserved entries (SCR-22) take none either, because the new entry would be a reserved one. The box says so. A copy of an entry has the same lists. No entry is removed but by Undo, because values point at the entries by number.
+- SCR-24: Duplicate as new entry, in an entry's menu, adds a copy of the entry at the end of the file and opens it. It is one undo step.
+  A copy has the same lists. No entry is removed but by Undo, because values point at the entries by number. An extended file
+  without the reserved entries (SCR-22) takes no new entry, because it would be a reserved one: the box says so. The item is
+  gray for portdata and sfxdata.
+- SCR-32: When the mod does not have the whole extended set (SCR-31), the first new entry makes it, after a question. The mod's classic
+  values stay. The game's values fill the files that the mod does not have. The extended fields, the requirements and the button
+  sets get the default values of Tatti 3, which act as the game does. This change has no Undo, and it clears the undo steps before it. A mod
+  with a `.fgp` file in `firegraft` or `samase` is refused, because its requirements and buttons would be lost. When a file cannot be
+  written, all files go back to what they were, and the undo steps stay.
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
   message counts it. In a field that can be below 0, a number such as -5 can be typed.
+- SCR-31: Samase takes extended files only as a whole set: units, weapons, flingy, sprites, images, upgrades, techdata, portdata,
+  mapdata, orders and buttons. When a mod has some of them only, Start mod and Make program do not run, and the export warns. The
+  text names the files that are missing or classic.
 
 ### Start and program
 
-- SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Make program runs it with `--pack <file> --pack_name <the mod's name>` on a
+- SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Make program runs it with `--pack <file> --pack-name <the mod's name>` on a
   temporary copy that Export makes (SCR-10), so that no dot files go into the program. Both save a value being typed first. The
   loader's output goes to the Log. An error in the first 20 seconds of a start shows in a box.
 - SCR-27: StarDraft does not include Samase. When it is not there, both commands ask to download it; Download Samase gets the newest build
@@ -107,7 +115,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 - The lists and requirements in extended `.dat` files, `buttons.dat`, game text (`rez\stat_txt.json`), buttons and requirements (`.fgp`), graphics, and AI and iscripts of a
   mod. Such files stay as they are and go into the export.
-- An icon and a version number for the program (`--pack_icon`, `--pack_version`).
+- An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 
 ## Code map
 
@@ -125,5 +133,5 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Open questions
 
-- Whether the loader reads the files that StarDraft writes, classic and extended, was not tried in the game. An extended file made from a
-  classic one has minor version 1 and only the classic fields: the format's description says that programs must take that.
+- Tried in the game (1.23.10.13515, Samase 0.10.28): a mod with a classic units.dat, and one with the whole extended set (SCR-32), play with their new values. An extended
+  file that StarDraft makes has minor version 10.

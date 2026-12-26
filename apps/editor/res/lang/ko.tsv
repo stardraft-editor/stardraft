@@ -6053,7 +6053,7 @@ Added entry 	항목을 추가했습니다:
 Could not add the entry	항목을 추가할 수 없습니다
 Extra entry	추가 항목
 Reserved	예약됨
-Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase는 모드를 시작하고 하나의 프로그램으로 묶습니다. Neiv가 만든 프로그램이며 StarDraft 2의 일부가 아닙니다.\r\n\r\nsamase64.exe(약 3MB)를 다운로드할까요? 출처: 
+Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase는 모드를 시작하고 하나의 프로그램으로 묶습니다. Neive가 만든 프로그램이며 StarDraft 2의 일부가 아닙니다.\r\n\r\nsamase64.exe(약 3MB)를 다운로드할까요? 출처: 
 Download Samase	Samase 다운로드
 Downloading Samase…	Samase를 다운로드하는 중…
 Downloaded Samase	Samase를 다운로드했습니다
@@ -6118,3 +6118,8 @@ Near resource buildings	자원 건물 근처
 Near resources	자원 근처
 Check the spread	간격 확인
 Prefer unpowered areas	동력 없는 구역 우선
+New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change.	새 항목을 추가하려면 모드의 모든 .dat 파일이 Samase의 확장 형식이어야 합니다. 이 변경은 실행 취소할 수 없습니다.
+Change the .dat files?	.dat 파일을 변경할까요?
+Change files	파일 변경
+Neive, for Samase and Tatti 3, which make the game mods possible	게임 모드를 가능하게 하는 Samase와 Tatti 3를 만든 Neive
+Neive	Neive

@@ -44,7 +44,7 @@ public:
     static constexpr uint64_t kPopMs = 450;
 
     // The window's size at 100 % (the longest translation fits).
-    static draw::Point size() { return {scale(648), scale(620)}; }
+    static draw::Point size() { return {scale(648), scale(658)}; }
 
     void paint(draw::Canvas& c) override {
         using draw::Color;
@@ -95,11 +95,11 @@ public:
         // The rows' heights first (the card is under them): the first text wraps, the row of IsomTerrain has two lines.
         const std::wstring camelot = tr(L"Camelot Systems, for the original StarDraft (1998), which started the StarCraft modding scene.");
         const int camelotH = std::max(lineH, c.measureBox(camelot, textRight - tx, draw::kWrap).y + scale(2));
-        const int one = lineH + 2 * rowPad, rowH[6] = {camelotH + 2 * rowPad, one + lineH, one, one, one, one};
+        const int one = lineH + 2 * rowPad, rowH[7] = {camelotH + 2 * rowPad, one + lineH, one, one, one, one, one};
         int cardH = 0;
         for (const int rh : rowH) cardH += rh;
         kitpaint::drawBox(c, {edge, cardTop, right, cardTop + cardH}, kPanel, kBorder);
-        for (int k = 0, ly = cardTop; k < 5; ++k) ly += rowH[k], c.fill({edge + 1, ly, right - 1, ly + 1}, kRowLine);
+        for (int k = 0, ly = cardTop; k < 6; ++k) ly += rowH[k], c.fill({edge + 1, ly, right - 1, ly + 1}, kRowLine);
         c.text({tx, y + rowPad, textRight, y + rowPad + camelotH}, camelot, kText, draw::kWrap);
         y += rowH[0];
         linkLine(c, {tx, y + rowPad, textRight, y + rowPad + lineH}, L"Justin F, for IsomTerrain, the isometric terrain",
@@ -114,12 +114,15 @@ public:
         linkLine(c, {tx, y + rowPad, textRight, y + rowPad + lineH}, L"Buizz, for EUD Editor 3 and its EUD logic",
                  {{L"Buizz", L"https://github.com/Buizz"}, {L"EUD Editor 3", L"https://github.com/Buizz/EUD-Editor-3"}});
         y += rowH[3];
+        linkLine(c, {tx, y + rowPad, textRight, y + rowPad + lineH}, L"Neive, for Samase and Tatti 3, which make the game mods possible",
+                 {{L"Neive", L"https://github.com/neivv"}, {L"Tatti 3", L"https://github.com/neivv/tatti3"}});
+        y += rowH[4];
         linkLine(c, {tx, y + rowPad, textRight, y + rowPad + lineH}, L"ayylmao, for bwterraingen, the method of Remix, and scmscx.com, the map archive",
                  {{L"bwterraingen", L"https://github.com/zzlk/bwterraingen"}, {L"scmscx.com", L"https://scmscx.com/"}});
-        y += rowH[4];
+        y += rowH[5];
         linkLine(c, {tx, y + rowPad, textRight, y + rowPad + lineH}, L"StarDraft 2 Contributors, for their work on the program",
                  {{tr(L"StarDraft 2 Contributors"), L"https://github.com/" + std::wstring(kIssueRepo) + L"/graphs/contributors"}});
-        y += rowH[5];
+        y += rowH[6];
 
         // Not a Blizzard product, and it needs the game's files.
         y += scale(16);

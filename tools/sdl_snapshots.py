@@ -1073,9 +1073,9 @@ CASES += [
     ("mod-data", ["--gamemod", "{newdir}", "--data", "units:0"], "data"),
     ("mod-data-edit", ["--gamemod", "{newdir}", "--data", "units:0", "--click", "620,245", "--type", "50", "--key", "Enter",
                        "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+3", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
-    # A weapon's menu (right-click): Duplicate as new entry makes the mod's weapons.dat an extended one with weapon 131, whose
-    # damage changes; then Undo of both (the classic file with no edits: no file).
-    ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--click", "200,188:Menu4", "--click", "620,245", "--type", "77",
+    # A weapon's menu (right-click): Duplicate as new entry asks (Change files), extends the mod's files and adds weapon 131, whose
+    # damage changes; then Undo of both (the extended files stay).
+    ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,245", "--type", "77",
                       "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
     ("mod-data-typing", ["--gamemod", "{newdir}-2", "--data", "units:0", "--click", "620,245", "--type", "50",

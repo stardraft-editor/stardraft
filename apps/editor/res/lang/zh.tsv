@@ -6038,7 +6038,7 @@ Added entry 	已添加条目
 Could not add the entry	无法添加条目
 Extra entry	额外条目
 Reserved	保留
-Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase 用于启动和打包模组。它是 Neiv 开发的程序，不属于 StarDraft 2。\r\n\r\n是否下载 samase64.exe（约 3 MB）？来源：
+Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase 用于启动和打包模组。它是 Neive 开发的程序，不属于 StarDraft 2。\r\n\r\n是否下载 samase64.exe（约 3 MB）？来源：
 Download Samase	下载 Samase
 Downloading Samase…	正在下载 Samase…
 Downloaded Samase	已下载 Samase
@@ -6103,3 +6103,8 @@ Near resource buildings	靠近资源建筑
 Near resources	靠近资源
 Check the spread	检查分散
 Prefer unpowered areas	优先无供能区域
+New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change.	新条目要求模组的所有 .dat 文件都使用 Samase 的扩展格式。此更改无法撤销。
+Change the .dat files?	更改 .dat 文件？
+Change files	更改文件
+Neive, for Samase and Tatti 3, which make the game mods possible	Neive：Samase 和 Tatti 3，让游戏模组成为可能
+Neive	Neive

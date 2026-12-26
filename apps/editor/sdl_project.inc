@@ -120,7 +120,7 @@ void modLoaderLog(const std::string& line) {
 }
 void modLoaderDownload(std::function<void()> then) {
     if (gSelfTest || gSettingsOff) return setMessage(L"Samase: no download in a test run");
-    if (!shellAskYesNo(shellTr(L"Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ") +
+    if (!shellAskYesNo(shellTr(L"Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ") +
                            widen(stardraft::mod_loader::kSource) + L"?",
                        shellTr(L"Download Samase"), shellTr(L"Download"), shellTr(L"Cancel")))
         return;
@@ -134,6 +134,7 @@ void startGameMod() {
     dataCommitEdit();
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return;
+    if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not start the mod"));
     const fs::path loader = stardraft::mod_loader::find();
     if (loader.empty()) return modLoaderDownload(startGameMod);
     setMessage(shellTr(L"Starting the mod\x2026"));
@@ -143,7 +144,7 @@ void startGameMod() {
         const int code = stardraft::runProcess(args, dir, [&last](const std::string& line) {
             if (!line.empty()) last = line;
             modLoaderLog(line);
-        });
+        }, true);
         // (an exit after the game ran is not a start that failed)
         if (code != 0 && std::chrono::steady_clock::now() - from < std::chrono::seconds(20))
             shellPost([code, last] { shellErrorBox(last.empty() ? L"Samase: exit " + std::to_wstring(code) : widen(last), shellTr(L"Could not start the mod")); });
@@ -161,6 +162,7 @@ void packGameMod(const fs::path& program) {
 void packGameModSdl() {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return;
+    if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not make the program"));
     if (stardraft::mod_loader::find().empty()) return modLoaderDownload(packGameModSdl);
     ShellFilePick d;
     d.filters = {{shellTr(L"Program (*.exe)"), L"*.exe"}};

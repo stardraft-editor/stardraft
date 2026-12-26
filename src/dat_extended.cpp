@@ -1,7 +1,7 @@
 // Samase's extended .dat format ("Dat+") for DatTable. Little endian: u32 magic, u16 major version (1), u16 minor version,
 // u32 entries, u32 fields, then for each field u16 id, u16 flags (the low 2 bits: 1, 2, 4 or 8 bytes a value), u32 offset
 // and u32 length. The ids of the classic fields follow the order of their arrays in the classic file. Written from the
-// description of the format (docs/dev/research-game-mods.md).
+// description of the format (docs/dev/research-game-mods.md). The defaults of the other fields are Tatti 3's, by Neive.
 
 #include <algorithm>
 #include <array>
@@ -172,7 +172,18 @@ std::pair<int, int> reservedOf(const std::string& dat) {
     return {0, 0};
 }
 
-Bytes writeFile(const DatSchema&, uint32_t minor, uint32_t entries, std::vector<std::pair<FileField, Bytes>> fields) {
+struct SamaseDefault {
+    const char* dat;
+    int entries, id, width, offset, length;
+};
+#include "data/samase_defaults.inc"
+
+// Tatti 3's version of the default values (its later ones only add to the values of files with an earlier one).
+constexpr uint32_t kDefaultsMinor = 10;
+
+int flagsOf(int width) { return width == 4 ? 2 : width - 1; }
+
+Bytes writeFile(uint32_t minor, uint32_t entries, std::vector<std::pair<FileField, Bytes>> fields) {
     Bytes b(kHeader + fields.size() * kDirEntry, 0);
     b[0] = 'D', b[1] = 'a', b[2] = 't', b[3] = '+';
     put(b, 4, 2, 1), put(b, 6, 2, minor), put(b, 8, 4, entries), put(b, 12, 4, uint32_t(fields.size()));
@@ -294,10 +305,81 @@ void DatTable::setBytes(const Bytes& b) {
     if (isExtended(b)) setExtended(b, error);
 }
 
+// A file's default fields, in the order of the data.
+static std::vector<std::pair<FileField, Bytes>> defaultFields(const std::string& dat, uint32_t* entries = nullptr) {
+    std::vector<std::pair<FileField, Bytes>> out;
+    for (const SamaseDefault& d : kSamaseDefaults) {
+        if (dat != d.dat) continue;
+        out.push_back({FileField{d.id, flagsOf(d.width), 0, 0}, Bytes(kSamaseData + d.offset, kSamaseData + d.offset + d.length)});
+        if (entries) *entries = uint32_t(d.entries);
+    }
+    return out;
+}
+
+Bytes DatTable::extendedFile(const std::string& dat, const Bytes& classicMaps) {
+    uint32_t entries = 0;
+    auto fields = defaultFields(dat, &entries);
+    if (dat == "mapdata" && classicMaps.size() == fields[0].second.size()) fields[0].second = classicMaps;
+    return writeFile(kDefaultsMinor, entries, std::move(fields));
+}
+
+bool DatTable::makeExtended(const DatTable& units, std::string& error) {
+    if (own_) return true;
+    const std::string dat = schema_->name;
+    if (dat == "sfxdata") return error = "sfxdata.dat has no extended format", false;
+    const bool ports = dat == "portdata";
+    const int entries = schema_->entries + reservedOf(dat).second;
+    // A value for an entry that the classic file has none for: the entry that stands for "none".
+    auto none = [&](int id) -> uint32_t {
+        if (dat == "weapons") return id == 6 ? 60 : 0;
+        if (dat != "units") return 0;
+        return id >= 1 && id <= 3 ? 228 : id >= 0x0c && id <= 0x10 ? 23 : id == 0x11 || id == 0x13 ? 130 : id == 0x18 ? 1 : id == 0x19 ? 60 : 0;
+    };
+    // The references that are one byte in the classic file: 4, for entries past 255.
+    auto wide = [&](int id) {
+        return dat == "units" ? id == 0 || id == 0x11 || id == 0x13 || id == 0x19 : dat == "weapons" ? id == 6 : dat == "orders" && (id == 0x0d || id == 0x0e);
+    };
+    std::vector<std::pair<FileField, Bytes>> fields;
+    const std::vector<ClassicArray> arrays = classicArrays(*schema_);
+    for (size_t i = 0; i < arrays.size(); ++i) {
+        const int id = ports ? int(i) * 2 : classicId(dat, int(i));
+        if (isListPlace(dat, id)) continue;  // (the defaults have it)
+        const int members = int(arrays[i].members.size()), size = wide(id) ? 4 : arrays[i].members[0]->size, n = size * members;
+        Bytes b(size_t(n) * size_t(entries), 0);
+        for (int m = 0; m < members; ++m) {
+            const DatField& f = *arrays[i].members[size_t(m)];
+            for (int e = 0; e < entries; ++e) put(b, size_t(e * n + m * size), size, f.covers(e) ? value(f, e) : none(id));
+        }
+        const FileField head{id, flagsOf(size), 0, 0};
+        if (ports) {
+            const auto half = b.begin() + std::ptrdiff_t(b.size() / 2);
+            fields.push_back({head, Bytes(b.begin(), half)});
+            fields.push_back({FileField{id + 1, head.flags, 0, 0}, Bytes(half, b.end())});
+        } else {
+            fields.push_back({head, std::move(b)});
+        }
+    }
+    for (auto& f : defaultFields(dat)) fields.push_back(std::move(f));
+    std::stable_sort(fields.begin(), fields.end(), [](const auto& a, const auto& b) { return a.first.id < b.first.id; });
+    auto bytesOf = [&](int id) -> Bytes& { return std::find_if(fields.begin(), fields.end(), [&](const auto& f) { return f.first.id == id; })->second; };
+    if (dat == "units") {  // a unit that can burrow: the AI burrows it when it is idle (not the Drone)
+        const Bytes flags = bytesOf(0x16);
+        Bytes& ai = bytesOf(0x55);
+        for (int e = 0; e < schema_->entries; ++e)
+            if (get(flags, size_t(e) * 4, 4) & 0x100000 && e != 0x29) ai[size_t(e) * 4] |= 1;
+    } else if (dat == "upgrades") {  // a sight upgrade gives the unit a sight of 11 in the game, and adds a number here
+        const DatField* sight = units.field("Sight Range");
+        const Bytes &types = bytesOf(0x16), &who = bytesOf(0x19);
+        Bytes& values = bytesOf(0x1a);
+        for (size_t k = 0; sight && k < types.size(); ++k)
+            if (types[k] == 3) put(values, k * 4, 4, 11 - units.value(*sight, int(get(who, k * 2, 2))));
+    }
+    return setExtended(writeFile(kDefaultsMinor, uint32_t(ports ? entries / 2 : entries), std::move(fields)), error);
+}
+
 bool DatTable::canAddEntry(std::string& why) const {
     const std::string& dat = schema_->name;
     if (!own_) {
-        if (dat == "weapons" || dat == "flingy" || dat == "sprites" || dat == "images") return true;
         if (dat == "sfxdata" || dat == "portdata") return why = dat + ".dat takes no more entries", false;
         return why = dat + ".dat must be in Samase's extended format to take a new entry", false;
     }
@@ -321,46 +403,28 @@ bool DatTable::addEntry(int from, std::string& error) {
     if (!canAddEntry(error)) return false;
     if (from < 0 || from >= schema_->entries) return error = "no such entry", false;
     std::vector<std::pair<FileField, Bytes>> fields;
-    uint32_t entries = uint32_t(schema_->entries), minor = 1;
-    if (own_) {
-        FileHead h;
-        if (!readHead(data_, h, error)) return false;
-        minor = get(data_, 6, 2);
-        const auto [none, count] = reservedOf(schema_->name);
-        const bool spare = count == 1 && h.entries <= uint32_t(none);  // (weapon 130 is not there yet)
-        for (const FileField& f : h.fields) {
-            Bytes b(data_.begin() + f.offset, data_.begin() + f.offset + f.length);
-            if (const int n = entryBytes(*classic_, f); n > 0) {
-                const Bytes copy(b.begin() + from * n, b.begin() + (from + 1) * n);
-                if (spare) {
-                    const size_t at = b.size();
-                    b.resize(at + size_t(n), 0);
-                    const std::vector<ClassicArray> arrays = classicArrays(*classic_);
-                    if (size_t(f.id) < arrays.size() && arrays[size_t(f.id)].members[0]->name == "Damage Upgrade") put(b, at, f.width(), 60);  // (no upgrade)
-                }
-                b.insert(b.end(), copy.begin(), copy.end());
+    uint32_t entries = uint32_t(schema_->entries);
+    FileHead h;
+    if (!readHead(data_, h, error)) return false;
+    const uint32_t minor = get(data_, 6, 2);
+    const auto [none, count] = reservedOf(schema_->name);
+    const bool spare = count == 1 && h.entries <= uint32_t(none);  // (weapon 130 is not there yet)
+    for (const FileField& f : h.fields) {
+        Bytes b(data_.begin() + f.offset, data_.begin() + f.offset + f.length);
+        if (const int n = entryBytes(*classic_, f); n > 0) {
+            const Bytes copy(b.begin() + from * n, b.begin() + (from + 1) * n);
+            if (spare) {
+                const size_t at = b.size();
+                b.resize(at + size_t(n), 0);
+                const std::vector<ClassicArray> arrays = classicArrays(*classic_);
+                if (size_t(f.id) < arrays.size() && arrays[size_t(f.id)].members[0]->name == "Damage Upgrade") put(b, at, f.width(), 60);  // (no upgrade)
             }
-            fields.push_back({f, std::move(b)});
+            b.insert(b.end(), copy.begin(), copy.end());
         }
-        entries += spare;
-    } else {  // the classic arrays, with a value for each entry (0 where the classic file has none)
-        const int spare = reservedOf(schema_->name).second;
-        const std::vector<ClassicArray> arrays = classicArrays(*schema_);
-        for (size_t i = 0; i < arrays.size(); ++i) {
-            const DatField& first = *arrays[i].members[0];
-            const int members = int(arrays[i].members.size()), n = first.size * members;
-            Bytes b(size_t(n) * (entries + uint32_t(spare) + 1), 0);
-            for (int m = 0; m < members; ++m) {
-                const DatField& f = *arrays[i].members[size_t(m)];
-                for (int e = f.first; e <= f.last; ++e) put(b, size_t(e * n + m * f.size), f.size, value(f, e));
-                put(b, size_t(int(entries) + spare) * size_t(n) + size_t(m * f.size), f.size, value(f, from));
-            }
-            if (schema_->name == "weapons" && first.name == "Damage Upgrade") put(b, size_t(entries) * size_t(n), first.size, 60);  // (no upgrade)
-            fields.push_back({FileField{int(i), first.size == 4 ? 2 : first.size - 1, 0, 0}, std::move(b)});
-        }
-        entries += uint32_t(spare);
+        fields.push_back({f, std::move(b)});
     }
-    const Bytes made = writeFile(*schema_, minor, entries + 1, std::move(fields));
+    entries += spare;
+    const Bytes made = writeFile(minor, entries + 1, std::move(fields));
     return setExtended(made, error);
 }
 

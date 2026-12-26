@@ -83,7 +83,7 @@ bool install(std::string& error, const std::function<void(const std::string&)>& 
 std::vector<std::string> startArgs(const fs::path& loader, const fs::path& folder) { return {utf8(loader), utf8(folder)}; }
 
 std::vector<std::string> packArgs(const fs::path& loader, const fs::path& folder, const fs::path& program, const std::string& name) {
-    return {utf8(loader), utf8(folder), "--pack", utf8(program), "--pack_name", name};
+    return {utf8(loader), utf8(folder), "--pack", utf8(program), "--pack-name", name};
 }
 
 }  // namespace stardraft::mod_loader

@@ -1,15 +1,15 @@
 # Research: StarCraft: Remastered mods
 
 December 2026. Sources: the Samase topic on staredit.net (https://staredit.net/topic/17430/, all 10 pages) and the public
-source code of the loader's plugins and tools (github.com/neivv: mtl, aise, samase_plugin, samase_scarf, tatti3). Nothing here
-was tried in the game.
+source code of the loader's plugins and tools (github.com/neivv: mtl, aise, samase_plugin, samase_scarf, tatti3). The section
+"Tried with Samase" says what was tried in the game.
 
 ## Confirmed by the author's posts or the source code
 
-- Samase is a mod loader for StarCraft: Remastered by Neiv. It takes a plain folder whose files are at the game's paths:
+- Samase is a mod loader for StarCraft: Remastered by Neive. It takes a plain folder whose files are at the game's paths:
   `samase.exe C:\mod` with `C:\mod\arr\units.dat`. Only changed files need to be there.
 - Options: `--log` (writes `samase.log` with the files that load), `--no_hd`, `--map <path>` (starts a map at once).
-- To share a mod: `samase.exe "C:\mod" --pack mod.exe --pack_name "..." --pack_version "1.0" --pack_icon icon.png`, and
+- To share a mod: `samase.exe "C:\mod" --pack mod.exe --pack-name "..." --pack-version "1.0" --pack_icon icon.png`, and
   `samase --unpack <exe> <folder>`.
 - A file is looked for in this order: `Locales\<language>\Assets\<path>`, `<path>`, the other languages, the same without a
   `HD2` or `SD` prefix, then the game's own file.
@@ -28,11 +28,12 @@ was tried in the game.
 - These work with Samase alone. Plugins are DLLs in `samase\`, listed in the file `samase\plugins` (a line such as
   `samase/aise.qdp`): aise adds AI script commands, mtl adds upgrades and more (`samase\mtl.ini`).
 - Licenses: Samase is closed source with no license to share it. mtl, aise, animosity and samase_scarf are Apache-2.0.
-  samase_plugin and teippi (1.16.1 only) are MIT. tatti3 has no license: use facts of the format, copy no code.
+  samase_plugin and teippi (1.16.1 only) are MIT. tatti3 has no license, but StarDraft has permission to copy from it (December 2026).
 
 ## Not confirmed
 
 - That Samase itself tells the classic format from the extended one by size and magic, as tatti3 does.
+- Whether Samase takes an extended file that does not have the newer fields (for example `units.dat` with no button sets).
 - Whether `--pack` includes files that StarDraft leaves out of an export (names with a dot in front).
 - Whether the public builds of Samase run with the newest version of the game. One project reports that `samase64` runs with
   1.23.10.13515.
@@ -53,3 +54,21 @@ The other repositories are libraries, forks and plugins for version 1.16.1. Sama
 
 tatti3 keeps the extended format's minor version at 10. It adds default values to units, orders and upgrades files of an older version when it opens
 them, but not to weapons, flingy, sprites and images files.
+
+## Tried with Samase 0.10.28 (64-bit) and the game 1.23.10.13515
+
+- A folder with a classic `units.dat` starts, and the values are in the game.
+- An extended `weapons.dat` turns the extended mode on. The loader then stops with "Unable to extend dat files" at the first file of the
+  set that is missing or classic. The order seen: units, flingy, sprites, images, upgrades, techdata, portdata, mapdata, orders, buttons.
+- The whole set with the default values of tatti3 starts and plays: a unit has its new hit points, its buttons and its upgrades.
+- With a classic `weapons.dat`, the loader does not check the others, extended or not.
+- The help names the options `--pack-name`, `--pack-version` and `--pack_icon`. `--pack_name` works too. `--map <file>` starts a map.
+- The error box takes the window state of the program that started the loader: a hidden start hides the box, and the game waits for it.
+
+## Maps and saved data
+
+- A mod is files and plugins on the player's computer. A map does not have them in it, so each player needs the mod.
+- The mtl plugin can load `.dat` files from inside a map, extended ones too, in place of the mod's (posts of its users, not tried).
+- Saved values between games ("banks") are in the aise plugin: the AI script commands `save_bank`, `load_bank` and `bank_data`. A value has a
+  category and a label, and the file is in the plugin's save folder on that computer. A map's triggers reach them through an AI script that
+  they run.

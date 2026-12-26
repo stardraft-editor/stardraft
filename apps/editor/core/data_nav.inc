@@ -288,7 +288,7 @@ MenuModel dataEntryMenuModel(int u) {
              dataCanPasteAll(u));
     separator();
     item(3, all.size() > 1 ? L"&Reset " + std::to_wstring(all.size()) + L" entries to game values" : std::wstring(L"&Reset to game values"), L"", changed);
-    if (dataState().mod && all.size() == 1) item(8, tr(L"&Duplicate as new entry"), L"", true);
+    if (dataState().mod && all.size() == 1) item(8, tr(L"&Duplicate as new entry"), L"", dataCanAddEntry());
     separator();
     {  // (the list's selected entries, when u is one of them)
         const std::vector<int> es = dataMenuEntries(u);

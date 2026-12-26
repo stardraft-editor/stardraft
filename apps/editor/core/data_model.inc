@@ -648,12 +648,31 @@ bool dataApplyUndo(bool redo, DataEditStep& s, std::string& err) {
     return true;
 }
 
-// A mod's new entry: a copy of entry `u` at the end of the open table, saved and one undo step. The entry, or -1.
+// Whether the open .dat file of a mod can take a new entry (a classic one is extended first).
+bool dataCanAddEntry() {
+    const DatTable* t = dataState().mod ? curTable() : nullptr;
+    return t && t->schema().name != "portdata" && t->schema().name != "sfxdata";
+}
+// A mod's new entry: a copy of entry `u`, as the last one. Samase reads new entries only when all the mod's .dat files are
+// extended, so the first one extends them (the user is asked: Undo does not go back over it). The entry's number, or -1.
 int dataAddEntry(int u) {
     DataModel& d = dataState();
     DatTable* t = curTable();
-    if (!d.mod || !t) return -1;
+    if (!t || !dataCanAddEntry()) return -1;
     std::string err;
+    bool any = false;
+    if (t->extended() && !t->canAddEntry(err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+    if (!d.mod->extendedGaps(&any).empty() || !any) {
+        if (!shellAskYesNo(tr(L"New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change."),
+                           tr(L"Change the .dat files?"), tr(L"Change files"), tr(L"Cancel")))
+            return -1;
+        std::vector<DatTable*> tables;
+        for (const auto& x : d.tables) tables.push_back(x.get());
+        if (!d.mod->extend(tables, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+        dataRefCountsChanged();
+        d.history.reset(d.tables);
+        ++d.edits;
+    }
     if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
     dataRefCountsChanged();
     dataSaveChange();

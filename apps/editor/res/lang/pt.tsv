@@ -6038,7 +6038,7 @@ Added entry 	Entrada adicionada:
 Could not add the entry	Não foi possível adicionar a entrada
 Extra entry	Entrada extra
 Reserved	Reservado
-Samase starts and packs mods. It is a program by Neiv and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	O Samase inicia e empacota mods. É um programa de Neiv e não faz parte do StarDraft 2.\r\n\r\nBaixar samase64.exe (cerca de 3 MB) de 
+Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	O Samase inicia e empacota mods. É um programa de Neive e não faz parte do StarDraft 2.\r\n\r\nBaixar samase64.exe (cerca de 3 MB) de 
 Download Samase	Baixar Samase
 Downloading Samase…	Baixando Samase…
 Downloaded Samase	Samase baixado
@@ -6103,3 +6103,8 @@ Near resource buildings	Perto de prédios de recursos
 Near resources	Perto de recursos
 Check the spread	Verificar o afastamento
 Prefer unpowered areas	Preferir áreas sem energia
+New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change.	As novas entradas precisam de todos os arquivos .dat do mod no formato estendido do Samase. Não é possível desfazer esta alteração.
+Change the .dat files?	Alterar os arquivos .dat?
+Change files	Alterar arquivos
+Neive, for Samase and Tatti 3, which make the game mods possible	Neive, por Samase e Tatti 3, que tornam possíveis os mods do jogo
+Neive	Neive

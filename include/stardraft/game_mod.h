@@ -41,6 +41,18 @@ public:
     // Whether the mod has the file (a folder and a name in lower case; the mod's in any case of letters).
     bool has(const std::string& folder, const std::string& name) const;
 
+    // Samase takes extended .dat files only as a whole set (tried with version 0.10.28): with an extended weapons.dat it stops when
+    // one of the others is missing or classic, and with a classic one it does not read the others as extended.
+    static const std::vector<std::string>& extendedSet();
+    // When the mod has an extended file: the files of the set that are missing or not extended. Empty: the set is whole, or the
+    // mod has no extended file (`any` says which).
+    std::vector<std::string> extendedGaps(bool* any = nullptr) const;
+
+    // The whole set from the mod's classic files and the game's: a mod must have it to take new entries. `tables`: the mod's,
+    // loaded with loadTable; each is extended and saved. False: `error` says why, and the files and the tables are as before.
+    // A mod with requirements or buttons in a .fgp file is refused: they would be lost.
+    bool extend(const std::vector<DatTable*>& tables, std::string& error);
+
     enum class DatKind {
         Classic,   // the game's own format: every array at its place, the size of the game's file
         Extended,  // Samase's extended format ("Dat+"): more entries and fields (DatTable::setExtended)
@@ -65,6 +77,8 @@ public:
     // made: `error` names the file.
     bool exportTo(const std::filesystem::path& to, ExportReport& report, std::string& error) const;
 
+    // Whether the loader takes the mod's files (extendedGaps).
+    bool canStart(std::string& why) const;
     // The mod as one program, through the loader (stardraft/mod_loader.h): from a copy as exportTo makes it, in a new
     // temporary folder that goes again, so that .git and other dot files are not in it.
     bool pack(const std::filesystem::path& loader, const std::filesystem::path& program, std::string& error,
