@@ -138,7 +138,7 @@ fs::path modAround(const fs::path& map) {
 }
 void modMapsChanged();  // (views_mod_page.inc: the Mod page reads its maps again)
 void modMapRemember(const fs::path& map, const fs::path& folder) {
-    if (gSettingsOff || gSelfTest) return;
+    if (gSettingsOff || gSelfTest || !gameMods()) return;
     if (!folder.empty()) {  // (a map that is open with a mod is one of its maps)
         stardraft::GameMod mod;
         std::string err;
@@ -157,6 +157,7 @@ void modMapRemember(const fs::path& map, const fs::path& folder) {
 }
 // The mod that the map at `path` opens with (empty: none).
 fs::path modOfMap(const fs::path& path) {
+    if (!gameMods()) return {};
     if (gModOpenAs) return *std::exchange(gModOpenAs, std::nullopt);
     if (gCmbwOpenAs >= 0) return {};
     std::error_code ec;

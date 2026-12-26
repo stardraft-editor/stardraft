@@ -67,7 +67,7 @@
 #ifndef STARDRAFT_VERSION_NAME
 #define STARDRAFT_VERSION_NAME "dev"
 #endif
-// The map history: not in the public builds yet (apps/editor/core/ids.inc devFeatures).
+// The map history and maps with a mod: not in the public builds yet (apps/editor/core/ids.inc devFeatures).
 #if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
 constexpr bool kDevFeatures = false;
 #else
@@ -1330,6 +1330,7 @@ struct Session {
         if (args.get("mod").empty()) return data;
         ed.reset(), modData = std::make_unique<GameData>();  // (each time: its files can have changed since the last request)
         std::string err;
+        if (!kDevFeatures) fail("--mod: this build has no maps with a mod");  // (not public yet: docs/spec/shell.md SHL-150)
         if (!mod_data::open(*modData, data, upath(args.get("mod")), err)) fail(err);
         if (const auto notes = mod_data::notes(*modData); !notes.empty()) std::fprintf(stderr, "%s\n", notes.front().c_str());
         return *modData;

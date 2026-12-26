@@ -84,19 +84,6 @@
 <li><a href="#if-dif"><em>If the difficulty is <em>[compare]</em> <em>[number]</em></em></a></li>
 <li><a href="#if-owned"><em>If the AI has <em>[unit]</em></em></a></li>
 <li><a href="#try-townpoint"><em>If the AI has exactly <em>[count]</em> expansions</em></a></li>
-<li><a href="#bank-data"><em>If the bank value <em>[label]</em> in <em>[category]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
-<li><a href="#deaths"><em>If deaths of <em>[players]</em>, <em>[units]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
-<li><a href="#kills-command"><em>If kills by <em>[players]</em> of <em>[victims]</em>, <em>[units]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
-<li><a href="#bw-kills"><em>If kills of <em>[players]</em>, <em>[units]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
-<li><a href="#resources"><em>If <em>[resource]</em> of <em>[players]</em> <em>[mode]</em> <em>[amount]</em></em></a></li>
-<li><a href="#supply"><em>If supply of <em>[players]</em> (<em>[kind]</em>, <em>[race]</em>, <em>[units]</em>) <em>[mode]</em> <em>[amount]</em></em></a></li>
-<li><a href="#time"><em>If the game time <em>[mode]</em> <em>[amount]</em> <em>[unit]</em></em></a></li>
-<li><a href="#upgrade-jump"><em>If the level of <em>[upgrade]</em> for <em>[players]</em> <em>[mode]</em> <em>[level]</em></em></a></li>
-<li><a href="#tech-jump"><em>If <em>[tech]</em> is researched for <em>[players]</em>: <em>[mode]</em> <em>[level]</em></em></a></li>
-<li><a href="#tech-avail"><em>If <em>[tech]</em> is available for <em>[players]</em>: <em>[mode]</em> <em>[level]</em></em></a></li>
-<li><a href="#unit-avail"><em>If <em>[unit]</em> is available for <em>[players]</em>: <em>[mode]</em> <em>[state]</em></em></a></li>
-<li><a href="#bring-jump"><em>If <em>[players]</em> brings <em>[units]</em> to <em>[place]</em> (and <em>[radius]</em> pixels around), <em>[mode]</em> <em>[amount]</em></em></a></li>
-<li><a href="#if-attacking"><em>If the AI attacks</em></a></li>
 </ul>
 <h2 id="group-flow">Flow</h2>
 <p>Waits, jumps and threads: the order in which the script runs its lines.</p>
@@ -863,6 +850,7 @@
 </ul>
 <p><strong>Waits</strong>: No: the script goes on at once.</p>
 <p><strong>Watch out</strong>: Made for campaign scripts.</p>
+<!-- Not in the public builds yet (docs/spec/shell.md SHL-150):
 <h2 id="group-aise-values-and-banks">aise: values and banks</h2>
 <p>Only in a mod of StarCraft: Remastered with the aise plugin (by Neive): compare and change values.</p>
 <h3 id="bank-data">bank_data</h3>
@@ -989,6 +977,8 @@
 <li><strong>unit</strong> (unit)</li>
 <li><strong>block</strong> (block)</li>
 </ul>
+-->
+<!-- Not in the public builds yet (docs/spec/shell.md SHL-150):
 <h2 id="group-aise-units">aise: units</h2>
 <p>Only with the aise plugin: orders and groups of units.</p>
 <h3 id="bring-jump">bring_jump</h3>
@@ -1077,6 +1067,8 @@
 <li><strong>first</strong> (unit)</li>
 <li><strong>second</strong> (unit)</li>
 </ul>
+-->
+<!-- Not in the public builds yet (docs/spec/shell.md SHL-150):
 <h2 id="group-aise-towns">aise: towns</h2>
 <p>Only with the aise plugin: what a town builds and where.</p>
 <h3 id="base-layout">base_layout</h3>
@@ -1140,6 +1132,8 @@
 <ul>
 <li><strong>count</strong> (choice)</li>
 </ul>
+-->
+<!-- Not in the public builds yet (docs/spec/shell.md SHL-150):
 <h2 id="group-aise-flow-and-game">aise: flow and game</h2>
 <p>Only with the aise plugin: scripts, texts and settings.</p>
 <h3 id="attack-to">attack_to</h3>
@@ -1256,5 +1250,6 @@
 <li><strong>file</strong> (text)</li>
 <li><strong>count</strong> (number)</li>
 </ul>
+-->
 <h2 id="sources-and-credits">Sources and credits</h2>
 <p>The StarDraft 2 developers wrote this page from the game's own scripts (aiscript.bin and bwscript.bin), OpenBW's game code (what each command does and whether it waits), PyMS (PyAI), and the community's AI command reference (by Nekron, Neiv and Heinermann).</p>

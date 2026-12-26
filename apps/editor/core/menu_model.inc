@@ -140,6 +140,10 @@ MenuModel buildMenuModel() {
                    menuItem(ID_FILE_CLOSEALL, L"Close a&ll"),
                    menuSeparator(),
                    menuItem(ID_FILE_EXIT, L"E&xit")};
+    if (!gameMods()) {  // (not in the public builds yet)
+        std::erase_if(file, [](const MenuItem& it) { return !it.items.empty() && it.items.front().id == ID_GAMEMOD_NEW; });
+        for (MenuItem& it : file) std::erase_if(it.items, [](const MenuItem& sub) { return sub.id == ID_FILE_REOPEN_MOD; });
+    }
     if (!cmbwInstalled())
         for (MenuItem& it : file)
             if (!it.items.empty() && it.items.front().id == ID_FILE_REOPEN_SCR)

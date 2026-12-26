@@ -91,7 +91,7 @@ def make_page(blocks, docs):
     by_group = {}
     for c in blocks["commands"]:
         by_group.setdefault(c["group"], []).append(c)
-    conds = [c for c in blocks["commands"] if c["condition"]]
+    conds = [c for c in blocks["commands"] if c["condition"] and not c["group"].startswith("aise")]
     if conds:
         out.append('<h2 id="conditions">Conditions of If</h2>')
         out.append("<p>An If block checks one of these. Each is also a command of its own (a jump), in its group below.</p>")
@@ -104,6 +104,9 @@ def make_page(blocks, docs):
     for g in groups:
         if g not in by_group:
             continue
+        hidden = g.startswith("aise")  # (mods of StarCraft: Remastered: not in the public builds yet, docs/spec/shell.md SHL-150)
+        if hidden:
+            out.append("<!-- Not in the public builds yet (docs/spec/shell.md SHL-150):")
         out.append('<h2 id="group-%s">%s</h2>' % (anchor(g), esc(g)))
         if lines.get(g):
             out.append("<p>%s</p>" % esc(lines[g]))
@@ -114,6 +117,8 @@ def make_page(blocks, docs):
             if c["location"] and "location" not in (doc.get("watch", "") + doc.get("does", "")).lower():
                 doc["watch"] = (doc.get("watch", "") + " Needs Run AI script at location.").strip()
             doc_html(out, doc, [v for v in c["values"] if v["kind"] != "block"] + [v for v in c["values"] if v["kind"] == "block"])
+        if hidden:
+            out.append("-->")
     out.append('<h2 id="sources-and-credits">Sources and credits</h2>')
     out.append("<p>The StarDraft 2 developers wrote this page from the game's own scripts (aiscript.bin and bwscript.bin), "
                "OpenBW's game code (what each command does and whether it waits), PyMS (PyAI), and the community's AI command "

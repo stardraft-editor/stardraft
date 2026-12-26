@@ -1521,6 +1521,9 @@ CASES += [
     ("map-dev-features", ["--check", "devfeatures"], "map"),
     ("map-public", ["--public", "--immersive", "2", "--script", "{script:public}", "--check", "devfeatures"], "map"),
     ("dialog-options-public-theme", ["--public", "--theme", "dominion", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
+    # A mod's folder and the menus of mods in a public build: nothing opens it.
+    ("mod-public", ["--public", "--gamemod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], ""),
+    ("map-mod-public", ["--public", "--mapmod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], "map"),
     ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
@@ -6235,11 +6238,18 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = r"on; 2 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    want = r"on; 13 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
         return None if m and re.match(want, m.group(1)) else f"development features: {m.group(1) if m else 'no line'}"
+    return check
+
+
+def check_no_mod(want):
+    """A public build (--public) with a mod's folder: nothing opened it, and no menu has a command for it (SHL-150)."""
+    def check(output):
+        return check_dev_features(False)(output) or (None if want in output else f"no line {want!r}")
     return check
 
 
@@ -6821,6 +6831,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictext-narrow": lambda o: None if re.search(r"^layout: details off, code right", o, re.M) else "the details do not hide",
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False),
+          "mod-public": check_no_mod("mod: not open"), "map-mod-public": check_no_mod("map mod: none"),
           "dialog-options-public": check_dev_features(False), "dialog-options-public-theme": check_dev_features(False),
           "map-history": check_map_history(3, 3),
           "map-history-restore": check_map_history(4, 4),
@@ -8312,7 +8323,8 @@ def write_timer_project(folder, map_path):
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
     "map-file-watch-history", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
-    "dialog-options-theme-accent", "dialog-options-theme-pick"}
+    "dialog-options-theme-accent", "dialog-options-theme-pick"} | {name for name, args, _ in CASES if "--gamemod" in args or "--mapmod" in args}
+DEV_CASES -= {"mod-public", "map-mod-public"}
 
 
 def main():

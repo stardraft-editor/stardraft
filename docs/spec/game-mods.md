@@ -1,6 +1,6 @@
 # Game mods
 
-Status: current (master, December 2026). Experimental: mods made here were run in the game on one computer only.
+Status: current (master, December 2026), but not in the public builds yet (SHL-150, `gameMods()`). Experimental: mods made here were run in the game on one computer only.
 
 ## Purpose and users
 

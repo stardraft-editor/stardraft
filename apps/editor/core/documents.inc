@@ -209,7 +209,7 @@ void openAny(const std::filesystem::path& path) {
     AppState& app = shellState();
     startMark("open: start");
     std::error_code ec;
-    if (fs::is_directory(path, ec) && stardraft::GameMod::isMod(path)) return openGameMod(path);
+    if (gameMods() && fs::is_directory(path, ec) && stardraft::GameMod::isMod(path)) return openGameMod(path);
     if (path.extension() == ".stardraft" || path.extension() == ".eds" || fs::is_directory(path, ec)) {
         openProject(path);
         return;

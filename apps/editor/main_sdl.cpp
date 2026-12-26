@@ -1178,7 +1178,7 @@ int main(int argc, char** argv) {
         if (!mapArg.empty()) openAny(widen(mapArg));  // a map, or a project (.eds, .stardraft, its folder): as File > Open does
         if (withMod) {
             const auto light = modLightNow();
-            std::printf("map mod: %s; unit 0 \"%s\"; light %.2f,%.2f,%.2f\n", tabMod().empty() ? "none (WRONG)" : narrow(modFolderName(tabMod())).c_str(),
+            std::printf("map mod: %s; unit 0 \"%s\"; light %.2f,%.2f,%.2f\n", tabMod().empty() ? gameMods() ? "none (WRONG)" : "none" : narrow(modFolderName(tabMod())).c_str(),
                         gState.ed && gState.ed->unitTypes().size() ? gState.ed->unitTypes()[0].name.c_str() : "", light[0], light[1], light[2]);
         }
         if (gCampaignOpen && !campaignArg.empty())
@@ -1201,7 +1201,7 @@ int main(int argc, char** argv) {
             else if (gameModArg.ends_with("-2")) openAny(mod.folder());  // (<folder>-2: a mod <folder>-1 in a tab before it)
             if (stardraft::GameMod::isMod(folder) || stardraft::GameMod::create(folder, mod, err)) openAny(folder);
             gSelfTest = was;
-            std::printf("mod: %s %s\n", activeGameMod() ? "open (yes)" : "not open (WRONG)", err.c_str());
+            std::printf("mod: %s %s\n", activeGameMod() ? "open (yes)" : gameMods() ? "not open (WRONG)" : "not open", err.c_str());
         }
         if (!newProjectArg.empty()) {  // (as the Windows datashot project:)
             std::string err;
