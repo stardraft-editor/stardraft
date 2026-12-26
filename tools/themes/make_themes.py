@@ -209,14 +209,14 @@ def protoss():
     return R
 
 def zerg():
-    R=Race(); hi=C(212,158,122); midc=C(108,56,35); lo=C(30,11,8)
-    R.tok=dict(COMMON,bg=(12,10,10),panel=(24,18,17),ctl=(47,40,39),ctlHot=(76,56,50),ctlDown=(6,4,5),field=(3,3,4),text=(240,236,232),dim=(192,178,170),border=(74,58,53),borderHot=(200,132,104),borderStrong=(150,108,90),
-     accentLine=(188,92,60),accentFill=(122,44,26),sel=(66,20,11),selHot=(94,32,18),thumb=(138,78,56),thumbHot=(192,120,90),rowLine=(42,32,29),gripDot=(164,108,86),rowHot=(54,31,25),hot=(47,40,39),rail=(18,14,14),readOnly=(18,14,14),readOnlyLine=(56,44,40),chip=(54,26,18),chipLine=(128,72,52),chipDim=(34,26,24),faint=(126,110,104))
-    R.panel=surface(R.tok['panel'],.03); R.rail=surface(R.tok['rail'],.03); R.menu=R.rail; R.bg=surface(R.tok['bg'],.03); R.ground=surface((7,5,5),.03)
+    R=Race(); hi=C(198,150,120); midc=C(100,57,41); lo=C(28,13,10); iron=C(56,55,56)
+    R.tok=dict(COMMON,symbol=(230,204,104),accent=(238,216,116),accentBright=(246,230,156),bg=(14,13,13),panel=(24,22,22),ctl=(47,44,44),ctlHot=(70,62,60),ctlDown=(9,7,7),field=(6,5,6),text=(240,237,234),dim=(184,177,173),border=(68,62,60),borderHot=(180,140,122),borderStrong=(136,122,116),
+     accentLine=(156,96,74),accentFill=(98,50,38),sel=(50,27,22),selHot=(68,37,30),thumb=(116,92,82),thumbHot=(164,128,112),rowLine=(41,37,36),gripDot=(140,120,112),rowHot=(48,37,34),hot=(47,44,44),rail=(18,16,16),readOnly=(18,16,16),readOnlyLine=(54,49,47),chip=(46,31,27),chipLine=(114,80,68),chipDim=(32,28,27),faint=(122,114,110))
+    R.panel=surface(R.tok['panel'],.03); R.rail=surface(R.tok['rail'],.03); R.menu=R.rail; R.bg=surface(R.tok['bg'],.03); R.ground=surface((7,6,6),.03)
     en=noise(192,2.6,55,lo=1); eg=noise(96,1.6,56,lo=3); eb=noise(192,3.,57,lo=9); TV,TH=25,19
     def wet(hh,alb,x,y,spec=.55): return shade(hh,alb,metal=.05,spec=spec,p=40,ao=.7,sc=C(255,224,206))
     def flesh(t,x,y):                            # brown to rose with the light, dark red patches
-        G=per(eg,x,y); a=mix(np.broadcast_to(lo,(*x.shape,3)),midc,sm(.05,.55,t)); a=mix(a,hi,sm(.55,1.05,t)); a=a*(.88+.05*G)[...,None]; a=mix(a,C(104,16,10),sm(.3,1.5,per(eb,x,y))*.6); return mix(a,lo*.7,sm(1.3,2.4,G)*.35)
+        G=per(eg,x,y); a=mix(np.broadcast_to(lo,(*x.shape,3)),midc,sm(.05,.55,t)); a=mix(a,hi,sm(.55,1.05,t)); a=a*(.88+.05*G)[...,None]; a=mix(a,C(88,24,16),sm(.3,1.5,per(eb,x,y))*.4); return mix(a,lo*.7,sm(1.3,2.4,G)*.35)
     class Skin_:                                 # what grows over the rail: heights, colors and what is covered
         def __init__(S,x,y): S.x,S.y=x,y; S.h=np.zeros_like(x); S.a=np.zeros((*x.shape,3)); S.m=np.zeros(x.shape,bool); S.hole=np.zeros_like(x)
         def strand(S,u,v,c0,rad,rib=0.,lift=0.,lean=1.6,where=True,pitch=3.):   # along u at v=c0(u), as thick as rad(u); rib(u): 0 smooth, 1 ribbed
@@ -227,47 +227,40 @@ def zerg():
         def pore(S,d,r): S.h=S.h+.9*bump(d,r+.8,.7)*S.m-2.6*sm(r+.3,r-.6,d)*S.m; S.hole=np.maximum(S.hole,sm(r+.3,r-.4,d)*S.m)
         def color(S,spec=.55):
             c=wet(S.h+S.m*.22*per(eb,S.x,S.y),S.a,S.x,S.y,spec); return speck(mix(c,C(6,4,4),S.hole*.96),58,.018,S.x,S.y)
-    def tube_rail(e2,x,y,T):                     # the gray rail under the flesh: two thin light lines
-        c=mix(np.broadcast_to(C(40,40,42),(*x.shape,3)),C(12,12,13),sm(0,T*.8,e2)); N=per(en,x,y); L=np.clip(.62+.22*N,.3,1)
-        c=mix(c,C(168,168,172),bump(e2,2.,.42)*L); c=mix(c,C(118,118,122),bump(e2,6.2,.4)*L*.8); return mix(c,C(3,3,4),bump(e2,3.2,.6)*.6)
-    def bezel():
-        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); T=np.where(hor,TV,TH)*1.; k_=np.where(hor,1.,.80); s_=2*np.pi/BP; q=(al-BL); v=e/k_; S=Skin_(x,y)
-        bell=lambda t,c,wd: np.exp(-((((t-c+96)%192)-96)/wd)**2)
-        c1=lambda t: 9.6+1.7*np.sin(s_*t+.4)+1.0*np.sin(2*s_*t+1.7); c2=lambda t: 11.5+4.9*np.sin(s_*t+2.5)+1.3*np.sin(3*s_*t+.4); c3=lambda t: 9.+5.6*np.sin(2*s_*t+5.4)
-        r1=lambda t: 3.0+5.6*bell(t,104,27)+5.2*bell(t,18,22)+2.2*bell(t,60,12); r2=lambda t: 1.5+3.0*bell(t,56,16)+2.6*bell(t,160,15)
-        rib1=lambda t: np.clip(sm(.35,.6,bell(t,72,15))+sm(.35,.6,bell(t,142,20))+sm(.4,.6,bell(t,188,9)),0,1); rib2=lambda t: np.clip(sm(.3,.6,bell(t,56,15))+sm(.3,.6,bell(t,160,14)),0,1)
-        S.strand(q,v,c2,r2,rib2,.6,2.2); S.strand(q,v,c1,r1,rib1,1.6); S.strand(q,v,c3,lambda t: 1.0+.5*np.sin(3*s_*t),0,4.2)
-        S.strand(q,v,lambda t: 12.2+3.4*np.sin(s_*t+3.9),lambda t: .9+.5*bell(t,120,40),0,4.8)
-        for p0,p1,sg in((36,44,1),(126,119,-1),(168,176,1)):                       # short legs that reach over the rail's lines
-            f=np.clip((v-12)/(TV-2.5-12),0,1); S.strand(v,((q-p0+96)%192)-96,lambda t: (p1-p0)*np.clip((t-12)/10.5,0,1)**1.4,lambda t: 1.7*np.clip(1-(t-11)/11.8,0,1)**.8,0,1.5,where=mid&(v>11))
-        for px,py,pr in((95,8.4,1.7),(103,10.,2.6),(111,8.6,2.0),(14,9.6,2.3),(22,8.2,1.5)): S.pore(np.hypot(((ph-px+96)%192)-96,(v-py)*1.15),pr)
-        # the corner: a knot where the strands meet, two thick ribbed ones out of it
-        ln=np.hypot(dx-13,dy-14); an=np.arctan2(dy-14,dx-13); d=ln/(13.4+1.2*np.cos(3*an+1.)+.5*per(en,x,y)); H=np.sqrt(np.clip(1-d*d,0,1)); h=H*8+2.6; m=(d<1)&(h>S.h)
-        S.h=np.where(m,h,S.h); S.a=np.where(m[...,None],flesh(.18+.66*H-.12*np.sin(an),x,y),S.a); S.m|=m; S.strand(an*13,ln,lambda t: 10.4+0*t,1.5,1,5.6,1.,where=ln<14); S.strand(dx-dy,dx+dy-27,lambda t: 3.6*np.sin(t/6.),1.3,0,9.,where=ln<13)
-        for px,py,pr in((10,10.5,2.7),(16.4,11.,1.9),(11.6,16.8,1.9),(17.,16.6,1.3)): S.pore(np.hypot(dx-px,dy-py),pr)
-        e2=T-e; solid=blur(S.m*1.,.2); under=np.exp(-np.clip(blur(S.m*1.,1.6),0,1)*1.3)[...,None]; back=edge(tube_rail(e2*np.where(hor,1.,1.15),x,y,T),np.minimum(e2,rbox(x,y,0,0,w,w,7)))*under
-        o=rbox(x,y,.2,.2,w-.2,w-.2,9); return mix(back,edge(S.color(),np.minimum(e2,np.where(S.m,9,0))),np.clip(solid*1.15,0,1)),np.maximum(sm(0,.5,o)*(e>1.6),solid)*sm(0,.4,e2)
+    def bezel():                                 # dark metal with thin light lines; one ribbed strand on its top and bottom, which ends round the corners
+        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); N=per(en,x,y); q=al-BL; k_=np.where(hor,1.,.80); v=e/k_; s_=2*np.pi/BP
+        d=contour(w,TV,TH,((0,25),(60,25),(64,22.5),(158,22.5),(162,25),(238,25),(242,22.5),(264,22.5)),((0,19),(56,19),(61,14),(150,14),(154,16.5),(222,16.5),(226,14),(264,14)),46)
+        o=cbox(x,y,0,0,w,w,12); rim=np.minimum(o,d); hh=sm(0,2.4,o)*1.8+sm(0,2.2,d)*1.5; cutl=np.where(mid&~hor,np.minimum(np.minimum(ph-14,132-ph),.55-np.abs(e-6.4)),-9); hh=hh-1.1*sm(-.3,.3,cutl)-.8*np.where(mid&~hor,bump(ph,150,.4),0)
+        c=lip(gunmetal(hh,np.broadcast_to(iron,(*x.shape,3))*(1+.08*N)[...,None],x,y,en),d,x,y); c=edge(c,rim); m=sm(0,.5,o)*sm(0,.45,d)
+        S=Skin_(x,y); bell=lambda t,c,wd: np.exp(-((((t-c+96)%192)-96)/wd)**2); fade=np.where(hor,1.,np.clip((76-a)/46,0,1)**.7); on=fade>.03
+        c1=lambda t: 10.4+3.*np.sin(s_*t+.4)*np.where(hor,1,.4); r1=lambda t: (2.9+4.6*bell(t,112,34)+1.9*bell(t,22,20))*fade; rib1=lambda t: sm(.35,.6,bell(t,58,27))
+        S.strand(q,v,c1,r1,rib1,1.4,where=on,pitch=4.8); S.strand(q,v,lambda t: 10.4+3.6*np.sin(s_*t+2.6),lambda t: .9*fade,0,4.4,where=on)
+        f=np.clip((v-11)/11,0,1); S.strand(v,((q-124+96)%192)-96,lambda t: -8*np.clip((t-11)/10.5,0,1)**1.4,lambda t: 1.7*np.clip(1-(t-11)/11.8,0,1)**.8,0,1.5,where=hor&mid&(v>10))      # one short leg that reaches over the metal
+        for px,py,pr in((108,7.6,1.7),(117,9.2,2.6)): S.pore(np.hypot(((ph-px+96)%192)-96,(v-py)*1.15)+np.where(hor,0,99),pr)
+        # the corner: a knot
+        ln=np.hypot(dx-13,dy-13); an=np.arctan2(dy-13,dx-13); dd=ln/(9.4+3.2*np.maximum(np.cos(an-.785),0)**2+1.6*np.cos(4*an)*(np.cos(an-.785)>0)+.6*per(en,x,y)); H=np.sqrt(np.clip(1-dd*dd,0,1)); h=H*7+2.4; mm=(dd<1)&(h>S.h)
+        S.h=np.where(mm,h,S.h); S.a=np.where(mm[...,None],flesh(.18+.66*H-.12*np.sin(an),x,y),S.a); S.m|=mm
+        for px,py,pr in((11.4,11.8,2.3),): S.pore(np.hypot(dx-px,dy-py),pr)
+        solid=np.clip(blur(S.m*1.,.2)*1.15,0,1); under=np.exp(-np.clip(blur(S.m*1.,1.6),0,1)*1.3)[...,None]
+        return mix(c*under,S.color(.45),solid),np.maximum(m,solid*sm(0,.4,rbox(x,y,.2,.2,w-.2,w-.2,9)))
     R.bezel=bezel; R.inset=(TH,TV,TH,TV)
     def crest(side):
         w=190; x,y=grid(w,TV); y=y if side=='t' else TV-y; u=x-w/2; S=Skin_(x,y); b=lambda t,c,wd: np.exp(-((t-c)/wd)**2)
         body=lambda t: np.maximum(9.*np.exp(-(np.abs(t)/44)**2.6)+3.4*np.exp(-(np.abs(t)/76)**6)*np.clip((93-np.abs(t))/22,0,1)**.6,.05)
-        S.strand(u,y,lambda t: 11.2+1.2*np.sin(t/17),body,lambda t: sm(.3,.7,b(np.abs(t),57,17)),1.); S.strand(u,y,lambda t: 12+5.*np.sin(t/21+1.),lambda t: 1.4*np.clip((86-np.abs(t))/20,0,1)**.6,0,7.9); S.strand(u,y,lambda t: 9.5+5.*np.sin(t/16+3.6),lambda t: 1.1*np.clip((80-np.abs(t))/20,0,1)**.6,0,8.3)
-        for px,py,pr in((-20,10.4,1.8),(-11,8.8,2.6),(0,10.6,3.3),(12,8.8,2.4),(20,11.4,1.6)): S.pore(np.hypot(u-px,(y-py)*1.15),pr)
-        return S.color(),blur(np.pad(S.m*1.,0),.2)*sm(0,.4,y)
+        S.strand(u,y,lambda t: 10.4+1.2*np.sin(t/17),lambda t: .84*body(t),lambda t: sm(.3,.7,b(np.abs(t),57,17)),2.); S.strand(u,y,lambda t: 11+4.*np.sin(t/21+1.),lambda t: 1.2*np.clip((86-np.abs(t))/20,0,1)**.6,0,8.2)
+        for px,py,pr in((-13,8.8,2.2),(0,10.4,3.),(13,9.2,2.)): S.pore(np.hypot(u-px,(y-py)*1.15),pr)
+        return S.color(.45),blur(np.pad(S.m*1.,0),.2)*sm(0,.4,y)
     R.crest=crest
-    def frame(w,h_,T,orn,cut,quiet=False):
-        x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); hor=dy<dx; al=np.where(hor,x,y); e=np.minimum(dx,dy); o=rbox(x,y,.2,.2,w-.2,h_-.2,cut); ins=rbox(x,y,T,T,w-T,h_-T,cut*.6); t=np.minimum(o,-ins); N=per(en,x,y)
-        c=np.broadcast_to(C(34,31,31),(*x.shape,3))*1.; c=mix(c,C(5,4,4),hard(0,2+ins)); c=mix(c,C(160,142,134)*(.55 if quiet else .8),hard(0,1+ins)); c=mix(c,C(4,3,3),hard(0,1-o)); a=hard(0,o)*hard(0,-ins)
-        if T>=4 and not quiet:
-            q=al-24; S=Skin_(x,y); f=2*np.pi/48; S.strand(q,e,lambda t: T*.44+T*.10*np.sin(f*t),lambda t: T*.26+T*.13*np.sin(f*t+1.2),lambda t: sm(-.3,.3,np.sin(f*t+4.4)),.8,1.2); S.strand(q,e,lambda t: T*.46+T*.24*np.sin(f*t+2.6),.75,0,2.2)
-            if orn:
-                d=np.hypot(dx-5.8,dy-5.8)/(6.+.3*N); H=np.sqrt(np.clip(1-d*d,0,1)); h=H*4.2+1.4; m=(d<1)&(h>S.h); S.h=np.where(m,h,S.h); S.a=np.where(m[...,None],flesh(.2+.66*H,x,y),S.a); S.m|=m
-                S.pore(np.hypot(dx-5.2,dy-5.2),1.5); S.pore(np.hypot(dx-8.4,dy-7.),.9)
-            k=np.clip(blur(S.m*1.,.2)*1.15,0,1)*sm(0,.4,o); c=mix(c,S.color(.45),k); a=np.maximum(a,k)
+    def frame(w,h_,T,orn,cut,quiet=False):       # the same metal, thin; short strands round the corners
+        c,a=gunFrame(en,iron,w,h_,T,orn,cut,quiet,False)
+        if orn and T>=4 and not quiet:
+            x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); e=np.minimum(dx,dy); al=np.maximum(dx,dy); S=Skin_(x,y); fade=np.clip((23-al)/17,0,1)**.7
+            S.strand(al,e,T*.46,lambda t: T*.40*fade,lambda t: sm(8,10,t),.8,1.2,where=fade>.05,pitch=3.6); d=np.hypot(dx-5.4,dy-5.4)/(4.3+.3*per(en,x,y)); H=np.sqrt(np.clip(1-d*d,0,1)); h=H*3.6+1.2; m=(d<1)&(h>S.h); S.h=np.where(m,h,S.h); S.a=np.where(m[...,None],flesh(.2+.66*H,x,y),S.a); S.m|=m
+            k=np.clip(blur(S.m*1.,.2)*1.15,0,1)*sm(0,.4,rbox(x,y,.2,.2,w-.2,h_-.2,cut)); c=mix(c,S.color(.4),k); a=np.maximum(a,k)
         return c,a
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
-    R.face=dict(line=C(140,126,120),sel=C(232,140,104)); R.led=C(255,176,60); R.steel=C(130,104,94); R.r=3
+    R.face=dict(line=C(142,136,133),sel=C(206,146,120)); R.led=C(230,204,104); R.steel=C(120,110,106); R.r=3
     return R
 
 # --- the pieces that every race has, in its own metal, shape and light -------------------------------------------------
@@ -331,7 +324,7 @@ def build(name,race,quiet,dst):
     os.makedirs(dst,exist_ok=True); Image.fromarray(A).save(dst+'/atlas.png'); open(dst+'/skin.txt','w').write('\n'.join(L)); print(dst,A.shape)
 # --- the Start screen's wall: calm, one quiet surface with hardly visible large seams ---------
 WP=256
-WALL=dict(general=(19,19,20),terran=(19,20,23),protoss=(11,13,17),zerg=(22,15,13))
+WALL=dict(general=(19,19,20),terran=(19,20,23),protoss=(11,13,17),zerg=(20,17,16))
 def wall(name):
     x,y=grid(WP,WP); big=per(noise(256,3.4,301,lo=1),x,y); fine=per(noise(128,.4,300),x,y); c=np.broadcast_to(C(*WALL[name]),(*x.shape,3))
     if name=='zerg': f=per(noise(256,5.,303,lo=2),x,y); q=.10*big+.10*np.tanh(f)-.16*np.exp(-(f/.10)**2)

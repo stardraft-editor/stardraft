@@ -8,7 +8,7 @@ are in this folder or may be added to it.
 | `general` | gray gunmetal in steps, a worn bright edge, a thin red wire | red line on dark red |
 | `terran` | the same metal in slate, with stripes at the corners and red lamps in the middle | light line on navy |
 | `protoss` | smooth yellow plates with black seams, a blue bevel and a cyan line | cyan line on blue |
-| `zerg` | ribbed flesh with holes over a gray rail | rose line on dark red-brown |
+| `zerg` | dark metal with thin light lines, and one ribbed strand of flesh on it | rose line on dark red-brown |
 
 - `skins/<theme>-full`: ornate frames around the map and the panels. The editor ships these (Program options >
   Appearance > Theme; `CMakeLists.txt` puts them in `res/themes`).
