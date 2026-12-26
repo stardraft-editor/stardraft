@@ -1321,8 +1321,6 @@ The map whose terrain to use (.scm or .scx)	要使用其地形的地图（.scm �
 Could not open the page	无法打开页面
 Appearance	外观
 Theme	主题
-Dark theme (default)	深色主题（默认）
-Light theme	浅色主题
 Accent color	强调色
  (default)	 （默认）
 A&nimate units	单位动画(&N)
@@ -2032,8 +2030,6 @@ Minimize	最小化
 Zoom	缩放
 Next tab	下一个标签页
 Bring all to front	前置全部窗口
-Dark theme	深色主题
-The theme of the system, dark or light (default)	系统的主题，深色或浅色（默认）
 Automatic (the color of the system)	自动（系统颜色）
 General	常规
 Folders	文件夹
@@ -5998,8 +5994,4 @@ Theme: General	主题：常规
 Theme: Terran	主题：人族
 Theme: Protoss	主题：神族
 Theme: Zerg	主题：虫族
-Metal frames, dark red selections	金属边框，深红色选中效果
-Terran colors and frames	人族配色与边框
-Protoss colors and frames	神族配色与边框
-Zerg colors and frames	虫族配色与边框
 Could not find the files of this theme	找不到此主题的文件

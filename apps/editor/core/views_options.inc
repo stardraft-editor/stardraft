@@ -237,23 +237,12 @@ private:
 class OptionsView final : public draw::View {
 public:
     explicit OptionsView(OptionsHost& host) : host_(host) {
-        lightSeg_[0].setText(L"Dark"), lightSeg_[0].setTip(L"Dark theme (default)");
-        lightSeg_[1].setText(L"Light"), lightSeg_[1].setTip(L"Light theme");
-        lightSeg_[6].setText(L"Automatic"), lightSeg_[6].setTip(L"The theme of the system, dark or light (default)");
-        lightSeg_[6].onClick = [this] { host_.command(ID_THEME_SYSTEM); };
-        static constexpr const wchar_t* kSkins[][2] = {{L"General", L"Metal frames, dark red selections"}, {L"Terran", L"Terran colors and frames"},
-                                                       {L"Protoss", L"Protoss colors and frames"}, {L"Zerg", L"Zerg colors and frames"}};
-        for (int i = 0; i < 4; ++i) {
-            lightSeg_[2 + i].setText(kSkins[i][0]), lightSeg_[2 + i].setTip(kSkins[i][1]);
-            lightSeg_[2 + i].onClick = [this, i] { host_.command(ID_THEME_SKIN + i); };
-        }
         middleSeg_[0].setText(L"Drag map"), middleSeg_[0].setTip(L"The map moves with the mouse");
         middleSeg_[1].setText(L"Pan map"), middleSeg_[1].setTip(L"The farther the mouse is from where you pressed, the faster the map moves toward it (default)");
         crashSeg_[0].setText(L"Ask"), crashSeg_[0].setTip(L"Ask at the next start after a crash (default)");
         crashSeg_[1].setText(L"Send"), crashSeg_[1].setTip(L"Send an anonymous report after a crash. It has the last log lines, no maps.");
         crashSeg_[2].setText(L"Do not send"), crashSeg_[2].setTip(L"The reports stay on this computer");
         for (int i = 0; i < 2; ++i) {
-            lightSeg_[i].onClick = [this, i] { host_.command(i ? ID_THEME_LIGHT : ID_THEME_DARK); };
             middleSeg_[i].onClick = [this, i] { host_.command(ID_MIDDLE_MODE + (i == 0 ? 1 : 0)); };
         }
         for (int i = 0; i < 3; ++i) crashSeg_[i].onClick = [this, i] { host_.command(ID_CRASH_MODE + i); };
@@ -317,6 +306,10 @@ public:
         language_.onChange = [this](int i) {
             if (i >= 0 && i < int(langChoices_.size())) host_.command(ID_OPT_LANG + langChoices_[size_t(i)]);
         };
+        theme_.onChange = [this](int i) {
+            if (i >= 0 && i < int(themeIds_.size())) host_.command(themeIds_[size_t(i)]);
+        };
+        add(theme_, {0, 0, 0, 0}), theme_.setVisible(false);
         unitNames_.onChange = [this](int i) { host_.setUnitNames(i); };
         add(language_, {0, 0, 0, 0}), language_.setVisible(false);
         add(unitNames_, {0, 0, 0, 0}), unitNames_.setVisible(false);
@@ -570,8 +563,7 @@ private:
     // The buttons (the segmented choices, the actions) and the children that are not rows.
     std::vector<stardraft::kit::Button*> allButtons() {
         std::vector<stardraft::kit::Button*> out;
-        for (int i = 0; i < 2; ++i) out.push_back(&lightSeg_[i]), out.push_back(&middleSeg_[i]);
-        for (int i = 2; i < 7; ++i) out.push_back(&lightSeg_[i]);
+        for (auto& b : middleSeg_) out.push_back(&b);
         for (int i = 0; i < 3; ++i) out.push_back(&crashSeg_[i]);
         for (int i = 0; i < 4; ++i) out.push_back(&gpuSeg_[i]);
         for (auto* b : {&agentBrowse_, &agentSet_[0], &agentSet_[1], &agentCopy_[0], &agentCopy_[1], &browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
@@ -618,7 +610,7 @@ private:
     OptionsHost& host_;
     // (Graphics' segments in their order: Automatic, Direct3D 12, Vulkan, Software; their settings' values)
     static constexpr int kGpuValue[4] = {0, 1, 3, 2};
-    stardraft::kit::Button lightSeg_[7], middleSeg_[2], crashSeg_[3], gpuSeg_[4];  // (lightSeg_: Dark, Light, the four looks; [6]: Automatic, with systemTheme)
+    stardraft::kit::Button middleSeg_[2], crashSeg_[3], gpuSeg_[4];
     stardraft::kit::Button agentBrowse_, agentSet_[2], agentCopy_[2], browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
     stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_, mapLayers_;
@@ -626,7 +618,8 @@ private:
     stardraft::kit::CheckBox fileTerrains_;
     stardraft::kit::ListView strip_;  // the tabs, a list at the left side
     ShortcutsView shortcuts_;  // Keyboard shortcuts: the whole tab
-    stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
+    stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1}, theme_{{}, -1};
+    std::vector<int> themeIds_;  // the command of each row of theme_ (Automatic only with systemTheme)
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
     stardraft::kit::Slider level_{1, 4, 4}, slider_, transparency_{0, kOverlayTransparencyMax, 0, 5};  // (the volume; the overlays' transparency in %)
     int agentCopied_ = 0;  // what was copied last: 1 the command, 2 the JSON
@@ -643,8 +636,7 @@ private:
     PartStop accentStop_;    // the swatches' Tab stop
     std::vector<std::pair<draw::View*, draw::Rect>> tabOrder_;  // the options shown in this paint, in order, and their places
     int defaultAccent_ = 0;
-    int systemThemeShown_ = -1;  // (the Theme buttons' tips were set for systemTheme)
-    int lightChosen_ = -1, middleChosen_ = -1, crashChosen_ = -1, gpuChosen_ = -1;  // the segmented choices' Primary buttons (sync)
+    int middleChosen_ = -1, crashChosen_ = -1, gpuChosen_ = -1;  // the segmented choices' Primary buttons (sync)
     int limitValue_[2] = {3400, 1700};
     int detailValue_ = 5;
     int tab_ = -1;          // setTab
@@ -663,15 +655,7 @@ private:
 // The rows of the options: the same places as the window had.
 void OptionsView::sync(const OptionsValues& v) {
     // A segmented choice's Primary button is the chosen one (set only when the choice changes: a tone change repaints).
-    const int light = v.skin >= 0 ? 2 + v.skin : v.systemTheme && v.themeAuto ? 6 : v.light ? 1 : 0, middle = v.middleDrag ? 0 : 1, crash = v.crashReports;
-    if (light != lightChosen_) {
-        lightChosen_ = light;
-        for (int i = 0; i < 7; ++i) lightSeg_[i].setTone(i == light ? stardraft::kit::Tone::Primary : stardraft::kit::Tone::Normal);
-    }
-    if (int(v.systemTheme) != systemThemeShown_) {  // (with Automatic, Automatic is the default: not Dark)
-        systemThemeShown_ = int(v.systemTheme);
-        lightSeg_[0].setTip(v.systemTheme ? L"Dark theme" : L"Dark theme (default)");
-    }
+    const int middle = v.middleDrag ? 0 : 1, crash = v.crashReports;
     defaultAccent_ = v.defaultAccent;
     if (middle != middleChosen_) {
         middleChosen_ = middle;
@@ -702,6 +686,14 @@ void OptionsView::sync(const OptionsValues& v) {
         for (const auto& [choice, name] : v.languages) items.push_back({name}), langChoices_.push_back(choice);
         language_.setItems(items);
     }
+    if (themeIds_.size() != (v.systemTheme ? 7u : 6u)) {
+        std::vector<stardraft::kit::DropdownItem> items{{L"Dark"}, {L"Light"}, {L"General"}, {L"Terran"}, {L"Protoss"}, {L"Zerg"}};
+        themeIds_ = {ID_THEME_DARK, ID_THEME_LIGHT, ID_THEME_SKIN, ID_THEME_SKIN + 1, ID_THEME_SKIN + 2, ID_THEME_SKIN + 3};
+        if (v.systemTheme) items.insert(items.begin(), {L"Automatic"}), themeIds_.insert(themeIds_.begin(), ID_THEME_SYSTEM);
+        theme_.setItems(items);
+    }
+    const int themeId = v.skin >= 0 ? ID_THEME_SKIN + v.skin : v.systemTheme && v.themeAuto ? ID_THEME_SYSTEM : v.light ? ID_THEME_LIGHT : ID_THEME_DARK;
+    if (const int at = int(std::find(themeIds_.begin(), themeIds_.end(), themeId) - themeIds_.begin()); theme_.value() != at) theme_.setValue(at);
     int lang = -1;
     for (size_t i = 0; i < langChoices_.size(); ++i)
         if (langChoices_[i] == v.language) lang = int(i);
@@ -792,7 +784,7 @@ void OptionsView::paint(draw::Canvas& c) {
     };
     // A segmented choice: one button for each choice, the chosen one Primary, joined (as the tool strip's choices). Wider than
     // the column: the buttons get less room around their texts.
-    auto segmented = [&](int rowY, stardraft::kit::Button* bs, int n, const std::string& part, int first = 0) {
+    auto segmented = [&](int rowY, stardraft::kit::Button* bs, int n, const std::string& part) {
         int x = fx, all = 0, texts = 0;
         for (int i = 0; i < n; ++i) all += bs[i].preferredWidth(c), texts += c.measure(bs[i].text());
         const bool tight = all > colRight - fx;
@@ -802,7 +794,7 @@ void OptionsView::paint(draw::Canvas& c) {
             const draw::Rect r{x, fieldTop(rowY), x + w, fieldTop(rowY) + fieldH};
             place(bs[i], r, true);
             bs[i].setJoined(i > 0, i < n - 1);
-            parts_[part + "." + std::to_string(first + i)] = r;
+            parts_[part + "." + std::to_string(i)] = r;
             x += w;
         }
     };
@@ -883,15 +875,10 @@ void OptionsView::paint(draw::Canvas& c) {
     if (shown & optionsview::kAppearance) {
         header(L"Appearance");
         label(L"Theme");
-        const int themes = v.systemTheme ? 7 : 6;
-        int texts = 0;
-        for (int i = 0; i < themes; ++i) texts += c.measure(lightSeg_[i].text()) + scale(8);
-        if (texts <= colRight - fx) {
-            segmented(y, lightSeg_, themes, "theme");
-        } else {  // (long texts: Dark and Light, then the others in a row under them)
-            segmented(y, lightSeg_, 2, "theme");
-            y += rowH;
-            segmented(y, lightSeg_ + 2, themes - 2, "theme", 2);
+        {
+            const draw::Rect box{fx, fieldTop(y), std::min<int>(colRight, fx + scale(260)), fieldTop(y) + fieldH};
+            place(theme_, box, true);
+            parts_["theme"] = box;
         }
         y += rowH;
         // The accent: the swatches (a ring around the chosen one and the one under the mouse).

@@ -1403,8 +1403,6 @@ The map whose terrain to use (.scm or .scx)	지형을 사용할 맵 (.scm 또는
 Could not open the page	페이지를 열 수 없습니다
 Appearance	모양
 Theme	테마
-Dark theme (default)	어두운 테마 (기본값)
-Light theme	밝은 테마
 Accent color	강조 색상
  (default)	 (기본값)
 A&nimate units	유닛 애니메이션(&N)
@@ -2032,8 +2030,6 @@ Minimize	최소화
 Zoom	확대/축소
 Next tab	다음 탭
 Bring all to front	모두 앞으로 가져오기
-Dark theme	어두운 테마
-The theme of the system, dark or light (default)	시스템 테마, 어둡게 또는 밝게 (기본값)
 Automatic (the color of the system)	자동(시스템 색)
 General	일반
 Folders	폴더
@@ -6013,8 +6009,4 @@ Theme: General	테마: 일반
 Theme: Terran	테마: 테란
 Theme: Protoss	테마: 프로토스
 Theme: Zerg	테마: 저그
-Metal frames, dark red selections	금속 프레임, 어두운 빨간색 선택 표시
-Terran colors and frames	테란 색상과 프레임
-Protoss colors and frames	프로토스 색상과 프레임
-Zerg colors and frames	저그 색상과 프레임
 Could not find the files of this theme	이 테마의 파일을 찾을 수 없습니다

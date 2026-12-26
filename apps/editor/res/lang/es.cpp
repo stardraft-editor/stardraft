@@ -1406,8 +1406,6 @@ constexpr UiText kRows[] = {
     {L"Could not open the page", L"No se pudo abrir la p\u00E1gina"},
     {L"Appearance", L"Apariencia"},
     {L"Theme", L"Tema"},
-    {L"Dark theme (default)", L"Tema oscuro (predeterminado)"},
-    {L"Light theme", L"Tema claro"},
     {L"Accent color", L"Color de \u00E9nfasis"},
     {L" (default)", L" (predeterminado)"},
     {L"A&nimate units", L"A&nimar unidades"},
@@ -2036,8 +2034,6 @@ constexpr UiText kRows[] = {
     {L"Zoom", L"Ampliar"},
     {L"Next tab", L"Pesta\u00F1a siguiente"},
     {L"Bring all to front", L"Traer todo al frente"},
-    {L"Dark theme", L"Tema oscuro"},
-    {L"The theme of the system, dark or light (default)", L"El tema del sistema, oscuro o claro (predeterminado)"},
     {L"Automatic (the color of the system)", L"Autom\u00E1tico (el color del sistema)"},
     {L"General", L"General"},
     {L"Folders", L"Carpetas"},
@@ -5993,10 +5989,6 @@ constexpr UiText kRows[] = {
     {L"Theme: Terran", L"Tema: Terran"},
     {L"Theme: Protoss", L"Tema: Protoss"},
     {L"Theme: Zerg", L"Tema: Zerg"},
-    {L"Metal frames, dark red selections", L"Marcos de metal, selecci\u00F3n en rojo oscuro"},
-    {L"Terran colors and frames", L"Colores y marcos Terran"},
-    {L"Protoss colors and frames", L"Colores y marcos Protoss"},
-    {L"Zerg colors and frames", L"Colores y marcos Zerg"},
     {L"Could not find the files of this theme", L"No se encontraron los archivos de este tema"},
 };
 }  // namespace

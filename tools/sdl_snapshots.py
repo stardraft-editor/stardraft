@@ -227,7 +227,7 @@ CASES += [
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
     ("dialog-options-theme-terran", ["--dialog", "options:1", "--size", "720x480", "--theme", "terran"], ""),
     ("start-theme-zerg", ["--theme", "zerg"], ""),
-    ("dialog-options-theme-pick", ["--dialog", "options:1", "--size", "720x480", "--click", "585,71"], ""),
+    ("dialog-options-theme-pick", ["--dialog", "options:1", "--size", "720x480", "--click", "515,71", "--key", "Down", "--key", "Down", "--key", "Down", "--key", "Enter"], ""),
     ("dialog-options-immersive", ["--dialog", "options:1", "--size", "720x480", "--immersive", "2"], ""),
     ("dialog-options-tab-shortcuts", ["--dialog", "options:2", "--size", "720x480"], ""),
     ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),

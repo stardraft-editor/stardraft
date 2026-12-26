@@ -1402,8 +1402,6 @@ The map whose terrain to use (.scm or .scx)	Die Karte, deren Gelände verwendet 
 Could not open the page	Die Seite konnte nicht geöffnet werden
 Appearance	Darstellung
 Theme	Design
-Dark theme (default)	Dunkles Design (Standard)
-Light theme	Helles Design
 Accent color	Akzentfarbe
  (default)	 (Standard)
 A&nimate units	Einheiten &animieren
@@ -2032,8 +2030,6 @@ Minimize	Minimieren
 Zoom	Zoomen
 Next tab	Nächste Registerkarte
 Bring all to front	Alle in den Vordergrund
-Dark theme	Dunkles Design
-The theme of the system, dark or light (default)	Das Design des Systems, dunkel oder hell (Standard)
 Automatic (the color of the system)	Automatisch (Farbe des Systems)
 General	Allgemein
 Folders	Ordner
@@ -5998,8 +5994,4 @@ Theme: General	Design: Allgemein
 Theme: Terran	Design: Terran
 Theme: Protoss	Design: Protoss
 Theme: Zerg	Design: Zerg
-Metal frames, dark red selections	Metallrahmen, dunkelrote Auswahl
-Terran colors and frames	Farben und Rahmen der Terran
-Protoss colors and frames	Farben und Rahmen der Protoss
-Zerg colors and frames	Farben und Rahmen der Zerg
 Could not find the files of this theme	Die Dateien dieses Designs wurden nicht gefunden

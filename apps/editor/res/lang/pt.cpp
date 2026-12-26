@@ -1406,8 +1406,6 @@ constexpr UiText kRows[] = {
     {L"Could not open the page", L"N\u00E3o foi poss\u00EDvel abrir a p\u00E1gina"},
     {L"Appearance", L"Apar\u00EAncia"},
     {L"Theme", L"Tema"},
-    {L"Dark theme (default)", L"Tema escuro (padr\u00E3o)"},
-    {L"Light theme", L"Tema claro"},
     {L"Accent color", L"Cor de destaque"},
     {L" (default)", L" (padr\u00E3o)"},
     {L"A&nimate units", L"A&nimar unidades"},
@@ -2036,8 +2034,6 @@ constexpr UiText kRows[] = {
     {L"Zoom", L"Zoom"},
     {L"Next tab", L"Pr\u00F3xima aba"},
     {L"Bring all to front", L"Trazer tudo para a frente"},
-    {L"Dark theme", L"Tema escuro"},
-    {L"The theme of the system, dark or light (default)", L"O tema do sistema, escuro ou claro (padr\u00E3o)"},
     {L"Automatic (the color of the system)", L"Autom\u00E1tico (a cor do sistema)"},
     {L"General", L"Geral"},
     {L"Folders", L"Pastas"},
@@ -5993,10 +5989,6 @@ constexpr UiText kRows[] = {
     {L"Theme: Terran", L"Tema: Terran"},
     {L"Theme: Protoss", L"Tema: Protoss"},
     {L"Theme: Zerg", L"Tema: Zerg"},
-    {L"Metal frames, dark red selections", L"Molduras de metal, sele\u00E7\u00E3o em vermelho-escuro"},
-    {L"Terran colors and frames", L"Cores e molduras Terran"},
-    {L"Protoss colors and frames", L"Cores e molduras Protoss"},
-    {L"Zerg colors and frames", L"Cores e molduras Zerg"},
     {L"Could not find the files of this theme", L"N\u00E3o foi poss\u00EDvel encontrar os arquivos deste tema"},
 };
 }  // namespace

@@ -1407,8 +1407,6 @@ constexpr UiText kRows[] = {
     {L"Could not open the page", L"\uD398\uC774\uC9C0\uB97C \uC5F4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
     {L"Appearance", L"\uBAA8\uC591"},
     {L"Theme", L"\uD14C\uB9C8"},
-    {L"Dark theme (default)", L"\uC5B4\uB450\uC6B4 \uD14C\uB9C8 (\uAE30\uBCF8\uAC12)"},
-    {L"Light theme", L"\uBC1D\uC740 \uD14C\uB9C8"},
     {L"Accent color", L"\uAC15\uC870 \uC0C9\uC0C1"},
     {L" (default)", L" (\uAE30\uBCF8\uAC12)"},
     {L"A&nimate units", L"\uC720\uB2DB \uC560\uB2C8\uBA54\uC774\uC158(&N)"},
@@ -2036,8 +2034,6 @@ constexpr UiText kRows[] = {
     {L"Zoom", L"\uD655\uB300/\uCD95\uC18C"},
     {L"Next tab", L"\uB2E4\uC74C \uD0ED"},
     {L"Bring all to front", L"\uBAA8\uB450 \uC55E\uC73C\uB85C \uAC00\uC838\uC624\uAE30"},
-    {L"Dark theme", L"\uC5B4\uB450\uC6B4 \uD14C\uB9C8"},
-    {L"The theme of the system, dark or light (default)", L"\uC2DC\uC2A4\uD15C \uD14C\uB9C8, \uC5B4\uB461\uAC8C \uB610\uB294 \uBC1D\uAC8C (\uAE30\uBCF8\uAC12)"},
     {L"Automatic (the color of the system)", L"\uC790\uB3D9(\uC2DC\uC2A4\uD15C \uC0C9)"},
     {L"General", L"\uC77C\uBC18"},
     {L"Folders", L"\uD3F4\uB354"},
@@ -6008,10 +6004,6 @@ constexpr UiText kRows[] = {
     {L"Theme: Terran", L"\uD14C\uB9C8: \uD14C\uB780"},
     {L"Theme: Protoss", L"\uD14C\uB9C8: \uD504\uB85C\uD1A0\uC2A4"},
     {L"Theme: Zerg", L"\uD14C\uB9C8: \uC800\uADF8"},
-    {L"Metal frames, dark red selections", L"\uAE08\uC18D \uD504\uB808\uC784, \uC5B4\uB450\uC6B4 \uBE68\uAC04\uC0C9 \uC120\uD0DD \uD45C\uC2DC"},
-    {L"Terran colors and frames", L"\uD14C\uB780 \uC0C9\uC0C1\uACFC \uD504\uB808\uC784"},
-    {L"Protoss colors and frames", L"\uD504\uB85C\uD1A0\uC2A4 \uC0C9\uC0C1\uACFC \uD504\uB808\uC784"},
-    {L"Zerg colors and frames", L"\uC800\uADF8 \uC0C9\uC0C1\uACFC \uD504\uB808\uC784"},
     {L"Could not find the files of this theme", L"\uC774 \uD14C\uB9C8\uC758 \uD30C\uC77C\uC744 \uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace

@@ -1402,8 +1402,6 @@ The map whose terrain to use (.scm or .scx)	O mapa cujo terreno será usado (.sc
 Could not open the page	Não foi possível abrir a página
 Appearance	Aparência
 Theme	Tema
-Dark theme (default)	Tema escuro (padrão)
-Light theme	Tema claro
 Accent color	Cor de destaque
  (default)	 (padrão)
 A&nimate units	A&nimar unidades
@@ -2032,8 +2030,6 @@ Minimize	Minimizar
 Zoom	Zoom
 Next tab	Próxima aba
 Bring all to front	Trazer tudo para a frente
-Dark theme	Tema escuro
-The theme of the system, dark or light (default)	O tema do sistema, escuro ou claro (padrão)
 Automatic (the color of the system)	Automático (a cor do sistema)
 General	Geral
 Folders	Pastas
@@ -5998,8 +5994,4 @@ Theme: General	Tema: Geral
 Theme: Terran	Tema: Terran
 Theme: Protoss	Tema: Protoss
 Theme: Zerg	Tema: Zerg
-Metal frames, dark red selections	Molduras de metal, seleção em vermelho-escuro
-Terran colors and frames	Cores e molduras Terran
-Protoss colors and frames	Cores e molduras Protoss
-Zerg colors and frames	Cores e molduras Zerg
 Could not find the files of this theme	Não foi possível encontrar os arquivos deste tema

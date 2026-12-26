@@ -348,23 +348,10 @@ public:
         {  // the scmscx.com search box (SHL-146): above the cards, at their right; its pop-out under it, as wide as it
             int right = x1 + (cw - cardsW) / 2 + cardsW;
             const int sw = std::clamp(cardsW / 3, scale(240), scale(420));
-            if (themed_) {  // (the nameplate at the left: the program's icon and name)
-                draw::FontDesc big;
-                big.px = scale(30), big.weight = 600;
-                const draw::Font of = c.setFont(c.font(big));
-                const int is = scale(48), plateH = scale(100), left = x1 + (cw - cardsW) / 2, tw = c.measure(L"StarDraft 2");
-                const Rect plate{left, y, std::min(left + 2 * scale(38) + is + scale(14) + tw, right - sw - scale(16)), y + plateH};
-                panel(plate, kPanel);
-                c.resourceIcon({plate.left + scale(38), y + (plateH - is) / 2, plate.left + scale(38) + is, y + (plateH + is) / 2}, 1, is);
-                c.text({plate.left + scale(38) + is + scale(14), y, plate.right - scale(24), y + plateH}, L"StarDraft 2", kText, kMiddle | kEllipsis);
-                c.setFont(of);
-                y += plateH - bh;
-                y -= scale(6);
-                const int m = scale(4);  // (the search box in a panel's frame, as wide as the cards)
-                right -= m;
+            if (themed_) {  // (in a panel's frame, as wide as the cards)
+                const int m = scale(4);
+                right -= m, y += m;
                 c.skin("panelFrame", {right - sw - m, y - m, right + m, y + bh + m});
-                search_.setFrame({right - sw, y, right, y + bh});
-                suggest_.setFrame({right - sw, y + bh + scale(4), right, y + bh + scale(4) + suggest_.preferredHeight()});
             }
             search_.setFrame({right - sw, y, right, y + bh});
             suggest_.setFrame({right - sw, y + bh + scale(4), right, y + bh + scale(4) + suggest_.preferredHeight()});

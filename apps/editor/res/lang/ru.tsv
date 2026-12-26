@@ -1321,8 +1321,6 @@ The map whose terrain to use (.scm or .scx)	Карта, ландшафт кот�
 Could not open the page	Не удалось открыть страницу
 Appearance	Оформление
 Theme	Тема
-Dark theme (default)	Тёмная тема (по умолчанию)
-Light theme	Светлая тема
 Accent color	Акцентный цвет
  (default)	 (по умолчанию)
 A&nimate units	&Анимация юнитов
@@ -2032,8 +2030,6 @@ Minimize	Свернуть
 Zoom	Изменить масштаб
 Next tab	Следующая вкладка
 Bring all to front	Все окна на передний план
-Dark theme	Тёмная тема
-The theme of the system, dark or light (default)	Тема системы, тёмная или светлая (по умолчанию)
 Automatic (the color of the system)	Автоматически (цвет системы)
 General	Общие
 Folders	Папки
@@ -5998,8 +5994,4 @@ Theme: General	Тема: Общие
 Theme: Terran	Тема: Терран
 Theme: Protoss	Тема: Протосс
 Theme: Zerg	Тема: Зерг
-Metal frames, dark red selections	Металлические рамки, тёмно-красное выделение
-Terran colors and frames	Цвета и рамки: Терран
-Protoss colors and frames	Цвета и рамки: Протосс
-Zerg colors and frames	Цвета и рамки: Зерг
 Could not find the files of this theme	Не удалось найти файлы этой темы
