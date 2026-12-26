@@ -223,9 +223,9 @@ CASES += [
     # In the Assets workspace a dropped sound imports into the map (as Import sounds...); another file says so.
     ("drop-sound-assets", ["--workspace", "files", "--drop", "{wav}"], "map"),
     ("drop-image-assets", ["--workspace", "files", "--drop", "{root}/apps/editor/res/atlas-16.png"], ""),
-    # macOS: what the Dock and Finder parts set up (the Dock menu, Build's bar and badge, the Settings toolbar), as text;
+    # macOS: what the Dock and Finder parts set up (the Dock menu, Build's bar and badge), as text;
     # elsewhere one line says that they are macOS only. A second --check (another part's name) adds nothing to the
-    # Dock's lines. Program options' tabs as macOS's Settings window shows them.
+    # Dock's lines. Program options' tabs, each in its own picture.
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
@@ -4717,7 +4717,7 @@ def check_drop(want):
 
 
 def check_dock(output):
-    """None when on macOS the Dock menu, Build's tile and the Settings toolbar are set up (elsewhere: macOS only)."""
+    """None when on macOS the Dock menu and Build's tile are set up (elsewhere: macOS only)."""
     if "(WRONG)" in output:
         return "a line says WRONG"
     if "dock: dialog waits: no; the menu's items and the drops open" not in output:
@@ -4732,19 +4732,11 @@ def check_dock(output):
     for w in wants:
         if w not in output:
             return f"no {w!r}"
-    # (a build without collaborative editing, STARDRAFT_COLLAB off as in a release: no Collaboration tab)
-    # (the Mouse and the Updates tabs' settings are on General: SHL-41)
-    tabs = ["settings: toolbar style preference; 9 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
-            "\"Map\" \"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\" \"Integrations\"; selected",
-            "settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
-            "\"Map\" \"Overlays\" \"Plugins\" \"Folders\" \"Integrations\"; selected"]
-    if not any(t in output for t in tabs):
-        return f"no {tabs[0]!r}"
     return None
 
 
 def check_options_tab(output):
-    """None when the tab's content fits in the window (680 px: General, the tallest): macOS's Settings window is as high as it."""
+    """None when the tab's content fits in the window (680 px: General, the tallest)."""
     m = re.search(r"^options tab (\d+): content (\d+) px high\r?$", output, re.M)
     if not m:
         return "no options tab line"

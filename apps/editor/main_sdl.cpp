@@ -1322,9 +1322,7 @@ int main(int argc, char** argv) {
             if (dialogArg == "options" || dialogArg.rfind("options:", 0) == 0) {  // Program options at its first tab, or options:<tab>
                 shown = &gOptionsView;
                 gOptionsView.setTab(dialogArg == "options" ? 0 : std::atoi(dialogArg.c_str() + 8));
-#ifndef __APPLE__
-                gOptionsView.showTabStrip(true);  // (macOS: a Settings window, its tabs in the toolbar)
-#endif
+                gOptionsView.showTabStrip(true, kOptionsFooter);
             } else if (dialogArg == "feedback" || dialogArg == "feedback:shot") shown = &feedbackShot;
             else if (dialogArg == "screenshot") shown = &paintDlg;
             else if (dialogArg.rfind("terrainmapper", 0) == 0) {  // terrainmapper[:<era>[/<row>]]: the Mod terrain mapper on that tileset (--cmbw); its list printed

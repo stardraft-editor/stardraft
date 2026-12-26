@@ -9,8 +9,7 @@
 // - While Build runs, the Dock icon shows a bar that moves; when the build ends with errors, the icon has a badge with
 //   their number and, when the program is not the active one, it jumps once. The badge goes when the program becomes
 //   active again or the next build starts.
-// - Program options is a Settings window: a toolbar with one item for each tab (its label and an SF Symbols icon), the
-//   window's title is the tab's name, and the window's height follows the tab's content (animated, the top stays).
+// - Program options is a window of its own, as the system's settings.
 //
 // The texts and paths are UTF-8. The functions run on the UI thread.
 
@@ -24,27 +23,18 @@ struct MacDockItem {
     bool project = false;  // the projects come after the maps, below a line
     bool enabled = true;   // false while a dialog waits for an answer: the item shows but cannot be clicked
 };
-// A tab of the Settings window: its toolbar label and its icon (an SF Symbols name).
-struct MacSettingsTab {
-    std::string label, symbol;
-};
-
 #ifdef __APPLE__
 void macDockSetup(std::function<std::vector<MacDockItem>()> items, std::function<void(const std::string& path)> open);
 // Build started (running) or ended (not running; errors: the Log's errors of the build, 0 when it built).
 void macDockBuild(bool running, int errors);
 // What the Dock and Finder parts set up, as lines (--check dock): the delegate's file opens, the Dock menu's items,
-// the tile's bar and badge (shown, then taken away again: no jump), the Settings toolbar's items for `tabs`.
-std::string macDockCheck(const std::vector<MacSettingsTab>& tabs);
-// The Settings window (`nsWindow`: the NSWindow of the options' SDL window): its own window (not a child of the main
-// window), the toolbar with `tabs` (`selected` chosen), no minimize and zoom buttons. A click on an item calls `chosen`.
-void macSettingsToolbar(void* nsWindow, const std::vector<MacSettingsTab>& tabs, int selected, std::function<void(int)> chosen);
-// The window's content height in points (the top of the window stays; `animate`: as a tab change of a Settings window).
-void macSettingsContentHeight(void* nsWindow, double points, bool animate);
+// the tile's bar and badge (shown, then taken away again: no jump).
+std::string macDockCheck();
+// Program options' window (`nsWindow`: the NSWindow of its SDL window): not a child of the main window, with no minimize button.
+void macSettingsWindow(void* nsWindow);
 #else
 inline void macDockSetup(std::function<std::vector<MacDockItem>()>, std::function<void(const std::string&)>) {}
 inline void macDockBuild(bool, int) {}
-inline std::string macDockCheck(const std::vector<MacSettingsTab>&) { return "dock: not on this system (macOS only)\n"; }
-inline void macSettingsToolbar(void*, const std::vector<MacSettingsTab>&, int, std::function<void(int)>) {}
-inline void macSettingsContentHeight(void*, double, bool) {}
+inline std::string macDockCheck() { return "dock: not on this system (macOS only)\n"; }
+inline void macSettingsWindow(void*) {}
 #endif
