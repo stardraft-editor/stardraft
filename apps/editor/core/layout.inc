@@ -36,8 +36,12 @@ struct LayoutInput {
         int height = 0;  // 96-dpi pixels, as dragged (0: the panel's own)
     };
     std::vector<Group> groups;
+    bool framed = false;  // a themed look: a thick frame around each group (kFrameReach) and the map
     int fold[2] = {};  // a side bar: 0 beside the map, 1 folded to a strip of icons, 2 ... and open over the map
 };
+// A themed look: a group's frame is drawn on a box this much larger than the group (96-dpi pixels); its picture reaches 3 more
+// (skin.txt: outset). kFrameGap: the room between two frames, and between a frame and the side's edge.
+constexpr int kFrameReach = 8, kFrameOuter = kFrameReach + 3, kFrameGap = 6;
 inline bool panelIsList(int p) { return p < kModeCount || p >= kPanelCopy; }  // (a palette: it takes the room it gets)
 
 // A group of the side bars: its tabs, and under them the panel that shows. A mode's panel: its tools, its own options,
@@ -84,7 +88,7 @@ inline MainLayout computeLayout(const LayoutInput& in) {
     };
     const auto sc = [&](int v) { return layoutScale(v, in.dpi); };
     const int pad = sc(6), rowH = sc(24);
-    const int rcR = in.clientW, rcB = in.clientH, edge = sc(10), gap = sc(14);  // (edge: the side's edge to its panels; gap: between two)
+    const int rcR = in.clientW, rcB = in.clientH, edge = sc(in.framed ? kFrameOuter + kFrameGap : 10), gap = sc(in.framed ? 2 * kFrameOuter + kFrameGap : 14);  // (edge: the side's edge to its panels; gap: between two)
 
     // The bottom: the status bar, the Log above it, then the timeline (right of the rail). The workspace fills what is left
     // under the top bar and the tabs.

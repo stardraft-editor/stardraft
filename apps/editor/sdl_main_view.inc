@@ -992,13 +992,13 @@ struct MainView final : draw::View {
     SideGround sideGround[2];
     SideStrip sideStrip[2];
     bool sideOpen[2] = {};  // (a folded side bar is open over the map)
-    draw::Rect bezelAt;  // (a skin: the map with its frame)
+    draw::Rect bezelAt, bezelGround;  // (a skin: the map with its frame; that and the room around the frame)
     draw::Rect docks[2], mapAt;  // the side bars' columns (empty: the side takes no room) and the map, in the Map workspace
     void paint(draw::Canvas& c) override {
-        if (!bezelAt.empty()) c.skin("ground", bezelAt), c.skin("bezel", bezelAt);
+        if (!bezelAt.empty()) c.skin("ground", bezelGround), c.skin("bezel", bezelAt);
     }
     void paintOver(draw::Canvas& c) override {
-        const int m = scale(4);
+        const int m = scale(kFrameReach);
         if (gWorkspace == Workspace::Map)
             for (const GroupLayout& g : groups) stardraft::kit_sdl::drawSkinPatch(c, "panelFrame", {int(g.frame.left) - m, int(g.frame.top) - m, int(g.frame.right) + m, int(g.frame.bottom) + m});
         paintTabDrag(c);
@@ -1344,12 +1344,18 @@ struct MainView final : draw::View {
                     if (panelDocked(p)) group.panels.push_back(p);  // (a floating or hidden panel has no tab)
                 if (!group.panels.empty()) in.groups.push_back(std::move(group));
             }
+        in.framed = stardraft::kit_sdl::skinHas("panelFrame");
         foldSides(in);
         MainLayout L = computeLayout(in);
         bezelAt = {};
         if (mapWs && L.view.placed && !gMapOnly) {  // (a skin's frame goes around the map, not over it)
-            const draw::Rect all(L.view.rc), in_ = stardraft::kit_sdl::skinInside("bezel", all);
-            if (in_ != all) bezelAt = all, L.view.rc = RECT{in_.left, in_.top, in_.right, in_.bottom};
+            draw::Rect all(L.view.rc);
+            all.top += scale(kFrameGap), all.bottom -= scale(kFrameGap);  // (in line with the panels' frames)
+            // (a side bar that is open over the map is not beside it: the map keeps its place)
+            if (in.fold[0] || draw::Rect(L.dockRects[0]).empty()) all.left += scale(kFrameGap);
+            if (in.fold[1] || draw::Rect(L.dockRects[1]).empty()) all.right -= scale(kFrameGap);
+            const draw::Rect in_ = stardraft::kit_sdl::skinInside("bezel", all);
+            if (in_ != all) bezelAt = all, bezelGround = draw::Rect(L.view.rc), L.view.rc = RECT{in_.left, in_.top, in_.right, in_.bottom};
         }
         splitters = mapWs ? L.splitters : std::vector<LayoutSplitter>{};
         groups = mapWs ? L.groups : std::vector<GroupLayout>{};
@@ -1546,7 +1552,7 @@ void sdlSidesClose() {
 void SideGround::paint(draw::Canvas& c) {
     if (!c.skin("ground", {0, 0, width(), height()})) c.fill({0, 0, width(), height()}, ground());
     const draw::Point o = origin();
-    const int m = scale(4);
+    const int m = scale(stardraft::kit_sdl::skinHas("panelFrame") ? kFrameReach : 4);
     for (const GroupLayout& g : gRoot->groups)
         if (g.side == side)
             c.roundBox({int(g.frame.left) - o.x - m, int(g.frame.top) - o.y - m, int(g.frame.right) - o.x + m, int(g.frame.bottom) - o.y + m}, kBg, kBorder, float(scale(stardraft::kit::kRadius)));

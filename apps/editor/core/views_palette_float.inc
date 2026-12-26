@@ -109,6 +109,7 @@ struct PanelStripView : draw::View {
         c.text({inset, -up, std::max(inset, width() - inset), titleH - 1 - up}, shellTr(name.c_str()), kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
     }
     void paintFrame(draw::Canvas& c) {
+        if (titleH <= 0 && !drawFrame) return;  // (docked: the side bar's panel has its own frame)
         if (c.skin("floatFrame", {0, 0, width(), height()}) || !drawFrame) return;
         const int t = scale(1);
         c.fill({0, 0, width(), t}, kBorder), c.fill({0, height() - t, width(), height()}, kBorder);

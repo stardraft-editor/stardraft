@@ -314,10 +314,8 @@ public:
         // A themed look: a wall of its material, and the page's parts in its ornate frame (the map's) on the wall.
         themed_ = c.skin("wall", {0, 0, w, h});
         if (!themed_) c.fill({0, 0, w, h}, kBg);
-        const int frameT = scale(themed_ ? 24 : 0);  // (the frame's thickness and a little room)
-        // A panel in the frame, with the shadow that it throws on the wall.
+        // A panel in the frame.
         const auto panel = [&](Rect r, draw::Color fill) {
-            for (int i = 1; i <= 5; ++i) c.fill({r.left - scale(i), r.top + scale(4), r.right + scale(i), r.bottom + scale(3 + i)}, draw::rgb(0, 0, 0), 48);
             c.fill({r.left + scale(6), r.top + scale(6), r.right - scale(6), r.bottom - scale(6)}, fill);
             c.skin("bezel", r);
         };
@@ -329,7 +327,8 @@ public:
             if (browse_.hasFocus()) focus();  // (the keys go to the cards again)
             browse_.setVisible(false), loadMod_.setVisible(false);
         }
-        const int pad = scale(themed_ ? 28 : stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kRowH), bh = scale(stardraft::kit::kButtonH), gap = scale(16);
+        const bool roomy = themed_ && w >= scale(1080);  // (room around the frames)
+        const int pad = scale(roomy ? 40 : themed_ ? 28 : stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kRowH), bh = scale(stardraft::kit::kButtonH), gap = scale(roomy ? 24 : 16);
         const int avail = w - 2 * pad;
         // (the cards shown: Cosmonarchy map first when the mod is installed, then the projects)
         const std::vector<int> kinds = modReady ? std::vector<int>{3, 0, 1, 2} : std::vector<int>{0, 1, 2, 3};
@@ -347,26 +346,27 @@ public:
 
         {  // the scmscx.com search box (SHL-146): above the cards, at their right; its pop-out under it, as wide as it
             int right = x1 + (cw - cardsW) / 2 + cardsW;
-            const int sw = std::clamp(cardsW / 3, scale(240), scale(420));
-            if (themed_) {  // (in a panel's frame, as wide as the cards)
-                const int m = scale(4);
-                right -= m, y += m;
+            int sw = std::clamp(cardsW / 3, scale(240), scale(420));
+            if (themed_) {  // (in a panel's frame, over the last card and as wide as it)
+                const int m = scale(4), out = m + scale(3);  // (the frame's picture reaches 3 more)
+                sw = std::max(cardW, scale(240)) - 2 * out, right -= out, y += out;
                 c.skin("panelFrame", {right - sw - m, y - m, right + m, y + bh + m});
             }
             search_.setFrame({right - sw, y, right, y + bh});
             suggest_.setFrame({right - sw, y + bh + scale(4), right, y + bh + scale(4) + suggest_.preferredHeight()});
-            y += bh + scale(themed_ ? 22 : 16);
+            y += bh + (themed_ ? scale(7) + gap : scale(16));
         }
 
         // The cards: the kinds side by side. Click a card (or Enter on it) to go to its settings.
-        const int inPad = scale(16) + frameT * 2 / 3, iconS = scale(32);
+        // (inPad, inTop: from the card's edge; in a frame, as much room inside the frame at the top as at the sides)
+        const int inPad = scale(roomy ? 36 : themed_ ? 30 : 16), inTop = scale(roomy ? 40 : themed_ ? 34 : 16), iconS = scale(32);
         int textH = 0;  // all cards have the height of the longest text
         // Cosmonarchy map in place of Mod project, when the mod is installed.
         const bool cmbwCard = modReady;
         auto cardName = [cmbwCard](int k) { return k == 3 && cmbwCard ? kCosmonarchyName : kKindNames[k]; };
         auto cardText = [cmbwCard](int k) { return k == 3 && cmbwCard ? kCosmonarchyCard : kKindCards[k]; };
         for (int k = 0; k < 4; ++k) textH = std::max(textH, c.measureBox(cardText(k), cardW - 2 * inPad, kWrap).y);
-        const int cardH = inPad + iconS + scale(12) + scale(26) + scale(6) + textH + inPad;
+        const int cardH = inTop + iconS + scale(12) + scale(26) + scale(6) + textH + inTop;
         const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Folder, UiIcon::Assets};
         cardsEnabled_ = 0;
         const int cx1 = x1 + (cw - cardsW) / 2;  // (the cards in the middle of the page's column)
@@ -383,8 +383,8 @@ public:
             else c.roundBox(card, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder, float(scale(stardraft::kit::kRadius)));
             // (a narrow themed card has no room for the icon beside "Coming later")
             const bool crowded = themed_ && soon && cardW - 2 * inPad < iconS + scale(24) + c.measure(L"Coming later");
-            if (!crowded) c.icon({card.left + inPad, card.top + inPad, card.left + inPad + iconS, card.top + inPad + iconS}, int(k == 3 && cmbwCard ? UiIcon::Map : icons[k]), enabled ? kAccent : kFaint, iconS);
-            int ty = card.top + inPad + iconS + scale(12);
+            if (!crowded) c.icon({card.left + inPad, card.top + inTop, card.left + inPad + iconS, card.top + inTop + iconS}, int(k == 3 && cmbwCard ? UiIcon::Map : icons[k]), enabled ? kAccent : kFaint, iconS);
+            int ty = card.top + inTop + iconS + scale(12);
             {
                 const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
                 c.text({card.left + inPad, ty, card.right - inPad, ty + scale(26)}, cardName(k), enabled ? kText : kFaint, kMiddle | kEllipsis);
@@ -392,12 +392,12 @@ public:
             }
             if (soon) {  // the "Coming later" mark, at the top right (the UI font: as the card's text)
                 const int lw = c.measure(L"Coming later") + scale(16), lh = scale(20);
-                const Rect mark{card.right - inPad - lw, card.top + inPad, card.right - inPad, card.top + inPad + lh};
+                const Rect mark{card.right - inPad - lw, card.top + inTop, card.right - inPad, card.top + inTop + lh};
                 c.roundBox(mark, kChipDim, kReadOnlyLine, float(scale(stardraft::kit::kRadius)));
                 c.text(mark, L"Coming later", kDim, kMiddle | kCenter);
             }
             ty += scale(26) + scale(6);
-            c.text({card.left + inPad, ty, card.right - inPad, card.bottom - inPad}, cardText(k), enabled ? kDim : kFaint, kWrap | kLeft);
+            c.text({card.left + inPad, ty, card.right - inPad, card.bottom - inTop}, cardText(k), enabled ? kDim : kFaint, kWrap | kLeft);
             if (enabled) {
                 ++cardsEnabled_;
                 surface_.add({card, nullptr, [this, k] {
@@ -414,10 +414,10 @@ public:
             }
         }
         cardsShown_ = true;
-        y += cardH + scale(themed_ ? 16 : 32);
+        y += cardH + (themed_ ? gap : scale(32));
         if (themed_) {  // the rest of the page is on one panel (as high as at the last paint: a change paints again, below)
             panel({x1, y, x1 + cw, std::max(y + scale(150), startY + blockH_)}, kPanel);
-            x1 += scale(36), cw -= scale(72), y += scale(30);
+            x1 += scale(44), cw -= scale(88), y += scale(40);
         }
 
         // The recent projects and maps: a heading, then one row each (projects and maps together, the newest first).
@@ -646,7 +646,7 @@ public:
             y += bh;
         }
 
-        if (themed_) y += scale(36);  // (the panel's lower edge)
+        if (themed_) y += scale(48);  // (the panel's lower edge)
         const int bh2 = y - startY;
         if (bh2 != blockH_) {  // the height changed (a row came or went): paint again, in the middle
             blockH_ = bh2;

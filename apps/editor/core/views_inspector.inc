@@ -555,7 +555,7 @@ private:
         int h = headerH() + (rows_.empty() ? 0 : form_.contentHeight() + pad);
         if (kind_ == Kind::Map) {
             playersY_ = headerH();
-            h = playersY_ + scale(kLineH) * int(1 + std::max<size_t>(1, map_.players.size()) + 3) + scale(16);
+            h = playersY_ + scale(kLineH) * int(1 + std::max<size_t>(1, map_.players.size()) + 3) + scale(16 + kPad);  // (kPad: the room over Edit properties)
         }
         body_.setSize(w, std::max(h, 1));
         // Edit properties is under the content, and stays at the panel's bottom when the content scrolls.
