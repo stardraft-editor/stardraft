@@ -100,6 +100,11 @@ void fieldLabel(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std
 
 }  // namespace sdlx
 
+void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor,
+                 std::function<void()> release);
+kitpaint::FormLayout sdlFormLayout();
+#include "sdl_data_art.inc"  // a mod's graphics
+
 kitpaint::FormLayout sdlFormLayout() { return kitpaint::formLayout(gSdlDataForm.width()); }
 
 // --- The Requirements section: the core's paint on the kit faces -------------------------------------------------------
@@ -507,12 +512,17 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             b.pos);
         static const std::string kIcons = "icons";
         const auto& iconNames = DatSchema::entryNames(kIcons);
-        row(L"Icon", sb && sb->icon != b.icon, b.icon < iconNames.size() ? widen(iconNames[b.icon]) : L"Icon",
+        row(L"Icon", sb && sb->icon != b.icon, b.icon < iconNames.size() ? widen(iconNames[b.icon]) : dataArtOn() ? tr(L"New icon") : std::wstring(L"Icon"),
             [edit, b](draw::Rect) {
                 std::string picked;
                 if (sdlChoose(L"Icon", entryItems("icons"), std::to_string(b.icon), picked)) edit([&](Button& o) { o.icon = uint16_t(std::stoul(picked)); });
             },
             b.icon, L"", sdlDataImage(dataRefPicture("icons", b.icon)));
+        if (dataArtOn()) {  // (a mod: the icon's picture)
+            const int x = l.x0 + l.labelW + scale(324), top = y - l.rowH;
+            sdlx::iconButton(c, {x, top + scale(2), x + scale(stardraft::kit::kIconBox), y - scale(2)}, UiIcon::More,
+                             [x, y, edit, icon = b.icon] { sdlIconMenu({x, y}, icon, [edit](int n) { edit([n](Button& o) { o.icon = uint16_t(n); }); }); }, tr(L"Icon picture"));
+        }
         // Condition and action: their functions, and a value when the function takes one.
         for (int which = 0; which < 2; ++which) {
             const bool cond = which == 0;

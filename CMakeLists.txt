@@ -261,7 +261,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
-    src/game_mod.cpp src/mod_text.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/mod_data.cpp
+    src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/mod_data.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
@@ -470,6 +470,8 @@ target_link_libraries(dat_preview_test PRIVATE stardraft)
 # A StarCraft: Remastered mod's folder: open, save, export (no game data needed).
 add_executable(game_mod_test tools/tests/game_mod_test.cpp)
 target_link_libraries(game_mod_test PRIVATE stardraft)
+add_executable(anim_file_test tools/tests/anim_file_test.cpp)
+target_link_libraries(anim_file_test PRIVATE stardraft)
 
 add_executable(dat_test tools/tests/dat_test.cpp)
 target_link_libraries(dat_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes

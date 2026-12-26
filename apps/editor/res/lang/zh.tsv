@@ -6189,3 +6189,51 @@ Could not change the .dat files	无法更改 .dat 文件
 Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	按钮和需求要求模组的所有 .dat 文件均为 Samase 的扩展格式。此更改无法撤销。
 The buttons of this mod are in a file that StarDraft 2 cannot read: 	此模组的按钮位于 StarDraft 2 无法读取的文件中：
 A button set can have 255 buttons	按钮组最多可有 255 个按钮
+Layer	图层
+Frame	帧
+Loading…	正在加载…
+The mod's	模组的
+The game's	游戏的
+Export	导出
+Colors	颜色
+Bright parts	明亮部分
+Player color	玩家颜色
+Glow	发光
+Normals	法线
+Specular	高光
+Ambient occlusion	环境光遮蔽
+Depth	深度
+Importing	正在导入
+Exporting	正在导出
+Copying	正在复制
+Resetting	正在重置
+Changing	正在更改
+Imported pictures: 	已导入图片：
+Imported frames: 	已导入帧：
+Exported pictures: 	已导出图片：
+Copied from HD	已从 HD 复制
+The game's graphics again	已恢复游戏图形
+The previous version again	已恢复上一版本
+The graphics did not change: 	图形未更改：
+PNG pictures…	PNG 图片…
+A folder with pictures such as diffuse_000.png. The other pictures of the image stay.	包含 diffuse_000.png 等图片的文件夹。其他图片保持不变。
+GRP file…	GRP 文件…
+Select the folder with the pictures	选择图片所在的文件夹
+Select the folder for the pictures	选择保存图片的文件夹
+Select GRP file	选择 GRP 文件
+Each frame of each layer as a PNG picture, in a new folder	将每个图层的每一帧作为 PNG 图片保存到新文件夹
+Copy from HD	从 HD 复制
+The mod's HD graphics in this size	此尺寸的模组 HD 图形
+Reset to the game's graphics	重置为游戏图形
+Previous version	上一版本
+The mod's graphics before the last change	上次更改之前的模组图形
+The icon did not change: 	图标未更改：
+Export icon	导出图标
+Select the picture of the icon	选择图标图片
+Replace icon…	替换图标…
+Each button and entry with this icon changes	使用此图标的所有按钮和条目都会更改
+New icon…	新建图标…
+New icon	新图标
+Export icon…	导出图标…
+Reset icon	重置图标
+Icon picture	图标图片

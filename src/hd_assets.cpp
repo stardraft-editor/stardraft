@@ -71,7 +71,7 @@ int animReference(const GameData& data, int image) {
         refs.assign(999, -1);
         Bytes d;
         std::string err;
-        if (data.readFile("SD\\mainSD.anim", d, err) && d.size() >= 332 + 999 * 4)
+        if (data.readFileOffThread("SD\\mainSD.anim", d, err) && d.size() >= 332 + 999 * 4)
             for (int i = 0; i < 999; ++i) {
                 size_t o = readU32(d, 332 + i * 4);
                 if (o + 4 <= d.size() && readU16(d, o) == 0) refs[i] = readU16(d, o + 2);
@@ -81,6 +81,8 @@ int animReference(const GameData& data, int image) {
 }
 
 }  // namespace
+
+int shownImage(const GameData& data, int image) { return animReference(data, image); }
 
 bool loadAnimImage(const GameData& data, int image, GraphicsQuality quality, AnimImage& out, std::string& error, bool carbot, bool offThread) {
     char name[64];

@@ -51,6 +51,8 @@ struct AnimImage {
 // `offThread`: a worker reads (GameData::readFileOffThread).
 bool loadAnimImage(const GameData& data, int image, GraphicsQuality quality, AnimImage& out, std::string& error, bool carbot = false,
                    bool offThread = false);
+// The image that the game shows for an image without art of its own (SD\\mainSD.anim); -1: it has its own.
+int shownImage(const GameData& data, int image);
 // One image of an .anim file's bytes: its only one, or image `image` of a file with many (SD\\mainSD.anim). `name`: for errors.
 bool readAnimImage(std::span<const uint8_t> file, const std::string& name, int image, AnimImage& out, std::string& error);
 

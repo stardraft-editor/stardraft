@@ -175,6 +175,7 @@ public:
     // The program's parts, each from y down; each returns the y under it.
     virtual int widgets(draw::Canvas& c, int section, int x, int y, int w) = 0;  // a section's pictures
     virtual void soundButton(draw::Canvas& c, draw::Rect r, int sfx) = 0;
+    virtual int graphics(draw::Canvas&, int y, int /*right*/, int /*labelW*/) { return y; }  // a mod's graphics (images.dat); the next y
     virtual int unitDisplay(draw::Canvas& c, int y) = 0;
     virtual int requirements(draw::Canvas& c, int x0, int y, int colW) = 0;
     virtual int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) = 0;
@@ -475,6 +476,11 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 }
             }
             if (y > fieldsTop) parts_.push_back({"fields " + std::to_string(si), {x0, fieldsTop, colRight, y}});
+            if (dat == "images" && si == 1) {  // (a mod's: under the fields, beside the animation)
+                const int top = y + scale(14), bottom = host_.graphics(c, top, colRight, labelW);
+                if (bottom > top) parts_.push_back({"graphics", {x0, top, colRight, bottom}}), y = bottom;
+                c.setFont(uiFont);
+            }
             if (twoCol) y = std::max(y, widgetsBottom);
             else if (const int wy = y + scale(14), wb = host_.widgets(c, si, lay.picX, wy, lay.picW); wb > wy)  // one column: under the fields
                 parts_.push_back({"pictures " + std::to_string(si), {lay.picX, wy, lay.picX + lay.picW, wb}}), y = wb;

@@ -18,7 +18,8 @@ Users: modders (STRATEGY.md, STR-3).
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
 - SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own files in the folder are
-  `.stardraft\aiscripts.json` (SCR-40) and `.stardraft\maps.json` (SCR-60), which do not go into the export.
+  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60) and `.stardraft\old` (SCR-70, SCR-71),
+  which do not go into the export.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
 - SCR-4: A new mod needs an empty folder or a folder that is not there yet. It gets an empty `arr` folder.
@@ -85,6 +86,15 @@ Users: modders (STRATEGY.md, STR-3).
   that string for the new unit, with the name of the unit that it copies (a mod that has the string keeps its text). Rename makes it when a unit has none.
 - SCR-66: Duplicate as new entry on a string adds one at the end (`MOD_STRING-<number>`), for a label or a tooltip.
 - SCR-67: A text file that StarDraft cannot read in full, or in the form `rez\stat_txt.xml`, stays as it is: the Strings tab says why, and Rename and the tooltips do not change it.
+- SCR-68: The form of an image in a mod has a Graphics section with the image's art in the three sizes: HD (`anim\main_NNN.anim`), HD2 (`HD2\anim\main_NNN.anim`)
+  and SD (its entry in `SD\mainSD.anim`; not for a new image). It says whether the art is the mod's or the game's, and shows each frame of each layer.
+- SCR-69: Export writes each frame of each layer as a PNG file (`<layer>_<frame>.png`, the names of Animosity) into a new folder. Import > PNG pictures takes a folder with such files:
+  only the pictures that are there change. Import > GRP file takes a `.grp` file of the 1.16.1 game: its player colors become the layer Player color. Copy from HD makes the shown
+  size from the mod's HD art.
+- SCR-70: A change writes the shown size only. The mod's art before it goes to `.stardraft\old`, and Previous version puts it back (again: the newer one). Reset puts the game's art
+  back; a file with only the game's art goes. The other images of `mainSD.anim` stay as they are, byte for byte.
+- SCR-71: The menu beside a button's Icon has the command icons of the mod: Replace icon, New icon, Export icon and Reset icon, with one PNG picture for the three sizes of
+  `unit\cmdicons\cmdicons.dds.grp`. The mod's icon before a change goes to `.stardraft\old`. The lists of icons have the new ones, and the pictures in the Data workspace are the mod's.
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
@@ -214,7 +224,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Non-goals
 
-- The other lists in extended `.dat` files, game text in other languages or in `.xml`, buttons and requirements of Firegraft (`.fgp`), graphics, and the iscript.bin of a
+- The other lists in extended `.dat` files, game text in other languages or in `.xml`, buttons and requirements of Firegraft (`.fgp`), Carbot graphics, and the iscript.bin of a
   mod. Such files stay as they are and go into the export.
 - An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 
@@ -222,17 +232,18 @@ Users: modders (STRATEGY.md, STR-3).
 
 - Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `src/dat_extended.cpp`: the
   extended format (`src/data/samase_defaults.inc`: its default values). `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader. `include/stardraft/mod_plugins.h`,
-  `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
+  `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
-- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_pending.inc` (`setWorkspace`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
 - `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
   program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light). With an install folder it also uses the game's own files.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
+- `tools/tests/anim_file_test.cpp`: the graphics files read, written and changed; with an install folder also the game's own, and a mod's art and icons.
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 ## Open questions

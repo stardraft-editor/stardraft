@@ -6204,3 +6204,51 @@ Could not change the .dat files	.dat 파일을 변경할 수 없습니다
 Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	버튼과 요구 조건에는 모드의 모든 .dat 파일이 Samase의 확장 형식이어야 합니다. 이 변경은 실행 취소할 수 없습니다.
 The buttons of this mod are in a file that StarDraft 2 cannot read: 	이 모드의 버튼은 StarDraft 2가 읽을 수 없는 파일에 있습니다: 
 A button set can have 255 buttons	버튼 세트에는 버튼을 255개까지 넣을 수 있습니다
+Layer	레이어
+Frame	프레임
+Loading…	불러오는 중…
+The mod's	모드의 것
+The game's	게임의 것
+Export	내보내기
+Colors	색상
+Bright parts	밝은 부분
+Player color	플레이어 색상
+Glow	발광
+Normals	노멀
+Specular	스페큘러
+Ambient occlusion	앰비언트 오클루전
+Depth	깊이
+Importing	가져오는 중
+Exporting	내보내는 중
+Copying	복사하는 중
+Resetting	초기화하는 중
+Changing	변경하는 중
+Imported pictures: 	가져온 그림: 
+Imported frames: 	가져온 프레임: 
+Exported pictures: 	내보낸 그림: 
+Copied from HD	HD에서 복사했습니다
+The game's graphics again	게임 그래픽으로 되돌렸습니다
+The previous version again	이전 버전으로 되돌렸습니다
+The graphics did not change: 	그래픽이 변경되지 않았습니다: 
+PNG pictures…	PNG 그림…
+A folder with pictures such as diffuse_000.png. The other pictures of the image stay.	diffuse_000.png 같은 그림이 있는 폴더입니다. 다른 그림은 그대로 유지됩니다.
+GRP file…	GRP 파일…
+Select the folder with the pictures	그림이 있는 폴더 선택
+Select the folder for the pictures	그림을 저장할 폴더 선택
+Select GRP file	GRP 파일 선택
+Each frame of each layer as a PNG picture, in a new folder	각 레이어의 각 프레임을 새 폴더에 PNG 그림으로 저장합니다
+Copy from HD	HD에서 복사
+The mod's HD graphics in this size	이 크기로 된 모드의 HD 그래픽
+Reset to the game's graphics	게임 그래픽으로 초기화
+Previous version	이전 버전
+The mod's graphics before the last change	마지막 변경 전의 모드 그래픽
+The icon did not change: 	아이콘이 변경되지 않았습니다: 
+Export icon	아이콘 내보내기
+Select the picture of the icon	아이콘 그림 선택
+Replace icon…	아이콘 바꾸기…
+Each button and entry with this icon changes	이 아이콘을 쓰는 모든 버튼과 항목이 바뀝니다
+New icon…	새 아이콘…
+New icon	새 아이콘
+Export icon…	아이콘 내보내기…
+Reset icon	아이콘 초기화
+Icon picture	아이콘 그림

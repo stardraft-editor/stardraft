@@ -6189,3 +6189,51 @@ Could not change the .dat files	Die .dat-Dateien konnten nicht geändert werden
 Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	Knöpfe und Voraussetzungen brauchen alle .dat-Dateien des Mods im erweiterten Format von Samase. Diese Änderung lässt sich nicht rückgängig machen.
 The buttons of this mod are in a file that StarDraft 2 cannot read: 	Die Knöpfe dieses Mods sind in einer Datei, die StarDraft 2 nicht lesen kann: 
 A button set can have 255 buttons	Ein Knopfsatz kann 255 Knöpfe haben
+Layer	Ebene
+Frame	Einzelbild
+Loading…	Wird geladen…
+The mod's	Vom Mod
+The game's	Vom Spiel
+Export	Exportieren
+Colors	Farben
+Bright parts	Helle Teile
+Player color	Spielerfarbe
+Glow	Leuchten
+Normals	Normalen
+Specular	Glanz
+Ambient occlusion	Umgebungsverdeckung
+Depth	Tiefe
+Importing	Importieren
+Exporting	Exportieren
+Copying	Kopieren
+Resetting	Zurücksetzen
+Changing	Ändern
+Imported pictures: 	Importierte Bilder: 
+Imported frames: 	Importierte Einzelbilder: 
+Exported pictures: 	Exportierte Bilder: 
+Copied from HD	Aus HD kopiert
+The game's graphics again	Wieder die Grafik des Spiels
+The previous version again	Wieder die vorherige Version
+The graphics did not change: 	Die Grafik wurde nicht geändert: 
+PNG pictures…	PNG-Bilder…
+A folder with pictures such as diffuse_000.png. The other pictures of the image stay.	Ein Ordner mit Bildern wie diffuse_000.png. Die anderen Bilder bleiben.
+GRP file…	GRP-Datei…
+Select the folder with the pictures	Ordner mit den Bildern auswählen
+Select the folder for the pictures	Ordner für die Bilder auswählen
+Select GRP file	GRP-Datei auswählen
+Each frame of each layer as a PNG picture, in a new folder	Jedes Einzelbild jeder Ebene als PNG-Bild, in einem neuen Ordner
+Copy from HD	Aus HD kopieren
+The mod's HD graphics in this size	Die HD-Grafik des Mods in dieser Größe
+Reset to the game's graphics	Auf die Grafik des Spiels zurücksetzen
+Previous version	Vorherige Version
+The mod's graphics before the last change	Die Grafik des Mods vor der letzten Änderung
+The icon did not change: 	Das Symbol wurde nicht geändert: 
+Export icon	Symbol exportieren
+Select the picture of the icon	Bild des Symbols auswählen
+Replace icon…	Symbol ersetzen…
+Each button and entry with this icon changes	Jeder Knopf und Eintrag mit diesem Symbol ändert sich
+New icon…	Neues Symbol…
+New icon	Neues Symbol
+Export icon…	Symbol exportieren…
+Reset icon	Symbol zurücksetzen
+Icon picture	Bild des Symbols

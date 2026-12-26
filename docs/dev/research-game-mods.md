@@ -94,7 +94,7 @@ The aim: a modder needs StarDraft and Samase only. The other programs' features 
 | Requirements, button sets | Tatti 3, Firegraft | Yes; no import of `.fgp` yet |
 | Upgrade effects, units that share an upgrade or tech, buildings that the AI guards | Tatti 3 | No: kept in the files |
 | Game text (`rez\stat_txt.json`): names of new units, tooltips | Tatti 3, PyTBL | Yes; English only |
-| Graphics: frames of `.anim` and `mainSD.anim`, export and import of pictures, a GRP to `.anim`, command icons | Animosity, PyGRP | No: shown on the map only |
+| Graphics: frames of `.anim` and `mainSD.anim`, export and import of pictures, a GRP to `.anim`, command icons | Animosity, PyGRP | Yes; not Carbot's |
 | Animation scripts (iscript) | PyICE, the plugin aice | As a text file in another editor, with aice |
 | Overlay positions (`.lo?`) | PyLO | No |
 | AI scripts | PyAI, the plugin aise | Yes, as blocks |

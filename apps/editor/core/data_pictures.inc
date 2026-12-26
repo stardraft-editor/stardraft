@@ -52,13 +52,15 @@ struct HdFrame {
 const HdFrame& hdFrame(int image, int frame) {
     static std::map<std::tuple<int, int, bool>, HdFrame> frames;
     static std::map<std::pair<int, bool>, std::unique_ptr<AnimImage>> anims;
+    static std::pair<std::wstring, int> kept;  // (a mod's graphics: made again when they change)
+    if (const auto now = dataArtKept(); kept != now) kept = now, frames.clear(), anims.clear();
     auto [it, fresh] = frames.try_emplace({image, frame, shellState().carbot});
     if (!fresh) return it->second;
     auto& anim = anims[{image, shellState().carbot}];
     if (!anim) {
         anim = std::make_unique<AnimImage>();
         std::string err;
-        if (!loadAnimImage(shellState().data, image, GraphicsQuality::HD2, *anim, err, shellState().carbot)) anim->frames.clear();
+        if (!dataArtOwn(image, *anim) && !loadAnimImage(shellState().data, image, GraphicsQuality::HD2, *anim, err, shellState().carbot)) anim->frames.clear();
     }
     HdFrame& f = it->second;
     if (anim->frames.empty() || frame < 0) return f;
@@ -300,6 +302,8 @@ LookRect hdFrameRect(int image, int frame, bool flip, const Sprite& s, int dx, i
 // A frame of the Warp Texture image (210) in HD2 art: the pixels of the frame, opaque.
 const Sprite* warpTexture(int, int frame) {
     static std::map<std::pair<int, bool>, Sprite> tex;
+    static std::pair<std::wstring, int> kept;
+    if (const auto now = dataArtKept(); kept != now) kept = now, tex.clear();
     auto [it, fresh] = tex.try_emplace({frame, shellState().carbot});
     Sprite& t = it->second;
     if (fresh && shellState().ed) {

@@ -138,6 +138,7 @@
 #include "stardraft/area_measurement.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_mod.h"
+#include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
 #include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
 #include "stardraft/mod_loader.h"
 #include "stardraft/project_build.h"
@@ -1845,6 +1846,7 @@ int main(int argc, char** argv) {
     }
     releasePaletteArt();  // its pictures' textures: before the device goes
     releaseDataPictures();  // the Data pictures' textures too (core/views_data_pictures.inc)
+    sdlDataArtRelease();     // the shown frame of a mod's graphics, and their jobs (sdl_data_art.inc)
     sdlDataExtrasRelease();  // the Display section's wireframes (sdl_data_extras.inc)
     gSdlBriefing.silence();          // the preview's sounds and music: their streams before SDL_Quit destroys them
     gSdlBriefing.releasePictures();  // the briefing's portraits (sdl_briefing.inc): their textures before the device goes

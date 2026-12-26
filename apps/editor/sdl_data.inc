@@ -30,6 +30,7 @@ extern DataRefsPage gSdlDataRefs;
 extern DataNumberEntry gSdlDataEntry;
 extern DataTableView gSdlDataTable;
 void sdlDataRepaint();
+void dataPageRepaint() { sdlDataRepaint(); }  // (core/data_art.inc)
 void sdlDataPicksChanged();
 // A tab that the Table view shows: each .dat, and Strings (not Buttons).
 bool sdlDataTableTab(int tab) { return !extraTab(tab) || tab == stringsTab(); }
@@ -144,6 +145,7 @@ void sdlDataSaved() { dataSaved(); }
 
 draw::Image sdlDataImage(DataPicture p) {
     if (p.kind == DataPicture::None || !gDevice) return {};
+    if (p.kind == DataPicture::Unit && gSdlDataState.mod && p.value < 228 && dataModIcon(p.value)) p.kind = DataPicture::IconFrame;  // (a mod's own icon of the unit)
     draw::Bitmap* b = paletteBitmap(Mode::Units, p.value, gState.playerOwner, p.kind == DataPicture::IconFrame);
     return b ? kit_sdl::imageOfBitmap(gDevice, *b) : draw::Image{};
 }
@@ -726,6 +728,7 @@ public:
         kitpaint::drawGlyph(c, r, kitpaint::Ico(playing ? UiIcon::Pause : UiIcon::Play), kAccent);
         areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, playing ? L"Pause" : L"Play", draw::Cursor::Hand});
     }
+    int graphics(draw::Canvas& c, int y, int right, int labelW) override { return gSdlDataState.mod ? sdlPaintGraphics(c, y, right, labelW) : y; }  // (sdl_data_art.inc)
     int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? y : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
     int requirements(draw::Canvas& c, int, int y, int) override { return sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
     int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) override {  // (core/views_data_players.inc)

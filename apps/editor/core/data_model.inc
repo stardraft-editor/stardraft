@@ -644,6 +644,7 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
         const auto& names = DatSchema::entryNames("icons");
         items.push_back({L"None", L"", std::to_string(0xFFFF)});
         for (size_t i = 0; i < names.size(); ++i) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "icons", int(i)});
+        for (int i = int(names.size()); i < dataIconCount(); ++i) items.push_back({tr(L"New icon") + (L"   #" + std::to_wstring(i)), L"", std::to_string(i), "icons", i});
     } else {
         const DatSchema* sc = DatSchema::find(dat);
         const int n = datEntries(dat);

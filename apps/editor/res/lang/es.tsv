@@ -6189,3 +6189,51 @@ Could not change the .dat files	No se pudieron cambiar los archivos .dat
 Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	Los botones y requisitos necesitan todos los archivos .dat del mod en el formato extendido de Samase. Este cambio no se puede deshacer.
 The buttons of this mod are in a file that StarDraft 2 cannot read: 	Los botones de este mod están en un archivo que StarDraft 2 no puede leer: 
 A button set can have 255 buttons	Un conjunto de botones puede tener 255 botones
+Layer	Capa
+Frame	Fotograma
+Loading…	Cargando…
+The mod's	Del mod
+The game's	Del juego
+Export	Exportar
+Colors	Colores
+Bright parts	Partes brillantes
+Player color	Color del jugador
+Glow	Resplandor
+Normals	Normales
+Specular	Especular
+Ambient occlusion	Oclusión ambiental
+Depth	Profundidad
+Importing	Importando
+Exporting	Exportando
+Copying	Copiando
+Resetting	Restableciendo
+Changing	Cambiando
+Imported pictures: 	Imágenes importadas: 
+Imported frames: 	Fotogramas importados: 
+Exported pictures: 	Imágenes exportadas: 
+Copied from HD	Copiado de HD
+The game's graphics again	De nuevo los gráficos del juego
+The previous version again	De nuevo la versión anterior
+The graphics did not change: 	Los gráficos no cambiaron: 
+PNG pictures…	Imágenes PNG…
+A folder with pictures such as diffuse_000.png. The other pictures of the image stay.	Una carpeta con imágenes como diffuse_000.png. Las demás imágenes se conservan.
+GRP file…	Archivo GRP…
+Select the folder with the pictures	Selecciona la carpeta con las imágenes
+Select the folder for the pictures	Selecciona la carpeta para las imágenes
+Select GRP file	Seleccionar archivo GRP
+Each frame of each layer as a PNG picture, in a new folder	Cada fotograma de cada capa como imagen PNG, en una carpeta nueva
+Copy from HD	Copiar de HD
+The mod's HD graphics in this size	Los gráficos HD del mod en este tamaño
+Reset to the game's graphics	Restablecer los gráficos del juego
+Previous version	Versión anterior
+The mod's graphics before the last change	Los gráficos del mod antes del último cambio
+The icon did not change: 	El icono no cambió: 
+Export icon	Exportar icono
+Select the picture of the icon	Selecciona la imagen del icono
+Replace icon…	Reemplazar icono…
+Each button and entry with this icon changes	Cambian todos los botones y entradas con este icono
+New icon…	Icono nuevo…
+New icon	Icono nuevo
+Export icon…	Exportar icono…
+Reset icon	Restablecer icono
+Icon picture	Imagen del icono

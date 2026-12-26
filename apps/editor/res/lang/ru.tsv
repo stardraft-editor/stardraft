@@ -6189,3 +6189,51 @@ Could not change the .dat files	Не удалось изменить файлы 
 Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	Для кнопок и требований все файлы .dat мода должны быть в расширенном формате Samase. Это изменение нельзя отменить.
 The buttons of this mod are in a file that StarDraft 2 cannot read: 	Кнопки этого мода находятся в файле, который StarDraft 2 не может прочитать: 
 A button set can have 255 buttons	В наборе может быть 255 кнопок
+Layer	Слой
+Frame	Кадр
+Loading…	Загрузка…
+The mod's	Из мода
+The game's	Из игры
+Export	Экспорт
+Colors	Цвета
+Bright parts	Яркие части
+Player color	Цвет игрока
+Glow	Свечение
+Normals	Нормали
+Specular	Блики
+Ambient occlusion	Фоновое затенение
+Depth	Глубина
+Importing	Импорт
+Exporting	Экспорт
+Copying	Копирование
+Resetting	Сброс
+Changing	Изменение
+Imported pictures: 	Импортировано изображений: 
+Imported frames: 	Импортировано кадров: 
+Exported pictures: 	Экспортировано изображений: 
+Copied from HD	Скопировано из HD
+The game's graphics again	Снова графика игры
+The previous version again	Снова предыдущая версия
+The graphics did not change: 	Графика не изменена: 
+PNG pictures…	Изображения PNG…
+A folder with pictures such as diffuse_000.png. The other pictures of the image stay.	Папка с изображениями, например diffuse_000.png. Остальные изображения сохраняются.
+GRP file…	Файл GRP…
+Select the folder with the pictures	Выберите папку с изображениями
+Select the folder for the pictures	Выберите папку для изображений
+Select GRP file	Выберите файл GRP
+Each frame of each layer as a PNG picture, in a new folder	Каждый кадр каждого слоя как изображение PNG в новой папке
+Copy from HD	Скопировать из HD
+The mod's HD graphics in this size	HD-графика мода в этом размере
+Reset to the game's graphics	Вернуть графику игры
+Previous version	Предыдущая версия
+The mod's graphics before the last change	Графика мода до последнего изменения
+The icon did not change: 	Значок не изменён: 
+Export icon	Экспорт значка
+Select the picture of the icon	Выберите изображение значка
+Replace icon…	Заменить значок…
+Each button and entry with this icon changes	Изменятся все кнопки и записи с этим значком
+New icon…	Новый значок…
+New icon	Новый значок
+Export icon…	Экспорт значка…
+Reset icon	Сбросить значок
+Icon picture	Изображение значка

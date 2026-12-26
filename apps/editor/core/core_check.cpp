@@ -88,6 +88,9 @@
 #include "stardraft/area_measurement.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_mod.h"
+#include "stardraft/media.h"  // a picture for a command icon (core/data_art.inc)
+#include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
+#include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
 #include "stardraft/project_build.h"  // the build's steps (core/project_build.inc, core/triggers_model.inc)
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"

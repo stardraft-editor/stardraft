@@ -179,7 +179,8 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
     // (the terrains' and the doodads' pictures show the terrain overlay on their tiles: its view and colors are in the key)
     const bool tinted = !unitKind && !iconFrame && (what == Mode::Terrain || what == Mode::Doodads);
     const int overlayKey = tinted ? int(terrainFlagsView()) | (gOverlayColorRev << 8) : 0;
-    const auto key = std::make_tuple(iconFrame ? 100 : int(what), value, unitKind ? int(owner) << 24 | int(ownerRgb & 0xFFFFFF) : overlayKey, sprite);
+    const Sprite* own = iconFrame ? dataModIcon(value) : nullptr;  // (a mod's icon in its Data workspace)
+    const auto key = std::make_tuple(own ? 1000 + dataArtKept().second : iconFrame ? 100 : int(what), value, unitKind ? int(owner) << 24 | int(ownerRgb & 0xFFFFFF) : overlayKey, sprite);
     if (auto it = gPaletteArt.bitmaps.find(key); it != gPaletteArt.bitmaps.end()) return it->second.get();
     if (gPaletteArtDeadline != std::chrono::steady_clock::time_point{} && std::chrono::steady_clock::now() > gPaletteArtDeadline)
         return ++gPaletteArtLeft, nullptr;  // (the paint's time for new pictures is over: a next frame)
@@ -187,7 +188,18 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
     // The picture: a sprite of the game data (straight alpha), cropped to its opaque pixels below.
     Sprite art;
     const Sprite* s = nullptr;
-    if (iconFrame) {
+    if (own) {  // (gray, as the game's file: in the icons' color)
+        static uint8_t tint[3] = {0, 0, 0};
+        if (const Sprite* sd = tint[0] ? nullptr : ed.unitSprites().commandIcon(0))
+            for (size_t i = 0, best = 0; i + 3 < sd->rgba.size(); i += 4)
+                if (const size_t sum = size_t(sd->rgba[i]) + sd->rgba[i + 1] + sd->rgba[i + 2]; sd->rgba[i + 3] && sum > best) best = sum, std::copy_n(&sd->rgba[i], 3, tint);
+        art = *own;
+        for (size_t i = 0; tint[0] && i + 3 < art.rgba.size(); i += 4) {
+            const int gray = std::max({art.rgba[i], art.rgba[i + 1], art.rgba[i + 2]});
+            for (int k = 0; k < 3; ++k) art.rgba[i + size_t(k)] = uint8_t(tint[k] * gray / 255);
+        }
+        s = &art;
+    } else if (iconFrame) {
         if (!mode) s = ed.unitSprites().commandIcon(uint16_t(value));
         else if (value < int(gPaletteArt.hdIcons.size()) && gPaletteArt.hdIcons[size_t(value)].width) s = &gPaletteArt.hdIcons[size_t(value)];
         if (!s) s = ed.unitSprites().blankIcon();  // (a frame with no picture: the game's BLANK, as the game shows it)

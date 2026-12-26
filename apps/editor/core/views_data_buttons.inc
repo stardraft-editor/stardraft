@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <sstream>
 
+int dataIconCount();  // (data_art.inc: a mod can have more)
 // The Data workspace's Buttons tab model (portable, core.inc): a button set's places on the command card, the names
 // the fields and the list show, a button's label and cost, the edits of a set (add, move, reorder, remove, drag to a
 // place) and a whole button's text (the trigger's Replace a button). The Buttons tab's paint and clicks, and the button
@@ -181,6 +182,7 @@ std::vector<ListPickItem> dataEntryItems(const std::string& kind, bool none, con
         static const std::string kIcons = "icons";
         const auto& names = DatSchema::entryNames(kIcons);
         for (size_t i = 0; i < names.size(); ++i) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "icons", int(i)});
+        for (int i = int(names.size()); i < dataIconCount(); ++i) items.push_back({tr(L"New icon") + (L"   #" + std::to_wstring(i)), L"", std::to_string(i), "icons", i});
     } else if (kind == "strings") {
         for (int i = 1; i <= n.strings; ++i) items.push_back({n.string(i) + L"   #" + std::to_wstring(i), L"", std::to_string(i)});
     } else if (const DatSchema* sc = DatSchema::find(kind)) {
