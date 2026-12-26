@@ -185,7 +185,7 @@ void sdlSetLook(bool light, int accent) {
     if (gAccentAuto) sdlSystemAccent(accent, hue);
     setThemeColors(light, accent, hue);
     uint8_t r = 0, g = 0, b = 0;
-    if (macSidebarColor(!light, r, g, b)) kRail = RGB(r, g, b);
+    if (!gSkinTokens && macSidebarColor(!light, r, g, b)) kRail = RGB(r, g, b);
     macSetWindowDark(gMainWindow, !light);
     sdlTitleBarsDark(!light);
 }

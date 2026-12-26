@@ -76,15 +76,24 @@ void loadLanguageSdl(const std::string& given) {
 
 // --- The theme ----------------------------------------------------------------------------------------------------------
 
+// The themed looks (tools/themes): each has its own frames, surfaces and colors over the dark theme, so the accent and the
+// system's theme do not apply to it. In res/themes beside the program, or in StarDraft 2.exe.
+constexpr const char* kSkinNames[] = {"general", "terran", "protoss", "zerg"};
+constexpr const wchar_t* kSkinLabels[] = {L"General", L"Terran", L"Protoss", L"Zerg"};
+std::string gProgramFolder;  // where res/ is (main_sdl.cpp)
+int gSkin = -1;  // the look in use (kSkinNames), or -1
+bool applySkin(int skin);  // (below)
+
 // The theme and the accent: every token, the kit's theme, and every window painted again. `save`: kept in the settings
 // (a snapshot's --theme is not).
 // With Automatic (macOS and Linux, sdl_window.inc: gThemeAuto, gAccentAuto) the system gives the theme or the accent, and the
 // choice that is saved stays the last one the user picked.
 void applyThemeSdl(bool light, int accent, bool save) {
-    sdlSetLook(light, accent);
+    sdlSetLook(light && gSkin < 0, accent);
     syncKitThemeTokens(int(gDpi));
     if (save) {
-        if (!gThemeAuto) prefs::setNumber(L"LightTheme", light ? 1 : 0);
+        if (!gThemeAuto && gSkin < 0) prefs::setNumber(L"LightTheme", light ? 1 : 0);
+        prefs::setText(L"ThemeSkin", gSkin < 0 ? std::wstring() : widen(kSkinNames[gSkin]));
         if (!gAccentAuto) prefs::setNumber(L"Accent", gAccentIndex);
         if constexpr (kSystemLook) prefs::setNumber(L"SystemTheme", gThemeAuto ? 1 : 0), prefs::setNumber(L"SystemAccent", gAccentAuto ? 1 : 0);
     }
@@ -92,13 +101,20 @@ void applyThemeSdl(bool light, int accent, bool save) {
     gOptionsView.invalidate();
     if (gFbView) gFbView->invalidate();
 }
-// (Exploration: STARDRAFT_SKIN names a skin's folder; kit_sdl/skin.h.)
-void loadSkinSdl() {
-    const char* dir = std::getenv("STARDRAFT_SKIN");
-    if (!dir || !*dir || !stardraft::kit_sdl::loadSkin(dir)) return;
+// Loads a themed look (-1: none) for the next applyThemeSdl. STARDRAFT_SKIN (tools/themes/README.md) names the folder of another
+// one, for work on the art. False: its files are not there, and nothing changes.
+bool applySkin(int skin) {
+    if (skin < 0) {
+        gSkin = -1, gSkinTokens = nullptr;
+        stardraft::kit_sdl::unloadSkin();
+        return true;
+    }
+    const char* own = std::getenv("STARDRAFT_SKIN");
+    if (!stardraft::kit_sdl::loadSkin(own && *own ? std::string(own) : gProgramFolder + "res/themes/" + kSkinNames[skin])) return false;
+    gSkin = skin, gThemeAuto = false;
     gSkinTokens = [] {
         const auto f = [](const char* n, COLORREF& c) { stardraft::draw::Color v; if (stardraft::kit_sdl::skinToken(n, v)) c = COLORREF(v); };
-            f("bg", kBg);
+        f("bg", kBg);
         f("panel", kPanel);
         f("ctl", kCtl);
         f("ctlHot", kCtlHot);
@@ -134,8 +150,9 @@ void loadSkinSdl() {
         f("goodFill", kGoodFill);
         f("goodLine", kGoodLine);
     };
+    return true;
 }
-// At the start: the theme in the settings (`given`: --theme light, dark or system, and --accent (-2: system), for a
+// At the start: the theme in the settings (`given`: --theme light, dark, system or a name of kSkinNames, and --accent (-2: system), for a
 // snapshot). On macOS and Linux the system's theme and accent color are the default (not in a test run: a test sees the same
 // colors on each computer, unless it asks for the system's).
 void loadThemeSdl(const std::string& given, int givenAccent) {
@@ -145,15 +162,23 @@ void loadThemeSdl(const std::string& given, int givenAccent) {
         if (!gSilent) prefs::number(L"SystemTheme", sysTheme), prefs::number(L"SystemAccent", sysAccent);
     if (given == "light" || given == "dark") light = given == "light", sysTheme = 0;
     if (given == "system") sysTheme = kSystemLook ? 1 : 0;
+    std::wstring look;
+    prefs::text(L"ThemeSkin", look);
+    if (!given.empty()) look = widen(given);
     if (givenAccent >= 0) accent = givenAccent, sysAccent = 0;
     if (givenAccent == -2) sysAccent = kSystemLook ? 1 : 0;
     gThemeAuto = sysTheme != 0, gAccentAuto = sysAccent != 0;
-    loadSkinSdl();
-    sdlSetLook(light != 0, int(accent));
+    int skin = -1;
+    for (int i = 0; i < int(std::size(kSkinNames)); ++i)
+        if (look == widen(kSkinNames[i])) skin = i;
+    if (const char* own = std::getenv("STARDRAFT_SKIN"); own && *own && skin < 0) skin = 0;
+    if (skin >= 0 && !applySkin(skin)) shellLogError(L"Could not find the files of this theme");
+    sdlSetLook(light != 0 && gSkin < 0, int(accent));
     syncKitThemeTokens(int(gDpi));
 }
 // The message of a theme change: the theme and the accent color.
 std::wstring sdlThemeMessage() {
+    if (gSkin >= 0) return std::wstring(L"Theme: ") + kSkinLabels[gSkin];
     return std::wstring(gLightTheme ? L"Light" : L"Dark") + L" theme" + (gThemeAuto ? L" (the system's)" : L"") + L", accent color " +
            theme::kAccents[gAccentIndex].name + (gAccentAuto ? L" (the system's)" : L"");
 }
@@ -248,7 +273,7 @@ void resetSettingsSdl() {
 void showOptionsSdl();
 // The Program options commands this system runs (the menus and the keys ask sdlRuns).
 bool sdlOptionsRuns(int id) {
-    return id == ID_THEME_DARK || id == ID_THEME_LIGHT || (id == ID_THEME_SYSTEM && kSystemLook) || (id >= ID_OPT_LANG && id < ID_OPT_LANG + kLanguageChoiceCount) || id == ID_OPT_RESTART || id == ID_OPT_RESETALL ||
+    return id == ID_THEME_DARK || id == ID_THEME_LIGHT || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + int(std::size(kSkinNames))) || (id == ID_THEME_SYSTEM && kSystemLook) || (id >= ID_OPT_LANG && id < ID_OPT_LANG + kLanguageChoiceCount) || id == ID_OPT_RESTART || id == ID_OPT_RESETALL ||
            id == ID_MIDDLE_MODE || id == ID_MIDDLE_MODE + 1 || id == ID_OPT_LASTPROJECT || id == ID_OPT_LASTSESSION || id == ID_OPT_TINTICONS || id == ID_OPT_DIAGNOSTICS || id == ID_OPT_ASKSTARTLOC || id == ID_OPT_MANYSTARTS;
     // (Look for updates on start and Crash reports are the update check's and the crash reports' commands, with them.)
 }
@@ -256,10 +281,17 @@ bool sdlOptionsRuns(int id) {
 bool sdlOptionsCommand(int id) {
     if (!sdlOptionsRuns(id)) return false;
     bool flag = false;
+    if (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + int(std::size(kSkinNames))) {
+        if (!applySkin(id - ID_THEME_SKIN)) return setMessage(L"Could not find the files of this theme"), true;
+        applyThemeSdl(false, gAccentIndex, true);
+        setMessage(sdlThemeMessage());
+        return true;
+    }
     switch (id) {
     case ID_THEME_DARK:
     case ID_THEME_LIGHT:
     case ID_THEME_SYSTEM:
+        applySkin(-1);
         gThemeAuto = id == ID_THEME_SYSTEM;
         applyThemeSdl(id == ID_THEME_LIGHT, gAccentIndex, true);
         setMessage(sdlThemeMessage());
@@ -471,6 +503,7 @@ public:
             if (gAccentAuto) v.accent = theme::kAccentCount;
             v.systemTheme = true, v.themeAuto = gThemeAuto;
         }
+        v.skin = gSkin;
         prefs::flag(L"MiddleDrag", flag), v.middleDrag = flag;
         v.volume = gDock.volume;
         v.languages = languageChoicesOffered(L"Automatic (the language of the system)"), v.language = languageChoice();
@@ -566,7 +599,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
     std::vector<ProgramOptionRow> out = {
         {ID_OPT_LASTPROJECT, L"Open last project on start", L"General", v.openLast},
         {ID_OPT_LASTSESSION, L"Open last session's tabs on start", L"General", v.openSession},
-        {ID_THEME_DARK, L"Theme: Dark", L"Appearance", !v.light && !v.themeAuto},
+        {ID_THEME_DARK, L"Theme: Dark", L"Appearance", !v.light && !v.themeAuto && v.skin < 0},
         {ID_THEME_LIGHT, L"Theme: Light", L"Appearance", v.light && !v.themeAuto},
         {ID_OPT_TINTICONS, L"Unit icons in the accent color", L"Appearance", v.tintIcons},
         {ID_VIEW_KEYHINTS, L"Show key hints", L"Appearance", v.keyHints},
@@ -578,6 +611,8 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_MANYSTARTS, L"Allow extra start locations", L"Map", v.manyStartLocations},
         {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
+    static constexpr const wchar_t* kThemeRows[] = {L"Theme: General", L"Theme: Terran", L"Theme: Protoss", L"Theme: Zerg"};
+    for (int i = 0; i < int(std::size(kThemeRows)); ++i) out.insert(out.begin() + 4 + i, {ID_THEME_SKIN + i, kThemeRows[i], L"Appearance", v.skin == i});
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
     if (immersiveMode()) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
     return out;

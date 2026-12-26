@@ -5989,6 +5989,15 @@ constexpr UiText kRows[] = {
     {L"&Find unit in triggers\u2026", L"&Einheit in Ausl\u00F6sern suchen\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"Einheitent&yp in Ausl\u00F6sern suchen\u2026"},
     {L"Edit properties", L"Eigenschaften bearbeiten"},
+    {L"Theme: General", L"Design: Allgemein"},
+    {L"Theme: Terran", L"Design: Terran"},
+    {L"Theme: Protoss", L"Design: Protoss"},
+    {L"Theme: Zerg", L"Design: Zerg"},
+    {L"Metal frames, dark red selections", L"Metallrahmen, dunkelrote Auswahl"},
+    {L"Terran colors and frames", L"Farben und Rahmen der Terran"},
+    {L"Protoss colors and frames", L"Farben und Rahmen der Protoss"},
+    {L"Zerg colors and frames", L"Farben und Rahmen der Zerg"},
+    {L"Could not find the files of this theme", L"Die Dateien dieses Designs wurden nicht gefunden"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

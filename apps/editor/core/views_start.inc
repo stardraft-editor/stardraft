@@ -311,7 +311,16 @@ public:
         using draw::kPathEllipsis;
         using draw::Face;
         const int w = width(), h = height();
-        c.fill({0, 0, w, h}, kBg);
+        // A themed look: a wall of its material, and the page's parts in its ornate frame (the map's) on the wall.
+        themed_ = c.skin("wall", {0, 0, w, h});
+        if (!themed_) c.fill({0, 0, w, h}, kBg);
+        const int frameT = scale(themed_ ? 24 : 0);  // (the frame's thickness and a little room)
+        // A panel in the frame, with the shadow that it throws on the wall.
+        const auto panel = [&](Rect r, draw::Color fill) {
+            for (int i = 1; i <= 5; ++i) c.fill({r.left - scale(i), r.top + scale(4), r.right + scale(i), r.bottom + scale(3 + i)}, draw::rgb(0, 0, 0), 48);
+            c.fill({r.left + scale(6), r.top + scale(6), r.right - scale(6), r.bottom - scale(6)}, fill);
+            c.skin("bezel", r);
+        };
         surface_.begin();
         // (not with Cosmonarchy BW set up: its maps open with the mod's own game files, so the StarCraft folder is not
         // missing for that user; the StarCraft cards stay gray)
@@ -320,15 +329,15 @@ public:
             if (browse_.hasFocus()) focus();  // (the keys go to the cards again)
             browse_.setVisible(false), loadMod_.setVisible(false);
         }
-        const int pad = scale(stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kRowH), bh = scale(stardraft::kit::kButtonH), gap = scale(16);
+        const int pad = scale(themed_ ? 28 : stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kRowH), bh = scale(stardraft::kit::kButtonH), gap = scale(16);
         const int avail = w - 2 * pad;
         // (the cards shown: Cosmonarchy map first when the mod is installed, then the projects)
         const std::vector<int> kinds = modReady ? std::vector<int>{3, 0, 1, 2} : std::vector<int>{0, 1, 2, 3};
         const int n = int(kinds.size());
         const int cardW = std::clamp((avail - 3 * gap) / 4, scale(180), scale(320));
-        const int cw = n * cardW + (n - 1) * gap;
+        int cw = n * cardW + (n - 1) * gap;
         const int cardsW = n * cardW + (n - 1) * gap;
-        const int x1 = std::max(pad, (w - cw) / 2);
+        int x1 = std::max(pad, (w - cw) / 2);
         // The banner (no StarCraft install found): at the top of the page, as wide as the cards; the block is under it.
         const int bannerH = banner ? paintBanner(c, x1, pad - scroll_, cw) : 0;
         bannerShown_ = banner;
@@ -337,15 +346,33 @@ public:
         int y = startY;
 
         {  // the scmscx.com search box (SHL-146): above the cards, at their right; its pop-out under it, as wide as it
-            const int right = x1 + (cw - cardsW) / 2 + cardsW;
+            int right = x1 + (cw - cardsW) / 2 + cardsW;
             const int sw = std::clamp(cardsW / 3, scale(240), scale(420));
+            if (themed_) {  // (the nameplate at the left: the program's icon and name)
+                draw::FontDesc big;
+                big.px = scale(30), big.weight = 600;
+                const draw::Font of = c.setFont(c.font(big));
+                const int is = scale(48), plateH = scale(100), left = x1 + (cw - cardsW) / 2, tw = c.measure(L"StarDraft 2");
+                const Rect plate{left, y, std::min(left + 2 * scale(38) + is + scale(14) + tw, right - sw - scale(16)), y + plateH};
+                panel(plate, kPanel);
+                c.resourceIcon({plate.left + scale(38), y + (plateH - is) / 2, plate.left + scale(38) + is, y + (plateH + is) / 2}, 1, is);
+                c.text({plate.left + scale(38) + is + scale(14), y, plate.right - scale(24), y + plateH}, L"StarDraft 2", kText, kMiddle | kEllipsis);
+                c.setFont(of);
+                y += plateH - bh;
+                y -= scale(6);
+                const int m = scale(4);  // (the search box in a panel's frame, as wide as the cards)
+                right -= m;
+                c.skin("panelFrame", {right - sw - m, y - m, right + m, y + bh + m});
+                search_.setFrame({right - sw, y, right, y + bh});
+                suggest_.setFrame({right - sw, y + bh + scale(4), right, y + bh + scale(4) + suggest_.preferredHeight()});
+            }
             search_.setFrame({right - sw, y, right, y + bh});
             suggest_.setFrame({right - sw, y + bh + scale(4), right, y + bh + scale(4) + suggest_.preferredHeight()});
-            y += bh + scale(16);
+            y += bh + scale(themed_ ? 22 : 16);
         }
 
         // The cards: the kinds side by side. Click a card (or Enter on it) to go to its settings.
-        const int inPad = scale(16), iconS = scale(32);
+        const int inPad = scale(16) + frameT * 2 / 3, iconS = scale(32);
         int textH = 0;  // all cards have the height of the longest text
         // Cosmonarchy map in place of Mod project, when the mod is installed.
         const bool cmbwCard = modReady;
@@ -362,9 +389,14 @@ public:
             const bool enabled = !soon && (k == 3 || !mapsReady || mapsReady());  // (no game files: no map can be made yet)
             const Rect card{cx1 + slot * (cardW + gap), y, cx1 + slot * (cardW + gap) + cardW, y + cardH};
             const bool over = enabled && hot(card), focused = enabled && recentFocus_ < 0 && card_ == k && hasFocus();
-            if (!enabled) c.roundBox(card, kReadOnly, kReadOnlyLine, float(scale(stardraft::kit::kRadius)));
+            if (themed_) {
+                panel(card, over ? kSel : enabled ? kPanel : kReadOnly);
+                if (focused) c.roundBox({card.left + scale(5), card.top + scale(5), card.right - scale(5), card.bottom - scale(5)}, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)));
+            } else if (!enabled) c.roundBox(card, kReadOnly, kReadOnlyLine, float(scale(stardraft::kit::kRadius)));
             else c.roundBox(card, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder, float(scale(stardraft::kit::kRadius)));
-            c.icon({card.left + inPad, card.top + inPad, card.left + inPad + iconS, card.top + inPad + iconS}, int(k == 3 && cmbwCard ? UiIcon::Map : icons[k]), enabled ? kAccent : kFaint, iconS);
+            // (a narrow themed card has no room for the icon beside "Coming later")
+            const bool crowded = themed_ && soon && cardW - 2 * inPad < iconS + scale(24) + c.measure(L"Coming later");
+            if (!crowded) c.icon({card.left + inPad, card.top + inPad, card.left + inPad + iconS, card.top + inPad + iconS}, int(k == 3 && cmbwCard ? UiIcon::Map : icons[k]), enabled ? kAccent : kFaint, iconS);
             int ty = card.top + inPad + iconS + scale(12);
             {
                 const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
@@ -395,7 +427,11 @@ public:
             }
         }
         cardsShown_ = true;
-        y += cardH + scale(32);
+        y += cardH + scale(themed_ ? 16 : 32);
+        if (themed_) {  // the rest of the page is on one panel (as high as at the last paint: a change paints again, below)
+            panel({x1, y, x1 + cw, std::max(y + scale(150), startY + blockH_)}, kPanel);
+            x1 += scale(36), cw -= scale(72), y += scale(30);
+        }
 
         // The recent projects and maps: a heading, then one row each (projects and maps together, the newest first).
         y = kitpaint::drawSectionHeader(c, x1, x1 + cw, y, rowH, L"Recent");
@@ -623,6 +659,7 @@ public:
             y += bh;
         }
 
+        if (themed_) y += scale(36);  // (the panel's lower edge)
         const int bh2 = y - startY;
         if (bh2 != blockH_) {  // the height changed (a row came or went): paint again, in the middle
             blockH_ = bh2;
@@ -850,6 +887,7 @@ private:
     StartBrowse browse_;            // the banner's Browse (shown with the banner; a Tab stop)
     StartButton loadMod_;           // the banner's Load mod (shown with the banner, when the host gives onLoadMod)
     bool bannerShown_ = false;
+    bool themed_ = false;           // the page has a themed look's wall (the last paint)
     std::vector<std::unique_ptr<StartRemove>> removes_;
     kitui::Surface surface_;        // what each paint put under the mouse
     draw::Rect recentBounds_{};

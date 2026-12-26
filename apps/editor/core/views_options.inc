@@ -22,6 +22,7 @@ struct OptionsValues {
     int defaultAccent = 0;     // the accent that is the default (its tooltip says so)
     bool systemTheme = false;  // the Theme row has Automatic: the system's theme (macOS); it is the default then
     bool themeAuto = false;    // the theme is the system's
+    int skin = -1;             // the themed look in use (0 to 3: ID_THEME_SKIN + it), or -1
     bool middleDrag = true;   // the middle button drags the map (else it pans it)
     int volume = 0;           // every sound's volume, 0 to 100
     int language = 0;         // the chosen language (its choice index, ids.inc's ID_OPT_LANG + index)
@@ -238,8 +239,14 @@ public:
     explicit OptionsView(OptionsHost& host) : host_(host) {
         lightSeg_[0].setText(L"Dark"), lightSeg_[0].setTip(L"Dark theme (default)");
         lightSeg_[1].setText(L"Light"), lightSeg_[1].setTip(L"Light theme");
-        lightSeg_[2].setText(L"Automatic"), lightSeg_[2].setTip(L"The theme of the system, dark or light (default)");
-        lightSeg_[2].onClick = [this] { host_.command(ID_THEME_SYSTEM); };
+        lightSeg_[6].setText(L"Automatic"), lightSeg_[6].setTip(L"The theme of the system, dark or light (default)");
+        lightSeg_[6].onClick = [this] { host_.command(ID_THEME_SYSTEM); };
+        static constexpr const wchar_t* kSkins[][2] = {{L"General", L"Metal frames, dark red selections"}, {L"Terran", L"Terran colors and frames"},
+                                                       {L"Protoss", L"Protoss colors and frames"}, {L"Zerg", L"Zerg colors and frames"}};
+        for (int i = 0; i < 4; ++i) {
+            lightSeg_[2 + i].setText(kSkins[i][0]), lightSeg_[2 + i].setTip(kSkins[i][1]);
+            lightSeg_[2 + i].onClick = [this, i] { host_.command(ID_THEME_SKIN + i); };
+        }
         middleSeg_[0].setText(L"Drag map"), middleSeg_[0].setTip(L"The map moves with the mouse");
         middleSeg_[1].setText(L"Pan map"), middleSeg_[1].setTip(L"The farther the mouse is from where you pressed, the faster the map moves toward it (default)");
         crashSeg_[0].setText(L"Ask"), crashSeg_[0].setTip(L"Ask at the next start after a crash (default)");
@@ -564,7 +571,7 @@ private:
     std::vector<stardraft::kit::Button*> allButtons() {
         std::vector<stardraft::kit::Button*> out;
         for (int i = 0; i < 2; ++i) out.push_back(&lightSeg_[i]), out.push_back(&middleSeg_[i]);
-        out.push_back(&lightSeg_[2]);
+        for (int i = 2; i < 7; ++i) out.push_back(&lightSeg_[i]);
         for (int i = 0; i < 3; ++i) out.push_back(&crashSeg_[i]);
         for (int i = 0; i < 4; ++i) out.push_back(&gpuSeg_[i]);
         for (auto* b : {&agentBrowse_, &agentSet_[0], &agentSet_[1], &agentCopy_[0], &agentCopy_[1], &browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
@@ -611,7 +618,7 @@ private:
     OptionsHost& host_;
     // (Graphics' segments in their order: Automatic, Direct3D 12, Vulkan, Software; their settings' values)
     static constexpr int kGpuValue[4] = {0, 1, 3, 2};
-    stardraft::kit::Button lightSeg_[3], middleSeg_[2], crashSeg_[3], gpuSeg_[4];  // (lightSeg_[2]: Automatic, with systemTheme)
+    stardraft::kit::Button lightSeg_[7], middleSeg_[2], crashSeg_[3], gpuSeg_[4];  // (lightSeg_: Dark, Light, the four looks; [6]: Automatic, with systemTheme)
     stardraft::kit::Button agentBrowse_, agentSet_[2], agentCopy_[2], browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
     stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_, mapLayers_;
@@ -656,10 +663,10 @@ private:
 // The rows of the options: the same places as the window had.
 void OptionsView::sync(const OptionsValues& v) {
     // A segmented choice's Primary button is the chosen one (set only when the choice changes: a tone change repaints).
-    const int light = v.systemTheme && v.themeAuto ? 2 : v.light ? 1 : 0, middle = v.middleDrag ? 0 : 1, crash = v.crashReports;
+    const int light = v.skin >= 0 ? 2 + v.skin : v.systemTheme && v.themeAuto ? 6 : v.light ? 1 : 0, middle = v.middleDrag ? 0 : 1, crash = v.crashReports;
     if (light != lightChosen_) {
         lightChosen_ = light;
-        for (int i = 0; i < 3; ++i) lightSeg_[i].setTone(i == light ? stardraft::kit::Tone::Primary : stardraft::kit::Tone::Normal);
+        for (int i = 0; i < 7; ++i) lightSeg_[i].setTone(i == light ? stardraft::kit::Tone::Primary : stardraft::kit::Tone::Normal);
     }
     if (int(v.systemTheme) != systemThemeShown_) {  // (with Automatic, Automatic is the default: not Dark)
         systemThemeShown_ = int(v.systemTheme);
@@ -785,7 +792,7 @@ void OptionsView::paint(draw::Canvas& c) {
     };
     // A segmented choice: one button for each choice, the chosen one Primary, joined (as the tool strip's choices). Wider than
     // the column: the buttons get less room around their texts.
-    auto segmented = [&](int rowY, stardraft::kit::Button* bs, int n, const std::string& part) {
+    auto segmented = [&](int rowY, stardraft::kit::Button* bs, int n, const std::string& part, int first = 0) {
         int x = fx, all = 0, texts = 0;
         for (int i = 0; i < n; ++i) all += bs[i].preferredWidth(c), texts += c.measure(bs[i].text());
         const bool tight = all > colRight - fx;
@@ -795,7 +802,7 @@ void OptionsView::paint(draw::Canvas& c) {
             const draw::Rect r{x, fieldTop(rowY), x + w, fieldTop(rowY) + fieldH};
             place(bs[i], r, true);
             bs[i].setJoined(i > 0, i < n - 1);
-            parts_[part + "." + std::to_string(i)] = r;
+            parts_[part + "." + std::to_string(first + i)] = r;
             x += w;
         }
     };
@@ -876,11 +883,20 @@ void OptionsView::paint(draw::Canvas& c) {
     if (shown & optionsview::kAppearance) {
         header(L"Appearance");
         label(L"Theme");
-        segmented(y, lightSeg_, v.systemTheme ? 3 : 2, "theme");
+        const int themes = v.systemTheme ? 7 : 6;
+        int texts = 0;
+        for (int i = 0; i < themes; ++i) texts += c.measure(lightSeg_[i].text()) + scale(8);
+        if (texts <= colRight - fx) {
+            segmented(y, lightSeg_, themes, "theme");
+        } else {  // (long texts: Dark and Light, then the others in a row under them)
+            segmented(y, lightSeg_, 2, "theme");
+            y += rowH;
+            segmented(y, lightSeg_ + 2, themes - 2, "theme", 2);
+        }
         y += rowH;
         // The accent: the swatches (a ring around the chosen one and the one under the mouse).
-        label(L"Accent color");
-        {
+        if (v.skin < 0) {  // (a themed look has its own colors)
+            label(L"Accent color");
             const int s = scale(20), top = y + (rowH - s) / 2;
             for (size_t i = 0; i < v.accents.size(); ++i) {
                 const int x = fx + int(i) * (s + scale(8));
@@ -900,8 +916,8 @@ void OptionsView::paint(draw::Canvas& c) {
                 place(accentStop_, {accentRects_.front().left - scale(4), top - scale(4), accentRects_.back().right + scale(4), top + s + scale(4)}, true);
             if (v.accent >= 0 && v.accent < int(v.accents.size()))
                 note(fx + int(v.accents.size()) * (s + scale(8)) + scale(4), y + (rowH - scale(20)) / 2, v.accents[size_t(v.accent)].name);
+            y += rowH;
         }
-        y += rowH;
         label(L"Unit icons");
         {
             const draw::Rect cr{fx, y, fx + scale(24) + c.measure(tintIcons_.label()), y + rowH};

@@ -38,6 +38,8 @@ void setUiFontHeight(int emPx);
 // fonts, the icon atlases and the resource icons read them when the file is not there. Null (the default): none.
 using EmbeddedFile = std::pair<const void*, size_t> (*)(const std::string& path);
 void setEmbeddedFiles(EmbeddedFile files);
+// The bytes of a file beside the program or built into it (a UTF-8 path); empty: there is none.
+std::vector<unsigned char> programFile(const std::string& path);
 
 // The UI icon atlases (atlas-16.png, atlas-20.png, atlas-24.png, atlas-32.png in dir, and for the large icons at a
 // high scale atlas-40.png, atlas-48.png and atlas-64.png) uploaded to `device`. False when none is found.

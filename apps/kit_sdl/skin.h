@@ -7,7 +7,10 @@
 #include "canvas.h"
 
 namespace stardraft::kit_sdl {
-bool loadSkin(const std::string& folder);  // false: there is none
+// The skin in `folder` (UTF-8; beside the program or built into it) in place of the one in use. False: there is none, and
+// the one in use stays.
+bool loadSkin(const std::string& folder);
+void unloadSkin();  // back to the plain look
 bool skinToken(const char* name, draw::Color& c);  // the token's color in the skin; false: the skin keeps the theme's
 bool skinHas(const char* role);
 draw::Rect skinInside(const char* role, draw::Rect r);  // what the role's frame leaves free in `r` (skin.txt: inset)

@@ -10,6 +10,8 @@ constexpr McpNamedCommand kMcpNamedCommands[] = {
     {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO},
     {"view.towns", ID_VIEW_TOWNS}, {"view.log", ID_VIEW_LOG},
     {"options.theme.light", ID_THEME_LIGHT}, {"options.theme.dark", ID_THEME_DARK},
+    {"options.theme.general", ID_THEME_SKIN}, {"options.theme.terran", ID_THEME_SKIN + 1},
+    {"options.theme.protoss", ID_THEME_SKIN + 2}, {"options.theme.zerg", ID_THEME_SKIN + 3},
     {"options.tintIcons", ID_OPT_TINTICONS}, {"options.diagnostics", ID_OPT_DIAGNOSTICS},
     {"options.manyStartLocations", ID_OPT_MANYSTARTS},
 };
@@ -35,13 +37,13 @@ bool mcpCanInvoke(std::string_view name) {
         name == "view.hd" || name == "view.carbot" || name == "view.overlays.off" ||
         name == "view.psiPower" || name == "view.hitboxes" || name == "view.resourceDepot" || name == "view.resourceNode" ||
         name.starts_with("view.layer.") || name.starts_with("view.pathing.") || name.starts_with("view.flags.") ||
-        name == "options.theme.light" || name == "options.theme.dark" || name == "options.tintIcons" ||
+        name.starts_with("options.theme.") || name == "options.tintIcons" ||
         name == "options.diagnostics" ||
         name == "sim.play" || name == "sim.slower" || name == "sim.faster" || name == "sim.close";
 }
 
 std::optional<bool> mcpChecked(int id) {
-    if (id == ID_THEME_DARK) return !gThemeAuto && !gLightTheme;
+    if (id == ID_THEME_DARK) return !gThemeAuto && !gLightTheme && gSkin < 0;
     if (id == ID_THEME_LIGHT) return !gThemeAuto && gLightTheme;
     if (const auto* c = tableCommand(id); c && c->checked) return c->isChecked();
     const int value = mapMenuCheck(id);
@@ -111,7 +113,7 @@ std::string mcpRunCommand(const stardraft::Json& request) {
         if (value->type != stardraft::Json::Type::Bool || !checked)
             return mcpError("This command has no settable on/off state.");
         const auto* c = tableCommand(id);
-        if (!value->b && ((c && c->radio) || id == ID_THEME_LIGHT || id == ID_THEME_DARK))
+        if (!value->b && ((c && c->radio) || id == ID_THEME_LIGHT || id == ID_THEME_DARK || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 4)))
             return mcpError("Select the desired option in this group by setting it to true.");
         if (*checked == value->b)
             return std::string("{\"ok\":true,\"changed\":false,\"checked\":") + (*checked ? "true}" : "false}");

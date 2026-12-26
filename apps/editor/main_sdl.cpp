@@ -821,7 +821,7 @@ int main(int argc, char** argv) {
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
-        else if (a == "--theme") themeArg = next();  // light, dark or system (macOS: the system's): the theme for this run (not saved), for a snapshot
+        else if (a == "--theme") themeArg = next();  // light, dark, system (macOS: the system's), general, terran, protoss or zerg: the theme for this run (not saved), for a snapshot
         else if (a == "--accent") {  // the accent's number (theme::kAccents), or system (macOS: the system's accent color), for a snapshot
             const std::string n = next();
             accentArg = n == "system" ? -2 : std::atoi(n.c_str());
@@ -1008,7 +1008,7 @@ int main(int argc, char** argv) {
     {
         // Order matters: the host (which makes the ImGui context the fonts go into) outlives the root view.
         kit_sdl::SdlHost host(device);
-        gHost = &host;
+        gHost = &host, gProgramFolder = base;
         if (gSilent) host.privateClipboard = &gClipboardArg;  // (a test or a demo: text fields and Copy share the test's clipboard)
         host.setScale(scaleArg);  // (0: the display's scale; the views lay out at it)
         host.setNoActivate(gNoActivate);

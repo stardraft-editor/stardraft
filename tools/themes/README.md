@@ -1,4 +1,4 @@
-# Themes (exploration)
+# Themes
 
 A theme for the whole editor: a general one, and one for each race. All of the art is original: `make_themes.py` draws it, and no game graphics
 are in this folder or may be added to it.
@@ -10,15 +10,17 @@ are in this folder or may be added to it.
 | `protoss` | smooth yellow plates with black seams, a blue bevel and a cyan line | cyan line on blue |
 | `zerg` | ribbed flesh with holes over a gray rail | rose line on dark red-brown |
 
-- `skins/<theme>-full`: ornate frames around the map and the panels.
-- `skins/<theme>-plated`: the same skin with quiet frames.
+- `skins/<theme>-full`: ornate frames around the map and the panels. The editor ships these (Program options >
+  Appearance > Theme; `CMakeLists.txt` puts them in `res/themes`).
+- `skins/<theme>-plated`: the same skin with quiet frames. Not shipped.
 
 The frames have the material. What people read and click is flat: one fill and one sharp line, no bevel, no gradient, and
 no picture behind text. A state changes the fill and the line. The tool bars' icons are yellow symbols.
 
 ## Try one
 
-Set `STARDRAFT_SKIN` to a skin's folder, use the dark theme, and start the editor:
+`--theme zerg` starts the editor with a theme for one run. To try art that is not built in, set `STARDRAFT_SKIN` to a skin's
+folder:
 
     STARDRAFT_SKIN=tools/themes/skins/zerg-full <build folder>/stardraft
 
@@ -28,7 +30,7 @@ Set `STARDRAFT_SKIN` to a skin's folder, use the dark theme, and start the edito
 
     python3 tools/themes/make_themes.py
 
-It writes the eight skins again (numpy and Pillow, about 20 seconds). `make_themes.py <out folder> general zerg` writes only
+It writes the eight skins again (numpy and Pillow, about 30 seconds). `make_themes.py <out folder> general zerg` writes only
 those themes. Terran shares the general theme's outline, edge and
 panel frames (`contour`, `lip`, `gunFrame`).
 

@@ -247,7 +247,7 @@ PathingShapes makePathingShapes(const PathingRegions& r, bool areas) {
 
 // The shapes of the mode that shows, with the theme's colors.
 void colorPathingShapes(const PathingLayerResult& res) {
-    const int key = (gLightTheme ? 1 : 0) | (gPathing.areas ? 2 : 0) | (gAccentIndex << 2);
+    const int key = (gPathing.areas ? 1 : 0) | (gThemeSerial << 1);
     if (gPathing.shapesFor == gPathing.serial && gPathing.shapesKey == key) return;
     gPathing.shapesFor = gPathing.serial, gPathing.shapesKey = key;
     const PathingShapes& g = res.shapes[gPathing.areas ? 1 : 0];

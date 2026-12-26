@@ -6004,6 +6004,15 @@ constexpr UiText kRows[] = {
     {L"&Find unit in triggers\u2026", L"\uD2B8\uB9AC\uAC70\uC5D0\uC11C \uC720\uB2DB \uCC3E\uAE30(&F)\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"\uD2B8\uB9AC\uAC70\uC5D0\uC11C \uC720\uB2DB \uC885\uB958 \uCC3E\uAE30(&G)\u2026"},
     {L"Edit properties", L"\uC18D\uC131 \uD3B8\uC9D1"},
+    {L"Theme: General", L"\uD14C\uB9C8: \uC77C\uBC18"},
+    {L"Theme: Terran", L"\uD14C\uB9C8: \uD14C\uB780"},
+    {L"Theme: Protoss", L"\uD14C\uB9C8: \uD504\uB85C\uD1A0\uC2A4"},
+    {L"Theme: Zerg", L"\uD14C\uB9C8: \uC800\uADF8"},
+    {L"Metal frames, dark red selections", L"\uAE08\uC18D \uD504\uB808\uC784, \uC5B4\uB450\uC6B4 \uBE68\uAC04\uC0C9 \uC120\uD0DD \uD45C\uC2DC"},
+    {L"Terran colors and frames", L"\uD14C\uB780 \uC0C9\uC0C1\uACFC \uD504\uB808\uC784"},
+    {L"Protoss colors and frames", L"\uD504\uB85C\uD1A0\uC2A4 \uC0C9\uC0C1\uACFC \uD504\uB808\uC784"},
+    {L"Zerg colors and frames", L"\uC800\uADF8 \uC0C9\uC0C1\uACFC \uD504\uB808\uC784"},
+    {L"Could not find the files of this theme", L"\uC774 \uD14C\uB9C8\uC758 \uD30C\uC77C\uC744 \uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

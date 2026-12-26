@@ -5989,6 +5989,15 @@ constexpr UiText kRows[] = {
     {L"&Find unit in triggers\u2026", L"&Localizar unidade nos gatilhos\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"Localizar tipo de unidade nos &gatilhos\u2026"},
     {L"Edit properties", L"Editar propriedades"},
+    {L"Theme: General", L"Tema: Geral"},
+    {L"Theme: Terran", L"Tema: Terran"},
+    {L"Theme: Protoss", L"Tema: Protoss"},
+    {L"Theme: Zerg", L"Tema: Zerg"},
+    {L"Metal frames, dark red selections", L"Molduras de metal, sele\u00E7\u00E3o em vermelho-escuro"},
+    {L"Terran colors and frames", L"Cores e molduras Terran"},
+    {L"Protoss colors and frames", L"Cores e molduras Protoss"},
+    {L"Zerg colors and frames", L"Cores e molduras Zerg"},
+    {L"Could not find the files of this theme", L"N\u00E3o foi poss\u00EDvel encontrar os arquivos deste tema"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

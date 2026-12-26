@@ -420,10 +420,15 @@ SHL-88: Volume is a slider from 0 to 100 %. It applies to every sound that StarD
 SHL-89: Reset asks first. It removes every setting but `RecentMaps` and `RecentProjects`, makes this run save nothing
 more, and restarts with the default values. Maps and projects stay.
 
-SHL-90: Appearance has Theme (Dark | Light; with Automatic on macOS and Linux), Accent color (eight swatches, and
-Automatic on macOS and Linux), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
+SHL-90: Appearance has Theme (Dark | Light | General | Terran | Protoss | Zerg; with Automatic on macOS and Linux), Accent
+color (eight swatches, and Automatic on macOS and Linux; not with General, Terran, Protoss or Zerg: SHL-154), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
 Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar). A row of choices that is
 wider than its column has less room around the texts, so that it stays in the window.
+
+SHL-154: The themes General, Terran, Protoss and Zerg are the dark theme with their own colors, frames, control pictures and
+yellow tool bar symbols (`tools/themes`, `ThemeSkin` in the settings). They have a frame around the map and around the panels.
+On the start page they show a wall of the theme's material, a nameplate with the program's name, and the cards and the recent
+list in the map's ornate frame. Accent color does not show with them. A change of the theme applies at once. The Dark and Light themes do not change.
 
 SHL-91: General's Mouse section has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is
 one view that fills the tab (SHL-131).

@@ -217,7 +217,7 @@ std::string mcpEditorState() {
     state += activeMap && gState.ed->modified() ? "true" : "false";
     state += ",\"workspace\":" + stardraft::quote(kMcpWorkspaces[int(gWorkspace)]);
     state += ",\"mode\":" + stardraft::quote(kMcpModes[int(gState.mode)]);
-    state += ",\"theme\":" + stardraft::quote(gThemeAuto ? "system" : gLightTheme ? "light" : "dark");
+    state += ",\"theme\":" + stardraft::quote(gThemeAuto ? "system" : gSkin >= 0 ? kSkinNames[gSkin] : gLightTheme ? "light" : "dark");
     int w = 0, h = 0;
     viewSize(w, h);
     const float zoom = gState.zoom > 0 ? gState.zoom : 1;

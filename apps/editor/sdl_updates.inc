@@ -399,7 +399,7 @@ bool sdlUpdateCheck(const std::string& what, std::string& out) {
     if (what == "settings") {
         line("settings: file " + narrow(shellSettingsFile().wstring()));
         line("settings: language " + narrow(gLanguage));
-        line("settings: theme " + std::string(gLightTheme ? "light" : "dark") + ", accent " + narrow(theme::kAccents[gAccentIndex].name));
+        line("settings: theme " + std::string(gSkin >= 0 ? kSkinNames[gSkin] : gLightTheme ? "light" : "dark") + ", accent " + narrow(theme::kAccents[gAccentIndex].name));
         for (const AppSetting& a : appSettings()) line("settings: " + narrow(a.name) + " " + std::to_string(a.get()));
         line("settings: layout panels " + gDock.panels.text(dockPanelNames()) + (gDock.minimapHidden ? ", minimap hidden" : ""));
         line("settings: layout widths " + std::to_string(gDock.leftW) + " " + std::to_string(gDock.rightW) + " " + std::to_string(gDock.dataListW) + ", log " +

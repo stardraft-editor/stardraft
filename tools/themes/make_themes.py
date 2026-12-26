@@ -306,6 +306,7 @@ def build(name,race,quiet,dst):
     R=race(); tok=R.tok; L=['density 2']+['token %s %d %d %d'%(a,*c) for a,c in tok.items()]; items=[]
     P=lambda role,im,m,outset=0,stretch=2: items.append(('patch',role,out(*im),m,outset,stretch))
     for r in('panel','bg','rail','ground'): items.append(('tile',r,out(getattr(R,r),1.),(0,)*4,0,0))
+    if not quiet: items.append(('tile','wall',out(wall(name),1.),(0,)*4,0,0))
     items.append(('tile','menuBar',out(getattr(R,'menu',R.rail),1.),(0,)*4,0,0))
     m=(10,)*4
     P('ctl',raised(R,'ctl'),m); P('hot',raised(R,'ctl'),m); P('ctlHot',raised(R,'ctlHot',hot=True),m); P('sel',raised(R,'sel',sel=True),m); P('selHot',raised(R,'selHot',sel=True,hot=True),m)
@@ -339,6 +340,35 @@ def build(name,race,quiet,dst):
         im=it[2]; h,w=im.shape[:2]; A[Y-pad:Y+h+pad,X-pad:X+w+pad]=np.pad(im,((pad,pad),(pad,pad),(0,0)),'wrap' if it[0]=='tile' else 'edge')
         L.append('%s %s %d %d %d %d'%(it[0],it[1],X,Y,w,h)+('' if it[0]=='stamp' else '  %d %d %d %d  %d %d'%(*it[3],it[4],it[5])))
     os.makedirs(dst,exist_ok=True); Image.fromarray(A).save(dst+'/atlas.png'); open(dst+'/skin.txt','w').write('\n'.join(L)); print(dst,A.shape)
+# --- the Start screen's wall: each theme's material in relief, dark, one tile (its edges meet) --------------------------
+WP=256
+def wall(name):
+    x,y=grid(WP,WP); N=noise(128,1.6,300,ax=.4); N=per(N,x,y); big=per(noise(256,3.,301),x,y); r=np.random.default_rng(302)
+    def seat(d,w): return sm(0,w,d)
+    if name in('general','terran'):
+        rows=(y//64).astype(int); u=(x+64*(rows%2))%128; v=y%64; col=((x+64*(rows%2))//128).astype(int)%2; dx=np.minimum(u,128-u); dy=np.minimum(v,64-v); d=np.minimum(np.minimum(dx,dy),(dx+dy-9)/1.4142); base=STEEL if name=='general' else C(76,79,92)
+        pick=(rows*2+col)%8; shadev=np.array([1.,.86,1.08,.94,.9,1.12,.97,1.04])[pick]
+        hh=seat(d,2.6)*2.6-.9*bump(d,7.5,.7); rv=np.hypot(dx-14,dy-14); hh=hh+1.5*dome(rv,2.5)-.8*bump(rv,3.2,.5)
+        vent=np.isin(pick,(2,5))&(np.abs(u-64)<26); g=np.abs(((v-14)%9)-4.5); hh=np.where(vent&(v>14)&(v<50),hh-2.2*sm(3.2,2.2,g),hh)
+        tray=np.isin(pick,(0,7)); q=np.where(tray,np.minimum(30-np.abs(u-64),13-np.abs(v-32)),-9.); hh=hh-1.8*sm(-.4,1.2,q)
+        c=shade(hh*1.25,np.broadcast_to(base,(*x.shape,3))*((1+.09*N+.05*big)*shadev)[...,None],metal=.35,spec=.3,p=30,ao=.75,sc=C(225,225,232),wrap=True); c=mix(c,C(210,210,216),bump(d,1.7,.4)*np.clip(.28+.2*N,0,.6))
+        if name=='terran':
+            c=mix(c,hazard(u*1.,v*1.,20,44,3),sm(1.4,2.,q));
+            for k in(-9,0,9): m=sm(1.7,1.2,np.abs(u-64-k))*sm(3.4,2.8,np.abs(v-55))*np.isin(pick,(5,)); c=glow(mix(c,C(255,60,30),m),m,C(255,40,16),1.8,.5)
+        else: m=sm(1.6,2.2,q); c=mix(c,C(8,8,10),m); w=bump(q,4.2,.5); c=glow(mix(c,WIRE*1.2,w),w,WIRE,1.6,.5)
+        return np.clip(c*.50,0,255)
+    if name=='protoss':        # rounded dark plates in yellow frames, a stone where four of them meet
+        u=(x%128); v=(y%128); o=rbox(u,v,4,4,124,124,26); i=rbox(u,v,18,18,110,110,15); cx=np.minimum(x%128,128-x%128); cy=np.minimum(y%128,128-y%128); dd=cx+cy
+        gold=C(178,182,58); goldL=C(228,230,160); hh=seat(o,3)*2.6-seat(i,3)*2.2-1.2*bump(np.abs(u-64),0,.6)*(i<0)-1.2*bump(np.abs(v-64),0,.6)*(i<0)
+        alb=np.broadcast_to(gold*.42,(*x.shape,3))*(1+.10*big+.05*N)[...,None]; alb=mix(alb,goldL*.6,sm(.2,1.6,big)*.35); alb=mix(alb,C(26,36,50)*(1+.12*big)[...,None],sm(0,.6,i)); alb=mix(alb,C(14,20,30),sm(.6,0,o))
+        c=shade(hh,alb,metal=.15,spec=.3,p=20,ao=.6,sc=C(255,255,220),wrap=True); ln=bump(i,3.4,.55)+.6*bump(i,16,.5); c=glow(mix(c,C(38,166,196),np.clip(ln,0,1)*.9),np.clip(ln,0,1),C(20,110,150),1.8,.35)
+        s=11-dd; c=mix(c,C(10,12,8),sm(-1.8,-1.,s)); c=mix(c,C(44,120,190),sm(0,.5,s)); c=mix(c,C(120,240,255),sm(4.5,7,s)*.9); return np.clip(c*.50,0,255)
+    # Zerg: flesh in folds, ribbed on the crests, with holes
+    f=per(noise(256,6.,303,lo=4),x,y); f2=per(noise(256,6.,304,lo=7),x,y); q=np.abs(f+.25*f2); fold=1-np.exp(-(q/.6)**1.2); gy=(np.roll(f,-1,0)-np.roll(f,1,0)); gx=(np.roll(f,-1,1)-np.roll(f,1,1)); an=np.arctan2(gy,gx)
+    ph=per(noise(256,6.,305,lo=1),x,y)*9+an*3; rib=(.5+.5*np.cos(ph*3))**.7*sm(.45,1.1,q); hh=fold*11+rib*1.5+.25*N; hole=np.zeros_like(x)
+    for a,b,s in zip(r.random(16)*WP,r.random(16)*WP,1.6+r.random(16)*3.4): dq=np.hypot((x-a+WP/2)%WP-WP/2,(y-b+WP/2)%WP-WP/2); hh=hh+1.3*bump(dq,s+1.1,.9)-3.4*sm(s+.4,s-.8,dq); hole=np.maximum(hole,sm(s+.2,s-.6,dq))
+    t_=.10+.62*fold+.16*rib; alb=mix(mix(np.broadcast_to(C(30,11,8),(*x.shape,3)),C(108,56,35),sm(.05,.6,t_)),C(200,140,108),sm(.6,1.1,t_)); alb=mix(alb,C(104,16,10),sm(.4,1.6,big)*.6)
+    c=shade(hh,alb,metal=.05,spec=.5,p=36,ao=.8,sc=C(255,224,206),wrap=True); return np.clip(mix(c,C(6,4,4),hole*.95)*.56,0,255)
 THEMES=dict(general=general,terran=terran,protoss=protoss,zerg=zerg)
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor as E

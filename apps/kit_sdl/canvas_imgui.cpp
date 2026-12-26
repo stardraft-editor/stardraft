@@ -823,6 +823,8 @@ SDL_GPUTexture* uploadRgba(SDL_GPUDevice* device, int w, int h, const uint8_t* r
     return tex;
 }
 
+std::vector<unsigned char> programFile(const std::string& path) { return readFile(path); }
+
 bool loadIconAtlases(SDL_GPUDevice* device, const std::string& dir) {
     unloadIconAtlases();
     gAtlasDevice = device, gAtlasDir = dir;

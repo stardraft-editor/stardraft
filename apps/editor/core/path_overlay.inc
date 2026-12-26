@@ -149,7 +149,7 @@ std::wstring pathLegendText() {
 
 // The shapes that do not change while the result stays: the walk shading and the town tiles.
 void makePathShapes(const PathingAnalysis& a) {
-    const int themeKey = (gLightTheme ? 1 : 0) | (gAccentIndex << 1);
+    const int themeKey = gThemeSerial;
     if (gPath.shapesFor == &a && gPath.shapesTheme == themeKey) return;
     gPath.shapesFor = &a, gPath.shapesTheme = themeKey;
     gPath.walkRects.clear(), gPath.townRects.clear();

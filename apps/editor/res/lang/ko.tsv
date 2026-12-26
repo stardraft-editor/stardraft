@@ -6009,3 +6009,12 @@ Walkable: 	이동 가능:
 &Find unit in triggers…	트리거에서 유닛 찾기(&F)…
 Find unit type in tri&ggers…	트리거에서 유닛 종류 찾기(&G)…
 Edit properties	속성 편집
+Theme: General	테마: 일반
+Theme: Terran	테마: 테란
+Theme: Protoss	테마: 프로토스
+Theme: Zerg	테마: 저그
+Metal frames, dark red selections	금속 프레임, 어두운 빨간색 선택 표시
+Terran colors and frames	테란 색상과 프레임
+Protoss colors and frames	프로토스 색상과 프레임
+Zerg colors and frames	저그 색상과 프레임
+Could not find the files of this theme	이 테마의 파일을 찾을 수 없습니다

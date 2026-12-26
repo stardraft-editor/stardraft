@@ -4,11 +4,12 @@
 
 #include <algorithm>
 #include <cmath>
-#include <fstream>
 #include <map>
 #include <sstream>
+#include <utility>
 #include <vector>
 
+#include "canvas_imgui.h"
 #include "skin_paint.h"
 #include "theme.h"
 
@@ -26,7 +27,6 @@ struct Stamp {
     draw::Rect src;
 };
 struct Skin {
-    bool on = false;
     float density = 2;
     draw::Bitmap atlas;
     std::map<std::string, draw::Color> tokens;
@@ -103,9 +103,12 @@ void stamps(draw::Canvas& c, const std::string& role, draw::Rect r) {
 }  // namespace
 
 bool loadSkin(const std::string& folder) {
-    Skin& s = skin();
-    std::ifstream in(folder + "/skin.txt");
-    if (!in) return false;
+    const std::vector<unsigned char> text = programFile(folder + "/skin.txt"), picture = programFile(folder + "/atlas.png");
+    int w = 0, h = 0, n = 0;
+    unsigned char* px = text.empty() || picture.empty() ? nullptr : stbi_load_from_memory(picture.data(), int(picture.size()), &w, &h, &n, 4);
+    if (!px) return false;
+    Skin s;
+    std::istringstream in(std::string(text.begin(), text.end()));
     for (std::string line; std::getline(in, line);) {
         std::istringstream ls(line);
         std::string kind, name;
@@ -134,26 +137,23 @@ bool loadSkin(const std::string& folder) {
     }
     for (const auto& [name, col] : s.tokens)
         if (s.patches.count(name) || s.tiles.count(name)) s.roles[col] = name;
-    int w = 0, h = 0, n = 0;
-    if (unsigned char* px = stbi_load((folder + "/atlas.png").c_str(), &w, &h, &n, 4)) {
-        s.atlas.resize(w, h);
-        for (int i = 0; i < w * h; ++i) {
-            const unsigned a = px[i * 4 + 3];
-            s.atlas.pixels()[i] = a << 24 | (px[i * 4 + 2] * a / 255) << 16 | (px[i * 4 + 1] * a / 255) << 8 | (px[i * 4] * a / 255);
-        }
-        s.atlas.changed();
-        stbi_image_free(px);
-        for (auto& [name, p] : s.patches) {
-            const auto sp = [&](int v) { return int(std::lround(v * s.density)); };
-            p.hollow = true;
-            for (int y = p.src.top + sp(p.t); y < p.src.bottom - sp(p.b) && p.hollow; ++y)
-                for (int x = p.src.left + sp(p.l); x < p.src.right - sp(p.r) && p.hollow; ++x) p.hollow = (s.atlas.pixels()[y * w + x] >> 24) < 4;
-        }
-    } else {
-        s.roles.clear(), s.patches.clear(), s.tiles.clear(), s.insets.clear(), s.stamps.clear();
+    s.atlas.resize(w, h);
+    for (int i = 0; i < w * h; ++i) {
+        const unsigned a = px[i * 4 + 3];
+        s.atlas.pixels()[i] = a << 24 | (px[i * 4 + 2] * a / 255) << 16 | (px[i * 4 + 1] * a / 255) << 8 | (px[i * 4] * a / 255);
     }
-    return s.on = true;
+    s.atlas.changed();
+    stbi_image_free(px);
+    for (auto& [name, p] : s.patches) {
+        const auto sp = [&](int v) { return int(std::lround(v * s.density)); };
+        p.hollow = true;
+        for (int y = p.src.top + sp(p.t); y < p.src.bottom - sp(p.b) && p.hollow; ++y)
+            for (int x = p.src.left + sp(p.l); x < p.src.right - sp(p.r) && p.hollow; ++x) p.hollow = (s.atlas.pixels()[y * w + x] >> 24) < 4;
+    }
+    skin() = std::move(s);
+    return true;
 }
+void unloadSkin() { skin() = Skin{}; }
 bool skinToken(const char* name, draw::Color& c) {
     const auto it = skin().tokens.find(name);
     return it != skin().tokens.end() && (c = it->second, true);

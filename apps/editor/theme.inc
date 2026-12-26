@@ -80,9 +80,10 @@ inline int nearestAccent(COLORREF c, double maxApart, double& hue) {
 
 }  // namespace theme
 
-void (*gSkinTokens)() = nullptr;  // (exploration: a skin's own values, over the theme's)
+void (*gSkinTokens)() = nullptr;  // a themed look's own values, over the dark theme's (sdl_options.inc: applySkin)
 bool gLightTheme = false;
 int gAccentIndex = 0;
+int gThemeSerial = 0;  // counts the changes of the colors: what keeps a picture in them compares it
 double gAccentHue = -1;  // the accent's own hue (OKLCH degrees: a system's accent color), or -1: kAccents[gAccentIndex]'s
 
 // `hue` (0 to 360): the accent has that hue (a system's accent color that is not near one of kAccents; `accent` is the
@@ -130,6 +131,7 @@ void setThemeColors(bool light, int accent, double hue = -1) {
     kField = kCtl;
     kRail = kPanel;  // (a host can give the rail the system's sidebar color after this: macOS)
     if (gSkinTokens) gSkinTokens();
+    ++gThemeSerial;
 }
 
 // WCAG contrast of two colors (1 to 21).
