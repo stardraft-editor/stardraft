@@ -1,37 +1,37 @@
 density 2
 token symbol 252 216 56
 token text 236 238 242
-token faint 116 116 121
-token readOnly 16 16 18
-token readOnlyLine 50 50 54
+token faint 114 114 112
+token readOnly 14 14 14
+token readOnlyLine 44 44 43
 token accent 255 236 72
 token accentBright 255 246 150
 token onText 255 250 190
-token chip 31 33 38
-token chipLine 98 102 114
-token chipDim 27 27 30
+token chip 40 20 14
+token chipLine 116 54 36
+token chipDim 24 24 24
 token bad 255 140 128
-token bg 14 14 15
-token panel 23 23 25
-token ctl 45 45 48
-token ctlHot 66 66 70
-token ctlDown 7 7 9
-token field 4 4 6
-token dim 174 174 178
-token border 62 62 66
-token borderHot 176 174 176
-token borderStrong 130 130 134
-token accentLine 160 34 28
-token accentFill 116 20 16
-token sel 42 8 8
-token selHot 62 14 12
-token thumb 98 98 102
-token thumbHot 148 148 152
-token rowLine 37 37 40
-token gripDot 128 128 132
-token rowHot 46 40 41
-token hot 45 45 48
-token rail 18 18 20
+token bg 12 12 12
+token panel 20 20 20
+token ctl 36 36 36
+token ctlHot 56 56 55
+token ctlDown 6 6 6
+token field 4 4 4
+token dim 172 172 170
+token border 56 56 55
+token borderHot 160 158 152
+token borderStrong 116 115 112
+token accentLine 158 52 26
+token accentFill 110 34 16
+token sel 44 14 7
+token selHot 62 20 10
+token thumb 88 88 86
+token thumbHot 136 135 131
+token rowLine 33 33 33
+token gripDot 118 117 114
+token rowHot 43 39 37
+token hot 36 36 36
+token rail 15 15 15
 inset bezel 15 20 15 20
 patch bezel 4 4 672 672  72 72 72 72  0 0
 tile panel 684 4 512 512  0 0 0 0  0 0
@@ -67,20 +67,42 @@ patch handleHot 1268 1724 16 48  3 6 3 6  0 2
 patch thumbHot 1292 1724 16 48  3 6 3 6  0 2
 patch barStatus 1316 1724 96 48  4 4 4 4  0 2
 patch bottomStrip 1420 1724 384 40  0 9 0 9  0 1
-stamp bottomStrip b 4 1792 392 40
-stamp bezel t 404 1792 392 40
-stamp bezel b 804 1792 392 40
-patch check 1204 1792 36 36  8 8 8 8  0 2
-patch radio 1248 1792 36 36  8 8 8 8  0 2
-patch checkHot 1292 1792 36 36  8 8 8 8  0 2
-patch radioHot 1336 1792 36 36  8 8 8 8  0 2
-patch checkOn 1380 1792 36 36  8 8 8 8  0 2
-patch radioOn 1424 1792 36 36  8 8 8 8  0 2
-patch mapView 1468 1792 32 32  4 4 4 4  0 2
-patch knob 1508 1792 28 32  6 7 6 7  0 2
-patch knobHot 1544 1792 28 32  6 7 6 7  0 2
-patch scrollTrack 1580 1792 32 32  5 5 5 5  0 2
-patch track 1620 1792 48 16  4 3 4 3  0 2
-patch trackFill 1676 1792 48 16  4 3 4 3  0 2
-patch handleH 1732 1792 48 16  6 3 6 3  0 2
-patch handleHHot 1788 1792 48 16  6 3 6 3  0 2
+stamp bottomStrip b 1812 1724 224 40
+stamp bezel t 4 1792 224 40
+stamp bezel b 236 1792 224 40
+patch check 468 1792 36 36  8 8 8 8  0 2
+patch radio 512 1792 36 36  8 8 8 8  0 2
+patch checkHot 556 1792 36 36  8 8 8 8  0 2
+patch radioHot 600 1792 36 36  8 8 8 8  0 2
+patch checkOn 644 1792 36 36  8 8 8 8  0 2
+patch radioOn 688 1792 36 36  8 8 8 8  0 2
+patch mapView 732 1792 32 32  4 4 4 4  0 2
+patch knob 772 1792 28 32  6 7 6 7  0 2
+patch knobHot 808 1792 28 32  6 7 6 7  0 2
+patch scrollTrack 844 1792 32 32  5 5 5 5  0 2
+patch track 884 1792 48 16  4 3 4 3  0 2
+patch trackFill 940 1792 48 16  4 3 4 3  0 2
+patch handleH 996 1792 48 16  6 3 6 3  0 2
+patch handleHHot 1052 1792 48 16  6 3 6 3  0 2
+accent Red 196 70 34
+accent Blue 55 107 175
+accentToken 1 accentLine 44 86 140
+accentToken 1 accentFill 30 59 96
+accentToken 1 sel 12 24 39
+accentToken 1 selHot 17 34 55
+accentToken 1 chip 13 25 41
+accentToken 1 chipLine 36 71 116
+accent Green 68 151 95
+accentToken 2 accentLine 54 121 76
+accentToken 2 accentFill 37 83 52
+accentToken 2 sel 15 33 21
+accentToken 2 selHot 21 47 30
+accentToken 2 chip 16 35 22
+accentToken 2 chipLine 45 100 63
+accent Violet 124 72 169
+accentToken 3 accentLine 99 58 135
+accentToken 3 accentFill 68 40 93
+accentToken 3 sel 27 16 37
+accentToken 3 selHot 39 23 53
+accentToken 3 chip 29 17 40
+accentToken 3 chipLine 82 48 112

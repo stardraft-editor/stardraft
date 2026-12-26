@@ -76,3 +76,4 @@ patch track 1764 1044 48 16  4 3 4 3  0 2
 patch trackFill 1820 1044 48 16  4 3 4 3  0 2
 patch handleH 1876 1044 48 16  6 3 6 3  0 2
 patch handleHHot 1932 1044 48 16  6 3 6 3  0 2
+accent Red 206 146 120

@@ -881,8 +881,8 @@ void OptionsView::paint(draw::Canvas& c) {
             parts_["theme"] = box;
         }
         y += rowH;
-        // The accent: the swatches (a ring around the chosen one and the one under the mouse).
-        if (v.skin < 0) {  // (a themed look has its own colors)
+        // The accent (a themed look has its own few): the swatches, with a ring around the chosen one and the one under the mouse.
+        if (!v.accents.empty()) {
             label(L"Accent color");
             const int s = scale(20), top = y + (rowH - s) / 2;
             for (size_t i = 0; i < v.accents.size(); ++i) {

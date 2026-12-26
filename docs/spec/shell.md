@@ -421,18 +421,19 @@ SHL-89: Reset asks first. It removes every setting but `RecentMaps` and `RecentP
 more, and restarts with the default values. Maps and projects stay.
 
 SHL-90: Appearance has Theme (a list: Dark | Light | General | Terran | Protoss | Zerg; with Automatic on macOS and Linux), Accent
-color (eight swatches, and Automatic on macOS and Linux; not with General, Terran, Protoss or Zerg: SHL-154), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
+color (eight swatches, and Automatic on macOS and Linux; General, Terran, Protoss and Zerg have their own four: SHL-154), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
 Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar). A row of choices that is
 wider than its column has less room around the texts, so that it stays in the window.
 
 SHL-154: The themes General, Terran, Protoss and Zerg are the dark theme with their own colors, frames, control pictures and
 yellow tool bar symbols (`tools/themes`, `ThemeSkin` in the settings). They have a frame around the map and around the panels.
-The frames do not touch what is in them or each other, and the panels' frames start and end level with the map's.
+The map's frame ends exactly at the map, with no gap. The panels' frames do not touch what is in them, and no frame touches another, and the panels' frames start and end level with the map's.
 A band of the theme's metal is behind the document tabs, and the active tab has a thin frame of it. The scroll bars are flat, in
 one color of the theme. A strip like the map's frame is along the window's lower edge, under the status bar; Map only and a window lower than
 560 pixels have none.
 On the start page they show a quiet, dark wall, and the cards and the recent list in the map's ornate frame.
-Accent color does not show with them. A change of the theme applies at once. The Dark and Light themes do not change.
+Accent color has four colors with each of them, the theme's own first, and each theme keeps its choice (`ThemeAccent.<theme>`).
+The accent changes the selection and small lights; the frames keep their material. A change of the theme applies at once. The Dark and Light themes do not change.
 
 SHL-91: General's Mouse section has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is
 one view that fills the tab (SHL-131).

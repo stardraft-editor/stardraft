@@ -1,37 +1,37 @@
 density 2
-token symbol 230 204 104
+token symbol 236 212 88
 token text 236 238 242
 token faint 112 114 126
 token readOnly 20 21 26
-token readOnlyLine 52 54 64
-token accent 238 216 116
-token accentBright 246 230 156
+token readOnlyLine 52 53 63
+token accent 240 220 104
+token accentBright 248 234 150
 token onText 255 250 190
-token chip 30 34 50
-token chipLine 80 90 130
+token chip 28 33 54
+token chipLine 76 88 132
 token chipDim 28 30 36
 token bad 255 140 128
-token bg 18 19 22
-token panel 27 28 32
-token ctl 50 52 58
-token ctlHot 70 73 81
-token ctlDown 11 13 22
-token field 8 9 13
-token dim 172 175 184
-token border 66 69 79
-token borderHot 136 146 180
-token borderStrong 138 142 158
-token accentLine 92 106 160
-token accentFill 48 58 104
-token sel 27 32 52
-token selHot 35 42 68
-token thumb 102 105 116
-token thumbHot 148 152 168
-token rowLine 41 43 49
-token gripDot 126 129 140
-token rowHot 37 40 50
-token hot 50 52 58
-token rail 20 21 24
+token bg 16 17 21
+token panel 25 26 31
+token ctl 47 48 57
+token ctlHot 68 69 82
+token ctlDown 9 10 17
+token field 7 8 12
+token dim 172 172 188
+token border 63 64 76
+token borderHot 140 143 166
+token borderStrong 131 132 148
+token accentLine 88 104 164
+token accentFill 44 56 108
+token sel 24 31 58
+token selHot 32 41 74
+token thumb 98 99 112
+token thumbHot 146 147 162
+token rowLine 40 41 49
+token gripDot 124 125 138
+token rowHot 36 38 48
+token hot 47 48 57
+token rail 18 19 23
 tile panel 4 4 512 512  0 0 0 0  0 0
 tile bg 524 4 512 512  0 0 0 0  0 0
 tile rail 1044 4 512 512  0 0 0 0  0 0
@@ -76,3 +76,4 @@ patch track 1764 1044 48 16  4 3 4 3  0 2
 patch trackFill 1820 1044 48 16  4 3 4 3  0 2
 patch handleH 1876 1044 48 16  6 3 6 3  0 2
 patch handleHHot 1932 1044 48 16  6 3 6 3  0 2
+accent Blue 140 160 220

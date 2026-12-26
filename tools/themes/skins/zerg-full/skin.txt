@@ -84,3 +84,25 @@ patch track 1396 1792 48 16  4 3 4 3  0 2
 patch trackFill 1452 1792 48 16  4 3 4 3  0 2
 patch handleH 1508 1792 48 16  6 3 6 3  0 2
 patch handleHHot 1564 1792 48 16  6 3 6 3  0 2
+accent Red 206 146 120
+accent Violet 177 135 191
+accentToken 1 accentLine 132 80 150
+accentToken 1 accentFill 78 48 88
+accentToken 1 sel 41 25 47
+accentToken 1 selHot 56 34 64
+accentToken 1 chip 42 26 47
+accentToken 1 chipLine 105 64 118
+accent Green 153 180 114
+accentToken 2 accentLine 112 145 62
+accentToken 2 accentFill 66 86 37
+accentToken 2 sel 35 45 19
+accentToken 2 selHot 48 62 26
+accentToken 2 chip 35 46 20
+accentToken 2 chipLine 88 115 49
+accent Orange 207 162 102
+accentToken 3 accentLine 175 118 44
+accentToken 3 accentFill 103 70 26
+accentToken 3 sel 55 37 14
+accentToken 3 selHot 74 50 19
+accentToken 3 chip 57 39 16
+accentToken 3 chipLine 138 93 35

@@ -3,7 +3,7 @@ token symbol 230 204 104
 token text 236 238 242
 token faint 112 114 126
 token readOnly 13 15 19
-token readOnlyLine 36 54 68
+token readOnlyLine 42 51 60
 token accent 238 216 116
 token accentBright 246 230 156
 token onText 255 250 190
@@ -14,22 +14,22 @@ token bad 255 140 128
 token bg 9 10 12
 token panel 16 18 22
 token ctl 24 29 36
-token ctlHot 34 52 68
+token ctlHot 42 52 62
 token ctlDown 4 7 11
 token field 4 5 8
 token dim 168 180 190
-token border 38 68 86
-token borderHot 80 172 190
-token borderStrong 56 120 144
+token border 48 58 68
+token borderHot 136 158 172
+token borderStrong 92 108 120
 token accentLine 56 132 160
 token accentFill 30 84 118
 token sel 16 48 74
 token selHot 22 66 98
-token thumb 60 94 124
-token thumbHot 92 146 176
-token rowLine 26 38 48
-token gripDot 94 142 168
-token rowHot 20 38 52
+token thumb 80 92 104
+token thumbHot 122 138 152
+token rowLine 30 37 44
+token gripDot 112 128 142
+token rowHot 28 37 46
 token hot 24 29 36
 token rail 12 13 16
 tile panel 4 4 512 512  0 0 0 0  0 0
@@ -76,3 +76,4 @@ patch track 1764 1044 48 16  4 3 4 3  0 2
 patch trackFill 1820 1044 48 16  4 3 4 3  0 2
 patch handleH 1876 1044 48 16  6 3 6 3  0 2
 patch handleHHot 1932 1044 48 16  6 3 6 3  0 2
+accent Blue 88 196 212

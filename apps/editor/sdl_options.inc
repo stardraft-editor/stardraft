@@ -76,12 +76,14 @@ void loadLanguageSdl(const std::string& given) {
 
 // --- The theme ----------------------------------------------------------------------------------------------------------
 
-// The themed looks (tools/themes): each has its own frames, surfaces and colors over the dark theme, so the accent and the
-// system's theme do not apply to it. In res/themes beside the program, or in StarDraft 2.exe.
+// The themed looks (tools/themes): each has its own frames, surfaces and colors over the dark theme, so the
+// system's theme does not apply to it, and it has its own few accent colors. In res/themes beside the program, or in StarDraft 2.exe.
 constexpr const char* kSkinNames[] = {"general", "terran", "protoss", "zerg"};
 constexpr const wchar_t* kSkinLabels[] = {L"General", L"Terran", L"Protoss", L"Zerg"};
 std::string gProgramFolder;  // where res/ is (main_sdl.cpp)
 int gSkin = -1;  // the look in use (kSkinNames), or -1
+int gSkinAccent[std::size(kSkinNames)] = {};  // each look's accent color (stardraft::kit_sdl::skinAccents; 0: its own)
+std::wstring skinAccentKey(int skin) { return L"ThemeAccent." + widen(kSkinNames[skin]); }
 bool applySkin(int skin);  // (below)
 
 // The theme and the accent: every token, the kit's theme, and every window painted again. `save`: kept in the settings
@@ -94,6 +96,7 @@ void applyThemeSdl(bool light, int accent, bool save) {
     if (save) {
         if (!gThemeAuto && gSkin < 0) prefs::setNumber(L"LightTheme", light ? 1 : 0);
         prefs::setText(L"ThemeSkin", gSkin < 0 ? std::wstring() : widen(kSkinNames[gSkin]));
+        if (gSkin >= 0) prefs::setNumber(skinAccentKey(gSkin).c_str(), gSkinAccent[gSkin]);
         if (!gAccentAuto) prefs::setNumber(L"Accent", gAccentIndex);
         if constexpr (kSystemLook) prefs::setNumber(L"SystemTheme", gThemeAuto ? 1 : 0), prefs::setNumber(L"SystemAccent", gAccentAuto ? 1 : 0);
     }
@@ -110,7 +113,11 @@ bool applySkin(int skin) {
         return true;
     }
     const char* own = std::getenv("STARDRAFT_SKIN");
-    if (!stardraft::kit_sdl::loadSkin(own && *own ? std::string(own) : gProgramFolder + "res/themes/" + kSkinNames[skin])) return false;
+    const std::string folder = own && *own ? std::string(own) : gProgramFolder + "res/themes/" + kSkinNames[skin];
+    if (!stardraft::kit_sdl::loadSkin(folder, gSkinAccent[skin])) {
+        if (!stardraft::kit_sdl::loadSkin(folder)) return false;
+        gSkinAccent[skin] = 0;  // (it does not have that accent)
+    }
     gSkin = skin, gThemeAuto = false;
     gSkinTokens = [] {
         const auto f = [](const char* n, COLORREF& c) { stardraft::draw::Color v; if (stardraft::kit_sdl::skinToken(n, v)) c = COLORREF(v); };
@@ -172,6 +179,12 @@ void loadThemeSdl(const std::string& given, int givenAccent) {
     for (int i = 0; i < int(std::size(kSkinNames)); ++i)
         if (look == widen(kSkinNames[i])) skin = i;
     if (const char* own = std::getenv("STARDRAFT_SKIN"); own && *own && skin < 0) skin = 0;
+    for (int i = 0; i < int(std::size(kSkinNames)); ++i) {
+        int64_t v = 0;
+        prefs::number(skinAccentKey(i).c_str(), v);
+        gSkinAccent[i] = v > 0 && v < 100 ? int(v) : 0;
+    }
+    if (skin >= 0 && givenAccent >= 0) gSkinAccent[skin] = givenAccent;
     if (skin >= 0 && !applySkin(skin)) shellLogError(L"Could not find the files of this theme");
     sdlSetLook(light != 0 && gSkin < 0, int(accent));
     syncKitThemeTokens(int(gDpi));
@@ -504,6 +517,10 @@ public:
             v.systemTheme = true, v.themeAuto = gThemeAuto;
         }
         v.skin = gSkin;
+        if (gSkin >= 0) {  // (a themed look's own accents)
+            v.accents.clear(), v.accent = gSkinAccent[gSkin], v.defaultAccent = 0;
+            for (const auto& a : stardraft::kit_sdl::skinAccents()) v.accents.push_back({widen(a.name), COLORREF(a.color)});
+        }
         prefs::flag(L"MiddleDrag", flag), v.middleDrag = flag;
         v.volume = gDock.volume;
         v.languages = languageChoicesOffered(L"Automatic (the language of the system)"), v.language = languageChoice();
@@ -554,6 +571,14 @@ public:
     }
     void command(int id) override { ::command(id); }  // (the menu's command: the same path as the menu)
     void setAccent(int i) override {
+        if (gSkin >= 0) {
+            gSkinAccent[gSkin] = i;
+            if (!applySkin(gSkin)) return setMessage(L"Could not find the files of this theme");
+            applyThemeSdl(false, gAccentIndex, true);
+            const auto& accents = stardraft::kit_sdl::skinAccents();
+            if (gSkinAccent[gSkin] < int(accents.size())) setMessage(L"Accent color: " + widen(accents[size_t(gSkinAccent[gSkin])].name));
+            return;
+        }
         gAccentAuto = kSystemLook && i == theme::kAccentCount;  // (the last swatch: Automatic)
         applyThemeSdl(gLightTheme, gAccentAuto ? gAccentIndex : i, true);
         setMessage(sdlThemeMessage());

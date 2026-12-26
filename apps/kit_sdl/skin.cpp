@@ -33,6 +33,7 @@ struct Skin {
     std::map<std::string, Piece> patches, tiles;
     std::map<std::string, draw::Rect> insets;
     std::vector<Stamp> stamps;
+    std::vector<SkinAccent> accents;
     std::map<draw::Color, std::string> roles;
 };
 Skin& skin() {
@@ -102,7 +103,7 @@ void stamps(draw::Canvas& c, const std::string& role, draw::Rect r) {
 }
 }  // namespace
 
-bool loadSkin(const std::string& folder) {
+bool loadSkin(const std::string& folder, int accent) {
     const std::vector<unsigned char> text = programFile(folder + "/skin.txt"), picture = programFile(folder + "/atlas.png");
     int w = 0, h = 0, n = 0;
     unsigned char* px = text.empty() || picture.empty() ? nullptr : stbi_load_from_memory(picture.data(), int(picture.size()), &w, &h, &n, 4);
@@ -118,6 +119,14 @@ bool loadSkin(const std::string& folder) {
             int r = 0, g = 0, b = 0;
             ls >> name >> r >> g >> b;
             s.tokens[name] = draw::rgb(r, g, b);
+        } else if (kind == "accent") {
+            int r = 0, g = 0, b = 0;
+            ls >> name >> r >> g >> b;
+            s.accents.push_back({name, draw::rgb(r, g, b)});
+        } else if (kind == "accentToken") {  // (after the tokens: a color that the chosen accent changes)
+            int n2 = 0, r = 0, g = 0, b = 0;
+            ls >> n2 >> name >> r >> g >> b;
+            if (n2 == accent) s.tokens[name] = draw::rgb(r, g, b);
         } else if (kind == "inset") {
             draw::Rect& i = (ls >> name, s.insets[name]);
             ls >> i.left >> i.top >> i.right >> i.bottom;
@@ -142,8 +151,23 @@ bool loadSkin(const std::string& folder) {
         const unsigned a = px[i * 4 + 3];
         s.atlas.pixels()[i] = a << 24 | (px[i * 4 + 2] * a / 255) << 16 | (px[i * 4 + 1] * a / 255) << 8 | (px[i * 4] * a / 255);
     }
-    s.atlas.changed();
     stbi_image_free(px);
+    // Another accent: accent<n>.png has the pixels that it changes (the others are clear), as large as the atlas.
+    if (accent > 0) {
+        const std::vector<unsigned char> over = programFile(folder + "/accent" + std::to_string(accent) + ".png");
+        int ow = 0, oh = 0;
+        unsigned char* o = over.empty() ? nullptr : stbi_load_from_memory(over.data(), int(over.size()), &ow, &oh, &n, 4);
+        const bool fits = o && ow == w && oh == h;
+        for (int i = 0; fits && i < w * h; ++i) {
+            if (!o[i * 4 + 3]) continue;
+            auto& to = s.atlas.pixels()[i];
+            const unsigned a = to >> 24;
+            to = a << 24 | (o[i * 4 + 2] * a / 255) << 16 | (o[i * 4 + 1] * a / 255) << 8 | (o[i * 4] * a / 255);
+        }
+        if (o) stbi_image_free(o);
+        if (!fits) return false;
+    }
+    s.atlas.changed();
     for (auto& [name, p] : s.patches) {
         const auto sp = [&](int v) { return int(std::lround(v * s.density)); };
         p.hollow = true;
@@ -154,6 +178,7 @@ bool loadSkin(const std::string& folder) {
     return true;
 }
 void unloadSkin() { skin() = Skin{}; }
+const std::vector<SkinAccent>& skinAccents() { return skin().accents; }
 bool skinToken(const char* name, draw::Color& c) {
     const auto it = skin().tokens.find(name);
     return it != skin().tokens.end() && (c = it->second, true);

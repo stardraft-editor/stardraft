@@ -3,7 +3,7 @@ token symbol 230 204 104
 token text 236 238 242
 token faint 112 114 126
 token readOnly 13 15 19
-token readOnlyLine 36 54 68
+token readOnlyLine 42 51 60
 token accent 238 216 116
 token accentBright 246 230 156
 token onText 255 250 190
@@ -14,25 +14,25 @@ token bad 255 140 128
 token bg 9 10 12
 token panel 16 18 22
 token ctl 24 29 36
-token ctlHot 34 52 68
+token ctlHot 42 52 62
 token ctlDown 4 7 11
 token field 4 5 8
 token dim 168 180 190
-token border 38 68 86
-token borderHot 80 172 190
-token borderStrong 56 120 144
+token border 48 58 68
+token borderHot 136 158 172
+token borderStrong 92 108 120
 token accentLine 56 132 160
 token accentFill 30 84 118
 token sel 16 48 74
 token selHot 22 66 98
-token thumb 60 94 124
-token thumbHot 92 146 176
-token rowLine 26 38 48
-token gripDot 94 142 168
-token rowHot 20 38 52
+token thumb 80 92 104
+token thumbHot 122 138 152
+token rowLine 30 37 44
+token gripDot 112 128 142
+token rowHot 28 37 46
 token hot 24 29 36
 token rail 12 13 16
-inset bezel 17 22 17 22
+inset bezel 15 20 15 20
 patch bezel 4 4 672 672  72 72 72 72  0 0
 tile panel 684 4 512 512  0 0 0 0  0 0
 tile bg 1204 4 512 512  0 0 0 0  0 0
@@ -66,10 +66,10 @@ patch thumb 1244 1724 16 48  3 6 3 6  0 2
 patch handleHot 1268 1724 16 48  3 6 3 6  0 2
 patch thumbHot 1292 1724 16 48  3 6 3 6  0 2
 patch barStatus 1316 1724 96 48  4 4 4 4  0 2
-patch bottomStrip 1420 1724 384 44  0 10 0 10  0 1
-stamp bottomStrip b 4 1792 256 44
-stamp bezel t 268 1792 256 44
-stamp bezel b 532 1792 256 44
+patch bottomStrip 1420 1724 384 40  0 9 0 9  0 1
+stamp bottomStrip b 4 1792 256 40
+stamp bezel t 268 1792 256 40
+stamp bezel b 532 1792 256 40
 patch check 796 1792 36 36  8 8 8 8  0 2
 patch radio 840 1792 36 36  8 8 8 8  0 2
 patch checkHot 884 1792 36 36  8 8 8 8  0 2
@@ -84,3 +84,25 @@ patch track 1212 1792 48 16  4 3 4 3  0 2
 patch trackFill 1268 1792 48 16  4 3 4 3  0 2
 patch handleH 1324 1792 48 16  6 3 6 3  0 2
 patch handleHHot 1380 1792 48 16  6 3 6 3  0 2
+accent Blue 88 196 212
+accent Green 93 192 143
+accentToken 1 accentLine 51 154 103
+accentToken 1 accentFill 35 105 70
+accentToken 1 sel 21 64 43
+accentToken 1 selHot 29 86 57
+accentToken 1 chip 17 50 33
+accentToken 1 chipLine 41 123 82
+accent Violet 160 113 202
+accentToken 2 accentLine 116 68 159
+accentToken 2 accentFill 80 47 109
+accentToken 2 sel 49 28 66
+accentToken 2 selHot 65 38 88
+accentToken 2 chip 38 22 51
+accentToken 2 chipLine 93 54 126
+accent Red 203 104 98
+accentToken 3 accentLine 162 61 54
+accentToken 3 accentFill 111 42 37
+accentToken 3 sel 68 26 23
+accentToken 3 selHot 90 34 30
+accentToken 3 chip 53 20 18
+accentToken 3 chipLine 129 49 43
