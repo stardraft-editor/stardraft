@@ -136,7 +136,7 @@ Users: modders (STRATEGY.md, STR-3).
   works in the game only.
 - SCR-52: Start mod in the tab of a map with a mod saves the map and starts the game with that map (`--map`).
 - SCR-53: `stardraft-cli --mod <folder>` opens a map with a mod.
-- SCR-54: View > Graphics > Edit mod lighting opens the Mod lighting card over a map whose mod has mtl on (other tabs do not have the item, and
+- SCR-54: Tools > Edit mod lighting opens the Mod lighting card over a map whose mod has mtl on (other tabs do not have the item, and
   the card closes). It has a slider for red, green and blue (0 to 2 in steps of 0.05; 1 is no change). With Change over time it has two colors and
   the seconds of a cycle: First color is `end`, which the game starts with, and Second color is `start`. The map shows a slider's value while it moves, and the
   color that the mouse is over. When the mouse button goes up, the value goes into `[lighting]` of the mod's `mtl.ini`; the other text

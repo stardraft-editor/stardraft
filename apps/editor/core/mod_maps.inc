@@ -230,7 +230,7 @@ bool tabHasLightSettings() {
     const AppState& s = shellState();
     return s.ed && !activePage() && mdat::hasLighting(s.ed->gameData());
 }
-void toggleLightCard();  // (sdl_light_card.inc: View > Graphics > Edit mod lighting)
+void toggleLightCard();  // (sdl_light_card.inc: Tools > Edit mod lighting)
 void toggleModLight() {
     gLayers.modLight = !gLayers.modLight;
     setMessage(std::wstring(tr(gLayers.modLight ? L"The mod's lighting shows" : L"The mod's lighting is hidden")));

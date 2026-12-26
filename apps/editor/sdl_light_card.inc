@@ -1,4 +1,4 @@
-// The Mod lighting card (View > Graphics > Edit mod lighting; docs/spec/game-mods.md SCR-54): the light that mtl puts on
+// The Mod lighting card (Tools > Edit mod lighting; docs/spec/game-mods.md SCR-54): the light that mtl puts on
 // the map ([lighting] in the mod's samase\mtl.ini), with sliders over the map, which shows each change at once. A
 // release of the mouse writes the file. Only for a mod that has the plugin mtl (the Mod page turns it on).
 // The colors and their sliders are also on the mod's own page (core/views_mod_page.inc).

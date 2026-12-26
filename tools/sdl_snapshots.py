@@ -7746,7 +7746,7 @@ simstep 2400
 simstate
 """
 # The Mod lighting card: the sliders of a light that has two colors, then Change over time off and Undo.
-SCRIPTS["lightcard"] = """command view.modLight.edit
+SCRIPTS["lightcard"] = """command tools.modLight
 wait 50
 lostdrag 525,230-600,230
 move 500,230
