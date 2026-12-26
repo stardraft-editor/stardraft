@@ -5484,6 +5484,7 @@ constexpr UiText kRows[] = {
     {L"Text and screen", L"\uD14D\uC2A4\uD2B8\uC640 \uD654\uBA74"},
     {L"Units at a location", L"\uB85C\uCF00\uC774\uC158\uC758 \uC720\uB2DB"},
     {L"Units owned", L"\uC18C\uC720\uD55C \uC720\uB2DB"},
+    {L"Unit count", L"\uC720\uB2DB \uC218"},
     {L"Owns the most", L"\uAC00\uC7A5 \uB9CE\uC774 \uC18C\uC720"},
     {L"Owns the most at a location", L"\uB85C\uCF00\uC774\uC158\uC5D0\uC11C \uAC00\uC7A5 \uB9CE\uC774 \uC18C\uC720"},
     {L"Owns the fewest", L"\uAC00\uC7A5 \uC801\uAC8C \uC18C\uC720"},
@@ -6024,6 +6025,14 @@ constexpr UiText kRows[] = {
     {L"Save as new map", L"\uC0C8 \uB9F5\uC73C\uB85C \uC800\uC7A5"},
     {L"Restore to this point", L"\uC774 \uC2DC\uC810\uC73C\uB85C \uBCF5\uC6D0"},
     {L"Restore the map to this point? The later edits stay in the history.", L"\uB9F5\uC744 \uC774 \uC2DC\uC810\uC73C\uB85C \uBCF5\uC6D0\uD560\uAE4C\uC694? \uC774\uD6C4\uC758 \uD3B8\uC9D1\uC740 \uAE30\uB85D\uC5D0 \uB0A8\uC2B5\uB2C8\uB2E4."},
+    {L"Paint &to protected terrain", L"\uBCF4\uD638\uB41C \uC9C0\uD615\uAE4C\uC9C0 \uCE60\uD558\uAE30(&T)"},
+    {L"Paint to protected terrain", L"\uBCF4\uD638\uB41C \uC9C0\uD615\uAE4C\uC9C0 \uCE60\uD558\uAE30"},
+    {L"paint right up to protected tiles, also where the edge does not blend.", L"\uAC00\uC7A5\uC790\uB9AC\uAC00 \uC774\uC5B4\uC9C0\uC9C0 \uC54A\uB294 \uACF3\uC5D0\uC11C\uB3C4 \uBCF4\uD638\uB41C \uD0C0\uC77C \uBC14\uB85C \uC55E\uAE4C\uC9C0 \uCE60\uD569\uB2C8\uB2E4."},
+    {L"Isometric terrain goes right up to protected tiles", L"\uC544\uC774\uC18C\uBA54\uD2B8\uB9AD \uC9C0\uD615\uC774 \uBCF4\uD638\uB41C \uD0C0\uC77C \uBC14\uB85C \uC55E\uAE4C\uC9C0 \uCE60\uD574\uC9D1\uB2C8\uB2E4"},
+    {L"Isometric terrain blends in front of protected tiles", L"\uC544\uC774\uC18C\uBA54\uD2B8\uB9AD \uC9C0\uD615\uC774 \uBCF4\uD638\uB41C \uD0C0\uC77C \uC55E\uC5D0\uC11C \uC790\uC5F0\uC2A4\uB7FD\uAC8C \uC774\uC5B4\uC9D1\uB2C8\uB2E4"},
+    {L"&Add to favorites", L"\uC990\uACA8\uCC3E\uAE30\uC5D0 \uCD94\uAC00(&A)"},
+    {L"&Remove from favorites", L"\uC990\uACA8\uCC3E\uAE30\uC5D0\uC11C \uC81C\uAC70(&R)"},
+    {L"To add a favorite, click the star of a block.", L"\uC990\uACA8\uCC3E\uAE30\uB97C \uCD94\uAC00\uD558\uB824\uBA74 \uBE14\uB85D\uC758 \uBCC4\uC744 \uD074\uB9AD\uD558\uC138\uC694."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

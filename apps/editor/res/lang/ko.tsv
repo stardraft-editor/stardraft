@@ -5488,6 +5488,7 @@ Keyboard and mouse	키보드와 마우스
 Text and screen	텍스트와 화면
 Units at a location	로케이션의 유닛
 Units owned	소유한 유닛
+Unit count	유닛 수
 Owns the most	가장 많이 소유
 Owns the most at a location	로케이션에서 가장 많이 소유
 Owns the fewest	가장 적게 소유
@@ -6029,3 +6030,11 @@ Use only letters, digits and _ in a variable's name	변수 이름에는 문자, 
 Save as new map	새 맵으로 저장
 Restore to this point	이 시점으로 복원
 Restore the map to this point? The later edits stay in the history.	맵을 이 시점으로 복원할까요? 이후의 편집은 기록에 남습니다.
+Paint &to protected terrain	보호된 지형까지 칠하기(&T)
+Paint to protected terrain	보호된 지형까지 칠하기
+paint right up to protected tiles, also where the edge does not blend.	가장자리가 이어지지 않는 곳에서도 보호된 타일 바로 앞까지 칠합니다.
+Isometric terrain goes right up to protected tiles	아이소메트릭 지형이 보호된 타일 바로 앞까지 칠해집니다
+Isometric terrain blends in front of protected tiles	아이소메트릭 지형이 보호된 타일 앞에서 자연스럽게 이어집니다
+&Add to favorites	즐겨찾기에 추가(&A)
+&Remove from favorites	즐겨찾기에서 제거(&R)
+To add a favorite, click the star of a block.	즐겨찾기를 추가하려면 블록의 별을 클릭하세요.

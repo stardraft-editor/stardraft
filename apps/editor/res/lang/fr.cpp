@@ -5469,6 +5469,7 @@ constexpr UiText kRows[] = {
     {L"Text and screen", L"Texte et \u00E9cran"},
     {L"Units at a location", L"Unit\u00E9s \u00E0 un emplacement"},
     {L"Units owned", L"Unit\u00E9s poss\u00E9d\u00E9es"},
+    {L"Unit count", L"Nombre d'unit\u00E9s"},
     {L"Owns the most", L"Poss\u00E8de le plus"},
     {L"Owns the most at a location", L"Poss\u00E8de le plus \u00E0 un emplacement"},
     {L"Owns the fewest", L"Poss\u00E8de le moins"},
@@ -6009,6 +6010,14 @@ constexpr UiText kRows[] = {
     {L"Save as new map", L"Enregistrer comme nouvelle carte"},
     {L"Restore to this point", L"Restaurer jusqu'\u00E0 ce point"},
     {L"Restore the map to this point? The later edits stay in the history.", L"Restaurer la carte jusqu'\u00E0 ce point ? Les modifications suivantes restent dans l'historique."},
+    {L"Paint &to protected terrain", L"Peindre jusqu'au &terrain prot\u00E9g\u00E9"},
+    {L"Paint to protected terrain", L"Peindre jusqu'au terrain prot\u00E9g\u00E9"},
+    {L"paint right up to protected tiles, also where the edge does not blend.", L"peint jusqu'aux cases prot\u00E9g\u00E9es, m\u00EAme l\u00E0 o\u00F9 le bord ne se fond pas."},
+    {L"Isometric terrain goes right up to protected tiles", L"Le terrain isom\u00E9trique va jusqu'aux cases prot\u00E9g\u00E9es"},
+    {L"Isometric terrain blends in front of protected tiles", L"Le terrain isom\u00E9trique se fond avant les cases prot\u00E9g\u00E9es"},
+    {L"&Add to favorites", L"&Ajouter aux favoris"},
+    {L"&Remove from favorites", L"&Retirer des favoris"},
+    {L"To add a favorite, click the star of a block.", L"Pour ajouter un favori, cliquez sur l'\u00E9toile d'un bloc."},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

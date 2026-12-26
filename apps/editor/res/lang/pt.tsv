@@ -5473,6 +5473,7 @@ Keyboard and mouse	Teclado e mouse
 Text and screen	Texto e tela
 Units at a location	Unidades em um local
 Units owned	Unidades que possui
+Unit count	Número de unidades
 Owns the most	Possui a maioria
 Owns the most at a location	Possui a maioria em um local
 Owns the fewest	Possui a menor quantidade
@@ -6014,3 +6015,11 @@ Use only letters, digits and _ in a variable's name	Use apenas letras, dígitos 
 Save as new map	Salvar como novo mapa
 Restore to this point	Restaurar até este ponto
 Restore the map to this point? The later edits stay in the history.	Restaurar o mapa até este ponto? As alterações posteriores continuam no histórico.
+Paint &to protected terrain	Pintar a&té o terreno protegido
+Paint to protected terrain	Pintar até o terreno protegido
+paint right up to protected tiles, also where the edge does not blend.	pinta até os blocos protegidos, também onde a borda não combina.
+Isometric terrain goes right up to protected tiles	O terreno isométrico vai até os blocos protegidos
+Isometric terrain blends in front of protected tiles	O terreno isométrico se ajusta antes dos blocos protegidos
+&Add to favorites	&Adicionar aos favoritos
+&Remove from favorites	&Remover dos favoritos
+To add a favorite, click the star of a block.	Para adicionar um favorito, clique na estrela de um bloco.

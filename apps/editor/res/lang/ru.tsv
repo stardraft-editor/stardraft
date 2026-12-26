@@ -5473,6 +5473,7 @@ Keyboard and mouse	Клавиатура и мышь
 Text and screen	Текст и экран
 Units at a location	Юниты в локации
 Units owned	Принадлежащие юниты
+Unit count	Число юнитов
 Owns the most	Больше всех владеет
 Owns the most at a location	Больше всех владеет в локации
 Owns the fewest	Меньше всех владеет
@@ -6014,3 +6015,11 @@ Use only letters, digits and _ in a variable's name	В имени перемен
 Save as new map	Сохранить как новую карту
 Restore to this point	Восстановить до этого момента
 Restore the map to this point? The later edits stay in the history.	Восстановить карту до этого момента? Более поздние правки останутся в истории.
+Paint &to protected terrain	Рисовать до за&щищённой местности
+Paint to protected terrain	Рисовать до защищённой местности
+paint right up to protected tiles, also where the edge does not blend.	рисует вплотную к защищённым тайлам, даже где край не сочетается.
+Isometric terrain goes right up to protected tiles	Изометрическая местность доходит вплотную до защищённых тайлов
+Isometric terrain blends in front of protected tiles	Изометрическая местность сглаживается перед защищёнными тайлами
+&Add to favorites	&Добавить в избранное
+&Remove from favorites	&Убрать из избранного
+To add a favorite, click the star of a block.	Чтобы добавить блок в избранное, щёлкните его звезду.

@@ -5469,6 +5469,7 @@ constexpr UiText kRows[] = {
     {L"Text and screen", L"\u6587\u672C\u548C\u5C4F\u5E55"},
     {L"Units at a location", L"\u4F4D\u7F6E\u5904\u7684\u5355\u4F4D"},
     {L"Units owned", L"\u62E5\u6709\u7684\u5355\u4F4D"},
+    {L"Unit count", L"\u5355\u4F4D\u6570\u91CF"},
     {L"Owns the most", L"\u62E5\u6709\u6700\u591A"},
     {L"Owns the most at a location", L"\u5728\u4F4D\u7F6E\u5904\u62E5\u6709\u6700\u591A"},
     {L"Owns the fewest", L"\u62E5\u6709\u6700\u5C11"},
@@ -6009,6 +6010,14 @@ constexpr UiText kRows[] = {
     {L"Save as new map", L"\u53E6\u5B58\u4E3A\u65B0\u5730\u56FE"},
     {L"Restore to this point", L"\u6062\u590D\u5230\u6B64\u5904"},
     {L"Restore the map to this point? The later edits stay in the history.", L"\u5C06\u5730\u56FE\u6062\u590D\u5230\u6B64\u5904\uFF1F\u4E4B\u540E\u7684\u7F16\u8F91\u4F1A\u4FDD\u7559\u5728\u5386\u53F2\u8BB0\u5F55\u4E2D\u3002"},
+    {L"Paint &to protected terrain", L"\u7ED8\u5236\u5230\u53D7\u4FDD\u62A4\u5730\u5F62(&T)"},
+    {L"Paint to protected terrain", L"\u7ED8\u5236\u5230\u53D7\u4FDD\u62A4\u5730\u5F62"},
+    {L"paint right up to protected tiles, also where the edge does not blend.", L"\u7D27\u8D34\u53D7\u4FDD\u62A4\u7684\u56FE\u5757\u7ED8\u5236\uFF0C\u5373\u4F7F\u8FB9\u7F18\u65E0\u6CD5\u8854\u63A5\u3002"},
+    {L"Isometric terrain goes right up to protected tiles", L"\u7B49\u89D2\u5730\u5F62\u4F1A\u7D27\u8D34\u53D7\u4FDD\u62A4\u7684\u56FE\u5757"},
+    {L"Isometric terrain blends in front of protected tiles", L"\u7B49\u89D2\u5730\u5F62\u4F1A\u5728\u53D7\u4FDD\u62A4\u7684\u56FE\u5757\u524D\u8FC7\u6E21"},
+    {L"&Add to favorites", L"\u6DFB\u52A0\u5230\u6536\u85CF(&A)"},
+    {L"&Remove from favorites", L"\u4ECE\u6536\u85CF\u4E2D\u79FB\u9664(&R)"},
+    {L"To add a favorite, click the star of a block.", L"\u8981\u6DFB\u52A0\u6536\u85CF\uFF0C\u8BF7\u70B9\u51FB\u6A21\u5757\u4E0A\u7684\u661F\u6807\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

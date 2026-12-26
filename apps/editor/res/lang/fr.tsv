@@ -5473,6 +5473,7 @@ Keyboard and mouse	Clavier et souris
 Text and screen	Texte et écran
 Units at a location	Unités à un emplacement
 Units owned	Unités possédées
+Unit count	Nombre d'unités
 Owns the most	Possède le plus
 Owns the most at a location	Possède le plus à un emplacement
 Owns the fewest	Possède le moins
@@ -6014,3 +6015,11 @@ Use only letters, digits and _ in a variable's name	Utilisez uniquement des lett
 Save as new map	Enregistrer comme nouvelle carte
 Restore to this point	Restaurer jusqu'à ce point
 Restore the map to this point? The later edits stay in the history.	Restaurer la carte jusqu'à ce point ? Les modifications suivantes restent dans l'historique.
+Paint &to protected terrain	Peindre jusqu'au &terrain protégé
+Paint to protected terrain	Peindre jusqu'au terrain protégé
+paint right up to protected tiles, also where the edge does not blend.	peint jusqu'aux cases protégées, même là où le bord ne se fond pas.
+Isometric terrain goes right up to protected tiles	Le terrain isométrique va jusqu'aux cases protégées
+Isometric terrain blends in front of protected tiles	Le terrain isométrique se fond avant les cases protégées
+&Add to favorites	&Ajouter aux favoris
+&Remove from favorites	&Retirer des favoris
+To add a favorite, click the star of a block.	Pour ajouter un favori, cliquez sur l'étoile d'un bloc.

@@ -5473,6 +5473,7 @@ Keyboard and mouse	键盘和鼠标
 Text and screen	文本和屏幕
 Units at a location	位置处的单位
 Units owned	拥有的单位
+Unit count	单位数量
 Owns the most	拥有最多
 Owns the most at a location	在位置处拥有最多
 Owns the fewest	拥有最少
@@ -6014,3 +6015,11 @@ Use only letters, digits and _ in a variable's name	变量名只能使用字母�
 Save as new map	另存为新地图
 Restore to this point	恢复到此处
 Restore the map to this point? The later edits stay in the history.	将地图恢复到此处？之后的编辑会保留在历史记录中。
+Paint &to protected terrain	绘制到受保护地形(&T)
+Paint to protected terrain	绘制到受保护地形
+paint right up to protected tiles, also where the edge does not blend.	紧贴受保护的图块绘制，即使边缘无法衔接。
+Isometric terrain goes right up to protected tiles	等角地形会紧贴受保护的图块
+Isometric terrain blends in front of protected tiles	等角地形会在受保护的图块前过渡
+&Add to favorites	添加到收藏(&A)
+&Remove from favorites	从收藏中移除(&R)
+To add a favorite, click the star of a block.	要添加收藏，请点击模块上的星标。

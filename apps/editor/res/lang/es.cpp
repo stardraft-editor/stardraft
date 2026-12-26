@@ -5469,6 +5469,7 @@ constexpr UiText kRows[] = {
     {L"Text and screen", L"Texto y pantalla"},
     {L"Units at a location", L"Unidades en una ubicaci\u00F3n"},
     {L"Units owned", L"Unidades que posee"},
+    {L"Unit count", L"N\u00FAmero de unidades"},
     {L"Owns the most", L"Posee la mayor\u00EDa"},
     {L"Owns the most at a location", L"Posee la mayor\u00EDa en una ubicaci\u00F3n"},
     {L"Owns the fewest", L"Posee la menor cantidad"},
@@ -6009,6 +6010,14 @@ constexpr UiText kRows[] = {
     {L"Save as new map", L"Guardar como mapa nuevo"},
     {L"Restore to this point", L"Restaurar hasta este punto"},
     {L"Restore the map to this point? The later edits stay in the history.", L"\u00BFRestaurar el mapa hasta este punto? Los cambios posteriores se quedan en el historial."},
+    {L"Paint &to protected terrain", L"Pintar has&ta el terreno protegido"},
+    {L"Paint to protected terrain", L"Pintar hasta el terreno protegido"},
+    {L"paint right up to protected tiles, also where the edge does not blend.", L"pinta justo hasta las casillas protegidas, tambi\u00E9n donde el borde no encaja."},
+    {L"Isometric terrain goes right up to protected tiles", L"El terreno isom\u00E9trico llega hasta las casillas protegidas"},
+    {L"Isometric terrain blends in front of protected tiles", L"El terreno isom\u00E9trico se funde antes de las casillas protegidas"},
+    {L"&Add to favorites", L"&A\u00F1adir a favoritos"},
+    {L"&Remove from favorites", L"&Quitar de favoritos"},
+    {L"To add a favorite, click the star of a block.", L"Para a\u00F1adir un favorito, haz clic en la estrella de un bloque."},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }
