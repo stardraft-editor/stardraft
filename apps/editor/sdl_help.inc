@@ -360,6 +360,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         // A map page's frame (its title and its tabs: Classic triggers | Dynamic triggers, Units | Upgrades...): the
         // page's section, not the window's tabs of the open maps (files#tabs). The Triggers page: its shown tab's page.
         if (is((MapPagesView*)nullptr)) return gWorkspace == Workspace::ClassicTriggers ? (sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers") : "";
+        if (is((CampaignView*)nullptr) || is((CampaignFormView*)nullptr)) return "campaigns";
         if (is((QuickPickView*)nullptr)) return "map-view#quick-picker";
         if (is((PickPieView*)nullptr) || is((PieView*)nullptr)) return "map-view#pie-palette";
         if (is((UnitPropsView*)nullptr)) return "map-objects#unit-properties";

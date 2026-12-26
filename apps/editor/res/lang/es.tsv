@@ -1334,7 +1334,7 @@ Classic project	Proyecto clásico
 EUD project	Proyecto EUD
 Campaign project	Proyecto de campaña
 Mod project	Proyecto de mod
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	Un proyecto con todos los mapas de su campaña. Pase de un mapa al siguiente y copie datos y terreno entre los mapas.
+All the maps of your campaign in one place. What the player does in one map can change the maps after it.	Todos los mapas de su campaña en un solo lugar. Lo que el jugador hace en un mapa puede cambiar los mapas siguientes.
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Cree mods con sus propios gráficos y archivos de juego. Use sus propios MPQ y archivos de datos, para StarCraft 1.16.1 y Remastered.
 Land scale	Escala de tierra
 Coastline	Costa
@@ -2370,18 +2370,100 @@ Copy its terrain into the open map	Copiar su terreno al mapa abierto
 No maps yet: add the open map, or a map file	Aún no hay mapas: añade el mapa abierto o un archivo de mapa
 Select or make a folder for the campaign	Selecciona o crea una carpeta para la campaña
 Select campaign's folder	Selecciona la carpeta de la campaña
-Add decision…	Añadir una decisión…
-Add decision	Añadir una decisión
-Remove decision	Quitar la decisión
-Decisions	Decisiones
-Decision name	Nombre de la decisión
-Outcomes (separated by commas)	Resultados (separados por comas)
-No decisions: select the map that sets one, then Add a decision	No hay decisiones: selecciona el mapa que fija una y luego Añadir una decisión
+Add scenario outcome…	Añadir resultado de escenario…
+Add scenario outcome	Añadir resultado de escenario
+Remove scenario outcome	Quitar resultado de escenario
+Scenario outcomes	Resultados de escenario
 Change output folder…	Cambiar la carpeta de salida…
 Select output folder	Selecciona la carpeta de salida
 Check campaign	Comprobar la campaña
 Checking the campaign…	Comprobando la campaña…
 Build campaign	Compilar la campaña
+Units, upgrades, technologies	Unidades, mejoras, tecnologías
+Switch names	Nombres de interruptores
+When {1} is {2}	Cuando {1} es {2}
+New map, {1}	Mapa nuevo, {1}
+Copy of {1}	Copia de {1}
+Map file…	Archivo de mapa…
+Go there	Ir allí
+Copy settings	Copiar ajustes
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1} ya tiene un mapa siguiente. «Siempre» lo reemplaza. Un valor crea una rama y los demás valores siguen como ahora.
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	Los disparadores de victoria de {1} llevan entonces al mapa siguiente. Un mapa sin disparador de victoria recibe uno: los rivales no tienen edificios.
+After a victory in {1}, the game goes to {2}.	Después de una victoria en {1}, el juego va a {2}.
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	Cada parte reemplaza la misma parte en los mapas que seleccione. El terreno necesita mapas del mismo tamaño. Los mapas se guardan.
+Add next map…	Añadir mapa siguiente…
+Copy to other maps…	Copiar a otros mapas…
+Move earlier	Mover antes
+Move later	Mover después
+Remove link	Quitar enlace
+Each map of the campaign	Cada mapa de la campaña
+Each map that the build writes, one for each combination of the values	Cada mapa que escribe la compilación, uno por cada combinación de valores
+The map does not open	El mapa no se abre
+Back to {1}	Vuelve a {1}
+Wrong next map	Mapa siguiente incorrecto
+{1} is not a map of the campaign	{1} no es un mapa de la campaña
+No next map	Sin mapa siguiente
+Sets {1}	Fija {1}
+Checks ({1})	Comprobaciones ({1})
+Link	Enlace
+When	Cuándo
+No map selected	Ningún mapa seleccionado
+Select a map to see its commands. Drag the + of a map onto another map to go there.	Seleccione un mapa para ver sus comandos. Arrastre el + de un mapa a otro mapa para ir allí.
+None: the campaign ends here	Ninguno: la campaña termina aquí
+Sets	Fija
+Reads	Lee
+Copies in the build	Copias en la compilación
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1} tiene un nuevo disparador de victoria: los rivales no tienen edificios. Cámbielo en los disparadores clásicos.
+{1} goes to the next map after a victory	{1} va al mapa siguiente después de una victoria
+Add next map	Añadir mapa siguiente
+Link maps	Enlazar mapas
+{1} has one next map less	{1} tiene un mapa siguiente menos
+Copy from {1}	Copiar de {1}
+Copied to {1} maps	Mapas que recibieron la copia: {1}
+Add the next map. Drag it to a map to go there.	Añadir el mapa siguiente. Arrástrelo a un mapa para ir allí.
+The triggers of this map set the value	Los disparadores de este mapa fijan el valor
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	Ningún disparador de este mapa fija el valor todavía. Añada en los disparadores clásicos la acción que fija el resultado de escenario.
+The triggers of this map read the value	Los disparadores de este mapa leen el valor
+The value goes through this map to a map after it	El valor pasa por este mapa a un mapa posterior
+Not set yet	Sin fijar
+Goes to itself	Va a sí mismo
+To maps	A los mapas
+From map	Del mapa
+To map	Al mapa
+My campaign	Mi campaña
+Select folder for the campaign	Seleccionar carpeta para la campaña
+Output folder	Carpeta de salida
+output, in the campaign's folder	output, en la carpeta de la campaña
+The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	La campaña recibe una carpeta nueva con su nombre en la ubicación. Ponga sus mapas en la carpeta "source". Compilar la campaña escribe los mapas para jugar en la carpeta de salida.
+Value {1}	Valor {1}
+Counter: deaths of	Contador: muertes
+Counter: player	Contador: jugador
+The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Los triggers de {1} fijan el resultado de escenario. Los mapas siguientes lo leen. Tiene de 2 a 8 valores. El juego guarda el valor como un número de muertes: 1 para A, 2 para B.
+Edit…	Editar…
+Output folder…	Carpeta de salida…
+Show output	Mostrar salida
+Build one…	Compilar uno…
+{1} copies	{1} copias
+No scenario outcomes: select the map that sets one, then Add scenario outcome	Sin resultados de escenario: seleccione el mapa que fija uno y luego añádalo
+{1} has changes that are not saved. Save it, then do this again.	{1} tiene cambios sin guardar. Guárdelo y repita la acción.
+A value between two others has no name	Un valor entre otros dos no tiene nombre
+Edit scenario outcome	Editar resultado de escenario
+The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Los triggers de los mapas usan el contador. Quite primero esas filas o conserve el contador.
+Rename map	Cambiar nombre del mapa
+Renamed to {1}	Nombre nuevo: {1}
+Build one copy	Compilar una copia
+Built {1}	{1} compilado
+The name must be a folder's name, and the campaign needs a location	El nombre debe servir como nombre de carpeta, y la campaña necesita una ubicación
+The scenario outcome {1} is {2}.	El resultado de escenario {1} es {2}.
+Set the scenario outcome {1} to {2}.	Fijar el resultado de escenario {1} en {2}.
+Go to {1} after this map.	Ir a {1} después de este mapa.
+Go to {1} with {2} after this map.	Ir a {1} con {2} después de este mapa.
+the values that the triggers set	los valores que fijan los triggers
+The values that the triggers set	Los valores que fijan los triggers
+Next map	Mapa siguiente
+Scenario outcome	Resultado de escenario
+Set scenario outcome {1}	Fijar resultado de escenario {1}
+Scenario outcome {1}	Resultado de escenario {1}
 Building the campaign…	Compilando la campaña…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	No se pudo compilar la campaña. El mapa abierto tiene cambios sin guardar. Guárdalo y vuelve a compilar.
 Target	Destino

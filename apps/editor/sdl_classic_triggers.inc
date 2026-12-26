@@ -42,28 +42,13 @@ ClassicNames sdlTrigNames(const SdlClassicTrigModel& m) {
     // A map of the open campaign: its outcome rows by their names (docs/dev/campaign-outcomes.md). The file keeps the
     // game's rows: Deaths on a decision's counter, and Set next scenario with a map's name and outcome letters.
     if (campaignHere().map >= 0) {
-        n.conditionSentence = [](const ClassicCondition& c) -> std::string {
-            const stardraft::CampaignDecision* d = c.type == 15 && c.comparison == 10 ? gCampaign.decisionOf(c.unit, c.player) : nullptr;
-            if (!d || c.amount == 0 || c.amount > d->outcomes.size()) return {};
-            return "The outcome of \"" + d->name + "\" is \"" + d->outcomes[c.amount - 1] + "\"";
+        const auto joined = [](const std::vector<CampaignPart>& parts) {
+            std::wstring s;
+            for (const CampaignPart& p : parts) s += p.text;
+            return narrow(s);
         };
-        n.actionSentence = [&m](const ClassicAction& a) -> std::string {
-            if (a.type != 41 || !a.text) return {};
-            std::string letters;
-            const int j = gCampaign.nextMap(m.strings.get(a.text), letters);
-            if (j < 0) return {};
-            const auto stem = gCampaign.mapFile(size_t(j)).stem().u8string();
-            std::string s = "Go to " + std::string(stem.begin(), stem.end());
-            const std::vector<int>& mine = campaignHere().sets;
-            std::string parts;
-            for (size_t i = 0; i < letters.size() && i < mine.size(); ++i) {
-                const stardraft::CampaignDecision& d = gCampaign.decisions[size_t(mine[i])];
-                const size_t o = size_t(letters[i] - 'A');
-                if (o >= d.outcomes.size()) return {};
-                parts += std::string(parts.empty() ? "" : " and ") + "outcome \"" + d.outcomes[o] + "\" of \"" + d.name + "\"";
-            }
-            return s + (parts.empty() ? "" : " with " + parts) + " after the victory";
-        };
+        n.conditionSentence = [joined](const ClassicCondition& c) { return joined(campaignRowParts(c)); };
+        n.actionSentence = [&m, joined](const ClassicAction& a) { return joined(campaignRowParts(a, a.text ? m.strings.get(a.text) : std::string())); };
     }
     return n;
 }
@@ -122,6 +107,13 @@ public:
     bool pickOne(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, const draw::View& from, draw::Point at,
                  std::string& out) override {
         const draw::Point o = from.origin();
+        if (!gShotListPicks.empty()) {  // (a snapshot's --listpick: the item with that label, no picker)
+            const std::wstring want = widen(gShotListPicks.front());
+            gShotListPicks.pop_front();
+            const auto it = std::find_if(items.begin(), items.end(), [&](const ListPickItem& i) { return i.label == want; });
+            std::printf("list %s: %s\n", narrow(title).c_str(), it == items.end() ? "no such item" : narrow(want).c_str());
+            return it != items.end() && (out = it->value, true);
+        }
         if (gPopShot.wanted) {  // (a snapshot: the picker shows in the picture, sdl_popshot.inc)
             auto v = std::make_unique<ListPickView>(title, std::move(items), current);
             const draw::Point size = v->outerSize();

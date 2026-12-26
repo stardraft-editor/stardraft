@@ -93,6 +93,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_PROJ_OPEN, "project.open"}, {ID_PROJ_FROMMAP, "project.fromMap"}, {ID_PROJ_COMPILE, "project.build"},
     {ID_PROJ_ADDSCRIPT, "project.addScript"}, {ID_PROJ_ADDMUSIC, "project.addMusic"}, {ID_PROJ_ADDDOTS, "project.addDotImages"},
     {ID_PROJ_FOLDER, "project.openFolder"}, {ID_PROJ_SETTINGS, "project.settings"}, {ID_PROJ_IMPORT, "file.importProject"},
+    {ID_CAMPAIGN_NEW, "campaign.new"}, {ID_CAMPAIGN_OPEN, "campaign.open"}, {ID_CAMPAIGN_SHOW, "campaign.show"},
     {ID_FILE_SCMSCX, "file.importScmscx"}, {ID_FILE_SAVE, "file.save"}, {ID_FILE_SAVEAS, "file.saveAs"}, {ID_FILE_EXPORTMAP, "file.exportMap"},
     {ID_FILE_EXPORTIMAGE, "file.exportImage"}, {ID_COLLAB_SHARE, "file.collab.invite"}, {ID_COLLAB_JOIN, "file.collab.join"},
     {ID_FILE_CLOSE, "file.close"}, {ID_FILE_CLOSEALL, "file.closeAll"}, {ID_FILE_EXIT, "file.exit"},

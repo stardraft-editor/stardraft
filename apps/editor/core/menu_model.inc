@@ -110,7 +110,9 @@ MenuModel buildMenuModel() {
                    menuPopup(L"&Project", project),  // EUD projects: new, open, build, settings
                    menuPopup(L"&Import", {menuItem(ID_PROJ_IMPORT, L"&EUD project (experimental)\x2026"),  // EUD Editor 3 and 2, euddraft (core/views_import_project.inc)
                                           menuItem(ID_FILE_SCMSCX, L"&Map from SCMSCX\x2026")}),  // maps from scmscx.com (sdl_scmscx.inc)
-                   // (File > Campaign, roadmap R25: not offered until the campaign editor is ready; core/views_campaign.inc)
+                   menuPopup(L"&Campaign", {menuItem(ID_CAMPAIGN_NEW, L"&New campaign\x2026"),  // (roadmap R25; core/views_campaign.inc)
+                                            menuItem(ID_CAMPAIGN_OPEN, L"&Open campaign\x2026"),
+                                            menuItem(ID_CAMPAIGN_SHOW, L"&Show the campaign")}),
                    menuSeparator(),
                    menuItem(ID_FILE_SAVE, L"&Save"),
                    menuItem(ID_FILE_SAVEAS, L"Save &as\x2026"),
