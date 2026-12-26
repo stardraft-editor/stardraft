@@ -85,24 +85,52 @@ patch trackFill 1452 1792 48 16  4 3 4 3  0 2
 patch handleH 1508 1792 48 16  6 3 6 3  0 2
 patch handleHHot 1564 1792 48 16  6 3 6 3  0 2
 accent Red 206 146 120
-accent Violet 177 135 191
-accentToken 1 accentLine 132 80 150
-accentToken 1 accentFill 78 48 88
-accentToken 1 sel 41 25 47
-accentToken 1 selHot 56 34 64
-accentToken 1 chip 42 26 47
-accentToken 1 chipLine 105 64 118
-accent Green 153 180 114
-accentToken 2 accentLine 112 145 62
-accentToken 2 accentFill 66 86 37
-accentToken 2 sel 35 45 19
-accentToken 2 selHot 48 62 26
-accentToken 2 chip 35 46 20
-accentToken 2 chipLine 88 115 49
 accent Orange 207 162 102
-accentToken 3 accentLine 175 118 44
-accentToken 3 accentFill 103 70 26
-accentToken 3 sel 55 37 14
-accentToken 3 selHot 74 50 19
-accentToken 3 chip 57 39 16
-accentToken 3 chipLine 138 93 35
+accentToken 1 accentLine 175 118 44
+accentToken 1 accentFill 103 70 26
+accentToken 1 sel 55 37 14
+accentToken 1 selHot 74 50 19
+accentToken 1 chip 57 39 16
+accentToken 1 chipLine 138 93 35
+accent Yellow 181 168 106
+accentToken 2 accentLine 148 132 55
+accentToken 2 accentFill 87 78 32
+accentToken 2 sel 46 41 17
+accentToken 2 selHot 63 56 23
+accentToken 2 chip 47 42 17
+accentToken 2 chipLine 117 105 43
+accent Green 153 180 114
+accentToken 3 accentLine 112 145 62
+accentToken 3 accentFill 66 86 37
+accentToken 3 sel 35 45 19
+accentToken 3 selHot 48 62 26
+accentToken 3 chip 35 46 20
+accentToken 3 chipLine 88 115 49
+accent Turquoise 122 172 165
+accentToken 4 accentLine 72 135 126
+accentToken 4 accentFill 43 80 75
+accentToken 4 sel 23 42 40
+accentToken 4 selHot 31 57 54
+accentToken 4 chip 23 43 40
+accentToken 4 chipLine 57 106 100
+accent Blue 132 161 194
+accentToken 5 accentLine 76 112 154
+accentToken 5 accentFill 45 66 91
+accentToken 5 sel 24 35 48
+accentToken 5 selHot 32 48 66
+accentToken 5 chip 24 36 49
+accentToken 5 chipLine 60 89 122
+accent Purple 177 135 191
+accentToken 6 accentLine 132 80 150
+accentToken 6 accentFill 78 48 88
+accentToken 6 sel 41 25 47
+accentToken 6 selHot 56 34 64
+accentToken 6 chip 42 26 47
+accentToken 6 chipLine 105 64 118
+accent Pink 200 136 166
+accentToken 7 accentLine 159 78 116
+accentToken 7 accentFill 94 46 68
+accentToken 7 sel 50 24 36
+accentToken 7 selHot 68 33 49
+accentToken 7 chip 50 25 37
+accentToken 7 chipLine 126 62 92

@@ -7,9 +7,9 @@ from PIL import Image
 SS=4; D=2                       # working px and output px for each logical px
 def C(*c): return np.array(c,float)
 # The accent colors that a theme offers, its own first: a name (the editor's: theme.inc, kAccents) and a hue, saturation and lightness factor
-ACCENTS=dict(terran=[('Red',None),('Blue',(214,.52,1.)),('Green',(140,.38,.95)),('Violet',(272,.40,1.05))],
- protoss=[('Blue',None),('Green',(150,.50,.95)),('Violet',(272,.40,1.05)),('Red',(4,.50,1.))],
- zerg=[('Red',None),('Violet',(285,.30,1.)),('Green',(84,.40,.9)),('Orange',(34,.60,.95))])
+ACCENTS=dict(terran=[('Red',None),('Orange',(24,.58,1.)),('Yellow',(47,.52,.9)),('Green',(140,.38,.95)),('Turquoise',(178,.42,.9)),('Blue',(214,.52,1.)),('Purple',(272,.40,1.05)),('Pink',(328,.42,1.05))],
+ protoss=[('Blue',None),('Turquoise',(172,.50,.92)),('Green',(130,.38,.95)),('Yellow',(47,.50,.9)),('Orange',(24,.55,.98)),('Red',(4,.50,1.)),('Pink',(328,.40,1.05)),('Purple',(272,.40,1.05))],
+ zerg=[('Red',None),('Orange',(34,.60,.95)),('Yellow',(50,.46,.88)),('Green',(84,.40,.9)),('Turquoise',(172,.30,.9)),('Blue',(212,.34,1.)),('Purple',(285,.30,1.)),('Pink',(332,.34,1.03))])
 ACCENTED=('accentLine','accentFill','sel','selHot','chip','chipLine')     # the tokens that follow it
 TINT=None                       # the accent that is drawn now (build)
 def A(*c):                      # a color that follows the accent
@@ -197,7 +197,7 @@ def protoss():
 
 BANDW,TABH=192,30
 def zerg():
-    R=Race(); hi=C(198,150,120); midc=C(100,57,41); lo=C(28,13,10); iron=C(56,55,56)
+    R=Race(); hi=C(198,150,120); midc=C(100,57,41); lo=C(28,13,10); iron=C(56,55,56); thread=A(196,92,66); glow=A(206,92,62)
     R.tok=dict(COMMON,symbol=(230,204,104),accent=(238,216,116),accentBright=(246,230,156),bg=(14,13,13),panel=(24,22,22),ctl=(47,44,44),ctlHot=(70,62,60),ctlDown=(9,7,7),field=(6,5,6),text=(240,237,234),dim=(184,177,173),border=(68,62,60),borderHot=(180,140,122),borderStrong=(136,122,116),
      accentLine=(156,96,74),accentFill=(98,50,38),sel=(50,27,22),selHot=(68,37,30),thumb=(116,92,82),thumbHot=(164,128,112),rowLine=(41,37,36),gripDot=(140,120,112),rowHot=(48,37,34),hot=(47,44,44),rail=(18,16,16),readOnly=(18,16,16),readOnlyLine=(54,49,47),chip=(46,31,27),chipLine=(114,80,68),chipDim=(32,28,27),faint=(122,114,110))
     R.panel=surface(R.tok['panel'],.03); R.rail=surface(R.tok['rail'],.03); R.menu=R.rail; R.bg=surface(R.tok['bg'],.03); R.ground=surface((7,6,6),.03)
@@ -206,18 +206,18 @@ def zerg():
     def flesh(t,x,y):                            # brown to rose with the light, dark red patches
         G=per(eg,x,y); a=mix(np.broadcast_to(lo,(*x.shape,3)),midc,sm(.05,.55,t)); a=mix(a,hi,sm(.55,1.05,t)); a=a*(.88+.05*G)[...,None]; a=mix(a,C(88,24,16),sm(.3,1.5,per(eb,x,y))*.4); return mix(a,lo*.7,sm(1.3,2.4,G)*.35)
     class Skin_:                                 # what grows over the rail: heights, colors and what is covered
-        def __init__(S,x,y): S.x,S.y=x,y; S.h=np.zeros_like(x); S.a=np.zeros((*x.shape,3)); S.m=np.zeros(x.shape,bool); S.hole=np.zeros_like(x)
+        def __init__(S,x,y): S.x,S.y=x,y; S.h=np.zeros_like(x); S.a=np.zeros((*x.shape,3)); S.m=np.zeros(x.shape,bool); S.hole=np.zeros_like(x); S.lit=np.zeros_like(x)
         def strand(S,u,v,c0,rad,rib=0.,lift=0.,lean=1.6,where=True,pitch=3.):   # along u at v=c0(u), as thick as rad(u); rib(u): 0 smooth, 1 ribbed
             f=lambda g,t: g(t) if callable(g) else np.full_like(t,float(g))
             c=f(c0,u); sl=(f(c0,u+.5)-f(c0,u-.5)); rr=np.maximum(f(rad,u),.05); d=(v-c)/np.sqrt(1+sl*sl)/rr; H=np.sqrt(np.clip(1-d*d,0,1)); k=f(rib,u)
             w=.5+.5*np.cos((u+lean*d+sl*(v-c)*.5)*2*np.pi/pitch); w=w**.7; h=H*rr*.80+lift-k*(1-w)*1.15*sm(.0,.5,H); t=.06+.62*H-.26*d+k*(.34*w-.30)
             m=(np.abs(d)<1)&(h>S.h)&where; S.h=np.where(m,h,S.h); S.a=np.where(m[...,None],flesh(t,S.x,S.y),S.a); S.m|=m
-        def pore(S,d,r): S.h=S.h+.9*bump(d,r+.8,.7)*S.m-2.6*sm(r+.3,r-.6,d)*S.m; S.hole=np.maximum(S.hole,sm(r+.3,r-.4,d)*S.m)
+        def pore(S,d,r,lit=False): S.h=S.h+.9*bump(d,r+.8,.7)*S.m-2.6*sm(r+.3,r-.6,d)*S.m; S.hole=np.maximum(S.hole,sm(r+.3,r-.4,d)*S.m); S.lit=np.maximum(S.lit,lit*np.exp(-(d/(r*.5))**2)*S.m)       # lit: a dim light deep in it
         def color(S,spec=.55):
-            c=wet(S.h+S.m*.22*per(eb,S.x,S.y),S.a,S.x,S.y,spec); return speck(mix(c,C(6,4,4),S.hole*.96),58,.018,S.x,S.y)
-    def tube_rail(e2,x,y,T):                     # a dark rail under the flesh: two thin, dull lines
+            c=wet(S.h+S.m*.22*per(eb,S.x,S.y),S.a,S.x,S.y,spec); return speck(mix(mix(c,C(6,4,4),S.hole*.96),glow,S.lit*.85),58,.018,S.x,S.y)
+    def tube_rail(e2,x,y,T):                     # a dark rail under the flesh: two thin, dull lines, the one at the map in the accent with a faint shine beside it
         c=mix(np.broadcast_to(C(40,34,32),(*x.shape,3)),C(13,10,10),sm(0,T*.8,e2)); N=per(en,x,y); L=np.clip(.62+.22*N,.3,1)
-        c=mix(c,C(132,120,114),hard(0,1-e2)*L); c=mix(c,C(86,77,73),bump(e2,6.2,.4)*L*.8); return mix(c,C(3,3,4),bump(e2,3.2,.6)*.6)
+        c=mix(c,thread,np.exp(-np.maximum(e2-1,0)/3.4)*.42*L); c=mix(c,thread,hard(0,1-e2)*(.55+.45*L)); c=mix(c,C(86,77,73),bump(e2,6.2,.4)*L*.8); return mix(c,C(3,3,4),bump(e2,3.2,.6)*.6)
     def bezel():
         w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); T=np.where(hor,TV,TH)*1.; k_=np.where(hor,1.,.80); s_=2*np.pi/BP; q=(al-BL); v=e/k_; S=Skin_(x,y)
         bell=lambda t,c,wd: np.exp(-((((t-c+96)%192)-96)/wd)**2)
@@ -240,12 +240,12 @@ def zerg():
         w=190; x,y=grid(w,TV); y=y if side=='t' else TV-y; u=x-w/2; S=Skin_(x,y); b=lambda t,c,wd: np.exp(-((t-c)/wd)**2)
         body=lambda t: np.maximum(9.*np.exp(-(np.abs(t)/44)**2.6)+3.4*np.exp(-(np.abs(t)/76)**6)*np.clip((93-np.abs(t))/22,0,1)**.6,.05)
         S.strand(u,y,lambda t: 10.4+1.2*np.sin(t/17),lambda t: .84*body(t),lambda t: sm(.3,.7,b(np.abs(t),57,17)),2.); S.strand(u,y,lambda t: 11+4.*np.sin(t/21+1.),lambda t: 1.2*np.clip((86-np.abs(t))/20,0,1)**.6,0,8.2)
-        for px,py,pr in((-13,8.8,2.2),(0,10.4,3.),(13,9.2,2.)): S.pore(np.hypot(u-px,(y-py)*1.15),pr)
+        for px,py,pr in((-13,8.8,2.2),(0,10.4,3.),(13,9.2,2.)): S.pore(np.hypot(u-px,(y-py)*1.15),pr,True)
         return S.color(.45),blur(np.pad(S.m*1.,0),.2)*sm(0,.4,y)
     R.crest=crest
     def frame(w,h_,T,orn,cut,quiet=False):
         x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); hor=dy<dx; al=np.where(hor,x,y); e=np.minimum(dx,dy); o=rbox(x,y,.2,.2,w-.2,h_-.2,cut); ins=rbox(x,y,T,T,w-T,h_-T,cut*.6); t=np.minimum(o,-ins); N=per(en,x,y)
-        c=np.broadcast_to(C(34,31,31),(*x.shape,3))*1.; c=mix(c,C(5,4,4),hard(0,2+ins)); c=mix(c,C(132,118,111)*(.55 if quiet else .8),hard(0,1+ins)); c=mix(c,C(4,3,3),hard(0,1-o)); a=hard(0,o)*hard(0,-ins)
+        c=np.broadcast_to(C(34,31,31),(*x.shape,3))*1.; c=mix(c,C(5,4,4),hard(0,2+ins)); c=mix(c,C(132,118,111)*.55 if quiet else mix(C(100,88,83),thread,.5),hard(0,1+ins)); c=mix(c,C(4,3,3),hard(0,1-o)); a=hard(0,o)*hard(0,-ins)
         if T>=4 and not quiet:
             q=al-24; S=Skin_(x,y); f=2*np.pi/48; S.strand(q,e,lambda t: T*.44+T*.10*np.sin(f*t),lambda t: T*.26+T*.13*np.sin(f*t+1.2),lambda t: sm(-.3,.3,np.sin(f*t+4.4)),.8,1.2); S.strand(q,e,lambda t: T*.46+T*.24*np.sin(f*t+2.6),.75,0,2.2)
             if orn:
@@ -347,10 +347,10 @@ def draw(name,race,quiet,tint):      # the atlas, skin.txt's lines, the accent's
         L.append('%s %s %d %d %d %d'%(it[0],it[1],X,Y,w,h)+('' if it[0]=='stamp' else '  %d %d %d %d  %d %d'%(*it[3],it[4],it[5])))
     own={r for k,r,*_ in items if k in('patch','tile')}; assert tok['sel']!=tok['selHot'] and not {tok['sel'],tok['selHot']}&{c for k,c in tok.items() if k not in('sel','selHot')},name     # (the editor finds a picture by its token's color)
     return P_,L,tuple(int(v) for v in np.clip(R.face['sel'],0,255)),{k:tok[k] for k in follow}
-def build(name,race,quiet,dst):
-    os.makedirs(dst,exist_ok=True); base,L,swatch,_=draw(name,race,quiet,None); acc=ACCENTS[name][:1 if quiet else None]; L.append('accent %s %d %d %d'%(acc[0][0],*swatch))
-    for i,(n,tint) in enumerate(acc[1:],1):      # another accent: only the pixels that it changes
-        o,_,swatch,tok=draw(name,race,quiet,tint); assert (o[...,3]==base[...,3]).all(); m=(o[...,:3]!=base[...,:3]).any(-1)&(base[...,3]>0); d=np.zeros_like(o); d[m]=o[m]; d[m,3]=255
+def build(name,quiet,dst,pics):          # pics: what draw made for each accent
+    os.makedirs(dst,exist_ok=True); base,L,swatch,_=pics[0]; acc=ACCENTS[name][:1 if quiet else None]; L.append('accent %s %d %d %d'%(acc[0][0],*swatch))
+    for i,(n,_) in enumerate(acc[1:],1):      # another accent: only the pixels that it changes
+        o,_,swatch,tok=pics[i]; assert (o[...,3]==base[...,3]).all(); m=(o[...,:3]!=base[...,:3]).any(-1)&(base[...,3]>0); d=np.zeros_like(o); d[m]=o[m]; d[m,3]=255
         Image.fromarray(d).save(f'{dst}/accent{i}.png',optimize=True); L.append('accent %s %d %d %d'%(n,*swatch)); L+=['accentToken %d %s %d %d %d'%(i,k,*c) for k,c in tok.items()]
     Image.fromarray(base).save(dst+'/atlas.png'); open(dst+'/skin.txt','w',newline='\n').write('\n'.join(L)); print(dst,base.shape)
 # --- the Start screen's wall: calm, one quiet surface with hardly visible large seams ---------
@@ -369,4 +369,5 @@ if __name__=='__main__':
     base=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'skins')
     only=sys.argv[2:] or list(THEMES)
     with E(min(8,os.cpu_count() or 4)) as ex:
-        [f.result() for f in [ex.submit(build,n,THEMES[n],q,f'{base}/{n}-{"plated" if q else "full"}') for q in(False,True) for n in only]]
+        jobs=[(n,q,[ex.submit(draw,n,THEMES[n],q,t) for _,t in ACCENTS[n][:1 if q else None]]) for q in(False,True) for n in only]
+        for n,q,f in jobs: build(n,q,f'{base}/{n}-{"plated" if q else "full"}',[p.result() for p in f])
