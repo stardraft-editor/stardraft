@@ -1334,7 +1334,7 @@ Classic project	Proyecto clásico
 EUD project	Proyecto EUD
 Campaign project	Proyecto de campaña
 Mod project	Proyecto de mod
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	Un proyecto con todos los mapas de su campaña. Pase de un mapa al siguiente y copie datos y terreno entre los mapas.
+All the maps of your campaign in one place. What the player does in one map can change the maps after it.	Todos los mapas de su campaña en un solo lugar. Lo que el jugador hace en un mapa puede cambiar los mapas siguientes.
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Cree mods con sus propios gráficos y archivos de juego. Use sus propios MPQ y archivos de datos, para StarCraft 1.16.1 y Remastered.
 Land scale	Escala de tierra
 Coastline	Costa
@@ -2382,6 +2382,41 @@ Select output folder	Selecciona la carpeta de salida
 Check campaign	Comprobar la campaña
 Checking the campaign…	Comprobando la campaña…
 Build campaign	Compilar la campaña
+My campaign	Mi campaña
+Select folder for the campaign	Seleccionar carpeta para la campaña
+Output folder	Carpeta de salida
+output, in the campaign's folder	output, en la carpeta de la campaña
+The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	La campaña recibe una carpeta nueva con su nombre en la ubicación. Ponga sus mapas en la carpeta "source". Compilar la campaña escribe los mapas para jugar en la carpeta de salida.
+Outcome {1}	Resultado {1}
+Counter: deaths of	Contador: muertes
+Counter: player	Contador: jugador
+The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Los triggers de {1} fijan el resultado. Los mapas siguientes lo leen. Una decisión tiene de 2 a 8 resultados. El juego guarda el valor como un número de muertes: 1 para A, 2 para B.
+Edit…	Editar…
+Output folder…	Carpeta de salida…
+Show output	Mostrar salida
+Build one…	Compilar uno…
+{1} copies	{1} copias
+No decisions: select the map that sets one, then Add decision	Sin decisiones: seleccione el mapa que fija una y luego añada la decisión
+{1} has changes that are not saved. Save it, then do this again.	{1} tiene cambios sin guardar. Guárdelo y repita la acción.
+An outcome between two others has no name	Un resultado entre otros dos no tiene nombre
+Edit decision	Editar decisión
+The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Los triggers de los mapas usan el contador. Quite primero esas filas o conserve el contador.
+Rename map	Cambiar nombre del mapa
+Renamed to {1}	Nombre nuevo: {1}
+Build one copy	Compilar una copia
+Built {1}	{1} compilado
+The name must be a folder's name, and the campaign needs a location	El nombre debe servir como nombre de carpeta, y la campaña necesita una ubicación
+The outcome of {1} is {2}.	El resultado de {1} es {2}.
+Set the outcome of {1} to {2}.	Fijar el resultado de {1} en {2}.
+Go to {1} after this map.	Ir a {1} después de este mapa.
+Go to {1} with {2} after this map.	Ir a {1} con {2} después de este mapa.
+the outcomes that the triggers set	los resultados que fijan los triggers
+The outcomes that the triggers set	Los resultados que fijan los triggers
+Next map	Mapa siguiente
+Outcomes	Resultados
+Decision	Decisión
+Set outcome of {1}	Fijar resultado de {1}
+Outcome of {1}	Resultado de {1}
 Building the campaign…	Compilando la campaña…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	No se pudo compilar la campaña. El mapa abierto tiene cambios sin guardar. Guárdalo y vuelve a compilar.
 Target	Destino

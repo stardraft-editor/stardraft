@@ -1,0 +1,43 @@
+<h1 id="campaigns">Campaigns</h1>
+<p>A campaign is a list of maps that the player plays one after the other. What the player does in one map can change the maps after it. For this, StarDraft makes a copy of the next map for each outcome, and the game loads the correct copy.</p>
+<p>The menu File &gt; Campaign has the commands. A campaign is for classic maps and one player. EUD projects cannot be in it, because the game does not go to the next map after an EUD map.</p>
+<h2 id="make-a-campaign">Make a campaign</h2>
+<ol>
+<li>Select File &gt; Campaign &gt; New campaign, or the Campaign project card on the start page.</li>
+<li>Type a name and select a location. The campaign gets a folder with its name there. The folder "source" in it is for your maps.</li>
+<li>Select the target. <strong>StarCraft: Remastered</strong> keeps the maps as they are. <strong>Classic</strong> writes maps that StarCraft 1.16.1 also opens.</li>
+<li>Select Create. The Campaign window opens.</li>
+<li>Add your maps with Add open map or Add map. Put them in the order of the campaign with Move up and Move down.</li>
+</ol>
+<p>When you open a map of a campaign, StarDraft finds its campaign. File &gt; Campaign &gt; Show the campaign shows the window again.</p>
+<h2 id="next-map">Go to the next map</h2>
+<p>In the Classic triggers page, select Add action, then <strong>Next map</strong> in the group Campaign. Put the action in the same trigger as Victory, before Victory. The game loads the map when the player continues after the win.</p>
+<h2 id="decisions">Decisions and outcomes</h2>
+<p>A decision is something that the player does in one map and that later maps read. It has 2 to 8 outcomes. Example: the decision "Weapon" has the outcomes "Battlecruiser" and "Nuke".</p>
+<ol>
+<li>In the Campaign window, select the map in which the player decides. Then select Add decision.</li>
+<li>Type the name and the outcomes.</li>
+<li>Open that map. Add the action <strong>Set outcome of Weapon</strong> to the triggers that decide. The last outcome that a trigger sets counts.</li>
+<li>In the trigger that ends the map, add <strong>Next map</strong>. Keep "the outcomes that the triggers set". Or select one outcome: the trigger then always goes to the copy for that outcome.</li>
+<li>Open a later map. Add the condition <strong>Outcome of Weapon</strong> to the triggers that must run for one outcome only.</li>
+</ol>
+<p>When no trigger set the outcome, the next map gets the first outcome (A).</p>
+<h3 id="counters">The counter of a decision</h3>
+<p>The game keeps the outcome as a number of deaths of a unit type that no player has: 1 for A, 2 for B, and so on. StarDraft selects a unit type that your maps do not use. If your triggers already use a death counter for the choice, select its unit and player in Edit. A trigger "Set deaths" to 2 is then the same as "Set outcome" to B.</p>
+<p>The game does not take deaths, switches or scores to the next map. Each copy has one more trigger at the start that sets the counter.</p>
+<h2 id="build">Check and build</h2>
+<p>Save your maps first. Then select Check campaign to see the problems. Problems that stop the build are first in the list, then the warnings.</p>
+<p>Build campaign writes the maps to play into the output folder. Your maps in "source" do not change. The letters in a file name are the outcomes: "Mission 3_B_A.scx" is Mission 3 after outcome B of the first decision and outcome A of the second.</p>
+<ul>
+<li>A map gets a copy for each combination of the outcomes that it or a later map reads. The limit is 8 copies of one map.</li>
+<li>Build one writes one copy of the selected map, for the outcomes that you select. Use it to try a map.</li>
+<li>Keep all files of the output folder together, and start with the first map.</li>
+</ul>
+<h2 id="change-a-campaign">Change a campaign</h2>
+<ul>
+<li>Rename gives a map a new file name and changes the Next map actions that go to it.</li>
+<li>Take out removes a map from the list. The file stays.</li>
+<li>Copy its data and Copy its terrain put the unit, upgrade and technology settings or the terrain of the selected map into the open map.</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>StarDraft made this page. The outcomes were tested with StarCraft's game logic in a simulator: each map loaded by the name that the game gave for the next map. <em>Unconfirmed</em>: the folder in which StarCraft itself looks for the next map. If it does not find the map, put the output maps into StarCraft's Maps folder.</p>

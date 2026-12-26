@@ -221,34 +221,54 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   Remastered, the folders "source" and "output", no decisions); a damaged file does not load and nothing crashes.
 - PRJ-88: A map in the campaign folder is kept by its path relative to the folder; any other map keeps its full path.
 - PRJ-89: A map is in a campaign once. Adding the same file again does nothing; the status bar says it is in the campaign.
-- PRJ-90: A new campaign needs a folder with no `campaign.json`. The folder is made when it does not exist, and the name is the folder's name.
-- PRJ-91: The campaign window changes the file at once: Add open map, Add a map, Move up, Move down, Take out. Take
+- PRJ-90: File > Campaign > New campaign (and the start page's Campaign project card) asks for the name, the location, the
+  output folder and the target. It makes a folder with the campaign's name in the location, with `campaign.json` and the
+  folder "source". A folder that has a `campaign.json` is refused, and the form keeps its values after an error.
+- PRJ-91: The campaign window changes the file at once: Add open map, Add map, Move up, Move down, Rename, Take out. Take
   out keeps the map's file.
+- PRJ-114: Rename gives the selected map's file a new name and changes the Set next scenario texts that name it in all
+  the campaign's maps. When a map of the campaign in any tab has unsaved changes, Rename, Remove decision and the builds
+  do nothing and name that map.
 - PRJ-92: Open opens the selected map in a tab. The maps of a campaign are classic maps, not projects.
 - PRJ-93: Copy its data and Copy its terrain put the selected map's unit, upgrade and technology settings, or its
   terrain, into the open map. Each is one undo step in the open map. A protected source map is refused.
-- PRJ-94: One campaign is open at a time.
+- PRJ-94: One campaign is open at a time. File > Campaign > Show the campaign shows it, or else the last one. A map whose
+  folder, or the folder above it, has a campaign with that map opens the campaign with it (no window shows). File > Open,
+  and a drop on the window, open a `campaign.json` too.
 - PRJ-105: A campaign has one target: StarCraft: Remastered (the default value) or Classic (the 1.16.1 game and
   Remastered). The Campaign window shows it in a dropdown at the top; a change is saved at once and clears the checks.
+- PRJ-115: A decision has a name, the map that sets it, 2 to 8 outcomes and a death counter (a unit type and a player). The
+  form of Add decision and Edit gives them; a new decision gets an unused unit type that no map of the campaign uses. The
+  value of the counter is the outcome's number: 1 for A, 2 for B. When the maps' triggers use the counter, Edit does not
+  change it. Remove takes the decision's letter out of the Set next scenario texts of its map.
+- PRJ-116: The triggers of the map that sets a decision set its counter at any time during play (Set deaths, set to). A Set
+  next scenario with the map's plain name ("Mission 2.scx") goes to the copy of the outcomes that are set when it runs:
+  the build makes one trigger for each outcome from it, with a condition on the counter. An outcome that was never set is
+  outcome A. A name with letters ("Mission 2_B.scx") always goes to that copy.
 - PRJ-106: Build campaign (CLI `campaign-build`) writes into the output folder each map, and one copy of a map for
-  each outcome that it carries (docs/dev/campaign-outcomes.md): a first trigger sets the decisions' death counters, and
+  each combination of the outcomes that it carries and that a map before it can go to (docs/dev/campaign-outcomes.md): a first trigger sets the decisions' death counters, and
   each Set next scenario gets the name of the correct copy. The source maps do not change. The output folder must not
   hold a source map, and two maps must not have the same name (in any case).
 - PRJ-107: For the Remastered target the built maps keep their version and their strings (STR or STRx). For the Classic
   target a VER 206 map is written as 205, a VER 64 map as 63, and the strings as STR.
 - PRJ-108: Before the build writes a file, it runs the checks. These stop the build, for each target: a Set next
-  scenario that names no map of the campaign, or a map but no copy that the build writes (no letter or a wrong letter
-  for a decision that the next map carries, or a decision that is set after this map; the message names the copies
-  that the build writes); a next map name of more than 31 bytes (the game keeps it in 32 bytes);
+  scenario that names no map of the campaign, or a map but no copy that the build writes (a wrong letter for a decision
+  that the next map carries, or a decision that is set after this map; the message names the copies that the build
+  writes); a trigger with a plain next map name that adds to or subtracts from the counter, or that has no room for the
+  conditions on the counters (PRJ-116); a next map name of more than 31 bytes (the game keeps it in 32 bytes);
   EUD conditions or actions (the game does not go on after an EUD map); the map of an EUD project; a Cosmonarchy BW map
   (its units, sprites or CRIG lines). For Classic also: strings that need more than 65535 bytes in STR, and a player
   color of Remastered only (CRGB colors 12 to 21). When a check stops the build, no file is written.
 - PRJ-109: Warnings do not stop the build: a map before the last with no Set next scenario, a decision that no map reads,
-  an outcome that no map goes to, a map that sets a decision's counter itself. For Classic also: a CRGB color that is
+  an outcome that no map goes to, a map that no map goes to, a trigger with more than one next map (the game goes to the
+  last one), a map after it that sets a decision's counter, a counter set to a number that is no outcome, and units of a
+  counter's type on a map. For Classic also: a CRGB color that is
   random, the player's choice or an RGB value (1.16.1 shows the COLR color), and an Ogg Vorbis sound (1.16.1 plays WAV only).
 - PRJ-110: Check campaign (CLI `campaign-build --check`) runs the same checks and writes nothing. The Campaign window
   lists the results of the last check or build: first the problems that stop the build, then the warnings. A changed
-  campaign clears the list.
+  campaign clears the list. After a check, the window shows the number of copies at each map.
+- PRJ-117: Build one (CLI `campaign-build --map --outcomes`) writes one copy of the selected map: a form asks for the
+  outcome of each decision that the map carries.
 - PRJ-111: A map needs at most 8 copies; a map that needs more stops the build with the count. A map that does not open
   stops the check and the build with its name. These also stop them: a decision with fewer than 2 or more than 8
   outcomes, a counter that is not a unit type (0 to 227) and a player (1 to 12) of the game (else the first trigger
@@ -315,7 +335,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - No change of a file that the user linked or imported from.
 - No own build system: euddraft builds. StarDraft makes its input.
 - No import into an existing project, and no export back to EUD Editor.
-- No Cosmonarchy BW campaigns (its `manifest.yml` and bank variables) yet, and no in-game proof of the folder that Set
+- No Cosmonarchy BW campaigns (its `manifest.yml` and bank variables) yet, and no proof in the real game of the folder that Set
   next scenario reads (docs/dev/research-campaign-projects.md, tests T1 to T15).
 
 ## Code map
@@ -343,12 +363,14 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - `tools/tests/import_test.cpp`, `import_ee2_test.cpp`, `import_ee3_*_test.cpp`: the import of each kind.
 - `tools/tests/editor_test.cpp`: the campaign file, Copy data and Copy terrain.
 - `tools/tests/campaign_test.cpp`: the campaign file (version, target, old and damaged files), the copies for the
-  outcomes, both targets (VER, STR and STRx) and each check that stops the build or warns.
+  outcomes, both targets (VER, STR and STRx), outcomes set during play, Rename, Edit and Remove, and each check that stops
+  the build or warns.
 - `tools/tests/platform_test.cpp`: the Log's text with the user's name made generic.
 - Snapshot cases (`tools/sdl_snapshots.py`): `dialog-newproject`, `dialog-import-1` to `dialog-import-4`, `import-project`,
   `project-scriptpreview`, `project-topbar`, `untitled-project`, `data-newproject-build`, `map-tabs`, `drop-project`,
   `project-script-reopen`, `map-dialog-message-build`, `dialog-campaign`, `dialog-campaign-check`,
-  `dialog-campaign-check-missing`.
+  `dialog-campaign-check-missing`, `dialog-campaign-new`, `dialog-campaign-decision`, `campaign-triggers`,
+  `campaign-triggers-add`.
 
 ## Open questions
 

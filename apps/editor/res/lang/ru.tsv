@@ -1255,7 +1255,7 @@ Classic project	Классический проект
 EUD project	Проект EUD
 Campaign project	Проект кампании
 Mod project	Проект мода
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	Проект со всеми картами вашей кампании. Переходите от одной карты к следующей и копируйте данные и ландшафт между картами.
+All the maps of your campaign in one place. What the player does in one map can change the maps after it.	Все карты вашей кампании в одном месте. То, что игрок делает на одной карте, может изменить следующие карты.
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Создавайте моды с собственной графикой и игровыми файлами. Используйте собственные MPQ и файлы данных для StarCraft 1.16.1 и Remastered.
 Land scale	Масштаб суши
 Coastline	Береговая линия
@@ -2382,6 +2382,41 @@ Select output folder	Выберите папку вывода
 Check campaign	Проверить кампанию
 Checking the campaign…	Проверка кампании…
 Build campaign	Собрать кампанию
+My campaign	Моя кампания
+Select folder for the campaign	Выберите папку для кампании
+Output folder	Папка вывода
+output, in the campaign's folder	output, в папке кампании
+The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	В указанном месте создаётся новая папка с именем кампании. Поместите карты в папку «source». Сборка записывает карты для игры в папку вывода.
+Outcome {1}	Исход {1}
+Counter: deaths of	Счётчик: смерти
+Counter: player	Счётчик: игрок
+The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Триггеры карты {1} задают исход. Следующие карты его читают. У решения от 2 до 8 исходов. Игра хранит значение как число смертей: 1 для A, 2 для B.
+Edit…	Изменить…
+Output folder…	Папка вывода…
+Show output	Показать вывод
+Build one…	Собрать одну…
+{1} copies	Копий: {1}
+No decisions: select the map that sets one, then Add decision	Решений нет: выберите карту, которая задаёт решение, затем добавьте его
+{1} has changes that are not saved. Save it, then do this again.	В {1} есть несохранённые изменения. Сохраните карту и повторите.
+An outcome between two others has no name	У исхода между двумя другими нет имени
+Edit decision	Изменить решение
+The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Триггеры карт используют этот счётчик. Сначала удалите эти строки или оставьте счётчик.
+Rename map	Переименовать карту
+Renamed to {1}	Новое имя: {1}
+Build one copy	Собрать одну копию
+Built {1}	Собрано: {1}
+The name must be a folder's name, and the campaign needs a location	Имя должно подходить для папки, и кампании нужно расположение
+The outcome of {1} is {2}.	Исход решения {1}: {2}.
+Set the outcome of {1} to {2}.	Задать исход решения {1}: {2}.
+Go to {1} after this map.	После этой карты перейти к {1}.
+Go to {1} with {2} after this map.	После этой карты перейти к {1}, исход: {2}.
+the outcomes that the triggers set	который задали триггеры
+The outcomes that the triggers set	Исходы, которые задали триггеры
+Next map	Следующая карта
+Outcomes	Исходы
+Decision	Решение
+Set outcome of {1}	Задать исход: {1}
+Outcome of {1}	Исход: {1}
 Building the campaign…	Сборка кампании…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Не удалось собрать кампанию. В открытой карте есть несохранённые изменения. Сохраните её и соберите снова.
 Target	Цель

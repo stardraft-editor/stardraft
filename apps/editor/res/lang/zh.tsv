@@ -1257,7 +1257,7 @@ Classic project	经典项目
 EUD project	EUD 项目
 Campaign project	战役项目
 Mod project	模组项目
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	包含战役所有地图的项目。可以从一张地图切换到下一张，并在地图之间复制数据和地形。
+All the maps of your campaign in one place. What the player does in one map can change the maps after it.	战役的所有地图集中在一处。玩家在一张地图中的行为可以改变之后的地图。
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	用您自己的图形和游戏文件制作模组。使用您自己的 MPQ 和数据文件，适用于 StarCraft 1.16.1 和 Remastered。
 Land scale	陆地规模
 Coastline	海岸线
@@ -2382,6 +2382,41 @@ Select output folder	选择输出文件夹
 Check campaign	检查战役
 Checking the campaign…	正在检查战役…
 Build campaign	构建战役
+My campaign	我的战役
+Select folder for the campaign	选择战役所在的文件夹
+Output folder	输出文件夹
+output, in the campaign's folder	output，位于战役文件夹中
+The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	在所选位置新建以战役命名的文件夹。请将地图放入“source”文件夹。构建战役会把可玩的地图写入输出文件夹。
+Outcome {1}	结果 {1}
+Counter: deaths of	计数器：死亡数
+Counter: player	计数器：玩家
+The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B.	{1} 的触发器设置结果，之后的地图读取它。一个决定有 2 到 8 个结果。游戏以死亡数保存该值：A 为 1，B 为 2。
+Edit…	编辑…
+Output folder…	输出文件夹…
+Show output	显示输出
+Build one…	构建一个…
+{1} copies	{1} 个副本
+No decisions: select the map that sets one, then Add decision	没有决定：选择设置决定的地图，然后添加决定
+{1} has changes that are not saved. Save it, then do this again.	{1} 有未保存的更改。请保存，然后重试。
+An outcome between two others has no name	两个结果之间有一个结果没有名称
+Edit decision	编辑决定
+The triggers of the maps use the counter. Remove those rows first, or keep the counter.	地图的触发器正在使用该计数器。请先删除这些行，或保留该计数器。
+Rename map	重命名地图
+Renamed to {1}	已重命名为 {1}
+Build one copy	构建一个副本
+Built {1}	已构建 {1}
+The name must be a folder's name, and the campaign needs a location	名称必须可用作文件夹名，且战役需要一个位置
+The outcome of {1} is {2}.	{1} 的结果是 {2}。
+Set the outcome of {1} to {2}.	将 {1} 的结果设为 {2}。
+Go to {1} after this map.	本地图结束后前往 {1}。
+Go to {1} with {2} after this map.	本地图结束后以 {2} 前往 {1}。
+the outcomes that the triggers set	触发器设置的结果
+The outcomes that the triggers set	触发器设置的结果
+Next map	下一张地图
+Outcomes	结果
+Decision	决定
+Set outcome of {1}	设置 {1} 的结果
+Outcome of {1}	{1} 的结果
 Building the campaign…	正在构建战役…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	无法构建战役。已打开的地图有未保存的更改。请保存，然后再次构建。
 Target	目标

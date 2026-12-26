@@ -1,11 +1,36 @@
 # Campaign outcomes (design)
 
-Status: a first version is built: the campaign file (folders, decisions), the build (`src/campaign_build.cpp`), the
-CLI (`campaign-build`), the outcome rows by name on the Classic triggers page, and the Campaign window's decisions and
-Build the campaign; the targets (Remastered, Classic) and the checks before a build (docs/spec/projects.md PRJ-105 to
-PRJ-112). Tested by `campaign_test`. Not built yet: Build the variant… in the window, the pickers for the
-two rows, the rename tool, reachable variants only. Not tested in the game yet. Roadmap R25 (Campaign project; the Start page shows it as "Coming
-later").
+Status: built. The campaign file (folders, decisions), the build (`src/campaign_build.cpp`), the CLI (`campaign-build`),
+the outcome rows and their lists on the Classic triggers page, the Campaign window (decisions, Rename, Build one, Build
+campaign), the targets and the checks (docs/spec/projects.md PRJ-87 to PRJ-117). Tested by `campaign_test`, and played in
+psi, a program that runs the game logic of StarCraft 1.17 (see "Outcomes set during play"). Not tested in the real game
+yet: the folder rule ("Open questions"). Roadmap R25. The sections after "Outcomes set during play" are the first design;
+where they differ, this section and the spec win.
+
+## Outcomes set during play
+
+The game does not keep a counter from one map to the next, so each copy sets it again. The mapper works with the counter
+as with any variable:
+
+1. In the map that sets the decision, any trigger sets the outcome: "Set the outcome of Weapon to Nuke" (Set deaths, set
+   to 2). It can change later; the last value counts.
+2. One trigger ends the map: "Go to Mission 2 with the outcomes that the triggers set" (Set next scenario, text
+   "Mission 2.scx") and Victory.
+3. The build makes one trigger for each outcome from that trigger, in the same place. Each has one more condition on the
+   counter: the first outcome "at most 1" (so a value that was never set is outcome A), the last "at least n", the others
+   "exactly". Their texts are "Mission 2_A.scx", "Mission 2_B.scx". When the same trigger sets the counter itself, the
+   outcome is known and one trigger is enough. With two decisions, the triggers are the combinations.
+4. Each copy's first trigger sets the counters, so the conditions "The outcome of Weapon is Nuke" read them in every map
+   after it, for every player.
+
+A text with letters ("Mission 2_B.scx") still selects one copy. The build makes only the copies that a map before them can
+go to.
+
+**Played in psi (2026-12-26):** three maps, Weapon (2 outcomes, set in map 1) and Ally (3 outcomes, set in map 2), for both
+targets. For each of the 12 combinations of set and unset values, the triggers set the values during play, the map ended
+in a victory, the next map name in the game's memory was the correct copy, and the triggers of that copy, also a computer
+player's, read the correct outcomes. The script loaded each next map by the name that the game gave: psi does not go on
+to the next map itself.
 
 ## The goal
 
@@ -15,12 +40,12 @@ map; the build writes one static map for each outcome. The game sees only normal
 
 First version: basic outcomes ("A, B or C happened").
 
-## What is in the code now
+## What was in the code before
 
 | Part | Where | What it does |
 |---|---|---|
 | Campaign | `include/stardraft/campaign.h`, `src/campaign.cpp` | `campaign.json`: a name and an ordered list of map paths. No outcomes, no build. |
-| Campaign window | `apps/editor/core/views_campaign.inc` | Lists the maps; add, move, take out, open, copy data or terrain. The File > Campaign menu is hidden (`menu_model.inc`). |
+| Campaign window | `apps/editor/core/views_campaign.inc` | Lists the maps; add, move, take out, open, copy data or terrain. |
 | CLI | `apps/cli/tools.inc` | `campaign-new`, `campaign`, `campaign-apply` (add_map, set_name). |
 | Classic triggers | `include/stardraft/classic_triggers.h`, `src/classic_triggers.cpp` | `readClassicTriggers(chk)` / `writeClassicTriggers(chk, t)`: TRIG as `ClassicTrigger` (16 conditions, 64 actions, 27 player groups). Every byte round-trips. |
 | Trigger page | `apps/editor/core/views_classic_page.inc` and `views_classic_*.inc` | Edits the rows; pickers by `ClassicKind`. |

@@ -1334,7 +1334,7 @@ Classic project	Projet classique
 EUD project	Projet EUD
 Campaign project	Projet de campagne
 Mod project	Projet de mod
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	Un projet avec toutes les cartes de votre campagne. Passez d'une carte à la suivante, et copiez données et terrain entre les cartes.
+All the maps of your campaign in one place. What the player does in one map can change the maps after it.	Toutes les cartes de votre campagne au même endroit. Ce que le joueur fait sur une carte peut changer les cartes suivantes.
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Créez des mods avec vos propres graphismes et fichiers de jeu. Utilisez vos propres MPQ et fichiers de données, pour StarCraft 1.16.1 et Remastered.
 Land scale	Échelle des terres
 Coastline	Côtes
@@ -2382,6 +2382,41 @@ Select output folder	Sélectionnez le dossier de sortie
 Check campaign	Vérifier la campagne
 Checking the campaign…	Vérification de la campagne…
 Build campaign	Compiler la campagne
+My campaign	Ma campagne
+Select folder for the campaign	Sélectionner le dossier de la campagne
+Output folder	Dossier de sortie
+output, in the campaign's folder	output, dans le dossier de la campagne
+The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	La campagne reçoit un nouveau dossier à son nom dans l'emplacement. Placez vos cartes dans le dossier « source ». La compilation écrit les cartes à jouer dans le dossier de sortie.
+Outcome {1}	Résultat {1}
+Counter: deaths of	Compteur : morts
+Counter: player	Compteur : joueur
+The triggers of {1} set the outcome. The maps after it read it. A decision has 2 to 8 outcomes. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Les triggers de {1} fixent le résultat. Les cartes suivantes le lisent. Une décision a de 2 à 8 résultats. Le jeu garde la valeur comme un nombre de morts : 1 pour A, 2 pour B.
+Edit…	Modifier…
+Output folder…	Dossier de sortie…
+Show output	Voir la sortie
+Build one…	Compiler une…
+{1} copies	{1} copies
+No decisions: select the map that sets one, then Add decision	Aucune décision : sélectionnez la carte qui en fixe une, puis ajoutez la décision
+{1} has changes that are not saved. Save it, then do this again.	{1} a des modifications non enregistrées. Enregistrez-la, puis recommencez.
+An outcome between two others has no name	Un résultat entre deux autres n'a pas de nom
+Edit decision	Modifier la décision
+The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Les triggers des cartes utilisent le compteur. Supprimez d'abord ces lignes, ou gardez le compteur.
+Rename map	Renommer la carte
+Renamed to {1}	Renommée en {1}
+Build one copy	Compiler une copie
+Built {1}	{1} compilée
+The name must be a folder's name, and the campaign needs a location	Le nom doit être un nom de dossier, et la campagne a besoin d'un emplacement
+The outcome of {1} is {2}.	Le résultat de {1} est {2}.
+Set the outcome of {1} to {2}.	Fixer le résultat de {1} à {2}.
+Go to {1} after this map.	Aller à {1} après cette carte.
+Go to {1} with {2} after this map.	Aller à {1} avec {2} après cette carte.
+the outcomes that the triggers set	les résultats que les triggers fixent
+The outcomes that the triggers set	Les résultats que les triggers fixent
+Next map	Carte suivante
+Outcomes	Résultats
+Decision	Décision
+Set outcome of {1}	Fixer le résultat de {1}
+Outcome of {1}	Résultat de {1}
 Building the campaign…	Compilation de la campagne…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Impossible de compiler la campagne. La carte ouverte a des modifications non enregistrées. Enregistrez-la, puis compilez à nouveau.
 Target	Cible

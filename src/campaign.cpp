@@ -31,6 +31,18 @@ fs::path inside(const fs::path& folder, const fs::path& p) {
 }
 }  // namespace
 
+namespace {
+// The name and the outcomes of a decision at place `self` (past the end: a new one).
+bool namesOk(const Campaign& c, size_t self, const std::string& name, const std::vector<std::string>& outcomes, std::string& error) {
+    if (name.empty()) return error = "A decision needs a name", false;
+    for (size_t k = 0; k < c.decisions.size(); ++k)
+        if (k != self && c.decisions[k].name == name) return error = "The campaign has a decision \"" + name + "\" already", false;
+    if (outcomes.size() < 2 || outcomes.size() > size_t(Campaign::kMaxOutcomes))
+        return error = "A decision has 2 to " + std::to_string(Campaign::kMaxOutcomes) + " outcomes", false;
+    return true;
+}
+}  // namespace
+
 const char* campaignTargetKey(CampaignTarget t) { return t == CampaignTarget::Classic ? "classic" : "remastered"; }
 
 const std::vector<uint16_t>& campaignCounterUnits() {
@@ -134,25 +146,41 @@ int Campaign::mapIndex(const fs::path& file) const {
 }
 
 bool Campaign::addDecision(const std::string& decisionName, const fs::path& map, const std::vector<std::string>& outcomes,
-                           std::string& error) {
-    if (decisionName.empty()) return error = "A decision needs a name", false;
-    for (const CampaignDecision& d : decisions)
-        if (d.name == decisionName) return error = "The campaign has a decision \"" + decisionName + "\" already", false;
+                           std::string& error, const std::set<uint16_t>& avoid) {
+    if (!namesOk(*this, decisions.size(), decisionName, outcomes, error)) return false;
     const int m = mapIndex(map);
     if (m < 0) return error = "The map is not in the campaign", false;
-    if (outcomes.size() < 2 || outcomes.size() > size_t(kMaxOutcomes))
-        return error = "A decision has 2 to " + std::to_string(kMaxOutcomes) + " outcomes", false;
     CampaignDecision d;
     d.name = decisionName, d.map = maps[size_t(m)], d.outcomes = outcomes;
     bool found = false;
     for (uint16_t u : campaignCounterUnits()) {
-        if (decisionOf(u, d.player)) continue;
+        if (decisionOf(u, d.player) || avoid.count(u)) continue;
         d.unit = u, found = true;
         break;
     }
     if (!found) return error = "All default counter units are in use", false;
     decisions.push_back(std::move(d));
     return true;
+}
+
+bool Campaign::editDecision(size_t i, const CampaignDecision& to, std::string& error) {
+    if (i >= decisions.size()) return error = "The campaign has no such decision", false;
+    if (!namesOk(*this, i, to.name, to.outcomes, error)) return false;
+    if (to.unit >= 228 || to.player > 11) return error = "The counter is a unit of 0 to 227 and a player of 1 to 12", false;
+    for (size_t k = 0; k < decisions.size(); ++k)
+        if (k != i && decisions[k].unit == to.unit && decisions[k].player == to.player)
+            return error = "The decision \"" + decisions[k].name + "\" has this counter", false;
+    CampaignDecision& d = decisions[i];
+    d.name = to.name, d.outcomes = to.outcomes, d.unit = to.unit, d.player = to.player;
+    return true;
+}
+
+std::string Campaign::nextMapText(int to, const std::vector<int>& outcomes) const {
+    if (to < 0 || size_t(to) >= maps.size()) return {};
+    const fs::path file = mapFile(size_t(to));
+    std::string text = utf8(file.stem());
+    for (int o : outcomes) text += std::string("_") + campaignOutcomeLetter(o);
+    return text + utf8(file.extension());
 }
 
 int Campaign::nextMap(const std::string& text, std::string& letters) const {

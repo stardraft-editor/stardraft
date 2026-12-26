@@ -8,9 +8,12 @@
 //   campaign-new <folder> <name> [--source <folder>] [--output <folder>]
 //                                          a campaign (campaign.json in the folder), with its source and output folders
 //   campaign <folder>                      its name, folders, maps and decisions
-//   campaign-apply <folder> <ops>          add_map (file), set_name (name), set_output (folder), set_target (target:
-//                                          "remastered" or "classic"), add_decision (name, map, outcomes: [names]),
-//                                          remove_decision (name); saved when all of them work
+//   campaign-apply <folder> <ops>          add_map (file), move_map (map, to: its new place from 1), remove_map (map),
+//                                          rename_map (map, name), set_name (name), set_output (folder), set_target
+//                                          (target: "remastered" or "classic"), add_decision (name, map, outcomes:
+//                                          [names]), edit_decision (name, to, outcomes, counter: {unit, player}),
+//                                          remove_decision (name); saved when all of them work (rename_map and
+//                                          remove_decision change the map files at once)
 //   campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]
 //                                          the maps into the output folder for the target (docs/dev/campaign-outcomes.md);
 //                                          with --map, only that map's copy for the outcomes (one letter for each decision
@@ -273,12 +276,52 @@ Json cmdCampaignApply(const Args& args) {
                 fs::path map = upath(op.str("map"));
                 if (c.mapIndex(map) < 0) map = fs::absolute(map);
                 std::string e;
-                if (!c.addDecision(op.str("name"), map, outcomes, e)) fail(e);
-            } else if (name == "remove_decision") {
+                if (!c.addDecision(op.str("name"), map, outcomes, e, campaignUsedUnits(c))) fail(e);
+            } else if (name == "edit_decision" || name == "remove_decision") {
                 const std::string n = op.str("name");
-                if (std::erase_if(c.decisions, [&](const CampaignDecision& d) { return d.name == n; }) == 0) fail("no decision \"" + n + "\"");
+                const auto at = std::find_if(c.decisions.begin(), c.decisions.end(), [&](const CampaignDecision& d) { return d.name == n; });
+                if (at == c.decisions.end()) fail("no decision \"" + n + "\"");
+                const size_t which = size_t(at - c.decisions.begin());
+                std::string e;
+                std::vector<fs::path> changed;
+                if (name == "remove_decision") {  // (its letter goes out of the next map rows)
+                    if (!removeCampaignDecision(c, which, changed, e)) fail(e);
+                    continue;
+                }
+                CampaignDecision to = *at;
+                if (!op.str("to").empty()) to.name = op.str("to");
+                if (const Json* o = op.get("outcomes"); o && o->type == Json::Type::Array) {
+                    to.outcomes.clear();
+                    for (const Json& v : o->items)
+                        if (v.type == Json::Type::String) to.outcomes.push_back(v.s);
+                }
+                if (const Json* k = op.get("counter"); k && k->type == Json::Type::Object) {
+                    const int unit = k->integer("unit", to.unit), player = k->integer("player", to.player + 1);
+                    if (unit < 0 || unit > 227 || player < 1 || player > 12) fail("\"counter\" is a unit of 0 to 227 and a player of 1 to 12");
+                    to.unit = uint16_t(unit), to.player = uint8_t(player - 1);
+                }
+                if (!c.editDecision(which, to, e)) fail(e);
+            } else if (name == "move_map" || name == "remove_map" || name == "rename_map") {
+                fs::path map = upath(op.str("map"));
+                if (c.mapIndex(map) < 0) map = fs::absolute(map);
+                const int i = c.mapIndex(map);
+                if (i < 0) fail("the map is not in the campaign");
+                if (name == "rename_map") {
+                    std::string e;
+                    std::vector<fs::path> changed;
+                    if (!renameCampaignMap(c, size_t(i), op.str("name"), changed, e)) fail(e);
+                } else if (name == "remove_map") {  // (the file stays; the decisions that it sets go)
+                    std::erase_if(c.decisions, [&](const CampaignDecision& d) { return c.mapIndex(d.map) == i; });
+                    c.maps.erase(c.maps.begin() + i);
+                } else {
+                    const int to = op.integer("to", 0) - 1;
+                    if (to < 0 || size_t(to) >= c.maps.size()) fail("\"to\" is the map's new place, 1 to " + std::to_string(c.maps.size()));
+                    const fs::path moved = c.maps[size_t(i)];
+                    c.maps.erase(c.maps.begin() + i);
+                    c.maps.insert(c.maps.begin() + to, moved);
+                }
             } else {
-                fail("unknown campaign op \"" + name + "\": add_map, set_name, set_output, set_target, add_decision, remove_decision");
+                fail("unknown campaign op \"" + name + "\": add_map, move_map, remove_map, rename_map, set_name, set_output, set_target, add_decision, edit_decision, remove_decision");
             }
         } catch (const std::exception& e) {
             fail("op " + std::to_string(i) + " (" + op.str("op", "?") + "): " + e.what() + "; the campaign is not changed");

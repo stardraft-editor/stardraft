@@ -700,7 +700,12 @@ inline void ctPickUnitProps(CtPageHost& h, int pi, const draw::View& from, draw:
     h.buildEditor();
 }
 
+// A campaign's outcome rows (core/views_campaign.inc): the list of a chip, and the rows that the add lists offer.
+void campaignChipClick(CtPageHost& h, int chip, const draw::View& from, draw::Rect r);
+std::vector<ListPickItem> campaignAddItems(int kind);
+void campaignAdd(CtPageHost& h, const std::string& picked);
 inline void ctValueClick(CtPageHost& h, int pi, const draw::View& from, draw::Rect r) {
+    if (pi >= kCampaignChip) return campaignChipClick(h, pi, from, r);
     if (ctModelCrig(h.model())) return ctCrigArgClick(h, pi, from, r);
     const ClassicDef* def = ctModelDef(h.model());
     if (!def || pi < 0 || pi >= int(def->params.size())) return;
@@ -751,6 +756,8 @@ inline void ctChipClick(CtPageHost& h, int kind, int i, int pi, const draw::View
 inline std::vector<ListPickItem> ctAddItems(int kind) {
     std::vector<ListPickItem> items;
     const bool blocks = kind && kClassicBatchesOffered;
+    items = campaignAddItems(kind);  // (a map of the open campaign: its rows first, in a section of their own)
+    const bool campaign = !items.empty();
     if (blocks)
         for (const ClassicBlockKind& k : classicBlockKinds()) {
             ListPickItem it;
@@ -761,7 +768,7 @@ inline std::vector<ListPickItem> ctAddItems(int kind) {
     for (const ClassicDef* def : kind ? classicActionDefs() : classicConditionDefs()) {
         ListPickItem it;
         it.label = widen(def->name), it.value = std::to_string(def->type);
-        if (blocks || crigs) it.section = kind ? L"Actions" : L"Conditions";
+        if (blocks || crigs || campaign) it.section = kind ? L"Actions" : L"Conditions";
         items.push_back(std::move(it));
     }
     if (crigs) {
@@ -884,6 +891,7 @@ inline void ctAddClick(CtPageHost& h, int kind, const draw::View& from, draw::Re
         ctAddCrig(h, kind, size_t(std::stoul(picked.substr(5))));
         return;
     }
+    if (picked.rfind("campaign:", 0) == 0) return campaignAdd(h, picked.substr(9));
     ctAddEntry(h, kind, uint8_t(std::stoi(picked)));
 }
 

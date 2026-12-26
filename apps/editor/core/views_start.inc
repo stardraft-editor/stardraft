@@ -11,8 +11,7 @@ const wchar_t* const kKindCards[] = {
     L"Make standard StarCraft maps.",
     L"Make maps with your own units, weapons and game rules. Change the game's data, and make new triggers with blocks "
     L"or with your own code.",
-    L"A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between "
-    L"the maps.",
+    L"All the maps of your campaign in one place. What the player does in one map can change the maps after it.",
     L"Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and "
     L"Remastered.",
 };
@@ -382,7 +381,7 @@ public:
         const int cx1 = x1 + (cw - cardsW) / 2;  // (the cards in the middle of the page's column)
         for (int slot = 0; slot < n; ++slot) {
             const int k = kinds[size_t(slot)];
-            const bool soon = !(k < 2 || (k == 3 && cmbwCard));  // Campaign project (roadmap R25, not ready) and Mod project: later
+            const bool soon = !(k < 3 || (k == 3 && cmbwCard));  // Mod project: later
             const bool enabled = !soon && (k == 3 || !mapsReady || mapsReady());  // (no game files: no map can be made yet)
             const Rect card{cx1 + slot * (cardW + gap), y, cx1 + slot * (cardW + gap) + cardW, y + cardH};
             const bool over = enabled && hot(card), focused = enabled && recentFocus_ < 0 && card_ == k && hasFocus();
@@ -418,7 +417,6 @@ public:
             } else {
                 surface_.add({card, nullptr, nullptr,
                                  !soon ? std::wstring(L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files")
-                                 : k == 2 ? L"Campaign projects come in a later version"
                                           : L"Mod projects come in a later version",
                                  Cursor::No});
             }
@@ -913,10 +911,10 @@ private:
     int card_ = 0;
     // The cards the keys reach: Cosmonarchy map (first, when it shows), then the two projects.
     int firstCard() const { return modReady ? 3 : 0; }
-    int lastCard() const { return 1; }
+    int lastCard() const { return 2; }
     int nextCard(int k, bool back) const {
-        if (back) return k == 1 ? 0 : firstCard();
-        return k == 3 ? 0 : 1;
+        if (back) return k == 2 ? 1 : k == 1 ? 0 : firstCard();
+        return k == 3 ? 0 : std::min(k + 1, 2);
     }
     int scroll_ = 0, height_ = 0, blockH_ = 0;
     int shownHeight_ = -1, shownPage_ = -1, shownPos_ = -1;

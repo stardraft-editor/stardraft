@@ -1470,6 +1470,7 @@ bool sdlShotDeferredAnswer() {
 // else filter 0), and the output says what it asked: the kind, the title, the filters and where it starts.
 bool gShotDialogs = false;
 std::deque<std::string> gShotPicks;
+std::deque<std::string> gShotListPicks;  // --listpick: the answers of the next lists of the Classic triggers page
 // --box <n> in a snapshot: the answer of the next message box (its button n, from 0; the output says which button it took).
 // A box with no answer left is shown as before (its keys do not reach it in a snapshot: it closes with its cancel button).
 std::deque<int> gShotBoxes;

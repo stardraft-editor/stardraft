@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -63,15 +64,23 @@ struct Campaign {
     // The index of a map in `maps` (the same path, or the same file); -1 when it is not in the campaign.
     int mapIndex(const std::filesystem::path& file) const;
     // A new decision for map `map` with these outcomes: the counter is the first default unit (Cantina, then the game's
-    // unused unit types) that no other decision has. False with `error` for a name in use, a map not in the campaign,
-    // fewer than 2 or more than kMaxOutcomes outcomes, or no free default unit.
+    // unused unit types) that no other decision has and that is not in `avoid` (the units that the maps use:
+    // campaignUsedUnits). False with `error` for a name in use, a map not in the campaign, fewer than 2 or more than
+    // kMaxOutcomes outcomes, or no free default unit.
     bool addDecision(const std::string& name, const std::filesystem::path& map, const std::vector<std::string>& outcomes,
-                     std::string& error);
+                     std::string& error, const std::set<uint16_t>& avoid = {});
+    // Decision i with these names of its outcomes and this counter. The map that sets it stays, and so do the letters:
+    // outcomes can be renamed, added at the end and taken off the end. False with `error` as addDecision, or for a
+    // counter that is another decision's or not a unit type (0-227) and player (1-12) of the game.
+    bool editDecision(size_t i, const CampaignDecision& to, std::string& error);
     // The decision of a death counter (unit, 0-based player); null when none.
     const CampaignDecision* decisionOf(uint32_t unit, uint32_t player) const;
     // The map that a Set next scenario text names, and the outcome letters after its name ("Mission 2_B.scx": the index
     // of Mission 2, "B"). -1 when the text names no map of the campaign.
     int nextMap(const std::string& text, std::string& letters) const;
+    // The Set next scenario text that goes to map `to` with these outcomes (0-based) of the decisions that the map with the
+    // row sets, in their order: "Mission 2_B.scx".
+    std::string nextMapText(int to, const std::vector<int>& outcomes) const;
     // The decisions set in map i (indexes in `decisions`), in their order.
     std::vector<int> decisionsSetIn(int map) const;
 };

@@ -1,6 +1,7 @@
 #pragma once
 // The build of a campaign (docs/dev/campaign-outcomes.md): the source maps into the output folder, one copy of a map
-// for each combination of the outcomes that it carries.
+// for each combination of the outcomes that it carries and that a map before it goes to (a map that no map goes to gets
+// all its combinations).
 //
 // A map carries a decision when the decision is set in a map before it, and this map or a map after it reads it (a
 // Deaths condition on the decision's counter). A copy's name is the map's name plus "_<letter>" for each decision that
@@ -14,6 +15,7 @@
 // The source maps do not change.
 
 #include <filesystem>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -30,12 +32,14 @@ class GameData;
 //     EUD project, a Cosmonarchy BW map (no mod campaigns yet);
 //   errors, Classic: strings that do not fit STR (65535 bytes), a player color that only Remastered has (CRGB ids 12-21);
 //   warnings: a map before the last with no Set next scenario, a decision that no map reads or an outcome that no map
-//     goes to, a map that sets a decision's counter itself; Classic: a CRGB color that is random, the player's choice or
+//     goes to, a map that no map goes to, a trigger with two next maps, a map that sets a decision's counter itself or
+//     that reads a decision and has units of its counter's type; Classic: a CRGB color that is random, the player's choice or
 //     an RGB value (1.16.1 shows the COLR color), an Ogg Vorbis sound (1.16.1 plays WAV only).
 struct CampaignBuildReport {
     std::vector<std::filesystem::path> written;  // the files in the output folder, in the order of the build
     std::vector<std::string> errors;             // the checks that stop the build: no file is written
     std::vector<std::string> warnings;           // checker messages: the build goes on
+    std::vector<int> copies;                     // of each map: the number of its copies (1: the map itself, or one copy)
 };
 
 // One copy: the map (index in Campaign::maps) and, for each decision (index in Campaign::decisions), its outcome
@@ -63,5 +67,18 @@ bool buildCampaign(const GameData& data, const Campaign& c, CampaignBuildReport&
 // The checks of the build only: report.errors and report.warnings, no file written. False with `error` only when the
 // build cannot start (a map does not open, the limit of copies, the output folder).
 bool checkCampaign(const GameData& data, const Campaign& c, CampaignBuildReport& report, std::string& error);
+
+// The unit types that the maps of the campaign use (a placed unit, or a trigger's condition or action): a new decision's
+// counter is none of them (Campaign::addDecision, `avoid`). A map that does not open is left out.
+std::set<uint16_t> campaignUsedUnits(const Campaign& c);
+
+// Renames map i to `name` (no extension) in its folder, and each Set next scenario of the campaign's maps that names it.
+// `changed`: the map files that were written or renamed (as they are named now). Saves campaign.json. False with `error`
+// for a name that is not a file name or that another map has, or a file that cannot be read or written.
+bool renameCampaignMap(Campaign& c, size_t i, const std::string& name, std::vector<std::filesystem::path>& changed, std::string& error);
+
+// Removes decision i. The Set next scenario texts of the map that sets it lose its letter (the letters of the map's other
+// decisions stay theirs). `changed` and `error` as above; saves campaign.json.
+bool removeCampaignDecision(Campaign& c, size_t i, std::vector<std::filesystem::path>& changed, std::string& error);
 
 }  // namespace stardraft

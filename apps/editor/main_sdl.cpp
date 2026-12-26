@@ -877,6 +877,7 @@ int main(int argc, char** argv) {
         else if (a == "--type") inputArgs.emplace_back('t', next());  // text typed into the view with the focus (a search box, a number), for a snapshot
         else if (a == "--mapimage") gShotMapImages.push_back(next());  // the first options of the next Export map image dialog (sdl_map_image.inc), for a snapshot
         else if (a == "--pick") gShotPicks.push_back(next());  // a path, or cancel: the answer of the next file or folder dialog (none shows; the output says what it asked), for a snapshot
+        else if (a == "--listpick") gShotListPicks.push_back(next());  // an item's label: the answer of the next list of the Classic triggers page (sdl_classic_triggers.inc pickOne), for a test
         else if (a == "--box") gShotBoxes.push_back(std::atoi(next().c_str()));  // n: the answer of the next message box, its button n from 0 (sdl_menus.inc: sdlShotBox), for a snapshot
         else if (a == "--ime") inputArgs.emplace_back('i', next());  // text[@caret]: an input method's composition (not committed; empty: it ends) in the view with the focus, for a snapshot
         else if (a == "--wheel") inputArgs.emplace_back('h', next());  // x,y,dx,dy[:precise][:mods][:Repeat<n>]: the wheel there (dy notches away from the user), or a trackpad's scroll (precise), for a snapshot
@@ -1484,6 +1485,16 @@ int main(int argc, char** argv) {
             else if (draw::View* notes = sdlChangelogShot(dialogArg, width, height)) shown = notes;  // html:<file>, changelog, changelog:offline (sdl_updates.inc)
             else if (draw::View* help = sdlHelpShot(dialogArg, width, height)) shown = help;  // help[:<topic>], help:search:<words> (sdl_help.inc)
             else if (draw::View* report = sdlSimReportShot(dialogArg, width, height)) shown = report;  // simreport:mining|combat (sdl_simulation.inc)
+            else if (dialogArg == "campaignnew") {  // File > Campaign > New campaign's form
+                static CampaignNewForm form;
+                shown = &form.view, width = form.view.size().x, height = form.view.size().y;
+            } else if (dialogArg.rfind("campaigndecision:", 0) == 0) {  // campaigndecision:<folder>: Edit decision's form of the campaign's first decision
+                std::string cerr;
+                if (gCampaign.load(fs::path(widen(dialogArg.substr(17))), cerr) && !gCampaign.decisions.empty()) {
+                    static CampaignDecisionForm form(gCampaign.decisions[0], gCampaign.decisions[0].map.stem().wstring());
+                    shown = &form.view, width = form.view.size().x, height = form.view.size().y;
+                }
+            }
             else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check]: the Campaign window of that campaign (core/views_campaign.inc), after Check the campaign
                 std::string cerr, folder = dialogArg.substr(9);
                 const bool runChecks = folder.size() > 6 && folder.ends_with("|check");

@@ -889,6 +889,17 @@ void shellSetTerrainMapperTitle(const std::wstring& title) {
     if (SDL_Window* w = gTerrainMapperOpen && gHost ? gHost->sdlWindow(gTerrainMapperView) : nullptr) SDL_SetWindowTitle(w, narrow(title).c_str());
 }
 
+// A form of the campaign's (New campaign, a decision, Build one copy): a dialog over its window or the main window.
+bool shellRunCampaignForm(CampaignFormView& form, const std::wstring& title, const std::wstring& ok, draw::View* from) {
+    draw::View* over = from && from->host() ? from : static_cast<draw::View*>(gRoot);
+    if (!over) return false;
+    kit::Dialog dlg;
+    form.focusFirst();
+    dlg.setContent(form);
+    dlg.setButtons({{ok, 1, true, false, false, 0}, {tr(L"Cancel"), 2, false, true, false, 0}});
+    const draw::Point size = form.size();
+    return dlg.run(*over, title, {size.x + scale(2 * kit::kDialogPad), size.y + scale(2 * kit::kDialogPad + kit::kDialogGap + kit::kButtonH)}) == 1;
+}
 void sdlCampaignFollow() {
     if (gCampaignWindowOpen) gCampaignView.enable();
 }

@@ -141,6 +141,14 @@ CASES += [
     ("dialog-campaign", ["--dialog", "campaign:{campaign}"], "map"),
     ("dialog-campaign-check", ["--dialog", "campaign:{campaign}|check"], "map"),
     ("dialog-campaign-check-missing", ["--dialog", "campaign:{campaignmissing}|check"], "map"),
+    # New campaign's form, and Edit decision's.
+    ("dialog-campaign-new", ["--dialog", "campaignnew"], ""),
+    ("dialog-campaign-decision", ["--dialog", "campaigndecision:{campaign}"], "map"),
+    # A campaign's map finds its campaign: Add condition and Add action have the decision's rows and Next map, which
+    # show by name; then the list of a next map's outcomes.
+    ("campaign-triggers", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--listpick", "Outcome of Weapon", "--listpick", "Set outcome of Weapon",
+                           "--listpick", "Next map", "--click", "150,219", "--key", "C", "--key", "A", "--key", "A"], "map"),
+    ("campaign-triggers-add", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--click", "150,219", "--popclick", "480,327"], "map"),
     # The game data, no map.
     # (the Data workspace needs a project: a new unsaved one; with no tab the start page shows)
     ("data-units", ["--untitled", "--workspace", "data", "--data", "units:0"], "data"),
@@ -7014,7 +7022,7 @@ HELP_PAGES = ["index", "getting-started", "map-view", "files", "program-options"
               "symmetry-copies", "terrain-mirror", "remix-brush", "learned-terrain", "map-checks", "area-measurement",
               "values-and-units", "units-dat", "weapons-dat", "upgrades-dat", "techdata-dat", "flingy-dat", "sprites-dat",
               "images-dat", "sfxdata-dat", "portdata-dat", "orders-dat", "requirements-and-button-sets", "iscript-bin", "map-data",
-              "classic-triggers", "dynamic-triggers", "eud-triggers", "trigger-variables", "trigger-checks", "trigger-behavior", "briefing", "assets",
+              "classic-triggers", "dynamic-triggers", "eud-triggers", "campaigns", "trigger-variables", "trigger-checks", "trigger-behavior", "briefing", "assets",
               "map-settings", "eud-projects", "ai-scripts", "ai-script-blocks", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage",
               "credits"]  # (website/help/index.html's order)
 # The index's groups: each group's heading, as a row of its own (no topic) before its first page. (A group of one page
@@ -8133,6 +8141,8 @@ CHECKS.update({
 
 
 CHECKS.update({
+    "campaign-triggers": lambda o: (None if "list Search conditions: Outcome of Weapon" in o and "list Search actions: Set outcome of Weapon" in o and "list Search actions: Next map" in o
+                                    and re.search(r"type 15 [^\n]*unit 181 amount 1", o) and re.search(r"type 45 [^\n]*unit 181", o) and re.search(r"type 41 ", o) else "the campaign's rows did not go in"),
     "dialog-campaign": lambda o: None if "campaign: opened, 2 maps, target classic" in o else "the campaign did not open with the Classic target",
     "dialog-campaign-check": lambda o: (None if "campaign check: 0 stop the build, 2 warnings" in o and "warning: Mission 1 has no next map" in o
                                         and 'warning: No map reads the decision "Weapon"' in o else "the checks did not give the two warnings"),
@@ -8329,7 +8339,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}", "{typed}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -8371,7 +8381,7 @@ def main():
         if any("{agents}" in x for x in args):
             write_once(agents, lambda: write_agents(agents))
         campaign, campaignmissing = os.path.join(a.out, "campaign-classic"), os.path.join(a.out, "campaign-missing")
-        if any("{campaign}" in x for x in args):
+        if any("{campaign}" in x or "{campaignmap}" in x for x in args):
             write_once(campaign, lambda: write_campaign(campaign, a.map, False))
         if any("{campaignmissing}" in x for x in args):
             write_once(campaignmissing, lambda: write_campaign(campaignmissing, a.map, True))
@@ -8447,7 +8457,7 @@ def main():
         paths = dict(agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"),
+                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out

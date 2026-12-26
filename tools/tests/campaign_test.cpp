@@ -197,9 +197,9 @@ int main(int argc, char** argv) {
     if (!err.empty()) std::printf("  (%s)\n", err.c_str());
     std::vector<std::string> names;
     for (const fs::path& f : report.written) names.push_back(f.filename().string());
-    const std::vector<std::string> want = {"Mission 1.scx", "Mission 2_A.scx", "Mission 2_B.scx", "Mission 3_A_A.scx", "Mission 3_A_B.scx",
-                                           "Mission 3_A_C.scx", "Mission 3_B_A.scx", "Mission 3_B_B.scx", "Mission 3_B_C.scx"};
-    check(names == want, "the files: Mission 1, 2 copies of Mission 2 (Weapon), 6 of Mission 3 (Weapon and Ally)");
+    const std::vector<std::string> want = {"Mission 1.scx", "Mission 2_A.scx", "Mission 2_B.scx", "Mission 3_A_A.scx",
+                                           "Mission 3_A_C.scx", "Mission 3_B_A.scx", "Mission 3_B_C.scx"};
+    check(names == want, "the files: Mission 1, 2 copies of Mission 2 (Weapon), 4 of Mission 3 (Weapon and Ally; no map goes to Fenix)");
     for (const std::string& n : names) std::printf("      %s\n", n.c_str());
     for (const std::string& w : report.warnings) std::printf("      warning: %s\n", w.c_str());
     check(std::find(report.warnings.begin(), report.warnings.end(), "No map goes to outcome \"Fenix\" of \"Ally\"") != report.warnings.end() &&
@@ -447,6 +447,117 @@ int main(int argc, char** argv) {
           "M1 goes to M2_C.scx");
     CampaignBuildReport rwc;
     check(!buildCampaign(data, w, rwc, err) && hasMessage(rwc.errors, "the next map \"M2_C.scx\" gives no outcome of \"Weapon\""), "a wrong outcome letter stops the build");
+
+    // --- Outcomes that the triggers set while the game runs ------------------------------------------------------------
+    // R1 sets Way (3 outcomes) with Set deaths rows; its last trigger goes to "R2.scx" with no letter. The build makes one
+    // trigger for each outcome, and one of them holds for every value of the counter.
+    const fs::path rdir = fs::path(argv[2]) / "Run";
+    Campaign g;
+    check(g.create(rdir, "Run", err), "a sixth campaign");
+    const fs::path r1 = rdir / "source" / "R1.scx", r2 = rdir / "source" / "R2.scx";
+    g.add(r1), g.add(r2);
+    check(g.addDecision("Way", r1, {"Left", "Middle", "Right"}, err), "Way in R1");
+    const CampaignDecision gway = g.decisions[0];
+    const auto setOutcome = [&](int value) {
+        ClassicAction a = makeClassicAction(kSetDeaths);
+        a.unit = gway.unit, a.player = gway.player, a.modifier = 7, a.number = uint32_t(value);
+        return a;
+    };
+    const auto always = [] { return makeClassicCondition(22); };
+    const auto reader = [&](StringTable& s) {
+        return std::vector<ClassicTrigger>{trigger({outcomeIs(gway, 1)}, {say(s, "Left")}), trigger({outcomeIs(gway, 2)}, {say(s, "Middle")}),
+                                           trigger({outcomeIs(gway, 3)}, {say(s, "Right")})};
+    };
+    check(makeMap(data, r1, [&](StringTable& s) {
+              return std::vector<ClassicTrigger>{trigger({always()}, {setOutcome(2)}), trigger({always()}, {setOutcome(3)}),
+                                                 trigger({always()}, {say(s, "won"), nextMap(s, "R2.scx"), makeClassicAction(kVictory)})};
+          }) && makeMap(data, r2, reader),
+          "R1 sets Way in two triggers and goes to R2.scx; R2 reads it");
+    CampaignBuildReport rr1;
+    check(buildCampaign(data, g, rr1, err) && rr1.written.size() == 4 && rr1.errors.empty(), "it builds: R1 and 3 copies of R2");
+    show(rr1);
+    check(rr1.warnings == std::vector<std::string>{"No map goes to outcome \"Left\" of \"Way\""}, "one warning: no trigger sets Left");
+    {
+        const Built b = readBuilt(rdir / "output" / "R1.scx");
+        const auto& tr = b.triggers.triggers;
+        check(b.ok && tr.size() == 5 && nextTexts(b) == std::vector<std::string>{"R2_A.scx", "R2_B.scx", "R2_C.scx"},
+              "the trigger that goes on is there once for each outcome");
+        bool one = tr.size() == 5;
+        for (uint32_t value = 0; one && value < 6; ++value) {  // (at most 1, exactly 2, at least 3)
+            int holds = 0;
+            for (size_t i = 2; i < 5; ++i) {
+                const ClassicCondition& k = tr[i].conditions[1];
+                one &= k.type == kDeaths && k.unit == gway.unit && k.player == gway.player && tr[i].actionCount() == 3;
+                holds += k.comparison == 0 ? value >= k.amount : k.comparison == 1 ? value <= k.amount : value == k.amount;
+            }
+            one &= holds == 1;
+        }
+        check(one, "for each value of the counter, one of them holds (0: outcome A)");
+    }
+    // The trigger that goes on sets the outcome itself: one trigger, the copy of that outcome only.
+    check(makeMap(data, r1, [&](StringTable& s) {
+              return std::vector<ClassicTrigger>{trigger({always()}, {setOutcome(3), nextMap(s, "R2.scx"), makeClassicAction(kVictory)})};
+          }),
+          "R1 sets Right in the trigger that goes on");
+    CampaignBuildReport rr2;
+    check(buildCampaign(data, g, rr2, err) && rr2.written.size() == 2 && nextTexts(readBuilt(rdir / "output" / "R1.scx")) == std::vector<std::string>{"R2_C.scx"},
+          "it goes to R2_C, the only copy of R2");
+    // A value past the outcomes; a trigger with two next maps; units of the counter's type in the map that reads it.
+    check(makeMap(data, r1, [&](StringTable& s) {
+              return std::vector<ClassicTrigger>{trigger({always()}, {setOutcome(4)}),
+                                                 trigger({always()}, {nextMap(s, "R2_A.scx"), nextMap(s, "R2_B.scx"), makeClassicAction(kVictory)})};
+          }) && makeMap(data, r2, [&](StringTable& s) {
+              auto t = reader(s);
+              ClassicAction make = makeClassicAction(44);
+              make.unit = gway.unit;
+              t.push_back(trigger({always()}, {make}));
+              return t;
+          }),
+          "R1 sets outcome 4 and has two next maps in a trigger; R2 makes units of the counter");
+    CampaignBuildReport rr3;
+    check(checkCampaign(data, g, rr3, err) && hasMessage(rr3.warnings, "R1 sets \"Way\" to 4") && hasMessage(rr3.warnings, "A trigger in R1 has 2 next maps") &&
+              hasMessage(rr3.warnings, "R2 has units of the counter of \"Way\""),
+          "three warnings");
+    show(rr3);
+    check(campaignUsedUnits(g).count(gway.unit) == 1 && campaignUsedUnits(g).count(119) == 0, "the units that the maps use");
+    // 16 conditions: no room for the build's one.
+    check(makeMap(data, r1, [&](StringTable& s) {
+              return std::vector<ClassicTrigger>{trigger({always()}, {setOutcome(1)}),
+                                                 trigger(std::vector<ClassicCondition>(16, always()), {nextMap(s, "R2.scx")})};
+          }) && checkCampaign(data, g, rr3, err),
+          "a trigger with 16 conditions goes on");
+    check(hasMessage(rr3.errors, "has too many conditions"), "no room for the condition: the build stops");
+
+    // --- Edit, remove, rename -------------------------------------------------------------------------------------------
+    CampaignDecision to = gway;
+    to.name = "Road", to.outcomes = {"West", "Middle", "East", "North"}, to.unit = 119;
+    check(g.editDecision(0, to, err) && g.decisions[0].name == "Road" && g.decisions[0].outcomes.size() == 4 && g.decisions[0].unit == 119, "a decision changes");
+    check(g.addDecision("Second", r1, {"X", "Y"}, err, {181}) && g.decisions[1].unit == 91, "a new decision: not a unit to avoid");
+    to.name = "Second";
+    check(!g.editDecision(0, to, err), "not to a name in use");
+    to.name = "Road", to.unit = 91;
+    check(!g.editDecision(0, to, err), "not to a counter in use");
+    std::vector<fs::path> changed;
+    const auto sourceNexts = [&](const fs::path& f) { return nextTexts(readBuilt(f)); };
+    check(makeMap(data, r1, [&](StringTable& s) {
+              return std::vector<ClassicTrigger>{trigger({always()}, {nextMap(s, "R2_C_B.scx"), makeClassicAction(kVictory)}),
+                                                 trigger({always()}, {nextMap(s, "R1.scx")})};
+          }) && removeCampaignDecision(g, 0, changed, err) && changed.size() == 1 && g.decisions.size() == 1 &&
+              sourceNexts(r1) == std::vector<std::string>{"R2_B.scx", "R1.scx"},
+          "a removed decision takes its letter out of the next map rows");
+    changed.clear();
+    check(renameCampaignMap(g, 1, "The Fall", changed, err) && changed.size() == 2 && fs::exists(rdir / "source" / "The Fall.scx") && !fs::exists(r2) &&
+              sourceNexts(r1) == std::vector<std::string>{"The Fall_B.scx", "R1.scx"},
+          "a renamed map: its file and the next map rows");
+    changed.clear();
+    check(renameCampaignMap(g, 0, "Start", changed, err) && sourceNexts(rdir / "source" / "Start.scx") == std::vector<std::string>{"The Fall_B.scx", "Start.scx"} &&
+              g.decisions[0].map == fs::path("source/Start.scx"),
+          "the map that sets a decision and goes to itself: renamed too");
+    Campaign saved;
+    check(saved.load(rdir, err) && saved.maps[0] == fs::path("source/Start.scx") && saved.maps[1] == fs::path("source/The Fall.scx"), "campaign.json has the new names");
+    check(!renameCampaignMap(g, 0, "the fall", changed, err) && !renameCampaignMap(g, 0, "a/b", changed, err) && !renameCampaignMap(g, 0, "", changed, err),
+          "not to a name in use, a path or no name");
+    check(renameCampaignMap(g, 0, "START", changed, err), "only the case changes");
 
     std::printf("%s: %d failed\n", gFailed ? "FAILED" : "passed", gFailed);
     return gFailed ? 1 : 0;
