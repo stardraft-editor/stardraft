@@ -25,6 +25,7 @@ bool shellSaveChanges(bool project);
 // Closing the tab (or the window) with work in it: the question, and what it does. False: the close is cancelled.
 bool confirmDiscard() {
     AppState& app = appState();
+    if (activeGameMod()) typingFlush();  // (a value being typed: its file has it before the tab goes)
     if (gSelfTest || activePage()) return true;  // a page tab holds no work
     if (!mapPagesConfirm()) return false;        // map pages with changes that are not applied: apply them, or not
     if (const EudProject* pr = activeProject(); isUnsavedProject(pr)) {  // a new project: nothing to keep unless it holds work
@@ -40,6 +41,7 @@ bool confirmDiscard() {
 }
 void dropUnsavedProject(const std::shared_ptr<EudProject>& pr);
 void forgetProject(const EudProject* pr);
+void forgetGameMod(const stardraft::GameMod* mod);
 void setMode(Mode m);
 void updateTitle();
 void setWorkspace(Workspace w);
@@ -61,6 +63,7 @@ const wchar_t* gNewTitle();
 std::wstring docTitle(int i, bool withMode) {
     const Editor* ed = docEditor(i);
     if (!ed) return L"";
+    if (const auto& mod = gDocs[size_t(i)].mod) return widen(mod->name()) + (withMode ? L" (mod)" : L"");
     if (const int page = gDocs[size_t(i)].page) return page == kPageStart ? L"Start" : gNewTitle();
     int n = gDocs[size_t(i)].untitled;
     std::wstring name = !ed->path().empty() ? ed->path().filename().wstring() : n > 1 ? L"Untitled " + std::to_wstring(n) : L"Untitled";
@@ -147,7 +150,7 @@ void activateDoc(int i) {
     showActive();
     // Each tab its own workspace or map page: the one it was on (a page tab: Map; one this tab has not: setWorkspace
     // falls back to Map).
-    if (const Workspace w = d.page ? Workspace::Map : d.workspace; w != gWorkspace || w != Workspace::Map) setWorkspace(w);
+    if (const Workspace w = d.mod ? Workspace::Data : d.page ? Workspace::Map : d.workspace; w != gWorkspace || w != Workspace::Map) setWorkspace(w);
     shellInvalidateWorkspaceBar();
     setMessage(L"Switched to " + docTitle(i));
 }
@@ -166,11 +169,13 @@ bool closeDocAsked(int i) {
     if (i < 0 || i >= int(gDocs.size())) return true;
     activateDoc(i);
     const std::wstring closed = docTitle(i);
+    if (activeGameMod()) typingFlush();
     mapPageClose();
     mapLayersDragStop();  // (before its editor goes)
     app.ed.reset();
     shellForgetAnims();  // they held that editor's sprites (a new editor can get the same address)
     const auto pr = gDocs[size_t(i)].project;
+    forgetGameMod(gDocs[size_t(i)].mod.get());
     gDocs.erase(gDocs.begin() + i);
     forgetProject(pr.get());
     dropUnsavedProject(pr);  // an unsaved project's folder goes with its tab

@@ -30,6 +30,7 @@ Area specs (technical and behavior):
 | [projects.md](projects.md) | EUD projects, Build (euddraft), debug and trace, campaigns, project import |
 | [ai-scripts.md](ai-scripts.md) | AI scripts (aiscript.bin) and their block editor |
 | [mods.md](mods.md) | Mod support (Cosmonarchy BW), mod detection, game data from mods |
+| [game-mods.md](game-mods.md) | StarCraft: Remastered mods: the mod folder, its .dat files, export |
 | [formats.md](formats.md) | File formats and game data: CHK, MPQ, CASC, tilesets, HD assets, settings |
 | [shell.md](shell.md) | The program's frame: workspaces, rail, menus, tabs, start and New pages, options, themes, languages |
 | [rendering.md](rendering.md) | Rendering and platforms: SDL3 GPU, shaders, scale, Windows, macOS, Linux |
@@ -47,7 +48,7 @@ Each area spec has these sections, in this order:
 1. **Purpose and users.** What the area is for, and which user groups need it (STRATEGY.md, "Users").
 2. **Behavior.** Numbered rules, one fact each, that a reviewer can check against code or a snapshot:
    `TER-12: A brush stroke is one undo step.` The prefix names the area (STR, UX, TRD, TER, OBJ, VIEW, TRG, DAT, AST,
-   PRJ, AIS, MOD, FMT, SHL, RND, SVC). A rule keeps its number for its life; a removed rule's number is not used again.
+   PRJ, AIS, MOD, SCR, FMT, SHL, RND, SVC). A rule keeps its number for its life; a removed rule's number is not used again.
 3. **Invariants.** The rules that must never break (data that must stay valid, no desync, determinism, speed limits).
 4. **Deliberate tradeoffs.** What the area does not do on purpose, and why (with a link to TRADEOFFS.md when it is a
    product decision).

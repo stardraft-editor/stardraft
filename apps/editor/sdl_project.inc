@@ -69,10 +69,45 @@ void openProjectDialogSdl() {
     if (const fs::path picked = shellPickFile(d); !picked.empty()) openProject(picked);
 }
 
+// File > Mod (stardraft/game_mod.h): a mod's folder, new or there already, opens in a tab; Export writes a copy of it in
+// a new folder with the mod's name, in the folder that the user selects.
+void newGameModSdl() {
+    const std::wstring dir = shellPickFolder(shellTr(L"Select an empty folder for the mod"));
+    if (dir.empty()) return;
+    stardraft::GameMod mod;
+    std::string err;
+    if (!stardraft::GameMod::create(dir, mod, err)) return shellErrorBox(widen(err), shellTr(L"Could not create the mod"));
+    openGameMod(dir);
+}
+void exportGameMod(const fs::path& parent) {
+    dataCommitEdit();
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod) return;
+    const fs::path to = parent / mod->folder().filename();
+    stardraft::GameMod::ExportReport r;
+    std::string err;
+    if (!mod->exportTo(to, r, err)) return shellErrorBox(widen(err), shellTr(L"Could not export the mod"));
+    setMessage(shellTr(L"Exported the mod to ") + to.wstring());
+    std::wstring notes;
+    for (const std::string& n : r.notes) notes += (notes.empty() ? L"" : L"\n") + widen(n);
+    if (!notes.empty()) shellWarningBox(notes, shellTr(L"Export mod"));
+}
+
 // The project commands (sdl_menus.inc's command); false: not one of them.
 bool sdlProjectCommand(int id) {
     switch (id) {
     case ID_PROJ_OPEN: openProjectDialogSdl(); return true;
+    case ID_GAMEMOD_NEW: newGameModSdl(); return true;
+    case ID_GAMEMOD_OPEN:
+        if (const std::wstring dir = shellPickFolder(shellTr(L"Select the mod's folder")); !dir.empty()) openGameMod(dir);
+        return true;
+    case ID_GAMEMOD_EXPORT:
+        if (!activeGameMod()) return true;
+        if (const std::wstring dir = shellPickFolder(shellTr(L"Select a folder for the exported mod")); !dir.empty()) exportGameMod(dir);
+        return true;
+    case ID_GAMEMOD_FOLDER:
+        if (const auto* mod = activeGameMod()) shellOpenFolder(mod->folder());
+        return true;
     case ID_PROJ_FROMMAP: showProjectDialogSdl(); return true;
     case ID_PROJ_IMPORT:  // File > Import a project (core/views_import_project.inc)
         if (gRoot) projectImportWizard(*gRoot);

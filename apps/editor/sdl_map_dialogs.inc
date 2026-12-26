@@ -382,7 +382,7 @@ void showQuickPickerSdl(bool replace, bool open) {
     const draw::Rect v = open || !gRoot->map.shown() ? draw::Rect(0, 0, gRoot->width(), gRoot->height()) : gRoot->map.frame();
     const int x = v.left + (v.width() - size.x) / 2, y = v.top + std::max(0, (v.height() - size.y) / 3);
     // In the Data workspace of a project: its entries (Go to a .dat entry), as the Windows program's; else the map's.
-    const bool data = !open && gWorkspace == Workspace::Data && activeProject();
+    const bool data = !open && gWorkspace == Workspace::Data && (activeProject() || activeGameMod());
     gQuickViewSdl.start(gQuickHostSdl, open ? QuickPickKind::Open : data ? QuickPickKind::Data : QuickPickKind::Map, gState.mode, replace, false, true);
     gQuickHostSdl.open = true;
     gHost->openWindow(*gRoot, gQuickViewSdl, quickPickSpec(x, y, size), [] {

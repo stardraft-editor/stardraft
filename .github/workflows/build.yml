@@ -432,6 +432,7 @@ jobs:
           build-gcc/creep_test
           build-gcc/classic_text_test
           build-gcc/dat_preview_test
+          build-gcc/game_mod_test "$RUNNER_TEMP"
           build-gcc/import_ee2_test
           build-gcc/import_ee3_classic_test
           build-gcc/import_ee3_blocks_test
@@ -878,6 +879,7 @@ jobs:
           build/creep_test
           build/classic_text_test
           build/dat_preview_test
+          build/game_mod_test "$RUNNER_TEMP"
           build/import_ee2_test
           build/import_ee3_classic_test
           build/import_ee3_blocks_test

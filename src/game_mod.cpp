@@ -1,0 +1,201 @@
+#include "stardraft/game_mod.h"
+
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <iterator>
+
+#include "file_write.h"
+#include "stardraft/dat_edit.h"
+#include "stardraft/eud_project.h"
+
+namespace stardraft {
+
+namespace fs = std::filesystem;
+
+namespace {
+
+std::string utf8(const fs::path& p) {
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+std::string lower(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    return s;
+}
+
+// `name` in `folder`, spelled as it is there: the loader takes any case of letters, and a save keeps the file's name.
+fs::path findIn(const fs::path& folder, const std::string& name) {
+    std::error_code ec;
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec))
+        if (lower(utf8(it->path().filename())) == name) return it->path();
+    return folder / name;
+}
+
+// The whole file; none when it is not there. False: it is there and cannot be read.
+bool readWhole(const fs::path& file, std::optional<Bytes>& out, std::string& error) {
+    out.reset();
+    std::error_code ec;
+    const bool there = fs::exists(file, ec);
+    if (ec) return error = "cannot read " + utf8(file) + " (" + ec.message() + ")", false;
+    if (!there) return true;
+    std::ifstream in(file, std::ios::binary);
+    Bytes b((std::istreambuf_iterator<char>(in)), {});
+    if (!in.is_open() || in.bad()) return error = "cannot read " + utf8(file), false;
+    out = std::move(b);
+    return true;
+}
+
+bool emptyOrNew(const fs::path& folder, std::string& error) {
+    std::error_code ec;
+    if (!fs::exists(folder, ec)) {
+        if (!ec) return true;
+    } else if (fs::is_directory(folder, ec) && fs::is_empty(folder, ec) && !ec) {
+        return true;
+    }
+    return error = "the folder " + utf8(folder) + " is not empty", false;
+}
+
+// Whether `inner` is `outer` or in it.
+bool isInside(const fs::path& inner, const fs::path& outer) {
+    std::error_code ec;
+    const fs::path top = fs::weakly_canonical(outer, ec);
+    for (fs::path p = fs::weakly_canonical(inner, ec); !p.empty(); p = p.parent_path()) {
+        if (p == top || fs::equivalent(p, top, ec)) return true;
+        if (p == p.parent_path()) break;
+    }
+    return false;
+}
+
+}  // namespace
+
+std::string GameMod::name() const { return utf8(folder_.filename()); }
+
+bool GameMod::isMod(const fs::path& folder) {
+    // The folders at the top of the game's own paths, and the loader's.
+    static const char* const kFolders[] = {"arr", "anim", "campaign", "firegraft", "game", "glue", "hd2", "locales", "music", "portrait",
+                                           "rez", "samase", "scripts", "sd", "smk", "sound", "tileset", "triggers", "unit"};
+    bool found = false;
+    std::error_code ec;
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code dirError;
+        const std::string n = lower(utf8(it->path().filename()));
+        if (!it->is_directory(dirError)) {
+            if (n == EudProject::kFileName || n.ends_with(".eds")) return false;  // (an EUD project can have such a folder too)
+        } else if (std::find(std::begin(kFolders), std::end(kFolders), n) != std::end(kFolders)) {
+            found = true;
+        }
+    }
+    return found;
+}
+
+bool GameMod::create(const fs::path& folder, GameMod& out, std::string& error) {
+    if (!emptyOrNew(folder, error)) return false;
+    std::error_code ec;
+    fs::create_directories(folder / "arr", ec);
+    if (ec) return error = "cannot make the folder " + utf8(folder / "arr") + " (" + ec.message() + ")", false;
+    return out.open(folder, error);
+}
+
+bool GameMod::open(const fs::path& folder, std::string& error) {
+    std::error_code ec;
+    if (!fs::is_directory(folder, ec)) return error = utf8(folder) + " is not a folder", false;
+    if (!isMod(folder)) return error = "the folder " + utf8(folder) + " is not a mod: it is an EUD project, or it has no mod files (for example arr/units.dat)", false;
+    fs::path f = fs::absolute(folder, ec).lexically_normal();
+    if (!f.has_filename()) f = f.parent_path();  // (a separator at the end)
+    folder_ = std::move(f);
+    seen_.clear();
+    return true;
+}
+
+fs::path GameMod::datFile(const std::string& dat) const { return findIn(findIn(folder_, "arr"), dat + ".dat"); }
+
+GameMod::DatKind GameMod::datKind(const Bytes& file, const DatSchema& schema) {
+    static constexpr uint8_t kMagic[] = {'D', 'a', 't', '+'};
+    if (file.size() >= 4 && std::equal(std::begin(kMagic), std::end(kMagic), file.begin())) return DatKind::Extended;
+    return file.size() == schema.fileSize ? DatKind::Classic : DatKind::Unknown;
+}
+
+bool GameMod::loadTable(DatTable& table, std::string& error) {
+    const std::string& dat = table.schema().name;
+    Seen& s = seen_[dat];
+    s.loaded = false;
+    const fs::path file = datFile(dat);
+    std::optional<Bytes> b;
+    if (!readWhole(file, b, error)) return false;
+    if (b) {
+        const DatKind kind = datKind(*b, table.schema());
+        if (kind == DatKind::Extended)
+            return error = dat + ".dat is in Samase's extended format, which StarDraft 2 cannot edit. The file stays as it is.", false;
+        if (kind == DatKind::Unknown)
+            return error = dat + ".dat is " + std::to_string(b->size()) + " bytes, not " + std::to_string(table.schema().fileSize) +
+                           ". The file stays as it is.", false;
+        table.setBytes(*b);
+    } else {
+        table.setBytes(table.stockBytes());
+    }
+    s.own |= b && (!s.bytes || *s.bytes != *b);  // (a file that a save made is not the mod's own, also when it loads again)
+    s.loaded = true, s.bytes = std::move(b);
+    return true;
+}
+
+bool GameMod::saveTable(const DatTable& table, std::string& error) {
+    const std::string& dat = table.schema().name;
+    const fs::path file = datFile(dat);
+    const auto it = seen_.find(dat);
+    if (it == seen_.end() || !it->second.loaded) return error = utf8(file) + " did not load: not saved, so nothing in it is lost", false;
+    Seen& s = it->second;
+    const bool keep = s.own || table.bytes() != table.stockBytes();  // (the file that the table should have)
+    if (keep ? s.bytes && *s.bytes == table.bytes() : !s.bytes) return true;
+    std::optional<Bytes> now;
+    if (!readWhole(file, now, error)) return false;
+    if (now != s.bytes) return error = utf8(file) + " was changed by another program: not saved. Close the mod and open it again.", false;
+    std::error_code ec;
+    if (!keep) {
+        fs::remove(file, ec);
+        if (ec) return error = "cannot remove " + utf8(file) + " (" + ec.message() + ")", false;
+        s.bytes.reset();
+        return true;
+    }
+    fs::create_directories(file.parent_path(), ec);
+    if (!writeFile(file, std::string_view(reinterpret_cast<const char*>(table.bytes().data()), table.bytes().size()), error)) return false;
+    s.bytes = table.bytes();
+    return true;
+}
+
+bool GameMod::exportTo(const fs::path& to, ExportReport& report, std::string& error) const {
+    report = {};
+    if (isInside(to, folder_)) return error = "select a folder that is not in the mod's own folder", false;
+    if (!emptyOrNew(to, error)) return false;
+    // The list first: an error in the walk stops the export before it writes a file.
+    std::vector<fs::path> files;
+    std::error_code ec;
+    fs::recursive_directory_iterator it(folder_, ec), end;
+    for (; !ec && it != end; it.increment(ec)) {
+        std::error_code typeError;
+        if (utf8(it->path().filename()).starts_with(".") || it->is_symlink(typeError)) {
+            if (it->is_directory(typeError)) it.disable_recursion_pending();
+            continue;
+        }
+        if (it->is_regular_file(typeError)) files.push_back(it->path().lexically_relative(folder_));
+    }
+    if (ec) return error = "cannot read the folder " + utf8(folder_) + " (" + ec.message() + ")", false;
+    if (files.empty()) return error = "the mod has no files yet: change a value first", false;
+    std::sort(files.begin(), files.end());
+    for (const fs::path& f : files) {
+        fs::create_directories((to / f).parent_path(), ec);
+        if (!ec) fs::copy_file(folder_ / f, to / f, ec);
+        if (ec) return error = "cannot copy " + utf8(f) + " (" + ec.message() + ")", false;
+        ++report.files;
+    }
+    for (const DatSchema& schema : DatSchema::all()) {
+        std::optional<Bytes> b;
+        if (readWhole(datFile(schema.name), b, error) && b && datKind(*b, schema) == DatKind::Unknown)
+            report.notes.push_back("arr/" + schema.name + ".dat is " + std::to_string(b->size()) + " bytes, not " + std::to_string(schema.fileSize) +
+                                   ": the game cannot use it");
+    }
+    error.clear();
+    return true;
+}
+
+}  // namespace stardraft

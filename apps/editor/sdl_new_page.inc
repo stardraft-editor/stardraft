@@ -55,6 +55,7 @@ void NewHostSdl::cancel() {
     gNewView.stopPreview();
     gNewOpen = false, gStartOpen = false;
     shellRelayout(), shellMenusChanged();
+    if (activeGameMod()) setWorkspace(Workspace::Data);  // (a mod's tab has no map to show again)
 }
 
 // A made map in a tab of its own (an EUD project: the project folder around it); the page closes.
@@ -164,7 +165,10 @@ void openNewPageSdl(int kind) {
         kind = -1;
         setMessage(tr(L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files"));
     }
-    if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map);
+    if (gWorkspace != Workspace::Map) {
+        gStartOpen = true;  // (the page covers a mod's tab, which else stays on Data)
+        setWorkspace(Workspace::Map);
+    }
     if (kind < 0) {
         gNewOpen = false, gStartOpen = true;
         gStartView.resetScroll();
@@ -217,6 +221,7 @@ bool newPageEscape() {
     if (gStartOpen && gStartView.shown() && gState.ed && gState.ed->isOpen()) {
         gStartOpen = false;
         shellRelayout(), shellMenusChanged();
+        if (activeGameMod()) setWorkspace(Workspace::Data);
         return true;
     }
     return false;

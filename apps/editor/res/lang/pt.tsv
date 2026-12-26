@@ -6013,3 +6013,20 @@ Use only letters, digits and _ in a variable's name	Use apenas letras, dígitos 
 Save as new map	Salvar como novo mapa
 Restore to this point	Restaurar até este ponto
 Restore the map to this point? The later edits stay in the history.	Restaurar o mapa até este ponto? As alterações posteriores continuam no histórico.
+Mo&d (experimental)	Mo&d (experimental)
+&New mod…	&Novo mod…
+&Open mod…	&Abrir mod…
+&Export mod…	&Exportar mod…
+Open mod &folder	Abrir &pasta do mod
+Could not open the mod	Não foi possível abrir o mod
+The mod is already open	O mod já está aberto
+Opened the mod 	Mod aberto: 
+Open tab: mod	Aba aberta: mod
+Select an empty folder for the mod	Selecione uma pasta vazia para o mod
+Could not create the mod	Não foi possível criar o mod
+Could not export the mod	Não foi possível exportar o mod
+Exported the mod to 	Mod exportado para 
+Export mod	Exportar mod
+Select the mod's folder	Selecione a pasta do mod
+Select a folder for the exported mod	Selecione uma pasta para o mod exportado
+Could not save the mod	Não foi possível salvar o mod

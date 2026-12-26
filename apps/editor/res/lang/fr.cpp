@@ -6008,6 +6008,23 @@ constexpr UiText kRows[] = {
     {L"Save as new map", L"Enregistrer comme nouvelle carte"},
     {L"Restore to this point", L"Restaurer jusqu'\u00E0 ce point"},
     {L"Restore the map to this point? The later edits stay in the history.", L"Restaurer la carte jusqu'\u00E0 ce point ? Les modifications suivantes restent dans l'historique."},
+    {L"Mo&d (experimental)", L"Mo&d (exp\u00E9rimental)"},
+    {L"&New mod\u2026", L"&Nouveau mod\u2026"},
+    {L"&Open mod\u2026", L"&Ouvrir un mod\u2026"},
+    {L"&Export mod\u2026", L"&Exporter le mod\u2026"},
+    {L"Open mod &folder", L"Ouvrir le &dossier du mod"},
+    {L"Could not open the mod", L"Impossible d\u2019ouvrir le mod"},
+    {L"The mod is already open", L"Le mod est d\u00E9j\u00E0 ouvert"},
+    {L"Opened the mod ", L"Mod ouvert : "},
+    {L"Open tab: mod", L"Onglet ouvert : mod"},
+    {L"Select an empty folder for the mod", L"S\u00E9lectionnez un dossier vide pour le mod"},
+    {L"Could not create the mod", L"Impossible de cr\u00E9er le mod"},
+    {L"Could not export the mod", L"Impossible d\u2019exporter le mod"},
+    {L"Exported the mod to ", L"Mod export\u00E9 vers "},
+    {L"Export mod", L"Exporter le mod"},
+    {L"Select the mod's folder", L"S\u00E9lectionnez le dossier du mod"},
+    {L"Select a folder for the exported mod", L"S\u00E9lectionnez un dossier pour le mod export\u00E9"},
+    {L"Could not save the mod", L"Impossible d\u2019enregistrer le mod"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

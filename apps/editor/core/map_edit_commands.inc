@@ -52,6 +52,7 @@ bool closeAllDocs(std::vector<std::wstring>* reopen = nullptr) {
         int i = gActive >= 0 ? gActive : 0;
         activateDoc(i);
         if (!confirmDiscard()) return false;
+        if (const auto& mod = gDocs[size_t(i)].mod; reopen && mod) reopen->push_back(mod->folder().wstring());
         if (reopen && !gDocs[size_t(i)].page) {
             if (const auto& pr = gDocs[size_t(i)].project) reopen->push_back(pr->folder().wstring());
             else if (app.ed && !app.ed->path().empty()) reopen->push_back(app.ed->path().wstring());
@@ -61,6 +62,7 @@ bool closeAllDocs(std::vector<std::wstring>* reopen = nullptr) {
         app.ed.reset();
         shellForgetAnims();
         forgetProject(gDocs[size_t(i)].project.get());
+        forgetGameMod(gDocs[size_t(i)].mod.get());
         gDocs.erase(gDocs.begin() + i);
         gActive = -1;
         if (!gDocs.empty()) activateDoc(std::min(i, int(gDocs.size()) - 1));

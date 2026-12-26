@@ -95,6 +95,7 @@ public:
     void reset(const DatField& f, int entry) { set(f, entry, stock(f, entry)); }
     // The whole table, for undo: read it, and put an earlier copy back.
     const Bytes& bytes() const { return data_; }
+    const Bytes& stockBytes() const { return stock_; }  // the game's file
     void setBytes(const Bytes& b) { if (b.size() == data_.size()) data_ = b; }
 
     // The project's edits: a complete .dat file (written only when something differs from stock;

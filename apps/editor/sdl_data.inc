@@ -112,7 +112,7 @@ void sdlDataShowTab(int tab) {
 
 void sdlDataGoTo(const std::string& dat, int e) {
     const int tab = datTabOf(dat);
-    if (tab < 0) return;
+    if (tab < 0 || tab >= dataTabCount()) return;  // (a mod has no Strings and Buttons tabs)
     DataModel& d = gSdlDataState;
     if (gSdlDataWorkspace.filter().changedOnly && !tabEntryChanged(tab, e)) gSdlDataWorkspace.setChangedOn(false);
     d.tabEntry.resize(size_t(dataTabCount()), 0);
@@ -483,9 +483,11 @@ bool sdlDataUndo(bool redo, const std::wstring& done) {
 void sdlDataLoad() {
     const DataModel& d = gSdlDataState;
     const EudProject* before = d.project;
+    const stardraft::GameMod* modBefore = d.mod;
     const bool hadTables = !d.tables.empty();
     dataLoadForProject();
-    if (d.project != before || d.tables.empty() != !hadTables) {
+    if (d.mod != modBefore) gDataBack.clear(), gDataForward.clear();  // (a mod has no Strings and Buttons tabs to go back to)
+    if (d.project != before || d.mod != modBefore || d.tables.empty() != !hadTables) {
         gSdlDataWorkspace.resetSearch(dataSearchCue(tabTitle(d.datTab)));
         sdlDataRebuildList();
     }
@@ -659,7 +661,13 @@ public:
         draw::Host* h = gSdlDataForm.host();
         return h && r.contains(h->mouse(gSdlDataForm));
     }
-    bool projectOpen() override { return activeProject() != nullptr; }
+    std::wstring noTableText() override {
+        const DataModel& d = gSdlDataState;
+        if (d.mod && d.datTab < int(d.notLoaded.size())) return widen(d.notLoaded[size_t(d.datTab)]);
+        if (d.project) return L"Could not read the .dat file of the game";
+        return L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.";
+    }
+    bool mapPreview() override { return !gSdlDataState.mod; }
     void beforePaint() override { areas.clear(), datapics::gHandles.clear(); }
     bool paintExtraTab(draw::Canvas& c, int& y) override { return sdlPaintExtraTab(c, y); }
     void afterPaint(draw::Canvas&) override;
@@ -710,9 +718,10 @@ public:
         kitpaint::drawGlyph(c, r, kitpaint::Ico(playing ? UiIcon::Pause : UiIcon::Play), kAccent);
         areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, playing ? L"Pause" : L"Play", draw::Cursor::Hand});
     }
-    int unitDisplay(draw::Canvas& c, int y) override { return sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
-    int requirements(draw::Canvas& c, int, int y, int) override { return sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
+    int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? y : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
+    int requirements(draw::Canvas& c, int, int y, int) override { return gSdlDataState.mod ? y : sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
     int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) override {  // (core/views_data_players.inc)
+        if (gSdlDataState.mod) return y;
         return paintMapPlayers(c, gSdlMapPlayers, dat(), gSdlDataState.entry, x0, y, colW, labelW, rowH);
     }
     void area(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor) override {
@@ -1085,6 +1094,14 @@ void sdlDataForgetProject(const EudProject* pr) {
     gSdlDataState.editing = -1;
     gSdlDataEntry.setVisible(false);
     dataForgetProject(pr);
+    sdlDataRepaint();
+}
+
+// A mod's tab closed: the value being typed goes into its file first.
+void sdlDataForgetMod(const stardraft::GameMod* mod) {
+    if (!mod || gSdlDataState.mod != mod) return;
+    sdlDataCommitEdit();
+    dataForgetMod(mod);
     sdlDataRepaint();
 }
 

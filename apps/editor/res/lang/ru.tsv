@@ -6013,3 +6013,20 @@ Use only letters, digits and _ in a variable's name	В имени перемен
 Save as new map	Сохранить как новую карту
 Restore to this point	Восстановить до этого момента
 Restore the map to this point? The later edits stay in the history.	Восстановить карту до этого момента? Более поздние правки останутся в истории.
+Mo&d (experimental)	Мо&д (экспериментально)
+&New mod…	&Новый мод…
+&Open mod…	&Открыть мод…
+&Export mod…	&Экспортировать мод…
+Open mod &folder	Открыть &папку мода
+Could not open the mod	Не удалось открыть мод
+The mod is already open	Мод уже открыт
+Opened the mod 	Открыт мод: 
+Open tab: mod	Открытая вкладка: мод
+Select an empty folder for the mod	Выберите пустую папку для мода
+Could not create the mod	Не удалось создать мод
+Could not export the mod	Не удалось экспортировать мод
+Exported the mod to 	Мод экспортирован в 
+Export mod	Экспортировать мод
+Select the mod's folder	Выберите папку мода
+Select a folder for the exported mod	Выберите папку для экспортированного мода
+Could not save the mod	Не удалось сохранить мод

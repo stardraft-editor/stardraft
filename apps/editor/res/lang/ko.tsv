@@ -6028,3 +6028,20 @@ Use only letters, digits and _ in a variable's name	변수 이름에는 문자, 
 Save as new map	새 맵으로 저장
 Restore to this point	이 시점으로 복원
 Restore the map to this point? The later edits stay in the history.	맵을 이 시점으로 복원할까요? 이후의 편집은 기록에 남습니다.
+Mo&d (experimental)	모드(&D) (실험적)
+&New mod…	새 모드(&N)…
+&Open mod…	모드 열기(&O)…
+&Export mod…	모드 내보내기(&E)…
+Open mod &folder	모드 폴더 열기(&F)
+Could not open the mod	모드를 열 수 없습니다
+The mod is already open	모드가 이미 열려 있습니다
+Opened the mod 	모드를 열었습니다: 
+Open tab: mod	열린 탭: 모드
+Select an empty folder for the mod	모드로 쓸 빈 폴더를 선택하세요
+Could not create the mod	모드를 만들 수 없습니다
+Could not export the mod	모드를 내보낼 수 없습니다
+Exported the mod to 	모드를 내보냈습니다: 
+Export mod	모드 내보내기
+Select the mod's folder	모드 폴더를 선택하세요
+Select a folder for the exported mod	내보낸 모드를 넣을 폴더를 선택하세요
+Could not save the mod	모드를 저장할 수 없습니다

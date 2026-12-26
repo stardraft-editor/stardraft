@@ -265,7 +265,7 @@ MenuModel dataEntryMenuModel(int u) {
     };
     item(1, L"&Copy values", L"Ctrl+C", true);
     item(2, L"&Paste values" + (dataCanPasteEntry() ? L" of " + entryName(gDatClip.dat, gDatClip.entry) : std::wstring()), L"Ctrl+V", dataCanPasteEntry());
-    if (t->schema().name == "units")
+    if (t->schema().name == "units" && !dataState().mod)  // (a mod has no display and buttons to paste)
         item(5, tr(L"Paste &everything") + (dataCanPasteAll(u) ? tr(L" of ") + entryName("units", gDatClip.entry) : std::wstring()) + tr(L" (values, display, buttons)"), L"",
              dataCanPasteAll(u));
     separator();

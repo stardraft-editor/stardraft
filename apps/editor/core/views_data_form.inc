@@ -154,7 +154,8 @@ public:
     virtual int& scroll() = 0;                       // the form's scroll in pixels (kept by the program: a tab switch resets it)
     virtual std::set<std::string>& hotFields() = 0;  // the fields under the mouse (the form's and the pictures')
     virtual bool hot(draw::Rect r) = 0;              // the mouse is over r
-    virtual bool projectOpen() = 0;                  // an EUD project is open (the text when no table loads)
+    virtual std::wstring noTableText() = 0;          // why there is no table to edit
+    virtual bool mapPreview() { return true; }       // a map shows the graphics values (a mod's tab has none)
     // The paint: before it (the program's click areas go), the Strings or Buttons tab (true: it is that tab, painted from
     // y down), and after it (what is drawn over the form).
     virtual void beforePaint() = 0;
@@ -316,10 +317,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
     if (host_.paintExtraTab(c, y)) {
     } else if (!tp) {
         c.text({x0, scale(40), rc.right - x0, rc.bottom},
-               host_.projectOpen() ? L"Could not read the .dat file of the game" :
-                                     L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. "
-                                     L"File > Project > Open project opens one.",
-               kDim, draw::kWrap);
+               host_.noTableText(), kDim, draw::kWrap);
     } else {
         const DatTable& t = *tp;
         const std::string& dat = t.schema().name;
@@ -378,7 +376,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
             // chip at the end of its row. Returns the right edge that is left for the row's note.
             // `minLeft`: where the chip may start at the most (a dropdown keeps its least width); no room: no chip.
             auto notOnMap = [&](const DatField& f, bool mod, int rowY, int minLeft = 0) {
-                if (!mod || stardraft::datFieldMapLook(dat, f.name) != stardraft::DatMapLook::NotShown) return colRight;
+                if (!mod || !host_.mapPreview() || stardraft::datFieldMapLook(dat, f.name) != stardraft::DatMapLook::NotShown) return colRight;
                 const std::wstring text = tr(L"Not shown on the map");
                 const int cw = c.measure(text) + scale(16);
                 if (colRight - cw < minLeft) return colRight;

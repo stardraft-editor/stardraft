@@ -203,7 +203,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     // section. Before the headings: the top bar's Overlays is the Display section, not the Overlays tab of the options.
     const bool project = activeProject() != nullptr;
     const std::string copyTopic = mode == Mode::Terrain ? "map-objects#copy-and-paste" : "map-objects#copy-paste-and-delete";
-    const std::string dataTopic = project ? "eud-projects#data-workspace" : "map-data";
+    const std::string dataTopic = activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : "map-data";
     const std::string brushTopic = mode == Mode::Terrain ? "map-objects#brush-shape-and-size" : "";
     auto byRule = [&](const std::string& name) -> std::string {
         const struct {
@@ -413,7 +413,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         case Mode::Layers: return done("map-objects#map-layers");
         default: return done("map-objects#right-click-menu");
         }
-    case Workspace::Data: return done(project ? "eud-projects#data-workspace" : "map-data");
+    case Workspace::Data: return done(activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : "map-data");
     case Workspace::ClassicSettings: return done("map-data");
     case Workspace::Triggers: return done(project ? "eud-triggers" : "classic-triggers");
     case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");

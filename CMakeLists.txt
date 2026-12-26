@@ -261,6 +261,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
+    src/game_mod.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
@@ -463,6 +464,10 @@ target_compile_definitions(trigger_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SO
 # The map view's preview rules of .dat edits (no game data needed).
 add_executable(dat_preview_test tools/tests/dat_preview_test.cpp)
 target_link_libraries(dat_preview_test PRIVATE stardraft)
+
+# A StarCraft: Remastered mod's folder: open, save, export (no game data needed).
+add_executable(game_mod_test tools/tests/game_mod_test.cpp)
+target_link_libraries(game_mod_test PRIVATE stardraft)
 
 add_executable(dat_test tools/tests/dat_test.cpp)
 target_link_libraries(dat_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes

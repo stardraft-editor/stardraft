@@ -108,6 +108,10 @@ MenuModel buildMenuModel() {
                    menuPopup(L"Recent pro&jects", {}, "projects"),
                    menuSeparator(),
                    menuPopup(L"&Project", project),  // EUD projects: new, open, build, settings
+                   menuPopup(L"Mo&d (experimental)", {menuItem(ID_GAMEMOD_NEW, L"&New mod\x2026"),  // a StarCraft: Remastered mod's folder (sdl_project.inc)
+                                                      menuItem(ID_GAMEMOD_OPEN, L"&Open mod\x2026"),
+                                                      menuItem(ID_GAMEMOD_EXPORT, L"&Export mod\x2026"),
+                                                      menuItem(ID_GAMEMOD_FOLDER, L"Open mod &folder")}),
                    menuPopup(L"&Import", {menuItem(ID_PROJ_IMPORT, L"&EUD project (experimental)\x2026"),  // EUD Editor 3 and 2, euddraft (core/views_import_project.inc)
                                           menuItem(ID_FILE_SCMSCX, L"&Map from SCMSCX\x2026")}),  // maps from scmscx.com (sdl_scmscx.inc)
                    // (File > Campaign, roadmap R25: not offered until the campaign editor is ready; core/views_campaign.inc)

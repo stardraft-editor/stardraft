@@ -10,7 +10,7 @@ tools: the CRIG trigger commands, the establishing shot, the recolor preview, an
 terrain mapper.
 
 Users: mappers of Cosmonarchy maps, and the mod team's tile makers (for the mapper tools). Modders in general are a later
-group (STRATEGY.md, STR-3). Mod support is built into the program: there are no plugin binaries (STR-21, TRD-8).
+group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod support is built into the program: there are no plugin binaries (STR-21, TRD-8).
 
 ## Behavior
 

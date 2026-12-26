@@ -6008,6 +6008,23 @@ constexpr UiText kRows[] = {
     {L"Save as new map", L"Als neue Karte speichern"},
     {L"Restore to this point", L"Bis hierher wiederherstellen"},
     {L"Restore the map to this point? The later edits stay in the history.", L"Die Karte bis zu diesem Punkt wiederherstellen? Die sp\u00E4teren \u00C4nderungen bleiben im Verlauf."},
+    {L"Mo&d (experimental)", L"Mo&d (experimentell)"},
+    {L"&New mod\u2026", L"&Neuer Mod\u2026"},
+    {L"&Open mod\u2026", L"Mod &\u00F6ffnen\u2026"},
+    {L"&Export mod\u2026", L"Mod &exportieren\u2026"},
+    {L"Open mod &folder", L"Mod&ordner \u00F6ffnen"},
+    {L"Could not open the mod", L"Mod konnte nicht ge\u00F6ffnet werden"},
+    {L"The mod is already open", L"Der Mod ist bereits ge\u00F6ffnet"},
+    {L"Opened the mod ", L"Mod ge\u00F6ffnet: "},
+    {L"Open tab: mod", L"Offener Tab: Mod"},
+    {L"Select an empty folder for the mod", L"Leeren Ordner f\u00FCr den Mod ausw\u00E4hlen"},
+    {L"Could not create the mod", L"Mod konnte nicht erstellt werden"},
+    {L"Could not export the mod", L"Mod konnte nicht exportiert werden"},
+    {L"Exported the mod to ", L"Mod exportiert nach "},
+    {L"Export mod", L"Mod exportieren"},
+    {L"Select the mod's folder", L"Ordner des Mods ausw\u00E4hlen"},
+    {L"Select a folder for the exported mod", L"Ordner f\u00FCr den exportierten Mod ausw\u00E4hlen"},
+    {L"Could not save the mod", L"Mod konnte nicht gespeichert werden"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

@@ -34,6 +34,7 @@ struct Doc {
     fs::file_time_type fileTime{};  // the map's file as it was opened or saved last (core/file_watch.inc)
     uintmax_t fileSize = 0;
     int page = 0;  // a page and not a document yet (new_page.inc): kPageNew, kPageStart; `ed` is a small blank map until then
+    std::shared_ptr<stardraft::GameMod> mod;  // a game mod's tab (page is kPageMod): it has the Data workspace and no map
     std::shared_ptr<MapPageCopies> mapPages;  // the map pages' working copies (map_pages.inc)
     int key = ++gDocKeys;  // the tab's own number while it is open (its place in gDocs changes): its palette panels
     Workspace workspace = Workspace::Map;  // the workspace or map page the tab was on when it went to the back: it comes back to it
@@ -41,7 +42,7 @@ struct Doc {
 std::vector<Doc> gDocs;
 int gUntitledCount = 0;
 int gActive = -1;
-constexpr int kPageNew = 1, kPageStart = 2;  // Doc::page
+constexpr int kPageNew = 1, kPageStart = 2, kPageMod = 3;  // Doc::page
 int activeDocKey() { return gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].key : 0; }
 int activePage() { return gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].page : 0; }
 // A real document (a map or a project) is open in the active tab. A page tab (the start page, the New page) holds only
@@ -50,6 +51,8 @@ bool docOpen() {
     AppState& app = shellState();
     return gActive >= 0 && gActive < int(gDocs.size()) && !activePage() && app.ed && app.ed->isOpen();
 }
+// The game mod of the active tab (File > Mod); null for a map, a project or a page. (modTab: a Cosmonarchy map's tab.)
+stardraft::GameMod* activeGameMod() { return gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].mod.get() : nullptr; }
 EudProject* activeProject() { return gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].project.get() : nullptr; }
 
 // --- The two modes (roadmap L.1) ---------------------------------------------------------------------------------
@@ -57,7 +60,7 @@ EudProject* activeProject() { return gActive >= 0 && gActive < int(gDocs.size())
 // commands (Build, Data, the block triggers, project settings) are not there for a classic map, and classic commands
 // are there in a project only when its map has that classic data (L.4: a classic map made a project keeps it). The
 // menus, the shortcuts and the rail ask these functions. Classic tools add their commands to classicOnlyCommand.
-bool classicMode() { return gActive >= 0 && gActive < int(gDocs.size()) && !gDocs[size_t(gActive)].project; }
+bool classicMode() { return gActive >= 0 && gActive < int(gDocs.size()) && !gDocs[size_t(gActive)].project && !gDocs[size_t(gActive)].mod; }
 bool projectMode() { return activeProject() != nullptr; }
 
 bool projectOnlyCommand(int id) {
@@ -85,7 +88,33 @@ bool modTab();
 // Cosmonarchy maps' own AI scripts (scripts\mapscript.bin, views_ai_scripts.inc): off until the mod runs them again.
 inline constexpr bool kModMapScripts = false;
 inline bool modMapScripts() { return kModMapScripts && modTab(); }
+// A game mod's tab: of the commands that act on a map or a project, only the ones that the Data workspace has.
+bool mapCommand(int id);  // (commands_core.inc)
+extern std::map<int, std::string> gCommandIds;
+bool gameModCommand(int id) {
+    switch (id) {
+    case ID_WS_DATA:
+    case ID_DATA_TABLE:
+    case ID_DATA_ENTRY:
+    case ID_EDIT_UNDO:
+    case ID_EDIT_REDO:
+    case ID_EDIT_HISTORY:
+    case ID_EDIT_COPY:
+    case ID_EDIT_PASTE:
+    case ID_QUICKPICK:
+    case ID_FILE_NEWCLASSIC:  // (a new tab, or a window of its own)
+    case ID_CMBW_NEW:
+    case ID_CMBW_TERRAINMAPPER:
+    case ID_CMBW_PASSAGES:
+    case ID_VIEW_HD:  // (the graphics quality: a program setting)
+    case ID_VIEW_HD2:
+    case ID_VIEW_SD:
+    case ID_VIEW_CARBOT: return true;
+    default: return !gCommandIds.count(id) /* the Map workspace's table */ && !mapCommand(id) && !projectOnlyCommand(id) && !classicOnlyCommand(id);
+    }
+}
 bool commandInMode(int id) {
+    if (activeGameMod()) return gameModCommand(id);
     if (id == ID_WS_AISCRIPTS && modMapScripts()) return true;  // (a Cosmonarchy map keeps AI scripts of its own: views_ai_scripts.inc)
     if (projectOnlyCommand(id)) return projectMode();
     // Map data (the unit, upgrade and tech settings) is for classic maps only; a project's map keeps those sections.
@@ -134,6 +163,36 @@ void openProject(const std::filesystem::path& edsOrFolder) {
     setMessage(L"Opened the project " + widen(pr->name()) + L" (" + std::to_wstring(pr->scripts().size()) + L" scripts; Build: Ctrl+B)");
 }
 
+// A mod's folder in a tab of its own, on its Data workspace (open already: its tab).
+bool shellGameDataOk();  // (sdl_start.inc: the game's own files are there)
+extern std::shared_ptr<stardraft::GameMod> gNewDocMod;
+extern int gNewDocPage;
+bool samePath(const fs::path& a, const fs::path& b);
+void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank);
+void setWorkspace(Workspace w);
+void openGameMod(const fs::path& folder) {
+    AppState& app = shellState();
+    auto mod = std::make_shared<stardraft::GameMod>();
+    std::string err;
+    if (!shellGameDataOk()) return shellErrorBox(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."), tr(L"Could not open the mod"));
+    if (!mod->open(folder, err)) return shellErrorBox(widen(err), tr(L"Could not open the mod"));
+    int open = -1;
+    for (int i = 0; i < int(gDocs.size()); ++i)
+        if (gDocs[size_t(i)].mod && samePath(gDocs[size_t(i)].mod->folder(), mod->folder())) open = i;
+    addRecent(gRecentProjects, mod->folder());
+    if (open >= 0) {
+        activateDoc(open);
+        return setMessage(tr(L"The mod is already open"));
+    }
+    auto ed = std::make_unique<Editor>(app.data);
+    if (!ed->newMap(64, 64, 0, 1, err)) return shellErrorBox(widen(err), tr(L"Could not open the mod"));
+    gNewDocPage = kPageMod, gNewDocMod = mod;
+    addDocument(std::move(ed), true);
+    setWorkspace(Workspace::Data);
+    updateTitle();
+    setMessage(tr(L"Opened the mod ") + widen(mod->name()));
+}
+
 // File > Open and the command line: a project (project.stardraft, a .eds, a folder), or a map. A project's map opens
 // as that project.
 bool collabOpenLink(const std::filesystem::path& path);  // (the program's: a stardraft:// invite link, sdl_collab.inc)
@@ -142,6 +201,7 @@ void openAny(const std::filesystem::path& path) {
     AppState& app = shellState();
     startMark("open: start");
     std::error_code ec;
+    if (fs::is_directory(path, ec) && stardraft::GameMod::isMod(path)) return openGameMod(path);
     if (path.extension() == ".stardraft" || path.extension() == ".eds" || fs::is_directory(path, ec)) {
         openProject(path);
         return;
@@ -364,6 +424,7 @@ void restartReopen() {
 }
 
 int gNewDocPage = 0;        // the page of the tab addDocument opens next
+std::shared_ptr<stardraft::GameMod> gNewDocMod;  // and its game mod
 bool gReplacePage = false;  // addDocument puts the map in the active tab (the New page's Create)
 
 // Opens `ed` in a new tab. Opening a file (`replaceBlank`) instead takes the place of the active tab
@@ -371,6 +432,7 @@ bool gReplacePage = false;  // addDocument puts the map in the active tab (the N
 void mapPickCancel(bool back);  // (core/map_pick.inc)
 void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     AppState& app = appState();
+    const bool fromMod = activeGameMod() != nullptr;
     mapPickCancel(true);  // (a trigger value's pick on the map stops first: its tab gets its workspace and mode back)
     mapPageClose();  // a map page shows the new map's values only after it opens again
     // The untouched start: a blank map, or the new project nobody worked in yet (its folder goes).
@@ -378,7 +440,7 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     const bool freshProject = isUnsavedProject(activePr) && !unsavedProjectTouched(*activePr);
     // A file opened from the start page takes its place; the New page stays unless its Create made the map.
     const int page = activePage();
-    bool reuse = replaceBlank && gActive >= 0 && app.ed && page != kPageNew &&
+    bool reuse = replaceBlank && gActive >= 0 && app.ed && page != kPageNew && page != kPageMod &&
                  (page == kPageStart || freshProject || (!app.ed->modified() && app.ed->path().empty() && !app.ed->canUndo()));
     if (std::exchange(gReplacePage, false) && page && app.ed) reuse = true;
     if (reuse && freshProject) {
@@ -404,6 +466,7 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     void takeUnitCopy(Editor& ed);
     takeTerrainCopy(*app.ed), takeUnitCopy(*app.ed);  // the terrain and units copied last, in another map too
     gDocs[size_t(gActive)].page = std::exchange(gNewDocPage, 0);
+    gDocs[size_t(gActive)].mod = std::exchange(gNewDocMod, nullptr);
     if (app.ed->path().empty() && (!reuse || page) && !gDocs[size_t(gActive)].page) gDocs[size_t(gActive)].untitled = ++gUntitledCount;
     app.hasTerrainSel = app.pasting = app.terrainPasting = app.pastingItems = false;
     app.terrainSelMask.clear();
@@ -416,5 +479,5 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     startMark("open: fit the map");
     void fileWatchOpened();  // (file_watch.inc)
     fileWatchOpened();
-    if (gWorkspace >= Workspace::Properties) setWorkspace(Workspace::Map);  // a new map opens on the map, not on a map page
+    if (gWorkspace >= Workspace::Properties || fromMod) setWorkspace(Workspace::Map);  // a new map opens on the map, not on a map page or a mod's data
 }

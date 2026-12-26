@@ -1,0 +1,74 @@
+#pragma once
+
+// A StarCraft: Remastered mod: a folder of files at the paths that the game asks for, as the Samase mod loader takes it
+// ("samase.exe <folder>"). A file in the folder takes the place of the game's file with that path.
+//
+//   <mod>/
+//     arr/units.dat      the .dat files that the mod changes, in the game's own format
+//     rez/, scripts/, anim/, SD/, HD2/, ...   other files of the game that the mod changes
+//     firegraft/*.fgp    buttons and requirements
+//     samase/plugins     the list of the plugins, with their files beside it
+//
+// The folder is the mod: StarDraft puts no file of its own in it, and changes only the .dat files that the user edits.
+
+#include <filesystem>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "stardraft/chk.h"
+
+namespace stardraft {
+
+struct DatSchema;
+class DatTable;
+
+class GameMod {
+public:
+    // A new mod in `folder`, which must be empty or not there yet: it gets an empty arr folder.
+    static bool create(const std::filesystem::path& folder, GameMod& out, std::string& error);
+    // Whether a folder looks like a mod: it has one of the folders that a mod's files go in, and no EUD project.
+    static bool isMod(const std::filesystem::path& folder);
+    bool open(const std::filesystem::path& folder, std::string& error);
+
+    const std::filesystem::path& folder() const { return folder_; }
+    std::string name() const;
+    // arr/<name>.dat: the mod's file as it is written there (in any case of letters), else the path a new one gets.
+    std::filesystem::path datFile(const std::string& dat) const;
+
+    enum class DatKind {
+        Classic,   // the game's own format: every array at its place, the size of the game's file
+        Extended,  // Samase's extended format ("Dat+"): more entries and fields
+        Unknown    // neither
+    };
+    static DatKind datKind(const Bytes& file, const DatSchema& schema);
+
+    // The mod's values into a table that has the game's (DatTable::load). No file: the game's values. False: the file is
+    // not in the game's format or cannot be read, and saveTable refuses until a load succeeds.
+    bool loadTable(DatTable& table, std::string& error);
+    // Writes the table's file when its bytes differ from the file's. A table with the game's values gets no new file, and
+    // a file that the mod did not have before goes again; a file that the mod had stays. False when the file changed on
+    // the disk since it was read (another program saved it): nothing is written over it.
+    bool saveTable(const DatTable& table, std::string& error);
+
+    struct ExportReport {
+        int files = 0;
+        std::vector<std::string> notes;  // what the game or the loader cannot use (a .dat of a wrong size)
+    };
+    // A copy of the mod for others, byte for byte, in `to`: an empty folder, or one that is not there yet, outside the mod.
+    // Without files and folders whose name starts with a dot (.git) and links. A copy that fails leaves the files that it
+    // made: `error` names the file.
+    bool exportTo(const std::filesystem::path& to, ExportReport& report, std::string& error) const;
+
+private:
+    struct Seen {
+        std::optional<Bytes> bytes;  // the file as last read or written (none: no file)
+        bool own = false;            // the mod had the file before StarDraft wrote it
+        bool loaded = false;
+    };
+    std::filesystem::path folder_;
+    std::map<std::string, Seen> seen_;
+};
+
+}  // namespace stardraft

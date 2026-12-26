@@ -59,7 +59,7 @@ bool commandPortable(AppState& app, int id) {
         (id == ID_EDIT_SELECTALL || id == ID_EDIT_DELETE || id == ID_EDIT_CUT || id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE))
         return modeLayerHiddenMessage(), true;
     // No map (a page tab): its commands do nothing, also from a shortcut or the top bar (their menu items are gray).
-    if (!docOpen() && mapCommand(id)) return true;
+    if (!docOpen() && mapCommand(id) && !(activeGameMod() && gameModCommand(id))) return true;
     // Another workspace: the map's Edit commands are not for the map that does not show (undo and redo are).
     if (!editInWorkspace(id)) return true;
     if (gWorkspace == Workspace::Data && (id == ID_EDIT_COPY || id == ID_EDIT_PASTE)) {  // the selected entry's values
@@ -102,10 +102,10 @@ bool commandPortable(AppState& app, int id) {
             removeRecent(list, p), saveRecent(), refreshRecentMenus();
             return true;
         }
-        if (project) openProject(p);
-        else openAny(p);
+        openAny(p);  // (the projects' list has the mods too)
         return true;
     }
+    if (activeGameMod() && !commandInMode(id)) return true;
     if (!commandInMode(id)) {  // a shortcut or a command of the other mode
         setMessage(app, classicMode() ? L"This tab is a classic map. This command needs a project. File > Project > Convert map to project makes one."
                                  : L"This command is for classic maps only");

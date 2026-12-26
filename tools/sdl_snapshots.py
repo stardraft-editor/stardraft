@@ -1068,6 +1068,14 @@ CASES += [
     ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",
                          "--key", "Enter", "--click", "554,285", "--click", "690,389", "--type", "Medium", "--key", "Enter",
                          "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "data"),
+    # File > Mod (docs/spec/game-mods.md): a new mod's Units tab, and an edit of Hit points that goes into the mod's file
+    # with its undo step, then Ctrl+3 and Ctrl+B (nothing: a mod has no such workspace and no Build) and the export.
+    ("mod-data", ["--gamemod", "{newdir}", "--data", "units:0"], "data"),
+    ("mod-data-edit", ["--gamemod", "{newdir}", "--data", "units:0", "--click", "620,245", "--type", "50", "--key", "Enter",
+                       "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+3", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
+    # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
+    ("mod-data-typing", ["--gamemod", "{newdir}-2", "--data", "units:0", "--click", "620,245", "--type", "50",
+                         "--key", "Ctrl+Tab", "--key", "Enter", "--key", "Ctrl+Shift+R", "--key", "Ctrl+Tab", "--key", "Enter"], "data"),
     # Quick clicks (--click x,y:Repeat8: eight clicks, as SDL counts them: the second and each next one is a double
     # click to the views): each one acts, on each kind of control. The damage table's More armor (a diagram's button:
     # armor 8), a check box of the Data form (Shield enable: eight changes, eight undo steps, off again) and the brush
@@ -3794,6 +3802,31 @@ def check_data_edits(output):
     if "no changed values; 0 undo steps, 3 redo steps" not in s[9]:
         return f"the third Undo: {s[9]}"
     return None
+
+
+def check_mod_edit(output):
+    """None when Hit points went into the mod's table, Undo and Redo worked, the other keys did nothing, and the mod was exported."""
+    s = [st for _, st in states(output)]
+    if "mod: open (yes)" not in output or len(s) != 7:
+        return f"the mod did not open, or {len(s)} input lines, not 7"
+    for i in (2, 4, 5, 6):
+        if "Hit Points=12800 " not in s[i]:
+            return f"input {i + 1}: {s[i]}"
+    if "no changed values; 0 undo steps, 1 redo steps" not in s[3]:
+        return f"the Undo: {s[3]}"
+    return None if "mod export: Exported the mod to " in output else "no export"
+
+
+def check_mod_typing(output):
+    """None when the value typed in one mod is in that mod only after a tab switch."""
+    s = [st for _, st in states(output)]
+    if len(s) != 7:
+        return f"{len(s)} input lines, not 7"
+    if "Hit Points=12800 " not in s[2]:  # (the line of the switch itself: the other mod's tables come with its first frame)
+        return f"the switch: {s[2]}"
+    if any("no changed values; 0 undo steps" not in x for x in s[3:5]):
+        return f"the other mod: {s[3:5]}"
+    return None if "Hit Points=12800 " in s[6] else f"the mod: {s[6]}"
 
 
 def quick_check(want, what):
@@ -6778,7 +6811,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
-          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
+          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-data-typing": check_mod_typing,
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,

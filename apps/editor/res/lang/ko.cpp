@@ -6023,6 +6023,23 @@ constexpr UiText kRows[] = {
     {L"Save as new map", L"\uC0C8 \uB9F5\uC73C\uB85C \uC800\uC7A5"},
     {L"Restore to this point", L"\uC774 \uC2DC\uC810\uC73C\uB85C \uBCF5\uC6D0"},
     {L"Restore the map to this point? The later edits stay in the history.", L"\uB9F5\uC744 \uC774 \uC2DC\uC810\uC73C\uB85C \uBCF5\uC6D0\uD560\uAE4C\uC694? \uC774\uD6C4\uC758 \uD3B8\uC9D1\uC740 \uAE30\uB85D\uC5D0 \uB0A8\uC2B5\uB2C8\uB2E4."},
+    {L"Mo&d (experimental)", L"\uBAA8\uB4DC(&D) (\uC2E4\uD5D8\uC801)"},
+    {L"&New mod\u2026", L"\uC0C8 \uBAA8\uB4DC(&N)\u2026"},
+    {L"&Open mod\u2026", L"\uBAA8\uB4DC \uC5F4\uAE30(&O)\u2026"},
+    {L"&Export mod\u2026", L"\uBAA8\uB4DC \uB0B4\uBCF4\uB0B4\uAE30(&E)\u2026"},
+    {L"Open mod &folder", L"\uBAA8\uB4DC \uD3F4\uB354 \uC5F4\uAE30(&F)"},
+    {L"Could not open the mod", L"\uBAA8\uB4DC\uB97C \uC5F4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"The mod is already open", L"\uBAA8\uB4DC\uAC00 \uC774\uBBF8 \uC5F4\uB824 \uC788\uC2B5\uB2C8\uB2E4"},
+    {L"Opened the mod ", L"\uBAA8\uB4DC\uB97C \uC5F4\uC5C8\uC2B5\uB2C8\uB2E4: "},
+    {L"Open tab: mod", L"\uC5F4\uB9B0 \uD0ED: \uBAA8\uB4DC"},
+    {L"Select an empty folder for the mod", L"\uBAA8\uB4DC\uB85C \uC4F8 \uBE48 \uD3F4\uB354\uB97C \uC120\uD0DD\uD558\uC138\uC694"},
+    {L"Could not create the mod", L"\uBAA8\uB4DC\uB97C \uB9CC\uB4E4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"Could not export the mod", L"\uBAA8\uB4DC\uB97C \uB0B4\uBCF4\uB0BC \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"Exported the mod to ", L"\uBAA8\uB4DC\uB97C \uB0B4\uBCF4\uB0C8\uC2B5\uB2C8\uB2E4: "},
+    {L"Export mod", L"\uBAA8\uB4DC \uB0B4\uBCF4\uB0B4\uAE30"},
+    {L"Select the mod's folder", L"\uBAA8\uB4DC \uD3F4\uB354\uB97C \uC120\uD0DD\uD558\uC138\uC694"},
+    {L"Select a folder for the exported mod", L"\uB0B4\uBCF4\uB0B8 \uBAA8\uB4DC\uB97C \uB123\uC744 \uD3F4\uB354\uB97C \uC120\uD0DD\uD558\uC138\uC694"},
+    {L"Could not save the mod", L"\uBAA8\uB4DC\uB97C \uC800\uC7A5\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

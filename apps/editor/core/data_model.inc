@@ -10,6 +10,8 @@ struct DataModel {
     std::vector<std::unique_ptr<DatTable>> tables;  // one per DatSchema::all(), in that order
     std::vector<int> tabEntry;                      // the entry each tab last had open
     const EudProject* project = nullptr;
+    stardraft::GameMod* mod = nullptr;  // in place of a project: a game mod's own .dat files (File > Mod)
+    std::vector<std::string> notLoaded;  // a mod's file that is not in the game's format, by tab: why ("" for the others)
     int entry = 0;
     std::set<int> picked;  // the entries selected in the list (Ctrl and Shift add more); the Table view shows them when 2 or more
     int pickAnchor = -1;   // the row Shift selects from (data_list.inc: dataListPick)
@@ -67,7 +69,8 @@ const DatField* curField(int index) {
 int datTabCount() { return int(DatSchema::all().size()); }
 int stringsTab() { return datTabCount(); }
 int buttonsTab() { return datTabCount() + 1; }
-int dataTabCount() { return datTabCount() + 2; }
+// (A mod has its .dat files only: its strings and buttons are in other files, which this version does not edit.)
+int dataTabCount() { return datTabCount() + (dataState().mod ? 0 : 2); }
 bool extraTab(int tab) { return tab >= datTabCount(); }
 
 fs::path extrasFile(const EudProject& pr, int k) {
@@ -158,6 +161,23 @@ std::vector<std::unique_ptr<DatTable>> loadDatTables(const EudProject& pr, std::
     return out;
 }
 
+// The same for a game mod: its own files. One that is not in the game's format has no table (its tab says why, and
+// nothing writes the file).
+std::vector<std::unique_ptr<DatTable>> loadModTables(stardraft::GameMod& mod, std::vector<std::string>& notLoaded) {
+    std::vector<std::unique_ptr<DatTable>> out;
+    for (const auto& sc : DatSchema::all()) {
+        auto t = std::make_unique<DatTable>();
+        std::string err;
+        if (!t->load(shellState().data, sc, err) || !mod.loadTable(*t, err)) {
+            shellLogLine(widen(err));  // (its tab says it too)
+            t.reset();
+        }
+        notLoaded.push_back(t ? "" : err);
+        out.push_back(std::move(t));
+    }
+    return out;
+}
+
 // Loads (or reloads, for another project) the tables: the game's .dat files plus the project's edits.
 // A project file of the open tables or extras did not load: nothing is saved over it. Build reads the files again
 // (writeDatEdits), and when they load then, the workspace loads them too.
@@ -169,16 +189,20 @@ bool dataLoadFailed() {
 
 void dataLoadForProject() {
     const EudProject* pr = activeProject();
-    if (pr == dataState().project && (!dataState().tables.empty() || !pr)) return;
+    stardraft::GameMod* mod = activeGameMod();
+    if (pr == dataState().project && mod == dataState().mod && (!dataState().tables.empty() || (!pr && !mod))) return;
+    dataState().mod = mod;
+    dataState().notLoaded.clear();
+    if (dataState().datTab >= dataTabCount()) dataState().datTab = 0;
     dataState().entry = 0, dataState().listScroll = dataState().formScroll = 0;
     dataState().picked.clear(), dataState().pickAnchor = -1;  // (another project: none of its entries is selected)
     dataState().project = pr;
     dataState().tables.clear();
     dataState().tabEntry.assign(size_t(dataTabCount()), 0);
     extrasLoad(pr);
-    if (!pr) return;
+    if (!pr && !mod) return;
     std::string err;
-    dataState().tables = loadDatTables(*pr, err);
+    dataState().tables = pr ? loadDatTables(*pr, err) : loadModTables(*mod, dataState().notLoaded);
     dataState().history.reset(dataState().tables);
     ++dataState().edits;  // other tables: the caches keyed on the edit count (sprites, pictures, references) read them again
 }
@@ -187,6 +211,10 @@ void dataLoadForProject() {
 // address loads its own files (and no edit of the closed project is saved into them).
 void dataForgetProject(const EudProject* pr) {
     if (pr && dataState().project == pr) dataState().project = nullptr, dataState().tables.clear(), dataState().history.clear();
+}
+
+void dataForgetMod(const stardraft::GameMod* mod) {
+    if (mod && dataState().mod == mod) dataState().mod = nullptr, dataState().tables.clear(), dataState().notLoaded.clear(), dataState().history.clear();
 }
 
 std::wstring tabTitle(int tab) {
@@ -325,6 +353,7 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
 // (armoha.github.io/eud-book/offset_table.html): the fields marked "Read Only" there; the fields
 // that stop the map (DatTable::stopsMap); and fields with no address in memory.
 std::wstring datFieldReadOnly(const std::string& dat, const DatField& f) {
+    if (dataState().mod) return L"";  // (a mod's file is read when the game starts: each value of it counts)
     static const std::set<std::pair<std::string, std::string>> readOnly = {
         {"sprites", "Health Bar"},     {"sprites", "Sel.Circle Image"}, {"sprites", "Sel.Circle Offset"}, {"images", "GRP File"},
         {"images", "Shield Overlay"},  {"images", "Attack Overlay"},    {"images", "Damage Overlay"},    {"images", "Special Overlay"},
@@ -475,7 +504,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
         for (int b = 0; b < ButtonSets::kSets; ++b)
             for (const Button& btn : dataExtras().buttons.set(b))
                 if (btn.enabledString == e || btn.disabledString == e) add("buttons", b, "Text");
-    } else {
+    } else if (!dataState().mod) {  // (a mod's requirements and buttons are not in its .dat files)
         // The requirement lists that name this entry, and the buttons whose condition or action does.
         for (int k = 0; k < Requirements::kKinds; ++k)
             for (int i = 0; i < Requirements::kind(k).entries; ++i)
@@ -510,6 +539,17 @@ public:
 };
 DataListProgram gDataListProgram;
 
+// The table's file: the project's edits, or the mod's own file.
+bool dataSaveTable(const DatTable& t, std::string& err) {
+    const DataModel& d = dataState();
+    if (d.mod) {
+        if (d.mod->saveTable(t, err)) return true;
+        shellErrorBox(widen(err), tr(L"Could not save the mod"));  // (a box: the tab can close next, and its values go)
+        return false;
+    }
+    return !d.project || t.saveEdits(d.project->datFile(t.schema().name), err);
+}
+
 // A value's change is saved: the edit count goes up (the references and the pictures follow it), the extras' and the
 // open table's files are written, and each change is an undo step. False when a save failed (its error is the status
 // message).
@@ -519,7 +559,7 @@ bool dataSaveChange() {
     d.history.beginGroup();  // (the strings and the table: one undo step)
     bool ok = extrasSaved();
     std::string err;
-    if (const DatTable* t = curTable(); t && d.project && !t->saveEdits(d.project->datFile(t->schema().name), err)) setMessage(widen(err)), ok = false;
+    if (const DatTable* t = curTable(); t && !dataSaveTable(*t, err)) setMessage(widen(err)), ok = false;
     if (const DatTable* t = curTable()) d.history.recordTable(d.datTab, d.entry, t->bytes());
     d.history.endGroup();
     return ok;
@@ -549,7 +589,7 @@ bool dataApplyUndo(bool redo, DataEditStep& s, std::string& err) {
     ++d.edits;
     d.history.tableSaved(s.tab, t->bytes());
     d.history.done(redo, s);
-    if (d.project && !t->saveEdits(d.project->datFile(t->schema().name), err) && err.empty()) err = "Could not save " + t->schema().name + ".dat";
+    if (!dataSaveTable(*t, err) && err.empty()) err = "Could not save " + t->schema().name + ".dat";
     return true;
 }
 

@@ -6008,6 +6008,23 @@ constexpr UiText kRows[] = {
     {L"Save as new map", L"\u53E6\u5B58\u4E3A\u65B0\u5730\u56FE"},
     {L"Restore to this point", L"\u6062\u590D\u5230\u6B64\u5904"},
     {L"Restore the map to this point? The later edits stay in the history.", L"\u5C06\u5730\u56FE\u6062\u590D\u5230\u6B64\u5904\uFF1F\u4E4B\u540E\u7684\u7F16\u8F91\u4F1A\u4FDD\u7559\u5728\u5386\u53F2\u8BB0\u5F55\u4E2D\u3002"},
+    {L"Mo&d (experimental)", L"\u6A21\u7EC4(&D)\uFF08\u5B9E\u9A8C\u6027\uFF09"},
+    {L"&New mod\u2026", L"\u65B0\u5EFA\u6A21\u7EC4(&N)\u2026"},
+    {L"&Open mod\u2026", L"\u6253\u5F00\u6A21\u7EC4(&O)\u2026"},
+    {L"&Export mod\u2026", L"\u5BFC\u51FA\u6A21\u7EC4(&E)\u2026"},
+    {L"Open mod &folder", L"\u6253\u5F00\u6A21\u7EC4\u6587\u4EF6\u5939(&F)"},
+    {L"Could not open the mod", L"\u65E0\u6CD5\u6253\u5F00\u6A21\u7EC4"},
+    {L"The mod is already open", L"\u8BE5\u6A21\u7EC4\u5DF2\u6253\u5F00"},
+    {L"Opened the mod ", L"\u5DF2\u6253\u5F00\u6A21\u7EC4\uFF1A"},
+    {L"Open tab: mod", L"\u6253\u5F00\u7684\u6807\u7B7E\u9875\uFF1A\u6A21\u7EC4"},
+    {L"Select an empty folder for the mod", L"\u4E3A\u6A21\u7EC4\u9009\u62E9\u4E00\u4E2A\u7A7A\u6587\u4EF6\u5939"},
+    {L"Could not create the mod", L"\u65E0\u6CD5\u521B\u5EFA\u6A21\u7EC4"},
+    {L"Could not export the mod", L"\u65E0\u6CD5\u5BFC\u51FA\u6A21\u7EC4"},
+    {L"Exported the mod to ", L"\u5DF2\u5C06\u6A21\u7EC4\u5BFC\u51FA\u5230 "},
+    {L"Export mod", L"\u5BFC\u51FA\u6A21\u7EC4"},
+    {L"Select the mod's folder", L"\u9009\u62E9\u6A21\u7EC4\u7684\u6587\u4EF6\u5939"},
+    {L"Select a folder for the exported mod", L"\u9009\u62E9\u5BFC\u51FA\u6A21\u7EC4\u7684\u6587\u4EF6\u5939"},
+    {L"Could not save the mod", L"\u65E0\u6CD5\u4FDD\u5B58\u6A21\u7EC4"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

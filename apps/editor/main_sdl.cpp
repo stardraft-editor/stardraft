@@ -137,6 +137,7 @@
 #include "stardraft/editor.h"
 #include "stardraft/area_measurement.h"
 #include "stardraft/eud_project.h"
+#include "stardraft/game_mod.h"
 #include "stardraft/project_build.h"
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"
@@ -760,6 +761,7 @@ int main(int argc, char** argv) {
     std::string saveAsArg;  // --saveas: the save round-trip (core/map_commands.inc: mapSaveRoundTrip)
     std::string importArg;      // --importproject <file>|<folder>: File > Import a project with the recommended choices (core/views_import_project.inc)
     std::string newProjectArg;  // --newproject: a new project in that folder (core/project_page.inc: createProject)
+    std::string gameModArg, exportModArg;  // --gamemod: File > Mod > New mod in that empty folder (a mod is there: Open mod); --exportmod: Export mod into that folder
     std::string newProjectMapArg;  // --newprojectmap: the open map becomes a project in that folder (its values move)
     int width = 1600, height = 1000;
     bool sizeArg = false;
@@ -820,6 +822,8 @@ int main(int argc, char** argv) {
         else if (a == "--build") buildArg = true;  // Build (Ctrl+B) runs first: its lines go to the Log; a snapshot waits for its end
         else if (a == "--importproject") importArg = next();
         else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Convert map to project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
+        else if (a == "--gamemod") gameModArg = next();  // for a snapshot
+        else if (a == "--exportmod") exportModArg = next();  // (after the input)
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
@@ -1169,6 +1173,17 @@ int main(int argc, char** argv) {
             if (fs::exists(gRecentProjects.front(), ec)) openAny(gRecentProjects.front());
         }
         if (untitledArg) newUntitledProject();
+        if (!gameModArg.empty()) {
+            const bool was = std::exchange(gSelfTest, true);  // (the user's recent lists stay as they are)
+            const fs::path folder = widen(gameModArg);
+            stardraft::GameMod mod;
+            std::string err;
+            if (gameModArg.ends_with("-2") && (!stardraft::GameMod::create(widen(gameModArg.substr(0, gameModArg.size() - 2) + "-1"), mod, err))) std::printf("mod: %s (WRONG)\n", err.c_str());
+            else if (gameModArg.ends_with("-2")) openAny(mod.folder());  // (<folder>-2: a mod <folder>-1 in a tab before it)
+            if (stardraft::GameMod::isMod(folder) || stardraft::GameMod::create(folder, mod, err)) openAny(folder);
+            gSelfTest = was;
+            std::printf("mod: %s %s\n", activeGameMod() ? "open (yes)" : "not open (WRONG)", err.c_str());
+        }
         if (!newProjectArg.empty()) {  // (as the Windows datashot project:)
             std::string err;
             const bool was = std::exchange(gSelfTest, true);  // (the user's recent lists stay as they are)
@@ -1649,6 +1664,7 @@ int main(int argc, char** argv) {
                 recentPreviewsWait();
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }
+            if (!exportModArg.empty()) exportGameMod(widen(exportModArg)), std::printf("mod export: %s\n", narrow(gState.message).c_str());
             if (!saveAsArg.empty()) std::printf("%s\n", mapSaveRoundTrip(fs::path(widen(saveAsArg))).c_str());  // (the status bar: Saved ...)
             if (pieArg) {  // the pie after the first frame (the map is placed), then a frame more
                 sdlPieShot();

@@ -171,6 +171,10 @@ bool sdlRuns(int id) {
     case ID_PROJ_ADDDOTS:
     case ID_PROJ_FOLDER:
     case ID_PROJ_SETTINGS:
+    case ID_GAMEMOD_NEW:  // (sdl_project.inc)
+    case ID_GAMEMOD_OPEN:
+    case ID_GAMEMOD_EXPORT:
+    case ID_GAMEMOD_FOLDER:
     case ID_OPT_WINDOW:
     case ID_HELP_FEEDBACK:
     case ID_HELP_UPDATES:  // Check for updates (sdl_updates.inc)
@@ -307,7 +311,9 @@ bool sdlEnabled(int id) {
     if (simBarShown() && id == ID_SYMMETRY_OPTIONS) return false;
     if (timelinePast() && pastLocksCommand(id)) return false;
     if (id >= ID_SIM_PLAY && id <= ID_SIM_CLOSE && !simCommandEnabled(id)) return false;  // (the bar's: while it shows)
-    if (mapCommand(id) && !docOpen()) return false;
+    if (mapCommand(id) && !docOpen() && !(activeGameMod() && gameModCommand(id))) return false;
+    if ((id == ID_GAMEMOD_EXPORT || id == ID_GAMEMOD_FOLDER) && !activeGameMod()) return false;
+    if ((id == ID_GAMEMOD_NEW || id == ID_GAMEMOD_OPEN) && !gDataOk) return false;
     if ((id == ID_EDIT_UNDO || id == ID_EDIT_REDO || id == ID_EDIT_HISTORY) && gWorkspace == Workspace::Help) return false;  // (GitHub 384)
     if (id == ID_EDIT_SNAPGRID && (gWorkspace != Workspace::Map || !canSnapToGrid(gState))) return false;  // (a selection in the map)
     if (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12 && (gWorkspace != Workspace::Map || !canArrange(gState))) return false;  // (units to arrange)
@@ -323,7 +329,7 @@ bool sdlEnabled(int id) {
         return false;
     if (id == ID_PROJ_COMPILE && gBuilding) return false;  // (a build runs)
     if (mapMenuGrayed(id)) return false;                    // (Paste with no copy: core/map_edit_commands.inc)
-    return commandForMode(id, projectMode());
+    return activeGameMod() ? commandInMode(id) : commandForMode(id, projectMode());
 }
 
 // The top tool bar's icons are enabled as the menu items are (core/views_topbar.inc).
@@ -1744,7 +1750,7 @@ void commandSdl(int id) {
     case ID_GO_BRIEFING: return command(ID_WS_BRIEFING);
     case ID_GO_PROPS: return command(ID_SCEN_PROPS);
     case ID_GO_ASSETS: return command(ID_WS_ASSETS);
-    case ID_GO_DATA: return command(activeProject() ? ID_WS_DATA : ID_SCEN_CLASSIC);
+    case ID_GO_DATA: return command(activeProject() || activeGameMod() ? ID_WS_DATA : ID_SCEN_CLASSIC);
     case ID_FILE_NEW: openNewPageSdl(-1); return;  // the start page (its cards: the kinds of maps and projects)
     case ID_PROJ_NEW: openNewPageSdl(1); return;   // the New page, an EUD project's choices
     case ID_OPT_WINDOW: showOptionsSdl(); return;
@@ -1836,11 +1842,11 @@ void commandSdl(int id) {
         return;
     case ID_DATA_TABLE:  // Ctrl+E: the Data workspace's Table view, or the entry's form again (sdl_data.inc); Map data's
         if (gWorkspace == Workspace::ClassicSettings) sdlClassicSetTable(!gClassicTableOn);
-        else if (activeProject()) sdlDataTableCommand();
+        else if (activeProject() || activeGameMod()) sdlDataTableCommand();
         return;
     case ID_DATA_ENTRY:
         if (gWorkspace == Workspace::ClassicSettings) sdlClassicSetTable(false);
-        else if (activeProject()) sdlDataTableCommand(0);
+        else if (activeProject() || activeGameMod()) sdlDataTableCommand(0);
         return;
     default:
         // (the workspaces in their order; a command this system does not run is gray in the menus, and its key does nothing)

@@ -444,7 +444,7 @@ std::string sdlShotState() {
     const bool map = gState.ed && gState.ed->isOpen();
     if (gNewOpen && gWorkspace == Workspace::Map) return shotNewPageState();
     switch (gWorkspace) {
-    case Workspace::Data: return activeProject() ? shotDataState() : "";
+    case Workspace::Data: return activeProject() || activeGameMod() ? shotDataState() : "";
     case Workspace::Triggers: return activeProject() ? shotTriggersState() : "";
     case Workspace::ClassicTriggers: return map ? shotClassicState() : "";
     case Workspace::ClassicSettings: return map ? shotMapDataState() : "";

@@ -15,6 +15,7 @@ void mapPageFlush() {
 void typingFlush() {
     mapPageFlush();
     gSdlBriefing.commitTyping();
+    sdlDataCommitEdit();  // (the Data workspace's box and cell: into the tab they were typed in)
 }
 // The Data workspace's Strings text and number entry (sdl_data.inc).
 void stringsCommitEdit() { sdlStringsCommit(); }

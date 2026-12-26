@@ -6013,3 +6013,20 @@ Use only letters, digits and _ in a variable's name	变量名只能使用字母�
 Save as new map	另存为新地图
 Restore to this point	恢复到此处
 Restore the map to this point? The later edits stay in the history.	将地图恢复到此处？之后的编辑会保留在历史记录中。
+Mo&d (experimental)	模组(&D)（实验性）
+&New mod…	新建模组(&N)…
+&Open mod…	打开模组(&O)…
+&Export mod…	导出模组(&E)…
+Open mod &folder	打开模组文件夹(&F)
+Could not open the mod	无法打开模组
+The mod is already open	该模组已打开
+Opened the mod 	已打开模组：
+Open tab: mod	打开的标签页：模组
+Select an empty folder for the mod	为模组选择一个空文件夹
+Could not create the mod	无法创建模组
+Could not export the mod	无法导出模组
+Exported the mod to 	已将模组导出到 
+Export mod	导出模组
+Select the mod's folder	选择模组的文件夹
+Select a folder for the exported mod	选择导出模组的文件夹
+Could not save the mod	无法保存模组
