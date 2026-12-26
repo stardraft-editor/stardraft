@@ -53,13 +53,17 @@ public:
     bool focusable() const override { return false; }
 };
 
-// The start page's search box for scmscx.com (SHL-146): Up, Down, Enter and Esc go to its suggestions first. A stop of
-// the page's Tab, as Browse (not of the window's Tab of its own).
+// The start page's search box for scmscx.com (SHL-146): Up, Down, Enter and Esc go to its suggestions first. A click
+// gives it the keyboard; it is a stop of the page's Tab, not of the window's (StartView::tabChildren).
 class StartSearchField final : public stardraft::kit::TextField {
 public:
-    bool focusable() const override { return false; }
     std::function<bool(const draw::KeyEvent&)> keyFirst;
     bool key(const draw::KeyEvent& e) override { return (e.down && keyFirst && keyFirst(e)) || stardraft::kit::TextField::key(e); }
+    // A press on the icon is the box's too (the field leaves its right edge to the page, which would take the keyboard).
+    bool mouse(const draw::MouseEvent& e) override {
+        const bool took = stardraft::kit::TextField::mouse(e);
+        return took || e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick;
+    }
     // The search icon in the room at the right (setTrailing).
     void paint(draw::Canvas& c) override {
         stardraft::kit::TextField::paint(c);
@@ -273,6 +277,12 @@ public:
     // The card the keyboard is on (0 or 1); Left, Right and Tab move it, Enter and Space open it (Tab also goes to the
     // banner's Browse, when it is shown).
     // Tab came to the page: Browse, else the search box, else the first card (back: the last card).
+    // (the window's Tab: the search box is a stop of the page's own Tab, see key and searchKey)
+    std::vector<draw::View*> tabChildren() const override {
+        std::vector<draw::View*> v = draw::View::tabChildren();
+        std::erase(v, static_cast<const draw::View*>(&search_));
+        return v;
+    }
     void tabbedTo(bool back) override {
         if (back) card_ = lastCard();
         else if (browse_.visible() && browse_.enabled()) browse_.focus();
@@ -670,6 +680,8 @@ public:
     // (Shift+Tab: back); Browse takes Enter and Space itself.
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
+        // The search box's keys are its own (a space is typed, it opens no card), but Down with no words: the recent list.
+        if (std::exchange(leaving_, false) || (search_.hasFocus() && e.key != draw::Key::Down)) return false;
         const bool banner = browse_.visible(), onBrowse = banner && browse_.hasFocus();
         if (gDock.recentList && recentTotal_ && (e.key == draw::Key::Down || (e.key == draw::Key::Up && recentFocus_ > 0))) {
             // The list: Down and Up move a row (Up from the first row leaves the list, below), and the row is scrolled
@@ -782,10 +794,11 @@ private:
         if (e.key == draw::Key::Escape && suggest_.visible()) return closeMapSuggestions(), true;
         if (e.key == draw::Key::Tab && !(e.mods & (draw::kCtrl | draw::kAlt))) {  // the page's Tab: the cards, back Browse
             if (suggest_.visible()) closeMapSuggestions();
+            recentFocus_ = -1;
             if (!(e.mods & draw::kShift)) card_ = firstCard(), focus();
             else if (browse_.visible() && browse_.enabled()) browse_.focus();
             else {
-                focus();  // (from the page: the window's Tab goes back from it)
+                card_ = firstCard(), leaving_ = true, focus();  // (from the page: the window's Tab goes back from it)
                 return false;
             }
             invalidate();
@@ -800,6 +813,7 @@ private:
         onPickMap(all ? -1 : i, mapQuery());
     }
     StartSearchField search_;
+    bool leaving_ = false;          // Shift+Tab leaves the page from the search box: the page does not take that key too
     StartSuggest suggest_;
 
     // The remove button of row `k` (made when the list is longer than before).

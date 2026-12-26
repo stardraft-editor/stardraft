@@ -83,6 +83,10 @@ CASES += [
     # The start page's scmscx.com search box (SHL-146, network): the words as typed, the suggestions in the pop-out.
     ("start-scmscx-search", ["--settings", "{recentgrid:1}", "--check", "startsearch:bottleneck"], "data"),
     # MOD-25: with only the mod set up, a StarCraft map from the search opens with the mod's files (GitHub 375).
+    # A click in the box, or on its icon, gives it the keyboard: the keys go in it, and its suggestions show (network).
+    ("start-scmscx-click", ["--settings", "{recentgrid:1}", "--size", "1600x1000", "--script", "{script:startsearchclick}"], "data"),
+    ("start-scmscx-click-tab", ["--settings", "{recentgrid:1}", "--size", "1600x1000", "--script", "{script:startsearchtab}"], "data"),
+    ("start-scmscx-click-icon", ["--settings", "{recentgrid:1}", "--size", "1600x1000", "--script", "{script:startsearchicon}"], "data"),
     ("start-scmscx-modonly", ["--noinstall", "--pickmod", "{cmbwinstall}", "--check", "startsearch:bottleneck|0"], "cmbw"),
     ("start-recent-row", ["--settings", "{recentgrid:1}"], "data"),
     # A trackpad's scroll as macOS gives it (--wheel ...:precise:mac: in tenths of points, on any system): the start page
@@ -5418,6 +5422,26 @@ key B
 click 590,665
 click 720,730
 """
+# The Start page's search box at 1600x1000: a click in it, and on its icon.
+SCRIPTS["startsearchclick"] = """click 1200,223
+type bottle
+key Space
+type neck
+key End
+wait 1500
+wait 1500
+"""
+# Shift+Tab leaves the page from the box, also with no banner; Tab goes to the cards, also from a recent map.
+SCRIPTS["startsearchtab"] = """key Down
+click 1200,223
+key Tab
+click 1200,223
+key Shift+Tab
+"""
+SCRIPTS["startsearchicon"] = """click 1480,223
+type bottleneck
+key End
+"""
 # Undo and redo of Protect terrain are one step each: Ctrl+Z unprotects the tiles, Ctrl+Y protects them again, and
 # the undo step's name says so.
 SCRIPTS["protectundo"] = """mode terrain
@@ -6655,6 +6679,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-decorate-card": lambda o: None if re.search(r"decorate: preview [1-9]\d* \(map has", o) else "no preview on the map",
           "map-decorate-cancel": check_decorate_cancel,
           "start-scmscx-modonly": lambda o: None if "start search: the map opened" in o else "the map did not open with the mod's files",
+          "start-scmscx-click": lambda o: None if o.count("start page: keys on search") == 2 else "the search box does not have the keyboard after a click and a space",
+          "start-scmscx-click-tab": lambda o: None if re.findall(r"start page: keys on (.+?)\r?$", o, re.M) == ["recent 0", "card 0", "none"] else "Tab from the search box went wrong",
+          "start-scmscx-click-icon": lambda o: None if "start page: keys on search" in o else "a click on the search icon does not give the box the keyboard",
           "start-scmscx-search": lambda o: None if re.search(r'start search "bottleneck": [1-8] suggestions, pop-out shown', o) else "no suggestions in the pop-out",
           "map-select-ground": lambda o: None if re.search(r"select terrain high ground: [1-9]\d* tiles, selection on", o) else "no high ground selected",
           "map-select-terrain-menu": lambda o: None if re.search(r"menu: picked High Plating[\s\S]*select terrain High Plating: 9\d\d tiles, selection on", o) else "the menu's High Plating did not select its tiles",
