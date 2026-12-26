@@ -554,8 +554,8 @@ CASES += [
     ("map-location-eye-again", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "loceye=1",
                                 "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
     ("map-location-eye-selected", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "550,480:Shift",
-                                   "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
-    # OBJ-112: the same unit's menu, Create location (item 19).
+                                   "--click", "loceye=selected", "--check", "hiddenlocs"], "map"),
+    # OBJ-112: the same unit's menu, Create location.
     ("map-unit-create-location", ["--mode", "units", "--script", "{script:unitlocation}", "--check", "ui"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
     # While the Marine is picked for placing, Alt+click on the stack is the pipette (no list, no new unit).
@@ -2505,9 +2505,9 @@ stats
     # A stack of three Marines at 700,650 (map-stack-list, map-stack-cycle, map-stack-menu).
     "stacklist": STACK_PLACE + "click 700,650:Alt\nkey Down\nkey Enter\nclick 700,650:Alt\nkey Down\nkey Shift+Enter\n",
     "stackcycle": STACK_PLACE + "click 700,650\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650\ndrag 700,650-640,680\n",
-    "unitlocation": STACK_PLACE + "click 700,650:Menu14\n",
+    "unitlocation": STACK_PLACE + "click 700,650:Menu=Create location\n",
     "unitwarnings": "click 1386,429\nclick 700,650\nclick 760,949\nkey Esc\nclick 760,949\n",
-    "selectstacked": STACK_PLACE + "click 1386,429\nclick 900,650\nkey Esc\nclick 900,650:Menu10.6\n",
+    "selectstacked": STACK_PLACE + "click 1386,429\nclick 900,650\nkey Esc\nclick 900,650:Menu=Stacked units\n",
     "stackmenu": STACK_PLACE + "click 700,650:Menu10.3\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
     # (map-palette-float: the window is at 360,114 of the main window: High Platform's row, Dock, the first tile)

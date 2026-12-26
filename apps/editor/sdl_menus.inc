@@ -359,6 +359,7 @@ void showFeedbackSdl(const std::wstring& on, draw::View* owner);
 // snapshot shows it (the host paints it over the window), and gMenuShotOpen says so. -2: no snapshot click.
 int gMenuShotPick = -2;
 int gMenuShotSub = -1;  // (x,y:n.m: item m of item n's submenu runs)
+std::string gMenuShotLabel;  // (Menu=<label>: the item with that label runs, wherever it is in the menu or a submenu)
 bool gMenuShotOpen = false;
 bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
     if (gMenuShotPick == -2) return false;
@@ -367,6 +368,13 @@ bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
         for (const kit::MenuItem& in : it.sub) std::printf("submenu: %s%s\n", in.separator ? "-" : narrow(in.label).c_str(), in.checked ? " (checked)" : "");
     }
     const int n = std::exchange(gMenuShotPick, -2);
+    if (const std::string label = std::exchange(gMenuShotLabel, {}); !label.empty()) {
+        const auto run = [&](const kit::MenuItem& it) { return !it.separator && it.enabled && it.run && narrow(it.label) == label && (it.run(), true); };
+        for (const kit::MenuItem& it : items)
+            if (run(it) || std::any_of(it.sub.begin(), it.sub.end(), run)) return true;
+        std::printf("menu: no item %s to pick (WRONG)\n", label.c_str());
+        return true;
+    }
     if (n < 0) return gMenuShotOpen = true, false;
     const int sub = std::exchange(gMenuShotSub, -1);
     if (n < int(items.size()) && sub >= 0 && sub < int(items[size_t(n)].sub.size())) {
@@ -1134,9 +1142,11 @@ void sdlMouseShot(const std::string& spec, char kind) {
         if (sdlPaletteItemAt(widen(at.substr(4)), x0, y0)) got = 2;
         else return void(std::printf("%s%s: no palette shows that item (WRONG)\n", name.c_str(), spec.c_str()));
     }
-    if (!drag && at.rfind("loceye=", 0) == 0 && gRoot && gHost) {  // loceye=<number>: the eye of that location in the Locations list
+    if (!drag && at.rfind("loceye=", 0) == 0 && gRoot && gHost) {  // loceye=<number>: the eye of that location in the Locations list (loceye=selected: of the selected one)
         gHost->snapshotLayout(*gRoot);
-        const auto it = std::find(gLocItems.begin(), gLocItems.end(), std::atoi(at.c_str() + 7) - 1);
+        const Editor* ed = appState().ed.get();
+        const int loc = at == "loceye=selected" ? (ed ? ed->selectedLocation() : -1) : std::atoi(at.c_str() + 7) - 1;
+        const auto it = std::find(gLocItems.begin(), gLocItems.end(), loc);
         const draw::Rect eye = it == gLocItems.end() ? draw::Rect{} : locationEyeRect(gLocList.rowRect(int(it - gLocItems.begin())));
         const draw::Point c{(eye.left + eye.right) / 2, (eye.top + eye.bottom) / 2}, o = gLocList.origin();
         if (it != gLocItems.end() && gLocList.visible() && gLocList.eyeAt(c) >= 0) x0 = o.x + c.x, y0 = o.y + c.y, got = 2;
@@ -1165,12 +1175,13 @@ void sdlMouseShot(const std::string& spec, char kind) {
         else if (m == "Hold" && drag && !lost) hold = true;
         else if (m == "Right" && !drag && !moveOnly) right = true;
         else if (m == "Middle" && !moveOnly) middle = true, gNewView.middleDrag = true;  // (the test's drag: Drag map, whatever the setting is)  // (a drag too: the middle button held)
+        else if (m.rfind("Menu=", 0) == 0 && m.size() > 5 && !drag && !moveOnly) right = true, menuPick = 0, gMenuShotLabel = m.substr(5);  // Menu=<label>
         else if (m.rfind("Menu", 0) == 0 && m.size() > 4 && !drag && !moveOnly) {  // Menu<item>, Menu<item>.<item of its submenu>
             const size_t dot = m.find('.');
             right = true, menuPick = std::atoi(m.c_str() + 4), gMenuShotSub = dot == std::string::npos ? -1 : std::atoi(m.c_str() + dot + 1);
         }
         else if (m.rfind("Pick", 0) == 0 && m.size() > 4 && !drag && !moveOnly) menuPick = std::atoi(m.c_str() + 4);
-        else return void(std::fprintf(stderr, "--%s%s: %s is not Shift, Ctrl, Alt, Double, Quick, Repeat<n>, Right, Middle, Menu<n>, Pick<n>, Undo or Hold\n", name.c_str(), spec.c_str(), m.c_str()));
+        else return void(std::fprintf(stderr, "--%s%s: %s is not Shift, Ctrl, Alt, Double, Quick, Repeat<n>, Right, Middle, Menu<n>, Menu=<label>, Pick<n>, Undo or Hold\n", name.c_str(), spec.c_str(), m.c_str()));
     }
     std::vector<SDL_Event> events;
     float px = float(x0), py = float(y0);
@@ -1227,7 +1238,7 @@ void sdlMouseShot(const std::string& spec, char kind) {
     gHost->snapshotMouse(sdlShotRoot(), events);
     SDL_SetModState(before);
     runPosted();
-    if (menuPick != -2) gMenuShotPick = -2;
+    if (menuPick != -2) gMenuShotPick = -2, gMenuShotLabel.clear();
     gShotMouse = {x1, y1};
     sdlInputLine(name + spec);
 }
