@@ -151,7 +151,7 @@ bool DataRefsPage::vscroll(int code, int pos, int track, int page) {
 std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image(int, int)>& icon) {
     const DataModel& d = dataState();
     const DatTable* t = curTable();
-    shown = t || (extraTab(d.datTab) && d.project);
+    shown = t || (extraTab(d.datTab) && (d.project || tabEntries(d.datTab)));
     std::vector<DataRefRow> out;
     if (!shown) return out;
     const auto& list = dataRefs(t ? t->schema().name : d.datTab == stringsTab() ? "strings" : "buttons", d.entry);

@@ -141,7 +141,7 @@ int sdlPaintRequirements(draw::Canvas& c, const std::string& dat, int entry, int
     const kitpaint::FormLayout l = sdlFormLayout();
     gSdlRequirements.c = &c;
     for (int k = 0; k < Requirements::kKinds; ++k)
-        if (Requirements::kind(k).dat == dat && entry < Requirements::kind(k).entries)
+        if (Requirements::kind(k).dat == dat && entry < dataExtras().reqs.entries(k))
             y = paintRequirementList(gSdlRequirements, RequirementLayout{l.x0, l.labelW, l.rowH, l.colRight}, k, entry, y);
     return y;
 }
@@ -260,6 +260,7 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
 
 // The set takes `bs`, and `sel` is the selected button.
 void sdlSetButtons(int set, std::vector<Button> bs, int sel) {
+    if (dataState().mod && bs.size() > size_t(ButtonSets::kMostButtons)) return setMessage(tr(L"A button set can have 255 buttons"));
     dataExtras().buttons.set(set, std::move(bs));
     dataExtras().button = sel;
     sdlExtrasChanged();
@@ -384,7 +385,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
 void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
     DataExtrasModel& x = dataExtras();
     const kitpaint::FormLayout l = sdlFormLayout();
-    const int set = std::clamp(dataState().entry, 0, ButtonSets::kSets - 1);
+    const int set = std::clamp(dataState().entry, 0, dataExtras().buttons.count() - 1);
     const std::vector<Button> bs = x.buttons.set(set);
     if (x.button >= int(bs.size())) x.button = bs.empty() ? 0 : int(bs.size()) - 1;
     y = sdlx::title(c, l, y, buttonSetName(set), L"Button set " + std::to_wstring(set) + L"  \x00B7  " + std::to_wstring(bs.size()) + L" buttons",
@@ -523,6 +524,8 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 [edit, cond, fn](draw::Rect) {
                     std::vector<ListPickItem> items;
                     for (const auto& f : cond ? ButtonSets::conditions() : ButtonSets::actions()) items.push_back({widen(f.name), L"", std::to_string(f.address)});
+                    if (cond && dataState().mod)
+                        for (const auto& f : ButtonSets::modConditions()) items.push_back({widen(f.name), L"", std::to_string(f.address)});
                     std::string picked;
                     if (sdlChoose(cond ? L"Shown when" : L"Action", items, std::to_string(fn), picked))
                         edit([&](Button& o) { (cond ? o.condition : o.action) = uint32_t(std::stoul(picked)); });
@@ -530,7 +533,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 -1, cond ? L"The game's condition for showing the button" : L"Select the action that the button performs");
             if (d && d->arg) {
                 const uint16_t v = cond ? b.conditionArg : b.actionArg;
-                const char* kind = d->arg;
+                const char* kind = buttonArgKind(d->arg);
                 row(cond ? L"Shown when: value" : L"Action: value", sb && (cond ? sb->conditionArg != v : sb->actionArg != v), argName(kind, v),
                     [edit, cond, v, kind](draw::Rect) {
                         std::string picked;
@@ -569,7 +572,8 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 c.popClip();
                 const int sid = s;
                 const wchar_t* title = which ? L"Tooltip when grayed" : L"Tooltip";
-                sdlFormArea(box,
+                if (dataState().mod) sdlFormArea(box, nullptr, L"", false);  // (the strings of a mod are in another file: another string can be picked)
+                else sdlFormArea(box,
                             [sid, box, title] {  // the text in the game text pop-out under the box (its colors, Preview and Raw)
                                 const std::string raw = gSdlDataExtras.strings.text(sid - 1);
                                 std::string out = tooltipEditText(raw);
@@ -594,7 +598,8 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             y += l.rowH;
             if (hasString) {  // the string: go to it; its raw value
                 const int sid = s;
-                const int lx = sdlx::link(c, l.x0 + l.labelW, y, scale(22), L"String " + std::to_wstring(s), [sid] { sdlDataGoTo("strings", sid); },
+                if (dataState().mod) c.text({l.x0 + l.labelW, y, l.colRight, y + scale(22)}, L"String " + std::to_wstring(s), kDim, draw::kMiddle);
+                const int lx = dataState().mod ? l.x0 + l.labelW + c.measure(L"String " + std::to_wstring(s)) : sdlx::link(c, l.x0 + l.labelW, y, scale(22), L"String " + std::to_wstring(s), [sid] { sdlDataGoTo("strings", sid); },
                                           L"Open in Strings tab");
                 if (x.rawText) {
                     const draw::Font of = c.setFont(c.font({draw::Face::Mono}));
@@ -616,7 +621,7 @@ bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
         sdlStringsCommit();
         sdlDataHide(gSdlStringsText);
     }
-    if (!extraTab(dataState().datTab) || !dataState().project) return false;
+    if (!extraTab(dataState().datTab) || (!dataState().project && !tabEntries(dataState().datTab))) return false;
     if (strings) sdlPaintStringsForm(c, y);
     else if (dataState().datTab == buttonsTab()) sdlPaintButtonsForm(c, y);
     return true;

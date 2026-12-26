@@ -1078,8 +1078,8 @@ CASES += [
     ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,245", "--type", "77",
                       "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
-    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,260"], "data"),
-    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,260", "--click", "815,440", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,338"], "data"),
+    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,338", "--click", "815,518", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.
     ("map-mod", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units"], "map"),
     ("map-mod-nolight", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units", "--command", "view.modLight"], "map"),
@@ -1088,6 +1088,13 @@ CASES += [
     # The colors of the Mod page: a slider of Color at the start.
     ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--wheel", "400,600,0,-20",
                          "--drag", "350,761-600,761"], "data"),
+    # A mod's button sets: a new button in the first change of a classic mod (Change files), and in an extended one.
+    ("mod-buttons-extend", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "427,599", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    ("mod-buttons", ["--gamemod", "{newdir}", "--data", "buttons:85"], "data"),
+    # A mod's requirements: a step with a unit and a number.
+    ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "415,858", "--type", "fewer", "--key", "Enter"], "data"),
+    # The maps of a mod: the list of the Mod page, with one that is not there.
+    ("mod-maps", ["--gamemod", "{lightmod}", "--workspace", "project", "--move", "400,230"], "data"),
     # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
     ("mod-newmap", ["--gamemod", "{newdir}", "--size", "1300x800", "--newpage", "classic", "--click", "1144,722"], "data"),
     ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),

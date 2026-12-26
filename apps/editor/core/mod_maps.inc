@@ -136,8 +136,15 @@ fs::path modAround(const fs::path& map) {
         if ((fs::is_directory(f / "arr", ec) || fs::is_directory(f / "samase", ec)) && stardraft::GameMod::isMod(f)) return f;
     return {};
 }
+void modMapsChanged();  // (views_mod_page.inc: the Mod page reads its maps again)
 void modMapRemember(const fs::path& map, const fs::path& folder) {
     if (gSettingsOff || gSelfTest) return;
+    if (!folder.empty()) {  // (a map that is open with a mod is one of its maps)
+        stardraft::GameMod mod;
+        std::string err;
+        if (!mod.open(folder, err) || !mod.addMap(map, err)) shellLogLine(tr(L"Mod ") + modFolderName(folder) + L": " + widen(err));
+        modMapsChanged();
+    }
     const auto known = modMapKnown(map);
     if (known ? *known == folder : folder.empty() && modAround(map).empty()) return;
     const std::wstring k = cmbwMapKey(map) + L"|";

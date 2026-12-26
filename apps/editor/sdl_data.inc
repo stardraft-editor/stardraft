@@ -114,7 +114,7 @@ void sdlDataShowTab(int tab) {
 
 void sdlDataGoTo(const std::string& dat, int e) {
     const int tab = datTabOf(dat);
-    if (tab < 0 || tab >= dataTabCount()) return;  // (a mod has no Strings and Buttons tabs)
+    if (tab < 0 || tab >= dataTabCount()) return;  // (a mod has no Strings tab)
     DataModel& d = gSdlDataState;
     if (gSdlDataWorkspace.filter().changedOnly && !tabEntryChanged(tab, e)) gSdlDataWorkspace.setChangedOn(false);
     d.tabEntry.resize(size_t(dataTabCount()), 0);
@@ -489,7 +489,7 @@ void sdlDataLoad() {
     const stardraft::GameMod* modBefore = d.mod;
     const bool hadTables = !d.tables.empty();
     dataLoadForProject();
-    if (d.mod != modBefore) gDataBack.clear(), gDataForward.clear();  // (a mod has no Strings and Buttons tabs to go back to)
+    if (d.mod != modBefore) gDataBack.clear(), gDataForward.clear();  // (a mod has other tabs than a project)
     if (d.project != before || d.mod != modBefore || d.tables.empty() != !hadTables) {
         gSdlDataWorkspace.resetSearch(dataSearchCue(tabTitle(d.datTab)));
         sdlDataRebuildList();
@@ -585,9 +585,9 @@ void SdlDataListHost::open(int e) {
     if (curTable() && curTable()->schema().name == "sfxdata") sdlSfxToggle(e), gSdlDataForm.invalidate();
 }
 void SdlDataListHost::menu(int e, draw::Point pt) {  // the entry's menu (core/data_nav.inc), at the mouse
-    const DatTable* t = curTable();
-    if (!t) return;
-    sdlDataMenu(gSdlDataList, pt, dataEntryMenuModel(e), [e](int pick) { dataEntryMenuPick(e, pick); }, datEntryName(t->schema().name, e));
+    const MenuModel m = dataEntryMenuModel(e);
+    if (m.empty()) return;
+    sdlDataMenu(gSdlDataList, pt, m, [e](int pick) { dataEntryMenuPick(e, pick); }, tabEntryName(gSdlDataState.datTab, e));
 }
 
 class SdlDataRefsHost final : public DataRefsHost {
@@ -666,6 +666,7 @@ public:
     }
     std::wstring noTableText() override {
         const DataModel& d = gSdlDataState;
+        if (d.mod && d.datTab == buttonsTab()) return widen(gSdlDataExtras.modWhy);
         if (d.mod && d.datTab < int(d.notLoaded.size())) return widen(d.notLoaded[size_t(d.datTab)]);
         if (d.project) return L"Could not read the .dat file of the game";
         return L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.";
@@ -722,7 +723,7 @@ public:
         areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, playing ? L"Pause" : L"Play", draw::Cursor::Hand});
     }
     int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? y : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
-    int requirements(draw::Canvas& c, int, int y, int) override { return gSdlDataState.mod ? y : sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
+    int requirements(draw::Canvas& c, int, int y, int) override { return sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
     int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) override {  // (core/views_data_players.inc)
         if (gSdlDataState.mod) return y;
         return paintMapPlayers(c, gSdlMapPlayers, dat(), gSdlDataState.entry, x0, y, colW, labelW, rowH);

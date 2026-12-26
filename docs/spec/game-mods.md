@@ -17,8 +17,8 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-1: A mod is the folder that the mod loader Samase takes (`samase.exe <folder>`). Its files are at the game's own paths
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
-- SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own file in the folder is
-  `.stardraft\aiscripts.json` (SCR-40), which does not go into the export.
+- SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own files in the folder are
+  `.stardraft\aiscripts.json` (SCR-40) and `.stardraft\maps.json` (SCR-60), which do not go into the export.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
 - SCR-4: A new mod needs an empty folder or a folder that is not there yet. It gets an empty `arr` folder.
@@ -59,6 +59,19 @@ Users: modders (STRATEGY.md, STR-3).
   sets get the default values of Tatti 3, which act as the game does. This change has no Undo, and it clears the undo steps before it. A mod
   with a `.fgp` file in `firegraft` or `samase` is refused, because its requirements and buttons would be lost. When a file cannot be
   written, all files go back to what they were, and the undo steps stay.
+- SCR-56: The requirements of a mod's units, upgrades, tech data and orders are in the same `.dat` files, in the extended format (`DatTable::requirementLists`). The
+  form has them in its Requirements section, as in a project (data-editor.md), without the bar of used memory: a kind's lists can take 65,535 words.
+  A list can also have the two steps that only Samase has: Must have fewer than (a unit and a number) and The tech is not researched. Default is
+  Samase's default list, which is the game's but for the orders 36 and 102. A new entry has the list of its original. A file that changes in another way keeps its lists byte for byte.
+  A list with an end between its steps and no level step before that end is refused: the game would stop reading there.
+- SCR-57: The Buttons tab of a mod has the button sets of `arr\buttons.dat` (`ButtonSets::setModFile`). A unit's field Button Set says which set it has, and several units
+  can have one. A set has the name of its first unit, with the count of the others (Terran Marine +3), else the button that opens it, else the state that
+  the game shows it in. References lists the units and the buttons that use the set. Duplicate as new entry adds a set. The conditions are the game's and the four that Samase
+  adds (The upgrade is at its maximum level, and at level 1, 2 or 3 or more). Show another button set takes a unit's number in the file and goes to that unit's set.
+  A set can have 255 buttons. When a save of `buttons.dat` fails, the next change tries it again.
+- SCR-58: A mod with classic files shows the default requirements and button sets. The first change to them makes the extended set after a question, as SCR-32. With
+  No, the change is not made. A mod with a `.fgp` file shows no requirements, and its Buttons tab says why.
+- SCR-59: A button's tooltip in a mod is one of the game's strings: another one can be picked, and its text is not changed.
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
@@ -127,6 +140,12 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-49: The palettes, the ranges, the simulation and the unit lists of the map's pages use the mod's values. The unit settings of a map (UNIx) hold the first 228
   units only. The simulation has no units above 227 and
   no other new entries: a new weapon is none, and a new flingy, sprite or image is the game's own of that entry.
+- SCR-60: The Mod page starts with the maps of the mod: the map files in its folder, and the ones in the list `.stardraft\maps.json`. A map goes on
+  the list when it opens or is saved with the mod. The paths in the list are from the mod's folder when the map is on the same drive, so that the list works on
+  another computer with the same folders. A click opens the map with the mod, or goes to its tab. Under the mouse a row has Play, which goes to the map's tab and starts the game with
+  the map (SCR-52), and a cross for a map that is not in the mod's folder. The cross takes it off the list; the file stays, and it then opens with no mod. A map that is not there
+  shows Not found. A list that cannot be read is not written.
+- SCR-61: File > Mod > Go to mod, in the tab of a map with a mod, shows the mod's tab, and opens it when it is not open.
 - SCR-50: When a `.dat` file, a name, a graphics file or a setting of the mod changes, the open maps with that mod show the change at the next switch to their tab,
   or in a few seconds while they show. The undo steps and the terrain masks of the maps stay.
   A picked unit that the mod no longer has is not picked any more. A save of a map in the mod's folder is no change of the mod.
@@ -161,7 +180,7 @@ Users: modders (STRATEGY.md, STR-3).
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
 - SCR-15: A mod's own tab has the Data workspace, the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
-- SCR-16: The Data workspace of a mod has the ten .dat tabs. It has no Strings and Buttons tabs, no Rename, no Display, Requirements and Players
+- SCR-16: The Data workspace of a mod has the ten .dat tabs and Buttons. It has no Strings tab, no Rename, no Display and Players
   sections, and no "Not shown on the map" chip.
 - SCR-17: In a mod no field is read-only: the reasons of DAT-36 are of EUD maps. The values that crash the game (DAT-113) are refused as in a project.
 - SCR-18: Each change is written to the mod's file at once and is one undo step (DAT-40). A value being typed goes into its own mod before a tab switch, a
@@ -182,7 +201,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Non-goals
 
-- The lists and requirements in extended `.dat` files, `buttons.dat`, game text (`rez\stat_txt.json`), buttons and requirements (`.fgp`), graphics, and the iscript.bin of a
+- The other lists in extended `.dat` files, game text (`rez\stat_txt.json`), buttons and requirements of Firegraft (`.fgp`), graphics, and the iscript.bin of a
   mod. Such files stay as they are and go into the export.
 - An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 
@@ -200,13 +219,15 @@ Users: modders (STRATEGY.md, STR-3).
 
 - `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
   program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light). With an install folder it also uses the game's own files.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 ## Open questions
 
 - Tried in the game (1.23.10.13515, Samase 0.10.28): a mod with a classic units.dat, and one with the whole extended set (SCR-32), play with their new values. An extended
   file that StarDraft makes has minor version 10.
+- Tried in the game: a mod with a changed button set and a changed requirement list, both written by StarDraft, starts and plays with a map. Not
+  looked at there: the changed buttons on a selected unit.
 - Tried in the game: aise's print, bank and deaths commands (a bank value kept over three games), mtl's lighting and a map's units.dat, and
   a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.
 - Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started

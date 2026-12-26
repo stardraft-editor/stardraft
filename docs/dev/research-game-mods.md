@@ -60,6 +60,8 @@ them, but not to weapons, flingy, sprites and images files.
 - A folder with a classic `units.dat` starts, and the values are in the game.
 - An extended `weapons.dat` turns the extended mode on. The loader then stops with "Unable to extend dat files" at the first file of the
   set that is missing or classic. The order seen: units, flingy, sprites, images, upgrades, techdata, portdata, mapdata, orders, buttons.
+- New entries of images.dat came late to Samase and still have problems, says a modder who uses them (2026-12-26). A mod can have new units, flingy and
+  sprites that use an image of the game: images.dat then has 999 entries, in the extended format.
 - The whole set with the default values of tatti3 starts and plays: a unit has its new hit points, its buttons and its upgrades.
 - With a classic `weapons.dat`, the loader does not check the others, extended or not.
 - The help names the options `--pack-name`, `--pack-version` and `--pack_icon`. `--pack_name` works too. `--map <file>` starts a map.
@@ -79,3 +81,24 @@ them, but not to weapons, flingy, sprites and images files.
 - mtl: a list value has round brackets, `(1.0, 0.5, 0.5)`. `dat(file, field, entry)` takes numbers only. `samase\mtl_map.ini` works only in a map; the game stops when the mod has one. In a tooltip, `}}` is the character `}` also at the end of a value: put a space between two.
 - aise: unit_name, ping, remove_creep, player_jump and lift_land do nothing in Remastered. Banks are in `Documents\StarCraft\Save`.
 - aice: `scripts\iscript.txt` in the format of IceCC, up to 65535 bytes when compiled.
+
+## What the other tools do, and what StarDraft has (2026-12-26)
+
+The aim: a modder needs StarDraft and Samase only. The other programs' features are a list of needs here, not a design to copy.
+
+| Need | The program that people use | StarDraft |
+|---|---|---|
+| Unit, weapon and other `.dat` values, new entries | Tatti 3, PyDAT | Yes |
+| Requirements, button sets | Tatti 3, Firegraft | Yes; no import of `.fgp` yet |
+| Upgrade effects, units that share an upgrade or tech, buildings that the AI guards | Tatti 3 | No: kept in the files |
+| Game text (`rez\stat_txt.json`): names of new units, tooltips | Tatti 3, PyTBL | No: unit names are read |
+| Graphics: frames of `.anim` and `mainSD.anim`, export and import of pictures, a GRP to `.anim`, command icons | Animosity, PyGRP | No: shown on the map only |
+| Animation scripts (iscript) | PyICE, the plugin aice | As a text file in another editor, with aice |
+| Overlay positions (`.lo?`) | PyLO | No |
+| AI scripts | PyAI, the plugin aise | Yes, as blocks |
+| Triggers in a map | PyTRG | Yes |
+| Tilesets (cv5, vx4, vf4, vr4, dddata) | PyTILE | No for Remastered mods |
+| Dialogs (`.bin`), fonts, game templates, palettes, PCX, the space background | PyBIN, PyFNT, PyGOT, PyPAL, PyPCX, PySPK | No |
+| Archives (MPQ) | PyMPQ | Not needed: a mod is a folder |
+
+PyMS works on the files of 1.16.1. Remastered reads some of these in other formats (text as JSON, art as `.anim`), so a need can have another file here.

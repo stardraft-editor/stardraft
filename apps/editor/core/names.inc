@@ -62,9 +62,10 @@ std::wstring paletteItemNameOf(Mode mode, int v) {
 std::wstring paletteItemName(int v) { return paletteItemNameOf(shellState().mode, v); }
 // The name of an entry: units from stat_txt.tbl, the rest from the generated lists ("" when unnamed).
 std::wstring buttonSetName(int s);
+int datEntries(const std::string& dat);
 std::wstring entryName(const std::string& dat, int v) {
     if (dat == "units") return unitDisplayName(v);
-    if (dat == "buttons") return v >= 0 && v < ButtonSets::kSets ? buttonSetName(v) : L"";
+    if (dat == "buttons") return v >= 0 && v < datEntries(dat) ? buttonSetName(v) : L"";
     const auto& names = DatSchema::entryNames(dat);
     return v >= 0 && v < int(names.size()) ? widen(names[size_t(v)]) : L"";
 }

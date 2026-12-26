@@ -78,6 +78,8 @@ struct DatSchema {
     static const std::vector<std::string>& entryNames(const std::string& dat);
 };
 
+struct RequirementList;  // (dat_extras.h)
+
 class DatTable {
 public:
     // The stock file from the game (arr\<name>.dat).
@@ -116,6 +118,13 @@ public:
     bool makeExtended(const DatTable& units, std::string& error);
     // The files of the set that have no classic table here: "mapdata" and "buttons". `classicMaps`: the mod's own mapdata.dat.
     static Bytes extendedFile(const std::string& dat, const Bytes& classicMaps = {});
+    // The default values of one field of the set, one for each entry.
+    static std::vector<uint32_t> extendedDefault(const std::string& dat, int id);
+    // The requirement lists of kind `k` (Requirements::kind: its .dat must be this table), one for each entry; of a classic table,
+    // Samase's default ones. False: the file's lists are damaged.
+    bool requirementLists(int k, std::vector<RequirementList>& lists, std::string& error) const;
+    // Into an extended table, which writes all lists of the kind again. False: they do not fit (65535 words).
+    bool setRequirementLists(int k, const std::vector<RequirementList>& lists, std::string& error);
     // A copy of entry `from` as the last entry, in an extended table.
     bool canAddEntry(std::string& why) const;
     bool addEntry(int from, std::string& error);

@@ -7,7 +7,9 @@
 #include <iterator>
 
 #include "file_write.h"
+#include "json.h"
 #include "stardraft/dat_edit.h"
+#include "stardraft/dat_extras.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/mod_loader.h"
 #include "stardraft/process.h"
@@ -135,12 +137,45 @@ std::vector<std::string> GameMod::extendedGaps(bool* any) const {
     return some ? gaps : std::vector<std::string>{};
 }
 
-bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {
+fs::path GameMod::firegraftFile() const {
     std::error_code ec;
     for (const char* folder : {"firegraft", "samase"})
         for (fs::directory_iterator it(findIn(folder_, folder), ec), end; !ec && it != end; it.increment(ec))
-            if (lower(utf8(it->path().extension())) == ".fgp")
-                return error = "The mod has requirements or buttons in " + utf8(it->path().lexically_relative(folder_)) + ", and StarDraft 2 cannot read them.", false;
+            if (lower(utf8(it->path().extension())) == ".fgp") return it->path().lexically_relative(folder_);
+    return {};
+}
+
+bool GameMod::loadButtons(ButtonSets& sets, std::string& error) {
+    Seen& s = seen_["buttons"];
+    s.loaded = false;
+    std::optional<Bytes> b;
+    if (!readWhole(datFile("buttons"), b, error)) return false;
+    if (!sets.setModFile(b ? *b : DatTable::extendedFile("buttons"), error)) return error += ". The file stays as it is.", false;
+    s.loaded = true, s.bytes = std::move(b);
+    return true;
+}
+
+bool GameMod::saveButtons(const ButtonSets& sets, std::string& error) {
+    const fs::path file = datFile("buttons");
+    const auto it = seen_.find("buttons");
+    if (it == seen_.end() || !it->second.loaded) return error = utf8(file) + " did not load: not saved, so nothing in it is lost", false;
+    Seen& s = it->second;
+    const Bytes b = sets.modFile();
+    if (s.bytes && *s.bytes == b) return true;
+    std::optional<Bytes> now;
+    if (!readWhole(file, now, error)) return false;
+    if (now != s.bytes) return error = utf8(file) + " was changed by another program: not saved. Close the mod and open it again.", false;
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    if (!writeFile(file, std::string_view(reinterpret_cast<const char*>(b.data()), b.size()), error)) return false;
+    s.bytes = b;
+    return true;
+}
+
+bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {
+    std::error_code ec;
+    if (const fs::path fgp = firegraftFile(); !fgp.empty())
+        return error = "The mod has requirements or buttons in " + utf8(fgp) + ", and StarDraft 2 cannot read them.", false;
     const DatTable* units = nullptr;
     std::vector<std::pair<DatTable*, DatTable>> made;
     for (const std::string& name : extendedSet()) {
@@ -194,6 +229,8 @@ bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {
         return false;
     }
     for (auto& [table, extended] : made) *table = std::move(extended);
+    for (auto& [file, b] : others)
+        if (file == datFile("buttons")) seen_["buttons"].bytes = std::move(b);
     return true;
 }
 
@@ -253,6 +290,91 @@ bool GameMod::saveTable(const DatTable& table, std::string& error) {
     if (!writeFile(file, std::string_view(reinterpret_cast<const char*>(table.bytes().data()), table.bytes().size()), error)) return false;
     s.bytes = table.bytes();
     return true;
+}
+
+namespace {
+fs::path mapsFile(const fs::path& folder) { return folder / ".stardraft" / "maps.json"; }
+bool isMapFile(const fs::path& f) {
+    const std::string ext = lower(utf8(f.extension()));
+    return ext == ".scx" || ext == ".scm";
+}
+bool sameFile(const fs::path& a, const fs::path& b) {
+    std::error_code ec;
+    return a == b || lower(utf8(a.lexically_normal())) == lower(utf8(b.lexically_normal())) || fs::equivalent(a, b, ec);
+}
+// The paths in maps.json as they are written there. No file: none. False: it cannot be read, and nothing writes it.
+fs::path mapPath(const fs::path& folder, const std::string& written) {
+    const fs::path p(std::u8string(written.begin(), written.end()));
+    return (p.is_absolute() ? p : folder / p).lexically_normal();
+}
+bool readMaps(const fs::path& folder, std::vector<std::string>& out, std::string& error) {
+    std::optional<Bytes> b;
+    if (!readWhole(mapsFile(folder), b, error)) return false;
+    if (!b) return true;
+    const std::string text(b->begin(), b->end());
+    JsonParser p{text};
+    const Json j = p.value();
+    const Json* list = p.ok ? j.get("maps") : nullptr;
+    if (!list || j.integer("version", 1) > 1) return error = utf8(mapsFile(folder)) + " is not valid", false;
+    try {
+        for (const Json& m : list->items)
+            if (!m.s.empty()) mapPath(folder, m.s), out.push_back(m.s);
+    } catch (const std::exception&) {  // (a path that is not UTF-8 text)
+        out.clear();
+        return error = utf8(mapsFile(folder)) + " is not valid", false;
+    }
+    return true;
+}
+bool writeMaps(const fs::path& folder, const std::vector<std::string>& maps, std::string& error) {
+    std::string o = "{\"version\": 1, \"maps\": [";
+    for (size_t i = 0; i < maps.size(); ++i) o += (i ? ",\n  " : "\n  ") + quote(maps[i]);
+    std::error_code ec;
+    fs::create_directories(mapsFile(folder).parent_path(), ec);
+    return writeFile(mapsFile(folder), o + "\n]}\n", error);
+}
+}  // namespace
+
+std::vector<GameMod::Map> GameMod::maps() const {
+    std::vector<Map> out;
+    std::error_code ec;
+    for (fs::recursive_directory_iterator it(folder_, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code e;
+        if (utf8(it->path().filename()).starts_with(".")) {
+            if (it->is_directory(e)) it.disable_recursion_pending();
+        } else if (isMapFile(it->path()) && it->is_regular_file(e)) {
+            out.push_back({it->path(), true, true});
+        }
+    }
+    std::vector<std::string> list;
+    std::string ignored;
+    readMaps(folder_, list, ignored);
+    for (const std::string& s : list) {
+        const fs::path p = mapPath(folder_, s);
+        if (std::any_of(out.begin(), out.end(), [&](const Map& m) { return sameFile(m.path, p); })) continue;
+        out.push_back({p, false, fs::is_regular_file(p, ec)});
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Map& a, const Map& b) { return lower(utf8(a.path.filename())) < lower(utf8(b.path.filename())); });
+    return out;
+}
+
+bool GameMod::addMap(const fs::path& map, std::string& error) const {
+    std::error_code ec;
+    const fs::path p = fs::absolute(map, ec).lexically_normal();
+    for (const Map& m : maps())
+        if (sameFile(m.path, p)) return true;
+    std::vector<std::string> list;
+    if (!readMaps(folder_, list, error)) return false;
+    const fs::path from = p.lexically_relative(folder_);
+    const std::u8string s = (from.empty() ? p : from).generic_u8string();
+    list.push_back(std::string(s.begin(), s.end()));
+    return writeMaps(folder_, list, error);
+}
+
+bool GameMod::removeMap(const fs::path& map, std::string& error) const {
+    std::vector<std::string> list;
+    if (!readMaps(folder_, list, error)) return false;
+    if (!std::erase_if(list, [&](const std::string& s) { return sameFile(mapPath(folder_, s), map); })) return true;
+    return writeMaps(folder_, list, error);
 }
 
 bool GameMod::exportTo(const fs::path& to, ExportReport& report, std::string& error) const {

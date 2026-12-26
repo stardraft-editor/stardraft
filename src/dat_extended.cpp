@@ -7,6 +7,7 @@
 #include <array>
 
 #include "stardraft/dat_edit.h"
+#include "stardraft/dat_extras.h"
 
 namespace stardraft {
 
@@ -99,8 +100,8 @@ const ExtField kExtFields[] = {
     {"units", 0x41, "Wireframe Mode", "", "", "Segmented|Gradual", 0, false},
     {"units", 0x42, "Wireframe", "", "", "", 0, false},
     {"units", 0x43, "Command Icon", "", "", "", 0, false},
-    {"units", 0x44, "Button Set", "", "", "", 0, false},
-    {"units", 0x45, "Linked Button Set", "", "", "", 0, false},
+    {"units", 0x44, "Button Set", "buttons", "", "", 0, false},
+    {"units", 0x45, "Linked Button Unit", "units", "", "", 0, false},
     {"units", 0x46, "Speed Multiplier", "", "", "", 0, false},
     {"units", 0x47, "Extended Flags", "",
      "Attack speed upgrade|No attack on cloaked units|Other training text|Other rank text 1|Other rank text 2|Hide kills|Can rally|"
@@ -441,6 +442,217 @@ Bytes DatTable::classicBytes() const {
             }
         }
     return out;
+}
+
+// --- Requirements ------------------------------------------------------------------------------------------------------
+// Two fields for a kind: a place for each entry (in 16-bit words; 0: no list) and the words. A list ends with 0xFFFF, as do
+// the lists of level 1 and level 2 in it.
+
+namespace {
+struct ListFields {
+    int place, words;
+};
+constexpr ListFields kRequirementFields[Requirements::kKinds] = {{0x2b, 0x40}, {6, 0x10}, {4, 0x10}, {5, 0x11}, {0x11, 0x20}};
+int argsOf(uint16_t op) { return op == 0xFF40 ? 2 : op == 0xFF02 || op == 0xFF03 || op == 0xFF04 || op == 0xFF25 || op == 0xFF41 ? 1 : 0; }
+
+bool readLists(const Bytes& places, const Bytes& words, std::vector<RequirementList>& out) {
+    out.clear();
+    const size_t n = words.size() / 2;
+    auto word = [&](size_t i) { return uint16_t(get(words, i * 2, 2)); };
+    for (size_t e = 0; e * 2 + 1 < places.size(); ++e) {
+        RequirementList l;
+        size_t at = get(places, e * 2, 2);
+        l.used = at != 0;
+        for (bool levels = false; l.used;) {
+            if (at >= n) return false;
+            RequirementOp r{word(at++)};
+            if (r.op == 0xFFFF && !(levels && at < n && (word(at) == 0xFF20 || word(at) == 0xFF21))) break;
+            if (r.op == 0xFF1F || r.op == 0xFF20) levels = true;
+            if (r.op == 0xFF21) levels = false;
+            const int args = argsOf(r.op);
+            if (at + size_t(args) > n) return false;
+            if (args > 0) r.arg = word(at++);
+            if (args > 1) r.arg2 = word(at++);
+            l.ops.push_back(r);
+        }
+        out.push_back(std::move(l));
+    }
+    return true;
+}
+}  // namespace
+
+std::vector<uint32_t> DatTable::extendedDefault(const std::string& dat, int id) {
+    std::vector<uint32_t> out;
+    for (const auto& [f, b] : defaultFields(dat))
+        if (f.id == id)
+            for (size_t i = 0; i + size_t(f.width()) <= b.size(); i += size_t(f.width())) out.push_back(get(b, i, f.width()));
+    return out;
+}
+
+bool DatTable::requirementLists(int k, std::vector<RequirementList>& lists, std::string& error) const {
+    const ListFields want = kRequirementFields[k];
+    Bytes places, words;
+    if (!own_) {
+        for (auto& [f, b] : defaultFields(schema_->name)) {
+            if (f.id == want.place) places = std::move(b);
+            else if (f.id == want.words) words = std::move(b);
+        }
+    } else {
+        FileHead h;
+        if (!readHead(data_, h, error)) return false;
+        const FileField *p = h.find(want.place), *w = h.find(want.words);
+        if (!p || !w || p->width() != 2 || p->length != h.entries * 2) return error = schema_->name + ".dat has no requirements that StarDraft 2 can read", false;
+        places.assign(data_.begin() + p->offset, data_.begin() + p->offset + p->length);
+        words.assign(data_.begin() + w->offset, data_.begin() + w->offset + w->length);
+    }
+    std::vector<RequirementList> out;
+    if (!readLists(places, words, out)) return error = "The requirements in " + schema_->name + ".dat are damaged", false;
+    lists = std::move(out);
+    return true;
+}
+
+bool DatTable::setRequirementLists(int k, const std::vector<RequirementList>& lists, std::string& error) {
+    if (!own_) return error = schema_->name + ".dat must be in Samase's extended format", false;
+    if (int(lists.size()) != schema_->entries) return error = schema_->name + ".dat has another number of entries", false;
+    FileHead h;
+    if (!readHead(data_, h, error)) return false;
+    // A zero word, then each list after its entry's number, then 0xFFFF: as the game has them, and Tatti 3 writes them.
+    std::vector<uint16_t> words{0};
+    Bytes places;
+    for (size_t e = 0; e < lists.size(); ++e) {
+        size_t at = 0;
+        if (lists[e].used) {
+            words.push_back(uint16_t(e));
+            at = words.size();
+            for (const RequirementOp& r : lists[e].ops) {
+                words.push_back(r.op);
+                if (argsOf(r.op) > 0) words.push_back(r.arg);
+                if (argsOf(r.op) > 1) words.push_back(r.arg2);
+            }
+            words.push_back(0xFFFF);
+        }
+        if (at > 0xFFFF) return error = "The requirements of all entries together are too long", false;
+        places.push_back(uint8_t(at)), places.push_back(uint8_t(at >> 8));
+    }
+    words.push_back(0xFFFF);
+    // The lists as the game reads them: an End with no Level 1 or Level 2 step before it would end its list there.
+    Bytes bytes;
+    for (uint16_t w : words) bytes.push_back(uint8_t(w)), bytes.push_back(uint8_t(w >> 8));
+    std::vector<RequirementList> back;
+    if (!readLists(places, bytes, back)) return error = "The requirements of all entries together are too long", false;
+    for (size_t e = 0; e < lists.size(); ++e) {
+        size_t n = lists[e].used ? lists[e].ops.size() : 0;
+        while (n > 0 && lists[e].ops[n - 1].op == 0xFFFF) --n;  // (an End that is the last step: the same with and without it)
+        if (back[e].ops.size() < n) return error = "Each End step before other steps needs a level step before it. Remove the End step first.", false;
+    }
+    const ListFields want = kRequirementFields[k];
+    std::vector<std::pair<FileField, Bytes>> fields;
+    for (const FileField& f : h.fields) {
+        Bytes b(data_.begin() + f.offset, data_.begin() + f.offset + f.length);
+        if (f.id == want.place) b = places;
+        if (f.id == want.words) {
+            b = bytes;
+        }
+        fields.push_back({f, std::move(b)});
+    }
+    return setExtended(writeFile(get(data_, 6, 2), h.entries, std::move(fields)), error);
+}
+
+void Requirements::startMod() {
+    mod_ = true;
+    for (int k = 0; k < kKinds; ++k) {
+        Bytes places, words;
+        for (auto& [f, b] : defaultFields(kind(k).dat)) {
+            if (f.id == kRequirementFields[k].place) places = std::move(b);
+            else if (f.id == kRequirementFields[k].words) words = std::move(b);
+        }
+        readLists(places, words, stock_[size_t(k)]);
+        defaults_[size_t(k)] = stock_[size_t(k)].size();
+        lists_[size_t(k)].clear();
+    }
+}
+
+// --- Button sets: buttons.dat -------------------------------------------------------------------------------------------
+// Fields 0 and 1: each set's first button and how many it has. Fields 2 to 9: one value for each button.
+
+namespace {
+constexpr int kButtonFields = 10;
+constexpr int kButtonWidths[kButtonFields] = {4, 1, 1, 2, 2, 2, 2, 2, 2, 2};
+
+uint32_t addressOf(uint32_t number, std::span<const ButtonFunctionDef> game) { return number < game.size() ? game[number].address : number; }
+uint32_t numberOf(uint32_t address, std::span<const ButtonFunctionDef> game) {
+    for (size_t i = 0; i < game.size(); ++i)
+        if (game[i].address == address) return uint32_t(i);
+    return address;
+}
+bool readSets(const Bytes& file, std::vector<std::vector<Button>>& out, std::string& why) {
+    FileHead h;
+    if (!DatTable::isExtended(file)) return why = "it is not in Samase's extended format", false;
+    if (!readHead(file, h, why)) return false;
+    const FileField* f[kButtonFields];
+    for (int i = 0; i < kButtonFields; ++i) {
+        f[i] = h.find(i);
+        if (!f[i] || f[i]->width() > 4) return why = "it does not have the field " + std::to_string(i), false;
+        if (i < 2 && f[i]->length != h.entries * uint32_t(f[i]->width())) return why = "field " + std::to_string(i) + " does not have a value for each set", false;
+    }
+    if (int(h.fields.size()) != kButtonFields) return why = "it has a field that StarDraft 2 does not know", false;
+    auto value = [&](int i, size_t at, uint32_t& v) {
+        const size_t w = size_t(f[i]->width());
+        if ((at + 1) * w > f[i]->length) return false;
+        v = get(file, f[i]->offset + at * w, int(w));
+        return true;
+    };
+    out.clear();
+    for (uint32_t s = 0; s < h.entries; ++s) {
+        uint32_t first = 0, count = 0;
+        value(0, s, first), value(1, s, count);
+        if (count > uint32_t(ButtonSets::kMostButtons)) return why = "set " + std::to_string(s) + " has more than 255 buttons", false;
+        std::vector<Button> bs;
+        for (uint32_t b = 0; b < count; ++b) {
+            uint32_t v[kButtonFields] = {};
+            for (int i = 2; i < kButtonFields; ++i)
+                if (!value(i, size_t(first) + b, v[i])) return why = "the buttons of set " + std::to_string(s) + " are not in the file", false;
+                else if (v[i] > 0xFFFF) return why = "a value of set " + std::to_string(s) + " is too large", false;
+            bs.push_back({uint16_t(v[2]), uint16_t(v[3]), addressOf(v[6], ButtonSets::conditions()), addressOf(v[8], ButtonSets::actions()),
+                          uint16_t(v[7]), uint16_t(v[9]), uint16_t(v[5]), uint16_t(v[4])});
+        }
+        out.push_back(std::move(bs));
+    }
+    return true;
+}
+}  // namespace
+
+bool ButtonSets::setModFile(const Bytes& file, std::string& error) {
+    std::vector<std::vector<Button>> sets, stock;
+    std::string why;
+    if (!readSets(file, sets, why)) return error = "buttons.dat does not open: " + why, false;
+    if (mod_) stock = stock_;
+    else readSets(DatTable::extendedFile("buttons"), stock, why);
+    for (size_t s = stock.size(); s < sets.size(); ++s) stock.push_back(sets[s]);
+    sets_ = std::move(sets), stock_ = std::move(stock), mod_ = true;
+    return true;
+}
+
+Bytes ButtonSets::modFile() const {
+    std::vector<std::pair<FileField, Bytes>> fields;
+    for (int i = 0; i < kButtonFields; ++i) fields.push_back({FileField{i, flagsOf(kButtonWidths[i]), 0, 0}, {}});
+    uint32_t at = 0;
+    for (const std::vector<Button>& set : sets_) {
+        const size_t n = std::min(set.size(), size_t(kMostButtons));
+        auto add = [&](int i, uint32_t v) {
+            Bytes& b = fields[size_t(i)].second;
+            b.resize(b.size() + size_t(kButtonWidths[i]));
+            put(b, b.size() - size_t(kButtonWidths[i]), kButtonWidths[i], v);
+        };
+        add(0, at), add(1, uint32_t(n));
+        for (size_t i = 0; i < n; ++i) {
+            const Button& b = set[i];
+            const uint32_t v[] = {b.pos, b.icon, b.disabledString, b.enabledString, numberOf(b.condition, conditions()), b.conditionArg, numberOf(b.action, actions()), b.actionArg};
+            for (int k = 0; k < 8; ++k) add(k + 2, v[k]);
+        }
+        at += uint32_t(n);
+    }
+    return writeFile(kDefaultsMinor, uint32_t(sets_.size()), std::move(fields));
 }
 
 }  // namespace stardraft

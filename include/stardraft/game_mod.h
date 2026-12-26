@@ -9,7 +9,7 @@
 //     firegraft/*.fgp    buttons and requirements
 //     samase/plugins     the list of the plugins, with their files beside it
 //
-//     .stardraft/        StarDraft's own: the AI scripts as blocks (not in an exported mod)
+//     .stardraft/        StarDraft's own: the AI scripts as blocks, the list of the maps (not in an exported mod)
 //
 // The folder is the mod: StarDraft changes only the files that the user edits.
 
@@ -26,6 +26,7 @@ namespace stardraft {
 
 struct DatSchema;
 class DatTable;
+class ButtonSets;
 
 class GameMod {
 public:
@@ -69,6 +70,22 @@ public:
     // a file that the mod did not have before goes again; a file that the mod had stays. False when the file changed on
     // the disk since it was read (another program saved it): nothing is written over it.
     bool saveTable(const DatTable& table, std::string& error);
+    // The same for the button sets (arr/buttons.dat, Samase's extended format only). No file: Samase's default sets.
+    bool loadButtons(ButtonSets& sets, std::string& error);
+    bool saveButtons(const ButtonSets& sets, std::string& error);
+    // The mod's .fgp file, which has its requirements and buttons in Firegraft's format (relative to the folder; empty: none).
+    std::filesystem::path firegraftFile() const;
+
+    // The maps of the mod: the ones in its folder, and the ones in .stardraft/maps.json, which can be anywhere (their paths are
+    // from the mod's folder when they are on its drive, so that the list works for each person who has the same folders).
+    struct Map {
+        std::filesystem::path path;  // absolute
+        bool inFolder = false;       // in the mod's folder (removeMap does not take it out)
+        bool there = true;           // the file exists
+    };
+    std::vector<Map> maps() const;  // by name
+    bool addMap(const std::filesystem::path& map, std::string& error) const;  // (one that is there already: nothing changes)
+    bool removeMap(const std::filesystem::path& map, std::string& error) const;  // off the list; the file stays
 
     struct ExportReport {
         int files = 0;

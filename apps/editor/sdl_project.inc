@@ -222,6 +222,15 @@ void startGameMod() {
             shellPost([code, last] { shellErrorBox(last.empty() ? L"Samase: exit " + std::to_wstring(code) : widen(last), shellTr(L"Could not start the mod")); });
     }).detach();
 }
+// The Mod page's Play on a map: the map's tab, and the game with it (an unsaved change is saved first, as in that tab).
+void modStartWithMap(const fs::path& map) {
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod) return;
+    const fs::path folder = mod->folder();
+    dataCommitEdit();
+    openMapWithMod(map, folder);
+    if (samePath(tabMod(), folder) && samePath(gState.ed->path(), map)) startGameMod();
+}
 void packGameMod(const fs::path& program) {
     dataCommitEdit();
     const stardraft::GameMod* mod = activeGameMod();
@@ -284,6 +293,9 @@ bool sdlProjectCommand(int id) {
         if (gNewOpen) gNewView.setFormat(3);
         return true;
     case ID_GAMEMOD_OPENMAP: openMapWithModSdl(); return true;
+    case ID_GAMEMOD_SHOW:
+        if (const fs::path mod = tabMod(); !mod.empty()) openGameMod(mod);
+        return true;
     case ID_FILE_REOPEN_MOD: reopenWithModSdl(); return true;
     case ID_GAMEMOD_FOLDER:
         if (const auto* mod = activeGameMod()) shellOpenFolder(mod->folder());

@@ -9,11 +9,14 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
 
 #include "stardraft/dat_edit.h"
+#include "stardraft/dat_extras.h"
 #include "stardraft/game_data.h"
 #include "stardraft/classic_settings.h"
 #include "stardraft/game_mod.h"
@@ -142,6 +145,128 @@ static int differs(const Bytes& a, const Bytes& b) {
     int n = a.size() == b.size() ? 0 : 1000000;
     for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) n += a[i] != b[i];
     return n;
+}
+
+// The requirement lists and the button sets of a mod.
+static void requirementsAndButtons(const fs::path& scratch, const GameData& game) {
+    std::string err;
+    const fs::path folder = scratch / "requirements";
+    GameMod mod;
+    check(GameMod::create(folder, mod, err), "requirements: a new mod", err);
+    std::vector<std::unique_ptr<DatTable>> own;
+    std::vector<DatTable*> all;
+    std::map<std::string, DatTable*> of;
+    for (const DatSchema& s : DatSchema::all()) {
+        own.push_back(std::make_unique<DatTable>());
+        check(own.back()->load(game, s, err) && mod.loadTable(*own.back(), err), "requirements: " + s.name, err);
+        all.push_back(own.back().get()), of[s.name] = all.back();
+    }
+    // Samase's default lists are the game's, but for two orders (Tatti 3 gives these a list, as it has no "always").
+    const Requirements stock;
+    Requirements reqs;
+    reqs.startMod();
+    std::set<std::string> other;
+    for (int k = 0; k < Requirements::kKinds; ++k) {
+        std::vector<RequirementList> lists;
+        check(of[Requirements::kind(k).dat]->requirementLists(k, lists, err) && int(lists.size()) >= Requirements::kind(k).entries, std::string("requirements: the default lists, ") + Requirements::kind(k).name, err);
+        for (int e = 0; e < Requirements::kind(k).entries && e < int(lists.size()); ++e)
+            if (!(lists[size_t(e)] == stock.stock(k, e))) other.insert(std::string(Requirements::kind(k).name) + " " + std::to_string(e));
+        reqs.setModLists(k, std::move(lists));
+    }
+    std::string names;
+    for (const std::string& o : other) names += o + ", ";
+    check(other == std::set<std::string>{"orders 102", "orders 36"}, "requirements: the default lists are the game's but for two orders", names);
+    check(!reqs.changedCount() && reqs.editsText().empty(), "requirements: no change at first");
+    // Samase's default button sets are the game's, by units.dat's Button Set: this proves the numbers of the functions.
+    ButtonSets buttons;
+    const ButtonSets gameSets;
+    check(mod.loadButtons(buttons, err) && buttons.count() == 99 && buttons.set(0).empty() && !buttons.changedCount(), "buttons: the default sets", err);
+    const std::vector<uint32_t> setOf = DatTable::extendedDefault("units", 0x44);
+    names.clear();
+    for (int u = 0; u < ButtonSets::kSets && u < int(setOf.size()); ++u)
+        if (buttons.set(int(setOf[size_t(u)])) != gameSets.stock(u)) names += std::to_string(u) + ", ";
+    check(names.empty(), "buttons: the default sets are the game's", names);
+
+    check(!of["units"]->setRequirementLists(0, reqs.lists(0), err), "requirements: not into a classic file", err);
+    check(mod.extend(all, err), "requirements: the extended set", err);
+    // A save with no change of the model writes nothing; the file is the one that extend made.
+    const fs::path file = folder / "arr" / "buttons.dat";
+    const Bytes made = read(file);
+    check(buttons.modFile() == made && mod.saveButtons(buttons, err) && read(file) == made, "buttons: written as Tatti 3 writes them", err);
+    // Each kind: a list with every step, an empty one, none, and the rest as they were.
+    for (int k = 0; k < Requirements::kKinds; ++k) {
+        DatTable& t = *of[Requirements::kind(k).dat];
+        const std::string name = std::string("requirements: ") + Requirements::kind(k).name;
+        const Bytes before = t.bytes();
+        std::vector<RequirementList> lists, back;
+        check(t.requirementLists(k, lists, err) && t.setRequirementLists(k, lists, err), name + ": written again", err);
+        check(t.requirementLists(k, back, err) && back == lists, name + ": the same lists", err);
+        lists[1] = {true, {{0xFF02, 7}, {0xFF01}, {300}, {0xFF40, 260, 12}, {0xFF41, 9}, {0xFF25, 3}, {0xFF1F}, {5}, {0xFFFF}, {0xFF20}, {6}, {0xFFFF}, {0xFF21}, {8}}};
+        lists[2] = {true, {}}, lists[3] = {false, {}};
+        check(t.setRequirementLists(k, lists, err) && t.requirementLists(k, back, err) && back == lists, name + ": every kind of step, an empty list and none", err);
+        int wrong = 0;
+        DatTable old = t;
+        old.setBytes(before);
+        for (size_t i = 0; i < t.schema().fields.size(); ++i) {  // (each file has its own places)
+            const DatField &f = t.schema().fields[i], &g = old.schema().fields[i];
+            for (int e = f.first; e <= f.last; ++e) wrong += t.value(f, e) != old.value(g, e);
+        }
+        check(!wrong, name + ": the other values stay");
+        check(t.requirementLists(k == 2 ? 3 : k == 3 ? 2 : k, back, err), name + ": the other list of the file", err);
+        check(mod.saveTable(t, err), name + ": saved", err);
+        DatTable again;
+        GameMod second;
+        check(again.load(game, *DatSchema::find(t.schema().name), err) && second.open(folder, err) && second.loadTable(again, err) && again.requirementLists(k, back, err) && back == lists,
+              name + ": opened again", err);
+        t.setBytes(before);
+        check(t.bytes() == before && mod.saveTable(t, err), name + ": undone", err);
+        const RequirementList leveled = std::exchange(lists[1], {true, {{5}, {0xFFFF}, {0xFF20}, {6}}});
+        check(!t.setRequirementLists(k, lists, err) && t.bytes() == before, name + ": an End that would cut the list is refused", err);
+        lists[1] = leveled;
+        {
+            Requirements two;
+            two.startMod();
+            const size_t had = lists.size();
+            auto with = lists;
+            with.resize(std::max(had, size_t(300)), RequirementList{true, {{5}}}), two.setModLists(k, with);
+            two.setModLists(k, lists);
+            with.back() = {true, {{6}}}, two.setModLists(k, with);
+            check(two.stock(k, int(with.size()) - 1) == with.back(), name + ": Default of an entry made again after Undo");
+        }
+        lists.pop_back();
+        check(!t.setRequirementLists(k, lists, err), name + ": a list for each entry", err);
+        std::vector<RequirementList> big(size_t(t.schema().entries), RequirementList{true, std::vector<RequirementOp>(2000, RequirementOp{5})});
+        check(!t.setRequirementLists(k, big, err) && t.bytes() == before, name + ": too many steps are refused", err);
+    }
+    // A new unit has the list of the unit that it is a copy of, and its own when it changes.
+    {
+        DatTable& t = *of["units"];
+        check(t.addEntry(0, err), "requirements: a new unit", err);
+        std::vector<RequirementList> lists, back;
+        t.requirementLists(0, lists, err);
+        check(lists.size() == 262 && lists[261] == lists[0], "requirements: a new unit has the list of its original");
+        lists[261].ops.push_back({111});
+        check(t.setRequirementLists(0, lists, err) && t.requirementLists(0, back, err) && back == lists && !(back[261] == back[0]), "requirements: the new unit's own list", err);
+    }
+    // Button sets: a new one, its buttons, the functions that only Samase has, and undo.
+    const int set = buttons.addSet(1);
+    check(set == 99 && buttons.set(99) == buttons.set(1) && !buttons.changed(99), "buttons: a new set");
+    std::vector<Button> bs = buttons.set(99);
+    bs.push_back({9, 300, 70, ButtonSets::actions()[59].address, 60, 260, 1500, 1501});
+    buttons.set(99, bs);
+    check(buttons.changed(99) && mod.saveButtons(buttons, err), "buttons: saved", err);
+    ButtonSets back;
+    GameMod second;
+    check(second.open(folder, err) && second.loadButtons(back, err) && back.count() == 100 && back.set(99) == bs && back.set(1) == buttons.set(1) && back.modFile() == read(file), "buttons: opened again", err);
+    check(buttons.setModFile(made, err) && buttons.count() == 99 && !buttons.changedCount() && mod.saveButtons(buttons, err) && read(file) == made, "buttons: undone", err);
+    // Another program changed the file; damaged files.
+    write(file, back.modFile());
+    bs = buttons.set(1), bs.pop_back(), buttons.set(1, bs);
+    check(!mod.saveButtons(buttons, err) && read(file) == back.modFile(), "buttons: not over another program's file", err);
+    for (size_t cut : {size_t(3), size_t(40), made.size() / 2, made.size() - 1}) {
+        ButtonSets b;
+        check(!b.setModFile(Bytes(made.begin(), made.begin() + long(cut)), err) && b.count() == ButtonSets::kSets && !b.mod(), "buttons: a file cut at " + std::to_string(cut), err);
+    }
 }
 
 static void extendedTrip(const fs::path& scratch, const DatSchema& s, const Bytes& stock) {
@@ -384,7 +509,7 @@ int main(int argc, char** argv) {
         roundTrip(scratch / "game", s, b);
     }
 
-    if (game) mapData(scratch, data);
+    if (game) mapData(scratch, data), requirementsAndButtons(scratch, data);
 
     const DatSchema& units = *DatSchema::find("units");
     const Bytes stock = pattern(units.fileSize, 5);
@@ -538,6 +663,33 @@ int main(int argc, char** argv) {
         check(mod.extend(all, err) && files(f).size() == 11, "roll-back: then it works", err);
     }
 #endif
+    {  // The maps of a mod: in its folder and in its list.
+        const fs::path f = scratch / "with-maps" / "The Mod";
+        GameMod mod;
+        check(GameMod::create(f, mod, err) && mod.maps().empty(), "maps: a new mod has none", err);
+        const fs::path own = f / "maps" / "b.scx", other = scratch / "with-maps" / "Other" / "A.SCM", away = scratch / "with-maps" / "gone.scx";
+        write(own, pattern(10, 1)), write(other, pattern(10, 2)), write(f / ".git" / "c.scx", pattern(10, 3));
+        check(mod.addMap(own, err) && !fs::exists(f / ".stardraft"), "maps: one in the folder is there without the list", err);
+        check(mod.addMap(other, err) && mod.addMap(other, err) && mod.addMap(away, err), "maps: two added", err);
+        const Bytes listed = read(f / ".stardraft" / "maps.json");
+        const std::string text(listed.begin(), listed.end());
+        check(text.find("\"../Other/A.SCM\"") != std::string::npos && text.find("with-maps") == std::string::npos, "maps: their paths are from the mod's folder", text);
+        const auto maps = mod.maps();
+        check(maps.size() == 3 && fs::equivalent(maps[0].path, other) && !maps[0].inFolder && maps[0].there && fs::equivalent(maps[1].path, own) && maps[1].inFolder && !maps[2].there,
+              "maps: by name, with the one that is not there");
+        fs::rename(scratch / "with-maps", scratch / "with-maps-moved");
+        GameMod moved;
+        check(moved.open(scratch / "with-maps-moved" / "The Mod", err) && moved.maps().size() == 3 && moved.maps()[0].there, "maps: the folders at another place", err);
+        check(moved.removeMap(scratch / "with-maps-moved" / "Other" / "A.SCM", err) && moved.maps().size() == 2 && fs::exists(scratch / "with-maps-moved" / "Other" / "A.SCM"),
+              "maps: one off the list, its file stays", err);
+        write(scratch / "with-maps-moved" / "The Mod" / ".stardraft" / "maps.json", Bytes{'{', 'x'});
+        check(!moved.addMap(away, err) && moved.maps().size() == 1 && read(scratch / "with-maps-moved" / "The Mod" / ".stardraft" / "maps.json").size() == 2, "maps: a damaged list is not written", err);
+        const std::string ansi = "{\"version\": 1, \"maps\": [\"K\xf6nig.scx\"]}";
+        write(scratch / "with-maps-moved" / "The Mod" / ".stardraft" / "maps.json", Bytes(ansi.begin(), ansi.end()));
+        check(!moved.addMap(away, err) && moved.maps().size() == 1, "maps: a list that is not UTF-8", err);
+        GameMod::ExportReport r;
+        check(moved.exportTo(scratch / "with-maps-export", r, err) && !fs::exists(scratch / "with-maps-export" / ".stardraft"), "maps: the list is not in the export", err);
+    }
     {  // Damaged extended files: none opens, none is changed.
         const DatSchema& s = *DatSchema::find("flingy");
         const Bytes game = pattern(s.fileSize, 5);

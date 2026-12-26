@@ -6174,6 +6174,16 @@ constexpr UiText kRows[] = {
     {L"First color", L"Premi\u00E8re couleur"},
     {L"Second color", L"Deuxi\u00E8me couleur"},
     {L"Change over time", L"Changer au fil du temps"},
+    {L"New map", L"Nouvelle carte"},
+    {L"Remove from the list", L"Retirer de la liste"},
+    {L"Start the game with this map", L"Lancer le jeu avec cette carte"},
+    {L"Go to the open map", L"Aller \u00E0 la carte ouverte"},
+    {L"Could not change the list", L"Impossible de modifier la liste"},
+    {L"&Go to mod", L"&Aller au mod"},
+    {L"Could not change the .dat files", L"Impossible de modifier les fichiers .dat"},
+    {L"Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.", L"Les boutons et les pr\u00E9requis demandent tous les fichiers .dat du mod au format \u00E9tendu de Samase. Cette modification est irr\u00E9versible."},
+    {L"The buttons of this mod are in a file that StarDraft 2 cannot read: ", L"Les boutons de ce mod sont dans un fichier que StarDraft 2 ne peut pas lire : "},
+    {L"A button set can have 255 buttons", L"Un jeu de boutons peut avoir 255 boutons"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

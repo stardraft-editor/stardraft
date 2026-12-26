@@ -20,6 +20,7 @@ int gDataPinnedShown = 0;  // how many of the list's first rows are pinned (a li
 
 std::string dataTabKey(int tab) {
     const auto& all = DatSchema::all();
+    if (dataState().mod && tab == buttonsTab()) return "modbuttons";  // (a mod's sets have other numbers than a project's, which are its units')
     return tab >= 0 && tab < int(all.size()) ? all[size_t(tab)].name : tab == int(all.size()) ? "strings" : "buttons";
 }
 std::vector<int>& dataPins(int tab) {
@@ -158,6 +159,7 @@ void dataClipSource() {
 // points at an entry which only the .dat files it was copied from have.
 bool dataPasteValue(DatTable& t, const DatField& f, int e, uint32_t v) {
     if (v > f.maxValue()) return false;
+    if (f.ref == "buttons" && dataState().mod && v >= uint32_t(dataExtras().buttons.count())) return false;
     if (const DatSchema* to = DatSchema::find(f.ref); to && v != uint32_t(to->entries) && v >= uint32_t(datEntries(f.ref)))
         if (const auto it = gDatClip.entries.find(f.ref); it != gDatClip.entries.end() && v < uint32_t(it->second)) return false;
     return dataApplyValue(t, f, e, v);
@@ -266,6 +268,12 @@ void dataPasteSelected() { dataPasteEntry(dataState().entry); }
 MenuModel dataEntryMenuModel(int u) {
     MenuModel m;
     const DatTable* t = curTable();
+    if (dataState().mod && dataState().datTab == buttonsTab()) {  // (a mod's button sets: as many as it needs)
+        MenuItem it;
+        it.id = 8, it.label = tr(L"&Duplicate as new entry"), it.grayed = !dataCanAddEntry();
+        m.push_back(std::move(it));
+        return m;
+    }
     if (!t) return m;
     bool changed = false;
     const std::vector<int> all = dataMenuEntries(u);
@@ -400,7 +408,8 @@ DataPicture dataRefPicture(const std::string& dat, uint32_t v) {
 DataPicture dataArgPicture(const char* kind, int v) {
     if (!kind) return {};
     const std::string k = kind;
-    if (k == "buttons") return v >= 0 && v < 228 ? DataPicture{DataPicture::Unit, v} : DataPicture{};
+    if (k == "buttons") return buttonSetUnit(v) >= 0 ? DataPicture{DataPicture::Unit, buttonSetUnit(v)} : DataPicture{};
+    if (k == "unitbuttons") return modUnitIsSet(v) ? DataPicture{} : DataPicture{DataPicture::Unit, v};
     return datHasIcons(k) ? dataRefPicture(k, uint32_t(v)) : DataPicture{};
 }
 void dataGoTo(const std::string& dat, int e);  // (the program's: the entry in its tab)
@@ -408,11 +417,12 @@ void dataGoTo(const std::string& dat, int e);  // (the program's: the entry in i
 std::function<void()> openEntry(const char* kind, int v) {
     if (!kind) return nullptr;
     const std::string k = kind;
+    if (k == "unitbuttons") return [v] { dataGoTo("buttons", modUnitButtonSet(v)); };
     return [k, v] { dataGoTo(k, v); };
 }
 // A list row's picture: the Strings tab has none; a button set has its unit's.
 DataPicture dataTabEntryPicture(int tab, int e) {
     if (tab == stringsTab()) return {};
-    if (tab == buttonsTab()) return e < 228 ? dataEntryPicture(datTabOf("units"), e) : DataPicture{};
+    if (tab == buttonsTab()) return buttonSetUnit(e) >= 0 ? dataEntryPicture(datTabOf("units"), buttonSetUnit(e)) : DataPicture{};
     return dataEntryPicture(tab, e);
 }

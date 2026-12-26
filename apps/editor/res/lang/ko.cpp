@@ -6189,6 +6189,16 @@ constexpr UiText kRows[] = {
     {L"First color", L"\uCCAB \uBC88\uC9F8 \uC0C9"},
     {L"Second color", L"\uB450 \uBC88\uC9F8 \uC0C9"},
     {L"Change over time", L"\uC2DC\uAC04\uC5D0 \uB530\uB77C \uBCC0\uD654"},
+    {L"New map", L"\uC0C8 \uB9F5"},
+    {L"Remove from the list", L"\uBAA9\uB85D\uC5D0\uC11C \uC81C\uAC70"},
+    {L"Start the game with this map", L"\uC774 \uB9F5\uC73C\uB85C \uAC8C\uC784 \uC2DC\uC791"},
+    {L"Go to the open map", L"\uC5F4\uB824 \uC788\uB294 \uB9F5\uC73C\uB85C \uC774\uB3D9"},
+    {L"Could not change the list", L"\uBAA9\uB85D\uC744 \uBCC0\uACBD\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"&Go to mod", L"\uBAA8\uB4DC\uB85C \uC774\uB3D9(&G)"},
+    {L"Could not change the .dat files", L".dat \uD30C\uC77C\uC744 \uBCC0\uACBD\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.", L"\uBC84\uD2BC\uACFC \uC694\uAD6C \uC870\uAC74\uC5D0\uB294 \uBAA8\uB4DC\uC758 \uBAA8\uB4E0 .dat \uD30C\uC77C\uC774 Samase\uC758 \uD655\uC7A5 \uD615\uC2DD\uC774\uC5B4\uC57C \uD569\uB2C8\uB2E4. \uC774 \uBCC0\uACBD\uC740 \uC2E4\uD589 \uCDE8\uC18C\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
+    {L"The buttons of this mod are in a file that StarDraft 2 cannot read: ", L"\uC774 \uBAA8\uB4DC\uC758 \uBC84\uD2BC\uC740 StarDraft 2\uAC00 \uC77D\uC744 \uC218 \uC5C6\uB294 \uD30C\uC77C\uC5D0 \uC788\uC2B5\uB2C8\uB2E4: "},
+    {L"A button set can have 255 buttons", L"\uBC84\uD2BC \uC138\uD2B8\uC5D0\uB294 \uBC84\uD2BC\uC744 255\uAC1C\uAE4C\uC9C0 \uB123\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -70,10 +70,13 @@ struct RequirementOpDef {
     const char* arg;  // the .dat its value is an entry of, or nullptr
 };
 
-// One step of a requirement list: an opcode (0xFF01..0xFF26) with its value, a unit the player must have
-// (op < 0x100: op is the unit), or 0xFFFF, the end of a level's list (after "Level 1 needs" and "Level 2 needs").
+// One step of a requirement list: an opcode (0xFF01..0xFF26, for a mod also 0xFF40 and 0xFF41) with its value, a unit the
+// player must have (op < 0xFF00: op is the unit), or 0xFFFF, the end of a level's list (after "Level 1 needs" and
+// "Level 2 needs").
 struct RequirementOp {
     uint16_t op = 0, arg = 0;
+    uint16_t arg2 = 0;  // (0xFF40: how many)
+    bool isUnit() const { return op < 0xFF00; }
     bool operator==(const RequirementOp&) const = default;
 };
 struct RequirementList {
@@ -96,9 +99,18 @@ public:
     };
     static const Kind& kind(int k);
     static std::span<const RequirementOpDef> ops();
-    static const RequirementOpDef* op(uint16_t op);
+    static const RequirementOpDef* op(uint16_t op);  // (the ones that only a mod has too)
+    static std::span<const RequirementOpDef> modOps();  // what Samase adds to ops()
 
     Requirements();
+    // A game mod's lists (they are in its extended .dat files: DatTable::requirementLists): this object then only holds
+    // them. The stock lists are Samase's default ones; an entry that has none has its first list for it. No lists: the kind
+    // did not open.
+    void startMod();
+    void setModLists(int k, std::vector<RequirementList> lists);
+    bool mod() const { return mod_; }
+    int entries(int k) const { return int(lists_[size_t(k)].size()); }
+    const std::vector<RequirementList>& lists(int k) const { return lists_[size_t(k)]; }
     const RequirementList& list(int k, int entry) const { return lists_[size_t(k)][size_t(entry)]; }
     const RequirementList& stock(int k, int entry) const { return stock_[size_t(k)][size_t(entry)]; }
     bool changed(int k, int entry) const { return list(k, entry) != stock(k, entry); }
@@ -126,6 +138,8 @@ private:
     // The block and the five offset tables as they would be in memory.
     bool layout(Bytes& block, std::vector<std::vector<uint16_t>>& offsets, size_t* size = nullptr) const;
     std::vector<std::vector<RequirementList>> stock_, lists_;
+    size_t defaults_[kKinds] = {};  // (a mod) how many lists Samase has
+    bool mod_ = false;
 };
 
 // --- Button sets -----------------------------------------------------------------------------------------------
@@ -151,10 +165,23 @@ public:
     static constexpr uint32_t kTable = 0x5187E8;  // 12 bytes per set: count, pointer to the buttons, (unused)
     static std::span<const ButtonFunctionDef> conditions();
     static std::span<const ButtonFunctionDef> actions();
-    static const ButtonFunctionDef* condition(uint32_t address);
+    static const ButtonFunctionDef* condition(uint32_t address);  // (the ones that only a mod has too)
     static const ButtonFunctionDef* action(uint32_t address);
+    // What Samase adds to conditions(): their "address" is their number in a mod's file.
+    static std::span<const ButtonFunctionDef> modConditions();
 
     ButtonSets();
+    int count() const { return int(sets_.size()); }
+
+    // A game mod's sets, its arr\buttons.dat in Samase's extended format: any number of sets, which units.dat's Button Set
+    // points at. The functions have the game's addresses here and their numbers in the file. The stock sets are Samase's default
+    // ones; a set that has none has its first buttons for it. False: `error` says why, and nothing changed.
+    bool setModFile(const Bytes& file, std::string& error);
+    // The file, always written the same way: the same sets give the same bytes. A set has 255 buttons at most.
+    Bytes modFile() const;
+    static constexpr int kMostButtons = 255;
+    int addSet(int from);  // a copy as the last set: its number
+    bool mod() const { return mod_; }
     const std::vector<Button>& set(int s) const { return sets_[size_t(s)]; }
     const std::vector<Button>& stock(int s) const { return stock_[size_t(s)]; }
     bool changed(int s) const { return set(s) != stock(s); }
@@ -180,6 +207,7 @@ public:
 private:
     std::vector<std::vector<Button>> stock_, sets_;
     std::vector<int> unitSets_;
+    bool mod_ = false;
 };
 
 // --- Units: what the status panel shows, and wireframes -----------------------------------------------------------

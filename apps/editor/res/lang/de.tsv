@@ -6179,3 +6179,13 @@ Mod lighting	Mod-Beleuchtung
 First color	Erste Farbe
 Second color	Zweite Farbe
 Change over time	Mit der Zeit ändern
+New map	Neue Karte
+Remove from the list	Aus der Liste entfernen
+Start the game with this map	Spiel mit dieser Karte starten
+Go to the open map	Zur geöffneten Karte
+Could not change the list	Die Liste konnte nicht geändert werden
+&Go to mod	&Zum Mod
+Could not change the .dat files	Die .dat-Dateien konnten nicht geändert werden
+Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	Knöpfe und Voraussetzungen brauchen alle .dat-Dateien des Mods im erweiterten Format von Samase. Diese Änderung lässt sich nicht rückgängig machen.
+The buttons of this mod are in a file that StarDraft 2 cannot read: 	Die Knöpfe dieses Mods sind in einer Datei, die StarDraft 2 nicht lesen kann: 
+A button set can have 255 buttons	Ein Knopfsatz kann 255 Knöpfe haben

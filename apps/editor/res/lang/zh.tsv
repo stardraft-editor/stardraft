@@ -6179,3 +6179,13 @@ Mod lighting	模组光照
 First color	第一种颜色
 Second color	第二种颜色
 Change over time	随时间变化
+New map	新建地图
+Remove from the list	从列表中移除
+Start the game with this map	用此地图启动游戏
+Go to the open map	转到已打开的地图
+Could not change the list	无法更改列表
+&Go to mod	转到模组(&G)
+Could not change the .dat files	无法更改 .dat 文件
+Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	按钮和需求要求模组的所有 .dat 文件均为 Samase 的扩展格式。此更改无法撤销。
+The buttons of this mod are in a file that StarDraft 2 cannot read: 	此模组的按钮位于 StarDraft 2 无法读取的文件中：
+A button set can have 255 buttons	按钮组最多可有 255 个按钮

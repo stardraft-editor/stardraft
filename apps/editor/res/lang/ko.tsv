@@ -6194,3 +6194,13 @@ Mod lighting	모드 조명
 First color	첫 번째 색
 Second color	두 번째 색
 Change over time	시간에 따라 변화
+New map	새 맵
+Remove from the list	목록에서 제거
+Start the game with this map	이 맵으로 게임 시작
+Go to the open map	열려 있는 맵으로 이동
+Could not change the list	목록을 변경할 수 없습니다
+&Go to mod	모드로 이동(&G)
+Could not change the .dat files	.dat 파일을 변경할 수 없습니다
+Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	버튼과 요구 조건에는 모드의 모든 .dat 파일이 Samase의 확장 형식이어야 합니다. 이 변경은 실행 취소할 수 없습니다.
+The buttons of this mod are in a file that StarDraft 2 cannot read: 	이 모드의 버튼은 StarDraft 2가 읽을 수 없는 파일에 있습니다: 
+A button set can have 255 buttons	버튼 세트에는 버튼을 255개까지 넣을 수 있습니다

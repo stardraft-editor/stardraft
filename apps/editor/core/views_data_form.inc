@@ -428,7 +428,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                                            refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v), int(v), !ro);
                     if (!ro) hits_.push_back({vb, f.index, -4});
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
-                    if (target && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v))) {  // follow it
+                    if ((target || f.ref == "buttons") && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v))) {  // follow it
                         const draw::Rect gt = kitpaint::square(
                             {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
                         kitpaint::drawIconFace(c, gt, UiIcon::OpenExternal, kitpaint::Tone::Primary, false, host_.hot(gt));  // open: jump to the entry

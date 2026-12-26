@@ -15,6 +15,18 @@ namespace fs = std::filesystem;
 namespace {
 #include "data/dat_extras.inc"
 
+// What Samase adds, for mods of StarCraft: Remastered (docs/dev/research-game-mods.md).
+const RequirementOpDef kModOps[] = {
+    {0xFF40, "Must have fewer than", "units"},
+    {0xFF41, "The tech is not researched", "techdata"},
+};
+const ButtonFunctionDef kModConditions[] = {
+    {67, "The upgrade is at its maximum level", "upgrades"},
+    {68, "The upgrade is at level 1 or more", "upgrades"},
+    {69, "The upgrade is at level 2 or more", "upgrades"},
+    {70, "The upgrade is at level 3 or more", "upgrades"},
+};
+
 uint16_t u16(const uint8_t* p) { return uint16_t(p[0] | p[1] << 8); }
 uint32_t u32(const uint8_t* p) { return uint32_t(p[0] | p[1] << 8 | p[2] << 16 | uint32_t(p[3]) << 24); }
 
@@ -248,8 +260,11 @@ std::span<const RequirementOpDef> Requirements::ops() { return kRequirementOps; 
 const RequirementOpDef* Requirements::op(uint16_t op) {
     for (const auto& d : kRequirementOps)
         if (d.op == op) return &d;
+    for (const auto& d : kModOps)
+        if (d.op == op) return &d;
     return nullptr;
 }
+std::span<const RequirementOpDef> Requirements::modOps() { return kModOps; }
 size_t Requirements::capacity() { return kBlockEnd - kBlock; }
 
 Requirements::Requirements() {
@@ -284,8 +299,15 @@ Requirements::Requirements() {
 int Requirements::changedCount() const {
     int n = 0;
     for (int k = 0; k < kKinds; ++k)
-        for (int e = 0; e < kKindTable[k].entries; ++e) n += changed(k, e);
+        for (int e = 0; e < entries(k); ++e) n += changed(k, e);
     return n;
+}
+
+void Requirements::setModLists(int k, std::vector<RequirementList> lists) {
+    std::vector<RequirementList>& stock = stock_[size_t(k)];
+    stock.resize(std::min(stock.size(), std::max(defaults_[size_t(k)], lists.size())));  // (an undone entry's)
+    for (size_t e = stock.size(); e < lists.size(); ++e) stock.push_back(lists[e]);
+    lists_[size_t(k)] = std::move(lists);
 }
 
 bool Requirements::layout(Bytes& block, std::vector<std::vector<uint16_t>>& offsets, size_t* size) const {
@@ -383,7 +405,7 @@ bool Requirements::setEditsText(const std::string& text, std::string& error) {
 }
 
 std::string Requirements::editsText() const {
-    if (!changedCount()) return {};
+    if (mod_ || !changedCount()) return {};  // (a mod's are in its .dat files)
     std::string o = "{\"version\": 1, \"lists\": [";
     bool first = true;
     for (int k = 0; k < kKinds; ++k)
@@ -444,8 +466,11 @@ std::span<const ButtonFunctionDef> ButtonSets::actions() { return kButtonActions
 const ButtonFunctionDef* ButtonSets::condition(uint32_t address) {
     for (const auto& f : kButtonConditions)
         if (f.address == address) return &f;
+    for (const auto& f : kModConditions)
+        if (f.address == address) return &f;
     return nullptr;
 }
+std::span<const ButtonFunctionDef> ButtonSets::modConditions() { return kModConditions; }
 const ButtonFunctionDef* ButtonSets::action(uint32_t address) {
     for (const auto& f : kButtonActions)
         if (f.address == address) return &f;
@@ -469,9 +494,17 @@ ButtonSets::ButtonSets() {
     for (int u = 0; u < kUnits; ++u) unitSets_[size_t(u)] = u;
 }
 
+int ButtonSets::addSet(int from) {
+    const std::vector<Button> copy = set(from);
+    stock_.resize(sets_.size());  // (a set that was here before, and went with Undo)
+    stock_.push_back(copy);
+    sets_.push_back(copy);
+    return count() - 1;
+}
+
 int ButtonSets::changedCount() const {
     int n = 0;
-    for (int s = 0; s < kSets; ++s) n += changed(s);
+    for (int s = 0; s < count(); ++s) n += changed(s);
     for (int u = 0; u < kUnits; ++u) n += unitSets_[size_t(u)] != u;
     return n;
 }

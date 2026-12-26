@@ -6174,6 +6174,16 @@ constexpr UiText kRows[] = {
     {L"First color", L"\u7B2C\u4E00\u79CD\u989C\u8272"},
     {L"Second color", L"\u7B2C\u4E8C\u79CD\u989C\u8272"},
     {L"Change over time", L"\u968F\u65F6\u95F4\u53D8\u5316"},
+    {L"New map", L"\u65B0\u5EFA\u5730\u56FE"},
+    {L"Remove from the list", L"\u4ECE\u5217\u8868\u4E2D\u79FB\u9664"},
+    {L"Start the game with this map", L"\u7528\u6B64\u5730\u56FE\u542F\u52A8\u6E38\u620F"},
+    {L"Go to the open map", L"\u8F6C\u5230\u5DF2\u6253\u5F00\u7684\u5730\u56FE"},
+    {L"Could not change the list", L"\u65E0\u6CD5\u66F4\u6539\u5217\u8868"},
+    {L"&Go to mod", L"\u8F6C\u5230\u6A21\u7EC4(&G)"},
+    {L"Could not change the .dat files", L"\u65E0\u6CD5\u66F4\u6539 .dat \u6587\u4EF6"},
+    {L"Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.", L"\u6309\u94AE\u548C\u9700\u6C42\u8981\u6C42\u6A21\u7EC4\u7684\u6240\u6709 .dat \u6587\u4EF6\u5747\u4E3A Samase \u7684\u6269\u5C55\u683C\u5F0F\u3002\u6B64\u66F4\u6539\u65E0\u6CD5\u64A4\u9500\u3002"},
+    {L"The buttons of this mod are in a file that StarDraft 2 cannot read: ", L"\u6B64\u6A21\u7EC4\u7684\u6309\u94AE\u4F4D\u4E8E StarDraft 2 \u65E0\u6CD5\u8BFB\u53D6\u7684\u6587\u4EF6\u4E2D\uFF1A"},
+    {L"A button set can have 255 buttons", L"\u6309\u94AE\u7EC4\u6700\u591A\u53EF\u6709 255 \u4E2A\u6309\u94AE"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }
