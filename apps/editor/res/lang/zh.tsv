@@ -5986,9 +5986,12 @@ Walkable: 	可通行：
 &Find unit in triggers…	在触发器中查找单位(&F)…
 Find unit type in tri&ggers…	在触发器中查找单位类型(&G)…
 Edit properties	编辑属性
-Theme: Terran	主题：人族
-Theme: Protoss	主题：神族
-Theme: Zerg	主题：虫族
+Dominion	帝国
+Theme: Dominion	主题：帝国
+Templar	圣堂
+Theme: Templar	主题：圣堂
+Swarm	虫群
+Theme: Swarm	主题：虫群
 Could not find the files of this theme	找不到此主题的文件
 no unit type	无单位类型
 no location	无区域

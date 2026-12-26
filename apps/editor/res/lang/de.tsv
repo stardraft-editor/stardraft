@@ -5986,9 +5986,12 @@ Walkable: 	Begehbar:
 &Find unit in triggers…	&Einheit in Auslösern suchen…
 Find unit type in tri&ggers…	Einheitent&yp in Auslösern suchen…
 Edit properties	Eigenschaften bearbeiten
-Theme: Terran	Design: Terran
-Theme: Protoss	Design: Protoss
-Theme: Zerg	Design: Zerg
+Dominion	Dominion
+Theme: Dominion	Design: Dominion
+Templar	Templer
+Theme: Templar	Design: Templer
+Swarm	Schwarm
+Theme: Swarm	Design: Schwarm
 Could not find the files of this theme	Die Dateien dieses Designs wurden nicht gefunden
 no unit type	kein Einheitentyp
 no location	kein Ort

@@ -764,7 +764,7 @@ if(STARDRAFT_VERSION_NAME)
     set(editorThemes "")
 else()
     set(publicBuild 0)
-    set(editorThemes terran protoss zerg)  # (the themed looks, tools/themes: their files are not in a public build)
+    set(editorThemes dominion templar swarm)  # (the themed looks, tools/themes: their files are not in a public build)
 endif()
 # Collaborative editing (File > Collaborative editing, sdl_collab.inc): two feature flags, so a release can ship it
 # before it is offered. STARDRAFT_COLLAB (on): the feature is in the program: stardraft:// invite links are registered

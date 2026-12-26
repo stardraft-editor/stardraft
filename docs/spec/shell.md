@@ -370,8 +370,8 @@ runs read and write none of them.
 SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds, which are
 the releases and the daily alphas, do not have the features of SHL-150.
 
-SHL-150: The map history with its timeline (VIEW-83 to VIEW-98), Immersive mode (SHL-82) and the themes Terran, Protoss
-and Zerg (SHL-154) are only in builds
+SHL-150: The map history with its timeline (VIEW-83 to VIEW-98), Immersive mode (SHL-82) and the themes Dominion, Templar
+and Swarm (SHL-154) are only in builds
 that are not public (`devFeatures()`, `apps/editor/core/ids.inc`). A public build has no command, menu item, key, tab or
 Timeline button for them, and no setting turns them on. It does not read or change the settings of Immersive mode and of these themes, and it does not have the themes' files: with one of them chosen in another build, it is Dark or Light. It does not read a map's history or add to it, and a save keeps the history file as it is
 (`Editor::mapHistoryOn`).
@@ -421,12 +421,12 @@ SHL-88: Volume is a slider from 0 to 100 %. It applies to every sound that StarD
 SHL-89: Reset asks first. It removes every setting but `RecentMaps` and `RecentProjects`, makes this run save nothing
 more, and restarts with the default values. Maps and projects stay.
 
-SHL-90: Appearance has Theme (a list: Dark | Light, and Terran | Protoss | Zerg in the builds that have them, SHL-150; with Automatic on macOS and Linux), Accent
-color (eight swatches, and Automatic on macOS and Linux; Terran, Protoss and Zerg have their own eight: SHL-154), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
+SHL-90: Appearance has Theme (a list: Dark | Light, and Dominion | Templar | Swarm in the builds that have them, SHL-150; with Automatic on macOS and Linux), Accent
+color (eight swatches, and Automatic on macOS and Linux; Dominion, Templar and Swarm have their own eight: SHL-154), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
 Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar). A row of choices that is
 wider than its column has less room around the texts, so that it stays in the window.
 
-SHL-154: The themes Terran, Protoss and Zerg are the dark theme with their own colors, frames, control pictures and
+SHL-154: The themes Dominion, Templar and Swarm are the dark theme with their own colors, frames, control pictures and
 yellow tool bar symbols (`tools/themes`, `ThemeSkin` in the settings). They have a frame around the map and around the panels.
 The map's frame ends exactly at the map, with no gap. The panels' frames do not touch what is in them, and no frame touches another, and the panels' frames start and end level with the map's.
 A band of the theme's metal is behind the document tabs, and the active tab has a thin frame of it. The scroll bars are flat, in
@@ -434,7 +434,7 @@ one color of the theme. A strip like the map's frame is along the window's lower
 560 pixels have none.
 On the start page they show a quiet, dark wall, and the cards and the recent list in the map's ornate frame.
 Accent color has eight colors with each of them, the theme's own first, and each theme keeps its choice (`ThemeAccent.<theme>`).
-The accent changes the selection, small lights and the thin line of the frames (in Protoss
+The accent changes the selection, small lights and the thin line of the frames (in Templar
 also the lines of the boxes and the scroll bars); the frames keep their material. A change of the theme applies at once. The Dark and Light themes do not change.
 
 SHL-91: General's Mouse section has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is

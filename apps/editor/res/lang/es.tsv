@@ -5986,9 +5986,12 @@ Walkable: 	Transitables:
 &Find unit in triggers…	&Buscar unidad en los disparadores…
 Find unit type in tri&ggers…	Buscar tipo de unidad en los &disparadores…
 Edit properties	Editar propiedades
-Theme: Terran	Tema: Terran
-Theme: Protoss	Tema: Protoss
-Theme: Zerg	Tema: Zerg
+Dominion	Dominio
+Theme: Dominion	Tema: Dominio
+Templar	Templarios
+Theme: Templar	Tema: Templarios
+Swarm	Enjambre
+Theme: Swarm	Tema: Enjambre
 Could not find the files of this theme	No se encontraron los archivos de este tema
 no unit type	ningún tipo de unidad
 no location	ninguna ubicación

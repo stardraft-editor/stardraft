@@ -229,9 +229,9 @@ CASES += [
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
-    ("dialog-options-theme-terran", ["--dialog", "options:1", "--size", "720x480", "--theme", "terran"], ""),
-    ("start-theme-zerg", ["--theme", "zerg"], ""),
-    ("dialog-options-theme-accent", ["--dialog", "options:1", "--size", "720x480", "--theme", "zerg", "--accent", "2"], ""),
+    ("dialog-options-theme-dominion", ["--dialog", "options:1", "--size", "720x480", "--theme", "dominion"], ""),
+    ("start-theme-swarm", ["--theme", "swarm"], ""),
+    ("dialog-options-theme-accent", ["--dialog", "options:1", "--size", "720x480", "--theme", "swarm", "--accent", "2"], ""),
     ("dialog-options-theme-pick", ["--dialog", "options:1", "--size", "720x480", "--click", "515,71", "--key", "Down", "--key", "Down", "--key", "Enter"], ""),
     ("dialog-options-immersive", ["--dialog", "options:1", "--size", "720x480", "--immersive", "2"], ""),
     ("dialog-options-tab-shortcuts", ["--dialog", "options:2", "--size", "720x480"], ""),
@@ -1465,7 +1465,7 @@ CASES += [
     # What a public build does not have (SHL-150): in this build, and as a public one (its commands do nothing).
     ("map-dev-features", ["--check", "devfeatures"], "map"),
     ("map-public", ["--public", "--immersive", "2", "--script", "{script:public}", "--check", "devfeatures"], "map"),
-    ("dialog-options-public-theme", ["--public", "--theme", "terran", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
+    ("dialog-options-public-theme", ["--public", "--theme", "dominion", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
@@ -6843,7 +6843,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-terrain-mapper-copy-mod": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
           "cmbw-terrain-mapper-stand-in": lambda o: None if re.search(r"^canvas: .* others: none", o, re.M) else "the canvas shows the stand-in's tiles",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
-          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-theme-terran": check_options_tab, "dialog-options-theme-accent": check_options_tab, "dialog-options-theme-pick": lambda output: None if sys.platform != "win32" or "Theme: Terran" in output else "a click on Terran did not pick the theme", "dialog-options-immersive": check_options_tab, "dialog-options-tab-agents": check_agent_setup,
+          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-theme-dominion": check_options_tab, "dialog-options-theme-accent": check_options_tab, "dialog-options-theme-pick": lambda output: None if sys.platform != "win32" or "Theme: Dominion" in output else "a click on Dominion did not pick the theme", "dialog-options-immersive": check_options_tab, "dialog-options-tab-agents": check_agent_setup,
            "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
           "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-plugins": check_options_tab,
@@ -8193,7 +8193,7 @@ def write_timer_project(folder, map_path):
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
-    "map-file-watch-history", "dialog-options-immersive", "map-dev-features", "start-theme-zerg", "dialog-options-theme-terran",
+    "map-file-watch-history", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
     "dialog-options-theme-accent", "dialog-options-theme-pick"}
 
 

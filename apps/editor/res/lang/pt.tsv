@@ -5986,9 +5986,12 @@ Walkable: 	Andáveis:
 &Find unit in triggers…	&Localizar unidade nos gatilhos…
 Find unit type in tri&ggers…	Localizar tipo de unidade nos &gatilhos…
 Edit properties	Editar propriedades
-Theme: Terran	Tema: Terran
-Theme: Protoss	Tema: Protoss
-Theme: Zerg	Tema: Zerg
+Dominion	Domínio
+Theme: Dominion	Tema: Domínio
+Templar	Templários
+Theme: Templar	Tema: Templários
+Swarm	Enxame
+Theme: Swarm	Tema: Enxame
 Could not find the files of this theme	Não foi possível encontrar os arquivos deste tema
 no unit type	nenhum tipo de unidade
 no location	nenhum local

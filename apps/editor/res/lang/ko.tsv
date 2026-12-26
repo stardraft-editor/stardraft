@@ -6001,9 +6001,12 @@ Walkable: 	이동 가능:
 &Find unit in triggers…	트리거에서 유닛 찾기(&F)…
 Find unit type in tri&ggers…	트리거에서 유닛 종류 찾기(&G)…
 Edit properties	속성 편집
-Theme: Terran	테마: 테란
-Theme: Protoss	테마: 프로토스
-Theme: Zerg	테마: 저그
+Dominion	자치령
+Theme: Dominion	테마: 자치령
+Templar	기사단
+Theme: Templar	테마: 기사단
+Swarm	군단
+Theme: Swarm	테마: 군단
 Could not find the files of this theme	이 테마의 파일을 찾을 수 없습니다
 no unit type	유닛 종류 없음
 no location	로케이션 없음

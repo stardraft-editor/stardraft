@@ -5,9 +5,9 @@ are in this folder or may be added to it.
 
 | Theme | Frames | What is chosen |
 | --- | --- | --- |
-| `terran` | gray gunmetal in steps, a worn bright edge, stripes at the corners, two red lamps, a thin line in the accent | red line on dark red |
-| `protoss` | smooth yellow plates with black seams, a blue bevel and a cyan line | cyan line on blue |
-| `zerg` | muted, ribbed strands of flesh that wind over a dark rail | rose line on dark red-brown |
+| `dominion` | gray gunmetal in steps, a worn bright edge, stripes at the corners, two red lamps, a thin line in the accent | red line on dark red |
+| `templar` | smooth yellow plates with black seams, a blue bevel and a cyan line | cyan line on blue |
+| `swarm` | muted, ribbed strands of flesh that wind over a dark rail | rose line on dark red-brown |
 
 - `skins/<theme>-full`: ornate frames around the map and the panels. The editor ships these (Program options >
   Appearance > Theme; `CMakeLists.txt` puts them in `res/themes`).
@@ -18,10 +18,10 @@ no picture behind text. A state changes the fill and the line. The tool bars' ic
 
 ## Try one
 
-`--theme zerg` starts the editor with a theme for one run. To try art that is not built in, set `STARDRAFT_SKIN` to a skin's
+`--theme swarm` starts the editor with a theme for one run. To try art that is not built in, set `STARDRAFT_SKIN` to a skin's
 folder:
 
-    STARDRAFT_SKIN=tools/themes/skins/zerg-full <build folder>/stardraft
+    STARDRAFT_SKIN=tools/themes/skins/swarm-full <build folder>/stardraft
 
 `STARDRAFT_SKIN_STATS=1` with `--snapshot` prints the draw calls and the time that a frame takes.
 
@@ -29,7 +29,7 @@ folder:
 
     python3 tools/themes/make_themes.py
 
-It writes the six skins again (numpy and Pillow, about a minute). `make_themes.py <out folder> terran zerg` writes only
+It writes the six skins again (numpy and Pillow, about a minute). `make_themes.py <out folder> dominion swarm` writes only
 those themes. 
 
 Each theme has a few accent colors (`ACCENTS`, its own first). A color made with `A(...)` and the tokens in `ACCENTED` follow

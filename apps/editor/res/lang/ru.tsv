@@ -5986,9 +5986,12 @@ Walkable: 	Проходимых:
 &Find unit in triggers…	&Найти юнит в триггерах…
 Find unit type in tri&ggers…	Найти тип юнита в три&ггерах…
 Edit properties	Изменить свойства
-Theme: Terran	Тема: Терран
-Theme: Protoss	Тема: Протосс
-Theme: Zerg	Тема: Зерг
+Dominion	Доминион
+Theme: Dominion	Тема: Доминион
+Templar	Храмовники
+Theme: Templar	Тема: Храмовники
+Swarm	Рой
+Theme: Swarm	Тема: Рой
 Could not find the files of this theme	Не удалось найти файлы этой темы
 no unit type	нет типа юнита
 no location	нет локации

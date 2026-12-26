@@ -690,7 +690,7 @@ void OptionsView::sync(const OptionsValues& v) {
         std::vector<stardraft::kit::DropdownItem> items{{L"Dark"}, {L"Light"}};
         themeIds_ = {ID_THEME_DARK, ID_THEME_LIGHT};
         if (devFeatures())  // (the themed looks: not in the public builds yet, SHL-150)
-            for (const wchar_t* name : {L"Terran", L"Protoss", L"Zerg"}) items.push_back({name}), themeIds_.push_back(ID_THEME_SKIN + int(themeIds_.size()) - 2);
+            for (const wchar_t* name : {L"Dominion", L"Templar", L"Swarm"}) items.push_back({name}), themeIds_.push_back(ID_THEME_SKIN + int(themeIds_.size()) - 2);
         if (v.systemTheme) items.insert(items.begin(), {L"Automatic"}), themeIds_.insert(themeIds_.begin(), ID_THEME_SYSTEM);
         theme_.setItems(items);
     }

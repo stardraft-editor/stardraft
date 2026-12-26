@@ -1,4 +1,4 @@
-# Draws the themes' pictures (Terran, Protoss, Zerg) and writes each as a skin folder: atlas.png and skin.txt
+# Draws the themes' pictures (Dominion, Templar, Swarm) and writes each as a skin folder: atlas.png and skin.txt
 # (apps/kit_sdl/skin.h). All of the art is computed here from height fields, noise and light; no game file is read.
 # usage: make_themes.py [out folder [theme ...]]   (default: all themes, in skins beside this script; needs numpy and Pillow)
 #   <theme>-full: the ornate frames, with accent1.png... for its other accent colors; <theme>-plated: the same skin with quiet frames
@@ -7,9 +7,9 @@ from PIL import Image
 SS=4; D=2                       # working px and output px for each logical px
 def C(*c): return np.array(c,float)
 # The accent colors that a theme offers, its own first: a name (the editor's: theme.inc, kAccents) and a hue, saturation and lightness factor
-ACCENTS=dict(terran=[('Red',None),('Orange',(24,.58,1.)),('Yellow',(47,.52,.9)),('Green',(140,.38,.95)),('Turquoise',(178,.42,.9)),('Blue',(214,.52,1.)),('Purple',(272,.40,1.05)),('Pink',(328,.42,1.05))],
- protoss=[('Blue',None),('Turquoise',(172,.50,.92)),('Green',(130,.38,.95)),('Yellow',(47,.50,.9)),('Orange',(24,.55,.98)),('Red',(4,.50,1.)),('Pink',(328,.40,1.05)),('Purple',(272,.40,1.05))],
- zerg=[('Red',None),('Orange',(34,.60,.95)),('Yellow',(50,.46,.88)),('Green',(84,.40,.9)),('Turquoise',(172,.30,.9)),('Blue',(212,.34,1.)),('Purple',(285,.30,1.)),('Pink',(332,.34,1.03))])
+ACCENTS=dict(dominion=[('Red',None),('Orange',(24,.58,1.)),('Yellow',(47,.52,.9)),('Green',(140,.38,.95)),('Turquoise',(178,.42,.9)),('Blue',(214,.52,1.)),('Purple',(272,.40,1.05)),('Pink',(328,.42,1.05))],
+ templar=[('Blue',None),('Turquoise',(172,.50,.92)),('Green',(130,.38,.95)),('Yellow',(47,.50,.9)),('Orange',(24,.55,.98)),('Red',(4,.50,1.)),('Pink',(328,.40,1.05)),('Purple',(272,.40,1.05))],
+ swarm=[('Red',None),('Orange',(34,.60,.95)),('Yellow',(50,.46,.88)),('Green',(84,.40,.9)),('Turquoise',(172,.30,.9)),('Blue',(212,.34,1.)),('Purple',(285,.30,1.)),('Pink',(332,.34,1.03))])
 ACCENTED=('accentLine','accentFill','sel','selHot','chip','chipLine')     # the tokens that follow it
 TINT=None                       # the accent that is drawn now (build)
 def A(*c):                      # a color that follows the accent
@@ -97,7 +97,7 @@ def gunFrame(en,base,w,h_,T,orn,cut,quiet,bolts):    # a flat bar, a dark cut an
     if bolts: d=np.hypot(dx-6.5,dy-6.5); c=mix(c,C(8,8,10),hard(0,2.6-d)); c=mix(c,base*1.5,hard(0,1.7-d))
     c=mix(c,C(6,6,8),hard(0,2-b)); c=mix(c,EDGE*(.5 if quiet else .86),hard(0,1-b)); c=mix(c,C(4,4,5),hard(0,1-o)); return c,hard(0,o)*hard(0,b)
 
-def terran():                   # gunmetal in steps with a worn bright edge, stripes at the corners, two red lamps, a thin line in the accent
+def dominion():                   # gunmetal in steps with a worn bright edge, stripes at the corners, two red lamps, a thin line in the accent
     R=Race(); R.bp=288; thread=A(158,20,16); red=C(214,58,42)
     def stripes(u,v): c=hazard(u,v,2,14); g=c.mean(-1)[...,None]; return (g+(c-g)*.62)*.80         # worn and dusty
     R.tok=dict(COMMON,bg=(14,14,15),panel=(23,23,25),ctl=(45,45,48),ctlHot=(66,66,70),ctlDown=(7,7,9),field=(4,4,6),dim=(174,174,178),faint=(116,116,121),border=(62,62,66),borderHot=(176,174,176),borderStrong=(130,130,134),
@@ -132,7 +132,7 @@ def terran():                   # gunmetal in steps with a worn bright edge, str
     R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(STEEL,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     return R
 
-def protoss():
+def templar():
     R=Race(); gold=C(164,140,70); goldL=C(216,200,156); goldD=C(100,80,36); blue=A(50,84,118); cyan=A(52,146,168); cyanL=A(92,208,220)
     R.tok=dict(COMMON,symbol=(230,204,104),accent=(238,216,116),accentBright=(246,230,156),bg=(9,10,12),panel=(16,18,22),ctl=(24,29,36),ctlHot=(34,52,68),ctlDown=(4,7,11),field=(4,5,8),dim=(168,180,190),border=(38,68,86),borderHot=(80,172,190),borderStrong=(56,120,144),
      accentLine=(56,132,160),accentFill=(30,84,118),sel=(16,48,74),selHot=(22,66,98),thumb=(60,94,124),thumbHot=(92,146,176),rowLine=(26,38,48),gripDot=(94,142,168),rowHot=(20,38,52),hot=(24,29,36),rail=(12,13,16),readOnly=(13,15,19),readOnlyLine=(36,54,68),chip=(16,38,54),chipLine=(46,100,126))
@@ -196,7 +196,7 @@ def protoss():
     return R
 
 BANDW,TABH=192,30
-def zerg():
+def swarm():
     R=Race(); hi=C(198,150,120); midc=C(100,57,41); lo=C(28,13,10); iron=C(56,55,56); thread=A(196,92,66); glow=A(206,92,62)
     R.tok=dict(COMMON,symbol=(230,204,104),accent=(238,216,116),accentBright=(246,230,156),bg=(14,13,13),panel=(24,22,22),ctl=(47,44,44),ctlHot=(70,62,60),ctlDown=(9,7,7),field=(6,5,6),text=(240,237,234),dim=(184,177,173),border=(68,62,60),borderHot=(180,140,122),borderStrong=(136,122,116),
      accentLine=(156,96,74),accentFill=(98,50,38),sel=(50,27,22),selHot=(68,37,30),thumb=(116,92,82),thumbHot=(164,128,112),rowLine=(41,37,36),gripDot=(140,120,112),rowHot=(48,37,34),hot=(47,44,44),rail=(18,16,16),readOnly=(18,16,16),readOnlyLine=(54,49,47),chip=(46,31,27),chipLine=(114,80,68),chipDim=(32,28,27),faint=(122,114,110))
@@ -355,15 +355,15 @@ def build(name,quiet,dst,pics):          # pics: what draw made for each accent
     Image.fromarray(base).save(dst+'/atlas.png'); open(dst+'/skin.txt','w',newline='\n').write('\n'.join(L)); print(dst,base.shape)
 # --- the Start screen's wall: calm, one quiet surface with hardly visible large seams ---------
 WP=256
-WALL=dict(terran=(19,19,20),protoss=(11,13,17),zerg=(20,17,16))
+WALL=dict(dominion=(19,19,20),templar=(11,13,17),swarm=(20,17,16))
 def wall(name):
     x,y=grid(WP,WP); big=per(noise(256,3.4,301,lo=1),x,y); fine=per(noise(128,.4,300),x,y); c=np.broadcast_to(C(*WALL[name]),(*x.shape,3))
-    if name=='zerg': f=per(noise(256,5.,303,lo=2),x,y); q=.10*big+.10*np.tanh(f)-.16*np.exp(-(f/.10)**2)
+    if name=='swarm': f=per(noise(256,5.,303,lo=2),x,y); q=.10*big+.10*np.tanh(f)-.16*np.exp(-(f/.10)**2)
     else:
-        d=np.minimum(np.minimum(x,WP-x),np.minimum(y,WP-y)) if name!='protoss' else np.abs(rbox(x,y,10,10,WP-10,WP-10,40))
+        d=np.minimum(np.minimum(x,WP-x),np.minimum(y,WP-y)) if name!='templar' else np.abs(rbox(x,y,10,10,WP-10,WP-10,40))
         q=.05*big-.30*bump(d,0,.8)+.12*bump(d,1.9,.7)
     return np.clip(c*(1+q+.025*fine)[...,None],0,255)
-THEMES=dict(terran=terran,protoss=protoss,zerg=zerg)
+THEMES=dict(dominion=dominion,templar=templar,swarm=swarm)
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor as E
     base=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'skins')

@@ -5986,9 +5986,12 @@ Walkable: 	Praticables :
 &Find unit in triggers…	&Rechercher l'unité dans les déclencheurs…
 Find unit type in tri&ggers…	Rechercher le type d'unité dans les déclen&cheurs…
 Edit properties	Modifier les propriétés
-Theme: Terran	Thème : Terran
-Theme: Protoss	Thème : Protoss
-Theme: Zerg	Thème : Zerg
+Dominion	Dominion
+Theme: Dominion	Thème : Dominion
+Templar	Templiers
+Theme: Templar	Thème : Templiers
+Swarm	Essaim
+Theme: Swarm	Thème : Essaim
 Could not find the files of this theme	Fichiers de ce thème introuvables
 no unit type	aucun type d'unité
 no location	aucun emplacement
