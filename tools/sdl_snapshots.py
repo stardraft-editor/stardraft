@@ -5325,6 +5325,12 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-local-type", TIMERS + ["--trig", "2:0", "--trigsel", "2", "--trigpop", "0", "{typed}"], "map"),
           ("typed-text-item", TIMERS + ["--trig", "2:0", "--trigsel", "5", "--trigpop", "0", "{typed}"], "map"),
           ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map")]
+# A unit variable with one unit for each player (TRG-237): its form, its choice, and its names in a block and in the list of units.
+CASES += [("heroes-form", TIMERS + ["--trig", "0:0", "{heroes}"], "map"),
+          ("heroes-holds", TIMERS + ["--trig", "0:1", "--trigpop", "var:4", "{heroes}"], "map"),
+          ("heroes-change", TIMERS + ["--trig", "0:1", "--click", "560,199", "--key", "Down", "--key", "Enter", "{heroes}"], "map"),
+          ("heroes-block", TIMERS + ["--trig", "2:0", "{heroes}"], "map"),
+          ("heroes-value", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--trigpop", "0", "{heroes}"], "map")]
 CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--key", "Del", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-drag", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--drag", "1200,377-1200,540", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-copy", MULTI + ["--click", "1200,377", "--click", "1200,426:Shift", "--key", "Ctrl+C", "--click", "1200,524", "--key", "Ctrl+V",
@@ -8180,6 +8186,31 @@ def write_typed_project(folder, map_path):
         json.dump(doc, f, indent=1)
 
 
+def write_hero_project(folder, map_path):
+    # A unit variable with one unit for each player, one with one unit, and a trigger with both.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Heroes.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Heroes\nmap: Heroes.scx\noutput: Heroes_EUD.scx\n\n[generated/triggers.eps]\n")
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    trigger = {"kind": "trigger", "name": "Heroes", "conditions": [block("cond.unitalive", unit="hero")], "actions": [
+        block("act.unitgive", unit="hero[1]", player="P1"), block("act.setunitvar", unit="hero", var="boss"),
+        block("act.createunitvar", unit="0", where="64", player="CurrentPlayer", var="hero")]}
+    doc = {"format": "stardraft-triggers", "version": 8, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+            {"kind": "variable", "name": "hero", "type": "unit", "per": "player", "initial": "", "values": ["@0", "", "", "", "", "", "", ""]},
+            {"kind": "variable", "name": "boss", "type": "unit", "initial": "@0"}]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
 def write_timer_project(folder, map_path):
     # Three timers (one that nothing starts and that is shorter than a cycle) and a trigger with each of their blocks.
     if os.path.exists(folder):
@@ -8288,7 +8319,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}", "{typed}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}", "{typed}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -8340,6 +8371,9 @@ def main():
         typed = os.path.join(a.out, "typed")
         if any("{typed}" in x for x in args):
             write_once(typed, lambda: write_typed_project(typed, a.map))
+        heroes = os.path.join(a.out, "heroes")
+        if any("{heroes}" in x for x in args):
+            write_once(heroes, lambda: write_hero_project(heroes, a.map))
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -8403,7 +8437,8 @@ def main():
         paths = dict(agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"))
+                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"),
+                     heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

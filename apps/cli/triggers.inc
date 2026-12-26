@@ -153,6 +153,7 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
     if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer)
         o.add("unit", n.variable.timerFrames ? "f" : "s").add("end", n.variable.timerAgain ? "again" : "stop").add("start", n.variable.timerAtStart ? "map" : "trigger")
             .add("per", n.variable.timerEachPlayer ? "player" : "game");
+    if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Unit) o.add("per", n.variable.unitEachPlayer ? "player" : "game");
     if (n.kind == TriggerNode::Kind::Trigger) {
         Json conds = jarr(), acts = jarr();
         for (const TriggerCall& c : n.conditions) conds.items.push_back(blockJson(c));
@@ -171,15 +172,16 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
     return o;
 }
 
-// A timer's settings, by the names and values of triggers.json.
+// A timer's settings, and a unit variable's (one unit, or one for each player), by the names and values of triggers.json.
 void readTimer(TriggerNode& n, const Json& op) {
-    if (n.kind != TriggerNode::Kind::Variable || n.variable.kind != TriggerVariable::Kind::Timer) return;
+    if (n.kind != TriggerNode::Kind::Variable || (n.variable.kind != TriggerVariable::Kind::Timer && n.variable.kind != TriggerVariable::Kind::Unit)) return;
     const auto set = [&](const char* key, bool& to, const char* no, const char* yes) {
         if (!op.get(key)) return;
         const std::string s = textOf(op, key);
         if (s != no && s != yes) fail(std::string("\"") + key + "\" is " + no + " or " + yes);
         to = s == yes;
     };
+    if (n.variable.kind == TriggerVariable::Kind::Unit) return set("per", n.variable.unitEachPlayer, "game", "player");
     set("unit", n.variable.timerFrames, "s", "f"), set("end", n.variable.timerAgain, "stop", "again");
     set("start", n.variable.timerAtStart, "trigger", "map"), set("per", n.variable.timerEachPlayer, "game", "player");
 }

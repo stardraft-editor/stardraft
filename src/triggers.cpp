@@ -1281,6 +1281,7 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
         if (n.variable.kind == TriggerVariable::Kind::Timer)
             o << ", \"unit\": \"" << (n.variable.timerFrames ? "f" : "s") << "\", \"end\": \"" << (n.variable.timerAgain ? "again" : "stop") << "\", \"start\": \""
               << (n.variable.timerAtStart ? "map" : "trigger") << "\", \"per\": \"" << (n.variable.timerEachPlayer ? "player" : "game") << "\"";
+        if (n.variable.kind == TriggerVariable::Kind::Unit && n.variable.unitEachPlayer) o << ", \"per\": \"player\"";
         o << ", \"initial\": " << quote(n.variable.initial) << n.extra
           << "}";
         return;
@@ -1478,6 +1479,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
             n.variable.timerFrames = j.str("unit") == "f", n.variable.timerAgain = j.str("end") != "stop";
             n.variable.timerAtStart = j.str("start") != "trigger", n.variable.timerEachPlayer = j.str("per") == "player";
         }
+        n.variable.unitEachPlayer = n.variable.kind == TriggerVariable::Kind::Unit && j.str("per") == "player";
         if (const Json* pv = j.get("values"))
             for (const Json& x : pv->items) n.variable.playerValues.push_back(x.type == Json::Type::String ? x.s : jsonText(x));
     }
@@ -1721,11 +1723,12 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 }
 
 int TriggerSet::formatVersion() const {
-    bool timer = false, params = false, typed = false;
+    bool timer = false, params = false, typed = false, units = false;
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
         timer |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer;
+        units |= n.kind == TriggerNode::Kind::Variable && n.variable.unitEachPlayer;
         typed |= n.kind == TriggerNode::Kind::Variable && !n.variable.holds.empty() &&
                  (n.variable.kind != TriggerVariable::Kind::PerPlayer || (n.variable.holds != "UnitType" && n.variable.holds != "Location"));
         for (const auto& c : n.children) walk(c);
@@ -1738,7 +1741,7 @@ int TriggerSet::formatVersion() const {
             typed |= c.def == "act.newvar";
         });
     }
-    return typed ? kFormatVersion : params ? 6 : timer ? 5 : 4;
+    return units ? kFormatVersion : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {
@@ -2954,12 +2957,56 @@ struct Gen {
             }
     }
 
+    // A unit variable in a value: its code and its generation's, to read or to set. One for each player: the current
+    // player's, or another player's by its index (hero[2]: Player 3's). No code: `problem` says why.
+    struct UnitVariable {
+        const TriggerVariable* var = nullptr;
+        std::string name, code, gen, problem;
+    };
+    UnitVariable unitVariable(const std::string& v) {
+        UnitVariable u;
+        const size_t b = v.find('[');
+        const bool indexed = b != std::string::npos && v.back() == ']';
+        u.name = indexed ? v.substr(0, b) : v;
+        const auto it = vars.find(u.name);
+        if (it == vars.end() || it->second->variable.kind != TriggerVariable::Kind::Unit) return u.problem = v.empty() ? "Select a unit" : u.name + " is not a unit variable", u;
+        const std::string code = triggerVariableCode(u.name);
+        u.var = &it->second->variable;
+        if (!u.var->unitEachPlayer) {
+            if (indexed) return u.problem = u.name + " is one unit, not one for each player", u;
+            return u.code = code, u.gen = code + "_gen", u;
+        }
+        std::string player = "getcurpl()";
+        if (indexed) {
+            const TriggerExprResult r = gx(v.substr(b + 1, v.size() - b - 2));
+            if (!r.ok) return u.problem = r.error, u;
+            if (r.constant && (r.value < 0 || r.value > 7)) return u.problem = "Use a player from 0 to 7", u;
+            player = r.constant ? r.code : checkIndex(r.code, 8);
+        }
+        return u.code = code + "[" + player + "]", u.gen = code + "_gen[" + player + "]", u;
+    }
+    // A unit variable's default units ("@<serial>"), each with the player that it is for (-1: one unit).
+    static std::vector<std::pair<int, std::string>> defaultUnits(const TriggerVariable& v) {
+        std::vector<std::pair<int, std::string>> units;
+        const auto add = [&](int p, const std::string& x) {
+            if (x.size() > 1 && x[0] == '@') units.push_back({p, x});
+        };
+        if (v.kind != TriggerVariable::Kind::Unit) return units;
+        if (!v.unitEachPlayer) return add(-1, v.initial), units;
+        for (size_t p = 0; p < std::min<size_t>(8, v.playerValues.size()); ++p) add(int(p), v.playerValues[p]);
+        return units;
+    }
+
     // The generation that goes with a unit value, when it has one: a variable's, or a picked unit's.
     std::string unitGen(const std::string& v) {
         if (!v.empty() && v[0] == '@') return "pu_" + std::to_string(std::strtoul(v.c_str() + 1, nullptr, 10)) + "_gen";
-        auto it = vars.find(v);
-        if (it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::Unit) return triggerVariableCode(v) + "_gen";
-        return "";
+        return unitVariable(v).gen;
+    }
+
+    // A unit variable's code (unitVariable) as a unit: the array of one for each player holds numbers.
+    std::string unitRead(const std::string& v, const std::string& code) {
+        const UnitVariable u = unitVariable(v);
+        return u.var && u.var->unitEachPlayer ? "CUnit(" + code + ")" : code;
     }
 
     // The generation to keep with a unit value: the variable's own, else the unit's now.
@@ -2988,17 +3035,17 @@ struct Gen {
             twinCheck(serial, &c, i);
             return "pu_" + std::to_string(serial);
         }
-        auto it = vars.find(v);
-        if (it == vars.end() || it->second->variable.kind != TriggerVariable::Kind::Unit) {
-            issue(TriggerIssue::Level::Error, &c, i, v.empty() ? "Select a unit" : v + " is not a unit variable");
+        const UnitVariable u = unitVariable(v);
+        if (u.code.empty()) {
+            issue(TriggerIssue::Level::Error, &c, i, u.problem);
             return "CUnit(0)";
         }
-        if (const std::string& start = it->second->variable.initial; map.known && start.size() > 1 && start[0] == '@') {
+        for (const auto& [player, start] : defaultUnits(*u.var)) {
             const uint32_t serial = uint32_t(std::strtoul(start.c_str() + 1, nullptr, 10));
-            if (std::none_of(map.units.begin(), map.units.end(), [&](const auto& u) { return u.serial == serial; }))
-                issue(TriggerIssue::Level::Warning, &c, i, "The default value of " + v + " is a unit on the map. That unit is not on the map now");
+            if (map.known && std::none_of(map.units.begin(), map.units.end(), [&](const auto& x) { return x.serial == serial; }))
+                issue(TriggerIssue::Level::Warning, &c, i, "The default value of " + u.name + " is a unit on the map. That unit is not on the map now");
         }
-        return triggerVariableCode(v);  // declared as a CUnit
+        return u.var->unitEachPlayer ? "CUnit(" + u.code + ")" : u.code;  // (one unit: declared as a CUnit)
     }
 
     // An assignment's target: a number (or an array or per-player value), a flag, or a unit variable.
@@ -3019,7 +3066,12 @@ struct Gen {
         };
         if (type == "Flag" || type == "FlagTarget") return var.kind == TriggerVariable::Kind::Flag ? code : wrong("flag");
         if (type == "TimerTarget") return var.kind == TriggerVariable::Kind::Timer ? code : wrong("timer");
-        if (type == "UnitTarget") return var.kind == TriggerVariable::Kind::Unit ? code : wrong("unit variable");
+        if (type == "UnitTarget") {
+            if (var.kind != TriggerVariable::Kind::Unit) return wrong("unit variable");
+            const UnitVariable u = unitVariable(v);
+            if (u.code.empty()) issue(TriggerIssue::Level::Error, &c, i, u.problem);
+            return u.code.empty() ? code : u.code;
+        }
         if (var.kind == TriggerVariable::Kind::Constant) {
             issue(TriggerIssue::Level::Error, &c, i, name + " is a constant. You cannot change it");
             return code;
@@ -3863,14 +3915,15 @@ struct Gen {
             return t + " = " + lo + " + rand() % (" + hi + " - " + lo + " + 1);" + tag + "\n";
         }
         if (id == "act.setunitvartarget") {  // the unit its order is on (CUnit 0x5C), or no unit
-            const std::string var = arg(c, *d, "var"), u = unitRef(c, d->param("unit"), raw(c, *d, "unit"));
-            return "{" + tag + "\n    const ot = dwread(" + unitAddr(u) + " + 0x5C);\n    if (ot == 0) {\n        " + var + " = 0;\n        " + var +
-                   "_gen = 0;\n    } else {\n        " + var + " = CUnit.from_ptr(ot);\n        " + var + "_gen = " + var + ".uniquenessIdentifier;\n    }\n}\n";
+            const std::string var = arg(c, *d, "var"), gen = unitGen(raw(c, *d, "var")), u = unitRef(c, d->param("unit"), raw(c, *d, "unit"));
+            return "{" + tag + "\n    const ot = dwread(" + unitAddr(u) + " + 0x5C);\n    if (ot == 0) {\n        " + var + " = 0;\n        " + gen +
+                   " = 0;\n    } else {\n        " + var + " = CUnit.from_ptr(ot);\n        " + gen + " = " + unitRead(raw(c, *d, "var"), var) + ".uniquenessIdentifier;\n    }\n}\n";
         }
         if (id == "act.setunitvar") {
             const std::string var = arg(c, *d, "var"), from = raw(c, *d, "unit");
             const std::string gen = unitGenNow(c, d->param("unit"), from);
-            return var + " = " + unitEpd(c, *d) + ";" + tag + "\n" + var + "_gen = " + gen + ";\n";
+            const std::string value = unitEpd(c, *d);
+            return var + " = " + value + ";" + tag + "\n" + unitGen(raw(c, *d, "var")) + " = " + gen + ";\n";
         }
         if (id == "act.if" || id == "act.ifthen") {  // (If: no Else)
             std::string cond = c.lists.empty() ? "" : conditions(c.lists[0], "&&");
@@ -4144,9 +4197,11 @@ struct Gen {
                    ") {\n        " + tm + "done = 1;\n" + indentLines(b, "    ") + "    }\n}\n";
         }
         if (d->code.rfind("@prop ", 0) == 0) return property(c, *d, false) + tag + "\n";
-        if (id == "act.createunitvar")  // the slot it takes, then the unit
-            return arg(c, *d, "var") + " = CUnit.from_next();\nCreateUnit(1, " + arg(c, *d, "unit") + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "player") +
-                   ");" + tag + "\n" + arg(c, *d, "var") + "_gen = " + arg(c, *d, "var") + ".uniquenessIdentifier;\n";
+        if (id == "act.createunitvar") {  // the slot it takes, then the unit
+            const std::string var = arg(c, *d, "var");
+            return var + " = CUnit.from_next();\nCreateUnit(1, " + arg(c, *d, "unit") + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "player") +
+                   ");" + tag + "\n" + unitGen(raw(c, *d, "var")) + " = " + unitRead(raw(c, *d, "var"), var) + ".uniquenessIdentifier;\n";
+        }
         if (id == "act.printat") {
             return std::string(all ? "printAllAt(" : "printAt(") + arg(c, *d, "line") + ", " + shown(arg(c, *d, "text")) + textArgs() + ");" + tag + "\n";
         }
@@ -4852,10 +4907,12 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             const std::string noted = n.name + (kind.empty() ? "" : " (" + kind + ")");
             std::string& out = n.variable.kind == TriggerVariable::Kind::Constant ? constDecls : decls;
             out += g.nodeMark(n);
-            if (n.variable.kind == TriggerVariable::Kind::Unit && map.known && n.variable.initial.size() > 1 && n.variable.initial[0] == '@') {
-                const uint32_t serial = uint32_t(std::strtoul(n.variable.initial.c_str() + 1, nullptr, 10));
-                if (std::none_of(map.units.begin(), map.units.end(), [&](const auto& u) { return u.serial == serial; }))
-                    issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "The unit it starts as (picked on the map) is not on the map now. Pick another unit"});
+            for (const auto& [player, start] : Gen::defaultUnits(n.variable)) {
+                const uint32_t serial = uint32_t(std::strtoul(start.c_str() + 1, nullptr, 10));
+                if (map.known && std::none_of(map.units.begin(), map.units.end(), [&](const auto& u) { return u.serial == serial; }))
+                    issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1,
+                                      player < 0 ? std::string("The unit it starts as (picked on the map) is not on the map now. Pick another unit")
+                                                 : "The unit that Player " + std::to_string(player + 1) + " starts with is not on the map now. Pick another unit"});
             }
             if (!n.comment.empty()) {  // the description, as the comment above the declaration
                 std::istringstream lines(n.comment);
@@ -4907,7 +4964,12 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 }
                 break;
             }
-            case TriggerVariable::Kind::Unit: decls += "var " + code + ": CUnit = 0;  // " + n.name + "\nvar " + code + "_gen = 0;  // the slot's generation when it got the unit\n"; break;
+            case TriggerVariable::Kind::Unit:
+                if (n.variable.unitEachPlayer) {
+                    decls += "const " + code + " = PVariable();  // " + n.name + " (a unit for each player)\nconst " + code + "_gen = PVariable();  // the slots' generations when they got the units\n";
+                    break;
+                }
+                decls += "var " + code + ": CUnit = 0;  // " + n.name + "\nvar " + code + "_gen = 0;  // the slot's generation when it got the unit\n"; break;
             case TriggerVariable::Kind::Text: {  // a StringBuffer: a map string that blocks change while the game runs
                 const int room = std::clamp(n.variable.size, 1, TriggerVariable::kTextRoomMax);  // its maximum length (bytes)
                 if (int(n.variable.initial.size()) > room)
@@ -5110,10 +5172,11 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     // Units picked on the map: found once at map start by type, owner and position. Unit variables that start as one.
     std::string unitStarts;
     for (const auto& [name, node] : g.vars)
-        if (node->variable.kind == TriggerVariable::Kind::Unit && !node->variable.initial.empty() && node->variable.initial[0] == '@') {
-            const uint32_t serial = uint32_t(std::strtoul(node->variable.initial.c_str() + 1, nullptr, 10));
+        for (const auto& [player, start] : Gen::defaultUnits(node->variable)) {
+            const uint32_t serial = uint32_t(std::strtoul(start.c_str() + 1, nullptr, 10));
+            const std::string at = player < 0 ? "" : "[" + std::to_string(player) + "]";
             g.pickedUnits.insert(serial);
-            unitStarts += "    " + triggerVariableCode(name) + " = pu_" + std::to_string(serial) + ";\n    " + triggerVariableCode(name) + "_gen = pu_" +
+            unitStarts += "    " + triggerVariableCode(name) + at + " = pu_" + std::to_string(serial) + ";\n    " + triggerVariableCode(name) + "_gen" + at + " = pu_" +
                           std::to_string(serial) + "_gen;\n";
             g.twinCheck(serial, nullptr, -1);
         }
@@ -5429,7 +5492,10 @@ bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o, const std:
 }
 
 bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o) {
-    if (o.kind == TriggerObjectRef::Kind::Unit) return v.kind == TriggerVariable::Kind::Unit && v.initial == "@" + std::to_string(o.serial);
+    if (o.kind == TriggerObjectRef::Kind::Unit) {
+        const auto units = Gen::defaultUnits(v);
+        return std::any_of(units.begin(), units.end(), [&](const auto& u) { return u.second == "@" + std::to_string(o.serial); });
+    }
     if (o.kind == TriggerObjectRef::Kind::Variable) {  // (its size or its default value made from a constant; a text's value is words)
         std::string initial = v.initial;
         return !o.name.empty() && (v.sizeConstant == o.name || (v.kind != TriggerVariable::Kind::Text && replaceIdent(initial, o.name, o.name) > 0));

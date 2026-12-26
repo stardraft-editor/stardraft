@@ -195,6 +195,10 @@ Users:
   a player array have Holds. The default value has the picker of its type; a unit type can also be no unit type (228), and a
   location no location (0). Another type starts from that type's default value. A file with a typed variable that is not a
   player array, or with a local variable, is format version 7.
+- TRG-237: A unit variable holds one unit, or one for each player (`TriggerVariable::unitEachPlayer`, `"per": "player"` in the
+  file; Holds in the form). With one for each player its name in a block is the current player's unit, and `hero[2]` is Player
+  3's (the pickers list them). Each player has a default unit (`playerValues`). When the choice changes, the default unit goes
+  to its owner; back, the first one stays. A file with such a variable is format version 8; other files do not change.
 - TRG-226: A value that is put in a typed variable or list, or compared with a typed number (is exactly), has the variable's type: the
   block shows its name and its picker lists the values of that type, the variables, a number or expression and a value from the
   game. When the block gets a variable of another type, the value starts over. A typed variable of another type is a warning. The

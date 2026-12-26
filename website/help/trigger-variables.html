@@ -8,6 +8,7 @@
 <tr><td>If something happened: the door is open</td><td><a href="#flag">Flag</a></td></tr>
 <tr><td>Which unit type, location, player, switch, weapon or upgrade</td><td><a href="#type">Unit type, location and the other types</a></td></tr>
 <tr><td>One unit on the map: the hero, the boss</td><td><a href="#unit">Unit</a></td></tr>
+<tr><td>One unit for each player: each player's hero</td><td><a href="#unit-each-player">Unit, with one for each player</a></td></tr>
 <tr><td>A text that changes: the status line</td><td><a href="#text">Text</a></td></tr>
 <tr><td>A number that never changes, and that you use in many places: a price</td><td><a href="#constant">Constant</a></td></tr>
 <tr><td>A time that counts by itself: the next wave</td><td><a href="#timer">Timer</a></td></tr>
@@ -48,6 +49,15 @@
 </ul>
 <p><strong>Example:</strong> a unit hero. At map start, "create Jim Raynor (Marine) at Base for Player 1 and set hero to it". On every trigger cycle, <a href="eud-triggers.html#act-camerafollow">Center the camera on a unit</a> with hero.</p>
 <p><strong>Watch out:</strong> the variable keeps one unit, not the next one of that type. When the hero dies and you create it again, set the variable again.</p>
+<h4 id="unit-each-player">One for each player</h4>
+<p>Select the variable and change Holds from "one unit" to "one for each player". Then each player has their own unit in the variable.</p>
+<ul>
+<li>In a block, the variable is the current player's unit. In For each player, that is the unit of the player of that turn.</li>
+<li>The list of units also has the unit of one player: "hero of Player 2".</li>
+<li>Each player can have a default unit that you select on the map.</li>
+</ul>
+<p><strong>Example:</strong> a unit hero with one for each player. At map start, inside For each player, "create Jim Raynor (Marine) at Base for the current player and set hero to it". On every trigger cycle, inside For each player, <a href="eud-triggers.html#act-camerafollow">Center the camera on a unit</a> with hero: each player sees their own hero.</p>
+<p><strong>Watch out:</strong> some players can have no unit in the variable, for example when their hero is not created yet. Check <a href="eud-triggers.html#cond-unitalive">A unit is alive</a> before a block changes the unit.</p>
 <h3 id="text">Text</h3>
 <p>A text that changes while the map plays. Each player has their own copy.</p>
 <ul>

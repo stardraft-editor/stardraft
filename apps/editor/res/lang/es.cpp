@@ -6018,6 +6018,8 @@ constexpr UiText kRows[] = {
     {L"&Add to favorites", L"&A\u00F1adir a favoritos"},
     {L"&Remove from favorites", L"&Quitar de favoritos"},
     {L"To add a favorite, click the star of a block.", L"Para a\u00F1adir un favorito, haz clic en la estrella de un bloque."},
+    {L"one unit", L"una unidad"},
+    {L"one for each player", L"una para cada jugador"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }
