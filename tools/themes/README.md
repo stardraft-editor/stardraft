@@ -5,7 +5,7 @@ are in this folder or may be added to it.
 
 | Theme | Frames | What is chosen |
 | --- | --- | --- |
-| `general` | flat black metal with a thin bright edge, clamps at the corners, a few slanted slots and short red lines | red line on dark red, cut corners |
+| `general` | flat black metal with a thin bright edge, clamps at the corners, a few slanted slots and short red lines | red line on dark red |
 | `terran` | navy steel with soft bevels, worn stripes at the corners, a plate in three parts, two small red lamps | light line on navy |
 | `protoss` | smooth yellow plates with black seams, a slate bevel, a few small blue lights | cyan line on blue |
 | `zerg` | muted, ribbed strands of flesh that wind over a dark rail | rose line on dark red-brown |

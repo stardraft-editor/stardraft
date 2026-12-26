@@ -117,7 +117,7 @@ def general():                  # a dark machine: black metal in steps with thin
         c=mix(c,C(3,3,3),hard(0,2-b)); c=mix(c,edge_*(.34 if quiet else .62),hard(0,1-b)); c=mix(c,C(2,2,2),hard(0,1-o)); return c,hard(0,o)*hard(0,b)
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: cbox(x,y,0,0,w,h_,r)
-    R.face=dict(line=C(104,103,100),sel=A(196,70,34)); R.led=C(238,214,60); R.steel=C(98,97,94); R.r=6
+    R.face=dict(line=C(104,103,100),sel=A(196,70,34)); R.led=C(238,214,60); R.steel=C(98,97,94); R.r=2.5
     R.metal=lambda hh,x,y: metal(hh,x,y); R.rim=edge_
     def struts(x,y):                             # behind the document tabs: three slanted struts in the dark, far apart
         u=x+(y-15)*.8; q=np.minimum(np.maximum.reduce([5-np.abs(u-k) for k in(140,156,172)]),np.minimum(y-7,TABH-8-y)); return metal(.9*sm(-.4,1.,q),x,y,np.broadcast_to(iron*.60,(*x.shape,3)))*.80
