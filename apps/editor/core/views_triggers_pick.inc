@@ -16,7 +16,7 @@ public:
 
 std::vector<std::string> gRecentBlocks;  // the blocks added last, newest first (the picker's Recent)
 const char* const kRecentCategory = "\x01Recent";
-const char* const kFavoriteCategory = "\x01Favorites";
+const char* const kFavoriteCategory = "\x01" "Favorites";
 
 // Other words that find a block (TRG-154): the words people type for it that are not in its title. A typed word that is
 // one of them puts the block first, before the titles that start with it.
