@@ -197,6 +197,9 @@ Users:
   inside them. It gets its value each time the action runs. In a Sequence, a Pause ends it. Its name is not that of a variable
   in Definitions or of a local variable that it can see. Its uses follow a rename. A new one gets a name that no variable has. The pickers list
   it under Local variables. Conditions of the trigger cannot use it.
+- TRG-231: The lists of the trigger values (EUD, classic and dynamic triggers) show the number of a unit type, a .dat entry, a game
+  text, a location (from 1) and a switch (from 1) before its name: `0 • Terran Marine` (`numberedLabel`). Anywhere, the groups of
+  units, players and variables have no number. The value in the block shows its name only.
 - TRG-46: Renaming a trigger in Definitions also renames its uses. No two of them have one name.
 - TRG-197: A trigger in Definitions is a block of the map's own: an action, a condition or a value (`TriggerNode::own`). Its
   id is `own:` and its name. The pickers list it with the other blocks of its kind, first, in My blocks: an action wherever
