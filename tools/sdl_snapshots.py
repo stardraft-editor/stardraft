@@ -227,9 +227,9 @@ CASES += [
     # In the Assets workspace a dropped sound imports into the map (as Import sounds...); another file says so.
     ("drop-sound-assets", ["--workspace", "files", "--drop", "{wav}"], "map"),
     ("drop-image-assets", ["--workspace", "files", "--drop", "{root}/apps/editor/res/atlas-16.png"], ""),
-    # macOS: what the Dock and Finder parts set up (the Dock menu, Build's bar and badge, the Settings toolbar), as text;
+    # macOS: what the Dock and Finder parts set up (the Dock menu, Build's bar and badge), as text;
     # elsewhere one line says that they are macOS only. A second --check (another part's name) adds nothing to the
-    # Dock's lines. Program options' tabs as macOS's Settings window shows them.
+    # Dock's lines. Program options' tabs, each in its own picture.
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
@@ -548,6 +548,13 @@ CASES += [
     ("map-stack-cycle", ["--mode", "units", "--script", "{script:stackcycle}"], "map"),
     # OBJ-114: Hide in a new location's menu (item 11).
     ("map-location-hide", ["--mode", "locations", "--drag", "500,300-900,700", "--rclick", "600,400:11", "--check", "hiddenlocs"], "map"),
+    # The eye in the Locations list: of a location that is not selected (the other stays selected), again (it shows), and of
+    # one of two selected ones (both hide).
+    ("map-location-eye", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
+    ("map-location-eye-again", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "loceye=1",
+                                "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
+    ("map-location-eye-selected", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "550,480:Shift",
+                                   "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
     # OBJ-112: the same unit's menu, Create location (item 19).
     ("map-unit-create-location", ["--mode", "units", "--script", "{script:unitlocation}", "--check", "ui"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
@@ -4721,7 +4728,7 @@ def check_drop(want):
 
 
 def check_dock(output):
-    """None when on macOS the Dock menu, Build's tile and the Settings toolbar are set up (elsewhere: macOS only)."""
+    """None when on macOS the Dock menu and Build's tile are set up (elsewhere: macOS only)."""
     if "(WRONG)" in output:
         return "a line says WRONG"
     if "dock: dialog waits: no; the menu's items and the drops open" not in output:
@@ -4736,19 +4743,11 @@ def check_dock(output):
     for w in wants:
         if w not in output:
             return f"no {w!r}"
-    # (a build without collaborative editing, STARDRAFT_COLLAB off as in a release: no Collaboration tab)
-    # (the Mouse and the Updates tabs' settings are on General: SHL-41)
-    tabs = ["settings: toolbar style preference; 9 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
-            "\"Map\" \"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\" \"Integrations\"; selected",
-            "settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
-            "\"Map\" \"Overlays\" \"Plugins\" \"Folders\" \"Integrations\"; selected"]
-    if not any(t in output for t in tabs):
-        return f"no {tabs[0]!r}"
     return None
 
 
 def check_options_tab(output):
-    """None when the tab's content fits in the window (680 px: General, the tallest): macOS's Settings window is as high as it."""
+    """None when the tab's content fits in the window (680 px: General, the tallest)."""
     m = re.search(r"^options tab (\d+): content (\d+) px high\r?$", output, re.M)
     if not m:
         return "no options tab line"
@@ -6730,6 +6729,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-history": check_map_history(3, 3),
           "map-history-restore": check_map_history(4, 4),
           "map-history-restore-undo": check_map_history(3, 3),
+          "map-location-eye": lambda o: None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data, 0 far outside shown, 1 selected", o, re.M) else "the eye did not hide it alone",
+          "map-location-eye-again": lambda o: None if re.search(r"^hidden locations: 0 hidden, 0 of them show, 0 in the map's data, 0 far outside shown, 1 selected", o, re.M) else "the eye did not show it again",
+          "map-location-eye-selected": lambda o: None if re.search(r"^hidden locations: 2 hidden, 0 of them show, 2 in the map's data, 0 far outside shown, 0 selected", o, re.M) else "the eye did not hide the two selected ones",
           "map-location-hide": lambda o: None if re.search(r"^hidden locations: 1 hidden, 0 of them show, 1 in the map's data", o, re.M) else "the location is not hidden",
           "data-triggers-tree-multi": lambda o: None if "names: On map start: New trigger 2; On every trigger cycle: New trigger, New trigger 2, New trigger 2 2 2, New trigger 2 2;" in o else "not the order",
           "data-triggers-own-field": lambda o: None if "field:Property:Weapon=minRange; reads Set {field} now" in o and "act.prop.weapon(0,$field,SetTo,15)" in o and "own:Tune(cooldown)" in o else "the field parameter or its sentence",

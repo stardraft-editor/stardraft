@@ -400,7 +400,7 @@ SHL-83: The Program options window shows one tab at a time, in this order: Gener
 shortcuts, Map, Overlays, Plugins, Collaboration, Folders. The tabs are a list at the left
 side of the window; a click on a row shows that tab at its right. General has the mouse's setting and the updates and
 crash reports, then Reset. The Plugins tab is in every build (there is no `STARDRAFT_PLUGINS` option in the code). On
-macOS it is a Settings window with toolbar tabs and no footer.
+macOS it is a window of its own with no Close button: its red button, Cmd+W and Esc close it.
 
 SHL-84: A change applies at once, through the command that the menu uses. The window has no OK and no Cancel. Close
 (Primary), Esc and Enter close it. Ctrl+Tab and Ctrl+Shift+Tab change the tab.

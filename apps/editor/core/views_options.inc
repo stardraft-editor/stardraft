@@ -1,9 +1,9 @@
 // Options > Program options (Ctrl+,): the options of the program in one window (portable, core.inc; the snap and placement
 // options are in the Options menu). A view: its rows are kit widgets (check boxes, dropdowns, text fields, a slider,
 // buttons), its section headers, labels, notes and accent swatches are painted on the canvas, and it scrolls with the
-// wheel above a footer with Close. The window shows one tab at a time (setTab: the sections of that tab): on Windows and
-// Linux under its own tab strip (showTabStrip), on macOS as a Settings window with toolbar tabs (sdl_options.inc), with
-// no footer, as high as the tab's content (onTabHeight). A change applies at once, through the same command as the menu (the
+// wheel above a footer with Close. The window shows one tab at a time (setTab: the sections of that tab), beside the list of
+// the tabs at its left side (showTabStrip), on macOS with no footer (the window's close button closes it, as in the
+// system's settings). A change applies at once, through the same command as the menu (the
 // host runs command(ID_OPT_...)), so the shortcuts and the tests that call the commands get the same result. Close, Esc
 // and Enter close the window. The host (options_window.inc on Windows) runs the commands, the folder pickers and the
 // list pickers, and tells the view what the options are now (values()).
@@ -439,13 +439,12 @@ public:
     // The window's size (the host asks): the content's height and what the footer takes.
     int contentHeight() const { return height_; }
 
-    // One tab (0 to optionsview::kTabCount - 1): only its sections; in a Settings window (macOS) with no footer (the
-    // window's close button closes it). -1: every section and Close (the tests' whole page).
+    // One tab (0 to optionsview::kTabCount - 1): only its sections. -1: every section and Close (the tests' whole page).
     void setTab(int t) {
         t = t >= 0 && t < optionsview::tabCount() ? t : -1;
         if (t >= 0 && strip_.cursor() != t) strip_.selectOnly(t);
         if (t == tab_) return;
-        tab_ = t, scroll_ = 0, tabHeight_ = 0;
+        tab_ = t, scroll_ = 0;
         if (t < 0 || (optionsview::kTabs[t].sections & optionsview::kKeyboard)) shortcuts_.refresh();  // (the menus' commands now)
         invalidate();
     }
@@ -454,16 +453,14 @@ public:
     int tab() const { return tab_; }
     // True: `v` is the list of tabs (the tests' focus lines name it).
     bool isTabList(const draw::View* v) const { return v == &strip_; }
-    // Windows and Linux: the tabs in a list at the left side, the tab's sections at its right, with Close in the footer
+    // The tabs in a list at the left side, the tab's sections at its right, with Close in the footer (`footer`; macOS: none)
     // (a tab is shown: setTab). Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and the one before.
-    void showTabStrip(bool on) {
+    void showTabStrip(bool on, bool footer = true) {
         strip_.setCount(optionsview::tabCount());
-        if (on == stripOn_) return;
-        stripOn_ = on, scroll_ = 0;
+        if (on == stripOn_ && footer == footer_) return;
+        stripOn_ = on, footer_ = footer, scroll_ = 0;
         invalidate();
     }
-    // A tab's content changed its height (px, after a paint): the window takes that height.
-    std::function<void(int height)> onTabHeight;
 
     // The part of the window named `name` at its last paint (view coordinates, scrolled): the tests click them.
     bool part(const std::string& name, draw::Rect& r) const {
@@ -479,9 +476,8 @@ public:
         if (s != scroll_) scroll_ = s, invalidate();
     }
     int scroll() const { return scroll_; }
-    // The window was closed: the next one starts at the top (no paint: the window is going), and a tab gives its height
-    // again (onTabHeight: the new window takes it).
-    void resetScroll() { scroll_ = 0, tabHeight_ = 0, shortcuts_.setVisible(false); }  // (and the shortcuts' rows again at the next show)
+    // The window was closed: the next one starts at the top (no paint: the window is going).
+    void resetScroll() { scroll_ = 0, shortcuts_.setVisible(false); }  // (and the shortcuts' rows again at the next show)
     // The fields and check boxes the tests drive.
     stardraft::kit::TextField& limitField(int k) { return limit_[k]; }
 
@@ -497,7 +493,7 @@ public:
             return true;
         }
         if (e.key == draw::Key::Escape || e.key == draw::Key::Enter) return host_.close(), true;
-        // A Settings window (macOS): Cmd+W closes it, as each window there.
+        // macOS: Cmd+W closes it, as each window there.
         if (tab_ >= 0 && e.key == static_cast<draw::Key>('W') && (e.mods & draw::kSuper)) return host_.close(), true;
         return false;
     }
@@ -516,12 +512,12 @@ public:
         else if (close_.hasFocus() && stripOn_ && !back) return focusPart(strip_);  // (round to the list of tabs)
         else if (close_.hasFocus()) j = back ? n - 1 : 0;
         else if (stripOn_ && strip_.hasFocus()) {
-            if (back) return focusPart(close_);
-            j = 0;
+            if (back && footer_) return focusPart(close_);
+            j = back ? n - 1 : 0;  // (no Close: the last option)
         } else return false;
         while (j >= 0 && j < n && !tabOrder_[size_t(j)].first->focusable()) j += back ? -1 : 1;  // (a read-only path, a gray button)
         if (stripOn_ && j < 0) return focusPart(strip_);  // (before the first option: the list of tabs)
-        if (stripOn_ && j >= n) return focusPart(close_);  // (after the last option: Close)
+        if (stripOn_ && j >= n) return footer_ ? focusPart(close_) : focusPart(strip_);  // (after the last option: Close, or the list again)
         if (j < 0 || j >= n) return false;
         auto [v, r] = tabOrder_[size_t(j)];
         const int pad = scale(stardraft::kit::kDialogPad);
@@ -640,8 +636,7 @@ private:
     int limitValue_[2] = {3400, 1700};
     int detailValue_ = 5;
     int tab_ = -1;          // setTab
-    bool stripOn_ = false;  // showTabStrip
-    int tabHeight_ = 0;     // the height that onTabHeight got last
+    bool stripOn_ = false, footer_ = true;  // showTabStrip
     int scroll_ = 0;        // the content's scroll position (px)
     int height_ = 0;        // the content's full height (px), at the last paint
     int contentTop_ = 0;    // the top of the content, at the last paint
@@ -746,9 +741,9 @@ void OptionsView::paint(draw::Canvas& c) {
     c.fill({0, 0, W, H}, kBg);
     const int pad = scale(stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kFormRowH), fieldH = scale(stardraft::kit::kFieldH);
     const int btnH = scale(stardraft::kit::kButtonH), gap = scale(stardraft::kit::kButtonGap);
-    const bool tabbed = tab_ >= 0, settings = tabbed && !stripOn_;  // (settings: macOS's Settings window, no footer)
+    const bool tabbed = tab_ >= 0;
     const unsigned shown = tabbed ? optionsview::kTabs[tab_].sections : unsigned(optionsview::kAllSections);
-    const int footerH = settings ? 0 : pad + btnH + pad;
+    const int footerH = footer_ ? pad + btnH + pad : 0;
     const int stripW = stripOn_ ? scale(170) : 0;  // (the list of tabs at the left side)
     contentTop_ = 0;
     contentBottom_ = std::max(contentTop_, H - footerH);
@@ -967,12 +962,12 @@ void OptionsView::paint(draw::Canvas& c) {
         y += rowH + pad;
     }
 
-    // Keyboard shortcuts: one view with its own search and list. Its tab: the view fills the content (a Settings window,
-    // macOS: a fixed height); with every section (the tests' whole page): under its header.
+    // Keyboard shortcuts: one view with its own search and list. Its tab: the view fills the content;
+    // with every section (the tests' whole page): under its header.
     if (shown & optionsview::kKeyboard) {
         if (!shortcuts_.visible()) shortcuts_.refresh();  // (each time it shows: the menus can have changed meanwhile)
         if (!tabbed) header(L"Keyboard shortcuts");
-        const int h = tabbed && !settings ? std::max(scale(160), contentBottom_ - pad - y) : scale(440);
+        const int h = tabbed ? std::max(scale(160), contentBottom_ - pad - y) : scale(440);
         place(shortcuts_, {x0, y, colRight, y + h}, true);
         parts_["shortcuts"] = {x0, y, colRight, y + h};
         y += h + pad;
@@ -1194,10 +1189,9 @@ void OptionsView::paint(draw::Canvas& c) {
 
     height_ = y + scroll_ - contentTop_;
     c.popClip();
-    // The footer: Close (the content scrolls under it, a line between). A Settings window has none: it takes the tab's
-    // height.
-    if (!settings && height_ > contentBottom_ - contentTop_) c.fill({0, contentBottom_, W, contentBottom_ + 1}, kBorder);
-    if (!settings) {
+    // The footer: Close (the content scrolls under it, a line between). macOS has none (showTabStrip).
+    if (footer_ && height_ > contentBottom_ - contentTop_) c.fill({0, contentBottom_, W, contentBottom_ + 1}, kBorder);
+    if (footer_) {
         const int w = close_.preferredWidth(c);
         const draw::Rect r{colRight - w, H - pad - btnH, colRight, H - pad};
         place(close_, r, true, H);
@@ -1209,10 +1203,6 @@ void OptionsView::paint(draw::Canvas& c) {
         return ma != mb ? ma < mb : a.second.left < b.second.left;
     });
     c.setFont(of);
-    if (settings && height_ != tabHeight_) {
-        tabHeight_ = height_;
-        if (onTabHeight) onTabHeight(height_);
-    }
     // The scroll: a bar's page is the content's height above the footer; the bar shows at the content's right when
     // there is more to scroll to (the wheel scrolls too).
     if (scroll_ > maxScroll()) scroll_ = maxScroll(), invalidate();

@@ -723,42 +723,20 @@ void OptionsProgramSdl::useDefaultWorkingFolder() {
 
 // The tab of Program options (core/views_options.inc: optionsview::kTabs): it stays chosen for the next open.
 int gSettingsTab = 0;
-
 #ifdef __APPLE__
-// macOS: Program options is a Settings window (mac_dock.h): a toolbar with the tabs, the tab's name as the title, the
-// window as high as the tab's content.
-std::vector<MacSettingsTab> sdlSettingsTabs();  // (sdl_dock.inc)
-bool gSettingsSized = false;  // the window has its first height (then a tab change animates the height)
-void* sdlNsWindow(draw::View& v) {
-    SDL_Window* w = gHost ? gHost->sdlWindow(v) : nullptr;
-    return w ? SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr) : nullptr;
-}
-void sdlSettingsHeight(int px) {
-    SDL_Window* w = gOptionsOpen && gHost ? gHost->sdlWindow(gOptionsView) : nullptr;
-    if (!w) return;
-    const float density = SDL_GetWindowPixelDensity(w);
-    macSettingsContentHeight(sdlNsWindow(gOptionsView), double(px) / double(density > 0 ? density : 1), gSettingsSized);
-    gSettingsSized = true;
-}
-void sdlSettingsShowTab(int i) {
-    gSettingsTab = i;
-    gOptionsView.setTab(i);
-    if (SDL_Window* w = gHost ? gHost->sdlWindow(gOptionsView) : nullptr) SDL_SetWindowTitle(w, narrow(shellTr(optionsview::kTabs[i].name)).c_str());
-}
+constexpr bool kOptionsFooter = false;  // Close: the window's red button
+#else
+constexpr bool kOptionsFooter = true;
 #endif
 
-// Options > Program options (one window; a second Ctrl+, does nothing while it is open): the tabs in a strip at the top
-// and Close at the bottom, the window as high as the tallest tab where the main window has room. On macOS a Settings
-// window (a second Cmd+, brings it to the front).
+// Options > Program options (one window; a second Ctrl+, does nothing while it is open): the tabs in a list at the
+// left side and Close at the bottom, the window as high as the tallest tab where the main window has room. On macOS a window
+// of its own with no Close button (its red button closes it; a second Cmd+, brings it to the front).
 // Program options at the tab named `name` (the start page's Load mod: Plugins), open or not.
 void showOptionsTab(const wchar_t* name) {
     for (int i = 0; i < optionsview::kTabCount; ++i)
         if (std::wcscmp(optionsview::kTabs[i].name, name) == 0) gSettingsTab = i;
-#ifdef __APPLE__
-    if (gOptionsOpen) sdlSettingsShowTab(gSettingsTab);
-#else
     if (gOptionsOpen) gOptionsView.setTab(gSettingsTab);
-#endif
     showOptionsSdl();  // (an open window: to the front on macOS)
 }
 void showOptionsSdl() {
@@ -766,28 +744,20 @@ void showOptionsSdl() {
     if (SDL_Window* w = gOptionsOpen && gHost ? gHost->sdlWindow(gOptionsView) : nullptr) SDL_RaiseWindow(w);
 #endif
     if (!gRoot || gOptionsOpen) return;
-    int h = std::min(scale(680), std::max(scale(300), gRoot->height() - scale(80)));  // (General, the tallest tab, fits; resizable)
-    const wchar_t* title = L"Program options";
+    const int h = std::min(scale(680), std::max(scale(300), gRoot->height() - scale(80)));  // (General, the tallest tab, fits; resizable)
     gOptionsView.setTab(gSettingsTab);
-#ifdef __APPLE__
-    gSettingsSized = false;
-    gOptionsView.onTabHeight = [](int px) { shellPost([px] { sdlSettingsHeight(px); }); };  // (after the paint)
-    h = scale(400), title = optionsview::kTabs[gSettingsTab].name;  // (the first paint gives the tab's height)
-#else
-    gOptionsView.showTabStrip(true);
-#endif
+    gOptionsView.showTabStrip(true, kOptionsFooter);
     gOptionsView.resetScroll();
     gOptionsOpen = true;
-    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(760), h), title};
-#ifndef __APPLE__
+    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(760), h), L"Program options"};
     spec.resizable = true;  // (its content is laid out again; it scrolls with a bar when it is taller)
-#endif
     gHost->openWindow(*gRoot, gOptionsView, spec, [] {
         gOptionsOpen = false;
         if (gOptionsView.tab() >= 0) gSettingsTab = gOptionsView.tab();
     });
 #ifdef __APPLE__
-    macSettingsToolbar(sdlNsWindow(gOptionsView), sdlSettingsTabs(), gSettingsTab, [](int i) { shellPost([i] { sdlSettingsShowTab(i); }); });
+    if (SDL_Window* w = gHost->sdlWindow(gOptionsView))
+        macSettingsWindow(SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr));
 #endif
 }
 

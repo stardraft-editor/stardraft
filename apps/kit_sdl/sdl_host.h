@@ -164,7 +164,7 @@ public:
     // The SDL event that pushGesture pushes (a snapshot feeds it to snapshotMouse).
     static SDL_Event gestureEvent(draw::MouseKind kind, int swipe, SDL_WindowID window = 0);
     // The SDL window that shows `v` (a view in a window that show() or openWindow made), or nullptr: the program's
-    // system parts reach it (macOS: a Settings window's toolbar).
+    // system parts reach it (macOS: the window of Program options).
     SDL_Window* sdlWindow(const draw::View& v) const;
     // The window that show() made (the program's main window), or nullptr.
     SDL_Window* mainWindow() const;

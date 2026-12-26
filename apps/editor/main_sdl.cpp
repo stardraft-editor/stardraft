@@ -1324,9 +1324,7 @@ int main(int argc, char** argv) {
             if (dialogArg == "options" || dialogArg.rfind("options:", 0) == 0) {  // Program options at its first tab, or options:<tab>
                 shown = &gOptionsView;
                 gOptionsView.setTab(dialogArg == "options" ? 0 : std::atoi(dialogArg.c_str() + 8));
-#ifndef __APPLE__
-                gOptionsView.showTabStrip(true);  // (macOS: a Settings window, its tabs in the toolbar)
-#endif
+                gOptionsView.showTabStrip(true, kOptionsFooter);
             } else if (dialogArg == "feedback" || dialogArg == "feedback:shot") shown = &feedbackShot;
             else if (dialogArg == "screenshot") shown = &paintDlg;
             else if (dialogArg.rfind("terrainmapper", 0) == 0) {  // terrainmapper[:<era>[/<row>]]: the Mod terrain mapper on that tileset (--cmbw); its list printed
@@ -1732,8 +1730,8 @@ int main(int argc, char** argv) {
                 const std::set<int>& hidden = hiddenLocations(*gState.ed);
                 const auto kept = gState.ed->mapValue("HiddenLocations");
                 const auto* list = kept ? std::get_if<std::vector<std::string>>(&*kept) : nullptr;
-                std::printf("hidden locations: %zu hidden, %d of them show, %zu in the map's data\n", hidden.size(),
-                            int(std::count_if(hidden.begin(), hidden.end(), [](int i) { return locationShows(*gState.ed, i); })), list ? list->size() : size_t(0));
+                std::printf("hidden locations: %zu hidden, %d of them show, %zu in the map's data, %zu far outside shown, %zu selected\n", hidden.size(),
+                            int(std::count_if(hidden.begin(), hidden.end(), [](int i) { return locationShows(*gState.ed, i); })), list ? list->size() : size_t(0), gHiddenLocs.shown.size(), gState.ed->selectedLocations().size());
             }
             if (hasCheck("trigblocks")) sdlTrigBlocksCheck();  // (after the inputs)
             if (hasCheck("triggerslocked")) sdlCollabLockCheck();  // (after the inputs: a shared map's triggers, sdl_collab.inc)

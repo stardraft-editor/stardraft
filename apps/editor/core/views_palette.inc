@@ -186,11 +186,13 @@ struct PaletteGridView : draw::View {
             }
             if (v.grid && !(isPick || isChosen || int(i) == hover_))  // (a grid: each cell a quiet tile, so the pictures of any shape sit in a grid)
                 c.roundBox({r.left + scale(2), r.top + scale(2), r.right - scale(2), r.bottom - scale(2)}, kCtl, draw::kNone, float(scale(4)));
+            const bool eye = locs && !v.grid;  // (the eye that shows or hides the location)
+            const int textRight = eye ? drawLocationEye(c, r, e.value, int(i) == hover_, int(i) == hover_ && locationEyeRect(r).contains(pointer_)) : r.right - scale(4);
             const bool drawn = picture && picture(c, mode, e.value, v.sprites, box);  // (sprites: units only, a list or a grid)
             if (!drawn && mode == Mode::Terrain) c.roundBox(box, draw::rgb(6, 6, 10), kBorder, float(scale(3)));  // nothing to show (Space): an empty swatch
             if (!v.grid) {
-                const draw::Rect t{box.right + scale(8), r.top, r.right - scale(4), r.bottom};
-                if (words.empty()) c.text(t, e.label, kText, draw::kMiddle | draw::kEllipsis);
+                const draw::Rect t{box.right + scale(8), r.top, textRight, r.bottom};
+                if (words.empty()) c.text(t, e.label, eye && locationIsHidden(*app.ed, e.value) ? kDim : kText, draw::kMiddle | draw::kEllipsis);
                 else drawMatched(c, t, e.label, words, kText);
             }
             if (mode == Mode::Terrain && app.ed && std::ranges::find(app.ed->terrainMask(), uint16_t(e.value)) != app.ed->terrainMask().end())
@@ -235,6 +237,7 @@ struct PaletteGridView : draw::View {
         switch (e.kind) {
         case draw::MouseKind::Move: {
             const int h = rowAt(e.pt);
+            if (onEye(e.pt) != onEye(std::exchange(pointer_, e.pt))) invalidate();
             if (h != hover_) hover_ = h, invalidate();
             if (pinDrag_.item >= 0 && pinDrag_.move(*this, e.pt)) {  // a pin's drag: the pinned row it goes to
                 const int to = std::clamp(h >= 1 && h <= pinned ? h : e.pt.y + scroll_ < rowRect(1).top ? 1 : pinned, 1, std::max(1, pinned));
@@ -265,6 +268,7 @@ struct PaletteGridView : draw::View {
         case draw::MouseKind::DoubleClick: {
             if (e.button != 0) return e.button == 1;
             const int h = rowAt(e.pt);
+            if (onEye(e.pt)) return locationEyeClick(rows[size_t(h)].value), invalidate(), true;
             keys_.pressed();
             if (h >= 0) keys_.at = h;
             if (h >= 0 && picked) picked(h, e.mods);
@@ -296,7 +300,16 @@ struct PaletteGridView : draw::View {
     }
     std::wstring tip(draw::Point p) override {  // (Report feedback names the entry under the mouse)
         const int h = rowAt(p);
+        if (onEye(p)) return L"Show or hide";
         return h >= 0 ? rows[size_t(h)].label : std::wstring();
+    }
+    // `p` is on the eye of a location's row (a side's list of the locations).
+    bool onEye(draw::Point p) const {
+        const int h = mode == Mode::Locations && !view().grid ? rowAt(p) : -1;
+        if (h < 0 || rows[size_t(h)].value < 0 || rows[size_t(h)].value == kAnywhereLocation) return false;
+        draw::Rect r = rowRect(h);
+        r.top -= scroll_, r.bottom -= scroll_;
+        return locationEyeRect(r).contains(p);
     }
 
     // The keyboard: the list is one Tab stop. Tab puts the focus on the picked item (else the first); the arrow keys
@@ -382,6 +395,7 @@ private:
     kit::ScrollBar bar_{kit::Axis::Vertical};
     std::vector<draw::Rect> rects_;
     int scroll_ = 0, contentH_ = 0, hover_ = -1;
+    draw::Point pointer_{-1, -1};  // (the mouse in the view: a location's eye)
     std::wstring wordsOf_;  // (paint: the search that words_ has the words of)
     std::vector<std::wstring> words_;
 };
