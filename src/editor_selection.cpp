@@ -130,10 +130,8 @@ int Editor::moveSelection(int dx, int dy, bool correct) {
     }
     // As a group: the units keep their places to each other (as they were, also when they overlap).
     bool fits = true;
-    if (!allowIllegalUnits_) {
-        const PlacementContext ctx = placementContext(&others);
-        for (const Unit& u : moved) fits = fits && placementOk(ctx, u);
-    }
+    const PlacementContext ctx = placeContext(&others);
+    for (const Unit& u : moved) fits = fits && placementOk(ctx, u);
     if (!fits) {
         if (!correct) return 0;  // refused: the units stay where they were
         // Each unit to the nearest spot where it fits, checked against the others and the units already done.
@@ -205,10 +203,10 @@ int Editor::moveUnitsTo(const std::vector<int>& sel, std::vector<Unit> to) {
             }
     // All of them at once when they fit at their new places (units that change places with each other).
     bool all = true;
-    if (!allowIllegalUnits_) {
+    if (!allowIllegalUnits_ || resourceDistance_) {
         std::vector<Unit> against = others;
         for (size_t k = 0; k < to.size() && all; ++k) {
-            all = placementOk(placementContext(&against), to[k]);
+            all = placeOk(to[k], &against);
             against.push_back(to[k]);
         }
     }
@@ -221,12 +219,12 @@ int Editor::moveUnitsTo(const std::vector<int>& sel, std::vector<Unit> to) {
             for (size_t k : g) differs = differs || to[k].x != now[k].x || to[k].y != now[k].y;
             if (!differs) continue;
             bool fits = true;
-            if (!allowIllegalUnits_) {
+            if (!allowIllegalUnits_ || resourceDistance_) {
                 std::vector<Unit> against = others;
                 for (size_t k = 0; k < now.size(); ++k)
                     if (std::find(g.begin(), g.end(), k) == g.end()) against.push_back(now[k]);
                 for (size_t k : g) {
-                    fits = fits && placementOk(placementContext(&against), to[k]);
+                    fits = fits && placeOk(to[k], &against);
                     against.push_back(to[k]);
                 }
             }

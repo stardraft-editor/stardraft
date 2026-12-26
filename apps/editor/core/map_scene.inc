@@ -632,8 +632,9 @@ std::vector<PasteGhostUnit> unitPasteGhost(float wx, float wy) {
     std::vector<Unit> placed = ed.units();
     float pwx = wx, pwy = wy;
     snapUnitPoint(pwx, pwy);
+    const PlaceKeys keys(app, ed);
     for (const Unit& u : ed.pasteUnits(int(pwx), int(pwy))) {  // (the symmetric copies too)
-        out.push_back({u, !placeUnitsAnywhere(app) && !placementOk(ed.placementContext(&placed), u)});
+        out.push_back({u, !ed.placeOk(u, &placed)});
         placed.push_back(u);
     }
     return out;
@@ -828,7 +829,8 @@ struct PlaceGhost {
 };
 const PlaceGhost& placeGhost(const Unit& u, float gx, float gy) {
     const AppState& app = appState();
-    const Editor& ed = *app.ed;
+    Editor& ed = *app.ed;
+    const PlaceKeys keys(app, ed);  // (as a click places it: the keys held)
     struct Key {
         const Editor* ed = nullptr;
         uint64_t revision = 0;
@@ -840,7 +842,7 @@ const PlaceGhost& placeGhost(const Unit& u, float gx, float gy) {
     };
     static Key cachedKey;
     static PlaceGhost cached;
-    const PlacementContext ctx = ed.placementContext();
+    const PlacementContext ctx = ed.placeContext();
     const bool anywhere = placeUnitsAnywhere(app);
     const Key key{&ed, ed.revision(), u.type, u.x, u.y, u.owner, int(gx), int(gy), ed.mirrors(), ed.turns(), ed.unitLimit(),
                   anywhere, app.correction, ctx.stacking, ctx.resourceDistance, app.snapBuildings};
@@ -848,13 +850,13 @@ const PlaceGhost& placeGhost(const Unit& u, float gx, float gy) {
     cachedKey = key;
     PlaceGhost& g = cached;
     g = {};
-    g.ok = anywhere || checkPlacement(ctx, u).empty();
+    g.ok = placementOk(ctx, u);
     // The main unit's place as a click puts it (where it fits, or where correction moves it). Without one, a click
     // places no copies either, so none are drawn.
     Unit main = u;
     bool placed = g.ok;
     if (!g.ok && app.correction)
-        if ((g.fix = ed.findValidPosition(u))) main.x = g.fix->first, main.y = g.fix->second, placed = true;
+        if ((g.fix = ed.findValidPosition(u, 320, nullptr, true))) main.x = g.fix->first, main.y = g.fix->second, placed = true;
     if (ed.unitLimit() > 0 && int(ed.units().size()) >= ed.unitLimit()) placed = false;
     // The copies at the mirror images and turns, each checked against the units placed before it (as placeUnit does).
     const auto points = placed ? ed.symmetricPoints(int(gx), int(gy)) : std::vector<std::pair<int, int>>{};
@@ -867,9 +869,9 @@ const PlaceGhost& placeGhost(const Unit& u, float gx, float gy) {
             uint16_t mx = uint16_t(std::clamp(points[k].first, 0, ed.width() * 32 - 1)), my = uint16_t(std::clamp(points[k].second, 0, ed.height() * 32 - 1));
             snapToGrid(t, mx, my);
             Unit m = makeUnit(t, u.owner, mx, my);
-            if (!anywhere && !checkPlacement(ed.placementContext(&placedSoFar), m).empty()) {
+            if (!ed.placeOk(m, &placedSoFar)) {
                 if (!app.correction) continue;
-                auto p = ed.findValidPosition(m);
+                auto p = ed.findValidPosition(m, 320, nullptr, true);
                 if (!p) continue;
                 m.x = p->first, m.y = p->second;
             }
@@ -1028,7 +1030,7 @@ render::Scene buildScene() {
                 keepAnim(moved);
                 continue;
             }
-            red = !app.allowIllegalUnits && !placementOk(ed.placementContext(&others), moved);
+            red = !ed.placeOk(moved, &others);
             addUnitSprites(s, moved, 0, 0, 1, red, true);
             continue;
         }

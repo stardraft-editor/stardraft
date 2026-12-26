@@ -299,10 +299,11 @@ bool isAir(const UnitType& t, const Unit& u) {
 // The placement rules. With `first`, it stops at the first issue (for a yes-or-no answer).
 void collectIssues(const PlacementContext& ctx, const Unit& unit, int self, bool first, std::vector<PlacementIssue>& issues) {
     if (!ctx.types || unit.type >= ctx.types->size()) {
-        issues.push_back(PlacementIssue::BadType);
+        if (!ctx.onlyResourceDistance) issues.push_back(PlacementIssue::BadType);
         return;
     }
     const UnitType& t = (*ctx.types)[unit.type];
+    if (ctx.onlyResourceDistance && (!ctx.resourceDistance || !(t.is(UnitFlag::ResourceDepot) || t.is(UnitFlag::ResourceContainer)))) return;
     const bool flyer = isAir(t, unit);
     const bool building = t.is(UnitFlag::Building) && !flyer;  // a lifted building is an air unit
     const Box box = building ? placementBox(t, unit) : collisionBox(t, unit);
@@ -313,11 +314,11 @@ void collectIssues(const PlacementContext& ctx, const Unit& unit, int self, bool
     const bool resource = building && t.is(UnitFlag::ResourceContainer);
     const int mapPxW = ctx.mapWidth * 32, mapPxH = ctx.mapHeight * 32;
 
-    if (box.left < 0 || box.top < 0 || box.right > mapPxW || box.bottom > mapPxH)
+    if (!ctx.onlyResourceDistance && (box.left < 0 || box.top < 0 || box.right > mapPxW || box.bottom > mapPxH))
         issues.push_back(PlacementIssue::OutOfBounds);
     if (first && !issues.empty()) return;
 
-    if (ctx.terrain && ctx.tileset && !flyer) {
+    if (ctx.terrain && ctx.tileset && !flyer && !ctx.onlyResourceDistance) {
         const Box c{std::max(box.left, 0), std::max(box.top, 0), std::min(box.right, mapPxW), std::min(box.bottom, mapPxH)};
         bool walkable = true, buildable = true, stop = false;
         for (int py = c.top / 8; !stop && py * 8 < c.bottom; ++py)
@@ -363,7 +364,7 @@ void collectIssues(const PlacementContext& ctx, const Unit& unit, int self, bool
             }
             // A start location blocks no unit and no unit blocks it (as StarEdit); start locations keep out of each other.
             // A mod's marker (UnitType::blocksNothing) blocks nothing and nothing blocks it, other markers neither.
-            if (start != otherStart || t.blocksNothing || ot.blocksNothing) {
+            if (ctx.onlyResourceDistance || start != otherStart || t.blocksNothing || ot.blocksNothing) {
                 if (first && !issues.empty()) return;
                 continue;
             }

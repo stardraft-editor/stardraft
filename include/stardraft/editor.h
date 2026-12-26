@@ -546,12 +546,17 @@ public:
     PlacementContext placementContext(const std::vector<Unit>* units = nullptr) const;
     // Nearest position to (x, y) where `unit` passes checkPlacement (searching up to `radius` px),
     // or nullopt. `units` is the list to check against (defaults to the map's units).
-    std::optional<std::pair<uint16_t, uint16_t>> findValidPosition(const Unit& unit, int radius = 320,
-                                                                    const std::vector<Unit>* units = nullptr) const;
+    // `byOptions`: a position that placeOk takes (with Allow illegal units, only the resource distance counts).
+    std::optional<std::pair<uint16_t, uint16_t>> findValidPosition(const Unit& unit, int radius = 320, const std::vector<Unit>* units = nullptr,
+                                                                    bool byOptions = false) const;
+    // May `unit` go where it is, by the options: placementOk; with Allow illegal units, only the resource distance counts
+    // (and nothing with that off too).
+    PlacementContext placeContext(const std::vector<Unit>* units = nullptr) const;
+    bool placeOk(const Unit& unit, const std::vector<Unit>* units = nullptr) const { return placementOk(placeContext(units), unit); }
     // Place a unit; with `correct`, invalid spots move to the nearest valid one. Selects the new unit.
     PlaceResult placeUnit(uint16_t type, uint8_t owner, int x, int y, bool correct = true);
-    // Allow illegal unit placement: units go exactly where they are put (no checks, no correction)
-    // and terrain edits leave them alone. Off: a terrain edit removes the units it makes unplaceable
+    // Allow illegal unit placement: units go exactly where they are put (no checks but the resource distance, while that
+    // is on) and terrain edits leave them alone. Off: a terrain edit removes the units it makes unplaceable
     // (units that were placeable before it).
     void setAllowIllegalUnits(bool allow) { allowIllegalUnits_ = allow; }
     // The most units the map may have (0: no limit): placing, spraying and pasting stop there (GitHub feedback #103).
@@ -560,7 +565,8 @@ public:
     // Unit stacking (PlacementContext::stacking) for every placement check.
     void setAllowStacking(bool allow) { allowStacking_ = allow; }
     bool allowStacking() const { return allowStacking_; }
-    // Town halls and resources keep 3 tiles apart (PlacementContext::resourceDistance) for every placement check.
+    // Town halls and resources keep 3 tiles apart (PlacementContext::resourceDistance) for every placement check,
+    // also with Allow illegal units.
     void setResourceDistance(bool keep) { resourceDistance_ = keep; }
     bool resourceDistance() const { return resourceDistance_; }
     // More than one start location for each player (the default value; the editor's Program options set it, off there).
