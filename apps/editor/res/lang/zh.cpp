@@ -5984,7 +5984,6 @@ constexpr UiText kRows[] = {
     {L"&Find unit in triggers\u2026", L"\u5728\u89E6\u53D1\u5668\u4E2D\u67E5\u627E\u5355\u4F4D(&F)\u2026"},
     {L"Find unit type in tri&ggers\u2026", L"\u5728\u89E6\u53D1\u5668\u4E2D\u67E5\u627E\u5355\u4F4D\u7C7B\u578B(&G)\u2026"},
     {L"Edit properties", L"\u7F16\u8F91\u5C5E\u6027"},
-    {L"Theme: General", L"\u4E3B\u9898\uFF1A\u5E38\u89C4"},
     {L"Theme: Terran", L"\u4E3B\u9898\uFF1A\u4EBA\u65CF"},
     {L"Theme: Protoss", L"\u4E3B\u9898\uFF1A\u795E\u65CF"},
     {L"Theme: Zerg", L"\u4E3B\u9898\uFF1A\u866B\u65CF"},

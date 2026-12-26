@@ -1,13 +1,12 @@
 # Themes
 
-A theme for the whole editor: a general one, and one for each race. All of the art is original: `make_themes.py` draws it, and no game graphics
+A theme for the whole editor for each race. All of the art is original: `make_themes.py` draws it, and no game graphics
 are in this folder or may be added to it.
 
 | Theme | Frames | What is chosen |
 | --- | --- | --- |
-| `general` | flat black metal with a thin bright edge, clamps at the corners, a few slanted slots and short red lines | red line on dark red |
-| `terran` | navy steel with soft bevels, worn stripes at the corners, a plate in three parts, two small red lamps | light line on navy |
-| `protoss` | smooth yellow plates with black seams, a slate bevel, a few small blue lights | cyan line on blue |
+| `terran` | gray gunmetal in steps, a worn bright edge, stripes at the corners, two red lamps, a thin line in the accent | red line on dark red |
+| `protoss` | smooth yellow plates with black seams, a blue bevel and a cyan line | cyan line on blue |
 | `zerg` | muted, ribbed strands of flesh that wind over a dark rail | rose line on dark red-brown |
 
 - `skins/<theme>-full`: ornate frames around the map and the panels. The editor ships these (Program options >
@@ -30,11 +29,11 @@ folder:
 
     python3 tools/themes/make_themes.py
 
-It writes the eight skins again (numpy and Pillow, about a minute). `make_themes.py <out folder> general zerg` writes only
+It writes the six skins again (numpy and Pillow, about a minute). `make_themes.py <out folder> terran zerg` writes only
 those themes. 
 
 Each theme has a few accent colors (`ACCENTS`, its own first). A color made with `A(...)` and the tokens in `ACCENTED` follow
-the accent; the frames keep their material and have only a little of it.
+the accent; the frames keep their material. `flush` fills a frame's steps down to the map, so that no gap shows.
 
 ## How a skin works
 

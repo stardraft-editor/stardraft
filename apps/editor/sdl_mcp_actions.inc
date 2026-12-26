@@ -10,8 +10,8 @@ constexpr McpNamedCommand kMcpNamedCommands[] = {
     {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO},
     {"view.towns", ID_VIEW_TOWNS}, {"view.log", ID_VIEW_LOG},
     {"options.theme.light", ID_THEME_LIGHT}, {"options.theme.dark", ID_THEME_DARK},
-    {"options.theme.general", ID_THEME_SKIN}, {"options.theme.terran", ID_THEME_SKIN + 1},
-    {"options.theme.protoss", ID_THEME_SKIN + 2}, {"options.theme.zerg", ID_THEME_SKIN + 3},
+    {"options.theme.terran", ID_THEME_SKIN},
+    {"options.theme.protoss", ID_THEME_SKIN + 1}, {"options.theme.zerg", ID_THEME_SKIN + 2},
     {"options.tintIcons", ID_OPT_TINTICONS}, {"options.diagnostics", ID_OPT_DIAGNOSTICS},
     {"options.manyStartLocations", ID_OPT_MANYSTARTS},
 };
@@ -113,7 +113,7 @@ std::string mcpRunCommand(const stardraft::Json& request) {
         if (value->type != stardraft::Json::Type::Bool || !checked)
             return mcpError("This command has no settable on/off state.");
         const auto* c = tableCommand(id);
-        if (!value->b && ((c && c->radio) || id == ID_THEME_LIGHT || id == ID_THEME_DARK || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 4)))
+        if (!value->b && ((c && c->radio) || id == ID_THEME_LIGHT || id == ID_THEME_DARK || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3)))
             return mcpError("Select the desired option in this group by setting it to true.");
         if (*checked == value->b)
             return std::string("{\"ok\":true,\"changed\":false,\"checked\":") + (*checked ? "true}" : "false}");

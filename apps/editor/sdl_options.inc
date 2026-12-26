@@ -78,8 +78,8 @@ void loadLanguageSdl(const std::string& given) {
 
 // The themed looks (tools/themes): each has its own frames, surfaces and colors over the dark theme, so the
 // system's theme does not apply to it, and it has its own few accent colors. In res/themes beside the program, or in StarDraft 2.exe.
-constexpr const char* kSkinNames[] = {"general", "terran", "protoss", "zerg"};
-constexpr const wchar_t* kSkinLabels[] = {L"General", L"Terran", L"Protoss", L"Zerg"};
+constexpr const char* kSkinNames[] = {"terran", "protoss", "zerg"};
+constexpr const wchar_t* kSkinLabels[] = {L"Terran", L"Protoss", L"Zerg"};
 std::string gProgramFolder;  // where res/ is (main_sdl.cpp)
 int gSkin = -1;  // the look in use (kSkinNames), or -1
 int gSkinAccent[std::size(kSkinNames)] = {};  // each look's accent color (stardraft::kit_sdl::skinAccents; 0: its own)
@@ -636,7 +636,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_MANYSTARTS, L"Allow extra start locations", L"Map", v.manyStartLocations},
         {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
-    static constexpr const wchar_t* kThemeRows[] = {L"Theme: General", L"Theme: Terran", L"Theme: Protoss", L"Theme: Zerg"};
+    static constexpr const wchar_t* kThemeRows[] = {L"Theme: Terran", L"Theme: Protoss", L"Theme: Zerg"};
     for (int i = 0; i < int(std::size(kThemeRows)); ++i) out.insert(out.begin() + 4 + i, {ID_THEME_SKIN + i, kThemeRows[i], L"Appearance", v.skin == i});
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
     if (immersiveMode()) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});

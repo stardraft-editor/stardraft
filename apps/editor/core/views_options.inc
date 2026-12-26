@@ -22,7 +22,7 @@ struct OptionsValues {
     int defaultAccent = 0;     // the accent that is the default (its tooltip says so)
     bool systemTheme = false;  // the Theme row has Automatic: the system's theme (macOS); it is the default then
     bool themeAuto = false;    // the theme is the system's
-    int skin = -1;             // the themed look in use (0 to 3: ID_THEME_SKIN + it), or -1
+    int skin = -1;             // the themed look in use (0 to 2: ID_THEME_SKIN + it), or -1
     bool middleDrag = true;   // the middle button drags the map (else it pans it)
     int volume = 0;           // every sound's volume, 0 to 100
     int language = 0;         // the chosen language (its choice index, ids.inc's ID_OPT_LANG + index)
@@ -686,9 +686,9 @@ void OptionsView::sync(const OptionsValues& v) {
         for (const auto& [choice, name] : v.languages) items.push_back({name}), langChoices_.push_back(choice);
         language_.setItems(items);
     }
-    if (themeIds_.size() != (v.systemTheme ? 7u : 6u)) {
-        std::vector<stardraft::kit::DropdownItem> items{{L"Dark"}, {L"Light"}, {L"General"}, {L"Terran"}, {L"Protoss"}, {L"Zerg"}};
-        themeIds_ = {ID_THEME_DARK, ID_THEME_LIGHT, ID_THEME_SKIN, ID_THEME_SKIN + 1, ID_THEME_SKIN + 2, ID_THEME_SKIN + 3};
+    if (themeIds_.size() != (v.systemTheme ? 6u : 5u)) {
+        std::vector<stardraft::kit::DropdownItem> items{{L"Dark"}, {L"Light"}, {L"Terran"}, {L"Protoss"}, {L"Zerg"}};
+        themeIds_ = {ID_THEME_DARK, ID_THEME_LIGHT, ID_THEME_SKIN, ID_THEME_SKIN + 1, ID_THEME_SKIN + 2};
         if (v.systemTheme) items.insert(items.begin(), {L"Automatic"}), themeIds_.insert(themeIds_.begin(), ID_THEME_SYSTEM);
         theme_.setItems(items);
     }

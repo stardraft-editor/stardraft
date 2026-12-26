@@ -1,4 +1,4 @@
-# Draws the themes' pictures (General, Terran, Protoss, Zerg) and writes each as a skin folder: atlas.png and skin.txt
+# Draws the themes' pictures (Terran, Protoss, Zerg) and writes each as a skin folder: atlas.png and skin.txt
 # (apps/kit_sdl/skin.h). All of the art is computed here from height fields, noise and light; no game file is read.
 # usage: make_themes.py [out folder [theme ...]]   (default: all themes, in skins beside this script; needs numpy and Pillow)
 #   <theme>-full: the ornate frames, with accent1.png... for its other accent colors; <theme>-plated: the same skin with quiet frames
@@ -7,8 +7,7 @@ from PIL import Image
 SS=4; D=2                       # working px and output px for each logical px
 def C(*c): return np.array(c,float)
 # The accent colors that a theme offers, its own first: a name (the editor's: theme.inc, kAccents) and a hue, saturation and lightness factor
-ACCENTS=dict(general=[('Red',None),('Blue',(214,.52,1.)),('Green',(140,.38,.95)),('Violet',(272,.40,1.05))],
- terran=[('Blue',None),('Red',(6,.50,.95)),('Green',(130,.30,.92)),('Teal',(184,.42,.90))],
+ACCENTS=dict(terran=[('Red',None),('Blue',(214,.52,1.)),('Green',(140,.38,.95)),('Violet',(272,.40,1.05))],
  protoss=[('Blue',None),('Green',(150,.50,.95)),('Violet',(272,.40,1.05)),('Red',(4,.50,1.))],
  zerg=[('Red',None),('Violet',(285,.30,1.)),('Green',(84,.40,.9)),('Orange',(34,.60,.95))])
 ACCENTED=('accentLine','accentFill','sel','selHot','chip','chipLine')     # the tokens that follow it
@@ -51,7 +50,7 @@ def glow(c,m,col,s,amt): g=np.clip(blur(m,s),0,1)*amt; return np.clip(c+col*g[..
 def level(t,c): return np.clip(t*(np.array(c,float).reshape(1,1,3)/np.maximum(t.mean((0,1)),1)),0,255)   # a texture's mean color is its token
 class Race: pass
 TP=256
-BL,BP=72,192
+BL,BP=72,192                  # a frame's corner, and the part of a side that repeats (a race can have its own: R.bp)
 
 COMMON=dict(symbol=(252,216,56),text=(236,238,242),faint=(112,114,126),readOnly=(20,21,26),readOnlyLine=(52,54,64),accent=(255,236,72),accentBright=(255,246,150),
  onText=(255,250,190),chip=(20,26,58),chipLine=(58,74,150),chipDim=(28,30,36),bad=(255,140,128))
@@ -70,111 +69,89 @@ def hazard(u,v,lo,hi,seed=1):                # worn stripes, yellow over navy
 def edge(c,o,w0=.9): return mix(c,C(3,3,5),sm(w0,.1,o)*.92)
 
 # --- gunmetal, and what the frames share ----------------------------------------------------------------------------------
-EDGE=C(206,206,210)
-def outline(w,TV,TH,steps):
-    """The frame's edges. d: into the metal from the map, whose edge is straight, so the frame ends exactly at the map.
-    o: into the metal from outside; `steps`: how far the outside is from the box, along the part that repeats."""
-    x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH)[1:]; X,Y=np.array(steps,float).T; q=np.where(mid,ph,0.); sl=np.interp(q+.2,X,Y)-np.interp(q-.2,X,Y)
-    return -cbox(x,y,TH,TV,w-TH,w-TV,0),(e-np.interp(q,X,Y))/np.sqrt(1+(sl/.4)**2)
+STEEL=C(60,61,65); EDGE=C(206,206,210)
+def contour(w,TV,TH,top,side,bend):
+    """The frame's inner outline in steps, as lengths and thicknesses (`top`, `side`: from the corner to the end of the
+    part that repeats) with a slanted inner corner. d: how deep a point is in the metal."""
+    x,y=grid(w,w); dx=np.minimum(x,w-x); dy=np.minimum(y,w-y); d=(bend-dx-dy)/1.4142
+    for al,a,e,pts in((x,dx,dy,top),(y,dy,dx,side)):
+        u=np.where(a<BL,a,BL+(al-BL)%BP); X,Y=np.array(pts,float).T; T=np.interp(u,X,Y); sl=np.interp(u+.2,X,Y)-np.interp(u-.2,X,Y)
+        d=np.maximum(d,(T-e)/np.sqrt(1+(sl/.4)**2))
+    return d
 def gunmetal(hh,alb,x,y,en):
     c=shade(hh,alb,metal=.30,spec=.22,p=30,ao=.55,sc=C(225,225,230)); return speck(np.clip(tone(c,C(50,50,51),C(150,149,147)),0,255),36,.05,x,y)
+def lip(c,d,x,y,k=1.):          # the worn bright edge along the outline, a dark line and a second, faint line behind it
+    N=per(noise(BP,3.2,66,lo=2),x,y); c=mix(c,C(5,5,7),sm(1.5,1.9,d)*sm(3.0,2.5,d)*.75); c=mix(c,EDGE*.62,bump(d,4.5,.32)*.42*k)
+    return mix(c,EDGE,sm(.35,.65,d)*sm(1.65,1.35,d)*np.clip(.70+.24*N,.38,1.)*k)
+def flush(bezel,inset,floor,line):
+    """The frame `bezel` with its steps filled down to the map: a lower, dark lip that ends exactly at the map (which has
+    straight edges and is painted over the frame)."""
+    def f():
+        c,a=bezel(); w=c.shape[0]//SS; TH,TV=inset[:2]; x,y=grid(w,w); d=-cbox(x,y,TH,TV,w-TH,w-TV,0); dx=np.minimum(x,w-x); dy=np.minimum(y,w-y); m=(d<np.where(dy*TH<dx*TV,TV,TH)*.62)&(d>0)&(cbox(x,y,0,0,w,w,13)>1)
+        low=floor*(1.12-.62*np.clip(blur((a>.5)*1.,1.1)*1.6,0,1)+.05*per(noise(96,1.6,64,ax=.4),x,y))[...,None]; low=mix(low,line,hard(0,1-d)*.9)      # in the steps' shadow
+        return np.where(m[...,None],mix(low,c,np.clip(a,0,1)),c),np.where(m,1.,a)*(d>0)
+    return f
 def gunFrame(en,base,w,h_,T,orn,cut,quiet,bolts):    # a flat bar, a dark cut and a light line inside
     x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); o=cbox(x,y,0,0,w,h_,cut); N=per(en,x,y); b=-cbox(x,y,T,T,w-T,h_-T,max(1.,cut if orn else cut*.45))
     c=speck(np.broadcast_to(base*(.62 if quiet else .74),(*x.shape,3))*(1+.06*N)[...,None],36,.03,x,y)
     if bolts: d=np.hypot(dx-6.5,dy-6.5); c=mix(c,C(8,8,10),hard(0,2.6-d)); c=mix(c,base*1.5,hard(0,1.7-d))
     c=mix(c,C(6,6,8),hard(0,2-b)); c=mix(c,EDGE*(.5 if quiet else .86),hard(0,1-b)); c=mix(c,C(4,4,5),hard(0,1-o)); return c,hard(0,o)*hard(0,b)
 
-def general():                  # a dark machine: black metal in steps with thin bright edges, clamps at the corners, a few slanted slots
-    R=Race(); iron=C(47,47,48); edge_=C(150,150,150); wire=A(150,44,18)
-    R.tok=dict(COMMON,bg=(12,12,12),panel=(20,20,20),ctl=(36,36,36),ctlHot=(56,56,55),ctlDown=(6,6,6),field=(4,4,4),dim=(172,172,170),faint=(114,114,112),border=(56,56,55),borderHot=(160,158,152),borderStrong=(116,115,112),
-     accentLine=(158,52,26),accentFill=(110,34,16),sel=(44,14,7),selHot=(62,20,10),thumb=(88,88,86),thumbHot=(136,135,131),rowLine=(33,33,33),gripDot=(118,117,114),rowHot=(43,39,37),hot=(36,36,36),rail=(15,15,15),
-     readOnly=(14,14,14),readOnlyLine=(44,44,43),chip=(40,20,14),chipLine=(116,54,36),chipDim=(24,24,24))
-    R.panel=surface(R.tok['panel'],.03); R.rail=surface(R.tok['rail'],.03); R.menu=R.rail; R.bg=surface(R.tok['bg'],.03); R.ground=surface((4,4,4),.03)
+def terran():                   # gunmetal in steps with a worn bright edge, stripes at the corners, two red lamps, a thin line in the accent
+    R=Race(); R.bp=288; thread=A(158,20,16); red=C(214,58,42)
+    def stripes(u,v): c=hazard(u,v,2,14); g=c.mean(-1)[...,None]; return (g+(c-g)*.62)*.80         # worn and dusty
+    R.tok=dict(COMMON,bg=(14,14,15),panel=(23,23,25),ctl=(45,45,48),ctlHot=(66,66,70),ctlDown=(7,7,9),field=(4,4,6),dim=(174,174,178),faint=(116,116,121),border=(62,62,66),borderHot=(176,174,176),borderStrong=(130,130,134),
+     accentLine=(160,34,28),accentFill=(116,20,16),sel=(42,8,8),selHot=(62,14,12),thumb=(98,98,102),thumbHot=(148,148,152),rowLine=(37,37,40),gripDot=(128,128,132),rowHot=(46,40,41),hot=(45,45,48),rail=(18,18,20),
+     readOnly=(16,16,18),readOnlyLine=(50,50,54),chip=(31,33,38),chipLine=(98,102,114),chipDim=(27,27,30))
+    R.panel=surface(R.tok['panel'],.03); R.rail=surface(R.tok['rail'],.03); R.menu=R.rail; R.bg=surface(R.tok['bg'],.03); R.ground=surface((5,5,6),.03)
     en=noise(96,1.6,64,ax=.4); TV,TH=20,15
-    def metal(hh,x,y,alb=None):
-        alb=np.broadcast_to(iron,(*x.shape,3)) if alb is None else alb; c=shade(hh,alb*(1+.035*per(en,x,y))[...,None],metal=.22,spec=.24,p=34,ao=.75,sc=C(225,225,222)); return speck(np.clip(tone(c,C(48,48,50),C(150,149,145)),0,255),36,.022,x,y)
-    def octa(u,v,r): return r-np.maximum(np.maximum(np.abs(u),np.abs(v)),(np.abs(u)+np.abs(v))*.7071)
     def bezel():
-        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); d,o=outline(w,TV,TH,((0,1),(28,1),(33,5),(159,5),(164,1),(192,1))); o=np.minimum(o,cbox(x,y,0,0,w,w,8))
-        hh=sm(0,1.8,o)*1.6+sm(0,1.6,d)*1.; sl=np.full_like(x,-9.)
-        for k in(-7,0,7): sl=np.maximum(sl,np.where(mid&hor,np.minimum(1.3-np.abs(ph-96-k+(e-12)*.9),3.4-np.abs(e-12.)),-9))      # three slanted slots
-        joint=np.where(mid,np.maximum(bump(ph,24,.45),bump(ph,168,.45)),0); hh=hh-1.5*sm(-.3,.4,sl)-.8*joint
-        c=metal(hh,x,y); c=mix(c,C(3,3,3),sm(-.1,.5,sl)); c=mix(c,edge_*.5,bump(o,1.2,.4)*.55); c=edge(c,o)
-        # the corner's clamp: a cap with a black slot under a bright line
-        u,v=dx-TH*.5-1.5,dy-TV*.5-.5; i=octa(u,v,7.6); s=np.minimum(4.-np.abs(u),2.1-np.abs(v+.6)); k=metal(sm(0,1.6,i)*2.-2.*sm(-.3,.4,s),x,y,np.broadcast_to(iron*1.2,(*x.shape,3))); k=mix(k,C(3,3,3),sm(-.1,.4,s)); k=mix(k,edge_*.8,bump(v,-3.6,.4)*(np.abs(u)<4)*.8); k=mix(k,C(3,3,3),sm(.9,.2,i)); c=mix(c,k,sm(-.1,.3,i))
-        # one short accent line in each side
-        g=np.where(mid,np.minimum(np.minimum(ph-46,74-ph),.5-np.abs(d-5.)),-9); c=mix(c,C(3,3,3),hard(-.9,g)*.8); c=np.where((g>0)[...,None],wire,c)
-        c=mix(c,C(3,3,3),bump(d,1.7,.45)*.75); c=mix(c,edge_*.92,hard(0,1-d)); return c,sm(0,.5,o)*(d>0)
-    R.bezel=bezel; R.inset=(TH,TV,TH,TV)
-    def crest(side):                             # one plate with a dark window
-        w=112; x,y=grid(w,TV); y=y if side=='t' else TV-y; cx=np.abs(x-w/2); d=TV-y; o=np.minimum(y-.4,(55-cx-np.maximum(7-y,0)*1.1)/1.2); q=np.minimum(np.minimum(24-cx-(y-9)*.6,y-6.),14.4-y)
-        c=metal(sm(0,1.8,o)*1.8-1.6*sm(-.3,.5,q),x,y,np.broadcast_to(iron*1.12,(*x.shape,3))); c=mix(c,C(3,3,3),sm(0,.6,q)); c=mix(c,edge_*.5,bump(o,1.2,.4)*.6); c=edge(c,o); c=mix(c,C(3,3,3),bump(d,1.7,.45)*.75); return mix(c,edge_*.92,hard(0,1-d)),sm(0,.5,o)
-    R.crest=crest
-    def frame(w,h_,T,orn,cut,quiet=False):       # a black bar between two thin lines, with a clamp's collar cut across each corner
-        x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); cut=cut+(4 if orn else 1); o=cbox(x,y,0,0,w,h_,cut); b=-cbox(x,y,T,T,w-T,h_-T,cut*.75); N=per(en,x,y)
-        c=speck(np.broadcast_to(iron*(.42 if quiet else .5),(*x.shape,3))*(1+.06*N)[...,None],36,.03,x,y); c=mix(c,edge_*(.36 if quiet else .5),hard(1,o)*hard(0,2-o))
-        if orn: s=dx+dy; g=hard(0,17-s); c=mix(c,iron*1.1,g*hard(2,o)); c=mix(c,C(3,3,3),hard(0,.6-np.abs(s-17)))
-        c=mix(c,C(3,3,3),hard(0,2-b)); c=mix(c,edge_*(.34 if quiet else .62),hard(0,1-b)); c=mix(c,C(2,2,2),hard(0,1-o)); return c,hard(0,o)*hard(0,b)
-    R.frame=frame
+        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); N=per(en,x,y)
+        top=((0,14),(40,14),(44,10),(78,10),(84,16.5),(128,16.5),(133,11.5),(176,11.5),(178,10),(264,10)); side=((0,12),(44,12),(48,8),(92,8),(96,12),(120,12),(125,7),(172,7),(177,10.5),(214,10.5),(217,8),(264,8))
+        d=contour(w,TV,TH,top,side,40); o=cbox(x,y,0,0,w,w,14); t=np.minimum(o,d); hh=sm(0,2.4,o)*1.8+sm(0,2.2,d)*1.5; alb=np.broadcast_to(STEEL,(*x.shape,3))*(1+.08*N)[...,None]
+        # a plate set into each thick part, and long shallow cuts along the thin ones
+        q=np.minimum(np.minimum(ph-14-(e-4)*.6,52-ph-(e-4)*.6),np.minimum(e-3.2,11.4-e)); q=np.where(hor&mid,q,-9); qs=np.minimum(np.minimum(ph-25,47-ph),np.minimum(e-2.8,7.4-e)); q=np.maximum(q,np.where(~hor&mid,qs,-9))
+        hh=hh-1.*sm(-.4,.4,q)+.7*sm(.9,1.6,q); alb=mix(alb,STEEL*.72,sm(.6,1.4,q))
+        cutl=np.where(mid,np.minimum(np.minimum(ph-72,150-ph),.55-np.abs(e-4.4)),-9); hh=hh-1.1*sm(-.3,.3,cutl)
+        pan=np.where(~mid&hor,np.minimum(np.minimum(a-30-(e-3)*.5,58-a-(e-3)*.5),np.minimum(e-2.6,9.4-e)),-9); hh=hh-1.4*sm(-.3,.6,pan)      # the corner's striped panel
+        joint=np.where(mid,np.maximum(bump(ph,62,.4),bump(ph,158,.4)),bump(a,60,.4)); hh=hh-.8*joint
+        c=mix(gunmetal(hh,alb,x,y,en),stripes(al,np.where(y<w/2,e,TV-e)),sm(.5,1.1,pan)); c=lip(c,d,x,y); c=mix(c,EDGE*.5,bump(q,.2,.3)*.5); c=edge(c,t); m=sm(0,.5,o)*sm(0,.45,d)
+        # the thin wire that follows the outline in the dark
+        on=np.where(hor,np.where(mid,(ph<8)|(ph>66),a>52),np.where(mid,(ph<18)|((ph>58)&(ph<98)),a>58)); wire=bump(d,-2.2,.42)*on*(np.where(hor,TV,TH)-e>.8)
+        c=np.where((d<-.6)[...,None],thread,c); return c,np.maximum(m,np.clip(wire*1.1,0,1)*.95)
+    R.inset=(TH,TV,TH,TV); R.bezel=flush(bezel,R.inset,C(26,26,28),C(84,84,88))
+    def crest(side):
+        w=196; x,y=grid(w,TV); y=y if side=='t' else TV-y; cx=np.abs(x-w/2); N=per(en,x,y); T=np.interp(cx,(0,46,51,72,80,98),(19,19,14.5,14.5,8,8)); sl=np.interp(cx+.2,(0,46,51,72,80,98),(19,19,14.5,14.5,8,8))-np.interp(cx-.2,(0,46,51,72,80,98),(19,19,14.5,14.5,8,8))
+        d=np.minimum((T-y)/np.sqrt(1+(sl/.4)**2),97-cx-.0*y); t=np.minimum(d,y); q=np.minimum(np.minimum(40-cx-(9-y)*.5,y-3.6),13.6-y); hh=sm(0,2.4,y)*1.8+sm(0,2.2,d)*1.5-1.8*sm(-.3,.5,q)
+        c=gunmetal(hh,np.broadcast_to(STEEL*1.04,(*x.shape,3))*(1+.08*N)[...,None],x,y,en); c=lip(c,d,x,y); c=mix(c,C(4,4,6),sm(.3,.9,q)); lm=np.zeros_like(x)
+        for k in(-8,8): m=sm(4.2,3.7,np.abs(x-w/2-k))*sm(1.1,.6,np.abs(y-8.6)); c=mix(c,red,m*.95); lm=np.maximum(lm,m)
+        return edge(glow(c,lm,red,1.4,.2),t),sm(0,.5,y)*sm(0,.45,d)*sm(98,97.4,cx)
+    R.crest=crest; R.frame=lambda w,h,T,orn,cut,quiet=False: gunFrame(en,STEEL,w,h,T,orn,cut,quiet,False)
     R.shape=lambda x,y,w,h_,r: cbox(x,y,0,0,w,h_,r)
-    R.face=dict(line=C(104,103,100),sel=A(196,70,34)); R.led=C(238,214,60); R.steel=C(98,97,94); R.r=2.5
-    R.metal=lambda hh,x,y: metal(hh,x,y); R.rim=edge_
-    def struts(x,y):                             # behind the document tabs: three slanted struts in the dark, far apart
-        u=x+(y-15)*.8; q=np.minimum(np.maximum.reduce([5-np.abs(u-k) for k in(140,156,172)]),np.minimum(y-7,TABH-8-y)); return metal(.9*sm(-.4,1.,q),x,y,np.broadcast_to(iron*.60,(*x.shape,3)))*.80
-    R.hide=struts
-    return R
-
-def terran():                   # a navy console: soft bevels, worn stripes at the corners, a plate in three parts, two small red lamps
-    R=Race(); navy=C(58,59,68); lit=C(172,173,184); red=C(178,40,30)
-    R.tok=dict(COMMON,symbol=(236,212,88),accent=(240,220,104),accentBright=(248,234,150),bg=(16,17,21),panel=(25,26,31),ctl=(47,48,57),ctlHot=(68,69,82),ctlDown=(9,10,17),field=(7,8,12),dim=(172,172,188),border=(63,64,76),borderHot=(140,143,166),borderStrong=(131,132,148),
-     accentLine=(88,104,164),accentFill=(44,56,108),sel=(24,31,58),selHot=(32,41,74),thumb=(98,99,112),thumbHot=(146,147,162),rowLine=(40,41,49),gripDot=(124,125,138),rowHot=(36,38,48),hot=(47,48,57),rail=(18,19,23),readOnly=(20,21,26),readOnlyLine=(52,53,63),
-     chip=(28,33,54),chipLine=(76,88,132))
-    R.panel=surface(R.tok['panel'],.03); R.rail=surface(R.tok['rail'],.03); R.menu=R.rail; R.bg=surface(R.tok['bg'],.03); R.ground=surface((6,6,10),.03)
-    en=noise(96,1.4,35,ax=.2)
-    def metal(hh,alb,x,y,ao=.6,spec=.30): return speck(tone(shade(hh,alb,metal=.30,spec=spec,p=26,ao=ao,sc=C(214,212,232)),C(53,54,64),C(150,149,152)),36,.022,x,y)
-    def lamp(c,x,y,cx,cy): d=-cbox(x,y,cx-3.2,cy-1.7,cx+3.2,cy+1.7,1.); m=sm(.3,-.3,d); c=mix(c,red,m); return mix(c,C(232,120,92),sm(-.5,-1.4,d)*.5),m
-    def stripes(u,v): c=hazard(u,v,1,12); g=c.mean(-1)[...,None]; return (g+(c-g)*.80)*.92          # worn and dusty
-    TV,TH=22,16
-    def bezel():
-        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); N=per(en,x,y); d,o=outline(w,TV,TH,((0,4),(46,4),(50,1),(142,1),(146,4),(192,4))); o=np.minimum(np.where(mid,o,e-np.where(a<67,1,1+np.clip(a-67,0,3))),cbox(x,y,0,0,w,w,10))
-        hh=sm(0,2.,o)*1.6+sm(0,6.,d)*2.6; alb=np.broadcast_to(navy,(*x.shape,3))*(1+.035*N)[...,None]
-        # one long plate in each side, in three parts
-        up=np.where(mid,np.minimum(np.minimum(ph-54,138-ph),np.minimum(e-3.,np.where(hor,12.5,8.6)-e)),-9); hh=hh+1.*sm(0,1.2,up)-1.*np.maximum(bump(ph,82,.45),bump(ph,110,.45))*(up>0)
-        # the corner: a striped panel along the top, a bolt
-        pan=np.where(~mid&hor,np.minimum(np.minimum(a-23-(e-4)*.45,62-a-(e-4)*.45),np.minimum(e-4.,14.-e)),-9); hh=hh-1.4*sm(-.3,.6,pan); b=np.hypot(dx-8.5,dy-9.); hh=hh+1.4*dome(b,2.7)-.9*bump(b,3.4,.6)
-        c=metal(hh,alb,x,y); c=mix(c,stripes(al,np.where(y<w/2,e,TV-e)),sm(.5,1.1,pan)); c=mix(c,lit*.7,bump(o,1.2,.4)*.45); c=edge(c,o); c=mix(c,C(5,5,9),bump(d,1.8,.5)*.55); c=mix(c,lit*.92,hard(0,1-d)); return c,sm(0,.5,o)*(d>0)
-    R.bezel=bezel; R.inset=(TH,TV,TH,TV)
-    def crest(side):                             # a housing with two lamps
-        w=104; x,y=grid(w,TV); y=y if side=='t' else TV-y; cx=np.abs(x-w/2); d=TV-y; N=per(en,x,y); o=np.minimum(y-.4,(51-cx-np.maximum(9-y,0)*1.1)/1.2); slot=np.minimum(np.minimum(y-5.4,14.-y),20-cx-(14.-y)*.45)
-        c=metal(sm(0,2.2,o)*2.4-2.2*sm(-.3,.6,slot),np.broadcast_to(navy*1.06,(*x.shape,3))*(1+.035*N)[...,None],x,y); c=mix(c,C(6,6,10),sm(.2,.8,slot)); c=mix(c,lit*.7,bump(o,1.2,.4)*.55); lm=np.zeros_like(x)
-        for k in(-6.5,6.5): c,m=lamp(c,x,y,w/2+k,9.7); lm=np.maximum(lm,m)
-        c=edge(glow(c,lm,red,1.4,.15),o); c=mix(c,C(5,5,9),bump(d,1.8,.5)*.55); return mix(c,lit*.92,hard(0,1-d)),sm(0,.5,o)
-    R.crest=crest
-    R.frame=lambda w,h,T,orn,cut,quiet=False: gunFrame(en,navy,w,h,T,orn,cut*.8,quiet,bool(orn))
-    R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
-    R.face=dict(line=C(134,135,149),sel=A(140,160,220)); R.led=C(236,212,88); R.steel=C(108,109,122); R.r=2.
-    R.metal=lambda hh,x,y: metal(hh,np.broadcast_to(navy,(*x.shape,3))*(1+.07*per(en,x,y))[...,None],x,y); R.rim=lit
+    R.face=dict(line=C(142,142,147),sel=A(214,48,38)); R.led=C(238,214,60); R.steel=C(122,122,127); R.r=2.5
+    R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(STEEL,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     return R
 
 def protoss():
-    R=Race(); gold=C(164,140,70); goldL=C(216,200,156); goldD=C(100,80,36); slate=C(40,50,60); line=C(88,104,116); blue=A(50,84,118); cyan=A(52,146,168); cyanL=A(92,208,220)
-    R.tok=dict(COMMON,symbol=(230,204,104),accent=(238,216,116),accentBright=(246,230,156),bg=(9,10,12),panel=(16,18,22),ctl=(24,29,36),ctlHot=(42,52,62),ctlDown=(4,7,11),field=(4,5,8),dim=(168,180,190),border=(48,58,68),borderHot=(136,158,172),borderStrong=(92,108,120),
-     accentLine=(56,132,160),accentFill=(30,84,118),sel=(16,48,74),selHot=(22,66,98),thumb=(80,92,104),thumbHot=(122,138,152),rowLine=(30,37,44),gripDot=(112,128,142),rowHot=(28,37,46),hot=(24,29,36),rail=(12,13,16),readOnly=(13,15,19),readOnlyLine=(42,51,60),chip=(16,38,54),chipLine=(46,100,126))
+    R=Race(); gold=C(164,140,70); goldL=C(216,200,156); goldD=C(100,80,36); blue=A(50,84,118); cyan=A(52,146,168); cyanL=A(92,208,220)
+    R.tok=dict(COMMON,symbol=(230,204,104),accent=(238,216,116),accentBright=(246,230,156),bg=(9,10,12),panel=(16,18,22),ctl=(24,29,36),ctlHot=(34,52,68),ctlDown=(4,7,11),field=(4,5,8),dim=(168,180,190),border=(38,68,86),borderHot=(80,172,190),borderStrong=(56,120,144),
+     accentLine=(56,132,160),accentFill=(30,84,118),sel=(16,48,74),selHot=(22,66,98),thumb=(60,94,124),thumbHot=(92,146,176),rowLine=(26,38,48),gripDot=(94,142,168),rowHot=(20,38,52),hot=(24,29,36),rail=(12,13,16),readOnly=(13,15,19),readOnlyLine=(36,54,68),chip=(16,38,54),chipLine=(46,100,126))
+    R.follow=('border','borderHot','borderStrong','thumb','thumbHot','rowLine','rowHot','ctlHot','gripDot','readOnlyLine')     # its lines are the accent's too
     R.panel=surface(R.tok['panel'],.02); R.rail=surface(R.tok['rail'],.02); R.menu=R.rail; R.bg=surface(R.tok['bg'],.02); R.ground=surface((4,5,8),.02)
-    en=noise(96,2.,45,lo=1); sheen=noise(192,3.4,46,ay=.5,lo=1); TV,TH=20,15
+    en=noise(96,2.,45,lo=1); sheen=noise(192,3.4,46,ay=.5,lo=1); TV,TH=22,17
     def lacquer(hh,x,y,u):                       # smooth yellow plates: wide soft lights along the plate (u), a few dark pits
         g=np.clip(.42+.20*per(sheen,x,y)+.20*np.sin(u*2*np.pi/96+.6),0,1); alb=mix(np.broadcast_to(gold*.86,(*x.shape,3)),goldL*.94,sm(.5,1.1,g)); alb=mix(alb,goldD*1.15,sm(.32,0.,g)*.75)
         n=192; r=np.random.default_rng(49); pit=np.zeros_like(x)
         for px,py,pr in zip(r.random(26)*n,r.random(26)*n,.5+r.random(26)*.7):
             d=np.hypot((x-px+n/2)%n-n/2,(y-py+n/2)%n-n/2); pit=np.maximum(pit,sm(pr*2.4,pr*.2,d))
         c=shade(hh,mix(alb,goldD*.6,pit*.6),metal=.12,spec=.30,p=18,ao=.35,sc=C(255,246,214)); return speck(c,47,.018,x,y)
-    def trim(c,d,k=1.):                          # what follows a plate's edge: a dark line, a slate bevel, a thin line; d: from the plate outward
-        c=np.where((d>0)[...,None],mix(np.broadcast_to(slate*1.12,c.shape),slate*.78,sm(.6,3.2,d)),c); c=mix(c,line*.8,sm(2.9,3.1,d)*k); return mix(c,C(6,10,14),bump(d,.1,.42)*.9)
-    def capsule(c,a,q,k=1.):                     # a small slot that glows in the accent
+    def trim(c,d,k=1.):                          # what follows a plate's edge: a dark line, the blue bevel, the cyan line; d: from the plate outward
+        c=np.where((d>0)[...,None],mix(np.broadcast_to(blue*1.12,c.shape),blue*.78,sm(.6,3.2,d)),c); c=mix(c,cyan,sm(3.,3.2,d)*sm(4.3,4.1,d)*k); return mix(c,C(6,10,14),bump(d,.1,.42)*.9)
+    def capsule(c,a,q,k=1.):                     # a small blue slot in a cyan outline
         c=mix(c,blue*.9,sm(-.1,.2,q)); c=mix(c,cyan,bump(q,.55,.42)*k); return c,np.maximum(a,sm(-.1,.3,q))
     def bezel():
-        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); o=rbox(x,y,.2,.2,w-.2,w-.2,13); gt,gs=TV-4.,TH-4.
-        ins=cbox(x,y,gs,gt,w-gs,w-gt,0); d=np.where(ins>0,ins,-np.hypot(np.maximum(np.maximum(gs-x,x-w+gs),0),np.maximum(np.maximum(gt-y,y-w+gt),0)))     # the plate's inner edge
+        w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); o=rbox(x,y,.2,.2,w-.2,w-.2,13); gt,gs=12.,9.
+        ins=rbox(x,y,gs,gt,w-gs,w-gt,9); d=ins                        # the plate's inner edge, with round corners
         plate=d<=0; hh=sm(0,2.2,o)*1.7+sm(0,1.8,-d)*1.3; u=np.where(hor,x,y); T=np.where(hor,gt,gs)
         # seams: a plate laid over the next one, its edge in a step; an end cap at the corners
         sd=np.full_like(x,9.)
@@ -185,31 +162,36 @@ def protoss():
         for p0 in(34,150): line(mid&(e>T*.30-.4)&(e<T*.62+.4),ph-p0)
         line(~mid&(a>40),e-T*.30); line(~mid&(e>T*.30-.4),a-40)
         hh=hh-1.5*bump(sd,0,.7)+.5*sm(.2,1.4,np.abs(sd)); c=lacquer(hh,x,y,u); c=mix(c,C(8,8,4),sm(.75,.35,np.abs(sd))); c=mix(c,C(250,250,206),bump(sd,1.15,.4)*.42*plate); c=edge(c,o)
-        c=trim(c,d); a_=(d<4.)*1.
+        c=trim(c,d); a_=np.where(plate,1.,sm(4.6,4.2,d))
         # capsules on the inner line, in pairs
-        ee=e-T-1.6; q=np.full_like(x,-9.)
-        for p0,p1 in((58,86),(92,120)): q=np.maximum(q,np.minimum(1.1-np.abs(ee),np.minimum(ph-p0,p1-ph))*mid-9*(~mid))
+        ee=e-T-5.5; q=np.full_like(x,-9.)
+        for p0,p1 in((58,86),(92,120)): q=np.maximum(q,np.minimum(1.5-np.abs(ee),np.minimum(ph-p0,p1-ph))*mid-9*(~mid))
         c,a_=capsule(c,a_,q); return c,np.minimum(a_,sm(0,.5,o))
-    R.bezel=bezel; R.inset=(TH,TV,TH,TV)
+    R.inset=(TH,TV,TH,TV); R.bezel=flush(bezel,R.inset,A(13,20,28),A(40,92,110))
     def crest(side):                             # a yellow handle around a black window with three stones
-        w=128; x,y=grid(w,TV); y=y if side=='t' else TV-y; o=rbox(x,y,.3,-9,w-.3,TV-.4,7); win=rbox(x,y,20,4.,w-20,TV-4.6,3.4); hh=sm(0,2.4,o)*1.9+sm(0,1.6,-win)*1.
+        w=128; x,y=grid(w,TV); y=y if side=='t' else TV-y; o=rbox(x,y,.3,-9,w-.3,TV-.4,7); win=rbox(x,y,20,5,w-20,TV-5.2,3.4); hh=sm(0,2.4,o)*1.9+sm(0,1.6,-win)*1.
         hh=hh-1.3*bump(np.abs(x-w/2)-54,0,.6); c=lacquer(hh,x,y,x); c=mix(c,C(8,8,4),bump(np.abs(x-w/2)-54,0,.45)*.9); c=edge(c,o,1.1); c=mix(c,C(10,12,8),bump(win,-.3,.5)*.8)
         c=np.where((win>0)[...,None],C(2,4,8),c); c=mix(c,blue,sm(0,.2,win)*sm(1.5,1.3,win)); c=mix(c,cyan,sm(1.3,1.5,win)*sm(2.3,2.1,win)); lm=np.zeros_like(x)
-        for k in(-15,0,15): g=rbox(x,y,w/2+k-4.4,7.2,w/2+k+4.4,TV-7.8,1.2); c=mix(c,A(52,140,216),sm(0,.3,g)); c=mix(c,cyanL,sm(0,.3,g)*sm(1.3,1.,g)); lm=np.maximum(lm,sm(0,.4,g))
+        for k in(-15,0,15): g=rbox(x,y,w/2+k-4.4,8.3,w/2+k+4.4,TV-8.5,1.4); c=mix(c,A(52,140,216),sm(0,.3,g)); c=mix(c,cyanL,sm(0,.3,g)*sm(1.3,1.,g)); lm=np.maximum(lm,sm(0,.4,g))
         return glow(c,lm,A(20,140,200),1.3,.30),sm(0,.5,o)
     R.crest=crest
     def frame(w,h_,T,orn,cut,quiet=False):
         x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); o=rbox(x,y,.2,.2,w-.2,h_-.2,cut); ins=rbox(x,y,T,T,w-T,h_-T,max(1.5,cut-T*.5)); t=np.minimum(o,-ins)
         b=-ins; c=np.broadcast_to(C(4,8,14),(*x.shape,3))*1.; k=.62 if quiet else 1.
-        if T<3.5: c=mix(c,slate*(.6+.4*k),hard(1,o)); c=mix(c,line*k,hard(0,1-b))
+        if T<3.5: c=mix(c,blue*(.6+.4*k),hard(1,o)); c=mix(c,cyan*k,hard(0,1-b))
         else:
             m=np.maximum(dx,dy); c=lacquer(np.zeros_like(x),x,y,np.where(dy<dx,x,y))*1.02; c=mix(c,goldL,hard(1,o)*hard(0,2-o)*.55); c=mix(c,C(8,8,4),hard(0,1-o))
             if orn: c=mix(c,C(8,8,4),hard(0,.5-np.abs(m-21.5))*.9)
-            c=mix(c,slate,hard(0,2-b)); c=mix(c,line*.8,hard(0,1-b))
+            c=mix(c,blue,hard(0,2-b)); c=mix(c,cyan,hard(0,1-b))
         return c,hard(0,o)*hard(0,b)
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
-    R.face=dict(line=C(84,100,114),sel=A(88,196,212)); R.led=A(92,196,212); R.steel=C(80,96,110); R.r=3
+    R.face=dict(line=A(58,102,132),sel=A(88,196,212)); R.led=A(92,196,212); R.steel=A(52,108,136); R.r=3
+    def bronze(x,y):                             # behind the document tabs: dark bronze plates, one laid over the next in a stepped seam
+        s=np.full_like(x,9.); lo=np.where((x>40)&(x<136),20.,10.); s=y-lo
+        for k in(40,136): s=np.where((y>9.5)&(y<20.5)&(np.abs(x-k)<np.abs(s)),x-k,s)
+        c=lacquer(-1.2*bump(s,0,.7),x,y,x); g=c.mean(-1)[...,None]; c=(g+(c-g)*.62)*.30; c=mix(c,C(5,6,6),sm(.75,.35,np.abs(s))); return mix(c,gold*.62,bump(s,1.2,.4)*.45)
+    R.hide=bronze
     R.metal=lambda hh,x,y: speck(shade(hh,np.broadcast_to(C(38,48,60),(*x.shape,3))*1.,metal=.2,spec=.3,p=20,ao=.5,sc=C(190,220,240)),47,.018,x,y); R.rim=gold
     return R
 
@@ -321,8 +303,8 @@ def docTab(R,on=False,hot=False):    # a document's tab, open below. The active 
 def bottom(R):                       # along the window's lower edge: the lower side of the map's frame, from window side to window side (no corners)
     c,a=R.bezel(); n,u,v=R.inset[1]*SS,BL*SS,(BL+BP)*SS; return c[-n:,u:v],a[-n:,u:v]
 def draw(name,race,quiet,tint):      # the atlas, skin.txt's lines, the accent's swatch and its tokens
-    global TINT
-    TINT=tint; R=race(); tok=R.tok; tok.update({k:tuple(int(v) for v in A(*tok[k])) for k in ACCENTED})
+    global TINT,BP
+    TINT=tint; R=race(); BP=getattr(R,'bp',192); tok=R.tok; follow=ACCENTED+getattr(R,'follow',()); tok.update({k:tuple(int(v) for v in A(*tok[k])) for k in follow})
     while tok['chip'] in(tok['sel'],tok['selHot']): tok['chip']=tuple(v+2 for v in tok['chip'])     # (a chip is not a selected button: see the check below)
     L=['density 2']+['token %s %d %d %d'%(a,*c) for a,c in tok.items()]; items=[]
     P=lambda role,im,m,outset=0,stretch=2: items.append(('patch',role,out(*im),m,outset,stretch))
@@ -364,7 +346,7 @@ def draw(name,race,quiet,tint):      # the atlas, skin.txt's lines, the accent's
         im=it[2]; h,w=im.shape[:2]; P_[Y-pad:Y+h+pad,X-pad:X+w+pad]=np.pad(im,((pad,pad),(pad,pad),(0,0)),'wrap' if it[0]=='tile' else 'edge')
         L.append('%s %s %d %d %d %d'%(it[0],it[1],X,Y,w,h)+('' if it[0]=='stamp' else '  %d %d %d %d  %d %d'%(*it[3],it[4],it[5])))
     own={r for k,r,*_ in items if k in('patch','tile')}; assert tok['sel']!=tok['selHot'] and not {tok['sel'],tok['selHot']}&{c for k,c in tok.items() if k not in('sel','selHot')},name     # (the editor finds a picture by its token's color)
-    return P_,L,tuple(int(v) for v in np.clip(R.face['sel'],0,255)),{k:tok[k] for k in ACCENTED}
+    return P_,L,tuple(int(v) for v in np.clip(R.face['sel'],0,255)),{k:tok[k] for k in follow}
 def build(name,race,quiet,dst):
     os.makedirs(dst,exist_ok=True); base,L,swatch,_=draw(name,race,quiet,None); acc=ACCENTS[name][:1 if quiet else None]; L.append('accent %s %d %d %d'%(acc[0][0],*swatch))
     for i,(n,tint) in enumerate(acc[1:],1):      # another accent: only the pixels that it changes
@@ -373,7 +355,7 @@ def build(name,race,quiet,dst):
     Image.fromarray(base).save(dst+'/atlas.png'); open(dst+'/skin.txt','w',newline='\n').write('\n'.join(L)); print(dst,base.shape)
 # --- the Start screen's wall: calm, one quiet surface with hardly visible large seams ---------
 WP=256
-WALL=dict(general=(15,15,15),terran=(17,17,24),protoss=(11,13,17),zerg=(20,17,16))
+WALL=dict(terran=(19,19,20),protoss=(11,13,17),zerg=(20,17,16))
 def wall(name):
     x,y=grid(WP,WP); big=per(noise(256,3.4,301,lo=1),x,y); fine=per(noise(128,.4,300),x,y); c=np.broadcast_to(C(*WALL[name]),(*x.shape,3))
     if name=='zerg': f=per(noise(256,5.,303,lo=2),x,y); q=.10*big+.10*np.tanh(f)-.16*np.exp(-(f/.10)**2)
@@ -381,7 +363,7 @@ def wall(name):
         d=np.minimum(np.minimum(x,WP-x),np.minimum(y,WP-y)) if name!='protoss' else np.abs(rbox(x,y,10,10,WP-10,WP-10,40))
         q=.05*big-.30*bump(d,0,.8)+.12*bump(d,1.9,.7)
     return np.clip(c*(1+q+.025*fine)[...,None],0,255)
-THEMES=dict(general=general,terran=terran,protoss=protoss,zerg=zerg)
+THEMES=dict(terran=terran,protoss=protoss,zerg=zerg)
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor as E
     base=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'skins')
