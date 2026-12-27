@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -43,8 +44,9 @@ struct LanguageChange {
     std::string name;             // the game's name
     std::optional<Bytes> bytes;   // none: the mod's file goes
 };
-// All changes, or none and `error`. For all languages, a language's file that is a copy of the plain one changes too. For one language, the mod must
-// have the plain files: else players of the other languages would get this one.
+// All changes, or none and `error`. For all languages, a language's file that is a copy of the plain one changes too, but not one that a change of the
+// plain file made the same (it stays as it is while StarDraft runs, so Undo leaves it too). For one language, the mod must have the plain files: else
+// players of the other languages would get this one.
 bool languageWrite(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, const std::string& language, std::string& error);
 // What languageWrite writes, by place in the mod; it writes nothing.
 bool languageChanges(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, const std::string& language, std::vector<LanguageChange>& all, std::string& error);
@@ -58,10 +60,10 @@ struct LanguageList {
     std::optional<Bytes> file;   // what the disk has there
     std::optional<Bytes> start;  // the list to show and to change: `file`, or what a new one starts with (none: the game's texts alone)
     std::optional<Bytes> all;    // one language: the list for all languages (none: the mod has none)
-    // All languages: the translations that a change left as they are (by file and key). They stay when the text for all languages is the same for a while: Undo does not change them.
-    std::map<std::pair<std::string, std::string>, std::string> kept;
 };
 bool languageListRead(const GameData& game, const ModFolderFiles& files, const std::string& name, const std::string& language, LanguageList& out, std::string& error);
+// The keys in all lists `name` of the mod: a new text needs another one.
+std::set<std::string> languageListKeys(const ModFolderFiles& files, const std::string& name);
 // The disk still has what `list` was read from.
 bool languageListIsNow(const ModFolderFiles& files, const LanguageList& list);
 // Takes the texts out of `want` that are the game's in English now, when the language's own are not installed and the mod has no text for all
@@ -70,7 +72,9 @@ void languageListBack(const GameData& game, const LanguageList& list, std::optio
 // `want` in the place of the list (none: the file goes), and `list` is the new one. All files change, or none and `error`.
 // For all languages, the texts in the languages' own lists that were the same change too: a translation stays. For one language, a mod with
 // no plain list gets one: a copy of the English one, or an empty list, with which the other languages keep their texts;
-// and a key that is in no list and not in the game's goes into all of them.
-bool languageListWrite(const GameData& game, const ModFolderFiles& files, LanguageList& list, const std::optional<Bytes>& want, bool keepOld, std::string& error);
+// and a key that is in no list and not in the game's goes into all of them. What a change left as it was, and which lists had no text, is
+// known for each mod while StarDraft runs: a translation that was the same for a while stays, and Undo leaves no text where there was none.
+// `created`: the keys of new entries, whose texts go into all lists, also in the place of one that is left there from another entry.
+bool languageListWrite(const GameData& game, const ModFolderFiles& files, LanguageList& list, const std::optional<Bytes>& want, bool keepOld, std::string& error, const std::set<std::string>& created = {});
 
 }  // namespace stardraft

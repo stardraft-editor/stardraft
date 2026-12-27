@@ -216,7 +216,8 @@ void StatTxt::indexKeys() {
 int StatTxt::add(std::string key, int from) {
     if (!mod_ || from < 0 || from >= count() || count() >= 0xFFFF) return -1;
     if (const int at = find(key); !key.empty() && at >= 0) return at;
-    for (int n = count() + 1; key.empty() || find(key) >= 0; ++n) key = "MOD_STRING-" + std::to_string(n);
+    const bool made = key.empty();
+    for (int n = count() + 1; key.empty() || find(key) >= 0 || (made && taken_.contains(key)); ++n) key = "MOD_STRING-" + std::to_string(n);
     const std::string first = text(from), rest = rest_[size_t(from)];
     const bool parts = hasRest_[size_t(from)];
     byKey_.emplace(key, count());

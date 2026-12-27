@@ -121,14 +121,14 @@ public:
             files_.emplace(lowerName(std::string(rel.begin(), rel.end())), it->path());
         }
         readLight();
-        // (a language's own files, "locales\enUS\Assets\rez\...": English first, as StarDraft shows the game's names in English)
-        for (const bool english : {true, false})
-            for (const auto& [name, path] : files_) {
-                if (!starts(name, "locales\\")) continue;
-                const size_t lang = name.find('\\', 8), rest = lang == std::string::npos ? lang : name.find('\\', lang + 1);
-                if (rest == std::string::npos || name.substr(lang + 1, rest - lang - 1) != "assets") continue;
-                if ((name.substr(8, lang - 8) == "enus") == english) language_.emplace(name.substr(rest + 1), path);
-            }
+        // (a language's own files, "locales\enUS\Assets\rez\...")
+        for (const auto& [name, path] : files_) {
+            if (!starts(name, "locales\\")) continue;
+            const size_t lang = name.find('\\', 8), rest = lang == std::string::npos ? lang : name.find('\\', lang + 1);
+            if (rest == std::string::npos || name.substr(lang + 1, rest - lang - 1) != "assets") continue;
+            if (name.substr(8, lang - 8) == "enus") english_.emplace(name.substr(rest + 1), path);
+            else if (const auto [it, first] = other_.emplace(name.substr(rest + 1), path); !first) it->second.clear();
+        }
     }
 
     const std::optional<mod_plugins::Lighting>& light() const { return light_; }
@@ -152,12 +152,14 @@ public:
     const GameData& base() const { return base_; }
     const fs::path& folder() const { return folder_; }
 
-    // The mod's own file of this name (nullptr: none).
+    // The mod's own file of this name (nullptr: none), as an English player gets it (languagePlace): English as StarDraft shows the game's
+    // names, the plain one, and with none of them the one of the only other language that has it.
     const fs::path* own(const std::string& name) const {
         const std::string n = lowerName(name);
-        if (const auto it = language_.find(n); it != language_.end()) return &it->second;
-        const auto it = files_.find(n);
-        return it != files_.end() ? &it->second : nullptr;
+        if (const auto it = english_.find(n); it != english_.end()) return &it->second;
+        if (const auto it = files_.find(n); it != files_.end()) return &it->second;
+        const auto it = other_.find(n);
+        return it != other_.end() && !it->second.empty() ? &it->second : nullptr;
     }
 
     bool readFile(const std::string& name, Bytes& out, std::string& error) const override { return read(name, out, error, false); }
@@ -303,7 +305,7 @@ private:
     mutable bool lightInMap_ = false;
     mutable std::optional<mod_plugins::Lighting> light_;
     mutable bool mtl_ = false;
-    std::map<std::string, fs::path> files_, language_;  // (by the name in lower case, with backslashes)
+    std::map<std::string, fs::path> files_, english_, other_;  // (by the name in lower case, with backslashes; other_: empty when more than one language has it)
     mutable std::mutex lock_;
     mutable std::map<std::string, std::shared_ptr<const DatTable>> tables_;
     mutable std::vector<std::string> notes_;
