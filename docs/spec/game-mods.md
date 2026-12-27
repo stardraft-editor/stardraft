@@ -173,7 +173,7 @@ Users: modders (STRATEGY.md, STR-3).
   open with unsaved changes is not replaced or reset. A save of a mission's map writes the sounds that the open map has beside it.
 - SCR-93: Story text has the pages that the game shows before a mission (`rez\est*.txt`) or at the end (`rez\epilog*.txt`, `rez\finz09bx.txt`). HD
   graphics use `*_hd.txt` where there is one. HD and SD select the file, and each has its own pages. A change of a text in the file for HD goes into the page for SD with the same words too; every other change is in the shown file only.
-  The text goes into the mod when the field loses the focus. A line that starts with `</` is refused, and stays in its field.
+  The text goes into the mod when the field loses the focus. A line that starts with `</` is refused, and stays in its field. Esc gets the text of the file back.
   A mod with its own SD text and none for HD shows that one, and a change makes it the text for HD too. Previous version takes the shown file before its last change. Reset text takes both
   files out of the mod. Missions 4a to 4f of the Brood War Zerg campaign have one text. A mission with `rez\pre_mission.txt` beside its map shows that text.
 - SCR-94: The mod's file of a mission is the one in `locales\enUS\Assets` when it is there, because the loader takes that one first, else the one at the plain

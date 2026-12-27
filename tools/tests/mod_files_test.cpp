@@ -173,6 +173,14 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     check(!campaignSetPage(game, m, l[0].texts, 0, "a\n </PAGE>", err), "a line that is a tag is refused", err);
     l = campaignMissions(game, m);
     check(l[0].name == "MINE" && l[0].modTexts && !l[0].modMap && !l[1].modTexts, "the list has the mod's name");
+    // A page for SD with words of its own stays, and so do all when a page for HD is a new one.
+    {
+        auto s = campaignStories(game, m, l[0].texts);
+        MissionStory own(s[1].bytes), added(s[0].bytes);
+        check(own.setText(0, "SD only", err) && campaignSetStory(m, s[1], own.bytes(), err) && campaignSetPage(game, m, l[0].texts, 0, "HD only", err) && storyPages(campaignStories(game, m, l[0].texts)[1].bytes)[0] == "SD only", "a text for SD of the user's stays", err);
+        s = campaignStories(game, m, l[0].texts), added = MissionStory(s[0].bytes);
+        check(added.add(4, err) && campaignSetStory(m, s[0], added.bytes(), err) && campaignSetPage(game, m, l[0].texts, 5, "A sixth page", err) && campaignStories(game, m, l[0].texts)[1].bytes == s[1].bytes, "and a new page for HD is not in it", err);
+    }
     check(campaignResetTexts(m, l[0].texts, err) && !m.has("rez\\estt0t.txt") && !m.has("rez\\estt0t_hd.txt"), "the game's text again", err);
     // Each page written again as it is: the SD file has the same words on the same pages.
     const auto words = [](const std::string& t) {

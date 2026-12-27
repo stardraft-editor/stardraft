@@ -623,6 +623,7 @@ bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const st
     if (sdOnly && hasHd)  // (the game's HD text would show in its place: the file for HD becomes the mod's too)
         return storySetPage(sd, page, text) ? files.write(campaignPlace(files, hdName(texts)), sd, error) && files.write(campaignPlace(files, texts), sd, error) : (error = "The text has no such page", false);
     if (!hasHd) return storySetPage(sd, page, text) ? files.write(campaignPlace(files, texts), sd, error) : (error = "The text has no such page", false);
+    const std::vector<std::string> hdNow = storyPages(hd), sdNow = storyPages(sd);
     // (by the game's own texts: one that the user made much longer or shorter would move the pages after it)
     std::vector<std::string> hdText = storyPages(hd), sdText = storyPages(sd);
     if (Bytes h, s; campaignReadGame(game, hdName(texts), h, none) && campaignReadGame(game, texts, s, none))
@@ -630,14 +631,25 @@ bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const st
     const std::vector<size_t> of = sdPages(hdText, sdText);
     if (!storySetPage(hd, page, text)) return error = "The text has no such page", false;
     // The page of the SD file: the text of all HD pages that it holds.
-    const std::vector<std::string> now = storyPages(hd);
-    std::string joined;
-    for (size_t k = 0; k < now.size() && k < of.size(); ++k) {
-        if (of[k] != of[page] || now[k].empty()) continue;
-        if (!joined.empty()) joined += std::string_view(".!?\"").find(joined.back()) != std::string_view::npos ? "\n\n" : " ";  // (a page can end in a sentence)
-        joined += now[k];
-    }
-    return storySetPage(sd, of[page], joined) && files.write(campaignPlace(files, hdName(texts)), hd, error) && files.write(campaignPlace(files, texts), sd, error);
+    const auto join = [&](const std::vector<std::string>& pages) {
+        std::string joined;
+        for (size_t k = 0; k < pages.size() && k < of.size(); ++k) {
+            if (of[k] != of[page] || pages[k].empty()) continue;
+            if (!joined.empty()) joined += std::string_view(".!?\"").find(joined.back()) != std::string_view::npos ? "\n\n" : " ";  // (a page can end in a sentence)
+            joined += pages[k];
+        }
+        return joined;
+    };
+    const auto words = [](const std::string& t) {
+        std::string w;
+        for (unsigned char c : t)
+            if (std::isalnum(c) || c >= 0x80) w += char(c);
+        return w;
+    };
+    // Only when it has their words now: the user can have given it a text of its own, and a new page for HD is in no page for SD.
+    const bool both = page < of.size() && of[page] < sdNow.size() && words(join(hdNow)) == words(sdNow[of[page]]) && (!hdNow[page].empty() || sdNow[of[page]].empty());
+    if (!both) return files.write(campaignPlace(files, hdName(texts)), hd, error);
+    return storySetPage(sd, of[page], join(storyPages(hd))) && files.write(campaignPlace(files, hdName(texts)), hd, error) && files.write(campaignPlace(files, texts), sd, error);
 }
 
 bool campaignResetTexts(const ModFolderFiles& files, const std::string& texts, std::string& error) {

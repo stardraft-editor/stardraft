@@ -24,6 +24,7 @@ struct ModCampaignState {
 };
 ModCampaignState gModCampaign;
 void modStoryWait();  // (views_mod_story.inc)
+bool sdlModCampaignCommit();  // (sdl_mod_files.inc)
 void modCampaignWait() {
     if (gModCampaign.lister.valid()) gModCampaign.lister.wait();
     modStoryWait();
@@ -78,6 +79,13 @@ bool modCampaignList() {
         shellPost([folder, stamp, rev, l = std::move(l), problem, choices = std::move(choices), colors = std::move(colors), places = std::move(places)]() mutable {
             ModCampaignState& s = gModCampaign;
             s.listing = false;
+            // The selected mission stays selected when its place in the list changes. When it is gone, a text being typed goes into its file first.
+            if (s.folder == folder && s.rev == rev && s.selected >= 0 && s.selected < int(s.missions.size())) {
+                const auto same = [now = s.missions[size_t(s.selected)]](const auto& m) { return m.map == now.map && m.texts == now.texts && m.kind == now.kind && m.cinematic == now.cinematic; };
+                const auto it = std::find_if(l.begin(), l.end(), same);
+                if (it == l.end()) sdlModCampaignCommit();
+                else if (s.selected >= int(l.size()) || !same(l[size_t(s.selected)])) s.selected = int(it - l.begin());
+            }
             if (s.folder == folder && s.rev == rev) s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true, s.choices = std::move(choices), s.colors = std::move(colors), s.places = std::move(places), ++s.seen;
             else s.looked = {};
             modFilesRepaint();

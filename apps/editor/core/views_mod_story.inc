@@ -21,7 +21,9 @@ struct ModStoryState {
     std::vector<Job> jobs;
     bool working = false;
     std::wstring adding;  // a file of the user's goes into the mod: what shows (empty: none)
-    std::string video;    // the video that plays (its value), and its pictures once they are read
+    std::string video;    // the video that plays (its value; `videoOf`: with its mod and scale), and its pictures once they are read
+    std::string videoOf;
+    bool decoding = false;  // (one at a time)
     std::shared_ptr<const stardraft::PortraitVideo> frames;
     std::chrono::steady_clock::time_point started;
     std::future<void> worker, adder, player;
@@ -308,6 +310,7 @@ public:
         field_.setMultiline(true), field_.setWrap(true), field_.setVisible(false);
         field_.onChange = [this] { typed_ = true, invalidate(); };
         field_.onFocusLost = [this] { commit(); };
+        field_.onEscape = [this] { typed_ = false, showText(), focus(); };  // (the text as it was)
         add(field_, {0, 0, 0, 0});
     }
     bool focusable() const override { return true; }
@@ -334,7 +337,12 @@ public:
             }
             if (ok) take(std::move(now), tr(L"Changed the story text"));
         }
-        if (!ok) typed_ = true;  // (the text stays in its field, to be corrected)
+        if (!ok) {  // (the text stays in its field, to be corrected; the next try is about the file as it is now)
+            typed_ = true;
+            auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
+            if (now.size() == stories_.size()) stories_ = std::move(now), story_ = Story(stories_[size_t(which_)].bytes);
+            if (size_t(page_) >= story_.pages()) typed_ = false;
+        }
         if (!ok) shellErrorBox(widen(error), tr(L"Could not change the story text"));
         committing_ = false;
         return ok;
@@ -367,7 +375,7 @@ public:
                 gModStory.adding.clear();
                 if (ok) modCampaignChanged(value);
                 if (!ok) shellErrorBox(widen(error), tr(L"Could not add the file"));
-                else if (of_ == folder && texts_ == texts && which_ == which && page_ == page && story_.bytes() == was) use(sound ? "SOUND" : video ? "VIDEO" : "BACKGROUND", value);
+                else if (of_ == folder && texts_ == texts && which_ == which && page_ == page && story_.bytes() == was) use(sound ? "SOUND" : video ? videoName() : "BACKGROUND", value);
                 else setMessage(tr(L"Added ") + widen(value));
                 invalidate();
             });
@@ -527,8 +535,17 @@ private:
         if (stories_.empty()) return void(story_ = Story());
         if (story_.bytes() != stories_[size_t(which_)].bytes) story_ = Story(stories_[size_t(which_)].bytes);
         page_ = std::clamp(page_, 0, std::max(0, int(story_.pages()) - 1));
-        const std::string text = story_.text(size_t(page_));
-        if (narrow(field_.text()) != text) field_.setText(widen(text));
+        if (const std::string text = story_.text(size_t(page_)); other || (shown_ != text && narrow(field_.text()) != text)) showText();
+        else shown_ = text;
+    }
+    void showText() { shown_ = story_.text(size_t(page_)), field_.setText(widen(shown_)); }
+    std::string videoName() const { return isVideo(story_, size_t(page_)) ? story_.setting(size_t(page_), Part::Picture).name : "VIDEO"; }
+    // The files as they are after a change that is not of one page.
+    void reread(const std::wstring& done) {
+        auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
+        which_ = std::clamp(which_, 0, std::max(0, int(now.size()) - 1));
+        if (!now.empty()) return take(std::move(now), done);
+        stories_.clear(), modCampaignChanged(texts_), setMessage(done);
     }
     void select(int page) {
         if (page == page_ || !commit()) return;
@@ -585,16 +602,14 @@ private:
     void reset() {
         std::string error;
         const bool ok = stardraft::campaignResetTexts(stardraft::ModFolderFiles(shellState().data, of_), texts_, error);
-        gModCampaign.stamp.clear(), modCampaignChanged(texts_);
-        if (!ok) return shellErrorBox(widen(error), tr(L"Could not reset the story text"));
-        setMessage(tr(L"Reset the story text"));
+        reread(ok ? tr(L"Reset the story text") : tr(L"Could not reset the story text"));
+        if (!ok) shellErrorBox(widen(error), tr(L"Could not reset the story text"));
     }
     void back() {
         std::string error;
         const bool ok = stardraft::campaignStoryBack(stardraft::ModFolderFiles(shellState().data, of_), stories_[size_t(which_)], error);
-        modCampaignChanged(texts_);
-        if (!ok) return shellErrorBox(widen(error), tr(L"Could not change the story text"));
-        setMessage(tr(L"Restored the previous version"));
+        reread(ok ? tr(L"Restored the previous version") : tr(L"Could not change the story text"));
+        if (!ok) shellErrorBox(widen(error), tr(L"Could not change the story text"));
     }
     draw::Point below(draw::Rect r) const {
         const draw::Point o = origin();
@@ -724,8 +739,13 @@ private:
     void stop() { gModStory.video.clear(), gModStory.frames.reset(), frame_ = draw::Bitmap(), frameOf_ = -1; }
     void playVideo(const std::string& value) {
         if (!gModStory.video.empty()) return stop();
-        gModStory.video = value;
-        gModStory.player = std::async(std::launch::async, [value, folder = of_, sd = sd(), data = &shellState().data] {
+        gModStory.video = value, gModStory.videoOf = (sd() ? "SD " : "HD ") + narrow(of_.wstring()) + "|" + value;
+        if (!gModStory.decoding) decode();  // (else after the one that is being read)
+    }
+    void decode() {
+        const std::string value = gModStory.video, key = gModStory.videoOf;
+        gModStory.decoding = true;
+        gModStory.player = std::async(std::launch::async, [this, value, key, folder = of_, sd = sd(), data = &shellState().data] {
             auto v = std::make_shared<stardraft::PortraitVideo>();
             std::string error;
             try {
@@ -737,8 +757,10 @@ private:
             } catch (const std::exception& e) {
                 error = e.what();
             }
-            shellPost([value, v, error] {
-                if (gModStory.video != value) return;
+            shellPost([this, key, v, error] {
+                gModStory.decoding = false;
+                if (gModStory.video.empty()) return;
+                if (gModStory.videoOf != key) return decode();
                 if (v->frames.empty()) gModStory.video.clear(), setMessage(tr(L"Could not play the video. ") + widen(error));
                 else gModStory.frames = v, gModStory.started = std::chrono::steady_clock::now();
                 modStoryRepaint();
@@ -928,7 +950,7 @@ private:
         const bool video = isVideo(story_, size_t(page_));
         const std::string got = pickFile(at, tr(L"Search videos"), gModCampaign.choices.videos, video ? now.value : "", false);
         if (got == "?") browse(shellTr(L"Select video"), shellTr(L"Videos (*.webm)"), L"*.webm");
-        else if (!got.empty()) use(video ? now.name : "VIDEO", got);
+        else if (!got.empty()) use(videoName(), got);
     }
     void pickSound(draw::Rect at) {
         const std::string got = pickFile(at, tr(L"Search sounds"), gModCampaign.choices.sounds, story_.setting(size_t(page_), Part::Sound).value, true);

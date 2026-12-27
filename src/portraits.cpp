@@ -120,6 +120,7 @@ uint8_t clamp8(int v) { return uint8_t(std::clamp(v, 0, 255)); }
 }  // namespace
 
 bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most, bool alpha, int width) {
+    int firstW = 0, firstH = 0;  // (a frame of another size is left out: all pictures of a video have one)
     WebmFrames w;
     parseLevel(file, w, nullptr);
     const WebmTrack* video = nullptr;
@@ -151,6 +152,8 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
         vpx_codec_iter_t it = nullptr;
         while (const vpx_image_t* img = vpx_codec_get_frame(&ctx, &it)) {
             const int W = int(img->d_w), H = int(img->d_h);
+            if (!firstW) firstW = W, firstH = H;
+            if (W != firstW || H != firstH) continue;
             out.width = W, out.height = H;
             std::vector<uint8_t> rgba(size_t(W) * H * 4);
             const bool rgb = img->cs == VPX_CS_SRGB;  // 4:4:4 RGB: the planes are G, B, R
