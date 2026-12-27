@@ -207,7 +207,7 @@ Copied the location	已复制地点
 Select location first	请先选择一个地点
 Nothing to cut there: make the selection larger	这里没有可剪切的内容: 请扩大选择区域
 Cut the terrain: 	已剪切地形: 
- null tiles in its place (one undo step)	 个空白瓦片放在原位 (一步撤销)
+ null tiles in its place (one undo step)	 个空白图块放在原位 (一步撤销)
 Select units to duplicate	请选择要复制的单位
 Deleted 	已删除 
 Selected 	已选择 
@@ -257,7 +257,7 @@ Moved 	已移动
 The units do not fit there. They stay where they were.	单位在那里放不下. 它们留在原位.
 The units do not fit along the drag. They stay where they were.	沿拖动路径的单位放不下. 它们留在原位.
 Pasted terrain. To stop pasting, right-click or press Esc.	已粘贴地形. 要停止粘贴, 请右键单击或按 Esc.
- tiles. Press Ctrl+C to copy them.	 个瓦片. 按 Ctrl+C 复制它们.
+ tiles. Press Ctrl+C to copy them.	 个图块. 按 Ctrl+C 复制它们.
 Cleared the terrain selection	已清除地形选区
 Created 	已创建 
  (inverted: it holds air units only)	 (反转: 只包含空中单位)
@@ -296,7 +296,7 @@ Place unit	放置单位
 Place doodad	放置装饰物
 Go to location	转到地点
 Place sprite	放置精灵
-Place tile	放置瓦片
+Place tile	放置图块
 Replace with unit	替换为单位
 Replace with doodad	替换为装饰物
 Replace with sprite	替换为精灵
@@ -316,7 +316,7 @@ the Briefing workspace	简报工作区
 Assets	素材
 the Assets workspace	素材工作区
 Properties	属性
-Map properties: the title, size and tileset, players and forces (Ctrl+M)	地图属性: 标题、大小和瓦片集、玩家和队伍 (Ctrl+M)
+Map properties: the title, size and tileset, players and forces (Ctrl+M)	地图属性: 标题、大小和图块集、玩家和队伍 (Ctrl+M)
 Project	项目
 the Project page	项目页面
 Build the map of the project with euddraft (Ctrl+B)	使用 euddraft 编译项目的地图 (Ctrl+B)
@@ -381,7 +381,7 @@ Could not change the location: 	无法更改位置:
 Location properties	位置属性
 Read-only. A change to this value stops the map in StarCraft: Remastered.	只读。更改此值会使地图在 StarCraft: Remastered 中停止运行。
 Read-only. The address of this value in the game memory is not known.	只读。此值在游戏内存中的地址未知。
-1 tile: 32 x 32 px	1 瓦片: 32 x 32 像素
+1 tile: 32 x 32 px	1 图块: 32 x 32 像素
 Drag to move the addon	拖动以移动附加组件
 Drag to change the width. Hold Shift for single pixels.	拖动以更改宽度。按住 Shift 可逐像素调整。
 Drag to change the height. Hold Shift for single pixels.	拖动以更改高度。按住 Shift 可逐像素调整。
@@ -391,8 +391,8 @@ Drag to change: 	拖动以更改:
 Drag to change the attack angle	拖动以更改攻击角度
 Drag to change the launch spin	拖动以更改发射旋转
 Drag to move the point where the graphic starts	拖动以移动图形的起始点
-%d frames to top speed  ·  %.2f px/frame  ·  %d frames for 8 tiles	达到最高速度需 %d 帧  ·  %.2f 像素/帧  ·  8 瓦片需 %d 帧
-turns back in a curve %.1f tiles wide, in %d frames	以弧线掉头，宽 %.1f 瓦片，用时 %d 帧
+%d frames to top speed  ·  %.2f px/frame  ·  %d frames for 8 tiles	达到最高速度需 %d 帧  ·  %.2f 像素/帧  ·  8 图块需 %d 帧
+turns back in a curve %.1f tiles wide, in %d frames	以弧线掉头，宽 %.1f 图块，用时 %d 帧
 does not turn	不转向
 The path when the unit turns back at top speed	以最高速度掉头时的路径
 The path of this unit when it moves right at top speed and turns back (a half turn). The ring is where it starts, the dot where it moves away. A larger Turn Radius turns faster: the curve is tighter.	此单位以最高速度向右移动并掉头(半圈)时的路径。圆环为起点，圆点为离开的位置。转向半径越大，转向越快：曲线越窄。
@@ -805,7 +805,7 @@ Brush shape: square	笔刷形状：方形
 Brush shape: circle	笔刷形状：圆形
 One step more	增加一步
 One step less	减少一步
-Brush size: 1 to 32 (Alt+wheel on the map)	画笔大小：1 到 32（在地图上也可用 Alt+滚轮）
+Brush size: 1 to 32 (Alt+wheel on the map)	笔刷大小：1 到 32（在地图上也可用 Alt+滚轮）
 Density	密度
 No symmetry	无对称
 Mirror left and right	左右镜像
@@ -1446,22 +1446,22 @@ Could not read the sound: 	无法读取声音:
 Imported 	已导入 
 Game	游戏
 Game sound	游戏声音
-Null tiles	空瓦片
+Null tiles	空图块
 Doodad #	装饰物 #
 , row 	, 行 
 Group 	组 
-, tile 	, 瓦片 
-Null tile	空瓦片
-All tiles	所有瓦片
-All tiles but the null tiles	除空瓦片外的所有瓦片
-Doodad tiles	装饰物瓦片
-Click a tile to place it	点击瓦片以放置
-: click or drag to place it (the brush's size and shape)	: 点击或拖动以放置（画笔的大小和形状）
-the Tiles list	瓦片列表
- tiles: Spray places one of them at random	 个瓦片：喷洒会随机放置其中一个
-Search tiles: group number, terrain, doodad	搜索瓦片：组号、地形、装饰物
- 1 tile	 1 个瓦片
-The tiles are the same already	瓦片已经相同
+, tile 	, 图块 
+Null tile	空图块
+All tiles	所有图块
+All tiles but the null tiles	除空图块外的所有图块
+Doodad tiles	装饰物图块
+Click a tile to place it	点击图块以放置
+: click or drag to place it (the brush's size and shape)	: 点击或拖动以放置（笔刷的大小和形状）
+the Tiles list	图块列表
+ tiles: Spray places one of them at random	 个图块：喷洒会随机放置其中一个
+Search tiles: group number, terrain, doodad	搜索图块：组号、地形、装饰物
+ 1 tile	 1 个图块
+The tiles are the same already	图块已经相同
 . Removed 	. 已移除 
  doodad under them	 个位于其下的装饰物
  doodads under them	 个位于其下的装饰物
@@ -1706,7 +1706,7 @@ Text color	文字颜色
  are hidden (View > Layers)	 已隐藏（查看 > 图层）
  has the same type, owner and position. Move one of them, or the triggers can find the wrong unit	 与另一个单位的类型、拥有者和位置相同。请移动其中一个，否则触发器可能找错单位
  tiles)	 个图块)
- tiles: Brush, Spray and Fill place one of them at random	 个图块：画笔、喷涂和填充各随机放置其中之一
+ tiles: Brush, Spray and Fill place one of them at random	 个图块：笔刷、喷涂和填充各随机放置其中之一
  units: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	 个单位：单击放置，再次单击可继续放置。R 旋转，M 镜像。右键单击或按 Esc 停止。
  units: the limit (Options > Program options > Map unit limit)	 个单位：上限（选项 > 程序选项 > 地图单位上限）
 &Assets workspace	资源工作区(&A)
@@ -1721,7 +1721,7 @@ Add script	添加脚本
 Added to the favorites: 	已加入收藏: 
 Crash reports: ask at the next start after a crash	崩溃报告：崩溃后在下次启动时询问
 Automatic (the language of Windows)	自动（Windows 语言）
-Brush: place the tile selected in the Tiles list, with the brush's size and shape. Several tiles selected: each tile one of them at random (a scatter).	画笔：以画笔的大小和形状放置在“图块”列表中选中的图块。选中多个图块时，每个位置随机放置其中之一（散布）。
+Brush: place the tile selected in the Tiles list, with the brush's size and shape. Several tiles selected: each tile one of them at random (a scatter).	笔刷：以笔刷的大小和形状放置在“图块”列表中选中的图块。选中多个图块时，每个位置随机放置其中之一（散布）。
 Could not write 	无法写入 
 Did not open 	未能打开 
 English	English
@@ -1907,11 +1907,11 @@ Align right (code 12)	右对齐（代码 12）
 : search unit types	：搜索单位类型
 : search the map's locations	：搜索地图位置
 : default value	：默认值
-Brush height: 1 to 32. Empty is the same as the size.	画笔高度：1 到 32。留空时与大小相同。
+Brush height: 1 to 32. Empty is the same as the size.	笔刷高度：1 到 32。留空时与大小相同。
 Diamond	菱形
 Square	正方形
 Circle	圆形
-Brush shape: diamond, square or circle	画笔形状：菱形、方形或圆形
+Brush shape: diamond, square or circle	笔刷形状：菱形、方形或圆形
 The height is the same as the size. Click to give the height a value of its own.	高度与大小相同。点击可为高度设置单独的值。
 The height has a value of its own. Click to make it the same as the size.	高度有单独的值。点击使其与大小相同。
 Unit name   (empty: 	单位名称   （留空：
@@ -2540,8 +2540,8 @@ Lifted	升起
 Link selected units	连接所选单位
 Go to linked unit	跳到连接的单位
  locations	 个位置
-Brushes	画笔数
-Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	画笔数：画笔以相等步长绕对称中心旋转。1：一个画笔，2：两个（半圈），4：四个（四分之一圈），1 到 64。单击可输入数字。箭头和鼠标滚轮可更改。在等距地形上，除非旋转能保持菱形（2，以及宽度为高度两倍的地图上的 4），否则副本会移到最近的菱形。
+Brushes	笔刷数
+Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	笔刷数：笔刷以相等步长绕对称中心旋转。1：一个笔刷，2：两个（半圈），4：四个（四分之一圈），1 到 64。单击可输入数字。箭头和鼠标滚轮可更改。在等距地形上，除非旋转能保持菱形（2，以及宽度为高度两倍的地图上的 4），否则副本会移到最近的菱形。
 Start locations	起始位置
 &Place them	放置(&P)
 &Save anyway	仍然保存(&S)
@@ -2763,7 +2763,7 @@ top right to bottom left	右上到左下
 Line	直线
 Contour	轮廓
 Polygon	多边形
-Line: drag from the start to the end of the line. The release paints the line, with the brush's size and shape.	直线：从线的起点拖动到终点。松开按钮后，按画笔的大小和形状绘制直线。
+Line: drag from the start to the end of the line. The release paints the line, with the brush's size and shape.	直线：从线的起点拖动到终点。松开按钮后，按笔刷的大小和形状绘制直线。
 Contour: drag to draw a shape. The release closes the shape and fills it.	轮廓：拖动以绘制形状。松开按钮后，形状闭合并被填充。
 Polygon: click to add points. Double-click to close the polygon and fill it. Hold Shift to lock the angle. Esc stops the polygon.	多边形：单击以添加点。双击闭合多边形并填充。按住 Shift 可锁定角度。按 Esc 停止多边形。
 Could not paint the terrain. The map has no isometric terrain data.	无法绘制地形。地图没有等距地形数据。
@@ -2779,9 +2779,9 @@ Stopped the line	已停止直线
 Stopped the contour	已停止轮廓
 Stopped the polygon	已停止多边形
 Jumble	打乱
-Jumble: mix the terrains in the brush at random. The edges between them are corrected. Drag to jumble more.	打乱：随机混合画笔内的地形。地形之间的边缘会被修正。拖动可打乱更多。
+Jumble: mix the terrains in the brush at random. The edges between them are corrected. Drag to jumble more.	打乱：随机混合笔刷内的地形。地形之间的边缘会被修正。拖动可打乱更多。
 Jumbled the terrain	已打乱地形
-Did not jumble: the brush has only one terrain under it	未打乱：画笔下只有一种地形
+Did not jumble: the brush has only one terrain under it	未打乱：笔刷下只有一种地形
 Select a unit in the list first	请先在列表中选择一个单位
 Select a doodad in the list first	请先在列表中选择一个装饰物
 Filled the ground with 	已填充地面：
@@ -2898,7 +2898,7 @@ Turn clockwise what is on the cursor (R)	顺时针旋转光标上的内容 (R)
 Turn back what is on the cursor (Shift+R)	逆时针旋转光标上的内容 (Shift+R)
 Mirror left and right what is on the cursor (M)	左右镜像光标上的内容 (M)
 Mirror top and bottom what is on the cursor (Shift+M)	上下镜像光标上的内容 (Shift+M)
-Nothing to turn: copy terrain (Ctrl+C), or select custom terrain or copied tiles for the Brush	没有可旋转的内容：复制地形 (Ctrl+C)，或为画笔选择自定义地形或复制的图块
+Nothing to turn: copy terrain (Ctrl+C), or select custom terrain or copied tiles for the Brush	没有可旋转的内容：复制地形 (Ctrl+C)，或为笔刷选择自定义地形或复制的图块
 Paste tiles: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	粘贴图块：单击放置，再次单击放置更多。R 旋转，M 镜像。右键或 Esc 停止。
 Paste terrain: click to place it, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	粘贴地形：单击放置，再次单击放置更多。R 旋转，M 镜像。右键或 Esc 停止。
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	已旋转图块：每个图块的图像保持不变，因此边缘和悬崖可能不吻合
@@ -2914,7 +2914,7 @@ Turned the copy (R and Shift+R turn it, M and Shift+M mirror it)	已旋转副本
 Mirrored the copy top and bottom	已上下镜像副本
 Mirrored the copy left and right	已左右镜像副本
 Paste: click to place the copy, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	粘贴：单击放置副本，再次单击放置更多。R 旋转，M 镜像。右键或 Esc 停止。
-Density: how much of the brush each spray paints, 1 to 100%. Click to type a number. The arrows and the mouse wheel change it.	密度：每次喷涂绘制画笔的比例，1 到 100%。单击可输入数字。箭头和鼠标滚轮可更改。
+Density: how much of the brush each spray paints, 1 to 100%. Click to type a number. The arrows and the mouse wheel change it.	密度：每次喷涂绘制笔刷的比例，1 到 100%。单击可输入数字。箭头和鼠标滚轮可更改。
 Density: how much of the brush each spray fills, 1 to 100%	密度：每次喷洒填充笔刷的比例，1 到 100%
 Mask: painting changes only the terrains with an outline. Alt+click takes one out.	蒙版：绘制只更改带轮廓的地形。Alt+单击可移除一个。
 No mask: painting changes all terrains	无蒙版：绘制会更改所有地形
@@ -3486,7 +3486,7 @@ Nothing more to search	没有更多可搜索的内容
 %.0f FPS  ·  %.0f MB	%.0f FPS  ·  %.0f MB
 %.0f MB	%.0f MB
 Copy as te&xt	复制为文本(&X)
-Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.	已将所选地形复制为文本。在地形模式中按 Ctrl+V 可将其设为画笔。
+Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.	已将所选地形复制为文本。在地形模式中按 Ctrl+V 可将其设为笔刷。
 A doodad is on this tile. Doodad tiles have no variations.	此图块上有装饰物。装饰物图块没有变体。
 This tile has no such variation	此图块没有该变体
 The tile uses variation %d of %d already	图块已在使用变体 %d/%d
@@ -3886,7 +3886,7 @@ A unit casts an order on a unit	单位对单位施放命令
 {unit} casts {order} on a unit less than {range} pixels away; put {unitloc} on it and {pointloc} on the target	{unit} 对小于 {range} 像素远的单位施放 {order}；将 {unitloc} 放在单位上，将 {pointloc} 放在目标上
 Key:	快捷键：
 Player 1 to Player 8	玩家 1 至玩家 8
-Brush: paint with the brush size and shape. Drag to paint more.	画笔：以画笔的大小和形状绘制。拖动以绘制更多。
+Brush: paint with the brush size and shape. Drag to paint more.	笔刷：以笔刷的大小和形状绘制。拖动以绘制更多。
 Rectangle: drag from one corner to the other. Hold Shift for a square.	矩形：从一个角拖到另一个角。按住 Shift 绘制正方形。
 Fill: click to fill the connected tiles or the selection. Shift+click fills every tile.	填充：单击可填充相连的图块或选区。Shift+单击填充所有图块。
 1 to 9	1 至 9
@@ -6084,13 +6084,13 @@ Any walkability	任意可通行性
 Fully walkable	完全可通行
 Mostly walkable	大部分可通行
 Walkable pattern	可通行图案
-Show the tiles with this many walkable blocks, of the 16 in a tile	显示具有此数量可通行小块的瓦片（每个瓦片 16 个小块）
+Show the tiles with this many walkable blocks, of the 16 in a tile	显示具有此数量可通行小块的图块（每个图块 16 个小块）
 Mark the walkable blocks	标记可通行的小块
-The list shows the tiles with exactly these walkable blocks	列表显示恰好具有这些可通行小块的瓦片
-Add this tile	添加此瓦片
+The list shows the tiles with exactly these walkable blocks	列表显示恰好具有这些可通行小块的图块
+Add this tile	添加此图块
 No custom terrain is selected	未选择自定义地形
- tiles: the Brush, Spray and Fill place them at random	 个瓦片：画笔、喷洒和填充会随机放置它们
- custom terrains: the Brush and Spray place them at random	 个自定义地形：画笔和喷洒会随机放置它们
+ tiles: the Brush, Spray and Fill place them at random	 个图块：笔刷、喷洒和填充会随机放置它们
+ custom terrains: the Brush and Spray place them at random	 个自定义地形：笔刷和喷洒会随机放置它们
 Spray: 	喷洒：
 . Hold the button to place it at random.	。按住按钮可随机放置。
 Walkable: 	可通行：
@@ -6489,7 +6489,7 @@ Source	来源
 &Notes panel	备注面板
 &Notes	备注
 Search notes	搜索备注
-Brush: draw a line	画笔：画线
+Brush: draw a line	笔刷：画线
 Rectangle: drag from corner to corner. Hold Shift for a square.	矩形：从一角拖到另一角。按住 Shift 为正方形。
 Ellipse: drag from corner to corner. Hold Shift for a circle.	椭圆：从一角拖到另一角。按住 Shift 为圆形。
 Filled ellipse: drag from corner to corner. Hold Shift for a circle.	填充椭圆：从一角拖到另一角。按住 Shift 为圆形。
@@ -6506,7 +6506,7 @@ Dark red	深红
 Dark blue	深蓝
 Dark green	深绿
 Select notes: click or drag a box. Drag notes to move them.	选择备注：单击或拖出方框。拖动备注可移动。
-Erase: drag over notes to delete the parts under the brush	擦除：在备注上拖动，删除画笔下的部分
+Erase: drag over notes to delete the parts under the brush	擦除：在备注上拖动，删除笔刷下的部分
 Line: drag from the start to the end. Hold Shift to lock the angle.	直线：从起点拖到终点。按住 Shift 锁定角度。
 Contour: drag to draw a shape. The release closes the shape.	轮廓：拖动以绘制形状。松开即闭合形状。
 Polygon: click to add points. Double-click to close the polygon.	多边形：单击添加点。双击闭合多边形。
@@ -6517,7 +6517,7 @@ Use this color	使用此颜色
 Text background	文本背景
 The opacity of the color inside a closed shape	封闭形状内部颜色的不透明度
 The letter height, in map pixels	文字高度（地图像素）
-The brush width, in map pixels (Alt+wheel)	画笔宽度，以地图像素为单位 (Alt+滚轮)
+The brush width, in map pixels (Alt+wheel)	笔刷宽度，以地图像素为单位 (Alt+滚轮)
 The line thickness, in map pixels (Alt+wheel)	线条粗细，以地图像素为单位 (Alt+滚轮)
 Could not change the notes. A newer version of StarDraft 2 made them.	无法更改备注。它们由更新版本的 StarDraft 2 创建。
 A map has at most %d notes	一张地图最多有 %d 条备注
@@ -6526,7 +6526,7 @@ Changed the text	已更改文本
 Deleted the text	已删除文本
 Added the line	已添加线条
 Added the shape	已添加形状
-Deleted the notes under the brush	已删除画笔下的备注
+Deleted the notes under the brush	已删除笔刷下的备注
 A polygon has at least 3 points	多边形至少有 3 个点
 Select the notes to copy first	请先选择要复制的备注
 Showed the notes	已显示备注

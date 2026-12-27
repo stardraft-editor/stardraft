@@ -4220,11 +4220,11 @@ Lakes: about 5% of the map	Lagos: cerca de 5% do mapa
 Water along the map's edge: about 12% of the map	Água ao longo da borda do mapa: cerca de 12% do mapa
 Few	Poucos
 Many	Muitos
-No doodads	Sem doodads
-About 0.5 doodads for each 100 tiles	Cerca de 0,5 doodad a cada 100 blocos
-About 1 doodad for each 100 tiles, as most ladder maps	Cerca de 1 doodad a cada 100 blocos, como a maioria dos mapas de ladder
-About 2 doodads for each 100 tiles	Cerca de 2 doodads a cada 100 blocos
-Doodads go on the map that Create makes, not on the preview	Os doodads vão no mapa que Criar faz, não na pré-visualização
+No doodads	Sem adornos
+About 0.5 doodads for each 100 tiles	Cerca de 0,5 adorno a cada 100 blocos
+About 1 doodad for each 100 tiles, as most ladder maps	Cerca de 1 adorno a cada 100 blocos, como a maioria dos mapas de ladder
+About 2 doodads for each 100 tiles	Cerca de 2 adornos a cada 100 blocos
+Doodads go on the map that Create makes, not on the preview	Os adornos vão no mapa que Criar faz, não na pré-visualização
 Generate again	Gerar de novo
 Forward	Avançar
 Copy the seed code: the seed and the pins	Copiar o código da semente: a semente e os fixados
@@ -4256,7 +4256,7 @@ Terrain mix	Mistura de terreno
 Rest	Resto
 The ground, the high ground and the water	O chão, o terreno alto e a água
 Close page	Fechar a página
-Make this map in a tab of its own, with its doodads	Criar este mapa em uma aba própria, com os doodads
+Make this map in a tab of its own, with its doodads	Criar este mapa em uma aba própria, com os adornos
 Rush	Rush
 Natural	Natural
 bases	bases
@@ -4530,7 +4530,7 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Convert map to project	Converter este mapa em projeto
 Move values	Mover os valores
 Keep them in the map	Mantê-los no mapa
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 nenhum, 67 cerca de 1 doodad a cada 100 quadrados (a maioria dos mapas de ladder), 100 cerca de 2. Os doodads vão no mapa que Criar faz, não na prévia.
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 nenhum, 67 cerca de 1 adorno a cada 100 quadrados (a maioria dos mapas de ladder), 100 cerca de 2. Os adornos vão no mapa que Criar faz, não na prévia.
 How much the patches' outlines bend	Quanto os contornos das manchas se curvam
 How small the patches of the other terrains are	Quão pequenas são as manchas dos outros terrenos
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Quão irregulares são as bordas dos planaltos e da costa (as bases mantêm as suas)
@@ -4694,10 +4694,10 @@ Could not take the screenshot	Não foi possível fazer a captura
 All that pass (%d)	Todos que passam (%d)
 %d used	%d usados
 New layout	Nova disposição
-No doodad passes the filter	Nenhum doodad passa no filtro
-%d doodads in the selection	%d doodads na seleção
-%d doodads on the map	%d doodads no mapa
-Check a doodad to use	Marque um doodad para usar
+No doodad passes the filter	Nenhum adorno passa no filtro
+%d doodads in the selection	%d adornos na seleção
+%d doodads on the map	%d adornos no mapa
+Check a doodad to use	Marque um adorno para usar
 Decorate fills the selection	Decorar preenche a seleção
 Decorate fills the map	Decorar preenche o mapa
 Decorat&e selection…	D&ecorar seleção…

@@ -2349,12 +2349,12 @@ Fog of war is hidden	La niebla de guerra está oculta
  actions deleted	 acciones eliminadas
  conditions deleted	 condiciones eliminadas
 &Decorate terrain	&Decorar el terreno
-A &few doodads	&Pocos doodads
-&Some doodads	&Algunos doodads
-&Many doodads	&Muchos doodads
-No doodad fits the terrain there	Ningún doodad encaja en el terreno allí
-Decorate with doodads	Decorar con doodads
-After the terrain, put doodads where they fit the terrain	Después del terreno, poner doodads donde encajan
+A &few doodads	&Pocos decorados
+&Some doodads	&Algunos decorados
+&Many doodads	&Muchos decorados
+No doodad fits the terrain there	Ningún decorado encaja en el terreno allí
+Decorate with doodads	Decorar con decorados
+After the terrain, put doodads where they fit the terrain	Después del terreno, poner decorados donde encajan
 &Campaign	&Campaña
 &New campaign…	&Nueva campaña…
 &Open campaign…	&Abrir campaña…
@@ -2727,7 +2727,7 @@ Not available now: 	No disponible ahora:
 Turn &off all overlays	&Desactivar todas las superposiciones
 Hid all overlays	Se ocultaron todas las superposiciones
 Terrain &pie palette	&Paleta circular de terreno
-The pie palette has no terrains for this tileset	La paleta circular no tiene terrenos para este conjunto de casillas
+The pie palette has no terrains for this tileset	La paleta circular no tiene terrenos para este tileset
 Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	Primero seleccione la carpeta de StarCraft (Examinar, en la página de inicio): un mapa nuevo necesita los archivos del juego
 No StarCraft game files found. Select the StarCraft folder on the start page (Browse).	No se encontraron los archivos del juego StarCraft. Elija la carpeta de StarCraft en la página de inicio (Examinar).
 Reset all settings…	Restablecer toda la configuración del programa…
@@ -3245,8 +3245,8 @@ Clear the terrain mas&k	Quitar la más&cara del terreno
 Do not &ask again	No volver a pregunt&ar
 A save does not ask about missing start locations. To ask again: Program options > Saving maps.	Al guardar no se pregunta por las ubicaciones de inicio que faltan. Para volver a preguntar: Opciones del programa > Guardar mapas.
 D&rag to move objects	A&rrastrar para mover objetos
-A drag moves units, doodads, sprites and locations	Arrastrar mueve unidades, doodads, sprites y ubicaciones
-A drag does not move units, doodads, sprites or locations	Arrastrar no mueve unidades, doodads, sprites ni ubicaciones
+A drag moves units, doodads, sprites and locations	Arrastrar mueve unidades, decorados, sprites y ubicaciones
+A drag does not move units, doodads, sprites or locations	Arrastrar no mueve unidades, decorados, sprites ni ubicaciones
 A drag does not move objects. To move them: Options > Drag to move objects.	Arrastrar no mueve objetos. Para moverlos: Opciones > Arrastrar objetos para moverlos.
 Painting terrain	Pintar terreno
 Detailed tiles	Casillas detalladas
@@ -3291,7 +3291,7 @@ More	Más
 Hide advanced values	Ocultar los valores menos usados
 Show advanced values	Mostrar valores avanzados
 Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	Casillas detalladas: con qué frecuencia la pintura coloca una casilla detallada, de 0 a 100%. StarCraft: 5%.
-Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Las unidades, doodads y sprites se quedan en el mapa: solo el terreno de una capa sale de él
+Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Las unidades, decorados y sprites se quedan en el mapa: solo el terreno de una capa sale de él
 &Hide what is outside of the map	&Ocultar lo que está fuera del mapa
 Layer settings	Ajustes de las capas
 Layers: what is outside of the map is hidden	Capas: lo que está fuera del mapa está oculto
@@ -3300,13 +3300,13 @@ Map layers	Capas del mapa
 &Map layers	Capas del &mapa
 Move layer	Mover capa
 Search terrains	Buscar terrenos
-Search doodads	Buscar doodads
+Search doodads	Buscar decorados
 Search locations	Buscar ubicaciones
 Search sprites	Buscar sprites
 Search layers	Buscar capas
 Search tiles	Buscar casillas
 Search custom terrain	Buscar terreno personalizado
-Search tiles by their group number, terrain or doodad	Buscar casillas por su número de grupo, terreno o doodad
+Search tiles by their group number, terrain or doodad	Buscar casillas por su número de grupo, terreno o decorado
 StarDraft Discord server	Servidor de Discord de StarDraft
 Only	Solo
 Edit unit type in Data	Editar el tipo de unidad en Datos
@@ -3487,7 +3487,7 @@ Nothing more to search	No queda nada por buscar
 %.0f MB	%.0f MB
 Copy as te&xt	Copiar como te&xto
 Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.	Se copió el terreno seleccionado como texto. Ctrl+V en el modo Terreno lo convierte en el pincel.
-A doodad is on this tile. Doodad tiles have no variations.	Hay un doodad en esta casilla. Las casillas de doodads no tienen variaciones.
+A doodad is on this tile. Doodad tiles have no variations.	Hay un decorado en esta casilla. Las casillas de decorados no tienen variaciones.
 This tile has no such variation	Esta casilla no tiene esa variación
 The tile uses variation %d of %d already	La casilla ya usa la variación %d de %d
 Variation %d of %d on the tile (Ctrl+Z undoes it)	Variación %d de %d en la casilla (Ctrl+Z lo deshace)
@@ -4220,11 +4220,11 @@ Lakes: about 5% of the map	Lagos: alrededor del 5% del mapa
 Water along the map's edge: about 12% of the map	Agua a lo largo del borde del mapa: alrededor del 12% del mapa
 Few	Pocos
 Many	Muchos
-No doodads	Sin doodads
-About 0.5 doodads for each 100 tiles	Alrededor de 0,5 doodads por cada 100 casillas
-About 1 doodad for each 100 tiles, as most ladder maps	Alrededor de 1 doodad por cada 100 casillas, como la mayoría de los mapas de escalera
-About 2 doodads for each 100 tiles	Alrededor de 2 doodads por cada 100 casillas
-Doodads go on the map that Create makes, not on the preview	Los doodads van en el mapa que hace Crear, no en la vista previa
+No doodads	Sin decorados
+About 0.5 doodads for each 100 tiles	Alrededor de 0,5 decorados por cada 100 casillas
+About 1 doodad for each 100 tiles, as most ladder maps	Alrededor de 1 decorado por cada 100 casillas, como la mayoría de los mapas de escalera
+About 2 doodads for each 100 tiles	Alrededor de 2 decorados por cada 100 casillas
+Doodads go on the map that Create makes, not on the preview	Los decorados van en el mapa que hace Crear, no en la vista previa
 Generate again	Generar de nuevo
 Forward	Adelante
 Copy the seed code: the seed and the pins	Copiar el código de semilla: la semilla y los anclajes
@@ -4256,7 +4256,7 @@ Terrain mix	Mezcla de terreno
 Rest	Resto
 The ground, the high ground and the water	El suelo, el terreno alto y el agua
 Close page	Cerrar la página
-Make this map in a tab of its own, with its doodads	Hacer este mapa en una pestaña propia, con sus doodads
+Make this map in a tab of its own, with its doodads	Hacer este mapa en una pestaña propia, con sus decorados
 Rush	Rush
 Natural	Natural
 bases	bases
@@ -4530,7 +4530,7 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Convert map to project	Convertir este mapa en proyecto
 Move values	Mover los valores
 Keep them in the map	Dejarlos en el mapa
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 ninguno, 67 cerca de 1 doodad por cada 100 casillas (la mayoría de mapas de ladder), 100 cerca de 2. Los doodads van en el mapa que hace Crear, no en la vista previa.
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 ninguno, 67 cerca de 1 decorado por cada 100 casillas (la mayoría de mapas de ladder), 100 cerca de 2. Los decorados van en el mapa que hace Crear, no en la vista previa.
 How much the patches' outlines bend	Cuánto se curvan los contornos de los parches
 How small the patches of the other terrains are	Qué tan pequeños son los parches de los otros terrenos
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Qué tan irregulares son los bordes de las mesetas y de la costa (las bases conservan los suyos)
@@ -4694,10 +4694,10 @@ Could not take the screenshot	No se pudo tomar la captura
 All that pass (%d)	Todos los que pasan (%d)
 %d used	%d usados
 New layout	Nueva disposición
-No doodad passes the filter	Ningún doodad pasa el filtro
-%d doodads in the selection	%d doodads en la selección
-%d doodads on the map	%d doodads en el mapa
-Check a doodad to use	Marca un doodad para usar
+No doodad passes the filter	Ningún decorado pasa el filtro
+%d doodads in the selection	%d decorados en la selección
+%d doodads on the map	%d decorados en el mapa
+Check a doodad to use	Marca un decorado para usar
 Decorate fills the selection	Decorar llena la selección
 Decorate fills the map	Decorar llena el mapa
 Decorat&e selection…	D&ecorar selección…

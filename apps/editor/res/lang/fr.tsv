@@ -3245,8 +3245,8 @@ Clear the terrain mas&k	Effacer le mas&que de terrain
 Do not &ask again	Ne plus dem&ander
 A save does not ask about missing start locations. To ask again: Program options > Saving maps.	L'enregistrement ne demande plus pour les positions de départ manquantes. Pour le réactiver : Options du programme > Enregistrement des cartes.
 D&rag to move objects	Faire &glisser les objets pour les déplacer
-A drag moves units, doodads, sprites and locations	Un glisser déplace les unités, doodads, sprites et emplacements
-A drag does not move units, doodads, sprites or locations	Un glisser ne déplace pas les unités, doodads, sprites ni emplacements
+A drag moves units, doodads, sprites and locations	Un glisser déplace les unités, décors, sprites et emplacements
+A drag does not move units, doodads, sprites or locations	Un glisser ne déplace pas les unités, décors, sprites ni emplacements
 A drag does not move objects. To move them: Options > Drag to move objects.	Un glisser ne déplace pas les objets. Pour les déplacer : Options > Faire glisser les objets pour les déplacer.
 Painting terrain	Peindre le terrain
 Detailed tiles	Tuiles détaillées
@@ -3291,7 +3291,7 @@ More	Plus
 Hide advanced values	Masquer les valeurs avancées
 Show advanced values	Afficher les valeurs avancées
 Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	Tuiles détaillées: fréquence de pose d'une tuile détaillée, de 0 à 100 %. StarCraft: 5 %.
-Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Les unités, doodads et sprites restent sur la carte : seul le terrain d'un calque en sort
+Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Les unités, décors et sprites restent sur la carte : seul le terrain d'un calque en sort
 &Hide what is outside of the map	&Masquer ce qui est hors de la carte
 Layer settings	Réglages des calques
 Layers: what is outside of the map is hidden	Calques : ce qui est hors de la carte est masqué
@@ -3300,13 +3300,13 @@ Map layers	Calques de la carte
 &Map layers	Calques de la &carte
 Move layer	Déplacer le calque
 Search terrains	Rechercher des terrains
-Search doodads	Rechercher des doodads
+Search doodads	Rechercher des décors
 Search locations	Rechercher des emplacements
 Search sprites	Rechercher des sprites
 Search layers	Rechercher des calques
 Search tiles	Rechercher des tuiles
 Search custom terrain	Rechercher du terrain personnalisé
-Search tiles by their group number, terrain or doodad	Rechercher des tuiles par numéro de groupe, terrain ou doodad
+Search tiles by their group number, terrain or doodad	Rechercher des tuiles par numéro de groupe, terrain ou décor
 StarDraft Discord server	Serveur Discord de StarDraft
 Only	Seulement
 Edit unit type in Data	Modifier le type d'unité dans Données
@@ -3487,7 +3487,7 @@ Nothing more to search	Plus rien à rechercher
 %.0f MB	%.0f MB
 Copy as te&xt	Copier en te&xte
 Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.	Le terrain sélectionné est copié en texte. Ctrl+V en mode Terrain en fait le pinceau.
-A doodad is on this tile. Doodad tiles have no variations.	Un doodad est sur cette tuile. Les tuiles de doodads n'ont pas de variantes.
+A doodad is on this tile. Doodad tiles have no variations.	Un décor est sur cette tuile. Les tuiles de décors n'ont pas de variantes.
 This tile has no such variation	Cette tuile n'a pas cette variante
 The tile uses variation %d of %d already	La tuile utilise déjà la variante %d sur %d
 Variation %d of %d on the tile (Ctrl+Z undoes it)	Variante %d sur %d sur la tuile (Ctrl+Z l'annule)
@@ -4220,11 +4220,11 @@ Lakes: about 5% of the map	Lacs : environ 5 % de la carte
 Water along the map's edge: about 12% of the map	Eau le long du bord de la carte : environ 12 % de la carte
 Few	Peu
 Many	Beaucoup
-No doodads	Pas de doodads
-About 0.5 doodads for each 100 tiles	Environ 0,5 doodad pour 100 cases
-About 1 doodad for each 100 tiles, as most ladder maps	Environ 1 doodad pour 100 cases, comme la plupart des cartes ladder
-About 2 doodads for each 100 tiles	Environ 2 doodads pour 100 cases
-Doodads go on the map that Create makes, not on the preview	Les doodads vont sur la carte que Créer fait, pas sur l'aperçu
+No doodads	Pas de décors
+About 0.5 doodads for each 100 tiles	Environ 0,5 décor pour 100 cases
+About 1 doodad for each 100 tiles, as most ladder maps	Environ 1 décor pour 100 cases, comme la plupart des cartes ladder
+About 2 doodads for each 100 tiles	Environ 2 décors pour 100 cases
+Doodads go on the map that Create makes, not on the preview	Les décors vont sur la carte que Créer fait, pas sur l'aperçu
 Generate again	Générer de nouveau
 Forward	Suivant
 Copy the seed code: the seed and the pins	Copier le code de graine : la graine et les épingles
@@ -4256,7 +4256,7 @@ Terrain mix	Mélange de terrain
 Rest	Reste
 The ground, the high ground and the water	Le sol, la hauteur et l'eau
 Close page	Fermer la page
-Make this map in a tab of its own, with its doodads	Créer cette carte dans son propre onglet, avec ses doodads
+Make this map in a tab of its own, with its doodads	Créer cette carte dans son propre onglet, avec ses décors
 Rush	Rush
 Natural	Naturelle
 bases	bases
@@ -4529,7 +4529,7 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Convert map to project	Convertir cette carte en projet
 Move values	Déplacer les valeurs
 Keep them in the map	Les garder dans la carte
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 aucun, 67 environ 1 doodad pour 100 cases (la plupart des cartes de ladder), 100 environ 2. Les doodads vont sur la carte que Créer fait, pas sur l'aperçu.
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 aucun, 67 environ 1 décor pour 100 cases (la plupart des cartes de ladder), 100 environ 2. Les décors vont sur la carte que Créer fait, pas sur l'aperçu.
 How much the patches' outlines bend	À quel point les contours des taches se courbent
 How small the patches of the other terrains are	À quel point les taches des autres terrains sont petites
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	À quel point les bords des plateaux et de la côte sont irréguliers (les bases gardent les leurs)
@@ -4693,10 +4693,10 @@ Could not take the screenshot	Impossible de prendre la capture
 All that pass (%d)	Tous ceux qui passent (%d)
 %d used	%d utilisés
 New layout	Nouvelle disposition
-No doodad passes the filter	Aucun doodad ne passe le filtre
-%d doodads in the selection	%d doodads dans la sélection
-%d doodads on the map	%d doodads sur la carte
-Check a doodad to use	Cochez un doodad à utiliser
+No doodad passes the filter	Aucun décor ne passe le filtre
+%d doodads in the selection	%d décors dans la sélection
+%d doodads on the map	%d décors sur la carte
+Check a doodad to use	Cochez un décor à utiliser
 Decorate fills the selection	Décorer remplit la sélection
 Decorate fills the map	Décorer remplit la carte
 Decorat&e selection…	D&écorer la sélection…
