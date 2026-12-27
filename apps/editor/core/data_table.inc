@@ -362,9 +362,9 @@ DataCellSet dataCellStep(DatTable& t, const DataTableColumn& col, int e, wchar_t
     if (col.kind != DataCellKind::Number) return DataCellSet::NotValue;
     const DatField& f = *dataSchemaField(t.schema(), col.field);
     const uint32_t old = t.value(f, e), k = std::max<uint32_t>(1, fieldShownScale(f));
-    const double now = double(old) / k;
+    const double now = double(fieldSigned(f, old)) / k;
     const double next = op == L'+' ? now + n : op == L'-' ? now - n : op == L'*' ? now * n : now / n;
-    const uint32_t v = stardraft::datRawFromShown(next, k, f.maxValue());
+    const uint32_t v = f.isSigned ? fieldStepped(f, 0, std::llround(std::clamp(next, -4e9, 4e9))) : stardraft::datRawFromShown(next, k, f.maxValue());
     if (v == old) return DataCellSet::Same;
     if (!dataApplyValue(t, f, e, v)) return DataCellSet::Crash;
     return t.value(f, e) == old ? DataCellSet::Same : DataCellSet::Changed;

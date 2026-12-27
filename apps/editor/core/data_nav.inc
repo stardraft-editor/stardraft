@@ -96,6 +96,8 @@ void dataTogglePins(int u) {
 // The open tab's list rows: the filter's, with the pins first (gDataPinnedShown: how many are pinned).
 std::vector<int> dataListShown(const std::wstring& search, bool changedOnly) {
     DataListRows rows = dataListRows(gDataListProgram, dataState().datTab, search, changedOnly, dataPins(dataState().datTab));
+    if (dataState().mod && dataState().datTab < datTabCount())  // (the entries that only stand for "none")
+        std::erase_if(rows.shown, [dat = DatSchema::all()[size_t(dataState().datTab)].name](int e) { return datReserved(dat, e); });
     if (dataState().datTab == scriptsTab()) std::erase_if(rows.shown, [](int e) { return !dataExtras().scripts.text().has(e); });
     gDataPinnedShown = rows.pinnedShown;
     return rows.shown;
@@ -391,7 +393,13 @@ DataPicture dataEntryPicture(int tab, int e) {
     const DatTable* t = datTable(tab);
     if (!t) return {};
     const std::string& dat = t->schema().name;
-    if (dat == "units") return {DataPicture::Unit, e};
+    if (dat == "units") {
+        if (datReserved(dat, e)) return {};
+        // (a mod: the icon that its field Command Icon names; the game's units have their own number there)
+        if (const DatField* f = t->extended() ? t->field("Command Icon") : nullptr; f && f->covers(e) && (e >= 228 || int(t->value(*f, e)) != e))
+            if (const uint32_t icon = t->value(*f, e); icon < uint32_t(dataIconCount())) return {DataPicture::IconFrame, int(icon)};
+        return e < 228 ? DataPicture{DataPicture::Unit, e} : DataPicture{};
+    }
     const char* field = dat == "orders" ? "Highlight" : (dat == "weapons" || dat == "upgrades" || dat == "techdata") ? "Icon" : nullptr;
     if (!field) return {};
     for (const auto& f : t->schema().fields)
@@ -403,7 +411,8 @@ DataPicture dataEntryPicture(int tab, int e) {
 }
 // The picture of entry `v` of a .dat ("icons": a command icon frame).
 DataPicture dataRefPicture(const std::string& dat, uint32_t v) {
-    if (dat == "units") return v < 228 ? DataPicture{DataPicture::Unit, int(v)} : DataPicture{};
+    if (DatSchema::find(dat) && (v >= uint32_t(datEntries(dat)) || datReserved(dat, int(v)))) return {};  // (it stands for "none")
+    if (dat == "units") return datTable(datTabOf(dat)) ? dataEntryPicture(datTabOf(dat), int(v)) : DataPicture{DataPicture::Unit, int(v)};
     if (dat == "icons") return v < 0xFFFF ? DataPicture{DataPicture::IconFrame, int(v)} : DataPicture{};
     if (dat == "wireframes") return {DataPicture::Wireframe, int(v)};
     if (dat == "weapons" || dat == "upgrades" || dat == "techdata" || dat == "orders") return dataEntryPicture(datTabOf(dat), int(v));
@@ -435,6 +444,10 @@ std::pair<std::string, int> dataFieldTarget(const DatField& f, uint32_t v) {
         return v && v < 256 && (dataState().project || dataExtras().strings.mod()) && sid <= dataExtras().strings.count() ? std::pair{std::string("strings"), sid} : none;
     }
     if (dat == "iscript") return dataState().mod && dataExtras().scripts.loaded() && dataExtras().scripts.text().has(int(v)) ? std::pair{dat, int(v)} : none;
+    if (dat == "strings") return v && v <= uint32_t(dataExtras().strings.count()) && (dataState().project || dataExtras().strings.mod()) ? std::pair{dat, int(v)} : none;
+    if (dat == "imagefiles") return !dataState().mod || dataTblFile(dat, v).empty() ? none : std::pair{dat, int(v)};  // (the Files page)
+    if (dat == "portraitfiles") return none;
+    v += fieldRefFrom(f);
     if (dat == "icons") return datTabOf(dat) >= 0 && dataArtOn() && v < uint32_t(dataIconCount()) ? std::pair{dat, int(v)} : none;
     if (dat != "wireframes" && ((!DatSchema::find(dat) && dat != "buttons") || v >= uint32_t(datEntries(dat)) || datReserved(dat, int(v)))) return none;
     return {dat, int(v)};

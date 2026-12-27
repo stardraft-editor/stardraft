@@ -89,12 +89,19 @@ at its start.
   equal to the entry count) when the field can hold that value. Choices come from the field's value names. Iscript ID
   lists the scripts of iscript.bin by name. Rank/Sublabel lists the game's titles ("Private" to "Admiral"). Icon and
   Highlight list the command icons. Graphics of units.dat, Sprite and Image File have no "None" (DAT-113).
+- DAT-118: The fields that hold the number of a text or a file have a dropdown too: Label, Target Error Message and Other
+  Rank Text list the strings, GRP File and the overlay fields the files of `images.tbl`, Portrait File those of
+  `portdata.tbl`. Sel.Circle Image lists the selection circles (images 561 to 570) and keeps the number from 561.
+  Right-click Action, Unit Direction (degrees; 32 is Random) and the AI Internal flags have names, as in the help pages.
+- DAT-119: A field that can be below 0 shows and takes a number with a sign. Its hex form is the bytes. Beside a number
+  is its value in the unit that says more (`datConvertedText`), only where a source proves the unit.
 - DAT-28: The mouse wheel over a dropdown steps through its values, but not while the form scrolls (SHL-142). This is so for
   each dropdown of the workspace, also those of the Buttons, Strings, IScript and Images tabs and of the requirements. A
   list opens under its field.
   In the list of a field's options, a typed number finds the option with that value, selected first; Enter picks it.
 - DAT-29: An open button beside a reference jumps to the entry that it points to (`dataFieldTarget`). An SFX reference also
-  has a play button. Rank/Sublabel opens its string. In a mod, Icon, Highlight, Command Icon and Iscript ID open their tabs.
+  has a play button. Rank/Sublabel opens its string. In a mod, Icon, Highlight, Command Icon and Iscript ID open their tabs,
+  and a graphics, overlay or portrait file opens in the Files page.
 - DAT-30: A number box takes a decimal number or hex (`0x`). A value above the field's maximum becomes the maximum.
   Enter commits, Esc cancels, Tab goes to the next value box (Shift+Tab to the one before), and leaving the box commits.
   Text that is not a number keeps the old value and the status says "Not a number".
@@ -179,7 +186,7 @@ at its start.
   as a link with its picture. A click opens that entry. The panel shows "References" with a count.
 - DAT-54: "Used by" lists go only into the References panel, never into a form (UX-16).
 - DAT-55: A .dat entry's references are the fields whose reference is that .dat and whose value is that entry. An entry
-  does not refer to itself. A sprite's Sel.Circle Image is not a reference (it is a number from image 561 on). Also
+  does not refer to itself. A sprite's Sel.Circle Image refers to image 561 + its value (DAT-118). Also
   counted: requirement lists that name the entry, and buttons whose condition or action takes it.
 - DAT-56: A string's references are the unit that it names, the Label and Target Error Message fields that use it, and
   the buttons that show it.
@@ -217,6 +224,8 @@ at its start.
   with a value shows the entry's name and picture. The steps after a level's start are indented. Changing a step's
   opcode keeps its value when the new value is of the same kind. The list of steps has sections. A step drags to another
   place by its grip. The row under the mouse has Duplicate and Remove.
+- DAT-120: The steps of Upgrade levels are in the list only for an upgrade. The wheel never gives "End of the level's list",
+  because a list with a wrong end cannot be saved. The drag of a row ends when its list changes.
 - DAT-117: The right button on a requirement list opens Copy requirements and Paste requirements, and on a step also
   Duplicate step, Move up, Move down and Remove step. A list with a step for an upgrade's level can be pasted only on an
   upgrade, and one with a step of a mod only in a mod.

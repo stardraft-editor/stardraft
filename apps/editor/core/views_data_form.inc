@@ -432,7 +432,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     if (const int chipLeft = notOnMap(f, mod, y, vb.left + scale(60) + gap); chipLeft < colRight)
                         vb.right = std::min(vb.right, chipLeft - gap);
                     kitpaint::drawPickFace(c, vb, note.empty() ? L"#" + std::to_wstring(v) : note, mod, !ro && host_.hot(vb),
-                                           refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v), int(v), !ro);
+                                           refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v + fieldRefFrom(f)), int(v), !ro);
                     if (!ro) hits_.push_back({vb, f.index, -4});
                     int after = vb.right + scale(4);  // (the buttons after the box)
                     if (dataFieldTarget(f, v).second >= 0) {  // follow it
@@ -575,8 +575,8 @@ inline void DataFormView::press(draw::Point pt, bool right) {
         else if (h.bit == -5) setValue(*f, v ? 0 : 1);
         else if (h.bit == -6 || h.bit == -7) {  // a number's arrows: one up or down (Shift: 10)
             host_.commitEdit();
-            const int64_t step = (host() && (host()->modifiers() & draw::kShift) ? 10 : 1) * (h.bit == -6 ? 1 : -1) * int64_t(fieldShownScale(*f));
-            setValue(*f, uint32_t(std::clamp<int64_t>(int64_t(table->value(*f, host_.entry())) + step, 0, int64_t(f->maxValue()))));
+            const int64_t step = (host() && (host()->modifiers() & draw::kShift) ? 10 : 1) * (h.bit == -6 ? 1 : -1);
+            setValue(*f, fieldStepped(*f, table->value(*f, host_.entry()), step));
         } else if (h.bit >= 0) setValue(*f, v ^ (1u << h.bit));
         else if (h.bit == -2) {
             if (const auto [dat, entry] = dataFieldTarget(*f, v); entry >= 0) host_.goTo(dat, entry);
@@ -639,8 +639,8 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
                 const DatTable* t = host_.table();
                 if (!f || !t || !fieldIsNumber(t->schema().name, *f)) continue;
                 draw::noteWheelStepped();
-                const int64_t step = ((e.mods & draw::kShift) ? 10 : 1) * (delta > 0 ? 1 : -1) * int64_t(fieldShownScale(*f));
-                setValue(*f, uint32_t(std::clamp<int64_t>(int64_t(t->value(*f, host_.entry())) + step, 0, int64_t(f->maxValue()))));
+                const int64_t step = ((e.mods & draw::kShift) ? 10 : 1) * (delta > 0 ? 1 : -1);
+                setValue(*f, fieldStepped(*f, t->value(*f, host_.entry()), step));
                 return;
             }
             if (h.bit != -4 || !h.r.contains(e.pt)) continue;

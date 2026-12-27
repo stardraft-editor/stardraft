@@ -681,6 +681,7 @@ std::string portraitPath(int e) {
         shellState().data.readFile("arr\\portdata.tbl", tbl, err);
     }
     const uint32_t file = datValue("portdata", "Portrait File", e);
+    if (dataState().mod) return narrow(dataTblFile("portraitfiles", file));  // (the mod's own list)
     std::string path;
     if (tbl.size() >= 2 && file && file <= size_t(tbl[0] | tbl[1] << 8)) {
         const size_t o = size_t(tbl[2 + 2 * (file - 1)] | tbl[3 + 2 * (file - 1)] << 8);

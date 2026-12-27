@@ -645,11 +645,18 @@ std::wstring dataScriptName(int id) {
     return own.empty() ? tr(L"New IScript") : own;
 }
 
+// A file that a .dat names by its number in a .tbl of the game, from 1 (core/data_overlays.inc): "terran\marine.grp".
+const std::vector<std::string>& dataTblFiles(const std::string& ref);
+std::wstring dataTblFile(const std::string& ref, uint32_t v) {
+    const auto& names = dataTblFiles(ref);
+    return v && v <= names.size() ? widen(names[v - 1]) : L"";
+}
+
 // What follows the value: the name of a choice or of the entry a reference points at, or a note.
 std::wstring fieldNote(const DatField& f, uint32_t v) {
     if (!f.valueNames.empty()) return v < f.valueNames.size() ? f.valueNames[v].empty() ? L"" : widen(f.valueNames[v]) : L"(unnamed)";
     if (!f.ref.empty()) {
-        const std::wstring n = refName(f.ref, v);
+        const std::wstring n = refName(f.ref, v + fieldRefFrom(f));
         return n.empty() ? widen(f.ref) + L" #" + std::to_wstring(v) : n;
     }
     if (f.name == "Iscript ID") {
@@ -657,21 +664,21 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
     }
     if (f.name == "Rank/Sublabel") return rankName(v);
     if (f.name == "Wireframe") return dataWireName(int(v));
-    if (f.name == "Icon" || f.name == "Highlight") {
-        if (v == 0xFFFF) return L"None";
-        const auto& icons = DatSchema::entryNames("icons");
-        return v < icons.size() ? L"icon: " + widen(icons[v]) : L"";
-    }
-    if (f.isSigned && v > f.maxValue() / 2) return L"= \x2212" + std::to_wstring(f.maxValue() - v + 1);
-    if (f.name == "Label" && shellState().ed) return v ? L"\x201C" + statString(int(v)) + L"\x201D" : L"None";
+    const std::string ref = fieldRefDat(f);
+    if (ref == "icons") return v == 0xFFFF ? L"None" : v < uint32_t(dataIconCount()) ? dataIconName(int(v)) : L"";
+    if (ref == "strings") return v ? statString(int(v)) : L"None";
+    if (ref == "imagefiles" || ref == "portraitfiles") return v ? dataTblFile(ref, v) : L"None";
+    if (f.name == "Unit Map String") return v ? L"" : tr(L"Default name");
+    if (f.name == "Elevation Level") return v > 19 ? tr(L"The highest is 19") : v < 12 ? tr(L"Ground") : tr(L"Air");
     // A raw value in a unit that is difficult to read: the value in an easier unit (stardraft/dat_units.h; its help page
     // says the same), "= 15 s (fastest)".
     if (fieldShownScale(f) > 1) {  // (the box shows hit points)
         wchar_t b[96];
-        std::swprintf(b, 96, tr(L"stored as %u (1/256 hit points)"), unsigned(v));
+        if (f.name == "Hit Points") std::swprintf(b, 96, tr(L"stored as %u (1/256 hit points)"), unsigned(v));
+        else std::swprintf(b, 96, tr(L"stored as %u (1/256 energy)"), unsigned(v));
         return b;
     }
-    if (const DatTable* t = curTable()) return widen(datConvertedText(t->schema().name, f.name, v));
+    if (const DatTable* t = curTable()) return widen(datConvertedText(t->schema().name, f.name, fieldSigned(f, v)));
     return L"";
 }
 
@@ -773,6 +780,19 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
     const std::string dat = fieldRefDat(f);
     if (!f.valueNames.empty()) {
         for (size_t i = 0; i < f.valueNames.size(); ++i) items.push_back({widen(f.valueNames[i].empty() ? "(unnamed)" : f.valueNames[i]), L"", std::to_string(i)});
+    } else if (dat == "strings") {
+        return entryItems(dat, true);
+    } else if (dat == "imagefiles" || dat == "portraitfiles") {  // (an overlay is a .lo? file, and a GRP File has no None: such an image crashes the game)
+        const bool grp = f.name == "GRP File", overlay = dat == "imagefiles" && !grp;
+        if (!grp) items.push_back({L"None", L"", "0"});
+        const auto& names = dataTblFiles(dat);
+        for (size_t i = 0; i < names.size(); ++i) {
+            const std::string low = narrow(dataLower(widen(names[i])));
+            if (names[i].empty() || (grp && !low.ends_with(".grp")) || (overlay && (low.size() < 4 || low.compare(low.size() - 4, 3, ".lo")))) continue;
+            items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i + 1), L"", std::to_string(i + 1)});
+        }
+    } else if (const uint32_t from = fieldRefFrom(f)) {
+        for (uint32_t i = 0; i < kSelCircles; ++i) items.push_back({refName(dat, from + i) + L"   #" + std::to_wstring(i), L"", std::to_string(i)});
     } else if (dat == "iscript") {  // the scripts iscript.bin has, by their names
         for (uint32_t id : dataSprites().scriptIds())
             items.push_back({(dataScriptName(int(id)).empty() ? std::wstring(L"(unnamed)") : dataScriptName(int(id))) + L"   #" + std::to_wstring(id), L"", std::to_string(id)});
@@ -823,8 +843,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
         for (int i = 0; i < t->schema().entries; ++i)
             for (const auto& f : t->schema().fields) {
                 if (dat == "buttons" && datReserved(sc.name, i)) continue;
-                // The selection circle is a number from image 561 on, not an image: it points nowhere here.
-                if ((dat == "iscript" || dat == "icons" || dat == "wireframes" ? fieldRefDat(f) : f.ref) != dat || !f.covers(i) || f.name == "Sel.Circle Image" || int(t->value(f, i)) != e) continue;
+                if ((dat == "iscript" || dat == "icons" || dat == "wireframes" ? fieldRefDat(f) : f.ref) != dat || !f.covers(i) || int(t->value(f, i) + fieldRefFrom(f)) != e) continue;
                 if (sc.name == dat && i == e) continue;
                 if (refs.empty() || refs.back().dat != sc.name || refs.back().entry != i) refs.push_back({sc.name, i, {}});
                 refs.back().via.push_back(f.name);
@@ -848,7 +867,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
             const DatTable* t = datTable(datTabOf(sc.name));
             if (!t) continue;
             for (const auto& f : t->schema().fields)
-                if (f.name == "Label" || f.name == "Target Error Message")
+                if (fieldRefDat(f) == "strings")
                     for (int i = f.first; i <= f.last; ++i)
                         if (int(t->value(f, i)) == e) add(sc.name, i, f.name);
         }
