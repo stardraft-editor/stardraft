@@ -186,6 +186,28 @@ Users: modders (STRATEGY.md, STR-3).
   mapdata, orders and buttons. When a mod has some of them only, Start mod and Build program do not run, and the export warns. The
   text names the files that are missing or classic.
 
+### Screens
+
+- SCR-220: The Screens page of a mod has the game's screens (`rez\*.ui.json`): the ones that mods change most, in groups, and then all others. A search finds
+  them by title and file name. A dot marks a screen with a file or a text of the mod.
+- SCR-221: The page draws the selected screen with the files of the mod, then the game's: background, pictures, the first picture of each animation, texts
+  in the game's font and colors. SD and HD use the art of that quality. HD shows the wide screen, with the parts outside 4:3 dark. What the game's code sets
+  while it runs (names, lists, portraits) is empty. The backgrounds, consoles and text sizes are not in the screen files: `docs/dev/ui-screens.md` says which are guesses.
+- SCR-222: A click selects the smallest control under the mouse, and the next click the one under it. A drag moves it and the eight handles resize it. Edges and middles
+  go to the ones of other controls that are near, with a line. The arrow keys move by 1 and with Shift by 10; keys that follow fast are one step.
+- SCR-223: Cut, Copy, Paste, Duplicate and Delete work on the selected control. A pasted control keeps its text and gets a free ID below 0. Add control makes a text, a button or a picture
+  in the middle of the screen. The list has all controls, the top one first, with hidden ones gray and the parts of the selected button under it.
+- SCR-224: The panel has the text with its colors, the hotkey (the first letter of the text, SCR-221 does not draw it), text size, position, size, ID and Visible. An ID connects a control with
+  the game's code. The text goes into `rez\RC3.json`, which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.
+- SCR-225: The picture of a control is one of the mod's or the game's. Replace picture puts a .png or .dds in the place of the file in each size that the game has
+  (no folder, `HD2`, `SD`), for all screens that use it. Reset picture takes these files out of the mod. Both are not undo steps; the Files page has their previous versions.
+- SCR-226: Each change writes the mod's file at once, and only the bytes that it is about change. The place is the one that the loader takes first (SCR-94), else a copy in `SD`.
+  A value that was typed goes into the file before another control, screen, page or tab shows. A text that cannot be written stays in its field.
+- SCR-227: Undo and Redo have up to 200 steps of the shown screen, and end when another screen opens. When another program changed a file, the page reads it again, and
+  a change goes on top of that file.
+- SCR-228: Reset screen takes the screen's file out of the mod and gives its texts the game's values; it is one undo step. Previous version is as on the Files page (SCR-87).
+- SCR-229: HD places an animation by `rez\flc.json`, not by the screen's file. The page shows that place and does not change it.
+
 ### Start and program
 
 - SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Build program runs it with `--pack <file> --pack-name <the mod's name>` on a
@@ -355,7 +377,7 @@ Users: modders (STRATEGY.md, STR-3).
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `views_mod_screens.inc` (the Screens page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_sounds.inc` (Add sound, Replace file), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
@@ -365,14 +387,17 @@ Users: modders (STRATEGY.md, STR-3).
 - `tools/tests/sfx_list_test.cpp`: the list of sounds read, changed and written; with an install folder the game's list, and with mods' folders their lists and missions.
 - `tools/tests/anim_file_test.cpp`: the graphics files read, written and changed; with an install folder also the game's own, and a mod's art and icons.
 - `tools/tests/iscript_test.cpp`: scripts as text and back, a change of one that leaves the others, what is wrong and in which line; with an install folder each script of the game, and a mod's files.
+- `tools/tests/ui_screen_test.cpp`: screens and texts read, changed and written, damaged files, the places of animations; with an install folder each screen of the game.
 - `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 - `tools/tests/ai_script_test.cpp`: the long form, lists of units, the conditions of idle_orders and more than 64 KB, with data made up in the test.
   `--mod <folder>` (more than one can be given) does the same with a mod's own files: each script reads, builds, and reads the same again.
 
 ## Open questions
+
+- Not tried in the game: a screen that the Screens page changed, and which text size and plate the game has for each screen.
 
 - Not tried in the game: a file in the long form that StarDraft wrote. It follows aise's source and the files of released mods.
 

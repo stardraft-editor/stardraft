@@ -359,7 +359,7 @@ bool modScreensUndo(bool redo, size_t count) {
     size_t at = s.at;
     while (count-- && (redo ? at + 1 < s.steps.size() : at > 0)) at += redo ? 1 : size_t(-1);
     if (!s.now || at == s.at) return false;
-    if (!modScreenIsNow()) return modScreenReadNow(), setMessage(tr(L"Another program changed the file.")), false;
+    if (!modScreenIsNow()) return modScreenReadNow(), setMessage(tr(L"Another program changed the file")), false;
     if (!modScreenWrite(s.steps[at].raw, s.steps[at].rc3)) return modScreenReadNow(), false;
     s.at = at;
     const auto steps = s.steps;  // (they are of the same files)
@@ -419,7 +419,8 @@ void modScreenPrevious() {
 struct ModScreenStage {
     bool menu = false;            // the menus' colors (else a match's)
     std::string back;             // the picture behind
-    bool popup = false;           // a menu's popup: in the middle, on its plate
+    bool popup = false;           // a menu's popup: in the middle
+    std::string plate;            // the picture that is the popup ("": a plain one)
     bool window = false;          // a match's menu: in its window
     std::string race;             // a match's console ("": none)
 };
@@ -433,6 +434,9 @@ ModScreenStage modScreenStage(const std::string& file, const stardraft::UiRect& 
         s.menu = true, s.popup = r.w < 640 && r.h < 480;
         s.back = n == "glumain" || n == "glugamemode" ? pal("mm") : n == "glurdyt" ? pal("rt") : n == "glurdyz" ? pal("rz") : n == "glurdyp" ? pal("rp") : n == "glucmpgn" || n == "gluexpcmpgn" ? pal("cs") :
                  n == "gluscore" ? pal("tv") : n == "titledlg" ? "glue\\title\\title.dds" : n.starts_with("glu") ? pal("nl") : "";
+        // (the frames of these pictures are where the controls of these screens are)
+        s.plate = n == "glugamemode" ? "glue\\palmm\\retail_ex.dds" : n == "glupedit" ? "glue\\palnl\\pepopup.dds" : n == "glupokcancel" || n == "glueokcancel" ? "glue\\palnl\\pdpopup.dds" :
+                  n == "glupok" || n == "glupoksplit" || n == "glueok" ? "glue\\palnl\\popopup.dds" : "";
         return s;
     }
     const bool panel = n.starts_with("stat") || n.starts_with("minimap") || n.ends_with("textbox");
@@ -678,6 +682,7 @@ private:
         const stardraft::UiControl* in;  // the button that it is a part of
         Rect at;
         bool shown;
+        bool art = false;           // its size in the file is none: `at` has the picture's
     };
     struct Row {
         std::string file;           // "": a heading
@@ -728,16 +733,20 @@ private:
         const std::string* t = c ? gModScreens.now->text(c->content) : nullptr;
         return t ? *t : std::string();
     }
+    // A free key for a new text: the name of the screen's file and a number, as the game's keys ("gluMain-3").
+    static std::string newTextKey(const stardraft::UiTexts& texts) {
+        const ModScreenFiles& now = *gModScreens.now;
+        const std::string file = now.name.substr(now.name.find_last_of('\\') + 1), name = file.substr(0, file.find('.'));
+        for (int n = 100;; ++n)
+            if (const std::string k = name + "-" + std::to_string(n); !now.text(k) && !texts.find(k)) return k;
+    }
     // The selected control's text (it gets a key when it has none).
     static bool setText(const std::string& text) {
         if (text == ModScreensView::text()) return true;
-        const auto known = [now = gModScreens.now](const std::string& key) { return now->text(key) != nullptr; };
-        return edit(tr(L"Change text"), [text, known](auto& s, auto& texts, int& key, std::string& e) {
+        return edit(tr(L"Change text"), [text](auto& s, auto& texts, int& key, std::string& e) {
             const auto* c = stardraft::uiFind(s, key);
             if (!c) return e = "The control is not in the screen.", false;
-            std::string at = c->content;
-            for (int n = 100; at.empty(); ++n)
-                if (const std::string k = s.name + "-" + std::to_string(n); !known(k) && !texts.find(k)) at = k;
+            const std::string at = c->content.empty() ? newTextKey(texts) : c->content;
             texts.set(at, text);
             return at == c->content || stardraft::uiSetText(s, key, at, e);
         });
@@ -849,7 +858,9 @@ private:
         const Rect d = dialog();
         for (const auto& c : s.now->screen.controls) {
             const Rect& r = moving_ && moving_->key == c.key ? moving_->to : c.rect;
-            const Item it{&c, nullptr, {d.x + r.x, d.y + r.y, r.w, r.h}, c.has("WS_VISIBLE")};
+            Item it{&c, nullptr, {d.x + r.x, d.y + r.y, r.w, r.h}, c.has("WS_VISIBLE")};
+            if (c.kind() == Kind::Picture && r.w <= 1 && r.h <= 1 && !c.content.empty())
+                if (const auto& p = modScreenPicture(c.content); p.bitmap && p.w <= 640) it.at.w = int(std::lround(p.w)), it.at.h = int(std::lround(p.h)), it.art = true;
             out.push_back(it);
             for (const auto& p : c.parts) {
                 Rect q = moving_ && moving_->key == p.key ? moving_->to : p.rect;
@@ -886,9 +897,9 @@ private:
                 if (p.bitmap) picture(c, p, px(320 - p.w / 2, 240 - p.h / 2, p.w, p.h));
             }
             if (look_.popup) {
-                const auto& p = modScreenPicture("glue\\palnl\\popopup.dds");
-                if (p.bitmap) picture(c, p, px(dialog()));
-                else c.fill(px(dialog()), draw::rgb(16, 18, 24));
+                const ModScreenPicture* p = look_.plate.empty() ? nullptr : &modScreenPicture(look_.plate);
+                if (p && p->bitmap) picture(c, *p, px(dialog()));
+                else c.roundBox(px(dialog()), draw::rgb(0, 0, 0), draw::rgb(72, 64, 60), 0, std::max(1, int(3 * k_)));
             }
             return;
         }
@@ -989,7 +1000,7 @@ private:
             const auto& p = modScreenPicture(u.content);
             if (!p.bitmap) break;
             double w = p.w, h = p.h;
-            if (!gModScreens.hd && it.at.w > 0 && it.at.h > 0 && (w > it.at.w * 2 || h > it.at.h * 2)) w = it.at.w, h = it.at.h;  // (a large file of SD)
+            if (!gModScreens.hd && it.at.w > 0 && it.at.h > 0 && (w > it.at.w * 2 || h > it.at.h * 2)) w /= 4, h /= 4;  // (some files of SD have the size of HD's)
             const double x = u.has("RC_ANCHOR_TOPRIGHT") ? it.at.x + it.at.w - w : u.has("RC_ANCHOR_CENTER") ? it.at.x + (it.at.w - w) / 2 : it.at.x;
             const double y = u.has("RC_ANCHOR_CENTER") ? it.at.y + (it.at.h - h) / 2 : it.at.y;
             if (!gModScreens.hd) c.pushClip(r);
@@ -1058,7 +1069,7 @@ private:
         if (!gModScreens.now || !gModScreens.now->error.empty() || !stage_.contains(pt)) return -1;
         const auto all = items();
         const Item* it = selectedItem(all);
-        if (!it || !sized(*it->c)) return -1;
+        if (!it || it->art || !sized(*it->c)) return -1;
         const draw::Rect r = px(it->at);
         for (int k : {0, 2, 5, 7, 1, 3, 4, 6}) {
             if (((k == 1 || k == 6) && r.width() < scale(20)) || ((k == 3 || k == 4) && r.height() < scale(20))) continue;
@@ -1066,7 +1077,6 @@ private:
         }
         return -1;
     }
-    // The controls at a point, the top one first.
     // The controls that show nothing here (the code gives them their text or picture) are after the others.
     static bool blank(const stardraft::UiControl& c) {
         const Kind k = c.kind();
@@ -1074,8 +1084,9 @@ private:
         const std::string* t = k == Kind::TextLeft || k == Kind::TextCenter || k == Kind::TextRight || (k == Kind::ArtButton && c.parts.empty()) ? gModScreens.now->text(c.content) : nullptr;
         return t && shown(c, *t).empty();
     }
+    // The controls at a point: the smallest first, then the top one (a large clear button lies over the pictures of the main menu).
     std::vector<int> under(draw::Point pt, const std::vector<Item>& all) const {
-        std::vector<int> out, blanks;
+        std::vector<std::pair<int, int>> found, blanks;  // (its area and key)
         for (size_t i = all.size(); i-- > 0;) {
             const Item& it = all[i];
             const bool own = it.c->key == gModScreens.control;
@@ -1084,9 +1095,12 @@ private:
             const int least = scale(8);
             if (r.width() < least) r.right = r.left + least;
             if (r.height() < least) r.bottom = r.top + least;
-            if (r.contains(pt)) (blank(*it.c) ? blanks : out).push_back(it.c->key);
+            if (r.contains(pt)) (blank(*it.c) ? blanks : found).push_back({it.at.w * it.at.h, it.c->key});
         }
-        out.insert(out.end(), blanks.begin(), blanks.end());
+        std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        found.insert(found.end(), blanks.begin(), blanks.end());
+        std::vector<int> out;
+        for (const auto& [area, key] : found) out.push_back(key);
         return out;
     }
     void paintStage(draw::Canvas& c, draw::Rect a) {
@@ -1159,7 +1173,7 @@ private:
             box(r, kAccent, std::max(1, scale(1)));
             for (int x : drag_.lineX) c.fill({px(x, 0, 0, 0).left, four.top, px(x, 0, 0, 0).left + 1, four.bottom}, kAccentBright);
             for (int y : drag_.lineY) c.fill({four.left, px(0, y, 0, 0).top, four.right, px(0, y, 0, 0).top + 1}, kAccentBright);
-            if (sized(*it->c))
+            if (!it->art && sized(*it->c))
                 for (int k = 0; k < 8; ++k)
                     if (!((k == 1 || k == 6) && r.width() < scale(20)) && !((k == 3 || k == 4) && r.height() < scale(20))) c.fill(grip(r, k), draw::rgb(0, 0, 0)), c.fill(inner(grip(r, k)), kAccentBright);
         }
@@ -1310,7 +1324,6 @@ private:
         if (what == "picture" && (file = pickPicture(at, "", ".dds")).empty()) return;
         const Rect d = gModScreens.now->screen.rect;
         const bool menu = look_.menu;
-        const auto known = [now = gModScreens.now](const std::string& key) { return now->text(key) != nullptr; };
         edit(tr(L"Add control"), [=](auto& s, auto& texts, int& key, std::string& e) {
             const int w = what == "picture" ? 64 : std::min(160, d.w), h = what == "picture" ? 64 : 24;
             const Kind kind = what == "text" ? Kind::TextLeft : what == "picture" ? Kind::Picture : menu ? Kind::ArtButton : Kind::Button;
@@ -1318,9 +1331,7 @@ private:
             if (!k) return false;
             key = k;
             if (what == "picture") return stardraft::uiSetFile(s, k, file, e);
-            std::string t;
-            for (int n = 100; t.empty(); ++n)
-                if (const std::string to = s.name + "-" + std::to_string(n); !known(to) && !texts.find(to)) t = to;
+            const std::string t = newTextKey(texts);
             texts.set(t, what == "text" ? "Text" : "Button");
             return stardraft::uiSetText(s, k, t, e) && stardraft::uiSetFlag(s, k, "RC_BIGTEXT", true, e);
         });
@@ -1348,6 +1359,14 @@ private:
         const draw::Point o = origin();
         return runListPick(list, {o.x + at.left, o.y + at.bottom + scale(2)}) ? list.result() : std::string();
     }
+    // The file of a picture that a screen names: all are .dds.
+    static std::string pictureFile(const std::string& content) {
+        return modFileLower(content).ends_with(".pcx") ? content.substr(0, content.size() - 4) + ".dds" : content;
+    }
+    static bool gameHasPicture(const std::string& file) {
+        const auto& data = shellState().data;
+        return data.hasFile(file) || data.hasFile("HD2\\" + file) || data.hasFile("SD\\" + file);
+    }
     // The user's PNG in place of the picture, in each size that the game has of it.
     void replacePicture(const std::string& content) {
         ShellFilePick d;
@@ -1355,8 +1374,7 @@ private:
         d.filters = {{L".png, .dds", L"*.png;*.dds"}};
         const fs::path from = shellPickFile(d);
         if (from.empty()) return;
-        std::string file = content;
-        if (modFileLower(file).ends_with(".pcx")) file.replace(file.size() - 4, 4, ".dds");
+        const std::string file = pictureFile(content);
         modFileRun(tr(L"Replacing"), file, [from, file](const stardraft::ModFolderFiles& files, const GameData& game, std::string& error) { return putPicture(files, game, file, from, error); }, tr(L"Replaced ") + widen(file));
     }
     static bool putPicture(const stardraft::ModFolderFiles& files, const GameData& game, const std::string& file, const fs::path& from, std::string& error) {
@@ -1501,6 +1519,18 @@ private:
                     const draw::Rect b{x, y, x + c.measure(t) + scale(24), y + rowH};
                     kitpaint::drawButtonFace(c, b, t, kitpaint::Tone::Normal, b.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
                     hits_.push_back({b, [this, now = u->content] { replacePicture(now); }, tr(L"Use your own PNG or DDS file")});
+                    if (const std::string f = pictureFile(u->content); modScreenPicture(u->content).id.find('|') != std::string::npos && gameHasPicture(f)) {  // (the mod's)
+                        const std::wstring reset = tr(L"Reset picture");
+                        const draw::Rect q{b.right + gap, y, b.right + gap + c.measure(reset) + scale(24), y + rowH};
+                        kitpaint::drawButtonFace(c, q, reset, kitpaint::Tone::Normal, q.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+                        hits_.push_back({q, [f] {
+                                             modFileRun(tr(L"Resetting"), f, [f](const stardraft::ModFolderFiles& files, const GameData&, std::string& error) {
+                                                 for (const char* prefix : {"", "HD2\\", "SD\\"})
+                                                     if (files.has(prefix + f) && !files.reset(prefix + f, error)) return false;
+                                                 return true;
+                                             }, tr(L"Reset ") + widen(f));
+                                         }, tr(L"Reset to the game file")});
+                    }
                     y += rowH + gap;
                 }
             }
