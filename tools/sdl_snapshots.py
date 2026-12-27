@@ -1485,7 +1485,7 @@ CASES += [
     # (not to a hidden option of the tab before).
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
-    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 39 + ["--key", "Enter"] +
+    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 40 + ["--key", "Enter"] +
      ["--key", "Tab"] * 14 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
@@ -5078,7 +5078,7 @@ def check_settings_read(expected):
 OLD_SETTINGS_LINES = ["settings: language es", "settings: theme light, accent Red", "settings: Quality 1", "settings: Carbot 1",
                       "settings: ShowGrid 1", "settings: AllowStacking 1", "settings: SnapUnits 1", "settings: BrushShape 1",
                       "settings: LayerDoodads 0", "settings: PaletteViews 12345",
-                      "settings: layout panels layers,*units|*minimap;terrain,doodads,locations,*sprites;*inspector, minimap hidden",
+                      "settings: layout panels notes,layers,*units|*minimap;terrain,doodads,locations,*sprites;*inspector, minimap hidden",
                       "settings: layout widths 411 248 333, log 294, grid 48x16+3+5, trigger zoom 90, volume 40, unit names 1, code pane yes, "
                       "script preview yes",
                       "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map /home/user/maps/Ice \uc5bc\uc74c.scx",
@@ -7109,7 +7109,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-prompt-cycle": check_dialog_cycle(["Location 2", "OK", "Cancel"]),
           "map-options-ctrltab": check_options_ctrltab,
           "map-options-cycle": check_dialog_cycle(["General", "Open last project on start", "Reset all settings…", "Close"]),
-          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=43),
+          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=44),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
