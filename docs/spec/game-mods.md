@@ -18,7 +18,7 @@ Users: modders (STRATEGY.md, STR-3).
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
 - SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own files in the folder are
-  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74), `.stardraft\iscript-<number>.draft.txt` (SCR-97) and `.stardraft\old` (SCR-70, SCR-71, SCR-74, SCR-195, SCR-294),
+  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74), `.stardraft\iscript-<number>.draft.txt` (SCR-97), `.stardraft\screens.json` (SCR-286) and `.stardraft\old` (SCR-70, SCR-71, SCR-74, SCR-195, SCR-294),
   which do not go into the export.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
@@ -279,14 +279,17 @@ Users: modders (STRATEGY.md, STR-3).
   A value that was typed goes into the file before another control, screen, page or tab shows. A text that cannot be written stays in its field.
 - SCR-227: Undo and Redo have up to 200 steps of the shown screen, and end when another screen opens. When another program changed a file, the page reads it again, and
   a change goes on top of that file.
-- SCR-228: Reset screen takes the screen's file out of the mod and gives its texts the game's values; it is one undo step. Previous version is as on the Files page (SCR-87).
+- SCR-228: Reset screen takes the screen's file out of the mod and gives its texts the game's values, also the texts of the game's controls that are not in it (SCR-286); it is one undo step. Previous version is as on the Files page (SCR-87).
 - SCR-229: HD places an animation by `rez\flc.json`, not by the screen's file. The page shows that place and does not change it.
-- SCR-285: The page takes no control of the game out of a screen, because the game can crash without it: Delete hides it. Only a control that Acts as gives its ID takes its place. This is for each ID, also for -1 and lower, which were not tried. A part of
+- SCR-285: The page takes no control of the game out of a screen, because the game can crash without it (tried on the main menu only): Delete hides it. Only a control that Acts as gives its ID takes its place. This is for each ID, also for -1 and lower, which were not tried. A part of
   a button has the ID 0. A button with an ID of the game's keeps at least as many parts of each type as the game's button has: Delete is off for the others. A new control gets no ID that the game has on the screen (buttons on many screens have -2 and -3).
 - SCR-286: Acts as lists the game's controls of the same kind with an ID, by name, but not one that another added control acts as, and not a button with parts that the added one does not have. A selection gives the added control the ID and takes the game's control out. None gives
-  the ID from before back. None, another selection, another typed ID and Delete put the game's control back at its place among the others: as the mod had it while the screen shows, else as the game has it. Each is one undo step.
+  the ID from before back. None, another selection, another typed ID and Delete put the game's control back at the place in the order that it had, as the mod had it. Each is one undo step. The file of the screen does not say which control is the mod's, so
+  `.stardraft\screens.json` has these controls with the game's ones that they replaced (`UiScreen::standIns`). An entry counts while the screen has a control with its ID, type and content (and place, when type and content are the game's). Without one (the mod came
+  from elsewhere) a control with the ID, type and content of the game's, or an ID and type where the content is a file or the game has none, counts as the game's; else the game's control comes back as the game has it, at its place among the game's others.
+  While the wheel steps through Acts as, nothing in the screen changes until it stops.
 - SCR-287: When a file of the mod does not have all controls of the game with an ID above 0 (`uiMissing`), a warning icon is before the title. A click puts them back as hidden controls, in one undo step. Start mod and Build program name each such file with the other
-  problems (SCR-39, `screenProblems`).
+  problems (SCR-39, `screenProblems`), and one click goes on. The texts say "can crash": the crash was seen on the main menu only, and released mods leave out controls of the campaign screen (5, 10, 11) and of the game type popup (6).
 
 ### Languages
 

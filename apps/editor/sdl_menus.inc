@@ -1512,11 +1512,13 @@ std::deque<std::string> gShotListPicks;  // --listpick: the answers of the next 
 // --box <n> in a snapshot: the answer of the next message box (its button n, from 0; the output says which button it took).
 // A box with no answer left is shown as before (its keys do not reach it in a snapshot: it closes with its cancel button).
 std::deque<int> gShotBoxes;
+void popShotBox(const std::wstring& caption, const msgbox::Box& box);  // (sdl_popshot.inc)
 int sdlShotBox(draw::View&, const std::wstring& caption, const msgbox::Box& box) {
     if (gShotBoxes.empty()) return -1;
     int k = gShotBoxes.front();
     gShotBoxes.pop_front();
     if (k < 0 || k >= int(box.buttons.size())) k = box.cancel;
+    popShotBox(caption, box);
     std::printf("box: \"%s\": %s\n", narrow(caption).c_str(), narrow(box.buttons[size_t(k)].name).c_str());
     return k;
 }

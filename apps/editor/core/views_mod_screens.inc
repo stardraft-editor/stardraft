@@ -51,6 +51,18 @@ struct ModScreenFiles {
         const std::string *own = texts.find(key), *other = own ? shared(key) : nullptr;
         return own && (!other || *own != *other);
     }
+    // The keys of the texts of the screen's controls, and of the game's that are not in it (another control has the ID).
+    std::set<std::string> textKeys() const {
+        std::set<std::string> keys;
+        const auto add = [&](const stardraft::UiControl& c) {
+            if (!stardraft::uiContentIsFile(c.kind()) && !c.content.empty()) keys.insert(c.content);
+        };
+        for (const auto& c : screen.controls) add(c);
+        for (const auto& c : game.controls) add(c);
+        for (const auto& [id, s] : screen.standIns)
+            if (s.game) add(*s.game);
+        return keys;
+    }
     bool ownLayout() const { return raw && layoutLanguage == language; }
 };
 constexpr const char* kModScreenTexts = "rez\\RC3.json";
@@ -93,6 +105,7 @@ std::shared_ptr<ModScreenFiles> modScreenRead(const GameData& data, const fs::pa
     if (!s->raw && s->error.empty() && !game) return s->error = none, s;
     if (s->error.empty()) s->file.read(s->raw ? *s->raw : b, s->screen, s->error);
     if (stardraft::UiScreenFile f; game && !f.read(b, s->game, none)) s->game = {};
+    if (s->raw && s->error.empty()) stardraft::screenStandInsRead(folder, s->place, s->game, s->screen);
     return s;
 }
 
@@ -172,14 +185,13 @@ struct ModScreensState {
     std::string selected;                    // a screen's file: "rez\gluMain.ui.json"
     std::shared_ptr<ModScreenFiles> now;
     int control = 0;                         // the selected one: UiControl::key (0: none)
-    std::map<int, std::optional<int>> added;  // the controls whose ID the user gave, which can be one of the game's (gameControl), and the ID that they had before one of those
-    std::map<int, stardraft::UiControl> gone;  // the game's controls that an added one took the place of (by ID), as the mod had them
     bool pending = false;                    // a change of the wheel or the arrows that is no step yet
     int typedFor = 0;                        // the control whose text is being typed (0: none, or it is gone)
     bool hd = true;
     struct Step {                            // the mod's files after it
         std::shared_ptr<const Bytes> raw, rc3;
         std::string layout, layoutLanguage;  // whose layout `raw` is (ModScreenFiles)
+        std::map<int, stardraft::UiStandIn> standIns;  // of `raw`
         std::wstring name;
     };
     std::vector<Step> steps;                 // of the screen that shows
@@ -209,21 +221,29 @@ const stardraft::UiControl* modScreenControl() {
     const ModScreensState& s = gModScreens;
     return s.now && s.control ? stardraft::uiFind(s.now->screen, s.control) : nullptr;
 }
-// The control of `now` that is `c` of a screen read before (its key can be another one): by its ID and content, by its content alone, then by its place in the list
-// (`guess`: that can be another control).
-int modScreenSame(const stardraft::UiScreen& was, int key, const stardraft::UiScreen& now, bool* guess = nullptr) {
+// The control of `now` that is `key` of a screen read before (its key can be another one): by its ID and content, by the ID that it had before it acted as a
+// control of the game, by its content alone, then by its place in the list. The game's control is not the mod's that has the same picture.
+int modScreenSame(const stardraft::UiScreen& was, int key, const stardraft::UiScreen& now, const stardraft::UiScreen& game) {
+    const auto own = [](const stardraft::UiScreen& s, int id) {
+        const auto it = s.standIns.find(id);
+        return it == s.standIns.end() ? std::optional(id) : it->second.own;
+    };
     for (size_t i = 0; i < was.controls.size(); ++i) {
         const stardraft::UiControl& c = was.controls[i];
         const auto part = std::find_if(c.parts.begin(), c.parts.end(), [&](const auto& p) { return p.key == key; });
         if (c.key != key && part == c.parts.end()) continue;
         const stardraft::UiControl* to = nullptr;
+        const bool mine = !stardraft::uiGameControl(was, game, c);
+        const auto same = [&](const auto& n) { return n.type == c.type && !stardraft::uiGameControl(now, game, n) == mine; };
         for (const auto& n : now.controls)
-            if (n.id == c.id && n.content == c.content && n.type == c.type && (!to || n.rect == c.rect)) to = &n;
+            if (same(n) && n.id == c.id && n.content == c.content && (!to || n.rect == c.rect)) to = &n;
+        if (const auto id = own(was, c.id); !to && mine && id && *id != -1)
+            for (const auto& n : now.controls)
+                if (same(n) && own(now, n.id) == id) to = &n;
         if (!to) {  // (its ID changed: its own text, or its file at the same place, says that it is the one)
-            const auto one = [&](const auto& n) { return n.type == c.type && !c.content.empty() && n.content == c.content && (!stardraft::uiContentIsFile(c.kind()) || n.rect == c.rect); };
+            const auto one = [&](const auto& n) { return same(n) && !c.content.empty() && n.content == c.content && (!stardraft::uiContentIsFile(c.kind()) || n.rect == c.rect); };
             if (std::count_if(now.controls.begin(), now.controls.end(), one) == 1) to = &*std::find_if(now.controls.begin(), now.controls.end(), one);
         }
-        if (guess) *guess = !to && !(was.controls.size() == now.controls.size() && now.controls[i].content == c.content);  // (else only its ID changed)
         if (!to && i < now.controls.size() && now.controls[i].type == c.type) to = &now.controls[i];
         if (!to) return 0;
         if (part == c.parts.end()) return to->key;
@@ -234,17 +254,16 @@ int modScreenSame(const stardraft::UiScreen& was, int key, const stardraft::UiSc
 }
 ModScreensState::Step modScreenStepOf(const std::wstring& name) {
     const ModScreenFiles& n = *gModScreens.now;
-    return {n.raw, n.rc3, n.layout, n.layoutLanguage, name};
+    return {n.raw, n.rc3, n.layout, n.layoutLanguage, n.screen.standIns, name};
+}
+// Which controls stand for the game's goes beside the screen. (An error: the screen is written, and they count as the game's when it is read again.)
+void modScreenKeepStandIns() {
+    const ModScreenFiles& n = *gModScreens.now;
+    std::string none;
+    if (n.error.empty()) stardraft::screenStandInsWrite(n.folder, n.place, n.screen, none);
 }
 // The selected control in the screen as it was read again (the keys can be other ones).
-void modScreenKeepSelected(const stardraft::UiScreen& now) {
-    ModScreensState& s = gModScreens;
-    const auto it = s.added.find(s.control);
-    const auto own = it == s.added.end() ? std::nullopt : std::optional(it->second);
-    bool guess = false;
-    s.control = modScreenSame(s.now->screen, s.control, now, &guess), s.added.clear();
-    if (own && s.control && !guess) s.added[s.control] = *own;
-}
+void modScreenKeepSelected(const ModScreenFiles& now) { gModScreens.control = modScreenSame(gModScreens.now->screen, gModScreens.control, now.screen, now.game); }
 // Another reading of the shown screen takes its place. The steps go when its files are not the ones that the steps know.
 void modScreenTake(std::shared_ptr<ModScreenFiles> f) {
     ModScreensState& s = gModScreens;
@@ -257,8 +276,8 @@ void modScreenTake(std::shared_ptr<ModScreenFiles> f) {
         return;
     }
     const bool typed = s.typedFor && s.typedFor == s.control;
-    s.control = s.now && s.now->name == f->name ? modScreenSame(s.now->screen, s.control, f->screen) : 0;
-    s.typedFor = typed ? s.control : 0, s.added.clear(), s.gone.clear();
+    s.control = s.now && s.now->name == f->name ? modScreenSame(s.now->screen, s.control, f->screen, f->game) : 0;
+    s.typedFor = typed ? s.control : 0;
     s.now = std::move(f), s.steps = {modScreenStepOf(L"")}, s.at = 0;
 }
 // The selected screen as the disk has it, in the language that shows.
@@ -440,6 +459,7 @@ bool modScreenEdit(const std::wstring& name, const ModScreenChange& change) {
     if ((layout && !s.now->file.write(screen, *raw, error)) || (text && !texts.write(*rc3, error))) return shellErrorBox(widen(error), tr(L"Could not change the screen")), false;
     if (!modScreenWrite(layout ? raw : s.now->raw, text ? rc3 : s.now->rc3)) return modScreenReadNow(), false;
     s.now->screen = std::move(screen), s.now->texts = std::move(texts);
+    if (layout) modScreenKeepStandIns();
     if (text && !s.now->language.empty()) {  // (a new text is in the list for all languages too)
         std::string none;
         s.now->all = {};
@@ -463,9 +483,11 @@ bool modScreensUndo(bool redo, size_t count) {
         const ModScreensState::Step to = s.steps[at];
         if (!modScreenWrite(to.raw, to.rc3, &to)) return modScreenReadNow(), any;
         auto next = modScreenReadAgain();
-        modScreenKeepSelected(next->screen);
-        s.now = std::move(next), s.at = at, any = true;
         const auto same = [](const std::shared_ptr<const Bytes>& a, const std::shared_ptr<const Bytes>& b) { return !a == !b && (!a || *a == *b); };
+        if (same(next->raw, to.raw)) next->screen.standIns = to.standIns;
+        modScreenKeepSelected(*next);
+        s.now = std::move(next), s.at = at, any = true;
+        modScreenKeepStandIns();
         if (other(at) || !same(s.now->raw, to.raw)) return s.steps = {modScreenStepOf(L"")}, s.at = 0, true;  // (the file for all languages changed since: the steps do not know it)
     }
     return any;
@@ -484,8 +506,9 @@ void modScreenShowStep(const std::wstring& name) {
     const auto steps = s.steps;
     const size_t at = s.at;
     auto next = modScreenReadAgain();
-    modScreenKeepSelected(next->screen);
+    modScreenKeepSelected(*next);
     s.now = std::move(next), s.steps = steps, s.at = at;
+    modScreenKeepStandIns();
     modScreenStep(name);
 }
 // The game's own layout and texts again; with a language, the ones for all languages.
@@ -494,8 +517,7 @@ void modScreenReset() {
     if (!s.now) return;
     if (!modScreenIsNow()) modScreenReadNow();
     stardraft::UiTexts texts = s.now->texts;
-    for (const auto& c : s.now->screen.controls)
-        if (!stardraft::uiContentIsFile(c.kind())) modScreenShareText(*s.now, texts, c.content);
+    for (const std::string& key : s.now->textKeys()) modScreenShareText(*s.now, texts, key);
     auto rc3 = s.now->rc3;
     if (texts.all() != s.now->texts.all()) {
         auto b = std::make_shared<Bytes>();
@@ -647,7 +669,7 @@ public:
                 continue;
             }
             if (k == kId && std::any_of(gModScreens.now->screen.controls.begin(), gModScreens.now->screen.controls.end(), [&](const auto& c) { return n != -1 && c.id == n && c.key != gModScreens.control; })) setMessage(tr(L"Another control has this ID"));
-            else if (k == kId) keepId(), edit(tr(L"Change ID"), [n](auto& s, auto&, int& key, std::string& e) { return setRole(s, key, n, e); });
+            else if (k == kId) edit(tr(L"Change ID"), [n](auto& s, auto&, int& key, std::string& e) { return stardraft::uiSetRole(s, gModScreens.now->game, key, n, e); });
             else edit(k >= kW ? tr(L"Resize control") : tr(L"Move control"), [k, n](auto& s, auto&, int& key, std::string& e) {
                 const auto* c = stardraft::uiFind(s, key);
                 if (!c) return e = "The control is not in the screen.", false;
@@ -780,12 +802,12 @@ public:
         }
         if (id != ID_EDIT_CUT && id != ID_EDIT_DELETE) return;
         if (stays(*c)) return setMessage(tr(L"Cannot delete a part of a game button"));
-        // (the game crashes without one of its own controls: it is hidden)
+        // (the game can crash without one of its own controls: it is hidden)
         const bool hide = gameControl(*c) != nullptr;
         edit(id == ID_EDIT_CUT ? tr(L"Cut control") : hide ? tr(L"Hide control") : tr(L"Delete control"), [hide](auto& s, auto&, int& key, std::string& e) {
             if (hide) return stardraft::uiSetVisible(s, key, false, e);
             const int was = std::exchange(key, 0);
-            return stardraft::uiRemove(s, gModScreens.now->game, was, before(s, was), e);
+            return stardraft::uiRemove(s, gModScreens.now->game, was, e);
         });
     }
 
@@ -910,9 +932,9 @@ private:
         if (draw::Host* h = host(); h && timer_) h->cancelTimer(timer_);
         timer_ = 0;
         if (const auto t = std::exchange(trial_, std::nullopt)) {
-            if (auto* c = gModScreens.now ? stardraft::uiFind(gModScreens.now->screen, t->key) : nullptr; c && c->content == t->content && c->id == t->id) c->content = t->was, c->id = t->wasId;
+            if (auto* c = gModScreens.now ? stardraft::uiFind(gModScreens.now->screen, t->key) : nullptr; c && c->content == t->content) c->content = t->was;
             if (gModScreens.control == t->key && !edit(t->name, [t](auto& s, auto&, int& key, std::string& e) {
-                    return (t->content == t->was || stardraft::uiSetFile(s, key, t->content, e)) && (t->id == t->wasId || setRole(s, key, t->id, e));
+                    return (t->content == t->was || stardraft::uiSetFile(s, key, t->content, e)) && (t->id == t->wasId || stardraft::uiSetRole(s, gModScreens.now->game, key, t->id, e));
                 }))
                 return false;
         }
@@ -942,33 +964,22 @@ private:
         moving_ = Moving{c->key, r, size};
         later();
     }
-    void tryOut(const std::wstring& name, const std::string content, int id) {  // (a copy: a change before it replaces the controls)
+    void tryOut(const std::wstring& name, const std::string content, std::optional<int> id = std::nullopt) {  // (a copy: a change before it replaces the controls)
         if ((typed() && !commit()) || ((moving_ || (trial_ && (trial_->key != gModScreens.control || trial_->name != name))) && !settle())) return;
         auto* c = modScreenReady() ? stardraft::uiFind(gModScreens.now->screen, gModScreens.control) : nullptr;
         if (!c) return;
-        if (!trial_) trial_ = Trial{c->key, c->content, {}, c->id, 0, name};
-        if (id != c->id) keepId();
-        trial_->content = c->content = content, trial_->id = c->id = id;
+        if (!trial_) trial_ = Trial{c->key, c->content, {}, c->id, c->id, name};
+        trial_->content = c->content = content, trial_->id = id.value_or(c->id);
         later();
     }
 
     // The game's own control that `c` is: the code finds it by its ID. nullptr: the mod added it.
     static const stardraft::UiControl* gameControl(const stardraft::UiControl& c) {
-        return gModScreens.added.contains(c.key) ? nullptr : stardraft::uiGameControl(gModScreens.now->game, c);
+        return stardraft::uiGameControl(gModScreens.now->screen, gModScreens.now->game, c);
     }
     static bool stays(const stardraft::UiControl& c) { return stardraft::uiKindIsPart(c.kind()) && stardraft::uiPartStays(gModScreens.now->screen, gModScreens.now->game, c.key); }
-    // The game's control that the control `key` stands for, as the mod had it. nullptr: not known (the game's own then).
-    static const stardraft::UiControl* before(const stardraft::UiScreen& s, int key) {
-        const auto* c = stardraft::uiFind(s, key);
-        const auto it = c ? gModScreens.gone.find(c->id) : gModScreens.gone.end();
-        return it == gModScreens.gone.end() ? nullptr : &it->second;
-    }
-    // The ID of an added control: the game's control with that ID leaves the screen, and the one before comes back.
-    static bool setRole(stardraft::UiScreen& s, int key, int id, std::string& e) {
-        for (const auto& o : s.controls)
-            if (id != -1 && o.id == id && o.key != key) gModScreens.gone[id] = o;
-        return stardraft::uiSetRole(s, gModScreens.now->game, key, id, before(s, key), e);
-    }
+    // The ID that the control has, or gets when the wheel stops.
+    int idOf(const stardraft::UiControl& c) const { return trial_ && trial_->key == c.key ? trial_->id : c.id; }
     // A new control's ID is not one of the game's that the mod's file does not have.
     static bool ownId(stardraft::UiScreen& s, int key, std::string& e) {
         const auto& game = gModScreens.now->game;
@@ -1010,19 +1021,13 @@ private:
         return it == all.end() ? 0 : size_t(it - all.begin());
     }
     // The ID for the role `value`. "none": the one that the control had before a role, else a free one.
-    static int roleId(const std::string& value, int key) {
+    static int roleId(const std::string& value, const stardraft::UiControl& c) {
         if (value != "none") return std::stoi(value);
-        const auto& all = gModScreens.now->screen.controls;
-        const auto it = gModScreens.added.find(key);
-        const auto own = it == gModScreens.added.end() ? std::nullopt : it->second;
-        return own && (*own == -1 || std::none_of(all.begin(), all.end(), [&](const auto& o) { return o.id == *own && o.key != key; })) ? *own : stardraft::uiFreeId(gModScreens.now->screen, &gModScreens.now->game);
-    }
-    // Before the ID of the selected control changes: it is an added one, and an ID of its own can come back (roleId).
-    void keepId() const {
-        const auto* c = modScreenControl();
-        if (!c) return;
-        auto& own = gModScreens.added[c->key];
-        if (roleAt(roles(*c), c->id) == 0) own = c->id;
+        const auto &all = gModScreens.now->screen.controls, &game = gModScreens.now->game.controls;
+        const auto it = gModScreens.now->screen.standIns.find(c.id);
+        const auto own = it == gModScreens.now->screen.standIns.end() ? std::optional(c.id) : it->second.own;
+        const auto has = [&](const auto& o) { return o.id == *own && o.key != c.key; };
+        return own && (*own == -1 || (std::none_of(all.begin(), all.end(), has) && std::none_of(game.begin(), game.end(), has))) ? *own : stardraft::uiFreeId(gModScreens.now->screen, &gModScreens.now->game);
     }
     static unsigned char hotkeyOf(const stardraft::UiControl& c) {
         const std::string* t = c.has("WS_VISIBLE") && c.has("WS_HOTKEY") && hasText(c.kind()) ? gModScreens.now->text(c.content) : nullptr;
@@ -1239,9 +1244,8 @@ private:
 
     // The mod has another text for one of the screen's controls.
     static bool ownTexts(const ModScreenFiles& n) {
-        return std::any_of(n.screen.controls.begin(), n.screen.controls.end(), [&](const auto& c) {
-            return !stardraft::uiContentIsFile(c.kind()) && n.ownText(c.content);
-        });
+        const auto keys = n.textKeys();
+        return std::any_of(keys.begin(), keys.end(), [&](const std::string& key) { return n.ownText(key); });
     }
     // --- The list of the screens ---
     void build() {
@@ -1626,7 +1630,7 @@ private:
             else c.icon(r, int(UiIcon::Warning), kBad, scale(16));
             hits_.push_back({r, [this] {
                                  if (commit()) putBack();
-                             }, tr(L"This screen can crash the game because game controls are missing. Click to restore them as hidden controls.")});
+                             }, tr(L"Game controls are missing. This can crash the game. Click to restore them as hidden controls.")});
             tx = r.right + scale(4);
         }
         c.text({tx, a.top + pad, right, a.top + pad + scale(28)}, title, kText, draw::kMiddle | draw::kEllipsis);
@@ -2107,7 +2111,7 @@ private:
                 kitpaint::drawFieldLabel(c, {x, y, x + label, y + rowH}, L"ID", false);
                 const draw::Rect id{x + label, y, x + label + half, y + rowH};
                 if (gameControl(*u)) c.text({id.left + scale(8), id.top, id.right, id.bottom}, std::to_wstring(u->id), kDim, draw::kMiddle);
-                else put(kId, id, std::to_wstring(u->id));
+                else put(kId, id, std::to_wstring(idOf(*u)));
                 shows_.setOn(u->has("WS_VISIBLE"));
                 shows_.setFrame({x + label + half + gap, y, right, y + rowH});
                 y += rowH + gap;
@@ -2115,17 +2119,17 @@ private:
                     const auto all = roles(*u);
                     kitpaint::drawFieldLabel(c, {x, y, x + label, y + rowH}, tr(L"Acts as"), false);
                     const draw::Rect r{x + label, y, right, y + rowH};
-                    kitpaint::drawPickFace(c, r, all[roleAt(all, u->id)].label, false, r.contains(mouse_));
-                    hits_.push_back({r, [this, r, all, now = u->id] {
+                    kitpaint::drawPickFace(c, r, all[roleAt(all, idOf(*u))].label, false, r.contains(mouse_));
+                    hits_.push_back({r, [this, r, all, now = idOf(*u)] {
                                          std::string v;
                                          if (!modSettingPick(*this, r, tr(L"Acts as"), all, all[roleAt(all, now)].value, v) || v == all[roleAt(all, now)].value || !commit()) return;
-                                         keepId();
-                                         edit(tr(L"Change ID"), [id = roleId(v, gModScreens.control)](auto& s, auto&, int& key, std::string& e) { return setRole(s, key, id, e); });
+                                         const auto* c = modScreenControl();
+                                         if (c) edit(tr(L"Change ID"), [id = roleId(v, *c)](auto& s, auto&, int& key, std::string& e) { return stardraft::uiSetRole(s, gModScreens.now->game, key, id, e); });
                                      }, tr(L"The game control that this one replaces"), [this, all](int by) {
                                          const auto* c = modScreenControl();
                                          if (!c) return;
-                                         const size_t at = roleAt(all, c->id), to = size_t(std::clamp(int(at) - by, 0, int(all.size()) - 1));
-                                         if (to != at) tryOut(tr(L"Change ID"), c->content, roleId(all[to].value, c->key));
+                                         const size_t at = roleAt(all, idOf(*c)), to = size_t(std::clamp(int(at) - by, 0, int(all.size()) - 1));
+                                         if (to != at) tryOut(tr(L"Change ID"), c->content, roleId(all[to].value, *c));
                                      }});
                     y += rowH + gap;
                 }
