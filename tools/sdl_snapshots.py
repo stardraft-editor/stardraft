@@ -1171,11 +1171,11 @@ CASES += [
     ("mod-wireframes-reset", ["--gamemod", "{newdir}", "--data", "wireframes:65", "--box", "0", "--size", "1900x1150", "--drop", "{wirepng}", "--wait", "2500", "--wait", "2500", "--wait", "2500", "--click", "602,178", "--wait", "2500", "--wait", "2500", "--wait", "2500", "--wait", "500"], "data"),
     ("mod-wireframes-wrong", ["--gamemod", "{newdir}", "--data", "wireframes:65", "--box", "0", "--size", "1900x1150", "--drop", "{dotpng}", "--wait", "2500", "--wait", "1500", "--wait", "1500"], "data"),
     ("mod-wireframes-unit", ["--gamemod", "{newdir}", "--data", "units:65:9999", "--box", "0", "--size", "1900x1150", "--wait", "2500", "--wait", "1500", "--click", "541,865", "--wait", "1500", "--wait", "500"], "data"),
-    ("mod-icon-new", ["--gamemod", "{newdir}", "--data", "buttons:85", "--box", "0", "--size", "1400x1150", "--pick", "{dotpng}", "--click", "955,587:Pick1"], "data"),
+    ("mod-icon-new", ["--gamemod", "{newdir}", "--data", "buttons:85", "--box", "0", "--size", "1400x1150", "--pick", "{dotpng}", "--click", "979,587:Pick1"], "data"),
     # A mod's animation scripts: the menu beside Iscript ID, its Edit script, and a script of the image's own.
     ("mod-script", ["--gamemod", "{newdir}", "--data", "images:239:650:code", "--box", "0", "--size", "1400x1150", "--popclick", "1088,601"], "data"),
     ("mod-script-edit", ["--gamemod", "{newdir}", "--data", "images:239:650:code", "--box", "0", "--size", "1400x1150", "--click", "1088,601", "--key", "Ctrl+Home", "--type", "# Mine", "--key", "Enter", "--click", "745,848"], "data"),
-    ("mod-script-copy", ["--gamemod", "{newdir}", "--data", "images:239:0:code", "--box", "0", "--size", "1400x1150", "--click", "763,447:Pick1"], "data"),
+    ("mod-script-copy", ["--gamemod", "{newdir}", "--data", "images:239:0:code", "--box", "0", "--size", "1400x1150", "--click", "791,447:Pick0"], "data"),
     # The IScript tab: a value that is typed, a frame for the selected step, a wait dragged in the timeline (then Undo), a step that moves, a new step,
     # a removed step, and an animation that the script did not have.
     # The script's text at the right: typed and compiled (Ctrl+Enter); one with an error stays, and is not lost by a click on another script.
@@ -1269,7 +1269,22 @@ CASES += [
     ("mod-files-chk", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus campaign terran01 scenario.chk", "--click", "250,188",
                        "--wait", "1000", "--wait", "500", "--click", "680,188"], "data"),
     # A mod's requirements: a step with a unit and a number.
-    ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "415,858", "--type", "fewer", "--key", "Enter"], "data"),
+    # A requirement step picked, its number typed and stepped with the wheel, and the step duplicated (DAT-31, DAT-67); the step's
+    # menu; in a project, a step dragged to another place, and one that the wheel changes.
+    ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "490,871", "--type", "fewer", "--key", "Enter",
+                          "--click", "660,871", "--type", "5", "--key", "Enter", "--wheel", "660,871,0,1", "--move", "500,846", "--click", "971,845"], "data"),
+    ("mod-requirements-menu", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "490,871:Menu0"], "data"),
+    ("data-requirements-drag", ["--newproject", "{newdir}", "--workspace", "data", "--data", "orders:36", "--size", "1300x1200", "--click", "420,871", "--type", "Is burrowed", "--key", "Enter",
+                                "--click", "420,897", "--type", "Has no exit", "--key", "Enter",
+                                "--drag", "375,897-375,860", "--wheel", "490,871,0,1"], "data"),
+    # The Buttons tab: the wheel over the icon and the action; Duplicate, Copy, Paste, Move up and Remove by the keys; a copy of
+    # a button of another set (DAT-28, DAT-72, DAT-73).
+    ("mod-buttons-wheel", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "560,573", "--wheel", "770,691,0,1", "--wheel", "770,691,0,-1"], "data"),
+    ("mod-buttons-keys", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "560,573", "--key", "Ctrl+D", "--key", "Ctrl+C", "--key", "Ctrl+V", "--key", "Alt+Up",
+                          "--key", "Del"], "data"),
+    ("mod-buttons-menu", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "560,521:Menu0"], "data"),
+    ("mod-buttons-set", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "548,599", "--type", "Terran Vulture", "--key", "Enter", "--type", "Mine", "--key", "Enter"], "data"),
+    ("data-strings-hotkey", ["--newproject", "{newdir}", "--workspace", "data", "--data", "strings:664", "--size", "1300x900", "--wheel", "700,317,0,-1"], "data"),
     # The maps of a mod: the list of the Mod page, with one that is not there.
     ("mod-maps", ["--gamemod", "{lightmod}", "--workspace", "project", "--move", "400,230"], "data"),
     # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
@@ -5407,6 +5422,14 @@ def check_script_text(part, steps=""):
     return check
 
 
+def check_last_state(*parts):
+    """The last state that the run printed has each of `parts`."""
+    def check(output):
+        lines = [line for line in output.splitlines() if line.startswith("  state: ")]
+        return None if lines and all(p in lines[-1] for p in parts) else f"not {parts}: {lines[-1] if lines else 'no state'}"
+    return check
+
+
 def check_mod_new(output):
     """File > Mod > New mod: the mod has the extended set at once, with no question (SCR-4)."""
     m = re.search(r"^command mod\.new: ran", output, re.M)
@@ -7192,6 +7215,16 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False), "start-public": check_dev_features(False),
           "campaign-public": lambda o: check_dev_features(False)(o) or (None if "campaign map no" in o else "the map is of a campaign"),
+          "mod-requirements": check_last_state("requirements 4: FF40(0,6) FF40(0,6)", "4 undo steps"),
+          "mod-requirements-menu": check_last_state("requirements 4: FF0C(0,0) FF0C(0,0)", "1 undo steps"),
+          "data-requirements-drag": check_last_state("requirements 4: FF0C(0,0) FF11(0,0)", "4 undo steps"),
+          "mod-buttons-wheel": check_last_state("| 5,255,4358864,4338544,0,0,668,0; 2 undo steps"),
+          "mod-buttons-keys": check_last_state("button 4 of 6 |", "| 5,255,4358864,4338544,0,0,668,0 | 6,255,4358864,4338544,0,0,668,0; 4 undo steps"),
+          "mod-buttons-menu": check_last_state("button 3 of 6 |", "| 3,230,4362032,4342656,0,0,666,0 | 6,230,4362032,4342656,0,0,666,0 |"),
+          "mod-buttons-set": check_last_state("button 5 of 6 |", "| 7,243,4363376,4341616,3,3,336,348; 1 undo steps"),
+          "mod-icon-new": check_last_state("| 9,390,4359392,"),
+          "mod-script-copy": check_last_state("images 239: Iscript ID=412"),
+          "data-strings-hotkey": check_last_state("strings 664: n<00>", "1 undo steps"),
           "mod-scripts-text": check_script_text("script text 78: saved, error line 0", "; 1 undo steps"),
           "mod-scripts-error": check_script_text("script text 78: changed, error line"),
           "mod-scripts-opcode": check_script_text("saved", "| imgulnextid 0 0 |"),

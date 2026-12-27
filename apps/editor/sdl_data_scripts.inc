@@ -27,20 +27,18 @@ void dataScriptEdit(int id) {
 }
 
 void sdlScriptMenu(draw::Point at, int id) {
-    std::vector<kit::MenuItem> items(2);
-    items[0].label = tr(L"Open IScript"), items[0].run = [id] { sdlDataGoTo("iscript", id); };
-    items[0].enabled = dataExtras().scripts.text().has(id);
-    items[1].label = tr(L"Copy to new IScript"), items[1].enabled = items[0].enabled;
-    items[1].tip = tr(L"Give this image a separate IScript");
-    items[1].run = [] {
+    std::vector<kit::MenuItem> items(1);
+    items[0].label = tr(L"Copy to new IScript"), items[0].enabled = dataExtras().scripts.text().has(id);
+    items[0].tip = tr(L"Give this image a separate IScript");
+    items[0].run = [] {
         std::wstring why;
         const int to = dataScriptCopy(why);
         sdlScriptDone(to >= 0, why, tr(L"Added IScript ") + std::to_wstring(to));
     };
     if (dataScriptChanged(id)) {
         items.emplace_back();
-        items[2].label = tr(L"Reset IScript"), items[2].tip = tr(L"Reset to the game IScript");
-        items[2].run = [id] {
+        items[1].label = tr(L"Reset IScript"), items[1].tip = tr(L"Reset to the game IScript");
+        items[1].run = [id] {
             std::wstring why;
             const bool ok = dataScriptReset(id, why);
             sdlScriptDone(ok, why, tr(L"Restored the game IScript"));
@@ -736,7 +734,8 @@ void pickAnimation(draw::Rect box) {
     std::vector<ListPickItem> items;
     for (const bool has : {true, false})
         for (int a = 0; a < int(std::size(kAnimNames)); ++a)
-            if (!g.steps.start(a).empty() == has) items.push_back({tr(kAnimNames[a]), has ? L"" : std::wstring(tr(L"Add to IScript")), std::to_string(a)});
+            if (!g.steps.start(a).empty() == has && (has || !gSdlChooseStep.on))  // (the wheel adds none)
+                items.push_back({tr(kAnimNames[a]), has ? L"" : std::wstring(tr(L"Add to IScript")), std::to_string(a)});
     std::string picked;
     if (!sdlChoose(tr(L"Animation"), items, std::to_string(g.anim), picked, box)) return;
     const int a = std::stoi(picked);

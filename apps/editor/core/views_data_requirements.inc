@@ -91,3 +91,49 @@ RequirementList requirementWithNewStep(RequirementList list, RequirementOp n) {
     list.ops.push_back(n);
     return list;
 }
+
+// Step `i` again after it; step `from` to the place `to` in the list without it.
+RequirementList requirementWithCopy(RequirementList list, size_t i) {
+    const RequirementOp step = list.ops[i];
+    list.ops.insert(list.ops.begin() + long(i) + 1, step);
+    return list;
+}
+RequirementList requirementWithMove(RequirementList list, int from, int to) {
+    const RequirementOp step = list.ops[size_t(from)];
+    list.ops.erase(list.ops.begin() + from);
+    list.ops.insert(list.ops.begin() + to, step);
+    return list;
+}
+
+// The section of a step in the list of steps, and the sections' order there.
+const wchar_t* requirementOpSection(uint16_t op) {
+    switch (op) {
+    case 0xFF01: case 0xFF24: return L"General";
+    case 0xFF03: case 0xFF04: case 0xFF40: return L"Units and buildings";
+    case 0xFF0F: case 0xFF25: case 0xFF41: return L"Technologies";
+    case 0xFF1F: case 0xFF20: case 0xFF21: case 0xFFFF: return L"Upgrade levels";
+    case 0xFF22: case 0xFF23: return L"Button";
+    default: return L"Current unit";
+    }
+}
+const std::vector<std::wstring>& requirementSections() {
+    static const std::vector<std::wstring> all = {L"Units and buildings", L"Technologies", L"Current unit", L"Upgrade levels", L"Button", L"General"};
+    return all;
+}
+
+// A copied list: it can be pasted where each of its steps can be (a level's only for an upgrade, a mod's only in a mod).
+struct RequirementClip {
+    bool has = false;
+    RequirementList list;
+};
+RequirementClip gRequirementClip;
+bool requirementCanPaste(const RequirementClip& clip, int kind, bool mod) {
+    if (!clip.has) return false;
+    const bool upgrade = Requirements::kind(kind).dat == "upgrades";
+    for (const RequirementOp& r : clip.list.ops) {
+        const std::wstring section = r.isUnit() ? L"" : requirementOpSection(r.op);
+        if ((section == L"Upgrade levels" && !upgrade) || ((r.op == 0xFF40 || r.op == 0xFF41) && !mod)) return false;
+        if (const char* of = requirementOpArgKind(r); of && int(requirementOpValue(r)) >= datEntries(of)) return false;
+    }
+    return true;
+}
