@@ -269,7 +269,7 @@ bool stripNumberSet(int which, const std::wstring& text) {
     while (end && *end == L' ') ++end;
     if ((which == kNumDensity || which == kNumDetail) && end && *end == L'%') ++end;  // (as it shows)
     if (text.empty() || !end || end == text.c_str() || *end || !std::isfinite(v)) {
-        setMessage(L"Not a number: " + text);
+        setMessage(tr(L"Not a number: ") + text);
         return false;
     }
     if (which == kNumSize) {
@@ -294,7 +294,7 @@ bool stripNumberSet(int which, const std::wstring& text) {
 void pickStripTool(const StripItem& it) {
     AppState& app = appState();
     notesFinish();  // (what is under way with the Notes tool before)
-    if (it.select) enterSelection(), setMessage(std::wstring(kModeNames[int(app.mode)]) + L": select");
+    if (it.select) enterSelection(), setMessage(std::wstring(tr(kModeNames[int(app.mode)])) + tr(L": select"));
     else {
         app.toolByMode[int(app.mode)] = it.tool;
         if (app.mode == Mode::Terrain)  // (its group's button shows it from now on)

@@ -20,7 +20,7 @@ struct StubView final : stardraft::draw::View {
             title = L"Assets";
             text = L"Not available yet: graphics, sounds, portraits and fonts that you import into the map.";
         } else if (activeProject()) {
-            title = L"Project: " + widen(activeProject()->name());
+            title = tr(L"Project: ") + widen(activeProject()->name());
             text.clear();  // the settings are the form's rows
         } else {
             title = L"Project";

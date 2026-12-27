@@ -27,7 +27,7 @@ bool sdlAssetsDrop(const fs::path& f) {
         gAssetDrops.push_back(f);
         return true;
     }
-    setMessage(L"Did not import " + f.filename().wstring() + L": the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.");
+    setMessage(tr(L"Did not import ") + f.filename().wstring() + tr(L": the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file."));
     return true;
 }
 

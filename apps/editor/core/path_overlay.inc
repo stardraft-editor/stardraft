@@ -115,12 +115,12 @@ void pathOverlayPoll(bool wait = false) {
 bool pathOverlayBusy() { return pathOverlayOn() && gPath.job.valid(); }
 
 std::wstring baseName(const Base& b) {
-    return b.start ? L"P" + std::to_wstring(b.owner + 1) : L"Area " + std::to_wstring(b.area);
+    return b.start ? L"P" + std::to_wstring(b.owner + 1) : tr(L"Area ") + std::to_wstring(b.area);
 }
 
 std::wstring baseText(const Base& b) {
     wchar_t buf[240];
-    const std::wstring name = b.start && b.area ? baseName(b) + L" (resource area " + std::to_wstring(b.area) + L")" : b.start ? baseName(b) : L"Resource area " + std::to_wstring(b.area);
+    const std::wstring name = b.start && b.area ? baseName(b) + tr(L" (resource area ") + std::to_wstring(b.area) + L")" : b.start ? baseName(b) : tr(L"Resource area ") + std::to_wstring(b.area);
     std::swprintf(buf, 240, L"%s: %d buildable tiles, %d mineral fields (%u minerals in total), %d geysers (%u gas in total)%s", name.c_str(), int(b.buildable.size()), b.minerals,
                   b.mineralAmount, b.geysers, b.gasAmount, b.hall ? L"" : L"; no place for a town hall");
     return buf;
@@ -298,7 +298,7 @@ void addPathOverlays(render::Scene& s) {
             }
             // The name (start locations before the other labels), then the counts below it. An area with no town hall
             // has them below its position.
-            const std::wstring name = b.start && b.area && gPath.towns ? baseName(b) + L", area " + std::to_wstring(b.area) : baseName(b);
+            const std::wstring name = b.start && b.area && gPath.towns ? baseName(b) + tr(L", area ") + std::to_wstring(b.area) : baseName(b);
             PathLabel& l = label(hot ? 0 : b.start ? 1 : 3, b.hall ? float(hall.left) : b.x, b.hall ? float(hall.bottom) : b.y, b.hall ? 0 : -scale(6),
                                  b.hall ? scale(6) : scale(12), name, white);
             if (gPath.towns) {

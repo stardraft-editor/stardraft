@@ -242,6 +242,8 @@ struct ClassicNames {
     std::function<std::string(uint32_t)> force;     // 0-3 ("" for the default name)
     std::function<std::string(uint32_t)> props;     // a unit properties number (1-64: UnitPropSlots); "": its number shows
     const std::vector<ClassicAiScript>* ai = nullptr;
+    // The program's language: a sentence (with its {values}) or a value's words in it. Not set: English.
+    std::function<std::string(const std::string&)> words;
     // A campaign's map (campaign.h): the sentence of a row that is an outcome row ("" for the others: the game's sentence).
     std::function<std::string(const ClassicCondition&)> conditionSentence;
     std::function<std::string(const ClassicAction&)> actionSentence;

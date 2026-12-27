@@ -366,7 +366,7 @@ stardraft::Keymap& keymap() {
     for (const auto& [native, id] : gCommandIds) add(id);
     std::vector<std::string> problems;
     map.setCommands(std::move(commands), &problems);
-    for (const std::string& p : problems) shellLogLine(L"Keyboard shortcuts: a key that StarDraft 2 cannot use is left out: " + widen(p));
+    for (const std::string& p : problems) shellLogLine(tr(L"Keyboard shortcuts: a key that StarDraft 2 cannot use is left out: ") + widen(p));
     if (!first) return map;
     std::vector<stardraft::FixedKey> fixed;
     for (const ProgramKey& p : kFixedKeys)
@@ -394,7 +394,7 @@ void keymapLoad() {
     // its keys when the command comes)
     std::vector<std::string> problems;
     keymap().loadOverrides(changes, keyChordValid, &problems);
-    for (const std::string& p : problems) shellLogLine(L"Keyboard shortcuts: a key that StarDraft 2 cannot use is left out: " + widen(p));
+    for (const std::string& p : problems) shellLogLine(tr(L"Keyboard shortcuts: a key that StarDraft 2 cannot use is left out: ") + widen(p));
 }
 
 // Writes the user's changes into the settings (Keys/Version, and Keys/<id> for each changed command; the others go).

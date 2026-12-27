@@ -20,7 +20,7 @@ std::vector<PaletteUnit> trigQuickAddRows() {
         const TriggerDef& d = *all[i];
         if (d.value) continue;
         out.push_back(quickRow(int(i), widen(d.title), std::wstring(tr(d.condition ? L"Condition" : L"Action")) + L"  \x00B7  " + tr(widen(d.category).c_str()),
-                               widen(d.sentence) + L" " + blockAliases(d.id)));  // (TRG-154: also its other words)
+                               widen(d.sentence) + L" " + tr(widen(d.title)) + L" " + widen(trigSentence(d.sentence)) + L" " + blockAliases(d.id)));  // (TRG-154: also its other words)
     }
     return out;
 }
@@ -207,7 +207,7 @@ inline std::vector<PaletteUnit> trigFindRows() {
                     }
                     gTrigFindTargets.push_back({path, b});
                     out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, c),
-                                           name + L"  \x00B7  " + tr(d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + widen(d->title),
+                                           name + L"  \x00B7  " + tr(d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + tr(widen(d->title)),
                                            trigCallUnitNames(*d, c)));
                     for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
                 }

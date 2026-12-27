@@ -231,8 +231,8 @@ MenuModel buildMenuModel() {
         grid.push_back(menuSeparator());
         for (int k = 0; k < int(std::size(kGridPresets)); ++k)
             grid.push_back(menuItem(ID_GRID_SIZE + k, std::to_wstring(kGridPresets[k].px) +
-                                                          (kGridPresets[k].py ? L" x " + std::to_wstring(kGridPresets[k].py) : std::wstring()) + L" pixels" +
-                                                          (*kGridPresets[k].tiles ? L" (" + std::wstring(kGridPresets[k].tiles) + L")" : std::wstring())));
+                                                          (kGridPresets[k].py ? L" x " + std::to_wstring(kGridPresets[k].py) : std::wstring()) + tr(L" pixels") +
+                                                          (*kGridPresets[k].tiles ? L" (" + std::wstring(tr(kGridPresets[k].tiles)) + L")" : std::wstring())));
         grid.push_back(menuSeparator());
         grid.push_back(menuItem(ID_GRID_CUSTOM, L"&Custom\x2026"));
         view.push_back(menuPopup(L"&Grid", grid));
@@ -403,7 +403,7 @@ MenuModel buildMenuModel() {
 // The dock menu of the minimap (mini) or of the active mode's toolbar (a right click on it): its name (grayed), then
 // Left and Right (the side it is on checked) and, for the minimap, Hide. `right`: it is on the right now.
 MenuModel dockMenuModel(bool mini, bool right, Mode mode) {
-    const std::wstring what = mini ? L"Minimap" : std::wstring(kModeNames[int(mode)]) + L" toolbar";
+    const std::wstring what = mini ? L"Minimap" : std::wstring(tr(kModeNames[int(mode)])) + L" toolbar";
     MenuModel m{menuItem(0, what, {}, true), menuSeparator(),
                 menuItem(mini ? ID_DOCK_MINI_LEFT : ID_DOCK_TOOLS_LEFT, L"Left", {}, false, !right),
                 menuItem(mini ? ID_DOCK_MINI_RIGHT : ID_DOCK_TOOLS_RIGHT, L"Right", {}, false, right)};

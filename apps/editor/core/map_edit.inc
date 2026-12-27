@@ -139,8 +139,8 @@ Rect previewLocationRect(float wx, float wy) {
 // lines (Ctrl held: the opposite of the option); a drag puts the first selected unit on the lines, and the others keep their places around it.
 // Buildings snap to tile edges (snapToGrid) while Options > Units > Snap buildings to tile edges is on (the default, as in
 // StarEdit); with it off they go where they are placed, as other units (setBuildingSnap: core/views_tabs.inc, the command).
-void snapUnitPoint(float& x, float& y) {
-    if (!placeUnitsSnap(appState()) || !appState().ed) return;
+void snapUnitPoint(float& x, float& y, bool on) {
+    if (!on || !appState().ed) return;
     // (the map's edge is a line, but a unit does not fit on it: the first line inside; no line inside: the point stays)
     auto inside = [](float v, int g, int o, int size) {
         v = std::clamp(v, 0.0f, float(size - 1));
@@ -152,6 +152,7 @@ void snapUnitPoint(float& x, float& y) {
     x = inside(x, gDock.gridW, gDock.gridX, appState().ed->width() * 32);
     y = inside(y, gDock.gridH, gDock.gridY, appState().ed->height() * 32);
 }
+void snapUnitPoint(float& x, float& y) { snapUnitPoint(x, y, placeUnitsSnap(appState())); }
 
 // Options > Sprites > Snap to the grid: where a sprite goes for a point on the map, and how far a drag of the selected
 // sprites goes (the first one ends on the lines, the others keep their places around it). Ctrl held while a sprite is
@@ -432,7 +433,7 @@ void moveSelectedLocations(int dx, int dy) {
         ed.setLocationRect(l, {r.left + dx, r.top + dy, r.right + dx, r.bottom + dy});
     }
     ed.endStroke();
-    if (locs.size() > 1) setMessage(L"Moved " + locationsText(ed, locs));
+    if (locs.size() > 1) setMessage(tr(L"Moved ") + locationsText(ed, locs));
 }
 void deleteSelectedLocations() {
     AppState& app = appState();
@@ -444,7 +445,7 @@ void deleteSelectedLocations() {
     for (int l : locs) ed.deleteLocation(l);
     ed.endStroke();
     rebuildList(app);
-    setMessage(L"Deleted " + what);
+    setMessage(tr(L"Deleted ") + what);
 }
 
 int locationEdgesAt(float wx, float wy) {
@@ -475,8 +476,8 @@ int applyUnitLimit(Editor& ed) {
 bool atUnitLimit(const Editor& ed) { return ed.unitLimit() > 0 && int(ed.units().size()) >= ed.unitLimit(); }
 
 std::wstring unitLimitText(const Editor& ed) {
-    if (modTab()) return L"The map has " + std::to_wstring(ed.unitLimit()) + L" units: the limit of Cosmonarchy BW";
-    return L"The map has " + std::to_wstring(ed.unitLimit()) + L" units: the limit (Options > Program options > Map unit limit)";
+    if (modTab()) return tr(L"The map has ") + std::to_wstring(ed.unitLimit()) + tr(L" units: the limit of Cosmonarchy BW");
+    return tr(L"The map has ") + std::to_wstring(ed.unitLimit()) + tr(L" units: the limit (Options > Program options > Map unit limit)");
 }
 
 // Moves the selected doodads by (dx, dy) by the same rule: with Move to the nearest place where it fits, a move that does
@@ -624,12 +625,12 @@ bool placePaletteUnit(float wx, float wy, bool correct) {
         uint16_t ux = uint16_t(std::clamp(int(wx), 0, ed.width() * 32 - 1)), uy = uint16_t(std::clamp(int(wy), 0, ed.height() * 32 - 1));
         snapToGrid(t, ux, uy);
         bool moved = r.unit.x != ux || r.unit.y != uy;
-        setMessage((r.movedStart ? tr(L"Moved the start location of Player ") + std::to_wstring(who + 1) : L"Placed " + widen(t.name)) +
+        setMessage((r.movedStart ? tr(L"Moved the start location of Player ") + std::to_wstring(who + 1) : tr(L"Placed ") + widen(t.name)) +
                    (moved ? L" (moved to the nearest valid spot)" : L""));
     } else {
         std::wstring why;
         for (auto is : r.issues) why += L" " + widen(placementIssueName(is));
-        setMessage(atUnitLimit(ed) ? unitLimitText(ed) : L"Cannot place here:" + why + (correct ? L" (no valid spot nearby)" : L""));
+        setMessage(atUnitLimit(ed) ? unitLimitText(ed) : tr(L"Cannot place here:") + why + (correct ? tr(L" (no valid spot nearby)") : L""));
     }
     return r.placed;
 }
@@ -816,7 +817,7 @@ bool modeLayerHidden() {
 }
 
 void modeLayerHiddenMessage() {
-    setMessage(std::wstring(kModeNames[int(appState().mode)]) + L": this layer is hidden. Show it in View > Map content to edit it.");
+    setMessage(std::wstring(tr(kModeNames[int(appState().mode)])) + tr(L": this layer is hidden. Show it in View > Map content to edit it."));
 }
 
 // A click on the map while the mode's layer is hidden (Discord feedback #88): the first time after the layer went
@@ -830,7 +831,7 @@ void modeLayerHiddenClick() {
     if (asked[int(app.mode)] == gLayerShows || gSelfTest) return modeLayerHiddenMessage();
     asked[int(app.mode)] = gLayerShows;
     const std::wstring name = kModeNames[int(app.mode)];
-    if (!shellAskYesNo(name + L": this layer is hidden (View > Map content), so you cannot edit it. Show the layer?", L"Hidden layer", L"Show layer", L"Cancel"))
+    if (!shellAskYesNo(name + tr(L": this layer is hidden (View > Map content), so you cannot edit it. Show the layer?"), tr(L"Hidden layer"), tr(L"Show layer"), tr(L"Cancel")))
         return modeLayerHiddenMessage();
     switch (app.mode) {
     case Mode::Terrain: gLayers.terrain = true; break;
@@ -843,7 +844,7 @@ void modeLayerHiddenClick() {
     ++gLayerShows;
     shellMenusChanged();
     app.dirty = true;
-    setMessage(name + L" show again");
+    setMessage(name + tr(L" show again"));
 }
 
 // Options: the most units a map may have (GitHub feedback #103): standard maps, and maps of EUD projects.

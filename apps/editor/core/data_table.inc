@@ -177,7 +177,7 @@ void dataTableLayoutSave(const std::string& dat) {
     put("widths", !widths.empty(), widths);
     put("sort", !l.sortKey.empty(), narrow(l.sortKey));
     put("sortDown", l.sortDown, int64_t(1));
-    if (!ok) setMessage(L"Could not save the table's layout: " + widen(s.lastError()));
+    if (!ok) setMessage(tr(L"Could not save the table's layout: ") + widen(s.lastError()));
 }
 std::set<std::wstring>& dataTableHidden(const std::string& dat) { return dataTableLayout(dat).hidden; }
 void dataTableSetHidden(const std::string& dat, std::set<std::wstring> keys) {
@@ -661,7 +661,7 @@ DataImportResult dataTableImport(DatTable& t, const DataGrid& grid) {
                 ++(s == DataCellSet::Locked ? res.locked : res.notValues);
                 if (res.firstProblem.empty())
                     res.firstProblem = dataColumnTitle(sch, col) + L" of " + std::to_wstring(id) + L": \x201C" + dataTrim(row[k]) + L"\x201D " +
-                                       (s == DataCellSet::NotValue ? std::wstring(L"is not a value of this column") : s == DataCellSet::Crash ? tr(L"can crash the game or break the unit") : L"cannot change (" + dataCellLocked(t, col, int(id)) + L")");
+                                       (s == DataCellSet::NotValue ? std::wstring(tr(L"is not a value of this column")) : s == DataCellSet::Crash ? tr(L"can crash the game or break the unit") : tr(L"cannot change (") + dataCellLocked(t, col, int(id)) + L")");
             }
         }
         res.entries += any;

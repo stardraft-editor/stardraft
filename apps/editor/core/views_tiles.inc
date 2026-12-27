@@ -431,7 +431,7 @@ void tilesFillFilters() {
                 const DoodadType* d = e.doodad >= 0 ? app.ed->doodadTypes().find(uint16_t(e.doodad)) : nullptr;
                 if (!d || !d->groupString || std::find(seen.begin(), seen.end(), d->groupString) != seen.end()) continue;
                 seen.push_back(d->groupString);
-                fs.push_back({sub + L"Doodads: " + widen(app.ed->unitTypes().statText(d->groupString - 1u)), 8, 0, d->groupString});
+                fs.push_back({sub + tr(L"Doodads: ") + widen(app.ed->unitTypes().statText(d->groupString - 1u)), 8, 0, d->groupString});
             }
         }
         fs.push_back({L"Null tiles", 3, 0});
@@ -606,7 +606,7 @@ void tilesChosenDone() {
     if (tilesStampOn()) return tilesStampChosen();
     if (gTiles->picked < 0) return setMessage(L"No tiles are selected. Select tiles in the Tiles list.");
     tilesToBrush();
-    setMessage(L"Placing " + tilesValueLabel(gTiles->picked) + L": click or drag to place it (the brush's size and shape)");
+    setMessage(tr(L"Placing ") + tilesValueLabel(gTiles->picked) + tr(L": click or drag to place it (the brush's size and shape)"));
     appState().dirty = true;
 }
 
@@ -732,7 +732,7 @@ bool TilesGridView::mouse(const draw::MouseEvent& e) {
             const int64_t newW = tilesEdge(kTilesPerRow);
             tilesHScrollTo(int(ax * newW / std::max<int64_t>(1, oldW)) - e.pt.x);
             tilesScrollTo(int(ay * newW / std::max<int64_t>(1, oldW)) - e.pt.y);
-            setMessage(L"Tiles " + std::to_wstring(gTiles->zoom) + L"%. Shift+wheel scrolls to the side.");
+            setMessage(tr(L"Tiles ") + std::to_wstring(gTiles->zoom) + tr(L"%. Shift+wheel scrolls to the side."));
             return true;
         }
         if (e.mods & draw::kCtrl) {  // Ctrl+wheel: bigger or smaller tiles; a row keeps 16 tiles, so the side bar grows or shrinks
@@ -834,12 +834,12 @@ void TilesGridView::favoritesMenu(int v) {
     const int era = appState().ed->era();
     const auto& fav = tilesFavorites(era);
     const bool in = std::find(fav.begin(), fav.end(), uint16_t(v)) != fav.end();
-    const std::wstring n = which.size() > 1 ? L" (" + std::to_wstring(which.size()) + L" tiles)" : L"";
+    const std::wstring n = which.size() > 1 ? L" (" + std::to_wstring(which.size()) + tr(L" tiles)") : L"";
     MenuModel m;
-    if (v >= 0) m.push_back(menuItem(1, (in ? L"Remove from &favorites" : L"Add to &favorites") + n));
+    if (v >= 0) m.push_back(menuItem(1, (in ? tr(L"Remove from &favorites") : tr(L"Add to &favorites")) + n));
     m.push_back(menuItem(2, L"&Show favorites"));
     m.push_back(menuSeparator());
-    if (v >= 0) m.push_back(menuItem(4, (tilesMaskHas(which) ? L"Remove from &mask" : L"Add to &mask") + n, L"Alt+click")), m.push_back(menuSeparator());
+    if (v >= 0) m.push_back(menuItem(4, (tilesMaskHas(which) ? tr(L"Remove from &mask") : tr(L"Add to &mask")) + n, tr(L"Alt+click"))), m.push_back(menuSeparator());
     m.push_back(menuItem(5, L"&Zoom without resizing panel", L"Ctrl+wheel", false, gTilesZoomInPlace));
     m.push_back(menuItem(3, paletteFloats(Mode::Terrain) ? L"&Dock in side bar" : L"Make f&loating"));
     shellMenu(*this, m, L"the Tiles list", [this, which, in, era](int pick) {
@@ -862,8 +862,8 @@ void TilesGridView::favoritesMenu(int v) {
                 else if (!in && it == f.end()) f.push_back(t);
             }
             tilesSaveFavorites(era);
-            setMessage(std::wstring(in ? L"Removed from the favorites: " : L"Added to the favorites: ") + std::to_wstring(which.size()) +
-                       (which.size() == 1 ? L" tile" : L" tiles") + L". The Favorites filter shows them.");
+            setMessage(std::wstring(in ? tr(L"Removed from the favorites: ") : tr(L"Added to the favorites: ")) + std::to_wstring(which.size()) +
+                       (which.size() == 1 ? tr(L" tile") : tr(L" tiles")) + tr(L". The Favorites filter shows them."));
             if (gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 5) tilesRebuild();
         } else if (pick == 2) {
             for (size_t i = 0; i < gTiles->filters.size(); ++i)

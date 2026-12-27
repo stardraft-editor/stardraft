@@ -34,6 +34,7 @@ ClassicNames sdlTrigNames(const SdlClassicTrigModel& m) {
     n.switchName = [](uint32_t s) { return gState.ed->switchName(int(s)); };
     n.force = [](uint32_t f) { return gState.ed->force(int(f)).name; };
     n.ai = &m.ai;
+    n.words = trigSentence;
     n.props = [&m](uint32_t v) {
         if (v < 1 || v > uint32_t(UnitPropSlots::kCount)) return std::string();
         const std::string text = stardraft::unitPropsText(m.props.value(v));

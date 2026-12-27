@@ -99,13 +99,13 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctKindChoices(CtPageHost& 
     case ClassicKind::Switch:
         for (uint32_t s = 0; s < 256; ++s) {
             const std::string name = ed.switchName(int(s));
-            out.emplace_back(s, name.empty() ? L"Switch " + std::to_wstring(s + 1) : widen(name) + L" (" + std::to_wstring(s + 1) + L")");
+            out.emplace_back(s, name.empty() ? tr(L"Switch ") + std::to_wstring(s + 1) : widen(name) + L" (" + std::to_wstring(s + 1) + L")");
         }
         break;
     case ClassicKind::Sound:  // the map's WAV list, then the sound files in the map that it does not name (TRG-182)
         out.emplace_back(0, L"No sound");
         for (uint32_t id : ed.soundStrings()) out.emplace_back(id, widen(m.strings.get(id)));
-        for (const CtSoundChoice& f : ctSoundFileChoices(ed, m.strings)) out.emplace_back(f.value, widen(f.path) + (f.game ? L" (game)" : L""));
+        for (const CtSoundChoice& f : ctSoundFileChoices(ed, m.strings)) out.emplace_back(f.value, widen(f.path) + (f.game ? tr(L" (game)") : L""));
         break;
     case ClassicKind::AiScript:
         for (const ClassicAiScript& s : m.ai) out.emplace_back(s.id, widen(s.name) + L" (" + widen(classicFourCC(s.id)) + L")");
@@ -171,7 +171,7 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctChoices(CtPageHost& h, C
             std::erase_if(out, [&](const auto& p) { return p.first > 232 && p.first < kCtVariable && p.first != current; });
     }
     if (std::none_of(out.begin(), out.end(), [&](const auto& p) { return p.first == current; }))
-        out.emplace_back(current, widen(classicValueText(k, current, h.names())) + L" (EUD value)");
+        out.emplace_back(current, widen(classicValueText(k, current, h.names())) + tr(L" (EUD value)"));
     return out;
 }
 
@@ -200,7 +200,7 @@ inline std::wstring ctEditorValueText(CtPageHost& h, const ClassicParam& p, uint
 inline std::wstring ctEntryTitle(CtModel& m, bool condition) {
     const ClassicTrigger* t = ctModelSelected(m);
     if (!t || m.entry < 0) return L"";
-    if (condition) return L"Condition " + std::to_wstring(m.entry + 1) + L" of " + std::to_wstring(t->conditionCount());
+    if (condition) return tr(L"Condition ") + std::to_wstring(m.entry + 1) + tr(L" of ") + std::to_wstring(t->conditionCount());
     const int entry = m.entry, n = t->actionCount();
     if (entry >= n) return L"";
     const int depth = t->actions[size_t(entry)].depth;
@@ -213,7 +213,7 @@ inline std::wstring ctEntryTitle(CtModel& m, bool condition) {
     int siblings = 0, index = 0;
     for (int i = from; i < to; ++i)
         if (t->actions[size_t(i)].depth == depth && ++siblings && i == entry) index = siblings;
-    std::wstring s = L"Action " + std::to_wstring(index) + L" of " + std::to_wstring(siblings);
+    std::wstring s = tr(L"Action ") + std::to_wstring(index) + tr(L" of ") + std::to_wstring(siblings);
     if (parent >= 0 && t->actions[size_t(parent)].batch) s += tr(L" in For each ") + widen(t->actions[size_t(parent)].batch->name);
     return s;
 }
@@ -893,7 +893,7 @@ inline void ctBatchClick(CtPageHost& h, ClassicBatchKind kind, int editRow) {
 // "+ condition" or "+ action" was clicked: the list of the types under it (`link` in `from`); a block opens its dialog.
 inline void ctAddClick(CtPageHost& h, int kind, const draw::View& from, draw::Rect link) {
     std::string picked;
-    if (!h.pickOne(kind ? L"Search actions" : L"Search conditions", ctAddItems(kind), "", from, {link.left, link.bottom + scale(2)}, picked) || picked.empty())
+    if (!h.pickOne(kind ? tr(L"Search actions") : tr(L"Search conditions"), ctAddItems(kind), "", from, {link.left, link.bottom + scale(2)}, picked) || picked.empty())
         return;
     if (picked.rfind("block:", 0) == 0) return ctBatchClick(h, ClassicBatchKind(std::stoi(picked.substr(6))), -1);
     if (picked.rfind("crig:", 0) == 0) {
@@ -1043,7 +1043,7 @@ inline bool ctListKey(CtPageHost& h, bool isList, const draw::KeyEvent& e) {
         m.markedEntries.clear();
         h.changed();
         if (rows.size() == 1) return true;
-        return h.message(std::to_wstring(rows.size()) + (m.kind ? L" actions deleted" : L" conditions deleted")), true;
+        return h.message(std::to_wstring(rows.size()) + (m.kind ? tr(L" actions deleted") : tr(L" conditions deleted"))), true;
     }
     if (k == Key::Delete) return ctDeleteEntry(h, m.kind, m.entry), true;
     if (ctrl && (k == Key::Left || k == Key::Right)) {  // Move in, Move out
@@ -1467,7 +1467,7 @@ public:
         }
         if (cur < 0) {  // a type the game does not have: shown, kept
             cur = int(items.size());
-            items.push_back({L"Type " + std::to_wstring(t) + L" (not a game type)"});
+            items.push_back({tr(L"Type ") + std::to_wstring(t) + tr(L" (not a game type)")});
             types_.push_back(t);
         }
         type.setItems(std::move(items));
@@ -1757,6 +1757,6 @@ inline std::wstring ctNoteText(const CtModel& m, bool project) {
         for (int i = 0; i < t.conditionCount(); ++i) eud += classicEud(t.conditions[size_t(i)]);
         for (int i = 0; i < t.actionCount(); ++i) eud += classicEud(t.actions[size_t(i)]);
     }
-    if (eud) note += (note.empty() ? L"" : L" ") + std::to_wstring(eud) + L" conditions and actions have EUD values. They stay as they are.";
+    if (eud) note += (note.empty() ? L"" : L" ") + std::to_wstring(eud) + tr(L" conditions and actions have EUD values. They stay as they are.");
     return note;
 }

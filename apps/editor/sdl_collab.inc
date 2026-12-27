@@ -575,6 +575,7 @@ struct Chip {  // an arrow at the map's edge to a person or a ping out of the vi
 };
 std::vector<Chip> gChips;
 std::string gSoftLockSaid;
+void followedLook();
 bool gMinimapOthers = true;  // View > Collaborators on the minimap (prefs CollabMinimap)
 
 void minimapChanged() {
@@ -584,6 +585,8 @@ void minimapChanged() {
 void awarenessReset() {
     gPings.clear(), gFlashes.clear(), gActivity.clear(), gChips.clear(), gSoftLockSaid.clear();
     gFollow = -1, gAutoAccept = false, gReconnectSince = 0, gReconnectTries = 0;
+    gOthersTools = {};
+    lookGiveBack();
     minimapChanged();
 }
 
@@ -644,12 +647,92 @@ void follow(int64_t id) {
     gFollowCamX = gFollowCamY = -1e9f, gFollowZoom = -1, gFollowCx = gFollowCy = -1;
     const cb::Peer* p = id >= 0 ? findPeer(uint32_t(id)) : nullptr;
     setMessage(p ? shellTr(L"Following ") + widen(p->name) + shellTr(L". Move the map to stop.") : shellTr(L"Stopped following"));
+    followedLook();
     changed();
+}
+// The person `id` follows this user, also through others (then nobody of them leads: each would go after the next).
+bool followsMe(uint32_t id) {
+    for (size_t n = 0; n <= gSession->peers().size(); ++n) {
+        const cb::Peer* p = findPeer(id);
+        if (!p || p->presence.follows == cb::kNobody) return false;
+        if ((id = p->presence.follows) == gSession->selfId()) return true;
+    }
+    return false;  // (they go round without this user)
+}
+
+// The view settings of core/view_look.inc in a message and back.
+static_assert(cb::kLookBits == kLookSwitches && cb::kTerrainViews == int(TerrainFlagsView::SightHeight) + 1 && cb::kRangeBits == kRangeKindCount);
+cb::Look lookOut(const std::vector<int>& v) {
+    cb::Look l;
+    for (size_t i = 0; i < kLookSwitches; ++i) l.shows |= uint32_t(v[i] != 0) << i;
+    const int* n = v.data() + kLookSwitches;
+    l.gridW = uint16_t(n[0]), l.gridH = uint16_t(n[1]), l.gridX = uint16_t(n[2]), l.gridY = uint16_t(n[3]);
+    l.terrainView = uint8_t(n[4]), l.ranges = uint8_t(n[5]), l.fogPlayer = uint8_t(n[6] + 1), l.pathingUnit = n[7] < 0 ? uint16_t(0xFFFF) : uint16_t(n[7]);
+    return l;
+}
+std::vector<int> lookIn(const cb::Look& l) {
+    std::vector<int> v;
+    for (size_t i = 0; i < kLookSwitches; ++i) v.push_back(int(l.shows >> i & 1));
+    for (int n : {int(l.gridW), int(l.gridH), int(l.gridX), int(l.gridY), int(l.terrainView), int(l.ranges), int(l.fogPlayer) - 1,
+                  l.pathingUnit == 0xFFFF ? -1 : int(l.pathingUnit)})
+        v.push_back(n);
+    return v;
+}
+// The map has the view settings of the person whom this user follows, or this user's own again: at the end, in another
+// workspace or tab, and while the two follow each other.
+void followedLook() {
+    const bool here = gFollow >= 0 && gSession && !gEnded && gSession->editor() && gState.ed.get() == gSession->editor() && gWorkspace == Workspace::Map;
+    const cb::Peer* p = here ? findPeer(uint32_t(gFollow)) : nullptr;
+    if (p && p->presence.look.gridW && !followsMe(p->id)) lookBorrow(lookIn(p->presence.look));
+    else lookGiveBack();
+}
+
+// This user's brush, and what a click would place, for the others.
+void toolOut(cb::Presence& pr) {
+    const AppState& app = gState;
+    const int tool = currentTool();
+    auto brush = [&](cb::BrushKind kind, float w, float h, Brush::Shape shape, bool erases) {
+        pr.brush = kind, pr.brushShape = uint8_t(shape), pr.brushErases = erases;
+        pr.brushW = uint16_t(std::clamp<long>(std::lround(w), 1, cb::kMaxBrush)), pr.brushH = uint16_t(std::clamp<long>(std::lround(h), 1, cb::kMaxBrush));
+    };
+    if (app.pasting || app.pastingItems || app.terrainPasting) return;
+    if (objectSprayOn() || objectEraseOn()) return brush(cb::BrushKind::Circle, app.brushSize, app.brushSize, Brush::Circle, objectEraseOn());
+    if (app.mode == Mode::Terrain) {
+        const bool painted = tool == TBrush || tool == TSpray || tool == TJumble || tool == TErase || isStrokeShape(tool) || tool == TRamp || tool == TBridge ||
+                             isRemixTool(tool) || tool == TMeasure || (isFogTool(tool) && gFogTool.shape == 0);
+        if (!painted) return;
+        if (app.terrainRect && tilesStampAtMouse()) return brush(cb::BrushKind::Tiles, float(gTiles->stampW), float(gTiles->stampH), Brush::Square, false);
+        const bool tiles = app.terrainRect || isFogTool(tool) || tool == TMeasure;
+        return brush(tiles ? cb::BrushKind::Tiles : cb::BrushKind::Isometric, app.brushSize, brushHeightOf(app), app.brushShape, tool == TErase);
+    }
+    if (app.palette < 0 || objectFillOn()) return;
+    pr.heldOwner = uint8_t(std::clamp(app.playerOwner, 0, 11));
+    if (app.mode == Mode::Units && size_t(app.palette) < app.ed->unitTypes().size()) {
+        pr.held = cb::Held::Unit, pr.heldType = uint16_t(app.palette), pr.heldSnaps = placeUnitsSnap(app), pr.heldSnapsToTiles = app.snapBuildings;
+        if (!(app.ed->unitTypes()[pr.heldType].availability & UnitAvail::NonNeutral)) pr.heldOwner = 11;  // (as a click places it)
+    } else if (app.mode == Mode::Doodads) {
+        pr.held = cb::Held::Doodad, pr.heldType = uint16_t(app.palette);
+    } else if (app.mode == Mode::Sprites) {
+        pr.held = isUnitSpriteValue(app.palette) ? cb::Held::UnitSprite : cb::Held::Sprite;
+        pr.heldType = spriteValueId(app.palette), pr.heldSnaps = placeSpritesSnap(app);
+    }
+}
+// A person's brush for the map (core/others_tools.inc); of the followed one also what they hold.
+OthersTool toolIn(const cb::Peer& p, float x, float y) {
+    const cb::Presence& pr = p.presence;
+    OthersTool t;
+    t.x = x, t.y = y, t.rgba = rgbaOf(personColor(p), 0xF0);
+    t.brush = OthersTool::Brush(pr.brush), t.size = {Brush::Shape(pr.brushShape), float(pr.brushW), float(pr.brushH)};
+    if (gFollow != int64_t(p.id)) return t;
+    if (pr.brushErases) t.rgba = kOutlineErase;  // (red, as that person sees it)
+    t.held = OthersTool::Held(pr.held), t.type = pr.heldType, t.owner = pr.heldOwner, t.snaps = pr.heldSnaps, t.snapsToTiles = pr.heldSnapsToTiles;
+    return t;
 }
 
 // Each timer tick: this user's presence (view, tool, selection); following; a note when another person has the same
 // unit or location selected.
 void awarenessTick() {
+    followedLook();
     Editor* ed = gSession && !gEnded ? gSession->editor() : nullptr;
     if (!ed) return;
     const double now = clockNow();
@@ -674,17 +757,15 @@ void awarenessTick() {
     case Mode::Notes: pr.tool = cb::Tool::Notes; break;
     default: break;
     }
-    if (pr.tool == cb::Tool::Terrain && !inSelection()) {
-        pr.brushW = uint8_t(std::clamp<long>(std::lround(gState.brushSize), 1, 64));
-        pr.brushH = uint8_t(std::clamp<long>(std::lround(brushHeightOf(gState)), 1, 64));
-    }
+    toolOut(pr);
+    pr.look = lookOut(lookNow());
     for (int i : ed->selection())
         if (i >= 0 && size_t(i) < ed->units().size() && pr.units.size() < cb::kMaxSelected) pr.units.push_back(ed->units()[size_t(i)].serial);
     for (int i : ed->selectedLocations())
         if (i >= 0 && pr.locations.size() < cb::kMaxSelected) pr.locations.push_back(uint16_t(i));
     gSession->presence(pr);
     // Following: the camera goes with the other's view (its middle) and zoom; a move or zoom of this user's own stops it.
-    // Two people who follow each other stay where they are (each would go after the other).
+    // People who follow each other stay where they are (each would go after the other).
     if (gFollow >= 0) {
         const cb::Peer* p = findPeer(uint32_t(gFollow));
         if (!p) {
@@ -692,7 +773,7 @@ void awarenessTick() {
         } else if (gFollowCamX > -1e8f &&
                    (std::abs(gState.camX - gFollowCamX) > 2 || std::abs(gState.camY - gFollowCamY) > 2 || gState.zoom != gFollowZoom)) {
             follow(-1);
-        } else if (p->presence.follows == gSession->selfId()) {
+        } else if (followsMe(p->id)) {
             gFollowCamX = gState.camX, gFollowCamY = gState.camY, gFollowZoom = gState.zoom;
         } else if (p->presence.viewW > 0 && gState.zoom > 0) {
             const float cx = float(p->presence.viewX + p->presence.viewW / 2), cy = float(p->presence.viewY + p->presence.viewH / 2);
@@ -731,7 +812,7 @@ void awarenessTick() {
     }
 }
 
-// The overlays on the map, under the cursors: the change flashes, the others' selections and brushes, the pings, and
+// The overlays on the map, under the cursors: the change flashes, the others' selections, the pings, and
 // the arrows at the edge to people and pings out of the view. `view`: the map view (its pixels).
 void awarenessPaint(draw::Canvas& c, draw::Rect view) {
     const Editor& ed = *gSession->editor();
@@ -809,13 +890,6 @@ void awarenessPaint(draw::Canvas& c, draw::Rect view) {
             const draw::Rect r{sx(float(p.presence.selLeft)), sy(float(p.presence.selTop)), sx(float(p.presence.selRight)), sy(float(p.presence.selBottom))};
             c.frame(r, col, std::max(1, scale(2)), draw::LineStyle::Dash);
             if (!named) tag(r.left, r.top - scale(1), widen(p.name), col), named = true;
-        }
-        // Their terrain brush at their cursor (a diamond is 64 x 32 map pixels).
-        if (p.cursorOn && p.presence.tool == cb::Tool::Terrain && p.presence.brushW && now - p.cursorTime < 30) {
-            const float w = float(p.presence.brushW) * 32, h = float(p.presence.brushH) * 16;
-            const float cx = std::round(float(p.x) / 32) * 32, cy = std::round(float(p.y) / 16) * 16;
-            const draw::Point d[4] = {{sx(cx), sy(cy - h)}, {sx(cx + w), sy(cy)}, {sx(cx), sy(cy + h)}, {sx(cx - w), sy(cy)}};
-            for (int k = 0; k < 4; ++k) c.line(d[k].x, d[k].y, d[(k + 1) % 4].x, d[(k + 1) % 4].y, col, std::max(1, scale(2)), draw::LineStyle::Dash);
         }
     }
     // Pings: as the game's on its minimap, in the color of the person who pinged, with the name.
@@ -1652,6 +1726,8 @@ void collabCursorsPaint(draw::Canvas& c, draw::Rect view) {
     lastPaint = now;
     const float k = float(1.0 - std::exp(-dt / 0.06));
     std::map<uint32_t, Shown> next;
+    OthersTools tools;  // (their brushes: the scene of the next frame draws them, core/others_tools.inc)
+    tools.ed = gState.ed.get();
     bool moving = false;
     c.pushClip(view);
     awarenessPaint(c, view);
@@ -1665,6 +1741,7 @@ void collabCursorsPaint(draw::Canvas& c, draw::Rect view) {
             else moving = true;
         }
         next[p.id] = at;
+        tools.list.push_back(toolIn(p, at.x, at.y));
         const draw::Color col = personColor(p);
         const draw::Color dark = draw::rgb(uint8_t(GetRValue(col) / 3), uint8_t(GetGValue(col) / 3), uint8_t(GetBValue(col) / 3));
         const int x = view.left + int(std::lround((at.x - gState.camX) * gState.zoom));
@@ -1709,6 +1786,9 @@ void collabCursorsPaint(draw::Canvas& c, draw::Rect view) {
     c.popClip();
     c.setFont(old);
     shown.swap(next);
+    if (const stardraft::collab::Peer* p = gFollow >= 0 ? findPeer(uint32_t(gFollow)) : nullptr; p && p->presence.tool == stardraft::collab::Tool::Units)
+        tools.selected = p->presence.units;
+    if (!(tools == gOthersTools)) gOthersTools = std::move(tools), moving = true;
     if (moving) shellPost([] { invalidateMapView(); });  // (the next frame)
 }
 

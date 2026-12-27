@@ -10,14 +10,16 @@ usage: python3 -I tools/help_build.py [--check] [--cpp <file>] [--site <folder>]
   --cpp <file>     the C++ source with the pages for the program (include/stardraft/help.h, help_data); the build
                    (CMakeLists.txt) makes it. The file is written only when its text changes.
   --site <folder>  the pages for GitHub Pages: <folder>/<page>.html with the list of pages and a search, and
-                   pages.json (the pages for the program, which loads them from the web)
-                   (.github/workflows/website.yml publishes the folder as /help/)
+                   pages.json (the pages for the program, which loads them from the web), and the same in each
+                   language in <folder>/<code>/ (.github/workflows/website.yml publishes the folder as /help/)
+  --todo <page>    writes the English texts of a page that have no line in website/help/lang/<page>.tsv, one on a line
 
 The checks (a problem: exit 1 and no output):
   - each link to a page (name.html) goes to a page that is there, and each link to a place (#id) to a heading that is
     there;
   - the index (index.html) links to each page;
   - each page other than the index has the heading "Sources and credits";
+  - each translation has the links, the <code> texts and the other elements of its English text;
   - each field of units.dat, weapons.dat, flingy.dat, sprites.dat, images.dat, upgrades.dat, techdata.dat,
     orders.dat, sfxdata.dat and portdata.dat (src/data/dat_schema.inc) has a heading on its page (<dat>-dat.html),
     with the id that the program opens on F1 (include/stardraft/help.h: helpFieldTopic).
@@ -27,6 +29,12 @@ shows these elements: <h1>, <h2> and <h3> (each with an id), <p>, <ul>/<ol> with
 <td>, <pre><code>, <blockquote>, <hr>, and in a line <code>, <strong>, <em> and <a href="page.html#id">. The first <h1>
 is the page's title. The text of a section (for the search) is the text from its heading to the next heading.
 <!-- comments --> are left out.
+
+The translations are in website/help/lang/<page>.tsv: a first line with the languages' codes (en, ko, es, ru, zh, fr,
+pt, de), then a line for each text of the page (what is in an <h1>-<h4>, <p>, <li>, <td> or <th>, as the page has it,
+its line breaks as spaces), the English one first. A text has one line, in the file of one of the pages that have it.
+A text with no line, or with an empty place in a language, shows in English there: change an English text, and its
+line needs the new text too. window.tsv has the words of the web pages' own parts (the search, the footer).
 
 Until they are made HTML, leftover Markdown pages in docs/help (<page>.md) are read too and made HTML here: headings
 (#, ##, ###, with "{#id}" at the end for an id of your own; else the id is made from the text), paragraphs, lists
@@ -49,6 +57,9 @@ OLD_HELP = os.path.join(ROOT, "docs", "help")  # (leftover Markdown pages, until
 SCHEMA = os.path.join(ROOT, "src", "data", "dat_schema.inc")
 ONLINE = "https://stardraft.app/help/"
 REPO = "https://github.com/stardraft-editor/stardraft"
+LANG = os.path.join(HELP, "lang")
+LANGUAGES = {"en": "English", "ko": "한국어", "es": "Español", "ru": "Русский", "zh": "简体中文", "fr": "Français",
+             "pt": "Português (Brasil)", "de": "Deutsch"}
 DATS = ["units", "weapons", "flingy", "sprites", "images", "upgrades", "techdata", "orders", "sfxdata", "portdata"]
 
 
@@ -295,6 +306,74 @@ def read_pages(problems):
     return pages
 
 
+# --- The translations ------------------------------------------------------------------------------------------------
+
+TEXT = re.compile(r"(<(h[1-4]|p|li|td|th)\b[^>]*>)(.*?)(</\2>)", re.S)
+KEPT = re.compile(r"<code>.*?</code>|<[^>]+>", re.S)
+
+
+def one_line(text):
+    return " ".join(text.split())
+
+
+def has_words(text):
+    """A text to translate: it has a word outside its elements and its <code> texts."""
+    return re.search(r"[A-Za-z]{2}", html.unescape(KEPT.sub("", text))) is not None
+
+
+def page_texts(page):
+    """The English texts of a page to translate, each one time, in their order."""
+    return list(dict.fromkeys(t for t in (one_line(m.group(3)) for m in TEXT.finditer(page.html)) if has_words(t)))
+
+
+def read_translations(problems):
+    """website/help/lang/*.tsv: {language: {English text: translation}}."""
+    tables = {code: {} for code in LANGUAGES if code != "en"}
+    first = {}
+    for f in sorted(os.listdir(LANG)) if os.path.isdir(LANG) else []:
+        if not f.endswith(".tsv"):
+            continue
+        with open(os.path.join(LANG, f), encoding="utf-8") as fh:
+            lines = fh.read().split("\n")
+        codes = lines[0].split("\t")
+        if codes != list(LANGUAGES):
+            problems.append("website/help/lang/%s:1: the first line is not the languages (%s)" % (f, " ".join(LANGUAGES)))
+            continue
+        for n, line in enumerate(lines[1:], 2):
+            if not line:
+                continue
+            where = "website/help/lang/%s:%d" % (f, n)
+            cells = line.split("\t")
+            if len(cells) != len(codes):
+                problems.append("%s: %d texts, not %d" % (where, len(cells), len(codes)))
+                continue
+            if cells[0] in first:
+                problems.append("%s: the text has a line already (%s)" % (where, first[cells[0]]))
+                continue
+            first[cells[0]] = where
+            kept = sorted(KEPT.findall(cells[0]))
+            for code, text in zip(codes[1:], cells[1:]):
+                if text and sorted(KEPT.findall(text)) != kept:
+                    problems.append("%s: %s does not have the same links, <code> texts and elements as the English text" % (where, code))
+                elif text:
+                    tables[code][cells[0]] = text
+    return tables
+
+
+def translated(pages, table, problems):
+    """The pages in a language: each text that the table has in it, the others in English."""
+    def text(m):
+        found = table.get(one_line(m.group(3)))
+        return m.group(1) + found + m.group(4) if found else m.group(0)
+
+    out = {}
+    for name, p in pages.items():
+        t = Page(name, p.path)
+        read_html(t, TEXT.sub(text, p.html), problems)
+        out[name] = t
+    return out
+
+
 def check(pages, problems):
     if "index" not in pages:
         problems.append("website/help/index.html: there is no index")
@@ -471,6 +550,9 @@ th, td { border: 1px solid var(--line); padding: 6px 12px; text-align: left; ver
 blockquote { margin: 12px 0; padding: 0 14px; color: var(--dim); border-left: 4px solid var(--line); }
 blockquote p { margin: 0; }
 h3 + blockquote { font-size: 13px; margin-top: -4px; }
+.langs { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: flex-end; margin-bottom: 12px; font-size: 13px; }
+.langs a { color: var(--dim); }
+.langs a.here { color: var(--text); font-weight: 600; }
 footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
 @media (max-width: 760px) {
   .layout { display: block; }
@@ -598,7 +680,7 @@ SEARCH_JS = """
       });
     });
     var all = first.concat(then).slice(0, 50);
-    list.innerHTML = all.length ? all.join("") : '<li><span class="in">No pages have these words</span></li>';
+    list.innerHTML = all.length ? all.join("") : '<li><span class="in">' + list.getAttribute("data-none").replace(/</g, "&lt;") + '</span></li>';
   }
   box.addEventListener("input", function () {
     if (index) return show();
@@ -655,12 +737,19 @@ def index_groups(pages):
     return groups
 
 
-def write_site(pages, order, folder):
+def write_site(pages, order, folder, lang="en", words=None, english=None):
+    """The web pages in a language: `words` its table (for the pages' own parts), `english` the English pages (the
+    program finds a part of its window by the English heading: "en" in pages.json)."""
+    def word(text):
+        return html.escape((words or {}).get(text, text))
+
+    top = "" if lang == "en" else "../"
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "style.css"), "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(CSS.lstrip())
-    with open(os.path.join(folder, "search.js"), "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(SEARCH_JS.lstrip())
+    if lang == "en":  # (the other languages' pages use the same two files)
+        with open(os.path.join(folder, "style.css"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(CSS.lstrip())
+        with open(os.path.join(folder, "search.js"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(SEARCH_JS.lstrip())
     index = [{"name": n, "title": pages[n].title,
               "sections": [{"id": s[0], "title": s[1], "level": s[2], "depth": s[4], "text": " ".join(" ".join(s[3]).split())}
                            for s in pages[n].sections]}
@@ -669,6 +758,11 @@ def write_site(pages, order, folder):
         json.dump(index, fh, ensure_ascii=False, separators=(",", ":"))
     # The pages for the program (pages.json): it loads them from here, so that its help is the web's (the pages built
     # into it are for when it has no network). Format 1: the pages in their order (the index first), each with its body.
+    if english:
+        for entry in index:
+            for s, e in zip(entry["sections"], english[entry["name"]].sections):
+                if s["title"] != e[1]:
+                    s["en"] = e[1]
     bundle = {"format": 1, "stamp": pages_stamp(), "pages": [dict(entry, html=pages[entry["name"]].html) for entry in index]}
     with open(os.path.join(folder, "pages.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(bundle, fh, ensure_ascii=False, separators=(",", ":"))
@@ -687,15 +781,19 @@ def write_site(pages, order, folder):
         if name == "index" and toc:
             nav = '<li><a href="index.html" class="here">%s</a>%s</li>' % (html.escape(p.title), toc) + nav
         issue = REPO + "/issues/new?title=" + re.sub(r"[^A-Za-z0-9._~-]", lambda m: "%%%02X" % ord(m.group(0)) if ord(m.group(0)) < 128 else
-                                                     "".join("%%%02X" % b for b in m.group(0).encode("utf-8")), "Help page: " + p.title)
-        page = ("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
+                                                     "".join("%%%02X" % b for b in m.group(0).encode("utf-8")), "Help page: " + (english or pages)[name].title)
+        langs = "".join('<a href="%s%s%s.html" lang="%s"%s>%s</a>' % (top, "" if c == "en" else c + "/", name, c,
+                                                                   ' class="here"' if c == lang else "", LANGUAGES[c]) for c in LANGUAGES)
+        page = ("<!doctype html>\n<html lang=\"%s\">\n<head>\n<meta charset=\"utf-8\">\n"
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-                "<title>%s - StarDraft 2 help</title>\n<link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n"
-                "<div class=\"layout\">\n<nav>\n<a class=\"home\" href=\"index.html\">StarDraft 2 help</a>\n"
-                "<input id=\"search\" type=\"search\" placeholder=\"Search the help\" aria-label=\"Search the help\">\n"
-                "<ul id=\"pages\">%s</ul>\n</nav>\n<main>\n%s<footer><a href=\"%s\">Send feedback about this page</a> &middot; "
-                "<a href=\"%s\">StarDraft 2 on GitHub</a></footer>\n</main>\n</div>\n<script src=\"search.js\"></script>\n</body>\n</html>\n"
-                % (html.escape(p.title), nav, p.html, html.escape(issue), REPO))
+                "<title>%s - %s</title>\n<link rel=\"stylesheet\" href=\"%sstyle.css\">\n</head>\n<body>\n"
+                "<div class=\"layout\">\n<nav>\n<a class=\"home\" href=\"index.html\">%s</a>\n"
+                "<input id=\"search\" type=\"search\" placeholder=\"%s\" aria-label=\"%s\">\n"
+                "<ul id=\"pages\" data-none=\"%s\">%s</ul>\n</nav>\n<main>\n<div class=\"langs\">%s</div>\n%s<footer><a href=\"%s\">%s</a> &middot; "
+                "<a href=\"%s\">%s</a></footer>\n</main>\n</div>\n<script src=\"%ssearch.js\"></script>\n</body>\n</html>\n"
+                % (lang, html.escape(p.title), word("StarDraft 2 help"), top, word("StarDraft 2 help"), word("Search the help"),
+                   word("Search the help"), word("No pages have these words"), nav, langs, p.html, html.escape(issue),
+                   word("Send feedback about this page"), REPO, word("StarDraft 2 on GitHub"), top))
         with open(os.path.join(folder, name + ".html"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(page)
 
@@ -726,6 +824,7 @@ def main():
     ap.add_argument("--check", action="store_true", help="only the checks")
     ap.add_argument("--convert", nargs="+", metavar="PAGE.md", help="make old Markdown pages HTML pages (website/help)")
     ap.add_argument("--cpp", help="the C++ source for the program")
+    ap.add_argument("--todo", metavar="PAGE", help="the texts of a page that have no translation")
     ap.add_argument("--site", help="the folder for the web pages")
     a = ap.parse_args()
     if a.convert and convert_files(a.convert):
@@ -733,22 +832,32 @@ def main():
     problems = []
     pages = read_pages(problems)
     order = check(pages, problems)
+    for p in pages.values():  # (the note under each page's title: in the program and on the web)
+        p.html = p.html.replace("</h1>\n", "</h1>\n" + WIP_NOTE, 1)
+    tables = read_translations(problems)
     if problems:
         for p in problems:
             print("help: " + p, file=sys.stderr)
         print("help: %d problems" % len(problems), file=sys.stderr)
         return 1
-    for p in pages.values():  # (the note under each page's title: in the program and on the web)
-        p.html = p.html.replace("</h1>\n", "</h1>\n" + WIP_NOTE, 1)
+    if a.todo:
+        for t in page_texts(pages[a.todo]):
+            if any(t not in table for table in tables.values()):
+                print(t)
+        return 0
     if a.cpp:
         write_cpp(pages, order, a.cpp)
     if a.site:
         write_site(pages, order, a.site)
+        for code, table in tables.items():
+            write_site(translated(pages, table, problems), order, os.path.join(a.site, code), code, table, pages)
     for p in pages.values():
         if p.path.endswith(".md"):
             rel = os.path.relpath(p.path, ROOT).replace("\\", "/")
             print("help: note: %s is an old Markdown page: python -I tools/help_build.py --convert %s" % (rel, rel))
     print("help: %d pages, %d links, no problems" % (len(order), sum(len(p.links) for p in pages.values())))
+    texts = {t for p in pages.values() for t in page_texts(p)}
+    print("help: translated: " + ", ".join("%s %d%%" % (code, 100 * len(texts & table.keys()) // len(texts)) for code, table in tables.items()))
     return 0
 
 

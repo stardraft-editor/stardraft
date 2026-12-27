@@ -38,7 +38,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         else if (tool == NEllipse || tool == NEllipseFill) add(L"Shift", L"Circle", draw::kShift);
         else if (tool == NDiamond || tool == NDiamondFill) add(L"Shift", L"Equal sides", draw::kShift);
         if (tool == NPolygon) add(L"Enter", L"Close polygon"), add(L"Right-click", L"Remove last point");
-        add(L"Alt+wheel", tool == NErase ? L"Brush size" : L"Thickness", draw::kAlt);
+        add(tr(L"Alt+wheel"), tool == NErase ? tr(L"Brush size") : tr(L"Thickness"), draw::kAlt);
         if (tool != NErase) add(L"Alt+click", L"Use this color", draw::kAlt);
         break;
     case Mode::Terrain: {
@@ -56,7 +56,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
             break;
         }
         if (isMeasureTool(tool)) {
-            add(tool == TMeasurePoly ? L"Ctrl+click" : L"Ctrl+drag", L"Take tiles out", draw::kCtrl);
+            add(tool == TMeasurePoly ? tr(L"Ctrl+click") : tr(L"Ctrl+drag"), tr(L"Take tiles out"), draw::kCtrl);
             if (tool == TMeasurePoly) add(L"Enter", L"Close polygon");
             add(L"Esc", L"Clear");
             if (tool == TMeasure) add(L"Alt+wheel", L"Brush size", draw::kAlt);
@@ -86,7 +86,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
             if (tiles && !gTiles->solid) add(L"Alt+click", L"Use this tile", draw::kAlt), add(L"Ctrl+click", L"Add this tile", draw::kCtrl);
             else add(L"Ctrl+click", L"Use this terrain", draw::kCtrl);  // (Solid: its terrain)
         }
-        add(L"Alt+wheel", mapBrushActive(app) ? L"Brush size" : L"Next variation", draw::kAlt);  // (mapWheel)
+        add(tr(L"Alt+wheel"), mapBrushActive(app) ? tr(L"Brush size") : tr(L"Next variation"), draw::kAlt);  // (mapWheel)
         if (!tiles) add(L"Space", L"Terrain palette");
         break;
     }
@@ -120,7 +120,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     case Mode::Locations:
         if (tool == LErase) break;
         if (!app.pastingItems) add(L"Shift+drag", L"Inverted location", draw::kShift);
-        add(app.pastingItems ? L"Ctrl" : L"Ctrl+drag", app.snapLocations ? L"Do not snap" : L"Snap to grid", draw::kCtrl);
+        add(app.pastingItems ? L"Ctrl" : tr(L"Ctrl+drag"), app.snapLocations ? tr(L"Do not snap") : tr(L"Snap to grid"), draw::kCtrl);
         add(L"Alt+drag", L"Select in box", draw::kAlt);
         if (!app.ed->selectedLocations().empty()) add(L"Shift+click", L"Add or remove", draw::kShift);
         break;

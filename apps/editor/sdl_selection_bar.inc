@@ -105,8 +105,8 @@ public:
         case Delete: return tipKey(L"Delete", ID_EDIT_DELETE);
         case Turn: return std::wstring(tr(L"Turn clockwise")) + L" (R)";
         case MirrorSides: return std::wstring(tr(L"Mirror left and right")) + L" (M)";
-        case MirrorUpDown: return std::wstring(tr(L"Mirror top and bottom")) + L" (Shift+M)";
-        case Cancel: return std::wstring(tr(L"Cancel")) + L" (Esc)";
+        case MirrorUpDown: return std::wstring(tr(L"Mirror top and bottom")) + tr(L" (Shift+M)");
+        case Cancel: return std::wstring(tr(L"Cancel")) + tr(L" (Esc)");
         default: return {};
         }
     }

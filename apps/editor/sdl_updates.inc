@@ -106,7 +106,7 @@ void sdlCheckForUpdates() {
 void sdlInstallUpdate(const releases::Release& r) {
     const std::wstring title = widen(r.title);
     const fs::path self = stardraft::platform::programFile();
-    setMessage(L"Downloading " + title + L"\x2026");
+    setMessage(tr(L"Downloading ") + title + L"\x2026");
     shellWaitCursor();
     std::error_code ec;
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();  // (a folder of this run's own)

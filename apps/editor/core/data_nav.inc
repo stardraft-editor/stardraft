@@ -213,7 +213,7 @@ void dataCopyEntry(int u) {
         if (f.covers(u)) gDatClip.values.push_back({f.index, t->value(f, u)});
     if (gDatClip.dat == "units") extrasCopyUnit(u);
     classicClipFromDat(*t, u);  // (the Map data page of a classic map pastes them too)
-    setMessage(L"Copied " + datEntryName(gDatClip.dat, u) + L"'s values");
+    setMessage(tr(L"Copied ") + datEntryName(gDatClip.dat, u) + tr(L"'s values"));
 }
 
 bool dataCanPasteEntry() { return curTable() && !gDatClip.values.empty() && gDatClip.dat == curTable()->schema().name; }
@@ -248,7 +248,7 @@ void dataPasteEntry(int u) {
     }
     const bool saved = dataSaved();
     dataPanesChanged();
-    if (saved) setMessage(L"Pasted " + datEntryName(gDatClip.dat, gDatClip.entry) + L"'s values onto " + datEntryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + L" fields)" + dataBadValuesText(bad));
+    if (saved) setMessage(tr(L"Pasted ") + datEntryName(gDatClip.dat, gDatClip.entry) + tr(L"'s values onto ") + datEntryName(gDatClip.dat, u) + L" (" + std::to_wstring(n) + tr(L" fields)") + dataBadValuesText(bad));
 }
 
 // Every entry that the menu of `u` acts on (dataMenuEntries), in one undo step.
@@ -261,7 +261,7 @@ void dataResetEntry(int u) {
             if (f.covers(e)) t->reset(f, e);
     const bool saved = dataSaved();
     dataPanesChanged();
-    if (saved) setMessage(L"Reset " + (es.size() > 1 ? std::to_wstring(es.size()) + L" entries" : datEntryName(t->schema().name, u)) + L" to the game's values");
+    if (saved) setMessage(tr(L"Reset ") + (es.size() > 1 ? std::to_wstring(es.size()) + tr(L" entries") : datEntryName(t->schema().name, u)) + tr(L" to the game's values"));
 }
 
 // Edit > Copy and Edit > Paste (Ctrl+C, Ctrl+V) in the Data workspace: the open entry's values.
@@ -296,12 +296,12 @@ MenuModel dataEntryMenuModel(int u) {
         m.push_back(std::move(it));
     };
     item(1, L"&Copy values", L"Ctrl+C", true);
-    item(2, L"&Paste values" + (dataCanPasteEntry() ? L" of " + datEntryName(gDatClip.dat, gDatClip.entry) : std::wstring()), L"Ctrl+V", dataCanPasteEntry());
+    item(2, tr(L"&Paste values") + (dataCanPasteEntry() ? tr(L" of ") + datEntryName(gDatClip.dat, gDatClip.entry) : std::wstring()), L"Ctrl+V", dataCanPasteEntry());
     if (t->schema().name == "units" && !dataState().mod)  // (a mod has no display and buttons to paste)
         item(5, tr(L"Paste &everything") + (dataCanPasteAll(u) ? tr(L" of ") + entryName("units", gDatClip.entry) : std::wstring()) + tr(L" (values, display, buttons)"), L"",
              dataCanPasteAll(u));
     separator();
-    item(3, all.size() > 1 ? L"&Reset " + std::to_wstring(all.size()) + L" entries to game values" : std::wstring(L"&Reset to game values"), L"", changed);
+    item(3, all.size() > 1 ? tr(L"&Reset ") + std::to_wstring(all.size()) + tr(L" entries to game values") : std::wstring(tr(L"&Reset to game values")), L"", changed);
     if (dataState().mod && all.size() == 1) item(8, tr(L"&Duplicate as new entry"), L"", dataCanAddEntry());
     separator();
     {  // (the list's selected entries, when u is one of them)
@@ -309,7 +309,7 @@ MenuModel dataEntryMenuModel(int u) {
         bool pinned = true;
         for (int e : es) pinned &= dataPinned(dataState().datTab, e);
         const std::wstring n = es.size() > 1 ? L" " + std::to_wstring(es.size()) + tr(L" entries") : L"";
-        item(4, pinned ? L"Un&pin" + n : L"&Pin" + n + L" to the top", L"", true);
+        item(4, pinned ? tr(L"Un&pin") + n : tr(L"&Pin") + n + tr(L" to the top"), L"", true);
         if (es.size() == 1 && pinned) {  // (a pinned entry: its place in the pinned entries)
             item(6, L"Move &up", L"", pinCanMove(dataPins(dataState().datTab), u, -1, dataState().shown));
             item(7, L"Move &down", L"", pinCanMove(dataPins(dataState().datTab), u, 1, dataState().shown));
@@ -348,8 +348,8 @@ MenuModel dataFieldMenuModel(const DatField& f) {
         it.id = id, it.label = label, it.grayed = !enabled;
         m.push_back(std::move(it));
     };
-    item(1, L"&Copy " + datLabel(f.name, false), f.covers(u));
-    item(2, L"&Paste " + datLabel(f.name, false) + (canPaste ? L" (" + fieldValueText(f, gDatClip.fieldValue) + L")" : std::wstring()), canPaste);
+    item(1, tr(L"&Copy ") + datLabel(f.name, false), f.covers(u));
+    item(2, tr(L"&Paste ") + datLabel(f.name, false) + (canPaste ? L" (" + fieldValueText(f, gDatClip.fieldValue) + L")" : std::wstring()), canPaste);
     MenuItem sep;
     sep.kind = MenuItem::Kind::Separator;
     m.push_back(std::move(sep));
@@ -358,7 +358,7 @@ MenuModel dataFieldMenuModel(const DatField& f) {
         MenuItem sep2;
         sep2.kind = MenuItem::Kind::Separator;
         m.push_back(std::move(sep2));
-        item(4, L"&Help for " + datLabel(f.name, false), true);
+        item(4, tr(L"&Help for ") + datLabel(f.name, false), true);
     }
     return m;
 }
@@ -369,13 +369,13 @@ void dataFieldMenuPick(const DatField& f, int pick) {
     if (pick == 4) return shellShowHelp(dataFieldHelpTopic(t->schema().name, f.name));
     if (pick == 1) {
         gDatClip.field = f.index, gDatClip.fieldDat = t->schema().name, gDatClip.fieldValue = t->value(f, u), dataClipSource();
-        setMessage(L"Copied " + datLabel(f.name, false) + L": " + fieldValueText(f, gDatClip.fieldValue));
+        setMessage(tr(L"Copied ") + datLabel(f.name, false) + L": " + fieldValueText(f, gDatClip.fieldValue));
     } else if (pick == 2) {
         if (!dataPasteValue(*t, f, u, gDatClip.fieldValue)) return setMessage(dataBadValueText(f, gDatClip.fieldValue));
-        if (dataSaved()) setMessage(L"Pasted " + datLabel(f.name, false));
+        if (dataSaved()) setMessage(tr(L"Pasted ") + datLabel(f.name, false));
     } else if (pick == 3) {
         t->reset(f, u);
-        if (dataSaved()) setMessage(L"Reset " + datLabel(f.name, false) + L" to the game's value");
+        if (dataSaved()) setMessage(tr(L"Reset ") + datLabel(f.name, false) + tr(L" to the game's value"));
     }
     dataPanesChanged();
 }

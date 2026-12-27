@@ -264,7 +264,7 @@ public:
         const bool erasing = appState().mode == Mode::Notes && currentTool(appState()) == NErase;
         const int most = erasing ? kNotesMaxEraser : kNotesMaxWidth, w = erasing ? s.eraser : s.width;
         if (width_.maxValue() != most) width_.setRange(1, most);
-        width_.setTip(erasing ? L"The brush width, in map pixels (Alt+wheel)" : L"The line thickness, in map pixels (Alt+wheel)");
+        width_.setTip(erasing ? tr(L"The brush width, in map pixels (Alt+wheel)") : tr(L"The line thickness, in map pixels (Alt+wheel)"));
         if (width_.value() != w) width_.setValue(w);
         if (fill_.value() != s.fill) fill_.setValue(s.fill);
         if (size_.value() != s.textSize) size_.setValue(s.textSize);

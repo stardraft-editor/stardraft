@@ -286,7 +286,7 @@ CASES += [
     ("map-drawfuncs", ["--check", "drawfuncs:{newdir}"], "map"),
     # The same functions in the Data workspace's SD pictures, and each remapping (apps/editor/sdl_data.inc: sdlImageLooksCheck):
     # each line says how many of the image's pixels change; the pictures go to {newdir}/imagelooks.png.
-    ("map-imagelooks", ["--check", "imagelooks:{newdir}"], "map"),
+    ("map-imagelooks", ["--settings", "{sdsettings}", "--check", "imagelooks:{newdir}"], "map"),
     # The free desktops (Linux, sdl_xdg.inc): the app id (the .desktop file's name, also SDL's), the XDG folders, what
     # the desktop has (the session bus, the portal, the notification server) and the recently used files' entry of the
     # map, written two times into {newdir} (one entry, its count 2). Elsewhere one line says that it is Linux only.
@@ -6788,7 +6788,7 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = r"on; 16 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    want = r"on; 17 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
@@ -9235,6 +9235,7 @@ def main():
         if any("{releaseold}" in x for x in args):
             write_once(releaseold, write_text(releaseold, RELEASE_OLD_JSON))
         oldsettings, legacyhive = os.path.join(a.out, "old-settings.json"), os.path.join(a.out, "legacy-settings.hive")
+        sdsettings = os.path.join(a.out, "sd-settings.json")  # {sdsettings}: standard definition graphics
         nosnapsettings = os.path.join(a.out, "nosnap-settings.json")  # {nosnapsettings}: Snap buildings to tiles off
         floatpalsettings = os.path.join(a.out, "floatpal-settings.json")  # {floatpalsettings}: the terrain palette floats
         if any("{floatpalsettings}" in x for x in args):
@@ -9267,6 +9268,8 @@ def main():
         keyssettings = os.path.join(a.out, "keys-settings.json")  # {keyssettings}: saved keys, two of them fixed keys (R, Esc)
         if any("{keyssettings}" in x for x in args):
             write_once(keyssettings, write_text(keyssettings, json.dumps({"Keys/Version": 1, "Keys/view.grid": ["R", "Ctrl+Alt+G"], "Keys/file.save": ["Esc"]})))
+        if any("{sdsettings}" in x for x in args):
+            write_once(sdsettings, write_text(sdsettings, json.dumps({"Settings/Quality": 0})))
         if any("{nosnapsettings}" in x for x in args):
             write_once(nosnapsettings, write_text(nosnapsettings, json.dumps({"Settings/SnapBuildings": 0})))
         if any("{oldsettings}" in x for x in args):
@@ -9302,7 +9305,7 @@ def main():
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), setmod, dirs_exist_ok=True)
         paths = dict(lightmod=lightmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
-                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
+                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 

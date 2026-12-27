@@ -146,7 +146,7 @@ int paintMapPlayers(draw::Canvas& c, MapPlayersHost& h, const std::string& dat, 
         const draw::Rect cell{x, rowY, x + scale(110), rowY + rowH};
         const draw::Rect b{x, rowY + (rowH - cb) / 2, x + cb, rowY + (rowH - cb) / 2 + cb};
         kitpaint::drawCheckMark(c, b, on, enabled && h.hot(cell), enabled);
-        c.text({b.right + scale(8), rowY, cell.right, rowY + rowH}, on ? L"Yes" : L"No", enabled ? kText : kFaint, draw::kMiddle);
+        c.text({b.right + scale(8), rowY, cell.right, rowY + rowH}, on ? tr(L"Yes") : tr(L"No"), enabled ? kText : kFaint, draw::kMiddle);
         if (enabled) h.area(cell, std::move(click), tip, false);
     };
     auto number = [&](int x, int rowY, int v, bool enabled, std::function<void(int)> set, const std::wstring& title) {
@@ -160,7 +160,7 @@ int paintMapPlayers(draw::Canvas& c, MapPlayersHost& h, const std::string& dat, 
             }, L"A level from 0 to 255", true);
     };
     for (int row = -1; row < 8; ++row) {  // -1: the default for all players
-        c.text({x0, y, x0 + labelW, y + rowH}, row < 0 ? L"Default" : L"Player " + std::to_wstring(row + 1), kDim, draw::kMiddle);
+        c.text({x0, y, x0 + labelW, y + rowH}, row < 0 ? tr(L"Default") : tr(L"Player ") + std::to_wstring(row + 1), kDim, draw::kMiddle);
         bool usesDefault = false;
         if (row >= 0) {
             usesDefault = kind == 0 ? s.units.availability[size_t(u)].usesDefault[size_t(row)]

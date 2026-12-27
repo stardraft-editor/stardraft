@@ -35,7 +35,7 @@ std::wstring playabilityText(bool startLocations = true) {
 
 // The question before a build of a map that StarCraft will not start (`problems`: playabilityText()): Build or Do not build.
 std::wstring buildAnywayQuestion(const std::wstring& problems) {
-    return L"StarCraft will not start this map:\r\n\r\n" + problems + L"\r\nTo set the players, use Players and forces on the Properties page. Build the map anyway?";
+    return tr(L"StarCraft will not start this map:\r\n\r\n") + problems + tr(L"\r\nTo set the players, use Players and forces on the Properties page. Build the map anyway?");
 }
 
 // --- The build's files: the steps are in the library (include/stardraft/project_build.h) -----------------------------------
@@ -145,10 +145,10 @@ void buildFinished(euddraft::BuildResult* r) {
     const EudProject* pr = activeProject();
     const std::wstring out = pr ? pr->outputMap().wstring() : L"";
     if (r->ok) {
-        shellLogLine(L"Built " + out);
-        setMessage(L"Built " + fs::path(out).filename().wstring());
+        shellLogLine(tr(L"Built ") + out);
+        setMessage(tr(L"Built ") + fs::path(out).filename().wstring());
     } else {
-        shellLogError(L"Could not build the map" + (r->errors.empty() ? L"" : L": " + widen(r->errors.front())));
+        shellLogError(tr(L"Could not build the map") + (r->errors.empty() ? L"" : L": " + widen(r->errors.front())));
         buildStatus(L"Could not build the map (see the log)");
         // An error in a script (a linked file, a file it imports, scripts/...): its file and line (R5). The triggers'
         // generated code selects its block instead (T.1).
@@ -202,14 +202,14 @@ void compileProject() {
     }
     if (const std::wstring problems = playabilityText(false); !problems.empty()) {
         if (gSelfTest || !shellAskYesNo(buildAnywayQuestion(problems), L"Build", L"&Build", L"Do &not build")) {
-            setMessage(L"Did not build the map: " + problems.substr(2, problems.find(L"\r\n") - 2));
+            setMessage(tr(L"Did not build the map: ") + problems.substr(2, problems.find(L"\r\n") - 2));
             return;
         }
     }
     // A linked file that is not found (moved, renamed, deleted): stop, and say which (R5).
     if (const auto missing = pr->missingScripts(); !missing.empty()) {
         shellLogError(widen(pr->missingScriptText(missing.front())));
-        buildStatus(L"Did not build the map: " + widen(missing.front()) + L" is not found (see the Project page)");
+        buildStatus(tr(L"Did not build the map: ") + widen(missing.front()) + tr(L" is not found (see the Project page)"));
         return;
     }
     bool reread = false;
@@ -234,7 +234,7 @@ void compileProject() {
         }
         for (const std::string& m : report.triggerErrors) shellLogError(widen(m));  // the checker's problems, then the reason
         shellLogError(widen(err));
-        buildStatus(L"Did not build the map: " + widen(err));
+        buildStatus(tr(L"Did not build the map: ") + widen(err));
         return;
     }
     if (reread) {  // the repaired .dat files load now: the Data workspace takes them

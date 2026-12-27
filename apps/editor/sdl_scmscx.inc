@@ -239,7 +239,7 @@ inline std::wstring shortTime(int64_t seconds) {
 
 inline std::wstring sizeText(int64_t bytes) {
     if (bytes < 1024) return std::to_wstring(bytes) + L" B";
-    if (bytes < 1024 * 1024) return std::to_wstring((bytes + 512) / 1024) + L" KB";
+    if (bytes < 1024 * 1024) return std::to_wstring((bytes + 512) / 1024) + tr(L" KB");
     wchar_t buf[32];
     std::swprintf(buf, 32, L"%.1f MB", double(bytes) / (1024.0 * 1024.0));
     return buf;

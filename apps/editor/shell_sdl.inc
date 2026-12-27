@@ -501,7 +501,7 @@ std::string fileUrl(const std::filesystem::path& p) {
     return url;
 }
 void openWithSystem(const std::filesystem::path& p) {
-    if (!SDL_OpenURL(fileUrl(p).c_str())) setMessage(L"Could not open " + p.wstring() + L": " + widen(SDL_GetError()));
+    if (!SDL_OpenURL(fileUrl(p).c_str())) setMessage(tr(L"Could not open ") + p.wstring() + L": " + widen(SDL_GetError()));
 }
 }  // namespace
 void shellOpenFolder(const std::filesystem::path& folder) { openWithSystem(folder); }
@@ -548,7 +548,7 @@ std::uintptr_t shellStartElevated(const std::filesystem::path& exe, const std::f
     if (!where.empty()) SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, where.c_str());
     SDL_Process* p = SDL_CreateProcessWithProperties(props);
     SDL_DestroyProperties(props);
-    if (!p) error = L"Could not start " + what + L" (" + widen(SDL_GetError()) + L")";
+    if (!p) error = tr(L"Could not start ") + what + L" (" + widen(SDL_GetError()) + L")";
     return std::uintptr_t(p);
 }
 bool shellProcessEnded(std::uintptr_t process) {
@@ -588,7 +588,7 @@ void shellChooseInstallFolder() {
     msgbox::ask(*gRoot, shellTr(L"StarCraft folder"),
                 shellTr(L"The new folder applies after a restart:") + L"\r\n" + dir.wstring() + L"\r\n" + shellTr(L"To use it now, restart StarDraft 2."),
                 {L"OK"}, msgbox::Icon::Info);
-    shellLogLine(L"StarCraft folder set to " + dir.wstring() + L" (from the next start)");
+    shellLogLine(tr(L"StarCraft folder set to ") + dir.wstring() + tr(L" (from the next start)"));
 }
 // The mod's install in `picked`: the folder itself, its Prerelease or Release, or (the mod's Starcraft folder picked)
 // the same next to it. Empty: none.
@@ -635,7 +635,7 @@ void shellChooseCmbwFolder() {
     msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"),
                 shellTr(L"The new folder applies after a restart:") + L"\r\n" + in.wstring() + L"\r\n" + shellTr(L"To use it now, restart StarDraft 2."),
                 {L"OK"}, msgbox::Icon::Info);
-    shellLogLine(L"Cosmonarchy folder set to " + in.wstring() + L" (from the next start)");
+    shellLogLine(tr(L"Cosmonarchy folder set to ") + in.wstring() + tr(L" (from the next start)"));
 }
 // Program options > Plugins > ISOM terrains > Terrain rules file (with no file yet: Browse first), and Browse (a terrain
 // rules file). The rules apply to the maps opened from then on (core/cmbw.inc: cmbwSetIsomTerrains).

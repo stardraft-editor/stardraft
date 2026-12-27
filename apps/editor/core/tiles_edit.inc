@@ -136,9 +136,9 @@ std::wstring tilesGroupNote(int group) {
     if (!e) return L"Null tiles";
     if (e->doodad >= 0) {
         const DoodadType* d = appState().ed->doodadTypes().find(uint16_t(e->doodad));
-        std::wstring s = L"Doodad #" + std::to_wstring(e->doodad);
+        std::wstring s = tr(L"Doodad #") + std::to_wstring(e->doodad);
         if (d && d->groupString) s += L" (" + widen(appState().ed->unitTypes().statText(d->groupString - 1u)) + L")";
-        if (d && d->height > 1) s += L", row " + std::to_wstring(e->doodadRow + 1);
+        if (d && d->height > 1) s += tr(L", row ") + std::to_wstring(e->doodadRow + 1);
         return s;
     }
     return tilesTerrainNames(*e);
@@ -147,7 +147,7 @@ std::wstring tilesGroupNote(int group) {
 bool tilesIsNull(int value) { return appState().ed && appState().ed->tileset().megatileFor(uint16_t(value)) <= 0; }
 
 std::wstring tilesValueLabel(int value) {
-    const std::wstring s = L"Group " + std::to_wstring(value >> 4) + L", tile " + std::to_wstring(value & 15);
+    const std::wstring s = tr(L"Group ") + std::to_wstring(value >> 4) + tr(L", tile ") + std::to_wstring(value & 15);
     const std::wstring note = tilesIsNull(value) ? L"Null tile" : tilesGroupNote(value >> 4);
     return note.empty() ? s : s + L"  \x00B7  " + note;
 }
@@ -201,7 +201,7 @@ void tilesStampChosen() {
     int n = 0;
     for (uint16_t v : gTiles->stamp) n += v != 0xFFFF;
     tilesToBrush();
-    setMessage(L"Brush: the " + std::to_wstring(gTiles->stampW) + L" x " + std::to_wstring(gTiles->stampH) + L" tiles you selected (" + std::to_wstring(n) +
+    setMessage(tr(L"Brush: the ") + std::to_wstring(gTiles->stampW) + L" x " + std::to_wstring(gTiles->stampH) + tr(L" tiles you selected (") + std::to_wstring(n) +
                L" tiles). Click to place them; drag to repeat them. Hold Shift to place them at random.");
     appState().dirty = true;
 }
@@ -230,7 +230,7 @@ void tilesStampFromCopy() {
     }
     if (n == 0) {
         gTiles->stamp.clear();
-        setMessage(L"Copied " + std::to_wstring(w) + L" x " + std::to_wstring(h) + L" tiles");
+        setMessage(tr(L"Copied ") + std::to_wstring(w) + L" x " + std::to_wstring(h) + tr(L" tiles"));
         return;
     }
     gTiles->stampW = w, gTiles->stampH = h, gTiles->stampCopied = true;
@@ -262,7 +262,7 @@ void tilesPick(int value, bool fromMap) {
     gTiles->chosen.clear();
     if (value >= 0) gTiles->chosen.push_back(uint16_t(value));
     if (value >= 0)
-        setMessage((fromMap ? L"Selected " : L"Placing ") + tilesValueLabel(value) + L": click or drag to place it (the brush's size and shape)");
+        setMessage((fromMap ? tr(L"Selected ") : tr(L"Placing ")) + tilesValueLabel(value) + tr(L": click or drag to place it (the brush's size and shape)"));
     tilesPanelRepaint();
     appState().dirty = true;
 }
@@ -331,9 +331,15 @@ void tilesPasteAt(float wx, float wy, int& tx, int& ty) {
 // The tile that the brush's footprint (tilesFootprint) or the stamp (tilesStampOrigin) is made round: the tile under the
 // pointer; for an even width (height), the one left of (above) the tile edge nearest the pointer, so that the brush's middle
 // is the point of the grid nearest the pointer (the brush centered on it, feedback: it hung right and down by up to a tile).
+void brushTileAt(float wx, float wy, int n, int m, int w, int h, int& tx, int& ty) {  // (a brush of n x m tiles on a map of w x h)
+    tx = std::clamp(int(std::floor(wx / 32)), 0, w - 1), ty = std::clamp(int(std::floor(wy / 32)), 0, h - 1);
+    if (n % 2 == 0) tx = std::clamp(int(std::lround(wx / 32.0)) - 1, 0, w - 1);
+    if (m % 2 == 0) ty = std::clamp(int(std::lround(wy / 32.0)) - 1, 0, h - 1);
+}
+bool tilesStampAtMouse() { return currentTool() == TBrush && tilesStampOn() && !gTiles->scatter; }  // (Erase, Spray, Jumble: the brush's size)
 void tilesBrushTile(float wx, float wy, int& tx, int& ty) {
     tilesAt(wx, wy, tx, ty);
-    const bool stamp = currentTool() == TBrush && tilesStampOn() && !gTiles->scatter;  // (Erase, Spray, Jumble: the brush's size)
+    const bool stamp = tilesStampAtMouse();
     const int n = stamp ? gTiles->stampW : std::max(1, int(std::lround(appState().brushSize)));
     const int m = stamp ? gTiles->stampH : std::max(1, int(std::lround(brushHeightOf(appState()))));
     const int w = std::max(1, int(appState().ed->width())), h = std::max(1, int(appState().ed->height()));
@@ -460,28 +466,33 @@ int tilesPutCells(const std::vector<std::pair<int, int>>& cells, uint16_t value)
 // "radius" of size - 1 tiles; diamond, square or circle.
 // The brush's tiles: size n is n tiles across (size 2: 2 x 2 tiles; GitHub feedback #121), around the tile at the mouse
 // (an even size: the tile at the mouse is the one left of and above the middle).
-std::vector<std::pair<int, int>> tilesFootprint(int cx, int cy) {
+// n x m: its width and height; only the tiles on a map of w x h tiles (0: all).
+std::vector<std::pair<int, int>> brushTiles(int cx, int cy, int n, int m, Brush::Shape shape, int w, int h) {
     std::vector<std::pair<int, int>> out;
     // Its width is the size, its height the Height (GitHub #113; linked: the size): the circle stretches to it. The
     // diamond's height is half its size (GitHub #138: the map's diamonds are 2 to 1; brushHeightOf).
-    const int n = std::max(1, int(std::lround(appState().brushSize))), m = std::max(1, int(std::lround(brushHeightOf(appState()))));
     const int lo = -(n - 1) / 2, hi = n / 2, loY = -(m - 1) / 2, hiY = m / 2;
     const float mid = (lo + hi) / 2.0f, midY = (loY + hiY) / 2.0f, r = (n - 1) / 2.0f, rY = (m - 1) / 2.0f;
-    for (int dy = loY; dy <= hiY; ++dy)
-        for (int dx = lo; dx <= hi; ++dx) {
+    const int x0 = w ? std::max(lo, -cx) : lo, x1 = w ? std::min(hi, w - 1 - cx) : hi, y0 = h ? std::max(loY, -cy) : loY, y1 = h ? std::min(hiY, h - 1 - cy) : hiY;
+    for (int dy = y0; dy <= y1; ++dy)
+        for (int dx = x0; dx <= x1; ++dx) {
             // In the units of the width: y scaled by width / height, so a stretched shape keeps the size's rules.
             const float x = dx - mid, y = (dy - midY) * (rY > 0 ? r / rY : 1.0f);
             // The Diamond (its height about half its width): the rows at the middle line (one row, or two at an even
             // height) are the full width; each row further out is narrower, as the diamond's edge at the row's side
             // nearest the middle (GitHub #138: size 7 is 3, 7, 7, 3 tiles; size 5 is 3, 5, 3).
             const float e = std::max(0.0f, std::abs(dy - midY) - 0.5f), halfW = n / 2.0f * (1.0f - e / (m / 2.0f));
-            const bool in = appState().brushShape == Brush::Square ? true
+            const bool in = shape == Brush::Square ? true
                           : n == 1 || m == 1                ? true  // one tile wide or high: the whole line
-                          : appState().brushShape == Brush::Circle ? x * x + y * y <= r * r + r + 0.25f
+                          : shape == Brush::Circle ? x * x + y * y <= r * r + r + 0.25f
                                                             : std::abs(x) <= halfW + 0.01f;
             if (in) out.push_back({cx + dx, cy + dy});
         }
     return out;
+}
+std::vector<std::pair<int, int>> tilesFootprint(int cx, int cy) {
+    const AppState& app = appState();
+    return brushTiles(cx, cy, std::max(1, int(std::lround(app.brushSize))), std::max(1, int(std::lround(brushHeightOf(app)))), app.brushShape, 0, 0);
 }
 
 int gTilesStrokePlaced = 0;
@@ -490,10 +501,10 @@ int gTilesStrokePlaced = 0;
 void tilesPlacedMessage(int n, const wchar_t* verb) {
     Editor& ed = *appState().ed;
     const int doodads = ed.takeDoodadsRemovedByTerrain(), units = ed.takeUnitsRemovedByTerrain();
-    std::wstring m = std::wstring(verb) + (n == 1 ? L" 1 tile" : L" " + std::to_wstring(n) + L" tiles");
+    std::wstring m = std::wstring(verb) + (n == 1 ? tr(L" 1 tile") : L" " + std::to_wstring(n) + tr(L" tiles"));
     if (!n) m = !(gTiles->solid ? ed.terrainMask() : ed.tileMask()).empty() ? L"Nothing changed: the mask keeps these tiles" : L"The tiles are the same already";
-    if (doodads) m += L". Removed " + std::to_wstring(doodads) + (doodads == 1 ? L" doodad under them" : L" doodads under them");
-    if (units) m += L". Removed " + std::to_wstring(units) + (units == 1 ? L" unit that cannot stand there" : L" units that cannot stand there");
+    if (doodads) m += tr(L". Removed ") + std::to_wstring(doodads) + (doodads == 1 ? tr(L" doodad under them") : tr(L" doodads under them"));
+    if (units) m += tr(L". Removed ") + std::to_wstring(units) + (units == 1 ? tr(L" unit that cannot stand there") : tr(L" units that cannot stand there"));
     if (doodads || units) m += L".";
     setMessage(m);
 }
@@ -1039,7 +1050,7 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
     }
     if (!tilesHavePick()) {
         setMessage(gTiles->stamps  ? L"Select custom terrain in the Custom list first"
-                   : gTiles->solid ? (ed.canPaintTerrain() ? L"Select a terrain in the list first, or Ctrl+click the map" : L"Select a terrain in the list first")
+                   : gTiles->solid ? (ed.canPaintTerrain() ? tr(L"Select a terrain in the list first, or Ctrl+click the map") : tr(L"Select a terrain in the list first"))
                                    : L"Select a tile in the Tiles list first, or Ctrl+click a tile on the map");
         appState().drag = Drag::None;
         return true;
@@ -1125,7 +1136,7 @@ void tilesMaskToggle(const std::vector<uint16_t>& tiles) {
         for (uint16_t v : tiles)
             if (std::find(mask.begin(), mask.end(), v) == mask.end()) mask.push_back(v);
     setMessage(mask.empty() ? L"No mask: painting changes all tiles"
-                            : L"Mask: painting in Tile and Custom changes only the tiles with an outline (" + std::to_wstring(mask.size()) +
+                            : tr(L"Mask: painting in Tile and Custom changes only the tiles with an outline (") + std::to_wstring(mask.size()) +
                                   L"). Alt+click takes them out.");
     appState().ed->setTileMask(std::move(mask));
     tilesPanelRepaint();

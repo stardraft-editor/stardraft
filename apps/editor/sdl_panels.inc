@@ -294,7 +294,7 @@ void shellStampsMenu(draw::View& from, draw::Point at, const TerrainStamp* s, co
         m.push_back(menuSeparator());
     }
     if (s && gState.ed) {  // (its tiles into the mask, or out of it: as Alt+click)
-        m.push_back(menuItem(kMask, tilesMaskHas(stampTilesOf(*s)) ? L"Remove from &mask" : L"Add to &mask", L"Alt+click"));
+        m.push_back(menuItem(kMask, tilesMaskHas(stampTilesOf(*s)) ? tr(L"Remove from &mask") : tr(L"Add to &mask"), tr(L"Alt+click")));
         m.push_back(menuSeparator());
     }
     if (onFolder && !modFolder) {
@@ -612,7 +612,7 @@ void initPanels() {
     };
 
     std::vector<kit::DropdownItem> owners;
-    for (int i = 0; i < 12; ++i) owners.push_back({L"Player " + std::to_wstring(i + 1) + (i == 11 ? L" (neutral)" : L"")});
+    for (int i = 0; i < 12; ++i) owners.push_back({tr(L"Player ") + std::to_wstring(i + 1) + (i == 11 ? tr(L" (neutral)") : L"")});
     gOwnerBox.setItems(std::move(owners));
     gOwnerBox.setValue(0);
     gOwnerBox.onChange = [](int i) {

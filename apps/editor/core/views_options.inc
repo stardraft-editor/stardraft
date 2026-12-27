@@ -546,7 +546,7 @@ public:
     std::vector<draw::View*> tabChildren() const override { return byScreen(children()); }
     std::wstring tip(draw::Point pt) override {
         const int i = accentAt(pt);
-        return i >= 0 && i < int(accents_.size()) ? accents_[size_t(i)].name + (i == defaultAccent_ ? L" (default)" : L"") : std::wstring();
+        return i >= 0 && i < int(accents_.size()) ? accents_[size_t(i)].name + (i == defaultAccent_ ? tr(L" (default)") : L"") : std::wstring();
     }
     draw::Cursor cursor(draw::Point pt) override { return accentAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
     void resized() override { invalidate(); }
@@ -1070,7 +1070,7 @@ void OptionsView::paint(draw::Canvas& c) {
         parts_["install"] = {colRight - bw, by, colRight, by + btnH};
         y += rowH;
         note(x0, y,
-             !v.installNext.empty() ? L"After a restart: " + v.installNext : std::wstring(L"A new folder is used after a restart"));
+             !v.installNext.empty() ? tr(L"After a restart: ") + v.installNext : std::wstring(tr(L"A new folder is used after a restart")));
         y += scale(20) + pad;
     }
 
@@ -1116,7 +1116,7 @@ void OptionsView::paint(draw::Canvas& c) {
         };
         label(L"Cosmonarchy folder");
         fileRow(cmbw_, cmbwBrowse_, "cmbwfolder");
-        note(fx, y, !v.cmbwNext.empty() ? L"After a restart: " + v.cmbwNext : std::wstring(v.cmbwFound ? L"Found" : L"Not found"));
+        note(fx, y, !v.cmbwNext.empty() ? tr(L"After a restart: ") + v.cmbwNext : std::wstring(v.cmbwFound ? tr(L"Found") : tr(L"Not found")));
         y += scale(20) + scale(8);
         // Terrain rules override: a .isom file in place of the mod author's terrain rules (built in, the newest at each
         // release), for the maps opened from then on. Its file shows while it is on.
@@ -1182,7 +1182,7 @@ void OptionsView::paint(draw::Canvas& c) {
         buttonAt(agentCopy_[0], fx, buttonTop(y), btnH, "agents.command");
         buttonAt(agentCopy_[1], agentCopy_[0].frame().right + gap, buttonTop(y), btnH, "agents.json");
         y += rowH;
-        if (agentCopied_) note(fx, y, agentCopied_ == 1 ? L"Copied. Paste it in a terminal." : L"Copied. Paste it in the program's MCP settings."), y += scale(20);
+        if (agentCopied_) note(fx, y, agentCopied_ == 1 ? tr(L"Copied. Paste it in a terminal.") : tr(L"Copied. Paste it in the program's MCP settings.")), y += scale(20);
         if (v.agentMove) note(fx, y, L"Move StarDraft to the Applications folder first"), y += scale(20);
         else if (!v.agentServer) note(fx, y, L"stardraft-cli is not beside this program"), y += scale(20);
         y += pad;

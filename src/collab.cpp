@@ -170,7 +170,9 @@ uint64_t cellKey(uint8_t section, uint32_t cell) { return uint64_t(section) << 3
 uint16_t clamp16(int v) { return uint16_t(std::clamp(v, 0, 65535)); }
 void writePresence(Writer& w, const Presence& p) {
     w.u16(clamp16(p.viewX)), w.u16(clamp16(p.viewY)), w.u16(clamp16(p.viewW)), w.u16(clamp16(p.viewH));
-    w.u8(uint8_t(p.tool)), w.u8(p.brushW), w.u8(p.brushH);
+    w.u8(uint8_t(p.tool));
+    w.u8(uint8_t(p.brush)), w.u8(p.brushShape), w.u8(p.brushErases), w.u16(p.brushW), w.u16(p.brushH);
+    w.u8(uint8_t(p.held)), w.u16(p.heldType), w.u8(p.heldOwner), w.u8(uint8_t(p.heldSnaps | p.heldSnapsToTiles << 1));
     const size_t nu = std::min(p.units.size(), kMaxSelected), nl = std::min(p.locations.size(), kMaxSelected);
     w.u8(uint8_t(nu));
     for (size_t i = 0; i < nu; ++i) w.u32(p.units[i]);
@@ -178,14 +180,25 @@ void writePresence(Writer& w, const Presence& p) {
     for (size_t i = 0; i < nl; ++i) w.u16(p.locations[i]);
     w.u16(p.zoom), w.u32(p.follows);
     w.u16(clamp16(p.selLeft)), w.u16(clamp16(p.selTop)), w.u16(clamp16(p.selRight)), w.u16(clamp16(p.selBottom));
+    const Look& l = p.look;
+    w.u32(l.shows), w.u16(l.gridW), w.u16(l.gridH), w.u16(l.gridX), w.u16(l.gridY);
+    w.u8(l.terrainView), w.u8(l.ranges), w.u8(l.fogPlayer), w.u16(l.pathingUnit);
 }
 bool readPresence(Reader& r, Presence& p) {
     p = Presence{};
     p.viewX = r.u16(), p.viewY = r.u16(), p.viewW = r.u16(), p.viewH = r.u16();
     const uint8_t tool = r.u8();
-    p.brushW = r.u8(), p.brushH = r.u8();
     if (tool > uint8_t(Tool::Notes)) return false;
     p.tool = Tool(tool);
+    const uint8_t brush = r.u8(), shape = r.u8(), erases = r.u8();
+    p.brushW = r.u16(), p.brushH = r.u16();
+    if (brush > uint8_t(BrushKind::Circle) || shape > 2 || erases > 1 || p.brushW > kMaxBrush || p.brushH > kMaxBrush) return false;
+    p.brush = BrushKind(brush), p.brushShape = shape, p.brushErases = erases != 0;
+    const uint8_t held = r.u8();
+    p.heldType = r.u16(), p.heldOwner = r.u8();
+    const uint8_t snaps = r.u8();
+    if (held > uint8_t(Held::UnitSprite) || p.heldOwner > 11 || snaps > 3) return false;
+    p.held = Held(held), p.heldSnaps = snaps & 1, p.heldSnapsToTiles = snaps >> 1;
     const uint8_t nu = r.u8();
     if (nu > kMaxSelected) return false;
     for (int i = 0; i < nu && r.ok; ++i) p.units.push_back(r.u32());
@@ -194,6 +207,12 @@ bool readPresence(Reader& r, Presence& p) {
     for (int i = 0; i < nl && r.ok; ++i) p.locations.push_back(r.u16());
     p.zoom = r.u16(), p.follows = r.u32();
     p.selLeft = r.u16(), p.selTop = r.u16(), p.selRight = r.u16(), p.selBottom = r.u16();
+    Look& l = p.look;
+    l.shows = r.u32(), l.gridW = r.u16(), l.gridH = r.u16(), l.gridX = r.u16(), l.gridY = r.u16();
+    l.terrainView = r.u8(), l.ranges = r.u8(), l.fogPlayer = r.u8(), l.pathingUnit = r.u16();
+    // (the limits of the program's own settings: core/dock_prefs.inc, the grid; a width of 0 only with no settings at all)
+    if (l.shows >> kLookBits || l.gridW > 8192 || l.gridH > 8192 || l.gridX > 8191 || l.gridY > 8191 || (l.gridW && !l.gridH)) return false;
+    if (l.terrainView >= kTerrainViews || l.ranges >> kRangeBits || l.fogPlayer > 8) return false;
     return r.ok;
 }
 

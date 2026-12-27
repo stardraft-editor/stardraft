@@ -19,7 +19,7 @@ const wchar_t* buttonPlaceName(int pos) {
 }
 
 // The place as the Position field and its list show it: "Row 2, column 3".
-std::wstring buttonRowColumn(int pos) { return L"Row " + std::to_wstring((pos - 1) / 3 + 1) + L", column " + std::to_wstring((pos - 1) % 3 + 1); }
+std::wstring buttonRowColumn(int pos) { return tr(L"Row ") + std::to_wstring((pos - 1) / 3 + 1) + tr(L", column ") + std::to_wstring((pos - 1) % 3 + 1); }
 
 // The place as the list's column shows it: "R2 C3".
 std::wstring buttonCardCell(int pos) { return L"R" + std::to_wstring((pos - 1) / 3 + 1) + L" C" + std::to_wstring((pos - 1) % 3 + 1); }
@@ -140,15 +140,15 @@ int buttonRemoveAt(std::vector<Button>& bs, int i) {
 std::wstring buttonSetNameFrom(const ButtonSets& sets, int s, const std::function<std::wstring(int)>& statString) {
     if (s < 228) {
         const std::wstring n = entryName("units", s);
-        return n.empty() ? L"Unit " + std::to_wstring(s) : n;
+        return n.empty() ? tr(L"Unit ") + std::to_wstring(s) : n;
     }
     for (int o = 0; o < 228; ++o)
         for (const Button& b : sets.set(o))
             if (b.actionArg == s && ButtonSets::action(b.action) && ButtonSets::action(b.action)->arg && std::string(ButtonSets::action(b.action)->arg) == "buttons") {
                 const std::wstring unit = entryName("units", o), text = statString(b.enabledString);
-                return (unit.empty() ? L"Unit " + std::to_wstring(o) : unit) + L": " + (text.empty() ? L"button set" : text);
+                return (unit.empty() ? tr(L"Unit ") + std::to_wstring(o) : unit) + L": " + (text.empty() ? tr(L"button set") : text);
             }
-    return L"Button set " + std::to_wstring(s);
+    return tr(L"Button set ") + std::to_wstring(s);
 }
 
 // String `id` (1-based) is a button's text (the one shown when it can be used): it has a button prefix, or a button
