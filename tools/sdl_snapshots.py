@@ -1229,6 +1229,7 @@ CASES += [
     ("mod-colors-reset", ["--gamemod", "{newdir}", "--data", "colors:0", "--box", "0", "--size", "1900x1150", "--wait", "800", "--click", "665,213:Pick100", "--click", "572,178"], "data"),
     ("mod-colors-reset-all", ["--gamemod", "{newdir}", "--data", "colors:0", "--box", "0", "--size", "1900x1150", "--wait", "800", "--click", "665,213:Pick100", "--click", "200,213",
                               "--click", "665,239:Pick60", "--click", "200,187:Ctrl", "--click", "200,239:Ctrl", "--click", "200,239:Menu0", "--wait", "500"], "data"),
+    ("mod-interface-next", ["--gamemod", "{newdir}", "--data", "interface:29", "--box", "0", "--size", "1900x1150", "--wait", "800", "--click", "200,265", "--wait", "500"], "data"),
     ("mod-icon-new", ["--gamemod", "{newdir}", "--data", "buttons:85", "--box", "0", "--size", "1400x1150", "--pick", "{dotpng}", "--click", "979,587:Pick1"], "data"),
     # A mod's animation scripts: the menu beside Iscript ID, its Edit script, and a script of the image's own.
     ("mod-script", ["--gamemod", "{newdir}", "--data", "images:239:650:code", "--box", "0", "--size", "1400x1150", "--popclick", "1088,601"], "data"),
@@ -7512,6 +7513,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-interface-icon": check_last_state('interface 19 "Minerals": frame 0, changed 0; 3 files; 1 changed; 1 undo steps, 0 redo steps'),
           "mod-colors-set": check_last_state('colors 0 "Red": units 113, minimap 73; 2 files; 1 changed; 2 undo steps, 0 redo steps'),
           "mod-colors-reset-all": check_last_state('; 0 files; 0 changed; 3 undo steps, 0 redo steps'),
+          "mod-interface-next": check_last_state('interface 3 "Over own unit": frame 0, changed; 0 files'),
           "mod-colors-undo": check_last_state('units 113, minimap 111; 1 files; 1 changed; 1 undo steps, 1 redo steps'),
           "mod-colors-reset": check_last_state('units 111, minimap 111; 0 files; 0 changed; 2 undo steps, 0 redo steps'),
           "mod-scripts-frame": check_iscript("| setfldirect 0 | playfram 0 | wait 2 | playfram 0xDE"),

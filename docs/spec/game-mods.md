@@ -115,7 +115,7 @@ Users: modders (STRATEGY.md, STR-3).
   in `HD2\` and in `SD\`. The classic `cursor\*.grp` and `game\icons.grp` have no effect there. Size selects the size that shows, and a cursor shows each of its frames. The tab needs StarCraft: Remastered.
 - SCR-291: Replace takes a PNG picture, also one dropped on the window, for the frame that shows; Replace all frames gives it to each frame of the cursor. The picture becomes as large as it fits in the frame of
   each size, in the middle (the arrow: at the top left corner), and the frame keeps its size, because the files do not say which point of a cursor clicks. The other frames keep their bytes.
-- SCR-292: A change writes all three sizes, because a file of the mod at the plain path hides the game's other two. A size that the mod does not have takes the mod's pictures from another one. When all pictures are the
+- SCR-292: A change writes all three sizes, because a file of the mod at the plain path hides the game's other two. A size that the mod does not have takes the mod's pictures from another one, and as many frames. The files change all or none. When all pictures are the
   game's again, the mod's three files go.
 - SCR-293: The Colors tab has the player colors: the units' color with its shades (`game\tunit.pcx`) and the minimap color (`game\tminimap.pcx`). The names are StarCraft's, and a color past the fourteenth has a number. A
   click on a color opens the colors to choose from: the 188 numbers of the palette that are the same color in all tilesets. The seven darker shades follow the color of the units. A mod with more colors or more rows shows them all.
@@ -543,8 +543,9 @@ Users: modders (STRATEGY.md, STR-3).
   looked at there: the changed buttons on a selected unit.
 - Not tried in the game: a changed or a new wireframe. Not known: how the game colors a wireframe of four shades by its health (the preview uses one color for the four), what
   the last cell of the set Single is for, and whether the game reads group and transport wireframes above its own 131 and 106.
-- Not tried in the game: a changed cursor, resource icon or player color. Not known: which of the two color files gives a unit its color in Remastered (the first shade of the units and the minimap color are the same in the
-  game's files), whether the colors that players select before a game go before both, and which point of a cursor clicks. The score screen has minimap colors of its own (`glue\score*\tminimap.pcx`), which no page edits but Files.
+- Tried in the game (1.23.10, a campaign mission), in HD and SD: a changed cursor and resource icon show, and `game\tunit.pcx` gives the units their color. A changed `tileset\*\ofire.pcx` does not change the fire on a building
+  (SCR-295). On the minimap the player's own units are always the game's green, also with every color of `game\tminimap.pcx` changed.
+- Not known: whether the units of other players take their minimap color from `game\tminimap.pcx`, whether the colors that players select before a game go before both files, and which point of a cursor clicks. The score screen has minimap colors of its own (`glue\score*\tminimap.pcx`), which no page edits but Files.
 - Tried in the game: aise's print, bank and deaths commands (a bank value kept over three games), mtl's lighting and a map's units.dat, and
   a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.
 - Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started

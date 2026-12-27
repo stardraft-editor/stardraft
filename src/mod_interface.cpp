@@ -95,6 +95,13 @@ bool ModInterface::read(const std::string& file, int scale, DdsGrp& out, std::st
         if (from == scale || !files.has(fileName(file, from))) continue;
         DdsGrp other, game;
         if (!files.read(fileName(file, from), b, mod, error) || !other.read(b, error) || !gameFile(file, from, game, error)) return false;
+        // As many frames as the mod's. One that the game does not have is like the game's last, and as large as the mod's in this size.
+        for (size_t k = out.frames.size(); k < other.frames.size() && !out.frames.empty(); ++k) {
+            const auto size = [&](int v) { return uint16_t(std::clamp(v * scale / from, 1, 4096)); };
+            out.frames.push_back(out.frames.back());
+            out.frames[k].width = size(other.frames[k].width), out.frames[k].height = size(other.frames[k].height);
+        }
+        if (out.frames.size() > other.frames.size()) out.frames.resize(other.frames.size());
         for (size_t k = 0; k < std::min(out.frames.size(), other.frames.size()); ++k)
             if (!sameFrame(other, game, k))
                 if (const ArtPicture p = picture(other, int(k)); !p.empty()) putFrame(out, int(k), p, cornerOf(file));
@@ -140,17 +147,17 @@ bool ModInterface::finish(const std::string& file, const std::array<DdsGrp, 3>& 
 bool ModInterface::set(const std::string& file, const std::vector<int>& frames, const ArtPicture& picture, ModFileChanges& out, std::string& error) const {
     if (picture.empty()) return error = "the picture is empty", false;
     std::array<DdsGrp, 3> now;
+    bool any = false;
     for (int s = 0; s < 3; ++s) {
-        if (!read(file, kScales[s], now[size_t(s)], error)) return false;
-        for (const int k : frames) {
-            if (k < 0) return error = "there is no such picture", false;
-            if (k >= int(now[size_t(s)].frames.size())) {
-                if (s == 0) return error = "there is no such picture", false;
-                continue;
-            }
-            if (!putFrame(now[size_t(s)], k, picture, cornerOf(file))) return error = "cannot make the picture", false;
+        DdsGrp& f = now[size_t(s)];
+        if (!read(file, kScales[s], f, error)) return false;
+        for (int k = 0; k < int(f.frames.size()); ++k) {
+            if (!frames.empty() && std::find(frames.begin(), frames.end(), k) == frames.end()) continue;
+            if (!putFrame(f, k, picture, cornerOf(file))) return error = "cannot make the picture", false;
+            any = true;
         }
     }
+    if (!any) return error = "there is no such picture", false;
     return finish(file, now, out, error);
 }
 
@@ -328,7 +335,8 @@ bool PlayerColors::reset(const std::vector<int>& colors, ModFileChanges& out, st
     std::vector<uint8_t> units = units_, minimap = minimap_;
     for (const int color : colors) {
         if (unitChanged(color) && color < gameCount()) std::copy_n(gameUnits_.begin() + std::ptrdiff_t(color) * kShades, kShades, units.begin() + std::ptrdiff_t(color) * kShades);
-        if (minimapChanged(color) && color < gameMinimapWidth_) minimap[size_t(color)] = gameMinimap_[size_t(color)];
+        if (minimapChanged(color) && color < gameMinimapWidth_)
+            for (int r = 0; r < minimapRows_; ++r) minimap[size_t(r) * size_t(minimapWidth_) + size_t(color)] = gameMinimap_[size_t(color)];
     }
     if (units != units_ && !put(true, std::move(units), out, error)) return false;
     return minimap == minimap_ || put(false, std::move(minimap), out, error);

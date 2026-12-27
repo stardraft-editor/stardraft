@@ -175,12 +175,16 @@ bool extrasStore(int k, std::string& err) {
         bool overlays = true;
         if (k == kExtraOverlays) {
             const stardraft::ModFolderFiles files(shellState().data, d.mod->folder());
+            auto& stored = dataExtras().overlaysStored;
+            std::vector<std::pair<std::string, Bytes>> all;
             for (const auto& [name, b] : dataExtras().overlays) {
-                const auto [stored, fresh] = dataExtras().overlaysStored.try_emplace(name);  // (fresh: a step back to a file that is not here any more)
-                if (!fresh && stored->second == b) continue;
-                if (b.empty() ? files.reset(name, err) : files.write(name, b, err)) stored->second = b;
-                else overlays = false, dataExtras().overlaysStored.erase(stored);
+                const auto was = stored.find(name);  // (none: a step back to a file that is not here any more)
+                if (was == stored.end() || was->second != b) all.emplace_back(name, b);
             }
+            overlays = files.change(all, err);  // (all or none: a picture has a file for each size)
+            for (auto& [name, b] : all)
+                if (overlays) stored[name] = std::move(b);
+                else stored.erase(name);
             dataInterfaceChangedFiles();
         }
         if (k == kExtraOverlays ? overlays : k == kExtraScripts ? dataExtras().scripts.save(err)

@@ -61,6 +61,12 @@ static void made(const fs::path& scratch) {
         const double e = apart(d, back, holes);
         check(e < 4 && holes == 0, bc3 ? "BC3 keeps the picture" : "BC1 keeps the picture and its holes", std::to_string(e) + ", " + std::to_string(holes));
     }
+    for (const uint32_t size : {0u, 0xFFFFFFF9u, 0x7FFFFFFFu, 0x80000000u, 20000u})
+        for (const size_t at : {12, 16}) {
+            Bytes bad = encodeDds(d, false, true, false);
+            for (size_t k = 0; k < 4; ++k) bad[at + k] = uint8_t(size >> (8 * k));
+            check(!t.parse(bad), "a texture with a damaged size is an error", std::to_string(size));
+        }
     // New art from pictures.
     const fs::path folder = scratch / "pictures";
     AnimArt art;

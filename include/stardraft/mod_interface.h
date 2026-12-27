@@ -37,13 +37,14 @@ public:
 
     // `scale` 4 is HD, 2 HD2, 1 SD.
     static std::string fileName(const std::string& file, int scale);
-    // The file as the game shows it: the mod's; a size that the mod does not have: the game's, with the mod's pictures of another size.
+    // The file as the game shows it: the mod's; a size that the mod does not have: the game's, with the mod's pictures of another size,
+    // and as many of them.
     bool read(const std::string& file, int scale, DdsGrp& out, std::string& error) const;
     ArtPicture picture(const DdsGrp& file, int frame) const;
     // The frames with a picture of the mod.
     bool changed(const std::string& file, std::set<int>& frames, std::string& error) const;
 
-    // The picture goes into these frames, as large as it fits: a frame keeps its size.
+    // The picture goes into these frames (none given: all of them, in each size), as large as it fits: a frame keeps its size.
     bool set(const std::string& file, const std::vector<int>& frames, const ArtPicture& picture, ModFileChanges& out, std::string& error) const;
     // The game's frames again (none given: the whole file). A frame that the game does not have goes.
     bool reset(const std::string& file, const std::vector<int>& frames, ModFileChanges& out, std::string& error) const;
