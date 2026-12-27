@@ -11,6 +11,21 @@ struct ModStoryArt {  // a picture or a video of a page: small, and large for th
     int rev = -1;      // modStoryRev when it was read
     bool asked = false, missing = false;
 };
+struct ModStoryVideo {  // a video that plays: a worker reads the pictures that come next, and waits when there are enough
+    static constexpr size_t kAhead = 24;
+    std::mutex lock;
+    std::condition_variable room;
+    std::deque<std::vector<uint8_t>> pictures;
+    size_t first = 0;  // the number of the first one
+    int width = 0, height = 0;
+    double fps = 10;
+    bool end = false, stopped = false, begun = false;
+    std::chrono::steady_clock::time_point started;
+    void stop() {
+        std::lock_guard g(lock);
+        stopped = true, room.notify_all();
+    }
+};
 struct ModStoryState {
     struct Job {
         std::string key, value, had;
@@ -21,11 +36,10 @@ struct ModStoryState {
     std::vector<Job> jobs;
     bool working = false;
     std::wstring adding;  // a file of the user's goes into the mod: what shows (empty: none)
-    std::string video;    // the video that plays (its value; `videoOf`: with its mod and scale), and its pictures once they are read
+    std::string video;    // the video that plays (its value; `videoOf`: with its mod and scale), and its pictures
     std::string videoOf;
     bool decoding = false;  // (one at a time)
-    std::shared_ptr<const stardraft::PortraitVideo> frames;
-    std::chrono::steady_clock::time_point started;
+    std::shared_ptr<ModStoryVideo> play;
     std::future<void> worker, adder, player;
 };
 ModStoryState gModStory;
@@ -33,6 +47,7 @@ int modStoryRev() { return gModFiles.rev + gModCampaign.seen; }  // (a change ma
 draw::View* gModTilePick = nullptr;  // the tiles to pick from, while they are open
 
 void modStoryWait() {
+    if (gModStory.play) gModStory.play->stop();
     for (auto* f : {&gModStory.worker, &gModStory.adder, &gModStory.player})
         if (f->valid()) f->wait();
 }
@@ -126,7 +141,7 @@ void modStoryWork() {
 }
 ModStoryArt& modStoryArt(const std::string& value, bool video, bool sd, bool large) {
     ModStoryState& s = gModStory;
-    if (s.folder != gModCampaign.folder) s.art.clear(), s.jobs.clear(), s.video.clear(), s.frames.reset(), s.folder = gModCampaign.folder;
+    if (s.folder != gModCampaign.folder) s.art.clear(), s.jobs.clear(), s.video.clear(), s.play ? s.play->stop() : void(), s.play.reset(), s.folder = gModCampaign.folder;
     const std::string key = (sd ? "SD " : "HD ") + modFileLower(value);
     ModStoryArt& a = s.art[key];
     const bool more = large && !a.missing && a.large.width() == 0;
@@ -173,11 +188,6 @@ std::wstring modStoryPictureName(const std::string& value) {
 const std::vector<std::pair<const char*, const wchar_t*>>& modStoryPlaces() {
     static const std::vector<std::pair<const char*, const wchar_t*>> kPlaces = {{"SCREENLEFT", L"Left"}, {"SCREENRIGHT", L"Right"}, {"SCREENTOP", L"Top"}, {"SCREENBOTTOM", L"Bottom"}, {"SCREENCENTER", L"Center"}, {"SCREENLOWERLEFT", L"Lower left"}, {"TEXTBOX", L"Text box"}};
     return kPlaces;
-}
-std::wstring modStoryHex(uint32_t rgb) {
-    wchar_t b[16];
-    std::swprintf(b, 16, L"#%06X", unsigned(rgb & 0xFFFFFF));
-    return b;
 }
 draw::Color modStoryRgb(uint32_t rgb) { return draw::rgb(int(rgb >> 16 & 255), int(rgb >> 8 & 255), int(rgb & 255)); }
 uint32_t modStoryFont(const std::string& value) {
@@ -231,7 +241,7 @@ public:
         bar_.setVisible(rows() > page_), bar_.setFrame({width() - scale(stardraft::kit::kScrollBarW), 0, width(), height()}), bar_.setRange(rows(), page_), bar_.setPos(top_);
         for (int i = top_ * kCols; i < int(tiles_.size()) && i < (top_ + page_) * kCols; ++i) {
             const Tile& t = tiles_[size_t(i)];
-            const draw::Rect r = at(i), p{r.left + scale(4), r.top + scale(4), r.right - scale(4), r.bottom - scale(24)};
+            const draw::Rect r = at(i), p{r.left + scale(4), r.top + scale(4), r.right - scale(4), r.bottom - scale(colors_ ? 4 : 24)};
             kitpaint::drawListRow(c, r, i == sel_, r.contains(mouse_));
             if (t.browse) {
                 kitpaint::drawBox(c, p, kCtlDown, kBorder);
@@ -243,6 +253,10 @@ public:
                 c.fill(p, draw::rgb(0, 0, 0));
                 if (a.thumb.width()) c.bitmap(a.thumb, {0, 0, a.thumb.width(), a.thumb.height()}, p, true);
                 c.frame(p, kBorder);
+            }
+            if (colors_) {
+                if (t.mod) kitpaint::drawChangedDot(c, p.right - scale(8), p.top + scale(8));
+                continue;
             }
             c.text({p.left, p.bottom, p.right - (t.mod ? scale(12) : 0), r.bottom}, t.label, kitpaint::rowText(i == sel_), draw::kMiddle | draw::kCenter | draw::kEllipsis);
             if (t.mod) kitpaint::drawChangedDot(c, p.right - scale(5), (p.bottom + r.bottom) / 2);
@@ -281,7 +295,7 @@ private:
     bool sd_ = false, colors_ = false, reveal_ = true;
     static int pad() { return scale(6); }
     int tileW() const { return scale(colors_ ? 92 : 148); }
-    int tileH() const { return colors_ ? scale(60) : (tileW() - scale(8)) * 3 / 4 + scale(28); }
+    int tileH() const { return colors_ ? scale(44) : (tileW() - scale(8)) * 3 / 4 + scale(28); }
     int shownRows() const { return colors_ ? 6 : 3; }
     int rows() const { return (int(tiles_.size()) + kCols - 1) / kCols; }
     draw::Rect at(int i) const {
@@ -301,6 +315,8 @@ const ModTilePick::Tile* modTilePickRun(std::unique_ptr<ModTilePick>& v, draw::P
 }
 
 // --- The view -----------------------------------------------------------------------------------------------------------------
+class ModStoryView;
+ModStoryView* gModStoryView = nullptr;
 class ModStoryView final : public draw::View {
     using Part = stardraft::StoryPart;
     using Story = stardraft::MissionStory;
@@ -312,13 +328,59 @@ public:
         field_.onFocusLost = [this] { commit(); };
         field_.onEscape = [this] { typed_ = false, showText(), focus(); };  // (the text as it was)
         add(field_, {0, 0, 0, 0});
+        time_.searchable = fade_.searchable = true;
+        time_.numberMax = 99999999, fade_.numberMax = 999999;
+        time_.numberOf = [](const std::wstring& t) {
+            std::string ms, s = narrow(t);
+            std::replace(s.begin(), s.end(), ',', '.');
+            return modStoryMilliseconds(s, ms) ? std::stoi(ms) : -1;
+        };
+        time_.numberItem = timeItem, fade_.numberItem = fadeItem;
+        time_.onNumber = [this](int n) { pickNumber(Part::Time, n); };
+        fade_.onNumber = [this](int n) { pickNumber(Part::Fade, n); };
+        for (auto* d : {&time_, &fade_}) {
+            d->onChange = [this, d](int i) {
+                if (i < 0 || i >= int(d->items().size())) return;
+                const int n = d->items()[size_t(i)].number;
+                const auto pick = [this, d, n] { pickNumber(d == &time_ ? Part::Time : Part::Fade, n); };
+                d->pickedFromList() ? pick() : steps(pick);
+            };
+            add(*d, {0, 0, 0, 0}), d->setVisible(false);
+        }
+        gModStoryView = this;
+    }
+    ~ModStoryView() override { gModStoryView = nullptr; }
+    // Edit's commands for the selected page (it has the keyboard after a click on it).
+    bool takes(int id) const {
+        const int n = int(story_.pages());
+        if (!hasFocus() || !shown() || !n) return false;
+        return id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || ((id == ID_EDIT_CUT || id == ID_EDIT_DELETE) && n > 1);
+    }
+    void command(int id) {
+        if (!takes(id)) return;
+        if (id == ID_EDIT_COPY || id == ID_EDIT_CUT) {
+            if (!commit()) return;
+            host()->setClipboardText(story_.copy(size_t(page_)));
+            if (id == ID_EDIT_COPY) setMessage(tr(L"Copied the page"));
+        }
+        if (id == ID_EDIT_CUT || id == ID_EDIT_DELETE) remove();
+        if (id == ID_EDIT_DUPLICATE) duplicate();
+        if (id == ID_EDIT_PASTE) {
+            const std::string pages = host()->clipboardText();
+            if (!Story(Bytes(pages.begin(), pages.end())).pages()) return setMessage(tr(L"The clipboard has no page"));
+            change([&, page = size_t(page_)](Story& s, std::string& e) { return s.paste(page, pages, e); }, tr(L"Pasted the page"), page_ + 1);
+        }
+        invalidate();
     }
     bool focusable() const override { return true; }
+    void sync() { follow(); }        // (another mission is selected: before the next paint)
     bool typed() const { return typed_; }  // (a text that was refused, and a box said why)
 
     // The text that was typed goes into the mod.
     bool commit() {
-        if (committing_ || !typed_) return true;
+        if (committing_) return true;
+        if (!flush()) return false;
+        if (!typed_) return true;
         committing_ = true, typed_ = false;
         std::string text = narrow(field_.text()), error;
         std::erase(text, '\r');
@@ -327,22 +389,20 @@ public:
             const GameData& data = shellState().data;
             const stardraft::ModFolderFiles files(data, of_);
             std::vector<stardraft::CampaignStory> now = stories_;
-            ok = std::all_of(now.begin(), now.end(), [&](const auto& s) { return stardraft::campaignStoryFresh(files, s, error); });
-            if (ok && now.size() > 1 && !which_) {  // (the page of the text for SD that has the same words changes too)
+            if (!std::all_of(now.begin(), now.end(), [&](const auto& s) { return stardraft::campaignStoryFresh(files, s, error); })) {
+                if (!follows(text)) return committing_ = false;
+                now = stories_, error.clear();
+            }
+            if (now.size() > 1 && !which_) {  // (the page of the text for SD that has the same words changes too)
                 ok = stardraft::campaignSetPage(data, files, texts_, size_t(page_), text, error);
                 if (ok) now = stardraft::campaignStories(data, files, texts_);
-            } else if (ok) {
+            } else {
                 Story s = story_;
                 ok = s.setText(size_t(page_), text, error) && stardraft::campaignSetStory(files, now[size_t(which_)], s.bytes(), error);
             }
             if (ok) take(std::move(now), tr(L"Changed the story text"));
         }
-        if (!ok) {  // (the text stays in its field, to be corrected; the next try is about the file as it is now)
-            typed_ = true;
-            auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
-            if (now.size() == stories_.size()) stories_ = std::move(now), story_ = Story(stories_[size_t(which_)].bytes);
-            if (size_t(page_) >= story_.pages()) typed_ = false;
-        }
+        if (!ok) typed_ = true;  // (the text stays in its field, to be corrected)
         if (!ok) shellErrorBox(widen(error), tr(L"Could not change the story text"));
         committing_ = false;
         return ok;
@@ -388,7 +448,7 @@ public:
         c.fill({0, 0, width(), height()}, kBg);
         follow();
         const stardraft::CampaignMission* m = modCampaignSelected();
-        if (!m || stories_.empty()) return field_.setVisible(false);
+        if (!m || stories_.empty()) return hideSide();
         const int right = width(), h = scale(28);
         // The heading, whose text it is, and what applies to all of it.
         draw::FontDesc bold;
@@ -414,12 +474,12 @@ public:
             const std::wstring text = k ? L"SD" : L"HD";
             const draw::Rect r{bx - c.measure(text) - scale(24), 0, bx, h};
             c.text(r, text, kitpaint::drawSegmentFace(c, r, !k, k == 1, which_ == k, r.contains(mouse_)), draw::kMiddle | draw::kCenter);
-            hits_.push_back({r, [this, k](draw::Rect) { if (commit()) which_ = k, page_ = 0; }, k ? tr(L"Text for SD graphics") : tr(L"Text for HD graphics")});
+            hits_.push_back({r, [this, k](draw::Rect) { if (commit()) which_ = k, page_ = 0, reveal_ = true, stop(), show(); }, k ? tr(L"Text for SD graphics") : tr(L"Text for HD graphics")});
             bx = r.left;
         }
         int y = h + scale(8);
         if (!story_.pages()) {
-            field_.setVisible(false);
+            hideSide();
             bx = c.measure(tr(L"Add page")) + scale(24);
             const draw::Rect r{0, y, bx, y + h};
             kitpaint::drawButtonFace(c, r, tr(L"Add page"), kitpaint::Tone::Normal, r.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
@@ -437,7 +497,18 @@ public:
 
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
+        hoverPlace_ = -1;
+        for (size_t k = 0; e.kind != draw::MouseKind::Leave && k < places_.size(); ++k)
+            if (places_[k].contains(e.pt)) hoverPlace_ = int(k);
         if (e.kind == draw::MouseKind::Wheel) {
+            for (const Hit& h : hits_)
+                if (h.step && h.r.contains(e.pt) && draw::wheelStep(e)) {  // (as a drop-down: away from the user, the one before)
+                    const auto step = h.step;
+                    wheelAcc_ += e.wheel;
+                    if (const int by = -int(wheelAcc_)) wheelAcc_ += float(by), steps([&] { step(by); });
+                    return invalidate(), true;
+                }
+            wheelAcc_ = 0;
             if (e.pt.y >= stage_.top) return false;
             return stripAt_ -= int(std::lround(e.wheel * scale(60))), invalidate(), true;
         }
@@ -473,6 +544,11 @@ public:
             }
         return true;
     }
+    draw::Rect wheelTarget(draw::Point pt) override {
+        for (const Hit& h : hits_)
+            if (h.step && h.r.contains(pt)) return h.r;
+        return {};
+    }
     void captureLost() override { press_ = -1, dragging_ = false; }
     bool key(const draw::KeyEvent& e) override {
         if (!e.down || (e.key != draw::Key::Left && e.key != draw::Key::Right) || !hasFocus()) return false;
@@ -495,7 +571,7 @@ public:
         std::string t = "; story " + std::string(stories_.size() > 1 ? which_ ? "SD, " : "HD, " : "") + "page " + std::to_string(page_ + 1) + " of " + std::to_string(story_.pages()) + ":";
         for (int k = 0; k < stardraft::kStoryParts; ++k)
             if (const auto s = story_.setting(size_t(page_), Part(k)); !s.name.empty()) t += " " + s.name + (s.value.empty() ? "" : "=" + s.value) + (s.own ? "" : "*");
-        if (!gModStory.video.empty()) t += gModStory.frames ? " (plays)" : " (loads)";
+        if (!gModStory.video.empty()) t += gModStory.play && gModStory.play->begun ? " (plays)" : " (loads)";
         return t;
     }
 
@@ -504,7 +580,14 @@ private:
         draw::Rect r;
         std::function<void(draw::Rect)> click;
         std::wstring tip;
+        std::function<void(int)> step = nullptr;  // the wheel: so many values on
     };
+    stardraft::kit::Dropdown time_, fade_;
+    std::string timeShown_ = "?", fadeShown_ = "?";
+    bool stepping_ = false, pending_ = false;  // pending_: story_ has a change of the wheel that is not in the file yet
+    int stepNo_ = 0, hoverPlace_ = -1;
+    float wheelAcc_ = 0;
+    std::vector<draw::Rect> places_;
     stardraft::kit::TextField field_;
     Story story_;
     std::vector<stardraft::CampaignStory> stories_;  // the mission's: for HD, then for SD
@@ -521,7 +604,6 @@ private:
     draw::Point mouse_{-1, -1};
     draw::Bitmap frame_;
     int frameOf_ = -1;
-    uint64_t frameVideo_ = 0;
 
     // The mission that is selected, as it is now. A text being typed stays, with the files as they were when it began.
     void follow() {
@@ -529,14 +611,47 @@ private:
         const bool other = !m || texts_ != m->texts || of_ != gModCampaign.folder;
         if (other) typed_ = false, page_ = which_ = stripAt_ = 0, reveal_ = true, stop(), modStoryDropJobs();
         if (!m) return stories_.clear(), texts_.clear(), void(story_ = Story());
-        if (typed_) return;
+        if (typed_ || pending_) return;
         texts_ = m->texts, of_ = gModCampaign.folder, stories_ = m->stories;
+        show(other);
+    }
+    // The shown file, page and text by stories_, which_ and page_, at once: a click or a key can come before the next paint.
+    void show(bool always = false) {
         which_ = std::clamp(which_, 0, std::max(0, int(stories_.size()) - 1));
-        if (stories_.empty()) return void(story_ = Story());
-        if (story_.bytes() != stories_[size_t(which_)].bytes) story_ = Story(stories_[size_t(which_)].bytes);
+        const Bytes now = stories_.empty() ? Bytes() : stories_[size_t(which_)].bytes;
+        if (story_.bytes() != now || !story_.pages()) story_ = Story(now);
         page_ = std::clamp(page_, 0, std::max(0, int(story_.pages()) - 1));
-        if (const std::string text = story_.text(size_t(page_)); other || (shown_ != text && narrow(field_.text()) != text)) showText();
+        if (const std::string text = story_.text(size_t(page_)); always || (shown_ != text && narrow(field_.text()) != text)) showText();
         else shown_ = text;
+    }
+    // Another program changed the files while `typed` was typed: the files as they are now, and the page that the text is for. False: the text
+    // does not go into them.
+    bool follows(const std::string& typed) {
+        const std::string texts = texts_, name = stories_[size_t(which_)].name;
+        const fs::path folder = of_;
+        auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
+        const auto file = std::find_if(now.begin(), now.end(), [&](const auto& s) { return s.name == name; });
+        const Story there = file == now.end() ? Story() : Story(file->bytes);
+        size_t page = there.find(story_, size_t(page_));
+        bool lost = page == Story::npos && there.pages() != story_.pages();
+        if (page == Story::npos && !lost) {
+            typed_ = true;  // (it stays in its field while the box shows)
+            const bool mine = shellAskYesNo(tr(L"Another program changed this page. Replace its text with yours?"), tr(L"Story text"), tr(L"Replace"), tr(L"Keep"));
+            lost = mine && (texts_ != texts || of_ != folder || !typed_);
+            if (mine) page = size_t(page_);
+            typed_ = false;
+        }
+        if (texts_ == texts && of_ == folder) {
+            const bool found = file != now.end();
+            if (found) which_ = int(file - now.begin());
+            if (page != Story::npos) page_ = int(page), reveal_ = true;
+            if (now.empty()) stories_.clear(), show(true), modCampaignChanged(texts_);
+            else take(std::move(now), tr(L"Another program changed the story text"), page == Story::npos || lost);
+        }
+        if (!lost) return page != Story::npos;
+        if (host()) host()->setClipboardText(typed);
+        shellErrorBox(tr(L"Another program changed the pages. Your text is in the clipboard."), tr(L"Could not change the story text"));
+        return false;
     }
     void showText() { shown_ = story_.text(size_t(page_)), field_.setText(widen(shown_)); }
     std::string videoName() const { return isVideo(story_, size_t(page_)) ? story_.setting(size_t(page_), Part::Picture).name : "VIDEO"; }
@@ -545,32 +660,113 @@ private:
         auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
         which_ = std::clamp(which_, 0, std::max(0, int(now.size()) - 1));
         if (!now.empty()) return take(std::move(now), done);
-        stories_.clear(), modCampaignChanged(texts_), setMessage(done);
+        stories_.clear(), show(true), modCampaignChanged(texts_), setMessage(done);
     }
     void select(int page) {
         if (page == page_ || !commit()) return;
-        page_ = page, reveal_ = true, stop();
+        page_ = page, reveal_ = true, stop(), show();
     }
     // `stories`: the files after a change that was made here.
-    void take(std::vector<stardraft::CampaignStory> stories, const std::wstring& done) {
+    void take(std::vector<stardraft::CampaignStory> stories, const std::wstring& done, bool always = false) {
         for (auto& m : gModCampaign.missions) {
             if (m.texts != texts_) continue;
             m.stories = stories, m.pages = stardraft::storyPages(stories[0].bytes), m.modTexts = false;
             for (const auto& s : stories) m.modTexts |= s.mod;
         }
-        stories_ = std::move(stories), story_ = Story(stories_[size_t(which_)].bytes);
+        stories_ = std::move(stories), show(always);
         modCampaignChanged(texts_), setMessage(done);
     }
     bool change(const std::function<bool(Story&, std::string&)>& f, const std::wstring& done, int page = -1) {
-        if (stories_.empty() || !commit()) return false;
+        if (stories_.empty() || (stepping_ ? typed_ && !commit() : !commit())) return false;
         Story s = story_;
         std::string error;
+        if (stepping_ && host()) {
+            if (!f(s, error)) return shellErrorBox(widen(error), tr(L"Could not change the story text")), false;
+            story_ = std::move(s), pending_ = true;
+            host()->timer(600, [this, n = ++stepNo_] { if (n == stepNo_) flush(); });
+            return invalidate(), true;
+        }
         std::vector<stardraft::CampaignStory> now = stories_;
         const bool ok = f(s, error) && (s.bytes() == story_.bytes() || stardraft::campaignSetStory(stardraft::ModFolderFiles(shellState().data, of_), now[size_t(which_)], s.bytes(), error));
         if (!ok) return modCampaignChanged(texts_), shellErrorBox(widen(error), tr(L"Could not change the story text")), false;
         if (s.bytes() == story_.bytes()) return true;
         if (page >= 0) page_ = page, reveal_ = true;
         return take(std::move(now), done), true;
+    }
+    // The wheel and the arrow keys: the page shows each value at once, and the file gets the last one, as one change.
+    void steps(const std::function<void()>& f) { stepping_ = true, f(), stepping_ = false; }
+    bool flush() {
+        if (!std::exchange(pending_, false)) return true;
+        std::vector<stardraft::CampaignStory> now = stories_;
+        std::string error;
+        if (story_.bytes() == now[size_t(which_)].bytes) return true;
+        if (stardraft::campaignSetStory(stardraft::ModFolderFiles(shellState().data, of_), now[size_t(which_)], story_.bytes(), error)) return take(std::move(now), tr(L"Changed the page")), true;
+        reread(tr(L"Could not change the story text"));
+        return shellErrorBox(widen(error), tr(L"Could not change the story text")), false;
+    }
+    void pickNumber(Part part, int n) {
+        set(part, part == Part::Time ? "DISPLAYTIME" : "FADESPEED", std::to_string(n));
+        (part == Part::Time ? timeShown_ : fadeShown_) = "?";  // (the control shows what the page has, also after a refusal)
+        invalidate();
+    }
+    static stardraft::kit::DropdownItem numbered(const std::wstring& label, int n) {
+        stardraft::kit::DropdownItem i{label, -1, n};
+        i.numberHidden = true;
+        return i;
+    }
+    static stardraft::kit::DropdownItem timeItem(int ms) { return numbered(widen(modStorySeconds(std::to_string(ms))) + tr(L" s"), ms); }
+    static stardraft::kit::DropdownItem fadeItem(int n) { return numbered(std::to_wstring(n) + (n == 100 ? tr(L" (default)") : std::wstring()), n); }
+    // The values of the game's own pages (it has one fade speed), and the page's.
+    void showNumber(stardraft::kit::Dropdown& d, std::string& shown, const stardraft::StorySetting& s, draw::Rect r) {
+        d.setVisible(true), d.setFrame({r.left, r.top - scale(1), std::min(r.right, r.left + scale(132)), r.bottom + scale(1)});
+        const bool time = &d == &time_;
+        d.setDim(!s.own), d.setTip(!s.own && !s.name.empty() ? tr(L"Same as the page before") : time ? tr(L"Time on the screen, in seconds") : std::wstring());
+        const std::string now = s.name.empty() ? "" : s.value;
+        if (shown == now) return;
+        shown = now;
+        std::vector<int> all = time ? std::vector<int>{0, 5000, 6000, 8000, 10000, 15000, 20000, 25000, 30000, 35000, 45000} : std::vector<int>{0, 50, 100, 200, 500, 1000};
+        const bool number = !now.empty() && now.size() < 9 && now.find_first_not_of("0123456789") == std::string::npos;
+        const int n = number ? std::stoi(now) : -1;
+        if (n >= 0 && std::find(all.begin(), all.end(), n) == all.end()) all.push_back(n), std::sort(all.begin(), all.end());
+        std::vector<stardraft::kit::DropdownItem> items;
+        for (const int v : all) items.push_back(time ? timeItem(v) : fadeItem(v));
+        d.setItems(std::move(items)), d.setPlaceholder(now.empty() ? tr(L"None") : widen(now));
+        d.setValue(n < 0 ? -1 : int(std::find(all.begin(), all.end(), n) - all.begin()));
+    }
+    void hideSide() {
+        for (draw::View* v : std::initializer_list<draw::View*>{&field_, &time_, &fade_}) v->setVisible(false);
+        places_.clear(), hoverPlace_ = -1;
+    }
+    // The value `by` after the one now in `all` (not past the ends).
+    static std::string beside(const std::vector<std::string>& all, const std::string& now, int by) {
+        int at = 0;
+        for (size_t k = 0; k < all.size(); ++k)
+            if (modFileLower(all[k]) == modFileLower(now)) at = int(k);
+        return all.empty() ? now : all[size_t(std::clamp(at + by, 0, int(all.size()) - 1))];
+    }
+    static std::vector<std::string> inOrder(const std::vector<stardraft::StoryChoices::Item>& files) {  // (as the lists have them)
+        std::vector<std::string> out;
+        for (const bool mod : {true, false})
+            for (const auto& f : files)
+                if (f.mod == mod) out.push_back(f.value);
+        return out;
+    }
+    std::vector<ModTilePick::Tile> fontTiles() const {
+        // (many of the game's have the same color: one of each)
+        const std::string now = story_.setting(size_t(page_), Part::Font).value;
+        std::vector<ModTilePick::Tile> tiles;
+        std::set<uint32_t> seen;
+        for (const auto& f : gModCampaign.choices.fonts) {
+            ModTilePick::Tile t;
+            t.value = f.value, t.color = int(modStoryFont(f.value)), t.mod = f.mod;
+            if (seen.insert(uint32_t(t.color)).second) tiles.push_back(std::move(t));
+        }
+        const std::string mine = now.empty() ? Story::kFont : now;
+        for (auto& t : tiles)
+            if (t.color == int(modStoryFont(mine))) return t.value = mine, tiles;
+        ModTilePick::Tile t;
+        t.value = mine, t.color = int(modStoryFont(mine));
+        return tiles.insert(tiles.begin(), std::move(t)), tiles;
     }
     bool set(Part part, const std::string& name, const std::string& value) {
         return change([&, page = size_t(page_)](Story& s, std::string& e) { return s.set(page, part, name, value, e); }, tr(L"Changed the page"));
@@ -600,12 +796,14 @@ private:
     void duplicate() { change([page = size_t(page_)](Story& s, std::string& e) { return s.duplicate(page, e); }, tr(L"Duplicated the page"), page_ + 1); }
     void remove() { change([page = size_t(page_)](Story& s, std::string& e) { return s.remove(page, e); }, tr(L"Deleted the page"), std::max(0, std::min(page_, int(story_.pages()) - 2))); }
     void reset() {
+        if (!commit()) return;
         std::string error;
         const bool ok = stardraft::campaignResetTexts(stardraft::ModFolderFiles(shellState().data, of_), texts_, error);
         reread(ok ? tr(L"Reset the story text") : tr(L"Could not reset the story text"));
         if (!ok) shellErrorBox(widen(error), tr(L"Could not reset the story text"));
     }
     void back() {
+        if (!commit()) return;
         std::string error;
         const bool ok = stardraft::campaignStoryBack(stardraft::ModFolderFiles(shellState().data, of_), stories_[size_t(which_)], error);
         reread(ok ? tr(L"Restored the previous version") : tr(L"Could not change the story text"));
@@ -664,31 +862,33 @@ private:
     }
     void menu(draw::Point at) {
         MenuModel m;
-        const auto item = [&m](int id, const wchar_t* label, bool enabled) {
+        const auto item = [&m](int id, const wchar_t* label, bool enabled = true) {
             MenuItem it;
             it.id = id, it.label = label, it.grayed = !enabled;
             m.push_back(std::move(it));
         };
         const int n = int(story_.pages());
-        item(1, L"Duplicate", true), item(2, L"Move left", page_ > 0), item(3, L"Move right", page_ + 1 < n), item(4, L"Delete", n > 1);
+        item(5, L"Cut", n > 1), item(6, L"Copy"), item(7, L"Paste"), item(1, L"Duplicate"), item(2, L"Move left", page_ > 0), item(3, L"Move right", page_ + 1 < n), item(4, L"Delete", n > 1);
         modFilesMenu(*this, at, m, [this](int pick) {
             if (pick == 1) duplicate();
             if (pick == 2) movePage(page_, page_ - 1);
             if (pick == 3) movePage(page_, page_ + 1);
             if (pick == 4) remove();
+            if (pick >= 5) focus(), command(pick == 5 ? ID_EDIT_CUT : pick == 6 ? ID_EDIT_COPY : ID_EDIT_PASTE);
             invalidate();
         });
     }
 
     // --- The page as the game shows it ---
     // The text at its place, 640 x 480 to a screen. Returns where it is.
-    draw::Rect paintText(draw::Canvas& c, draw::Rect r, size_t page, const std::wstring& text) {
-        if (text.empty()) return {};
-        const std::string place = story_.setting(page, Part::Place).name;
+    draw::Rect paintText(draw::Canvas& c, draw::Rect r, size_t page, const std::wstring& text, const std::string& at = {}) {
+        const std::string place = at.empty() ? story_.setting(page, Part::Place).name : at;
         const auto it = gModCampaign.places.find(place.empty() ? "SCREENLEFT" : place);
         const stardraft::UiRect p = it == gModCampaign.places.end() ? stardraft::UiRect{60, 0, 520, 480} : it->second;
         const double k = double(r.width()) / 640;
         const draw::Rect box{r.left + int(p.x * k), r.top + int(p.y * k), r.left + int((p.x + p.w) * k), r.top + int((p.y + p.h) * k)};
+        if (!at.empty()) c.frame(box, kAccent);
+        if (text.empty()) return {};
         draw::FontDesc fd;
         fd.px = std::max(2, int(std::lround(15 * k))), fd.zoomed = true;
         const draw::Font was = c.setFont(c.font(fd));
@@ -718,9 +918,9 @@ private:
         c.fill(stage_, draw::rgb(0, 0, 0));
         draw::Bitmap& b = a.large.width() ? a.large : a.thumb;
         const bool plays = !gModStory.video.empty();
-        if (!(plays && gModStory.frames && paintFrame(c)) && b.width()) c.bitmap(b, {0, 0, b.width(), b.height()}, stage_, true);
+        if (!(gModStory.play && paintFrame(c)) && b.width()) c.bitmap(b, {0, 0, b.width(), b.height()}, stage_, true);
         if (a.missing) c.text(stage_, tr(L"No picture"), kDim, draw::kMiddle | draw::kCenter);
-        const draw::Rect words = paintText(c, stage_, page, typed_ ? field_.text() : widen(story_.text(page)));
+        const draw::Rect words = paintText(c, stage_, page, typed_ ? field_.text() : widen(story_.text(page)), hoverPlace_ >= 0 ? modStoryPlaces()[size_t(hoverPlace_)].first : "");
         const bool over = stage_.contains(mouse_);
         c.frame(stage_, over && !video ? kAccent : kBorder);
         const auto edit = [&] {
@@ -736,50 +936,84 @@ private:
         const draw::Rect r{stage_.left + scale(8), stage_.bottom - scale(44), stage_.left + scale(44), stage_.bottom - scale(8)};
         kitpaint::drawIconFace(c, r, plays ? UiIcon::Stop : UiIcon::Play, kitpaint::Tone::Normal, plays, over);
     }
-    void stop() { gModStory.video.clear(), gModStory.frames.reset(), frame_ = draw::Bitmap(), frameOf_ = -1; }
+    void stop() {
+        if (gModStory.play) gModStory.play->stop();
+        gModStory.video.clear(), gModStory.play.reset(), frame_ = draw::Bitmap(), frameOf_ = -1;
+    }
+    // Another page or tab shows: the video stops.
+    void watch(const std::string& key) {
+        if (!host()) return stop();
+        host()->timer(1000, [this, key] {
+            if (gModStory.video.empty() || gModStory.videoOf != key) return;
+            if (!shown()) return stop();
+            watch(key);
+        });
+    }
     void playVideo(const std::string& value) {
         if (!gModStory.video.empty()) return stop();
         gModStory.video = value, gModStory.videoOf = (sd() ? "SD " : "HD ") + narrow(of_.wstring()) + "|" + value;
         if (!gModStory.decoding) decode();  // (else after the one that is being read)
+        watch(gModStory.videoOf);
     }
     void decode() {
-        const std::string value = gModStory.video, key = gModStory.videoOf;
+        const std::string value = gModStory.video;
+        const auto play = gModStory.play = std::make_shared<ModStoryVideo>();
         gModStory.decoding = true;
-        gModStory.player = std::async(std::launch::async, [this, value, key, folder = of_, sd = sd(), data = &shellState().data] {
-            auto v = std::make_shared<stardraft::PortraitVideo>();
+        gModStory.player = std::async(std::launch::async, [this, value, play, folder = of_, sd = sd(), data = &shellState().data] {
+            stardraft::PortraitVideo v;
             std::string error;
+            bool some = false;
             try {
                 const stardraft::ModFolderFiles files(*data, folder);
                 stardraft::StoryFile f;
                 Bytes b;
                 if (!stardraft::storyFile(*data, files, value, sd, f)) error = "The file is not there";
-                else if (modStoryRead(*data, files, f, b, error)) stardraft::decodeWebm(b, *v, error, kModVideoBytes, false, 960);
+                else if (modStoryRead(*data, files, f, b, error)) {
+                    stardraft::decodeWebm(b, v, error, SIZE_MAX, false, 960, [&](std::vector<uint8_t> picture) {
+                        std::unique_lock g(play->lock);
+                        play->room.wait(g, [&] { return play->stopped || play->pictures.size() < ModStoryVideo::kAhead; });
+                        if (play->stopped) return false;
+                        play->width = v.width, play->height = v.height, play->fps = v.fileFps >= 1 && v.fileFps <= 120 ? v.fileFps : v.fps;
+                        play->pictures.push_back(std::move(picture));
+                        if (!std::exchange(some, true)) shellPost([] { modStoryRepaint(); });
+                        return true;
+                    });
+                }
             } catch (const std::exception& e) {
                 error = e.what();
             }
-            shellPost([this, key, v, error] {
+            {
+                std::lock_guard g(play->lock);
+                play->end = true;
+            }
+            shellPost([this, play, some, error] {
                 gModStory.decoding = false;
                 if (gModStory.video.empty()) return;
-                if (gModStory.videoOf != key) return decode();
-                if (v->frames.empty()) gModStory.video.clear(), setMessage(tr(L"Could not play the video. ") + widen(error));
-                else gModStory.frames = v, gModStory.started = std::chrono::steady_clock::now();
+                if (gModStory.play != play) return decode();  // (another one, or the same one again)
+                if (!some) stop(), setMessage(tr(L"Could not play the video. ") + widen(error));
                 modStoryRepaint();
             });
         });
     }
-    // False: the video has ended.
+    // False: there is no picture yet, or the video has ended.
     bool paintFrame(draw::Canvas& c) {
-        const stardraft::PortraitVideo& v = *gModStory.frames;
-        const double fps = v.fileFps >= 1 && v.fileFps <= 120 ? v.fileFps : v.fps;
-        const int at = int(std::chrono::duration<double>(std::chrono::steady_clock::now() - gModStory.started).count() * fps);
-        if (at >= int(v.frames.size())) return stop(), false;
-        if (frameOf_ != at || frameVideo_ != v.serial) {
-            frameOf_ = at, frameVideo_ = v.serial;
+        const auto play = gModStory.play;
+        ModStoryVideo& v = *play;
+        std::unique_lock g(v.lock);
+        if (v.pictures.empty()) return false;
+        const auto now = std::chrono::steady_clock::now();
+        if (!v.begun) v.begun = true, v.started = now;
+        const size_t at = size_t(std::max(0.0, std::chrono::duration<double>(now - v.started).count() * v.fps));
+        while (v.pictures.size() > 1 && v.first < at) v.pictures.pop_front(), ++v.first;
+        v.room.notify_all();
+        if (v.end && v.pictures.size() == 1 && at > v.first) return g.unlock(), stop(), false;
+        if (frameOf_ != int(v.first)) {
+            frameOf_ = int(v.first);
             if (frame_.width() != v.width || frame_.height() != v.height) frame_.resize(v.width, v.height), frame_.opaque = true;
-            std::memcpy(frame_.pixels(), v.frames[size_t(at)].data(), v.frames[size_t(at)].size());
+            std::memcpy(frame_.pixels(), v.pictures.front().data(), v.pictures.front().size());
             frame_.changed();
         }
-        const double k = std::min(double(stage_.width()) / v.width, double(stage_.height()) / v.height);
+        const double fps = v.fps, k = std::min(double(stage_.width()) / v.width, double(stage_.height()) / v.height);
         const int w = int(v.width * k), h = int(v.height * k), x = stage_.left + (stage_.width() - w) / 2, y = stage_.top + (stage_.height() - h) / 2;
         c.bitmap(frame_, {0, 0, v.width, v.height}, {x, y, x + w, y + h}, true);
         if (!videoTick_ && host()) videoTick_ = true, host()->timer(std::max(15, int(1000 / fps)), [this] { videoTick_ = false, invalidate(); });
@@ -792,14 +1026,14 @@ private:
         const bool video = isVideo(story_, page);
         const int rowH = std::clamp((a.height() - scale(96)) / (video ? 6 : 5), scale(24), scale(30)), labelW = scale(104), cols = a.width() >= scale(500) ? 2 : 1, colW = (a.width() - (cols - 1) * scale(16)) / cols;
         int y = a.top, col = 0;
-        const auto chip = [&](draw::Rect r, const std::wstring& text, bool own, std::function<void(draw::Rect)> click, const std::wstring& tip, int color = -1) {
-            r.right = std::min(r.right, r.left + c.measure(text) + scale(color >= 0 ? 44 : 20));
+        const auto chip = [&](draw::Rect r, const std::wstring& text, bool own, std::function<void(draw::Rect)> click, const std::wstring& tip, std::function<void(int)> step, int color = -1) {
+            r.right = std::min(r.right, r.left + (color >= 0 ? scale(48) : c.measure(text) + scale(20)));
             if (r.right <= r.left) return r;
             kitpaint::drawChipFace(c, r, r.contains(mouse_), !own);
             draw::Rect t = r;
-            if (color >= 0) kitpaint::drawBox(c, {r.left + scale(6), r.top + scale(5), r.left + scale(24), r.bottom - scale(5)}, modStoryRgb(uint32_t(color)), kBorder), t.left += scale(24);
+            if (color >= 0) kitpaint::drawBox(c, {r.left + scale(6), r.top + scale(5), r.right - scale(6), r.bottom - scale(5)}, modStoryRgb(uint32_t(color)), kBorder);
             c.text(t, text, own ? kTrigBlue : kDim, draw::kCenter | draw::kMiddle | draw::kEllipsis);
-            hits_.push_back({r, std::move(click), own ? tip : tr(L"Same as the page before")});
+            hits_.push_back({r, std::move(click), own ? tip : tr(L"Same as the page before"), std::move(step)});
             return r;
         };
         const auto row = [&](const std::wstring& label) {
@@ -819,11 +1053,15 @@ private:
             x = r.right;
         }
         const auto picture = story_.setting(page, Part::Picture);
-        chip({x + scale(8), y + scale(2), a.right, y + scale(26)}, video ? modStoryStem(picture.value) : modStoryPictureName(pictureOf(story_, page)), picture.own || picture.name.empty(), [this, video](draw::Rect r) { video ? pickVideo(r) : pickPicture(r); }, widen(picture.value));
+        chip({x + scale(8), y + scale(2), a.right, y + scale(26)}, video ? modStoryStem(picture.value) : modStoryPictureName(pictureOf(story_, page)), picture.own || picture.name.empty(), [this, video](draw::Rect r) { video ? pickVideo(r) : pickPicture(r); }, widen(picture.value), [this, video](int by) {
+            const std::string now = pictureOf(story_, size_t(page_)), next = beside(inOrder(video ? gModCampaign.choices.videos : gModCampaign.choices.pictures), now, by);
+            if (modFileLower(next) != modFileLower(now)) use(video ? videoName() : "BACKGROUND", next);
+        });
         y += scale(34);
         if (video) {
             const bool goes = picture.name == "VIDEOAUTOPROCEED";
-            chip(row(tr(L"Video end")), goes ? tr(L"Next page") : tr(L"Wait"), picture.own, [this, goes, value = picture.value](draw::Rect) { set(Part::Picture, goes ? "VIDEO" : "VIDEOAUTOPROCEED", value); }, tr(L"What the game does after the video"));
+            chip(row(tr(L"Video end")), goes ? tr(L"Next page") : tr(L"Wait"), picture.own, [this, goes, value = picture.value](draw::Rect) { set(Part::Picture, goes ? "VIDEO" : "VIDEOAUTOPROCEED", value); }, tr(L"What the game does after the video"),
+                 [this](int by) { set(Part::Picture, by > 0 ? "VIDEOAUTOPROCEED" : "VIDEO", story_.setting(size_t(page_), Part::Picture).value); });
         }
         const auto sound = story_.setting(page, Part::Sound);
         draw::Rect r = row(tr(L"Sound"));
@@ -834,47 +1072,54 @@ private:
             hits_.push_back({b, [this, value = sound.value](draw::Rect) { playSound(value); }, plays ? tr(L"Stop") : tr(L"Play")});
             r.left = b.right + scale(4);
         }
-        chip(r, sound.name.empty() ? tr(L"None") : modStoryStem(sound.value), true, [this](draw::Rect at) { pickSound(at); }, widen(sound.value));
+        chip(r, sound.name.empty() ? tr(L"None") : modStoryStem(sound.value), true, [this](draw::Rect at) { pickSound(at); }, widen(sound.value), [this](int by) {
+            std::vector<std::string> all = inOrder(gModCampaign.choices.sounds);
+            all.insert(all.begin(), "");
+            const std::string now = story_.setting(size_t(page_), Part::Sound).value, next = beside(all, now, by);
+            if (modFileLower(next) != modFileLower(now)) use("SOUND", next);
+        });
         const auto time = story_.setting(page, Part::Time), fade = story_.setting(page, Part::Fade), place = story_.setting(page, Part::Place), font = story_.setting(page, Part::Font);
-        chip(row(tr(L"Time")), time.name.empty() ? tr(L"None") : widen(modStorySeconds(time.value)) + tr(L" s"), time.own || time.name.empty(), [this, time](draw::Rect at) {
-            std::string t = modStorySeconds(time.value), ms;
-            if (!ask(at, tr(L"Time in seconds"), t)) return;
-            if (!modStoryMilliseconds(t, ms)) return setMessage(tr(L"Type a time in seconds, for example 5 or 2.5"));
-            set(Part::Time, "DISPLAYTIME", ms);
-        }, tr(L"Time on the screen"));
-        chip(row(tr(L"Fade speed")), fade.name.empty() ? tr(L"None") : widen(fade.value), fade.own || fade.name.empty(), [this, fade](draw::Rect at) {
-            std::string t = fade.value;
-            if (!ask(at, tr(L"Fade speed"), t)) return;
-            if (t.empty() || t.size() > 6 || t.find_first_not_of("0123456789") != std::string::npos) return setMessage(tr(L"Type a number from 0 to 999999"));
-            set(Part::Fade, "FADESPEED", t);
-        }, L"");
-        std::wstring placeName = tr(L"None");
-        for (const auto& [name, label] : modStoryPlaces())
-            if (place.name == name) placeName = tr(label);
-        chip(row(tr(L"Text position")), placeName, place.own || place.name.empty(), [this, place](draw::Rect at) {
-            MenuModel m;
-            for (const auto& [name, label] : modStoryPlaces()) {
-                MenuItem it;
-                it.id = int(m.size()) + 1, it.label = label, it.checked = place.name == name;
-                m.push_back(std::move(it));
-            }
-            modFilesMenu(*this, {at.left, at.bottom + scale(2)}, m, [this](int pick) { if (pick >= 1 && pick <= int(modStoryPlaces().size())) set(Part::Place, modStoryPlaces()[size_t(pick) - 1].first, ""); });
-        }, L"");
+        showNumber(time_, timeShown_, time, row(tr(L"Time")));
+        showNumber(fade_, fadeShown_, fade, row(tr(L"Fade speed")));
+        paintPlaces(c, row(tr(L"Text position")), place);
         const uint32_t rgb = modStoryFont(font.value);
-        chip(row(tr(L"Font color")), modStoryHex(rgb), font.own || font.name.empty(), [this](draw::Rect at) { pickFont(at); }, widen(font.value), int(rgb));
+        chip(row(tr(L"Font color")), L"", font.own || font.name.empty(), [this](draw::Rect at) { pickFont(at); }, L"", [this](int by) {
+            std::vector<std::string> all;
+            for (const auto& t : fontTiles()) all.push_back(t.value);
+            const std::string was = story_.setting(size_t(page_), Part::Font).value, now = was.empty() ? Story::kFont : was, next = beside(all, now, by);
+            if (next != now) set(Part::Font, "FONTCOLOR", next);
+        }, int(rgb));
         if (col) col = 0, y += rowH;
         for (const std::string& o : story_.others(page)) c.text({a.left, y, a.right, y + scale(24)}, widen(o), kFaint, draw::kMiddle | draw::kEllipsis), y += scale(24);
         y += scale(6);
         field_.setVisible(true);
         field_.setFrame({a.left, std::min(y, a.bottom - scale(56)), a.right, std::max(a.bottom, a.top + scale(56))});
     }
-    bool ask(draw::Rect at, const std::wstring& title, std::string& text) {
-        ValuePopSpec spec;
-        spec.type = "Text", spec.title = title, spec.initial = text;
-        if (!still([&] { return shellEditValue(*this, at, spec, text); })) return false;
-        while (!text.empty() && (text.back() == ' ' || text.back() == '\n')) text.pop_back();
-        while (!text.empty() && text.front() == ' ') text.erase(0, 1);
-        return true;
+    // The places of the text, each a small screen. The one under the mouse shows on the page.
+    void paintPlaces(draw::Canvas& c, draw::Rect r, const stardraft::StorySetting& now) {
+        static constexpr std::pair<int, int> kAt[] = {{30, 45}, {70, 45}, {50, 15}, {50, 70}, {50, 45}, {30, 70}, {50, 85}};  // (the middle of the lines, in hundredths)
+        const auto& all = modStoryPlaces();
+        const int n = int(all.size()), gap = scale(3), w = std::min(scale(30), (r.width() - (n - 1) * gap) / n), h = std::min(r.height(), w * 3 / 4);
+        const auto step = [this](int by) {
+            std::vector<std::string> names;
+            for (const auto& [name, label] : modStoryPlaces()) names.push_back(name);
+            const std::string was = story_.setting(size_t(page_), Part::Place).name, next = beside(names, was, by);
+            if (next != was) set(Part::Place, next, "");
+        };
+        places_.clear();
+        hits_.push_back({{r.left, r.top, r.left + n * (w + gap) - gap, r.bottom}, [](draw::Rect) {}, L"", step});
+        for (int k = 0; k < n; ++k) {
+            const draw::Rect p{r.left + k * (w + gap), (r.top + r.bottom - h) / 2, r.left + k * (w + gap) + w, (r.top + r.bottom - h) / 2 + h};
+            const bool on = now.name == all[size_t(k)].first, hot = p.contains(mouse_);
+            kitpaint::drawBox(c, p, kCtl, on ? (now.own ? kAccent : kDim) : hot ? kBorderHot : kBorder);
+            const int lineW = w * (k == 6 ? 7 : 4) / 10, x = p.left + w * kAt[k].first / 100, y = p.top + h * kAt[k].second / 100, thick = std::max(1, scale(1));
+            for (int l = k == 6 ? 0 : -1; l < 2; l += 2) {
+                const int top = k == 6 ? y - thick : y + l * scale(2);
+                c.fill({x - lineW / 2, top, x + lineW / 2, top + thick}, on ? (now.own ? kAccent : kText) : hot ? kText : kDim);
+            }
+            places_.push_back(p);
+            hits_.push_back({p, [this, name = std::string(all[size_t(k)].first)](draw::Rect) { set(Part::Place, name, ""); }, tr(all[size_t(k)].second)});
+        }
     }
     // `run` lets the user pick; true: the page is still the same one of the same mod, and its file did not change.
     bool still(const std::function<bool()>& run) {
@@ -910,19 +1155,8 @@ private:
         else use("BACKGROUND", got->value);
     }
     void pickFont(draw::Rect at) {
-        // (many of the game's have the same color: one of each)
         const std::string now = story_.setting(size_t(page_), Part::Font).value;
-        std::vector<ModTilePick::Tile> tiles;
-        std::set<uint32_t> seen{modStoryFont(now)};
-        const auto put = [&](const std::string& value, bool mod) {
-            ModTilePick::Tile t;
-            t.value = value, t.color = int(modStoryFont(value)), t.label = modStoryHex(uint32_t(t.color)), t.mod = mod;
-            tiles.push_back(std::move(t));
-        };
-        put(now.empty() ? Story::kFont : now, false);
-        for (const auto& f : gModCampaign.choices.fonts)
-            if (seen.insert(modStoryFont(f.value)).second) put(f.value, f.mod);
-        auto v = std::make_unique<ModTilePick>(std::move(tiles), now.empty() ? Story::kFont : now, sd());
+        auto v = std::make_unique<ModTilePick>(fontTiles(), now.empty() ? Story::kFont : now, sd());
         const ModTilePick::Tile* got = nullptr;
         if (still([&] { return (got = modTilePickRun(v, below(at))) != nullptr; })) set(Part::Font, "FONTCOLOR", got->value);
     }
@@ -967,3 +1201,7 @@ private:
         modSoundPlay("mod:" + value, b);
     }
 };
+bool modStoryTakes(int id) { return gModStoryView && gModStoryView->takes(id); }
+void modStoryCommand(int id) {
+    if (gModStoryView) gModStoryView->command(id);
+}

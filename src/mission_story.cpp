@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 
+#include "../apps/common/text_codec.h"
 #include "utf8.h"
 
 namespace stardraft {
@@ -77,7 +78,7 @@ std::string MissionStory::text(size_t page) const {
     if (page >= pages_.size()) return {};
     std::string t(b_.begin() + long(pages_[page].textFrom), b_.begin() + long(pages_[page].textTo));
     std::erase(t, '\r');
-    return t;
+    return validUtf8(t) ? t : text::narrow(text::widenLegacy(t));  // (Korean or Western European, from before UTF-8)
 }
 const MissionStory::Command* MissionStory::own(size_t page, StoryPart part) const {
     const Command* out = nullptr;
@@ -134,8 +135,22 @@ void MissionStory::keep(const std::vector<Look>& looks) {
             if (setting(p, StoryPart(k)) == want) continue;
             if (want.name.empty() && k == size_t(StoryPart::Picture)) want = {"BACKGROUND", kBlack};
             if (want.name.empty() && k == size_t(StoryPart::Font)) want = {"FONTCOLOR", kFont};
-            if (!want.name.empty()) put(p, StoryPart(k), want);
+            // The other parts: the values that the game's own pages have. (There is no command for "none".)
+            const bool video = looks[p][size_t(StoryPart::Picture)].name.starts_with("VIDEO");
+            if (want.name.empty() && k == size_t(StoryPart::Time)) want = {"DISPLAYTIME", video ? "0" : "5000"};
+            if (want.name.empty() && k == size_t(StoryPart::Fade)) want = {"FADESPEED", "100"};
+            if (want.name.empty() && k == size_t(StoryPart::Place)) want = {"SCREENLEFT", ""};
+            put(p, StoryPart(k), want);
         }
+}
+
+size_t MissionStory::find(const MissionStory& was, size_t page) const {
+    if (page >= was.pages()) return npos;
+    size_t at = npos, count = 0;
+    const auto same = [&](size_t p) { return text(p) == was.text(page) && look(p) == was.look(page) && setting(p, StoryPart::Sound) == was.setting(page, StoryPart::Sound); };
+    for (size_t p = 0; p < pages(); ++p)
+        if (same(p)) at = p, ++count;
+    return count == 1 ? at : count && pages() == was.pages() && same(page) ? page : npos;
 }
 
 bool MissionStory::textFits(const std::string& text, std::string& error) {
@@ -150,6 +165,7 @@ bool MissionStory::textFits(const std::string& text, std::string& error) {
 bool MissionStory::setText(size_t page, const std::string& text, std::string& error) {
     if (page >= pages_.size()) return error = "The text has no such page", false;
     if (!textFits(text, error)) return false;
+    if (text == this->text(page)) return true;  // (the bytes stay, also in an old code page)
     const size_t from = pages_[page].textFrom;
     size_t to = pages_[page].textTo;
     const std::string end = eol();
@@ -217,6 +233,36 @@ bool MissionStory::duplicate(size_t page, std::string& error) {
     if (b_[p.to - 1] != '\n') t = eol() + t;
     insertAt(p.to, t);
     looks.insert(looks.begin() + long(page), looks[page]);
+    return keep(looks), true;
+}
+std::string MissionStory::copy(size_t page) const {
+    if (page >= pages_.size()) return {};
+    std::string t;
+    for (const std::string& o : others(page)) t += (validUtf8(o) ? o : text::narrow(text::widenLegacy(o))) + "\n";
+    for (const StoryPart part : {StoryPart::Fade, StoryPart::Time, StoryPart::Picture, StoryPart::Font, StoryPart::Sound, StoryPart::Place}) {
+        StorySetting s = setting(page, part);
+        if (s.name.empty() && part == StoryPart::Picture) s = {"BACKGROUND", kBlack};
+        if (s.name.empty() && part == StoryPart::Font) s = {"FONTCOLOR", kFont};
+        if (!s.name.empty()) t += line(s.name, s.value) + "\n";
+    }
+    if (const std::string words = text(page); !words.empty()) t += words + "\n";
+    return t + "</PAGE>\n";
+}
+bool MissionStory::paste(size_t after, const std::string& pages, std::string& error) {
+    if (after >= pages_.size()) return error = "The text has no such page", false;
+    const MissionStory from(Bytes(pages.begin(), pages.end()));
+    if (!validUtf8(pages) || !from.pages()) return error = "The clipboard has no page", false;
+    std::vector<Look> looks;
+    for (size_t p = 0; p < pages_.size(); ++p) looks.push_back(look(p));
+    const std::string n = eol();
+    std::string t = b_[pages_[after].to - 1] == '\n' ? n : n + n;
+    for (const Page& p : from.pages_)
+        for (size_t k = p.from; k < p.to; ++k)
+            if (const char c = char(from.b_[k]); c == '\n') t += n;
+            else if (c != '\r') t += c;
+    if (t.back() != '\n') t += n;
+    insertAt(pages_[after].to, t);
+    for (size_t p = 0; p < from.pages(); ++p) looks.insert(looks.begin() + long(after + 1 + p), from.look(p));
     return keep(looks), true;
 }
 bool MissionStory::remove(size_t page, std::string& error) {
