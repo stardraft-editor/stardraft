@@ -261,7 +261,9 @@ comes back with its ticket is let in again as the same person.
 
 SVC-61: People show their cursor (at most 20 times a second), view, tool and selection (at most 5 times a second), can ping
 a place, and can write a chat text of at most 255 bytes. A right click on the Chat column's lines copies the line
-(Copy message) or all lines as "name: text" (Copy all).
+(Copy message) or all lines as "name: text" (Copy all). A ping looks as the game's minimap ping, on the minimap and on the
+map, in the person's color: four sets of bars close in on the place in 0.5 s, then a square blinks there. The square stays
+until 4 s after the ping. A new ping of the same person at the same place replaces the old one.
 
 SVC-62: The relay keeps no message and logs no address, room or content. Node relay (`tools/collab-relay/relay.mjs`): keeps
 nothing on disk; 8 members in a room (the host is not counted), 200 rooms, 3 rooms and 16 connections for an address, 20 joins a
