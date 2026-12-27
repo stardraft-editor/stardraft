@@ -324,8 +324,7 @@ public:
                 c.text({r.left + scale(8), r.top, r.right, r.bottom}, tr(widen(stardraft::campaignTitle(-1 - m))), kDim, draw::kMiddle | draw::kEllipsis);
                 c.setFont(of);
                 if (s.own && -1 - m < 6 && s.problem.empty()) {
-                    const bool room = stardraft::campaignRoom(s.missions);
-                    icon(c, kitpaint::square({r.right - rowH, r.top, r.right, r.bottom}), UiIcon::Add, room, [this, k = -1 - m](draw::Rect at) { addMission(k, {}, at); }, room ? tr(L"Add mission") : tr(kNoRoom));
+                    icon(c, kitpaint::square({r.right - rowH, r.top, r.right, r.bottom}), UiIcon::Add, true, [this, k = -1 - m](draw::Rect at) { addMission(k, {}, at); }, tr(L"Add mission"));
                 }
                 continue;
             }
@@ -441,7 +440,6 @@ private:
         std::function<void(draw::Rect)> click;
         std::wstring tip;
     };
-    static constexpr const wchar_t* kNoRoom = L"All mission numbers are in use. Remove a mission first.";
     stardraft::kit::ScrollBar bar_;
     Tab tab_ = Intro, shows_ = None;  // the one that the user selected (it stays for the next mission), and the one that shows
     ModStoryView story_;
@@ -558,9 +556,24 @@ private:
     void addMission(int campaign, const ListLine& after, draw::Rect at) {
         std::string name;
         const fs::path folder = gModCampaign.folder;
-        if (gModCampaign.waits || !commit() || !modChoiceAsk(*this, at, tr(L"Mission name"), name) || name.empty() || gModCampaign.folder != folder) return;
+        if (gModCampaign.waits || !commit()) return;
+        Mission instead;
+        if (!stardraft::campaignRoom(gModCampaign.missions)) {  // (the game has a fixed number of missions: the new one takes the place of one)
+            const std::vector<Mission> missions = gModCampaign.missions;
+            std::vector<ListPickItem> items;
+            for (size_t i = 0; i < missions.size(); ++i) {
+                const Mission& m = missions[i];
+                if (!stardraft::campaignCanReplace(missions, m)) continue;
+                const std::wstring number = modMissionLabel(m), called = m.name.empty() ? number : m.kind == Mission::Kind::Mission ? number + L"  " + widen(m.name) : widen(m.name);
+                items.push_back({called, tr(widen(stardraft::campaignTitle(m.campaign))), std::to_string(i), {}, -1, m.modMap || m.modTexts || m.modChoices ? tr(L"changed") : L""});
+            }
+            std::string to;
+            if (!modSettingPick(*this, at, tr(L"Replace mission"), items, to, to) || to.empty() || gModCampaign.folder != folder) return;
+            instead = missions[size_t(std::atoi(to.c_str()))];
+        }
+        if (!modChoiceAsk(*this, at, tr(L"Mission name"), name) || name.empty() || gModCampaign.folder != folder) return;
         ListLine added;
-        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e); })) gModCampaign.wanted = added;
+        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e, instead.at.line >= 0 ? &instead : nullptr); })) gModCampaign.wanted = added;
     }
     void listMission() {
         const Mission* m = modCampaignSelected();
@@ -604,7 +617,7 @@ private:
         if (m < 0) {
             const int campaign = -1 - m;
             if (!s.own || campaign > 5) return;
-            l = {menuItem(1, tr(L"Add mission\x2026"), {}, !stardraft::campaignRoom(s.missions)), menuItem(2, tr(L"Remove all missions\x2026"))};
+            l = {menuItem(1, tr(L"Add mission\x2026")), menuItem(2, tr(L"Remove all missions\x2026"))};
             return modFilesMenu(*this, pt, l, [this, campaign, at](int pick) { pick == 1 ? addMission(campaign, {}, at) : clearCampaign(campaign), invalidate(); });
         }
         select(m), invalidate();
@@ -615,7 +628,7 @@ private:
         if (s.own) {
             if (!l.empty()) l.push_back(menuSeparator());
             if (now->at.line >= 0) {
-                l.push_back(menuItem(5, tr(L"Add mission\x2026"), {}, !stardraft::campaignRoom(s.missions)));
+                l.push_back(menuItem(5, tr(L"Add mission\x2026")));
                 if (now->menuText) l.push_back(menuItem(6, tr(L"Menu name\x2026")));
                 l.push_back(menuItem(7, now->hidden ? tr(L"Show in menu") : tr(L"Hide in menu")));
                 l.push_back(menuItem(8, tr(L"Move up"), L"Alt+Up", !canMove(-1))), l.push_back(menuItem(9, tr(L"Move down"), L"Alt+Down", !canMove(1)));

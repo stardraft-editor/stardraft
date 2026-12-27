@@ -72,7 +72,8 @@ bool campaignListClear(const ModFolderFiles& files, int campaign, std::string& e
 struct CampaignListEntry {
     int campaign = 0, id = 0, menuText = 0, race = 1;
 };
-bool campaignListInsert(const ModFolderFiles& files, const CampaignListEntry& e, const CampaignListLine& after, CampaignListLine& added, std::string& error);
+bool campaignListInsert(const ModFolderFiles& files, const CampaignListEntry& e, const CampaignListLine& after, CampaignListLine& added, std::string& error,
+                        const CampaignListLine* gone = nullptr);  // (the line `gone` leaves the list in the same write)
 
 // The names in the game's menu, rez\gluHist.json: the plugin's list has them by number, from 1.
 constexpr int kCampaignMenuTexts = 87;
@@ -88,7 +89,9 @@ bool campaignRoom(const std::vector<CampaignMission>& missions);  // false: all 
 bool campaignListAgain(const ModFolderFiles& files, const std::vector<CampaignMission>& missions, const CampaignMission& m, int campaign, const CampaignListLine& after,
                        CampaignListLine& added, std::string& error);
 bool campaignAddMission(const GameData& game, const ModFolderFiles& files, const std::vector<CampaignMission>& missions, int campaign, const std::string& name,
-                        const CampaignListLine& after, CampaignListLine& added, std::string& error);
+                        const CampaignListLine& after, CampaignListLine& added, std::string& error, const CampaignMission* instead = nullptr);
+// `instead`: a mission of the list that the new one takes the number of; it leaves the list, and its map and texts stay in the mod.
+bool campaignCanReplace(const std::vector<CampaignMission>& missions, const CampaignMission& m);
 // The folder of the mission `id` ("campaign\custom\mission01") in arr\mapdata.dat and arr\mapdata.tbl.
 bool campaignSetFolder(const ModFolderFiles& files, int id, const std::string& folder, std::string& error);
 

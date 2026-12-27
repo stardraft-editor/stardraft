@@ -1210,6 +1210,9 @@ CASES += [
     ("mod-campaign-remove", LISTMOD + ["--click", "250,306", "--click", "183,1080", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-campaign-again", LISTMOD + ["--click", "250,306", "--click", "183,1080", "--wait", "1500", "--wait", "500", "--click", "87,1080", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-campaign-add", LISTMOD + ["--click", "456,123", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + ["--click", "585,157"] + LONG, "data"),
+    # All numbers are in use after Add mission list: the list of missions to replace, and a new one in place of the third.
+    ("mod-campaign-instead-list", STORY + ["--click", "130,1080"] + LONG + ["--popclick", "456,123"], "data"),
+    ("mod-campaign-instead", STORY + ["--click", "130,1080"] + LONG + ["--click", "456,123:Pick2", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG, "data"),
     ("mod-campaign-own", STORY + ["--click", "130,1080"] + LONG, "data"),
     # The language of the stories and maps (SCR-243, SCR-247): the list, a Korean page of a mod that has an English story, then All languages.
     ("mod-campaign-language", STORY + ["--click", "250,175", "--popclick", "1604,160"], "data"),
@@ -7319,6 +7322,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-drag": check_list(r'own list of 4.*list line 3 .*selected "DUNES OF SHAKURAS"'),
           "mod-campaign-remove": check_list(r'own list of 3'), "mod-campaign-again": check_list(r'own list of 4.*list line \d+ race 2; selected "ESCAPE FROM AIUR"'),
           "mod-campaign-add": check_list(r'1 maps and 1 texts of the mod; own list of 5.*selected "MY FIRST MISSION" .*\(mod\), 1 pages .*map picture 512 x 512'),
+          "mod-campaign-instead": check_list(r'1 maps and 1 texts of the mod; own list of 79; list line \d+ race 1; selected "MY FIRST MISSION"'),
           "mod-campaign-own": check_list(r'own list of \d+; list line 2 race 1; selected "BOOT CAMP"'),
           "mod-campaign-menu": lambda o: None if re.search(r"^menu: Remove from list", o, re.M) else "no menu",
           "mod-campaign-map": check_list(r'selected "WASTELAND" .*map picture \d\d\d x \d\d\d'),

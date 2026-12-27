@@ -249,6 +249,30 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     check(std::all_of(l.begin(), l.end(), [&](const auto& c) { return c.at.line < 0 || c.kind == K::Cinematic || c.home == 0; }) && std::count_if(l.begin(), l.end(), [](const auto& c) { return c.at.line >= 0 && !c.menuText; }) == 6, "also the hidden ones with no name");
     CampaignListLine added;
     check(!campaignAddMission(game, m, l, 0, "Mine", {}, added, err), "no number is free", err);
+    {
+        // In place of another one, also of the line that it goes after, or of a mission after it: one write, and nothing else moves.
+        Bytes list;
+        m.read(campaignListFile, list, mod, err);
+        for (const size_t out : {size_t(0), size_t(1), l.size() / 2}) {
+            size_t k = out;
+            while (k < l.size() && !campaignCanReplace(l, l[k])) ++k;
+            const std::string gone = l[k].at.text, next = l[k].name;
+            const size_t lines = size_t(inList());
+            check(campaignAddMission(game, m, l, 0, "Instead", l[1].at, added, err, &l[k]), "in place of " + next, err);
+            const auto now = campaignMissions(game, m, &problem);
+            const auto made = std::find_if(now.begin(), now.end(), [&](const auto& c) { return c.at.line == added.line && c.at.text == added.text; });
+            check(problem.empty() && made != now.end() && made->name == "Instead" && made->id == l[k].id && made->campaign == 0 && std::none_of(now.begin(), now.end(), [&](const auto& c) { return c.at.line >= 0 && c.at.text == gone; }) &&
+                      size_t(std::count_if(now.begin(), now.end(), [](const auto& c) { return c.at.line >= 0; })) == lines,
+                  "it has its number, and the other one is out", problem);
+            for (const std::string& f : {std::string("arr\\mapdata.dat"), std::string("arr\\mapdata.tbl"), std::string("rez\\gluHist.json"), made->map})
+                if (m.has(f)) m.reset(f, err);
+            for (const auto& c : now)
+                if (c.modTexts) campaignResetTexts(m, c.texts, err);
+            m.write(campaignListFile, list, err);
+            l = campaignMissions(game, m, &problem);
+            check(l[1].name == "WASTELAND" || !l[1].modTexts, "as it was");
+        }
+    }
     check(campaignListRemove(m, l[1].at, err) && !campaignListRemove(m, l[1].at, err), "a mission leaves the list", err);
     l = campaignMissions(game, m, &problem);
     const auto wasteland = std::find_if(l.begin(), l.end(), [](const auto& c) { return c.id == 2; });
