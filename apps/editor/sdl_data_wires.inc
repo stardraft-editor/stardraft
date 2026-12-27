@@ -83,7 +83,7 @@ void sdlPaintWiresForm(draw::Canvas& c, int& y) {
     const auto now = dataWireShown();
     std::function<void()> reset;
     if ((changed || (now && now->from == From::Mod)) && !busy && frame < kDataWireGame[int(w.kind)]) reset = [frame] { dataWireReset(frame); };
-    y = sdlx::title(c, l, y, dataWireName(frame), L"Wireframe " + std::to_wstring(frame), reset != nullptr, reset ? reset : [] {}, UiIcon::Fit, draw::Image{});
+    y = sdlx::title(c, l, y, dataWireName(frame), tr(L"Wireframe ") + std::to_wstring(frame), reset != nullptr, reset ? reset : [] {}, UiIcon::Fit, draw::Image{});
 
     sdlx::fieldLabel(c, l, y, tr(L"Selection"), false);
     sdlWireSegments(c, l.x0 + l.labelW, y, l.rowH, scale(84), {tr(L"Single"), tr(L"Group"), tr(L"Transport")}, int(w.kind), [](int k) { dataWiresShowKind(Kind(k)); });

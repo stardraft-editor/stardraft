@@ -31,13 +31,13 @@ bool logAdd(LogState& s, const std::wstring& line, bool error, bool quiet = fals
     if (line.empty() || (!error && line == s.latest)) return false;
     if (s.text.size() > 400000) {
         const size_t cut = s.text.find(L'\n', s.text.size() / 2);
-        s.text = L"(older lines dropped)\n" + (cut == std::wstring::npos ? std::wstring() : s.text.substr(cut + 1));
+        s.text = tr(L"(older lines dropped)") + std::wstring(L"\n") + (cut == std::wstring::npos ? std::wstring() : s.text.substr(cut + 1));
     }
     const std::time_t now = std::time(nullptr);
     const std::tm* t = std::localtime(&now);
     wchar_t stamp[16] = L"", hm[8] = L"";
     if (t) std::swprintf(stamp, 16, L"%02d:%02d:%02d  ", t->tm_hour, t->tm_min, t->tm_sec), std::swprintf(hm, 8, L"%02d:%02d", t->tm_hour, t->tm_min);
-    s.text += stamp + std::wstring(error ? L"ERROR  " : L"") + line + L"\n";
+    s.text += stamp + std::wstring(error ? L"ERROR  " : L"") + tr(line.c_str()) + L"\n";  // (the program's language; a crash report's lines stay English)
     if (quiet && !error) return true;
     s.latest = line, s.latestError = error;
     s.latestTime = hm, s.latestAt = std::chrono::steady_clock::now();

@@ -1871,12 +1871,12 @@ New graphics for preplaced units: 	预放置单位的新图形：
  of the units that the map makes stands	 个地图创建的单位位于
  of the units that the map makes stand	 个地图创建的单位位于
  where the game cannot put a unit. The game puts it near its place, or does not make it.	游戏无法放置单位的位置。游戏会把它放在附近，或不创建它。
-The project 	项目
+The project 	项目 
  is open already	 已打开
 All location slots are in use	所有位置槽都已使用
 Pinned	已固定
-Right button paints 	右键绘制
-; left button paints 	；左键绘制
+Right button paints 	右键绘制 
+; left button paints 	；左键绘制 
 the terrain you click	您点击的地形
 Right button: no terrain	右键：无地形
 Unpinned 	已取消固定：
@@ -1889,7 +1889,7 @@ Pasted everything of 	已粘贴全部：
 Paste &everything	全部粘贴(&E)
  (values, display, buttons)	（值、显示、按钮）
 Loading the portrait…	正在加载头像…
-Name in the game (stat_txt.tbl string 	游戏中的名称（stat_txt.tbl 字符串
+Name in the game (stat_txt.tbl string 	游戏中的名称（stat_txt.tbl 字符串 
 Renamed: 	已重命名：
 Change the name that the game shows. Each entry that uses this string gets the new name.	更改游戏显示的名称。使用此字符串的每个条目都会获得新名称。
 Changed: show only the entries that you changed (click again to show all)	已更改：只显示您更改的条目（再次点击显示全部）
@@ -1915,7 +1915,7 @@ Brush shape: diamond, square or circle	画笔形状：菱形、方形或圆形
 The height is the same as the size. Click to give the height a value of its own.	高度与大小相同。点击可为高度设置单独的值。
 The height has a value of its own. Click to make it the same as the size.	高度有单独的值。点击使其与大小相同。
 Unit name   (empty: 	单位名称   （留空：
-Trigger 	触发器
+Trigger 	触发器 
  in For each 	 位于“对每个”
 Turned off the triggers	已关闭触发器
 Turned off the trigger	已关闭触发器
@@ -1930,7 +1930,7 @@ Copied the triggers	已复制触发器
 Copied the block	已复制块
 Pasted the triggers	已粘贴触发器
 Pasted the block	已粘贴块
-For each 	对每个
+For each 	对每个 
 Blocks	块
 Duplicate\tCtrl+D	创建副本\tCtrl+D
 Delete\tDel	删除\tDel
@@ -1940,7 +1940,7 @@ Edit block…	编辑块…
 Move out\tCtrl+Left	移出\tCtrl+Left
 Move in\tCtrl+Right	移入\tCtrl+Right
 Always: 	始终：
-Becomes 	在地图中变为
+Becomes 	在地图中变为 
  triggers in the map. 	 个触发器。
 Off	关
 Show actions of block	显示块的动作
@@ -1952,7 +1952,7 @@ Add action…	添加动作…
 Add condition…	添加条件…
 A trigger has at most 64 actions	一个触发器最多有 64 个动作
 A trigger has at most 16 conditions	一个触发器最多有 16 个条件
-Add action to For each 	向“对每个”添加动作
+Add action to For each 	向“对每个”添加动作 
 Add an action inside the block (the end of its actions)	在块内添加动作（在其动作末尾）
 Add block	添加块
 Save	保存
@@ -1996,11 +1996,11 @@ New graphics for preplaced units off	预放置单位的新图形：关
 New graphics for preplaced units on	预放置单位的新图形：开
 The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	游戏会在 .dat 编辑之前创建预放置单位，所以它们保留旧图形。启用此选项后，构建会从构建的地图中移除编辑后图形改变的每个预放置单位，地图会在开始时在原位以其数值创建它。项目的地图不会改变。位于游戏无法放置单位之处（其他单位上或无法站立的地面上）的单位会移到附近，或游戏不创建它。
 StarDraft 2 map	StarDraft 2 地图
-. The old program is 	。旧程序是
+. The old program is 	。旧程序是 
 ). Type it as a number	）。请以数字输入
 Triggers do not run each second, so they can miss Exactly. Use At least or At most	触发器并非每秒运行，因此可能错过 Exactly。请使用 At least 或 At most
-Shift+drag paints 	Shift+拖动绘制
-; drag paints 	；拖动绘制
+Shift+drag paints 	Shift+拖动绘制 
+; drag paints 	；拖动绘制 
 Shift+drag: no terrain	Shift+拖动：无地形
 Automatic (the language of the system)	自动（系统语言）
 StarDraft 2 is not associated with Blizzard Entertainment.	StarDraft 2 与 Blizzard Entertainment 无关。
@@ -2555,7 +2555,7 @@ Brush: the 	笔刷：
 Creep shows	显示菌毯
 Creep is hidden (View > Layers shows it again)	菌毯已隐藏（“视图 > 图层”可再次显示）
 &Creep	&菌毯
-Simulate melee &mining	模拟近战&采矿
+Simulate melee &mining	模拟对战&采矿
 Simulate com&bat	模拟战斗(&B)
 &Tools	工具(&T)
 press the second key (Esc: none)	请按第二个键（Esc：取消）
@@ -2799,7 +2799,7 @@ Fill: click to place the selected units at random on the connected ground	填充
 Fill: click to place the selected doodads at random on the connected ground	填充：单击即可在相连的地面上随机放置所选装饰物。
 Mix	混合
 Mix: patch size when Fill uses several terrains, 1 (large) to 10 (small)	混合：填充使用多种地形时的色块大小，1（大）到 10（小）
-New floating 	新建浮动
+New floating 	新建浮动 
  panel	面板
 Could not erase: the map has no isometric terrain data	无法擦除：地图没有等距地形数据
 Erased 	已擦除 
@@ -3105,7 +3105,7 @@ Report feedback…	发送反馈…
  files of the archive have no name that can be read, or could not be read. A save leaves them out.	 个文件的名称无法读取，或文件无法读取。保存时会略过它们。
  layers	 个图层
  left out (Assets > All files)	 个已略过 (素材 > 所有文件)
- of them: 	 个，其中:
+ of them: 	 个，其中: 
  replaced)	 个已替换)
  tile	 个图块
  tiles	 个图块
@@ -3120,7 +3120,7 @@ Map conten&t	地图内容(&T)
 , and more	 等
 . It has no changed values: it does not show while Changed is on.	。它没有已更改的值: 开启“已更改”时不显示。
 . Shift adds. Ctrl removes.	。Shift 添加。Ctrl 移除。
-. The map uses 	。地图使用
+. The map uses 	。地图使用 
 1 file of the archive has no name that can be read, or could not be read. A save leaves it out.	1 个文件的名称无法读取，或文件无法读取。保存时会略过它。
 : the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: “声音”选项卡只导入声音 (WAV、OGG)。“所有文件”选项卡接受任何文件。
 : the game uses that name	: 游戏使用该名称
@@ -3139,18 +3139,18 @@ All the files of the map: add, extract, replace, rename, remove, and what File >
 Another program changed this map's terrain after its last save here. The layers do not have those changes: the next edit makes the terrain from the layers again.	另一个程序在此处上次保存后更改了此地图的地形。图层中没有这些更改: 下次编辑时会根据图层重新生成地形。
 Any files. They go into the map with their names; a file of that name is replaced.	任何文件。它们以原名放入地图；同名文件会被替换。
 Background	背景
-Could not export the map: 	无法导出地图:
-Could not read the file: 	无法读取文件:
-Could not save 	无法保存
+Could not export the map: 	无法导出地图: 
+Could not read the file: 	无法读取文件: 
+Could not save 	无法保存 
 Creep is hidden (View > Map content shows it again)	菌毯已隐藏 (视图 > 地图内容可再次显示)
 Cut the terrain	剪切地形
 Delete the selected layers (Del in Map layers)	删除所选图层 (在地图图层中按 Del)
-Did not add 	未添加
+Did not add 	未添加 
 Drag to move the layer in the list	拖动可在列表中移动图层
 Expor&t map…	导出地图(&T)…
 Establishing shot	定场镜头
 Export settings	导出设置
-Exported 	已导出
+Exported 	已导出 
 Extract…	提取…
 File > Export keeps this file in the exported map	文件 > 导出会把此文件保留在导出的地图中
 File > Export never keeps this file: the exported map has no layers	文件 > 导出从不保留此文件: 导出的地图没有图层
@@ -3198,13 +3198,13 @@ Rename file	重命名文件
 Rename layer	重命名图层
 Rename…	重命名…
 Replace…	替换…
-Replaced the data of 	已替换数据:
+Replaced the data of 	已替换数据: 
 Save a copy of the file on the computer	将文件的副本保存到电脑
 Search map files	搜索地图文件
 Select layer first	请先选择图层
 Select another file: an export over the open map would remove its layers	请选择其他文件: 覆盖已打开地图的导出会移除其图层
 Select terrain first, with Select, the Lasso or the Magic wand	请先选择地形，使用选择、套索或魔棒
-Selected all 	已全选
+Selected all 	已全选 
 Show or hide (Ctrl+Alt+H). With nothing showing, the map is black.	显示或隐藏 (Ctrl+Alt+H)。没有任何显示时，地图为黑色。
 Sort by name	按名称排序
 That belongs to a locked layer, or the active layer is locked: nothing changed	该内容属于已锁定的图层，或活动图层已锁定: 未做更改
@@ -4168,12 +4168,12 @@ The last generated triggers are in the map again, and a save does not build the 
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	已保存地图。其以前的动态触发器不在地图中：撤销操作移除了它们。
 # The Generate map page (core/views_gen_page.inc)
 Generate map	生成地图
-A Melee map from a seed: bases, ramps and resources	由种子生成的混战地图：基地、坡道和资源
+A Melee map from a seed: bases, ramps and resources	由种子生成的对战地图：基地、坡道和资源
 Open the Generate map page: its settings, its seed and a large preview	打开“生成地图”页面：设置、种子和大预览
 &Generated map	生成的地图(&G)
 New &generated map	新建生成的地图(&G)
 the Generate map page	“生成地图”页面
-Melee	混战
+Melee	对战
 Two players	两名玩家
 Three players	三名玩家
 Four players	四名玩家
@@ -5008,12 +5008,12 @@ A script of the game as blocks, to change	以块形式显示的游戏脚本，�
 Import from a file…	从文件导入…
 A script of an aiscript.bin file (of a mod or another map) as blocks	以块形式显示 aiscript.bin 文件（模组或其他地图）中的脚本
 Game scripts: automatic	游戏脚本：自动
-Game scripts: trigger actions and melee AI	游戏脚本：触发器动作和近战 AI
+Game scripts: trigger actions and melee AI	游戏脚本：触发器动作和对战 AI
 Game scripts: trigger actions	游戏脚本：触发器动作
 Game scripts: none	游戏脚本：无
 The game's scripts in the map	地图中的游戏脚本
 Run by triggers	由触发器运行
-Trigger actions and melee AI	触发器动作和近战 AI
+Trigger actions and melee AI	触发器动作和对战 AI
 Trigger actions	触发器动作
 Game scripts	游戏脚本
 Which of the game's AI scripts stay in the map with this project's scripts	游戏的哪些 AI 脚本与此项目的脚本一同保留在地图中
@@ -6557,6 +6557,2299 @@ Duplicated %d note	已创建副本：%d 条备注
 Duplicated %d notes	已创建副本：%d 条备注
 Changed %d note	已更改 %d 条备注
 Changed %d notes	已更改 %d 条备注
+Could not read the game data in this folder:	无法读取此文件夹中的游戏数据：
+Set StarCraft folder	设置星际争霸文件夹
+software (WARP)	软件 (WARP)
+The last start with 	上次使用  
+ did not show its window: that driver is not used now (Program options > Graphics)	 启动时未显示窗口：现在不使用该驱动程序（程序选项 > 图形）
+Could not start: the video card is not usable (	无法启动：显卡不可用（
+ is necessary.	 是必需的。
+Graphics: 	图形：
+Sound file	声音文件
+The ISOM could not be made from the tiles: 	无法根据图块生成 ISOM：
+Made the ISOM again from the tiles: 	已根据图块重新生成 ISOM：
+ values changed (Undo takes it back)	 个值已更改（撤销可恢复）
+The ISOM already matches the tiles	ISOM 已与图块一致
+ISOM terrains: maps opened from now on use the terrain rules override	ISOM 地形：此后打开的地图使用替代地形规则
+ISOM terrains: maps opened from now on use the mod's terrain rules	ISOM 地形：此后打开的地图使用模组的地形规则
+This map is a Cosmonarchy BW map, but 	此地图是 Cosmonarchy BW 地图，但 
+. It opens with the game's units.	。它将以游戏的单位打开。
+Could not create the Cosmonarchy map	无法创建 Cosmonarchy 地图
+Created a Cosmonarchy BW map: Badlands 128 x 128 (	已创建 Cosmonarchy BW 地图：Badlands 128 x 128（
+ unit types)	 种单位类型）
+Could not add an icon	无法添加图标
+Icons	图标
+Wireframes	线框
+Cancel building placement	取消建筑放置
+Cancel construction	取消建造
+Cancel construction and rally point	取消建造和集结点
+Cancel mutation	取消变异
+Cancel mutation and rally point	取消变异和集结点
+Cancel infestation	取消感染
+Morphing Hatchery	变异中的 Hatchery
+Cancel nuclear strike	取消核打击
+Zerg basic buildings	虫族基本建筑
+Terran basic buildings	人族基本建筑
+Protoss basic buildings	神族基本建筑
+Zerg advanced buildings	虫族高级建筑
+Terran advanced buildings	人族高级建筑
+Protoss advanced buildings	神族高级建筑
+Group: workers	编组：农民
+Group: units that cloak	编组：可隐形单位
+Group: units that burrow	编组：可潜地单位
+Replay paused	回放已暂停
+Replay playing	回放播放中
+&Copy values	复制值(&C)
+&Reset 	重置(&R) 
+ entries to game values	 个条目为游戏值
+&Pin	固定(&P)
+ to the top	 到顶部
+&Help for 	帮助(&H)：
+Could not read the sound list: 	无法读取声音列表：
+Could not save the table's layout: 	无法保存表格布局：
+is not a value of this column	不是此列的有效值
+cannot change (	无法更改（
+Single	单个
+New wireframe	新建线框
+The wireframe already has this picture	该线框已使用此图片
+Added the wireframe: 	已添加线框：
+Replaced the wireframe: 	已替换线框：
+Reset the wireframe	已重置线框
+Exported the wireframe	已导出线框
+ as a Cosmonarchy map: the StarCraft folder is not set	 作为 Cosmonarchy 地图：未设置星际争霸文件夹
+ changed on the disk, but it could not be read	 在磁盘上已更改，但无法读取
+Another program changed 	其他程序更改了 
+: loaded it again	：已重新加载
+. Load it again? Your unsaved changes will be lost.	。要重新加载吗？未保存的更改将丢失。
+Keyboard shortcuts: a key that StarDraft 2 cannot use is left out: 	键盘快捷键：已忽略 StarDraft 2 无法使用的按键：
+ doodads where they fit the terrain	 个装饰物（与地形相符之处）
+ map revealers	 个地图显示器
+StarCraft will not start this map:	星际争霸不会启动此地图：
+Cosmonarchy BW skips these lines of the triggers' Comment actions:	Cosmonarchy BW 会跳过触发器 Comment 动作中的这些行：
+ start locations	 个起始位置
+&Hidden locations	隐藏的位置(&H)
+&All ranges	所有范围(&A)
+Range of the selected units: 	所选单位的范围：
+ is hidden	 已隐藏
+&Protected terrain	受保护的地形(&P)
+&Creep ground	菌毯地面(&C)
+&Doodad tiles	装饰物图块(&D)
+&Options…	选项(&O)…
+Snapped 	已对齐 
+ to the grid	 到网格
+ units: the limit of Cosmonarchy BW	 个单位：Cosmonarchy BW 的上限
+Moved the start location of Player 	已移动起始位置：玩家 
+ show again	 重新显示
+ (all location slots are in use: 	（所有位置槽都已占用：
+ not pasted)	 个未粘贴）
+The copied terrain is 	复制的地形属于 
+ units for Player 	 个单位，玩家 
+: click to place them, and again to place more. Right-click or Esc stops.	：单击放置，再次单击可继续放置。右键单击或按 Esc 停止。
+: snap to the grid	：对齐到网格
+: do not snap	：不对齐
+left and right	左右
+top and bottom	上下
+the 2:1 line from top left to bottom right	从左上到右下的 2:1 线
+the 2:1 line from bottom left to top right	从左下到右上的 2:1 线
+Selected all the terrain (	已选择全部地形（
+. Shift+click adds. Ctrl+click removes.	。Shift+单击添加。Ctrl+单击移除。
+Did not fill: the clicked terrain is 	未填充：单击的地形是 
+Selecting 	正在选择 
+. Shift+drag adds tiles. Ctrl+drag removes tiles. To save the tiles as custom terrain, right-click the selection.	。Shift+拖动添加图块。Ctrl+拖动移除图块。要将图块保存为自定义地形，请右键单击选区。
+ is selected	 已选中
+ is not selected	 未选中
+ locations selected)	 个位置已选择）
+; its 	；其中 
+ (R and Shift+R turn it, M and Shift+M mirror it)	（R 和 Shift+R 旋转，M 和 Shift+M 镜像）
+Sight 	视野 
+Ground 	对地 
+Air 	对空 
+Acquisition 	索敌 
+Detection 	侦测 
+Height 	高度 
+&New EUD project	新建 EUD 项目(&N)
+&Build program	构建程序(&B)
+Build program &as…	程序另存构建(&A)…
+&Close	关闭(&C)
+&Undo	撤销(&U)
+&Redo	重做(&R)
+&Copy	复制(&C)
+&Paste	粘贴(&P)
+&Duplicate	创建副本(&D)
+&Log	日志(&L)
+&Entry view	条目视图(&E)
+&Table view	表格视图(&T)
+&Keep doodads when painting	绘制时保留装饰物(&K)
+&Documentation	文档(&D)
+Mirrored tiles: 	镜像图块：
+ approximate, 	 个近似，
+ unmatched. Check the preview and terrain joins. Click to paste; Escape cancels.	 个无匹配。请检查预览和地形衔接。单击粘贴；Esc 取消。
+&Sight	视野(&S)
+sight (yellow)	视野（黄色）
+&Target acquisition	索敌(&T)
+target acquisition (orange)	索敌（橙色）
+&Ground weapon	对地武器(&G)
+ground weapon (red)	对地武器（红色）
+&Air weapon	对空武器(&A)
+air weapon (blue)	对空武器（蓝色）
+&Detection	侦测(&D)
+detection (green)	侦测（绿色）
+&Psi field	灵能场(&P)
+psi field (purple)	灵能场（紫色）
+A map has at most %d note	一张地图最多有 %d 个注释
+ doodad sprites	 装饰物精灵
+(unit sprites)	（单位精灵）
+ in the selection	 在选区中
+Shields 	护盾 
+Energy 	能量 
+Area 	区域 
+%.0f tiles	%.0f 图块
+, area 	，区域 
+ the old graphics: Create Unit cannot make a unit of a type above 227 reliably.	 旧图形：Create Unit 无法可靠地创建类型大于 227 的单位。
+ the old graphics: a unit on or past the map's edge stays in the map (Create Unit moves it or does not make it).	 旧图形：位于地图边缘或之外的单位会留在地图中（Create Unit 会移动它或不创建它）。
+epTrace report: 	epTrace 报告：
+ lines in 	 行，位于 
+ scripts (	 个脚本（
+ more lines on the Project page and in the report)	 行更多内容见项目页面和报告）
+epTrace did not start: epTrace.exe is not in the euddraft folder	epTrace 未启动：euddraft 文件夹中没有 epTrace.exe
+epTrace started with 	epTrace 已启动，地图：
+. The Data workspace has the map's values of 	。数据工作区包含地图的值：
+ unit, weapon, upgrade or technology	 个单位、武器、升级或科技
+ units, weapons, upgrades and technologies	 个单位、武器、升级和科技
+. Could not move the map's unit values: 	。无法移动地图的单位值：
+. The map keeps them	。地图保留这些值
+. The project's map keeps its classic triggers and briefings. The side bar's Classic shows the triggers.	。项目的地图保留其经典触发器和简报。侧栏的“经典”会显示触发器。
+Protected %d tiles	已保护 %d 个图块
+Unprotected %d tiles	已取消保护 %d 个图块
+Screens	界面
+The new program did not start. The old program is 	新程序未启动。旧程序位于 
+Could not start the new release on this computer: the video card is not usable (	无法在此电脑上启动新版本：显卡不可用（
+ and starts now.	，现在启动。
+. Start StarDraft 2 again.	。请重新启动 StarDraft 2。
+Remix: the terrain to copy from is %d x %d tiles. Paint with the Remix brush.	重组：源地形为 %d x %d 图块。请用重组笔刷绘制。
+Remix: the terrain to copy from is %d x %d tiles. To change it, select other terrain and click the tool again.	重组：源地形为 %d x %d 图块。要更改，请选择其他地形并再次单击该工具。
+Could not remix: 	无法重组：
+Remix: changed %d tiles.	重组：已更改 %d 个图块。
+Remixing… %d of %d tiles, try %d	正在重组… %d / %d 图块，第 %d 次尝试
+Remixing… %d of %d tiles	正在重组… %d / %d 图块
+Brush: 	笔刷：
+ tiles). Click to place it. Drag to place it again along the way. Right-click or Esc stops.	 图块）。单击放置。拖动可沿途重复放置。右键单击或按 Esc 停止。
+" is already there for this tileset. Replace it?	”在此图块集中已存在。要替换吗？
+&Replace	替换(&R)
+Saved the custom terrain 	已保存自定义地形 
+ tiles). The Custom list shows it.	 图块）。自定义列表会显示它。
+ tiles). To place it, select Custom in the tool strip.	 图块）。要放置它，请在工具条中选择“自定义”。
+Renamed the custom terrain to 	自定义地形已重命名为 
+"? You cannot undo this.	”？此操作无法撤销。
+Deleted the custom terrain 	已删除自定义地形 
+Made the folder 	已创建文件夹 
+. Drag custom terrain onto it to put it there.	。将自定义地形拖到上面即可放入其中。
+Renamed the folder to 	文件夹已重命名为 
+Deleted the folder 	已删除文件夹 
+ out of the folders	 移出文件夹
+ to the folder 	 到文件夹 
+Copied the custom terrain 	已复制自定义地形 
+ as text	（文本）
+Imported the custom terrain 	已导入自定义地形 
+ tiles). It is for another tileset: the Custom list shows it on maps of that tileset.	 图块）。它属于其他图块集：自定义列表会在使用该图块集的地图中显示它。
+ tiles you selected (	 所选图块（
+Mask: painting in Tile and Custom changes only the tiles with an outline (	遮罩：在“图块”和“自定义”中绘制只会更改有轮廓的图块（
+). Alt+click takes them out.	）。Alt+单击可移除。
+Made Dirt of	已变为泥土：
+Shift+click	Shift+单击
+Double-click	双击
+Arrows	方向键
+Shift+arrows	Shift+方向键
+Move 8 pixels	移动 8 像素
+Click	单击
+Drag	拖动
+Shift	Shift
+Enter	Enter
+Alt+wheel	Alt+滚轮
+Alt+click	Alt+单击
+Ctrl+click	Ctrl+单击
+Ctrl+drag	Ctrl+拖动
+Shift+drag	Shift+拖动
+Ctrl	Ctrl
+Alt+drag	Alt+拖动
+triggers.json is now in the current format (version 	triggers.json 现为当前格式（版本 
+Delete the 	删除 
+ selected items?	 个所选项目？
+&Rename	重命名(&R)
+&Find in triggers (	在触发器中查找(&F)（
+ stacked units	 个重叠单位
+release build	发布版本
+debug build	调试版本
+Could not save aiscripts.json: 	无法保存 aiscripts.json：
+The scripts have a problem, so the map has no scripts\\mapscript.bin until it is fixed: 	脚本有问题，修复前地图中没有 scripts\\mapscript.bin：
+The map's AI scripts did not read, so StarDraft does not change them: 	无法读取地图的 AI 脚本，因此 StarDraft 不会更改它们：
+. Delete the file in Assets to start again.	。要重新开始，请在素材中删除该文件。
+aiscripts.json did not read, so StarDraft does not change it: 	无法读取 aiscripts.json，因此 StarDraft 不会更改它：
+Another program changed the mod AI scripts. Open the script again.	其他程序更改了模组的 AI 脚本。请重新打开脚本。
+any unit	任意单位
+at enemies	对敌人
+at its own units	对自己的单位
+at allies	对盟友
+unseen ones too	包括未见到的
+cloaked ones too	包括隐形的
+in combat	战斗中
+when it dies	死亡时
+remove this idle order	移除此空闲命令
+remove this idle order or show an error	移除此空闲命令或显示错误
+at nothing	无目标
+has Ensnare	有 Ensnare
+has no Ensnare	无 Ensnare
+has Plague	有 Plague
+has no Plague	无 Plague
+has Lockdown	有 Lockdown
+has no Lockdown	无 Lockdown
+has Irradiate	有 Irradiate
+has no Irradiate	无 Irradiate
+has Parasite	有 Parasite
+has no Parasite	无 Parasite
+has Optical Flare	有 Optical Flare
+has no Optical Flare	无 Optical Flare
+has Defensive Matrix	有 Defensive Matrix
+has no Defensive Matrix	无 Defensive Matrix
+has Maelstrom	有 Maelstrom
+has no Maelstrom	无 Maelstrom
+has Stim Packs	有 Stim Packs
+has no Stim Packs	无 Stim Packs
+targets the other unit	以另一单位为目标
+targets an enemy	以敌人为目标
+targets an ally	以盟友为目标
+targets its own unit	以己方单位为目标
+targets nothing	无目标
+hit points and shields	生命值和护盾
+units in the hangar	机库中的单位
+units on board	搭载的单位
+any effect	任意效果
+without the units.dat flags 0x%X	没有 units.dat 标志 0x%X
+with the units.dat flags 0x%X	有 units.dat 标志 0x%X
+units of	个单位，属于
+not on ground that is	不在此类地面上：
+on ground that is	在此类地面上：
+upgrade #	升级 #
+technology #	科技 #
+order #	命令 #
+more than	多于
+less than	少于
+ and %zu more	 和另外 %zu 个
+the unit itself	单位自身
+script location	脚本位置
+A number from 0 to 	数字，0 到 
+Type a number from 0 to 	请输入数字，0 到 
+Set 	设置 
+Add a unit type…	添加单位类型…
+Unit list	单位列表
+Remove: 	移除：
+A unit list has at most 255 unit types	单位列表最多有 255 种单位类型
+Add 	添加 
+Without 	排除 
+StarDraft cannot read these conditions	StarDraft 无法读取这些条件
+Add: 	添加：
+New target condition	新建目标条件
+New condition for the unit itself	新建单位自身条件
+units around it	周围的单位
+Random rate	随机频率
+Type a number from 0 to 65535	请输入 0 到 65535 的数字
+Random rate: from, to	随机频率：从、到
+Game frames	游戏帧
+Enter two numbers from 0 to 65535, such as 80, 320	请输入两个 0 到 65535 的数字，例如 80, 320
+At least: units, pixels	至少：单位数、像素
+Enter two numbers, such as 3, 128	请输入两个数字，例如 3, 128
+If 	如果 
+Open a script	打开脚本
+Could not read the script: 	无法读取脚本：
+Copy a script	复制脚本
+) as 	）为 
+The file has no AI scripts that StarDraft can read: 	该文件没有 StarDraft 能读取的 AI 脚本：
+   no changes	   无更改
+A change replaces this script in the mod	更改会替换模组中的此脚本
+Open a script…	打开脚本…
+Show or change a script of the mod	显示或更改模组的脚本
+Copy a script…	复制脚本…
+Add a copy of a script with a new ID	以新 ID 添加脚本副本
+No size limit	无大小限制
+Room left: %zu bytes	剩余空间：%zu 字节
+The aise plugin (Mod page) gives room for all scripts	aise 插件（模组页面）为所有脚本提供空间
+Game scripts: run by triggers (%zu)	游戏脚本：由触发器运行 (%zu)
+Open a script of the mod, or make a new one	打开模组的脚本，或新建一个
+4 letters or digits. run_aiscript in a trigger Comment runs the script by it. A game script's ID is allowed: the game's script stays.	4 个字母或数字。触发器 Comment 中的 run_aiscript 用它运行脚本。允许使用游戏脚本的 ID：游戏的脚本会保留。
+4 letters or digits. A game script ID replaces that game script.	4 个字母或数字。使用游戏脚本的 ID 会替换该脚本。
+then continue	然后继续
+(a label)	（标签）
+ game frames	 游戏帧
+ Needs Run AI script at location.	 需要“在位置运行 AI 脚本”。
+If (	如果（
+The map stores a unit with this portrait: 	地图存储了使用此肖像的单位：
+Music: 	音乐：
+Could not build the campaign. 	无法构建战役。
+ (game)	（游戏）
+a location	位置
+players (* all)	玩家（* 全部）
+a player	玩家
+unit types or a group (* all)	单位类型或组（* 全部）
+a unit type	单位类型
+a comparison and a number	比较和数字
+a comparison and a time	比较和时间
+a comparison	比较
+a time (5s, 750ms)	时间（5s、750ms）
+a decimal number	小数
+true or false	真或假
+a text in quotes	引号中的文本
+a name	名称
+a position	坐标
+a word	单词
+the trigger text	触发器文本
+Comment: 	注释：
+all players	所有玩家
+force 1	队伍 1
+force 2	队伍 2
+force 3	队伍 3
+force 4	队伍 4
+all units	所有单位
+Current player	当前玩家
+Enemies	敌人
+== (is)	==（等于）
+!= (is not)	!=（不等于）
+fewer than	少于
+Files in the map	地图中的文件
+Commands in this comment	此注释中的命令
+Delete this command	删除此命令
+Add command	添加命令
+A Cosmonarchy command or condition, as a new line of the comment	Cosmonarchy 命令或条件，作为注释的新行
+Actions for each player's screen	每位玩家屏幕上的动作
+Add Cosmonarchy command	添加 Cosmonarchy 命令
+Portraits	肖像
+%g per attack (%d hit%ls). About %.1f per second.	每次攻击 %g（%d 次命中%ls）。每秒约 %.1f。
+No list: disabled entry	无列表：已禁用的条目
+the entries selected in the list	列表中选中的条目
+all entries of the tab	标签页的所有条目
+all entries of the list (select 2 or more entries in the list to show only those)	列表的所有条目（在列表中选择 2 个或更多条目可只显示它们）
+ (bit 	（位 
+: on	：开
+: off	：关
+ is not a value of its column	 个不是其列的有效值
+ are not values of their columns	 个不是其列的有效值
+ cannot change	 个无法更改
+Checked 	已勾选 
+Cleared 	已取消勾选 
+ to the game's	 为游戏的值
+ cells as CSV	 个单元格（CSV）
+ cells with headers	 个单元格（含标题）
+&Open entry's form	打开条目的表单(&O)
+&Hide 	隐藏(&H) 
+&Hide column	隐藏列(&H)
+&Show all columns	显示所有列(&S)
+&Fit 	适应(&F) 
+ column widths	 个列宽
+&Fit column width	适应列宽(&F)
+He&lp for 	帮助(&L)：
+Hid 	已隐藏 
+Showed the 	已显示 
+Hid the 	已隐藏 
+ columns of 	 列，属于 
+Showed 	已显示 
+:  raw 	：  原始值 
+:  not used by this entry	：  此条目未使用
+     Sum 	     总和 
+Sorted by 	排序依据：
+, descending	，降序
+, ascending	，升序
+Showed only the columns with changed values (	仅显示有更改值的列（
+Fitted 	已适应 
+Page 	第 
+, not 1920 x 1080	，不是 1920 x 1080
+Delete page 	删除页面 
+Same as page 	与此页相同：
+the default time	默认时间
+Added page 	已添加页面 
+ to the establishing shot	 到定场镜头
+Moved page 	已移动页面 
+ to place 	 到位置 
+Deleted page 	已删除页面 
+ of the establishing shot	（定场镜头）
+: the game's screen is 1920 x 1080)	：游戏画面为 1920 x 1080）
+ for page 	，用于页面 
+Changed the picture of page 	已更改页面的图片：
+Changed the text of page 	已更改页面的文本：
+Moved the text of page 	已移动页面的文本：
+Changed the display time of page 	已更改页面的显示时间：
+ (EUD Editor 3, version 	（EUD Editor 3，版本 
+ (EUD Editor 2, version 	（EUD Editor 2，版本 
+ (could not read it: 	（无法读取：
+(mixed)	（混合）
+&Hide	隐藏(&H)
+ in the view	 在视图中
+ of Player 	，玩家 
+&Remove drawing areas here	移除此处的绘制区域(&R)
+&Drawing area for	绘制区域用于(&D)
+&Select (no placing)	选择(&S)（不放置）
+Randomized 	已随机化 
+ mineral field	 个矿脉
+ mineral fields	 个矿脉
+the selected terrain	所选地形
+Sound file 	声音文件 
+, action 	，动作 
+, sound	，声音
+Briefing 	简报 
+Used 	已使用 
+Same text as string 	与此字符串的文本相同：
+All strings: 	所有字符串：
+ bytes in STRx (StarCraft: Remastered)	 字节，位于 STRx（星际争霸：重制版）
+ of 65535 bytes in STR	 / 65535 字节，位于 STR
+Changed string 	已更改字符串 
+Added string 	已添加字符串 
+Could not delete string 	无法删除字符串 
+. The map uses it.	。地图正在使用它。
+Deleted string 	已删除字符串 
+Could not move string 	无法移动字符串 
+Moved string 	已移动字符串 
+ to id 	 到 id 
+Epilogue	尾声
+Tutorial	教程
+Cinematic 	过场动画 
+The map is open with unsaved changes. Save or close it first.	地图已打开且有未保存的更改。请先保存或关闭它。
+Select map for 	选择地图，用于 
+Maps (*.scx;*.scm;*.chk)	地图 (*.scx;*.scm;*.chk)
+Could not replace the map	无法替换地图
+Replaced the map of 	已替换地图：
+ sound)	 个声音）
+ sounds)	 个声音）
+Sounds not copied: 	未复制的声音：
+Could not reset the map	无法重置地图
+Reset the map of 	已重置地图：
+No missions	无任务
+Could not read mtl_campaign.ini. 	无法读取 mtl_campaign.ini。
+Mission	任务
+Choices	选项
+Choices in the briefing room, such as the difficulty	简报室中的选项，例如难度
+Show in menu	在菜单中显示
+Hide in menu	在菜单中隐藏
+List this entry from the start	从一开始就列出此条目
+List this entry only after the player reaches it	仅在玩家到达后列出此条目
+Briefing room race	简报室种族
+Edit map	编辑地图
+Open the map in a tab	在标签页中打开地图
+Copy the game map to the mod and open it	将游戏地图复制到模组并打开
+Replace map…	替换地图…
+Use your own map for this mission	为此任务使用你自己的地图
+Reset map	重置地图
+Reset to the game map	重置为游戏地图
+Could not read briefing.ini. 	无法读取 briefing.ini。
+Add choices	添加选项
+Let the player select a difficulty in the briefing room	让玩家在简报室中选择难度
+Label in the briefing room	简报室中的标签
+Add a choice with the same rows	添加具有相同行的选项
+Add row…	添加行…
+Add what this choice gives	添加此选项给予的内容
+Delete row	删除行
+Could not change the mission list	无法更改任务列表
+Changed the mission list	已更改任务列表
+Could not change the choices	无法更改选项
+Changed the choices of the mission	已更改任务的选项
+Could not add the choices	无法添加选项
+Players 	玩家 
+Technology	科技
+Type one player, 1 to 12	请输入一个玩家，1 到 12
+Type players, for example 1, 3, 5	请输入玩家，例如 1, 3, 5
+Deaths of	死亡数：
+at level	等级
+Level at start	初始等级
+Highest level	最高等级
+not researched	未研究
+not available	不可用
+Create unit	创建单位
+Upgrade level	升级等级
+Unit availability	单位可用性
+Death count	死亡计数
+Could not read the file	无法读取文件
+This file is too large or has characters that are not text. Use another program, then Replace.	此文件过大或包含非文本字符。请使用其他程序，然后使用“替换”。
+Another program changed the file.	其他程序更改了此文件。
+Your text is in 	你的文本位于 
+Back (Alt+Left)	后退 (Alt+Left)
+Forward (Alt+Right)	前进 (Alt+Right)
+Could not edit the file	无法编辑文件
+Close all folders	关闭所有文件夹
+Close map	关闭地图
+Save the text in the mod	将文本保存到模组
+Open the file in Data	在数据中打开文件
+Edit the text	编辑文本
+ frames a second	 帧/秒
+Start of video only	仅视频开头
+Another program changed the settings. Try again.	其他程序更改了设置。请重试。
+Could not change the screen	无法更改界面
+Could not read RC3.json	无法读取 RC3.json
+Another program changed the file	其他程序更改了此文件
+Reset screen	重置界面
+Search screens	搜索界面
+Show control	显示控件
+Hide control	隐藏控件
+Visible	可见
+Resize control	调整控件大小
+Move control	移动控件
+Enter one letter, or Esc	请输入一个字母，或按 Esc
+Enter a whole number	请输入整数
+Change ID	更改 ID
+Copied the control	已复制控件
+Cut control	剪切控件
+Delete control	删除控件
+Change text	更改文本
+No screens	无界面
+Go back to the file before the last change	返回到上次更改前的文件
+Could not read the screen. 	无法读取界面。
+Duplicate control	创建控件副本
+Paste control	粘贴控件
+Add control	添加控件
+Select picture	选择图片
+Change text size	更改文本大小
+No picture	无图片
+Change picture	更改图片
+Replace picture…	替换图片…
+Use your own PNG or DDS file	使用你自己的 PNG 或 DDS 文件
+Reset picture	重置图片
+Controls	控件
+Bring forward	上移一层
+Send backward	下移一层
+Life regeneration	生命恢复
+Shield regeneration	护盾恢复
+Energy regeneration	能量恢复
+Resource regeneration	资源恢复
+Attack cooldown	攻击冷却
+Ground attack cooldown	对地攻击冷却
+Air attack cooldown	对空攻击冷却
+Unload cooldown	卸载冷却
+Larva timer	幼虫计时器
+Creep spread timer	菌毯扩张计时器
+Mineral harvest time	采矿时间
+Gas harvest time	采气时间
+Minerals taken from field	从矿脉采集的矿物
+Minerals carried	携带的矿物
+Gas taken from geyser	从气矿采集的瓦斯
+Gas carried	携带的瓦斯
+Gas carried, depleted geyser	携带的瓦斯，枯竭的气矿
+Change into unit	变为单位
+Show energy	显示能量
+Show shields	显示护盾
+Unit state	单位状态
+Player color palette	玩家颜色调色板
+From units	来自单位
+From units, condition	来自单位，条件
+Radius	半径
+Image above unit	单位上方图像
+Image below unit	单位下方图像
+Own	己方
+Cloaked by itself	自身隐形
+Cloaked by Arbiter	由 Arbiter 隐形
+Not complete	未完成
+Damaged	受损
+Auras	光环
+Tooltips	工具提示
+Bunkers	地堡
+Sprite of the attack	攻击精灵
+Number of directions of the sprite	精灵的方向数
+Add unit	添加单位
+Level 	等级 
+Level	等级
+Add level	添加等级
+Add upgrade	添加升级
+Aura	光环
+Add aura	添加光环
+Special	特殊
+Add tooltip	添加工具提示
+Supply 	人口 
+A value is needed	需要一个值
+Remove 	移除 
+Time in frames	时间（帧）
+On ground	对地面
+On unit	对单位
+Right click	右键单击
+Radius in pixels	半径（像素）
+Open in Strings	在字符串中打开
+Add setting	添加设置
+Setting	设置
+Lower left	左下
+Text box	文本框
+Changed the story text	已更改剧情文本
+Could not change the story text	无法更改剧情文本
+Adding video…	正在添加视频…
+Adding sound…	正在添加声音…
+Adding picture…	正在添加图片…
+Could not add the file	无法添加文件
+Story text	剧情文本
+Reset text	重置文本
+Reset to the game text	重置为游戏文本
+Text for SD graphics	SD 图形文本
+Text for HD graphics	HD 图形文本
+Added a page	已添加页面
+Changed the page	已更改页面
+Moved the page	已移动页面
+Duplicated the page	已创建页面副本
+Deleted the page	已删除页面
+Reset the story text	已重置剧情文本
+Could not reset the story text	无法重置剧情文本
+Duplicate page	创建页面副本
+Move left	左移
+Move right	右移
+Could not play the video. 	无法播放视频。
+Same as the page before	与上一页相同
+Video	视频
+Video end	视频结束
+Next page	下一页
+What the game does after the video	视频结束后游戏的行为
+Time in seconds	时间（秒）
+Type a time in seconds, for example 5 or 2.5	请输入秒数，例如 5 或 2.5
+Time on the screen	屏幕显示时间
+Fade speed	淡入淡出速度
+Type a number from 0 to 999999	请输入 0 到 999999 的数字
+Text position	文本位置
+Font color	字体颜色
+This file is not for a page	此文件不能用于页面
+Pictures (*.png;*.jpg;*.dds)	图片 (*.png;*.jpg;*.dds)
+Mod files	模组文件
+Game files	游戏文件
+Search videos	搜索视频
+Select video	选择视频
+Videos (*.webm)	视频 (*.webm)
+Select sound	选择声音
+Sounds (*.wav)	声音 (*.wav)
+Could not play the sound. 	无法播放声音。
+Mode: 	模式：
+Null	空
+Map (.scm or .scx)	地图（.scm 或 .scx）
+Could not read the map: 	无法读取地图：
+Could not generate the map: a new seed, attempt 	无法生成地图：使用新种子，尝试次数 
+: Browse	：浏览
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2	0 无，67 约每 100 个图块 1 个装饰物（多数天梯地图），100 约 2 个
+100: the colors of the image; 0: gray; more than 100: stronger colors	100：图像的颜色；0：灰色；大于 100：更浓的颜色
+Less than asked: there is little room on 	少于要求：空间不足的地形：
+. Add a field of it, or a smaller amount.	。请增加一片该地形，或减少数量。
+Remixing… %d%%, try %d	正在重组… %d%%，第 %d 次尝试
+Remixing… %d%%	正在重组… %d%%
+\\ in the location above:	\\，位于上面的位置：
+Make mods for StarCraft: Remastered with your own graphics and game files.	用你自己的图形和游戏文件为《星际争霸：重制版》制作模组。
+ (mod)	（模组）
+Closed 	已关闭 
+Close 	关闭 
+Doodads: 	装饰物：
+Tiles 	图块 
+%. Shift+wheel scrolls to the side.	%。Shift+滚轮可横向滚动。
+&Zoom without resizing panel	缩放时不调整面板大小(&Z)
+Ctrl+wheel makes the tiles bigger in the panel's width. Shift+wheel or the bar scrolls to the side.	Ctrl+滚轮在面板宽度内放大图块。Shift+滚轮或滚动条可横向滚动。
+Ctrl+wheel makes the side bar wider or narrower	Ctrl+滚轮可调整侧栏宽度
+Start mod	启动模组
+Start the game with the mod	使用模组启动游戏
+Save the map and start the game with it and the mod	保存地图，并用它和模组启动游戏
+Pack the mod into one .exe file to share	将模组打包成一个可分享的 .exe 文件
+Follow 	跟随 
+(a value)	（一个值）
+(default properties)	（默认属性）
+NOT	非
+the map's 	地图的 
+a tile	一个图块
+a unit	一个单位
+a doodad	一个装饰物
+a sprite	一个精灵
+Could not make 	无法将 
+ the host	 设为主机
+Icons need StarCraft: Remastered.	图标需要《星际争霸：重制版》。
+Wireframes need StarCraft: Remastered.	线框需要《星际争霸：重制版》。
+Could not export the table to 	无法将表格导出到 
+ rows to 	 行到 
+Import CSV file into 	导入 CSV 文件到 
+Could not import the file 	无法导入文件 
+ value in 	 个值，位于 
+ values in 	 个值，位于 
+Not imported, because 	未导入，因为 
+has no such columns:	没有这些列：
+First cell not imported: 	第一个未导入的单元格：
+Open in Icons	在图标中打开
+Command icons	命令图标
+Icon 	图标 
+All icons	所有图标
+stat_txt.json string 	stat_txt.json 字符串 
+Rename label	重命名标签
+Remove label	移除标签
+Add label	添加标签
+Add a label before the selected step	在所选步骤前添加标签
+Sound files (*.wav, *.ogg)	声音文件 (*.wav, *.ogg)
+Could not read the sound file. Select a .wav or .ogg file.	无法读取声音文件。请选择 .wav 或 .ogg 文件。
+Could not save the sound: 	无法保存声音：
+Select sound file	选择声音文件
+Added sound 	已添加声音 
+Replaced the file of sound 	已替换声音文件：
+Replace file…	替换文件…
+Use another file for this sound only	仅为此声音使用其他文件
+Add sound…	添加声音…
+Select wireframe picture	选择线框图片
+Export wireframe	导出线框
+Wireframe 	线框 
+Selection	选择
+Full health	满生命
+Medium health	中等生命
+Low health	低生命
+Full shields	满护盾
+Use a transparent PNG picture, or an exported one that you changed	使用透明 PNG 图片，或你修改过的导出图片
+Export the parts and outlines as one PNG picture	将各部分和轮廓导出为一张 PNG 图片
+New wireframe…	新建线框…
+All wireframes	所有线框
+Open in Wireframes	在线框中打开
+The map keeps its size: 	地图保持原大小：
+Changed the map size to 	地图大小已更改为 
+Selected location 	已选择位置 
+mouse wheel	鼠标滚轮
+ already exists. Replace it?	 已存在。要替换吗？
+Save as	另存为
+Replace	替换
+ other file	 个其他文件
+ other files	 个其他文件
+Dynamic trigger blocks and text	动态触发器的块和文本
+These parts of the map are not saved in a .chk file:	地图的以下部分不会保存在 .chk 文件中：
+StarCraft maps (*.scx;*.scm)	星际争霸地图 (*.scx;*.scm)
+Theme: 	主题：
+ (the system's)	（系统）
+, accent color 	，强调色 
+Accent color: 	强调色：
+(no name)	（无名称）
+1 player	1 名玩家
+Compile	编译
+Check the text and save it in the mod (Ctrl+Enter)	检查文本并保存到模组 (Ctrl+Enter)
+The steps changed after you started. Compile again to replace them.	开始后步骤已更改。再次编译可替换它们。
+ (frame 	（帧 
+, ended: 	，已结束：
+, skipping	，正在跳过
+ out of reach	 无法到达
+ routes, 	 条路线，
+ bases, 	 个基地，
+ workers for each mineral field	 个农民/矿脉
+Mirror + rotate 	镜像 + 旋转 
+Rotate 	旋转 
+ copies placed	 个副本已放置
+Comment actions	Comment 动作
+Could not open 	无法打开 
+Could not start 	无法启动 
+StarCraft folder set to 	星际争霸文件夹已设为 
+ (from the next start)	（下次启动时生效）
+Cosmonarchy folder set to 	Cosmonarchy 文件夹已设为 
+Select terrain rules file	选择地形规则文件
+Terrain rules (*.isom)	地形规则 (*.isom)
+Could not read the terrain rules file:	无法读取地形规则文件：
+StarDraft 2 project (*.stardraft)	StarDraft 2 项目 (*.stardraft)
+StarCraft Brood War map (*.scx)	星际争霸：母巢之战地图 (*.scx)
+ (error 	（错误 
+a video card	显卡
+ only	（仅限）
+ show	 显示
+ shows	 已显示
+ unit	 个单位
+ on	 开
+ off	 关
+ with 	 替换为 
+ already	 已经
+ corners	 个角点
+. Its window shows the samples and the lines that run; close it to 	。其窗口显示采样和运行的行；关闭它可 
+ in 	 于 
+ blocks	 个块
+location 	位置 
+ as 	 为 
+ actions	 个动作
+ value	 个值
+ values	 个值
+ in	，于
+ columns	 列
+ doodad	 个装饰物
+ use	 次使用
+ uses	 次使用
+ action	 个动作
+button 	按钮 
+ buttons	 个按钮
+ sounds	 个声音
+right	右
+left	左
+ theme	 主题
+ alive	 存活
+ reached	 已到达
+ workers	 个农民
+{player} has {cmp} {n} {unit} at {where}	{player} 在 {where} 拥有 {cmp} {n} 个 {unit}
+{player} owns {cmp} {n} {unit}	{player} 拥有 {cmp} {n} 个 {unit}
+{player} has {cmp} {n} {unit}, {of}	{player} 有 {cmp} {n} 个 {unit}，{of}
+{who} owns the most {unit}	{who} 拥有最多的 {unit}
+{who} owns the most {unit} at {where}	{who} 在 {where} 拥有最多的 {unit}
+{who} owns the fewest {unit}	{who} 拥有最少的 {unit}
+{who} owns the fewest {unit} at {where}	{who} 在 {where} 拥有最少的 {unit}
+{unit} is {state}	{unit} 处于 {state}
+{unit} is a {type}	{unit} 是 {type}
+{unit} has the order {order} on {target}	{unit} 的命令是 {order}，目标 {target}
+{unit} was killed by {player}	{unit} 被 {player} 击杀
+{unit} belongs to {player}	{unit} 属于 {player}
+{player} has killed {cmp} {n} {unit}	{player} 击杀了 {cmp} {n} 个 {unit}
+{who} has the most kills of {unit}	{who} 击杀 {unit} 最多
+{who} has the fewest kills of {unit}	{who} 击杀 {unit} 最少
+{player} has lost {cmp} {n} {unit}	{player} 损失了 {cmp} {n} 个 {unit}
+{player} has {cmp} {n} {res}	{player} 有 {cmp} {n} {res}
+{who} has the most {res}	{who} 的 {res} 最多
+{who} has the fewest {res}	{who} 的 {res} 最少
+{player}'s {score} score is {cmp} {n}	{player} 的 {score} 分数为 {cmp} {n}
+{who} has the highest {score} score	{who} 的 {score} 分数最高
+{who} has the lowest {score} score	{who} 的 {score} 分数最低
+timer {timer} {state} for {player}	{player} 的计时器 {timer} {state}
+the game has run {cmp} {s} seconds	游戏已运行 {cmp} {s} 秒
+the countdown timer is {cmp} {s} seconds	倒计时为 {cmp} {s} 秒
+{sw} is {state}	{sw} 为 {state}
+{a} is {cmp} {b}	{a} 为 {cmp} {b}
+{flag} is on	{flag} 已打开
+{player} has {cmp} {n} opponents left	{player} 剩余 {cmp} {n} 个对手
+{player} is in the game	{player} 在游戏中
+{player} is {kind}	{player} 是 {kind}
+always	始终
+never	从不
+any of these is true	其中任一为真
+none of these is true	全部为假
+memory at {addr} is {cmp} {n}	地址 {addr} 的内存为 {cmp} {n}
+epScript: {code}	epScript：{code}
+if	如果
+for each player in {players}, as the current player	对 {players} 中的每个玩家，作为当前玩家
+repeat {n} times	重复 {n} 次
+for each {unit} owned by {player}	对 {player} 的每个 {unit}
+for each new {unit} owned by {player}	对 {player} 的每个新 {unit}
+for each number from {from} to {to}	对 {from} 到 {to} 的每个数字
+while (at most {limit} times)	当（最多 {limit} 次）
+for each item of {list}	对 {list} 的每一项
+for each unit in {group}	对 {group} 中的每个单位
+for each unit selected by {player}	对 {player} 选中的每个单位
+for each {kind} player of {race} in {force}, as the current player	对 {force} 中每个 {race} 的 {kind} 玩家，作为当前玩家
+create {n} {unit} at {where} for {player}	在 {where} 为 {player} 创建 {n} 个 {unit}
+create {n} {unit} at {where} for {player} with {props}	在 {where} 为 {player} 创建 {n} 个 {unit}，属性 {props}
+kill {count} {unit} owned by {player} at {where}	击杀 {player} 在 {where} 的 {count} 个 {unit}
+remove {count} {unit} owned by {player} at {where}	移除 {player} 在 {where} 的 {count} 个 {unit}
+give {count} {unit} owned by {player} at {where} to {to}	将 {player} 在 {where} 的 {count} 个 {unit} 给予 {to}
+move {count} {unit} owned by {player} from {from} to {to}	将 {player} 的 {count} 个 {unit} 从 {from} 移到 {to}
+order {unit} owned by {player} at {from} to {order} to {to}	命令 {player} 在 {from} 的 {unit} {order} 到 {to}
+set hit points of {count} {unit} owned by {player} at {where} to {pct}%	将 {player} 在 {where} 的 {count} 个 {unit} 的生命值设为 {pct}%
+set shields of {count} {unit} owned by {player} at {where} to {pct}%	将 {player} 在 {where} 的 {count} 个 {unit} 的护盾设为 {pct}%
+set energy of {count} {unit} owned by {player} at {where} to {pct}%	将 {player} 在 {where} 的 {count} 个 {unit} 的能量设为 {pct}%
+set {count} resource fields owned by {player} at {where} to hold {n}	将 {player} 在 {where} 的 {count} 个资源点的储量设为 {n}
+add {n} to the hangars of {count} {unit} owned by {player} at {where}	为 {player} 在 {where} 的 {count} 个 {unit} 的机库增加 {n}
+turn invincibility {state} for {unit} owned by {player} at {where}	将 {player} 在 {where} 的 {unit} 的无敌设为 {state}
+turn {unit} owned by {player} at {where} {state}	将 {player} 在 {where} 的 {unit} 设为 {state}
+kill {unit}	击杀 {unit}
+{mod} {unit}'s {vital} by {n}	{unit} 的 {vital}：{mod} {n}
+order {unit} to {order}	命令 {unit} {order}
+order {unit} to {order} at {where}	命令 {unit} 在 {where} {order}
+order {unit} to {order} at x {x}, y {y}	命令 {unit} 在 x {x}, y {y} {order}
+order {unit} to {order} {target}	命令 {unit} {order} {target}
+give {unit} to {player}	将 {unit} 给予 {player}
+make {unit} {state}	使 {unit} {state}
+center {where} on {unit}	将 {where} 居中到 {unit}
+set {unit}'s hit points to {n}	将 {unit} 的生命值设为 {n}
+{mod} {n} {res} for {player}	{player} 的 {res}：{mod} {n}
+{mod} {n} {score} score for {player}	{player} 的 {score} 分数：{mod} {n}
+{mod} {n} deaths of {unit} for {player}	{player} 的 {unit} 死亡数：{mod} {n}
+make {player} the current player	将 {player} 设为当前玩家
+set the stance of {who} toward {player} to {status}	将 {who} 对 {player} 的立场设为 {status}
+{player} {state} make {unit}	{player} {state} 制造 {unit}
+turn shared vision {state} from {player} to {other}	{player} 向 {other} 共享视野：{state}
+set the screen brightness to {n} for {to}	将 {to} 的屏幕亮度设为 {n}
+set {dtype} damage against {size} units to {pct} %	将 {dtype} 对 {size} 单位的伤害设为 {pct} %
+display text: {text} {where} to {to}	显示文本：{text} {where} 给 {to}
+set {var} to {text}	将 {var} 设为 {text}
+add {text} to the end of {var}	将 {text} 添加到 {var} 末尾
+clear {var}	清空 {var}
+clear the messages for {to}	清除 {to} 的消息
+show {text} to {to}	向 {to} 显示 {text}
+show {text} with {a} and {b} to {to}	向 {to} 显示 {text}，含 {a} 和 {b}
+set the mission objectives to {text} for {to}	将 {to} 的任务目标设为 {text}
+play {sound} for {to}	为 {to} 播放 {sound}
+show {unit}'s portrait talking for {ms} milliseconds	显示 {unit} 说话的肖像 {ms} 毫秒
+send transmission from {unit} at {where} for {ms} milliseconds: play {sound}, show {text}	从 {where} 的 {unit} 发送通讯 {ms} 毫秒：播放 {sound}，显示 {text}
+mute unit speech	静音单位语音
+unmute unit speech	恢复单位语音
+center the camera on {where} for {to}	将 {to} 的镜头居中到 {where}
+center the camera {how} on {unit} with {where} for {to}	用 {where} 将 {to} 的镜头 {how} 居中到 {unit}
+center the camera {how} on the {unit} of {player} nearest to {at} with {where} for {to}	用 {where} 将 {to} 的镜头 {how} 居中到 {player} 离 {at} 最近的 {unit}
+pan the camera from {from} to {dest} in {s} seconds with {where} for {to}	用 {where} 在 {s} 秒内将 {to} 的镜头从 {from} 移到 {dest}
+shake the camera around {center} for {s} seconds by {px} pixels with {where} for {to}	用 {where} 使 {to} 的镜头在 {center} 周围抖动 {s} 秒，幅度 {px} 像素
+play {sound} as music, again every {s} seconds, for {to}	为 {to} 将 {sound} 作为音乐播放，每 {s} 秒重复
+stop the music	停止音乐
+turn the stars in space {mode}	太空中的星星：{mode}
+turn scroll lock {mode} for {to}	{to} 的滚动锁定：{mode}
+set the game speed to {pct} % (100: as the players selected)	将游戏速度设为 {pct} %（100：玩家选择的速度）
+ping {where} on the minimap for {to}	在 {to} 的小地图上标记 {where}
+show a leaderboard {label} of who owns the most {unit}	显示排行榜 {label}：谁拥有最多 {unit}
+show a leaderboard {label} of who has the most {unit} at {where}	显示排行榜 {label}：谁在 {where} 拥有最多 {unit}
+show a leaderboard {label} of kills of {unit}	显示排行榜 {label}：{unit} 击杀数
+show a leaderboard {label} of {res}	显示排行榜 {label}：{res}
+show a leaderboard {label} of {score} score	显示排行榜 {label}：{score} 分数
+show a greed leaderboard, first to {n} resources	显示贪婪排行榜，先达到 {n} 资源者胜
+show a leaderboard {label} of kills of {unit}, goal {n}	显示排行榜 {label}：{unit} 击杀数，目标 {n}
+show a leaderboard {label} of {score} score, goal {n}	显示排行榜 {label}：{score} 分数，目标 {n}
+turn computer players on the leaderboard {state}	排行榜上的电脑玩家：{state}
+{do} {timer} with {len} {unit} for {player}	{do} {player} 的 {timer}，{len} {unit}
+change the time left of {timer} for {player}: {mod} {n} {unit}	更改 {player} 的 {timer} 剩余时间：{mod} {n} {unit}
+{mod} {s} seconds on the countdown timer	倒计时：{mod} {s} 秒
+pause the countdown timer	暂停倒计时
+resume the countdown timer	恢复倒计时
+after {s} seconds	{s} 秒后
+every {s} seconds	每 {s} 秒
+a sequence	一个序列
+pause {s} seconds	暂停 {s} 秒
+wait {ms} milliseconds	等待 {ms} 毫秒
+{action} {sw}	{action} {sw}
+change {var}: {mod} {value}	更改 {var}：{mod} {value}
+new {type} {name} = {value}	新建 {type} {name} = {value}
+turn {flag} {state}	将 {flag} 设为 {state}
+set {var} to a random number from {lo} to {hi}	将 {var} 设为 {lo} 到 {hi} 的随机数
+set {var} to {unit}'s order target	将 {var} 设为 {unit} 的命令目标
+set {var} to {unit}	将 {var} 设为 {unit}
+center {where} on a {unit} owned by {player} in {area}	将 {where} 居中到 {player} 在 {area} 的一个 {unit}
+run AI script {script} for {who}	为 {who} 运行 AI 脚本 {script}
+run AI script {script} at {where} for {who}	在 {where} 为 {who} 运行 AI 脚本 {script}
+once	一次
+run local block	运行本地块
+do nothing	不执行任何操作
+note: {text}	备注：{text}
+end the game in victory for {who}	以 {who} 胜利结束游戏
+end the game in defeat for {who}	以 {who} 失败结束游戏
+end the game in a draw for all players	以所有玩家平局结束游戏
+pause the game	暂停游戏
+resume the game	恢复游戏
+{mod} {n} at memory {addr}	内存 {addr}：{mod} {n}
+change {unit}'s {prop}: {mod} {value}	更改 {unit} 的 {prop}：{mod} {value}
+{unit}'s {prop} is {cmp} {value}	{unit} 的 {prop} 为 {cmp} {value}
+change {type}'s {prop}: {mod} {value}	更改 {type} 的 {prop}：{mod} {value}
+{type}'s {prop} is {cmp} {value}	{type} 的 {prop} 为 {cmp} {value}
+change weapon {weapon}'s {prop}: {mod} {value}	更改武器 {weapon} 的 {prop}：{mod} {value}
+weapon {weapon}'s {prop} is {cmp} {value}	武器 {weapon} 的 {prop} 为 {cmp} {value}
+change upgrade {upgrade}'s {prop}: {mod} {value}	更改升级 {upgrade} 的 {prop}：{mod} {value}
+upgrade {upgrade}'s {prop} is {cmp} {value}	升级 {upgrade} 的 {prop} 为 {cmp} {value}
+change technology {tech}'s {prop}: {mod} {value}	更改科技 {tech} 的 {prop}：{mod} {value}
+technology {tech}'s {prop} is {cmp} {value}	科技 {tech} 的 {prop} 为 {cmp} {value}
+change flingy {flingy}'s {prop}: {mod} {value}	更改 flingy {flingy} 的 {prop}：{mod} {value}
+flingy {flingy}'s {prop} is {cmp} {value}	flingy {flingy} 的 {prop} 为 {cmp} {value}
+change sprite {sprite}'s {prop}: {mod} {value}	更改精灵 {sprite} 的 {prop}：{mod} {value}
+sprite {sprite}'s {prop} is {cmp} {value}	精灵 {sprite} 的 {prop} 为 {cmp} {value}
+change image {image}'s {prop}: {mod} {value}	更改图像 {image} 的 {prop}：{mod} {value}
+image {image}'s {prop} is {cmp} {value}	图像 {image} 的 {prop} 为 {cmp} {value}
+change order {order}'s {prop}: {mod} {value}	更改命令 {order} 的 {prop}：{mod} {value}
+order {order}'s {prop} is {cmp} {value}	命令 {order} 的 {prop} 为 {cmp} {value}
+change item {index} of {list}: {mod} {value}	更改 {list} 的第 {index} 项：{mod} {value}
+item {index} of {list} is {cmp} {value}	{list} 的第 {index} 项为 {cmp} {value}
+{unit}'s {prop}	{unit} 的 {prop}
+{type}'s {prop}	{type} 的 {prop}
+weapon {weapon}'s {prop}	武器 {weapon} 的 {prop}
+upgrade {upgrade}'s {prop}	升级 {upgrade} 的 {prop}
+technology {tech}'s {prop}	科技 {tech} 的 {prop}
+flingy {flingy}'s {prop}	flingy {flingy} 的 {prop}
+sprite {sprite}'s {prop}	精灵 {sprite} 的 {prop}
+image {image}'s {prop}	图像 {image} 的 {prop}
+order {order}'s {prop}	命令 {order} 的 {prop}
+the {which} number in {player}'s chat line after {text}	{player} 聊天行中 {text} 之后的{which}数字
+the {part} at {where}	{where} 的 {part}
+the {part} at x {x}, y {y}	x {x}, y {y} 处的 {part}
+{res} of {player}	{player} 的 {res}
+deaths of {unit} for {player}	{player} 的 {unit} 死亡数
+the current player (0 to 7)	当前玩家（0 到 7）
+item {index} of {list}	{list} 的第 {index} 项
+a random number from {lo} to {hi}	{lo} 到 {hi} 的随机数
+frames since the game started	游戏开始后的帧数
+{mod} {n} kills of {unit} for {player}	{player} 的 {unit} 击杀数：{mod} {n}
+show a leaderboard {label} of who owns the most {unit}, goal {n}	显示排行榜 {label}：谁拥有最多 {unit}，目标 {n}
+show a leaderboard {label} of who has the most {unit} at {where}, goal {n}	显示排行榜 {label}：谁在 {where} 拥有最多 {unit}，目标 {n}
+show a leaderboard {label} of {res}, goal {n}	显示排行榜 {label}：{res}，目标 {n}
+show {text} on line {line} to {to}	在第 {line} 行向 {to} 显示 {text}
+set the next map to {text}	将下一张地图设为 {text}
+show {unit} with {to}'s wireframe	用 {to} 的线框显示 {unit}
+set {player}'s name to {text}	将 {player} 的名称设为 {text}
+color {unit} as {player}'s	将 {unit} 染成 {player} 的颜色
+move {where} to x {x}, y {y}	将 {where} 移到 x {x}, y {y}
+move {where} to {player}'s mouse	将 {where} 移到 {player} 的鼠标处
+shift {where} by x {x}, y {y}	将 {where} 偏移 x {x}, y {y}
+{mod} {n} levels of {upgrade} for {player}	{player} 的 {upgrade} 等级：{mod} {n}
+make {tech} {state} for {player}	使 {player} 的 {tech} {state}
+change {player}'s {prop}: {mod} {value}	更改 {player} 的 {prop}：{mod} {value}
+make {player} {kind}	使 {player} 成为 {kind}
+{player}'s level of {upgrade} is {cmp} {n}	{player} 的 {upgrade} 等级为 {cmp} {n}
+{player} has {tech}	{player} 拥有 {tech}
+{player}'s {prop} is {cmp} {value}	{player} 的 {prop} 为 {cmp} {value}
+{player} can make {unit}	{player} 可以制造 {unit}
+{player} is allied with {other}	{player} 与 {other} 结盟
+{player} shares vision with {other}	{player} 与 {other} 共享视野
+{unit} is selected by {player}	{unit} 被 {player} 选中
+{player} presses {key}	{player} 按下 {key}
+{player} releases {key}	{player} 松开 {key}
+{player} holds {key} down	{player} 按住 {key}
+{player} presses the {button} mouse button	{player} 按下鼠标{button}键
+{player} releases the {button} mouse button	{player} 松开鼠标{button}键
+{player} holds the {button} mouse button down	{player} 按住鼠标{button}键
+{player}'s mouse is in {where}	{player} 的鼠标在 {where} 中
+{player}'s mouse is within {d} pixels of {unit}	{player} 的鼠标距 {unit} 不超过 {d} 像素
+{unit} is in {where}	{unit} 在 {where} 中
+{player}'s {prop}	{player} 的 {prop}
+{player}'s level of {upgrade}	{player} 的 {upgrade} 等级
+how many {unit} {player} has, unfinished too	{player} 的 {unit} 数量，含未完成
+how many finished {unit} {player} has	{player} 已完成的 {unit} 数量
+{player}'s {stat}	{player} 的 {stat}
+{what} of {timer} for {player}	{player} 的 {timer} 的 {what}
+the seconds on the countdown timer	倒计时的秒数
+the X of {player}'s start location	{player} 起始位置的 X
+the Y of {player}'s start location	{player} 起始位置的 Y
+how many units {player} has selected	{player} 选中的单位数量
+the percent of {dtype} damage against {size} units	{dtype} 对 {size} 单位的伤害百分比
+kills of {unit} by {player}	{player} 击杀的 {unit} 数
+{player}'s mouse x on the map	{player} 的鼠标在地图上的 x
+{player}'s mouse y on the map	{player} 的鼠标在地图上的 y
+this computer's player holds {key} down	本机玩家按住 {key}
+this computer's player holds the {button} mouse button down	本机玩家按住鼠标{button}键
+this computer's screen x on the map	本机屏幕在地图上的 x
+this computer's screen y on the map	本机屏幕在地图上的 y
+this computer's mouse x on the map	本机鼠标在地图上的 x
+this computer's mouse y on the map	本机鼠标在地图上的 y
+the center x of {where}	{where} 的中心 x
+the center y of {where}	{where} 的中心 y
+the {part} under {unit}	{unit} 下方的 {part}
+kill all {unit} of {player}	击杀 {player} 的所有 {unit}
+remove all {unit} of {player}	移除 {player} 的所有 {unit}
+show {text} with {a} and {b} on line {line} to {to}	在第 {line} 行向 {to} 显示 {text}，含 {a} 和 {b}
+show {text} in the middle of the screen to {to}	在屏幕中央向 {to} 显示 {text}
+show {text} with {a} and {b} in the middle of the screen to {to}	在屏幕中央向 {to} 显示 {text}，含 {a} 和 {b}
+clear {unit}'s build queue	清空 {unit} 的生产队列
+run {trigger}	运行 {trigger}
+stop this trigger here	在此停止该触发器
+return {value}	返回 {value}
+leave the loop	退出循环
+{mod} {n} deaths of {unit} for {player}, bits {mask}	{player} 的 {unit} 死亡数：{mod} {n}，位 {mask}
+{mod} {n} at memory {addr}, bits {mask}	内存 {addr}：{mod} {n}，位 {mask}
+with a {pct}% chance	以 {pct}% 的概率
+{a} is within {d} pixels of {b}	{a} 距 {b} 不超过 {d} 像素
+{player} has {cmp} {n} deaths of {unit} in bits {mask}	{player} 的 {unit} 死亡数在位 {mask} 中为 {cmp} {n}
+memory at {addr} is {cmp} {n} in bits {mask}	地址 {addr} 的内存在位 {mask} 中为 {cmp} {n}
+the larger of {a} and {b}	{a} 和 {b} 中较大者
+the smaller of {a} and {b}	{a} 和 {b} 中较小者
+the square root of {a}	{a} 的平方根
+the number at memory {addr}	内存 {addr} 处的数字
+{a} AND {b}	{a} AND {b}
+{a} OR {b}	{a} OR {b}
+{a} XOR {b}	{a} XOR {b}
+{a} shifted left by {b}	{a} 左移 {b} 位
+{a} shifted right by {b}	{a} 右移 {b} 位
+{unit} is dead	{unit} 已死亡
+{unit} is alive	{unit} 存活
+create {unit} at {where} for {player} and set {var} to it	在 {where} 为 {player} 创建 {unit} 并存入 {var}
+in button set {set}, replace button {index} with {button}	在按钮集 {set} 中将按钮 {index} 替换为 {button}
+make {unit} show button set {set}	使 {unit} 显示按钮集 {set}
+refresh the buttons	刷新按钮
+the game is a multiplayer game	这是多人游戏
+this computer's game language is {lang}	本机游戏语言为 {lang}
+{player}'s name is {text}	{player} 的名称是 {text}
+the current player is {cmp} {player}	当前玩家为 {cmp} {player}
+{player} types a chat line that starts with {text}	{player} 输入以 {text} 开头的聊天行
+{player} types a chat line that ends with {text}	{player} 输入以 {text} 结尾的聊天行
+{player} types a chat line with {text} in it	{player} 输入包含 {text} 的聊天行
+{player} types {text} in the chat	{player} 在聊天中输入 {text}
+{player} types a chat line	{player} 输入一行聊天
+{unit} has {type} in its queue	{unit} 的队列中有 {type}
+{unit}'s build queue is empty	{unit} 的生产队列为空
+this computer's player (0 to 7)	本机玩家（0 到 7）
+the kind of {player}	{player} 的类型
+the x offset of {d} pixels in direction {a}	方向 {a} 上 {d} 像素的 x 偏移
+the y offset of {d} pixels in direction {a}	方向 {a} 上 {d} 像素的 y 偏移
+how many units {group} has	{group} 的单位数量
+name {unit} {text} in {lang}	在 {lang} 中将 {unit} 命名为 {text}
+name {unit} with the text variable {var}	用文本变量 {var} 命名 {unit}
+change game text {string} to {text} in {lang}	在 {lang} 中将游戏文本 {string} 改为 {text}
+remove {unit}	移除 {unit}
+grow {where} by x {x}, y {y}	将 {where} 扩大 x {x}, y {y}
+set the random seed to {n}	将随机种子设为 {n}
+randomize the random numbers	重新随机化随机数
+send this computer's {value} to {into}	将本机的 {value} 发送到 {into}
+add {unit} to {group}	将 {unit} 添加到 {group}
+make {player} right-click at x {x}, y {y}	使 {player} 在 x {x}, y {y} 右键单击
+make {player} select {unit}	使 {player} 选择 {unit}
+make {player} train {unit}	使 {player} 训练 {unit}
+make {player} ping the minimap at x {x}, y {y}	使 {player} 在小地图 x {x}, y {y} 处发信号
+make {player} pause the game	使 {player} 暂停游戏
+make {player} resume the game	使 {player} 恢复游戏
+timer {timer} {state}	计时器 {timer} {state}
+{do} {timer} with {len} for {player}	{do} {player} 的 {timer}，{len}
+{do} {timer} for {player}	{do} {player} 的 {timer}
+{do} {timer} with {len} {unit}	{do} {timer}，{len} {unit}
+{do} {timer} with {len}	{do} {timer}，{len}
+{do} {timer}	{do} {timer}
+change the time left of {timer}: {mod} {n} {unit}	更改 {timer} 的剩余时间：{mod} {n} {unit}
+{what} of {timer}	{timer} 的 {what}
+show {text} with {a} to {to}	向 {to} 显示 {text}，含 {a}
+show {text} with {a} on line {line} to {to}	在第 {line} 行向 {to} 显示 {text}，含 {a}
+show {text} with {a} in the middle of the screen to {to}	在屏幕中央向 {to} 显示 {text}，含 {a}
+The countdown timer is {cmp} {n}.	倒计时为 {cmp} {n}。
+{player} commands {cmp} {n} {unit}.	{player} 控制 {cmp} {n} 个 {unit}。
+Bring	带到
+{player} brings {cmp} {n} {unit} to {location}.	{player} 将 {cmp} {n} 个 {unit} 带到 {location}。
+Accumulate	积累
+{player} accumulates {cmp} {n} {resource}.	{player} 积累 {cmp} {n} {resource}。
+Kill	击杀
+{player} kills {cmp} {n} {unit}.	{player} 击杀 {cmp} {n} 个 {unit}。
+Command the most	控制最多
+The current player commands the most {unit}.	当前玩家控制最多的 {unit}。
+Command the most at	在位置控制最多
+The current player commands the most {unit} at {location}.	当前玩家在 {location} 控制最多的 {unit}。
+Most kills	击杀最多
+The current player has the most kills of {unit}.	当前玩家击杀 {unit} 最多。
+Highest score	最高分数
+The current player has the highest score: {score}.	当前玩家的分数最高：{score}。
+Most resources	资源最多
+The current player has the most {resource}.	当前玩家的 {resource} 最多。
+{switch} is {state}.	{switch} 为 {state}。
+Elapsed time	经过时间
+The elapsed game time is {cmp} {n}.	游戏经过时间为 {cmp} {n}。
+Mission briefing	任务简报
+Mission briefing.	任务简报。
+Opponents	对手
+{player} has {cmp} {n} opponents in the game.	{player} 在游戏中有 {cmp} {n} 个对手。
+{player} has {cmp} {n} deaths of {unit}.	{player} 的 {unit} 死亡数为 {cmp} {n}。
+Command the least	控制最少
+The current player commands the least {unit}.	当前玩家控制最少的 {unit}。
+Command the least at	在位置控制最少
+The current player commands the least {unit} at {location}.	当前玩家在 {location} 控制最少的 {unit}。
+Least kills	击杀最少
+The current player has the least kills of {unit}.	当前玩家击杀 {unit} 最少。
+Lowest score	最低分数
+The current player has the lowest score: {score}.	当前玩家的分数最低：{score}。
+Least resources	资源最少
+The current player has the least {resource}.	当前玩家的 {resource} 最少。
+{player} has a score of {cmp} {n} ({score}).	{player} 的分数为 {cmp} {n}（{score}）。
+Always.	始终。
+Never.	从不。
+End the game in victory for the current player.	以当前玩家胜利结束游戏。
+End the game in defeat for the current player.	以当前玩家失败结束游戏。
+Preserve the trigger.	保留触发器。
+Wait {ms}.	等待 {ms}。
+Pause game	暂停游戏
+Pause the game.	暂停游戏。
+Unpause game	恢复游戏
+Unpause the game.	恢复游戏。
+Send a transmission to the current player from {unit} at {location}. Play {sound}. Duration: {modifier} {duration}. Text: {text}	从 {location} 的 {unit} 向当前玩家发送通讯。播放 {sound}。时长：{modifier} {duration}。文本：{text}
+Play {sound}.	播放 {sound}。
+Display text message	显示文本消息
+Show this text to the current player: {text}	向当前玩家显示此文本：{text}
+Center view	居中视图
+Center the view of the current player on {location}.	将当前玩家的视图居中到 {location}。
+Create unit with properties	创建带属性的单位
+Create {count} {unit} at {location} for {player}, with the properties {props}.	在 {location} 为 {player} 创建 {count} 个 {unit}，属性为 {props}。
+Set the mission objectives to: {text}	将任务目标设为：{text}
+Set switch	设置开关
+{action} {switch}.	{action} {switch}。
+Set countdown timer	设置倒计时
+Change the countdown timer: {modifier} {n}.	更改倒计时：{modifier} {n}。
+Run AI script	运行 AI 脚本
+Run the AI script {ai}.	运行 AI 脚本 {ai}。
+Run AI script at location	在位置运行 AI 脚本
+Run the AI script {ai} at {location}.	在 {location} 运行 AI 脚本 {ai}。
+Kill unit	击杀单位
+Kill all {unit} of {player}.	击杀 {player} 的所有 {unit}。
+Kill unit at location	击杀位置中的单位
+Kill {count} {unit} of {player} at {location}.	击杀 {player} 在 {location} 的 {count} 个 {unit}。
+Remove unit	移除单位
+Remove all {unit} of {player}.	移除 {player} 的所有 {unit}。
+Remove unit at location	移除位置中的单位
+Remove {count} {unit} of {player} at {location}.	移除 {player} 在 {location} 的 {count} 个 {unit}。
+Set resources	设置资源
+Change the resources of {player}: {modifier} {n} {resource}.	更改 {player} 的资源：{modifier} {n} {resource}。
+Set score	设置分数
+Change the score of {player}: {modifier} {n} points ({score}).	更改 {player} 的分数：{modifier} {n} 分（{score}）。
+Show a minimap ping to the current player at {location}.	在 {location} 向当前玩家显示小地图信号。
+Show {unit} talking to the current player for {ms}.	向当前玩家显示 {unit} 说话 {ms}。
+Mute the unit sounds for the current player.	为当前玩家静音单位声音。
+Unmute the unit sounds for the current player.	为当前玩家恢复单位声音。
+Leaderboard computer players	排行榜电脑玩家
+{state} the computer players in the leader board.	{state}排行榜中的电脑玩家。
+Move location	移动位置
+Move {dest} to the center of {unit} of {player} at {location}.	将 {dest} 移到 {player} 在 {location} 的 {unit} 的中心。
+Move unit	移动单位
+Move {count} {unit} of {player} at {location} to {dest}.	将 {player} 在 {location} 的 {count} 个 {unit} 移到 {dest}。
+Leaderboard (greed)	排行榜（贪婪）
+Show the greed leader board: the player nearest to {n} minerals and gas.	显示贪婪排行榜：最接近 {n} 晶体矿和气体的玩家。
+Set next scenario	设置下一个场景
+Load {text} after this game.	本局游戏后加载 {text}。
+Set doodad state	设置装饰物状态
+{state} the doodad state of {unit} of {player} at {location}.	{state} {player} 在 {location} 的 {unit} 的装饰物状态。
+Set invincibility	设置无敌
+{state} the invincibility of {unit} of {player} at {location}.	{state} {player} 在 {location} 的 {unit} 的无敌。
+Create {count} {unit} at {location} for {player}.	在 {location} 为 {player} 创建 {count} 个 {unit}。
+Set deaths	设置死亡数
+Change the deaths of {unit} for {player}: {modifier} {n}.	更改 {player} 的 {unit} 死亡数：{modifier} {n}。
+Order all {unit} of {player} at {location}: {order} to {dest}.	命令 {player} 在 {location} 的所有 {unit}：{order} 到 {dest}。
+Comment: {text}	注释：{text}
+Give units to player	将单位给予玩家
+Give {count} {unit} of {player} at {location} to {to}.	将 {player} 在 {location} 的 {count} 个 {unit} 给予 {to}。
+Modify unit hit points	修改单位生命值
+Set the hit points of {count} {unit} of {player} at {location} to {percent}.	将 {player} 在 {location} 的 {count} 个 {unit} 的生命值设为 {percent}。
+Modify unit energy	修改单位能量
+Set the energy of {count} {unit} of {player} at {location} to {percent}.	将 {player} 在 {location} 的 {count} 个 {unit} 的能量设为 {percent}。
+Modify unit shield points	修改单位护盾
+Set the shields of {count} {unit} of {player} at {location} to {percent}.	将 {player} 在 {location} 的 {count} 个 {unit} 的护盾设为 {percent}。
+Modify unit resource amount	修改单位资源量
+Set the resources of {count} resource sources of {player} at {location} to {n}.	将 {player} 在 {location} 的 {count} 个资源点的储量设为 {n}。
+Modify unit hangar count	修改单位机库数量
+Add at most {n} to the hangar of {count} {unit} of {player} at {location}.	为 {player} 在 {location} 的 {count} 个 {unit} 的机库最多增加 {n}。
+Pause timer	暂停计时器
+Pause the countdown timer.	暂停倒计时。
+Unpause timer	恢复计时器
+Unpause the countdown timer.	恢复倒计时。
+End the game in a draw for all players that are not allied.	以所有未结盟玩家平局结束游戏。
+Set alliance status	设置联盟状态
+Set {player} to {alliance} for the current player.	对当前玩家将 {player} 设为 {alliance}。
+Disable debug mode	禁用调试模式
+Turn off the debug mode.	关闭调试模式。
+Enable debug mode	启用调试模式
+Turn on the debug mode.	打开调试模式。
+Show the leader board for the most control of {unit}. Label: {text}	显示控制 {unit} 最多的排行榜。标签：{text}
+Show the leader board for the most control of {unit} at {location}. Label: {text}	显示在 {location} 控制 {unit} 最多的排行榜。标签：{text}
+Show the leader board for the most {resource}. Label: {text}	显示 {resource} 最多的排行榜。标签：{text}
+Show the leader board for the most kills of {unit}. Label: {text}	显示击杀 {unit} 最多的排行榜。标签：{text}
+Show the leader board for the most points ({score}). Label: {text}	显示分数最高（{score}）的排行榜。标签：{text}
+Show the leader board for the player nearest to control of {n} {unit}. Label: {text}	显示最接近控制 {n} 个 {unit} 的玩家的排行榜。标签：{text}
+Show the leader board for the player nearest to control of {n} {unit} at {location}. Label: {text}	显示最接近在 {location} 控制 {n} 个 {unit} 的玩家的排行榜。标签：{text}
+Show the leader board for the player nearest to {n} {resource}. Label: {text}	显示最接近 {n} {resource} 的玩家的排行榜。标签：{text}
+Show the leader board for the player nearest to {n} kills of {unit}. Label: {text}	显示最接近击杀 {n} 个 {unit} 的玩家的排行榜。标签：{text}
+Show the leader board for the player nearest to {n} points ({score}). Label: {text}	显示最接近 {n} 分（{score}）的玩家的排行榜。标签：{text}
+not set	未设置
+set to	设为
+add	增加
+subtract	减去
+Foes	敌人
+Neutral players	中立玩家
+Non-allied victory players	非联盟胜利玩家
+Unused 	未使用  
+Player #	玩家 #
+men	部队
+factories	工厂
+no sound	无声音
+ ms	  毫秒
+ second	  秒
+ seconds	  秒
+all	所有
+advanced	高级
+default value: 	默认值：
+No actions	无动作
+No conditions	无条件
+{player} brings {cmp} {amount} {unit} to {location}	{player} 将 {cmp} {amount} 个 {unit} 带到 {location}
+{player} commands {cmp} {amount} {unit}	{player} 控制 {cmp} {amount} 个 {unit}
+{player} commands the least {unit} at {location}	{player} 在 {location} 控制最少的 {unit}
+{player} commands the most {unit} at {location}	{player} 在 {location} 控制最多的 {unit}
+{player} has killed {cmp} {amount} {unit}	{player} 击杀了 {cmp} {amount} 个 {unit}
+Kill the least	击杀最少
+{player} has killed the least {unit}	{player} 击杀的 {unit} 最少
+Kill the most	击杀最多
+{player} has killed the most {unit}	{player} 击杀的 {unit} 最多
+{player} has suffered {cmp} {amount} deaths of {unit}	{player} 的 {unit} 死亡数为 {cmp} {amount}
+{player} has {cmp} {amount} {resource}	{player} 有 {cmp} {amount} {resource}
+{player} has the least {resource}	{player} 的 {resource} 最少
+{player} has the most {resource}	{player} 的 {resource} 最多
+{player} has {cmp} {amount} {score} points	{player} 有 {cmp} {amount} {score} 分
+{player} has the lowest {score} score	{player} 的 {score} 分数最低
+{player} has the highest {score} score	{player} 的 {score} 分数最高
+The elapsed game time is {cmp} {seconds} seconds	游戏经过时间为 {cmp} {seconds} 秒
+The countdown timer is {cmp} {seconds} seconds	倒计时为 {cmp} {seconds} 秒
+{player} has {cmp} {amount} opponents	{player} 有 {cmp} {amount} 个对手
+{switch} is {state}	{switch} 为 {state}
+Variable {variable} is {cmp} {amount}	变量 {variable} 为 {cmp} {amount}
+Create {amount} {unit} at {location} for {player}	在 {location} 为 {player} 创建 {amount} 个 {unit}
+Create {amount} {unit} at {location} for {player} with {props}	在 {location} 为 {player} 创建 {amount} 个 {unit}，属性 {props}
+Kill {amount} {unit} for {player} at {location}	击杀 {player} 在 {location} 的 {amount} 个 {unit}
+Remove {amount} {unit} for {player} at {location}	移除 {player} 在 {location} 的 {amount} 个 {unit}
+Move {amount} {unit} for {player} at {from} to {to}	将 {player} 在 {from} 的 {amount} 个 {unit} 移到 {to}
+Order {unit} owned by {player} at {from} to {order} to {to}	命令 {player} 在 {from} 的 {unit} {order} 到 {to}
+Give {amount} {unit} owned by {from} at {location} to {to}	将 {from} 在 {location} 的 {amount} 个 {unit} 给予 {to}
+Modify units	修改单位
+Set {mod} of {amount} {unit} for {player} at {location} to {percent} percent	将 {player} 在 {location} 的 {amount} 个 {unit} 的 {mod} 设为百分之 {percent}
+Move a location	移动位置
+Center {to} on {unit} owned by {player} at {from}	将 {to} 居中到 {player} 在 {from} 的 {unit}
+{state} the doodad {unit} for {player} at {location}	{state} {player} 在 {location} 的装饰物 {unit}
+{state} invincibility of {unit} for {player} at {location}	{state} {player} 在 {location} 的 {unit} 的无敌
+Set {resource} of {player} to {amount}	将 {player} 的 {resource} 设为 {amount}
+Add resources	增加资源
+Add {amount} {resource} for {player}	为 {player} 增加 {amount} {resource}
+Subtract resources	减少资源
+Subtract {amount} {resource} from {player}	从 {player} 减去 {amount} {resource}
+Set {score} points of {player} to {amount}	将 {player} 的 {score} 分数设为 {amount}
+Add score	增加分数
+Add {amount} {score} points for {player}	为 {player} 增加 {amount} {score} 分
+Subtract score	减少分数
+Subtract {amount} {score} points from {player}	从 {player} 减去 {amount} {score} 分
+Set the deaths of {unit} for {player} to {amount}	将 {player} 的 {unit} 死亡数设为 {amount}
+Add deaths	增加死亡数
+Add {amount} deaths of {unit} for {player}	为 {player} 增加 {amount} 次 {unit} 死亡
+Subtract deaths	减少死亡数
+Subtract {amount} deaths of {unit} from {player}	从 {player} 减去 {amount} 次 {unit} 死亡
+{state} {switch}	{state} {switch}
+Show {text} to {player}	向 {player} 显示 {text}
+Play {sound} for {player}	为 {player} 播放 {sound}
+Set the mission objectives of {player} to {text}	将 {player} 的任务目标设为 {text}
+Center the view of {player} on {location}	将 {player} 的视图居中到 {location}
+Show a minimap ping at {location} for {player}	在 {location} 向 {player} 显示小地图信号
+Show the portrait of {unit} to {player} for {seconds} seconds	向 {player} 显示 {unit} 的肖像 {seconds} 秒
+Set {target} as {status} of {player}	将 {target} 设为 {player} 的 {status}
+{state} the shared vision of {target} for {player}	{state} {target} 对 {player} 的共享视野
+Run the AI script {script} for {player}	为 {player} 运行 AI 脚本 {script}
+Run the AI script {script} at {location} for {player}	在 {location} 为 {player} 运行 AI 脚本 {script}
+End the game in victory for {player}	以 {player} 胜利结束游戏
+End the game in defeat for {player}	以 {player} 失败结束游戏
+End the game in a draw for {player}	以 {player} 平局结束游戏
+Set the countdown timer to {seconds} seconds	将倒计时设为 {seconds} 秒
+Add to countdown timer	增加倒计时
+Add {seconds} seconds to the countdown timer	倒计时增加 {seconds} 秒
+Subtract from countdown timer	减少倒计时
+Subtract {seconds} seconds from the countdown timer	倒计时减少 {seconds} 秒
+Pause countdown timer	暂停倒计时
+Pause the countdown timer	暂停倒计时
+Continue countdown timer	继续倒计时
+Continue the countdown timer	继续倒计时
+Pause the game (single player)	暂停游戏（单人）
+Continue the game	继续游戏
+Continue the game (single player)	继续游戏（单人）
+Set the next scenario to {text}	将下一个场景设为 {text}
+Leaderboard (points)	排行榜（分数）
+Show the leaderboard {text} of {score} points	显示 {score} 分数的排行榜 {text}
+Leaderboard (resources)	排行榜（资源）
+Show the leaderboard {text} of {resource}	显示 {resource} 的排行榜 {text}
+Leaderboard (kills)	排行榜（击杀）
+Show the leaderboard {text} of kills of {unit}	显示击杀 {unit} 的排行榜 {text}
+Leaderboard (control)	排行榜（控制）
+Show the leaderboard {text} of {unit}	显示 {unit} 的排行榜 {text}
+Leaderboard (control at location)	排行榜（在位置控制）
+Show the leaderboard {text} of {unit} at {location}	显示 {unit} 在 {location} 的排行榜 {text}
+Show the leaderboard {text} of resources	显示资源的排行榜 {text}
+Leaderboard goal (points)	排行榜目标（分数）
+Show the leaderboard {text} of {score} points with the goal {goal}	显示 {score} 分数的排行榜 {text}，目标 {goal}
+Leaderboard goal (resources)	排行榜目标（资源）
+Show the leaderboard {text} of {resource} with the goal {goal}	显示 {resource} 的排行榜 {text}，目标 {goal}
+Leaderboard goal (kills)	排行榜目标（击杀）
+Show the leaderboard {text} of kills of {unit} with the goal {goal}	显示击杀 {unit} 的排行榜 {text}，目标 {goal}
+Leaderboard goal (control)	排行榜目标（控制）
+Show the leaderboard {text} of {unit} with the goal {goal}	显示 {unit} 的排行榜 {text}，目标 {goal}
+Leaderboard goal (control at location)	排行榜目标（在位置控制）
+Show the leaderboard {text} of {unit} at {location} with the goal {goal}	显示 {unit} 在 {location} 的排行榜 {text}，目标 {goal}
+Leaderboard goal (greed)	排行榜目标（贪婪）
+Show the leaderboard {text} of resources with the goal {goal}	显示资源的排行榜 {text}，目标 {goal}
+{state} the computer players in the leaderboard	{state}排行榜中的电脑玩家
+Wait {ms} milliseconds (program runner)	等待 {ms} 毫秒（程序运行器）
+Run the waiting triggers	运行等待的触发器
+Clear the waiting triggers	清除等待的触发器
+Start a timer	启动计时器
+Start the timer {timer} with {seconds} seconds	启动计时器 {timer}，{seconds} 秒
+Stop a timer	停止计时器
+Stop the timer {timer}	停止计时器 {timer}
+Timer ends	计时器结束
+The timer {timer} ends	计时器 {timer} 结束
+Timer runs	计时器运行
+The timer {timer} runs	计时器 {timer} 运行
+Click to type a size: 16 to 256 tiles	单击以输入尺寸：16 到 256 图块
+Could not save the protected terrain: 	无法保存受保护的地形：
+Exclude specific units	排除特定单位
+Height (16 to 256 tiles)	高度（16 到 256 图块）
+Height: type a size from 16 to 256	高度：输入 16 到 256 的尺寸
+No unit excluded	未排除单位
+Only:	仅：
+Protect the terrain (%d tiles)	保护地形（%d 图块）
+Protected terrain is hidden (View > Layers shows it again)	受保护的地形已隐藏（视图 > 图层可再次显示）
+Unprotect the terrain (%d tiles)	取消保护地形（%d 图块）
+Width (16 to 256 tiles)	宽度（16 到 256 图块）
+Width: type a size from 16 to 256	宽度：输入 16 到 256 的尺寸
+Counts the units of one type that a player has inside a location. It counts only finished units. At most also counts buildings that are under construction.	统计玩家在某位置内拥有的一种单位的数量。只统计已完成的单位。“至多”还会统计在建的建筑。
+This condition does not count Scanner Sweep and Map Revealer. A unit that dies in this frame is counted until the next frame.	此条件不统计 Scanner Sweep 和 Map Revealer。在本帧死亡的单位会统计到下一帧。
+Counts all the units of one type that a player owns, anywhere on the map.	统计玩家在整张地图上拥有的一种单位的总数。
+Reads the game's own table of unit counts, for one player and one unit type. It is fast, and it can count only the finished units.	读取游戏自身的单位数量表，针对一个玩家和一种单位。速度快，并且可以只统计已完成的单位。
+It counts one unit type of one player. For Men, Buildings or a group of players, use Units owned.	它统计一个玩家的一种单位。对于部队、建筑或一组玩家，请使用“拥有的单位”。
+This condition is true for the player who owns the most units of the type. It compares only the players that the trigger runs for. The player is the current player by default (inside For each player, each player in turn); you can select another.	对拥有该类型单位最多的玩家，此条件为真。它只比较触发器所针对的玩家。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+This condition is the same as Owns the most, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	此条件与“拥有最多”相同，但只统计位置内的单位。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+This condition is true for the player who owns the fewest units of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	对拥有该类型单位最少的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+This condition is the same as Owns the fewest, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	此条件与“拥有最少”相同，但只统计位置内的单位。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Checks the state of one unit. The unit comes from For each unit, from a unit selected on the map, or from a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	检查一个单位的状态。单位来自“对每个单位”、地图上选择的单位或单位变量。状态有：潜地、隐形、在运输工具中、飞行、幻象、已完成和正在死亡。
+Checks one unit's type.	检查一个单位的类型。
+Checks if one unit has an order, and if the order is on another unit. Examples are attack, follow, repair and spells on a unit.	检查一个单位是否有某个命令，以及该命令是否针对另一个单位。例如攻击、跟随、修理和对单位施放的法术。
+The unit and the target can be the unit of For each unit, a unit variable or a unit on the map. The game changes some orders while a unit does them. If the condition is not true, check the order in the Data workspace.	单位和目标可以是“对每个单位”中的单位、单位变量或地图上的单位。单位执行某些命令时，游戏会更改这些命令。如果条件不为真，请在“数据”工作区中检查该命令。
+True when one unit has the order on a point that is less than the range away. Then the condition moves the first location to the unit and the second location to the point. It also stops the unit, so the order does not occur. Use it to make new spells from the orders of the game.	当一个单位对距离小于射程的某点有该命令时为真。然后此条件将第一个位置移到单位处，将第二个位置移到该点。它还会让单位停下，因此命令不会执行。可用它把游戏的命令做成新法术。
+This condition changes the game when it is true. Use it one time for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	此条件为真时会改变游戏。每个单位只使用一次，例如放在“对每个单位”中。如果该点更远，条件为假，单位继续执行命令。由于命令没有执行，单位不消耗能量。
+True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as A unit casts an order on a point, but for orders on a unit.	当一个单位对另一个单位有该命令，且目标与该单位的距离小于射程时为真。然后此条件将第一个位置移到单位处，将第二个位置移到目标处，并让单位停下。它与“单位对一点施放命令”相同，但用于针对单位的命令。
+This condition changes the game when it is true. See A unit casts an order on a point. To keep the target, first set a unit variable to the unit's order target.	此条件为真时会改变游戏。请参阅“单位对一点施放命令”。要保留目标，请先将单位变量设为该单位的命令目标。
+Checks if a unit is dying or dead, and if the player attacked it last. Use it for bounties, kill messages and respawns.	检查单位是否正在死亡或已死亡，以及最后攻击它的是否是该玩家。用于赏金、击杀消息和重生。
+It is true on each trigger cycle while the unit dies, and it can stay true after that. Check it on every trigger cycle. To give a bounty once, use a flag or clear the unit variable. For a unit variable or a unit selected on the map, the built map also checks that the slot holds the same unit.	单位死亡期间，它在每个触发器周期都为真，之后也可能保持为真。请在每个触发器周期检查它。若只给一次赏金，请使用标志或清空单位变量。对于单位变量或地图上选择的单位，构建的地图还会检查槽位中是否仍是同一单位。
+Checks one unit's owner.	检查一个单位的所有者。
+Counts the units of the type that the player has killed. If a player kills its own units, these kills do not count.	统计玩家击杀的该类型单位。玩家击杀自己的单位不计入。
+This condition is true for the player with the most kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	对击杀该类型单位最多的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+This condition is true for the player with the fewest kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	对击杀该类型单位最少的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Counts the units of the type that the player has lost. Set deaths also changes this counter.	统计玩家损失的该类型单位。“设置死亡数”也会更改此计数。
+Units that Remove unit takes away do not count. Suicide units that explode do not count.	被“移除单位”移除的单位不计入。自爆的单位不计入。
+Checks the minerals of the player, the gas, or the two together.	检查玩家的晶体矿、气体或两者之和。
+This condition is true for the player with the most resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	对资源最多的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+This condition is true for the player with the fewest resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	对资源最少的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Checks one of the scores of the player. Custom is a free score for use with Set score.	检查玩家的一项分数。“自定义”是可与“设置分数”一起自由使用的分数。
+This condition is true for the player with the highest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	对该类分数最高的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+This condition is true for the player with the lowest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	对该类分数最低的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Ends is true for one trigger cycle, when the time is over. The other states are true for as long as the timer has that state.	“结束”只在时间到时的一个触发器周期内为真。其他状态在计时器处于该状态期间一直为真。
+Counts the game seconds since the start of the game, at the game speed that the players selected.	按玩家选择的游戏速度，统计游戏开始以来的游戏秒数。
+Triggers do not run each second, so Exactly can miss the time. Use At least.	触发器并非每秒运行，因此“恰好”可能错过该时间。请使用“至少”。
+Checks the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Timer.	检查屏幕顶部的倒计时。它是游戏唯一的计时器。自己的计时器请使用“计时器”。
+Exactly can miss the time. Use At most or At least.	“恰好”可能错过该时间。请使用“至多”或“至少”。
+Checks one of the 256 switches. A switch is on (set) or off (cleared).	检查 256 个开关之一。开关为开（已设置）或关（已清除）。
+Compares two numbers, for example variables, array values or sums. Numbers are whole numbers and are never negative.	比较两个数字，例如变量、数组值或总和。数字为整数，且永远不为负。
+This condition is true when a flag variable is on.	当标志变量为开时，此条件为真。
+Counts the opponents that are still in the game.	统计仍在游戏中的对手。
+This condition is true when a human or computer player plays the slot and has not left the game.	当该位置由人类或电脑玩家使用且未离开游戏时，此条件为真。
+Checks what plays the slot in the game: a human, a computer, a rescuable or a neutral player, or a player who left.	检查游戏中该位置由谁使用：人类、电脑、可营救或中立玩家，或已离开的玩家。
+This condition is always true. The actions run each time the game checks the trigger.	此条件始终为真。每次游戏检查触发器时，动作都会运行。
+This condition is never true. Use it to switch off a trigger without deleting it.	此条件永远不为真。用它可以关闭触发器而不删除它。
+This condition is true when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	当其中一个或多个条件为真时，此条件为真。触发器的其他条件必须全部为真。
+This condition is true when none of the conditions inside it are true. With one condition, it is Not.	当其中没有任何条件为真时，此条件为真。只有一个条件时，它就是“非”。
+It is not true when only some of them are true. For Not both, put a None of these round each condition, and the two in Any of these.	只有部分条件为真时，它不为真。要表示“非两者同时”，请在每个条件外套一个“以下均不成立”，再将两者放入“以下任一”。
+Compares a 4-byte value in StarCraft's memory.	比较 StarCraft 内存中的一个 4 字节值。
+If Remastered does not permit an address, the game ends. Use the typed blocks where possible.	如果重制版不允许某个地址，游戏会结束。请尽可能使用专用的块。
+A condition in epScript. Use it when no block does what you need.	用 epScript 写的条件。没有合适的块时使用。
+Runs Then when all its conditions are true. If / else also has blocks for when they are not.	所有条件为真时运行“则”。“如果 / 否则”还有条件不成立时的块。
+Runs Then when all its conditions are true. If not, it runs Else.	所有条件为真时运行“则”，否则运行“否则”。
+Runs its actions one time for each player in the group that is still in the game. During each run, that player is the current player.	对组中每个仍在游戏中的玩家各运行一次动作。每次运行期间，该玩家为当前玩家。
+Runs its actions a number of times. Inside the loop, the counter value is the number of the round. The first round is 0.	将动作运行若干次。循环内，计数器的值是轮次编号。第一轮为 0。
+It checks up to 1,700 units each time it runs. Keep the actions inside short. Check the cheapest things first.	每次运行最多检查 1,700 个单位。请保持其中的动作简短，并先检查开销最小的内容。
+Put it where it runs every trigger cycle (On every trigger cycle). If it runs less often, it sees only the units made since then, up to a limit.	请放在每个触发器周期都会运行的地方（“每个触发器周期”）。如果运行得较少，它只能看到此后创建的单位，且有上限。
+Runs its actions once for each whole number from the first to the last (both included). Inside the loop, the counter value is the number.	对从第一个到最后一个（两者均包含）的每个整数各运行一次动作。循环内，计数器的值就是该数字。
+Repeats its actions while its conditions are true, up to the given number of times. This limit prevents a game freeze.	条件为真时重复动作，最多重复给定的次数。此限制可防止游戏卡死。
+It runs for all items each time. A long list in a trigger that runs each cycle uses much time.	每次都会对所有项目运行。在每个周期都运行的触发器中，长列表会耗费大量时间。
+Runs its actions for each unit that a player has selected (12 at most). Inside the loop, the unit is "the unit".	对玩家选中的每个单位（最多 12 个）运行动作。循环内，该单位为“该单位”。
+Runs its actions one time for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	对游戏中符合该类型、使用该种族且属于该队伍的每个玩家各运行一次动作。类型有人类、电脑、中立、可营救和开放。游戏在大厅之后确定这些。每次运行期间，该玩家为当前玩家。
+Creates units around the center of the location, where there is space for them.	在位置中心周围有空间的地方创建单位。
+A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	无论选择哪个玩家，Mineral Field 或 Vespene Geyser 都属于玩家 12。建筑只会在可放置处创建。在其他地形或其他建筑上，游戏会显示“Unit unplaceable”并且不创建单位。游戏无法用触发器创建某些单位类型。例如：Larva、Egg、Interceptor、Scarab、炮塔、Dark Swarm 等法术、Start Location，以及 Installation 地图的门和陷阱。
+Creates the first unit type at the first location and the second unit type at the second location, for the player. The first unit attacks the second unit, and the game removes both units after 2 game frames. Use it to show a weapon that flies from one place to another place.	为玩家在第一个位置创建第一种单位，在第二个位置创建第二种单位。第一个单位攻击第二个单位，2 个游戏帧后游戏移除两者。用于显示武器从一处飞到另一处。
+Use units that fire at once, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	请使用能立即开火的单位，例如在“数据”工作区中修改过的单位。需要先转向或移动的单位可能在开火前就消失。当地图有 1700 个单位时，此块不执行任何操作。
+Creates units with set values for hit points, shields, energy and states.	创建具有指定生命值、护盾、能量和状态的单位。
+Kills units with their death animation.	击杀单位并播放死亡动画。
+It also kills units of the type that are in transports at the location. These units do not count toward the number.	它也会击杀该位置运输工具内的同类型单位。这些单位不计入数量。
+Removes units with no death and no score.	移除单位，不计死亡也不计分数。
+Gives units to another player. The units lose their rally points.	将单位给予其他玩家。单位会失去集结点。
+Teleports units to another location.	将单位传送到另一个位置。
+Orders units to move, patrol or attack-move.	命令单位移动、巡逻或攻击移动。
+Sets hit points as a percentage of the maximum.	按最大值的百分比设置生命值。
+Sets shields as a percentage of the maximum.	按最大值的百分比设置护盾。
+Sets energy as a percentage of the maximum.	按最大值的百分比设置能量。
+Sets the minerals or gas that are left in mineral fields and geysers.	设置矿区和气矿中剩余的晶体矿或气体。
+Changes the number of interceptors or scarabs. It does not change spider mines.	更改拦截机或圣甲虫的数量。不更改蜘蛛雷。
+Makes units invincible or not invincible. Invincible units take no damage.	使单位无敌或不再无敌。无敌单位不受伤害。
+Opens and closes doors, and switches traps on and off.	开关门，以及打开或关闭陷阱。
+Kills one unit.	击杀一个单位。
+Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum (for energy: 200, or 250 for a hero or with the unit's energy upgrade). A decrease stops at 0. A unit with no hit points dies.	增加或减少一个单位的生命值、护盾或能量。增加时止于单位的最大值（能量：200；英雄或有能量升级时为 250）。减少时止于 0。没有生命值的单位会死亡。
+Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	给一个单位下达不需要地点和目标的命令，例如停止、保持位置、潜地或攻城模式。
+The block writes the order into the unit, as StarCraft does for a command. Give only an order that the unit can do: a marine cannot burrow, and a spell needs its research and energy. Otherwise the unit can stop or do nothing.	此块像 StarCraft 处理命令一样把命令写入单位。只下达单位能执行的命令：陆战队员不能潜地，法术需要相应的研究和能量。否则单位可能停下或什么都不做。
+Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	给一个单位下达针对某地点（位置的中心）的命令。例如移动、攻击移动、巡逻和区域法术。
+Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	给一个单位下达针对地图某点的命令，单位为像素（32 像素为一个图块）。例如移动、攻击移动、巡逻和区域法术。
+Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	给一个单位下达针对另一个单位的命令。例如攻击、跟随、修理、装入运输工具和对单位施放的法术。
+Orders a Terran SCV, a Zerg Drone or a Protoss Probe to build a building at the middle of a location. The block uses the build order of the worker's race.	命令 Terran SCV、Zerg Drone 或 Protoss Probe 在位置中心建造建筑。此块使用该工人种族的建造命令。
+The block writes the order into the unit, as StarCraft does for a command (see Order one unit to a location). For other units than the three workers, the block does nothing.	此块像 StarCraft 处理命令一样把命令写入单位（参阅“命令一个单位前往位置”）。对三种工人以外的单位，此块不执行任何操作。
+Makes a Zerg Larva morph into a unit type. A Zerg Egg or a Zerg Cocoon that does not morph yet also starts to morph. An example is an egg that a trigger created.	使 Zerg Larva 变形为某种单位。尚未变形的 Zerg Egg 或 Zerg Cocoon 也会开始变形。例如由触发器创建的卵。
+The player does not pay minerals or gas. For other units, the block does nothing.	玩家不支付晶体矿或气体。对其他单位，此块不执行任何操作。
+Puts a unit type in the build queue of a building or a unit, and starts to train it. The player does not pay minerals or gas.	将某种单位放入建筑或单位的生产队列并开始训练。玩家不支付晶体矿或气体。
+Use it only when the unit trains nothing. Otherwise the new unit type replaces the unit that it trains now. The block does not check if the unit can train the unit type.	仅在单位没有训练任何东西时使用。否则新的单位类型会替换正在训练的单位。此块不检查该单位能否训练该类型。
+Puts one unit in a control group of a player, as if the player selected it and pressed Ctrl and the number key. The group is the number key, 0 to 9. A group has 12 places, 0 to 11.	将一个单位放入玩家的编队，如同玩家选中它并按下 Ctrl 和数字键。编队为数字键 0 到 9。一个编队有 12 个位置，0 到 11。
+The unit replaces the unit in that place. The block does not change the other places of the group, and it does not remove the unit from other groups.	该单位会替换那个位置上的单位。此块不更改编队的其他位置，也不会把单位从其他编队中移除。
+Gives one unit to another player, as Give units does: the unit's color, the units owned and the supply change too.	像“转让单位”一样将一个单位给予其他玩家：单位的颜色、拥有的单位数和人口也会改变。
+Do not give away units inside a loop over the units of that player. This breaks the loop. Collect the units first. The block uses location 255 for a moment, then puts it back. Sometimes only the owner and the color change. This happens when another unit of the same type and owner is on the same point, for example air units. It also happens when the unit is in a transport or a bunker. Then Units owned and the supply still count the unit for the old player.	不要在遍历该玩家单位的循环内给出单位。这会破坏循环。请先收集单位。此块会暂时使用位置 255，然后将其还原。有时只有所有者和颜色改变。当同类型、同所有者的另一个单位在同一点上（例如空中单位）时会这样。单位在运输工具或地堡中时也会这样。此时“拥有的单位”和人口仍把该单位计入原玩家。
+Turns invincibility on or off for one unit.	打开或关闭一个单位的无敌。
+Moves the location so that its center is on the unit.	移动位置，使其中心位于单位上。
+Sets hit points as whole points, not as a percentage.	以整数点数而非百分比设置生命值。
+Gives, takes or sets minerals and gas.	给予、扣除或设置晶体矿和气体。
+If you subtract, the value does not go below 0.	减去时，值不会低于 0。
+Changes a score. Custom is a free score for your use.	更改分数。“自定义”是供你自由使用的分数。
+Changes a death count. Classic maps used death counts as counters. Variables do that job and do not change real deaths.	更改死亡数。经典地图用死亡数作为计数器。变量可以完成这项工作，且不会改变真实的死亡数。
+Makes a player the current player. The actions after it that act for the current player then act for this player: Display text, Talking portrait, the text variables and the camera. This lasts until the trigger ends or the current player changes again.	将某玩家设为当前玩家。其后作用于当前玩家的动作便作用于该玩家：显示文本、说话的肖像、文本变量和镜头。持续到触发器结束或当前玩家再次改变。
+Inside For each player, it changes the player that the loop is on: the rest of that run acts for the new player. Each player's own screen shows what an action does for that player only.	在“对每个玩家”内，它会更改循环当前的玩家：该次运行的其余部分作用于新玩家。每个玩家自己的屏幕只显示对该玩家执行的动作。
+Makes players allies or enemies. The player is the current player by default (inside For each player, each player in turn); you can select another.	使玩家成为盟友或敌人。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Lets a player train or build a unit type, or stops it. The button of a unit type that the player cannot make is gray.	允许或禁止玩家训练或建造某种单位。玩家无法制造的单位类型，其按钮为灰色。
+Units in training are not stopped. A computer player's AI does not make a unit type that it cannot make.	正在训练的单位不会停止。电脑玩家的 AI 不会制造其无法制造的单位类型。
+Gives the vision of one player to another player, or takes it away. It works for any two players; the AI script Turn ON Shared Vision works only for the current player.	将一个玩家的视野给予另一个玩家，或收回。适用于任意两个玩家；AI 脚本 Turn ON Shared Vision 只适用于当前玩家。
+Makes the game screen darker or brighter. 31 is the usual brightness and 0 is black.	使游戏屏幕变暗或变亮。31 为正常亮度，0 为黑色。
+To fade, change the value a step on each trigger cycle. The game sets the brightness itself when the game is paused or a transmission talks.	要淡入淡出，请在每个触发器周期将值改变一级。游戏暂停或播放通讯时，游戏会自行设置亮度。
+Changes the part of a weapon's damage that units of a size take, for all weapons of a damage type. 100 is the full damage.	更改某一体型的单位所受武器伤害的比例，适用于某伤害类型的所有武器。100 为全额伤害。
+It changes the rule for all players and all units.	它会更改所有玩家和所有单位的规则。
+Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. For one player or all of them. The text can hold values: type {gold} or {wave + 1}, or use Insert value for a variable or a value from the game. Each shows as it is when the text shows. (It replaces Display text, Print and Print at: search for them finds it.)	将文字显示为消息，或显示在 12 条消息行之一。第 12 行是屏幕中央，游戏在那里显示错误消息。可对一个玩家或所有玩家显示。文本可包含值：输入 {gold} 或 {wave + 1}，或用“插入值”插入变量或游戏中的值。每个值按文本显示时的数值显示。（它取代“显示文本”、Print 和 Print at：搜索它们会找到此块。）
+To show a brace, type it two times: {{ or }}.	要显示花括号，请输入两次：{{ 或 }}。
+Writes a text into a text variable. The text can hold values, as in Display text: {gold}, {wave + 1}, a player's name, colors, or another text variable. Each player has their own copy of a text variable: the block changes the current player's copy. Show it with Display text: insert the variable as a value.	将文本写入文本变量。文本可包含值，与“显示文本”相同：{gold}、{wave + 1}、玩家名称、颜色或另一个文本变量。每个玩家都有文本变量的自己的副本：此块更改当前玩家的副本。用“显示文本”显示它：将变量作为值插入。
+A text variable holds at most its maximum length: 218 letters, or what the variable sets. A longer text writes past its end and spoils other texts of the map.	文本变量最多容纳其最大长度：218 个字母，或变量所设的长度。更长的文本会写到末尾之外，破坏地图的其他文本。
+Adds a text at the end of a text variable, with values as in Display text. Each player has their own copy: the block changes the current player's copy. Set a text variable or Clear a text variable starts it again.	在文本变量末尾添加文本，可带值，与“显示文本”相同。每个玩家都有自己的副本：此块更改当前玩家的副本。“设置文本变量”或“清空文本变量”会重新开始。
+Makes a text variable empty, for the current player. Then Add to a text variable writes from its start.	为当前玩家清空文本变量。之后“添加到文本变量”会从头写入。
+Empties the 11 message lines (line 12, the center of the screen, keeps its text).	清空 11 条消息行（第 12 行即屏幕中央保留其文本）。
+Shows a message in the chat area.	在聊天区域显示消息。
+Shows a message. Each {} in the message is replaced by a value, in sequence.	显示消息。消息中的每个 {} 依次替换为一个值。
+Sets the text in the Objectives menu.	设置“目标”菜单中的文本。
+Plays a sound file stored in the map.	播放存储在地图中的声音文件。
+Animates the portrait for the current player.	为当前玩家播放肖像动画。
+Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	显示经典的肖像消息：单位在小地图上闪烁，其肖像说话达指定时间，同时播放声音并显示文本。
+It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Show text, Talking portrait and Play a sound do the same and do not pause triggers.	在时间结束前，它会暂停该玩家的其他触发器。请将时间设为声音的长度。“显示文字”“说话的肖像”和“播放声音”效果相同，且不会暂停触发器。
+Stops the voices of units, for transmissions and cutscenes.	停止单位语音，用于通讯和过场。
+Starts the voices of units again.	重新开启单位语音。
+Moves the player's view.	移动玩家的视图。
+Moves the location to the unit, then moves the player's view to the location. To follow a unit, put it in a trigger that runs on every trigger cycle. Smoothly, the view glides after the unit, so a sudden turn or a jump of the unit does not jerk the screen.	将位置移到单位处，再将玩家的视图移到该位置。要跟随单位，请把它放在每个触发器周期都运行的触发器中。选择“平滑”时，视图会滑动跟随单位，单位突然转向或跳动不会使屏幕抖动。
+The location moves for all players, so do not use it in Run local block. While the camera follows a unit, the player cannot scroll the screen. For a smooth movement, turn on EUD Turbo on the Project page: without it, triggers run only about every 1.3 seconds.	位置对所有玩家都会移动，因此不要在“运行本地块”中使用。镜头跟随单位时，玩家无法滚动屏幕。要平滑移动，请在“项目”页面打开 EUD Turbo：否则触发器大约每 1.3 秒才运行一次。
+Finds the unit nearest to the center of a location. It moves the camera's location to that unit, then the player's view. To follow, put it in a trigger that runs on every trigger cycle. To stay with one unit, use the camera's location for both locations. When that unit dies, the camera goes to the nearest one that is left. When there is no such unit, the camera stays where it is.	查找离位置中心最近的单位。它将镜头的位置移到该单位，再移动玩家的视图。要跟随，请把它放在每个触发器周期都运行的触发器中。要一直跟随一个单位，请将两个位置都设为镜头的位置。该单位死亡后，镜头会转到剩余单位中最近的一个。没有这样的单位时，镜头保持不动。
+It goes through the player's units each time it runs. To follow one unit that you know, use Center the camera on a unit: it is faster. The location moves for all players, so do not use it in Run local block. While the camera follows a unit, the player cannot scroll the screen. For a smooth movement, turn on EUD Turbo on the Project page.	每次运行都会遍历玩家的单位。要跟随已知的单位，请使用“将镜头居中于单位”，速度更快。位置对所有玩家都会移动，因此不要在“运行本地块”中使用。镜头跟随单位时，玩家无法滚动屏幕。要平滑移动，请在“项目”页面打开 EUD Turbo。
+Moves the player's view smoothly from the center of the first location to the center of the second location. On each trigger cycle, it moves the location a step along the way, then moves the view to the location. It runs one time, from when the trigger first reaches this block.	将玩家的视图从第一个位置的中心平滑移到第二个位置的中心。每个触发器周期，它沿路径将位置移动一步，再将视图移到该位置。从触发器首次到达此块起运行一次。
+The trigger must reach this block on each trigger cycle until the pan ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block. While the camera pans, the player cannot scroll the screen.	在平移结束前，触发器必须在每个触发器周期到达此块。请把它放在每个触发器周期都运行的触发器中，而不是“序列”中。位置对所有玩家都会移动，因此不要在“运行本地块”中使用。镜头平移时，玩家无法滚动屏幕。
+Moves the player's view quickly around the center of the location, then centers the view on it. On each trigger cycle, it moves the location to a different place near the center, then moves the view to the location. It runs one time, from when the trigger first reaches this block.	使玩家的视图在位置中心周围快速移动，然后居中到该位置。每个触发器周期，它将位置移到中心附近的不同地方，再将视图移到该位置。从触发器首次到达此块起运行一次。
+The trigger must reach this block on each trigger cycle until the shake ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block.	在抖动结束前，触发器必须在每个触发器周期到达此块。请把它放在每个触发器周期都运行的触发器中，而不是“序列”中。位置对所有玩家都会移动，因此不要在“运行本地块”中使用。
+Plays a sound of the map as background music, on each player's own computer. It starts at once and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	在每个玩家自己的电脑上将地图的声音作为背景音乐播放。立即开始，每经过其长度（秒）便再次播放，直到“停止音乐”或另一个“播放音乐”。使用真实时间，因此音乐在任何游戏速度下都保持节奏。
+The sound must be in the map (Assets). Type its length in seconds, or it plays over itself or leaves a gap.	声音必须在地图中（“素材”）。请输入其长度（秒），否则会重叠播放或留下间隔。
+Stops Play music from playing the music again. The part that plays now plays to its end (the game cannot stop a sound).	使“播放音乐”不再重播音乐。当前播放的部分会播放到结尾（游戏无法停止声音）。
+Shows or hides the moving stars of Space Platform where the ground is a null tile (black), on a map of any tileset.	在地面为空图块（黑色）的地方显示或隐藏 Space Platform 的移动星空，适用于任何图块集的地图。
+It changes the tileset number that the game has in memory, for all players. Off gives the number of Badlands.	它会为所有玩家更改游戏内存中的图块集编号。关闭时使用 Badlands 的编号。
+On: the player cannot scroll the screen with the mouse at the screen's edge or with the arrow keys. Off: the scroll speeds of the player's options come back. StarCraft: Remastered only.	开：玩家无法用屏幕边缘的鼠标或方向键滚动屏幕。关：恢复玩家选项中的滚动速度。仅限 StarCraft: Remastered。
+A click on the minimap, a screen hotkey and Center the camera still move the screen. Turn it off before the game ends.	单击小地图、屏幕快捷键和“居中镜头”仍会移动屏幕。请在游戏结束前将其关闭。
+Makes the game run faster or slower. 200 is two times as fast, 50 is half as fast, and 100 is the speed that the players selected. It changes all game speeds, so it works with the speed of the lobby.	使游戏变快或变慢。200 为两倍速，50 为半速，100 为玩家选择的速度。它会更改所有游戏速度，因此与大厅中的速度配合使用。
+Use it for all players (not in Run local block): computers that run at different speeds make the game slow. High speeds can make slow computers lag.	请对所有玩家使用（不要在“运行本地块”中）：各电脑速度不同会使游戏变慢。高速可能使较慢的电脑卡顿。
+Flashes a spot on the minimap.	使小地图上的一点闪烁。
+Ranks players by units owned.	按拥有的单位数为玩家排名。
+Ranks players by units in a location.	按位置中的单位数为玩家排名。
+Ranks players by kills.	按击杀数为玩家排名。
+Ranks players by resources.	按资源为玩家排名。
+Ranks players by a score.	按分数为玩家排名。
+Ranks players by minerals plus gas, toward a goal.	按晶体矿加气体朝目标的进度为玩家排名。
+Shows kills on the leaderboard and counts down to a goal.	在排行榜上显示击杀数，并向目标倒数。
+Shows a score on the leaderboard and counts down to a goal.	在排行榜上显示分数，并向目标倒数。
+Shows or hides computer players on the leaderboard.	在排行榜上显示或隐藏电脑玩家。
+Start on a timer that runs starts it again from its full length. Resume continues a paused timer with the time that was left.	对正在运行的计时器使用“启动”会从完整长度重新开始。“恢复”会以剩余时间继续已暂停的计时器。
+The time left does not go below 0. At 0 the timer ends. A stopped timer has no time left.	剩余时间不会低于 0。到 0 时计时器结束。已停止的计时器没有剩余时间。
+Sets or changes the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Start, stop or pause a timer.	设置或更改屏幕顶部的倒计时。它是游戏唯一的计时器。自己的计时器请使用“启动、停止或暂停计时器”。
+Stops the countdown timer.	停止倒计时。
+Starts the countdown timer again.	重新开始倒计时。
+Runs its actions one time, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	从触发器首次到达此块起，经过指定时间后运行一次动作。它不会像“等待”那样暂停其他触发器。
+Runs its actions one time for each interval, while the trigger continues to reach this block.	只要触发器持续到达此块，每个间隔运行一次动作。
+Runs its actions one time, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	从触发器首次到达此块起，按顺序运行一次动作。动作之间的“暂停”会推迟其后的动作。其他触发器不会像“等待”和“通讯”那样停下。
+Only in a Sequence: the actions after it run after this time. Other triggers do not stop.	仅用于“序列”：其后的动作在此时间后运行。其他触发器不会停下。
+This is the classic wait.	这是经典的等待。
+It pauses the other triggers of the player while it waits. After a delay does the same and does not pause triggers.	等待期间会暂停该玩家的其他触发器。“延迟后”效果相同，且不会暂停触发器。
+Sets a switch to on, off, the opposite state, or a random state.	将开关设为开、关、相反状态或随机状态。
+Sets a variable, or adds to it or subtracts from it. It also works on an array value or the value of the current player. A variable for a unit type, a location or another type takes a value of that type.	设置变量，或对其加减。也可用于数组值或当前玩家的值。用于单位类型、位置或其他类型的变量接受该类型的值。
+Makes a variable that only the actions after it can use, in the same list and in the blocks inside them. It starts with its value each time the action runs.	创建一个变量，只有同一列表中其后的动作及其内部的块可以使用。每次运行该动作时，它都从初始值开始。
+To keep a value from one trigger cycle to the next, use a variable in Definitions.	要将值从一个触发器周期保留到下一个，请使用“定义”中的变量。
+Sets a flag variable to on, off, or the opposite state.	将标志变量设为开、关或相反状态。
+Picks a whole number in the range. The number is the same on the machine of each player.	在范围内选取一个整数。该数字在每个玩家的电脑上都相同。
+Puts the unit that a unit's order is on in a unit variable: the unit that it attacks, follows, repairs or casts a spell on.	将某单位命令所针对的单位放入单位变量：它攻击、跟随、修理或施法的目标单位。
+When the order is on no unit (for example a move to a point), the variable gets no unit.	当命令不针对任何单位时（例如移动到某点），变量不会得到单位。
+Puts a unit in a unit variable for later triggers. The unit comes from For each unit, from a unit selected on the map, or from another variable.	将单位放入单位变量，供之后的触发器使用。单位来自“对每个单位”、地图上选择的单位或另一个变量。
+Moves a location onto a unit that it finds inside an area.	将位置移到在某区域内找到的单位上。
+Starts a built-in AI for a computer player. The player is the current player by default (inside For each player, each player in turn); you can select another.	为电脑玩家启动内置 AI。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Some scripts need a location, for example Terran Custom Level and Set Player to Enemy. Use Run an AI script at a location for them. A town script with no location builds at the top-left corner of the map.	有些脚本需要位置，例如 Terran Custom Level 和 Set Player to Enemy。请对它们使用“在位置处运行 AI 脚本”。没有位置的基地脚本会在地图左上角建造。
+Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The player is the current player by default (inside For each player, each player in turn); you can select another.	启动使用位置的内置 AI。请将基地脚本（Terran Custom Level）的位置放在电脑的基地上。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Runs its actions the first time the game gets to it, and never again. Put it in an If to do something once when the conditions are true. For a whole trigger, check Run once under the trigger's name.	游戏第一次到达时运行动作，之后不再运行。把它放入“如果”中，可在条件为真时只做一次某事。对整个触发器，请勾选触发器名称下方的“只运行一次”。
+It runs once for the whole game, not once for each player. In For each player, only the first player gets it.	整局游戏只运行一次，而不是每个玩家一次。在“对每个玩家”中，只有第一个玩家会触发。
+Runs its actions only on the current player's own computer. Use it for what only that player sees or hears, such as text, sounds, the camera or the screen. In For each player, it runs for each player on their own computer.	仅在当前玩家自己的电脑上运行动作。用于只有该玩家看到或听到的内容，例如文本、声音、镜头或屏幕。在“对每个玩家”中，它在每个玩家自己的电脑上为其运行。
+Never change the game in it (units, resources, locations, switches, deaths, random numbers, Wait): the other computers do not do it, and the game desyncs. Variables changed in it differ from computer to computer: use them only for what the player sees.	切勿在其中更改游戏（单位、资源、位置、开关、死亡数、随机数、等待）：其他电脑不会执行，游戏会失去同步。在其中更改的变量在各电脑上不同：只将其用于玩家看到的内容。
+A placeholder that does nothing. When you add an action, the action replaces the placeholder.	不执行任何操作的占位符。添加动作时，该动作会替换占位符。
+A note for the persons who read the trigger. It does nothing in the game.	给阅读触发器的人的备注。在游戏中不起作用。
+Ends the game in victory for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	以某玩家胜利结束游戏。默认是当前玩家：在“对每个玩家”中依次为每个玩家。你也可以选择玩家 1 到玩家 8、所有玩家或一个队伍。
+Ends the game in defeat for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	以某玩家失败结束游戏。默认是当前玩家：在“对每个玩家”中依次为每个玩家。你也可以选择玩家 1 到玩家 8、所有玩家或一个队伍。
+Ends the game in a draw for all players.	以所有玩家平局结束游戏。
+Pauses the game (single player only).	暂停游戏（仅限单人游戏）。
+Continues a paused game.	继续已暂停的游戏。
+Writes a 4-byte value into StarCraft's memory.	将一个 4 字节值写入 StarCraft 的内存。
+If Remastered does not permit an address, the game ends. A wrong value can crash the game. Use the typed blocks where possible.	如果重制版不允许某个地址，游戏会结束。错误的值可能使游戏崩溃。请尽可能使用专用的块。
+Code in epScript. Use it when no block does what you need.	epScript 代码。没有合适的块时使用。
+Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	更改游戏中一个单位的一项属性。例如生命值、护盾、能量、所有者、兴奋剂或锁定等计时器，以及潜地或无敌等状态。列表的“高级”部分包含原始属性。值为玩家看到的数值。例如 40 点生命值就是 40。
+Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	某些属性只适用于某些单位。例如剩余资源适用于矿区和气矿，机库适用于航母和掠夺者。如果直接设置单位的所有者、类型或位置，StarCraft 不会进行通常的内部记录。请使用“转让单位”和“移动单位”。
+Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	比较游戏中一个单位的一项属性。例如生命值、护盾、能量、所有者、兴奋剂或锁定等计时器，以及潜地或无敌等状态。列表的“高级”部分包含原始属性。值为玩家看到的数值。例如 40 点生命值就是 40。
+Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	在游戏运行时更改 units.dat 中某单位类型的值。这些值与“数据”工作区编辑的相同。例如生命值、护甲、武器、费用、视野，以及英雄或探测器等标志。
+The change applies to all units of that kind for all players. It stays for the rest of the game, or until a trigger changes it back. StarCraft reads some values only when the map loads, for example graphics files. Changes to these values do not show on the screen.	此更改适用于所有玩家的所有该类单位。它会持续到游戏结束，或直到触发器将其改回。StarCraft 只在加载地图时读取某些值，例如图形文件。对这些值的更改不会显示在屏幕上。
+Compares one value of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	在游戏运行时比较 units.dat 中某单位类型的一个值。这些值与“数据”工作区编辑的相同。例如生命值、护甲、武器、费用、视野，以及英雄或探测器等标志。
+It reads the current value in the game. This value includes changes from triggers.	读取游戏中的当前值。该值包含触发器所做的更改。
+Changes the values of a weapon from weapons.dat while the game runs. Examples are damage, cooldown, range, splash, and the targets that the weapon can attack.	在游戏运行时更改 weapons.dat 中某武器的值。例如伤害、冷却、射程、溅射，以及武器可攻击的目标。
+Compares one value of a weapon from weapons.dat while the game runs. Examples are damage, cooldown, range, splash, and the targets that the weapon can attack.	在游戏运行时比较 weapons.dat 中某武器的一个值。例如伤害、冷却、射程、溅射，以及武器可攻击的目标。
+Changes the values of an upgrade from upgrades.dat. Examples are the costs for each level, the research time, and the number of levels.	更改 upgrades.dat 中某升级的值。例如每级费用、研究时间和等级数。
+Compares one value of an upgrade from upgrades.dat. Examples are the costs for each level, the research time, and the number of levels.	比较 upgrades.dat 中某升级的一个值。例如每级费用、研究时间和等级数。
+Changes the values of a technology from techdata.dat. Examples are the research costs, the research time, and the energy cost to use it.	更改 techdata.dat 中某科技的值。例如研究费用、研究时间和使用时的能量消耗。
+Compares one value of a technology from techdata.dat. Examples are the research costs, the research time, and the energy cost to use it.	比较 techdata.dat 中某科技的一个值。例如研究费用、研究时间和使用时的能量消耗。
+Changes movement values from flingy.dat. Units and projectiles move with a flingy. Examples are top speed, acceleration, and turning.	更改 flingy.dat 中的移动值。单位和投射物通过 flingy 移动。例如最高速度、加速度和转向。
+Compares one movement value from flingy.dat. Units and projectiles move with a flingy. Examples are top speed, acceleration, and turning.	比较 flingy.dat 中的一个移动值。单位和投射物通过 flingy 移动。例如最高速度、加速度和转向。
+Changes the values of a sprite from sprites.dat.	更改 sprites.dat 中某精灵的值。
+Compares one value of a sprite from sprites.dat.	比较 sprites.dat 中某精灵的一个值。
+Changes the values of an image from images.dat. Examples are values for turning, clicking, and drawing.	更改 images.dat 中某图像的值。例如转向、点击和绘制方面的值。
+Compares one value of an image from images.dat. Examples are values for turning, clicking, and drawing.	比较 images.dat 中某图像的一个值。例如转向、点击和绘制方面的值。
+Changes the values of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	更改 orders.dat 中某命令的值。例如玩家能否排队或打断该命令，以及它使用的武器或科技。
+Compares one value of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	比较 orders.dat 中某命令的一个值。例如玩家能否排队或打断该命令，以及它使用的武器或科技。
+Changes one item of a list, or the value of one player in a player array. To select the item, use a number, a variable or constant, the loop counter, or the current player.	更改列表的一项，或玩家数组中某个玩家的值。要选择项目，请使用数字、变量或常量、循环计数器或当前玩家。
+Items are counted from 0. For example, a list of 10 has items 0 to 9. The game does not check an index that it calculates while it runs. An index one past the end changes memory that it must not change.	项目从 0 开始计数。例如 10 项的列表有第 0 到 9 项。游戏不会检查运行时计算的索引。超出末尾的索引会更改不该更改的内存。
+Compares one item of a list, or the value of one player in a player array, with a number.	将列表的一项，或玩家数组中某个玩家的值，与数字比较。
+One property of one unit, as players see it. Examples are hit points, energy, owner (0 to 11), kill count, and timers.	一个单位的一项属性，按玩家看到的数值。例如生命值、能量、所有者（0 到 11）、击杀数和计时器。
+A yes/no property gives 1 or 0.	是/否属性返回 1 或 0。
+A value of a unit type from units.dat, as the game has it now. This value includes changes from triggers.	units.dat 中某单位类型的值，为游戏当前的数值。包含触发器所做的更改。
+A value of a weapon from weapons.dat, as the game has it now.	weapons.dat 中某武器的值，为游戏当前的数值。
+A value of an upgrade from upgrades.dat, as the game has it now.	upgrades.dat 中某升级的值，为游戏当前的数值。
+A value of a technology from techdata.dat, as the game has it now.	techdata.dat 中某科技的值，为游戏当前的数值。
+A movement value from flingy.dat, as the game has it now. Units and projectiles move with a flingy.	flingy.dat 中的移动值，为游戏当前的数值。单位和投射物通过 flingy 移动。
+A value of a sprite from sprites.dat, as the game has it now.	sprites.dat 中某精灵的值，为游戏当前的数值。
+A value of an image from images.dat, as the game has it now.	images.dat 中某图像的值，为游戏当前的数值。
+A value of an order from orders.dat, as the game has it now.	orders.dat 中某命令的值，为游戏当前的数值。
+A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	玩家最近在聊天中于该文本之后输入的整数。一行可以有多个：在“-give 2 500”之后，第一个数字是 2，第二个是 500。该行没有这样的数字，或玩家尚未输入该文本时为 0。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件，因此所有玩家得到相同的数字。
+The number is 0 to 1,048,575: a larger one becomes 1,048,575. It stays until the player types a line with the text again, so use it with Chat line starts with and the same text. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	数字范围为 0 到 1,048,575：更大的数字变为 1,048,575。它会保留到玩家再次输入带该文本的行，因此请将其与“聊天行以…开头”和相同文本一起使用。仅在多人游戏中有效：单人游戏不显示聊天行。玩家输入的内容会在几帧后到达触发器。
+The terrain tile at the center of the location, as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group. The Tiles list shows the tile group of each row.	位置中心的地形图块，按地图文件中的内容。为图块编号（组 x 16 + 组内位置）或其图块组。“图块”列表显示每行的图块组。
+A location outside the map gives the tile at the nearest edge.	地图外的位置返回最近边缘处的图块。
+The terrain tile at a point of the map in pixels (a tile is 32 pixels), as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group.	地图某点（像素，一个图块为 32 像素）处的地形图块，按地图文件中的内容。为图块编号（组 x 16 + 组内位置）或其图块组。
+A point outside the map gives the tile at the nearest edge.	地图外的点返回最近边缘处的图块。
+How many minerals or how much gas a player has.	玩家拥有的晶体矿或气体数量。
+A death counter. It counts the units of a type that a player has lost. Maps often use the counters of unused units to keep values.	死亡计数器。统计玩家损失的某类型单位。地图常用未使用单位的计数器来保存数值。
+Units that really die also count. Use an unused unit type to keep values.	真正死亡的单位也会计入。请使用未使用的单位类型来保存数值。
+The player that For each player is on, as a number. Player 1 is 0.	“对每个玩家”当前所在的玩家，以数字表示。玩家 1 为 0。
+It has a value only inside For each player.	仅在“对每个玩家”中有值。
+One item of a list, or the value of one player in a player array.	列表的一项，或玩家数组中某个玩家的值。
+Items are counted from 0. The game does not check an index that it calculates while it runs.	项目从 0 开始计数。游戏不会检查运行时计算的索引。
+A random whole number between the two numbers, including the two numbers. It is the same for all players, so it does not cause a desync.	两个数字之间（含两端）的随机整数。对所有玩家相同，因此不会造成不同步。
+How long the game has run, in frames. At Fastest speed, 1 second is about 23.81 frames.	游戏已运行的时间，以帧计。在 Fastest 速度下，1 秒约为 23.81 帧。
+Changes the kill count of a unit type for a player. Kills reads this counter.	更改玩家对某单位类型的击杀数。“击杀”读取此计数器。
+Shows a leaderboard of the players who own the most units of a type. It shows how far each player is from the goal.	显示拥有某类型单位最多的玩家的排行榜，并显示每个玩家距目标的差距。
+Shows a leaderboard of the players who have the most units in a location, with a goal.	显示在某位置拥有单位最多的玩家的排行榜，并带有目标。
+Shows a leaderboard of resources, with a goal.	显示带有目标的资源排行榜。
+Shows text on one of the 11 lines for chat and messages. Line 0 is the top line. The new text replaces the text that is on the line.	在用于聊天和消息的 11 行之一显示文本。第 0 行为最上面一行。新文本会替换该行现有的文本。
+Sets the map that loads after this map ends, as in a campaign.	设置此地图结束后加载的地图，如同战役。
+Sets the unit wireframe that a unit type shows. The wireframe is the picture in the selection panel.	设置某单位类型显示的线框。线框是选择面板中的图片。
+Sets the name that shows for a player in chat and on the leaderboard.	设置玩家在聊天和排行榜中显示的名称。
+Shows one unit in the color of a different player. The owner of the unit does not change.	以其他玩家的颜色显示一个单位。单位的所有者不变。
+Puts a location at a point on the map, in pixels. One tile is 32 pixels.	将位置放到地图的某点，以像素计。一个图块为 32 像素。
+Centers the location on the player's mouse; the location keeps its size. It uses the MSQC plugin, as Mouse X does.	将位置居中到玩家的鼠标处；位置的大小不变。它与“鼠标 X”一样使用 MSQC 插件。
+The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	鼠标移动后，坐标在一个触发器周期后到达触发器。玩家移动鼠标之前，坐标为 0, 0。
+Moves a location by a number of pixels. A negative value moves it left or up.	将位置移动若干像素。负值向左或向上移动。
+Moves a location on a circle around the center of another location. The turn is 0 to 255, as the game counts directions: 64 is a quarter turn clockwise. The location keeps its size and its distance from the center.	使位置绕另一位置的中心作圆周移动。转动量为 0 到 255，与游戏的方向计数相同：64 为顺时针四分之一圈。位置保持其大小和到中心的距离。
+Each turn is not exact: the location can move 1 or 2 pixels from the circle, and after many turns the errors add up. For an exact circle, move the location to the center, then use Shift a location in a direction.	每次转动并不精确：位置可能偏离圆 1 或 2 像素，多次转动后误差会累积。要得到精确的圆，请将位置移到中心，再使用“沿某方向移动位置”。
+Sets the level of an upgrade for a player, as if the player researched it. Examples are armor, weapons and speed.	设置玩家某升级的等级，如同玩家已研究。例如护甲、武器和速度。
+Do not set a level above the maximum level of the upgrade. The game is not made for higher levels.	不要设置超过该升级最高等级的等级。游戏不支持更高的等级。
+Gives a technology to a player or takes it away, as if the player researched it. Examples are stim packs and lockdown.	将某科技给予玩家或收回，如同玩家已研究。例如兴奋剂和锁定。
+Changes one value of a player. Examples are minerals, gas, supply (as players see it), the supply limit, scores, and colors.	更改玩家的一个值。例如晶体矿、气体、人口（按玩家看到的数值）、人口上限、分数和颜色。
+Changes what the game takes the slot for, for example a computer in place of a neutral player.	更改游戏将该位置视为什么，例如将中立玩家改为电脑。
+The slot of a person who plays must stay human. Test the map in a multiplayer game.	实际参与游戏的人的位置必须保持为人类。请在多人游戏中测试地图。
+Compares a player's level of an upgrade.	比较玩家某升级的等级。
+Checks if a player has researched a technology.	检查玩家是否已研究某科技。
+Compares one value of a player. Examples are minerals, gas, supply, and scores.	比较玩家的一个值。例如晶体矿、气体、人口和分数。
+Checks if a player can train or build a unit type. The map's unit settings give the first value, and A player can make a unit type (the action) changes it.	检查玩家能否训练或建造某单位类型。初始值来自地图的单位设置，动作“玩家可以生产某单位类型”可更改它。
+Checks the stance of one player toward another: allied (also with allied victory) or not. The stance can be different in the other direction.	检查一个玩家对另一个玩家的立场：是否结盟（包括联盟胜利）。反方向的立场可能不同。
+Checks if a player gives its vision to another player: the other player then sees what the units of the first player see.	检查玩家是否将视野给予另一个玩家：此时另一个玩家可看到前者单位所见。
+Checks if a player has a unit selected. The unit comes from For each unit, from a unit selected on the map, or from a unit variable.	检查玩家是否选中了某单位。单位来自“对每个单位”、地图上选择的单位或单位变量。
+True in the trigger cycle after the player presses the key. The key does not count while the player types in the chat. The build adds euddraft's MSQC plugin to the map. The plugin sends the key to every player, so all players see the same.	玩家按下按键后的触发器周期内为真。玩家在聊天中输入时，按键不计。构建会将 euddraft 的 MSQC 插件加入地图。该插件将按键发送给每个玩家，因此所有玩家看到的一致。
+Each key or button that triggers read is sent over the network for every human player: use the ones the map needs. What a player does reaches the triggers one trigger cycle later.	触发器读取的每个按键或按钮都会为每个人类玩家通过网络发送：只使用地图需要的。玩家的操作会在一个触发器周期后到达触发器。
+True in the trigger cycle after the player releases the key. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	玩家松开按键后的触发器周期内为真。玩家在聊天中输入时，按键不计。它与“按键按下”一样使用 MSQC 插件。
+True in each trigger cycle while the player holds the key down. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	玩家按住按键期间，每个触发器周期均为真。玩家在聊天中输入时，按键不计。它与“按键按下”一样使用 MSQC 插件。
+True in the trigger cycle after the player presses the mouse button. It uses the MSQC plugin, as Key pressed does.	玩家按下鼠标按钮后的触发器周期内为真。它与“按键按下”一样使用 MSQC 插件。
+True in the trigger cycle after the player releases the mouse button. It uses the MSQC plugin, as Key pressed does.	玩家松开鼠标按钮后的触发器周期内为真。它与“按键按下”一样使用 MSQC 插件。
+True in each trigger cycle while the player holds the mouse button down. It uses the MSQC plugin, as Key pressed does.	玩家按住鼠标按钮期间，每个触发器周期均为真。它与“按键按下”一样使用 MSQC 插件。
+True while the player's mouse is on the location's area of the map (the location as it is now: moved locations count where they are). It uses the MSQC plugin, as Mouse X does.	玩家的鼠标位于地图上该位置的区域时为真（以位置当前所在处为准：已移动的位置按其现在的地方计算）。它与“鼠标 X”一样使用 MSQC 插件。
+True while the player's mouse is at most that many pixels from the unit's center. It uses the MSQC plugin, as Mouse X does.	玩家的鼠标距单位中心不超过该像素数时为真。它与“鼠标 X”一样使用 MSQC 插件。
+The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0. The distance is to the unit's center, not to its edge.	鼠标移动后，坐标在一个触发器周期后到达触发器。玩家移动鼠标之前，坐标为 0, 0。距离以单位中心而非边缘计算。
+Checks if the position of one unit is inside a location.	检查一个单位的坐标是否在某位置内。
+It uses the center point of the unit.	使用单位的中心点。
+One value of a player. Examples are minerals, supply, and scores.	玩家的一个值。例如晶体矿、人口和分数。
+A player's level of an upgrade.	玩家某升级的等级。
+All the units of a type that a player has, including units that are still in construction or in training.	玩家拥有的某类型单位的总数，包括在建或训练中的单位。
+How many units of a type a player has inside a location, as Units at a location counts them. It counts only finished units. The maximum is 1700.	玩家在某位置内拥有的某类型单位的数量，计数方式与“位置处的单位”相同。只统计已完成的单位。最大为 1700。
+It checks the location 11 times, so it is slower than Units at a location. To compare with one number, use Units at a location.	它会检查该位置 11 次，因此比“位置处的单位”慢。要与一个数字比较，请使用“位置处的单位”。
+The finished units of a type that a player has. Units in construction or in training do not count.	玩家拥有的某类型已完成单位。在建或训练中的单位不计入。
+One of the counts that the game keeps for the score screen. It counts the units a player made, has, lost and killed, and the same for buildings and factories.	游戏为计分画面保存的计数之一。统计玩家制造、拥有、损失和击杀的单位，建筑和工厂亦然。
+The game does not count a unit that a trigger kills as a kill.	被触发器击杀的单位，游戏不计为击杀。
+Frames passed is 0 in the cycle in which the timer starts, and in the cycle in which a new round starts. For a pattern, put one trigger for each frame number after the trigger that starts the timer.	在计时器启动的周期以及新一轮开始的周期，已过帧数为 0。要制作弹幕模式，请在启动计时器的触发器之后，为每个帧号各放一个触发器。
+The game seconds that are left on the countdown timer.	倒计时剩余的游戏秒数。
+The X position of the center of a player's start location, in pixels.	玩家起始位置中心的 X 坐标，以像素计。
+It is 0 for a player with no start location.	没有起始位置的玩家为 0。
+The Y position of the center of a player's start location, in pixels.	玩家起始位置中心的 Y 坐标，以像素计。
+The number of units that a player has selected, from 0 to 12.	玩家选中的单位数量，0 到 12。
+The part of a weapon's damage that a unit of a size takes, in percent. In the game, explosive damage is 50 against small units and 75 against medium units. Concussive damage is 50 against medium units and 25 against large units.	某体型单位所受武器伤害的比例，以百分比计。在游戏中，爆炸型伤害对小型单位为 50，对中型单位为 75。震荡型伤害对中型单位为 50，对大型单位为 25。
+How many of a unit type a player has killed.	玩家击杀的某单位类型的数量。
+Where the player's mouse is on the map, in pixels: left to right. The build adds euddraft's MSQC plugin to the map. The plugin sends the place to every player when the mouse moves. Before the player moves the mouse, the value is 0.	玩家的鼠标在地图上的坐标，以像素计：从左到右。构建会将 euddraft 的 MSQC 插件加入地图。鼠标移动时，该插件将坐标发送给每个玩家。玩家移动鼠标之前，值为 0。
+The place reaches the triggers one trigger cycle after the mouse moves. Each move is sent over the network.	鼠标移动后，坐标在一个触发器周期后到达触发器。每次移动都会通过网络发送。
+Where the player's mouse is on the map, in pixels: top to bottom. It uses the MSQC plugin, as Mouse X does. Before the player moves the mouse, the value is 0.	玩家的鼠标在地图上的坐标，以像素计：从上到下。它与“鼠标 X”一样使用 MSQC 插件。玩家移动鼠标之前，值为 0。
+True while the player on this computer holds the key down. Nothing is sent over the network. The key does not count while the player types in the chat.	本机玩家按住按键时为真。不通过网络发送任何内容。玩家在聊天中输入时，按键不计。
+True while the player on this computer holds the mouse button down. Nothing is sent over the network.	本机玩家按住鼠标按钮时为真。不通过网络发送任何内容。
+It is true only on that player's computer. Use it only for what that player sees or hears, for example in Run local block.	仅在该玩家的电脑上为真。只将其用于该玩家看到或听到的内容，例如在“运行本地块”中。
+Where the left edge of the map view is on this computer, in pixels from the left edge of the map.	本机地图视图左边缘的位置，以距地图左边缘的像素计。
+Where the top edge of the map view is on this computer, in pixels from the top edge of the map.	本机地图视图上边缘的位置，以距地图上边缘的像素计。
+Where the mouse of this computer's player is on the map, in pixels: left to right. Nothing is sent over the network, and the value has no delay.	本机玩家的鼠标在地图上的坐标，以像素计：从左到右。不通过网络发送任何内容，该值没有延迟。
+Where the mouse of this computer's player is on the map, in pixels: top to bottom. Nothing is sent over the network, and the value has no delay.	本机玩家的鼠标在地图上的坐标，以像素计：从上到下。不通过网络发送任何内容，该值没有延迟。
+The x coordinate of the center of a location, in pixels.	位置中心的 x 坐标，以像素计。
+The y coordinate of the center of a location, in pixels.	位置中心的 y 坐标，以像素计。
+The terrain tile under the center of a unit, as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group. The Tiles list shows the tile group of each row.	单位中心下方的地形图块，按地图文件中的内容。为图块编号（组 x 16 + 组内位置）或其图块组。“图块”列表显示每行的图块组。
+A unit in the air gives the tile below it.	空中的单位返回其下方的图块。
+The distance between two units, in pixels. One tile is 32 pixels.	两个单位之间的距离，以像素计。一个图块为 32 像素。
+The maximum is about 65,000 pixels. This is sufficient for all maps.	最大约为 65,000 像素。对所有地图都足够。
+The distance between the centers of two locations, in pixels. One tile is 32 pixels.	两个位置中心之间的距离，以像素计。一个图块为 32 像素。
+The distance between two points of the map, in pixels. One tile is 32 pixels.	地图上两点之间的距离，以像素计。一个图块为 32 像素。
+Kills every unit of a type a player owns, anywhere on the map.	击杀玩家在整张地图上拥有的某类型的所有单位。
+Removes all the units of a type that a player owns, with no death and no score.	移除玩家拥有的某类型的所有单位，不计死亡也不计分数。
+Shows text with numbers on one of the 11 message lines. Each {} in the text is replaced by a value.	在 11 条消息行之一显示带数字的文本。文本中的每个 {} 替换为一个值。
+Shows text in the area for error messages, above the console.	在控制台上方的错误消息区域显示文本。
+Shows text in the area for error messages, above the console. Each {} in the text is replaced by a value, in sequence.	在控制台上方的错误消息区域显示文本。文本中的每个 {} 依次替换为一个值。
+Use at most two {} in the text. A value that has no {} is not shown.	文本中最多使用两个 {}。没有对应 {} 的值不会显示。
+Removes the units that wait in the build queue of a building or a unit. Research and upgrades are not in this queue.	移除建筑或单位生产队列中等待的单位。研究和升级不在此队列中。
+Use it only when nothing is being built (the queue is not empty, but the unit does not train now). The unit that is being built is not stopped correctly, and the game does not give back the minerals and gas of the removed units.	仅在没有正在生产时使用（队列不为空，但单位当前没有训练）。正在生产的单位不会被正确停止，且游戏不会退还被移除单位的晶体矿和气体。
+Runs a trigger from Definitions now. If its conditions are true, its actions run. Use it to share actions between triggers.	立即运行“定义”中的触发器。如果其条件为真，则运行其动作。用于在触发器之间共享动作。
+Triggers in Definitions run only from this block. A trigger that runs itself never ends and shows as an error.	“定义”中的触发器只能由此块运行。运行自身的触发器永不结束，会显示为错误。
+Skips the rest of this trigger for this run. The trigger runs again the next time, as usual.	本次运行跳过该触发器的其余部分。下次照常运行。
+Gives the value of your own value block, and stops it. Only for a value in Definitions.	给出你自己的值块的值，并停止该块。仅用于“定义”中的值。
+With no Return a value, the value is 0.	没有“返回一个值”时，值为 0。
+Gives the result of your own condition block, and stops it. Only for a condition in Definitions. Without it, the condition is true when its conditions are true.	给出你自己的条件块的结果，并停止该块。仅用于“定义”中的条件。没有它时，条件在其内部条件为真时为真。
+Leaves the innermost loop (Repeat, While or For each) immediately. The blocks after the loop run as usual.	立即退出最内层的循环（重复、当或对每个）。循环之后的块照常运行。
+Changes only the bits of a death counter that are in the mask. Thus, several values can share one counter.	只更改死亡计数器中位于掩码内的位。这样多个值可共用一个计数器。
+Give the value at the position of the masked bits. For example, 0x100 is 1 in the second byte.	请按掩码位所在的位置给出值。例如 0x100 是第二个字节中的 1。
+Changes only the bits in the mask, in the 4 bytes at an address.	只更改某地址处 4 个字节中位于掩码内的位。
+Remastered permits only some addresses. A wrong address crashes the game.	重制版只允许部分地址。错误的地址会使游戏崩溃。
+This condition is true this many times in 100, at random. The result is the same for all players.	此条件随机地在 100 次中有这么多次为真。结果对所有玩家相同。
+Checks if two units are this distance apart or less. One tile is 32 pixels.	检查两个单位的距离是否不超过此值。一个图块为 32 像素。
+Compares only the bits of a death counter that are in the mask.	只比较死亡计数器中位于掩码内的位。
+Compares only the bits in the mask, in the 4 bytes at an address.	只比较某地址处 4 个字节中位于掩码内的位。
+The larger of the two numbers.	两个数字中较大的一个。
+The smaller of the two numbers.	两个数字中较小的一个。
+The square root, rounded down.	平方根，向下取整。
+The direction from one unit to another unit, as StarCraft counts it. The range is 0 to 255, and 0 is up.	从一个单位到另一个单位的方向，按 StarCraft 的计数方式。范围为 0 到 255，0 为正上方。
+The direction from the center of one location to the center of another location, as StarCraft counts it. The range is 0 to 255, and 0 is up.	从一个位置的中心到另一个位置中心的方向，按 StarCraft 的计数方式。范围为 0 到 255，0 为正上方。
+The 4 bytes at an address, as a number.	某地址处的 4 个字节，以数字表示。
+The bitwise AND of two numbers.	两个数字的按位与。
+The bitwise OR of two numbers.	两个数字的按位或。
+The bitwise XOR of two numbers.	两个数字的按位异或。
+Multiplies by 2 this many times.	乘以 2，重复这么多次。
+Divides by 2 this many times, rounding down.	除以 2，重复这么多次，向下取整。
+Checks if the unit is dying or dead. A dying unit has the order Die (order 0).	检查单位是否正在死亡或已死亡。正在死亡的单位的命令为 Die（命令 0）。
+For a unit variable or a unit selected on the map, the built map also checks that the slot still holds the same unit. When a unit dies, the game can give its slot to a new unit.	对于单位变量或地图上选择的单位，构建的地图还会检查槽位中是否仍是同一单位。单位死亡后，游戏可能把其槽位给予新单位。
+Checks if the unit is alive. The order of a live unit is not Die (order 0).	检查单位是否存活。存活单位的命令不是 Die（命令 0）。
+Creates one unit and puts it in a unit variable. Later blocks can then act on that unit.	创建一个单位并放入单位变量。之后的块即可作用于该单位。
+If there is no space to create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	如果没有空间创建单位，变量中会是空槽位。使用该单位前，请确认它存活。无论选择哪个玩家，Mineral Field 或 Vespene Geyser 都属于玩家 12。建筑只会在可放置处创建。在其他地形或其他建筑上，游戏会显示“Unit unplaceable”并且不创建单位。游戏无法用触发器创建某些单位类型。例如：Larva、Egg、Interceptor、Scarab、炮塔、Dark Swarm 等法术、Start Location，以及 Installation 地图的门和陷阱。
+Replaces a whole button of a set, as on the Buttons tab: its place, icon, when it shows, what it does and its tooltips. A number past the set's last button adds it. Every unit that uses the set has it from now on. To show it on a card that is open now, use Refresh the buttons.	替换按钮集中的整个按钮，如同“按钮”选项卡：位置、图标、显示条件、功能和提示。编号超过最后一个按钮时会添加按钮。此后，每个使用该按钮集的单位都有它。要在当前打开的命令面板上显示，请使用“刷新按钮”。
+The first change to a set copies it into the map (room for 32 buttons).	首次更改按钮集时，会将其复制到地图中（可容纳 32 个按钮）。
+The unit type shows the buttons of another set from now on (its own set is the unit's number).	此后，该单位类型显示另一个按钮集的按钮（其自身的按钮集编号即单位编号）。
+Has the game build the command card again, so a change to the buttons shows at once. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	让游戏重新生成命令面板，使按钮的更改立即显示。它会瞬间创建一个 Kakaru（玩家 12，在 Anywhere），如同 EUD Editor 3 使用 Interceptor 的做法。
+True in a multiplayer game. False when one person plays the map in single player.	多人游戏中为真。一个人以单人模式玩地图时为假。
+True when StarCraft runs in that language on this computer.	本机 StarCraft 以该语言运行时为真。
+Each computer can have another language. Use it only for what that player sees (text, sound), for example in Run local block.	每台电脑的语言可能不同。只将其用于该玩家看到的内容（文本、声音），例如在“运行本地块”中。
+True when the player has that name (as in the lobby).	玩家的名称为该名称时为真（与大厅中相同）。
+Compares the current player with a player, by player number. Use it inside For each player to do different things for different players. Player 1 is less than Player 2.	按玩家编号将当前玩家与某玩家比较。在“对每个玩家”中使用，可对不同玩家做不同的事。玩家 1 小于玩家 2。
+True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入以该文本开头的聊天行后的触发器周期内为真。例如后面带值的命令。A 到 Z 与 a 到 z 相同。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
+Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	仅在多人游戏中有效：单人游戏不显示聊天行。玩家输入的内容会在几帧后到达触发器。
+True in the trigger cycle after the player types a chat line that ends with the text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入以该文本结尾的聊天行后的触发器周期内为真。A 到 Z 与 a 到 z 相同。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
+True in the trigger cycle after the player types a chat line that has the text anywhere in it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入任意位置包含该文本的聊天行后的触发器周期内为真。A 到 Z 与 a 到 z 相同。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
+Short texts are found inside longer words too. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	短文本在较长的单词中也会被找到。仅在多人游戏中有效：单人游戏不显示聊天行。玩家输入的内容会在几帧后到达触发器。
+True in the trigger cycle after the player types a chat line with exactly this text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入与该文本完全一致的聊天行后的触发器周期内为真。A 到 Z 与 a 到 z 相同。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
+True in the trigger cycle after the player types a chat line with any text. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入任意文本的聊天行后的触发器周期内为真。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
+True when the unit trains or builds the unit type, or has it waiting in its queue.	单位正在训练或建造该单位类型，或其队列中有该类型等待时为真。
+True when the unit trains or builds nothing and has no unit waiting in its queue. Research and upgrades are not in this queue.	单位没有训练或建造任何东西，且队列中没有等待的单位时为真。研究和升级不在此队列中。
+The player who plays on this computer. Player 1 is 0.	在本机上游戏的玩家。玩家 1 为 0。
+It is another player on each computer. Use it only for what that player sees, for example in Run local block.	每台电脑上的玩家不同。只将其用于该玩家看到的内容，例如在“运行本地块”中。
+What plays the slot in the game, as a number: 0 nobody, 1 computer, 2 human, 3 rescuable, 7 neutral. 10 is a human who left, 11 a computer that left.	游戏中该位置由谁使用，以数字表示：0 无人，1 电脑，2 人类，3 可营救，7 中立。10 为已离开的人类，11 为已离开的电脑。
+How far to the right a point is that is the distance away in the direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	沿该方向相隔该距离的点向右偏移多少。方向为 0 到 255，按游戏的计数方式：0 为上，64 为右。请将其加到 x 上。
+How far down a point is that is the distance away in the direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	沿该方向相隔该距离的点向下偏移多少。方向为 0 到 255：0 为上，128 为下。请将其加到 y 上。
+How many units are in the unit group now. A unit that died leaves it the next time For each unit in the group goes through it.	单位组中当前的单位数量。已死亡的单位会在“对组中每个单位”下次遍历到它时离开。
+Gives a unit type another name while the game runs. The name shows where the game shows it, for example under the unit's wireframe. With a language, only computers that run StarCraft in it get the name.	在游戏运行时给某单位类型另取名称。名称显示在游戏显示它的地方，例如单位线框下方。指定语言时，只有以该语言运行 StarCraft 的电脑会得到该名称。
+The new name must not be longer than the game's name for the unit type. A unit type with a name of its own in the map keeps that name.	新名称不得长于游戏中该单位类型的名称。在地图中有自定义名称的单位类型会保留该名称。
+Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It works also for a unit type with a name of its own in the map.	将文本变量的文本作为某单位类型的名称，例如玩家的名称。名称随变量变化：块更改文本时，名称也随之改变。对在地图中有自定义名称的单位类型同样有效。
+Each player has their own copy of a text variable, so the name can be different on each computer.	每个玩家都有文本变量的自己的副本，因此名称在各电脑上可能不同。
+Writes a text of the game (stat_txt.tbl: unit names, tooltips, messages) again while the game runs. With a language, only computers that run StarCraft in it get the change.	在游戏运行时改写游戏的文本（stat_txt.tbl：单位名称、提示、消息）。指定语言时，只有以该语言运行 StarCraft 的电脑会更改。
+The new text must not be longer than the old one. Values in it are read when the block runs, not when the text shows.	新文本不得长于旧文本。其中的值在块运行时读取，而不是在文本显示时。
+Removes one unit from the game without a death: no death animation, no sound, and no death counted.	将一个单位从游戏中移除而不死亡：没有死亡动画、没有声音，也不计死亡。
+Makes a location larger on each side by a number of pixels (smaller with a negative number).	将位置的每一边扩大若干像素（负数则缩小）。
+Starts the random numbers again from a number: the same seed gives the same random numbers.	从某个数字重新开始随机数：相同的种子产生相同的随机数。
+Starts the random numbers again from a number that is different in each game. A map with random blocks does this by itself when the game starts. Use the block after Set the random seed.	从每局不同的数字重新开始随机数。带有随机块的地图会在游戏开始时自动执行此操作。请在“设置随机种子”之后使用此块。
+Each computer sends its own value to every computer, for example the screen position or a value from Run local block. Each computer puts the value in the player array, at the place of that player. The build sets up euddraft's MSQC plugin for it.	每台电脑将自己的值发送给所有电脑，例如屏幕位置或“运行本地块”中的值。每台电脑将该值放入玩家数组中该玩家的位置。构建会为此设置 euddraft 的 MSQC 插件。
+The values arrive a few frames later, and only when the block ran on that computer. A value has at most 16 bits (0 to 65535).	值会在几帧后到达，且仅当该块在那台电脑上运行过。值最多 16 位（0 到 65535）。
+Adds a unit to a unit group, to go through later with For each unit in the group. A full group, or a unit that is in it already, stays as it is.	将单位加入单位组，供之后用“对组中每个单位”遍历。组已满或单位已在其中时，保持不变。
+Sends a right-click on the map at the place, from the player's computer. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere. It acts on what the player has selected.	从玩家的电脑向地图该处发送右键单击。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。它作用于玩家所选的内容。
+Selects one unit for the player, as if the player clicked it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere. It acts on what the player has selected.	为玩家选中一个单位，如同玩家单击它。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。它作用于玩家所选的内容。
+Starts training the unit type in the selected building, as if the player clicked its button. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere. It acts on what the player has selected.	在所选建筑中开始训练该单位类型，如同玩家单击其按钮。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。它作用于玩家所选的内容。
+Pings the minimap at the place for the player's allies, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	在小地图该处向玩家的盟友发出信号，如同玩家亲自操作。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。
+Pauses the game, as if the player pressed the pause key (players can pause only a few times). The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	暂停游戏，如同玩家按下暂停键（玩家只能暂停几次）。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。
+Resumes a paused game, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	恢复已暂停的游戏，如同玩家亲自操作。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。
+No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	未找到 StarCraft 安装：请选择 StarCraft 文件夹，或使用 --install <folder> 或 STARDRAFT_INSTALL 启动
+(older lines dropped)	（较早的行已删除）
+Player 1 has at least 10 Terran Marine at Base: the player brought an army to the base. Give a reward.	玩家 1 在 Base 至少有 10 个 Terran Marine：玩家把军队带到了基地。给予奖励。
+Player 8 owns exactly 0 Zerg Hatchery: the enemy has no hatcheries left. End the game in victory for Player 1.	玩家 8 恰好拥有 0 个 Zerg Hatchery：敌人已没有孵化场。以玩家 1 胜利结束游戏。
+Player 1 has at least 10 Terran Marine, finished only: the marines in training do not count. Start the next wave.	玩家 1 至少有 10 个 Terran Marine，仅限已完成的：训练中的陆战队员不计。开始下一波。
+the current player owns the most Terran Marine: this player has the largest army of marines. Give this player 100 minerals.	当前玩家拥有最多的 Terran Marine：该玩家的陆战队最庞大。给该玩家 100 晶体矿。
+the current player owns the most Men at Hill: this player holds the hill. Add 1 to this player's custom score.	当前玩家在 Hill 拥有最多的 Men：该玩家占据山丘。给该玩家的自定义分数加 1。
+the current player owns the fewest Terran SCV: this player has the weakest economy. Give this player 200 minerals to help.	当前玩家拥有最少的 Terran SCV：该玩家的经济最弱。给他 200 晶体矿作为帮助。
+the current player owns the fewest Men at Middle: this player has the smallest army in the middle. Send reinforcements to this player.	当前玩家在 Middle 拥有最少的 Men：该玩家在中央的军队最小。给他派援军。
+the unit is a hallucination: inside For each unit, find the hallucinations. Remove them before the boss fight.	单位是幻象：在“对每个单位”中找出幻象。在首领战之前移除它们。
+the unit is a Terran Medic: inside For each unit, find only the medics. Set their energy to the maximum.	单位是 Terran Medic：在“对每个单位”中只找出医护兵。将其能量设为最大。
+the unit has the order Attack Unit on the boss: inside For each unit, find the units that attack the boss.	单位对首领有 Attack Unit 命令：在“对每个单位”中找出攻击首领的单位。
+the unit casts Psionic Storm on a point less than 320 pixels away; put Caster on it and Impact on the point: make a spell.	单位对不到 320 像素远的点施放 Psionic Storm；将 Caster 放在单位上，将 Impact 放在该点：制作一个法术。
+the unit casts Yamato Gun on a unit less than 320 pixels away; put Caster on it and Impact on the target: hit the target.	单位对不到 320 像素远的单位施放 Yamato Gun；将 Caster 放在单位上，将 Impact 放在目标上：击中目标。
+the hero was killed by Player 2: give Player 2 a bounty of 500 minerals.	英雄被玩家 2 击杀：给玩家 2 500 晶体矿的赏金。
+the unit belongs to Player 8: inside For each unit, find only the enemy units. Make them invincible during the cutscene.	单位属于玩家 8：在“对每个单位”中只找出敌方单位。在过场动画期间使其无敌。
+Player 1 has killed at least 50 Any unit: the player reached the kill goal. Give the player the next weapon upgrade.	玩家 1 至少击杀了 50 个 Any unit：玩家达到击杀目标。给玩家下一级武器升级。
+the current player has the most kills of Zerg Zergling: this player is the best hunter. Show a message to this player.	当前玩家击杀的 Zerg Zergling 最多：该玩家是最佳猎手。向他显示消息。
+the current player has the fewest kills of Men: this player is behind the other players. Give this player extra units.	当前玩家击杀的 Men 最少：该玩家落后于其他玩家。给他额外的单位。
+Player 1 has lost at least 1 Terran Civilian: the player did not protect the civilian. End the game in defeat for the player.	玩家 1 至少损失了 1 个 Terran Civilian：玩家没有保护好平民。以该玩家失败结束游戏。
+Player 1 has at least 500 minerals: the player can pay for the upgrade. Subtract 500 minerals and give the upgrade.	玩家 1 至少有 500 晶体矿：玩家付得起升级。扣除 500 晶体矿并给予升级。
+the current player has the fewest minerals and gas: this player is the poorest. Give this player 100 minerals.	当前玩家的晶体矿和气体最少：该玩家最贫穷。给他 100 晶体矿。
+Player 1's kills score is at least 1000: the player reached the score goal. End the game in victory for the player.	玩家 1 的击杀分数至少为 1000：玩家达到分数目标。以该玩家胜利结束游戏。
+the current player has the highest total score: at the end of the game, this player is the winner. End the game in victory.	当前玩家的总分最高：游戏结束时，该玩家为胜者。以胜利结束游戏。
+the current player has the lowest kills score: this player is last. Give this player a bonus unit.	当前玩家的击杀分数最低：该玩家排在最后。给他一个奖励单位。
+timer waveTimer ends: 30 seconds are over. Create the next wave of enemies.	计时器 waveTimer 结束：30 秒已过。创建下一波敌人。
+the game has run at least 300 seconds: five minutes have gone. Start the first wave of enemies.	游戏已至少运行 300 秒：五分钟已过。开始第一波敌人。
+the countdown timer is at most 0 seconds: the time is over. End the game in defeat for the players who did not finish.	倒计时计时器最多为 0 秒：时间到了。以未完成的玩家失败结束游戏。
+Gate open is on: another trigger opened the gate. Move the units of Player 1 through the gate.	Gate open 为开：另一个触发器打开了大门。将玩家 1 的单位移过大门。
+gold is at least 100: the player has enough gold. Subtract 100 from gold and create a hero.	gold 至少为 100：玩家的金币足够。从 gold 减去 100 并创建英雄。
+boss dead is on: the boss died in another trigger. Show the end text and end the game in victory.	boss dead 为开：首领已在另一个触发器中死亡。显示结尾文本并以胜利结束游戏。
+Player 1 has at most 0 opponents left: all enemies left the game or lost. End the game in victory for Player 1.	玩家 1 最多剩 0 个对手：所有敌人都已离开或失败。以玩家 1 胜利结束游戏。
+Player 2 is in the game: a person or a computer plays this slot. Create the start units for Player 2.	玩家 2 在游戏中：该位置由人或电脑使用。为玩家 2 创建起始单位。
+Player 2 is a computer: no person plays this slot. Give the computer more units.	玩家 2 是电脑：该位置没有人使用。给电脑更多单位。
+always: the actions run each time the game checks the trigger. Use it for actions that must run all the time.	始终：游戏每次检查触发器时都运行动作。用于必须一直运行的动作。
+never: the trigger does not run. Use it to stop a trigger for a test, and keep its actions.	从不：触发器不运行。用于在测试时停止触发器并保留其动作。
+any of these is true, with two conditions: Player 1 owns exactly 0 Terran Command Center, and hero is dead. The player loses the base or the hero. Each one ends the game.	以下任一为真，含两个条件：玩家 1 恰好拥有 0 个 Terran Command Center，以及 hero 已死亡。玩家失去基地或英雄，任一情况都会结束游戏。
+none of these is true, with Player 1 has at least 1 Men at Base: no unit of Player 1 is at the base. Create enemies at the base.	以下均不为真，其中为玩家 1 在 Base 至少有 1 个 Men：基地中没有玩家 1 的单位。在基地创建敌人。
+memory at 0x58A364 is exactly 0: compare a game value that no block reads. Use this only when you know the address.	0x58A364 处的内存恰好为 0：比较没有块能读取的游戏值。仅在知道地址时使用。
+if gold is at least 100, Create units: buy a unit when the player has the gold.	如果 gold 至少为 100，则创建单位：玩家有金币时购买单位。
+if gold is at least 100, Create units, else Show text: buy a unit, or tell the player that the gold is not sufficient.	如果 gold 至少为 100，则创建单位，否则显示文本：购买单位，或告诉玩家金币不足。
+for each player in all players, as the current player, with Add 50 minerals inside: give each player in the game the same income.	对所有玩家中的每个玩家（作为当前玩家），其中为增加 50 晶体矿：给游戏中每个玩家相同的收入。
+repeat 3 times, with Create units inside: create three groups of enemies, one after the other.	重复 3 次，其中为创建单位：依次创建三组敌人。
+for each Terran Marine owned by Player 1, with Set this unit's hit points inside: give each marine of the player 40 hit points.	对玩家 1 拥有的每个 Terran Marine，其中为设置该单位的生命值：给玩家的每个陆战队员 40 生命值。
+for each new Terran Marine owned by Player 1, with Change a unit's property inside: give each new marine more hit points.	对玩家 1 拥有的每个新 Terran Marine，其中为更改单位的属性：给每个新陆战队员更多生命值。
+for each number from 0 to 7, with Change an item of a list inside: set the score of each player to 0.	对 0 到 7 的每个数字，其中为更改列表的项目：将每个玩家的分数设为 0。
+While (at most 100 times) the boss's hit points are more than 0: do the boss's attacks. The limit stops a game freeze.	当首领的生命值大于 0 时（最多 100 次）：执行首领的攻击。该上限可防止游戏卡死。
+for each item of lives, with Change an item of a list inside: set each item to 3 at the start of the game.	对 lives 的每个项目，其中为更改列表的项目：游戏开始时将每个项目设为 3。
+for each unit in guards, Order units in Do, and Add 1 to lost in When it dies: count the dead guards.	对 guards 中的每个单位，在“执行”中命令单位，在“死亡时”中给 lost 加 1：统计死亡的守卫。
+for each unit selected by Player 1, with Kill this unit inside: a chat command that kills the selected units.	对玩家 1 选中的每个单位，其中为击杀该单位：击杀所选单位的聊天命令。
+for each human player of any race in any force, as the current player, with Create units inside: give each human a hero.	对任意队伍中任意种族的每个人类玩家（作为当前玩家），其中为创建单位：给每个人类玩家一个英雄。
+create 5 Zerg Zergling at Spawn for Player 8: start an enemy wave. Run this one time for each wave.	在 Spawn 为玩家 8 创建 5 个 Zerg Zergling：开始一波敌人。每波运行一次。
+fire a Terran Marine of Player 8 from Tower at a Terran Marine at Target: show a shot from the tower at each trigger cycle.	让玩家 8 的 Terran Marine 从 Tower 向 Target 的 Terran Marine 开火：每个触发器周期显示一次来自塔的射击。
+create 1 Terran Marine at Base for Player 1 with 50% hit points: give the player a hurt unit for a rescue mission.	在 Base 为玩家 1 创建 1 个生命值为 50% 的 Terran Marine：给玩家一个受伤单位，用于救援任务。
+kill all Any unit owned by Player 8 at Trap: the trap kills the enemies in it. They show their death animation.	击杀玩家 8 在 Trap 的所有 Any unit：陷阱击杀其中的敌人。会显示其死亡动画。
+remove all Terran Civilian owned by Player 1 at Exit: the civilians are safe and leave the map. No death counts.	移除玩家 1 在 Exit 的所有 Terran Civilian：平民安全离开地图。不计死亡。
+give all Men owned by Player 12 at Prison to Player 1: the player rescued the prisoners. They join the player's army.	将玩家 12 在 Prison 的所有 Men 给予玩家 1：玩家救出了囚犯。他们加入玩家的军队。
+move all Men owned by Player 1 from Gate to Arena: put the player's units in the arena for the next round.	将玩家 1 的所有 Men 从 Gate 移到 Arena：把玩家的单位放入竞技场，准备下一轮。
+order Men owned by Player 8 at Spawn to attack to Base: the wave attacks the player's base.	命令玩家 8 在 Spawn 的 Men 向 Base 攻击：这一波攻击玩家的基地。
+set hit points of all Men owned by Player 1 at Healer to 100%: units at the healer get full hit points.	将玩家 1 在 Healer 的所有 Men 的生命值设为 100%：治疗点的单位恢复全部生命值。
+set shields of all Any unit owned by Player 1 at Shrine to 100%: the shrine gives full shields to the player's units.	将玩家 1 在 Shrine 的所有 Any unit 的护盾设为 100%：神龛使玩家单位的护盾充满。
+set energy of all Terran Ghost owned by Player 1 at Base to 100%: the ghosts can use their spells again.	将玩家 1 在 Base 的所有 Terran Ghost 的能量设为 100%：幽灵特工可再次使用技能。
+set all resource fields owned by neutral players at Mine to hold 1500: the mine gets new minerals.	将中立玩家在 Mine 的所有资源矿的储量设为 1500：矿场获得新的晶体矿。
+add 4 to the hangars of all Protoss Carrier owned by Player 1 at Base: new carriers get interceptors at once.	给玩家 1 在 Base 的所有 Protoss Carrier 的机库增加 4：新航母立即获得拦截机。
+turn invincibility on for Any unit owned by Player 8 at Boss: the boss takes no damage before its shield falls.	为玩家 8 在 Boss 的 Any unit 开启无敌：首领在护盾被打破前不受伤害。
+turn Left Upper Level Door owned by all players at Door on: open the door when the player finds the key.	开启所有玩家在 Door 的 Left Upper Level Door：玩家找到钥匙时打开门。
+kill the unit: inside For each unit, kill each unit that stays in the poison area.	击杀单位：在“对每个单位”中击杀每个停留在毒区的单位。
+increase the unit's hit points by 20: inside For each unit, heal each unit near the medical station. Units with full hit points do not change.	将单位的生命值增加 20：在“对每个单位”中治疗医疗站附近的单位。生命值已满的单位不变。
+order the unit to burrow: inside For each unit, burrow each Zerg Lurker that enters the ambush area.	命令单位潜地：在“对每个单位”中让每个进入伏击区的 Zerg Lurker 潜地。
+order the unit to attack move at Enemy Base: inside For each unit, send each new zergling to the attack.	命令单位攻击移动到 Enemy Base：在“对每个单位”中让每个新跳虫发动攻击。
+order the unit to move at x 1024, y 2048: inside For each unit, send each new unit to the point where the mouse clicked.	命令单位移动到 x 1024、y 2048：在“对每个单位”中把每个新单位派到鼠标单击的点。
+order the guard to attack the unit: inside For each unit, the guard attacks each unit that comes near the gate.	命令守卫攻击单位：在“对每个单位”中，守卫攻击每个靠近大门的单位。
+order the unit to build Terran Supply Depot at Depot: inside For each unit, make the SCV of the computer player build a depot.	命令单位在 Depot 建造 Terran Supply Depot：在“对每个单位”中让电脑玩家的 SCV 建造补给站。
+morph the unit into Zerg Hydralisk: inside For each unit, change the larvae of the computer player into hydralisks.	将单位变形为 Zerg Hydralisk：在“对每个单位”中把电脑玩家的幼虫变为刺蛇。
+make the unit train Terran Marine: inside For each unit, give each barracks of the computer player a free marine.	让单位训练 Terran Marine：在“对每个单位”中给电脑玩家的每个兵营一个免费的陆战队员。
+put hero in Player 1's control group 1, place 0: the player selects the hero with the 1 key from the start.	将 hero 放入玩家 1 的编队 1 的位置 0：玩家从一开始就用 1 键选中英雄。
+give hero to Player 2: the hero in the unit variable changes sides in the story.	将 hero 给予玩家 2：单位变量中的英雄在剧情中倒戈。
+make the unit invincible: protect the hero in a unit variable during the cutscene.	使单位无敌：在过场动画期间保护单位变量中的英雄。
+center Follow on the unit: keep a location on the hero so that other triggers can use it.	将 Follow 以单位为中心：让位置保持在英雄身上，供其他触发器使用。
+set the unit's hit points to 40: inside For each unit, set each Terran Marine to 40 hit points.	将单位的生命值设为 40：在“对每个单位”中将每个 Terran Marine 设为 40 生命值。
+add 50 minerals for Player 1: give the player a reward for each kill.	给玩家 1 增加 50 晶体矿：每次击杀给玩家奖励。
+add 1 custom score for Player 1: count the rounds that the player wins.	给玩家 1 的自定义分数加 1：统计玩家赢得的回合。
+add 1 deaths of Unused Terran Bldg 1 for Player 1: use a death count as a counter, as classic maps do.	给玩家 1 的 Unused Terran Bldg 1 死亡数加 1：像经典地图那样把死亡计数用作计数器。
+make Player 1 the current player, then display text: Boss incoming to the current player: only Player 1 sees the warning.	将玩家 1 设为当前玩家，然后向当前玩家显示文本：Boss incoming。只有玩家 1 看到警告。
+set the current player's stance toward Player 2 to ally: the two players work together in the second mission.	将当前玩家对玩家 2 的立场设为盟友：两名玩家在第二个任务中合作。
+Player 1 cannot make Terran Siege Tank (Tank Mode). When the player owns the Armory, Player 1 can make it. This opens units step by step.	玩家 1 不能制造 Terran Siege Tank (Tank Mode)。玩家拥有军械库后即可制造。这样逐步开放单位。
+turn shared vision on from Player 8 to Player 1: show the enemy base to the player for a cutscene, then turn it off.	开启从玩家 8 到玩家 1 的共享视野：为过场动画向玩家显示敌方基地，然后关闭。
+set the screen brightness to 0 for all players, then to 31: a black screen between two scenes.	将所有玩家的屏幕亮度设为 0，然后设为 31：两个场景之间的黑屏。
+set explosive damage against small units to 100 %: siege tanks do full damage to marines.	将对小型单位的爆炸伤害设为 100 %：攻城坦克对陆战队员造成全额伤害。
+display text: You have {gold} gold as a message to the current player: tell the player how much gold is left.	以消息向当前玩家显示文本：You have {gold} gold。告诉玩家还剩多少金币。
+set status to Wave {wave}: {kills} kills: inside For each player, then display text: {status} on line 1 to the current player.	将 status 设为 Wave {wave}: {kills} kills：在“对每个玩家”中，然后在第 1 行向当前玩家显示文本 {status}。
+add {name}, to the end of report: inside For each player, build a list of names, then show it with Display text.	在 report 末尾添加 {name},：在“对每个玩家”中建立名称列表，然后用“显示文本”显示。
+clear report: before a loop adds each player's name to it.	清空 report：在循环加入每个玩家的名称之前。
+clear the messages for all players: remove old messages before the cutscene starts.	清除所有玩家的消息：在过场动画开始前移除旧消息。
+play alarm.wav for all players: warn the players that the enemy attacks.	为所有玩家播放 alarm.wav：警告玩家敌人来袭。
+show Jim Raynor (Marine)'s portrait talking for 3000 milliseconds: the hero talks while a text shows.	显示 Jim Raynor (Marine) 说话的头像 3000 毫秒：显示文本时英雄说话。
+mute unit speech: stop the voices of units before a cutscene. Unmute them after the cutscene.	关闭单位语音：在过场动画前停止单位的声音。动画结束后再打开。
+unmute unit speech: let units speak again after the cutscene.	打开单位语音：过场动画后让单位重新说话。
+center the camera on Base for all players: show the players the base at the start of the game.	为所有玩家将镜头移到 Base：游戏开始时向玩家显示基地。
+center the camera smoothly on the hero with Camera for the current player, inside For each player. Each player's screen glides after the hero.	用 Camera 为当前玩家将镜头平滑移到英雄，在“对每个玩家”中。每个玩家的屏幕平滑跟随英雄。
+center the camera smoothly on the Terran Marine of the current player nearest to Camera with Camera for the current player, inside For each player. Each player's screen follows one of their marines, then the next one when it dies.	用 Camera 为当前玩家将镜头平滑移到离 Camera 最近的该玩家的 Terran Marine，在“对每个玩家”中。每个玩家的屏幕跟随自己的一个陆战队员，其死亡后跟随下一个。
+pan the camera from Base to Gate in 3 seconds with Camera for all players. At the start of the game, it shows the way to the enemy.	用 Camera 为所有玩家在 3 秒内将镜头从 Base 平移到 Gate。游戏开始时显示通往敌人的路。
+shake the camera around Bridge for 2 seconds by 8 pixels with Camera for all players: the bridge explodes.	用 Camera 为所有玩家在 Bridge 周围以 8 像素晃动镜头 2 秒：桥爆炸了。
+stop the music: the boss fight has its own sounds.	停止音乐：首领战有自己的声音。
+turn the stars in space on: the black parts of a Jungle map look like open space.	开启太空中的星星：Jungle 地图的黑色部分看起来像开阔的太空。
+turn scroll lock on for all players: the arrow keys can move a unit, and the screen stays still.	为所有玩家开启滚动锁定：方向键可以移动单位，而屏幕保持不动。
+set the game speed to 300 %: run a waiting time at three times the speed, then set it to 100 %.	将游戏速度设为 300 %：以三倍速度度过等待时间，然后设为 100 %。
+ping Target on the minimap for all players: show the players where the next goal is.	在小地图上为所有玩家标出 Target：向玩家显示下一个目标在哪里。
+show a greed leaderboard, first to 10000 resources: show how near each player is to the resource goal.	显示贪婪排行榜，先达到 10000 资源者：显示每个玩家离资源目标有多近。
+turn computer players on the leaderboard off: show only the human players on the leaderboard.	关闭排行榜上的电脑玩家：排行榜只显示人类玩家。
+start spellCooldown with its own length for the current player: the player cast the spell and waits 8 seconds for the next one.	以自身时长为当前玩家启动 spellCooldown：玩家施放了法术，需等待 8 秒才能再次施放。
+change the time left of waveTimer: add 5 seconds: the players get more time before the next wave.	更改 waveTimer 的剩余时间：增加 5 秒。玩家在下一波之前有更多时间。
+set to 60 seconds on the countdown timer: give the players one minute to finish the task.	将倒计时计时器设为 60 秒：给玩家一分钟完成任务。
+pause the countdown timer: stop the time during a cutscene.	暂停倒计时计时器：在过场动画期间停止计时。
+resume the countdown timer: the time continues after the cutscene.	恢复倒计时计时器：过场动画后继续计时。
+after 5 seconds, with Create units inside: the enemies come 5 seconds after the player enters the room.	5 秒后，其中为创建单位：玩家进入房间 5 秒后敌人出现。
+every 10 seconds, with Add 10 minerals inside: give the players income at a regular interval.	每 10 秒，其中为增加 10 晶体矿：定期给玩家收入。
+a sequence, with Show text, Pause 2 seconds and Show text inside: a short cutscene. Other triggers continue to run.	一个序列，其中为显示文本、暂停 2 秒、显示文本：一段短过场动画。其他触发器继续运行。
+pause 2 seconds: inside a Sequence, wait between two lines of a cutscene.	暂停 2 秒：在序列中，在过场动画的两句台词之间等待。
+wait 1000 milliseconds: the classic wait in a classic map. Use After a delay when other triggers must continue.	等待 1000 毫秒：经典地图的传统等待。其他触发器必须继续时，请改用延迟后运行的块。
+turn on Gate open: tell other triggers that the gate is open.	开启 Gate open：告诉其他触发器大门已打开。
+change gold: add 10: give the player 10 gold for each kill.	更改 gold：增加 10。每次击杀给玩家 10 金币。
+new number count = 0, then For each unit with Change a variable (add 1 to count): count units, with no variable in Definitions.	新数字 count = 0，然后在“对每个单位”中更改变量（给 count 加 1）：无需在“定义”中建立变量即可统计单位。
+turn boss dead on: tell other triggers that the boss died.	开启 boss dead：告诉其他触发器首领已死亡。
+set roll to a random number from 1 to 6: roll a die to select one of six rewards.	将 roll 设为 1 到 6 的随机数：掷骰子选出六种奖励之一。
+set prey to the unit's order target: inside For each unit, get the unit that the Zergling attacks.	将 prey 设为单位的命令目标：在“对每个单位”中获取跳虫攻击的单位。
+set hero to the unit: inside For each unit, use the player's Terran Ghost in later triggers.	将 hero 设为该单位：在“对每个单位”中，以便在之后的触发器中使用玩家的 Terran Ghost。
+center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.	将 Follow 以玩家 1 在 Anywhere 的 Terran Ghost 为中心：位置跟随玩家的幽灵特工。
+run AI script Turn ON Shared Vision for Player 1 for the current player: Player 1 sees what the computer player sees.	为当前玩家运行 AI 脚本 Turn ON Shared Vision for Player 1：玩家 1 能看到电脑玩家所见。
+run AI script Set Generic Command Target at Base for the current player: the computer attacks the base.	为当前玩家在 Base 运行 AI 脚本 Set Generic Command Target：电脑攻击基地。
+once, with Show text inside: show the welcome message one time at the start of the game.	一次，其中为显示文本：游戏开始时显示一次欢迎消息。
+run local block, with Play a sound inside: play a sound that only the current player hears.	运行本地块，其中为播放声音：播放只有当前玩家听到的声音。
+do nothing: a placeholder in a new trigger. Replace it with an action.	什么都不做：新触发器中的占位符。请用动作替换它。
+end the game in victory for the current player: the player killed the boss.	以当前玩家胜利结束游戏：玩家击杀了首领。
+end the game in defeat for the current player: the player lost the hero.	以当前玩家失败结束游戏：玩家失去了英雄。
+end the game in a draw: the time is over and no player won.	以平局结束游戏：时间到了，没有玩家获胜。
+pause the game: stop the game in a single player map while the player reads a long text.	暂停游戏：在单人地图中，玩家阅读长文本时停止游戏。
+resume the game: continue the single player map after the text.	恢复游戏：文本之后继续单人地图。
+set to 0 at memory 0x58A364: write a game value that no block changes. Use this only when you know the address.	将内存 0x58A364 设为 0：写入没有块能更改的游戏值。仅在知道地址时使用。
+epScript: SetResources(P1, Add, 50, Ore): write an action in epScript that no block has.	epScript: SetResources(P1, Add, 50, Ore)：用 epScript 编写没有块提供的动作。
+change the unit's hit points: set to 40: inside For each unit, set each hurt unit to 40 hit points.	更改单位的生命值：设为 40。在“对每个单位”中将每个受伤单位设为 40 生命值。
+the unit's hit points is at most 20: inside For each unit, find the units that are almost dead.	单位的生命值最多为 20：在“对每个单位”中找出濒死的单位。
+change Terran Marine's maximum hit points: set to 60: make all marines stronger in the second half of the game.	更改 Terran Marine 的最大生命值：设为 60。在游戏后半段让所有陆战队员更强。
+Terran Marine's maximum hit points is exactly 60: check that the marine upgrade of another trigger is active.	Terran Marine 的最大生命值恰好为 60：检查另一个触发器的陆战队员强化是否生效。
+change weapon Gauss Rifle's cooldown (frames): set to 10: marines attack faster after the player buys the upgrade.	更改武器 Gauss Rifle 的冷却（帧）：设为 10。玩家购买升级后，陆战队员攻击更快。
+weapon Gauss Rifle's cooldown (frames) is exactly 15: check that the cooldown has the default value.	武器 Gauss Rifle 的冷却（帧）恰好为 15：检查冷却是否为默认值。
+change upgrade Terran Infantry Armor's maximum level: set to 5: the players can research two more levels.	更改升级 Terran Infantry Armor 的最高等级：设为 5。玩家可再研究两级。
+upgrade Terran Infantry Armor's maximum level is exactly 3: check that no trigger changed the number of levels.	升级 Terran Infantry Armor 的最高等级恰好为 3：检查没有触发器更改过等级数。
+change technology Psionic Storm's energy cost: set to 100: the storm costs more energy in the hard mode.	更改科技 Psionic Storm 的能量消耗：设为 100。困难模式下风暴消耗更多能量。
+technology Psionic Storm's energy cost is exactly 75: check that the spell has the default cost.	科技 Psionic Storm 的能量消耗恰好为 75：检查法术的消耗是否为默认值。
+change flingy Zergling's top speed: set to 1280: change the speed of all zerglings for the rest of the game.	更改 flingy Zergling 的最高速度：设为 1280。在余下的游戏中更改所有跳虫的速度。
+flingy Zergling's top speed is exactly 1280: find if another trigger changed the speed.	flingy Zergling 的最高速度恰好为 1280：了解是否有其他触发器更改过速度。
+change sprite Scanner Sweep's visibility: set to 1: show a sprite that a trigger hid before.	更改精灵 Scanner Sweep 的可见性：设为 1。显示之前被触发器隐藏的精灵。
+sprite Scanner Sweep's visibility is exactly 1: check that the sprite shows.	精灵 Scanner Sweep 的可见性恰好为 1：检查精灵是否显示。
+change image Marine's draw if cloaked: set to 1: the image shows also when the unit is cloaked.	更改图像 Marine 的隐形时绘制：设为 1。单位隐形时图像也会显示。
+image Marine's draw if cloaked is exactly 1: find if another trigger changed this value.	图像 Marine 的隐形时绘制恰好为 1：了解是否有其他触发器更改过此值。
+change order Attack Unit's can be queued: set to 0: players cannot queue this order with Shift.	更改命令 Attack Unit 的可排队：设为 0。玩家无法用 Shift 将此命令排队。
+order Attack Unit's can be queued is exactly 1: check that players can queue the order.	命令 Attack Unit 的可排队恰好为 1：检查玩家是否可以将该命令排队。
+change item 2 of wave sizes: set to 20: wave 3 has 20 enemies. Items are counted from 0.	更改 wave sizes 的第 2 项：设为 20。第 3 波有 20 个敌人。项目从 0 开始计数。
+item the current player of lives is exactly 0: the current player has no lives left. End the game in defeat.	lives 中当前玩家的项目恰好为 0：当前玩家没有剩余生命。以失败结束游戏。
+Set hp to the unit's hit points: keep the hit points of the hero to show them in a text.	将 hp 设为单位的生命值：保存英雄的生命值以在文本中显示。
+Set base hp to Terran Marine's maximum hit points: keep the value before a trigger changes it.	将 base hp 设为 Terran Marine 的最大生命值：在触发器更改之前保存该值。
+Set dmg to weapon Gauss Rifle's damage: keep the damage to show it in the upgrade text.	将 dmg 设为武器 Gauss Rifle 的伤害：保存伤害以在升级文本中显示。
+Set levels to upgrade Terran Infantry Armor's maximum level: show how many levels the players can research.	将 levels 设为升级 Terran Infantry Armor 的最高等级：显示玩家可研究多少级。
+Set cost to technology Psionic Storm's energy cost: show in a text how much energy the storm needs.	将 cost 设为科技 Psionic Storm 的能量消耗：在文本中显示风暴需要多少能量。
+Set speed to flingy Zergling's top speed: keep the speed to set it back later.	将 speed 设为 flingy Zergling 的最高速度：保存速度以便之后恢复。
+Set shown to sprite Scanner Sweep's visibility: keep the setting to set it back later.	将 shown 设为精灵 Scanner Sweep 的可见性：保存设置以便之后恢复。
+Set drawn to image Marine's draw if cloaked: keep the setting to set it back later.	将 drawn 设为图像 Marine 的隐形时绘制：保存设置以便之后恢复。
+Set queued to order Move's can be queued: keep the setting to set it back later.	将 queued 设为命令 Move 的可排队：保存设置以便之后恢复。
+Set ground to the tile group at Hero: find out if the hero stands on a bridge.	将 ground 设为 Hero 处的图块组：了解英雄是否站在桥上。
+Set ground to the tile group at x the unit's x, y the unit's y. Inside For each unit, it finds the units on a special tile.	将 ground 设为坐标（单位的 x，单位的 y）处的图块组。在“对每个单位”中找出位于特殊图块上的单位。
+Set gold to minerals of Player 1: keep the amount to show it later.	将 gold 设为玩家 1 的晶体矿：保存数量以便之后显示。
+Set counter to deaths of Unused Terran Bldg 1 for Player 1: read a value that a classic map keeps in a death count.	将 counter 设为玩家 1 的 Unused Terran Bldg 1 死亡数：读取经典地图保存在死亡计数中的值。
+Set slot to the current player (0 to 7): inside For each player, keep the number of the player. Player 1 is 0.	将 slot 设为当前玩家（0 到 7）：在“对每个玩家”中保存玩家的编号。玩家 1 为 0。
+Set size to item wave of wave sizes: get the number of enemies for the current wave.	将 size 设为 wave sizes 的第 wave 项：获取当前波次的敌人数量。
+Create a random number from 1 to 3 Zerg Zergling at Spawn: the size of each wave is different.	在 Spawn 创建 1 到 3 的随机数量的 Zerg Zergling：每波的规模不同。
+Set start to frames since the game started: keep the time when the race starts. Subtract it later to get the race time.	将 start 设为游戏开始以来的帧数：保存比赛开始的时间。之后减去它即可得到比赛用时。
+add 1 kills of Zerg Zergling for Player 1: give the player a kill for a unit that a trigger killed.	给玩家 1 的 Zerg Zergling 击杀数加 1：将触发器击杀的单位计入玩家的击杀。
+show Terran Marine with Jim Raynor (Marine)'s wireframe: the marines show the hero picture in the selection panel.	用 Jim Raynor (Marine) 的线框显示 Terran Marine：陆战队员在选择面板中显示英雄的图片。
+color the unit as Player 2's: inside For each unit, show the units of a traitor in the enemy color.	将单位的颜色设为玩家 2 的颜色：在“对每个单位”中以敌方颜色显示叛徒的单位。
+move Target to x 1024, y 512: put the location at a point that a trigger calculates.	将 Target 移动到 x 1024、y 512：把位置放在触发器计算出的点上。
+move Cursor to the current player's mouse: create a unit where the player points the mouse.	将 Cursor 移动到当前玩家的鼠标：在玩家鼠标所指处创建单位。
+shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.	将 Bullet 偏移 x 32、y 0：每个触发器周期将位置向右移动一个图块。
+turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.	使 Satellite 绕 Hero 旋转 4：每个触发器周期让位置沿圆圈绕英雄移动。
+set to 3 levels of Terran Infantry Weapons for Player 1: give the player full weapons at the start.	将玩家 1 的 Terran Infantry Weapons 设为 3 级：开局给玩家满级武器。
+make Stim Packs researched for Player 1: the player can use stim packs at the start.	将玩家 1 的 Stim Packs 设为已研究：玩家开局即可使用兴奋剂。
+change Player 1's minerals: add 50: give the player a reward for each kill.	更改玩家 1 的晶体矿：增加 50。每次击杀给玩家奖励。
+make Player 7 a computer: AI scripts can run for it.	将玩家 7 设为电脑：可以为其运行 AI 脚本。
+Player 1's level of Terran Infantry Weapons is at least 1: the player researched the first level. Show the next goal.	玩家 1 的 Terran Infantry Weapons 等级至少为 1：玩家已研究第一级。显示下一个目标。
+Player 1 has Stim Packs: the player researched stim packs. Show a hint about stim packs.	玩家 1 拥有 Stim Packs：玩家已研究兴奋剂。显示有关兴奋剂的提示。
+Player 1's minerals is at least 100: the player has enough minerals to buy a unit.	玩家 1 的晶体矿至少为 100：玩家有足够的晶体矿购买单位。
+Player 1 can make Terran Siege Tank (Tank Mode): show a different text when the tank is open.	玩家 1 可以制造 Terran Siege Tank (Tank Mode)：坦克开放时显示不同的文本。
+Player 1 is allied with Player 2, and Player 2 is allied with Player 1: the two players are a team.	玩家 1 与玩家 2 结盟，且玩家 2 与玩家 1 结盟：两名玩家是一队。
+Player 1 shares vision with Player 2: show a reminder when it is off.	玩家 1 与玩家 2 共享视野：关闭时显示提醒。
+hero is selected by Player 1: show the hero's skills only while the hero is selected.	hero 被玩家 1 选中：仅在选中英雄时显示英雄的技能。
+the current player presses Q: the player uses the hero's special attack.	当前玩家按下 Q：玩家使用英雄的特殊攻击。
+the current player releases Q: fire the charged attack of the hero now.	当前玩家松开 Q：现在释放英雄的蓄力攻击。
+the current player holds W down: the hero moves up while the player holds the key.	当前玩家按住 W：玩家按住该键时，英雄向上移动。
+the current player presses the left mouse button: the player shoots at the mouse.	当前玩家按下鼠标左键：玩家向鼠标处射击。
+the current player releases the left mouse button: stop the fire of the hero.	当前玩家松开鼠标左键：停止英雄的射击。
+the current player holds the left mouse button down: the hero fires each trigger cycle while the button is down.	当前玩家按住鼠标左键：按住期间，英雄每个触发器周期开火。
+the current player's mouse is in Shop button: the player points at the shop. Show the price of the item.	当前玩家的鼠标在 Shop button 中：玩家指向商店。显示物品的价格。
+the current player's mouse is within 64 pixels of the unit: the player points at the unit. Show its name.	当前玩家的鼠标在单位 64 像素以内：玩家指向该单位。显示其名称。
+the unit is in Lava: inside For each unit, find the units in the lava. Kill them.	单位在 Lava 中：在“对每个单位”中找出熔岩中的单位。击杀它们。
+Set supply to Player 1's supply used (Terran): keep the supply of the player to show it in a text.	将 supply 设为玩家 1 已用的补给（Terran）：保存玩家的补给以在文本中显示。
+Set level to Player 1's level of Terran Infantry Weapons: show the weapon level in a text.	将 level 设为玩家 1 的 Terran Infantry Weapons 等级：在文本中显示武器等级。
+Set marines to how many Terran Marine Player 1 has, unfinished too: count the marines in training too.	将 marines 设为玩家 1 拥有的 Terran Marine 数量（含未完成）：训练中的陆战队员也计入。
+Set n to how many Zerg Zergling Player 8 has at Gate: show the player how many enemies are at the gate.	将 n 设为玩家 8 在 Gate 的 Zerg Zergling 数量：向玩家显示大门处有多少敌人。
+Set marines to how many finished Terran Marine Player 1 has: count only the marines that can fight.	将 marines 设为玩家 1 已完成的 Terran Marine 数量：只统计能战斗的陆战队员。
+Set n to Player 1's units killed: give a reward for each 10 kills.	将 n 设为玩家 1 击杀的单位数：每 10 次击杀给予奖励。
+frames passed of pattern: 0 to 59, then 0 again. Shoot a missile at frame 0, 20 and 40.	pattern 已过的帧数：0 到 59，然后再次为 0。在第 0、20 和 40 帧发射导弹。
+Set left to the seconds on the countdown timer: show the time in your own text.	将 left 设为倒计时计时器的秒数：在你自己的文本中显示时间。
+Set x to the X of Player 1's start location: make units at each player's base.	将 x 设为玩家 1 起始位置的 X：在每个玩家的基地创建单位。
+Set y to the Y of Player 1's start location: make units at each player's base.	将 y 设为玩家 1 起始位置的 Y：在每个玩家的基地创建单位。
+Set n to how many units Player 1 has selected: show a hint when the player selects 12 units.	将 n 设为玩家 1 选中的单位数量：玩家选中 12 个单位时显示提示。
+Set n to the percent of explosive damage against small units: show the map's rules in a text.	将 n 设为对小型单位的爆炸伤害百分比：在文本中显示地图规则。
+Set score to kills of Zerg Zergling by Player 1: show how many zerglings the player killed.	将 score 设为玩家 1 击杀的 Zerg Zergling 数：显示玩家击杀了多少跳虫。
+Set x to the current player's mouse x on the map: move a location to the mouse with this x.	将 x 设为当前玩家的鼠标在地图上的 x：用此 x 将位置移到鼠标处。
+Set y to the current player's mouse y on the map: move a location to the mouse with this y.	将 y 设为当前玩家的鼠标在地图上的 y：用此 y 将位置移到鼠标处。
+In Run local block: this computer's player holds TAB down: show the help text on this screen only.	在“运行本地块”中：本机玩家按住 TAB：仅在此屏幕上显示帮助文本。
+In Run local block: this computer's player holds the right mouse button down: show the range circle on this screen only.	在“运行本地块”中：本机玩家按住鼠标右键：仅在此屏幕上显示范围圈。
+In Run local block: move the cursor sprite to this computer's mouse x on the map (a picture on this screen only).	在“运行本地块”中：将光标精灵移到本机鼠标在地图上的 x（仅在此屏幕上的图片）。
+In Run local block: move the cursor sprite to this computer's mouse y on the map (a picture on this screen only).	在“运行本地块”中：将光标精灵移到本机鼠标在地图上的 y（仅在此屏幕上的图片）。
+Set x to the center x of Hero: keep the x of the hero's location for a calculation.	将 x 设为 Hero 的中心 x：保存英雄位置的 x 以供计算。
+Set y to the center y of Hero: keep the y of the hero's location for a calculation.	将 y 设为 Hero 的中心 y：保存英雄位置的 y 以供计算。
+the tile group under the unit is 3. Inside For each unit, it finds the units on one kind of terrain.	单位下方的图块组为 3。在“对每个单位”中找出位于某种地形上的单位。
+Set range to the distance from hero to the unit: inside For each unit, find how far each enemy is from the hero.	将 range 设为 hero 到单位的距离：在“对每个单位”中得出每个敌人离英雄多远。
+Set range to the distance from Hero to Goal: find how far the hero is from the goal.	将 range 设为 Hero 到 Goal 的距离：得出英雄离目标多远。
+Set range to the distance from x 0, y 0 to x mx, y my: find how far the point is from the corner.	将 range 设为 x 0、y 0 到 x mx、y my 的距离：得出该点离角落多远。
+kill all Zerg Zergling of Player 8: kill the remaining enemies when the wave ends.	击杀玩家 8 的所有 Zerg Zergling：一波结束时击杀剩余敌人。
+remove all Terran Civilian of Player 1: remove the civilians at the end of a round with no death.	移除玩家 1 的所有 Terran Civilian：在一轮结束时移除平民，不计死亡。
+clear the unit's build queue: inside For each unit, stop each Terran Barracks of the player from training.	清空单位的生产队列：在“对每个单位”中让玩家的每个 Terran Barracks 停止训练。
+run Reward: run the actions of the Reward trigger from different triggers. Write the actions one time only.	运行 Reward：从不同的触发器运行 Reward 触发器的动作。动作只需编写一次。
+stop this trigger here: inside an If, skip the rest of the trigger when the player has no gold.	在此停止该触发器：在“如果”中，玩家没有金币时跳过触发器的其余部分。
+return kills * 2: your value Score is two times the kills, wherever you use it.	返回 kills * 2：无论在哪里使用，你的值 Score 都是击杀数的两倍。
+return true: in For each unit, as soon as one unit has less than 10 hit points.	返回真：在“对每个单位”中，只要有一个单位的生命值低于 10 就返回。
+leave the loop: inside For each unit, stop at the first Terran Ghost. The blocks after the loop then run.	离开循环：在“对每个单位”中在第一个 Terran Ghost 处停止。然后运行循环之后的块。
+set to 0x100 deaths of Unused Terran Bldg 1 for Player 1, bits 0xFF00: keep a value in the second byte of a counter.	将玩家 1 的 Unused Terran Bldg 1 死亡数设为 0x100，位 0xFF00：在计数器的第二个字节中保存值。
+set to 0 at memory 0x58A364, bits 0xFF: change only the first byte of a game value. Use this only when you know the address.	将内存 0x58A364 设为 0，位 0xFF：只更改游戏值的第一个字节。仅在知道地址时使用。
+with a 25% chance: the enemy drops a reward one time in four kills.	以 25% 的概率：每四次击杀中敌人掉落一次奖励。
+hero is within 128 pixels of the unit: inside For each unit, find the enemies near the hero.	hero 在单位 128 像素以内：在“对每个单位”中找出英雄附近的敌人。
+Player 1 has exactly 0x100 deaths of Unused Terran Bldg 1 in bits 0xFF00: check a value in the second byte of a counter.	玩家 1 的 Unused Terran Bldg 1 死亡数在位 0xFF00 中恰好为 0x100：检查计数器第二个字节中的值。
+memory at 0x58A364 is exactly 0 in bits 0xFF: compare only the first byte of a game value.	0x58A364 处的内存在位 0xFF 中恰好为 0：只比较游戏值的第一个字节。
+Set damage to the larger of damage and 1: the damage is always at least 1.	将 damage 设为 damage 与 1 中较大者：伤害始终至少为 1。
+Set hp to the smaller of hp + 20 and 100: heal the hero, but not above 100.	将 hp 设为 hp + 20 与 100 中较小者：治疗英雄，但不超过 100。
+Set range to the square root of dx * dx + dy * dy: calculate the distance between two points.	将 range 设为 dx * dx + dy * dy 的平方根：计算两点之间的距离。
+Set dir to the direction from hero to the unit: keep the direction to the enemy for a missile.	将 dir 设为从 hero 到单位的方向：保存朝向敌人的方向以供导弹使用。
+Set dir to the direction from Hero to Goal: shift a location in the direction of the goal.	将 dir 设为从 Hero 到 Goal 的方向：将位置朝目标方向偏移。
+Set value to the number at memory 0x58A364: read a game value that no block reads.	将 value 设为内存 0x58A364 处的数字：读取没有块能读取的游戏值。
+Set low to flags AND 0xFF: keep only the first byte of flags.	将 low 设为 flags AND 0xFF：只保留 flags 的第一个字节。
+Set flags to flags OR 4: set bit 2 in flags and keep the other bits.	将 flags 设为 flags OR 4：设置 flags 的位 2 并保留其他位。
+Set flags to flags XOR 1: flip bit 0 of flags.	将 flags 设为 flags XOR 1：翻转 flags 的位 0。
+Set bit to 1 shifted left by slot: make a bit for each slot, to keep many states in one number.	将 bit 设为 1 左移 slot 位：为每个槽位生成一个位，以便在一个数字中保存多个状态。
+Set high to flags shifted right by 8: read the second byte of flags.	将 high 设为 flags 右移 8 位：读取 flags 的第二个字节。
+hero is dead: the hero in the unit variable died. End the game in defeat for the player.	hero 已死亡：单位变量中的英雄死了。以该玩家失败结束游戏。
+boss is alive: the boss in the unit variable still lives. Continue the boss attacks.	boss 存活：单位变量中的首领还活着。继续首领的攻击。
+create Jim Raynor (Marine) at Start for Player 1 and set hero to it: use the hero in later triggers.	在 Start 为玩家 1 创建 Jim Raynor (Marine) 并设为 hero：在之后的触发器中使用该英雄。
+in button set Terran Barracks, replace button 0 with a new Marine button: the barracks trains a different unit.	在按钮集 Terran Barracks 中，将按钮 0 替换为新的 Marine 按钮：兵营训练不同的单位。
+make Terran Marine show button set Terran Firebat: the marines get the buttons of the firebat.	让 Terran Marine 显示按钮集 Terran Firebat：陆战队员获得喷火兵的按钮。
+refresh the buttons: show a button change at once on the open command card.	刷新按钮：在打开的命令面板上立即显示按钮更改。
+the game is a multiplayer game: skip the single player help text.	游戏是多人游戏：跳过单人游戏的帮助文本。
+this computer's game language is Korean: inside Run local block, show the text in Korean.	本机的游戏语言为韩语：在“运行本地块”中以韩语显示文本。
+the current player is less than Player 5: inside For each player, the players 1 to 4 are one team. Give them 50 minerals.	当前玩家小于玩家 5：在“对每个玩家”中，玩家 1 到 4 是一队。给他们 50 晶体矿。
+the unit has Terran Marine in its queue: inside For each unit, find the barracks that train marines.	单位的队列中有 Terran Marine：在“对每个单位”中找出训练陆战队员的兵营。
+the unit's build queue is empty: inside For each unit, find the barracks that do nothing, and give them an order.	单位的生产队列为空：在“对每个单位”中找出闲置的兵营，并给其下命令。
+Set me to this computer's player (0 to 7): inside Run local block, show text only for this computer's player.	将 me 设为本机玩家（0 到 7）：在“运行本地块”中仅为本机玩家显示文本。
+Set kind to the kind of Player 2: keep what the slot was, to set it again later.	将 kind 设为玩家 2 的类型：保存该位置原来的类型，以便之后恢复。
+Set x to x + the x offset of 64 pixels in direction dir: put a location 2 tiles in front of the hero.	将 x 设为 x + 沿方向 dir 的 64 像素的 x 偏移：将位置放在英雄前方 2 个图块处。
+Set y to y + the y offset of 64 pixels in direction dir: put a location 2 tiles in front of the hero.	将 y 设为 y + 沿方向 dir 的 64 像素的 y 偏移：将位置放在英雄前方 2 个图块处。
+Set left to how many units guards has: count the guards in the group.	将 left 设为 guards 拥有的单位数量：统计组中的守卫。
+name Terran Marine "Soldier" in every language: the marine has another name in this map.	在所有语言中将 Terran Marine 命名为 "Soldier"：陆战队员在此地图中有另一个名称。
+name Jim Raynor (Marine) with the text variable heroName: the hero has the name of the player.	用文本变量 heroName 命名 Jim Raynor (Marine)：英雄使用玩家的名称。
+remove the unit: inside For each unit, remove each unit that leaves the map through the exit.	移除单位：在“对每个单位”中移除每个从出口离开地图的单位。
+grow Blast by x 32, y 32: make the area of the explosion one tile larger on each side.	将 Blast 扩大 x 32、y 32：使爆炸区域每边扩大一个图块。
+set the random seed to 42: the random numbers are the same in each game, for a test.	将随机种子设为 42：每局游戏的随机数相同，用于测试。
+randomize the random numbers: after a part of the map that must be the same in each game.	随机化随机数：在地图中每局必须相同的部分之后使用。
+send this computer's choice to choices: each player makes a choice in Run local block. Every computer then has the choice of each player.	将本机的 choice 发送到 choices：每个玩家在“运行本地块”中做出选择。之后每台电脑都有每个玩家的选择。
+add the unit to guards: inside For each new unit, put each new marine in the guards group.	将单位加入 guards：在“对每个新单位”中将每个新陆战队员放入 guards 组。
+make Player 1 right-click at x 1024, y 512: the selected units of the player move to that point.	让玩家 1 右键单击 x 1024、y 512：玩家选中的单位移动到该点。
+make Player 1 select hero: the player starts the game with the hero selected.	让玩家 1 选中 hero：玩家开局时已选中英雄。
+make Player 1 train Terran Marine: the selected barracks of the player starts to train a marine.	让玩家 1 训练 Terran Marine：玩家选中的兵营开始训练陆战队员。
+make Player 1 ping the minimap at x 1024, y 512: the player's allies see a ping at the place.	让玩家 1 在小地图 x 1024、y 512 处发出信号：玩家的盟友在该处看到信号。
+make Player 1 pause the game: pause the game for all players as if Player 1 did it.	让玩家 1 暂停游戏：为所有玩家暂停游戏，如同玩家 1 操作。
+make Player 1 resume the game: continue the game after the pause.	让玩家 1 恢复游戏：暂停后继续游戏。
+Copied the button	已复制按钮
+Copy requirements	复制需求
+Current unit	当前单位
+Duplicate button	复制一个按钮
+Paste requirements	粘贴需求
+This button set has no buttons	此按钮集没有按钮
+Upgrade levels	升级等级
+(player or group)	(玩家或组)
+(comparison)	(比较)
+(key)	(按键)
+(mouse button)	(鼠标按钮)
+(change)	(更改)
+(kind of variable)	(变量类型)
+(name)	(名称)
+(tile part)	(图块部分)
+(resource)	(资源)
+(score)	(分数)
+(on or off)	(开或关)
+(switch change)	(开关更改)
+(alliance)	(联盟)
+(can or cannot)	(可以或不可以)
+(count)	(计数)
+(damage type)	(伤害类型)
+(unit size)	(单位体型)
+(where)	(何处)
+(who sees it)	(谁能看到)
+(unit state)	(单位状态)
+(finished units or all)	(已完成的单位或全部)
+(camera movement)	(镜头移动)
+(invincibility)	(无敌)
+(how many (0 = all))	(多少（0 = 全部）)
+(percent (0-100))	(百分比（0-100）)
+(milliseconds)	(毫秒)
+(memory address)	(内存地址)
+(sound file)	(声音文件)
+(music track)	(音乐曲目)
+(dot image)	(点阵图像)
+(unit type or group)	(单位类型或组)
+(number variable)	(数字变量)
+(unit variable)	(单位变量)
+(text variable)	(文本变量)
+(trigger)	(触发器)
+(which item)	(哪一项)
+(unit properties)	(单位属性)
+(which number)	(哪个数字)
+(timer's state)	(计时器状态)
+(what to do)	(做什么)
+(length)	(时长)
+(time)	(时间)
+(unit of time)	(时间单位)
+(timer's value)	(计时器的值)
+(language)	(语言)
+(kind of player)	(玩家类型)
+(race)	(种族)
+(force)	(队伍)
+(unit group)	(单位组)
+(place on the card)	(面板上的位置)
+(when it shows)	(何时显示)
+(what it does)	(功能)
+(researched or not)	(是否已研究)
+(increase or decrease)	(增加或减少)
+(hit points, shields or energy)	(生命值、护盾或能量)
+(the current player's enemies)	(当前玩家的敌人)
+(the current player's allies)	(当前玩家的盟友)
+(neutral players)	(中立玩家)
+(non-allied-victory players)	(无盟友胜利的玩家)
+(middle)	(中)
+(not)	(不等于)
+(flingy)	(flingy)
+(tile group)	(图块组)
+(turn on)	(开启)
+(turn off)	(关闭)
+(flip)	(切换)
+(randomize)	(随机)
+(the other way)	(相反)
+(can)	(可以)
+(cannot)	(不可以)
+(units made)	(制造的单位)
+(units owned)	(拥有的单位)
+(units lost)	(损失的单位)
+(units killed)	(击杀的单位)
+(buildings made)	(建造的建筑)
+(buildings owned)	(拥有的建筑)
+(buildings lost)	(损失的建筑)
+(buildings razed)	(摧毁的建筑)
+(factories made)	(建造的工厂)
+(factories owned)	(拥有的工厂)
+(factories lost)	(损失的工厂)
+(factories razed)	(摧毁的工厂)
+(explosive)	(爆炸)
+(concussive)	(震荡)
+(normal)	(普通)
+(ignore armor)	(无视护甲)
+(small)	(小型)
+(medium)	(中型)
+(large)	(大型)
+(independent)	(独立)
+(as a message)	(以消息形式)
+(on line 1)	(在第 1 行)
+(on line 2)	(在第 2 行)
+(on line 3)	(在第 3 行)
+(on line 4)	(在第 4 行)
+(on line 5)	(在第 5 行)
+(on line 6)	(在第 6 行)
+(on line 7)	(在第 7 行)
+(on line 8)	(在第 8 行)
+(on line 9)	(在第 9 行)
+(on line 10)	(在第 10 行)
+(on line 11)	(在第 11 行)
+(on line 12 (center of screen))	(在第 12 行（屏幕中央）)
+(burrowed)	(已潜地)
+(in a transport)	(在运输单位中)
+(in a building)	(在建筑中)
+(flying)	(飞行中)
+(a hallucination)	(幻象)
+(finished)	(已完成)
+(dying)	(正在死亡)
+(unfinished too)	(含未完成)
+(finished only)	(仅已完成)
+(at once)	(立即)
+(smoothly)	(平滑)
+(very smoothly)	(非常平滑)
+(invincible)	(无敌)
+(not invincible)	(非无敌)
+(first)	(第一个)
+(third)	(第三个)
+(fourth)	(第四个)
+(fifth)	(第五个)
+(ends)	(结束)
+(is running)	(正在运行)
+(is paused)	(已暂停)
+(is stopped)	(已停止)
+(seconds passed)	(已过秒数)
+(frames passed)	(已过帧数)
+(yes)	(是)
+(no)	(否)
+(French)	(法语)
+(Italian)	(意大利语)
+(German)	(德语)
+(Spanish (Spain))	(西班牙语（西班牙）)
+(Spanish (Latin America))	(西班牙语（拉丁美洲）)
+(Portuguese)	(葡萄牙语)
+(Chinese (simplified))	(中文（简体）)
+(Chinese (traditional))	(中文（繁体）)
+(Japanese)	(日语)
+(Korean (transliterated))	(韩语（音译）)
+(Korean)	(韩语)
+(Polish)	(波兰语)
+(Russian)	(俄语)
+(every language)	(所有语言)
+(any)	(任意)
+(human)	(人类)
+(computer)	(电脑)
+(rescuable)	(可营救)
+(neutral)	(中立)
+(true)	(真)
+(false)	(假)
+(a human)	(人类)
+(a computer)	(电脑)
+(a human who left)	(已离开的人类)
+(a computer that left)	(已离开的电脑)
+(nobody)	(无人)
+(any race)	(任意种族)
+(any force)	(任意队伍)
+(researched)	(已研究)
+(increase)	(增加)
+(decrease)	(减少)
+(stop)	(停止)
+(hold position)	(坚守位置)
+(burrow)	(潜地)
+(unburrow)	(钻出)
+(go into siege mode)	(进入攻城模式)
+(go into tank mode)	(进入坦克模式)
+(cloak)	(隐形)
+(decloak)	(解除隐形)
+(lift off)	(起飞)
+(unload all)	(全部卸载)
+(attack move)	(攻击移动)
+(move and unload)	(移动并卸载)
+(land)	(降落)
+(place a spider mine)	(放置蜘蛛雷)
+(cast Psionic Storm)	(施放 Psionic Storm)
+(cast Dark Swarm)	(施放 Dark Swarm)
+(cast EMP Shockwave)	(施放 EMP Shockwave)
+(cast Plague)	(施放 Plague)
+(cast Ensnare)	(施放 Ensnare)
+(cast Stasis Field)	(施放 Stasis Field)
+(cast Recall)	(施放 Recall)
+(cast Scanner Sweep)	(施放 Scanner Sweep)
+(cast Disruption Web)	(施放 Disruption Web)
+(cast Maelstrom)	(施放 Maelstrom)
+(follow)	(跟随)
+(repair)	(维修)
+(gather)	(采集)
+(load into)	(装载进)
+(cast Yamato Gun)	(施放 Yamato Gun)
+(cast Lockdown)	(施放 Lockdown)
+(cast Parasite)	(施放 Parasite)
+(cast Spawn Broodlings)	(施放 Spawn Broodlings)
+(cast Defensive Matrix)	(施放 Defensive Matrix)
+(cast Irradiate)	(施放 Irradiate)
+(cast Consume)	(施放 Consume)
+(cast Hallucination)	(施放 Hallucination)
+(heal)	(治疗)
+(cast Restoration)	(施放 Restoration)
+(cast Mind Control)	(施放 Mind Control)
+(cast Feedback)	(施放 Feedback)
+(cast Optical Flare)	(施放 Optical Flare)
+a value of the variable's type	该变量类型的值
+line 	行 
 Add image…	添加图片…
 Add an image to the notes	向备注添加图片
 Added the image	已添加图片

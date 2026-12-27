@@ -106,7 +106,7 @@ int selectStackedUnits() {
         app.camX = u.x - w / app.zoom / 2, app.camY = u.y - h / app.zoom / 2;
         clampCamera();
     }
-    setMessage(n ? L"Selected " + std::to_wstring(n) + L" stacked units" : std::wstring(L"No units are stacked"));
+    setMessage(n ? tr(L"Selected ") + std::to_wstring(n) + tr(L" stacked units") : std::wstring(tr(L"No units are stacked")));
     app.dirty = true;
     return n;
 }

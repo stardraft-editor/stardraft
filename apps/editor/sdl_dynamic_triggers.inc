@@ -1562,16 +1562,16 @@ private:
         const DynDef* d = dynamicDef(call.id);
         if (!d) return widen(call.id);
         std::wstring out;
-        const std::string s = d->sentence;
+        const std::wstring s = tr(widen(d->sentence));
         for (size_t i = 0; i < s.size();) {
-            if (s[i] == '{') {
-                const size_t e = s.find('}', i);
-                const std::string name = s.substr(i + 1, e - i - 1);
+            if (s[i] == L'{') {
+                const size_t e = s.find(L'}', i);
+                const std::string name = narrow(s.substr(i + 1, e - i - 1));
                 for (size_t k = 0; k < d->params.size() && k < call.args.size(); ++k)
                     if (name == d->params[k].name) out += valueText(d->params[k].type, call.args[k]);
                 i = e + 1;
             } else {
-                out += wchar_t(static_cast<unsigned char>(s[i++]));
+                out += s[i++];
             }
         }
         return out;
@@ -2284,11 +2284,11 @@ private:
             out.back().dim = true;
             return out;
         }
-        const std::string s = d->sentence;
+        const std::wstring s = tr(widen(d->sentence));
         for (size_t i = 0; i < s.size();) {
-            if (s[i] == '{') {
-                const size_t e = s.find('}', i);
-                const std::string name = s.substr(i + 1, e - i - 1);
+            if (s[i] == L'{') {
+                const size_t e = s.find(L'}', i);
+                const std::string name = narrow(s.substr(i + 1, e - i - 1));
                 for (size_t k = 0; k < d->params.size() && k < call.args.size(); ++k)
                     if (name == d->params[k].name) {
                         const int pi = int(k);
@@ -2301,9 +2301,9 @@ private:
                     }
                 i = e + 1;
             } else {
-                size_t e = s.find('{', i);
-                if (e == std::string::npos) e = s.size();
-                words(widen(s.substr(i, e - i)), i == 0);
+                size_t e = s.find(L'{', i);
+                if (e == std::wstring::npos) e = s.size();
+                words(s.substr(i, e - i), i == 0);
                 i = e;
             }
         }

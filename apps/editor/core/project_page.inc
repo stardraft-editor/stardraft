@@ -38,7 +38,7 @@ extern ProjectPageView gProjView;
 
 void projectSave(EudProject& pr, const std::wstring& done = L"") {
     std::string err;
-    if (!pr.save(err)) setMessage(L"Could not save the project: " + widen(err));
+    if (!pr.save(err)) setMessage(tr(L"Could not save the project: ") + widen(err));
     else if (!done.empty()) setMessage(done);
     gProjView.invalidate();
 }
@@ -99,7 +99,7 @@ void triggersSave(EudProject& pr, const std::string& select) {
 std::string triggersAddFile(EudProject& pr, const fs::path& file) {
     const std::string name = pr.linkScript(file);
     triggersSave(pr, name);
-    setMessage((EudProject::isLinked(name) ? L"Linked " : L"Added ") + widen(name) + L" to the build");
+    setMessage((EudProject::isLinked(name) ? tr(L"Linked ") : tr(L"Added ")) + widen(name) + tr(L" to the build"));
     return name;
 }
 void triggersOpenFile(const fs::path& file) { shellOpenInEditor(file); }
@@ -119,8 +119,8 @@ bool projectRemoveScript(const std::string& name) {
     }
     pr->removeSection(name);
     triggersSave(*pr, {});
-    setMessage(EudProject::isLinked(name) ? L"Removed the link to " + widen(name) + L". The file stays on the disk."
-                                          : L"Removed " + widen(name) + L" from the build. The file is still in the project folder.");
+    setMessage(EudProject::isLinked(name) ? tr(L"Removed the link to ") + widen(name) + tr(L". The file stays on the disk.")
+                                          : tr(L"Removed ") + widen(name) + tr(L" from the build. The file is still in the project folder."));
     return true;
 }
 // A failed build: when euddraft names a script's module and line (a linked file, a file it imports, scripts/...), the
@@ -130,8 +130,8 @@ bool projectShowScriptError(const std::string& log) {
     EudProject* pr = activeProject();
     EudProject::ScriptError se;
     if (!pr || !pr->scriptError(log, se) || se.file.empty() || se.file == (pr->folder() / "generated" / "triggers.eps").lexically_normal()) return false;
-    shellLogError(L"euddraft found an error in " + fs::path(se.file).make_preferred().wstring() + L", line " + std::to_wstring(se.line) + L": " + widen(se.message));
-    setMessage(L"euddraft found an error in " + se.file.filename().wstring() + L", line " + std::to_wstring(se.line) + L": " + widen(se.message));
+    shellLogError(tr(L"euddraft found an error in ") + fs::path(se.file).make_preferred().wstring() + tr(L", line ") + std::to_wstring(se.line) + L": " + widen(se.message));
+    setMessage(tr(L"euddraft found an error in ") + se.file.filename().wstring() + tr(L", line ") + std::to_wstring(se.line) + L": " + widen(se.message));
     for (const auto& s : gProj.sections)
         if (pr->scriptFile(s) == se.file) gProj.selected = s;
     gProjView.invalidate();
@@ -157,14 +157,14 @@ void addProjectScript() {
         std::ofstream f(file, std::ios::binary);
         f << "// " << file.filename().string() << "\n\nfunction onPluginStart() {\n}\n";
         f.close();
-        if (!f) return shellErrorBox(L"Could not write " + file.wstring(), L"Add script");
+        if (!f) return shellErrorBox(tr(L"Could not write ") + file.wstring(), tr(L"Add script"));
     }
     fs::path rel = fs::relative(file, pr->folder(), ec);
     if (ec || rel.empty() || rel.native().rfind(fs::path("..").native(), 0) == 0) rel = file;  // outside the folder: keep the full path
     pr->addScript(rel.generic_string());
     std::string err;
     if (!pr->save(err)) shellErrorBox(widen(err), L"Could not save the project");
-    else setMessage(L"Added " + rel.wstring() + L" to the project");
+    else setMessage(tr(L"Added ") + rel.wstring() + tr(L" to the project"));
     triggersRefresh(rel.generic_string());
 }
 
@@ -187,7 +187,7 @@ bool projectSetOutput(const std::wstring& text) {
     if (file.extension().empty()) file += ".scx";
     if (file == pr->outputMap()) return true;
     pr->setOutputMap(file);
-    projectSave(*pr, L"Build now writes " + fs::path(pr->outputMap()).make_preferred().wstring());
+    projectSave(*pr, tr(L"Build now writes ") + fs::path(pr->outputMap()).make_preferred().wstring());
     return true;
 }
 
@@ -210,11 +210,11 @@ void projectChooseMusic() {
     fs::create_directories(dir, ec);
     const fs::path to = dir / from.filename();
     if (!fs::equivalent(from, to, ec)) fs::copy_file(from, to, fs::copy_options::overwrite_existing, ec);
-    if (ec) return setMessage(L"Could not copy the file into the project: " + widen(ec.message()));
+    if (ec) return setMessage(tr(L"Could not copy the file into the project: ") + widen(ec.message()));
     char len[32];
     std::snprintf(len, sizeof len, "%.3f", ms / 1000.0);
     pr->setPlugin("bgmplayer", true, {"path : music/" + from.filename().string(), std::string("length : ") + len});
-    projectSave(*pr, L"Background music: " + from.filename().wstring());
+    projectSave(*pr, tr(L"Background music: ") + from.filename().wstring());
 }
 // --- epTrace ------------------------------------------------------------------------------------------------
 // A trace build makes Build write <map>.epmap. epTrace (beside euddraft.exe; it asks for administrator rights) reads
@@ -265,8 +265,8 @@ void epTraceLogReport() {
         setMessage(L"epTrace closed: no samples (see the log)");
         return;
     }
-    shellLogLine(L"epTrace report: " + std::to_wstring(r.total) + L" samples on " + std::to_wstring(r.lines.size()) + L" lines in " + std::to_wstring(r.files) +
-                 L" scripts (" + fs::path(gProj.epTraceReport).make_preferred().wstring() + L")");
+    shellLogLine(tr(L"epTrace report: ") + std::to_wstring(r.total) + tr(L" samples on ") + std::to_wstring(r.lines.size()) + tr(L" lines in ") + std::to_wstring(r.files) +
+                 tr(L" scripts (") + fs::path(gProj.epTraceReport).make_preferred().wstring() + L")");
     const auto code = epTraceTriggerCode(gProj.epTraceFolder);
     for (size_t i = 0; i < r.lines.size() && i < 10; ++i) {
         const auto& ln = r.lines[i];
@@ -275,7 +275,7 @@ void epTraceLogReport() {
         shellLogLine(L"  " + std::wstring(pct) + L"  " + std::to_wstring(ln.samples) + L"  " + epTraceWhere(ln, gProj.epTraceFolder, code) + L"  \x00B7  " +
                      widen(ln.code));
     }
-    if (r.lines.size() > 10) shellLogLine(L"  (" + std::to_wstring(r.lines.size() - 10) + L" more lines on the Project page and in the report)");
+    if (r.lines.size() > 10) shellLogLine(L"  (" + std::to_wstring(r.lines.size() - 10) + tr(L" more lines on the Project page and in the report)"));
     setMessage(L"epTrace closed: the report is on the Project page and in the log");
 }
 
@@ -299,8 +299,7 @@ void projectStartEpTrace() {
     gProj.epTraceStart = fs::file_time_type::clock::now();
     gProj.epTraceReport = pr->traceReport();
     gProj.epTraceFolder = pr->folder();
-    shellLogLine(L"epTrace started with " + pr->traceMap().make_preferred().wstring() + L". Its window shows the samples and the lines that run; close it to "
-                 L"write the report.");
+    shellLogLine(tr(L"epTrace started with ") + pr->traceMap().make_preferred().wstring() + tr(L". Its window shows the samples and the lines that run; close it to write the report."));
     projectEpTraceArm();
     setMessage(L"epTrace is open: play the map, then close epTrace's window (it writes the report then)");
     gProjView.invalidate();
@@ -548,7 +547,7 @@ public:
             tl.where = epTraceWhere(ln, pr->folder(), triggerCode, &trig);
             tl.code = widen(ln.code);
             tl.tip = std::to_wstring(ln.samples) + L" of " + std::to_wstring(r.total) + L" samples: " +
-                     fs::path(ln.file).make_preferred().wstring() + L", line " + std::to_wstring(ln.line) +
+                     fs::path(ln.file).make_preferred().wstring() + tr(L", line ") + std::to_wstring(ln.line) +
                      (trig ? L" (click: the block in the Triggers workspace)" : L" (click: open the script)");
             t.lines.push_back(std::move(tl));
         }
@@ -603,7 +602,7 @@ void newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain) {
     loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
     loadingEnd();
     const IsomTerrainTable* table = IsomTerrainTable::forEra(era);
-    setMessage(L"Created a new " + std::wstring(kTilesetNames[era & 7]) + L" map (" + std::to_wstring(width) + L"x" + std::to_wstring(height) + L", " +
+    setMessage(tr(L"Created a new ") + std::wstring(tr(kTilesetNames[era & 7])) + tr(L" map (") + std::to_wstring(width) + tr(L"x") + std::to_wstring(height) + L", " +
                widen(table ? table->terrainName(terrain) : "") + L")");
 }
 
@@ -682,9 +681,9 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
     rememberProjectsFolder(pr.folder());
     // L.4: the map's classic triggers, settings and briefings stay in the project's map (the built map keeps them).
     const bool classic = fromOpenMap && (!app.ed->classicTriggers().triggers.empty() || !app.ed->chk().effective("MBRF").empty());
-    setMessage(L"Created the project " + widen(name) + L" in " + pr.folder().wstring() + L" (Build: Ctrl+B)" +
-               (moved ? L". The Data workspace has the map's values of " + std::to_wstring(moved) + (moved == 1 ? L" unit, weapon, upgrade or technology" : L" units, weapons, upgrades and technologies") : L"") +
-               (moveError.empty() ? L"" : L". Could not move the map's unit values: " + widen(moveError) + L". The map keeps them") +
+    setMessage(tr(L"Created the project ") + widen(name) + tr(L" in ") + pr.folder().wstring() + tr(L" (Build: Ctrl+B)") +
+               (moved ? tr(L". The Data workspace has the map's values of ") + std::to_wstring(moved) + (moved == 1 ? tr(L" unit, weapon, upgrade or technology") : tr(L" units, weapons, upgrades and technologies")) : L"") +
+               (moveError.empty() ? L"" : tr(L". Could not move the map's unit values: ") + widen(moveError) + tr(L". The map keeps them")) +
                (classic ? (moved ? L". The project's map keeps its classic triggers and briefings. The side bar's Classic shows the triggers."
                                  : L". The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers.")
                         : L""));
@@ -703,7 +702,7 @@ bool saveUnsavedProjectTo(const fs::path& chosen) {
     const fs::path dest = chosen.parent_path() / chosen.stem();
     if (name.empty() || name.find_first_of("\\/:*?\"<>|") != std::string::npos) return shellWarningBox(L"The name cannot hold \\ / : * ? \" < > |", L"Save project"), false;
     if (fs::exists(dest, ec) && !fs::is_empty(dest, ec)) {
-        shellWarningBox(dest.wstring() + L" is there already and is not empty.", L"Save project");
+        shellWarningBox(dest.wstring() + tr(L" is there already and is not empty."), tr(L"Save project"));
         return false;
     }
     std::string err;
@@ -730,11 +729,11 @@ bool saveUnsavedProjectTo(const fs::path& chosen) {
             std::ofstream out(dest / EudProject::kFileName, std::ios::binary);
             out << text;
             out.close();
-            if (!out) return shellErrorBox(L"Could not write " + (dest / EudProject::kFileName).wstring(), L"Save project"), false;
+            if (!out) return shellErrorBox(tr(L"Could not write ") + (dest / EudProject::kFileName).wstring(), tr(L"Save project")), false;
             continue;
         }
         fs::copy_file(it->path(), to, fs::copy_options::overwrite_existing, ec);
-        if (ec) return shellErrorBox(L"Could not copy " + it->path().wstring() + L": " + widen(ec.message()), L"Save project"), false;
+        if (ec) return shellErrorBox(tr(L"Could not copy ") + it->path().wstring() + L": " + widen(ec.message()), tr(L"Save project")), false;
     }
     // The tab goes on as the saved project (the same project object: the workspaces keep it).
     const fs::path oldParent = from.parent_path();
@@ -745,6 +744,6 @@ bool saveUnsavedProjectTo(const fs::path& chosen) {
     updateTitle();
     setWorkspace(gWorkspace);  // the workspaces read the project from its new folder
     shellInvalidateTabs();
-    setMessage(L"Saved the project to " + dest.wstring());
+    setMessage(tr(L"Saved the project to ") + dest.wstring());
     return true;
 }

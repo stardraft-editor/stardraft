@@ -33,7 +33,7 @@ std::wstring mapFormatName() {
     if (!s.ed) return L"";
     if (cmbwMode()) return L"Cosmonarchy BW";
     const std::wstring mod = tabMod().empty() ? L"" : L", " + modFolderName(tabMod());  // (core/mod_maps.inc)
-    return (s.ed->mapFormat() == MapFormat::Classic ? L"StarCraft 1.16.1" : L"StarCraft: Remastered") + mod;
+    return (s.ed->mapFormat() == MapFormat::Classic ? tr(L"StarCraft 1.16.1") : tr(L"StarCraft: Remastered")) + mod;
 }
 
 // The first terrain of a tileset (the default terrain of new ground).

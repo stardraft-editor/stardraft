@@ -17,7 +17,7 @@ void trigRevealBlock(const TrigBlockRef& ref);
 
 // --- Block help ------------------------------------------------------------------------------------------------
 
-std::wstring blockKindText(const TriggerDef& d) { return d.condition ? L"condition" : d.value ? L"value" : L"action"; }
+std::wstring blockKindText(const TriggerDef& d) { return tr(d.condition ? L"condition" : d.value ? L"value" : L"action"); }
 
 // The words for a block's effects.
 std::vector<std::wstring> blockEffectTexts(const TriggerDef& d) {
@@ -39,18 +39,19 @@ std::vector<std::wstring> blockEffectTexts(const TriggerDef& d) {
 // The sentence with each value's name in brackets: "create [n] [unit] at [where] for [player]".
 std::wstring blockHelpSentence(const TriggerDef& d) {
     std::wstring s;
-    for (size_t i = 0; i < d.sentence.size();) {
-        if (d.sentence[i] == '{') {
-            const size_t end = d.sentence.find('}', i);
+    const std::string text = trigSentence(d.sentence);
+    for (size_t i = 0; i < text.size();) {
+        if (text[i] == '{') {
+            const size_t end = text.find('}', i);
             if (end != std::string::npos) {
-                const size_t own = d.sentence.compare(i + 1, 1, TriggerDef::kOwnParam) == 0;  // (an own block's parameter: "$who")
-                s += L"[" + widen(d.sentence.substr(i + 1 + own, end - i - 1 - own)) + L"]";
+                const size_t own = text.compare(i + 1, 1, TriggerDef::kOwnParam) == 0;  // (an own block's parameter: "$who")
+                s += L"[" + widen(text.substr(i + 1 + own, end - i - 1 - own)) + L"]";
                 i = end + 1;
                 continue;
             }
         }
-        const size_t next = std::min(d.sentence.find('{', i + 1), d.sentence.size());
-        s += widen(d.sentence.substr(i, next - i));
+        const size_t next = std::min(text.find('{', i + 1), text.size());
+        s += widen(text.substr(i, next - i));
         i = next;
     }
     return s;
@@ -58,16 +59,16 @@ std::wstring blockHelpSentence(const TriggerDef& d) {
 
 // The page's subtitle: the category, the kind, and "advanced" for an advanced block.
 std::wstring blockHelpSubtitle(const TriggerDef& d) {
-    std::wstring sub = widen(d.category) + L"  \x00B7  " + blockKindText(d);
-    if (d.tier == "advanced") sub += L"  \x00B7  advanced";
+    std::wstring sub = tr(widen(d.category)) + L"  \x00B7  " + blockKindText(d);
+    if (d.tier == "advanced") sub += std::wstring(L"  \x00B7  ") + tr(L"advanced");
     return sub;
 }
 
 // The line of a value on the page: "[name]  type, min to max  ·  default value: ...", and whether its type is clear.
 std::wstring blockHelpValueLine(const TriggerParam& p, bool& clear) {
     std::wstring line = L"[" + widen(p.name.substr(p.name.rfind(TriggerDef::kOwnParam, 0) == 0)) + L"]  " + trigTypeNote(p);
-    if (p.max >= p.min) line += L", " + std::to_wstring(p.min) + L" to " + std::to_wstring(p.max);
-    if (!p.def.empty() && p.type.rfind("ValueOf:", 0) != 0) line += L"  \x00B7  default value: " + trigValueText(p.type, p.def);
+    if (p.max >= p.min) line += L", " + std::to_wstring(p.min) + tr(L" to ") + std::to_wstring(p.max);
+    if (!p.def.empty() && p.type.rfind("ValueOf:", 0) != 0) line += std::wstring(L"  \x00B7  ") + tr(L"default value: ") + trigValueText(p.type, p.def);
     clear = triggerTypeClear(p.type) || p.type.rfind("ValueOf:", 0) == 0;
     return line;
 }
@@ -75,13 +76,13 @@ std::wstring blockHelpValueLine(const TriggerParam& p, bool& clear) {
 // What the block holds: "Then (actions), Else (actions)".
 std::wstring blockHelpLists(const TriggerDef& d) {
     std::wstring lists;
-    for (const auto& li : d.lists) lists += (lists.empty() ? L"" : L", ") + widen(li.title) + (li.condition ? L" (conditions)" : L" (actions)");
+    for (const auto& li : d.lists) lists += (lists.empty() ? L"" : L", ") + tr(widen(li.title)) + (li.condition ? tr(L" (conditions)") : tr(L" (actions)"));
     return lists;
 }
 
 // The cost line: "About 3 actions each time it runs, and the blocks in it."
 std::wstring blockHelpCost(const TriggerDef& d) {
-    return L"About " + std::to_wstring(d.cost) + (d.cost == 1 ? L" action" : L" actions") + L" each time it runs" + (d.lists.empty() ? L"." : L", and the blocks in it.");
+    return tr(L"About ") + std::to_wstring(d.cost) + (d.cost == 1 ? tr(L" action") : tr(L" actions")) + tr(L" each time it runs") + (d.lists.empty() ? L"." : tr(L", and the blocks in it."));
 }
 
 // F1 with a variable selected: its kind's place on the help page Variables in triggers; "" when no variable is selected.
@@ -178,7 +179,7 @@ public:
     }
     std::wstring feedbackName(draw::Point) override {
         const TriggerDef* d = TriggerDef::find(id_);
-        return L"the help for " + (d ? widen(d->title) : std::wstring(L"a block"));
+        return tr(L"the help for ") + (d ? widen(d->title) : std::wstring(tr(L"a block")));
     }
 
 private:
@@ -361,7 +362,7 @@ std::wstring trigCodeLineName(int line) {
     if (!n) return L"";
     const TriggerCall* c = ref.index >= 0 ? trigBlock(*n, ref) : nullptr;
     const TriggerDef* d = c ? TriggerDef::find(c->def) : nullptr;
-    return widen(n->name) + (d ? L", " + widen(d->title) : L"");
+    return widen(n->name) + (d ? L", " + tr(widen(d->title)) : L"");
 }
 
 // The pane's scroll for block `ref` as the pane last laid it out (`paneH` high): the block's top a third down when
@@ -395,7 +396,7 @@ bool trigShowBuildError(const std::string& logLine) {
     const TriggerNode* n = gTE.set.at(path);
     const TriggerCall* c = trigSelected() ? trigBlock(*trigSelected(), ref) : nullptr;
     const TriggerDef* d = c ? TriggerDef::find(c->def) : nullptr;
-    setMessage(L"euddraft found an error in line " + std::to_wstring(line) + L" of the triggers' code: " + widen(n->name) +
-               (d ? L", " + widen(d->title) : L"") + L" (see the log)");
+    setMessage(tr(L"euddraft found an error in line ") + std::to_wstring(line) + tr(L" of the triggers' code: ") + widen(n->name) +
+               (d ? L", " + tr(widen(d->title)) : L"") + tr(L" (see the log)"));
     return true;
 }

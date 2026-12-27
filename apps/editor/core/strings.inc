@@ -4,6 +4,15 @@
 std::wstring widen(const std::string& s) { return stardraft::text::widen(s); }
 
 std::string narrow(const std::wstring& w) { return stardraft::text::narrow(w); }
+// A block's sentence in the language of the program, with its {values} where that language has them. It is one text in the
+// language tables: translate it whole, before its values go in.
+std::string trigSentence(const std::string& english) { return narrow(tr(widen(english))); }
+// The text with a capital first letter, in any language (a sentence that starts with a {value} stays as it is).
+std::string trigCapitalized(const std::string& s) {
+    std::wstring w = widen(s);
+    if (!w.empty()) w[0] = wchar_t(towupper(w[0]));
+    return narrow(w);
+}
 
 // A name without the game's color codes: the canvas does not draw them ("A<04>rcher" shows as Archer). A line end is a space.
 std::wstring withoutCodes(std::wstring t) {

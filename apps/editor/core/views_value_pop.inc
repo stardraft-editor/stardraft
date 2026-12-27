@@ -109,7 +109,7 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
         return true;
     }
     if (spec.max >= spec.min && (r.value < spec.min || r.value > spec.max))
-        return hint = L"Use value from " + std::to_wstring(spec.min) + L" to " + std::to_wstring(spec.max), bad = true, false;
+        return hint = tr(L"Use value from ") + std::to_wstring(spec.min) + tr(L" to ") + std::to_wstring(spec.max), bad = true, false;
     auto seconds = [](double s) {
         wchar_t b[48];
         if (s >= 60) std::swprintf(b, 48, L"%d:%02d", int(s) / 60, int(s) % 60);
@@ -118,13 +118,13 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
     };
     const std::string label = spec.prop ? spec.prop->label : "";
     std::wstring h;
-    if (label.find("frames") != std::string::npos) h = L"\x2248 " + seconds(stardraft::secondsOfFrames(double(r.value))) + L" at Fastest (one frame is 42 ms)";
-    else if (spec.type == "Seconds") h = L"= " + seconds(double(r.value)) + L" of game time";
+    if (label.find("frames") != std::string::npos) h = L"\x2248 " + seconds(stardraft::secondsOfFrames(double(r.value))) + tr(L" at Fastest (one frame is 42 ms)");
+    else if (spec.type == "Seconds") h = L"= " + seconds(double(r.value)) + tr(L" of game time");
     else if (spec.type == "Milliseconds") h = L"= " + seconds(double(r.value) / 1000.0);
     else if (spec.type == "Count" && r.value == 0) h = L"0 means all that match the other values";
     else if (spec.type == "Percent") h = std::to_wstring(r.value) + L"%";
     if (spec.prop && spec.prop->scale > 1)
-        h += (h.empty() ? L"" : L"; ") + std::wstring(L"the game keeps it as ") + std::to_wstring(r.value * spec.prop->scale) + L" (\x00D7" +
+        h += (h.empty() ? L"" : L"; ") + std::wstring(tr(L"the game keeps it as ")) + std::to_wstring(r.value * spec.prop->scale) + L" (\x00D7" +
              std::to_wstring(spec.prop->scale) + L")";
     hint = h;
     return true;
@@ -209,7 +209,7 @@ inline std::vector<ValueSuggestion> valuePopSuggestions(const ValuePopSpec& spec
         case TriggerVariable::Kind::PerPlayer: s.tag = L"player array"; break;
         case TriggerVariable::Kind::Timer: s.tag = L"timer", s.about = tr(L"seconds left"); break;
         case TriggerVariable::Kind::Array:
-            s.tag = L"list of " + std::to_wstring(v.size);
+            s.tag = tr(L"list of ") + std::to_wstring(v.size);
             s.about.clear();
             s.insert = n + L"[0]", s.selectFrom = int(n.size()) + 1, s.selectLen = 1;
             break;
@@ -423,19 +423,20 @@ inline std::vector<ListPickItem> valueBlockPickItems() {
         for (const TriggerDef* def : listed)
             if (const TriggerDef& d = *def; d.value && d.category == cat) {
                 std::wstring sentence;
-                for (size_t i = 0; i < d.sentence.size();) {
-                    if (d.sentence[i] == '{') {
-                        const size_t end = d.sentence.find('}', i);
-                        const int pi = d.param(d.sentence.substr(i + 1, end - i - 1));
+                const std::string text = trigSentence(d.sentence);
+                for (size_t i = 0; i < text.size();) {
+                    if (text[i] == '{') {
+                        const size_t end = text.find('}', i);
+                        const int pi = d.param(text.substr(i + 1, end - i - 1));
                         sentence += L"(" + (pi >= 0 ? trigTypeNote(d.params[size_t(pi)]) : L"?") + L")";
                         i = end + 1;
                         continue;
                     }
-                    const size_t next = std::min(d.sentence.find('{', i), d.sentence.size());
-                    sentence += widen(d.sentence.substr(i, next - i));
+                    const size_t next = std::min(text.find('{', i), text.size());
+                    sentence += widen(text.substr(i, next - i));
                     i = next;
                 }
-                items.push_back({widen(d.title) + L"   \x2192 " + sentence, widen(cat), d.id});
+                items.push_back({tr(widen(d.title)) + L"   \x2192 " + sentence, widen(cat), d.id});
             }
     return items;
 }
@@ -457,7 +458,7 @@ inline std::wstring trigPlainSentence(const TriggerCall& c, std::vector<RichSeg>
     const TriggerDef* d = TriggerDef::find(c.def);
     if (!d) return widen(c.def);
     std::wstring out;
-    const std::string s = d->param("timer") < 0 ? d->sentence : trigShownSentence(*d, c);
+    const std::string s = d->param("timer") < 0 ? trigSentence(d->sentence) : trigShownSentence(*d, c);
     for (size_t i = 0; i < s.size();) {
         if (s[i] == '{') {
             const size_t end = s.find('}', i);
@@ -1051,7 +1052,7 @@ private:
         std::string list, which;
         if (!game && textListValue(part.text, list, which)) items.insert(items.begin(), textItemRow(list));
         for (const auto& [code, name] : triggerTextFormats())
-            if (code != "c" && (code != "m" || (!game && triggerTimerAlone(part.text, trigVariables())))) items.push_back({L"Show as " + widen(name), L"Show as", "f:" + code});  // (a player's color: the color row)
+            if (code != "c" && (code != "m" || (!game && triggerTimerAlone(part.text, trigVariables())))) items.push_back({tr(L"Show as ") + widen(name), tr(L"Show as"), "f:" + code});  // (a player's color: the color row)
         items.push_back({L"Remove", L"", "remove"});
         const std::string choice = pick(tr(L"Value"), std::move(items), "f:" + part.format, box);
         if (choice == "remove") return text_->removeValue(index);
@@ -1082,7 +1083,7 @@ private:
     // The player's color swatch: whose color.
     bool pickPlayer(unsigned char& code) {
         std::vector<ListPickItem> items{{L"the current player", L"", "current player"}};
-        for (int p = 1; p <= 8; ++p) items.push_back({L"Player " + std::to_wstring(p), L"", "P" + std::to_string(p)});
+        for (int p = 1; p <= 8; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p), L"", "P" + std::to_string(p)});
         const draw::Rect caret = text_->caretBox();
         const draw::Rect f = text_->frame();
         const std::string picked = pick(tr(L"Whose color"), std::move(items), "", {f.left + caret.left, f.top + caret.top, f.left + caret.right, f.top + caret.bottom});

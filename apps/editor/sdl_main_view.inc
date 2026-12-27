@@ -160,7 +160,7 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
             owners.clear();
             for (int i = 0; i < count; ++i) {
                 const uint32_t c = team[std::min(i, 11)];
-                owners.push_back({L"Player " + std::to_wstring(i + 1) + (i == 11 ? L" (neutral)" : L""), -1, -1,
+                owners.push_back({tr(L"Player ") + std::to_wstring(i + 1) + (i == 11 ? tr(L" (neutral)") : L""), -1, -1,
                                   draw::rgb(int(c >> 16 & 255), int(c >> 8 & 255), int(c & 255))});
             }
         }

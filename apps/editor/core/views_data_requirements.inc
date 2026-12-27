@@ -10,7 +10,7 @@ std::wstring requirementOpName(const RequirementOp& r) {
     if (r.isUnit()) return L"Must have";
     if (r.op == 0xFFFF) return L"End of the level's list";
     const RequirementOpDef* d = Requirements::op(r.op);
-    return d ? widen(d->name) : L"Step 0x" + std::to_wstring(r.op);
+    return d ? widen(d->name) : tr(L"Step 0x") + std::to_wstring(r.op);
 }
 
 // The kind of value a step takes: "units" for a unit the player must have, the opcode's .dat, or nullptr.

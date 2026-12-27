@@ -76,7 +76,7 @@ struct DataListFilter {
 // The status line when the Changed toggle changes: "Showing changed units only", or "Showing all units".
 std::wstring dataChangedMessage(const std::wstring& tabTitle, bool on) {
     const std::wstring what = dataLower(tabTitle);
-    return on ? L"Showing changed " + what + L" only" : L"Showing all " + what;
+    return on ? tr(L"Showing changed ") + what + tr(L" only") : tr(L"Showing all ") + what;
 }
 
 // The settings' DataPins/<table> text: the entries, comma-separated (in the order they were pinned).
@@ -125,7 +125,7 @@ void dataListPick(std::set<int>& picked, int& anchor, const std::vector<int>& ro
 }
 
 // The search box's cue banner for a tab.
-std::wstring dataSearchCue(const std::wstring& tabTitle) { return L"Search " + (tabTitle == L"IScript" ? tabTitle : dataLower(tabTitle)); }
+std::wstring dataSearchCue(const std::wstring& tabTitle) { return tr(L"Search ") + (tabTitle == L"IScript" ? tabTitle : dataLower(tabTitle)); }
 
 // The cursor of a tab switch to `next`: the tab it leaves keeps its entry, the tab it goes to comes back on the entry it
 // last showed (`tabEntry`), and the list and the form go to the top. The caller records the place (back and forward)

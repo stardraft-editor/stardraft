@@ -129,7 +129,7 @@ std::pair<int, std::wstring> spriteSection(int i, const std::wstring& name, uint
                 if (w == word) tileset = t;
         }
         if (tileset < 0) tileset = era & 7;
-        const std::wstring section = std::wstring(kTilesetNames[tileset & 7]) + L" doodad sprites";  // (the Sprites list: the sprites of its doodads)
+        const std::wstring section = std::wstring(tr(kTilesetNames[tileset & 7])) + tr(L" doodad sprites");  // (the Sprites list: the sprites of its doodads)
         return {tileset == (era & 7) ? 0 : 100 + tileset, section};
     }
     if ((i >= 225 && i <= 274) || (i >= 489 && i <= 491) || i == 496) return {1, L"Terran"};
@@ -158,7 +158,7 @@ std::vector<PaletteUnit> paletteItems(AppState& app) {
         auto add = [&](int value, const std::wstring& label) {
             PaletteUnit u;
             u.value = value, u.order = int(out.size()), u.label = label;
-            u.section = std::wstring(kTilesetNames[ed.era() & 7]) + L" terrain";
+            u.section = std::wstring(tr(kTilesetNames[ed.era() & 7])) + L" terrain";
             u.hay = lower(u.label);
             out.push_back(std::move(u));
         };

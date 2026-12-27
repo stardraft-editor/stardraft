@@ -457,7 +457,7 @@ std::unique_ptr<PanelWindow> palettePanelMake(Mode m, const PaletteView& view, P
         palettePanelRebuild(*pv);
     };
     std::vector<kit::DropdownItem> owners;  // the players, as the side bar's owner box
-    for (int i = 0; i < 12; ++i) owners.push_back({L"Player " + std::to_wstring(i + 1) + (i == 11 ? L" (neutral)" : L"")});
+    for (int i = 0; i < 12; ++i) owners.push_back({tr(L"Player ") + std::to_wstring(i + 1) + (i == 11 ? tr(L" (neutral)") : L"")});
     v.owner.setItems(std::move(owners));
     v.owner.onChange = [pv](int i) {
         activatePanel(&pv->state());  // (its own player)

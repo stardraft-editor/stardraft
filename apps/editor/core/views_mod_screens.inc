@@ -1654,7 +1654,7 @@ private:
             };
             if (const Rect* f = inFlc(*u)) {
                 kitpaint::drawFieldLabel(c, {x, y, x + label, y + rowH}, tr(L"Position"), false);
-                c.text({x + label, y, right, y + rowH}, std::to_wstring(f->x) + L", " + std::to_wstring(f->y) + L" (flc.json)", kDim, draw::kMiddle | draw::kEllipsis);
+                c.text({x + label, y, right, y + rowH}, std::to_wstring(f->x) + L", " + std::to_wstring(f->y) + tr(L" (flc.json)"), kDim, draw::kMiddle | draw::kEllipsis);
                 y += rowH + gap;
             } else {
                 pair(tr(L"Position"), kX, now.x, now.y);

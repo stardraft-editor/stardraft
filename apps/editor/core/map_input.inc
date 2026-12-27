@@ -178,7 +178,7 @@ void selectItemAt(AppState& app, std::vector<int>& sel, int hit, unsigned mods, 
         sel = {hit};
     }
     app.drag = move;
-    setMessage(app, std::to_wstring(sel.size()) + L" selected: drag to move, Del removes, Ctrl+C copies");
+    setMessage(app, std::to_wstring(sel.size()) + tr(L" selected: drag to move, Del removes, Ctrl+C copies"));
 }
 
 // A held spray, as MS Paint's spray can: a click sprays once; while the button stays down it sprays again and again,
@@ -273,7 +273,7 @@ bool pipette(AppState& app, float wx, float wy) {
     case Mode::Locations:
         if (const int l = shownLocationAt(ed, int(wx), int(wy)); l >= 0) {
             app.locationClip = {locationCopyOf(ed, l)};
-            setMessage(app, L"Copied " + widen(ed.locationName(l)) + L": Ctrl+V pastes a copy where the mouse is");
+            setMessage(app, tr(L"Copied ") + widen(ed.locationName(l)) + tr(L": Ctrl+V pastes a copy where the mouse is"));
             return true;
         }
         return false;
@@ -364,8 +364,8 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         const PlaceKeys keys(app, ed);
         const int pasted = ed.paste(int(pwx), int(pwy), app.correction);
         setMessage(app, pasted < copied && atUnitLimit(ed) ? unitLimitText(ed)
-                   : (pasted < copied ? L"Pasted " + std::to_wstring(pasted) + L" of " + std::to_wstring(copied) + L" units (the other units do not fit here)"
-                                      : L"Pasted " + std::to_wstring(pasted) + L" units") + L". To stop, right-click or press Esc.");
+                   : (pasted < copied ? tr(L"Pasted ") + std::to_wstring(pasted) + tr(L" of ") + std::to_wstring(copied) + tr(L" units (the other units do not fit here)")
+                                      : tr(L"Pasted ") + std::to_wstring(pasted) + tr(L" units")) + tr(L". To stop, right-click or press Esc."));
         ed.clearSelection();
         app.lastPlaceX = pwx, app.lastPlaceY = pwy, app.placedInStroke = 0, gPastePressed = pasted;  // (the press's message stays unless the drag pastes more)
         app.drag = Drag::PasteUnitsStroke;
@@ -406,13 +406,13 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         int hit = ed.unitAt(int(wx), int(wy));
         if (currentTool(app) == UFill) {
             const int n = fillObjectsAt(wx, wy);
-            if (n >= 0) setMessage(app, L"Filled the ground with " + std::to_wstring(n) + L" units");
+            if (n >= 0) setMessage(app, tr(L"Filled the ground with ") + std::to_wstring(n) + tr(L" units"));
             break;
         }
         if (currentTool(app) == USpray) {
             ed.beginStroke();  // the press and hold: one undo step
             app.sprayPlaced = sprayAt(wx, wy);
-            setMessage(app, L"Sprayed " + std::to_wstring(app.sprayPlaced) + L" units");
+            setMessage(app, tr(L"Sprayed ") + std::to_wstring(app.sprayPlaced) + tr(L" units"));
             app.lastSprayX = sx, app.lastSprayY = sy;
             app.drag = Drag::Spray;
             sprayHoldStart(app, sx, sy);
@@ -423,8 +423,8 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 uint16_t from = ed.units()[hit].type;
                 bool inSel = ed.isSelected(hit) && ed.selection().size() > 1;
                 int n = ed.replaceUnits(from, uint16_t(app.palette), inSel);
-                setMessage(app, L"Replaced " + std::to_wstring(n) + L" " + unitShortName(ed.unitTypes()[from]) + L" with " +
-                           unitShortName(ed.unitTypes()[uint16_t(app.palette)]) + (inSel ? L" (selection)" : L""));
+                setMessage(app, tr(L"Replaced ") + std::to_wstring(n) + L" " + unitShortName(ed.unitTypes()[from]) + tr(L" with ") +
+                           unitShortName(ed.unitTypes()[uint16_t(app.palette)]) + (inSel ? tr(L" (selection)") : L""));
             } else {
                 setMessage(app, L"Replace: select the new type in the list, then click a unit. All units of its type change, or only the selected ones.");
             }
@@ -514,7 +514,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             }
             setTerrainSelTiles(tiles);
             setMessage(app, tiles.empty() ? std::wstring(L"Cleared the terrain selection")
-                                          : L"Selected " + std::to_wstring(tiles.size()) + (tiles.size() == 1 ? L" tile" : L" tiles") +
+                                          : tr(L"Selected ") + std::to_wstring(tiles.size()) + (tiles.size() == 1 ? tr(L" tile") : tr(L" tiles")) +
                                                 L". Shift+click adds. Ctrl+click removes.");
             app.drag = Drag::None;
             break;
@@ -552,7 +552,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             if (currentTool(app) == TSelect || currentTool(app) == TErase) app.toolByMode[int(Mode::Terrain)] = TBrush, app.terrainPasting = false;
             app.palette = t;
             fillToolCombo(app), updateStatus(app);
-            setMessage(app, L"Painting " + widen(ed.terrainName(t)) +
+            setMessage(app, tr(L"Painting ") + widen(ed.terrainName(t)) +
                                 L" (selected with Ctrl+click)");
             app.drag = Drag::None;
             break;
@@ -603,7 +603,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             ed.beginTerrainStroke();
             if (ed.terrainMask().empty() && ed.brushAllTerrain(int(wx), int(wy), currentBrush(app), t)) {
                 int n = ed.rerollTerrain(int(wx), int(wy), currentBrush(app), editSeed());
-                setMessage(app, L"New variants for " + std::to_wstring(n) + L" tiles");
+                setMessage(app, tr(L"New variants for ") + std::to_wstring(n) + tr(L" tiles"));
             }
             gRerollX = wx, gRerollY = wy;
             ed.paintBrush(int(wx), int(wy), t, currentBrush(app));
@@ -621,7 +621,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             for (int v : selectedPalette())
                 if (v > 0) picks.push_back(uint16_t(v));
             if (picks.size() > 1 ? ed.fillTerrainMix(int(wx), int(wy), picks, fillPatch(), editSeed()) : ed.fillTerrain(int(wx), int(wy), t))
-                setMessage(app, picks.size() > 1 ? L"Filled with " + std::to_wstring(picks.size()) + L" terrains" : L"Filled with " + itemLabel(app, app.palette));
+                setMessage(app, picks.size() > 1 ? tr(L"Filled with ") + std::to_wstring(picks.size()) + tr(L" terrains") : tr(L"Filled with ") + itemLabel(app, app.palette));
             else if (!ed.terrainMask().empty())
                 setMessage(app, L"Nothing changed: the mask keeps this terrain");
         } else if (tool == TReplace || tool == TFill) {  // Fill with Shift: every place of that terrain
@@ -632,9 +632,9 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                         ? ed.replaceTerrain(from, t, area, int(Editor::SelectShape::Rect), [](int x, int y) { return terrainSelHas(x, y); })
                         : ed.replaceTerrain(from, t, area, int(selectShape(app)));
             // (the clicked terrain by the map's isometric data: a mod's tiles drawn over another terrain count as that one)
-            if (from == t) setMessage(app, L"Did not fill: the clicked terrain is " + widen(ed.terrainName(from)) + L" already");
-            else setMessage(app, L"Replaced " + widen(ed.terrainName(from)) + L" with " + itemLabel(app, app.palette) + L" (" +
-                                     std::to_wstring(n) + L" corners" + (area ? L", in selection)" : L")"));
+            if (from == t) setMessage(app, tr(L"Did not fill: the clicked terrain is ") + widen(ed.terrainName(from)) + tr(L" already"));
+            else setMessage(app, tr(L"Replaced ") + widen(ed.terrainName(from)) + tr(L" with ") + itemLabel(app, app.palette) + L" (" +
+                                     std::to_wstring(n) + tr(L" corners") + (area ? tr(L", in selection)") : L")"));
         }
         break;
     }
@@ -642,7 +642,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         if (currentTool(app) == SSpray && app.palette >= 0) {
             ed.beginStroke();  // the press and hold: one undo step
             app.sprayPlaced = sprayAt(wx, wy);
-            setMessage(app, L"Sprayed " + std::to_wstring(app.sprayPlaced) + L" sprites");
+            setMessage(app, tr(L"Sprayed ") + std::to_wstring(app.sprayPlaced) + tr(L" sprites"));
             app.lastSprayX = sx, app.lastSprayY = sy;
             app.drag = Drag::Spray;
             sprayHoldStart(app, sx, sy);
@@ -654,7 +654,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             app.placedInStroke = 0;
             if (strokePlace(wx, wy)) {
                 app.placedInStroke = 1;
-                setMessage(app, L"Placed sprite " + paletteItemName(app.palette));  // (a unit's sprite: the unit's name)
+                setMessage(app, tr(L"Placed sprite ") + paletteItemName(app.palette));  // (a unit's sprite: the unit's name)
             } else setMessage(app, L"Did not place the sprite: it is outside the map");
             app.lastPlaceX = wx, app.lastPlaceY = wy;
             app.drag = Drag::PlaceStroke;
@@ -662,7 +662,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             std::vector<Editor::ItemAt> items = app.spriteClip;
             for (auto& it : items) it.x += spriteSnapX(wx), it.y += spriteSnapY(wy);
             const int n = ed.placeSprites(ed.symmetricItems(items));  // (and the symmetry's copies)
-            setMessage(app, L"Pasted " + std::to_wstring(n) + L" sprites");
+            setMessage(app, tr(L"Pasted ") + std::to_wstring(n) + tr(L" sprites"));
             // (the copy stays on the mouse: click again to paste again; right-click or Esc stops; GitHub feedback #123)
         } else {
             selectItemAt(app, app.selSprites, mapSpriteAt(ed, int(wx), int(wy)), mods, Drag::MoveSprite);
@@ -671,13 +671,13 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
     case Mode::Doodads:
         if (currentTool(app) == DFill) {
             const int n = fillObjectsAt(wx, wy);
-            if (n >= 0) setMessage(app, L"Filled the ground with " + std::to_wstring(n) + L" doodads");
+            if (n >= 0) setMessage(app, tr(L"Filled the ground with ") + std::to_wstring(n) + tr(L" doodads"));
             break;
         }
         if (currentTool(app) == DSpray) {
             ed.beginStroke();  // the press and hold: one undo step
             app.sprayPlaced = sprayAt(wx, wy);
-            setMessage(app, L"Sprayed " + std::to_wstring(app.sprayPlaced) + L" doodads");
+            setMessage(app, tr(L"Sprayed ") + std::to_wstring(app.sprayPlaced) + tr(L" doodads"));
             app.lastSprayX = sx, app.lastSprayY = sy;
             app.drag = Drag::Spray;
             sprayHoldStart(app, sx, sy);
@@ -696,7 +696,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 if (paletteChosen().size() > 1) {
                     pickNextChosen();
                 }
-            } else setMessage(app, L"Did not place the doodad: " + widen(why));
+            } else setMessage(app, tr(L"Did not place the doodad: ") + widen(why));
             app.lastPlaceX = wx, app.lastPlaceY = wy;
             app.drag = Drag::PlaceStroke;
         } else if (app.pastingItems) {
@@ -708,7 +708,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             items = ed.symmetricItems(items);  // (and the symmetry's copies)
             const PlaceKeys keys(app, ed);
             const int n = items.empty() ? 0 : ed.placeDoodads(items, placeDoodadsCheck(app), placeDoodadsNearest(app));
-            setMessage(app, L"Pasted " + std::to_wstring(n) + L" of " + std::to_wstring(items.size()) + L" doodads (the others do not fit there)");
+            setMessage(app, tr(L"Pasted ") + std::to_wstring(n) + tr(L" of ") + std::to_wstring(items.size()) + tr(L" doodads (the others do not fit there)"));
             // (the copy stays on the mouse: click again to paste again; right-click or Esc stops; GitHub feedback #123)
         } else {
             // Nothing picked: select (Ctrl or Shift adds), drag to move, a drag on empty ground selects with a box.
@@ -846,7 +846,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
     }
     if (app.drag == Drag::TerrainSelect && app.dragMoved) {  // (the box's size while it is dragged, GitHub #240)
         const Rect r = terrainSelectRect(wx, wy);
-        setHint(L"Selecting " + std::to_wstring(std::max(0, int(r.right - r.left) / 32)) + L" x " +
+        setHint(tr(L"Selecting ") + std::to_wstring(std::max(0, int(r.right - r.left) / 32)) + L" x " +
                             std::to_wstring(std::max(0, int(r.bottom - r.top) / 32)) + L" tiles");
     }
     if (app.drag == Drag::Tiles) tilesMouseMove(wx, wy);
@@ -969,7 +969,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         }
         setTerrainSelTiles(tiles);
         setMessage(app, tiles.empty() ? std::wstring(L"Cleared the terrain selection")
-                                      : L"Selected " + std::to_wstring(tiles.size()) + (tiles.size() == 1 ? L" tile" : L" tiles") + L". Shift adds. Ctrl removes.");
+                                      : tr(L"Selected ") + std::to_wstring(tiles.size()) + (tiles.size() == 1 ? tr(L" tile") : tr(L" tiles")) + tr(L". Shift adds. Ctrl removes."));
         app.dirty = true;
         return;
     }
@@ -998,8 +998,8 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
                 ed.select(gStackNext, false);
                 gStackChosen = gStackNext;
                 const Unit& u = ed.units()[size_t(gStackNext)];
-                setMessage(app, L"Selected unit " + std::to_wstring(at - stack.begin() + 1) + L" of " + std::to_wstring(stack.size()) + L" here: " +
-                                    unitDisplayName(u.type) + L", Player " + std::to_wstring(u.owner + 1) + L". Click again for the next unit.");
+                setMessage(app, tr(L"Selected unit ") + std::to_wstring(at - stack.begin() + 1) + tr(L" of ") + std::to_wstring(stack.size()) + tr(L" here: ") +
+                                    unitDisplayName(u.type) + tr(L", Player ") + std::to_wstring(u.owner + 1) + tr(L". Click again for the next unit."));
             }
         }
         gStackNext = -1;
@@ -1009,7 +1009,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             const bool held = app.dragSnapBack && !app.allowIllegalUnits;  // the offset fits already
             if (dx || dy) {
                 const int moved = ed.moveSelection(int(std::lround(dx)), int(std::lround(dy)), held ? false : app.correction);
-                setMessage(app, moved ? L"Moved " + std::to_wstring(moved) + L" units" : L"The units do not fit there. They stay where they were.");
+                setMessage(app, moved ? tr(L"Moved ") + std::to_wstring(moved) + tr(L" units") : tr(L"The units do not fit there. They stay where they were."));
             } else if (held) {
                 setMessage(app, L"The units do not fit along the drag. They stay where they were.");
             }
@@ -1028,21 +1028,21 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
                 else x = ed.sprites()[size_t(i)].x, y = ed.sprites()[size_t(i)].y;
                 if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && std::find(sel.begin(), sel.end(), i) == sel.end()) sel.push_back(i);
             }
-            setMessage(app, L"Selected " + std::to_wstring(sel.size()) + (app.mode == Mode::Doodads ? L" doodads" : L" sprites"));
+            setMessage(app, tr(L"Selected ") + std::to_wstring(sel.size()) + (app.mode == Mode::Doodads ? tr(L" doodads") : tr(L" sprites")));
         } else if (app.mode == Mode::Locations) {
             const Rect b = Rect{int(app.dragWX), int(app.dragWY), int(wx), int(wy)}.normalized();
             const bool add = shift || (mods & draw::kCtrl);
             if (!add) ed.selectLocation(-1);
             for (int i = 0; i < ed.locationCount(); ++i)
                 if (i != kAnywhereLocation && ed.locationUsed(i) && locationShows(ed, i) && !ed.locationSelected(i) && ed.locationRect(i).intersects(b)) ed.addLocationSelection(i);
-            setMessage(app, std::to_wstring(ed.selectedLocations().size()) + L" selected: drag to move, Del removes, Ctrl+C copies");
+            setMessage(app, std::to_wstring(ed.selectedLocations().size()) + tr(L" selected: drag to move, Del removes, Ctrl+C copies"));
         } else {
             ed.selectRect({int(app.dragWX), int(app.dragWY), int(wx), int(wy)}, shift || (mods & draw::kCtrl));
         }
         break;
     case Drag::PasteUnitsStroke:
         ed.endStroke();
-        if (app.placedInStroke > 0) setMessage(app, L"Pasted " + std::to_wstring(gPastePressed + app.placedInStroke) + L" units. To stop, right-click or press Esc.");
+        if (app.placedInStroke > 0) setMessage(app, tr(L"Pasted ") + std::to_wstring(gPastePressed + app.placedInStroke) + tr(L" units. To stop, right-click or press Esc."));
         break;
     case Drag::PasteStroke:
         ed.endStroke();
@@ -1051,7 +1051,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     case Drag::PlaceStroke:
         ed.endStroke();
         if (app.placedInStroke > 1)
-            setMessage(app, L"Placed " + std::to_wstring(app.placedInStroke) +
+            setMessage(app, tr(L"Placed ") + std::to_wstring(app.placedInStroke) +
                        (app.mode == Mode::Doodads ? L" doodads" : app.mode == Mode::Sprites ? L" sprites" : L" units"));
         break;
     case Drag::PendingPlace: {
@@ -1067,12 +1067,12 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             uint16_t ux = uint16_t(std::clamp(int(wx), 0, ed.width() * 32 - 1)), uy = uint16_t(std::clamp(int(wy), 0, ed.height() * 32 - 1));
             snapToGrid(t, ux, uy);
             bool moved = r.unit.x != ux || r.unit.y != uy;
-            setMessage(app, (r.movedStart ? tr(L"Moved the start location of Player ") + std::to_wstring(who + 1) : L"Placed " + widen(t.name)) +
+            setMessage(app, (r.movedStart ? tr(L"Moved the start location of Player ") + std::to_wstring(who + 1) : tr(L"Placed ") + widen(t.name)) +
                                 (moved ? L" (moved to the nearest valid spot)" : L""));
         } else {
             std::wstring why;
             for (auto is : r.issues) why += L" " + widen(placementIssueName(is));
-            setMessage(app, atUnitLimit(ed) ? unitLimitText(ed) : L"Cannot place here:" + why + (app.correction ? L" (no valid spot nearby)" : L""));
+            setMessage(app, atUnitLimit(ed) ? unitLimitText(ed) : tr(L"Cannot place here:") + why + (app.correction ? tr(L" (no valid spot nearby)") : L""));
         }
         break;
     }
@@ -1083,7 +1083,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     case Drag::Erase:
         ed.endStroke();
         if (app.mode == Mode::Locations) rebuildList(app);  // (the list shows the locations that are left)
-        setMessage(app, L"Erased " + std::to_wstring(app.sprayPlaced) +
+        setMessage(app, tr(L"Erased ") + std::to_wstring(app.sprayPlaced) +
                             (app.mode == Mode::Units ? L" units" : app.mode == Mode::Doodads ? L" doodads" : app.mode == Mode::Sprites ? L" sprites" : L" locations"));
         break;
     case Drag::Spray:
@@ -1092,7 +1092,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         else if (app.mode == Mode::Terrain) ed.endTerrainStroke();  // (its ramps fit the new cliffs)
         else ed.endStroke();  // the units' and doodads' stroke (the press and hold: one undo step)
         if (app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites)
-            setMessage(app, L"Sprayed " + std::to_wstring(app.sprayPlaced) + (app.mode == Mode::Units ? L" units" : app.mode == Mode::Doodads ? L" doodads" : L" sprites"));
+            setMessage(app, tr(L"Sprayed ") + std::to_wstring(app.sprayPlaced) + (app.mode == Mode::Units ? tr(L" units") : app.mode == Mode::Doodads ? tr(L" doodads") : tr(L" sprites")));
         break;
     case Drag::Tiles: tilesMouseUp(wx, wy); break;
     case Drag::Shape: shapeMouseUp(wx, wy, (mods & draw::kShift) != 0); break;
@@ -1111,7 +1111,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             terrainSelCombine(terrainSelectRect(wx, wy), app.terrainSelOp == 1);
             app.terrainSelOp = 0;
             const size_t n = terrainSelCount();
-            setMessage(app, n ? L"Selected " + std::to_wstring(n) + (n == 1 ? L" tile" : L" tiles") +
+            setMessage(app, n ? tr(L"Selected ") + std::to_wstring(n) + (n == 1 ? tr(L" tile") : tr(L" tiles")) +
                                     L". Shift+drag adds tiles. Ctrl+drag removes tiles. To save the tiles as custom terrain, right-click the selection."
                               : std::wstring(L"Cleared the terrain selection"));
             break;
@@ -1121,10 +1121,10 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         app.terrainSel = r;
         app.terrainSelMask.clear();
         if (app.terrainRect && app.hasTerrainSel)
-            setMessage(app, L"Selected " + std::to_wstring((r.right - r.left) / 32) + L" x " + std::to_wstring((r.bottom - r.top) / 32) +
+            setMessage(app, tr(L"Selected ") + std::to_wstring((r.right - r.left) / 32) + L" x " + std::to_wstring((r.bottom - r.top) / 32) +
                        L" tiles. Press Ctrl+C to copy them.");
         else
-            setMessage(app, app.hasTerrainSel ? L"Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected area." : L"Cleared the terrain selection");
+            setMessage(app, app.hasTerrainSel ? tr(L"Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected area.") : tr(L"Cleared the terrain selection"));
         break;
     }
     case Drag::LocCreate: {
@@ -1133,15 +1133,15 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             // Shift while it is made: an inverted location (holds air units only; drawn red). (Ctrl: the opposite of its snap)
             const bool inverted = shellShiftDown();
             int i = ed.createLocation(r, inverted);
-            if (i >= 0) rebuildList(app), setMessage(app, L"Created " + widen(ed.locationName(i)) + (inverted ? L" (inverted: it holds air units only)" : L""));
+            if (i >= 0) rebuildList(app), setMessage(app, tr(L"Created ") + widen(ed.locationName(i)) + (inverted ? tr(L" (inverted: it holds air units only)") : L""));
             else setMessage(app, L"Could not create the location: all location slots are in use");
         } else if (app.locToggle >= 0 && ed.locationUsed(app.locToggle)) {
             const int l = app.locToggle;
             if (ed.locationSelected(l)) ed.removeLocationSelection(l);
             else ed.addLocationSelection(l);
             const size_t n = ed.selectedLocations().size();
-            setMessage(app, widen(ed.locationName(l)) + (ed.locationSelected(l) ? L" is selected" : L" is not selected") +
-                                (n > 1 ? L" (" + std::to_wstring(n) + L" locations selected)" : L""));
+            setMessage(app, widen(ed.locationName(l)) + (ed.locationSelected(l) ? tr(L" is selected") : tr(L" is not selected")) +
+                                (n > 1 ? L" (" + std::to_wstring(n) + tr(L" locations selected)") : L""));
         } else {
             ed.selectLocation(-1);
         }
@@ -1164,8 +1164,8 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             if (moveSelectedDoodads(int(wx - app.dragWX), int(wy - app.dragWY), why)) {
                 app.selDoodads.clear();  // the moved ones are the last ones now
                 for (int i = int(ed.doodads().size()) - n; i < int(ed.doodads().size()); ++i) app.selDoodads.push_back(i);
-                setMessage(app, L"Moved " + std::to_wstring(n) + L" doodads");
-            } else setMessage(app, L"The doodads stay: " + widen(why));
+                setMessage(app, tr(L"Moved ") + std::to_wstring(n) + tr(L" doodads"));
+            } else setMessage(app, tr(L"The doodads stay: ") + widen(why));
         }
         break;
     case Drag::MoveSprite:
@@ -1174,7 +1174,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             spriteDragDelta(wx, wy, sdx, sdy);
             if (sdx || sdy) {  // (a drag that stays on the same grid line changes nothing)
                 if (ed.moveSprites(app.selSprites, sdx, sdy))
-                    setMessage(app, L"Moved " + std::to_wstring(app.selSprites.size()) + L" sprites");
+                    setMessage(app, tr(L"Moved ") + std::to_wstring(app.selSprites.size()) + tr(L" sprites"));
                 else setMessage(app, L"Could not move the sprites: the new place is outside the map");
             }
         }
@@ -1317,7 +1317,7 @@ bool mapCancelStep(AppState& app) {
     }
     if (!inSelection()) {
         enterSelection();
-        setMessage(app, std::wstring(kModeNames[int(app.mode)]) + L": select");
+        setMessage(app, std::wstring(tr(kModeNames[int(app.mode)])) + tr(L": select"));
     } else if (app.hasTerrainSel && app.mode == Mode::Terrain) {
         app.hasTerrainSel = false;
         setMessage(app, L"Cleared the selection");
@@ -1396,8 +1396,8 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
         }
         shareTerrainCopy(*app.ed);
         const std::wstring done = turn ? L"Turned the terrain, experimental" : upDown ? L"Mirrored the terrain top and bottom" : L"Mirrored the terrain left and right";
-        setMessage(app, dropped ? done + L"; its " + std::to_wstring(dropped) + L" doodads cannot turn, so they are not included"
-                                : done + L" (R and Shift+R turn it, M and Shift+M mirror it)");
+        setMessage(app, dropped ? done + tr(L"; its ") + std::to_wstring(dropped) + tr(L" doodads cannot turn, so they are not included")
+                                : done + tr(L" (R and Shift+R turn it, M and Shift+M mirror it)"));
     } else if (what == 2) {
         Editor::TerrainCopies c = app.ed->terrainCopies();
         turnTileBox(c.tiles.values, c.tiles.width, c.tiles.height, turn, upDown);
@@ -1430,7 +1430,7 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
                     app.ed->unitTypes()[app.ed->units()[size_t(i)].type].is(UnitFlag::Building))
                     dw = (dw + 31) / 32 * 32, dh = (dh + 31) / 32 * 32;
         const int moved = app.ed->moveSelection(dx * dw, dy * dh, false);
-        setMessage(app, moved ? L"Moved " + std::to_wstring(moved) + L" units" : L"The units do not fit there. They stay where they were.");
+        setMessage(app, moved ? tr(L"Moved ") + std::to_wstring(moved) + tr(L" units") : tr(L"The units do not fit there. They stay where they were."));
         return true;
     }
     if (notesToolOn() && !gNotes.selected.empty() && gNotes.held == NotesHeld::None && !ctrl && !modeLayerHidden() && notesReady()) {
@@ -1441,7 +1441,7 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
     if (app.mode == Mode::Sprites && app.ed && !app.selSprites.empty() && !app.pasting && !ctrl) {
         const int px = big ? 8 : 1;
         if (app.ed->moveSprites(app.selSprites, dx * px, dy * px))
-            setMessage(app, L"Moved " + std::to_wstring(app.selSprites.size()) + L" sprites");
+            setMessage(app, tr(L"Moved ") + std::to_wstring(app.selSprites.size()) + tr(L" sprites"));
         else setMessage(app, L"Could not move the sprites: the new place is outside the map");
         app.dirty = true;
         return true;
@@ -1453,8 +1453,8 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
         if (moveSelectedDoodads(dx * px, dy * px, why)) {
             app.selDoodads.clear();  // (the moved ones are the last ones now)
             for (int i = int(app.ed->doodads().size()) - n; i < int(app.ed->doodads().size()); ++i) app.selDoodads.push_back(i);
-            setMessage(app, L"Moved " + std::to_wstring(n) + L" doodads");
-        } else setMessage(app, L"The doodads stay: " + widen(why));
+            setMessage(app, tr(L"Moved ") + std::to_wstring(n) + tr(L" doodads"));
+        } else setMessage(app, tr(L"The doodads stay: ") + widen(why));
         app.dirty = true;
         return true;
     }

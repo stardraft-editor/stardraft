@@ -35,7 +35,7 @@ inline std::wstring mapStringLine(const std::string& raw) { return gameTextPlain
 inline std::wstring mapStringBriefingType(uint8_t type) {
     static const wchar_t* names[] = {L"None", L"Wait", L"Play WAV", L"Text message", L"Mission objectives", L"Show portrait", L"Hide portrait",
                                      L"Display speaking portrait", L"Transmission", L"Skip tutorial enabled"};
-    return type < 10 ? names[type] : L"Action " + std::to_wstring(type);
+    return type < 10 ? names[type] : tr(L"Action ") + std::to_wstring(type);
 }
 
 // What a use is, as the References sidebar names it: its group and its own name.
@@ -73,17 +73,17 @@ inline std::wstring mapStringUseName(const Editor& ed, const StringUse& u, const
     switch (u.kind) {
     case StringUseKind::ScenarioName: return L"Scenario name";
     case StringUseKind::ScenarioDescription: return L"Scenario description";
-    case StringUseKind::ForceName: return L"Force " + n;
+    case StringUseKind::ForceName: return tr(L"Force ") + n;
     case StringUseKind::UnitName: return unitDisplayName(u.index);
-    case StringUseKind::LocationName: return L"Location " + n;
-    case StringUseKind::SwitchName: return L"Switch " + n;
-    case StringUseKind::SoundFile: return L"Sound file " + n;
+    case StringUseKind::LocationName: return tr(L"Location ") + n;
+    case StringUseKind::SwitchName: return tr(L"Switch ") + n;
+    case StringUseKind::SoundFile: return tr(L"Sound file ") + n;
     case StringUseKind::TriggerText:
     case StringUseKind::TriggerSound: {
         std::wstring type;
         if (u.index < int(trig.triggers.size()) && u.action < int(trig.triggers[size_t(u.index)].actions.size()))
             if (const ClassicDef* d = classicActionDef(trig.triggers[size_t(u.index)].actions[size_t(u.action)].type)) type = widen(d->name);
-        return L"Trigger " + n + L", action " + a + (type.empty() ? L"" : L" (" + type + L")") + (u.kind == StringUseKind::TriggerSound ? L", sound" : L"");
+        return tr(L"Trigger ") + n + tr(L", action ") + a + (type.empty() ? L"" : L" (" + type + L")") + (u.kind == StringUseKind::TriggerSound ? tr(L", sound") : L"");
     }
     case StringUseKind::BriefingText:
     case StringUseKind::BriefingSound: {
@@ -95,7 +95,7 @@ inline std::wstring mapStringUseName(const Editor& ed, const StringUse& u, const
             const size_t at = size_t(u.index) * 2400 + 320 + size_t(u.action) * 32 + 26;
             if (at < m.size()) type = mapStringBriefingType(m[at]);
         }
-        return L"Briefing " + n + L", action " + a + (type.empty() ? L"" : L" (" + type + L")") + (u.kind == StringUseKind::BriefingSound ? L", sound" : L"");
+        return tr(L"Briefing ") + n + tr(L", action ") + a + (type.empty() ? L"" : L" (" + type + L")") + (u.kind == StringUseKind::BriefingSound ? tr(L", sound") : L"");
     }
     }
     return L"";
@@ -287,7 +287,7 @@ public:
         const std::string& raw = strings().get(id);
         // The title: the string's id.
         const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
-        c.text({l.x0, l.pad, l.x1, l.pad + scale(30)}, id ? L"String " + std::to_wstring(id) : std::wstring(L"No string"), kText, draw::kEllipsis);
+        c.text({l.x0, l.pad, l.x1, l.pad + scale(30)}, id ? tr(L"String ") + std::to_wstring(id) : std::wstring(tr(L"No string")), kText, draw::kEllipsis);
         c.setFont(of);
         if (!id) return;
         // The game's look of the text (with the editor's text while it has an edit).
@@ -307,11 +307,11 @@ public:
         };
         const MapStringRow* row = rowOf(id);
         const int uses = row ? row->uses : 0;
-        line(uses ? L"Used " + std::to_wstring(uses) + (uses == 1 ? L" time" : L" times") : std::wstring(L"Not used"), uses ? kText : kDim);
-        if (row && row->sameAs) line(L"Same text as string " + std::to_wstring(row->sameAs), kDim);
+        line(uses ? tr(L"Used ") + std::to_wstring(uses) + (uses == 1 ? tr(L" time") : tr(L" times")) : std::wstring(tr(L"Not used")), uses ? kText : kDim);
+        if (row && row->sameAs) line(tr(L"Same text as string ") + std::to_wstring(row->sameAs), kDim);
         const size_t bytes = strings().strBytes();
-        line(strings().extended() || bytes > 0xFFFF ? L"All strings: " + std::to_wstring(bytes) + L" bytes in STRx (StarCraft: Remastered)"
-                                                    : L"All strings: " + std::to_wstring(bytes) + L" of 65535 bytes in STR",
+        line(strings().extended() || bytes > 0xFFFF ? tr(L"All strings: ") + std::to_wstring(bytes) + tr(L" bytes in STRx (StarCraft: Remastered)")
+                                                    : tr(L"All strings: ") + std::to_wstring(bytes) + tr(L" of 65535 bytes in STR"),
              kDim);
     }
     void paintOver(draw::Canvas& c) override {
@@ -462,14 +462,14 @@ private:
         if (!ed->setMapString(id, text)) return;
         if (std::any_of(uses_.begin(), uses_.end(), [id](const StringUse& u) { return u.kind == StringUseKind::UnitName && u.id == id; }))
             shellPaletteRebuilt();  // (a unit's name: the palette's and the lists' labels)
-        changedMap(L"Changed string " + std::to_wstring(id));
+        changedMap(tr(L"Changed string ") + std::to_wstring(id));
     }
     void changedMap(const std::wstring& message) {
         updateTitle();
         const Editor* ed = editor();
         // (more than STR holds: the table is STRx now, which StarCraft 1.16 and StarEdit do not open; Undo takes it back)
         if (ed && !wasExtended_ && ed->strings().extended())
-            setMessage(message + L". The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.");
+            setMessage(message + tr(L". The texts are more than 65535 bytes: only StarCraft: Remastered can open the map."));
         else
             setMessage(message);
         wasExtended_ = ed && ed->strings().extended();
@@ -486,7 +486,7 @@ private:
         gMapStrings.filter = kMapStringsAll, gMapStrings.query.clear();
         filter_.setValue(kMapStringsAll);
         search_.setText(L"");
-        changedMap(L"Added string " + std::to_wstring(id));
+        changedMap(tr(L"Added string ") + std::to_wstring(id));
         showString(id);
         editor_.selectAllText();
     }
@@ -495,18 +495,18 @@ private:
         Editor* ed = editor();
         const uint32_t id = gMapStrings.selected;
         if (!ed || !id) return;
-        if (!ed->deleteMapString(id)) return setMessage(L"Could not delete string " + std::to_wstring(id) + L". The map uses it.");
-        changedMap(L"Deleted string " + std::to_wstring(id));
+        if (!ed->deleteMapString(id)) return setMessage(tr(L"Could not delete string ") + std::to_wstring(id) + tr(L". The map uses it."));
+        changedMap(tr(L"Deleted string ") + std::to_wstring(id));
     }
     // Moves string `from` to the id `to` (the rows between move one place); the selection follows it.
     void moveTo(uint32_t from, uint32_t to) {
         commitText();
         Editor* ed = editor();
         if (!ed || !from || !to || from == to) return;
-        if (!ed->moveMapString(from, to)) return setMessage(L"Could not move string " + std::to_wstring(from));
+        if (!ed->moveMapString(from, to)) return setMessage(tr(L"Could not move string ") + std::to_wstring(from));
         gMapStrings.selected = to;
         loaded_ = ed->strings().get(to), dirty_ = false;
-        changedMap(L"Moved string " + std::to_wstring(from) + L" to id " + std::to_wstring(to));
+        changedMap(tr(L"Moved string ") + std::to_wstring(from) + tr(L" to id ") + std::to_wstring(to));
         showString(to);
     }
     void move(int d) {
@@ -534,7 +534,7 @@ private:
         const std::string& raw = strings().get(row.id);
         const std::wstring text = raw.empty() ? std::wstring(L"None") : mapStringLine(raw);
         c.text({r.left + idW, r.top, r.right - useW, r.bottom}, text, raw.empty() ? kDim : s.selected ? kAccent : kText, draw::kMiddle | draw::kEllipsis);
-        const std::wstring uses = row.uses ? std::to_wstring(row.uses) + (row.uses == 1 ? L" use" : L" uses") : std::wstring(L"Not used");
+        const std::wstring uses = row.uses ? std::to_wstring(row.uses) + (row.uses == 1 ? tr(L" use") : tr(L" uses")) : std::wstring(tr(L"Not used"));
         c.text({r.right - useW, r.top, r.right - scale(8), r.bottom}, uses, kDim, draw::kMiddle | draw::kRight);
     }
 

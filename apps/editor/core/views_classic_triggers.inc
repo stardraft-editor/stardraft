@@ -77,7 +77,7 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
     if (e.type == kClassicCrigType && e.crig) {  // a Cosmonarchy command (CRIG): its name, then its values as chips
         const auto l = stardraft::cmbw::parseCrigLine(e.crig->line);
         if (!l.command) {  // a line that is not a command: kept as text
-            word(e.crig->line.empty() ? std::wstring(L"Comment: (an empty line)") : L"Comment: " + widen(e.crig->line));
+            word(e.crig->line.empty() ? std::wstring(tr(L"Comment: (an empty line)")) : tr(L"Comment: ") + widen(e.crig->line));
             return out;
         }
         word(widen(stardraft::cmbw::crigTitle(*l.command)) + (l.command->args.empty() ? L"" : L": "));
@@ -123,16 +123,16 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
         word(widen(s));
         return out;
     }
-    const std::string s = def->sentence;
+    const std::wstring s = tr(widen(def->sentence));
     std::wstring run;
     for (size_t i = 0; i < s.size(); ++i) {
-        if (s[i] != '{') {
-            run += wchar_t(static_cast<unsigned char>(s[i]));
+        if (s[i] != L'{') {
+            run += s[i];
             continue;
         }
-        const size_t end = s.find('}', i);
-        if (end == std::string::npos) break;
-        const std::string key = s.substr(i + 1, end - i - 1);
+        const size_t end = s.find(L'}', i);
+        if (end == std::wstring::npos) break;
+        const std::string key = narrow(s.substr(i + 1, end - i - 1));
         i = end;
         word(run);
         run.clear();
@@ -224,7 +224,7 @@ inline std::wstring ctTriggerLineOf(const ClassicTrigger& t, bool actions, const
             s += (s.empty() ? "" : " ") + classicConditionText(t.conditions[size_t(i)], n);
         }
     }
-    if (s.empty()) s = actions ? "No actions" : "No conditions";
+    if (s.empty()) return tr(actions ? L"No actions" : L"No conditions");
     for (char& c : s)
         if (c == '\r' || c == '\n' || (static_cast<unsigned char>(c) < 32 && c != '\t')) c = ' ';
     return widen(s);
@@ -1013,7 +1013,7 @@ public:
             if (!triggers_ && !e.horizontal && (e.mods & draw::kCtrl)) {  // Ctrl+wheel: the zoom of the conditions and actions
                 const int z = std::clamp(gDock.triggerZoom + (e.wheel > 0 ? 10 : -10), 70, 200);
                 if (z != gDock.triggerZoom) gDock.triggerZoom = z, saveDock(), invalidate();
-                setMessage(L"Zoom " + std::to_wstring(z) + L"%");
+                setMessage(tr(L"Zoom ") + std::to_wstring(z) + L"%");
                 return true;
             }
             // Over a value chip when the wheel's gesture allows it (draw::wheelMayStep; a scroll past a chip changes

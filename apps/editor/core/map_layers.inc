@@ -1028,7 +1028,7 @@ void mapLayersSelectAll() {
     s.picked.clear();
     for (int i = 0; i < int(s.stack.layers.size()); ++i) s.picked.insert(i);
     if (s.active < 0) s.active = int(s.stack.layers.size()) - 1;
-    setMessage(L"Selected all " + std::to_wstring(s.stack.layers.size()) + L" layers");
+    setMessage(tr(L"Selected all ") + std::to_wstring(s.stack.layers.size()) + tr(L" layers"));
     layersPanelChanged();
     shellState().dirty = true;
 }

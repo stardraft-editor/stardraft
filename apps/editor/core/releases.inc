@@ -438,8 +438,8 @@ inline fs::path downloadRelease(const Release& r, const fs::path& dir, std::wstr
 inline std::wstring placeRelease(const fs::path& self, const fs::path& fresh) {
     using stardraft::platform::Replace;
     switch (stardraft::platform::replaceProgram(self, fresh)) {
-    case Replace::OldNotMoved: return L"Could not replace the program file in " + self.parent_path().wstring() + L".";
-    case Replace::NewNotPlaced: return L"Could not put the new program in " + self.parent_path().wstring() + L".";
+    case Replace::OldNotMoved: return tr(L"Could not replace the program file in ") + self.parent_path().wstring() + L".";
+    case Replace::NewNotPlaced: return tr(L"Could not put the new program in ") + self.parent_path().wstring() + L".";
     case Replace::Broken:
         return tr(L"Could not put the new program in ") + self.parent_path().wstring() + tr(L". The old program is ") +
                stardraft::platform::oldProgramFile(self).wstring() + L".";
@@ -493,8 +493,8 @@ inline std::wstring rollBackUpdate(const fs::path& self, const std::vector<std::
     std::error_code ec;
     if (self.empty() || !fs::exists(stardraft::platform::oldProgramFile(self), ec) || !stardraft::platform::rollBackUpdate(self)) return {};
     const bool started = stardraft::platform::startProgram(self, args);
-    return L"Could not start the new release on this computer: the video card is not usable (" + widen(why) +
-           L").\n\nThe release before the update is in its place again" + (started ? L" and starts now." : L". Start StarDraft 2 again.");
+    return tr(L"Could not start the new release on this computer: the video card is not usable (") + widen(why) +
+           tr(L").\n\nThe release before the update is in its place again") + (started ? tr(L" and starts now.") : tr(L". Start StarDraft 2 again."));
 }
 
 // Program options > Updates > Look for updates: the status bar's text after a change.
@@ -521,16 +521,16 @@ inline std::string crashHeader(const std::string& build, const std::wstring& gpu
 inline std::wstring crashStoppedText(const fs::path& dir, int mode) {
     // A build with no token (made from the source, as the Flatpak) sends nothing and asks nothing (Discord feedback #102).
     if (issueToken().empty())
-        return L"An error stopped the program. The crash report is in " + dir.wstring() +
+        return tr(L"An error stopped the program. The crash report is in ") + dir.wstring() +
                L". This build cannot send it: attach report.txt to a report on GitHub or Discord.";
     if (mode == 1) return L"An error stopped the program. A crash report goes to the developers so that they can repair the error.";
-    return L"An error stopped the program. The crash report is in " + dir.wstring() +
+    return tr(L"An error stopped the program. The crash report is in ") + dir.wstring() +
            (mode == 2 ? L" (crash reports are off)." : L". At the next start, you can send the crash report.");
 }
 
 // The question at the next start (Options > Crash reports: Ask), about the reports in `folder`.
 inline std::wstring crashAskText(const fs::path& folder) {
-    return L"StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in " + folder.wstring() + L".";
+    return tr(L"StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in ") + folder.wstring() + L".";
 }
 
 // Sends one report to GitHub; true when it arrived (apps/common/crash_report.cpp). `claimed`: the crashed program took

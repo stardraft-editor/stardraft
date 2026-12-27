@@ -151,6 +151,24 @@ int main() {
         check(converted > 0, std::string(dat) + ".dat has " + std::to_string(converted) + " fields with a converted value");
     }
 
+    // The pages in another language (the web's pages.json of the language): their address, and a heading by its English text.
+    {
+        helpSetLanguage("de");
+        check(helpOnlineUrl("units-dat", "hit-points") == "https://stardraft.app/help/de/units-dat.html#hit-points", "a German page's address");
+        const HelpLink l = helpLinkTarget("https://stardraft.app/help/de/units-dat.html#hit-points");
+        check(l.topic.page == "units-dat" && l.topic.anchor == "hit-points", "a German page's address is a link to the page");
+        std::vector<HelpPage> german;
+        const bool read = helpPagesFromJson(
+            R"({"format":1,"stamp":99999999999,"pages":[{"name":"index","title":"Hilfe","html":"<h1>Hilfe</h1>","sections":[)"
+            R"({"id":"a","title":"Hilfe","en":"Help","level":1,"depth":1,"text":""},{"id":"b","title":"Zoom","level":2,"depth":2,"text":""}]}]})",
+            german);
+        check(read && german.size() == 1 && german[0].title == "Hilfe" && german[0].englishTitle() == "Help" &&
+                  german[0].sections[1].englishTitle() == "Zoom",
+              "a page in another language keeps its English headings");
+        helpSetLanguage("en");
+        check(helpOnlineUrl("units-dat") == "https://stardraft.app/help/units-dat.html", "an English page's address");
+    }
+
     std::printf("%s\n", failures ? "help_test: FAILED" : "help_test: all passed");
     return failures ? 1 : 0;
 }

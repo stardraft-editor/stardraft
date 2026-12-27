@@ -219,9 +219,9 @@ private:
             if (s.stack.layers[size_t(index)].linkedTo) add(say(L"Unlink"), [index] { mapLayersUnlink(index); });
             add(say(L"Delete") + L"\tDel", [] { mapLayersDelete(); });
         }
-        if (index >= -1) add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).visible ? L"Hide" : L"Show") + hideKey, [index] { mapLayersToggleVisible(index); });
+        if (index >= -1) add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).visible ? tr(L"Hide") : tr(L"Show")) + hideKey, [index] { mapLayersToggleVisible(index); });
         if (index >= -1 && !(index >= 0 && s.stack.layers[size_t(index)].linkedTo))  // (a linked duplicate: always locked)
-            add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).locked ? L"Unlock" : L"Lock") + L"\tCtrl+Alt+L", [index] { mapLayersToggleLock(index); });
+            add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).locked ? tr(L"Unlock") : tr(L"Lock")) + L"\tCtrl+Alt+L", [index] { mapLayersToggleLock(index); });
         if (s.picked.size() > 1 && index >= -1) add(say(L"Merge selected layers"), [] { mapLayersMerge(); });
         else if (index >= 0) add(say(L"Merge down") + L"\tCtrl+Alt+E", [index] { mapLayersMergeDown(index); });
         if (index == -2) add(say(L"New layer") + L"\tCtrl+Alt+N", [] { mapLayersNew(); });
@@ -263,12 +263,12 @@ bool mapLayersExport(const fs::path& path) {
     bool cmbwMode();  // (core/cmbw.inc)
     app.ed->setModSaves(cmbwMode());  // (the version and the strings of the mod's engine, as a save)
     if (!app.ed->exportFlattened(path, err, &leftOut, &inUse)) {
-        setMessage(L"Could not export the map: " + widen(err));
+        setMessage(tr(L"Could not export the map: ") + widen(err));
         return false;
     }
-    std::wstring text = L"Exported " + path.filename().wstring() + L": the layers are flattened";
-    if (!leftOut.empty()) text += L", " + std::to_wstring(leftOut.size()) + (leftOut.size() == 1 ? L" file" : L" files") + L" left out (Assets > All files)";
-    if (!inUse.empty()) text += L". The map uses " + std::to_wstring(inUse.size()) + L" of them: " + widen(inUse.front()) + (inUse.size() > 1 ? L", and more" : L"");
+    std::wstring text = tr(L"Exported ") + path.filename().wstring() + tr(L": the layers are flattened");
+    if (!leftOut.empty()) text += L", " + std::to_wstring(leftOut.size()) + (leftOut.size() == 1 ? tr(L" file") : tr(L" files")) + tr(L" left out (Assets > All files)");
+    if (!inUse.empty()) text += tr(L". The map uses ") + std::to_wstring(inUse.size()) + tr(L" of them: ") + widen(inUse.front()) + (inUse.size() > 1 ? tr(L", and more") : L"");
     setMessage(text);
     return true;
 }

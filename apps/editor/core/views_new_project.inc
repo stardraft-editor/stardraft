@@ -39,7 +39,7 @@ inline std::array<std::pair<std::wstring, std::wstring>, kSketchRows> newProject
     return {{{L"project.stardraft", L"The project file"},
              {n + L".scx", L"The map you edit here (Brood War format)"},
              {n + L".eds", L"euddraft's build file: Build writes it"},
-             {n + L"_EUD.scx", output ? L"The built map: Build (Ctrl+B) writes it to the Output file" : L"The built map: Build (Ctrl+B) writes it"},
+             {n + L"_EUD.scx", output ? tr(L"The built map: Build (Ctrl+B) writes it to the Output file") : tr(L"The built map: Build (Ctrl+B) writes it")},
              {L"scripts\\main.eps", L"Your code (epScript). To add more, use File > Project > Add script."}}};
 }
 
@@ -135,7 +135,7 @@ public:
 private:
     void refreshSketch() {
         const std::wstring n = name_.text().empty() ? L"<name>" : name_.text();
-        intro_.setText(L"The project goes into the new folder " + n + L"\\ in the location above:");
+        intro_.setText(tr(L"The project goes into the new folder ") + n + tr(L"\\ in the location above:"));
         const auto rows = newProjectFiles(name_.text(), !output_.text().empty());
         for (int i = 0; i < kSketchRows; ++i) fileNames_[i].setText(rows[size_t(i)].first), files_[i].setText(rows[size_t(i)].second);
     }

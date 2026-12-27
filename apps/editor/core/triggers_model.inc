@@ -134,7 +134,7 @@ bool trigLoadSet() {
         shellLogError(L"A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.");
     else if (pr && (gTE.set.upgradeNames(trigMapInfo()) > 0 || gTE.set.fileVersion < gTE.set.formatVersion()) && std::filesystem::exists(triggersFile(*pr))) {
         if (!gTE.set.save(triggersFile(*pr), err)) shellLogError(widen(err));
-        else shellLogLine(L"triggers.json is now in the current format (version " + std::to_wstring(gTE.set.formatVersion()) + L")");
+        else shellLogLine(tr(L"triggers.json is now in the current format (version ") + std::to_wstring(gTE.set.formatVersion()) + L")");
     }
     trigHistoryReset();
     return true;
@@ -314,7 +314,7 @@ void trigDelete(const std::vector<int>& path) {
     TriggerNode* n = gTE.set.at(path);
     if (!n || path.size() < 2) return;
     if (const auto all = gTrigTree.chosenPaths(); all.size() > 1 && path == gTE.sel) {  // (several chosen together)
-        if (!gSelfTest && !trigAskDelete(L"Delete the " + std::to_wstring(all.size()) + L" selected items?")) return;
+        if (!gSelfTest && !trigAskDelete(tr(L"Delete the ") + std::to_wstring(all.size()) + tr(L" selected items?"))) return;
         gTE.set.removeAll(all);
         trigSave();
         trigRefreshTree(std::vector<int>(all[0].begin(), all[0].end() - 1));
@@ -322,9 +322,9 @@ void trigDelete(const std::vector<int>& path) {
     }
     if (!gSelfTest) {
         const std::wstring what = n->kind == TriggerNode::Kind::Folder ? L"the folder \"" + widen(n->name) + L"\" and everything in it"
-                                : n->kind == TriggerNode::Kind::Variable ? L"the variable \"" + widen(n->name) + L"\""
-                                                                         : L"the trigger \"" + widen(n->name) + L"\"";
-        if (!trigAskDelete(L"Delete " + what + L"?")) return;
+                                : n->kind == TriggerNode::Kind::Variable ? tr(L"the variable \"") + widen(n->name) + L"\""
+                                                                         : tr(L"the trigger \"") + widen(n->name) + L"\"";
+        if (!trigAskDelete(tr(L"Delete ") + what + L"?")) return;
     }
     gTE.set.remove(path);
     trigSave();
@@ -383,7 +383,7 @@ MenuModel trigTreeMenuModel(const std::vector<int>& path) {
         m.push_back(menuSeparator());
         if (chosen == 1) m.push_back(menuItem(kTrigTreeRename, L"&Rename", L"F2"));
         if (const auto o = trigNodeObject(path); o && chosen == 1)  // (TRG-139: with the number of uses)
-            m.push_back(menuItem(kTrigTreeFind, L"&Find in triggers (" + std::to_wstring(triggerUsesOf(gTE.set, *o).size()) + L")\x2026"));
+            m.push_back(menuItem(kTrigTreeFind, tr(L"&Find in triggers (") + std::to_wstring(triggerUsesOf(gTE.set, *o).size()) + L")\x2026"));
         if (n->kind == TriggerNode::Kind::Trigger) {
             m.push_back(menuItem(kTrigTreeDuplicate, L"D&uplicate", L"Ctrl+D"));
             m.push_back(menuItem(kTrigTreeToggle, n->enabled ? L"Turn &off" : L"Turn &on"));
@@ -439,7 +439,7 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
         const bool ok = (std::isalpha(static_cast<unsigned char>(name[0])) || name[0] == '_') &&
                         std::all_of(name.begin(), name.end(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; });
         if (!ok) {
-            setMessage(L"Use only letters, digits and _ in a variable name. Not accepted: " + widen(name) + L" was not taken");
+            setMessage(tr(L"Use only letters, digits and _ in a variable name. Not accepted: ") + widen(name) + tr(L" was not taken"));
             return false;
         }
         const auto local = [&](const TriggerNode& r) {
@@ -447,11 +447,11 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
             return std::any_of(l.begin(), l.end(), [&](const TriggerNode& k) { return k.name == name; });
         };
         if (gTE.set.variables().count(name) || std::any_of(gTE.set.roots.begin(), gTE.set.roots.end(), local)) {
-            setMessage(L"There is already a variable with the name " + widen(name));
+            setMessage(tr(L"There is already a variable with the name ") + widen(name));
             return false;
         }
         const int uses = gTE.set.renameVariable(n->name, name);
-        setMessage(L"Renamed the variable and " + std::to_wstring(uses) + L" uses of it");
+        setMessage(tr(L"Renamed the variable and ") + std::to_wstring(uses) + tr(L" uses of it"));
     } else if (n->kind == TriggerNode::Kind::Trigger && !path.empty() && path[0] == 0) {  // a trigger in Definitions: its uses too
         if (const TriggerDef* other = TriggerDef::find(TriggerDef::kOwnPrefix + name); other && other->own) {
             setMessage(tr(L"Another block in Definitions has this name: ") + widen(name));
@@ -465,7 +465,7 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
         count(gTE.set.roots[0]);
         if (same > 1) n->name = name;
         const int uses = same > 1 ? 0 : gTE.set.renameTrigger(n->name, name);
-        if (uses) setMessage(L"Renamed the block and " + std::to_wstring(uses) + L" uses of it");
+        if (uses) setMessage(tr(L"Renamed the block and ") + std::to_wstring(uses) + tr(L" uses of it"));
     } else {
         n->name = name;
     }
@@ -551,7 +551,7 @@ void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
     trigInsert(*t, ref, at, std::move(call));
     if (ref.via.empty()) gTP.collapsed[ref.list] = false;
     trigChanged();
-    setMessage(L"Added " + widen(d.title));
+    setMessage(tr(L"Added ") + tr(widen(d.title)));
 }
 
 // Opens the block picker for a list, adding the pick at `at` (-1: the end).
@@ -641,7 +641,7 @@ void trigApplyCostFix(const TriggerCostFix& fix) {
     trigUnmark(), gTP.sel = {}, gTP.sel.index = -1;
     trigChanged();
     trigRefreshTree(gTE.sel);  // the tree's "heavy" mark
-    setMessage(L"The trigger costs about " + std::to_wstring(TriggerSet::cost(*trigSelected())) + L" actions each run (it was " + std::to_wstring(before) +
+    setMessage(tr(L"The trigger costs about ") + std::to_wstring(TriggerSet::cost(*trigSelected())) + tr(L" actions each run (it was ") + std::to_wstring(before) +
                L"). Ctrl+Z undoes it.");
 }
 
@@ -660,7 +660,7 @@ void trigAddFromPane(int action, RECT button) {
         items = trigVariableKindItems(false);
     }
     std::string pick;
-    if (!trigPickFromPane(action == 1 ? L"Templates" : L"Kind", items, {button.left, button.bottom + scale(4)}, pick) || pick.empty()) return;
+    if (!trigPickFromPane(action == 1 ? tr(L"Templates") : tr(L"Kind"), items, {button.left, button.bottom + scale(4)}, pick) || pick.empty()) return;
     if (action == 1) trigAddTemplate(size_t(std::stoul(pick)));
     else trigAddVariable(at, pick);
 }
@@ -707,7 +707,7 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
     addMenu(true);
     addMenu(false);
     if (sd)
-        for (size_t l = 0; l < sd->lists.size(); ++l) m.push_back(menuItem(kTrigPaneInside + int(l), L"Add to " + widen(sd->lists[l].title) + L"\x2026"));
+        for (size_t l = 0; l < sd->lists.size(); ++l) m.push_back(menuItem(kTrigPaneInside + int(l), tr(L"Add to ") + widen(sd->lists[l].title) + L"\x2026"));
     m.push_back(menuSeparator());
     if (sel) m.push_back(menuItem(kTrigPaneCopy, L"&Copy", L"Ctrl+C")), m.push_back(menuItem(kTrigPaneCut, L"Cu&t", L"Ctrl+X"));
     m.push_back(menuItem(kTrigPanePaste, L"&Paste", L"Ctrl+V", gTrigClip.blocks.empty()));
@@ -791,7 +791,7 @@ void trigCopy(bool cut) {
         TriggerSet::nameArgs(gTrigClip.blocks);
         gTrigClip.blockIsCondition = trigListIsCondition(*t, gTP.sel.list);
         const TriggerDef* d = TriggerDef::find(b->def);
-        setMessage((cut ? L"Cut " : L"Copied ") + (at.size() > 1 ? std::to_wstring(at.size()) + L" blocks" : widen(d ? d->title : b->def)));
+        setMessage((cut ? tr(L"Cut ") : tr(L"Copied ")) + (at.size() > 1 ? std::to_wstring(at.size()) + tr(L" blocks") : widen(d ? d->title : b->def)));
         if (cut) trigDeleteLine();
         return;
     }
@@ -800,7 +800,7 @@ void trigCopy(bool cut) {
     const std::vector<std::vector<int>> all = gTrigTree.chosenPaths().size() > 1 ? gTrigTree.chosenPaths() : std::vector<std::vector<int>>{gTE.sel};
     gTrigClip.nodes.clear();
     for (const auto& p : all) gTrigClip.nodes.push_back(*gTE.set.at(p)), TriggerSet::nameArgs(gTrigClip.nodes.back());
-    setMessage((cut ? L"Cut " : L"Copied ") + (all.size() > 1 ? std::to_wstring(all.size()) + L" items" : widen(n->name)));
+    setMessage((cut ? tr(L"Cut ") : tr(L"Copied ")) + (all.size() > 1 ? std::to_wstring(all.size()) + tr(L" items") : widen(n->name)));
     if (cut) {
         gTE.set.removeAll(all);
         trigSave();
@@ -874,7 +874,7 @@ void trigPaste() {
     if (gTrigClip.nodes.empty() || !gTE.set.at(gTE.sel)) return;
     if (gTrigClip.nodes.size() > 1) {
         trigInsertNodes(gTE.sel, gTrigClip.nodes);
-        return setMessage(L"Pasted " + std::to_wstring(gTrigClip.nodes.size()) + L" items");
+        return setMessage(tr(L"Pasted ") + std::to_wstring(gTrigClip.nodes.size()) + tr(L" items"));
     }
     TriggerNode node = gTrigClip.nodes[0];
     std::vector<int> parent = gTE.sel;
@@ -883,7 +883,7 @@ void trigPaste() {
     const std::vector<int> path = trigInsertNode(gTE.sel, std::move(node));
     trigSave();
     trigRefreshTree(path);
-    setMessage(L"Pasted " + widen(gTE.set.at(path)->name));
+    setMessage(tr(L"Pasted ") + widen(gTE.set.at(path)->name));
 }
 
 // --- The tree's commands (TrigTreeHost) -------------------------------------------------------------------------------
@@ -988,7 +988,7 @@ std::wstring trigMapPickTitle(const std::wstring& value, const TrigMapTarget& t)
     if (!s.empty()) s[0] = wchar_t(towupper(s[0]));
     const TriggerNode* n = gTE.set.at(t.node);
     if (n && t.variable()) return s + L": " + widen(n->name);
-    if (const TriggerDef* d = TriggerDef::find(t.def)) return s + L": " + widen(d->title);
+    if (const TriggerDef* d = TriggerDef::find(t.def)) return s + L": " + tr(widen(d->title));
     return s;
 }
 

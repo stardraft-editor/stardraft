@@ -295,7 +295,7 @@ private:
         if (selected_ == rw.name) selected_.clear();
         const size_t uses = svc().soundUses(rw.name).size();
         const std::wstring what = rw.kind == kFileRow ? L"Removed the file" : L"Removed the sound";
-        setMessage(uses ? what + L". " + std::to_wstring(uses) + L" briefings still use it." : what);
+        setMessage(uses ? what + L". " + std::to_wstring(uses) + tr(L" briefings still use it.") : what);
         updateTitle();
         invalidate();
     }
@@ -749,7 +749,7 @@ void FilesPage::paintAllFiles(draw::Canvas& c, int x0, int colRight, int& y, int
         y += rowH;
     }
     if (files.empty()) {
-        c.text({x0 + scale(50), y, colRight, y + rowH}, fileFilter_.empty() ? L"The map has no files other than its terrain and triggers. Add files puts files into it." : L"No file has the search text", kDim, draw::kMiddle | draw::kEllipsis);
+        c.text({x0 + scale(50), y, colRight, y + rowH}, fileFilter_.empty() ? tr(L"The map has no files other than its terrain and triggers. Add files puts files into it.") : tr(L"No file has the search text"), kDim, draw::kMiddle | draw::kEllipsis);
         y += rowH;
     }
     y += scale(8);
@@ -771,7 +771,7 @@ void FilesPage::paintAllFiles(draw::Canvas& c, int x0, int colRight, int& y, int
     if (ed && !ed->unreadableFiles().empty()) {
         const size_t n = ed->unreadableFiles().size();
         const std::wstring note = n == 1 ? L"1 file of the archive has no name that can be read, or could not be read. A save leaves it out."
-                                         : std::to_wstring(n) + L" files of the archive have no name that can be read, or could not be read. A save leaves them out.";
+                                         : std::to_wstring(n) + tr(L" files of the archive have no name that can be read, or could not be read. A save leaves them out.");
         c.text({x0, y, colRight, y + scale(40)}, note, kDim, draw::kWrap);
         y += scale(40);
     }

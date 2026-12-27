@@ -233,6 +233,9 @@ the help is at https://stardraft.app/help/). `index.html` links to each page, in
   the end, with the sources of the page. Each field of the .dat files has a heading on its page,
   `<dat>-dat.html`, with the id that F1 opens (the field's name as an id, for example `id="hit-points"`). Write the
   pages in the program's own words (ASD-STE100, as the UI texts).
+- **Translations:** `website/help/lang/<page>.tsv` has a line for each text of the page: English, then ko, es, ru, zh, fr,
+  pt and de. When you change an English text on a page, change it in its line too (else that text shows in English in the
+  other languages) and correct the translations. `python -I tools/help_build.py --todo <page>` lists the texts with no line.
 - **Check:** `python -I tools/help_build.py --check`. It stops on a link to a page or a place that is not there, a
   page that the index does not link to, a page without "Sources and credits" and a .dat field without its heading.
   The build runs it to put the pages into the program (`generated/help_pages.cpp`: Help > Documentation and F1 work

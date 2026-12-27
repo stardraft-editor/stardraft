@@ -1794,7 +1794,7 @@ std::wstring unitRangesText(const Unit& unit) {
         std::wstring out;
         auto add = [&](const wchar_t* name, const std::wstring& v) { out += (out.empty() ? L"" : L", ") + std::wstring(tr(name)) + v; };
         if (mr.sight > 0) add(L"Sight ", std::to_wstring(mr.sight));
-        if (g > 0) add(L"Ground ", tiles(g) + (g != mr.ground ? L" (" + tiles(mr.ground) + L" + " + tiles(g - mr.ground) + L")" : L""));
+        if (g > 0) add(tr(L"Ground "), tiles(g) + (g != mr.ground ? L" (" + tiles(mr.ground) + L" + " + tiles(g - mr.ground) + L")" : L""));
         if (mr.air > 0) add(L"Air ", tiles(mr.air));
         if (acq > 0 && (g > 0 || mr.air > 0)) add(L"Acquisition ", std::to_wstring(acq));
         if (mr.flags & 0x8000u) add(L"Detection ", std::to_wstring((mr.flags & 1u) ? 7 : mr.sight));

@@ -118,10 +118,10 @@ void setFavoriteBlock(const TriggerDef& d, bool on) {
 std::string gLastBlockCategory[2];
 
 std::wstring trigTypeNote(const TriggerParam& p) {
-    if (p.type == "ValueOf:type") return L"a value of the variable's type";
-    if (p.type.rfind("ValueOf:", 0) == 0) return L"a value of the property's type";
+    if (p.type == "ValueOf:type") return tr(L"a value of the variable's type");
+    if (p.type.rfind("ValueOf:", 0) == 0) return tr(L"a value of the property's type");
     const TriggerType* t = triggerType(p.type);
-    return t ? widen(t->label) : L"? " + widen(p.type);
+    return t ? trigLabelText(t->label) : L"? " + widen(p.type);
 }
 
 // The picker's results (how its window closed).
@@ -188,7 +188,7 @@ public:
             if (i < 0 || i >= int(shown_.size()) || shown_[size_t(i)]->own) return;
             const TriggerDef* d = shown_[size_t(i)];
             void shellMenuAt(draw::View& from, draw::Point at, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);  // (sdl_panels.inc)
-            shellMenuAt(blocks_, p, {menuItem(1, isFavoriteBlock(*d) ? L"&Remove from favorites" : L"&Add to favorites", L"Ctrl+D")}, widen(d->title),
+            shellMenuAt(blocks_, p, {menuItem(1, isFavoriteBlock(*d) ? tr(L"&Remove from favorites") : tr(L"&Add to favorites"), L"Ctrl+D")}, widen(d->title),
                         [this, d](int) { toggleFavorite(*d); });
         };
         add_.setText(condition ? L"Add condition" : L"Add action");
@@ -363,7 +363,7 @@ private:
             if (recent && ws.empty() && std::find(gRecentBlocks.begin(), gRecentBlocks.end(), d.id) == gRecentBlocks.end()) continue;
             if (favorite && ws.empty() && !isFavoriteBlock(d)) continue;
             if (!recent && !favorite && !category.empty() && ws.empty() && d.category != category) continue;
-            std::wstring hay = widen(d.title + " " + d.sentence + " " + d.category + " " + d.docs) + L" " + blockAliases(d.id);
+            std::wstring hay = widen(d.title + " " + d.sentence + " " + d.category + " " + d.docs) + L" " + tr(widen(d.title)) + L" " + widen(trigSentence(d.sentence)) + L" " + blockAliases(d.id);
             std::transform(hay.begin(), hay.end(), hay.begin(), ::towlower);
             bool ok = true;
             for (const auto& w : ws) ok &= hay.find(w) != std::wstring::npos;
@@ -373,7 +373,7 @@ private:
             std::wstring typed;
             for (const auto& w : ws) typed += (typed.empty() ? L"" : L" ") + w;
             auto rank = [&](const TriggerDef* d) {
-                std::wstring title = widen(d->title);
+                std::wstring title = tr(widen(d->title));
                 std::transform(title.begin(), title.end(), title.begin(), ::towlower);
                 const int alias = aliasMatch(blockAliases(d->id), typed);
                 return alias == 2 ? 0 : title.rfind(ws[0], 0) == 0 ? 1 : alias ? 2 : title.find(ws[0]) != std::wstring::npos ? 3 : 4;
@@ -459,18 +459,19 @@ private:
         if (!def.own && !seenBlocks().count(def.id)) unseenDot(c, r.right - scale(6), r.top + scale(14));
         const int mark = def.own ? scale(22) : 0;  // (an own block's icon before its name)
         if (mark) c.icon({r.left, r.top + scale(6), r.left + scale(16), r.top + scale(22)}, int(trigOwnIcon(def)), kDim, scale(16));
-        drawMatched(c, {r.left + mark, r.top + scale(4), def.own ? r.right : starRect(r).left, r.top + scale(24)}, widen(def.title), words(), kText);  // (on the pill too)
+        drawMatched(c, {r.left + mark, r.top + scale(4), def.own ? r.right : starRect(r).left, r.top + scale(24)}, def.own ? widen(def.title) : tr(widen(def.title)), words(), kText);  // (on the pill too)
         std::wstring sentence;
-        for (size_t k = 0; k < def.sentence.size();) {
-            if (def.sentence[k] == '{') {
-                const size_t end = def.sentence.find('}', k);
-                const int pi = def.param(def.sentence.substr(k + 1, end - k - 1));
+        const std::string text = trigSentence(def.sentence);
+        for (size_t k = 0; k < text.size();) {
+            if (text[k] == '{') {
+                const size_t end = text.find('}', k);
+                const int pi = def.param(text.substr(k + 1, end - k - 1));
                 sentence += L"(" + (pi >= 0 ? trigTypeNote(def.params[size_t(pi)]) : L"?") + L")";
                 k = end + 1;
                 continue;
             }
-            const size_t next = std::min(def.sentence.find('{', k), def.sentence.size());
-            sentence += widen(def.sentence.substr(k, next - k));
+            const size_t next = std::min(text.find('{', k), text.size());
+            sentence += widen(text.substr(k, next - k));
             k = next;
         }
         if (!sentence.empty() && sentence[0] != L'(') sentence[0] = wchar_t(towupper(sentence[0]));
