@@ -173,7 +173,7 @@ void modFileDone(bool ok, const std::string& error, const std::string& name, con
         // (the pages that have the file open read it again; their undo steps are of the file before)
         const std::string n = modFileLower(name);
         const stardraft::GameMod* mod = activeGameMod();
-        if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
+        if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with("sfx.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
         else if (mod && mod->folder() == folder && stardraft::gameFileKind(name) == stardraft::GameFileKind::Overlay) dataOverlaysForget();
         dataArtChanged();
         if (dataState().mod && dataState().mod != mod && dataState().mod->folder() == folder) dataState().tables.clear();  // (its tab is not in front: read again when it is)

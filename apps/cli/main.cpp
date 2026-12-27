@@ -1338,7 +1338,8 @@ struct Session {
     std::unique_ptr<Editor> ed;
 
     // The game data of a map: with the files of the mod in --mod <folder> on top (stardraft/mod_data.h).
-    const GameData& mapData() {
+    // `map`: it can have .dat files and a light of its own.
+    const GameData& mapData(const fs::path& map = {}) {
         if (!dataOpen) {
             openGameData(data, args.get("install"));
             dataOpen = true;
@@ -1348,14 +1349,14 @@ struct Session {
         ed.reset(), modData = std::make_unique<GameData>();  // (each time: its files can have changed since the last request)
         std::string err;
         if (!kDevFeatures) fail("--mod: this build has no maps with a mod");  // (not public yet: docs/spec/shell.md SHL-150)
-        if (!mod_data::open(*modData, data, upath(args.get("mod")), err)) fail(err);
+        if (!mod_data::open(*modData, data, upath(args.get("mod")), err, map)) fail(err);
         if (const auto notes = mod_data::notes(*modData); !notes.empty()) std::fprintf(stderr, "%s\n", notes.front().c_str());
         return *modData;
     }
 
     // The map of a target as it is now: the working folder's current step when it is open, else the map file.
     Editor& load(const Target& t) {
-        const GameData& from = mapData();
+        const GameData& from = mapData(t.map);
         ed = std::make_unique<Editor>(from);
         const std::optional<Work> work = t.open ? std::optional<Work>(loadWork(t)) : std::nullopt;
         const fs::path file = work ? work->current() : t.map;

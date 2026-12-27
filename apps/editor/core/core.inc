@@ -67,6 +67,7 @@
 #include "views_data_strings.inc"
 #include "views_data_buttons.inc"
 #include "data_model.inc"
+#include "data_sounds.inc"  // the sounds of a mod (rez\sfx.json)
 #include "data_nav.inc"  // the Data workspace's pins, back and forward, clipboard, menus and entry pictures
 #include "data_art.inc"  // the graphics of a mod: the Images tab's Graphics section and the command icons
 #include "data_scripts.inc"  // the animation scripts of a mod

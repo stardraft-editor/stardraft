@@ -271,6 +271,7 @@ bool datReserved(const std::string& dat, int e) {
     return e >= first && e < first + count;
 }
 // The name of an entry that the game does not have (an extended file's): the text of its Label, else "Extra entry".
+std::wstring sfxPath(int sfx);  // (data_pictures.inc)
 std::wstring datEntryName(const std::string& dat, int e) {
     const DatTable* t = datTable(datTabOf(dat));
     if (!t || !t->extended()) return entryName(dat, e);
@@ -281,6 +282,8 @@ std::wstring datEntryName(const std::string& dat, int e) {
         return k < game / 2 ? entryName(dat, e < half ? k : k + game / 2) : tr(L"Extra entry");
     }
     if (e < game) return entryName(dat, e);
+    if (dat == "sfxdata")  // (as the game's sounds: the file)
+        if (const std::wstring file = sfxPath(e); !file.empty()) return file;
     const std::wstring label = statString(entryNameString(dat, e));
     return label.empty() ? tr(L"Extra entry") : label;
 }
@@ -317,12 +320,15 @@ std::vector<std::unique_ptr<DatTable>> loadDatTables(const EudProject& pr, std::
 
 // The same for a game mod: its own files. One that does not open has no table (its tab says why, and
 // nothing writes the file).
+bool dataSoundsLoad(const stardraft::GameMod& mod, DatTable& t, std::string& err);  // (data_sounds.inc, and these)
+bool dataSoundsSave(const DatTable& t, std::string& err);
+void dataSoundsTidy(DatTable& t);
 std::vector<std::unique_ptr<DatTable>> loadModTables(stardraft::GameMod& mod, std::vector<std::string>& notLoaded) {
     std::vector<std::unique_ptr<DatTable>> out;
     for (const auto& sc : DatSchema::all()) {
         auto t = std::make_unique<DatTable>();
         std::string err;
-        if (!t->load(shellState().data, sc, err) || !mod.loadTable(*t, err)) {
+        if (!t->load(shellState().data, sc, err) || !(sc.name == "sfxdata" ? dataSoundsLoad(mod, *t, err) : mod.loadTable(*t, err))) {
             shellLogLine(widen(err));  // (its tab says it too)
             t.reset();
         }
@@ -874,7 +880,7 @@ DataListProgram gDataListProgram;
 bool dataSaveTable(const DatTable& t, std::string& err) {
     const DataModel& d = dataState();
     if (d.mod) {
-        if (d.mod->saveTable(t, err)) return true;
+        if (t.schema().name == "sfxdata" ? dataSoundsSave(t, err) : d.mod->saveTable(t, err)) return true;
         shellErrorBox(widen(err), tr(L"Could not save the mod"));  // (a box: the tab can close next, and its values go)
         return false;
     }
@@ -936,6 +942,7 @@ bool modExtrasCommit() {
 bool dataSaveChange() {
     DataModel& d = dataState();
     if (d.mod && !modExtrasCommit()) return false;
+    if (DatTable* t = curTable(); t && d.mod) dataSoundsTidy(*t);
     ++d.edits;
     d.history.beginGroup();  // (the strings and the table: one undo step)
     bool ok = extrasSaved();
@@ -986,7 +993,7 @@ bool dataApplyUndo(bool redo, DataEditStep& s, std::string& err) {
 bool dataCanAddEntry() {
     if (dataState().mod && extraTab(dataState().datTab)) return tabEntries(dataState().datTab) > 0;
     const DatTable* t = dataState().mod ? curTable() : nullptr;
-    return t && t->schema().name != "portdata" && t->schema().name != "sfxdata";
+    return t && t->schema().name != "portdata";
 }
 // A mod's new entry: a copy of entry `u`, as the last one. Samase reads new entries only when all the mod's .dat files are
 // extended, so the first one extends them (the user is asked: Undo does not go back over it). The entry's number, or -1.
@@ -1019,6 +1026,12 @@ int dataAddEntry(int u) {
     }
     DatTable* t = curTable();
     std::string err;
+    if (t->schema().name == "sfxdata") {  // (no .dat file: rez\sfx.json)
+        if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+        dataRefCountsChanged();
+        dataSaveChange();
+        return t->schema().entries - 1;
+    }
     if (t->extended() && !t->canAddEntry(err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
     if (!modExtend(tr(L"New entries need all mod .dat files in the Samase extended format. You cannot undo this change."))) return -1;
     if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;

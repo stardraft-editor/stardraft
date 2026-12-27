@@ -646,7 +646,18 @@ std::shared_ptr<PortraitClips> portraitClips(const std::string& path) {
 
 
 // A sfxdata.dat entry's sound file, as sfxdata.tbl names it under sound\ ("" for none).
+// In a mod's tab, and on a map with a mod: of the mod's list (data_sounds.inc).
 std::wstring sfxPath(int sfx) {
+    if (modSoundsOn()) {
+        const int file = datValue("sfxdata", "Sound File", sfx, 0);
+        return file > 0 && file < int(gModSounds.files.size()) ? widen(gModSounds.files[size_t(file)]) : L"";
+    }
+    if (const stardraft::SfxList* list = mapModSounds()) {
+        if (sfx <= 0 || sfx >= int(list->sounds().size()) || list->sounds()[size_t(sfx)].file == "(null)") return L"";
+        std::wstring file = widen(list->sounds()[size_t(sfx)].file);
+        std::replace(file.begin(), file.end(), L'/', L'\\');
+        return file;
+    }
     static std::vector<std::string> tbl;
     static bool loaded = false;
     if (!loaded) {
@@ -678,6 +689,26 @@ std::wstring sfxPath(int sfx) {
         file = sfx >= 0 && at + 4 <= dat.size() ? int(dat[at] | dat[at + 1] << 8 | dat[at + 2] << 16 | uint32_t(dat[at + 3]) << 24) : 0;
     }
     return file > 0 && size_t(file - 1) < tbl.size() ? widen(tbl[size_t(file - 1)]) : L"";
+}
+
+// The bytes of a sound: the mod's file, else the game's. False: there is none.
+bool sfxRead(int sfx, Bytes& out) {
+    const std::string path = narrow(sfxPath(sfx));
+    std::string err;
+    if (path.empty()) return false;
+    if (modSoundsOn()) {
+        const stardraft::ModFolderFiles files(shellState().data, gModSounds.folder);
+        bool mod = false;
+        return files.read(stardraft::campaignPlace(files, "sound\\" + path), out, mod, err);
+    }
+    return (tabMod().empty() ? shellState().data : shellState().ed->gameData()).readFile("sound\\" + path, out, err);
+}
+// What a decoded sound is kept for: a mod has other files and numbers, and a change of it reads them again.
+std::string sfxKey(int sfx) {
+    std::string of;
+    if (modSoundsOn()) of = narrow(gModSounds.folder.wstring()) + "|" + std::to_string(dataState().edits);
+    else if (!tabMod().empty()) of = "map " + std::to_string(shellState().ed->gameData().generation());
+    return of + "|" + narrow(sfxPath(sfx));
 }
 
 // One frame of an image as the Data pictures draw it (core/views_data_diagrams.inc, main.cpp: drawGameImage): in the
