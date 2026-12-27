@@ -124,12 +124,14 @@ int paintUnitDisplay(UnitDisplayHost& h, const RequirementLayout& l, int u, int 
     const bool panelChanged = v.status || v.display;
     label(y, L"Status panel", panelChanged);
     h.pickBox(box(y), kind ? widen(kind->name) : custom, panelChanged,
-              [&h, u, changeLooks](draw::Rect b) {
+              [&h, u, changeLooks, kind](draw::Rect b) {
                   std::vector<ListPickItem> items;
                   const auto kinds = UnitLooks::kinds();
                   for (size_t k = 0; k < kinds.size(); ++k) items.push_back({widen(kinds[k].name), L"", std::to_string(k)});
-                  std::string picked;
-                  if (!h.choose(L"Status panel", items, "", b, picked)) return;
+                  std::string picked, now;
+                  for (size_t k = 0; k < kinds.size(); ++k)
+                      if (kind && std::string_view(kinds[k].name) == kind->name) now = std::to_string(k);
+                  if (!h.choose(L"Status panel", items, now, b, picked)) return;
                   const UnitPanelKind& k = kinds[size_t(std::stoi(picked))];
                   changeLooks([&](UnitLooks::Unit& n) {  // the game's own pair: no change
                       const bool own = k.status == h.looks().stockStatus(u) && k.display == h.looks().stockDisplay(u);
@@ -168,11 +170,11 @@ int paintUnitDisplay(UnitDisplayHost& h, const RequirementLayout& l, int u, int 
         const int shown = changed ? now : u;
         shownFrame[&w - wires] = shown;
         h.pickBox(box(y), h.unitName(shown), changed,
-                  [&h, u, w, changeLooks](draw::Rect b) {
+                  [&h, u, w, shown, changeLooks](draw::Rect b) {
                       std::vector<ListPickItem> items = h.entryItems("units");
                       items.resize(std::min(items.size(), size_t(w.count)));
                       std::string picked;
-                      if (!h.choose(w.name, items, "", b, picked)) return;
+                      if (!h.choose(w.name, items, std::to_string(shown), b, picked)) return;
                       const int p = std::stoi(picked);
                       changeLooks([&](UnitLooks::Unit& n) { n.*(w.field) = p == u ? -1 : p; });
                   },

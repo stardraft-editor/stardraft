@@ -1164,6 +1164,12 @@ CASES += [
     # A mod's texts: a new string with a text of its own, and a unit with a new name (Rename, then its string).
     ("mod-strings", ["--gamemod", "{newdir}", "--data", "strings:3", "--box", "0", "--size", "1300x900", "--click", "200,245:Menu0", "--click", "500,360", "--key", "Ctrl+A", "--type", "Halt now"], "data"),
     ("mod-strings-esc", ["--gamemod", "{newdir}", "--data", "strings:687", "--box", "0", "--size", "1300x900", "--click", "500,430", "--key", "End", "--type", "X"], "data"),
+    # The texts of a mod in one language ({langmod}: a copy of tools/tests/data/lang-mod): Korean; a Russian text typed in a mod with none, then All languages.
+    ("mod-language", ["--gamemod", "{langmod}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--click", "776,213:Pick8"], "data"),
+    ("mod-language-list", ["--gamemod", "{langmod}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--popclick", "776,213"], "data"),
+    ("mod-language-names", ["--gamemod", "{langmod}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--click", "776,213:Pick12", "--click", "95,116"], "data"),
+    ("mod-language-edit", ["--gamemod", "{newdir}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--click", "776,213:Pick11", "--click", "500,360", "--key", "Ctrl+A", "--type", "\u041c\u043e\u0440\u043f\u0435\u0445",
+                           "--click", "776,213:Pick0", "--click", "776,213:Pick11", "--click", "776,213:Pick0"], "data"),
     ("mod-rename", ["--gamemod", "{newdir}", "--data", "units:1", "--box", "0", "--size", "1300x900", "--click", "200,213:Menu4", "--click", "460,200", "--key", "Ctrl+A", "--type", "Big Ghost", "--key", "Tab", "--key", "Space"], "data"),
     # A mod's sounds: Add sound, its priority, Undo of both, and Redo of the first.
     ("mod-sound-add", ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--size", "1500x900", "--pick", "{wav}", "--click", "1000,370", "--click", "602,272", "--type", "9", "--key", "Enter",
@@ -1222,6 +1228,13 @@ CASES += [
     # Folders open in the list, Back goes to the file before, the menu of a file, a text changed, and a video.
     # The Screens page (SCR-220 to SCR-229): the main menu, "Collections" selected at 640,763, the padlock at 815,350.
     ("mod-screens", SCREENS_PAGE + ["--click", "640,763"], "data"),
+    ("mod-screens-language", ["--gamemod", "{langmod}", "--workspace", "screens", "--size", "1900x1050"] + ["--wait", "1000"] * 4 + ["--click", "1370,124:Pick8"] + ["--wait", "1000"] * 2 + ["--click", "780,404", "--wait", "300"], "data"),
+    # The Korean layout: reset, and back with Undo; the one for all languages stays as it was.
+    ("mod-screens-language-undo", ["--gamemod", "{langmod}", "--workspace", "screens", "--size", "1900x1050"] + ["--wait", "1000"] * 4 + ["--click", "120,212"] + ["--wait", "1000"] * 2 + ["--click", "1370,124:Pick8"] + ["--wait", "1000"] * 2 +
+                                  ["--click", "1700,156", "--click", "1225,124", "--wait", "1000", "--key", "Ctrl+Z", "--wait", "1000", "--key", "Ctrl+Y", "--wait", "1000", "--key", "Ctrl+Z", "--wait", "1000", "--click", "1370,124:Pick0"] +
+                                  ["--wait", "1000"] * 2, "data"),
+    ("mod-screens-language-edit", SCREENS_PAGE + ["--click", "1370,124:Pick12"] + ["--wait", "1000"] * 2 + ["--click", "640,763", "--click", "1700,180", "--key", "Ctrl+A", "--type", "\u9009\u9879", "--key", "Tab", "--wait", "300", "--click", "1370,124:Pick0"] +
+                                  ["--wait", "1000"] * 2 + ["--click", "640,763", "--wait", "300"], "data"),
     ("mod-screens-small", ["--gamemod", "{newdir}", "--workspace", "screens", "--modscreen", "gluRdyT", "--size", "1280x720"] + ["--wait", "1000"] * 4, "data"),
     ("mod-screens-choice", ["--gamemod", "{newdir}", "--workspace", "screens", "--modscreen", "gluExpCmpgn", "--size", "1900x1050"] + ["--wait", "1000"] * 4, "data"),
     ("mod-screens-match", ["--gamemod", "{newdir}", "--workspace", "screens", "--modscreen", "gamemenu", "--size", "1900x1050"] + ["--wait", "1000"] * 4, "data"),
@@ -1238,7 +1251,7 @@ CASES += [
     ("mod-screens-add", SCREENS_PAGE + ["--click", "1765,124", "--type", "Text", "--key", "Enter", "--wait", "300"], "data"),
     ("mod-screens-picture", SCREENS_PAGE + ["--click", "815,350", "--click", "1730,161", "--type", "pcredit", "--key", "Enter"] + ["--wait", "500"] * 6, "data"),
     ("mod-screens-replace", SCREENS_PAGE + ["--click", "815,350", "--pick", "{dotpng}", "--click", "1630,197"] + ["--wait", "500"] * 10, "data"),
-    ("mod-screens-reset", SCREENS_PAGE + ["--click", "640,763", "--drag", "640,763-660,700", "--wait", "300", "--click", "1410,124"] + ["--wait", "500"] * 4, "data"),
+    ("mod-screens-reset", SCREENS_PAGE + ["--click", "640,763", "--drag", "640,763-660,700", "--wait", "300", "--click", "1225,124"] + ["--wait", "500"] * 4, "data"),
     ("mod-files-tree", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,188", "--click", "250,214", "--wait", "300"], "data"),
     ("mod-files-back", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188", "--wait", "500", "--click", "250,124", "--key", "Ctrl+A", "--type", "terran ghost.grp", "--click", "250,188", "--wait", "500", "--click", "89,162", "--wait", "500"], "data"),
     ("mod-files-menu", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus rez estt05.txt", "--rclick", "250,188", "--wait", "500"], "data"),
@@ -5413,6 +5426,23 @@ def check_screens(want, rows=None):
     return check
 
 
+def check_screen_layouts(*want):
+    """The places that the selected control of the Screens page had, one after the other (each change once)."""
+    def check(output):
+        had = [m for m in re.findall(r"state: screens: .*selected \w+ -?\d+ \"[^\"]*\" (\[[-\d,]+\])", output)]
+        had = [x for i, x in enumerate(had) if i == 0 or had[i - 1] != x]
+        return None if had == list(want) else f"places {had}, not {list(want)}"
+    return check
+
+
+def check_languages(*want):
+    """The text of the string, and its language, in the last states (SCR-243, SCR-244)."""
+    def check(output):
+        last = [f"{m[1]} in {m[2].strip()}" for m in re.findall(r'state: strings (\d+): (.*?); \d+ undo steps.*; language (.*)', output)][-len(want):]
+        return None if last == list(want) else f"strings {last}, not {want}"
+    return check
+
+
 def check_story(want, message=""):
     """The selected page of a mission's story text at the last state (SCR-200 to SCR-208)."""
     def check(output):
@@ -7444,6 +7474,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-files-video": lambda o: None if re.search(r"tmafid00\.webm\".* video \d+x\d+ of \d+ frames, \d+ a second", o, re.I) else "no video",
           "mod-files-back": lambda o: None if re.search(r"open folders, back 0, forward 1, .*selected \"[^\"]*marine\.grp", o, re.I) else "not back at the file before",
           "mod-screens": check_screens(r'gluMain\.ui\.json \(game\), 23 controls, HD, 11 pictures, 0 missing; selected FLCBTN 28 "gluMain-6" \[0,370,160,20\]', 0),
+          "mod-language": check_languages('\uc2dc\ud5d8 \ud574\ubcd1 in "koKR" its own'),
+          "mod-language-edit": check_languages('Terran Marine in ""', '\u041c\u043e\u0440\u043f\u0435\u0445 in "ruRU" its own', 'Terran Marine in ""'),
+          "mod-screens-language": check_screens('language koKR; .*"gluMain-3".* text s\uac8c\uc784 \uc2dc\uc791; step 0 of 0'),
+          "mod-screens-language-undo": check_screen_layouts("[200,40,300,20]", "[20,40,300,20]", "[200,40,300,20]", "[20,40,300,20]", "[200,40,300,20]", "[20,40,300,20]"),
+          "mod-screens-language-edit": lambda o: check_screens(r'gluMain\.ui\.json \(game\).*"gluMain-6".* text c<04>C<01>ollections; step 0 of 0', 0)(o) or (None if "language zhCN" in o and "text c<04>\u9009\u9879; step 1 of 1" in o else "no Chinese text"),
           "mod-screens-small": check_screens(r"gluRdyT\.ui\.json \(game\), 21 controls, HD, 11 pictures, 0 missing"),
           "mod-screens-choice": check_screens(r"gluExpCmpgn\.ui\.json \(game\), 14 controls, HD, 15 pictures, 0 missing"),
           "mod-screens-match": check_screens(r"gamemenu\.ui\.json \(game\), 10 controls, HD, 12 pictures, 0 missing"),
@@ -9083,10 +9118,13 @@ def main():
         listmod = os.path.join(a.out, name + "-listmod")  # {listmod}: a mod with its own mission list
         if any("{listmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "list-mod"), listmod, dirs_exist_ok=True)
+        langmod = os.path.join(a.out, name + "-langmod")  # {langmod}: a mod with texts for all languages, and Korean, Russian and Chinese ones
+        if any("{langmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "lang-mod"), langmod, dirs_exist_ok=True)
         setmod = os.path.join(a.out, name + "-setmod")  # {setmod}: a mod with settings of every kind
         if any("{setmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), setmod, dirs_exist_ok=True)
-        paths = dict(lightmod=lightmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(lightmod=lightmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"),

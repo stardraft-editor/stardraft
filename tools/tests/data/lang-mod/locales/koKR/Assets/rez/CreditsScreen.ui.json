@@ -1,0 +1,15 @@
+{
+  "type": "DIALOG",
+  "name": "Test credits",
+  "rect": [0,0,640,480],
+  "style": ["DS_MODALFRAME", "WS_POPUP"],
+  "children": [
+    {
+      "type": "LTEXT",
+      "id": 5,
+      "content": "Test credits",
+      "rect": [200,40,300,20],
+      "flags": ["WS_VISIBLE"]
+    }
+  ]
+}

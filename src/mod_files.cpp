@@ -150,7 +150,7 @@ fs::path ModFolderFiles::oldFile(const std::string& name, int& last) const {
     return folder / fs::path(std::u8string(own.begin(), own.end()));
 }
 
-bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::string& error) const {
+bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::string& error, bool keepOld) const {
     const fs::path to = file(name);
     if (to.empty()) return error = "not a game file name: " + name, false;
     if (has(name)) {
@@ -158,19 +158,19 @@ bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::str
         if (!readDisk(to, was, error)) return false;
         if (was == bytes) return true;
         int last = 0;
-        fs::path old = oldFile(name, last);
-        if (!writeDisk(old.replace_extension("." + std::to_string(last + 1)), was, error)) return false;
+        fs::path old = keepOld ? oldFile(name, last) : fs::path();
+        if (keepOld && !writeDisk(old.replace_extension("." + std::to_string(last + 1)), was, error)) return false;
     }
     return writeDisk(to, bytes, error);
 }
 
-bool ModFolderFiles::reset(const std::string& name, std::string& error) const {
+bool ModFolderFiles::reset(const std::string& name, std::string& error, bool keepOld) const {
     if (!has(name)) return true;
     const fs::path own = file(name);
     Bytes was;
     int last = 0;
     fs::path old = oldFile(name, last);
-    if (!readDisk(own, was, error) || !writeDisk(old.replace_extension("." + std::to_string(last + 1)), was, error)) return false;
+    if (keepOld && (!readDisk(own, was, error) || !writeDisk(old.replace_extension("." + std::to_string(last + 1)), was, error))) return false;
     std::error_code ec;
     fs::remove(own, ec);
     return !ec || (error = "cannot remove " + utf8(own) + " (" + ec.message() + ")", false);

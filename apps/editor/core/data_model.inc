@@ -28,6 +28,7 @@ struct DataModel {
 struct DataExtrasModel {
     std::array<std::vector<RequirementList>, size_t(Requirements::kKinds)> fireLists;  // a mod's lists of its .fgp file, when they count
     StatTxt strings;
+    StatTxt stringsAll;     // a mod with a language selected: the texts for all languages
     bool stringsLoaded = false;
     Requirements reqs;
     ButtonSets buttons;
@@ -168,7 +169,7 @@ bool extrasStore(int k, std::string& err) {
             }
         }
         if (k == kExtraOverlays ? overlays : k == kExtraScripts ? dataExtras().scripts.save(err)
-            : k == kExtraStrings ? !dataExtras().strings.mod() || d.mod->saveTexts(dataExtras().strings, err)
+            : k == kExtraStrings ? !dataExtras().strings.mod() || d.mod->saveTexts(dataExtras().strings, err, &shellState().data)
                                : k != kExtraButtons || d.mod->saveButtons(dataExtras().buttons, err))
             return true;
         shellErrorBox(widen(err), tr(L"Could not save the mod"));
@@ -215,13 +216,30 @@ void modScriptsLoad() {
     if (!x.scripts.load(*dataState().mod, shellState().data, x.scriptsWhy)) shellLogLine(tr(L"Could not read the mod IScripts: ") + widen(x.scriptsWhy));
     x.saved[kExtraScripts] = extrasText(kExtraScripts), x.unsaved[kExtraScripts] = false;
 }
-void modExtrasLoad() {
+std::string modLanguageOf(const fs::path& folder);  // (views_mod_language.inc)
+// A mod's texts in the language that its tab shows.
+bool modTextsLoad() {
     DataModel& d = dataState();
     DataExtrasModel& x = dataExtras();
-    modRequirementsRead();
+    const std::string language = modLanguageOf(d.mod->folder());
+    StatTxt texts, all;
     x.textWhy.clear();
-    if (StatTxt texts; d.mod->loadTexts(texts, shellState().data, x.textWhy)) x.strings = std::move(texts), x.stringsLoaded = false;  // (a project reads the game's again)
-    else shellLogLine(widen(x.textWhy));
+    if (!d.mod->loadTexts(texts, shellState().data, x.textWhy, language, language.empty() ? nullptr : &all)) return false;
+    x.strings = std::move(texts), x.stringsAll = std::move(all), x.stringsLoaded = false;  // (a project reads the game's again)
+    return true;
+}
+// The text for all languages of string `i`, when the selected language has another one.
+std::optional<std::string> modTextOfAll(int i) {
+    const DataExtrasModel& x = dataExtras();
+    if (!dataState().mod || !x.strings.mod() || modLanguageOf(dataState().mod->folder()).empty() || i < 0 || i >= x.strings.count()) return std::nullopt;
+    const int at = x.stringsAll.find(x.strings.key(i));
+    if (at < 0 || x.stringsAll.text(at) == x.strings.text(i)) return std::nullopt;
+    return x.stringsAll.text(at);
+}
+void modExtrasLoad() {
+    DataExtrasModel& x = dataExtras();
+    modRequirementsRead();
+    if (!modTextsLoad()) shellLogLine(widen(x.textWhy));
     x.saved[kExtraStrings] = extrasText(kExtraStrings);
     modButtonsLoad();
     modScriptsLoad();
@@ -382,6 +400,27 @@ void dataModPluginsChanged() {
     dataRefCountsChanged();
     ++d.edits;
 }
+int tabEntries(int tab);
+// Another language is selected for the mod in front: its texts, and no step back to the ones before. False: they cannot be read.
+bool dataModLanguageChanged(std::string& why) {
+    DataModel& d = dataState();
+    DataExtrasModel& x = dataExtras();
+    if (!d.mod || d.mod != activeGameMod()) return true;  // (they are read when the workspace opens)
+    const bool ok = modTextsLoad();
+    if (!ok) why = x.textWhy;
+    x.saved[kExtraStrings] = extrasText(kExtraStrings), x.unsaved[kExtraStrings] = false, x.textFor = -1, x.textDirty = false;
+    // (a table's step is the whole table, and an added unit is a step with its name: the steps past the last text go with it)
+    for (auto* steps : {&d.history.undo, &d.history.redo}) {
+        const auto text = std::find_if(steps->rbegin(), steps->rend(), [](const DataEditStep& s) { return s.extra == kExtraStrings + 1; });
+        if (text == steps->rend()) continue;
+        auto end = text.base();
+        while (end != steps->end() && end->group == text->group) ++end;
+        steps->erase(steps->begin(), end);
+    }
+    if (const int last = tabEntries(d.datTab) - 1; extraTab(d.datTab) && d.entry > last) d.entry = std::max(0, last);
+    ++d.edits;
+    return ok;
+}
 void dataLoadForProject() {
     const EudProject* pr = activeProject();
     stardraft::GameMod* mod = activeGameMod();
@@ -406,7 +445,6 @@ void dataLoadForProject() {
 }
 
 // Another file is in the mod (its Files page): the mod's tables, texts and scripts are read again, and the open entry stays.
-int tabEntries(int tab);
 void dataReloadMod() {
     DataModel& d = dataState();
     if (!d.mod || d.mod != activeGameMod()) return;
