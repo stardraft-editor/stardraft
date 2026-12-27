@@ -48,7 +48,7 @@
 <li>The .dat files can be in the game's format or in Samase's extended format, which has more entries and values.</li>
 <li>To add an entry, right-click an entry in the list and select Duplicate as new entry. The first new entry changes all the .dat files of the mod to the extended format.</li>
 <li>The tab Buttons has the button sets of the mod, and the forms of units, upgrades, tech data and orders have their requirements. Several units can have the same button set: the unit's field Button set says which one. To give a unit its own buttons, right-click its set, select Duplicate as new entry, and select the new set in the unit. The first change of buttons or requirements also needs the extended format.</li>
-<li>The tab Strings has the texts of the game: names, tooltips and messages. Rename in a unit's form changes its name, also for a new unit. To add a text, right-click a string and select Duplicate as new entry, then select the new string as a label or a tooltip. The texts go into rez\stat_txt.json (English).</li>
+<li>The tab Strings has the texts of the game: names, tooltips and messages. Rename in a unit's form changes its name, also for a new unit. To add a text, right-click a string and select Duplicate as new entry, then select the new string as a label or a tooltip. The texts go into rez\stat_txt.json.</li>
 <li>The form of an image has its graphics in HD, HD2 and SD. Export writes each frame as a PNG picture. Change the pictures in a paint program and import the folder again, or import a GRP file. Each size has its own graphics: Copy from HD makes the other sizes from your HD graphics. Previous version goes back to the graphics before the last change.</li>
 <li>The tab SFX data has the sounds of the game and the mod. Add sound makes a new sound from a .wav or .ogg file, and Replace file gives the shown sound another file. The list goes into rez\sfx.json and the files into sound\Custom.</li>
 <li>The tab IScript has the animations of the images. Select an animation: its steps are in a table, and the image plays beside it. Click a value to change it, and drag a step to move it. Click a picture under Frames to use that frame, and drag the edge of a block in the timeline to change a wait. Some animations share their steps: Make separate copy separates them. Add step finds a command by its text or by its own name, for example playfram.</li>
@@ -101,6 +101,14 @@
 <li>Replace picture uses your own .png file. The picture changes in all screens that use it.</li>
 <li>Add control makes a new text, button or picture. A new button does nothing without a plugin.</li>
 <li>Reset screen goes back to the screen and the texts of the game.</li>
+</ul>
+<h3 id="mod-languages">Languages</h3>
+<p>The tab Strings and the page Screens have a list of the languages of the game. All languages is selected first: a change is then for all players.</p>
+<ul>
+<li>To translate the mod, select a language and change the texts. Only players with that language see these texts.</li>
+<li>A later change for all languages does not change your translations.</li>
+<li>To go back to the text for all languages, select Reset in the tab Strings, or the arrow over the text in the page Screens.</li>
+<li>If a language of the game is not installed, the pages show its texts in English until you change them.</li>
 </ul>
 <h3 id="mod-plugins">Plugins</h3>
 <p>The Mod page of a mod turns the plugins of Samase on and off. They are programs by Neive, and StarDraft puts them in the mod (Windows only).</p>
